@@ -78,7 +78,7 @@ Private data source connect(PDC)를 사용하면 Grafana Cloud 인스턴스(스�
 
 ## 트레이스에서 로그로
 
-[Image: 트레이스에서 로그로 구성 설정](https://grafana.com/media/docs/tempo/tempo-trace-to-logs-9-4.png)
+[그림: 트레이스에서 로그로 구성 설정](https://grafana.com/media/docs/tempo/tempo-trace-to-logs-9-4.png)
 
 **Trace to logs** 설정은 트레이스 스팬을 관련 로그 항목에 연결하는 [트레이스에서 로그로 기능](../../../visualizations/explore/trace-integration.md)을 설정합니다.
 

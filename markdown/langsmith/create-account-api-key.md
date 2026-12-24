@@ -76,7 +76,7 @@ PAT를 비활성화하거나 삭제하려면 다음과 같이 합니다.
 
 인증 결과는 캐시되므로 비활성화되거나 삭제된 토큰은 즉시가 아니라 1분 이내에 동작을 멈춥니다. 다시 활성화된 토큰은 캐시된 거부가 만료될 때까지 사용할 수 없을 수 있습니다.
 
-[감사 로그](https://docs.langchain.com/langsmith/audit-logs)는 비활성화를 `revoke_personal_access_token`으로, 다시 활성화를 `reinstate_personal_access_token`으로 기록합니다.
+[감사 로그](audit-logs.md)는 비활성화를 `revoke_personal_access_token`으로, 다시 활성화를 `reinstate_personal_access_token`으로 기록합니다.
 
 ### 서비스 키 삭제하기
 
@@ -117,7 +117,7 @@ LangSmith에서 키를 만들려면 다음과 같이 합니다.
 
 ### 범위와 수명 주기
 
-추적 키는 선택한 워크스페이스 전체에서 고정된 권한을 갖습니다. 만든 사람의 역할이나 [어트리뷰트 기반 접근 제어(ABAC) 정책](https://docs.langchain.com/langsmith/abac)을 상속하지 않습니다. 워크스페이스 범위와 권한은 편집할 수 없습니다. 범위를 바꾸려면 대체 키를 만드세요.
+추적 키는 선택한 워크스페이스 전체에서 고정된 권한을 갖습니다. 만든 사람의 역할이나 [어트리뷰트 기반 접근 제어(ABAC) 정책](abac.md)을 상속하지 않습니다. 워크스페이스 범위와 권한은 편집할 수 없습니다. 범위를 바꾸려면 대체 키를 만드세요.
 
 만든 사람을 제거하거나 비활성화해도 그 키를 사용한 추적은 비활성화되지 않습니다. 선택한 워크스페이스를 삭제하면 그 워크스페이스에 대한 접근이 제거되며 다른 워크스페이스에 대한 접근이 추가되지는 않습니다. 만료와 키 삭제는 인증 캐싱의 영향을 받으며 인증을 중지합니다.
 
@@ -186,4 +186,4 @@ export LANGSMITH_AGENT_ENVIRONMENT="local"
 
 ## SDK 외부에서 API 키 사용하기
 
-[API로 조직을 관리하는 방법](https://docs.langchain.com/langsmith/manage-organization-by-api)을 참고하세요.
+[API로 조직을 관리하는 방법](manage-organization-by-api.md)을 참고하세요.

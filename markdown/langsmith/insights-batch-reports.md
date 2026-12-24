@@ -17,7 +17,7 @@
 ## 사전 준비
 
 - 워크스페이스에서 Insights용으로 설정된 [모델 설정](model-configurations.md).
-- 보고서를 생성하는 데 필요한 규칙 생성 [권한](https://docs.langchain.com/langsmith/organization-workspace-operations#projects)과 기존 보고서를 보는 데 필요한 에이전트 환경 보기 권한.
+- 보고서를 생성하는 데 필요한 규칙 생성 [권한](organization-workspace-operations.md#projects)과 기존 보고서를 보는 데 필요한 에이전트 환경 보기 권한.
 
 ## 첫 Insights 보고서 생성하기
 

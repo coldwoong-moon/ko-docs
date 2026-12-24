@@ -3,7 +3,7 @@
 # Compose에서 작업 실행하기
 
 **제공 상태:** 실험적<br>
-**요구 사항:** Docker Compose 5.8.0 이상, Docker Engine [29.10.0](https://docs.docker.com/engine/release-notes/29/#29100) 이상 with the [jobs extension](../../engine/daemon/jobs.md#turn-on-the-jobs-extension) turned on
+**요구 사항:** Docker Compose 5.8.0 이상, Docker Engine [29.10.0](../../engine/release-notes/29.md#29100) 이상 with the [jobs extension](../../engine/daemon/jobs.md#turn-on-the-jobs-extension) turned on
 
 작업(job)을 사용하면 데이터베이스 마이그레이션과 백업 같은 일회성 작업을 Compose 파일에서 서비스와 나란히 선언할 수 있습니다. `docker compose run`으로 필요할 때 작업을 실행하거나, cron 일정을 지정해 Docker Engine이 대신 실행하게 합니다. Docker Engine은 각 실행의 상태와 종료 코드를 기록합니다.
 

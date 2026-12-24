@@ -51,7 +51,7 @@
 
 !!! info
 
-    플레이그라운드에서 [Engine](https://docs.langchain.com/langsmith/ask-engine#prompt-engineering)에 도구 생성, 출력 스키마 만들기, 프롬프트 최적화를 요청하세요.
+    플레이그라운드에서 [Engine](ask-engine.md#prompt-engineering)에 도구 생성, 출력 스키마 만들기, 프롬프트 최적화를 요청하세요.
 
 ## 프롬프트 실행하기
 
@@ -59,7 +59,7 @@
 
 ## 모델 폴백 설정하기
 
-프롬프트의 기본 모델이 실패할 때 예비 모델을 사용하려면 [LLM Gateway를 통해 프롬프트별 폴백을 설정](https://docs.langchain.com/langsmith/llm-gateway-fallbacks#set-fallbacks-for-a-prompt)하세요. 제공자로 **LangSmith Gateway**를 선택하고 `custom/<my_config_name>`으로 저장된 모델 설정을 참조합니다.
+프롬프트의 기본 모델이 실패할 때 예비 모델을 사용하려면 [LLM Gateway를 통해 프롬프트별 폴백을 설정](llm-gateway-fallbacks.md#set-fallbacks-for-a-prompt)하세요. 제공자로 **LangSmith Gateway**를 선택하고 `custom/<my_config_name>`으로 저장된 모델 설정을 참조합니다.
 
 ## 프롬프트 저장하기
 

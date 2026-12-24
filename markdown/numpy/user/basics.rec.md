@@ -44,7 +44,7 @@ csv 파일에 저장된 것과 같은 표 형식 데이터를 조작하려는 �
 
 ### 구조화된 데이터 타입 생성
 
-구조화된 데이터 타입은 `numpy.dtype` 함수를 사용해 만들 수 있습니다. 유연성과 간결함이 서로 다른 4가지 지정 형식이 있습니다. 이들은 [데이터 타입 객체](../reference/arrays.dtypes.md#arrays-dtypes-constructing) 레퍼런스 페이지에 더 자세히 문서화되어 있으며, 요약하면 다음과 같습니다.
+구조화된 데이터 타입은 [`numpy.dtype`](../reference/generated/numpy.dtype.md#numpy.dtype "numpy.dtype") 함수를 사용해 만들 수 있습니다. 유연성과 간결함이 서로 다른 4가지 지정 형식이 있습니다. 이들은 [데이터 타입 객체](../reference/arrays.dtypes.md#arrays-dtypes-constructing) 레퍼런스 페이지에 더 자세히 문서화되어 있으며, 요약하면 다음과 같습니다.
 
 1. 튜플의 리스트, 필드마다 튜플 하나
 
@@ -91,7 +91,7 @@ csv 파일에 저장된 것과 같은 표 형식 데이터를 조작하려는 �
 
    필드가 겹치도록 오프셋을 선택할 수도 있지만, 그러면 한 필드에 대입할 때 겹치는 다른 필드의 데이터가 훼손될 수 있습니다. 예외로 [`numpy.object_`](../reference/arrays.scalars.md#numpy.object_ "numpy.object_") 타입의 필드는 다른 필드와 겹칠 수 없습니다. 내부 객체 포인터를 훼손한 다음 그것을 역참조할 위험이 있기 때문입니다.
 
-   선택적인 ‘aligned’ 값을 `True`로 설정하면, `numpy.dtype`의 ‘align’ 키워드 인수를 True로 설정한 것처럼 자동 오프셋 계산에서 정렬된 오프셋을 사용합니다([자동 바이트 오프셋과 정렬](#offsets-and-alignment) 참고).
+   선택적인 ‘aligned’ 값을 `True`로 설정하면, [`numpy.dtype`](../reference/generated/numpy.dtype.md#numpy.dtype "numpy.dtype")의 ‘align’ 키워드 인수를 True로 설정한 것처럼 자동 오프셋 계산에서 정렬된 오프셋을 사용합니다([자동 바이트 오프셋과 정렬](#offsets-and-alignment) 참고).
 
    선택적인 ‘titles’ 값은 ‘names’와 길이가 같은 제목의 리스트여야 합니다. 아래의 [필드 제목](#titles)을 참고하세요.
 4. 필드 이름의 딕셔너리
@@ -137,7 +137,7 @@ mappingproxy({'x': (dtype('int64'), 0), 'y': (dtype('float32'), 8)})
 
 ### 자동 바이트 오프셋과 정렬
 
-numpy는 `numpy.dtype`의 키워드 인수로 `align=True`를 지정했는지에 따라 두 가지 방법 중 하나를 사용해 구조화된 데이터 타입의 필드 바이트 오프셋과 전체 itemsize를 자동으로 결정합니다.
+numpy는 [`numpy.dtype`](../reference/generated/numpy.dtype.md#numpy.dtype "numpy.dtype")의 키워드 인수로 `align=True`를 지정했는지에 따라 두 가지 방법 중 하나를 사용해 구조화된 데이터 타입의 필드 바이트 오프셋과 전체 itemsize를 자동으로 결정합니다.
 
 기본적으로(`align=False`) numpy는 각 필드가 이전 필드가 끝난 바이트 오프셋에서 시작하고 필드들이 메모리에서 연속되도록 필드를 빈틈없이 채웁니다(pack).
 
@@ -413,7 +413,7 @@ np.int32(1)
 >>> scalar[1] = 4
 ```
 
-따라서 네이티브 Python 정수가 numpy 정수 타입에 대응하는 것과 마찬가지로, 튜플은 numpy의 구조화된 타입에 대응하는 네이티브 Python 타입으로 생각할 수 있습니다. 구조화된 스칼라는 [`numpy.ndarray.item`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.item.html#numpy.ndarray.item "(numpyref에서)")을 호출하여 튜플로 변환할 수 있습니다:
+따라서 네이티브 Python 정수가 numpy 정수 타입에 대응하는 것과 마찬가지로, 튜플은 numpy의 구조화된 타입에 대응하는 네이티브 Python 타입으로 생각할 수 있습니다. 구조화된 스칼라는 [`numpy.ndarray.item`](../reference/generated/numpy.ndarray.item.md#numpy.ndarray.item "numpy.ndarray.item")을 호출하여 튜플로 변환할 수 있습니다:
 
 ```python
 >>> scalar.item(), type(scalar.item())
@@ -443,7 +443,7 @@ NumPy는 비교를 수행하기 위해 개별 필드의 데이터 타입을 승�
 array([True, False])
 ```
 
-두 구조화된 배열을 비교하려면 [`numpy.result_type`](https://numpy.org/doc/2.5/reference/generated/numpy.result_type.html#numpy.result_type "(numpyref에서)")과 [`numpy.promote_types`](https://numpy.org/doc/2.5/reference/generated/numpy.promote_types.html#numpy.promote_types "(numpyref에서)")가 반환하는 것과 같은 공통 dtype으로 승격할 수 있어야 합니다. 이 때문에 필드 수, 필드 이름, 필드 제목이 정확히 일치해야 합니다. 예를 들어 필드 이름이 일치하지 않아 승격이 불가능하면 NumPy는 오류를 발생시킵니다. 두 구조화된 dtype 사이의 승격은 모든 필드에 네이티브 바이트 순서를 보장하는 정규 dtype을 만듭니다:
+두 구조화된 배열을 비교하려면 [`numpy.result_type`](../reference/generated/numpy.result_type.md#numpy.result_type "numpy.result_type")과 [`numpy.promote_types`](https://numpy.org/doc/2.5/reference/generated/numpy.promote_types.html#numpy.promote_types "(numpyref에서)")가 반환하는 것과 같은 공통 dtype으로 승격할 수 있어야 합니다. 이 때문에 필드 수, 필드 이름, 필드 제목이 정확히 일치해야 합니다. 예를 들어 필드 이름이 일치하지 않아 승격이 불가능하면 NumPy는 오류를 발생시킵니다. 두 구조화된 dtype 사이의 승격은 모든 필드에 네이티브 바이트 순서를 보장하는 정규 dtype을 만듭니다:
 
 ```python
 >>> np.result_type(np.dtype("i,>i"))
@@ -566,41 +566,41 @@ dtype((numpy.record, [('foo', '<i4'), ('bar', '<f4'), ('baz', 'S10')]))
   필드의 이름은 *names* 인수로, 해당 값은 *data* 인수로 지정합니다. 단일 필드를 추가하는 경우 *names*, *data*, *dtypes*는 리스트일 필요 없이 값이면 됩니다.
 
   **매개변수:**
-    **base배열**
+    **base : 배열**
       확장할 입력 배열.
 
-    **names문자열, 시퀀스**
+    **names : 문자열, 시퀀스**
       새 필드의 이름에 해당하는 문자열 또는 문자열 시퀀스.
 
-    **data배열 또는 배열의 시퀀스**
+    **data : 배열 또는 배열의 시퀀스**
       기반 배열에 추가할 필드를 저장하는 배열 또는 배열의 시퀀스.
 
-    **dtypes데이터 타입의 시퀀스, 선택 사항**
+    **dtypes : 데이터 타입의 시퀀스, 선택 사항**
       데이터 타입 또는 데이터 타입의 시퀀스. None이면 *data*에서 데이터 타입을 추정합니다.
 
-    **fill_value{float}, 선택 사항**
+    **fill_value : {float}, 선택 사항**
       더 짧은 배열에서 빠진 데이터를 채우는 데 사용하는 채우기 값.
 
-    **usemask{False, True}, 선택 사항**
+    **usemask : {False, True}, 선택 사항**
       마스크드 배열을 반환할지 여부.
 
-    **asrecarray{False, True}, 선택 사항**
+    **asrecarray : {False, True}, 선택 사항**
       recarray(MaskedRecords)를 반환할지 여부.
 
 **numpy.lib.recfunctions.apply_along_fields(*func*, *arr*)[[소스]](https://github.com/numpy/numpy/blob/v2.5.5/numpy/lib/recfunctions.py#L1185-L1227)**
   구조화된 배열의 필드 전체에 걸쳐 함수 ‘func’를 축소로 적용합니다.
 
-  이는 [`numpy.apply_along_axis`](https://numpy.org/doc/2.5/reference/generated/numpy.apply_along_axis.html#numpy.apply_along_axis "(numpyref에서)")와 비슷하지만 구조화된 배열의 필드를 추가 축으로 취급합니다. 먼저 필드의 dtype에 적용한 [`numpy.result_type`](https://numpy.org/doc/2.5/reference/generated/numpy.result_type.html#numpy.result_type "(numpyref에서)")의 타입 승격 규칙에 따라 모든 필드를 공통 타입으로 캐스팅합니다.
+  이는 [`numpy.apply_along_axis`](../reference/generated/numpy.apply_along_axis.md#numpy.apply_along_axis "numpy.apply_along_axis")와 비슷하지만 구조화된 배열의 필드를 추가 축으로 취급합니다. 먼저 필드의 dtype에 적용한 [`numpy.result_type`](../reference/generated/numpy.result_type.md#numpy.result_type "numpy.result_type")의 타입 승격 규칙에 따라 모든 필드를 공통 타입으로 캐스팅합니다.
 
   **매개변수:**
-    **func함수**
-      “필드” 차원에 적용할 함수. 이 함수는 [`numpy.mean`](https://numpy.org/doc/2.5/reference/generated/numpy.mean.html#numpy.mean "(numpyref에서)"), [`numpy.sum`](https://numpy.org/doc/2.5/reference/generated/numpy.sum.html#numpy.sum "(numpyref에서)") 등과 같이 *axis* 인수를 지원해야 합니다.
+    **func : 함수**
+      “필드” 차원에 적용할 함수. 이 함수는 [`numpy.mean`](../reference/generated/numpy.mean.md#numpy.mean "numpy.mean"), [`numpy.sum`](../reference/generated/numpy.sum.md#numpy.sum "numpy.sum") 등과 같이 *axis* 인수를 지원해야 합니다.
 
-    **arrndarray**
+    **arr : ndarray**
       func를 적용할 구조화된 배열.
 
   **반환값:**
-    **outndarray**
+    **out : ndarray**
       축소 연산의 결과
 
   예제
@@ -627,12 +627,12 @@ dtype((numpy.record, [('foo', '<i4'), ('bar', '<f4'), ('baz', 'S10')]))
   이 함수는 그 대신 “필드 이름에 따라” 복사하므로, dst의 필드에는 src에서 이름이 같은 필드의 값이 대입됩니다. 이는 중첩 구조체에 재귀적으로 적용됩니다. numpy >= 1.6부터 <= 1.13까지는 구조체 대입이 이런 방식으로 동작했습니다.
 
   **매개변수:**
-    **dstndarray**
+    **dst : ndarray**
 
-    **srcndarray**
+    **src : ndarray**
       대입 시의 원본 배열과 대상 배열.
 
-    **zero_unassignedbool, 선택 사항**
+    **zero_unassigned : bool, 선택 사항**
       True이면 dst의 필드 중 src에 일치하는 필드가 없는 것은 값 0(영)으로 채웁니다. 이는 numpy <= 1.13의 동작이었습니다. False이면 그러한 필드를 수정하지 않습니다.
 
 **numpy.lib.recfunctions.drop_fields(*base*, *drop_names*, *usemask=True*, *asrecarray=False*)[[소스]](https://github.com/numpy/numpy/blob/v2.5.5/numpy/lib/recfunctions.py#L504-L563)**
@@ -641,16 +641,16 @@ dtype((numpy.record, [('foo', '<i4'), ('bar', '<f4'), ('baz', 'S10')]))
   중첩 필드가 지원됩니다.
 
   **매개변수:**
-    **base배열**
+    **base : 배열**
       입력 배열
 
-    **drop_names문자열 또는 시퀀스**
+    **drop_names : 문자열 또는 시퀀스**
       제거할 필드의 이름에 해당하는 문자열 또는 문자열 시퀀스.
 
-    **usemask{False, True}, 선택 사항**
+    **usemask : {False, True}, 선택 사항**
       마스크드 배열을 반환할지 여부.
 
-    **asrecarray문자열 또는 시퀀스, 선택 사항**
+    **asrecarray : 문자열 또는 시퀀스, 선택 사항**
       recarray 또는 mrecarray를 반환할지(*asrecarray=True*), 아니면 유연한 dtype의 일반 ndarray 또는 마스크드 배열을 반환할지 여부. 기본값은 False입니다.
 
   예제
@@ -673,16 +673,16 @@ dtype((numpy.record, [('foo', '<i4'), ('bar', '<f4'), ('baz', 'S10')]))
   주어진 키를 따라 구조화된 배열에서 중복을 찾습니다.
 
   **매개변수:**
-    **a배열 유사 객체**
+    **a : 배열 유사 객체**
       입력 배열
 
-    **key{문자열, None}, 선택 사항**
+    **key : {문자열, None}, 선택 사항**
       중복을 확인할 필드의 이름. None이면 레코드 단위로 검색합니다.
 
-    **ignoremask{True, False}, 선택 사항**
+    **ignoremask : {True, False}, 선택 사항**
       마스크된 데이터를 버릴지, 아니면 중복으로 간주할지 여부.
 
-    **return_index{False, True}, 선택 사항**
+    **return_index : {False, True}, 선택 사항**
       중복된 값의 인덱스를 반환할지 여부.
 
   예제
@@ -719,13 +719,13 @@ dtype((numpy.record, [('foo', '<i4'), ('bar', '<f4'), ('baz', 'S10')]))
   이 함수는 다른 필드 안에 중첩된 필드에 쉽게 접근하는 데 사용합니다.
 
   **매개변수:**
-    **adtypenp.dtype**
+    **adtype : np.dtype**
       입력 데이터 타입
 
-    **lastname선택 사항**
+    **lastname : 선택 사항**
       마지막으로 처리한 필드 이름(재귀 중에 내부적으로 사용됨).
 
-    **parents딕셔너리**
+    **parents : 딕셔너리**
       부모 필드의 딕셔너리(재귀 중에 내부적으로 사용됨).
 
   예제
@@ -745,7 +745,7 @@ dtype((numpy.record, [('foo', '<i4'), ('bar', '<f4'), ('baz', 'S10')]))
   입력 데이터 타입의 필드 이름을 튜플로 반환합니다. 입력 데이터 타입에 필드가 있어야 하며, 그렇지 않으면 오류가 발생합니다.
 
   **매개변수:**
-    **adtypedtype**
+    **adtype : dtype**
       입력 데이터 타입
 
   예제
@@ -766,7 +766,7 @@ dtype((numpy.record, [('foo', '<i4'), ('bar', '<f4'), ('baz', 'S10')]))
   입력 데이터 타입의 필드 이름을 튜플로 반환합니다. 입력 데이터 타입에 필드가 있어야 하며, 그렇지 않으면 오류가 발생합니다. 중첩 구조체는 미리 평탄화됩니다.
 
   **매개변수:**
-    **adtypedtype**
+    **adtype : dtype**
       입력 데이터 타입
 
   예제
@@ -789,28 +789,28 @@ dtype((numpy.record, [('foo', '<i4'), ('bar', '<f4'), ('baz', 'S10')]))
   키는 배열을 조인하는 데 사용하는 필드에 해당하는 문자열 또는 문자열 시퀀스여야 합니다. 두 입력 배열에서 *key* 필드를 찾을 수 없으면 예외가 발생합니다. *r1*과 *r2* 모두 *key*를 따라 중복이 없어야 합니다. 중복이 있으면 출력을 거의 신뢰할 수 없게 됩니다. 알고리즘은 중복을 찾지 않는다는 점에 유의하세요.
 
   **매개변수:**
-    **key{문자열, 시퀀스}**
+    **key : {문자열, 시퀀스}**
       비교에 사용하는 필드에 해당하는 문자열 또는 문자열 시퀀스.
 
-    **r1, r2배열들**
+    **r1, r2 : 배열들**
       구조화된 배열들.
 
-    **jointype{‘inner’, ‘outer’, ‘leftouter’}, 선택 사항**
+    **jointype : {‘inner’, ‘outer’, ‘leftouter’}, 선택 사항**
       ‘inner’이면 r1과 r2에 공통된 요소를 반환합니다. ‘outer’이면 공통 요소와 함께 r2에 없는 r1의 요소와 r1에 없는 r2의 요소를 반환합니다. ‘leftouter’이면 공통 요소와 r2에 없는 r1의 요소를 반환합니다.
 
-    **r1postfix문자열, 선택 사항**
+    **r1postfix : 문자열, 선택 사항**
       r2에는 있지만 키에는 없는 r1의 필드 이름 뒤에 붙이는 문자열.
 
-    **r2postfix문자열, 선택 사항**
+    **r2postfix : 문자열, 선택 사항**
       r1에는 있지만 키에는 없는 r2의 필드 이름 뒤에 붙이는 문자열.
 
-    **defaults{딕셔너리}, 선택 사항**
+    **defaults : {딕셔너리}, 선택 사항**
       필드 이름을 해당 기본값에 매핑하는 딕셔너리.
 
-    **usemask{True, False}, 선택 사항**
+    **usemask : {True, False}, 선택 사항**
       MaskedArray(*asrecarray==True*이면 MaskedRecords)를 반환할지, 아니면 ndarray를 반환할지 여부.
 
-    **asrecarray{False, True}, 선택 사항**
+    **asrecarray : {False, True}, 선택 사항**
       recarray(*usemask==True*이면 MaskedRecords)를 반환할지, 아니면 그냥 유연한 타입의 ndarray를 반환할지 여부.
 
   참고 사항
@@ -822,19 +822,19 @@ dtype((numpy.record, [('foo', '<i4'), ('bar', '<f4'), ('baz', 'S10')]))
   배열을 필드별로 병합합니다.
 
   **매개변수:**
-    **seqarraysndarray의 시퀀스**
+    **seqarrays : ndarray의 시퀀스**
       배열의 시퀀스
 
-    **fill_value{float}, 선택 사항**
+    **fill_value : {float}, 선택 사항**
       더 짧은 배열에서 빠진 데이터를 채우는 데 사용하는 채우기 값.
 
-    **flatten{False, True}, 선택 사항**
+    **flatten : {False, True}, 선택 사항**
       중첩 필드를 하나로 합칠지 여부.
 
-    **usemask{False, True}, 선택 사항**
+    **usemask : {False, True}, 선택 사항**
       마스크드 배열을 반환할지 여부.
 
-    **asrecarray{False, True}, 선택 사항**
+    **asrecarray : {False, True}, 선택 사항**
       recarray(MaskedRecords)를 반환할지 여부.
 
   참고 사항
@@ -876,20 +876,20 @@ dtype((numpy.record, [('foo', '<i4'), ('bar', '<f4'), ('baz', 'S10')]))
   필드의 이름은 *names* 인수로, 해당 값은 *data* 인수로 지정합니다. 단일 필드를 추가하는 경우 *names*, *data*, *dtypes*는 리스트일 필요 없이 값이면 됩니다.
 
   **매개변수:**
-    **base배열**
+    **base : 배열**
       확장할 입력 배열.
 
-    **names문자열, 시퀀스**
+    **names : 문자열, 시퀀스**
       새 필드의 이름에 해당하는 문자열 또는 문자열 시퀀스.
 
-    **data배열 또는 배열의 시퀀스**
+    **data : 배열 또는 배열의 시퀀스**
       기반 배열에 추가할 필드를 저장하는 배열 또는 배열의 시퀀스.
 
-    **dtypes데이터 타입의 시퀀스, 선택 사항**
+    **dtypes : 데이터 타입의 시퀀스, 선택 사항**
       데이터 타입 또는 데이터 타입의 시퀀스. None이면 *data*에서 데이터 타입을 추정합니다.
 
   **반환값:**
-    **appended_arraynp.recarray**
+    **appended_array : np.recarray**
 
   더 보기
 
@@ -910,10 +910,10 @@ dtype((numpy.record, [('foo', '<i4'), ('bar', '<f4'), ('baz', 'S10')]))
   중첩 구조체를 지원하면서 input의 필드로 output의 필드를 채웁니다.
 
   **매개변수:**
-    **inputndarray**
+    **input : ndarray**
       입력 배열.
 
-    **outputndarray**
+    **output : ndarray**
       출력 배열.
 
   참고 사항
@@ -937,10 +937,10 @@ dtype((numpy.record, [('foo', '<i4'), ('bar', '<f4'), ('baz', 'S10')]))
   중첩 필드가 지원됩니다.
 
   **매개변수:**
-    **basendarray**
+    **base : ndarray**
       필드를 수정해야 하는 입력 배열.
 
-    **namemapper딕셔너리**
+    **namemapper : 딕셔너리**
       이전 필드 이름을 새 이름에 매핑하는 딕셔너리.
 
   예제
@@ -960,24 +960,24 @@ dtype((numpy.record, [('foo', '<i4'), ('bar', '<f4'), ('baz', 'S10')]))
 
   구조화된 데이터 타입의 메모리 레이아웃은 필드가 임의의 바이트 오프셋에 놓이는 것을 허용합니다. 이는 필드가 패딩 바이트로 분리될 수 있고, 오프셋이 단조 증가하지 않을 수 있으며, 서로 겹칠 수 있다는 뜻입니다.
 
-  이 메서드는 겹침을 모두 제거하고 바이트 오프셋이 증가하도록 메모리에서 필드의 순서를 바꾸며, [`numpy.dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)")의 *align* 옵션처럼 동작하는 *align* 옵션에 따라 패딩 바이트를 추가하거나 제거합니다.
+  이 메서드는 겹침을 모두 제거하고 바이트 오프셋이 증가하도록 메모리에서 필드의 순서를 바꾸며, [`numpy.dtype`](../reference/generated/numpy.dtype.md#numpy.dtype "numpy.dtype")의 *align* 옵션처럼 동작하는 *align* 옵션에 따라 패딩 바이트를 추가하거나 제거합니다.
 
   *align=False*이면 이 메서드는 각 필드가 이전 필드가 끝난 바이트에서 시작하고 모든 패딩 바이트가 제거된 “빈틈없이 채워진(packed)” 메모리 레이아웃을 만듭니다.
 
   *align=True*이면 이 메서드는 필요에 따라 패딩 바이트를 추가하여, 각 필드의 오프셋이 그 정렬 값의 배수이고 전체 itemsize가 가장 큰 정렬 값의 배수인 “정렬된(aligned)” 메모리 레이아웃을 만듭니다.
 
   **매개변수:**
-    **andarray 또는 dtype**
+    **a : ndarray 또는 dtype**
       필드를 다시 채울 배열 또는 dtype.
 
-    **align불리언**
+    **align : 불리언**
       참이면 “정렬된” 메모리 레이아웃을 사용하고, 그렇지 않으면 “빈틈없이 채워진” 레이아웃을 사용합니다.
 
-    **recurse불리언**
+    **recurse : 불리언**
       True이면 중첩 구조체도 다시 채웁니다.
 
   **반환값:**
-    **repackedndarray 또는 dtype**
+    **repacked : ndarray 또는 dtype**
       필드를 다시 채운 *a*의 사본, 또는 다시 채울 필요가 없었다면 *a* 자체.
 
   예제
@@ -1014,14 +1014,14 @@ dtype((numpy.record, [('foo', '<i4'), ('bar', '<f4'), ('baz', 'S10')]))
   required_dtype의 필드 이름이 입력 배열에 없으면, 출력 배열에 그 필드를 만들고 0으로 설정합니다.
 
   **매개변수:**
-    **andarray**
+    **a : ndarray**
       캐스팅할 배열
 
-    **required_dtypedtype**
+    **required_dtype : dtype**
       출력 배열의 데이터 타입
 
   **반환값:**
-    **outndarray**
+    **out : ndarray**
       입력 배열에서 이름이 같은 필드의 값을 복사한, 새 dtype의 배열
 
   예제
@@ -1045,19 +1045,19 @@ dtype((numpy.record, [('foo', '<i4'), ('bar', '<f4'), ('baz', 'S10')]))
   배열을 필드별로 겹쳐 쌓습니다
 
   **매개변수:**
-    **arrays배열 또는 시퀀스**
+    **arrays : 배열 또는 시퀀스**
       입력 배열의 시퀀스.
 
-    **defaults딕셔너리, 선택 사항**
+    **defaults : 딕셔너리, 선택 사항**
       필드 이름을 해당 기본값에 매핑하는 딕셔너리.
 
-    **usemask{True, False}, 선택 사항**
+    **usemask : {True, False}, 선택 사항**
       MaskedArray(*asrecarray==True*이면 MaskedRecords)를 반환할지, 아니면 ndarray를 반환할지 여부.
 
-    **asrecarray{False, True}, 선택 사항**
+    **asrecarray : {False, True}, 선택 사항**
       recarray(*usemask==True*이면 MaskedRecords)를 반환할지, 아니면 그냥 유연한 타입의 ndarray를 반환할지 여부.
 
-    **autoconvert{False, True}, 선택 사항**
+    **autoconvert : {False, True}, 선택 사항**
       필드의 타입을 최대 타입으로 자동 캐스팅할지 여부.
 
   예제
@@ -1090,22 +1090,22 @@ dtype((numpy.record, [('foo', '<i4'), ('bar', '<f4'), ('baz', 'S10')]))
   중첩 필드와 모든 부분 배열 필드의 각 요소는 모두 하나의 필드 요소로 셉니다.
 
   **매개변수:**
-    **arrndarray**
+    **arr : ndarray**
       변환할 구조화된 배열 또는 dtype. object 데이터 타입을 포함할 수 없습니다.
 
-    **dtypedtype, 선택 사항**
+    **dtype : dtype, 선택 사항**
       출력되는 구조화되지 않은 배열의 dtype.
 
-    **copybool, 선택 사항**
-      참이면 항상 사본을 반환합니다. 거짓이면, 필드의 *dtype*과 스트라이드가 적합하고 배열 하위 타입이 [`numpy.ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)"), [`numpy.recarray`](https://numpy.org/doc/2.5/reference/generated/numpy.recarray.html#numpy.recarray "(numpyref에서)"), [`numpy.memmap`](https://numpy.org/doc/2.5/reference/generated/numpy.memmap.html#numpy.memmap "(numpyref에서)") 중 하나인 경우와 같이 가능할 때 뷰를 반환합니다.
+    **copy : bool, 선택 사항**
+      참이면 항상 사본을 반환합니다. 거짓이면, 필드의 *dtype*과 스트라이드가 적합하고 배열 하위 타입이 [`numpy.ndarray`](../reference/generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray"), [`numpy.recarray`](https://numpy.org/doc/2.5/reference/generated/numpy.recarray.html#numpy.recarray "(numpyref에서)"), [`numpy.memmap`](https://numpy.org/doc/2.5/reference/generated/numpy.memmap.html#numpy.memmap "(numpyref에서)") 중 하나인 경우와 같이 가능할 때 뷰를 반환합니다.
 
       버전 1.25.0에서 변경: 이제 필드가 균일한 스트라이드로 떨어져 있으면 뷰를 반환할 수 있습니다.
 
-    **casting{‘no’, ‘equiv’, ‘safe’, ‘same_kind’, ‘unsafe’}, 선택 사항**
-      [`numpy.ndarray.astype`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.astype.html#numpy.ndarray.astype "(numpyref에서)")의 casting 인수를 참고하세요. 어떤 종류의 데이터 캐스팅이 일어날 수 있는지 제어합니다.
+    **casting : {‘no’, ‘equiv’, ‘safe’, ‘same_kind’, ‘unsafe’}, 선택 사항**
+      [`numpy.ndarray.astype`](../reference/generated/numpy.ndarray.astype.md#numpy.ndarray.astype "numpy.ndarray.astype")의 casting 인수를 참고하세요. 어떤 종류의 데이터 캐스팅이 일어날 수 있는지 제어합니다.
 
   **반환값:**
-    **unstructuredndarray**
+    **unstructured : ndarray**
       차원이 하나 더 많은 구조화되지 않은 배열.
 
   예제
@@ -1143,26 +1143,26 @@ dtype((numpy.record, [('foo', '<i4'), ('bar', '<f4'), ('baz', 'S10')]))
   중첩 필드와 모든 부분 배열 필드의 각 요소는 모두 필드 요소 수에 포함됩니다.
 
   **매개변수:**
-    **arrndarray**
+    **arr : ndarray**
       변환할 구조화되지 않은 배열 또는 dtype.
 
-    **dtypedtype, 선택 사항**
+    **dtype : dtype, 선택 사항**
       출력 배열의 구조화된 dtype
 
-    **names문자열 리스트, 선택 사항**
+    **names : 문자열 리스트, 선택 사항**
       dtype을 제공하지 않으면 출력 dtype의 필드 이름을 순서대로 지정합니다. 필드의 dtype은 입력 배열과 같습니다.
 
-    **align불리언, 선택 사항**
+    **align : 불리언, 선택 사항**
       정렬된 메모리 레이아웃을 만들지 여부.
 
-    **copybool, 선택 사항**
-      [`numpy.ndarray.astype`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.astype.html#numpy.ndarray.astype "(numpyref에서)")의 copy 인수를 참고하세요. 참이면 항상 사본을 반환합니다. 거짓이고 *dtype* 요구 사항이 충족되면 뷰를 반환합니다.
+    **copy : bool, 선택 사항**
+      [`numpy.ndarray.astype`](../reference/generated/numpy.ndarray.astype.md#numpy.ndarray.astype "numpy.ndarray.astype")의 copy 인수를 참고하세요. 참이면 항상 사본을 반환합니다. 거짓이고 *dtype* 요구 사항이 충족되면 뷰를 반환합니다.
 
-    **casting{‘no’, ‘equiv’, ‘safe’, ‘same_kind’, ‘unsafe’}, 선택 사항**
-      [`numpy.ndarray.astype`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.astype.html#numpy.ndarray.astype "(numpyref에서)")의 casting 인수를 참고하세요. 어떤 종류의 데이터 캐스팅이 일어날 수 있는지 제어합니다.
+    **casting : {‘no’, ‘equiv’, ‘safe’, ‘same_kind’, ‘unsafe’}, 선택 사항**
+      [`numpy.ndarray.astype`](../reference/generated/numpy.ndarray.astype.md#numpy.ndarray.astype "numpy.ndarray.astype")의 casting 인수를 참고하세요. 어떤 종류의 데이터 캐스팅이 일어날 수 있는지 제어합니다.
 
   **반환값:**
-    **structuredndarray**
+    **structured : ndarray**
       차원이 더 적은 구조화된 배열.
 
   예제

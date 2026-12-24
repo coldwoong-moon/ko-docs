@@ -113,7 +113,7 @@ Out[6]:
 7  foo  three -1.044236  0.271860
 ```
 
-DataFrame에서는 [`groupby()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.groupby.html#pandas.DataFrame.groupby "(pandasref에서)")를 호출해 GroupBy 객체를 얻습니다. 이 메서드는 `pandas.api.typing.DataFrameGroupBy` 인스턴스를 반환합니다. 자연스럽게 `A` 열이나 `B` 열, 또는 둘 다로 그룹화할 수 있습니다.
+DataFrame에서는 [`groupby()`](../reference/api/pandas.DataFrame.groupby.md#pandas.DataFrame.groupby "pandas.DataFrame.groupby")를 호출해 GroupBy 객체를 얻습니다. 이 메서드는 `pandas.api.typing.DataFrameGroupBy` 인스턴스를 반환합니다. 자연스럽게 `A` 열이나 `B` 열, 또는 둘 다로 그룹화할 수 있습니다.
 
 ```ipython
 In [7]: grouped = df.groupby("A")
@@ -140,7 +140,7 @@ In [10]: def get_letter_type(letter):
 In [11]: grouped = df.T.groupby(get_letter_type)
 ```
 
-pandas [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)") 객체는 중복 값을 지원합니다. groupby 연산에서 고유하지 않은 인덱스를 그룹 키로 사용하면 같은 인덱스 값의 모든 값이 하나의 그룹에 있는 것으로 간주되므로, 집계 함수의 출력에는 고유한 인덱스 값만 있게 됩니다.
+pandas [`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index") 객체는 중복 값을 지원합니다. groupby 연산에서 고유하지 않은 인덱스를 그룹 키로 사용하면 같은 인덱스 값의 모든 값이 하나의 그룹에 있는 것으로 간주되므로, 집계 함수의 출력에는 고유한 인덱스 값만 있게 됩니다.
 
 ```ipython
 In [12]: index = [1, 2, 3, 1, 2, 3]
@@ -449,7 +449,7 @@ dtype: float64
 
 ### 인덱스 레벨과 열로 DataFrame 그룹화하기
 
-DataFrame은 열과 인덱스 레벨의 조합으로 그룹화할 수 있습니다. 열 이름과 인덱스 이름을 모두 지정하거나 [`Grouper`](https://pandas.pydata.org/docs/reference/api/pandas.Grouper.html#pandas.Grouper "(pandasref에서)")를 사용할 수 있습니다.
+DataFrame은 열과 인덱스 레벨의 조합으로 그룹화할 수 있습니다. 열 이름과 인덱스 이름을 모두 지정하거나 [`Grouper`](../reference/api/pandas.Grouper.md#pandas.Grouper "pandas.Grouper")를 사용할 수 있습니다.
 
 먼저 MultiIndex가 있는 DataFrame을 만들어 봅시다.
 
@@ -561,7 +561,7 @@ In [68]: grouped_D = grouped["D"]
 
 ```ipython
 In [69]: df["C"].groupby(df["A"])
-Out[69]: <pandas.api.typing.SeriesGroupBy object at 0x7fee64a32c50>
+Out[69]: <pandas.api.typing.SeriesGroupBy object at 0x7f1d2bc033e0>
 ```
 
 또한 이 방법은 전달한 키에서 파생된 내부 그룹화 정보를 다시 계산하지 않습니다.
@@ -639,7 +639,7 @@ In [73]: for name, group in df.groupby(['A', 'B']):
 
 ## 그룹 선택하기
 
-단일 그룹은 [`DataFrameGroupBy.get_group()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.get_group.html#pandas.api.typing.DataFrameGroupBy.get_group "(pandasref에서)")으로 선택할 수 있습니다.
+단일 그룹은 [`DataFrameGroupBy.get_group()`](../reference/api/pandas.api.typing.DataFrameGroupBy.get_group.md#pandas.api.typing.DataFrameGroupBy.get_group "pandas.api.typing.DataFrameGroupBy.get_group")으로 선택할 수 있습니다.
 
 ```ipython
 In [74]: grouped.get_group("bar")
@@ -707,24 +707,24 @@ Out[79]:
 | --- | --- |
 | [`any()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.any.html#pandas.api.typing.DataFrameGroupBy.any "(pandasref에서)") | 그룹의 값 중 참으로 평가되는 것이 있는지 계산합니다 |
 | [`all()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.all.html#pandas.api.typing.DataFrameGroupBy.all "(pandasref에서)") | 그룹의 모든 값이 참으로 평가되는지 계산합니다 |
-| [`count()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.count.html#pandas.api.typing.DataFrameGroupBy.count "(pandasref에서)") | 그룹에서 NA가 아닌 값의 수를 계산합니다 |
+| [`count()`](../reference/api/pandas.api.typing.DataFrameGroupBy.count.md#pandas.api.typing.DataFrameGroupBy.count "pandas.api.typing.DataFrameGroupBy.count") | 그룹에서 NA가 아닌 값의 수를 계산합니다 |
 | [`cov()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.cov.html#pandas.api.typing.DataFrameGroupBy.cov "(pandasref에서)") * | 그룹의 공분산을 계산합니다 |
-| [`first()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.first.html#pandas.api.typing.DataFrameGroupBy.first "(pandasref에서)") | 각 그룹에서 처음 나타나는 값을 계산합니다 |
+| [`first()`](../reference/api/pandas.api.typing.DataFrameGroupBy.first.md#pandas.api.typing.DataFrameGroupBy.first "pandas.api.typing.DataFrameGroupBy.first") | 각 그룹에서 처음 나타나는 값을 계산합니다 |
 | [`idxmax()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.idxmax.html#pandas.api.typing.DataFrameGroupBy.idxmax "(pandasref에서)") | 각 그룹에서 최댓값의 인덱스를 계산합니다 |
 | [`idxmin()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.idxmin.html#pandas.api.typing.DataFrameGroupBy.idxmin "(pandasref에서)") | 각 그룹에서 최솟값의 인덱스를 계산합니다 |
-| [`last()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.last.html#pandas.api.typing.DataFrameGroupBy.last "(pandasref에서)") | 각 그룹에서 마지막으로 나타나는 값을 계산합니다 |
-| [`max()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.max.html#pandas.api.typing.DataFrameGroupBy.max "(pandasref에서)") | 각 그룹의 최댓값을 계산합니다 |
-| [`mean()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.mean.html#pandas.api.typing.DataFrameGroupBy.mean "(pandasref에서)") | 각 그룹의 평균을 계산합니다 |
+| [`last()`](../reference/api/pandas.api.typing.DataFrameGroupBy.last.md#pandas.api.typing.DataFrameGroupBy.last "pandas.api.typing.DataFrameGroupBy.last") | 각 그룹에서 마지막으로 나타나는 값을 계산합니다 |
+| [`max()`](../reference/api/pandas.api.typing.DataFrameGroupBy.max.md#pandas.api.typing.DataFrameGroupBy.max "pandas.api.typing.DataFrameGroupBy.max") | 각 그룹의 최댓값을 계산합니다 |
+| [`mean()`](../reference/api/pandas.api.typing.DataFrameGroupBy.mean.md#pandas.api.typing.DataFrameGroupBy.mean "pandas.api.typing.DataFrameGroupBy.mean") | 각 그룹의 평균을 계산합니다 |
 | [`median()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.median.html#pandas.api.typing.DataFrameGroupBy.median "(pandasref에서)") | 각 그룹의 중앙값을 계산합니다 |
-| [`min()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.min.html#pandas.api.typing.DataFrameGroupBy.min "(pandasref에서)") | 각 그룹의 최솟값을 계산합니다 |
-| [`nunique()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.nunique.html#pandas.api.typing.DataFrameGroupBy.nunique "(pandasref에서)") | 각 그룹에서 고유한 값의 수를 계산합니다 |
+| [`min()`](../reference/api/pandas.api.typing.DataFrameGroupBy.min.md#pandas.api.typing.DataFrameGroupBy.min "pandas.api.typing.DataFrameGroupBy.min") | 각 그룹의 최솟값을 계산합니다 |
+| [`nunique()`](../reference/api/pandas.api.typing.DataFrameGroupBy.nunique.md#pandas.api.typing.DataFrameGroupBy.nunique "pandas.api.typing.DataFrameGroupBy.nunique") | 각 그룹에서 고유한 값의 수를 계산합니다 |
 | [`prod()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.prod.html#pandas.api.typing.DataFrameGroupBy.prod "(pandasref에서)") | 각 그룹에 있는 값의 곱을 계산합니다 |
 | [`quantile()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.quantile.html#pandas.api.typing.DataFrameGroupBy.quantile "(pandasref에서)") | 각 그룹에 있는 값의 주어진 분위수를 계산합니다 |
 | [`sem()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.sem.html#pandas.api.typing.DataFrameGroupBy.sem "(pandasref에서)") | 각 그룹에 있는 값의 평균의 표준 오차를 계산합니다 |
-| [`size()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.size.html#pandas.api.typing.DataFrameGroupBy.size "(pandasref에서)") | 각 그룹에 있는 값의 수를 계산합니다 |
+| [`size()`](../reference/api/pandas.api.typing.DataFrameGroupBy.size.md#pandas.api.typing.DataFrameGroupBy.size "pandas.api.typing.DataFrameGroupBy.size") | 각 그룹에 있는 값의 수를 계산합니다 |
 | [`skew()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.skew.html#pandas.api.typing.DataFrameGroupBy.skew "(pandasref에서)") * | 각 그룹에 있는 값의 왜도를 계산합니다 |
-| [`std()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.std.html#pandas.api.typing.DataFrameGroupBy.std "(pandasref에서)") | 각 그룹에 있는 값의 표준 편차를 계산합니다 |
-| [`sum()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.sum.html#pandas.api.typing.DataFrameGroupBy.sum "(pandasref에서)") | 각 그룹에 있는 값의 합을 계산합니다 |
+| [`std()`](../reference/api/pandas.api.typing.DataFrameGroupBy.std.md#pandas.api.typing.DataFrameGroupBy.std "pandas.api.typing.DataFrameGroupBy.std") | 각 그룹에 있는 값의 표준 편차를 계산합니다 |
+| [`sum()`](../reference/api/pandas.api.typing.DataFrameGroupBy.sum.md#pandas.api.typing.DataFrameGroupBy.sum "pandas.api.typing.DataFrameGroupBy.sum") | 각 그룹에 있는 값의 합을 계산합니다 |
 | [`var()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.var.html#pandas.api.typing.DataFrameGroupBy.var "(pandasref에서)") | 각 그룹에 있는 값의 분산을 계산합니다 |
 
 몇 가지 예는 다음과 같습니다.
@@ -766,7 +766,7 @@ foo  one      2
 dtype: int64
 ```
 
-[`DataFrameGroupBy.describe()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.describe.html#pandas.api.typing.DataFrameGroupBy.describe "(pandasref에서)") 메서드 자체는 축소 연산이 아니지만, 각 그룹에 관한 요약 통계량 모음을 편리하게 만드는 데 사용할 수 있습니다.
+[`DataFrameGroupBy.describe()`](../reference/api/pandas.api.typing.DataFrameGroupBy.describe.md#pandas.api.typing.DataFrameGroupBy.describe "pandas.api.typing.DataFrameGroupBy.describe") 메서드 자체는 축소 연산이 아니지만, 각 그룹에 관한 요약 통계량 모음을 편리하게 만드는 데 사용할 수 있습니다.
 
 ```ipython
 In [84]: grouped.describe()
@@ -784,7 +784,7 @@ foo one     2.0 -0.491888  0.117887  ...  0.807291  1.076676  1.346061
 [6 rows x 16 columns]
 ```
 
-또 다른 집계 예제는 각 그룹의 고유한 값의 수를 계산하는 것입니다. 이는 고유한 값의 수만 센다는 점을 제외하면 [`DataFrameGroupBy.value_counts()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.value_counts.html#pandas.api.typing.DataFrameGroupBy.value_counts "(pandasref에서)") 함수와 비슷합니다.
+또 다른 집계 예제는 각 그룹의 고유한 값의 수를 계산하는 것입니다. 이는 고유한 값의 수만 센다는 점을 제외하면 [`DataFrameGroupBy.value_counts()`](../reference/api/pandas.api.typing.DataFrameGroupBy.value_counts.md#pandas.api.typing.DataFrameGroupBy.value_counts "pandas.api.typing.DataFrameGroupBy.value_counts") 함수와 비슷합니다.
 
 ```ipython
 In [85]: ll = [['foo', 1], ['foo', 2], ['foo', 2], ['bar', 1], ['bar', 1]]
@@ -814,13 +814,13 @@ Name: B, dtype: int64
 
 `as_index=False`를 전달하면 입력에서 이름 있는 **인덱스**였는지 *열*이었는지와 관계없이, 집계 기준이 되는 그룹을 이름 있는 열로 **반환합니다**.
 
-### [`aggregate()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.aggregate.html#pandas.api.typing.DataFrameGroupBy.aggregate "(pandasref에서)") 메서드
+### [`aggregate()`](../reference/api/pandas.api.typing.DataFrameGroupBy.aggregate.md#pandas.api.typing.DataFrameGroupBy.aggregate "pandas.api.typing.DataFrameGroupBy.aggregate") 메서드
 
 참고
 
-[`aggregate()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.aggregate.html#pandas.api.typing.DataFrameGroupBy.aggregate "(pandasref에서)") 메서드는 여러 가지 타입의 입력을 받을 수 있습니다. 이 섹션에서는 여러 GroupBy 메서드의 문자열 별칭을 사용하는 방법을 자세히 설명합니다. 다른 입력은 아래 섹션에서 자세히 설명합니다.
+[`aggregate()`](../reference/api/pandas.api.typing.DataFrameGroupBy.aggregate.md#pandas.api.typing.DataFrameGroupBy.aggregate "pandas.api.typing.DataFrameGroupBy.aggregate") 메서드는 여러 가지 타입의 입력을 받을 수 있습니다. 이 섹션에서는 여러 GroupBy 메서드의 문자열 별칭을 사용하는 방법을 자세히 설명합니다. 다른 입력은 아래 섹션에서 자세히 설명합니다.
 
-pandas가 구현하는 모든 축소 메서드는 [`aggregate()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.aggregate.html#pandas.api.typing.DataFrameGroupBy.aggregate "(pandasref에서)")에 문자열로 전달할 수 있습니다. 축약형인 `agg`를 사용하는 것이 좋습니다. 해당 메서드를 호출한 것처럼 동작합니다.
+pandas가 구현하는 모든 축소 메서드는 [`aggregate()`](../reference/api/pandas.api.typing.DataFrameGroupBy.aggregate.md#pandas.api.typing.DataFrameGroupBy.aggregate "pandas.api.typing.DataFrameGroupBy.aggregate")에 문자열로 전달할 수 있습니다. 축약형인 `agg`를 사용하는 것이 좋습니다. 해당 메서드를 호출한 것처럼 동작합니다.
 
 ```ipython
 In [89]: grouped = df.groupby("A")
@@ -868,7 +868,7 @@ Out[95]:
 1  foo -1.796421  2.824590
 ```
 
-열 이름이 결과 `MultiIndex`에 저장되므로 DataFrame 함수 [`DataFrame.reset_index()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.reset_index.html#pandas.DataFrame.reset_index "(pandasref에서)")를 사용해 같은 결과를 얻을 수도 있다는 점에 유의하세요. 다만 이렇게 하면 추가 사본이 만들어집니다.
+열 이름이 결과 `MultiIndex`에 저장되므로 DataFrame 함수 [`DataFrame.reset_index()`](../reference/api/pandas.DataFrame.reset_index.md#pandas.DataFrame.reset_index "pandas.DataFrame.reset_index")를 사용해 같은 결과를 얻을 수도 있다는 점에 유의하세요. 다만 이렇게 하면 추가 사본이 만들어집니다.
 
 ```ipython
 In [96]: df.groupby(["A", "B"]).agg("sum").reset_index()
@@ -1044,10 +1044,10 @@ foo    2.337259   -0.215962
 
 ### 이름 있는 집계
 
-*출력 열 이름을 제어하면서* 열별 집계를 지원하기 위해, pandas는 [`DataFrameGroupBy.agg()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.agg.html#pandas.api.typing.DataFrameGroupBy.agg "(pandasref에서)")와 [`SeriesGroupBy.agg()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.SeriesGroupBy.agg.html#pandas.api.typing.SeriesGroupBy.agg "(pandasref에서)")에서 “이름 있는 집계”라고 하는 특수한 구문을 받습니다. 여기서
+*출력 열 이름을 제어하면서* 열별 집계를 지원하기 위해, pandas는 [`DataFrameGroupBy.agg()`](../reference/api/pandas.api.typing.DataFrameGroupBy.agg.md#pandas.api.typing.DataFrameGroupBy.agg "pandas.api.typing.DataFrameGroupBy.agg")와 [`SeriesGroupBy.agg()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.SeriesGroupBy.agg.html#pandas.api.typing.SeriesGroupBy.agg "(pandasref에서)")에서 “이름 있는 집계”라고 하는 특수한 구문을 받습니다. 여기서
 
 - 키워드는 *출력* 열 이름입니다
-- 값은 첫 번째 요소가 선택할 열이고 두 번째 요소가 그 열에 적용할 집계인 튜플입니다. pandas는 인수가 무엇인지 더 명확하게 하기 위해 `['column', 'aggfunc']` 필드가 있는 [`NamedAgg`](https://pandas.pydata.org/docs/reference/api/pandas.NamedAgg.html#pandas.NamedAgg "(pandasref에서)") namedtuple을 제공합니다. 평소와 같이 집계는 콜러블이나 문자열 별칭일 수 있습니다.
+- 값은 첫 번째 요소가 선택할 열이고 두 번째 요소가 그 열에 적용할 집계인 튜플입니다. pandas는 인수가 무엇인지 더 명확하게 하기 위해 `['column', 'aggfunc']` 필드가 있는 [`NamedAgg`](../reference/api/pandas.NamedAgg.md#pandas.NamedAgg "pandas.NamedAgg") namedtuple을 제공합니다. 평소와 같이 집계는 콜러블이나 문자열 별칭일 수 있습니다.
 
 ```ipython
 In [109]: animals
@@ -1071,7 +1071,7 @@ cat          9.1         9.5            8.90
 dog          6.0        34.0          102.75
 ```
 
-[`NamedAgg`](https://pandas.pydata.org/docs/reference/api/pandas.NamedAgg.html#pandas.NamedAgg "(pandasref에서)")는 `namedtuple`일 뿐입니다. 일반 튜플도 허용됩니다.
+[`NamedAgg`](../reference/api/pandas.NamedAgg.md#pandas.NamedAgg "pandas.NamedAgg")는 `namedtuple`일 뿐입니다. 일반 튜플도 허용됩니다.
 
 ```ipython
 In [111]: animals.groupby("kind").agg(
@@ -1183,7 +1183,7 @@ Name: max_speed, dtype: float64
 
 참고
 
-변환은 결과를 분할하는 데 사용된 그룹화를 포함하지 않으므로, [`DataFrame.groupby()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.groupby.html#pandas.DataFrame.groupby "(pandasref에서)")와 [`Series.groupby()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.groupby.html#pandas.Series.groupby "(pandasref에서)")의 `as_index`와 `sort` 인수는 효과가 없습니다.
+변환은 결과를 분할하는 데 사용된 그룹화를 포함하지 않으므로, [`DataFrame.groupby()`](../reference/api/pandas.DataFrame.groupby.md#pandas.DataFrame.groupby "pandas.DataFrame.groupby")와 [`Series.groupby()`](../reference/api/pandas.Series.groupby.md#pandas.Series.groupby "pandas.Series.groupby")의 `as_index`와 `sort` 인수는 효과가 없습니다.
 
 변환의 일반적인 용도는 결과를 원래 DataFrame에 다시 추가하는 것입니다.
 
@@ -1222,11 +1222,11 @@ GroupBy의 다음 메서드들은 변환으로 동작합니다.
 | [`rank()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.rank.html#pandas.api.typing.DataFrameGroupBy.rank "(pandasref에서)") | 각 그룹 안에서 각 값의 순위를 계산합니다 |
 | [`shift()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.shift.html#pandas.api.typing.DataFrameGroupBy.shift "(pandasref에서)") | 각 그룹 안에서 값을 위나 아래로 이동합니다 |
 
-또한 내장 집계 메서드를 [`transform()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.transform.html#pandas.api.typing.DataFrameGroupBy.transform "(pandasref에서)")에 문자열로 전달하면(다음 섹션 참고) 결과를 그룹 전체로 브로드캐스팅하여 변환된 결과를 만듭니다. 집계 메서드에 효율적인 구현이 있으면 이것도 성능이 좋습니다.
+또한 내장 집계 메서드를 [`transform()`](../reference/api/pandas.api.typing.DataFrameGroupBy.transform.md#pandas.api.typing.DataFrameGroupBy.transform "pandas.api.typing.DataFrameGroupBy.transform")에 문자열로 전달하면(다음 섹션 참고) 결과를 그룹 전체로 브로드캐스팅하여 변환된 결과를 만듭니다. 집계 메서드에 효율적인 구현이 있으면 이것도 성능이 좋습니다.
 
-### [`transform()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.transform.html#pandas.api.typing.DataFrameGroupBy.transform "(pandasref에서)") 메서드
+### [`transform()`](../reference/api/pandas.api.typing.DataFrameGroupBy.transform.md#pandas.api.typing.DataFrameGroupBy.transform "pandas.api.typing.DataFrameGroupBy.transform") 메서드
 
-[집계 메서드](#groupby-aggregate-agg)와 비슷하게, [`transform()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.transform.html#pandas.api.typing.DataFrameGroupBy.transform "(pandasref에서)") 메서드는 앞 섹션의 내장 변환 메서드에 대한 문자열 별칭을 받을 수 있습니다. 내장 집계 메서드에 대한 문자열 별칭*도* 받을 수 있습니다. 집계 메서드를 제공하면 결과가 그룹 전체로 브로드캐스팅됩니다.
+[집계 메서드](#groupby-aggregate-agg)와 비슷하게, [`transform()`](../reference/api/pandas.api.typing.DataFrameGroupBy.transform.md#pandas.api.typing.DataFrameGroupBy.transform "pandas.api.typing.DataFrameGroupBy.transform") 메서드는 앞 섹션의 내장 변환 메서드에 대한 문자열 별칭을 받을 수 있습니다. 내장 집계 메서드에 대한 문자열 별칭*도* 받을 수 있습니다. 집계 메서드를 제공하면 결과가 그룹 전체로 브로드캐스팅됩니다.
 
 ```ipython
 In [124]: speeds
@@ -1259,7 +1259,7 @@ monkey       138.2
 leopard      138.2
 ```
 
-문자열 별칭 외에 [`transform()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.transform.html#pandas.api.typing.DataFrameGroupBy.transform "(pandasref에서)") 메서드는 사용자 정의 함수(UDF)도 받을 수 있습니다. UDF는 다음을 만족해야 합니다.
+문자열 별칭 외에 [`transform()`](../reference/api/pandas.api.typing.DataFrameGroupBy.transform.md#pandas.api.typing.DataFrameGroupBy.transform "pandas.api.typing.DataFrameGroupBy.transform") 메서드는 사용자 정의 함수(UDF)도 받을 수 있습니다. UDF는 다음을 만족해야 합니다.
 
 - 그룹 청크와 크기가 같거나 그룹 청크의 크기로 브로드캐스팅할 수 있는 결과를 반환합니다(예: 스칼라, `grouped.transform(lambda x: x.iloc[-1])`).
 - 그룹 청크에 대해 열별로 동작합니다. 변환은 chunk.apply를 사용해 첫 번째 그룹 청크에 적용됩니다.
@@ -1641,7 +1641,7 @@ GroupBy의 다음 메서드들은 필터링으로 동작합니다. 이 메서드
 
 | 메서드 | 설명 |
 | --- | --- |
-| [`head()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.head.html#pandas.api.typing.DataFrameGroupBy.head "(pandasref에서)") | 각 그룹의 맨 위 행을 선택합니다 |
+| [`head()`](../reference/api/pandas.api.typing.DataFrameGroupBy.head.md#pandas.api.typing.DataFrameGroupBy.head "pandas.api.typing.DataFrameGroupBy.head") | 각 그룹의 맨 위 행을 선택합니다 |
 | [`nth()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.nth.html#pandas.api.typing.DataFrameGroupBy.nth "(pandasref에서)") | 각 그룹의 n번째 행을 선택합니다 |
 | [`tail()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.tail.html#pandas.api.typing.DataFrameGroupBy.tail "(pandasref에서)") | 각 그룹의 맨 아래 행을 선택합니다 |
 
@@ -2010,7 +2010,7 @@ Out[212]: CategoricalDtype(categories=['a', 'b'], ordered=False, categories_dtyp
 
 ### NA 그룹 처리
 
-`NA`는 [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)"), `NaN`, `NaT`, `None`을 포함한 모든 `NA` 값을 가리킵니다. 그룹화 키에 `NA` 값이 있으면 기본적으로 제외됩니다. 다시 말해 “`NA` 그룹”은 삭제됩니다. `dropna=False`를 지정하면 NA 그룹을 포함할 수 있습니다.
+`NA`는 [`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA"), `NaN`, `NaT`, `None`을 포함한 모든 `NA` 값을 가리킵니다. 그룹화 키에 `NA` 값이 있으면 기본적으로 제외됩니다. 다시 말해 “`NA` 그룹”은 삭제됩니다. `dropna=False`를 지정하면 NA 그룹을 포함할 수 있습니다.
 
 ```ipython
 In [213]: df = pd.DataFrame({"key": [1.0, 1.0, np.nan, 2.0, np.nan], "A": [1, 2, 3, 4, 5]})
@@ -2520,7 +2520,7 @@ Store_2 Product_1  32.972837  5.237589
 
 ### 여러 열의 인수분해
 
-[`DataFrameGroupBy.ngroup()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.ngroup.html#pandas.api.typing.DataFrameGroupBy.ngroup "(pandasref에서)")을 사용하면 ([재구성 API](reshaping.md#reshaping-factorize)에서 더 자세히 설명한) [`factorize()`](https://pandas.pydata.org/docs/reference/api/pandas.factorize.html#pandas.factorize "(pandasref에서)")와 비슷한 방식으로 그룹에 관한 정보를 추출할 수 있으며, 이는 타입이 섞여 있고 출처가 다른 여러 열에 자연스럽게 적용됩니다. 그룹 행 사이의 관계가 내용보다 중요할 때 처리 과정에서 범주형과 비슷한 중간 단계로, 또는 정수 인코딩만 받는 알고리즘의 입력으로 유용할 수 있습니다. (완전한 범주형 데이터에 대한 pandas의 지원에 관한 자세한 내용은 [범주형 소개](categorical.md#categorical)와 [API 문서](../reference/arrays.md#api-arrays-categorical)를 참고하세요.)
+[`DataFrameGroupBy.ngroup()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.ngroup.html#pandas.api.typing.DataFrameGroupBy.ngroup "(pandasref에서)")을 사용하면 ([재구성 API](reshaping.md#reshaping-factorize)에서 더 자세히 설명한) [`factorize()`](../reference/api/pandas.factorize.md#pandas.factorize "pandas.factorize")와 비슷한 방식으로 그룹에 관한 정보를 추출할 수 있으며, 이는 타입이 섞여 있고 출처가 다른 여러 열에 자연스럽게 적용됩니다. 그룹 행 사이의 관계가 내용보다 중요할 때 처리 과정에서 범주형과 비슷한 중간 단계로, 또는 정수 인코딩만 받는 알고리즘의 입력으로 유용할 수 있습니다. (완전한 범주형 데이터에 대한 pandas의 지원에 관한 자세한 내용은 [범주형 소개](categorical.md#categorical)와 [API 문서](../reference/arrays.md#api-arrays-categorical)를 참고하세요.)
 
 ```ipython
 In [270]: dfg = pd.DataFrame({"A": [1, 1, 2, 3, 2], "B": list("aaaba")})

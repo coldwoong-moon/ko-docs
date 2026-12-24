@@ -20,25 +20,25 @@ In [2]: import numpy as np
 
 | pandas | SPSS |
 | --- | --- |
-| [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") | 데이터 파일 |
+| [`DataFrame`](../../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") | 데이터 파일 |
 | 열 | 변수 |
 | 행 | 케이스 |
 | groupby | 파일 분할 |
 | `NaN` | 시스템 결측 |
 
-### [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")
+### [`DataFrame`](../../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")
 
-pandas의 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")은 SPSS 데이터 파일과 유사합니다. 즉, 타입이 서로 다를 수 있는 레이블이 붙은 열을 가진 2차원 데이터 소스입니다. 이 문서에서 보겠지만, SPSS에서 수행할 수 있는 거의 모든 연산은 pandas에서도 할 수 있습니다.
+pandas의 [`DataFrame`](../../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")은 SPSS 데이터 파일과 유사합니다. 즉, 타입이 서로 다를 수 있는 레이블이 붙은 열을 가진 2차원 데이터 소스입니다. 이 문서에서 보겠지만, SPSS에서 수행할 수 있는 거의 모든 연산은 pandas에서도 할 수 있습니다.
 
-### [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")
+### [`Series`](../../reference/api/pandas.Series.md#pandas.Series "pandas.Series")
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 열 하나를 나타내는 자료 구조입니다. SPSS에는 단일 변수를 위한 별도의 자료 구조가 없지만, 일반적으로 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")를 다루는 것은 SPSS에서 변수를 다루는 것과 유사합니다.
+[`Series`](../../reference/api/pandas.Series.md#pandas.Series "pandas.Series")는 [`DataFrame`](../../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 열 하나를 나타내는 자료 구조입니다. SPSS에는 단일 변수를 위한 별도의 자료 구조가 없지만, 일반적으로 [`Series`](../../reference/api/pandas.Series.md#pandas.Series "pandas.Series")를 다루는 것은 SPSS에서 변수를 다루는 것과 유사합니다.
 
-### [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)")
+### [`Index`](../../reference/api/pandas.Index.md#pandas.Index "pandas.Index")
 
-모든 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")과 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")에는 데이터의 *행*에 붙는 레이블인 [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)")가 있습니다. SPSS에서는 케이스에 1부터 순서대로 번호가 매겨질 뿐이므로 정확히 대응하는 것이 없습니다. pandas에서 인덱스를 지정하지 않으면 기본적으로 [`RangeIndex`](https://pandas.pydata.org/docs/reference/api/pandas.RangeIndex.html#pandas.RangeIndex "(pandasref에서)")가 사용됩니다(첫 번째 행 = 0, 두 번째 행 = 1 등).
+모든 [`DataFrame`](../../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")과 [`Series`](../../reference/api/pandas.Series.md#pandas.Series "pandas.Series")에는 데이터의 *행*에 붙는 레이블인 [`Index`](../../reference/api/pandas.Index.md#pandas.Index "pandas.Index")가 있습니다. SPSS에서는 케이스에 1부터 순서대로 번호가 매겨질 뿐이므로 정확히 대응하는 것이 없습니다. pandas에서 인덱스를 지정하지 않으면 기본적으로 [`RangeIndex`](https://pandas.pydata.org/docs/reference/api/pandas.RangeIndex.html#pandas.RangeIndex "(pandasref에서)")가 사용됩니다(첫 번째 행 = 0, 두 번째 행 = 1 등).
 
-레이블이 있는 [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)")나 [`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")를 사용하면 정교한 분석이 가능하고 궁극적으로 pandas에서 이해해야 할 중요한 부분이지만, 이 비교에서는 사실상 [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)")를 무시하고 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 단순히 열의 모음으로 다루겠습니다. [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)")를 효과적으로 사용하는 방법에 관한 더 많은 내용은 [인덱싱 문서](../../user_guide/indexing.md#indexing)를 참고하세요.
+레이블이 있는 [`Index`](../../reference/api/pandas.Index.md#pandas.Index "pandas.Index")나 [`MultiIndex`](../../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")를 사용하면 정교한 분석이 가능하고 궁극적으로 pandas에서 이해해야 할 중요한 부분이지만, 이 비교에서는 사실상 [`Index`](../../reference/api/pandas.Index.md#pandas.Index "pandas.Index")를 무시하고 [`DataFrame`](../../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 단순히 열의 모음으로 다루겠습니다. [`Index`](../../reference/api/pandas.Index.md#pandas.Index "pandas.Index")를 효과적으로 사용하는 방법에 관한 더 많은 내용은 [인덱싱 문서](../../user_guide/indexing.md#indexing)를 참고하세요.
 
 ## 사본과 제자리 연산
 
@@ -81,7 +81,7 @@ FILE > OPEN > DATA
 /VARIABLES=col1 col2 col3.
 ```
 
-pandas에서는 [`read_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv "(pandasref에서)")를 사용합니다.
+pandas에서는 [`read_csv()`](../../reference/api/pandas.read_csv.md#pandas.read_csv "pandas.read_csv")를 사용합니다.
 
 ```python
 url = (
@@ -144,7 +144,7 @@ COMPUTE length = LENGTH(time).
 EXECUTE.
 ```
 
-[`Series.str.len()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.len.html#pandas.Series.str.len "(pandasref에서)")으로 문자열의 길이를 구할 수 있습니다. Python 3에서 모든 문자열은 유니코드 문자열입니다. `len`은 뒤쪽 공백을 포함합니다. 뒤쪽 공백을 제외하려면 `len`과 `rstrip`을 함께 사용하세요.
+[`Series.str.len()`](../../reference/api/pandas.Series.str.len.md#pandas.Series.str.len "pandas.Series.str.len")으로 문자열의 길이를 구할 수 있습니다. Python 3에서 모든 문자열은 유니코드 문자열입니다. `len`은 뒤쪽 공백을 포함합니다. 뒤쪽 공백을 제외하려면 `len`과 `rstrip`을 함께 사용하세요.
 
 ```ipython
 In [3]: tips["time"].str.len()
@@ -188,7 +188,7 @@ COMPUTE lower = LOWER(time).
 EXECUTE.
 ```
 
-대응하는 pandas 메서드는 [`Series.str.upper()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.upper.html#pandas.Series.str.upper "(pandasref에서)"), [`Series.str.lower()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.lower.html#pandas.Series.str.lower "(pandasref에서)"), [`Series.str.title()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.title.html#pandas.Series.str.title "(pandasref에서)")입니다.
+대응하는 pandas 메서드는 [`Series.str.upper()`](../../reference/api/pandas.Series.str.upper.md#pandas.Series.str.upper "pandas.Series.str.upper"), [`Series.str.lower()`](../../reference/api/pandas.Series.str.lower.md#pandas.Series.str.lower "pandas.Series.str.lower"), [`Series.str.title()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.title.html#pandas.Series.str.title "(pandasref에서)")입니다.
 
 ```ipython
 In [5]: firstlast = pd.DataFrame({"string": ["John Smith", "Jane Cook"]})
@@ -234,7 +234,7 @@ Out[13]:
 3   E -1.044236
 ```
 
-pandas DataFrame에는 비슷한 기능을 제공하는 [`merge()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.merge.html#pandas.DataFrame.merge "(pandasref에서)") 메서드가 있습니다. 데이터를 미리 정렬할 필요가 없으며, 여러 조인 종류는 `how` 키워드로 수행합니다.
+pandas DataFrame에는 비슷한 기능을 제공하는 [`merge()`](../../reference/api/pandas.DataFrame.merge.md#pandas.DataFrame.merge "pandas.DataFrame.merge") 메서드가 있습니다. 데이터를 미리 정렬할 필요가 없으며, 여러 조인 종류는 `how` 키워드로 수행합니다.
 
 ```ipython
 In [14]: inner_join = df1.merge(df2, on=["key"], how="inner")
@@ -303,7 +303,7 @@ tips.groupby("sex")[["total_bill", "tip"]].agg(["mean", "std", "min", "max"])
 
 SPSS는 숫자 결측값에 마침표(`.`)를, 문자열 결측값에 빈 공백을 사용합니다. pandas는 숫자 결측값에 `NaN`(숫자가 아님)을, 문자열 결측값에 `None`이나 `NaN`을 사용합니다.
 
-pandas에서는 [`Series.isna()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.isna.html#pandas.Series.isna "(pandasref에서)")와 [`Series.notna()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.notna.html#pandas.Series.notna "(pandasref에서)")를 사용해 행을 필터링할 수 있습니다.
+pandas에서는 [`Series.isna()`](../../reference/api/pandas.Series.isna.md#pandas.Series.isna "pandas.Series.isna")와 [`Series.notna()`](../../reference/api/pandas.Series.notna.md#pandas.Series.notna "pandas.Series.notna")를 사용해 행을 필터링할 수 있습니다.
 
 ```ipython
 In [22]: outer_join[outer_join["value_x"].isna()]

@@ -4,9 +4,9 @@
 
 ## DataFrame 메모리 사용량
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")(인덱스 포함)의 메모리 사용량은 [`info()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.info.html#pandas.DataFrame.info "(pandasref에서)")를 호출할 때 표시됩니다. 설정 옵션 `display.memory_usage`([옵션 목록](options.md#options-available) 참고)는 [`info()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.info.html#pandas.DataFrame.info "(pandasref에서)") 메서드를 호출할 때 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 메모리 사용량을 표시할지 지정합니다.
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")(인덱스 포함)의 메모리 사용량은 [`info()`](../reference/api/pandas.DataFrame.info.md#pandas.DataFrame.info "pandas.DataFrame.info")를 호출할 때 표시됩니다. 설정 옵션 `display.memory_usage`([옵션 목록](options.md#options-available) 참고)는 [`info()`](../reference/api/pandas.DataFrame.info.md#pandas.DataFrame.info "pandas.DataFrame.info") 메서드를 호출할 때 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 메모리 사용량을 표시할지 지정합니다.
 
-예를 들어 아래 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 메모리 사용량은 [`info()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.info.html#pandas.DataFrame.info "(pandasref에서)")를 호출할 때 표시됩니다.
+예를 들어 아래 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 메모리 사용량은 [`info()`](../reference/api/pandas.DataFrame.info.md#pandas.DataFrame.info "pandas.DataFrame.info")를 호출할 때 표시됩니다.
 
 ```ipython
 In [1]: dtypes = [
@@ -69,9 +69,9 @@ dtypes: bool(1), category(1), complex128(1), datetime64[ns](1), float64(1), int6
 memory usage: 420.8 KB
 ```
 
-기본적으로 표시 옵션은 `True`로 설정되어 있지만 [`info()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.info.html#pandas.DataFrame.info "(pandasref에서)")를 호출할 때 `memory_usage` 인수를 전달해 명시적으로 재정의할 수 있습니다.
+기본적으로 표시 옵션은 `True`로 설정되어 있지만 [`info()`](../reference/api/pandas.DataFrame.info.md#pandas.DataFrame.info "pandas.DataFrame.info")를 호출할 때 `memory_usage` 인수를 전달해 명시적으로 재정의할 수 있습니다.
 
-각 열의 메모리 사용량은 [`memory_usage()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.memory_usage.html#pandas.DataFrame.memory_usage "(pandasref에서)") 메서드를 호출해 확인할 수 있습니다. 이는 인덱스가 열 이름이고 각 열의 메모리 사용량이 바이트로 표시된 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")를 반환합니다. 위 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 경우 각 열의 메모리 사용량과 전체 메모리 사용량은 [`memory_usage()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.memory_usage.html#pandas.DataFrame.memory_usage "(pandasref에서)") 메서드로 확인할 수 있습니다.
+각 열의 메모리 사용량은 [`memory_usage()`](../reference/api/pandas.DataFrame.memory_usage.md#pandas.DataFrame.memory_usage "pandas.DataFrame.memory_usage") 메서드를 호출해 확인할 수 있습니다. 이는 인덱스가 열 이름이고 각 열의 메모리 사용량이 바이트로 표시된 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")를 반환합니다. 위 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 경우 각 열의 메모리 사용량과 전체 메모리 사용량은 [`memory_usage()`](../reference/api/pandas.DataFrame.memory_usage.md#pandas.DataFrame.memory_usage "pandas.DataFrame.memory_usage") 메서드로 확인할 수 있습니다.
 
 ```ipython
 In [8]: df.memory_usage()
@@ -92,7 +92,7 @@ In [9]: df.memory_usage().sum()
 Out[9]: np.int64(290932)
 ```
 
-기본적으로 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 인덱스의 메모리 사용량이 반환된 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")에 표시되며, `index=False` 인수를 전달해 인덱스의 메모리 사용량을 표시하지 않을 수 있습니다.
+기본적으로 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 인덱스의 메모리 사용량이 반환된 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")에 표시되며, `index=False` 인수를 전달해 인덱스의 메모리 사용량을 표시하지 않을 수 있습니다.
 
 ```ipython
 In [10]: df.memory_usage(index=False)
@@ -108,7 +108,7 @@ categorical         5800
 dtype: int64
 ```
 
-[`info()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.info.html#pandas.DataFrame.info "(pandasref에서)") 메서드가 표시하는 메모리 사용량은 [`memory_usage()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.memory_usage.html#pandas.DataFrame.memory_usage "(pandasref에서)") 메서드를 활용해 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 메모리 사용량을 결정하면서, 출력을 사람이 읽기 쉬운 단위(2진 표현, 즉 1KB = 1024바이트)로 서식화합니다.
+[`info()`](../reference/api/pandas.DataFrame.info.md#pandas.DataFrame.info "pandas.DataFrame.info") 메서드가 표시하는 메모리 사용량은 [`memory_usage()`](../reference/api/pandas.DataFrame.memory_usage.md#pandas.DataFrame.memory_usage "pandas.DataFrame.memory_usage") 메서드를 활용해 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 메모리 사용량을 결정하면서, 출력을 사람이 읽기 쉬운 단위(2진 표현, 즉 1KB = 1024바이트)로 서식화합니다.
 
 [범주형 메모리 사용량](categorical.md#categorical-memory)도 참고하세요.
 
@@ -144,7 +144,7 @@ File /tmp/venvs/pandas/lib/python3.13/site-packages/pandas/core/generic.py:1445,
 ValueError: The truth value of a Series is ambiguous. Use a.empty, a.item(), a.any() or a.all().
 ```
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")으로 무엇을 할지 명시적으로 선택해야 합니다. 예를 들어 [`any()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.any.html#pandas.DataFrame.any "(pandasref에서)"), [`all()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.all.html#pandas.DataFrame.all "(pandasref에서)"), [`empty()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.empty.html#pandas.DataFrame.empty "(pandasref에서)")를 사용하세요. 또는 pandas 객체가 `None`인지 비교하고 싶을 수도 있습니다.
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")으로 무엇을 할지 명시적으로 선택해야 합니다. 예를 들어 [`any()`](../reference/api/pandas.DataFrame.any.md#pandas.DataFrame.any "pandas.DataFrame.any"), [`all()`](../reference/api/pandas.DataFrame.all.md#pandas.DataFrame.all "pandas.DataFrame.all"), [`empty()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.empty.html#pandas.DataFrame.empty "(pandasref에서)")를 사용하세요. 또는 pandas 객체가 `None`인지 비교하고 싶을 수도 있습니다.
 
 ```ipython
 In [12]: if pd.Series([False, True, False]) is not None:
@@ -164,7 +164,7 @@ I am any
 
 ### 비트별 불리언
 
-`==`와 `!=` 같은 비트별 불리언 연산자는 스칼라와 비교할 때 요소별 비교를 수행하는 불리언 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")를 반환합니다.
+`==`와 `!=` 같은 비트별 불리언 연산자는 스칼라와 비교할 때 요소별 비교를 수행하는 불리언 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")를 반환합니다.
 
 ```ipython
 In [14]: s = pd.Series(range(5))
@@ -183,7 +183,7 @@ dtype: bool
 
 ### `in` 연산자 사용하기
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")에 Python `in` 연산자를 사용하면 값 중에 포함되는지가 아니라 **인덱스**에 포함되는지를 검사합니다.
+[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")에 Python `in` 연산자를 사용하면 값 중에 포함되는지가 아니라 **인덱스**에 포함되는지를 검사합니다.
 
 ```ipython
 In [16]: s = pd.Series(range(5), index=list("abcde"))
@@ -195,7 +195,7 @@ In [18]: 'b' in s
 Out[18]: True
 ```
 
-이 동작이 뜻밖이라면, Python 딕셔너리에 `in`을 사용하면 값이 아니라 키를 검사하며 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")는 딕셔너리와 유사하다는 점을 기억하세요. 값에 포함되는지 검사하려면 [`isin()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.isin.html#pandas.Series.isin "(pandasref에서)") 메서드를 사용하세요.
+이 동작이 뜻밖이라면, Python 딕셔너리에 `in`을 사용하면 값이 아니라 키를 검사하며 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")는 딕셔너리와 유사하다는 점을 기억하세요. 값에 포함되는지 검사하려면 [`isin()`](../reference/api/pandas.Series.isin.md#pandas.Series.isin "pandas.Series.isin") 메서드를 사용하세요.
 
 ```ipython
 In [19]: s.isin([2])
@@ -211,11 +211,11 @@ In [20]: s.isin([2]).any()
 Out[20]: np.True_
 ```
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 경우에도 마찬가지로 `in`은 열 축에 적용되어 열 이름 목록에 포함되는지 검사합니다.
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 경우에도 마찬가지로 `in`은 열 축에 적용되어 열 이름 목록에 포함되는지 검사합니다.
 
 ## 사용자 정의 함수(UDF) 메서드에서의 변경
 
-이 섹션은 UDF를 받는 pandas 메서드에 적용됩니다. 특히 [`DataFrame.apply()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.apply.html#pandas.DataFrame.apply "(pandasref에서)"), [`DataFrame.aggregate()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.aggregate.html#pandas.DataFrame.aggregate "(pandasref에서)"), [`DataFrame.transform()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.transform.html#pandas.DataFrame.transform "(pandasref에서)"), [`DataFrame.filter()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.filter.html#pandas.DataFrame.filter "(pandasref에서)") 메서드가 해당합니다.
+이 섹션은 UDF를 받는 pandas 메서드에 적용됩니다. 특히 [`DataFrame.apply()`](../reference/api/pandas.DataFrame.apply.md#pandas.DataFrame.apply "pandas.DataFrame.apply"), [`DataFrame.aggregate()`](../reference/api/pandas.DataFrame.aggregate.md#pandas.DataFrame.aggregate "pandas.DataFrame.aggregate"), [`DataFrame.transform()`](../reference/api/pandas.DataFrame.transform.md#pandas.DataFrame.transform "pandas.DataFrame.transform"), [`DataFrame.filter()`](../reference/api/pandas.DataFrame.filter.md#pandas.DataFrame.filter "pandas.DataFrame.filter") 메서드가 해당합니다.
 
 컨테이너를 순회하는 동안에는 컨테이너를 변경하지 않아야 한다는 것이 프로그래밍의 일반적인 규칙입니다. 변경하면 이터레이터가 무효화되어 예상치 못한 동작이 일어납니다. 다음 예를 생각해 봅시다.
 
@@ -237,9 +237,9 @@ In [24]: values
 Out[24]: [1, 4, 5]
 ```
 
-아마 결과가 `[1, 3, 5]`일 것이라고 예상했을 것입니다. UDF를 받는 pandas 메서드를 사용할 때 내부적으로 pandas는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")이나 다른 pandas 객체를 순회하는 경우가 많습니다. 따라서 UDF가 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 변경하면 예상치 못한 동작이 생길 수 있습니다.
+아마 결과가 `[1, 3, 5]`일 것이라고 예상했을 것입니다. UDF를 받는 pandas 메서드를 사용할 때 내부적으로 pandas는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")이나 다른 pandas 객체를 순회하는 경우가 많습니다. 따라서 UDF가 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 변경하면 예상치 못한 동작이 생길 수 있습니다.
 
-다음은 [`DataFrame.apply()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.apply.html#pandas.DataFrame.apply "(pandasref에서)")를 사용한 비슷한 예입니다.
+다음은 [`DataFrame.apply()`](../reference/api/pandas.DataFrame.apply.md#pandas.DataFrame.apply "pandas.DataFrame.apply")를 사용한 비슷한 예입니다.
 
 ```ipython
 In [25]: def f(s):
@@ -405,11 +405,11 @@ NumPy와 Python 전반에 처음부터 `NA`(결측) 지원이 없었으므로 `N
 - *마스크된 배열* 해법: 데이터 배열과, 값이 있는지 결측인지를 나타내는 불리언 값의 배열.
 - 특별한 표식 값, 비트 패턴, 또는 표식 값의 집합을 사용해 여러 dtype에 걸쳐 `NA`를 나타내기.
 
-NumPy 타입의 `NA` 값으로 특별한 값 `np.nan`(숫자가 아님)이 선택되었으며, 여러 dtype에 걸쳐 NA 값을 감지하는 데 사용할 수 있는 [`DataFrame.isna()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.isna.html#pandas.DataFrame.isna "(pandasref에서)")와 [`DataFrame.notna()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.notna.html#pandas.DataFrame.notna "(pandasref에서)") 같은 API 함수가 있습니다. 그러나 이 선택에는 [정수 NA 지원](#gotchas-intna)에서 보듯이 결측이 있는 정수 데이터를 부동소수점 타입으로 강제 변환한다는 단점이 있습니다.
+NumPy 타입의 `NA` 값으로 특별한 값 `np.nan`(숫자가 아님)이 선택되었으며, 여러 dtype에 걸쳐 NA 값을 감지하는 데 사용할 수 있는 [`DataFrame.isna()`](../reference/api/pandas.DataFrame.isna.md#pandas.DataFrame.isna "pandas.DataFrame.isna")와 [`DataFrame.notna()`](../reference/api/pandas.DataFrame.notna.md#pandas.DataFrame.notna "pandas.DataFrame.notna") 같은 API 함수가 있습니다. 그러나 이 선택에는 [정수 NA 지원](#gotchas-intna)에서 보듯이 결측이 있는 정수 데이터를 부동소수점 타입으로 강제 변환한다는 단점이 있습니다.
 
 ### NumPy 타입의 `NA` 타입 승격
 
-[`reindex()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.reindex.html#pandas.Series.reindex "(pandasref에서)")나 다른 방법으로 기존 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")나 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 NA를 도입하면, NA를 저장하기 위해 불리언과 정수 타입이 다른 dtype으로 승격됩니다. 승격은 다음 표에 요약되어 있습니다.
+[`reindex()`](../reference/api/pandas.Series.reindex.md#pandas.Series.reindex "pandas.Series.reindex")나 다른 방법으로 기존 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")나 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 NA를 도입하면, NA를 저장하기 위해 불리언과 정수 타입이 다른 dtype으로 승격됩니다. 승격은 다음 표에 요약되어 있습니다.
 
 | 타입 클래스 | NA 저장을 위한 승격 dtype |
 | --- | --- |
@@ -452,7 +452,7 @@ In [40]: s2.dtype
 Out[40]: dtype('float64')
 ```
 
-이 절충은 주로 메모리와 성능상의 이유로, 그리고 결과 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")가 계속 “숫자”이도록 하기 위해 이루어졌습니다.
+이 절충은 주로 메모리와 성능상의 이유로, 그리고 결과 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")가 계속 “숫자”이도록 하기 위해 이루어졌습니다.
 
 결측값이 있을 수 있는 정수를 표현해야 한다면 pandas나 pyarrow가 제공하는 널 허용 정수 확장 dtype 중 하나를 사용하세요
 
@@ -562,11 +562,11 @@ pandas는 과거에 이러한 추가 인수 중 다수를 무시했지만, 이�
 
 ## NumPy와의 차이점
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")와 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 객체에서 [`var()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.var.html#pandas.DataFrame.var "(pandasref에서)")는 [모분산의 불편 추정값](https://en.wikipedia.org/wiki/Bias_of_an_estimator)을 내기 위해 `N-1`로 정규화하는 반면, NumPy의 `numpy.var()`는 표본의 분산을 측정하는 N으로 정규화합니다. [`cov()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.cov.html#pandas.DataFrame.cov "(pandasref에서)")는 pandas와 NumPy 모두에서 `N-1`로 정규화한다는 점에 유의하세요.
+[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")와 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 객체에서 [`var()`](../reference/api/pandas.DataFrame.var.md#pandas.DataFrame.var "pandas.DataFrame.var")는 [모분산의 불편 추정값](https://en.wikipedia.org/wiki/Bias_of_an_estimator)을 내기 위해 `N-1`로 정규화하는 반면, NumPy의 [`numpy.var()`](https://numpy.org/doc/stable/reference/generated/numpy.var.html)는 표본의 분산을 측정하는 N으로 정규화합니다. [`cov()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.cov.html#pandas.DataFrame.cov "(pandasref에서)")는 pandas와 NumPy 모두에서 `N-1`로 정규화한다는 점에 유의하세요.
 
 ## 스레드 안전성
 
-pandas는 100% 스레드 안전하지 않습니다. 알려진 문제는 [`copy()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.copy.html#pandas.DataFrame.copy "(pandasref에서)") 메서드와 관련이 있습니다. 스레드 사이에 공유되는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 객체를 많이 복사한다면, 데이터 복사가 일어나는 스레드 안에서 락을 잡고 있는 것을 권장합니다.
+pandas는 100% 스레드 안전하지 않습니다. 알려진 문제는 [`copy()`](../reference/api/pandas.DataFrame.copy.md#pandas.DataFrame.copy "pandas.DataFrame.copy") 메서드와 관련이 있습니다. 스레드 사이에 공유되는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 객체를 많이 복사한다면, 데이터 복사가 일어나는 스레드 안에서 락을 잡고 있는 것을 권장합니다.
 
 자세한 내용은 [이 링크](https://stackoverflow.com/questions/13592618/python-pandas-dataframe-thread-safe)를 참고하세요.
 
@@ -580,7 +580,7 @@ Traceback
 ValueError: Big-endian buffer not supported on little-endian compiler
 ```
 
-이 문제를 처리하려면 다음과 비슷한 방법으로 기반 NumPy 배열을 네이티브 시스템 바이트 순서로 변환한 *다음에* [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")나 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 생성자에 전달해야 합니다.
+이 문제를 처리하려면 다음과 비슷한 방법으로 기반 NumPy 배열을 네이티브 시스템 바이트 순서로 변환한 *다음에* [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")나 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 생성자에 전달해야 합니다.
 
 ```ipython
 In [57]: x = np.array(list(range(10)), ">i4")  # big endian
@@ -594,7 +594,7 @@ In [59]: s = pd.Series(newx)
 
 ## `DataFrame`이나 `Series` 안에 리스트 저장하기
 
-`DataFrame`이나 `Series`의 셀에 Python 리스트(또는 다른 컬렉션)를 저장할 수 있지만 피하는 것이 가장 좋습니다. 리스트가 있는 열의 dtype은 `object`입니다. 각 셀이 별도의 Python 객체에 대한 참조를 담으므로 열은 네이티브 dtype 열보다 훨씬 많은 메모리를 사용하며, 이 열에 대한 어떤 연산도 pandas의 벡터화된 코드 경로를 사용할 수 없습니다. 리스트는 해시할 수 없으므로 이러한 열은 그룹 키나 병합 키로도 사용할 수 없고, [`drop_duplicates()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.drop_duplicates.html#pandas.DataFrame.drop_duplicates "(pandasref에서)")처럼 값을 해시해야 하는 메서드는 `TypeError`를 발생시킵니다.
+`DataFrame`이나 `Series`의 셀에 Python 리스트(또는 다른 컬렉션)를 저장할 수 있지만 피하는 것이 가장 좋습니다. 리스트가 있는 열의 dtype은 `object`입니다. 각 셀이 별도의 Python 객체에 대한 참조를 담으므로 열은 네이티브 dtype 열보다 훨씬 많은 메모리를 사용하며, 이 열에 대한 어떤 연산도 pandas의 벡터화된 코드 경로를 사용할 수 없습니다. 리스트는 해시할 수 없으므로 이러한 열은 그룹 키나 병합 키로도 사용할 수 없고, [`drop_duplicates()`](../reference/api/pandas.DataFrame.drop_duplicates.md#pandas.DataFrame.drop_duplicates "pandas.DataFrame.drop_duplicates")처럼 값을 해시해야 하는 메서드는 `TypeError`를 발생시킵니다.
 
 ```ipython
 In [60]: df = pd.DataFrame(
@@ -622,7 +622,7 @@ nearest_neighbors    object
 dtype: object
 ```
 
-대신 리스트 요소마다 행이 하나인 “긴” 형식을 사용하는 것이 좋습니다. 기존의 리스트 값 셀은 [`explode()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.explode.html#pandas.DataFrame.explode "(pandasref에서)")로 변환할 수 있습니다.
+대신 리스트 요소마다 행이 하나인 “긴” 형식을 사용하는 것이 좋습니다. 기존의 리스트 값 셀은 [`explode()`](../reference/api/pandas.DataFrame.explode.md#pandas.DataFrame.explode "pandas.DataFrame.explode")로 변환할 수 있습니다.
 
 ```ipython
 In [64]: exploded = df.explode("nearest_neighbors")

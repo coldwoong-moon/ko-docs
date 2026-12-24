@@ -2,7 +2,7 @@
 
 # Docker CLI의 OpenTelemetry
 
-**요구 사항:** Docker Engine [26.1.0](https://docs.docker.com/engine/release-notes/26.1/#2610) 이상
+**요구 사항:** Docker Engine [26.1.0](../release-notes/26.1.md#2610) 이상
 
 Docker CLI는 명령 호출에 대한 메트릭을 내보내는 [OpenTelemetry](https://opentelemetry.io/docs/) 계측을 지원합니다. 기본적으로 비활성화되어 있습니다. 지정한 엔드포인트로 메트릭을 내보내기 시작하도록 CLI를 구성할 수 있습니다. 그러면 `docker` 명령 호출에 대한 정보를 수집해 Docker 사용 현황을 더 잘 파악할 수 있습니다.
 

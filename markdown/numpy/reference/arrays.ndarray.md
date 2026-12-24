@@ -1,12 +1,12 @@
 <!-- 원문: https://numpy.org/doc/stable/reference/arrays.ndarray.html | NumPy 2.5.5 | 라이선스: BSD-3-Clause | 번역 상태: 완료 -->
 
-# N차원 배열([`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)"))
+# N차원 배열([`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray"))
 
-[`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")는 같은 타입과 크기의 항목을 담는 (보통 고정 크기의) 다차원 컨테이너입니다. 배열의 차원과 항목의 수는 [`shape`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.shape.html#numpy.ndarray.shape "(numpyref에서)")로 정의되며, 이는 각 차원의 크기를 지정하는 음이 아닌 정수 *N*개의 [`tuple`](../../python/builtins/stdtypes.md#tuple "(in Python v3.15)")입니다. 배열 항목의 타입은 별도의 [데이터 타입 객체(dtype)](arrays.dtypes.md#arrays-dtypes)로 지정되며, 각 ndarray에는 이러한 객체가 하나씩 연관되어 있습니다.
+[`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")는 같은 타입과 크기의 항목을 담는 (보통 고정 크기의) 다차원 컨테이너입니다. 배열의 차원과 항목의 수는 [`shape`](generated/numpy.ndarray.shape.md#numpy.ndarray.shape "numpy.ndarray.shape")로 정의되며, 이는 각 차원의 크기를 지정하는 음이 아닌 정수 *N*개의 [`tuple`](../../python/builtins/stdtypes.md#tuple "(in Python v3.15)")입니다. 배열 항목의 타입은 별도의 [데이터 타입 객체(dtype)](arrays.dtypes.md#arrays-dtypes)로 지정되며, 각 ndarray에는 이러한 객체가 하나씩 연관되어 있습니다.
 
-Python의 다른 컨테이너 객체와 마찬가지로, [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")의 내용은 (예를 들어 *N*개의 정수를 사용하여) 배열을 [인덱싱하거나 슬라이싱](routines.indexing.md#arrays-indexing)하여, 그리고 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")의 메서드와 어트리뷰트를 통해 접근하고 수정할 수 있습니다.
+Python의 다른 컨테이너 객체와 마찬가지로, [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")의 내용은 (예를 들어 *N*개의 정수를 사용하여) 배열을 [인덱싱하거나 슬라이싱](routines.indexing.md#arrays-indexing)하여, 그리고 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")의 메서드와 어트리뷰트를 통해 접근하고 수정할 수 있습니다.
 
-서로 다른 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")가 같은 데이터를 공유할 수 있으므로, 한 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")에서 변경한 내용이 다른 ndarray에서 보일 수 있습니다. 즉, ndarray는 다른 ndarray에 대한 *“뷰”*일 수 있으며, 이때 가리키는 데이터는 *“기반(base)”* ndarray가 관리합니다. ndarray는 Python [`문자열`](../../python/builtins/stdtypes.md#str "(in Python v3.15)")이나, [`memoryview`](../../python/builtins/stdtypes.md#memoryview "(in Python v3.15)") 또는 [배열](arrays.interface.md#arrays-interface) 인터페이스를 구현하는 객체가 소유한 메모리에 대한 뷰일 수도 있습니다.
+서로 다른 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")가 같은 데이터를 공유할 수 있으므로, 한 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")에서 변경한 내용이 다른 ndarray에서 보일 수 있습니다. 즉, ndarray는 다른 ndarray에 대한 *“뷰”*일 수 있으며, 이때 가리키는 데이터는 *“기반(base)”* ndarray가 관리합니다. ndarray는 Python [`문자열`](../../python/builtins/stdtypes.md#str "(in Python v3.15)")이나, [`memoryview`](../../python/builtins/stdtypes.md#memoryview "(in Python v3.15)") 또는 [배열](arrays.interface.md#arrays-interface) 인터페이스를 구현하는 객체가 소유한 메모리에 대한 뷰일 수도 있습니다.
 
 예
 
@@ -50,11 +50,11 @@ array([[1, 9, 3],
 
 ## 배열 구성하기
 
-새 배열은 [배열 생성 루틴](routines.array-creation.md#routines-array-creation)에 자세히 설명된 루틴을 사용하여 구성할 수 있으며, 저수준 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)") 생성자를 사용하여 구성할 수도 있습니다.
+새 배열은 [배열 생성 루틴](routines.array-creation.md#routines-array-creation)에 자세히 설명된 루틴을 사용하여 구성할 수 있으며, 저수준 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray") 생성자를 사용하여 구성할 수도 있습니다.
 
 |  |  |
 | --- | --- |
-| [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")(shape[, dtype, buffer, offset, ...]) | 배열 객체는 고정 크기 항목으로 이루어진 다차원의 동질적인 배열을 나타냅니다. |
+| [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")(shape[, dtype, buffer, offset, ...]) | 배열 객체는 고정 크기 항목으로 이루어진 다차원의 동질적인 배열을 나타냅니다. |
 
 ## 배열 인덱싱하기
 
@@ -66,9 +66,9 @@ array([[1, 9, 3],
 
 ## ndarray의 내부 메모리 레이아웃
 
-[`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)") 클래스의 인스턴스는 (배열 또는 다른 객체가 소유한) 컴퓨터 메모리의 연속적인 1차원 세그먼트와, *N*개의 정수를 블록 안의 항목 위치로 매핑하는 인덱싱 체계가 결합된 것입니다. 인덱스가 변할 수 있는 범위는 배열의 [`shape`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.shape.html#numpy.ndarray.shape "(numpyref에서)")로 지정됩니다. 각 항목이 차지하는 바이트 수와 그 바이트를 해석하는 방법은 배열과 연관된 [데이터 타입 객체](arrays.dtypes.md#arrays-dtypes)로 정의됩니다.
+[`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray") 클래스의 인스턴스는 (배열 또는 다른 객체가 소유한) 컴퓨터 메모리의 연속적인 1차원 세그먼트와, *N*개의 정수를 블록 안의 항목 위치로 매핑하는 인덱싱 체계가 결합된 것입니다. 인덱스가 변할 수 있는 범위는 배열의 [`shape`](generated/numpy.ndarray.shape.md#numpy.ndarray.shape "numpy.ndarray.shape")로 지정됩니다. 각 항목이 차지하는 바이트 수와 그 바이트를 해석하는 방법은 배열과 연관된 [데이터 타입 객체](arrays.dtypes.md#arrays-dtypes)로 정의됩니다.
 
-메모리 세그먼트는 본래 1차원이며, *N*차원 배열의 항목을 1차원 블록에 배치하는 체계는 여러 가지가 있습니다. NumPy는 유연하며, [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)") 객체는 모든 *스트라이드 인덱싱 체계*를 수용할 수 있습니다. 스트라이드 체계에서 N차원 인덱스 \((n_0, n_1, ..., n_{N-1})\)은 배열과 연관된 메모리 블록의 시작부터 다음 오프셋(바이트 단위)에 대응합니다.
+메모리 세그먼트는 본래 1차원이며, *N*차원 배열의 항목을 1차원 블록에 배치하는 체계는 여러 가지가 있습니다. NumPy는 유연하며, [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray") 객체는 모든 *스트라이드 인덱싱 체계*를 수용할 수 있습니다. 스트라이드 체계에서 N차원 인덱스 \((n_0, n_1, ..., n_{N-1})\)은 배열과 연관된 메모리 블록의 시작부터 다음 오프셋(바이트 단위)에 대응합니다.
 
 \[n_{\mathrm{offset}} = \sum_{k=0}^{N-1} s_k n_k\]
 
@@ -97,7 +97,7 @@ C 순서와 Fortran 순서는 모두 [연속적인](../glossary.md#term-contiguo
 
 C 스타일 연속 배열에서 `self.strides[-1] == self.itemsize`이거나 Fortran 스타일 연속 배열에서 `self.strides[0] == self.itemsize`인 것은 일반적으로 성립하지 *않습니다*.
 
-새 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")의 데이터는 달리 지정하지 않는 한 [행 우선](../glossary.md#term-row-major)(C) 순서이지만, 예를 들어 [기본 배열 슬라이싱](routines.indexing.md#arrays-indexing)은 다른 체계의 [뷰](../glossary.md#term-view)를 만드는 경우가 많습니다.
+새 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")의 데이터는 달리 지정하지 않는 한 [행 우선](../glossary.md#term-row-major)(C) 순서이지만, 예를 들어 [기본 배열 슬라이싱](routines.indexing.md#arrays-indexing)은 다른 체계의 [뷰](../glossary.md#term-view)를 만드는 경우가 많습니다.
 
 참고
 
@@ -114,11 +114,11 @@ NumPy의 여러 알고리즘은 임의의 스트라이드를 가진 배열에서
 |  |  |
 | --- | --- |
 | [`ndarray.flags`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.flags.html#numpy.ndarray.flags "(numpyref에서)") | 배열의 메모리 레이아웃에 관한 정보입니다. |
-| [`ndarray.shape`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.shape.html#numpy.ndarray.shape "(numpyref에서)") | 배열 차원의 튜플입니다. |
+| [`ndarray.shape`](generated/numpy.ndarray.shape.md#numpy.ndarray.shape "numpy.ndarray.shape") | 배열 차원의 튜플입니다. |
 | [`ndarray.strides`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.strides.html#numpy.ndarray.strides "(numpyref에서)") | 배열을 순회할 때 각 차원에서 이동하는 바이트 수의 튜플입니다. |
-| [`ndarray.ndim`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.ndim.html#numpy.ndarray.ndim "(numpyref에서)") | 배열의 차원 수입니다. |
+| [`ndarray.ndim`](generated/numpy.ndarray.ndim.md#numpy.ndarray.ndim "numpy.ndarray.ndim") | 배열의 차원 수입니다. |
 | [`ndarray.data`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.data.html#numpy.ndarray.data "(numpyref에서)") | 배열 데이터의 시작을 가리키는 Python 버퍼 객체입니다. |
-| [`ndarray.size`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.size.html#numpy.ndarray.size "(numpyref에서)") | 배열의 요소 수입니다. |
+| [`ndarray.size`](generated/numpy.ndarray.size.md#numpy.ndarray.size "numpy.ndarray.size") | 배열의 요소 수입니다. |
 | [`ndarray.itemsize`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.itemsize.html#numpy.ndarray.itemsize "(numpyref에서)") | 배열 요소 하나의 바이트 단위 길이입니다. |
 | [`ndarray.nbytes`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.nbytes.html#numpy.ndarray.nbytes "(numpyref에서)") | 배열의 요소가 차지하는 총 바이트 수입니다. |
 | [`ndarray.base`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.base.html#numpy.ndarray.base "(numpyref에서)") | 메모리가 다른 객체에서 온 경우의 기반 객체입니다. |
@@ -129,17 +129,17 @@ NumPy의 여러 알고리즘은 임의의 스트라이드를 가진 배열에서
 
 [데이터 타입 객체](arrays.dtypes.md#arrays-dtypes)
 
-배열과 연관된 데이터 타입 객체는 [`dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.dtype.html#numpy.ndarray.dtype "(numpyref에서)") 어트리뷰트에서 찾을 수 있습니다.
+배열과 연관된 데이터 타입 객체는 [`dtype`](generated/numpy.ndarray.dtype.md#numpy.ndarray.dtype "numpy.ndarray.dtype") 어트리뷰트에서 찾을 수 있습니다.
 
 |  |  |
 | --- | --- |
-| [`ndarray.dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.dtype.html#numpy.ndarray.dtype "(numpyref에서)") | 배열 요소의 데이터 타입입니다. |
+| [`ndarray.dtype`](generated/numpy.ndarray.dtype.md#numpy.ndarray.dtype "numpy.ndarray.dtype") | 배열 요소의 데이터 타입입니다. |
 
 ### 기타 어트리뷰트
 
 |  |  |
 | --- | --- |
-| [`ndarray.T`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.T.html#numpy.ndarray.T "(numpyref에서)") | 전치된 배열의 뷰입니다. |
+| [`ndarray.T`](generated/numpy.ndarray.T.md#numpy.ndarray.T "numpy.ndarray.T") | 전치된 배열의 뷰입니다. |
 | [`ndarray.real`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.real.html#numpy.ndarray.real "(numpyref에서)") | 배열의 실수부입니다. |
 | [`ndarray.imag`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.imag.html#numpy.ndarray.imag "(numpyref에서)") | 배열의 허수부입니다. |
 | [`ndarray.flat`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.flat.html#numpy.ndarray.flat "(numpyref에서)") | 배열에 대한 1차원 이터레이터입니다. |
@@ -163,21 +163,21 @@ NumPy의 여러 알고리즘은 임의의 스트라이드를 가진 배열에서
 
 ## 배열 메서드
 
-[`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)") 객체에는 어떤 방식으로든 배열에 대해 또는 배열과 함께 동작하는 많은 메서드가 있으며, 대개 배열 결과를 반환합니다. 이 메서드들을 아래에서 간략하게 설명합니다. (각 메서드의 독스트링에 더 완전한 설명이 있습니다.)
+[`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray") 객체에는 어떤 방식으로든 배열에 대해 또는 배열과 함께 동작하는 많은 메서드가 있으며, 대개 배열 결과를 반환합니다. 이 메서드들을 아래에서 간략하게 설명합니다. (각 메서드의 독스트링에 더 완전한 설명이 있습니다.)
 
-다음 메서드에는 [`numpy`](index.md#module-numpy "numpy")에 대응하는 함수도 있습니다: [`all`](../../python/builtins/functions.md#all "(in Python v3.15)"), [`any`](../../python/builtins/functions.md#any "(in Python v3.15)"), [`argmax`](https://numpy.org/doc/2.5/reference/generated/numpy.argmax.html#numpy.argmax "(numpyref에서)"), [`argmin`](https://numpy.org/doc/2.5/reference/generated/numpy.argmin.html#numpy.argmin "(numpyref에서)"), [`argpartition`](https://numpy.org/doc/2.5/reference/generated/numpy.argpartition.html#numpy.argpartition "(numpyref에서)"), [`argsort`](https://numpy.org/doc/2.5/reference/generated/numpy.argsort.html#numpy.argsort "(numpyref에서)"), [`choose`](https://numpy.org/doc/2.5/reference/generated/numpy.choose.html#numpy.choose "(numpyref에서)"), [`clip`](https://numpy.org/doc/2.5/reference/generated/numpy.clip.html#numpy.clip "(numpyref에서)"), [`compress`](https://numpy.org/doc/2.5/reference/generated/numpy.compress.html#numpy.compress "(numpyref에서)"), [`copy`](https://numpy.org/doc/2.5/reference/generated/numpy.copy.html#numpy.copy "(numpyref에서)"), [`cumprod`](https://numpy.org/doc/2.5/reference/generated/numpy.cumprod.html#numpy.cumprod "(numpyref에서)"), [`cumsum`](https://numpy.org/doc/2.5/reference/generated/numpy.cumsum.html#numpy.cumsum "(numpyref에서)"), [`diagonal`](https://numpy.org/doc/2.5/reference/generated/numpy.diagonal.html#numpy.diagonal "(numpyref에서)"), [`imag`](https://numpy.org/doc/2.5/reference/generated/numpy.imag.html#numpy.imag "(numpyref에서)"), [`max`](https://numpy.org/doc/2.5/reference/generated/numpy.amax.html#numpy.amax "(numpyref에서)"), [`mean`](https://numpy.org/doc/2.5/reference/generated/numpy.mean.html#numpy.mean "(numpyref에서)"), [`min`](https://numpy.org/doc/2.5/reference/generated/numpy.amin.html#numpy.amin "(numpyref에서)"), [`nonzero`](https://numpy.org/doc/2.5/reference/generated/numpy.nonzero.html#numpy.nonzero "(numpyref에서)"), [`partition`](https://numpy.org/doc/2.5/reference/generated/numpy.partition.html#numpy.partition "(numpyref에서)"), [`prod`](https://numpy.org/doc/2.5/reference/generated/numpy.prod.html#numpy.prod "(numpyref에서)"), [`put`](https://numpy.org/doc/2.5/reference/generated/numpy.put.html#numpy.put "(numpyref에서)"), [`ravel`](https://numpy.org/doc/2.5/reference/generated/numpy.ravel.html#numpy.ravel "(numpyref에서)"), [`real`](https://numpy.org/doc/2.5/reference/generated/numpy.real.html#numpy.real "(numpyref에서)"), [`repeat`](https://numpy.org/doc/2.5/reference/generated/numpy.repeat.html#numpy.repeat "(numpyref에서)"), [`reshape`](https://numpy.org/doc/2.5/reference/generated/numpy.reshape.html#numpy.reshape "(numpyref에서)"), [`round`](https://numpy.org/doc/2.5/reference/generated/numpy.around.html#numpy.around "(numpyref에서)"), [`searchsorted`](https://numpy.org/doc/2.5/reference/generated/numpy.searchsorted.html#numpy.searchsorted "(numpyref에서)"), [`sort`](https://numpy.org/doc/2.5/reference/generated/numpy.sort.html#numpy.sort "(numpyref에서)"), [`squeeze`](https://numpy.org/doc/2.5/reference/generated/numpy.squeeze.html#numpy.squeeze "(numpyref에서)"), [`std`](https://numpy.org/doc/2.5/reference/generated/numpy.std.html#numpy.std "(numpyref에서)"), [`sum`](../../python/builtins/functions.md#sum "(in Python v3.15)"), [`swapaxes`](https://numpy.org/doc/2.5/reference/generated/numpy.swapaxes.html#numpy.swapaxes "(numpyref에서)"), [`take`](https://numpy.org/doc/2.5/reference/generated/numpy.take.html#numpy.take "(numpyref에서)"), [`trace`](https://numpy.org/doc/2.5/reference/generated/numpy.trace.html#numpy.trace "(numpyref에서)"), [`transpose`](https://numpy.org/doc/2.5/reference/generated/numpy.transpose.html#numpy.transpose "(numpyref에서)"), [`var`](https://numpy.org/doc/2.5/reference/generated/numpy.var.html#numpy.var "(numpyref에서)").
+다음 메서드에는 [`numpy`](index.md#module-numpy "numpy")에 대응하는 함수도 있습니다: [`all`](generated/numpy.all.md#numpy.all "numpy.all"), [`any`](generated/numpy.any.md#numpy.any "numpy.any"), [`argmax`](generated/numpy.argmax.md#numpy.argmax "numpy.argmax"), [`argmin`](generated/numpy.argmin.md#numpy.argmin "numpy.argmin"), [`argpartition`](https://numpy.org/doc/2.5/reference/generated/numpy.argpartition.html#numpy.argpartition "(numpyref에서)"), [`argsort`](generated/numpy.argsort.md#numpy.argsort "numpy.argsort"), [`choose`](https://numpy.org/doc/2.5/reference/generated/numpy.choose.html#numpy.choose "(numpyref에서)"), [`clip`](generated/numpy.clip.md#numpy.clip "numpy.clip"), [`compress`](https://numpy.org/doc/2.5/reference/generated/numpy.compress.html#numpy.compress "(numpyref에서)"), [`copy`](generated/numpy.copy.md#numpy.copy "numpy.copy"), [`cumprod`](generated/numpy.cumprod.md#numpy.cumprod "numpy.cumprod"), [`cumsum`](generated/numpy.cumsum.md#numpy.cumsum "numpy.cumsum"), [`diagonal`](https://numpy.org/doc/2.5/reference/generated/numpy.diagonal.html#numpy.diagonal "(numpyref에서)"), [`imag`](https://numpy.org/doc/2.5/reference/generated/numpy.imag.html#numpy.imag "(numpyref에서)"), [`max`](https://numpy.org/doc/2.5/reference/generated/numpy.amax.html#numpy.amax "(numpyref에서)"), [`mean`](generated/numpy.mean.md#numpy.mean "numpy.mean"), [`min`](https://numpy.org/doc/2.5/reference/generated/numpy.amin.html#numpy.amin "(numpyref에서)"), [`nonzero`](generated/numpy.nonzero.md#numpy.nonzero "numpy.nonzero"), [`partition`](https://numpy.org/doc/2.5/reference/generated/numpy.partition.html#numpy.partition "(numpyref에서)"), [`prod`](generated/numpy.prod.md#numpy.prod "numpy.prod"), [`put`](https://numpy.org/doc/2.5/reference/generated/numpy.put.html#numpy.put "(numpyref에서)"), [`ravel`](generated/numpy.ravel.md#numpy.ravel "numpy.ravel"), [`real`](https://numpy.org/doc/2.5/reference/generated/numpy.real.html#numpy.real "(numpyref에서)"), [`repeat`](generated/numpy.repeat.md#numpy.repeat "numpy.repeat"), [`reshape`](generated/numpy.reshape.md#numpy.reshape "numpy.reshape"), [`round`](https://numpy.org/doc/2.5/reference/generated/numpy.around.html#numpy.around "(numpyref에서)"), [`searchsorted`](generated/numpy.searchsorted.md#numpy.searchsorted "numpy.searchsorted"), [`sort`](generated/numpy.sort.md#numpy.sort "numpy.sort"), [`squeeze`](generated/numpy.squeeze.md#numpy.squeeze "numpy.squeeze"), [`std`](generated/numpy.std.md#numpy.std "numpy.std"), [`sum`](generated/numpy.sum.md#numpy.sum "numpy.sum"), [`swapaxes`](generated/numpy.swapaxes.md#numpy.swapaxes "numpy.swapaxes"), [`take`](generated/numpy.take.md#numpy.take "numpy.take"), [`trace`](generated/numpy.trace.md#numpy.trace "numpy.trace"), [`transpose`](generated/numpy.transpose.md#numpy.transpose "numpy.transpose"), [`var`](generated/numpy.var.md#numpy.var "numpy.var").
 
 ### 배열 변환
 
 |  |  |
 | --- | --- |
-| [`ndarray.item`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.item.html#numpy.ndarray.item "(numpyref에서)")(*args) | 배열의 요소를 표준 Python 스칼라로 복사해 반환합니다. |
-| [`ndarray.tolist`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.tolist.html#numpy.ndarray.tolist "(numpyref에서)")() | 배열을 Python 스칼라의 `a.ndim`단계 깊이 중첩 리스트로 반환합니다. |
+| [`ndarray.item`](generated/numpy.ndarray.item.md#numpy.ndarray.item "numpy.ndarray.item")(*args) | 배열의 요소를 표준 Python 스칼라로 복사해 반환합니다. |
+| [`ndarray.tolist`](generated/numpy.ndarray.tolist.md#numpy.ndarray.tolist "numpy.ndarray.tolist")() | 배열을 Python 스칼라의 `a.ndim`단계 깊이 중첩 리스트로 반환합니다. |
 | [`ndarray.tobytes`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.tobytes.html#numpy.ndarray.tobytes "(numpyref에서)")([order]) | 배열의 원시 데이터 바이트가 들어 있는 Python bytes를 구성합니다. |
 | [`ndarray.tofile`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.tofile.html#numpy.ndarray.tofile "(numpyref에서)")(fid, /[, sep, format]) | 배열을 텍스트 또는 바이너리(기본값)로 파일에 씁니다. |
 | [`ndarray.dump`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.dump.html#numpy.ndarray.dump "(numpyref에서)")(file) | 배열의 피클을 지정한 파일로 덤프합니다. |
 | [`ndarray.dumps`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.dumps.html#numpy.ndarray.dumps "(numpyref에서)")() | 배열의 피클을 문자열로 반환합니다. |
-| [`ndarray.astype`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.astype.html#numpy.ndarray.astype "(numpyref에서)")(dtype[, order, casting, ...]) | 지정한 타입으로 캐스팅한 배열의 사본입니다. |
+| [`ndarray.astype`](generated/numpy.ndarray.astype.md#numpy.ndarray.astype "numpy.ndarray.astype")(dtype[, order, casting, ...]) | 지정한 타입으로 캐스팅한 배열의 사본입니다. |
 | [`ndarray.byteswap`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.byteswap.html#numpy.ndarray.byteswap "(numpyref에서)")([inplace]) | 배열 요소의 바이트를 맞바꿉니다 |
 | [`ndarray.copy`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.copy.html#numpy.ndarray.copy "(numpyref에서)")([order]) | 배열의 사본을 반환합니다. |
 | [`ndarray.view`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.view.html#numpy.ndarray.view "(numpyref에서)")([dtype][, type]) | 같은 데이터를 가진 배열의 새 뷰입니다. |
@@ -195,7 +195,7 @@ reshape, resize, transpose에서는 단일 튜플 인수를 n-튜플로 해석�
 | [`ndarray.resize`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.resize.html#numpy.ndarray.resize "(numpyref에서)")(a.resize) | 배열의 형상과 크기를 제자리에서 변경합니다. |
 | [`ndarray.transpose`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.transpose.html#numpy.ndarray.transpose "(numpyref에서)")(*axes) | 축을 전치한 배열의 뷰를 반환합니다. |
 | [`ndarray.swapaxes`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.swapaxes.html#numpy.ndarray.swapaxes "(numpyref에서)")(axis1, axis2, /) | *axis1*과 *axis2*를 서로 바꾼 배열의 뷰를 반환합니다. |
-| [`ndarray.flatten`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.flatten.html#numpy.ndarray.flatten "(numpyref에서)")([order]) | 한 차원으로 축소한 배열의 사본을 반환합니다. |
+| [`ndarray.flatten`](generated/numpy.ndarray.flatten.md#numpy.ndarray.flatten "numpy.ndarray.flatten")([order]) | 한 차원으로 축소한 배열의 사본을 반환합니다. |
 | [`ndarray.ravel`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.ravel.html#numpy.ndarray.ravel "(numpyref에서)")([order]) | 평탄화된 배열을 반환합니다. |
 | [`ndarray.squeeze`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.squeeze.html#numpy.ndarray.squeeze "(numpyref에서)")([axis]) | *a*에서 길이가 1인 축을 제거합니다. |
 
@@ -265,7 +265,7 @@ array([[ 3, 12, 21],
 
 *dtype* 매개변수는 (합계와 같은) 축약 연산을 수행할 데이터 타입을 지정합니다. 기본 축약 데이터 타입은 *self*의 데이터 타입과 같습니다. 오버플로를 피하려면 더 큰 데이터 타입을 사용하여 축약을 수행하는 것이 유용할 수 있습니다.
 
-여러 메서드에서 선택적인 *out* 인수도 제공할 수 있으며, 결과는 주어진 출력 배열에 저장됩니다. *out* 인수는 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")여야 하고 요소 수가 같아야 합니다. 데이터 타입은 다를 수 있으며, 이 경우 캐스팅이 수행됩니다.
+여러 메서드에서 선택적인 *out* 인수도 제공할 수 있으며, 결과는 주어진 출력 배열에 저장됩니다. *out* 인수는 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")여야 하고 요소 수가 같아야 합니다. 데이터 타입은 다를 수 있으며, 이 경우 캐스팅이 수행됩니다.
 
 |  |  |
 | --- | --- |
@@ -289,7 +289,7 @@ array([[ 3, 12, 21],
 
 ## 산술, 행렬 곱셈, 비교 연산
 
-[`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")에 대한 산술 및 비교 연산은 요소별 연산으로 정의되며, 일반적으로 결과로 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)") 객체를 만듭니다.
+[`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")에 대한 산술 및 비교 연산은 요소별 연산으로 정의되며, 일반적으로 결과로 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray") 객체를 만듭니다.
 
 각 산술 연산(`+`, `-`, `*`, `/`, `//`, `%`, `divmod()`, `**` 또는 `pow()`, `<<`, `>>`, `&`, `^`, `|`, `~`)과 비교(`==`, `<`, `>`, `<=`, `>=`, `!=`)는 NumPy의 대응하는 유니버설 함수(줄여서 [ufunc](../glossary.md#term-ufunc))와 동등합니다. 자세한 내용은 [유니버설 함수](ufuncs.md#ufuncs) 절을 참고하세요.
 
@@ -343,8 +343,8 @@ array([[ 3, 12, 21],
 
 참고
 
-- [`pow`](../../python/builtins/functions.md#pow "(in Python v3.15)")의 세 번째 인수는 조용히 무시됩니다. 내부의 [`ufunc`](https://numpy.org/doc/2.5/reference/generated/numpy.power.html#numpy.power "(numpyref에서)")가 인수를 두 개만 받기 때문입니다.
-- [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")는 (C로 작성된) 내장 타입이므로 `__r{op}__` 특수 메서드는 직접 정의되어 있지 않습니다.
+- [`pow`](../../python/builtins/functions.md#pow "(in Python v3.15)")의 세 번째 인수는 조용히 무시됩니다. 내부의 [`ufunc`](generated/numpy.power.md#numpy.power "numpy.power")가 인수를 두 개만 받기 때문입니다.
+- [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")는 (C로 작성된) 내장 타입이므로 `__r{op}__` 특수 메서드는 직접 정의되어 있지 않습니다.
 - 배열의 여러 산술 특수 메서드를 구현하기 위해 호출되는 함수는 [`__array_ufunc__`](arrays.classes.md#numpy.class.__array_ufunc__ "numpy.class.__array_ufunc__")를 사용하여 수정할 수 있습니다.
 
 제자리 산술 연산:
@@ -376,7 +376,7 @@ array([[ 3, 12, 21],
 
 참고
 
-행렬 연산자 `@`와 `@=`는 [**PEP 465**](https://peps.python.org/pep-0465/)에 따라 Python 3.5에서 도입되었고, `@` 연산자는 NumPy 1.10.0에서 도입되었습니다. 자세한 정보는 [`matmul`](https://numpy.org/doc/2.5/reference/generated/numpy.matmul.html#numpy.matmul "(numpyref에서)") 문서에서 찾을 수 있습니다.
+행렬 연산자 `@`와 `@=`는 [**PEP 465**](https://peps.python.org/pep-0465/)에 따라 Python 3.5에서 도입되었고, `@` 연산자는 NumPy 1.10.0에서 도입되었습니다. 자세한 정보는 [`matmul`](generated/numpy.matmul.md#numpy.matmul "numpy.matmul") 문서에서 찾을 수 있습니다.
 
 ## 특수 메서드
 
@@ -395,7 +395,7 @@ array([[ 3, 12, 21],
 | --- | --- |
 | [`ndarray.__new__`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.__new__.html#numpy.ndarray.__new__ "(numpyref에서)")(*args, **kwargs) |  |
 | [`ndarray.__array__`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.__array__.html#numpy.ndarray.__array__ "(numpyref에서)")([dtype], *[, copy]) | `dtype` 매개변수의 경우, `dtype`이 주어지지 않았거나 배열의 데이터 타입과 일치하면 self에 대한 새 참조를 반환합니다. |
-| [`ndarray.__array_wrap__`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.__array_wrap__.html#numpy.ndarray.__array_wrap__ "(numpyref에서)")(array[, context[, ...) | self와 같은 타입으로 [`array`](../../python/library/array.md#module-array "(in Python v3.15)")의 뷰를 반환합니다. |
+| [`ndarray.__array_wrap__`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.__array_wrap__.html#numpy.ndarray.__array_wrap__ "(numpyref에서)")(array[, context[, ...) | self와 같은 타입으로 [`array`](generated/numpy.array.md#numpy.array "numpy.array")의 뷰를 반환합니다. |
 
 컨테이너 사용자 정의: ([인덱싱](routines.indexing.md#arrays-indexing) 참고)
 

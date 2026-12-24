@@ -81,7 +81,7 @@ Engine은 다음 조치와 함께 제시한 이유에서 학습합니다.
 
 예를 들어 에이전트가 결제를 처리하는데, Engine이 전체 신용카드 번호가 들어 있는 트레이스를 가려지지 않은 개인 식별 정보(PII)로 표시했다고 가정해 보겠습니다. 에이전트는 설계상 카드 번호를 다루므로, "이 에이전트는 결제 과정에서 카드 번호를 처리합니다"라는 이유와 함께 권장 사항을 **Incorrectly Flagged**로 표시합니다. Engine은 결제 흐름의 카드 번호가 예상된 것이라고 기록합니다. 같은 범주의 권장 사항을 계속 무시하면 Engine은 그 범주의 심각도를 한 번에 한 단계씩 낮춥니다. 낮음 아래로는 내려가지 않으므로, 패턴은 긴급한 권장 사항을 밀어내지 않으면서 계속 보입니다.
 
-Engine은 풀 리퀘스트 병합처럼 자동화로 생긴 변경이나 [Engine에 수행하도록 요청한](https://docs.langchain.com/langsmith/ask-engine#engine) 작업에서는 학습하지 않습니다. Engine이 학습한 내용을 검토하거나 고치려면 에이전트 개요의 **User Preferences** 섹션을 편집하세요.
+Engine은 풀 리퀘스트 병합처럼 자동화로 생긴 변경이나 [Engine에 수행하도록 요청한](ask-engine.md#engine) 작업에서는 학습하지 않습니다. Engine이 학습한 내용을 검토하거나 고치려면 에이전트 개요의 **User Preferences** 섹션을 편집하세요.
 
 <a id="why-connect-github"></a>
 
@@ -160,7 +160,7 @@ Engine은 **LangChain Standard Unit(LSU)**으로 청구합니다. LSU는 컴퓨�
 
 ## 함께 보기
 
-- [Engine과 채팅하기](https://docs.langchain.com/langsmith/ask-engine): LangSmith나 Slack에서 트레이스를 조사하고 데이터셋을 만들며, Slack에서 점검을 예약합니다.
+- [Engine과 채팅하기](ask-engine.md): LangSmith나 Slack에서 트레이스를 조사하고 데이터셋을 만들며, Slack에서 점검을 예약합니다.
 - [Engine 알림](engine-notifications.md): Slack, Jira, 또는 인시던트 관리 도구와 호출 도구로 권장 사항을 보냅니다.
 - [수정 자동 검증하기](engine-fix-validation.md): Engine의 수정 전후로 권장 사항의 트레이스를 재생해 수정이 효과가 있는지 확인합니다(베타, LangSmith 클라우드 전용).
 - [레드팀 테스트로 에이전트 탐색하기](engine-red-teaming.md): 실패가 프로덕션에 도달하기 전에 합성 요청으로 배포된 에이전트를 탐색합니다(베타, LangSmith 클라우드 전용).

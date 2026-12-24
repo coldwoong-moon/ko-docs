@@ -143,7 +143,7 @@ LangSmith UI에서 시작합니다.
 1. [Agent Server 업데이트하기](#deploy-with-control-plane)의 단계에 따라 기존 Agent Server마다 새 리비전을 만듭니다. 애플리케이션 코드가 변경되지 않았다면 트래픽을 처리 중인 리비전의 이미지와 설정을 유지하세요. **+ New Revision** 양식은 최신 리비전이 실패했더라도 그 리비전에서 시작합니다. 이 경우 기본값을 그대로 사용하지 말고 트래픽을 처리 중인 리비전의 이미지를 입력하세요.
 1. 새 리비전이 각각 **Deployed** 상태가 될 때까지 기다립니다.
 
-대신 [컨트롤 플레인 API](https://docs.langchain.com/langsmith/api-ref-control-plane)로 리비전을 만들려면, 각 리비전이 현재 환경 변수를 유지하도록 요청에서 `secrets`를 빼세요. [비밀](https://docs.langchain.com/langsmith/api-ref-control-plane#secrets)을 참고하세요. 이미지를 생략하면 최신 리비전의 이미지가 사용됩니다. 그 리비전이 실패했다면 `source_revision_config.image_uri`를 트래픽을 처리 중인 리비전의 이미지로 설정하세요.
+대신 [컨트롤 플레인 API](api-ref-control-plane.md)로 리비전을 만들려면, 각 리비전이 현재 환경 변수를 유지하도록 요청에서 `secrets`를 빼세요. [비밀](api-ref-control-plane.md#secrets)을 참고하세요. 이미지를 생략하면 최신 리비전의 이미지가 사용됩니다. 그 리비전이 실패했다면 `source_revision_config.image_uri`를 트래픽을 처리 중인 리비전의 이미지로 설정하세요.
 
 컨트롤 플레인 없이 실행하는 독립형 Agent Server는 시작할 때 자체 환경에서 `LANGGRAPH_CLOUD_LICENSE_KEY`를 읽습니다. 이 변수를 업데이트하고 서버를 다시 시작하세요. [독립형 서버 셀프 호스팅하기](deploy-standalone-server.md)를 참고하세요.
 

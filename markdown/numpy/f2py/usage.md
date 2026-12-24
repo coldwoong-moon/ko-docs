@@ -220,7 +220,7 @@ Copyright 1999 – 2011 Pearu Peterson all rights reserved. Copyright 2011 – p
   f2py가 생성한 코드로 빌드하는 Python 확장 모듈은 `fortranobject.c`를 소스 파일로 사용하고 `fortranobject.h` 헤더를 포함해야 합니다. 이 함수를 사용해 두 파일이 모두 있는 디렉터리를 얻을 수 있습니다.
 
   **반환값:**
-    **include_pathstr**
+    **include_path : str**
       `fortranobject.c`와 `fortranobject.h`가 있는 디렉터리의 절대 경로입니다.
 
   더 보기

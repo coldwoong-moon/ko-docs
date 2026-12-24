@@ -15,29 +15,29 @@ LLM Gateway는 애플리케이션과 워크스페이스에 구성된 모델 제�
 게이트웨이는 표준 엔드포인트에 대한 각 요청에 다음 단계를 수행합니다. 적용되는 제공자 키, 권한, 정책은 [게이트웨이 설정](llm-gateway-admin-setup.md)에서 가져옵니다.
 
 1. `gateway:invoke` 권한 확인을 포함하여 LangSmith API 키로 **호출자를 인증하고 인가합니다**. 자세한 내용은 [LLM Gateway에 인증하기](llm-gateway-authentication.md)를 참고하세요.
-2. 구성된 [모델 라우트](https://docs.langchain.com/langsmith/llm-gateway-fallbacks)를 포함하여 엔드포인트와 모델 ID로 **라우트를 확인합니다**.
-3. 워크스페이스 제공자 키나 [Gateway Credits](llm-gateway-credits.md) 자격 증명 같은 **업스트림 자격 증명을 불러옵니다**. 자세한 내용은 [제공자 인증](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication)을 참고하세요.
-4. **요청 전 정책을 평가합니다.** [지출](https://docs.langchain.com/langsmith/llm-gateway-spend-policies), [속도](llm-gateway-rate-limit-policies.md), [모델 접근](llm-gateway-model-access-policies.md) 제한이 요청을 차단할 수 있습니다. [데이터 보호 정책](llm-gateway-data-policy.md)은 요청 본문에 대해 실행되며, 구성된 경우 본문을 삭제 처리합니다.
+2. 구성된 [모델 라우트](llm-gateway-fallbacks.md)를 포함하여 엔드포인트와 모델 ID로 **라우트를 확인합니다**.
+3. 워크스페이스 제공자 키나 [Gateway Credits](llm-gateway-credits.md) 자격 증명 같은 **업스트림 자격 증명을 불러옵니다**. 자세한 내용은 [제공자 인증](llm-gateway-provider-authentication.md)을 참고하세요.
+4. **요청 전 정책을 평가합니다.** [지출](llm-gateway-spend-policies.md), [속도](llm-gateway-rate-limit-policies.md), [모델 접근](llm-gateway-model-access-policies.md) 제한이 요청을 차단할 수 있습니다. [데이터 보호 정책](llm-gateway-data-policy.md)은 요청 본문에 대해 실행되며, 구성된 경우 본문을 삭제 처리합니다.
 5. 선택한 제공자가 다른 API 형식을 사용하면 **요청을 변환합니다**. 자세한 내용은 [변환 동작 이해하기](llm-gateway-api-formats.md#understand-translation-behavior)를 참고하세요.
 6. **요청을 업스트림으로 보내고** 제공자 응답을 받거나 스트리밍합니다.
 7. 클라이언트가 요청한 API 형식으로 **응답을 다시 변환하고**, 해당하는 경우 삭제 처리 자리 표시자를 복원합니다.
 8. 호출자에게 **응답을 반환하고**, 사용량, 비용, 라우팅 및 정책 메타데이터, LangSmith 트레이스를 기록합니다. 자세한 내용은 [LLM Gateway 트레이스 보기](llm-gateway-traces.md)를 참고하세요.
 
-[직접 모델 접근](https://docs.langchain.com/langsmith/llm-gateway-direct-model-access)은 5단계와 7단계를 건너뜁니다. 게이트웨이는 여전히 인증하고, 자격 증명을 확인하고, 정책을 평가하고, 호출을 추적하지만, 요청과 응답은 제공자의 네이티브 형식으로 그대로 전달합니다.
+[직접 모델 접근](llm-gateway-direct-model-access.md)은 5단계와 7단계를 건너뜁니다. 게이트웨이는 여전히 인증하고, 자격 증명을 확인하고, 정책을 평가하고, 호출을 추적하지만, 요청과 응답은 제공자의 네이티브 형식으로 그대로 전달합니다.
 
 ## 자격 증명 관리 방식 선택하기
 
-게이트웨이는 모든 호출에 대해 업스트림 자격 증명을 확인합니다. 워크스페이스는 자체 제공자 키, Gateway Credits 또는 둘 다를 사용할 수 있습니다. 모든 자격 증명 소스와 청구 주체는 [제공자 인증](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#choose-a-credential-source)을 참고하세요.
+게이트웨이는 모든 호출에 대해 업스트림 자격 증명을 확인합니다. 워크스페이스는 자체 제공자 키, Gateway Credits 또는 둘 다를 사용할 수 있습니다. 모든 자격 증명 소스와 청구 주체는 [제공자 인증](llm-gateway-provider-authentication.md#choose-a-credential-source)을 참고하세요.
 
 ## 워크스페이스 범위 이해하기
 
 요청은 API 키가 속한 워크스페이스의 설정을 사용합니다. 각 게이트웨이 설정에는 고유한 범위가 있습니다.
 
 - **제공자 키**: 워크스페이스 시크릿으로 저장됩니다. 제공자를 호출하는 각 워크스페이스에는 키의 자체 사본이 필요합니다.
-- **모델 라우트**: 워크스페이스별로 구성됩니다. 모델 별칭을 포함한 [모델 라우트](https://docs.langchain.com/langsmith/llm-gateway-fallbacks)는 이를 구성한 워크스페이스의 API 키에서 온 요청에만 적용됩니다.
+- **모델 라우트**: 워크스페이스별로 구성됩니다. 모델 별칭을 포함한 [모델 라우트](llm-gateway-fallbacks.md)는 이를 구성한 워크스페이스의 API 키에서 온 요청에만 적용됩니다.
 - **트레이스**: 요청을 보낸 API 키의 워크스페이스에 기록됩니다.
 - **모델 구성**: 워크스페이스 안에서 또는 전체 조직에 대해 만듭니다. 조직 범위 구성은 조직 시크릿에서 제공자 키를 읽습니다. [사용자 지정 모델 구성](llm-gateway-model-configurations.md)을 참고하세요.
-- **정책**: 각 [지출 한도](https://docs.langchain.com/langsmith/llm-gateway-spend-policies), [속도 제한](llm-gateway-rate-limit-policies.md), [모델 접근 정책](llm-gateway-model-access-policies.md), [데이터 정책](llm-gateway-data-policy.md)은 조직, 워크스페이스, API 키 같은 범위에 적용할 수 있습니다.
+- **정책**: 각 [지출 한도](llm-gateway-spend-policies.md), [속도 제한](llm-gateway-rate-limit-policies.md), [모델 접근 정책](llm-gateway-model-access-policies.md), [데이터 정책](llm-gateway-data-policy.md)은 조직, 워크스페이스, API 키 같은 범위에 적용할 수 있습니다.
 
 ## 사용 가능한 환경 확인하기
 

@@ -34,7 +34,7 @@ pandas는 어떤 종류의 데이터를 다루나요?
 
 [튜토리얼로 바로 가기](intro_tutorials/01_table_oriented.md#min-tut-01-tableoriented)
 
-스프레드시트나 데이터베이스에 저장된 데이터처럼 표 형식의 데이터를 다룰 때 pandas가 알맞은 도구입니다. pandas는 데이터를 탐색하고 정제하고 처리하는 일을 도와줍니다. pandas에서는 데이터 테이블을 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")이라고 합니다.
+스프레드시트나 데이터베이스에 저장된 데이터처럼 표 형식의 데이터를 다룰 때 pandas가 알맞은 도구입니다. pandas는 데이터를 탐색하고 정제하고 처리하는 일을 도와줍니다. pandas에서는 데이터 테이블을 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")이라고 합니다.
 
 ![../../../pandas/_images/01_table_dataframe.svg](../../../pandas/_images/01_table_dataframe.svg)
 
@@ -82,7 +82,7 @@ pandas는 Matplotlib의 강력한 기능을 이용한 데이터 플롯을 기본
 
 [튜토리얼로 바로 가기](intro_tutorials/05_add_columns.md#min-tut-05-columns)
 
-계산을 하려고 데이터 테이블의 모든 행을 반복할 필요가 없습니다. pandas에서 열 데이터 조작은 요소별로 동작합니다. 다른 열에 있는 기존 데이터를 바탕으로 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 열을 추가하는 일은 간단합니다.
+계산을 하려고 데이터 테이블의 모든 행을 반복할 필요가 없습니다. pandas에서 열 데이터 조작은 요소별로 동작합니다. 다른 열에 있는 기존 데이터를 바탕으로 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 열을 추가하는 일은 간단합니다.
 
 ![../../../pandas/_images/05_newcolumn_2.svg](../../../pandas/_images/05_newcolumn_2.svg)
 
@@ -106,7 +106,7 @@ pandas는 Matplotlib의 강력한 기능을 이용한 데이터 플롯을 기본
 
 [튜토리얼로 바로 가기](intro_tutorials/07_reshape_table_layout.md#min-tut-07-reshape)
 
-**데이터 테이블의 구조를 다양한 방법으로 바꿀 수 있습니다. [`melt()`](https://pandas.pydata.org/docs/reference/api/pandas.melt.html#pandas.melt "(pandasref에서)")를 사용하면 넓은 형식의 데이터를 길고 깔끔한(tidy) 형식으로 재구성할 수 있습니다. [`pivot()`](https://pandas.pydata.org/docs/reference/api/pandas.pivot.html#pandas.pivot "(pandasref에서)")을 사용하면**
+**데이터 테이블의 구조를 다양한 방법으로 바꿀 수 있습니다. [`melt()`](../reference/api/pandas.melt.md#pandas.melt "pandas.melt")를 사용하면 넓은 형식의 데이터를 길고 깔끔한(tidy) 형식으로 재구성할 수 있습니다. [`pivot()`](../reference/api/pandas.pivot.md#pandas.pivot "pandas.pivot")을 사용하면**
   긴 형식에서 넓은 형식으로 바꿀 수 있습니다. 집계 기능이 내장되어 있어 명령 하나로 피벗 테이블을 만들 수 있습니다.
 
 ![../../../pandas/_images/07_melt.svg](../../../pandas/_images/07_melt.svg)

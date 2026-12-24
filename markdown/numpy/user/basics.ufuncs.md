@@ -1,14 +1,14 @@
 <!-- 원문: https://numpy.org/doc/stable/user/basics.ufuncs.html | NumPy 2.5.5 | 라이선스: BSD-3-Clause | 번역 상태: 완료 -->
 
-# 유니버설 함수(`ufunc`) 기초
+# 유니버설 함수([`ufunc`](https://numpy.org/doc/2.5/reference/generated/numpy.ufunc.html)) 기초
 
 더 보기
 
 [유니버설 함수(ufunc)](../reference/ufuncs.md#ufuncs)
 
-유니버설 함수(universal function, 줄여서 [ufunc](../glossary.md#term-ufunc))는 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")에 요소별로 동작하는 함수로, [배열 브로드캐스팅](#ufuncs-broadcasting), [타입 캐스팅](#ufuncs-casting) 및 그 밖의 여러 표준 기능을 지원합니다. 즉 ufunc은 고정된 수의 특정 입력을 받아 고정된 수의 특정 출력을 만드는 함수를 “[벡터화](../glossary.md#term-vectorization)”한 래퍼입니다.
+유니버설 함수(universal function, 줄여서 [ufunc](../glossary.md#term-ufunc))는 [`ndarray`](../reference/generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")에 요소별로 동작하는 함수로, [배열 브로드캐스팅](#ufuncs-broadcasting), [타입 캐스팅](#ufuncs-casting) 및 그 밖의 여러 표준 기능을 지원합니다. 즉 ufunc은 고정된 수의 특정 입력을 받아 고정된 수의 특정 출력을 만드는 함수를 “[벡터화](../glossary.md#term-vectorization)”한 래퍼입니다.
 
-단일 요소 스칼라 대신 벡터(또는 배열)에 대한 함수인 [일반화된 ufunc](../reference/c-api/generalized-ufuncs.md#c-api-generalized-ufuncs)도 있습니다. 예를 들어 [`numpy.add`](https://numpy.org/doc/2.5/reference/generated/numpy.add.html#numpy.add "(numpyref에서)")는 요소별로 동작하는 ufunc이고, [`numpy.matmul`](https://numpy.org/doc/2.5/reference/generated/numpy.matmul.html#numpy.matmul "(numpyref에서)")은 벡터/행렬에 동작하는 gufunc입니다:
+단일 요소 스칼라 대신 벡터(또는 배열)에 대한 함수인 [일반화된 ufunc](../reference/c-api/generalized-ufuncs.md#c-api-generalized-ufuncs)도 있습니다. 예를 들어 [`numpy.add`](../reference/generated/numpy.add.md#numpy.add "numpy.add")는 요소별로 동작하는 ufunc이고, [`numpy.matmul`](../reference/generated/numpy.matmul.md#numpy.matmul "numpy.matmul")은 벡터/행렬에 동작하는 gufunc입니다:
 
 ```python
 >>> a = np.arange(6).reshape(3, 2)
@@ -39,14 +39,14 @@ array([1, 3, 2, 6])
 
 모든 ufunc에는 5개의 메서드가 있습니다. 4개는 축소(reduce) 계열 메서드([`reduce`](https://numpy.org/doc/2.5/reference/generated/numpy.ufunc.reduce.html#numpy.ufunc.reduce "(numpyref에서)"), [`accumulate`](https://numpy.org/doc/2.5/reference/generated/numpy.ufunc.accumulate.html#numpy.ufunc.accumulate "(numpyref에서)"), [`reduceat`](https://numpy.org/doc/2.5/reference/generated/numpy.ufunc.reduceat.html#numpy.ufunc.reduceat "(numpyref에서)"), [`outer`](https://numpy.org/doc/2.5/reference/generated/numpy.ufunc.outer.html#numpy.ufunc.outer "(numpyref에서)"))이고, 하나는 제자리 연산을 위한 메서드([`at`](https://numpy.org/doc/2.5/reference/generated/numpy.ufunc.at.html#numpy.ufunc.at "(numpyref에서)"))입니다. 자세한 내용은 [메서드](../reference/ufuncs.md#ufuncs-methods)를 참고하세요. 그러나 이 메서드들은 입력 인수 두 개를 받아 출력 인수 하나를 반환하는 ufunc(내부 루프가 단일 스칼라 값에 동작하므로 이른바 “스칼라” ufunc)에서만 의미가 있습니다. 다른 ufunc에서 이 메서드를 호출하려고 하면 [`ValueError`](../../python/builtins/exceptions.md#ValueError "(in Python v3.15)")가 발생합니다.
 
-예를 들어 [`numpy.add`](https://numpy.org/doc/2.5/reference/generated/numpy.add.html#numpy.add "(numpyref에서)")는 입력 두 개를 받아 출력 하나를 반환하므로 메서드가 동작합니다:
+예를 들어 [`numpy.add`](../reference/generated/numpy.add.md#numpy.add "numpy.add")는 입력 두 개를 받아 출력 하나를 반환하므로 메서드가 동작합니다:
 
 ```python
 >>> np.add.reduce([1, 2, 3])
 6
 ```
 
-그러나 [`numpy.divmod`](https://numpy.org/doc/2.5/reference/generated/numpy.divmod.html#numpy.divmod "(numpyref에서)")는 출력 두 개(몫과 나머지)를 반환하므로 메서드를 호출하면 오류가 발생합니다:
+그러나 [`numpy.divmod`](../reference/generated/numpy.divmod.md#numpy.divmod "numpy.divmod")는 출력 두 개(몫과 나머지)를 반환하므로 메서드를 호출하면 오류가 발생합니다:
 
 ```python
 >>> np.divmod.reduce([1, 2, 3])
@@ -69,7 +69,7 @@ array([ 3, 12, 21])
 36
 ```
 
-*dtype* 키워드를 사용하면 `ufunc.reduce`를 단순하게 사용할 때 발생하는 매우 흔한 문제를 관리할 수 있습니다. 특정 데이터 타입의 배열이 있고 모든 요소를 더하고 싶지만 결과가 배열의 데이터 타입에 들어가지 않는 경우가 있습니다. 이는 1바이트 정수의 배열이 있을 때 흔히 발생합니다. *dtype* 키워드를 사용하면 축소가 이루어지는 데이터 타입을(따라서 출력의 타입을) 변경할 수 있습니다. 따라서 출력이 결과를 다루기에 충분히 큰 정밀도의 데이터 타입이 되도록 할 수 있습니다. 축소 타입을 변경할 책임은 대부분 사용자에게 있습니다. 한 가지 예외가 있습니다. “add”나 “multiply” 연산의 축소에 *dtype*이 주어지지 않은 경우, 입력 타입이 정수(또는 불리언) 데이터 타입이고 [`numpy.int_`](../reference/arrays.scalars.md#numpy.int_ "numpy.int_") 데이터 타입의 크기보다 작으면 내부적으로 [`int_`](../reference/arrays.scalars.md#numpy.int_ "numpy.int_")(또는 [`numpy.uint`](../reference/arrays.scalars.md#numpy.uint "numpy.uint")) 데이터 타입으로 업캐스트됩니다. 앞의 예제에서는 다음과 같습니다:
+*dtype* 키워드를 사용하면 [`ufunc.reduce`](https://numpy.org/doc/2.5/reference/generated/numpy.ufunc.reduce.html)를 단순하게 사용할 때 발생하는 매우 흔한 문제를 관리할 수 있습니다. 특정 데이터 타입의 배열이 있고 모든 요소를 더하고 싶지만 결과가 배열의 데이터 타입에 들어가지 않는 경우가 있습니다. 이는 1바이트 정수의 배열이 있을 때 흔히 발생합니다. *dtype* 키워드를 사용하면 축소가 이루어지는 데이터 타입을(따라서 출력의 타입을) 변경할 수 있습니다. 따라서 출력이 결과를 다루기에 충분히 큰 정밀도의 데이터 타입이 되도록 할 수 있습니다. 축소 타입을 변경할 책임은 대부분 사용자에게 있습니다. 한 가지 예외가 있습니다. “add”나 “multiply” 연산의 축소에 *dtype*이 주어지지 않은 경우, 입력 타입이 정수(또는 불리언) 데이터 타입이고 [`numpy.int_`](../reference/arrays.scalars.md#numpy.int_ "numpy.int_") 데이터 타입의 크기보다 작으면 내부적으로 [`int_`](../reference/arrays.scalars.md#numpy.int_ "numpy.int_")(또는 [`numpy.uint`](../reference/arrays.scalars.md#numpy.uint "numpy.uint")) 데이터 타입으로 업캐스트됩니다. 앞의 예제에서는 다음과 같습니다:
 
 ```python
 >>> x.dtype
@@ -88,15 +88,15 @@ array([0, 0, 0])
 array([ 0, 28, 80])
 ```
 
-ufunc에는 고급 인덱싱을 사용해 제자리 연산을 수행할 수 있는 다섯 번째 메서드 `numpy.ufunc.at`도 있습니다. 고급 인덱싱이 사용되는 차원에는 [버퍼링](#use-of-internal-buffers)이 사용되지 않으므로, 고급 인덱스에 한 항목을 여러 번 나열할 수 있으며 연산은 그 항목에 대한 이전 연산의 결과에 수행됩니다.
+ufunc에는 고급 인덱싱을 사용해 제자리 연산을 수행할 수 있는 다섯 번째 메서드 [`numpy.ufunc.at`](https://numpy.org/doc/2.5/reference/generated/numpy.ufunc.at.html)도 있습니다. 고급 인덱싱이 사용되는 차원에는 [버퍼링](#use-of-internal-buffers)이 사용되지 않으므로, 고급 인덱스에 한 항목을 여러 번 나열할 수 있으며 연산은 그 항목에 대한 이전 연산의 결과에 수행됩니다.
 
 ## 출력 타입 결정
 
-ufunc(또는 그 메서드)의 입력 인수가 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")이면 출력도 마찬가지로 ndarray입니다. 예외는 결과가 0차원일 때로, 이 경우 출력은 *배열 스칼라*로 변환됩니다. `out=...`이나 `out=Ellipsis`를 전달하면 이를 피할 수 있습니다.
+ufunc(또는 그 메서드)의 입력 인수가 [`ndarray`](../reference/generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")이면 출력도 마찬가지로 ndarray입니다. 예외는 결과가 0차원일 때로, 이 경우 출력은 *배열 스칼라*로 변환됩니다. `out=...`이나 `out=Ellipsis`를 전달하면 이를 피할 수 있습니다.
 
-입력 인수의 일부 또는 전부가 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")가 아니면 출력도 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")가 아닐 수 있습니다. 실제로 입력 중 하나라도 [`__array_ufunc__`](../reference/arrays.classes.md#numpy.class.__array_ufunc__ "numpy.class.__array_ufunc__") 메서드를 정의하면 제어가 그 함수로 완전히 넘어갑니다. 즉 ufunc이 [재정의](#ufuncs-overrides)됩니다.
+입력 인수의 일부 또는 전부가 [`ndarray`](../reference/generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")가 아니면 출력도 [`ndarray`](../reference/generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")가 아닐 수 있습니다. 실제로 입력 중 하나라도 [`__array_ufunc__`](../reference/arrays.classes.md#numpy.class.__array_ufunc__ "numpy.class.__array_ufunc__") 메서드를 정의하면 제어가 그 함수로 완전히 넘어갑니다. 즉 ufunc이 [재정의](#ufuncs-overrides)됩니다.
 
-어떤 입력도 ufunc을 재정의하지 않으면, 모든 출력 배열은 (`ndarray`와 스칼라를 제외하고) [`__array_wrap__`](../reference/arrays.classes.md#numpy.class.__array_wrap__ "numpy.class.__array_wrap__") 메서드를 정의하고 **동시에** 유니버설 함수의 다른 모든 입력 중 [`__array_priority__`](../reference/arrays.classes.md#numpy.class.__array_priority__ "numpy.class.__array_priority__")가 가장 높은 입력의 해당 메서드로 전달됩니다. ndarray의 기본 [`__array_priority__`](../reference/arrays.classes.md#numpy.class.__array_priority__ "numpy.class.__array_priority__")는 0.0이고, 하위 타입의 기본 [`__array_priority__`](../reference/arrays.classes.md#numpy.class.__array_priority__ "numpy.class.__array_priority__")도 0.0입니다. 행렬의 [`__array_priority__`](../reference/arrays.classes.md#numpy.class.__array_priority__ "numpy.class.__array_priority__")는 10.0입니다.
+어떤 입력도 ufunc을 재정의하지 않으면, 모든 출력 배열은 ([`ndarray`](../reference/generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")와 스칼라를 제외하고) [`__array_wrap__`](../reference/arrays.classes.md#numpy.class.__array_wrap__ "numpy.class.__array_wrap__") 메서드를 정의하고 **동시에** 유니버설 함수의 다른 모든 입력 중 [`__array_priority__`](../reference/arrays.classes.md#numpy.class.__array_priority__ "numpy.class.__array_priority__")가 가장 높은 입력의 해당 메서드로 전달됩니다. ndarray의 기본 [`__array_priority__`](../reference/arrays.classes.md#numpy.class.__array_priority__ "numpy.class.__array_priority__")는 0.0이고, 하위 타입의 기본 [`__array_priority__`](../reference/arrays.classes.md#numpy.class.__array_priority__ "numpy.class.__array_priority__")도 0.0입니다. 행렬의 [`__array_priority__`](../reference/arrays.classes.md#numpy.class.__array_priority__ "numpy.class.__array_priority__")는 10.0입니다.
 
 모든 ufunc은 출력 인수도 받을 수 있으며, 출력 인수는 배열이나 서브클래스여야 합니다. 필요하면 결과는 제공된 출력 배열의 데이터 타입으로 캐스팅됩니다. 출력에 [`__array_wrap__`](../reference/arrays.classes.md#numpy.class.__array_wrap__ "numpy.class.__array_wrap__") 메서드가 있으면 입력에서 찾은 것 대신 그 메서드가 호출됩니다.
 
@@ -114,9 +114,9 @@ ufunc(또는 그 메서드)의 입력 인수가 [`ndarray`](https://numpy.org/do
 
 참고
 
-NumPy 1.6.0에서는 출력 타입을 결정하는 메커니즘을 캡슐화하기 위해 타입 승격 API가 만들어졌습니다. 자세한 내용은 [`numpy.result_type`](https://numpy.org/doc/2.5/reference/generated/numpy.result_type.html#numpy.result_type "(numpyref에서)"), [`numpy.promote_types`](https://numpy.org/doc/2.5/reference/generated/numpy.promote_types.html#numpy.promote_types "(numpyref에서)"), [`numpy.min_scalar_type`](https://numpy.org/doc/2.5/reference/generated/numpy.min_scalar_type.html#numpy.min_scalar_type "(numpyref에서)") 함수를 참고하세요.
+NumPy 1.6.0에서는 출력 타입을 결정하는 메커니즘을 캡슐화하기 위해 타입 승격 API가 만들어졌습니다. 자세한 내용은 [`numpy.result_type`](../reference/generated/numpy.result_type.md#numpy.result_type "numpy.result_type"), [`numpy.promote_types`](https://numpy.org/doc/2.5/reference/generated/numpy.promote_types.html#numpy.promote_types "(numpyref에서)"), [`numpy.min_scalar_type`](https://numpy.org/doc/2.5/reference/generated/numpy.min_scalar_type.html#numpy.min_scalar_type "(numpyref에서)") 함수를 참고하세요.
 
-모든 ufunc의 중심에는 특정 타입 조합에 대한 실제 함수를 구현하는 1차원 스트라이드 루프가 있습니다. ufunc을 만들 때는 내부 루프의 정적 목록과, ufunc이 동작하는 대응하는 타입 시그니처의 목록이 주어집니다. ufunc 장치는 이 목록을 사용해 특정 경우에 어떤 내부 루프를 사용할지 결정합니다. 특정 ufunc의 `.types` 어트리뷰트를 살펴보면 어떤 타입 조합에 내부 루프가 정의되어 있고 어떤 출력 타입을 만드는지 볼 수 있습니다(해당 출력에서는 간결함을 위해 [문자 코드](../reference/arrays.scalars.md#arrays-scalars-character-codes)가 사용됩니다).
+모든 ufunc의 중심에는 특정 타입 조합에 대한 실제 함수를 구현하는 1차원 스트라이드 루프가 있습니다. ufunc을 만들 때는 내부 루프의 정적 목록과, ufunc이 동작하는 대응하는 타입 시그니처의 목록이 주어집니다. ufunc 장치는 이 목록을 사용해 특정 경우에 어떤 내부 루프를 사용할지 결정합니다. 특정 ufunc의 [`.types`](https://numpy.org/doc/2.5/reference/generated/numpy.ufunc.types.html) 어트리뷰트를 살펴보면 어떤 타입 조합에 내부 루프가 정의되어 있고 어떤 출력 타입을 만드는지 볼 수 있습니다(해당 출력에서는 간결함을 위해 [문자 코드](../reference/arrays.scalars.md#arrays-scalars-character-codes)가 사용됩니다).
 
 제공된 입력 타입에 대한 핵심 루프 구현이 ufunc에 없으면 하나 이상의 입력에 캐스팅을 해야 합니다. 입력 타입에 대한 구현을 찾을 수 없으면, 알고리즘은 모든 입력을 “안전하게” 캐스팅할 수 있는 타입 시그니처를 가진 구현을 검색합니다. 내부 루프 목록에서 처음 찾은 것이 선택되고, 필요한 모든 타입 캐스팅을 한 다음 수행됩니다. ufunc 중의 내부 사본은 (캐스팅을 위한 것이라도) (사용자가 설정할 수 있는) 내부 버퍼의 크기로 제한된다는 점을 기억하세요.
 
@@ -124,7 +124,7 @@ NumPy 1.6.0에서는 출력 타입을 결정하는 메커니즘을 캡슐화하�
 
 NumPy의 유니버설 함수는 혼합된 타입 시그니처를 가질 수 있을 만큼 유연합니다. 따라서 예를 들어 부동소수점 값과 정수 값으로 동작하는 유니버설 함수를 정의할 수 있습니다. 예는 [`numpy.ldexp`](https://numpy.org/doc/2.5/reference/generated/numpy.ldexp.html#numpy.ldexp "(numpyref에서)")를 참고하세요.
 
-위의 설명에 따르면, 캐스팅 규칙은 본질적으로 한 데이터 타입을 다른 데이터 타입으로 “안전하게” 캐스팅할 수 있는 때가 언제인가 하는 문제로 구현됩니다. 이 질문의 답은 Python에서 [`can_cast(fromtype, totype)`](https://numpy.org/doc/2.5/reference/generated/numpy.can_cast.html#numpy.can_cast "(numpyref에서)") 함수 호출로 알아낼 수 있습니다. 아래 예제는 저자의 64비트 시스템에서 내부적으로 지원되는 24개 타입에 대한 이 호출의 결과를 보여 줍니다. 예제에 있는 코드로 여러분의 시스템에 대한 이 표를 생성할 수 있습니다.
+위의 설명에 따르면, 캐스팅 규칙은 본질적으로 한 데이터 타입을 다른 데이터 타입으로 “안전하게” 캐스팅할 수 있는 때가 언제인가 하는 문제로 구현됩니다. 이 질문의 답은 Python에서 [`can_cast(fromtype, totype)`](../reference/generated/numpy.can_cast.md#numpy.can_cast "numpy.can_cast") 함수 호출로 알아낼 수 있습니다. 아래 예제는 저자의 64비트 시스템에서 내부적으로 지원되는 24개 타입에 대한 이 호출의 결과를 보여 줍니다. 예제에 있는 코드로 여러분의 시스템에 대한 이 표를 생성할 수 있습니다.
 
 예
 

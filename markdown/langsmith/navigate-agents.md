@@ -12,7 +12,7 @@ LangSmith 헤더에는 워크스페이스, 선택한 에이전트, 현재 페이
 
 - **왼쪽**: 사이드바 토글을 사용하여 사이드바를 접거나 펼칩니다. 워크스페이스 이름을 선택하여 [워크스페이스를 전환](set-up-hierarchy.md#manage-and-navigate-workspaces)하거나, 이름 위에 마우스를 올려 워크스페이스와 조직 이름을 확인합니다. [에이전트 전환기](#switch-between-agents)는 워크스페이스 이름 옆에 있습니다.
 - **가운데**: 페이지 제목이나 이동 경로(breadcrumb)가 현재 페이지를 표시합니다. 헤더에 이동 경로가 표시되면 앞쪽 항목을 선택하여 해당 페이지로 돌아갈 수 있습니다. 예를 들어 데이터세트의 상세 페이지에서 **Datasets & Experiments**를 선택하면 데이터세트 목록으로 돌아갑니다. 이동 경로는 **Evaluators**와 **Annotation Queues**에도 나타날 수 있습니다. 공간이 제한되면 제목이 숨겨질 수 있습니다.
-- **오른쪽**: 검색, 알림, [새 에이전트 메뉴](create-an-agent.md#start-from-the-new-agent-menu) 또는 사용 가능한 경우 [Ask Engine](https://docs.langchain.com/langsmith/ask-engine)을 엽니다. 좁은 창에서는 **More**에서 검색과 알림을 찾으세요.
+- **오른쪽**: 검색, 알림, [새 에이전트 메뉴](create-an-agent.md#start-from-the-new-agent-menu) 또는 사용 가능한 경우 [Ask Engine](ask-engine.md)을 엽니다. 좁은 창에서는 **More**에서 검색과 알림을 찾으세요.
 
 ## 에이전트 사이 전환하기
 

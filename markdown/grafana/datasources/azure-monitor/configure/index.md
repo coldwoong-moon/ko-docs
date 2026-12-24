@@ -261,7 +261,7 @@ managed_identity_client_id = <USER_ASSIGNED_IDENTITY_CLIENT_ID>
 | **Authentication** | **Managed Identity**를 선택합니다. 디렉터리 ID, 애플리케이션 ID, 클라이언트 시크릿 필드는 숨겨집니다. |
 | **Default Subscription** | **Load Subscriptions**를 클릭하여 사용 가능한 구독을 채운 다음 기본 구독을 선택합니다. |
 
-[Image: Managed Identity로 설정된 Azure Monitor 데이터 소스](https://grafana.com/media/docs/grafana/data-sources/screenshot-managed-identity-2.png)
+[그림: Managed Identity로 설정된 Azure Monitor 데이터 소스](https://grafana.com/media/docs/grafana/data-sources/screenshot-managed-identity-2.png)
 
 #### YAML로 Managed Identity 프로비저닝하기
 
@@ -321,7 +321,7 @@ workload_identity_token_file = <TOKEN_FILE_PATH>      # Path to the token file
 | **Authentication** | **Workload Identity**를 선택합니다. 디렉터리 ID, 애플리케이션 ID, 클라이언트 시크릿 필드는 숨겨집니다. |
 | **Default Subscription** | **Load Subscriptions**를 클릭하여 사용 가능한 구독을 채운 다음 기본 구독을 선택합니다. |
 
-[Image: Workload Identity로 설정된 Azure Monitor 데이터 소스](https://grafana.com/media/docs/grafana/data-sources/screenshot-workload-identity.png)
+[그림: Workload Identity로 설정된 Azure Monitor 데이터 소스](https://grafana.com/media/docs/grafana/data-sources/screenshot-workload-identity.png)
 
 #### YAML로 Workload Identity 프로비저닝하기
 
@@ -423,7 +423,7 @@ user_identity_fallback_credentials_enabled = false
 | **Default Subscription** | **Load Subscriptions**를 클릭하여 사용 가능한 구독을 채운 다음 기본 구독을 선택합니다. |
 | **Fallback Service Credentials** | 경보 같은 백엔드 기능에 사용할 자격 증명을 활성화하고 설정합니다. |
 
-[Image: Current User 인증으로 설정된 Azure Monitor 데이터 소스](https://grafana.com/media/docs/grafana/data-sources/screenshot-current-user.png)
+[그림: Current User 인증으로 설정된 Azure Monitor 데이터 소스](https://grafana.com/media/docs/grafana/data-sources/screenshot-current-user.png)
 
 #### YAML로 Current User 프로비저닝하기
 

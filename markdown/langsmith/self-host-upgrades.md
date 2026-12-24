@@ -119,9 +119,9 @@ langsmith-queue-d58cb64f7-87d68          1/1     Running     0          15h
 
 ## 별도의 샌드박스 클러스터 업그레이드하기
 
-Sandboxes가 [별도의 클러스터](https://docs.langchain.com/langsmith/self-host-sandbox-separate-cluster)에서 실행되면 업그레이드마다 두 개의 Helm 릴리스, 즉 LangSmith 클러스터의 `langsmith`와 샌드박스 클러스터의 `langsmith-sandbox`가 관련됩니다. 둘 다 같은 LangSmith 릴리스로 유지하세요.
+Sandboxes가 [별도의 클러스터](self-host-sandbox-separate-cluster.md)에서 실행되면 업그레이드마다 두 개의 Helm 릴리스, 즉 LangSmith 클러스터의 `langsmith`와 샌드박스 클러스터의 `langsmith-sandbox`가 관련됩니다. 둘 다 같은 LangSmith 릴리스로 유지하세요.
 
-- **순서**: `langsmith`를 먼저 업그레이드한 다음 며칠 안에 `langsmith-sandbox`를 업그레이드하세요. 런타임 업그레이드가 롤아웃되는 동안을 제외하고는 샌드박스 호스트를 컨트롤 플레인보다 새로운 릴리스로 실행하지 마세요. 어떤 버전의 릴리스 노트가 다른 순서를 제시하면 그 순서를 따르세요. 런타임이 72시간 넘게 뒤처지거나 30분 넘게 앞서 실행되면 LangSmith가 [UI에서 경고](https://docs.langchain.com/langsmith/self-host-sandbox-separate-cluster#watch-for-a-release-mismatch)합니다.
+- **순서**: `langsmith`를 먼저 업그레이드한 다음 며칠 안에 `langsmith-sandbox`를 업그레이드하세요. 런타임 업그레이드가 롤아웃되는 동안을 제외하고는 샌드박스 호스트를 컨트롤 플레인보다 새로운 릴리스로 실행하지 마세요. 어떤 버전의 릴리스 노트가 다른 순서를 제시하면 그 순서를 따르세요. 런타임이 72시간 넘게 뒤처지거나 30분 넘게 앞서 실행되면 LangSmith가 [UI에서 경고](self-host-sandbox-separate-cluster.md#watch-for-a-release-mismatch)합니다.
 - **버전**: appVersion이 `langsmith` 차트의 appVersion과 같은 `langsmith-sandbox` 차트 중 최신 버전을 사용하세요. 두 차트는 appVersion으로 짝을 이루며 차트 버전으로는 짝을 이루지 않습니다. [릴리스 정책](release-versions.md#pair-the-sandbox-runtime-chart)을 참고하세요.
 - **고정**: 두 릴리스를 모두 정확한 차트 버전으로 고정하세요. 버전 범위는 절대 사용하지 마세요.
 
@@ -206,8 +206,8 @@ helm upgrade langsmith-sandbox langchain/langsmith-sandbox \
 
 ### 토폴로지 변경 또는 제거하기
 
-- **내장 런타임에서 이전**: 먼저 `langsmith` 릴리스에 `sandboxes.external.enabled: true`를 설정한 다음, 같은 JuiceFS 메타데이터 저장소와 버킷을 대상으로 `langsmith-sandbox`를 설치하세요. [기존 설치를 별도의 클러스터로 이전하기](https://docs.langchain.com/langsmith/self-host-sandbox-separate-cluster#move-an-existing-installation-to-a-separate-cluster)를 참고하세요.
-- **제거**: `langsmith-sandbox`를 먼저 제거한 다음 `langsmith`를 제거하거나 다시 구성하세요. [제거하기](https://docs.langchain.com/langsmith/self-host-sandbox-separate-cluster#uninstall)를 참고하세요.
+- **내장 런타임에서 이전**: 먼저 `langsmith` 릴리스에 `sandboxes.external.enabled: true`를 설정한 다음, 같은 JuiceFS 메타데이터 저장소와 버킷을 대상으로 `langsmith-sandbox`를 설치하세요. [기존 설치를 별도의 클러스터로 이전하기](self-host-sandbox-separate-cluster.md#move-an-existing-installation-to-a-separate-cluster)를 참고하세요.
+- **제거**: `langsmith-sandbox`를 먼저 제거한 다음 `langsmith`를 제거하거나 다시 구성하세요. [제거하기](self-host-sandbox-separate-cluster.md#uninstall)를 참고하세요.
 
 ## v18에서 v19로 업그레이드하기 {#upgrade-from-v18-to-v19}
 
@@ -227,7 +227,7 @@ helm upgrade langsmith-sandbox langchain/langsmith-sandbox \
 
     차트 v17에서 v16으로의 다운그레이드는 지원되지 않습니다. 업그레이드하기 전에 데이터베이스를 백업하세요.
 
-- **SmithDB**: `smithdb.migration.deployment`를 `smithdb.migration.job`으로 옮기세요. `smithdb.enabled: true`이면 `query`, `ingestion`, `mutations`, `runRules`, `statsQuery`, `compactionWorker`의 평면 오토스케일링 키(`enabled`, `minReplicas`, `maxReplicas` 및 나머지)를 `autoscaling.hpa.*` 아래로 옮기세요. `compactionWorker`에는 대신 `autoscaling.keda.*`를 사용할 수 있지만 스케일러는 하나만 활성화하세요. 캐시 볼륨 변경 사항은 [캐시 스토리지](https://docs.langchain.com/langsmith/self-host-smithdb-infrastructure#cache-storage)를 참고하세요.
+- **SmithDB**: `smithdb.migration.deployment`를 `smithdb.migration.job`으로 옮기세요. `smithdb.enabled: true`이면 `query`, `ingestion`, `mutations`, `runRules`, `statsQuery`, `compactionWorker`의 평면 오토스케일링 키(`enabled`, `minReplicas`, `maxReplicas` 및 나머지)를 `autoscaling.hpa.*` 아래로 옮기세요. `compactionWorker`에는 대신 `autoscaling.keda.*`를 사용할 수 있지만 스케일러는 하나만 활성화하세요. 캐시 볼륨 변경 사항은 [캐시 스토리지](self-host-smithdb-infrastructure.md#cache-storage)를 참고하세요.
 - **샌드박스**: 차트 v17에서는 번들 JuiceFS CSI 드라이버가 제거되고 `sandbox-host`가 JuiceFS를 직접 마운트합니다. 차트 v17은 남아 있는 `sandboxes.juicefs.csi` 블록을 무시하며, 그러면 검증이 `sandboxes.juicefs.redis.metaURL is required when sandboxes.enabled is true and sandboxes.juicefs.existingSecretName is not set.`로 실패합니다. 다음과 같이 설정을 옮기세요.
 
     - `sandboxes.juicefs.csi.existingSecretName`은 `sandboxes.juicefs.existingSecretName`이 됩니다. Secret의 키는 그대로 유지됩니다.

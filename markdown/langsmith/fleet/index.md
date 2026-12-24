@@ -62,13 +62,13 @@ Fleet은 AI에 대해 다음과 같은 접근 방식을 사용합니다.
 
 ## 더 알아보기
 
-- [핵심 사항: 연결, 자동화, 메모리, 승인](https://docs.langchain.com/langsmith/fleet/essentials)
+- [핵심 사항: 연결, 자동화, 메모리, 승인](essentials.md)
 - [템플릿으로 만들기](templates.md)
 - [워크스페이스 설정하기](workspace-admin.md)
 - [앱과 서비스 연결하기](tools.md) 및 [원격 연결 사용하기](mcp-framework.md)
 - [워크스페이스 에이전트와 비공개 에이전트 중 선택하기](manage-agent-settings.md)
 - [안내가 표시되면 계정 인가하기](auth-format.md)
-- [앱에서 에이전트 호출하기](https://docs.langchain.com/langsmith/fleet/code)
+- [앱에서 에이전트 호출하기](code.md)
 
 !!! note
 

@@ -28,7 +28,7 @@ dtype: Sparse[float64, nan]
 
 dtype이 `Sparse[float64, nan]`인 것에 주목하세요. `nan`은 배열에서 `nan`인 요소가 실제로 저장되지 않고 `nan`이 아닌 요소만 저장된다는 뜻입니다. `nan`이 아닌 요소들의 dtype은 `float64`입니다.
 
-희소 객체는 메모리 효율성을 위해 존재합니다. 대부분 NA인 큰 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")이 있다고 가정해 봅시다.
+희소 객체는 메모리 효율성을 위해 존재합니다. 대부분 NA인 큰 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")이 있다고 가정해 봅시다.
 
 ```ipython
 In [5]: df = pd.DataFrame(np.random.randn(10000, 4))
@@ -93,7 +93,7 @@ Out[17]:
 Length: 10, dtype: Sparse[float64, nan]
 ```
 
-희소 배열은 `numpy.asarray()`로 일반(밀집) ndarray로 변환할 수 있습니다
+희소 배열은 [`numpy.asarray()`](https://numpy.org/doc/stable/reference/generated/numpy.asarray.html)로 일반(밀집) ndarray로 변환할 수 있습니다
 
 ```ipython
 In [18]: np.asarray(sparr)
@@ -154,9 +154,9 @@ In [25]: s.sparse.fill_value
 Out[25]: 0
 ```
 
-이 접근자는 dtype이 `SparseDtype`인 데이터와, scipy COO 행렬에서 희소 데이터가 있는 Series를 만들기 위한 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 클래스 자체에서만 사용할 수 있습니다.
+이 접근자는 dtype이 `SparseDtype`인 데이터와, scipy COO 행렬에서 희소 데이터가 있는 Series를 만들기 위한 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series") 클래스 자체에서만 사용할 수 있습니다.
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에도 `.sparse` 접근자가 추가되었습니다. 자세한 내용은 [희소 접근자](../reference/frame.md#api-frame-sparse)를 참고하세요.
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에도 `.sparse` 접근자가 추가되었습니다. 자세한 내용은 [희소 접근자](../reference/frame.md#api-frame-sparse)를 참고하세요.
 
 ## 희소 계산
 
@@ -210,7 +210,7 @@ Out[31]:
 [10000 rows x 4 columns]
 ```
 
-밀집에서 희소로 변환하려면 [`SparseDtype`](https://pandas.pydata.org/docs/reference/api/pandas.SparseDtype.html#pandas.SparseDtype "(pandasref에서)")과 함께 [`DataFrame.astype()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.astype.html#pandas.DataFrame.astype "(pandasref에서)")을 사용하세요.
+밀집에서 희소로 변환하려면 [`SparseDtype`](https://pandas.pydata.org/docs/reference/api/pandas.SparseDtype.html#pandas.SparseDtype "(pandasref에서)")과 함께 [`DataFrame.astype()`](../reference/api/pandas.DataFrame.astype.md#pandas.DataFrame.astype "pandas.DataFrame.astype")을 사용하세요.
 
 ```ipython
 In [32]: dense = pd.DataFrame({"A": [1, 0, 0, 1]})
@@ -228,7 +228,7 @@ Out[34]:
 
 ## *scipy.sparse*와의 상호 작용
 
-희소 행렬에서 희소 값이 있는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 만들려면 [`DataFrame.sparse.from_spmatrix()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.sparse.from_spmatrix.html#pandas.DataFrame.sparse.from_spmatrix "(pandasref에서)")를 사용하세요.
+희소 행렬에서 희소 값이 있는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 만들려면 [`DataFrame.sparse.from_spmatrix()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.sparse.from_spmatrix.html#pandas.DataFrame.sparse.from_spmatrix "(pandasref에서)")를 사용하세요.
 
 ```ipython
 In [35]: from scipy.sparse import csr_matrix
@@ -265,7 +265,7 @@ Out[42]:
 dtype: object
 ```
 
-모든 희소 형식이 지원되지만, 압축 희소 열(CSC) 행렬 형식이 아닌 행렬은 필요에 따라 데이터를 복사하며 변환됩니다. [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 다시 COO 형식의 희소 SciPy 행렬로 변환하려면 [`DataFrame.sparse.to_coo()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.sparse.to_coo.html#pandas.DataFrame.sparse.to_coo "(pandasref에서)") 메서드를 사용할 수 있습니다.
+모든 희소 형식이 지원되지만, 압축 희소 열(CSC) 행렬 형식이 아닌 행렬은 필요에 따라 데이터를 복사하며 변환됩니다. [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 다시 COO 형식의 희소 SciPy 행렬로 변환하려면 [`DataFrame.sparse.to_coo()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.sparse.to_coo.html#pandas.DataFrame.sparse.to_coo "(pandasref에서)") 메서드를 사용할 수 있습니다.
 
 ```ipython
 In [43]: sdf.sparse.to_coo()
@@ -274,9 +274,9 @@ Out[43]:
 	with 517 stored elements and shape (1000, 5)>
 ```
 
-[`Series.sparse.to_coo()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.sparse.to_coo.html#pandas.Series.sparse.to_coo "(pandasref에서)")는 [`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")로 인덱싱된 희소 값이 있는 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")를 `scipy.sparse.coo_matrix`로 변환하기 위해 구현되어 있습니다.
+[`Series.sparse.to_coo()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.sparse.to_coo.html#pandas.Series.sparse.to_coo "(pandasref에서)")는 [`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")로 인덱싱된 희소 값이 있는 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")를 [`scipy.sparse.coo_matrix`](https://docs.scipy.org/doc/scipy/reference/generated/scipy.sparse.coo_matrix.html)로 변환하기 위해 구현되어 있습니다.
 
-이 메서드에는 레벨이 둘 이상인 [`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")가 필요합니다.
+이 메서드에는 레벨이 둘 이상인 [`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")가 필요합니다.
 
 ```ipython
 In [44]: s = pd.Series([3.0, np.nan, 1.0, 3.0, np.nan, np.nan])
@@ -308,7 +308,7 @@ A  B  C  D
 dtype: Sparse[float64, nan]
 ```
 
-아래 예제에서는 첫 번째와 두 번째 `MultiIndex` 레벨이 행의 레이블을 정의하고 세 번째와 네 번째 레벨이 열의 레이블을 정의하도록 지정하여 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")를 2차원 배열의 희소 표현으로 변환합니다. 최종 희소 표현에서 열과 행 레이블을 정렬하도록 지정하기도 합니다.
+아래 예제에서는 첫 번째와 두 번째 `MultiIndex` 레벨이 행의 레이블을 정의하고 세 번째와 네 번째 레벨이 열의 레이블을 정의하도록 지정하여 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")를 2차원 배열의 희소 표현으로 변환합니다. 최종 희소 표현에서 열과 행 레이블을 정렬하도록 지정하기도 합니다.
 
 ```ipython
 In [48]: A, rows, columns = ss.sparse.to_coo(
@@ -360,7 +360,7 @@ In [57]: columns
 Out[57]: [(0,), (1,)]
 ```
 
-편의 메서드 [`Series.sparse.from_coo()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.sparse.from_coo.html#pandas.Series.sparse.from_coo "(pandasref에서)")는 `scipy.sparse.coo_matrix`에서 희소 값이 있는 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")를 만들기 위해 구현되어 있습니다.
+편의 메서드 [`Series.sparse.from_coo()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.sparse.from_coo.html#pandas.Series.sparse.from_coo "(pandasref에서)")는 `scipy.sparse.coo_matrix`에서 희소 값이 있는 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")를 만들기 위해 구현되어 있습니다.
 
 ```ipython
 In [58]: from scipy import sparse
@@ -379,7 +379,7 @@ matrix([[0., 0., 1., 2.],
         [0., 0., 0., 0.]])
 ```
 
-기본 동작(`dense_index=False`)은 단순히 널이 아닌 항목만 있는 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")를 반환합니다.
+기본 동작(`dense_index=False`)은 단순히 널이 아닌 항목만 있는 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")를 반환합니다.
 
 ```ipython
 In [62]: ss = pd.Series.sparse.from_coo(A)

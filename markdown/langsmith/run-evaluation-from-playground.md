@@ -12,7 +12,7 @@ LangSmith에서는 UI에서 직접 평가를 실행할 수 있습니다. [**플�
 
 !!! info
 
-    평가를 실행하기 전에 플레이그라운드에서 [Engine](https://docs.langchain.com/langsmith/ask-engine#prompt-engineering)에 프롬프트 최적화를 요청하세요.
+    평가를 실행하기 전에 플레이그라운드에서 [Engine](ask-engine.md#prompt-engineering)에 프롬프트 최적화를 요청하세요.
 
 ## 플레이그라운드에서 실험 만들기
 

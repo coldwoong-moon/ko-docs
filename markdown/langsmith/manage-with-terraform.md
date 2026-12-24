@@ -4,7 +4,7 @@
 
 공식 LangSmith Terraform 제공자를 사용하여 워크스페이스, 접근 제어, 리소스 태그, 평가자, 실행 규칙, 알림 규칙을 코드로 관리합니다.
 
-공식 [LangSmith Terraform 제공자](https://registry.terraform.io/providers/langchain-ai/langsmith/latest)를 사용하면 워크스페이스, 사용자 지정 역할, 조직 및 워크스페이스 구성원, 리소스 태그, 접근 정책, 평가자, 실행 규칙, 알림 규칙 같은 LangSmith 조직 및 워크스페이스 리소스를 코드로 관리할 수 있습니다. 이는 [API를 사용한 조직 관리](https://docs.langchain.com/langsmith/manage-organization-by-api)에 대응하는 코드형 인프라 방식입니다.
+공식 [LangSmith Terraform 제공자](https://registry.terraform.io/providers/langchain-ai/langsmith/latest)를 사용하면 워크스페이스, 사용자 지정 역할, 조직 및 워크스페이스 구성원, 리소스 태그, 접근 정책, 평가자, 실행 규칙, 알림 규칙 같은 LangSmith 조직 및 워크스페이스 리소스를 코드로 관리할 수 있습니다. 이는 [API를 사용한 조직 관리](manage-organization-by-api.md)에 대응하는 코드형 인프라 방식입니다.
 
 !!! note
 
@@ -105,7 +105,7 @@ resource "langsmith_workspace_role" "admin_copy" {
 
 ### 리소스 태그와 접근 정책 관리하기
 
-[리소스 태그](set-up-resource-tags.md)를 사용하여 워크스페이스 리소스를 정리하고 [속성 기반 접근 제어(ABAC)](https://docs.langchain.com/langsmith/abac)를 적용하세요. 편의 리소스인 `langsmith_tag`는 태그 키 하나와 값 하나를 소유합니다. 키나 값을 여러 구성에서 공유할 때는 독립적인 `langsmith_tag_key` 및 `langsmith_tag_value` 리소스를 사용하세요.
+[리소스 태그](set-up-resource-tags.md)를 사용하여 워크스페이스 리소스를 정리하고 [어트리뷰트 기반 접근 제어(ABAC)](abac.md)를 적용하세요. 편의 리소스인 `langsmith_tag`는 태그 키 하나와 값 하나를 소유합니다. 키나 값을 여러 구성에서 공유할 때는 독립적인 `langsmith_tag_key` 및 `langsmith_tag_value` 리소스를 사용하세요.
 
 다음 구성은 `Environment=production` 태그를 만들어 에이전트 환경에 적용하고, 워크스페이스 역할을 해당 태그가 있는 환경으로 제한합니다.
 

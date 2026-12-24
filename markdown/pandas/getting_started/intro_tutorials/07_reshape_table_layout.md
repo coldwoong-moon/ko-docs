@@ -109,7 +109,7 @@ In [1]: import pandas as pd
   [5 rows x 12 columns]
   ```
 
-  [`DataFrame.sort_values()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.sort_values.html#pandas.DataFrame.sort_values "(pandasref에서)")를 사용하면 정의한 열에 따라 테이블의 행이 정렬됩니다. 인덱스는 행 순서를 따릅니다.
+  [`DataFrame.sort_values()`](../../reference/api/pandas.DataFrame.sort_values.md#pandas.DataFrame.sort_values "pandas.DataFrame.sort_values")를 사용하면 정의한 열에 따라 테이블의 행이 정렬됩니다. 인덱스는 행 순서를 따릅니다.
 
 사용자 안내서로 이동
 
@@ -156,7 +156,7 @@ date.utc                                      ...
   2019-04-09 03:00:00+00:00      NaN      NaN                67.0
   ```
 
-  [`pivot()`](https://pandas.pydata.org/docs/reference/api/pandas.pivot.html#pandas.pivot "(pandasref에서)") 함수는 순수하게 데이터를 재구성하기만 합니다. 각 인덱스/열 조합마다 단일 값이 필요합니다.
+  [`pivot()`](../../reference/api/pandas.pivot.md#pandas.pivot "pandas.pivot") 함수는 순수하게 데이터를 재구성하기만 합니다. 각 인덱스/열 조합마다 단일 값이 필요합니다.
 
 pandas는 여러 열의 플롯을 기본으로 지원하므로([플롯 튜토리얼](04_plotting.md#min-tut-04-plotting) 참고), *긴* 형식에서 *넓은* 형식으로 테이블을 변환하면 서로 다른 시계열을 동시에 그릴 수 있습니다.
 
@@ -185,7 +185,7 @@ Out[13]: <Axes: xlabel='date.utc'>
 
 사용자 안내서로 이동
 
-[`pivot()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.pivot.html#pandas.DataFrame.pivot "(pandasref에서)")에 관한 자세한 정보는 사용자 안내서의 [DataFrame 객체 피벗하기](../../user_guide/reshaping.md#reshaping-reshaping) 절을 참고하세요.
+[`pivot()`](../../reference/api/pandas.DataFrame.pivot.md#pandas.DataFrame.pivot "pandas.DataFrame.pivot")에 관한 자세한 정보는 사용자 안내서의 [DataFrame 객체 피벗하기](../../user_guide/reshaping.md#reshaping-reshaping) 절을 참고하세요.
 
 ## 피벗 테이블
 
@@ -206,7 +206,7 @@ Out[13]: <Axes: xlabel='date.utc'>
   London Westminster  29.740050  13.443568
   ```
 
-  [`pivot()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.pivot.html#pandas.DataFrame.pivot "(pandasref에서)")의 경우 데이터는 재배열되기만 합니다. 여러 값을 집계해야 할 때(이 경우에는 서로 다른 시간 단계의 값)는 [`pivot_table()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.pivot_table.html#pandas.DataFrame.pivot_table "(pandasref에서)")을 사용해 이 값들을 결합하는 방법에 관한 집계 함수(예: 평균)를 제공할 수 있습니다.
+  [`pivot()`](../../reference/api/pandas.DataFrame.pivot.md#pandas.DataFrame.pivot "pandas.DataFrame.pivot")의 경우 데이터는 재배열되기만 합니다. 여러 값을 집계해야 할 때(이 경우에는 서로 다른 시간 단계의 값)는 [`pivot_table()`](../../reference/api/pandas.DataFrame.pivot_table.md#pandas.DataFrame.pivot_table "pandas.DataFrame.pivot_table")을 사용해 이 값들을 결합하는 방법에 관한 집계 함수(예: 평균)를 제공할 수 있습니다.
 
 피벗 테이블은 스프레드시트 소프트웨어에서 잘 알려진 개념입니다. 각 변수의 행/열 여백(소계)이 필요하다면 `margins` 매개변수를 `True`로 설정하세요.
 
@@ -230,11 +230,11 @@ All                 29.430316  14.386849  24.222743
 
 사용자 안내서로 이동
 
-[`pivot_table()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.pivot_table.html#pandas.DataFrame.pivot_table "(pandasref에서)")에 관한 자세한 정보는 사용자 안내서의 [피벗 테이블](../../user_guide/reshaping.md#reshaping-pivot) 절을 참고하세요.
+[`pivot_table()`](../../reference/api/pandas.DataFrame.pivot_table.md#pandas.DataFrame.pivot_table "pandas.DataFrame.pivot_table")에 관한 자세한 정보는 사용자 안내서의 [피벗 테이블](../../user_guide/reshaping.md#reshaping-pivot) 절을 참고하세요.
 
 참고
 
-짐작하셨겠지만 [`pivot_table()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.pivot_table.html#pandas.DataFrame.pivot_table "(pandasref에서)")은 실제로 [`groupby()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.groupby.html#pandas.DataFrame.groupby "(pandasref에서)")와 직접 연결되어 있습니다. `parameter`와 `location` 모두로 그룹화하면 같은 결과를 얻을 수 있습니다.
+짐작하셨겠지만 [`pivot_table()`](../../reference/api/pandas.DataFrame.pivot_table.md#pandas.DataFrame.pivot_table "pandas.DataFrame.pivot_table")은 실제로 [`groupby()`](../../reference/api/pandas.DataFrame.groupby.md#pandas.DataFrame.groupby "pandas.DataFrame.groupby")와 직접 연결되어 있습니다. `parameter`와 `location` 모두로 그룹화하면 같은 결과를 얻을 수 있습니다.
 
 ```python
 air_quality.groupby(["parameter", "location"])[["value"]].mean()
@@ -244,7 +244,7 @@ air_quality.groupby(["parameter", "location"])[["value"]].mean()
 
 ## 넓은 형식에서 긴 형식으로
 
-앞 절에서 만든 넓은 형식의 테이블에서 다시 시작해, [`reset_index()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.reset_index.html#pandas.DataFrame.reset_index "(pandasref에서)")로 `DataFrame`에 새 인덱스를 추가합니다.
+앞 절에서 만든 넓은 형식의 테이블에서 다시 시작해, [`reset_index()`](../../reference/api/pandas.DataFrame.reset_index.md#pandas.DataFrame.reset_index "pandas.DataFrame.reset_index")로 `DataFrame`에 새 인덱스를 추가합니다.
 
 ```ipython
 In [16]: no2_pivoted = no2.pivot(columns="location", values="value").reset_index()
@@ -276,11 +276,11 @@ location                  date.utc  BETR801  FR04014  London Westminster
   4 2019-04-09 05:00:00+00:00  BETR801   46.5
   ```
 
-  `DataFrame`에 대한 [`pandas.melt()`](https://pandas.pydata.org/docs/reference/api/pandas.melt.html#pandas.melt "(pandasref에서)") 메서드는 데이터 테이블을 넓은 형식에서 긴 형식으로 변환합니다. 열 머리글은 새로 만들어진 열에서 변수 이름이 됩니다.
+  `DataFrame`에 대한 [`pandas.melt()`](../../reference/api/pandas.melt.md#pandas.melt "pandas.melt") 메서드는 데이터 테이블을 넓은 형식에서 긴 형식으로 변환합니다. 열 머리글은 새로 만들어진 열에서 변수 이름이 됩니다.
 
-이 해법은 [`pandas.melt()`](https://pandas.pydata.org/docs/reference/api/pandas.melt.html#pandas.melt "(pandasref에서)")를 적용하는 짧은 버전입니다. 이 메서드는 `id_vars`에 언급되지 않은 모든 열을 두 개의 열로 *녹여(melt)* 합칩니다. 하나는 열 머리글 이름이 있는 열이고, 다른 하나는 값 자체가 있는 열입니다. 후자의 열 이름은 기본적으로 `value`가 됩니다.
+이 해법은 [`pandas.melt()`](../../reference/api/pandas.melt.md#pandas.melt "pandas.melt")를 적용하는 짧은 버전입니다. 이 메서드는 `id_vars`에 언급되지 않은 모든 열을 두 개의 열로 *녹여(melt)* 합칩니다. 하나는 열 머리글 이름이 있는 열이고, 다른 하나는 값 자체가 있는 열입니다. 후자의 열 이름은 기본적으로 `value`가 됩니다.
 
-[`pandas.melt()`](https://pandas.pydata.org/docs/reference/api/pandas.melt.html#pandas.melt "(pandasref에서)")에 전달하는 매개변수를 더 자세히 정의할 수 있습니다.
+[`pandas.melt()`](../../reference/api/pandas.melt.md#pandas.melt "pandas.melt")에 전달하는 매개변수를 더 자세히 정의할 수 있습니다.
 
 ```ipython
 In [20]: no_2 = no2_pivoted.melt(
@@ -311,7 +311,7 @@ Out[21]:
 
 사용자 안내서로 이동
 
-[`pandas.melt()`](https://pandas.pydata.org/docs/reference/api/pandas.melt.html#pandas.melt "(pandasref에서)")로 넓은 형식에서 긴 형식으로 변환하는 방법은 사용자 안내서의 [melt로 재구성하기](../../user_guide/reshaping.md#reshaping-melt) 절에서 설명합니다.
+[`pandas.melt()`](../../reference/api/pandas.melt.md#pandas.melt "pandas.melt")로 넓은 형식에서 긴 형식으로 변환하는 방법은 사용자 안내서의 [melt로 재구성하기](../../user_guide/reshaping.md#reshaping-melt) 절에서 설명합니다.
 
 #### 기억하기
 

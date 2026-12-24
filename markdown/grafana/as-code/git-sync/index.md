@@ -16,7 +16,7 @@ Git Sync는 양방향이므로 Grafana UI와 동기화된 저장소 양쪽에서
 
 Git Sync는 저장소에서 리소스를 생성한 다음 동기화된 상태로 유지하므로 리소스를 *프로비저닝*하면서 동시에 *관리*합니다. Grafana UI는 이러한 리소스를 프로비저닝된 것으로 표시합니다. 두 개념의 차이를 알아보려면 [프로비저닝된 리소스와 관리형 리소스](../resources/index.md#provisioned-and-managed-resources)를 참고하세요.
 
-[Image: Git Sync 아키텍처](https://grafana.com/static/img/docs/ascode/gitsync-architecture.png)
+[그림: Git Sync 아키텍처](https://grafana.com/static/img/docs/ascode/gitsync-architecture.png)
 
 Git Sync는 Pure Git 저장소 유형을 통해 모든 Git 제공업체에서 사용할 수 있으며, GitHub, GitHub Enterprise, GitLab, Bitbucket에는 전용 향상된 통합을 제공합니다. 사용량 등급을 포함한 자세한 내용은 [사용량 및 성능 제한](usage-limits.md)을 참고하세요.
 

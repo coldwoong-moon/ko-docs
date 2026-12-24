@@ -2,7 +2,7 @@
 
 # Gordon의 권한 모델
 
-**요구 사항:** Docker Desktop [4.74.0](https://docs.docker.com/desktop/release-notes/#4740) 이상
+**요구 사항:** Docker Desktop [4.74.0](../../../desktop/release-notes.md#4740) 이상
 
 Gordon은 시스템을 수정할 수 있는 도구나 작업을 사용하기 전에 해당 작업을 제안하고, 승인을 기다린 다음 실행합니다.
 

@@ -8,7 +8,7 @@
 
     목표는 LangSmith 클라우드에서만 사용할 수 있습니다. 셀프 호스팅 LangSmith나 BYOC에서는 사용할 수 없습니다.
 
-목표는 더 많은 질문에 정확히 답하기나 대화당 비용 줄이기처럼 에이전트에서 무엇을 개선해야 하는지 [LangSmith Engine](engine.md)에 알려 줍니다. Engine은 권장 사항을 목표에 집중하고 [트레이스](observability-concepts.md#traces)에서 계산한 지표로 진행 상황을 측정합니다. 지표 차트는 변경이 효과가 있는지 보여 줍니다. 목표를 만들려면 [Engine](https://docs.langchain.com/langsmith/ask-engine)에 요청하세요. Engine은 최근 트레이스를 검토하고 목표, 지표, 추적 방법을 정하도록 도와줍니다.
+목표는 더 많은 질문에 정확히 답하기나 대화당 비용 줄이기처럼 에이전트에서 무엇을 개선해야 하는지 [LangSmith Engine](engine.md)에 알려 줍니다. Engine은 권장 사항을 목표에 집중하고 [트레이스](observability-concepts.md#traces)에서 계산한 지표로 진행 상황을 측정합니다. 지표 차트는 변경이 효과가 있는지 보여 줍니다. 목표를 만들려면 [Engine](ask-engine.md)에 요청하세요. Engine은 최근 트레이스를 검토하고 목표, 지표, 추적 방법을 정하도록 도와줍니다.
 
 ## Engine이 목표를 사용하는 방식
 
@@ -112,4 +112,4 @@
 
 - [LangSmith Engine](engine.md): Engine의 동작 방식, 학습 방식, 비용.
 - [권장 사항 검토하기](engine-recommendations.md): Engine의 권장 사항을 검토하고 조치합니다.
-- [Engine과 채팅하기](https://docs.langchain.com/langsmith/ask-engine): 트레이스에 대해 질문하고 답변을 바탕으로 조치합니다.
+- [Engine과 채팅하기](ask-engine.md): 트레이스에 대해 질문하고 답변을 바탕으로 조치합니다.

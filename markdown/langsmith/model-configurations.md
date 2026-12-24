@@ -9,7 +9,7 @@
 - [**플레이그라운드**](prompt-engineering-concepts.md)
 - [**평가자**](evaluation.md)
 - [**Fleet**](fleet/index.md)
-- [**Engine**](https://docs.langchain.com/langsmith/ask-engine)
+- [**Engine**](ask-engine.md)
 - [**Insights**](insights.md)
 - [**LLM Gateway**](llm-gateway-model-configurations.md)
 
@@ -240,7 +240,7 @@ OAuth가 활성화된 설정은 모델 설정이 사용되는 모든 곳에서 �
 - [**플레이그라운드**](prompt-engineering-concepts.md): 채팅 실행과 실험 실행.
 - [**평가자**](evaluation.md): 모든 프롬프트가 OAuth가 활성화된 설정으로 결정되면 LLM 판정자 구성, Reuse, Preview Test, Evaluator Details Test가 모두 워크스페이스 시크릿 요청을 건너뜁니다.
 - [**Insights**](insights.md): Thinking과 Summarization 설정이 독립적으로 결정됩니다.
-- [**Engine**](https://docs.langchain.com/langsmith/ask-engine)
+- [**Engine**](ask-engine.md)
 - [**Fleet**](fleet/index.md)
 
 설정에 OAuth가 활성화되어 있으면 브로커가 요청 시점에 자격 증명을 제공하므로 LangSmith가 그 설정의 워크스페이스 시크릿을 요청하지 않습니다.

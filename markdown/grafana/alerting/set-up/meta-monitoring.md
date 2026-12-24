@@ -20,7 +20,7 @@
 
 Grafana 관리형 경보를 메타 모니터링하기 위해 Prometheus 인스턴스에서 두 가지 유형의 메트릭을 수집할 수 있습니다.
 
-- **상태 이력 메트릭(`GRAFANA_ALERTS`)**: 경보 상태 이력의 일부로 Grafana 경보가 내보냅니다.
+- **상태 기록 메트릭(`GRAFANA_ALERTS`)**: 경보 상태 기록의 일부로 Grafana 경보가 내보냅니다.
 
 - **스크레이프된 메트릭**: 경보 활동과 성능을 모니터링하기 위해 Grafana의 `/metrics` 엔드포인트가 내보냅니다.
 
@@ -28,7 +28,7 @@ Grafana 관리형 경보를 메타 모니터링하기 위해 Prometheus 인스�
 
 ### `GRAFANA_ALERTS` 메트릭
 
-[경보 상태 이력용 Prometheus](configure-alert-state-history/index.md)를 설정한 경우 Grafana는 경보 상태 변경을 `ALERTS` 메트릭에 씁니다.
+[경보 상태 기록용 Prometheus](configure-alert-state-history/index.md)를 설정한 경우 Grafana는 경보 상태 변경을 `ALERTS` 메트릭에 씁니다.
 
 ```
 GRAFANA_ALERTS{alertname="", alertstate="", grafana_alertstate="", grafana_rule_uid="", <additional alert labels>}
@@ -109,13 +109,13 @@ GRAFANA_ALERTS{grafana_alertstate="pending", severity="critical"}
 
 #### grafana_alerting_state_history_writes_failed_total
 
-이 메트릭은 설정된 경보 상태 이력 백엔드에 대한 쓰기 실패 수를 보여 주는 카운터입니다. 서로 다른 백엔드(예: `loki` 또는 `prometheus`)를 구분하기 위해 `backend` 레이블을 포함합니다.
+이 메트릭은 설정된 경보 상태 기록 백엔드에 대한 쓰기 실패 수를 보여 주는 카운터입니다. 서로 다른 백엔드(예: `loki` 또는 `prometheus`)를 구분하기 위해 `backend` 레이블을 포함합니다.
 
 예를 들어 Prometheus 원격 쓰기가 실패하는 시점을 감지하기 위해 `grafana_alerting_state_history_writes_failed_total{backend="prometheus"}`가 0보다 클 때 발생하는 경보를 만들 수 있습니다.
 
 ## Grafana 관리형 경보의 로그
 
-[경보 상태 이력용 Loki](configure-alert-state-history/index.md)를 설정한 경우 Grafana 관리형 경보의 상태 변경과 관련된 로그가 Loki 데이터 소스에 저장됩니다.
+[경보 상태 기록용 Loki](configure-alert-state-history/index.md)를 설정한 경우 Grafana 관리형 경보의 상태 변경과 관련된 로그가 Loki 데이터 소스에 저장됩니다.
 
 **Grafana Explore**와 Loki 쿼리 편집기를 사용하여 경보 상태 변경을 검색할 수 있습니다.
 

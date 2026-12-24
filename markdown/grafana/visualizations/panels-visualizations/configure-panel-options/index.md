@@ -17,7 +17,7 @@
 | Repeat options | 선택한 변수의 각 값에 대해 패널을 반복할지 설정합니다. 자세한 내용은 [반복 패널 설정하기](#configure-repeating-panels)를 참고하세요. |
 | Show/hide rules | 다양한 규칙에 따라 패널을 표시할지 숨길지 설정합니다. 자세한 내용은 [표시/숨기기 규칙](#showhide-rules)을 참고하세요. |
 
-현재 공개 미리 보기 상태인 [Grafana LLM 플러그인](https://grafana.com/docs/grafana-cloud/alerting-and-irm/machine-learning/configure/llm-plugin/)을 통해 생성형 AI를 사용하여 **Title**과 **Description** 필드를 채울 수 있습니다.
+현재 공개 프리뷰 상태인 [Grafana LLM 플러그인](https://grafana.com/docs/grafana-cloud/alerting-and-irm/machine-learning/configure/llm-plugin/)을 통해 생성형 AI를 사용하여 **Title**과 **Description** 필드를 채울 수 있습니다.
 이를 활성화하려면 [대시보드용 생성형 AI 기능 설정하기](../../dashboards/manage-dashboards/index.md#set-up-generative-ai-features-for-dashboards)를 참고하세요.
 
 ### 설명 필드 형식 지정

@@ -16,13 +16,13 @@
   간선은 선택적 키/값 속성이 있는, 노드 사이의 링크로 표현됩니다.
 
   **매개변수:**
-    **incoming_graph_data입력 그래프(선택 사항, 기본값: None)**
+    **incoming_graph_data : 입력 그래프(선택 사항, 기본값: None)**
       그래프를 초기화할 데이터입니다. None(기본값)이면 빈 그래프를 만듭니다. 데이터는 to_networkx_graph() 함수가 지원하는 어떤 형식이든 될 수 있으며, 현재 간선 리스트, 딕셔너리의 딕셔너리, 리스트의 딕셔너리, NetworkX 그래프, 2차원 NumPy 배열, SciPy 희소 행렬, PyGraphviz 그래프가 포함됩니다.
 
-    **multigraph_inputbool 또는 None(기본값 None)**
+    **multigraph_input : bool 또는 None(기본값 None)**
       참고: `incoming_graph_data`가 딕셔너리일 때에만 사용합니다. True이면 `incoming_graph_data`가 다중 간선을 위해 노드에서 이웃, 간선 키, 간선 데이터로 이어지는, 딕셔너리의 딕셔너리의 딕셔너리의 딕셔너리 구조라고 가정합니다. 그렇지 않으면 NetworkXError가 발생합니다. False이면 [`to_networkx_graph()`](https://networkx.org/documentation/stable/reference/generated/networkx.convert.to_networkx_graph.html)를 사용해 딕셔너리의 그래프 자료 구조가 노드에서 이웃, 간선 데이터로 이어지는 딕셔너리의 딕셔너리의 딕셔너리인지, 노드에서 이웃으로 이어지는 이터러블의 딕셔너리인지 판별하려고 합니다. None이면 True일 때의 처리를 시도하고, 실패하면 False일 때의 처리를 시도합니다.
 
-    **attr키워드 인수, 선택 사항(기본값= 속성 없음)**
+    **attr : 키워드 인수, 선택 사항(기본값= 속성 없음)**
       그래프에 키=값 쌍으로 추가할 속성입니다.
 
   더 보기
@@ -178,33 +178,33 @@
 
   딕셔너리의 딕셔너리의 딕셔너리의 딕셔너리 구조에 있는 이 네 딕셔너리는 각각 사용자 정의 딕셔너리형 객체로 대체할 수 있습니다. 일반적으로 딕셔너리형 기능은 유지해야 하지만 추가 기능을 더할 수 있습니다. 딕셔너리 중 하나를 대체하려면 그 딕셔너리형 구조의 팩토리를 담은 클래스(!) 변수를 바꾸어 새 그래프 클래스를 만드세요. 변수 이름은 node_dict_factory, node_attr_dict_factory, adjlist_inner_dict_factory, adjlist_outer_dict_factory, edge_key_dict_factory, edge_attr_dict_factory, graph_attr_dict_factory입니다.
 
-  **node_dict_factory함수, (기본값: dict)**
+  **node_dict_factory : 함수, (기본값: dict)**
     노드 id를 키로 하여 노드 속성을 담는 딕셔너리를 만드는 데 사용할 팩토리 함수입니다. 인수가 필요 없고 딕셔너리형 객체를 반환해야 합니다.
 
   **node_attr_dict_factory: 함수, (기본값: dict)**
     속성 이름을 키로 하여 속성 값을 담는 노드 속성 딕셔너리를 만드는 데 사용할 팩토리 함수입니다. 인수가 필요 없고 딕셔너리형 객체를 반환해야 합니다.
 
-  **adjlist_outer_dict_factory함수, (기본값: dict)**
+  **adjlist_outer_dict_factory : 함수, (기본값: dict)**
     자료 구조에서 노드를 키로 하여 인접 정보를 담는 가장 바깥쪽 딕셔너리를 만드는 데 사용할 팩토리 함수입니다. 인수가 필요 없고 딕셔너리형 객체를 반환해야 합니다.
 
-  **adjlist_inner_dict_factory함수, (기본값: dict)**
+  **adjlist_inner_dict_factory : 함수, (기본값: dict)**
     이웃을 키로 하여 다중 간선 키 딕셔너리를 담는 인접 리스트 딕셔너리를 만드는 데 사용할 팩토리 함수입니다. 인수가 필요 없고 딕셔너리형 객체를 반환해야 합니다.
 
-  **edge_key_dict_factory함수, (기본값: dict)**
+  **edge_key_dict_factory : 함수, (기본값: dict)**
     간선 키를 키로 하여 간선 데이터를 담는 간선 키 딕셔너리를 만드는 데 사용할 팩토리 함수입니다. 인수가 필요 없고 딕셔너리형 객체를 반환해야 합니다.
 
-  **edge_attr_dict_factory함수, (기본값: dict)**
+  **edge_attr_dict_factory : 함수, (기본값: dict)**
     속성 이름을 키로 하여 속성 값을 담는 간선 속성 딕셔너리를 만드는 데 사용할 팩토리 함수입니다. 인수가 필요 없고 딕셔너리형 객체를 반환해야 합니다.
 
-  **graph_attr_dict_factory함수, (기본값: dict)**
+  **graph_attr_dict_factory : 함수, (기본값: dict)**
     속성 이름을 키로 하여 속성 값을 담는 그래프 속성 딕셔너리를 만드는 데 사용할 팩토리 함수입니다. 인수가 필요 없고 딕셔너리형 객체를 반환해야 합니다.
 
   일반적으로 확장이 자료 구조에 영향을 주지 않으면 `to_directed/to_undirected`를 제외한 모든 메서드가 문제없이 상속됩니다. 기본적으로 이 메서드는 DiGraph/Graph 클래스를 만드는데, 아마도 DiGraph/Graph를 확장한 클래스를 만들기를 원할 것입니다. 이를 쉽게 할 수 있도록 서브클래스에서 설정할 수 있는 클래스 변수 두 개를 정의합니다.
 
-  **to_directed_class콜러블, (기본값: DiGraph 또는 MultiDiGraph)**
+  **to_directed_class : 콜러블, (기본값: DiGraph 또는 MultiDiGraph)**
     [`to_directed`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.MultiDiGraph.to_directed.html) 메서드에서 새 그래프 구조를 만드는 데 사용할 클래스입니다. [`None`](../../../python/builtins/constants.md#None "(in Python v3.15)")이면 NetworkX 클래스(DiGraph 또는 MultiDiGraph)를 사용합니다.
 
-  **to_undirected_class콜러블, (기본값: Graph 또는 MultiGraph)**
+  **to_undirected_class : 콜러블, (기본값: Graph 또는 MultiGraph)**
     [`to_undirected`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.MultiDiGraph.to_undirected.html) 메서드에서 새 그래프 구조를 만드는 데 사용할 클래스입니다. [`None`](../../../python/builtins/constants.md#None "(in Python v3.15)")이면 NetworkX 클래스(Graph 또는 MultiGraph)를 사용합니다.
 
   **서브클래스 만들기 예제**

@@ -441,7 +441,7 @@ langsmith-queue-xxx                1/1  Running    0
 각 애드온은 `infra/terraform.tfvars`의 플래그로 제어됩니다. 플래그를 설정한 다음 `make init-values && make deploy`를 다시 실행하세요. 클라우드 리소스를 만드는 애드온은 먼저 `make apply`를 실행하세요.
 
 - SmithDB와 Sandboxes.
-- Postgres 또는 Redis가 외부인 경우의 Fleet, 독립형 [Engine chat](https://docs.langchain.com/langsmith/ask-engine)(`polly`), 독립형 Insights.
+- Postgres 또는 Redis가 외부인 경우의 Fleet, 독립형 [Engine chat](ask-engine.md)(`polly`), 독립형 Insights.
 
 !!! note
 

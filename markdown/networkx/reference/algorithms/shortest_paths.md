@@ -82,13 +82,13 @@ NetworkX는 가중과 비가중, 유향과 무향 최단 경로를 위한 통합
 
 |  |  |
 | --- | --- |
-| [`shortest_path`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.generic.shortest_path.html)(G[, source, target, weight, ...]) | 그래프에서 최단 경로를 계산합니다. |
-| [`all_shortest_paths`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.generic.all_shortest_paths.html)(G, source, target[, ...]) | 그래프에서 모든 최단 단순 경로를 계산합니다. |
+| [`shortest_path`](generated/networkx.algorithms.shortest_paths.generic.shortest_path.md#networkx.algorithms.shortest_paths.generic.shortest_path "networkx.algorithms.shortest_paths.generic.shortest_path")(G[, source, target, weight, ...]) | 그래프에서 최단 경로를 계산합니다. |
+| [`all_shortest_paths`](generated/networkx.algorithms.shortest_paths.generic.all_shortest_paths.md#networkx.algorithms.shortest_paths.generic.all_shortest_paths "networkx.algorithms.shortest_paths.generic.all_shortest_paths")(G, source, target[, ...]) | 그래프에서 모든 최단 단순 경로를 계산합니다. |
 | [`all_pairs_all_shortest_paths`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.generic.all_pairs_all_shortest_paths.html)(G[, weight, method]) | 모든 노드 사이의 모든 최단 경로를 계산합니다. |
 | [`single_source_all_shortest_paths`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.generic.single_source_all_shortest_paths.html)(G, source) | 그래프에서 주어진 소스로부터의 모든 최단 단순 경로를 계산합니다. |
-| [`shortest_path_length`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.generic.shortest_path_length.html)(G[, source, target, ...]) | 그래프에서 최단 경로 길이를 계산합니다. |
-| [`average_shortest_path_length`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.generic.average_shortest_path_length.html)(G[, weight, method]) | 평균 최단 경로 길이를 반환합니다. |
-| [`has_path`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.generic.has_path.html)(G, source, target) | *G*에 *source*에서 *target*으로 가는 경로가 있으면 *True*를 반환합니다. |
+| [`shortest_path_length`](generated/networkx.algorithms.shortest_paths.generic.shortest_path_length.md#networkx.algorithms.shortest_paths.generic.shortest_path_length "networkx.algorithms.shortest_paths.generic.shortest_path_length")(G[, source, target, ...]) | 그래프에서 최단 경로 길이를 계산합니다. |
+| [`average_shortest_path_length`](generated/networkx.algorithms.shortest_paths.generic.average_shortest_path_length.md#networkx.algorithms.shortest_paths.generic.average_shortest_path_length "networkx.algorithms.shortest_paths.generic.average_shortest_path_length")(G[, weight, method]) | 평균 최단 경로 길이를 반환합니다. |
+| [`has_path`](generated/networkx.algorithms.shortest_paths.generic.has_path.md#networkx.algorithms.shortest_paths.generic.has_path "networkx.algorithms.shortest_paths.generic.has_path")(G, source, target) | *G*에 *source*에서 *target*으로 가는 경로가 있으면 *True*를 반환합니다. |
 
 ## 고급 인터페이스
 
@@ -96,13 +96,13 @@ NetworkX는 가중과 비가중, 유향과 무향 최단 경로를 위한 통합
 
 |  |  |
 | --- | --- |
-| [`single_source_shortest_path`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.single_source_shortest_path.html)(G, source[, cutoff]) | 소스와, 소스에서 도달할 수 있는 다른 모든 노드 사이의 최단 경로를 계산합니다. |
-| [`single_source_shortest_path_length`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.single_source_shortest_path_length.html)(G, source) | `source`에서 `G`의 도달 가능한 모든 노드까지의 최단 경로 길이를 계산합니다. |
+| [`single_source_shortest_path`](generated/networkx.algorithms.shortest_paths.unweighted.single_source_shortest_path.md#networkx.algorithms.shortest_paths.unweighted.single_source_shortest_path "networkx.algorithms.shortest_paths.unweighted.single_source_shortest_path")(G, source[, cutoff]) | 소스와, 소스에서 도달할 수 있는 다른 모든 노드 사이의 최단 경로를 계산합니다. |
+| [`single_source_shortest_path_length`](generated/networkx.algorithms.shortest_paths.unweighted.single_source_shortest_path_length.md#networkx.algorithms.shortest_paths.unweighted.single_source_shortest_path_length "networkx.algorithms.shortest_paths.unweighted.single_source_shortest_path_length")(G, source) | `source`에서 `G`의 도달 가능한 모든 노드까지의 최단 경로 길이를 계산합니다. |
 | [`single_target_shortest_path`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.single_target_shortest_path.html)(G, target[, cutoff]) | 타깃에 도달하는 모든 노드에서 타깃까지의 최단 경로를 계산합니다. |
 | [`single_target_shortest_path_length`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.single_target_shortest_path_length.html)(G, target) | 도달 가능한 모든 노드에서 타깃까지의 최단 경로 길이를 계산합니다. |
 | [`bidirectional_shortest_path`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.bidirectional_shortest_path.html)(G, source, target) | 소스와 타깃 사이의 최단 경로에 있는 노드의 리스트를 반환합니다. |
-| [`all_pairs_shortest_path`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.all_pairs_shortest_path.html)(G[, cutoff]) | 모든 노드 사이의 최단 경로를 계산합니다. |
-| [`all_pairs_shortest_path_length`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.all_pairs_shortest_path_length.html)(G[, cutoff]) | `G`의 모든 노드 사이의 최단 경로 길이를 계산합니다. |
+| [`all_pairs_shortest_path`](generated/networkx.algorithms.shortest_paths.unweighted.all_pairs_shortest_path.md#networkx.algorithms.shortest_paths.unweighted.all_pairs_shortest_path "networkx.algorithms.shortest_paths.unweighted.all_pairs_shortest_path")(G[, cutoff]) | 모든 노드 사이의 최단 경로를 계산합니다. |
+| [`all_pairs_shortest_path_length`](generated/networkx.algorithms.shortest_paths.unweighted.all_pairs_shortest_path_length.md#networkx.algorithms.shortest_paths.unweighted.all_pairs_shortest_path_length "networkx.algorithms.shortest_paths.unweighted.all_pairs_shortest_path_length")(G[, cutoff]) | `G`의 모든 노드 사이의 최단 경로 길이를 계산합니다. |
 | [`predecessor`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.predecessor.html)(G, source[, target, cutoff, ...]) | G에서 소스에서 모든 노드로 가는 경로의 선행 노드 딕셔너리를 반환합니다. |
 
 가중 그래프를 위한 최단 경로 알고리즘입니다.
@@ -110,19 +110,19 @@ NetworkX는 가중과 비가중, 유향과 무향 최단 경로를 위한 통합
 |  |  |
 | --- | --- |
 | [`dijkstra_predecessor_and_distance`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.dijkstra_predecessor_and_distance.html)(G, source) | 가중 최단 경로 길이와 선행 노드를 계산합니다. |
-| [`dijkstra_path`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.dijkstra_path.html)(G, source, target[, weight]) | G에서 소스에서 타깃으로 가는 가중 최단 경로를 반환합니다. |
-| [`dijkstra_path_length`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.dijkstra_path_length.html)(G, source, target[, weight]) | G에서 소스에서 타깃까지의 가중 최단 경로 길이를 반환합니다. |
-| [`single_source_dijkstra`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.single_source_dijkstra.html)(G, source[, target, ...]) | 소스 노드로부터의 가중 최단 경로와 길이를 찾습니다. |
+| [`dijkstra_path`](generated/networkx.algorithms.shortest_paths.weighted.dijkstra_path.md#networkx.algorithms.shortest_paths.weighted.dijkstra_path "networkx.algorithms.shortest_paths.weighted.dijkstra_path")(G, source, target[, weight]) | G에서 소스에서 타깃으로 가는 가중 최단 경로를 반환합니다. |
+| [`dijkstra_path_length`](generated/networkx.algorithms.shortest_paths.weighted.dijkstra_path_length.md#networkx.algorithms.shortest_paths.weighted.dijkstra_path_length "networkx.algorithms.shortest_paths.weighted.dijkstra_path_length")(G, source, target[, weight]) | G에서 소스에서 타깃까지의 가중 최단 경로 길이를 반환합니다. |
+| [`single_source_dijkstra`](generated/networkx.algorithms.shortest_paths.weighted.single_source_dijkstra.md#networkx.algorithms.shortest_paths.weighted.single_source_dijkstra "networkx.algorithms.shortest_paths.weighted.single_source_dijkstra")(G, source[, target, ...]) | 소스 노드로부터의 가중 최단 경로와 길이를 찾습니다. |
 | [`single_source_dijkstra_path`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.single_source_dijkstra_path.html)(G, source[, ...]) | G에서 소스 노드로부터의 가중 최단 경로를 찾습니다. |
 | [`single_source_dijkstra_path_length`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.single_source_dijkstra_path_length.html)(G, source) | G에서 소스 노드로부터의 가중 최단 경로 길이를 찾습니다. |
-| [`multi_source_dijkstra`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.multi_source_dijkstra.html)(G, sources[, target, ...]) | 주어진 소스 노드 집합으로부터의 가중 최단 경로와 길이를 찾습니다. |
+| [`multi_source_dijkstra`](generated/networkx.algorithms.shortest_paths.weighted.multi_source_dijkstra.md#networkx.algorithms.shortest_paths.weighted.multi_source_dijkstra "networkx.algorithms.shortest_paths.weighted.multi_source_dijkstra")(G, sources[, target, ...]) | 주어진 소스 노드 집합으로부터의 가중 최단 경로와 길이를 찾습니다. |
 | [`multi_source_dijkstra_path`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.multi_source_dijkstra_path.html)(G, sources[, ...]) | G에서 주어진 소스 노드 집합으로부터의 가중 최단 경로를 찾습니다. |
 | [`multi_source_dijkstra_path_length`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.multi_source_dijkstra_path_length.html)(G, sources) | G에서 주어진 소스 노드 집합으로부터의 가중 최단 경로 길이를 찾습니다. |
-| [`all_pairs_dijkstra`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.all_pairs_dijkstra.html)(G[, cutoff, weight]) | 모든 노드 사이의 가중 최단 경로와 길이를 찾습니다. |
+| [`all_pairs_dijkstra`](generated/networkx.algorithms.shortest_paths.weighted.all_pairs_dijkstra.md#networkx.algorithms.shortest_paths.weighted.all_pairs_dijkstra "networkx.algorithms.shortest_paths.weighted.all_pairs_dijkstra")(G[, cutoff, weight]) | 모든 노드 사이의 가중 최단 경로와 길이를 찾습니다. |
 | [`all_pairs_dijkstra_path`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.all_pairs_dijkstra_path.html)(G[, cutoff, weight]) | 가중 그래프의 모든 노드 사이의 최단 경로를 계산합니다. |
 | [`all_pairs_dijkstra_path_length`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.all_pairs_dijkstra_path_length.html)(G[, cutoff, ...]) | 가중 그래프의 모든 노드 사이의 최단 경로 길이를 계산합니다. |
-| [`bidirectional_dijkstra`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.bidirectional_dijkstra.html)(G, source, target[, ...]) | 양방향 탐색을 사용한 데이크스트라 최단 경로 알고리즘입니다. |
-| [`bellman_ford_path`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.bellman_ford_path.html)(G, source, target[, weight]) | 가중 그래프 G에서 소스에서 타깃으로 가는 최단 경로를 반환합니다. |
+| [`bidirectional_dijkstra`](generated/networkx.algorithms.shortest_paths.weighted.bidirectional_dijkstra.md#networkx.algorithms.shortest_paths.weighted.bidirectional_dijkstra "networkx.algorithms.shortest_paths.weighted.bidirectional_dijkstra")(G, source, target[, ...]) | 양방향 탐색을 사용한 데이크스트라 최단 경로 알고리즘입니다. |
+| [`bellman_ford_path`](generated/networkx.algorithms.shortest_paths.weighted.bellman_ford_path.md#networkx.algorithms.shortest_paths.weighted.bellman_ford_path "networkx.algorithms.shortest_paths.weighted.bellman_ford_path")(G, source, target[, weight]) | 가중 그래프 G에서 소스에서 타깃으로 가는 최단 경로를 반환합니다. |
 | [`bellman_ford_path_length`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.bellman_ford_path_length.html)(G, source, target) | 가중 그래프에서 소스에서 타깃까지의 최단 경로 길이를 반환합니다. |
 | [`single_source_bellman_ford`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.single_source_bellman_ford.html)(G, source[, ...]) | 가중 그래프 G에서 최단 경로와 길이를 계산합니다. |
 | [`single_source_bellman_ford_path`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.single_source_bellman_ford_path.html)(G, source[, ...]) | 가중 그래프에서 소스와 도달 가능한 다른 모든 노드 사이의 최단 경로를 계산합니다. |
@@ -133,7 +133,7 @@ NetworkX는 가중과 비가중, 유향과 무향 최단 경로를 위한 통합
 | [`negative_edge_cycle`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.negative_edge_cycle.html)(G[, weight, heuristic]) | G의 어디에든 음의 간선 사이클이 존재하면 True를 반환합니다. |
 | [`find_negative_cycle`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.find_negative_cycle.html)(G, source[, weight]) | 총가중치가 음수인 사이클이 존재하면 반환합니다. |
 | [`goldberg_radzik`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.goldberg_radzik.html)(G, source[, weight]) | 가중 그래프에서 최단 경로 길이와 최단 경로의 선행 노드를 계산합니다. |
-| [`johnson`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.johnson.html)(G[, weight]) | Johnson의 알고리즘을 사용해 최단 경로를 계산합니다. |
+| [`johnson`](generated/networkx.algorithms.shortest_paths.weighted.johnson.md#networkx.algorithms.shortest_paths.weighted.johnson "networkx.algorithms.shortest_paths.weighted.johnson")(G[, weight]) | Johnson의 알고리즘을 사용해 최단 경로를 계산합니다. |
 
 ## 밀집 그래프
 
@@ -141,7 +141,7 @@ NetworkX는 가중과 비가중, 유향과 무향 최단 경로를 위한 통합
 
 |  |  |
 | --- | --- |
-| [`floyd_warshall`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.dense.floyd_warshall.html)(G[, weight]) | Floyd의 알고리즘을 사용해 모든 쌍 최단 경로 길이를 찾습니다. |
+| [`floyd_warshall`](generated/networkx.algorithms.shortest_paths.dense.floyd_warshall.md#networkx.algorithms.shortest_paths.dense.floyd_warshall "networkx.algorithms.shortest_paths.dense.floyd_warshall")(G[, weight]) | Floyd의 알고리즘을 사용해 모든 쌍 최단 경로 길이를 찾습니다. |
 | [`floyd_warshall_predecessor_and_distance`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.dense.floyd_warshall_predecessor_and_distance.html)(G[, ...]) | Floyd의 알고리즘을 사용해 모든 쌍 최단 경로 길이를 찾습니다. |
 | [`floyd_warshall_numpy`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.dense.floyd_warshall_numpy.html)(G[, nodelist, weight]) | Floyd의 알고리즘을 사용해 모든 쌍 최단 경로 길이를 찾습니다. |
 | [`floyd_warshall_tree`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.dense.floyd_warshall_tree.html)(G[, weight]) | Floyd의 알고리즘을 트리 기반으로 수정한 방법으로 모든 쌍 최단 경로 길이를 찾습니다. |
@@ -153,8 +153,8 @@ A*(“A star”) 알고리즘을 사용한 최단 경로와 경로 길이입니�
 
 |  |  |
 | --- | --- |
-| [`astar_path`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.astar.astar_path.html)(G, source, target[, heuristic, ...]) | A*("A-star") 알고리즘을 사용해 소스와 타깃 사이의 최단 경로에 있는 노드의 리스트를 반환합니다. |
-| [`astar_path_length`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.astar.astar_path_length.html)(G, source, target[, ...]) | A*("A-star") 알고리즘을 사용해 소스와 타깃 사이의 최단 경로 길이를 반환합니다. |
+| [`astar_path`](generated/networkx.algorithms.shortest_paths.astar.astar_path.md#networkx.algorithms.shortest_paths.astar.astar_path "networkx.algorithms.shortest_paths.astar.astar_path")(G, source, target[, heuristic, ...]) | A*("A-star") 알고리즘을 사용해 소스와 타깃 사이의 최단 경로에 있는 노드의 리스트를 반환합니다. |
+| [`astar_path_length`](generated/networkx.algorithms.shortest_paths.astar.astar_path_length.md#networkx.algorithms.shortest_paths.astar.astar_path_length "networkx.algorithms.shortest_paths.astar.astar_path_length")(G, source, target[, ...]) | A*("A-star") 알고리즘을 사용해 소스와 타깃 사이의 최단 경로 길이를 반환합니다. |
 
 ## 다중 타깃 최단 경로 쿼리에 대한 참고 사항
 
@@ -164,7 +164,7 @@ A*(“A star”) 알고리즘을 사용한 최단 경로와 경로 길이입니�
 
 이런 유형의 쿼리는 내비게이션, 시설 입지 선정, 비상 대응 계획 같은 응용에서 유용합니다. 문제를 표준 단일 타깃 쿼리로 변환하는 **센티널 노드 기법**을 사용하면 효율적으로 구현할 수 있습니다.
 
-**참고:** 원래 그래프를 수정하는 것이 바람직하지 않다면 [`Graph.copy`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.copy.html)를 사용해 복제본에서 작업하세요.
+**참고:** 원래 그래프를 수정하는 것이 바람직하지 않다면 [`Graph.copy`](../classes/generated/networkx.Graph.copy.md#networkx.Graph.copy "networkx.Graph.copy")를 사용해 복제본에서 작업하세요.
 
 ## 다중 타깃 쿼리를 위한 센티널 노드 기법
 
@@ -177,7 +177,7 @@ A*(“A star”) 알고리즘을 사용한 최단 경로와 경로 길이입니�
 
 이 방법은 데이크스트라 알고리즘과 (비가중 그래프를 위한) 너비 우선 탐색을 포함해 NetworkX가 지원하는 모든 최단 경로 알고리즘에서 동작합니다.
 
-소스 집합의 임의의 노드에서 가장 가까운 타깃까지의 최단 경로를 찾으려는 다중 소스 쿼리에서도 동작합니다. 이 경우 소스 집합에서 센티널 노드까지 다중 소스 최단 경로 알고리즘(예: [`multi_source_dijkstra`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.multi_source_dijkstra.html))을 실행한 다음, 앞에서와 같이 결과 경로를 조사해 가장 가까운 소스와 타깃을 알아냅니다.
+소스 집합의 임의의 노드에서 가장 가까운 타깃까지의 최단 경로를 찾으려는 다중 소스 쿼리에서도 동작합니다. 이 경우 소스 집합에서 센티널 노드까지 다중 소스 최단 경로 알고리즘(예: [`multi_source_dijkstra`](generated/networkx.algorithms.shortest_paths.weighted.multi_source_dijkstra.md#networkx.algorithms.shortest_paths.weighted.multi_source_dijkstra "networkx.algorithms.shortest_paths.weighted.multi_source_dijkstra"))을 실행한 다음, 앞에서와 같이 결과 경로를 조사해 가장 가까운 소스와 타깃을 알아냅니다.
 
 가장 가까운 타깃까지의 실제 거리를 얻으려면 최단 경로 알고리즘이 반환한 결과를 조정해야 할 수 있습니다. **가중 그래프**에서는 추가한 간선의 가중치가 0이므로 **조정이 필요 없습니다**. 하지만 **비가중 그래프**에서는 센티널로 가는 추가 간선이 **거리 1**을 더하므로, 총합에서 **1을 빼야** 가장 가까운 타깃까지의 올바른 거리를 얻을 수 있습니다.
 

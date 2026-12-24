@@ -181,7 +181,7 @@ curl -X POST "$LANGSMITH_ENDPOINT/v2/sandboxes/boxes" \
 | 필드 | 설명 |
 |-------|-------------|
 | `name` | 필수. 규칙의 식별자 |
-| `type` | 헤더 주입이면 생략합니다. 제공자 인증은 `aws` 또는 `gcp`, 일치하는 연결을 [릴레이](https://docs.langchain.com/langsmith/relays)로 보내려면 `relay`, 공개 메타데이터는 `attribution`입니다 |
+| `type` | 헤더 주입이면 생략합니다. 제공자 인증은 `aws` 또는 `gcp`, 일치하는 연결을 [릴레이](relays.md)로 보내려면 `relay`, 공개 메타데이터는 `attribution`입니다 |
 | `match_hosts` | 헤더 규칙에서 필수이며 어트리뷰션 규칙에서는 지원되지 않습니다. `aws` 규칙과 `gcp` 규칙에서는 선택 사항이며 기본 호스트 집합을 좁힙니다. 항목은 `aws` 규칙에서는 `amazonaws.com`, `gcp` 규칙에서는 `googleapis.com` 안에 있어야 합니다. GCS 마운트를 인증하는 GCP 워크로드 ID 규칙은 [리전별 엔드포인트 사용하기](sandbox-mounts.md#use-a-regional-endpoint)를 참고하세요. 단독 호스트 이름, 또는 등록 가능한 도메인 앞에 붙는 `*.` 와일드카드를 사용합니다(`*.com`이나 `*`가 아니라 `*.github.com`). 스킴, 경로, 포트는 사용할 수 없습니다. 와일드카드는 정점 도메인과 일치하지 않습니다 |
 | `match_paths` | 대조할 경로(비어 있으면 모든 경로). 헤더 규칙 전용. 패턴은 쿼리 문자열을 제외한 요청 경로와 대조합니다. [경로나 헤더로 규칙 대조하기](#match-rules-by-path-or-header)를 참고하세요 |
 | `match_headers` | 모두 있어야 하는 요청 헤더. 각각 소문자 이름과 정확한 값을 사용해 `"name: value"`로 씁니다. 헤더 규칙 전용. [경로나 헤더로 규칙 대조하기](#match-rules-by-path-or-header)를 참고하세요 |

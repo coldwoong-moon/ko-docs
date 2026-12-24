@@ -45,7 +45,7 @@
 
 |  |  |
 | --- | --- |
-| [`greedy_modularity_communities`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.modularity_max.greedy_modularity_communities.html)(G[, weight, ...]) | 탐욕적 모듈성 최대화를 사용해 G에서 커뮤니티를 찾습니다. |
+| [`greedy_modularity_communities`](generated/networkx.algorithms.community.modularity_max.greedy_modularity_communities.md#networkx.algorithms.community.modularity_max.greedy_modularity_communities "networkx.algorithms.community.modularity_max.greedy_modularity_communities")(G[, weight, ...]) | 탐욕적 모듈성 최대화를 사용해 G에서 커뮤니티를 찾습니다. |
 | [`naive_greedy_modularity_communities`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.modularity_max.naive_greedy_modularity_communities.html)(G[, ...]) | 탐욕적 모듈성 최대화를 사용해 G에서 커뮤니티를 찾습니다. |
 
 ## 트리 분할
@@ -63,7 +63,7 @@
 |  |  |
 | --- | --- |
 | [`asyn_lpa_communities`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.label_propagation.asyn_lpa_communities.html)(G[, weight, seed]) | 비동기 레이블 전파로 탐지한 `G`의 커뮤니티를 반환합니다. |
-| [`label_propagation_communities`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.label_propagation.label_propagation_communities.html)(G) | 레이블 전파로 결정된 커뮤니티 집합을 생성합니다. |
+| [`label_propagation_communities`](generated/networkx.algorithms.community.label_propagation.label_propagation_communities.md#networkx.algorithms.community.label_propagation.label_propagation_communities "networkx.algorithms.community.label_propagation.label_propagation_communities")(G) | 레이블 전파로 결정된 커뮤니티 집합을 생성합니다. |
 | [`fast_label_propagation_communities`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.label_propagation.fast_label_propagation_communities.html)(G, *[, ...]) | 빠른 레이블 전파로 탐지한 `G`의 커뮤니티를 반환합니다. |
 
 ## 지역 커뮤니티 탐지
@@ -94,7 +94,7 @@ Louvain 커뮤니티 탐지 알고리즘에 기반해 커뮤니티를 탐지합�
 
 |  |  |
 | --- | --- |
-| [`louvain_communities`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.louvain.louvain_communities.html)(G[, weight, resolution, ...]) | Louvain 커뮤니티 탐지 알고리즘을 사용해 그래프의 가장 좋은 분할을 찾습니다. |
+| [`louvain_communities`](generated/networkx.algorithms.community.louvain.louvain_communities.md#networkx.algorithms.community.louvain.louvain_communities "networkx.algorithms.community.louvain.louvain_communities")(G[, weight, resolution, ...]) | Louvain 커뮤니티 탐지 알고리즘을 사용해 그래프의 가장 좋은 분할을 찾습니다. |
 | [`louvain_partitions`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.louvain.louvain_partitions.html)(G[, weight, resolution, ...]) | Louvain 커뮤니티 탐지 알고리즘의 각 수준에 대한 분할을 산출합니다. |
 
 ## Leiden 커뮤니티 탐지
@@ -103,7 +103,7 @@ Leiden 커뮤니티 탐지 알고리즘에 기반해 커뮤니티를 탐지합�
 
 |  |  |
 | --- | --- |
-| [`leiden_communities`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.leiden.leiden_communities.html)(G, *[, weight, ...]) | `G`의 가장 좋은 노드 커뮤니티를 반환합니다. |
+| [`leiden_communities`](generated/networkx.algorithms.community.leiden.leiden_communities.md#networkx.algorithms.community.leiden.leiden_communities "networkx.algorithms.community.leiden.leiden_communities")(G, *[, weight, ...]) | `G`의 가장 좋은 노드 커뮤니티를 반환합니다. |
 | [`leiden_partitions`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.leiden.leiden_partitions.html)(G, *[, weight, metric, ...]) | Leiden 커뮤니티 탐지의 각 수준에서 분할을 산출합니다. |
 
 ## 유체 커뮤니티
@@ -120,7 +120,7 @@ Leiden 커뮤니티 탐지 알고리즘에 기반해 커뮤니티를 탐지합�
 
 |  |  |
 | --- | --- |
-| [`modularity`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.quality.modularity.html)(G, communities[, weight, resolution]) | 그래프의 주어진 분할의 모듈성을 반환합니다. |
+| [`modularity`](generated/networkx.algorithms.community.quality.modularity.md#networkx.algorithms.community.quality.modularity "networkx.algorithms.community.quality.modularity")(G, communities[, weight, resolution]) | 그래프의 주어진 분할의 모듈성을 반환합니다. |
 | [`overlapping_modularity`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.quality.overlapping_modularity.html)(G, communities, *[, ...]) | 겹치는 덮개에 대한 Shen 등의 확장 모듈성을 반환합니다. |
 | [`constant_potts_model`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.quality.constant_potts_model.html)(G, communities[, ...]) | 분할의 품질 측도인 상수 Potts 모델(Constant Potts Model)을 계산합니다. |
 | [`partition_quality`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.quality.partition_quality.html)(G, partition) | G의 분할의 커버리지와 성능을 반환합니다. |
@@ -131,7 +131,7 @@ Leiden 커뮤니티 탐지 알고리즘에 기반해 커뮤니티를 탐지합�
 
 |  |  |
 | --- | --- |
-| [`girvan_newman`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.centrality.girvan_newman.html)(G[, most_valuable_edge]) | Girvan–Newman 방법을 사용해 그래프에서 커뮤니티를 찾습니다. |
+| [`girvan_newman`](generated/networkx.algorithms.community.centrality.girvan_newman.md#networkx.algorithms.community.centrality.girvan_newman "networkx.algorithms.community.centrality.girvan_newman")(G[, most_valuable_edge]) | Girvan–Newman 방법을 사용해 그래프에서 커뮤니티를 찾습니다. |
 
 ## 분할 검증하기
 

@@ -8,7 +8,7 @@ Tool Gateway 도구 호출마다 트레이스를 기록하고, 조직의 감사 
 
     Tool Gateway는 [베타](release-stages.md)입니다.
 
-[Tool Gateway](tool-gateway.md)는 도구 호출을 두 곳에 기록합니다. 트레이스는 에이전트가 무엇을 했는지, 즉 어떤 도구가 어느 서버에서 누구로서 실행되었고 호출이 어떻게 끝났는지 보여 줍니다. [감사 로그](https://docs.langchain.com/langsmith/audit-logs)는 보안 및 규정 준수 검토를 위해 누가 어떤 도구를 호출했고 누가 정책을 변경했는지 보여 줍니다.
+[Tool Gateway](tool-gateway.md)는 도구 호출을 두 곳에 기록합니다. 트레이스는 에이전트가 무엇을 했는지, 즉 어떤 도구가 어느 서버에서 누구로서 실행되었고 호출이 어떻게 끝났는지 보여 줍니다. [감사 로그](audit-logs.md)는 보안 및 규정 준수 검토를 위해 누가 어떤 도구를 호출했고 누가 정책을 변경했는지 보여 줍니다.
 
 트레이스는 두 가지 방법으로 기록할 수 있으며, 둘 중 하나 또는 둘 다 사용할 수 있습니다.
 
@@ -151,7 +151,7 @@ Tool Gateway는 도구 호출과 서버, 도구 키트, 프로필, 정책의 변
 
 감사 로그는 도구 호출만 기록합니다. 도구를 나열하는 요청은 기록하지 않습니다.
 
-감사 로그를 보려면 **Organization Settings** > **Audit logs**로 이동하세요. 보려면 Organization Admin 또는 Organization Operator 역할이 필요합니다. API, 필터, 보존 기간은 [감사 로그](https://docs.langchain.com/langsmith/audit-logs)를 참고하세요.
+감사 로그를 보려면 **Organization Settings** > **Audit logs**로 이동하세요. 보려면 Organization Admin 또는 Organization Operator 역할이 필요합니다. API, 필터, 보존 기간은 [감사 로그](audit-logs.md)를 참고하세요.
 
 Tool Gateway는 다음 작업을 기록합니다.
 
@@ -172,4 +172,4 @@ Tool Gateway는 다음 작업을 기록합니다.
 - [정책 설정하기](tool-gateway-policies.md)
 - [MCP 클라이언트를 도구 키트에 연결하기](tool-gateway-clients.md)
 - [분산 추적](distributed-tracing.md)
-- [감사 로그](https://docs.langchain.com/langsmith/audit-logs)
+- [감사 로그](audit-logs.md)

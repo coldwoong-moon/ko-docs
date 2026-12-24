@@ -4,7 +4,7 @@
 
 셀프 호스팅 LangSmith에서 Insights와 Engine chat의 암호화 키와 모델 접근을 구성하거나, 두 기능 중 하나를 비활성화하거나, 레거시 구성을 업그레이드합니다.
 
-[Insights](insights.md)는 트레이스를 분석합니다. [LangSmith 데이터에 대해 Engine에 질문](https://docs.langchain.com/langsmith/ask-engine)하려면 **Chat**을 선택하세요. 이전 버전에서는 이 기능을 LangSmith Chat 또는 Polly라고 불렀습니다.
+[Insights](insights.md)는 트레이스를 분석합니다. [LangSmith 데이터에 대해 Engine에 질문](ask-engine.md)하려면 **Chat**을 선택하세요. 이전 버전에서는 이 기능을 LangSmith Chat 또는 Polly라고 불렀습니다.
 
 Helm 차트 버전 0.15.1 이상은 기본 설치의 일부로 Insights와 Engine chat을 기본으로 활성화합니다. Sandboxes, Fleet, Agent Server 호스팅 같은 [추가 기능](https://docs.langchain.com/langsmith/self-host-additional-features)은 필요하지 않습니다.
 

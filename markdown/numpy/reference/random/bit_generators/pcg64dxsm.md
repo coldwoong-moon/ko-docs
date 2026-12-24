@@ -6,8 +6,8 @@
   PCG-64 DXSM 의사 난수 제너레이터의 BitGenerator입니다.
 
   **매개변수:**
-    **seed{None, int, array_like[ints], SeedSequence}, 선택 사항**
-      `BitGenerator`를 초기화할 시드입니다. None이면 예측할 수 없는 새로운 엔트로피를 OS에서 가져옵니다. `int`나 `array_like[ints]`를 전달하면 `SeedSequence`에 전달되어 `BitGenerator`의 초기 상태를 도출합니다. `SeedSequence` 인스턴스를 전달할 수도 있습니다.
+    **seed : {None, int, array_like[ints], SeedSequence}, 선택 사항**
+      [`BitGenerator`](https://numpy.org/doc/2.5/reference/random/bit_generators/generated/numpy.random.BitGenerator.html)를 초기화할 시드입니다. None이면 예측할 수 없는 새로운 엔트로피를 OS에서 가져옵니다. `int`나 `array_like[ints]`를 전달하면 [`SeedSequence`](https://numpy.org/doc/2.5/reference/random/bit_generators/generated/numpy.random.SeedSequence.html)에 전달되어 [`BitGenerator`](https://numpy.org/doc/2.5/reference/random/bit_generators/generated/numpy.random.BitGenerator.html)의 초기 상태를 도출합니다. [`SeedSequence`](https://numpy.org/doc/2.5/reference/random/bit_generators/generated/numpy.random.SeedSequence.html) 인스턴스를 전달할 수도 있습니다.
 
   참고 사항
 
@@ -21,7 +21,7 @@
 
   [`PCG64DXSM`](#numpy.random.PCG64DXSM "numpy.random.PCG64DXSM") 상태 벡터는 부호 없는 128비트 값 2개로 이루어지며, 외부에서는 Python int로 표현됩니다. 하나는 PRNG의 상태로, 선형 합동 제너레이터(LCG)에 의해 전진합니다. 두 번째는 LCG에서 사용하는 고정된 홀수 증분입니다.
 
-  입력 시드는 `SeedSequence`로 처리되어 두 값을 모두 생성합니다. 증분은 따로 설정할 수 없습니다.
+  입력 시드는 [`SeedSequence`](https://numpy.org/doc/2.5/reference/random/bit_generators/generated/numpy.random.SeedSequence.html)로 처리되어 두 값을 모두 생성합니다. 증분은 따로 설정할 수 없습니다.
 
   **병렬 기능**
 

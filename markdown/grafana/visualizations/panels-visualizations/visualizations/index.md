@@ -13,7 +13,7 @@ Grafana는 다양한 사용 사례를 지원하는 여러 시각화를 제공합
 - 그래프와 차트
     - [시계열](time-series/index.md)은 기본이자 주요 그래프 시각화입니다. 이 패널에서는 경보가 지원됩니다.
     - [상태 타임라인](state-timeline/index.md)은 시간에 따른 상태 변화를 보여 줍니다.
-    - [상태 이력](status-history/index.md)은 시간에 따른 주기적 상태를 보여 줍니다.
+    - [상태 기록](status-history/index.md)은 시간에 따른 주기적 상태를 보여 줍니다.
     - [막대 차트](bar-chart/index.md)는 모든 범주형 데이터를 표시합니다.
     - [히스토그램](histogram/index.md)은 값 분포를 계산하여 막대 차트로 표시합니다.
     - [히트맵](heatmap/index.md)은 데이터를 2차원으로 시각화하며, 일반적으로 현상의 크기를 나타내는 데 사용됩니다.

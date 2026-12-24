@@ -55,7 +55,7 @@ LangSmith Cloud에서 [Dedicated 배포](cloud-platform-features.md#scaling)는 
 
 기본적으로 CPU 목표는 CPU 제한의 50%이며, 큐 워커에는 `queue_cpu_limit`, API 서버에는 `cpu_limit`가 적용됩니다. [오토스케일링 재정의](self-hosted-autoscaling-overrides.md)로 이 비율을 변경하거나 CPU 트리거를 비활성화할 수 있습니다. 컨테이너에 CPU 제한이 없으면 이 비율은 대신 CPU 요청에 적용됩니다. 기본 비율에서 `queue_cpu: 0.3`과 `queue_cpu_limit: 1.8`이면 큐 워커의 목표는 파드당 900m입니다. KEDA 백로그 목표는 구성된 워커당 작업 수의 75%이며, 내림하되 최소 1입니다.
 
-배포가 확장되는 시점을 바꾸지 않고 CPU 요청을 낮추려면 `resource_spec`에 요청과 제한을 모두 보내세요. CPU 제한을 명시적으로 비활성화하지 않는 한, 제한을 생략하면 기본값이 요청의 2배가 되므로 요청을 낮추면 확장 목표도 낮아집니다. [리소스 사양](https://docs.langchain.com/langsmith/api-ref-control-plane#resource-spec)을 참고하세요.
+배포가 확장되는 시점을 바꾸지 않고 CPU 요청을 낮추려면 `resource_spec`에 요청과 제한을 모두 보내세요. CPU 제한을 명시적으로 비활성화하지 않는 한, 제한을 생략하면 기본값이 요청의 2배가 되므로 요청을 낮추면 확장 목표도 낮아집니다. [리소스 사양](api-ref-control-plane.md#resource-spec)을 참고하세요.
 
 축소 동작은 오토스케일러와 오퍼레이터 버전에 따라 달라집니다. 셀프 호스팅 구성에 대한 자세한 내용은 [확장을 위한 Agent Server 구성하기](agent-server-scale.md)를 참고하세요.
 

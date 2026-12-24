@@ -2,7 +2,7 @@
 
 # 중복 레이블
 
-`Index` 객체는 고유하지 않아도 됩니다. 행 레이블이나 열 레이블이 중복될 수 있습니다. 처음에는 조금 혼란스러울 수 있습니다. SQL에 익숙하다면 행 레이블이 테이블의 기본 키와 비슷하며 SQL 테이블에서는 중복을 절대 원하지 않는다는 것을 알 것입니다. 그러나 pandas의 역할 중 하나는 지저분한 실제 데이터를 다운스트림 시스템으로 보내기 전에 정리하는 것입니다. 그리고 실제 데이터에는 고유해야 하는 필드에도 중복이 있습니다.
+[`Index`](../reference/api/pandas.Index.md) 객체는 고유하지 않아도 됩니다. 행 레이블이나 열 레이블이 중복될 수 있습니다. 처음에는 조금 혼란스러울 수 있습니다. SQL에 익숙하다면 행 레이블이 테이블의 기본 키와 비슷하며 SQL 테이블에서는 중복을 절대 원하지 않는다는 것을 알 것입니다. 그러나 pandas의 역할 중 하나는 지저분한 실제 데이터를 다운스트림 시스템으로 보내기 전에 정리하는 것입니다. 그리고 실제 데이터에는 고유해야 하는 필드에도 중복이 있습니다.
 
 이 섹션에서는 중복 레이블이 특정 연산의 동작을 어떻게 바꾸는지, 그리고 연산 중에 중복이 생기는 것을 막거나 중복이 생겼을 때 감지하는 방법을 설명합니다.
 
@@ -14,7 +14,7 @@ In [2]: import numpy as np
 
 ## 중복 레이블의 결과
 
-일부 pandas 메서드(예: `Series.reindex()`)는 중복이 있으면 아예 동작하지 않습니다. 출력을 결정할 수 없으므로 pandas는 예외를 발생시킵니다.
+일부 pandas 메서드(예: [`Series.reindex()`](../reference/api/pandas.Series.reindex.md))는 중복이 있으면 아예 동작하지 않습니다. 출력을 결정할 수 없으므로 pandas는 예외를 발생시킵니다.
 
 ```ipython
 In [3]: s1 = pd.Series([0, 1, 2], index=["a", "b", "b"])
@@ -121,7 +121,7 @@ Name: A, dtype: int64
 
 ## 중복 레이블 감지
 
-(행 레이블이나 열 레이블을 저장하는) `Index`가 고유한지는 `Index.is_unique`로 확인할 수 있습니다.
+(행 레이블이나 열 레이블을 저장하는) [`Index`](../reference/api/pandas.Index.md)가 고유한지는 [`Index.is_unique`](https://pandas.pydata.org/docs/reference/api/pandas.Index.is_unique.html)로 확인할 수 있습니다.
 
 ```ipython
 In [13]: df2
@@ -142,7 +142,7 @@ Out[15]: True
 
 큰 데이터셋에서 인덱스가 고유한지 확인하는 것은 비용이 다소 큽니다. pandas는 이 결과를 캐싱하므로 같은 인덱스를 다시 확인하는 것은 매우 빠릅니다.
 
-`Index.duplicated()`는 레이블이 반복되는지를 나타내는 불리언 ndarray를 반환합니다.
+[`Index.duplicated()`](https://pandas.pydata.org/docs/reference/api/pandas.Index.duplicated.html)는 레이블이 반복되는지를 나타내는 불리언 ndarray를 반환합니다.
 
 ```ipython
 In [16]: df2.index.duplicated()
@@ -178,7 +178,7 @@ Out[19]:
 b  2
 ```
 
-단순히 반복을 삭제하는 것이 아니라 중복 레이블을 처리하는 추가 논리가 필요하다면, 인덱스에 `groupby()`를 사용하는 것이 일반적인 요령입니다. 예를 들어 레이블이 같은 모든 행의 평균을 취해 중복을 해결하겠습니다.
+단순히 반복을 삭제하는 것이 아니라 중복 레이블을 처리하는 추가 논리가 필요하다면, 인덱스에 [`groupby()`](../reference/api/pandas.DataFrame.groupby.md)를 사용하는 것이 일반적인 요령입니다. 예를 들어 레이블이 같은 모든 행의 평균을 취해 중복을 해결하겠습니다.
 
 ```ipython
 In [20]: df2.groupby(level=0).mean()
@@ -190,7 +190,7 @@ b  2.0
 
 ## 중복 레이블 금지하기
 
-위에서 언급했듯이 중복 처리는 원시 데이터를 읽어 들일 때 중요한 기능입니다. 그렇지만 ([`pandas.concat()`](https://pandas.pydata.org/docs/reference/api/pandas.concat.html#pandas.concat "(pandasref에서)"), `rename()` 등의 메서드로) 데이터 처리 파이프라인의 일부에서 중복이 생기는 것은 피하고 싶을 수 있습니다. `Series`와 `DataFrame`은 모두 `.set_flags(allows_duplicate_labels=False)`를 호출해 중복 레이블을 *금지합니다*(기본값은 허용). 중복 레이블이 있으면 예외가 발생합니다.
+위에서 언급했듯이 중복 처리는 원시 데이터를 읽어 들일 때 중요한 기능입니다. 그렇지만 ([`pandas.concat()`](../reference/api/pandas.concat.md#pandas.concat "pandas.concat"), [`rename()`](../reference/api/pandas.DataFrame.rename.md) 등의 메서드로) 데이터 처리 파이프라인의 일부에서 중복이 생기는 것은 피하고 싶을 수 있습니다. [`Series`](../reference/api/pandas.Series.md)와 [`DataFrame`](../reference/api/pandas.DataFrame.md)은 모두 `.set_flags(allows_duplicate_labels=False)`를 호출해 중복 레이블을 *금지합니다*(기본값은 허용). 중복 레이블이 있으면 예외가 발생합니다.
 
 ```ipython
 In [21]: pd.Series([0, 1, 2], index=["a", "b", "b"]).set_flags(allows_duplicate_labels=False)
@@ -229,7 +229,7 @@ label
 b        [1, 2]
 ```
 
-이는 `DataFrame`의 행 레이블과 열 레이블 모두에 적용됩니다
+이는 [`DataFrame`](../reference/api/pandas.DataFrame.md)의 행 레이블과 열 레이블 모두에 적용됩니다
 
 ```ipython
 In [22]: pd.DataFrame([[0, 1, 2], [3, 4, 5]], columns=["A", "B", "C"],).set_flags(
@@ -262,7 +262,7 @@ In [25]: df.flags.allows_duplicate_labels
 Out[25]: False
 ```
 
-`DataFrame.set_flags()`를 사용하면 `allows_duplicate_labels` 같은 어트리뷰트를 어떤 값으로 설정한 새 `DataFrame`을 반환할 수 있습니다
+[`DataFrame.set_flags()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.set_flags.html)를 사용하면 `allows_duplicate_labels` 같은 어트리뷰트를 어떤 값으로 설정한 새 `DataFrame`을 반환할 수 있습니다
 
 ```ipython
 In [26]: df2 = df.set_flags(allows_duplicate_labels=True)
@@ -288,7 +288,7 @@ Out[29]: False
 >>> deduplicated.flags.allows_duplicate_labels = False  # disallow going forward
 ```
 
-중복 레이블이 있는 `Series`나 `DataFrame`에 `allows_duplicate_labels=False`를 설정하거나, 중복을 금지하는 `Series`나 `DataFrame`에 중복 레이블이 생기는 연산을 수행하면 `errors.DuplicateLabelError`가 발생합니다.
+중복 레이블이 있는 `Series`나 `DataFrame`에 `allows_duplicate_labels=False`를 설정하거나, 중복을 금지하는 `Series`나 `DataFrame`에 중복 레이블이 생기는 연산을 수행하면 [`errors.DuplicateLabelError`](https://pandas.pydata.org/docs/reference/api/pandas.errors.DuplicateLabelError.html)가 발생합니다.
 
 ```ipython
 In [30]: df.rename(str.upper)
@@ -409,4 +409,4 @@ b        [0, 1]
 
 경고
 
-많은 메서드가 아직 `allows_duplicate_labels` 값을 결과에 전파하지 않습니다. 장기적인 목표는 `DataFrame`이나 `Series`를 받거나 반환하는 모든 메서드가 이를 보존하는 것입니다.
+많은 메서드가 아직 `allows_duplicate_labels` 값을 결과에 전파하지 않습니다. 장기적인 목표는 [`DataFrame`](../reference/api/pandas.DataFrame.md)이나 [`Series`](../reference/api/pandas.Series.md)를 받거나 반환하는 모든 메서드가 이를 보존하는 것입니다.

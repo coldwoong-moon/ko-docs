@@ -109,7 +109,7 @@ Zipkin 어노테이션은 트레이스 뷰에서 로그로 나타나며, 어노�
 
 ## 스팬 필터
 
-[Image: 트레이스 타임라인 뷰어의 스팬 필터](https://grafana.com/media/docs/tempo/screenshot-grafana-tempo-span-filters-v10-1.png)
+[그림: 트레이스 타임라인 뷰어의 스팬 필터](https://grafana.com/media/docs/tempo/screenshot-grafana-tempo-span-filters-v10-1.png)
 
 스팬 필터를 사용하면 트레이스 타임라인 뷰어에서 스팬을 필터링할 수 있습니다. 필터를 많이 추가할수록 필터링된 스팬이 더 구체적으로 좁혀집니다.
 

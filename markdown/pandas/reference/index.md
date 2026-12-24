@@ -159,5 +159,6 @@
   - [버그 보고 함수](testing.md#bug-report-function)
   - [테스트 스위트 실행기](testing.md#test-suite-runner)
 - [결측값](missing_value.md)
+  - [pandas.NA](api/pandas.NA.md)
 - [pandas 타이핑 별칭](aliases.md)
   - [타이핑 별칭](aliases.md#module-pandas.api.typing.aliases)

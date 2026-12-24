@@ -81,7 +81,7 @@ Linear 이슈에는 권장 사항의 제목과 설명, 심각도, 범주, 태그
 
 표시한 트레이스는 Engine에 직접 검토를 요청한 트레이스입니다. 예를 들어 오류를 일으키거나 낮은 점수를 받지 않았지만 에이전트가 잘못 동작한 트레이스가 해당합니다. 표시가 트레이스 선택에서 하는 역할은 [Engine이 트레이스를 선택하는 방식](engine.md#how-engine-selects-traces)을 참고하세요.
 
-트레이스를 표시하려면 조직에 Engine이 활성화되어 있어야 하고 `feedback:create` 권한이 필요합니다. 워크스페이스 관리자와 워크스페이스 편집자 역할에는 이 권한이 포함됩니다. 자세한 내용은 [피드백 권한](https://docs.langchain.com/langsmith/organization-workspace-operations#feedback)을 참고하세요.
+트레이스를 표시하려면 조직에 Engine이 활성화되어 있어야 하고 `feedback:create` 권한이 필요합니다. 워크스페이스 관리자와 워크스페이스 편집자 역할에는 이 권한이 포함됩니다. 자세한 내용은 [피드백 권한](organization-workspace-operations.md#feedback)을 참고하세요.
 
 트레이스를 표시하려면 다음을 수행합니다.
 
@@ -111,7 +111,7 @@ Linear 이슈에는 권장 사항의 제목과 설명, 심각도, 범주, 태그
 
 [Engine을 구성](engine-setup.md#configure-engine)하려면 패널 상단의 **Configure Engine** 아이콘을 클릭합니다.
 
-[Engine에 권장 사항에 대해 질문](https://docs.langchain.com/langsmith/ask-engine#engine)하세요. 예를 들어 어떤 것에 가장 주의를 기울여야 하는지, 새로 열린 것이 몇 개인지 물어볼 수 있습니다.
+[Engine에 권장 사항에 대해 질문](ask-engine.md#engine)하세요. 예를 들어 어떤 것에 가장 주의를 기울여야 하는지, 새로 열린 것이 몇 개인지 물어볼 수 있습니다.
 
 설정이 끝난 뒤에도 권장 사항이 나타나지 않으면 Engine이 분석한 트레이스에서 반복 패턴을 찾지 못한 것입니다. 트레이스가 더 수집된 뒤 다시 확인해 보세요.
 

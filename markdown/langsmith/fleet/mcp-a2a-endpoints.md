@@ -4,7 +4,7 @@
 
 Claude Code와 Cursor 같은 MCP 클라이언트나 A2A 클라이언트 및 다른 에이전트를 MCP 및 A2A 엔드포인트를 통해 Fleet 에이전트에 연결합니다.
 
-모든 Fleet 에이전트는 자체 [Model Context Protocol](https://modelcontextprotocol.io/introduction)(MCP) 엔드포인트와 [Agent2Agent](https://a2a-protocol.org/latest/)(A2A) 엔드포인트를 제공합니다. Claude Code와 Cursor 같은 MCP 클라이언트와 다른 에이전트 같은 A2A 클라이언트는 [Fleet API](https://docs.langchain.com/langsmith/fleet/code)를 직접 호출하지 않고도 에이전트에 작업을 넘기고, 대화를 이어 가고, 승인 및 로그인 요청에 응답할 수 있습니다.
+모든 Fleet 에이전트는 자체 [Model Context Protocol](https://modelcontextprotocol.io/introduction)(MCP) 엔드포인트와 [Agent2Agent](https://a2a-protocol.org/latest/)(A2A) 엔드포인트를 제공합니다. Claude Code와 Cursor 같은 MCP 클라이언트와 다른 에이전트 같은 A2A 클라이언트는 [Fleet API](code.md)를 직접 호출하지 않고도 에이전트에 작업을 넘기고, 대화를 이어 가고, 승인 및 로그인 요청에 응답할 수 있습니다.
 
 이 엔드포인트를 사용하면 다른 클라이언트가 에이전트를 호출합니다. [원격 MCP 서버](remote-mcp-servers.md)는 반대 방향으로, MCP 서버의 도구를 에이전트에 추가합니다. 에이전트는 둘 다 사용할 수 있습니다.
 
@@ -12,7 +12,7 @@ Claude Code와 Cursor 같은 MCP 클라이언트나 A2A 클라이언트 및 다�
 
 두 엔드포인트는 같은 방식으로 인증합니다.
 
-- **에이전트 ID**: 에이전트를 열고, 사이드바에서 **Advanced settings**를 펼친 다음 **Developer**에서 **View code snippets**를 클릭합니다. 자세한 내용은 [에이전트 ID와 URL 가져오기](https://docs.langchain.com/langsmith/fleet/code#1-get-the-agent-id-and-url)를 참고하세요.
+- **에이전트 ID**: 에이전트를 열고, 사이드바에서 **Advanced settings**를 펼친 다음 **Developer**에서 **View code snippets**를 클릭합니다. 자세한 내용은 [에이전트 ID와 URL 가져오기](code.md#1-get-the-agent-id-and-url)를 참고하세요.
 - **자격 증명**: [개인 액세스 토큰(PAT)](../create-account-api-key.md)을 만들고 `X-Api-Key` 헤더로 보냅니다. Fleet 외부 OIDC가 구성된 셀프 호스팅 인스턴스에서는 대신 ID 제공자의 액세스 토큰을 `Authorization: Bearer <token>`으로 보낼 수 있습니다.
 - **워크스페이스 ID**: 에이전트를 소유한 워크스페이스의 ID를 복사하여 `X-Tenant-Id` 헤더로 보냅니다. API 키로는 워크스페이스 ID를 조회할 수 없으므로 LangSmith UI에서 복사하세요.
 - **권한**: 작업을 보내려면 `fleet-agents:invoke` [권한](access-and-oversight.md)과 에이전트에 대한 실행 접근 권한이 필요합니다. 실행할 수 없는 에이전트는 `404`를 반환합니다.
@@ -175,7 +175,7 @@ curl https://api.smith.langchain.com/v1/fleet/agents/<AGENT_ID>/a2a \
 
 ## 함께 보기
 
-- [코드에서 Fleet 에이전트 사용하기](https://docs.langchain.com/langsmith/fleet/code)
+- [코드에서 Fleet 에이전트 사용하기](code.md)
 - [원격 MCP 서버](remote-mcp-servers.md)
 - [접근 및 감독](access-and-oversight.md)
 - [Agent Server의 A2A 엔드포인트](../server-a2a.md)

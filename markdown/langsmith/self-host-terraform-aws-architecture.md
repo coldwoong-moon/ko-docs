@@ -85,7 +85,7 @@ Helm 차트는 설치와 업그레이드 시점에 세 가지 작업을 실행�
 
 `postgres_source = "external"`이고 `redis_source = "external"`(권장 프로덕션 설정)이면 Terraform이 다음 AWS 관리형 서비스를 프로비저닝합니다.
 
-Fleet, [Engine chat](https://docs.langchain.com/langsmith/ask-engine), Insights가 외부 스토리지를 사용하면 RDS 인스턴스와 Redis 클러스터를 공유합니다. 클러스터 내 Job이 각 기능의 논리 데이터베이스를 만들고, 각 기능은 자체 Redis DB 인덱스를 받습니다. Fleet은 1, Engine chat은 2, Insights는 3입니다. DB 0은 메인 설치에 속합니다.
+Fleet, [Engine chat](ask-engine.md), Insights가 외부 스토리지를 사용하면 RDS 인스턴스와 Redis 클러스터를 공유합니다. 클러스터 내 Job이 각 기능의 논리 데이터베이스를 만들고, 각 기능은 자체 Redis DB 인덱스를 받습니다. Fleet은 1, Engine chat은 2, Insights는 3입니다. DB 0은 메인 설치에 속합니다.
 
 ### RDS PostgreSQL
 

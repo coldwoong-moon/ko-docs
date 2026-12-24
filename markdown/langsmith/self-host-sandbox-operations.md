@@ -82,7 +82,7 @@ kubectl -n <namespace> describe pod <pending-host-pod>
 kubectl -n <namespace> get events --sort-by=.lastTimestamp
 ```
 
-이 이름은 `langsmith` 릴리스의 이름이 `langsmith`라고 가정한 것이며, Deployment는 `<release>-sandbox-host`입니다. 런타임이 [별도 클러스터](https://docs.langchain.com/langsmith/self-host-sandbox-separate-cluster)에 있다면 그 클러스터의 컨텍스트와 런타임 릴리스의 네임스페이스를 대상으로 명령을 실행하세요. 그 경우 Deployment와 구성 요소 레이블은 `langsmith-sandbox-sandbox-host`처럼 `<runtime release>-sandbox-host`이고, 이 페이지의 설정은 `sandboxes.sandboxHost` 대신 `langsmith-sandbox` 차트의 `sandboxHost` 아래에 있습니다.
+이 이름은 `langsmith` 릴리스의 이름이 `langsmith`라고 가정한 것이며, Deployment는 `<release>-sandbox-host`입니다. 런타임이 [별도 클러스터](self-host-sandbox-separate-cluster.md)에 있다면 그 클러스터의 컨텍스트와 런타임 릴리스의 네임스페이스를 대상으로 명령을 실행하세요. 그 경우 Deployment와 구성 요소 레이블은 `langsmith-sandbox-sandbox-host`처럼 `<runtime release>-sandbox-host`이고, 이 페이지의 설정은 `sandboxes.sandboxHost` 대신 `langsmith-sandbox` 차트의 `sandboxHost` 아래에 있습니다.
 
 - **호스트가 `Pending` 상태로 남음**: 노드 풀 제한, 인프라 할당량, 리전 용량, 노드 셀렉터, 테인트, 리소스 요청을 확인하세요.
 - **호스트가 시작되지만 준비되지 않음**: KVM 사용 가능 여부, 런타임 로그, JuiceFS 메타데이터와 객체 스토리지에 대한 접근을 확인하세요.

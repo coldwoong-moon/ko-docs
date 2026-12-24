@@ -174,7 +174,7 @@ pip를 사용하면 pandas의 선택적 의존성을 선택적 extra(예: `panda
 | [html5lib](https://github.com/html5lib/html5lib-python) | 1.1 | html | read_html을 위한 HTML 파서 |
 | [lxml](https://github.com/lxml/lxml) | 6.0.0 | html | read_html을 위한 HTML 파서 |
 
-최상위 [`read_html()`](https://pandas.pydata.org/docs/reference/api/pandas.read_html.html#pandas.read_html "(pandasref에서)") 함수를 사용하려면 다음 라이브러리 조합 중 하나가 필요합니다.
+최상위 [`read_html()`](../reference/api/pandas.read_html.md#pandas.read_html "pandas.read_html") 함수를 사용하려면 다음 라이브러리 조합 중 하나가 필요합니다.
 
 - [BeautifulSoup4](https://www.crummy.com/software/BeautifulSoup)와 [html5lib](https://github.com/html5lib/html5lib-python)
 - [BeautifulSoup4](https://www.crummy.com/software/BeautifulSoup)와 [lxml](https://lxml.de)
@@ -183,7 +183,7 @@ pip를 사용하면 pandas의 선택적 의존성을 선택적 extra(예: `panda
 
 경고
 
-- [BeautifulSoup4](https://www.crummy.com/software/BeautifulSoup)를 설치했다면 [lxml](https://lxml.de) 또는 [html5lib](https://github.com/html5lib/html5lib-python) 중 하나 또는 둘 다 설치해야 합니다. [BeautifulSoup4](https://www.crummy.com/software/BeautifulSoup)*만* 설치되어 있으면 [`read_html()`](https://pandas.pydata.org/docs/reference/api/pandas.read_html.html#pandas.read_html "(pandasref에서)")은 동작하지 **않습니다**.
+- [BeautifulSoup4](https://www.crummy.com/software/BeautifulSoup)를 설치했다면 [lxml](https://lxml.de) 또는 [html5lib](https://github.com/html5lib/html5lib-python) 중 하나 또는 둘 다 설치해야 합니다. [BeautifulSoup4](https://www.crummy.com/software/BeautifulSoup)*만* 설치되어 있으면 [`read_html()`](../reference/api/pandas.read_html.md#pandas.read_html "pandas.read_html")은 동작하지 **않습니다**.
 - [HTML 테이블 파싱의 주의 사항](../user_guide/io.md#io-html-gotchas)을 꼭 읽어 보세요. 위 세 라이브러리의 설치와 사용에 관련된 문제를 설명합니다.
 
 #### XML

@@ -11,7 +11,7 @@ Docker Extensions의 비공개 마켓플레이스는 개발자에게 머신의 �
 
 ## 사전 요구 사항
 
-- [Docker Desktop을 다운로드하고 설치합니다](https://docs.docker.com/desktop/release-notes/).
+- [Docker Desktop을 다운로드하고 설치합니다](../desktop/release-notes.md).
 - 조직의 관리자여야 합니다.
 - [Jamf](https://www.jamf.com/) 같은 기기 관리 소프트웨어를 통해 `extension-marketplace` 폴더와 `admin-settings.json` 파일을 아래에 명시된 위치로 푸시할 수 있어야 합니다.
 

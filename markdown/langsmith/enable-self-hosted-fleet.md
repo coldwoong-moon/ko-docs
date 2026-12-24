@@ -95,7 +95,7 @@ fleet:
 
     세 구성 요소 모두에 변수를 설정하세요. 플랫폼 백엔드는 요청에서 헤더를 읽고, 호출자가 실행 본문에 넣은 전달 헤더를 모두 교체합니다. Fleet 구성 요소에서만 활성화하면 호출자가 실행 본문에서 전달 헤더 값을 직접 설정할 수 있습니다.
 
-전달 헤더를 보내는 방법은 [호출자 헤더를 MCP 서버로 전달하기](https://docs.langchain.com/langsmith/fleet/code#forward-caller-headers-to-mcp-servers)를 참고하세요.
+전달 헤더를 보내는 방법은 [호출자 헤더를 MCP 서버로 전달하기](fleet/code.md#forward-caller-headers-to-mcp-servers)를 참고하세요.
 
 ### (선택 사항) GKE 워크로드 ID로 Vertex AI 인증하기
 
@@ -469,7 +469,7 @@ fleet:
 
     Slack OAuth 제공자 하나가 Slack 도구와 개별 에이전트에 추가하는 Slack 앱을 모두 지원하므로, Slack 설정은 나머지 Slack 통합 문서와 함께 있습니다.
 
-    전체 과정은 [셀프 호스팅에서 Slack 설정하기](https://docs.langchain.com/langsmith/fleet/slack-app#set-up-slack-on-self-hosted)를 참고하세요. Slack 앱 만들기, 봇 스코프 추가, 제공자 등록, 리디렉션 URI 설정, Helm 값 구성을 다룹니다.
+    전체 과정은 [셀프 호스팅에서 Slack 설정하기](fleet/slack-app.md#set-up-slack-on-self-hosted)를 참고하세요. Slack 앱 만들기, 봇 스코프 추가, 제공자 등록, 리디렉션 URI 설정, Helm 값 구성을 다룹니다.
 
 ### (선택 사항) Fleet용 GitHub App 활성화하기
 

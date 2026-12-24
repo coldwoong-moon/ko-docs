@@ -46,7 +46,7 @@ Modal Labs가 미국에서 raven-1 추론을 실행합니다. [LangChain 하위 
 
 ## raven-1에는 어떤 규정 준수 범위가 적용되나요?
 
-raven-1은 LangSmith를 통해 사용하며, LangSmith에는 LangChain의 SOC 2 Type II 증명과 ISO/IEC 27001 인증이 적용됩니다. [보안 개요](https://docs.langchain.com/langsmith/security-overview)를 참고하세요. 추론 데이터 보존에 대해서는 [raven-1은 ZDR인가요?](#is-raven-1-zdr)를 참고하세요.
+raven-1은 LangSmith를 통해 사용하며, LangSmith에는 LangChain의 SOC 2 Type II 증명과 ISO/IEC 27001 인증이 적용됩니다. [보안 개요](security-overview.md)를 참고하세요. 추론 데이터 보존에 대해서는 [raven-1은 ZDR인가요?](#is-raven-1-zdr)를 참고하세요.
 
 raven-1은 [베타](release-stages.md#beta)입니다. 감사 보고서와 기타 규정 준수 문서는 [LangChain Trust Center](https://trust.langchain.com/)를 참고하세요.
 

@@ -51,8 +51,8 @@ NetworkX는 관례 “A”를 따릅니다. 명시적으로는 다음과 같습�
 
 |  |  |
 | --- | --- |
-| [`is_tree`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tree.recognition.is_tree.html)(G) | `G`가 트리이면 True를 반환합니다. |
-| [`is_forest`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tree.recognition.is_forest.html)(G) | `G`가 포레스트이면 True를 반환합니다. |
+| [`is_tree`](generated/networkx.algorithms.tree.recognition.is_tree.md#networkx.algorithms.tree.recognition.is_tree "networkx.algorithms.tree.recognition.is_tree")(G) | `G`가 트리이면 True를 반환합니다. |
+| [`is_forest`](generated/networkx.algorithms.tree.recognition.is_forest.md#networkx.algorithms.tree.recognition.is_forest "networkx.algorithms.tree.recognition.is_forest")(G) | `G`가 포레스트이면 True를 반환합니다. |
 | [`is_arborescence`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tree.recognition.is_arborescence.html)(G) | `G`가 아보레센스이면 True를 반환합니다. |
 | [`is_branching`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tree.recognition.is_branching.html)(G) | `G`가 브랜칭이면 True를 반환합니다. |
 
@@ -81,7 +81,7 @@ NetworkX는 관례 “A”를 따릅니다. 명시적으로는 다음과 같습�
 
 |  |  |
 | --- | --- |
-| [`center`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tree.distance_measures.center.html)(G) | 무향 트리 그래프의 중심을 반환합니다. |
+| [`center`](generated/networkx.algorithms.tree.distance_measures.center.md#networkx.algorithms.tree.distance_measures.center "networkx.algorithms.tree.distance_measures.center")(G) | 무향 트리 그래프의 중심을 반환합니다. |
 | [`centroid`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tree.distance_measures.centroid.html)(G) | 비가중 트리의 무게중심을 반환합니다. |
 
 ## 인코딩과 디코딩
@@ -111,7 +111,7 @@ NetworkX는 관례 “A”를 따릅니다. 명시적으로는 다음과 같습�
 
 |  |  |
 | --- | --- |
-| [`minimum_spanning_tree`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tree.mst.minimum_spanning_tree.html)(G[, weight, ...]) | 무향 그래프 `G`의 최소 신장 트리 또는 포레스트를 반환합니다. |
+| [`minimum_spanning_tree`](generated/networkx.algorithms.tree.mst.minimum_spanning_tree.md#networkx.algorithms.tree.mst.minimum_spanning_tree "networkx.algorithms.tree.mst.minimum_spanning_tree")(G[, weight, ...]) | 무향 그래프 `G`의 최소 신장 트리 또는 포레스트를 반환합니다. |
 | [`maximum_spanning_tree`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tree.mst.maximum_spanning_tree.html)(G[, weight, ...]) | 무향 그래프 `G`의 최대 신장 트리 또는 포레스트를 반환합니다. |
 | [`random_spanning_tree`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tree.mst.random_spanning_tree.html)(G[, weight, ...]) | `G`의 간선 가중치를 사용해 무작위 신장 트리를 표집합니다. |
 | [`minimum_spanning_edges`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tree.mst.minimum_spanning_edges.html)(G[, algorithm, ...]) | 무향 가중 그래프의 최소 신장 포레스트에 있는 간선을 생성합니다. |

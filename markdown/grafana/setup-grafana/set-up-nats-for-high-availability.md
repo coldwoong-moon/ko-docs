@@ -4,7 +4,7 @@
 
 !!! note
 
-    내장 NATS는 현재 [공개 미리 보기](https://grafana.com/docs/release-life-cycle/) 상태입니다.
+    내장 NATS는 현재 [공개 프리뷰](https://grafana.com/docs/release-life-cycle/) 상태입니다.
 
 # 고가용성을 위한 NATS 설정하기
 

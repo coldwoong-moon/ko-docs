@@ -144,4 +144,4 @@ LangSmith는 각 평가자 실행이 완료된 뒤 지출을 기록한 다음, �
 - [LLM-as-a-judge 온라인 평가자 설정하기](online-evaluations-llm-as-judge.md)
 - [비용 추적](cost-tracking.md)
 - [모델 가격](cost-tracking.md#create-a-new-or-modify-an-existing-model-price-entry)
-- [청구](https://docs.langchain.com/langsmith/billing)
+- [청구](billing.md)

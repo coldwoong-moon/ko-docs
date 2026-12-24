@@ -81,7 +81,7 @@ AWS와 Azure에서는 `terraform.tfvars.example`, `terraform.tfvars.minimum`, `t
 - **[Agent Server 호스팅](enable-self-hosted-agent-server.md)**(`enable_deployments`): Agent Server와, 배포된 에이전트를 실행하고 관리하는 host-backend, listener, operator.
 - **[Fleet](https://docs.langchain.com/langsmith/fleet)**(`enable_fleet`): 독립형 서비스로 배포되는 에이전트 제작 제품으로, 이전 이름은 Agent Builder입니다.
 - **Insights**(`enable_insights`): ClickHouse 기반 분석.
-- **[Engine chat](https://docs.langchain.com/langsmith/ask-engine)**(`enable_polly`, 이전 이름은 LangSmith Chat과 Polly): 대화형 트레이스 조사, 평가, 프롬프트 지원.
+- **[Engine chat](ask-engine.md)**(`enable_polly`, 이전 이름은 LangSmith Chat과 Polly): 대화형 트레이스 조사, 평가, 프롬프트 지원.
 - **[LLM Gateway](llm-gateway.md)**(`enable_llm_gateway`): 조직이 구성한 여러 제공자의 모델을 하나의 LangSmith API 키로 사용하는 기능으로, 베타입니다. `enable_gateway_pii_redaction`은 PII 가리기를 추가합니다.
 - **[OIDC를 사용한 SSO](self-host-sso.md)**(`enable_sso_oidc`): 기본 인증 대신 표준 OIDC 제공자로 로그인합니다. 이 플래그는 기본 인증을 비활성화하므로, 기본 인증으로 조직 관리자로서 로그인한 뒤에만 활성화하세요.
 

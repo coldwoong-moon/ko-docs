@@ -277,7 +277,7 @@ agent = define_deep_agent(
 
     게이트웨이 모델 ID는 제공업체와 모델 사이에 슬래시를 사용합니다(`langsmith:provider/model-name`). 제공업체를 직접 호출하는 모델 문자열은 콜론을 사용합니다(`provider:model-name`).
 
-게이트웨이는 모델 ID로 각 요청을 라우팅합니다. `moonshotai/kimi-k3`는 LangChain이 호스팅하는 모델이므로 제공업체 시크릿이 필요 없고 [Gateway Credits](llm-gateway-credits.md)를 사용합니다. `anthropic/claude-opus-5`처럼 워크스페이스에 구성된 제공업체로 시작하는 모델 ID는 그 [제공업체 시크릿](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#add-a-provider-key)을 사용하며 자체 제공업체 계정으로 청구됩니다.
+게이트웨이는 모델 ID로 각 요청을 라우팅합니다. `moonshotai/kimi-k3`는 LangChain이 호스팅하는 모델이므로 제공업체 시크릿이 필요 없고 [Gateway Credits](llm-gateway-credits.md)를 사용합니다. `anthropic/claude-opus-5`처럼 워크스페이스에 구성된 제공업체로 시작하는 모델 ID는 그 [제공업체 시크릿](llm-gateway-provider-authentication.md#add-a-provider-key)을 사용하며 자체 제공업체 계정으로 청구됩니다.
 
 자세한 내용은 [LLM Gateway](llm-gateway.md)를 참고하세요.
 

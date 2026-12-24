@@ -37,12 +37,12 @@ matplotlib로 네트워크를 그립니다.
 | --- | --- |
 | [`display`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.nx_pylab.display.html)(G[, canvas]) | 그래프 G를 그립니다. |
 | [`apply_matplotlib_colors`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.nx_pylab.apply_matplotlib_colors.html)(G, src_attr, ...[, ...]) | matplotlib 컬러맵의 색을 그래프에 적용합니다. |
-| [`draw`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.nx_pylab.draw.html)(G[, pos, ax]) | Matplotlib로 그래프 G를 그립니다. |
-| [`draw_networkx`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.nx_pylab.draw_networkx.html)(G[, pos, arrows, with_labels]) | Matplotlib를 사용해 그래프 G를 그립니다. |
-| [`draw_networkx_nodes`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.nx_pylab.draw_networkx_nodes.html)(G, pos[, nodelist, ...]) | 그래프 G의 노드를 그립니다. |
-| [`draw_networkx_edges`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.nx_pylab.draw_networkx_edges.html)(G, pos[, edgelist, ...]) | 그래프 G의 간선을 그립니다. |
-| [`draw_networkx_labels`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.nx_pylab.draw_networkx_labels.html)(G, pos[, labels, ...]) | 그래프 G에 노드 레이블을 그립니다. |
-| [`draw_networkx_edge_labels`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.nx_pylab.draw_networkx_edge_labels.html)(G, pos[, ...]) | 간선 레이블을 그립니다. |
+| [`draw`](generated/networkx.drawing.nx_pylab.draw.md#networkx.drawing.nx_pylab.draw "networkx.drawing.nx_pylab.draw")(G[, pos, ax]) | Matplotlib로 그래프 G를 그립니다. |
+| [`draw_networkx`](generated/networkx.drawing.nx_pylab.draw_networkx.md#networkx.drawing.nx_pylab.draw_networkx "networkx.drawing.nx_pylab.draw_networkx")(G[, pos, arrows, with_labels]) | Matplotlib를 사용해 그래프 G를 그립니다. |
+| [`draw_networkx_nodes`](generated/networkx.drawing.nx_pylab.draw_networkx_nodes.md#networkx.drawing.nx_pylab.draw_networkx_nodes "networkx.drawing.nx_pylab.draw_networkx_nodes")(G, pos[, nodelist, ...]) | 그래프 G의 노드를 그립니다. |
+| [`draw_networkx_edges`](generated/networkx.drawing.nx_pylab.draw_networkx_edges.md#networkx.drawing.nx_pylab.draw_networkx_edges "networkx.drawing.nx_pylab.draw_networkx_edges")(G, pos[, edgelist, ...]) | 그래프 G의 간선을 그립니다. |
+| [`draw_networkx_labels`](generated/networkx.drawing.nx_pylab.draw_networkx_labels.md#networkx.drawing.nx_pylab.draw_networkx_labels "networkx.drawing.nx_pylab.draw_networkx_labels")(G, pos[, labels, ...]) | 그래프 G에 노드 레이블을 그립니다. |
+| [`draw_networkx_edge_labels`](generated/networkx.drawing.nx_pylab.draw_networkx_edge_labels.md#networkx.drawing.nx_pylab.draw_networkx_edge_labels "networkx.drawing.nx_pylab.draw_networkx_edge_labels")(G, pos[, ...]) | 간선 레이블을 그립니다. |
 | [`draw_bipartite`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.nx_pylab.draw_bipartite.html)(G, **kwargs) | 이분 레이아웃으로 그래프 `G`를 그립니다. |
 | [`draw_circular`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.nx_pylab.draw_circular.html)(G, **kwargs) | 원형 레이아웃으로 그래프 `G`를 그립니다. |
 | [`draw_kamada_kawai`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.nx_pylab.draw_kamada_kawai.html)(G, **kwargs) | Kamada-Kawai 힘 기반 레이아웃으로 그래프 `G`를 그립니다. |
@@ -162,7 +162,7 @@ graphviz와 연동하는 데 이 모듈이나 nx_agraph 중 하나를 사용할 
 
 그래프 그리기를 위한 노드 배치 알고리즘입니다.
 
-`random_layout()`에서 나올 수 있는 결과의 모양은 한 변이 [0, scale](기본값: [0, 1])인 정사각형입니다. `center`를 바꾸면 레이아웃이 그만큼 이동합니다.
+`random_layout()`에서 나올 수 있는 결과의 모양은 한 변이 [0, scale](기본값: [0, 1])인 정사각형입니다. [`center`](algorithms/generated/networkx.algorithms.distance_measures.center.md)를 바꾸면 레이아웃이 그만큼 이동합니다.
 
 다른 레이아웃 루틴에서 범위는 [center - scale, center + scale](기본값: [-1, 1])입니다.
 
@@ -173,18 +173,18 @@ graphviz와 연동하는 데 이 모듈이나 nx_agraph 중 하나를 사용할 
 | [`arf_layout`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.layout.arf_layout.html)(G[, pos, scaling, a, etol, dt, ...]) | networkx를 위한 Arf 레이아웃입니다. |
 | [`bipartite_layout`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.layout.bipartite_layout.html)(G[, nodes, align, scale, ...]) | 노드를 두 직선에 배치합니다. |
 | [`bfs_layout`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.layout.bfs_layout.html)(G, start, *[, align, scale, ...]) | 너비 우선 탐색 알고리즘에 따라 노드를 배치합니다. |
-| [`circular_layout`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.layout.circular_layout.html)(G[, scale, center, dim, ...]) | 노드를 원 위에 배치합니다. |
+| [`circular_layout`](generated/networkx.drawing.layout.circular_layout.md#networkx.drawing.layout.circular_layout "networkx.drawing.layout.circular_layout")(G[, scale, center, dim, ...]) | 노드를 원 위에 배치합니다. |
 | [`forceatlas2_layout`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.layout.forceatlas2_layout.html)(G[, pos, max_iter, ...]) | ForceAtlas2 힘 기반 레이아웃 알고리즘을 사용해 노드를 배치합니다. |
-| [`kamada_kawai_layout`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.layout.kamada_kawai_layout.html)(G[, dist, pos, weight, ...]) | Kamada-Kawai 경로 길이 비용 함수를 사용해 노드를 배치합니다. |
+| [`kamada_kawai_layout`](generated/networkx.drawing.layout.kamada_kawai_layout.md#networkx.drawing.layout.kamada_kawai_layout "networkx.drawing.layout.kamada_kawai_layout")(G[, dist, pos, weight, ...]) | Kamada-Kawai 경로 길이 비용 함수를 사용해 노드를 배치합니다. |
 | [`planar_layout`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.layout.planar_layout.html)(G[, scale, center, dim, ...]) | 간선이 교차하지 않도록 노드를 배치합니다. |
 | [`random_layout`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.layout.random_layout.html)(G[, center, dim, seed, ...]) | 단위 정사각형에 노드를 균일 무작위로 배치합니다. |
 | [`rescale_layout`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.layout.rescale_layout.html)(pos[, scale]) | 모든 축에서 (-scale, scale)로 스케일링한 위치 배열을 반환합니다. |
 | [`rescale_layout_dict`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.layout.rescale_layout_dict.html)(pos[, scale]) | 노드를 키로 하는, 스케일링한 위치의 딕셔너리를 반환합니다. |
 | [`shell_layout`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.layout.shell_layout.html)(G[, nlist, rotate, scale, ...]) | 노드를 동심원에 배치합니다. |
-| [`spring_layout`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.layout.spring_layout.html)(G[, k, pos, fixed, ...]) | Fruchterman-Reingold 힘 기반 알고리즘을 사용해 노드를 배치합니다. |
-| [`spectral_layout`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.layout.spectral_layout.html)(G[, weight, scale, center, ...]) | 그래프 라플라시안의 고유벡터를 사용해 노드를 배치합니다. |
+| [`spring_layout`](generated/networkx.drawing.layout.spring_layout.md#networkx.drawing.layout.spring_layout "networkx.drawing.layout.spring_layout")(G[, k, pos, fixed, ...]) | Fruchterman-Reingold 힘 기반 알고리즘을 사용해 노드를 배치합니다. |
+| [`spectral_layout`](generated/networkx.drawing.layout.spectral_layout.md#networkx.drawing.layout.spectral_layout "networkx.drawing.layout.spectral_layout")(G[, weight, scale, center, ...]) | 그래프 라플라시안의 고유벡터를 사용해 노드를 배치합니다. |
 | [`spiral_layout`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.layout.spiral_layout.html)(G[, scale, center, dim, ...]) | 노드를 나선형 레이아웃으로 배치합니다. |
-| [`multipartite_layout`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.layout.multipartite_layout.html)(G[, subset_key, align, ...]) | 노드를 직선의 층으로 배치합니다. |
+| [`multipartite_layout`](generated/networkx.drawing.layout.multipartite_layout.md#networkx.drawing.layout.multipartite_layout "networkx.drawing.layout.multipartite_layout")(G[, subset_key, align, ...]) | 노드를 직선의 층으로 배치합니다. |
 
 ## LaTeX 코드
 

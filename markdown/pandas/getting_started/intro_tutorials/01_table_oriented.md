@@ -40,7 +40,7 @@
 
   데이터를 직접 테이블에 저장하려면 `DataFrame`을 만듭니다. 리스트를 담은 Python 딕셔너리를 사용하면 딕셔너리의 키는 열 머리글로, 각 리스트의 값은 `DataFrame`의 열로 사용됩니다.
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")은 문자, 정수, 부동소수점 값, 범주형 데이터 등 여러 타입의 데이터를 열에 저장할 수 있는 2차원 자료 구조입니다. 스프레드시트, SQL 테이블, [R](https://www.r-project.org/)의 `data.frame`과 비슷합니다.
+[`DataFrame`](../../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")은 문자, 정수, 부동소수점 값, 범주형 데이터 등 여러 타입의 데이터를 열에 저장할 수 있는 2차원 자료 구조입니다. 스프레드시트, SQL 테이블, [R](https://www.r-project.org/)의 `data.frame`과 비슷합니다.
 
 - 이 테이블에는 열이 3개 있고 각 열에는 열 레이블이 있습니다. 열 레이블은 각각 `Name`, `Age`, `Sex`입니다.
 - `Name` 열은 각 값이 문자열인 텍스트 데이터이고, `Age` 열은 숫자이며, `Sex` 열은 텍스트 데이터입니다.
@@ -65,7 +65,7 @@
   Name: Age, dtype: int64
   ```
 
-  pandas [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에서 열 하나를 선택하면 결과는 pandas [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")입니다. 열을 선택하려면 대괄호 `[]` 사이에 열 레이블을 넣습니다.
+  pandas [`DataFrame`](../../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에서 열 하나를 선택하면 결과는 pandas [`Series`](../../reference/api/pandas.Series.md#pandas.Series "pandas.Series")입니다. 열을 선택하려면 대괄호 `[]` 사이에 열 레이블을 넣습니다.
 
 참고
 
@@ -122,9 +122,9 @@ pandas `Series`는 `DataFrame`의 열 하나일 뿐이므로 열 레이블이 �
   max    58.000000
   ```
 
-  [`describe()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.describe.html#pandas.DataFrame.describe "(pandasref에서)") 메서드는 `DataFrame`의 숫자 데이터를 빠르게 요약해 줍니다. `Name`과 `Sex` 열은 텍스트 데이터이므로 [`describe()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.describe.html#pandas.DataFrame.describe "(pandasref에서)") 메서드는 기본적으로 이를 고려하지 않습니다.
+  [`describe()`](../../reference/api/pandas.DataFrame.describe.md#pandas.DataFrame.describe "pandas.DataFrame.describe") 메서드는 `DataFrame`의 숫자 데이터를 빠르게 요약해 줍니다. `Name`과 `Sex` 열은 텍스트 데이터이므로 [`describe()`](../../reference/api/pandas.DataFrame.describe.md#pandas.DataFrame.describe "pandas.DataFrame.describe") 메서드는 기본적으로 이를 고려하지 않습니다.
 
-많은 pandas 연산은 `DataFrame`이나 `Series`를 반환합니다. [`describe()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.describe.html#pandas.DataFrame.describe "(pandasref에서)") 메서드는 pandas `Series`나 pandas `DataFrame`을 반환하는 pandas 연산의 한 예입니다.
+많은 pandas 연산은 `DataFrame`이나 `Series`를 반환합니다. [`describe()`](../../reference/api/pandas.DataFrame.describe.md#pandas.DataFrame.describe "pandas.DataFrame.describe") 메서드는 pandas `Series`나 pandas `DataFrame`을 반환하는 pandas 연산의 한 예입니다.
 
 사용자 안내서로 이동
 

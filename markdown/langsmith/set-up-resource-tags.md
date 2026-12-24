@@ -22,7 +22,7 @@ LangSmith 워크스페이스 안에서 프로젝트, 데이터셋, 프롬프트�
 
     !!! note
 
-        리소스 태그를 만들려면 [`workspaces:resource-tags:manage` 권한](https://docs.langchain.com/langsmith/organization-workspace-operations)이나 `workspaces:manage`([워크스페이스 관리자](rbac.md#workspace-admin) 역할에 기본으로 부여됨)가 있어야 합니다. 편집자는 업데이트 권한이 있는 리소스에 **Application** 태그를 적용할 수 있지만, 태그 키를 만들거나 다른 종류의 태그를 적용하려면 이 권한이 필요합니다. 리소스에 태그를 적용하는 방법에 대한 자세한 내용은 워크스페이스 작업의 [태그 절](https://docs.langchain.com/langsmith/organization-workspace-operations#tags)을 참고하세요.
+        리소스 태그를 만들려면 [`workspaces:resource-tags:manage` 권한](organization-workspace-operations.md)이나 `workspaces:manage`([워크스페이스 관리자](rbac.md#workspace-admin) 역할에 기본으로 부여됨)가 있어야 합니다. 편집자는 업데이트 권한이 있는 리소스에 **Application** 태그를 적용할 수 있지만, 태그 키를 만들거나 다른 종류의 태그를 적용하려면 이 권한이 필요합니다. 리소스에 태그를 적용하는 방법에 대한 자세한 내용은 워크스페이스 작업의 [태그 절](organization-workspace-operations.md#tags)을 참고하세요.
 
     태그를 만들려면 다음과 같이 하세요.
 
@@ -71,7 +71,7 @@ LangSmith 워크스페이스 안에서 프로젝트, 데이터셋, 프롬프트�
 
     !!! note
 
-        태그 키를 만들려면 [`workspaces:resource-tags:manage`](https://docs.langchain.com/langsmith/organization-workspace-operations)나 `workspaces:manage`가 필요합니다.
+        태그 키를 만들려면 [`workspaces:resource-tags:manage`](organization-workspace-operations.md)나 `workspaces:manage`가 필요합니다.
         기본 **Application** 키를 적용하려면 이 단계를 건너뛰고 대신 기존 키를 나열하세요.
 
     ```python
@@ -134,7 +134,7 @@ LangSmith 워크스페이스 안에서 프로젝트, 데이터셋, 프롬프트�
 
     ### 리소스를 만들 때 태그 지정하기
 
-    프로젝트, 데이터셋, 프롬프트를 만들 때(포크와 복제 작업 포함) `tag_value_ids`를 전달할 수 있습니다. 태그는 리소스 생성과 같은 트랜잭션에서 원자적으로 적용되므로 리소스에 잠시라도 태그가 없는 순간이 생기지 않습니다. 이는 [ABAC 정책](https://docs.langchain.com/langsmith/abac)을 적용할 때 중요합니다.
+    프로젝트, 데이터셋, 프롬프트를 만들 때(포크와 복제 작업 포함) `tag_value_ids`를 전달할 수 있습니다. 태그는 리소스 생성과 같은 트랜잭션에서 원자적으로 적용되므로 리소스에 잠시라도 태그가 없는 순간이 생기지 않습니다. 이는 [ABAC 정책](abac.md)을 적용할 때 중요합니다.
 
     태그 값이 이미 있어야 합니다. UUID를 리스트로 전달하세요(최대 100개).
 
@@ -176,7 +176,7 @@ LangSmith 워크스페이스 안에서 프로젝트, 데이터셋, 프롬프트�
 
     !!! note
 
-        **권한**: 생성 시 **Agent**나 **Application** 태그를 적용하는 데는 리소스 유형에 대한 업데이트 권한만 필요합니다. 다른 태그 키를 적용하려면 [`workspaces:resource-tags:manage`](https://docs.langchain.com/langsmith/organization-workspace-operations)나 `workspaces:manage`가 필요합니다.
+        **권한**: 생성 시 **Agent**나 **Application** 태그를 적용하는 데는 리소스 유형에 대한 업데이트 권한만 필요합니다. 다른 태그 키를 적용하려면 [`workspaces:resource-tags:manage`](organization-workspace-operations.md)나 `workspaces:manage`가 필요합니다.
 
     !!! tip
 

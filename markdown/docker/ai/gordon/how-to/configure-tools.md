@@ -2,7 +2,7 @@
 
 # Gordon의 도구 구성하기
 
-**요구 사항:** Docker Desktop [4.74.0](https://docs.docker.com/desktop/release-notes/#4740) 이상
+**요구 사항:** Docker Desktop [4.74.0](../../../desktop/release-notes.md#4740) 이상
 
 Gordon에는 기능을 확장하는 내장 도구가 포함되어 있습니다. 보안 요구 사항과 워크플로의 필요에 따라 Gordon이 접근할 수 있는 도구를 구성할 수 있습니다.
 

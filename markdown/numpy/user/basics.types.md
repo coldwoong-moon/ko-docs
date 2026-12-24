@@ -10,7 +10,7 @@
 
 NumPy는 Python보다 훨씬 다양한 수치 타입을 지원합니다. 이 절에서는 어떤 타입을 사용할 수 있는지, 배열의 데이터 타입을 어떻게 수정하는지 보여 줍니다.
 
-NumPy 수치 타입은 [`numpy.dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)")(데이터 타입) 객체의 인스턴스이며, 각각 고유한 특성이 있습니다. `import numpy as np`로 NumPy를 임포트한 다음에는 [`numpy.bool`](../reference/arrays.scalars.md#numpy.bool "numpy.bool"), [`numpy.float32`](../reference/arrays.scalars.md#numpy.float32 "numpy.float32") 등 numpy 최상위 API의 스칼라 타입을 사용해 지정한 dtype으로 배열을 만들 수 있습니다.
+NumPy 수치 타입은 [`numpy.dtype`](../reference/generated/numpy.dtype.md#numpy.dtype "numpy.dtype")(데이터 타입) 객체의 인스턴스이며, 각각 고유한 특성이 있습니다. `import numpy as np`로 NumPy를 임포트한 다음에는 [`numpy.bool`](../reference/arrays.scalars.md#numpy.bool "numpy.bool"), [`numpy.float32`](../reference/arrays.scalars.md#numpy.float32 "numpy.float32") 등 numpy 최상위 API의 스칼라 타입을 사용해 지정한 dtype으로 배열을 만들 수 있습니다.
 
 이러한 스칼라 타입은 많은 numpy 함수나 메서드가 받는 dtype 키워드의 인수로 사용합니다. 예를 들면 다음과 같습니다:
 
@@ -166,7 +166,7 @@ NumPy는 일반적으로 배열의 요소를 배열 스칼라(dtype이 연결된
 
 ## 오버플로 오류
 
-NumPy 수치 타입은 크기가 고정되어 있으므로, 값이 데이터 타입에서 사용할 수 있는 것보다 많은 메모리를 필요로 하면 오버플로 오류가 발생할 수 있습니다. 예를 들어 [`numpy.power`](https://numpy.org/doc/2.5/reference/generated/numpy.power.html#numpy.power "(numpyref에서)")는 64비트 정수에서는 `100 ** 9`를 올바르게 계산하지만, 32비트 정수에서는 -1486618624(잘못된 값)를 반환합니다.
+NumPy 수치 타입은 크기가 고정되어 있으므로, 값이 데이터 타입에서 사용할 수 있는 것보다 많은 메모리를 필요로 하면 오버플로 오류가 발생할 수 있습니다. 예를 들어 [`numpy.power`](../reference/generated/numpy.power.md#numpy.power "numpy.power")는 64비트 정수에서는 `100 ** 9`를 올바르게 계산하지만, 32비트 정수에서는 -1486618624(잘못된 값)를 반환합니다.
 
 ```python
 >>> np.power(100, 9, dtype=np.int64)
@@ -177,7 +177,7 @@ np.int32(-1486618624)
 
 정수 오버플로에 대한 NumPy와 Python 정수 타입의 동작은 크게 다르며, NumPy 정수가 Python의 [`int`](../../python/builtins/functions.md#int "(in Python v3.15)")와 비슷하게 동작할 것으로 기대하는 사용자를 혼란스럽게 할 수 있습니다. NumPy와 달리 Python의 [`int`](../../python/builtins/functions.md#int "(in Python v3.15)")는 크기가 유연합니다. 즉 Python 정수는 어떤 정수든 수용하도록 확장될 수 있으며 오버플로되지 않습니다.
 
-NumPy는 NumPy 정수와 부동소수점 값의 최솟값이나 최댓값을 확인할 수 있도록 각각 [`numpy.iinfo`](https://numpy.org/doc/2.5/reference/generated/numpy.iinfo.html#numpy.iinfo "(numpyref에서)")와 [`numpy.finfo`](https://numpy.org/doc/2.5/reference/generated/numpy.finfo.html#numpy.finfo "(numpyref에서)")를 제공합니다
+NumPy는 NumPy 정수와 부동소수점 값의 최솟값이나 최댓값을 확인할 수 있도록 각각 [`numpy.iinfo`](https://numpy.org/doc/2.5/reference/generated/numpy.iinfo.html#numpy.iinfo "(numpyref에서)")와 [`numpy.finfo`](../reference/generated/numpy.finfo.md#numpy.finfo "numpy.finfo")를 제공합니다
 
 ```python
 >>> np.iinfo(int) # Bounds of the default integer on this system.

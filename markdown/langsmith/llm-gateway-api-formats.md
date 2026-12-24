@@ -10,7 +10,7 @@ OpenAI Chat Completions, Anthropic Messages 또는 OpenAI Responses 요청을 �
 
 표준 LLM Gateway API는 세 가지 요청 및 응답 형식을 지원합니다. 애플리케이션이 이미 사용하는 형식을 선택하세요. 그런 다음 같은 엔드포인트를 통해 자체 제공자 키나 Gateway Credits로 모델을 호출하세요.
 
-임베딩은 OpenAI, Azure Foundry, Gemini Enterprise Agent Platform(Vertex AI)에 대해 제공자별 [직접 모델 접근 경로](https://docs.langchain.com/langsmith/llm-gateway-direct-model-access#create-embeddings)를 사용합니다.
+임베딩은 OpenAI, Azure Foundry, Gemini Enterprise Agent Platform(Vertex AI)에 대해 제공자별 [직접 모델 접근 경로](llm-gateway-direct-model-access.md#create-embeddings)를 사용합니다.
 
 ## API 형식 비교하기
 
@@ -19,8 +19,8 @@ OpenAI Chat Completions, Anthropic Messages 또는 OpenAI Responses 요청을 �
 | API 형식 | 기본 URL | 프롬프트 엔드포인트 | 일반적인 클라이언트 |
 | --- | --- | --- | --- |
 | OpenAI Chat Completions | `https://gateway.smith.langchain.com/v1` | `POST /chat/completions` | OpenAI SDK와 대부분의 OpenAI 호환 도구 |
-| Anthropic Messages | `https://gateway.smith.langchain.com` | `POST /v1/messages` | Anthropic SDK, [Claude Code](https://docs.langchain.com/langsmith/llm-gateway-coding-agents) |
-| OpenAI Responses | `https://gateway.smith.langchain.com/v1` | `POST /responses` | OpenAI SDK, [Codex](https://docs.langchain.com/langsmith/llm-gateway-coding-agents) |
+| Anthropic Messages | `https://gateway.smith.langchain.com` | `POST /v1/messages` | Anthropic SDK, [Claude Code](llm-gateway-coding-agents.md) |
+| OpenAI Responses | `https://gateway.smith.langchain.com/v1` | `POST /responses` | OpenAI SDK, [Codex](llm-gateway-coding-agents.md) |
 
 !!! tip
 
@@ -32,7 +32,7 @@ OpenAI Chat Completions, Anthropic Messages 또는 OpenAI Responses 요청을 �
 
 - 제공자가 선택한 형식을 네이티브로 지원하면 게이트웨이는 해당 형식을 그대로 유지합니다.
 - 그렇지 않으면 게이트웨이는 요청을 제공자가 지원하는 형식으로 변환하고, 스트리밍 응답을 포함한 응답을 다시 변환합니다.
-- 변환은 대상 제공자 형식으로 표현할 수 없는 필드를 거부할 수 있습니다. 제공자 네이티브 동작이 필요하면 [직접 모델 접근](https://docs.langchain.com/langsmith/llm-gateway-direct-model-access)을 사용하세요.
+- 변환은 대상 제공자 형식으로 표현할 수 없는 필드를 거부할 수 있습니다. 제공자 네이티브 동작이 필요하면 [직접 모델 접근](llm-gateway-direct-model-access.md)을 사용하세요.
 
 모든 요청은 형식과 관계없이 같은 제공자 시크릿, 정책, 추적 구성을 적용합니다.
 
@@ -53,7 +53,7 @@ Python에서 `langsmith:anthropic/...` 모델 문자열은 `ChatOpenAI`를 통�
 
 TypeScript, 이전 패키지 버전 또는 Deep Agents 없이 LangChain을 사용한다면 아래 옵션 중 하나를 선택하세요. 이 옵션은 `https://eu.gateway.smith.langchain.com`을 포함한 다른 게이트웨이 호스트에도 적용됩니다.
 
-- [`LANGSMITH_GATEWAY` 환경 변수](https://docs.langchain.com/langsmith/llm-gateway-direct-model-access#configure-langchain-and-deep-agents)와 함께 `anthropic:` 모델 문자열을 사용합니다. 모델은 게이트웨이의 직접 Anthropic 경로를 호출하는 `ChatAnthropic` 인스턴스이므로 Anthropic 캐싱과 Deep Agents의 캐싱 미들웨어가 모두 적용됩니다.
+- [`LANGSMITH_GATEWAY` 환경 변수](llm-gateway-direct-model-access.md#configure-langchain-and-deep-agents)와 함께 `anthropic:` 모델 문자열을 사용합니다. 모델은 게이트웨이의 직접 Anthropic 경로를 호출하는 `ChatAnthropic` 인스턴스이므로 Anthropic 캐싱과 Deep Agents의 캐싱 미들웨어가 모두 적용됩니다.
 - `langsmith:` 모델 문자열을 유지하고 Python에서는 `prompt_cache_options={"mode": "implicit"}`, TypeScript에서는 `promptCacheOptions: { mode: "implicit" }` 같은 캐싱 필드를 전달합니다. 이 방법에는 `langchain-openai` 1.3.5 이상 또는 `@langchain/openai` 1.6.0 이상이 필요합니다.
 
 ## 요청 보내기
@@ -97,10 +97,10 @@ TypeScript, 이전 패키지 버전 또는 Deep Agents 없이 LangChain을 사�
 
 모델 ID는 모델이나 라우트를 선택합니다. 모델 ID는 모든 형식에서 같은 방식으로 동작합니다.
 
-- **자체 제공자 키**: `openai/gpt-5.4-mini` 또는 `azure/<deployment-name>` 같은 `<provider>/<model>`입니다. 게이트웨이는 워크스페이스에 저장된 [제공자 키](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication)로 제공자를 호출합니다.
+- **자체 제공자 키**: `openai/gpt-5.4-mini` 또는 `azure/<deployment-name>` 같은 `<provider>/<model>`입니다. 게이트웨이는 워크스페이스에 저장된 [제공자 키](llm-gateway-provider-authentication.md)로 제공자를 호출합니다.
 - **Gateway Credits**: `moonshotai/kimi-k3` 같은 호스팅 모델 슬러그입니다. [Gateway Credits](llm-gateway-credits.md)는 제공자 키 없이 LangChain 호스팅 모델을 LangSmith 계정에 청구합니다.
 - **저장된 모델 구성**: `custom/<name>`입니다. 게이트웨이는 저장된 [모델 구성](llm-gateway-model-configurations.md)의 제공자, 모델, 자격 증명을 사용합니다.
-- **모델 별칭**: `alias/<name>`입니다. 게이트웨이는 워크스페이스의 [별칭 라우트](https://docs.langchain.com/langsmith/llm-gateway-fallbacks#use-a-model-alias)를 사용하여 모델을 선택합니다.
+- **모델 별칭**: `alias/<name>`입니다. 게이트웨이는 워크스페이스의 [별칭 라우트](llm-gateway-fallbacks.md#use-a-model-alias)를 사용하여 모델을 선택합니다.
 
 ### 모델 나열하기
 
@@ -129,7 +129,7 @@ ID를 표시된 그대로 전달하세요. 목록에는 구성된 제공자 키�
 
 게이트웨이는 응답에 `X-LangSmith-Gateway-Metadata` 헤더를 추가합니다. 이 헤더는 호출한 제공자와 모델, 정책이 요청을 차단했는지 여부처럼 게이트웨이가 요청을 처리한 방식을 설명하는 JSON 객체입니다. 자격 증명이나 프롬프트 및 응답 콘텐츠는 포함되지 않습니다.
 
-게이트웨이의 결정과 제공자 오류를 구분하려면 두 필드를 읽으세요. `outcome`은 `success`, `blocked`, `upstream_error`처럼 요청이 어떻게 끝났는지를 나타내고, `error_source`는 실패가 호출자(`request`), 제공자(`upstream`), 게이트웨이(`internal`) 중 어디에서 발생했는지를 나타냅니다. [모델 라우트](https://docs.langchain.com/langsmith/llm-gateway-fallbacks#investigate-fallback-attempts)가 실행되면 헤더에 각 시도도 나열됩니다.
+게이트웨이의 결정과 제공자 오류를 구분하려면 두 필드를 읽으세요. `outcome`은 `success`, `blocked`, `upstream_error`처럼 요청이 어떻게 끝났는지를 나타내고, `error_source`는 실패가 호출자(`request`), 제공자(`upstream`), 게이트웨이(`internal`) 중 어디에서 발생했는지를 나타냅니다. [모델 라우트](llm-gateway-fallbacks.md#investigate-fallback-attempts)가 실행되면 헤더에 각 시도도 나열됩니다.
 
 Python의 LangChain 채팅 모델(`langchain-openai>=1.6.7` 또는 `langchain-anthropic>=1.7.5`)은 헤더를 모델의 실행에 첨부하므로, [추적](observability.md)이 켜져 있으면 같은 세부 정보가 실행의 **Gateway** 섹션에 나타납니다.
 
@@ -145,11 +145,11 @@ Python의 LangChain 채팅 모델(`langchain-openai>=1.6.7` 또는 `langchain-an
 
 !!! tip
 
-    `401` 및 `403` 오류는 [인증 오류 해결하기](llm-gateway-authentication.md#fix-authentication-errors)를 참고하세요. `424` 오류는 [제공자 자격 증명 오류 해결하기](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#fix-provider-credential-errors)를 참고하세요.
+    `401` 및 `403` 오류는 [인증 오류 해결하기](llm-gateway-authentication.md#fix-authentication-errors)를 참고하세요. `424` 오류는 [제공자 자격 증명 오류 해결하기](llm-gateway-provider-authentication.md#fix-provider-credential-errors)를 참고하세요.
 
 ## 함께 보기
 
 - [첫 LLM Gateway 요청 보내기](llm-gateway-first-request.md): 첫 요청을 보내고 트레이스를 확인합니다.
 - [게이트웨이 작동 방식](llm-gateway-how-it-works.md): 각 요청에 일어나는 일과 각 리전 및 BYOC에서 사용할 호스트 이름을 알아봅니다.
-- [직접 모델 접근](https://docs.langchain.com/langsmith/llm-gateway-direct-model-access): 형식 변환을 우회하고 제공자 네이티브 API를 사용합니다.
-- [모델 라우팅](https://docs.langchain.com/langsmith/llm-gateway-fallbacks): 별칭을 정의하고, 트래픽을 분할하고, 백업 모델로 요청을 재시도합니다.
+- [직접 모델 접근](llm-gateway-direct-model-access.md): 형식 변환을 우회하고 제공자 네이티브 API를 사용합니다.
+- [모델 라우팅](llm-gateway-fallbacks.md): 별칭을 정의하고, 트래픽을 분할하고, 백업 모델로 요청을 재시도합니다.

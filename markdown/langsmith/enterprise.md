@@ -42,7 +42,7 @@ Enterprise 사용자를 위한 호스팅 옵션, 접근 제어, 데이터 프라
 
     기업 안에서 조직, 워크스페이스, 사용자 계층 구조를 만들고 구성합니다.
 
-- **[API로 관리하기](https://docs.langchain.com/langsmith/manage-organization-by-api)**
+- **[API로 관리하기](manage-organization-by-api.md)**
 
     API를 통해 프로그래밍 방식으로 사용자를 관리하고, 보안 설정을 구성하고, 조직을 관리합니다.
 
@@ -54,7 +54,7 @@ Enterprise 사용자를 위한 호스팅 옵션, 접근 제어, 데이터 프라
 
     기본 제공 역할이나 사용자 지정 역할을 사용하여 워크스페이스별 권한을 정의합니다. Enterprise 플랜에서만 사용할 수 있습니다.
 
-- **[속성 기반 접근 제어(ABAC)](https://docs.langchain.com/langsmith/abac)**
+- **[어트리뷰트 기반 접근 제어(ABAC)](abac.md)**
 
     세분화된 태그 기반 접근 정책을 적용하여 리소스 접근을 제한합니다. 특정 사용자의 PII 데이터 접근을 차단하는 것도 포함됩니다.
 
@@ -70,11 +70,11 @@ Enterprise 사용자를 위한 호스팅 옵션, 접근 제어, 데이터 프라
 
 LangSmith가 저장된 데이터를 보호하는 방식을 살펴보고 민감한 데이터에 대한 접근을 제한합니다.
 
-- **[데이터 보호](https://docs.langchain.com/langsmith/security-overview#data-protection)**
+- **[데이터 보호](security-overview.md#data-protection)**
 
     전송 중 및 저장 시 암호화, 보존과 삭제, 트레이스의 민감한 데이터에 대한 통제를 살펴봅니다.
 
-- **[ABAC를 사용한 PII 통제](https://docs.langchain.com/langsmith/abac)**
+- **[ABAC를 사용한 PII 통제](abac.md)**
 
     ABAC 거부 정책을 사용하여 개인 식별 정보가 포함된 트레이스와 데이터세트에 대한 접근을 제한합니다.
 
@@ -94,11 +94,11 @@ LangSmith가 저장된 데이터를 보호하는 방식을 살펴보고 민감�
 
 조직 전체의 지출을 추적하고 제한합니다.
 
-- **[청구 및 지출 한도](https://docs.langchain.com/langsmith/billing)**
+- **[청구 및 지출 한도](billing.md)**
 
     월간 사용량 한도를 설정하고, 선불 계약 사용량을 추적하고, 추적 지출을 최적화합니다.
 
-- **[세분화된 사용량 보고](https://docs.langchain.com/langsmith/granular-usage)**
+- **[세분화된 사용량 보고](granular-usage.md)**
 
     워크스페이스, 프로젝트, 사용자 또는 API 키별로 트레이스 사용량을 세분화하여 팀 간에 비용을 귀속시킵니다.
 
@@ -106,7 +106,7 @@ LangSmith가 저장된 데이터를 보호하는 방식을 살펴보고 민감�
 
 LangSmith의 보안 태세와 규정 준수 인증을 살펴봅니다.
 
-- **[보안 개요](https://docs.langchain.com/langsmith/security-overview)**
+- **[보안 개요](security-overview.md)**
 
     인증, 배포 모델, 그리고 접근, API 키, 감사, 데이터 보호에 대한 보안 통제를 살펴봅니다.
 

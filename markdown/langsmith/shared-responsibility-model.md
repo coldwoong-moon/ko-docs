@@ -10,7 +10,7 @@
 
     다른 호스팅 옵션은 [BYOC](byoc-shared-responsibility.md) 및 [셀프 호스팅](self-hosted-shared-responsibility.md) 공동 책임 모델을 참고하세요.
 
-    LangSmith의 인증과 관리자가 사용할 수 있는 보안 통제는 [보안 개요](https://docs.langchain.com/langsmith/security-overview)를 참고하세요.
+    LangSmith의 인증과 관리자가 사용할 수 있는 보안 통제는 [보안 개요](security-overview.md)를 참고하세요.
 
 ## 책임 매트릭스
 

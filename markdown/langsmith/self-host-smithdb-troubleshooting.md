@@ -19,7 +19,7 @@
 
 ## 지원 인프라
 
-대부분의 SmithDB 설치 실패는 다음 중 하나에서 비롯됩니다. 각각이 의존하는 구성은 [SmithDB 지원 인프라 준비하기](https://docs.langchain.com/langsmith/self-host-smithdb-infrastructure)를 참고하세요.
+대부분의 SmithDB 설치 실패는 다음 중 하나에서 비롯됩니다. 각각이 의존하는 구성은 [SmithDB 지원 인프라 준비하기](self-host-smithdb-infrastructure.md)를 참고하세요.
 
 **파드가 `Pending` 상태에 머무릅니다.** 네트워크 연결 캐시에서는 클레임이 바인딩되지 못하는 것입니다. 클레임과 파드 이벤트에서 StorageClass, 영역 또는 할당량 오류를 확인하세요.
 
@@ -46,7 +46,7 @@ kubectl get pod -n NAMESPACE POD_NAME -o jsonpath='{.spec.serviceAccountName}{"\
 
 **메타스토어가 연결을 거부합니다.** 클러스터에서 데이터베이스에 접근할 수 있는지, `useSsl`이 서버의 요구 사항과 일치하는지, `smithdb.config.metastore`에 지정한 Secret 키가 Secret에 실제로 있는 키와 일치하는지 확인하세요.
 
-**수집이나 쿼리가 `Unavailable` 오류로 실패합니다.** HTTP 프록시나 서비스 메시가 SmithDB 파드 IP로의 연결을 차단하는 것입니다. `ingest-queue` 로그에 `closing SmithDB ingestion stream failed: rpc error: code = Unavailable` 같은 오류가 표시됩니다. [파드 네트워크 접근](https://docs.langchain.com/langsmith/self-host-smithdb-infrastructure#pod-network-access)에 설명된 연결을 허용하세요. 변경 전에 열린 연결은 계속 실패하므로, 그런 다음 `platform-backend`, `ingest-queue`, `queue`, SmithDB 쿼리를 다시 시작하세요.
+**수집이나 쿼리가 `Unavailable` 오류로 실패합니다.** HTTP 프록시나 서비스 메시가 SmithDB 파드 IP로의 연결을 차단하는 것입니다. `ingest-queue` 로그에 `closing SmithDB ingestion stream failed: rpc error: code = Unavailable` 같은 오류가 표시됩니다. [파드 네트워크 접근](self-host-smithdb-infrastructure.md#pod-network-access)에 설명된 연결을 허용하세요. 변경 전에 열린 연결은 계속 실패하므로, 그런 다음 `platform-backend`, `ingest-queue`, `queue`, SmithDB 쿼리를 다시 시작하세요.
 
 **수집 플러시가 `/data`에서 `Permission denied (os error 13)`으로 실패합니다.** SmithDB 파드는 계속 `Ready`로 보고하지만 모든 플러시가 `Failed to create large field directory: Permission denied (os error 13)`으로 실패합니다. 실패한 플러시는 `ingest_flush_count` 지표에 `status="failure"`로 나타납니다.
 
@@ -56,7 +56,7 @@ SmithDB(UID 1001)가 `/data`에 쓸 수 없는 것입니다. 파일시스템 유
 kubectl exec -n NAMESPACE SMITHDB_INGESTION_POD -- ls -ldn /data
 ```
 
-소유자와 그룹이 `0 0`이면 root라는 뜻입니다. StorageClass 매개변수는 그 자리에서 변경할 수 없습니다. [캐시 스토리지](https://docs.langchain.com/langsmith/self-host-smithdb-infrastructure#cache-storage)에 나온 것처럼 `csi.storage.k8s.io/fstype: ext4`를 지정한 새 StorageClass를 만들고, `smithdb.cache.storageClassName`을 그 이름으로 설정한 다음, Helm 업데이트를 적용하세요. 그러면 영향을 받는 SmithDB 파드가 새 캐시 볼륨으로 다시 만들어집니다.
+소유자와 그룹이 `0 0`이면 root라는 뜻입니다. StorageClass 매개변수는 그 자리에서 변경할 수 없습니다. [캐시 스토리지](self-host-smithdb-infrastructure.md#cache-storage)에 나온 것처럼 `csi.storage.k8s.io/fstype: ext4`를 지정한 새 StorageClass를 만들고, `smithdb.cache.storageClassName`을 그 이름으로 설정한 다음, Helm 업데이트를 적용하세요. 그러면 영향을 받는 SmithDB 파드가 새 캐시 볼륨으로 다시 만들어집니다.
 
 **캐시 I/O가 느립니다.** 로컬 SSD에서는 `emptyDir`이 SSD가 아니라 부트 디스크를 사용하는 것입니다. 네트워크 연결 디스크에서는 볼륨의 성능이 부족하게 프로비저닝된 것이므로, StorageClass가 최소 7000 IOPS와 1000 MiB/s를 설정하는지 확인하세요. 실행 중인 파드 안에서 어떤 장치가 캐시 파일시스템을 뒷받침하는지 확인하세요.
 

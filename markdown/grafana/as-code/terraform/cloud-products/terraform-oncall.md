@@ -326,19 +326,19 @@ Terraform 설정의 변경 사항을 적용한 후 다음을 확인할 수 있�
 
 - `Devs`와 `SREs`라는 두 개의 새 일정이 Grafana IRM에 생성됩니다.
 
-    [Image: `Devs` 및 `SREs` OnCall 일정](https://grafana.com/media/docs/grafana-cloud/alerting-and-irm/screenshot-oncall-schedules-tf.png)
+    [그림: `Devs` 및 `SREs` OnCall 일정](https://grafana.com/media/docs/grafana-cloud/alerting-and-irm/screenshot-oncall-schedules-tf.png)
 
 - `SREs`라는 새 에스컬레이션 체인이 Grafana IRM에 생성됩니다.
 
-    [Image: `SREs` 에스컬레이션 체인](https://grafana.com/media/docs/grafana-cloud/alerting-and-irm/screenshot-oncall-escalation-sre-tf.png)
+    [그림: `SREs` 에스컬레이션 체인](https://grafana.com/media/docs/grafana-cloud/alerting-and-irm/screenshot-oncall-escalation-sre-tf.png)
 
 - `Devs`라는 새 에스컬레이션 체인이 Grafana IRM에 생성됩니다.
 
-    [Image: `Devs` 에스컬레이션 체인](https://grafana.com/media/docs/grafana-cloud/alerting-and-irm/screenshot-oncall-escalation-devs-tf.png)
+    [그림: `Devs` 에스컬레이션 체인](https://grafana.com/media/docs/grafana-cloud/alerting-and-irm/screenshot-oncall-escalation-devs-tf.png)
 
 - Alertmanager 통합이 추가되고 에스컬레이션 정책으로 설정됩니다.
 
-    [Image: SREs 에스컬레이션을 위한 Alertmanager 통합](https://grafana.com/media/docs/grafana-cloud/alerting-and-irm/screenshot-oncall-alertmanager-tf.png)
+    [그림: SREs 에스컬레이션을 위한 Alertmanager 통합](https://grafana.com/media/docs/grafana-cloud/alerting-and-irm/screenshot-oncall-alertmanager-tf.png)
 
 ## 기타 리소스 및 데이터 소스
 

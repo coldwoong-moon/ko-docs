@@ -8,7 +8,7 @@ LangSmith 플레이그라운드와 LLM-as-a-judge 평가자에 사용할 모델 
 
 !!! note
 
-    플레이그라운드 요청을 [LLM Gateway](llm-gateway.md)를 통해 보내려면 제공자로 **LangSmith Gateway**를 선택하세요. 이 페이지의 제공자들은 워크스페이스 비밀을 사용해 모델 제공자를 직접 호출하므로, 게이트웨이 정책과 [폴백 체인](https://docs.langchain.com/langsmith/llm-gateway-fallbacks#set-fallbacks-for-a-prompt)이 적용되지 않습니다.
+    플레이그라운드 요청을 [LLM Gateway](llm-gateway.md)를 통해 보내려면 제공자로 **LangSmith Gateway**를 선택하세요. 이 페이지의 제공자들은 워크스페이스 비밀을 사용해 모델 제공자를 직접 호출하므로, 게이트웨이 정책과 [폴백 체인](llm-gateway-fallbacks.md#set-fallbacks-for-a-prompt)이 적용되지 않습니다.
 
 이 페이지에서 사용할 수 있는 제공자와 구성 옵션의 목록을 확인하세요.
 
@@ -44,7 +44,7 @@ Amazon Bedrock은 세 가지 인증 방법을 지원합니다. 오래 유지되�
 
 IAM 신뢰 엔터티 인증에서는 AWS 계정에 IAM 역할을 만들고 LangSmith가 그 역할을 맡도록 허용합니다. LangSmith에는 접근 키가 저장되지 않습니다. 대신 LangSmith는 요청마다 [AWS STS](https://docs.aws.amazon.com/STS/latest/APIReference/welcome.html)를 사용해 역할을 맡습니다.
 
-여기서 설정한 `AWS_IAM_ROLE_ARN` 비밀은 [LLM Gateway](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#use-an-iam-role)에서도 읽습니다. 역할 하나로 플레이그라운드, LLM-as-a-judge 평가자, 게이트웨이 요청을 모두 처리합니다. 게이트웨이에서도 이 역할을 사용한다면 [게이트웨이의 권한](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#use-an-iam-role)을 역할에 추가하세요.
+여기서 설정한 `AWS_IAM_ROLE_ARN` 비밀은 [LLM Gateway](llm-gateway-provider-authentication.md#use-an-iam-role)에서도 읽습니다. 역할 하나로 플레이그라운드, LLM-as-a-judge 평가자, 게이트웨이 요청을 모두 처리합니다. 게이트웨이에서도 이 역할을 사용한다면 [게이트웨이의 권한](llm-gateway-provider-authentication.md#use-an-iam-role)을 역할에 추가하세요.
 
 설정하려면 다음과 같이 합니다.
 
@@ -100,13 +100,13 @@ IAM 신뢰 엔터티 인증에서는 AWS 계정에 IAM 역할을 만들고 LangS
 
 #### BYOC의 IAM 신뢰 엔터티
 
-[BYOC](byoc.md) AWS 데이터 플레인에서는 데이터 플레인의 AWS 계정에 있는 두 역할이 사용자의 역할을 맡습니다. LangSmith의 AWS 계정은 맡지 않습니다. 플레이그라운드 역할은 플레이그라운드와 LLM-as-a-judge 평가자에 사용됩니다. 데이터 플레인의 워크로드 역할은 [LLM Gateway](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#use-an-iam-role)에 사용됩니다. 둘 다 `LangSmithBedrock=true` 태그가 있는 역할만, 그리고 외부 ID가 있을 때만 맡을 수 있습니다.
+[BYOC](byoc.md) AWS 데이터 플레인에서는 데이터 플레인의 AWS 계정에 있는 두 역할이 사용자의 역할을 맡습니다. LangSmith의 AWS 계정은 맡지 않습니다. 플레이그라운드 역할은 플레이그라운드와 LLM-as-a-judge 평가자에 사용됩니다. 데이터 플레인의 워크로드 역할은 [LLM Gateway](llm-gateway-provider-authentication.md#use-an-iam-role)에 사용됩니다. 둘 다 `LangSmithBedrock=true` 태그가 있는 역할만, 그리고 외부 ID가 있을 때만 맡을 수 있습니다.
 
 데이터 플레인이 [자체 IAM 사용](byoc-byoiam-aws.md) 방식이라면 [`byoiam` Terraform 모듈](https://github.com/langchain-ai/terraform/tree/main/modules/byoc/aws/byoiam)의 버전 `v0.17.67` 이상으로 만드세요. 이전 버전으로 만든 데이터 플레인이라면 모듈을 `v0.17.67` 이상으로 업그레이드하고 다시 적용하세요. 그런 다음 [LangSmith 지원팀](https://support.langchain.com)에 문의해 데이터 플레인의 IAM 신뢰 엔터티 인증을 켜 달라고 요청하세요.
 
 설정하려면 다음과 같이 합니다.
 
-1. [IAM 신뢰 엔터티(권장)](#iam-trusted-entity-recommended)의 권한 정책으로 IAM 역할을 만듭니다. LLM Gateway에서도 이 역할을 사용한다면 [게이트웨이의 권한](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#use-an-iam-role)도 추가합니다.
+1. [IAM 신뢰 엔터티(권장)](#iam-trusted-entity-recommended)의 권한 정책으로 IAM 역할을 만듭니다. LLM Gateway에서도 이 역할을 사용한다면 [게이트웨이의 권한](llm-gateway-provider-authentication.md#use-an-iam-role)도 추가합니다.
 2. 역할에 값이 `true`인 `LangSmithBedrock` 태그를 추가합니다.
 3. LangSmith 워크스페이스 ID를 외부 ID로 사용해, 두 역할이 모두 이 역할을 맡도록 허용하는 신뢰 정책을 추가합니다. 두 역할은 세션에 태그를 붙이므로, 정책은 `sts:ExternalId` 조건이 없는 별도의 문(statement)에서 `sts:TagSession`도 허용해야 합니다. 그 문이 없으면 AWS가 역할 맡기를 거부합니다. 두 역할의 ARN과 워크스페이스 ID가 채워진 이 정책을 Bedrock 제공자의 비밀 구성에서 복사할 수 있습니다.
 
@@ -483,7 +483,7 @@ LangSmith 플레이그라운드에서 Gemini Enterprise Agent Platform 제공자
 
 #### 셀프 호스팅 LangSmith의 GKE 워크로드 아이덴티티
 
-GKE에서 실행되는 셀프 호스팅 LangSmith는 JSON 키 대신 Workload Identity Federation과 Application Default Credentials(ADC)를 사용할 수 있습니다. 키가 필요 없는 이 방법은 플레이그라운드, [Engine 채팅](https://docs.langchain.com/langsmith/ask-engine)(Helm에서는 `polly`), Insights, Fleet을 지원합니다. 각 워크로드 아이덴티티를 구성하려면 [GKE 워크로드 아이덴티티로 Vertex AI 인증하기](self-host-gke-vertex-ai-workload-identity.md)를 참고하세요.
+GKE에서 실행되는 셀프 호스팅 LangSmith는 JSON 키 대신 Workload Identity Federation과 Application Default Credentials(ADC)를 사용할 수 있습니다. 키가 필요 없는 이 방법은 플레이그라운드, [Engine 채팅](ask-engine.md)(Helm에서는 `polly`), Insights, Fleet을 지원합니다. 각 워크로드 아이덴티티를 구성하려면 [GKE 워크로드 아이덴티티로 Vertex AI 인증하기](self-host-gke-vertex-ai-workload-identity.md)를 참고하세요.
 
 ### 사용할 수 있는 모델
 

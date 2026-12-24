@@ -8,7 +8,7 @@
 
 포함된 BitGenerator는 다음과 같습니다.
 
-- PCG-64 - 기본값입니다. 임의의 양만큼 전진시킬 수 있는 빠른 제너레이터입니다. `advance`의 문서를 참고하세요. PCG-64의 주기는 \(2^{128}\)입니다. 이 종류의 PRNG에 대한 자세한 내용은 [PCG author’s page](https://www.pcg-random.org/) 를 참고하세요.
+- PCG-64 - 기본값입니다. 임의의 양만큼 전진시킬 수 있는 빠른 제너레이터입니다. [`advance`](https://numpy.org/doc/2.5/reference/random/bit_generators/generated/numpy.random.PCG64.advance.html)의 문서를 참고하세요. PCG-64의 주기는 \(2^{128}\)입니다. 이 종류의 PRNG에 대한 자세한 내용은 [PCG author’s page](https://www.pcg-random.org/) 를 참고하세요.
 - PCG-64 DXSM - 병렬 환경에서 더 나은 통계적 특성을 갖는 PCG-64의 업그레이드 버전입니다. 이러한 개선 사항에 대한 자세한 내용은 [PCG64를 PCG64DXSM으로 업그레이드](../upgrading-pcg64.md#upgrading-pcg64)를 참고하세요.
 - MT19937 - 표준 Python BitGenerator입니다. \(2^{128}\)번 추출한 것과 같은 상태를 가진 새 제너레이터를 반환하는 [`MT19937.jumped`](https://numpy.org/doc/2.5/reference/generated/numpy.random.MT19937.jumped.html#numpy.random.MT19937.jumped "(numpyref에서)") 함수가 추가되어 있습니다.
 - Philox - 임의의 단계만큼 전진하거나 독립적인 스트림을 생성할 수 있는 카운터 기반 제너레이터입니다. 이 종류의 비트 제너레이터에 대한 자세한 내용은 [Random123](https://www.deshawresearch.com/resources_random123.html) 페이지를 참고하세요.

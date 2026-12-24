@@ -4,7 +4,7 @@
 
 matplotlib으로 4x4 그래프를 그립니다.
 
-이 예제는 `networkx.draw`에 키워드 인수를 사용해 4x4 격자로 이루어진 단순한 그래프의 시각화를 사용자 정의하는 방법을 보여 줍니다.
+이 예제는 [`networkx.draw`](../../reference/generated/networkx.drawing.nx_pylab.draw.md)에 키워드 인수를 사용해 4x4 격자로 이루어진 단순한 그래프의 시각화를 사용자 정의하는 방법을 보여 줍니다.
 
 ![plot four grids](../../../../networkx/_images/sphx_glr_plot_four_grids_001.png.webp)
 

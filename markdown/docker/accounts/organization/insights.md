@@ -84,7 +84,7 @@ Insights 대시보드는 Docker Desktop 활동의 각 영역을 다루는 섹션
     | :-------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
     | Most used version | 조직에서 가장 많이 사용하는 Docker Desktop 버전입니다. |
     | Most used OS | 가장 많이 사용하는 운영 체제입니다. |
-    | Versions by active users (그래프) | Docker Desktop 버전별 활성 사용자 수입니다. [Docker Desktop 릴리스 노트](https://docs.docker.com/desktop/release-notes/)를 참고하세요. |
+    | Versions by active users (그래프) | Docker Desktop 버전별 활성 사용자 수입니다. [Docker Desktop 릴리스 노트](../../desktop/release-notes.md)를 참고하세요. |
     | Interface by active users (그래프) | 인터페이스별 활성 사용자 수입니다. CLI 사용자는 `docker` 명령을 실행한 사용자입니다. GUI 사용자는 Docker Desktop 그래픽 인터페이스를 사용한 사용자입니다. |
 
 ??? note "Docker Hub images"

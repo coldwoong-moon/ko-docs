@@ -4,7 +4,7 @@
 
 확장을 만들기 시작하려면 먼저 확장의 소스 코드부터 확장에 필요한 전용 파일까지 여러 파일이 들어 있는 디렉터리가 필요합니다. 이 페이지에서는 더 고급 프런트엔드를 갖춘 확장을 설정하는 방법을 설명합니다.
 
-시작하기 전에 최신 버전의 [Docker Desktop](https://docs.docker.com/desktop/release-notes/)이 설치되어 있는지 확인하세요.
+시작하기 전에 최신 버전의 [Docker Desktop](../../../desktop/release-notes.md)이 설치되어 있는지 확인하세요.
 
 ## 확장 폴더 구조
 

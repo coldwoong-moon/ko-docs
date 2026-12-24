@@ -97,7 +97,7 @@ make preflight-ssm
 
 ## 애드온
 
-애드온은 `infra/terraform.tfvars`의 `enable_*` 플래그로 제어합니다. 플래그를 설정하고, `make apply`를 실행하고, `make init-values`를 다시 실행해 일치하는 값 파일을 복사한 다음 `make deploy`를 실행하세요. Fleet, Insights, 외부 스토리지를 사용하는 [Engine chat](https://docs.langchain.com/langsmith/ask-engine), 샌드박스, SmithDB는 모두 Terraform 리소스를 만듭니다.
+애드온은 `infra/terraform.tfvars`의 `enable_*` 플래그로 제어합니다. 플래그를 설정하고, `make apply`를 실행하고, `make init-values`를 다시 실행해 일치하는 값 파일을 복사한 다음 `make deploy`를 실행하세요. Fleet, Insights, 외부 스토리지를 사용하는 [Engine chat](ask-engine.md), 샌드박스, SmithDB는 모두 Terraform 리소스를 만듭니다.
 
 ```hcl
 # infra/terraform.tfvars

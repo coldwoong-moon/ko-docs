@@ -25,7 +25,7 @@ NetworkX는 일반적으로 기여자에게 이슈를 배정하지 않습니다.
 
 예제 갤러리는 기여하기에 아주 좋은 곳이며, NetworkX를 사용하는 흥미로운 응용이나 시각화가 있다면 특히 그렇습니다. 갤러리는 `examples/` 디렉터리에 저장된 Python 스크립트로부터 sphinx-gallery를 사용해 생성됩니다.
 
-예를 들어 [`원형 레이아웃`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.layout.circular_layout.html)을 사용해 [`완전 그래프`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.classic.complete_graph.html)를 시각화하는 예제를 기여하고 싶다고 합시다. [개발 환경 설정](contribute.md#dev-workflow) 절차를 이미 따랐다고 가정하고, 새 브랜치를 만드는 것부터 시작합니다.
+예를 들어 [`원형 레이아웃`](../reference/generated/networkx.drawing.layout.circular_layout.md#networkx.drawing.layout.circular_layout "networkx.drawing.layout.circular_layout")을 사용해 [`완전 그래프`](../reference/generated/networkx.generators.classic.complete_graph.md#networkx.generators.classic.complete_graph "networkx.generators.classic.complete_graph")를 시각화하는 예제를 기여하고 싶다고 합시다. [개발 환경 설정](contribute.md#dev-workflow) 절차를 이미 따랐다고 가정하고, 새 브랜치를 만드는 것부터 시작합니다.
 
 ```bash
 git checkout -b complete-graph-circular-layout-example
@@ -59,7 +59,7 @@ nx.draw_networkx(G, pos=nx.circular_layout(G))
 
 [개발 워크플로 설정](contribute.md#dev-workflow) 안내를 따랐다고 가정하면, 특정 함수나 클래스가 **소스 코드**의 어디에 정의되어 있는지 알아내는 방법은 여러 가지입니다.
 
-예를 들어 [`kamada_kawai_layout`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.layout.kamada_kawai_layout.html) 함수를 변경하는 데 관심이 있어서 어디에 정의되어 있는지 알아야 한다고 합시다. IPython 터미널에서는 `?`를 사용할 수 있으며, 소스 파일은 `File:` 필드에 표시됩니다.
+예를 들어 [`kamada_kawai_layout`](../reference/generated/networkx.drawing.layout.kamada_kawai_layout.md#networkx.drawing.layout.kamada_kawai_layout "networkx.drawing.layout.kamada_kawai_layout") 함수를 변경하는 데 관심이 있어서 어디에 정의되어 있는지 알아야 한다고 합시다. IPython 터미널에서는 `?`를 사용할 수 있으며, 소스 파일은 `File:` 필드에 표시됩니다.
 
 ```ipython3
 In [1]: import networkx as nx

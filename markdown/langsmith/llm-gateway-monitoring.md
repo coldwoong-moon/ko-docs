@@ -40,7 +40,7 @@ Usage 탭에서 **Breakdown by**를 선택하여 다음 차원 중 하나로 지
 - **Model Provider**: OpenAI나 Anthropic처럼 요청을 처리한 제공자에 지출을 귀속시킵니다.
 - **Custom Dimension**: 애플리케이션이 보내는 `X-Gateway-*` 요청 헤더의 값에 지출을 귀속시킵니다.
 
-**Custom Dimension**을 선택하면 나타나는 필드에 헤더 이름을 입력합니다. 필드의 기본값은 `X-Gateway-Service`이며 `X-Gateway-` 접두사는 선택 사항입니다. 헤더가 없는 요청은 **No value** 아래에 나타납니다. 이 헤더를 보내는 방법은 [헤더 기반 정책](https://docs.langchain.com/langsmith/llm-gateway-header-policies)을 참고하세요.
+**Custom Dimension**을 선택하면 나타나는 필드에 헤더 이름을 입력합니다. 필드의 기본값은 `X-Gateway-Service`이며 `X-Gateway-` 접두사는 선택 사항입니다. 헤더가 없는 요청은 **No value** 아래에 나타납니다. 이 헤더를 보내는 방법은 [헤더 기반 정책](llm-gateway-header-policies.md)을 참고하세요.
 
 차원을 선택한 후 옆의 필터를 사용하여 선택한 항목만 표시할 수 있습니다.
 
@@ -83,7 +83,7 @@ Usage 탭에서 **Breakdown by**를 선택하여 다음 차원 중 하나로 지
 비용 청구(chargeback)는 LLM 비용을 이를 발생시킨 고객, 테넌트 또는 비용 센터에 다시 청구하는 것입니다. 모든 요청이 게이트웨이를 통해 라우팅되므로 **Usage** 탭에서 청구 기준과 같은 방식으로 지출을 나눌 수 있습니다. 청구 대상에 맞는 차원을 선택하세요.
 
 - **부서, 내부 그룹 또는 제품 같은 비용 센터**: 각 그룹에 자체 서비스 키를 제공한 다음 **API key**로 분류합니다. 또는 각 그룹의 애플리케이션이 `X-Gateway-Cost-Center` 같은 헤더를 보내게 한 다음 **Custom Dimension**으로 분류합니다. 비용 센터가 [사용자 그룹](user-groups.md)과 일치하고 각 사용자가 하나의 그룹에만 속한다면 **User Group**으로 분류하세요.
-- **애플리케이션의 최종 고객**: 백엔드가 고객을 위해 보내는 각 요청에 `X-Gateway-Customer-Id` 같은 헤더를 보내게 한 다음 **Custom Dimension**으로 분류합니다. 각 고객의 지출도 제한하려면 [최종 고객별 지출 제한하기](https://docs.langchain.com/langsmith/llm-gateway-header-policies#cap-spend-per-end-customer)를 참고하세요.
+- **애플리케이션의 최종 고객**: 백엔드가 고객을 위해 보내는 각 요청에 `X-Gateway-Customer-Id` 같은 헤더를 보내게 한 다음 **Custom Dimension**으로 분류합니다. 각 고객의 지출도 제한하려면 [최종 고객별 지출 제한하기](llm-gateway-header-policies.md#cap-spend-per-end-customer)를 참고하세요.
 - **개별 사용자**: 각 사용자가 자신의 개인 액세스 토큰으로 게이트웨이를 호출하게 한 다음 **User**로 분류합니다.
 - **사용자 지정 차원**: 환경 같은 다른 속성을 기준으로 청구하려면 애플리케이션이 `X-Gateway-*` 헤더로 해당 값을 보내게 한 다음 **Custom Dimension**으로 분류합니다.
 
@@ -122,8 +122,8 @@ LLM Gateway의 **Alerts** 탭에는 워크스페이스의 `gateway` 추적 프�
 
 ## 함께 보기
 
-- [지출 정책](https://docs.langchain.com/langsmith/llm-gateway-spend-policies): 조직, 워크스페이스 또는 API 키 같은 범위의 지출을 제한합니다.
-- [헤더 기반 정책](https://docs.langchain.com/langsmith/llm-gateway-header-policies): **Custom Dimension**이 그룹화에 사용하는 요청 헤더를 보내고 헤더 값별로 지출을 제한합니다.
+- [지출 정책](llm-gateway-spend-policies.md): 조직, 워크스페이스 또는 API 키 같은 범위의 지출을 제한합니다.
+- [헤더 기반 정책](llm-gateway-header-policies.md): **Custom Dimension**이 그룹화에 사용하는 요청 헤더를 보내고 헤더 값별로 지출을 제한합니다.
 - [LLM Gateway 트레이스 보기](llm-gateway-traces.md): 지출과 차트의 배경이 되는 개별 요청을 살펴봅니다.
 - [대시보드로 에이전트 모니터링하기](dashboards.md): 사용자 지정 대시보드를 만들고 구성합니다.
 - [사용량 보기](view-usage.md): LLM Gateway 지출과 별개인 LangSmith 트레이스 사용량과 청구를 봅니다.

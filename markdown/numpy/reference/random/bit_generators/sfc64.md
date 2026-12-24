@@ -6,8 +6,8 @@
   Chris Doty-Humphrey의 Small Fast Chaotic PRNG를 위한 BitGenerator입니다.
 
   **매개변수:**
-    **seed{None, int, array_like[ints], SeedSequence}, 선택 사항**
-      `BitGenerator`를 초기화할 시드입니다. None이면 예측할 수 없는 새로운 엔트로피를 OS에서 가져옵니다. `int`나 `array_like[ints]`를 전달하면 `SeedSequence`에 전달되어 `BitGenerator`의 초기 상태를 도출합니다. `SeedSequence` 인스턴스를 전달할 수도 있습니다.
+    **seed : {None, int, array_like[ints], SeedSequence}, 선택 사항**
+      [`BitGenerator`](https://numpy.org/doc/2.5/reference/random/bit_generators/generated/numpy.random.BitGenerator.html)를 초기화할 시드입니다. None이면 예측할 수 없는 새로운 엔트로피를 OS에서 가져옵니다. `int`나 `array_like[ints]`를 전달하면 [`SeedSequence`](https://numpy.org/doc/2.5/reference/random/bit_generators/generated/numpy.random.SeedSequence.html)에 전달되어 [`BitGenerator`](https://numpy.org/doc/2.5/reference/random/bit_generators/generated/numpy.random.BitGenerator.html)의 초기 상태를 도출합니다. [`SeedSequence`](https://numpy.org/doc/2.5/reference/random/bit_generators/generated/numpy.random.SeedSequence.html) 인스턴스를 전달할 수도 있습니다.
 
   참고 사항
 
@@ -19,7 +19,7 @@
 
   [`SFC64`](#numpy.random.SFC64 "numpy.random.SFC64") 상태 벡터는 부호 없는 64비트 값 4개로 이루어집니다. 마지막 값은 반복마다 1씩 증가하는 64비트 카운터입니다.
 
-  입력 시드는 `SeedSequence`로 처리되어 처음 3개의 값을 생성하고, 그다음 [`SFC64`](#numpy.random.SFC64 "numpy.random.SFC64") 알고리즘을 적은 횟수만큼 반복하여 섞습니다.
+  입력 시드는 [`SeedSequence`](https://numpy.org/doc/2.5/reference/random/bit_generators/generated/numpy.random.SeedSequence.html)로 처리되어 처음 3개의 값을 생성하고, 그다음 [`SFC64`](#numpy.random.SFC64 "numpy.random.SFC64") 알고리즘을 적은 횟수만큼 반복하여 섞습니다.
 
   **호환성 보장**
 

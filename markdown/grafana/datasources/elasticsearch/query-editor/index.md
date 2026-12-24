@@ -9,7 +9,7 @@ Grafana는 Elasticsearch용 쿼리 편집기를 제공합니다. Elasticsearch �
 
     Lucene 쿼리를 작성할 때는 대문자 불리언 연산자 `AND`, `OR`, `NOT`을 사용해야 합니다. Lucene 쿼리 구문은 이러한 연산자의 소문자 버전을 지원하지 않습니다.
 
-[Image: Elasticsearch 쿼리 편집기](https://grafana.com/static/img/docs/elasticsearch/elastic-query-editor-10.1.png)
+[그림: Elasticsearch 쿼리 편집기](https://grafana.com/static/img/docs/elasticsearch/elastic-query-editor-10.1.png)
 
 모든 쿼리 편집기에 공통된 옵션과 함수를 포함하여 Grafana에서 데이터 소스를 쿼리하는 것에 대한 일반 문서는 [데이터 쿼리 및 변환하기](../../../visualizations/panels-visualizations/query-transform-data/index.md)를 참고하세요.
 
@@ -109,7 +109,7 @@ Elasticsearch 쿼리 편집기를 사용할 때 여러 메트릭을 선택하고
 
 여러 Group by 옵션을 추가하려면 **+ sign**을 클릭합니다. 데이터는 순서대로(first by, then by) 그룹화됩니다.
 
-[Image: Group by 옵션](https://grafana.com/static/img/docs/elasticsearch/group-by-then-by-10.2.png)
+[그림: Group by 옵션](https://grafana.com/static/img/docs/elasticsearch/group-by-then-by-10.2.png)
 
 ### 로그 쿼리 유형
 

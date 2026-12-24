@@ -23,7 +23,7 @@
 1. 기본 메뉴에서 **Dashboards**를 클릭합니다.
 1. **New**를 클릭하고 **New dashboard**를 선택합니다.
 1. 다음 중 하나를 수행합니다.
-    - 만들고 싶은 것을 설명하여 Grafana Assistant로 대시보드를 만듭니다. Assistant가 조정할 [템플릿을 첨부](../create-template-dashboards/index.md#start-from-an-empty-dashboard)할 수도 있습니다(공개 미리 보기 전용). 대시보드를 저장해야 합니다.
+    - 만들고 싶은 것을 설명하여 Grafana Assistant로 대시보드를 만듭니다. Assistant가 조정할 [템플릿을 첨부](../create-template-dashboards/index.md#start-from-an-empty-dashboard)할 수도 있습니다(공개 프리뷰 전용). 대시보드를 저장해야 합니다.
     - **+ Add visualization**을 클릭합니다. 그런 다음 다음 단계로 진행합니다.
 
     [그림: 빈 대시보드](https://grafana.com/media/docs/grafana/dashboards/screenshot-empty-dashboard-v13.4.png)
@@ -283,7 +283,7 @@ Grafana는 실행 취소 및 다시 실행 이력에 최대 100개의 변경을 
 | Max columns | 최대 10까지의 숫자를 설정합니다. |
 | Row height | **Standard**, **Short**, **Tall**, 그리고 행 높이를 픽셀로 입력할 수 있는 **Custom** 중에서 선택합니다. 이름이 있는 크기는 **Row height**와 같습니다. **Short**는 168픽셀, **Standard**는 320픽셀, **Tall**은 512픽셀입니다. |
 | Fill screen | <p>스위치를 켜면 패널이 화면의 전체 높이를 채웁니다. 패널이 행 안에 있으면 행의 **Fill screen** 토글도 활성화되어야 합니다([그룹 설정 옵션](dashboard-groupings.md#grouping-configuration-options) 참고).</p><p>**Fill screen**이 켜져 있으면 [Auto fit](#auto-fit-panels-to-content) 옵션을 사용할 수 없습니다.</p> |
-| Auto fit | 스위치를 켜면 고정된 행 높이 대신 패널의 콘텐츠에 맞춰 크기를 지정합니다. 이 옵션은 **Fill screen** 옵션이 꺼져 있을 때만 사용할 수 있으며, **Auto fit**이 켜져 있으면 Grafana가 **Fill screen**을 숨깁니다. 자세한 내용은 [패널을 콘텐츠에 자동으로 맞추기](#auto-fit-panels-to-content)를 참고하세요. (공개 미리 보기) |
+| Auto fit | 스위치를 켜면 고정된 행 높이 대신 패널의 콘텐츠에 맞춰 크기를 지정합니다. 이 옵션은 **Fill screen** 옵션이 꺼져 있을 때만 사용할 수 있으며, **Auto fit**이 켜져 있으면 Grafana가 **Fill screen**을 숨깁니다. 자세한 내용은 [패널을 콘텐츠에 자동으로 맞추기](#auto-fit-panels-to-content)를 참고하세요. (공개 프리뷰) |
 | Min height | **Auto fit**이 켜져 있을 때만 표시됩니다. 패널이 가질 수 있는 최소 높이입니다. **None**, **Short**, **Standard**, **Tall** 또는 **Custom** 중에서 선택합니다. **Custom**의 경우 50에서 2000까지의 픽셀 높이를 입력합니다. **None**을 선택하면 패널이 콘텐츠의 높이까지 줄어들 수 있습니다. |
 | Max height | **Auto fit**이 켜져 있을 때만 표시됩니다. 패널이 커질 수 있는 최대 높이입니다. **Unlimited**, **Short**, **Standard**, **Tall** 또는 **Custom** 중에서 선택합니다. **Custom**의 경우 50에서 10000까지의 픽셀 높이를 입력합니다. 기본값은 **Unlimited**입니다. |
 | Match row heights | **Auto fit**이 켜져 있을 때만 표시됩니다. 같은 행에 있는 패널의 정렬 방식을 제어합니다. 이 옵션은 기본적으로 켜져 있으며, 행의 모든 패널을 가장 높은 패널의 높이로 늘립니다. 끄면 각 패널이 자체 높이를 유지합니다. 자동으로 맞추지 않는 패널은 행 높이를 유지합니다. |
@@ -303,7 +303,7 @@ Grafana는 실행 취소 및 다시 실행 이력에 최대 100개의 변경을 
 
 !!! note
 
-    Auto fit은 현재 [공개 미리 보기](https://grafana.com/docs/release-life-cycle/) 상태입니다. 기능 토글: `grafana.dashboardsAutoHeightPanels`
+    Auto fit은 현재 [공개 프리뷰](https://grafana.com/docs/release-life-cycle/) 상태입니다. 기능 토글: `grafana.dashboardsAutoHeightPanels`
 
 기본적으로 자동 그리드 레이아웃은 모든 패널에 **Row height**로 설정한 같은 고정 높이를 지정합니다.
 **Auto fit** 옵션을 활성화하면 각 패널은 선택한 최소 및 최대 높이 범위 안에서 콘텐츠에 맞게 높이를 설정합니다.

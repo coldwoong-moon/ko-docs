@@ -38,7 +38,7 @@ rs2.standard_exponential()
   고정된 비트 제너레이터에 고정된 시드를 사용하고 같은 매개변수로 고정된 순서의 ‘RandomState’ 메서드 호출을 수행하면, 값이 잘못되었던 경우를 제외하고 반올림 오차 범위 안에서 항상 같은 결과가 만들어집니다. [`RandomState`](#numpy.random.RandomState "numpy.random.RandomState")는 사실상 동결되었으며 Numpy 내부의 변경으로 필요한 업데이트만 받습니다. 알고리즘 개선을 포함한 더 실질적인 변경은 [`Generator`](generator.md#numpy.random.Generator "numpy.random.Generator")에서만 이루어집니다.
 
   **매개변수:**
-    **seed{None, int, array_like, BitGenerator}, 선택 사항**
+    **seed : {None, int, array_like, BitGenerator}, 선택 사항**
       의사 난수 제너레이터를 초기화하는 데 사용하는 무작위 시드 또는 인스턴스화된 BitGenerator입니다. 정수나 배열이면 MT19937 BitGenerator의 시드로 사용됩니다. 값은 0 이상 2**32 - 1 이하의 정수, 그러한 정수의 배열(또는 다른 시퀀스), 또는 `None`(기본값)일 수 있습니다. [`seed`](https://numpy.org/doc/2.5/reference/generated/numpy.random.RandomState.seed.html#numpy.random.RandomState.seed "(numpyref에서)")가 `None`이면 [`MT19937`](bit_generators/mt19937.md#numpy.random.MT19937 "numpy.random.MT19937") BitGenerator는 사용할 수 있는 경우 `/dev/urandom`(또는 Windows의 해당 기능)에서 데이터를 읽어 초기화되고, 그렇지 않으면 시계로부터 시드가 설정됩니다.
 
   더 보기

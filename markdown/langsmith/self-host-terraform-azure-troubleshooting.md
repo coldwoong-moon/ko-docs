@@ -430,7 +430,7 @@ make deploy
 
 ### Engine 채팅에 `Unable to connect to LangGraph server`가 표시됨
 
-**증상:** [Engine의 채팅 패널](https://docs.langchain.com/langsmith/ask-engine)(이전 이름은 LangSmith Chat과 Polly)에 연결 오류가 표시됩니다. 브라우저 콘솔: `POST http://localhost:8123/threads net::ERR_FAILED` 및 CORS 오류.
+**증상:** [Engine의 채팅 패널](ask-engine.md)(이전 이름은 LangSmith Chat과 Polly)에 연결 오류가 표시됩니다. 브라우저 콘솔: `POST http://localhost:8123/threads net::ERR_FAILED` 및 CORS 오류.
 
 **원인 A: `langsmith-polly-config`가 생성되기 전에 프런트엔드가 시작됨.** `VITE_POLLY_DEPLOYMENT_URL`을 담은 ConfigMap은 Engine 채팅(`polly`)이 등록되면 기록됩니다. ConfigMap의 환경 변수는 동적으로가 아니라 파드가 시작될 때 로드됩니다.
 

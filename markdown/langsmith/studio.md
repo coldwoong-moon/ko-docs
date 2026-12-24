@@ -55,7 +55,7 @@ Studio는 두 가지 모드를 지원합니다.
 
 ## 노코드 에이전트 만들기
 
-Studio는 노코드 에이전트도 만듭니다. 원하는 에이전트를 설명하면 [Engine](https://docs.langchain.com/langsmith/ask-engine)이 이름, 설명, 지침의 초안을 작성한 다음 연결, 채널, 일정을 제안합니다. 설정을 검토하고 저장한 다음, 에이전트와 채팅하면서 같은 보기에서 트레이스를 확인하세요. 자세한 내용은 [LangSmith Studio로 에이전트 만들기](build-an-agent.md)를 참고하세요.
+Studio는 노코드 에이전트도 만듭니다. 원하는 에이전트를 설명하면 [Engine](ask-engine.md)이 이름, 설명, 지침의 초안을 작성한 다음 연결, 채널, 일정을 제안합니다. 설정을 검토하고 저장한 다음, 에이전트와 채팅하면서 같은 보기에서 트레이스를 확인하세요. 자세한 내용은 [LangSmith Studio로 에이전트 만들기](build-an-agent.md)를 참고하세요.
 
 ## Studio에서 배포하기
 

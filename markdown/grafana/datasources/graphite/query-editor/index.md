@@ -22,7 +22,7 @@ Grafana에서 데이터 소스를 쿼리하는 방법에 대한 일반 문서는
 
 **select metric**을 클릭하여 사용 가능한 메트릭을 찾아봅니다. 마우스나 화살표 키로 탐색할 수 있습니다. 와일드카드를 선택할 수도 있습니다.
 
-[Image: graphite-query-editor-still.png](https://grafana.com/static/img/docs/graphite/graphite-query-editor-still.png)
+[그림: graphite-query-editor-still.png](https://grafana.com/static/img/docs/graphite/graphite-query-editor-still.png)
 
 ## 함수
 
@@ -34,7 +34,7 @@ Grafana에서 데이터 소스를 쿼리하는 방법에 대한 일반 문서는
 
 함수를 제거하려면 함수를 클릭한 다음 그 위에 나타나는 **X icon**을 클릭합니다.
 
-[Image: graphite-functions-still.png](https://grafana.com/static/img/docs/graphite/graphite-functions-still.png)
+[그림: graphite-functions-still.png](https://grafana.com/static/img/docs/graphite/graphite-functions-still.png)
 
 `aliasByNode` 같은 일부 함수는 선택적인 두 번째 인수를 지원합니다. 이 인수를 추가하려면 인수 위로 마우스를 가져가면 대화 상자가 열립니다. 선택적인 두 번째 매개변수를 제거하려면 클릭하여 삭제합니다.
 

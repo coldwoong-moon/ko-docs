@@ -6,7 +6,7 @@
 
 ## 사전 요구 사항
 
-- [Docker Desktop](https://docs.docker.com/desktop/release-notes/)
+- [Docker Desktop](../../desktop/release-notes.md)
 - [NodeJS](https://nodejs.org/)
 - [Go](https://go.dev/dl/)
 

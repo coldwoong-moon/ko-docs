@@ -11,7 +11,7 @@ GKE의 셀프 호스팅 LangSmith를 위한 플랫폼 계층, 서비스, Workloa
 - 플랫폼 계층과 배포 티어(경량과 프로덕션).
 - 모듈 설명과 의존성.
 - 네트워킹, Workload Identity, 트래픽 흐름.
-- 애드온: Agent Server 호스팅, Fleet, Insights, [Engine chat](https://docs.langchain.com/langsmith/ask-engine), SmithDB, Sandboxes.
+- 애드온: Agent Server 호스팅, Fleet, Insights, [Engine chat](ask-engine.md), SmithDB, Sandboxes.
 - GCP 관리형 서비스와 Secret Manager 통합.
 
 설치할 준비가 되었다면 [배포 안내](self-host-terraform-gcp-deploy.md)부터 시작하세요.

@@ -69,7 +69,7 @@
 
 ![LangSmith 서비스와 Azure의 관계를 보여 주는 아키텍처 다이어그램](../../langsmith/img/azure-architecture-self-hosted.png.webp)
 
-**설치 순서:** Azure 인프라 프로비저닝 → ClickHouse 프로비저닝 또는 구독 → Entra ID와 Workload Identity 구성 → `helm upgrade --install` 실행. Agent Server 호스팅, Fleet, Insights, [Engine chat](https://docs.langchain.com/langsmith/ask-engine)은 별도로 설치하지 않고 같은 Helm 릴리스로 활성화합니다.
+**설치 순서:** Azure 인프라 프로비저닝 → ClickHouse 프로비저닝 또는 구독 → Entra ID와 Workload Identity 구성 → `helm upgrade --install` 실행. Agent Server 호스팅, Fleet, Insights, [Engine chat](ask-engine.md)은 별도로 설치하지 않고 같은 Helm 릴리스로 활성화합니다.
 
 **규정 준수 범위:** LangSmith 차트와 컨테이너 이미지에 대한 애플리케이션 검토 한 번, 그리고 각 관리형 리소스에 대한 표준 Azure 서비스 검토. ClickHouse Cloud를 사용하면 서드 파티 SaaS 검토가 하나 추가됩니다.
 

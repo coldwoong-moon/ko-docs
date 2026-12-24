@@ -113,7 +113,7 @@ LangSmith는 에이전트의 환경을 통해 트레이스를 에이전트에 �
 
 ### 리소스 태그
 
-리소스 태그를 사용하면 [ABAC](https://docs.langchain.com/langsmith/organization-workspace-operations#access-policies)와 함께 사용하기 위해 워크스페이스 안의 리소스를 더 세분화할 수 있습니다. 각 태그는 리소스에 배정할 수 있는 키-값 쌍입니다.
+리소스 태그를 사용하면 [ABAC](organization-workspace-operations.md#access-policies)와 함께 사용하기 위해 워크스페이스 안의 리소스를 더 세분화할 수 있습니다. 각 태그는 리소스에 배정할 수 있는 키-값 쌍입니다.
 
 LangSmith 리소스 태그는 [AWS](https://docs.aws.amazon.com/tag-editor/latest/userguide/tagging.html) 같은 클라우드 서비스의 태그와 매우 비슷합니다.
 
@@ -186,11 +186,11 @@ PAT의 접두사는 `lsv2_pt_`입니다
 
 캐시된 설정이 새로 고쳐지는 약 1분 이내에, 그 워크스페이스를 대상으로 하는 PAT 요청은 `403 Forbidden`을 반환합니다. 토큰의 기본 워크스페이스를 사용하는 요청도 포함됩니다. 차단해도 토큰이 취소되거나 서비스 키에 영향을 주지는 않습니다. 스위치를 다시 켜면 아직 유효하고 워크스페이스를 사용할 권한이 있는 PAT의 접근이 복원됩니다.
 
-이 설정은 PAT가 인증할 수 있는 곳을 제어합니다. [조직의 PAT 생성 비활성화](https://docs.langchain.com/langsmith/manage-organization-by-api#security-settings)와는 별개입니다.
+이 설정은 PAT가 인증할 수 있는 곳을 제어합니다. [조직의 PAT 생성 비활성화](manage-organization-by-api.md#security-settings)와는 별개입니다.
 
 #### 서비스 키
 
-서비스 키는 PAT와 비슷하지만 서비스 계정을 대신해 LangSmith API에 대한 요청을 인증하는 데 사용됩니다. 조직 관리자는 어떤 서비스 키든 만들 수 있습니다. 조직 운영자와 조직 사용자는 워크스페이스 관리자처럼 자신의 역할이 `workspaces:manage-keys`를 부여하는 워크스페이스에서 워크스페이스 범위 서비스 키를 만들 수 있습니다. 전체 내용은 [API 키 작업](https://docs.langchain.com/langsmith/organization-workspace-operations#api-keys)을 참고하세요. LangGraph 에이전트나 기타 통합처럼 LangSmith API와 상호작용해야 하는 애플리케이션이나 서비스에는 서비스 키를 사용하는 것이 좋습니다.
+서비스 키는 PAT와 비슷하지만 서비스 계정을 대신해 LangSmith API에 대한 요청을 인증하는 데 사용됩니다. 조직 관리자는 어떤 서비스 키든 만들 수 있습니다. 조직 운영자와 조직 사용자는 워크스페이스 관리자처럼 자신의 역할이 `workspaces:manage-keys`를 부여하는 워크스페이스에서 워크스페이스 범위 서비스 키를 만들 수 있습니다. 전체 내용은 [API 키 작업](organization-workspace-operations.md#api-keys)을 참고하세요. LangGraph 에이전트나 기타 통합처럼 LangSmith API와 상호작용해야 하는 애플리케이션이나 서비스에는 서비스 키를 사용하는 것이 좋습니다.
 
 서비스 키의 범위는 단일 워크스페이스, 여러 워크스페이스 또는 전체 조직으로 지정할 수 있습니다. 접근 권한이 있는 워크스페이스에 대해 LangSmith API 요청을 인증하는 데 사용할 수 있습니다.
 
@@ -221,7 +221,7 @@ PAT의 접두사는 `lsv2_pt_`입니다
 
 #### 조직 역할
 
-조직 역할은 [조직 수준 권한](https://docs.langchain.com/langsmith/organization-workspace-operations)과 워크스페이스 구성원 자격을 결정합니다. 조직 역할은 [워크스페이스 역할](#workspace-roles)(Enterprise 기능)과 구별되며 조직의 모든 워크스페이스에 적용됩니다.
+조직 역할은 [조직 수준 권한](organization-workspace-operations.md)과 워크스페이스 구성원 자격을 결정합니다. 조직 역할은 [워크스페이스 역할](#workspace-roles)(Enterprise 기능)과 구별되며 조직의 모든 워크스페이스에 적용됩니다.
 
 Enterprise 플랜에서 [사용자 지정 조직 역할](rbac.md#custom-roles)은 워크스페이스 구성원 자격이나 리소스 접근을 부여하지 않고 선택한 조직 권한을 부여합니다. 워크스페이스 역할은 따로 배정하세요.
 
@@ -246,7 +246,7 @@ Enterprise 플랜에서 [사용자 지정 조직 역할](rbac.md#custom-roles)�
 
     조직 사용자와 조직 뷰어 역할은 [Plus 및 Enterprise 플랜](https://langchain.com/pricing)의 조직에서만 사용할 수 있습니다. Developer 조직(단일 워크스페이스)에서는 모든 사용자에게 기본적으로 조직 관리자 역할이 배정됩니다.
 
-    전체 조직에서 PAT 생성을 비활성화하는 방법은 [보안 설정](https://docs.langchain.com/langsmith/manage-organization-by-api#security-settings)을 참고하세요.
+    전체 조직에서 PAT 생성을 비활성화하는 방법은 [보안 설정](manage-organization-by-api.md#security-settings)을 참고하세요.
 
 조직과 워크스페이스 설정에 대한 자세한 내용은 [조직 설정 안내](set-up-hierarchy.md#organization-roles)를 참고하세요.
 
@@ -273,7 +273,7 @@ Enterprise 플랜에서 [사용자 지정 조직 역할](rbac.md#custom-roles)�
 
 \* 조직 운영자는 조직 관리자를 초대하거나, 제거하거나, 조직 관리자의 초대를 삭제할 수 없습니다.
 
-필요한 권한과 이를 수행할 수 있는 작업 및 역할의 전체 목록은 [조직과 워크스페이스 레퍼런스](https://docs.langchain.com/langsmith/organization-workspace-operations)를 참고하세요.
+필요한 권한과 이를 수행할 수 있는 작업 및 역할의 전체 목록은 [조직과 워크스페이스 레퍼런스](organization-workspace-operations.md)를 참고하세요.
 
 #### 워크스페이스 역할
 
@@ -295,7 +295,7 @@ Enterprise 플랜에서 워크스페이스 역할은 사용자가 워크스페�
 
 ## 사용량과 청구
 
-트레이스 보존 기간, 속도 제한, 사용량 한도는 [사용량과 청구](usage-and-billing.md)를 참고하세요. 청구서와 지출을 관리하려면 [청구 관리하기](https://docs.langchain.com/langsmith/billing)를 참고하세요.
+트레이스 보존 기간, 속도 제한, 사용량 한도는 [사용량과 청구](usage-and-billing.md)를 참고하세요. 청구서와 지출을 관리하려면 [청구 관리하기](billing.md)를 참고하세요.
 
 ## 함께 보기
 

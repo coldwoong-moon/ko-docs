@@ -18,7 +18,7 @@ NetworkX는 복잡한 네트워크의 구조, 동역학, 기능을 생성하고 
 
 - Bump release version
 - Fixed unused root argument in has_bridges (#5846)
-- docstring updates for `union`, [`disjoint_union`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.disjoint_union.html), and [`compose`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.compose.html) (#5892)
+- docstring updates for [`union`](../reference/algorithms/generated/networkx.algorithms.operators.binary.union.md), [`disjoint_union`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.disjoint_union.html), and [`compose`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.compose.html) (#5892)
 - Updated networkx/classes/function.py . Solves Issue #5463 (#5474)
 - Improved documentation for all_simple_paths (#5944)
 - Change is_path to return False when node not in G instead of raising exception (#5943)

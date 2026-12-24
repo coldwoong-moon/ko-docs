@@ -83,7 +83,7 @@ In [1]: import pandas as pd
 
 다른 수학 연산자(`+`, `-`, `*`, `/` 등)와 논리 연산자(`<`, `>`, `==` 등)도 요소별로 동작합니다. 후자는 이미 [데이터 부분 선택 튜토리얼](03_subset_data.md#min-tut-03-subset)에서 조건 표현식으로 테이블의 행을 필터링하는 데 사용했습니다.
 
-더 고급 로직이 필요하면 [`apply()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.apply.html#pandas.DataFrame.apply "(pandasref에서)")로 임의의 Python 코드를 사용할 수 있습니다.
+더 고급 로직이 필요하면 [`apply()`](../../reference/api/pandas.DataFrame.apply.md#pandas.DataFrame.apply "pandas.DataFrame.apply")로 임의의 Python 코드를 사용할 수 있습니다.
 
 - 데이터 열의 이름을 [OpenAQ](https://openaq.org/)에서 사용하는 해당 측정소 식별자로 바꾸고 싶습니다.
 
@@ -112,7 +112,7 @@ In [1]: import pandas as pd
   [5 rows x 5 columns]
   ```
 
-  [`rename()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.rename.html#pandas.DataFrame.rename "(pandasref에서)") 함수는 행 레이블과 열 레이블 모두에 사용할 수 있습니다. 현재 이름을 키로, 새 이름을 값으로 하는 딕셔너리를 제공하면 해당 이름이 바뀝니다.
+  [`rename()`](../../reference/api/pandas.DataFrame.rename.md#pandas.DataFrame.rename "pandas.DataFrame.rename") 함수는 행 레이블과 열 레이블 모두에 사용할 수 있습니다. 현재 이름을 키로, 새 이름을 값으로 하는 딕셔너리를 제공하면 해당 이름이 바뀝니다.
 
 매핑은 고정된 이름에만 한정되지 않으며 매핑 함수일 수도 있습니다. 예를 들어 열 이름을 소문자로 변환하는 일도 함수로 할 수 있습니다.
 

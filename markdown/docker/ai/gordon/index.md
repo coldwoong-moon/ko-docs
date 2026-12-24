@@ -2,7 +2,7 @@
 
 # Gordon
 
-**요구 사항:** Docker Desktop [4.74.0](https://docs.docker.com/desktop/release-notes/#4740) 이상
+**요구 사항:** Docker Desktop [4.74.0](../../desktop/release-notes.md#4740) 이상
 
 Gordon은 Docker 워크플로에서 작업을 수행하는 AI 기반 어시스턴트입니다. 환경을 분석하고, 해결책을 제안하고, 사용자의 허가를 받아 명령을 실행합니다.
 

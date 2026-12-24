@@ -6,13 +6,13 @@
   Philox(4x64) 의사 난수 제너레이터의 컨테이너입니다.
 
   **매개변수:**
-    **seed{None, int, array_like[ints], SeedSequence}, 선택 사항**
-      `BitGenerator`를 초기화할 시드입니다. None이면 예측할 수 없는 새로운 엔트로피를 OS에서 가져옵니다. `int`나 `array_like[ints]`를 전달하면 `SeedSequence`에 전달되어 `BitGenerator`의 초기 상태를 도출합니다. `SeedSequence` 인스턴스를 전달할 수도 있습니다.
+    **seed : {None, int, array_like[ints], SeedSequence}, 선택 사항**
+      [`BitGenerator`](https://numpy.org/doc/2.5/reference/random/bit_generators/generated/numpy.random.BitGenerator.html)를 초기화할 시드입니다. None이면 예측할 수 없는 새로운 엔트로피를 OS에서 가져옵니다. `int`나 `array_like[ints]`를 전달하면 [`SeedSequence`](https://numpy.org/doc/2.5/reference/random/bit_generators/generated/numpy.random.SeedSequence.html)에 전달되어 [`BitGenerator`](https://numpy.org/doc/2.5/reference/random/bit_generators/generated/numpy.random.BitGenerator.html)의 초기 상태를 도출합니다. [`SeedSequence`](https://numpy.org/doc/2.5/reference/random/bit_generators/generated/numpy.random.SeedSequence.html) 인스턴스를 전달할 수도 있습니다.
 
-    **counter{None, int, array_like}, 선택 사항**
+    **counter : {None, int, array_like}, 선택 사항**
       Philox 상태에 사용할 카운터입니다. [0, 2**256) 범위의 Python int(2.x에서는 long) 또는 요소가 4개인 uint64 배열일 수 있습니다. 지정하지 않으면 RNG는 0으로 초기화됩니다.
 
-    **key{None, int, array_like}, 선택 사항**
+    **key : {None, int, array_like}, 선택 사항**
       Philox 상태에 사용할 키입니다. `seed`와 달리 key의 값은 직접 설정됩니다. [0, 2**128) 범위의 Python int 또는 요소가 2개인 uint64 배열일 수 있습니다. *key*와 `seed`를 함께 사용할 수는 없습니다.
 
   **어트리뷰트:**
@@ -29,7 +29,7 @@
 
   [`Philox`](#numpy.random.Philox "numpy.random.Philox") 상태 벡터는 요소가 4개인 uint64 배열로 인코딩된 256비트 값과 요소가 2개인 uint64 배열로 인코딩된 128비트 값으로 이루어집니다. 전자는 64비트 난수가 4개 만들어질 때마다 1씩 증가하는 카운터입니다. 후자는 만들어지는 시퀀스를 결정하는 키입니다. 서로 다른 키를 사용하면 독립적인 시퀀스가 만들어집니다.
 
-  입력 `seed`는 `SeedSequence`로 처리되어 키를 생성합니다. 카운터는 0으로 설정됩니다.
+  입력 `seed`는 [`SeedSequence`](https://numpy.org/doc/2.5/reference/random/bit_generators/generated/numpy.random.SeedSequence.html)로 처리되어 키를 생성합니다. 카운터는 0으로 설정됩니다.
 
   또는 `seed` 매개변수를 생략하고 `key`와 `counter`를 직접 설정할 수도 있습니다.
 

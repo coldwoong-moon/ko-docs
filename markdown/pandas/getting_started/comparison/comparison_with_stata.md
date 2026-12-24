@@ -101,7 +101,7 @@ Stata는 csv 데이터를 메모리의 데이터셋으로 읽어 들이는 `impo
 import delimited tips.csv
 ```
 
-pandas의 메서드는 [`read_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv "(pandasref에서)")이며 비슷하게 동작합니다. 또한 url을 받으면 데이터셋을 자동으로 내려받습니다.
+pandas의 메서드는 [`read_csv()`](../../reference/api/pandas.read_csv.md#pandas.read_csv "pandas.read_csv")이며 비슷하게 동작합니다. 또한 url을 받으면 데이터셋을 자동으로 내려받습니다.
 
 ```ipython
 In [5]: url = (
@@ -130,7 +130,7 @@ Out[7]:
 [244 rows x 7 columns]
 ```
 
-`import delimited`처럼 [`read_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv "(pandasref에서)")도 데이터를 어떻게 파싱할지 지정하는 여러 매개변수를 받을 수 있습니다. 예를 들어 데이터가 탭으로 구분되어 있고, 열 이름이 없으며, 현재 작업 디렉터리에 있다면 pandas 명령은 다음과 같습니다.
+`import delimited`처럼 [`read_csv()`](../../reference/api/pandas.read_csv.md#pandas.read_csv "pandas.read_csv")도 데이터를 어떻게 파싱할지 지정하는 여러 매개변수를 받을 수 있습니다. 예를 들어 데이터가 탭으로 구분되어 있고, 열 이름이 없으며, 현재 작업 디렉터리에 있다면 pandas 명령은 다음과 같습니다.
 
 ```python
 tips = pd.read_csv("tips.csv", sep="\t", header=None)
@@ -149,7 +149,7 @@ df = pd.read_stata("data.dta")
 
 ### 출력 제한하기
 
-기본적으로 pandas는 큰 `DataFrame`의 출력을 잘라 처음과 마지막 행만 보여 줍니다. 이는 [pandas 옵션을 변경](../../user_guide/options.md#options)하거나 [`DataFrame.head()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.head.html#pandas.DataFrame.head "(pandasref에서)") 또는 [`DataFrame.tail()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.tail.html#pandas.DataFrame.tail "(pandasref에서)")을 사용해 바꿀 수 있습니다.
+기본적으로 pandas는 큰 `DataFrame`의 출력을 잘라 처음과 마지막 행만 보여 줍니다. 이는 [pandas 옵션을 변경](../../user_guide/options.md#options)하거나 [`DataFrame.head()`](../../reference/api/pandas.DataFrame.head.md#pandas.DataFrame.head "pandas.DataFrame.head") 또는 [`DataFrame.tail()`](../../reference/api/pandas.DataFrame.tail.md#pandas.DataFrame.tail "pandas.DataFrame.tail")을 사용해 바꿀 수 있습니다.
 
 ```ipython
 In [8]: tips.head(5)
@@ -176,7 +176,7 @@ Stata에서 `import delimited`의 반대는 `export delimited`입니다
 export delimited tips2.csv
 ```
 
-마찬가지로 pandas에서 `read_csv`의 반대는 [`DataFrame.to_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_csv.html#pandas.DataFrame.to_csv "(pandasref에서)")입니다.
+마찬가지로 pandas에서 `read_csv`의 반대는 [`DataFrame.to_csv()`](../../reference/api/pandas.DataFrame.to_csv.md#pandas.DataFrame.to_csv "pandas.DataFrame.to_csv")입니다.
 
 ```python
 tips.to_csv("tips2.csv")
@@ -200,7 +200,7 @@ generate new_bill = total_bill / 2
 drop new_bill
 ```
 
-pandas는 `DataFrame`의 개별 `Series`를 지정하는 방식으로 벡터화 연산을 제공합니다. 새 열도 같은 방법으로 할당할 수 있습니다. [`DataFrame.drop()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.drop.html#pandas.DataFrame.drop "(pandasref에서)") 메서드는 `DataFrame`에서 열을 삭제합니다.
+pandas는 `DataFrame`의 개별 `Series`를 지정하는 방식으로 벡터화 연산을 제공합니다. 새 열도 같은 방법으로 할당할 수 있습니다. [`DataFrame.drop()`](../../reference/api/pandas.DataFrame.drop.md#pandas.DataFrame.drop "pandas.DataFrame.drop") 메서드는 `DataFrame`에서 열을 삭제합니다.
 
 ```ipython
 In [9]: tips["total_bill"] = tips["total_bill"] - 2
@@ -476,7 +476,7 @@ Stata에서 정렬은 `sort`로 수행합니다
 sort sex total_bill
 ```
 
-pandas에는 정렬 기준 열의 리스트를 받는 [`DataFrame.sort_values()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.sort_values.html#pandas.DataFrame.sort_values "(pandasref에서)") 메서드가 있습니다.
+pandas에는 정렬 기준 열의 리스트를 받는 [`DataFrame.sort_values()`](../../reference/api/pandas.DataFrame.sort_values.md#pandas.DataFrame.sort_values "pandas.DataFrame.sort_values") 메서드가 있습니다.
 
 ```ipython
 In [30]: tips = tips.sort_values(["sex", "total_bill"])
@@ -510,7 +510,7 @@ generate strlen_time = strlen(time)
 generate ustrlen_time = ustrlen(time)
 ```
 
-[`Series.str.len()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.len.html#pandas.Series.str.len "(pandasref에서)")으로 문자열의 길이를 구할 수 있습니다. Python 3에서 모든 문자열은 유니코드 문자열입니다. `len`은 뒤쪽 공백을 포함합니다. 뒤쪽 공백을 제외하려면 `len`과 `rstrip`을 함께 사용하세요.
+[`Series.str.len()`](../../reference/api/pandas.Series.str.len.md#pandas.Series.str.len "pandas.Series.str.len")으로 문자열의 길이를 구할 수 있습니다. Python 3에서 모든 문자열은 유니코드 문자열입니다. `len`은 뒤쪽 공백을 포함합니다. 뒤쪽 공백을 제외하려면 `len`과 `rstrip`을 함께 사용하세요.
 
 ```ipython
 In [32]: tips["time"].str.len()
@@ -552,7 +552,7 @@ Stata는 `strpos()` 함수로 문자열에서 문자의 위치를 구합니다. 
 generate str_position = strpos(sex, "ale")
 ```
 
-[`Series.str.find()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.find.html#pandas.Series.str.find "(pandasref에서)") 메서드로 문자열 열에서 문자의 위치를 찾을 수 있습니다. `find`는 부분 문자열이 처음 나타나는 위치를 찾습니다. 부분 문자열이 발견되면 그 위치를 반환하고, 발견되지 않으면 `-1`을 반환합니다. Python 인덱스는 0부터 시작한다는 점에 유의하세요.
+[`Series.str.find()`](../../reference/api/pandas.Series.str.find.md#pandas.Series.str.find "pandas.Series.str.find") 메서드로 문자열 열에서 문자의 위치를 찾을 수 있습니다. `find`는 부분 문자열이 처음 나타나는 위치를 찾습니다. 부분 문자열이 발견되면 그 위치를 반환하고, 발견되지 않으면 `-1`을 반환합니다. Python 인덱스는 0부터 시작한다는 점에 유의하세요.
 
 ```ipython
 In [34]: tips["sex"].str.find("ale")
@@ -646,7 +646,7 @@ generate title = strproper(string)
 list
 ```
 
-대응하는 pandas 메서드는 [`Series.str.upper()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.upper.html#pandas.Series.str.upper "(pandasref에서)"), [`Series.str.lower()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.lower.html#pandas.Series.str.lower "(pandasref에서)"), [`Series.str.title()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.title.html#pandas.Series.str.title "(pandasref에서)")입니다.
+대응하는 pandas 메서드는 [`Series.str.upper()`](../../reference/api/pandas.Series.str.upper.md#pandas.Series.str.upper "pandas.Series.str.upper"), [`Series.str.lower()`](../../reference/api/pandas.Series.str.lower.md#pandas.Series.str.lower "pandas.Series.str.lower"), [`Series.str.title()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.title.html#pandas.Series.str.title "(pandasref에서)")입니다.
 
 ```ipython
 In [40]: firstlast = pd.DataFrame({"string": ["John Smith", "Jane Cook"]})
@@ -737,7 +737,7 @@ restore
 merge 1:n key using df2.dta
 ```
 
-pandas DataFrame에는 비슷한 기능을 제공하는 [`merge()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.merge.html#pandas.DataFrame.merge "(pandasref에서)") 메서드가 있습니다. 데이터를 미리 정렬할 필요가 없으며, 여러 조인 종류는 `how` 키워드로 수행합니다.
+pandas DataFrame에는 비슷한 기능을 제공하는 [`merge()`](../../reference/api/pandas.DataFrame.merge.md#pandas.DataFrame.merge "pandas.DataFrame.merge") 메서드가 있습니다. 데이터를 미리 정렬할 필요가 없으며, 여러 조인 종류는 `how` 키워드로 수행합니다.
 
 ```ipython
 In [49]: inner_join = df1.merge(df2, on=["key"], how="inner")
@@ -823,7 +823,7 @@ list if value_x == .
 list if value_x != .
 ```
 
-pandas에서는 [`Series.isna()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.isna.html#pandas.Series.isna "(pandasref에서)")와 [`Series.notna()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.notna.html#pandas.Series.notna "(pandasref에서)")를 사용해 행을 필터링할 수 있습니다.
+pandas에서는 [`Series.isna()`](../../reference/api/pandas.Series.isna.md#pandas.Series.isna "pandas.Series.isna")와 [`Series.notna()`](../../reference/api/pandas.Series.notna.md#pandas.Series.notna "pandas.Series.notna")를 사용해 행을 필터링할 수 있습니다.
 
 ```ipython
 In [60]: outer_join[outer_join["value_x"].isna()]

@@ -14,7 +14,7 @@ LangSmith에서 [에이전트](agent-registry.md#agent)를 만들면 식별자�
 
 | 방법 | 하는 일 | 식별자 | 만들 때의 환경 |
 | --- | --- | --- | --- |
-| [Studio의 LangSmith Managed Agents](build-an-agent.md) | 에이전트를 설명하면 [Engine](https://docs.langchain.com/langsmith/ask-engine)이 LangSmith 안에서 만듭니다 | 자동 생성 | 프로덕션만 |
+| [Studio의 LangSmith Managed Agents](build-an-agent.md) | 에이전트를 설명하면 [Engine](ask-engine.md)이 LangSmith 안에서 만듭니다 | 자동 생성 | 프로덕션만 |
 | [UI](#name-an-agent-traced-from-outside-langsmith) | LangSmith에 이름과 ID를 입력해 에이전트 레코드를 만듭니다 | 직접 설정 | 네 가지 모두 |
 | [SDK 또는 API](#create-an-agent-programmatically) | SDK 호출이나 API 요청으로 에이전트 레코드를 만듭니다 | 직접 설정 | 네 가지 모두 |
 | [배포](deploy-to-agent-environment.md) | 에이전트 코드를 LangSmith에 배포합니다 | 전달한 에이전트 ID 또는 배포 이름에서 파생 | 네 가지 모두 |
@@ -43,7 +43,7 @@ LangSmith가 이러한 흐름으로 에이전트를 만들거나 배포하면 �
 
 메뉴에는 두 가지 옵션이 있습니다.
 
-- **Build new agent**: [Studio](build-an-agent.md)를 엽니다. 여기에서 에이전트를 설명하면 [Engine](https://docs.langchain.com/langsmith/ask-engine)이 LangSmith 안에서 만듭니다.
+- **Build new agent**: [Studio](build-an-agent.md)를 엽니다. 여기에서 에이전트를 설명하면 [Engine](ask-engine.md)이 LangSmith 안에서 만듭니다.
 - **Connect an existing agent**: LangSmith 외부에서 추적되는 에이전트의 이름을 지정하는 **Connect an agent** 대화 상자를 엽니다. 다음 절을 참고하세요.
 
 ## LangSmith 외부에서 추적되는 에이전트의 이름 지정하기
@@ -61,7 +61,7 @@ UI에서 외부 에이전트를 만들려면 `projects:create` 권한이 필요�
 
 에이전트 생성 API는 네 가지 환경을 모두 갖춘 에이전트 레코드를 LangSmith에 만듭니다. 에이전트가 실행될 때마다가 아니라 트레이스를 보내기 전에 한 번 호출하세요.
 
-[`projects:create` 권한](https://docs.langchain.com/langsmith/organization-workspace-operations#projects)이 있는 [개인 액세스 토큰이나 서비스 키](create-account-api-key.md)를 사용하세요. 추적 키는 에이전트 생성 API를 호출할 수 없습니다. 에이전트를 만든 뒤에는 코드에서 추적 키를 사용해 트레이스를 제출할 수 있습니다.
+[`projects:create` 권한](organization-workspace-operations.md#projects)이 있는 [개인 액세스 토큰이나 서비스 키](create-account-api-key.md)를 사용하세요. 추적 키는 에이전트 생성 API를 호출할 수 없습니다. 에이전트를 만든 뒤에는 코드에서 추적 키를 사용해 트레이스를 제출할 수 있습니다.
 
 `LANGSMITH_API_KEY`를 설정용 자격 증명으로 설정합니다. `LANGSMITH_WORKSPACE_ID`는 대상 워크스페이스 ID로, `LANGSMITH_ENDPOINT`는 [리전의 API URL](create-account-api-key.md#configure-the-sdk)로 설정합니다.
 

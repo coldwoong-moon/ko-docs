@@ -60,7 +60,7 @@ Grafana는 데이터 소스를 설정하는 **Settings** 탭을 엽니다. 왼�
 
 다음 절에서는 사용 가능한 설정 옵션을 설명합니다.
 
-[Image: 사이드바 탐색과 설정을 보여 주는 InfluxDB 데이터 소스 설정 페이지](https://grafana.com/media/docs/influxdb/influxdb-updated-ui-v12.3.png)
+[그림: 사이드바 탐색과 설정을 보여 주는 InfluxDB 데이터 소스 설정 페이지](https://grafana.com/media/docs/influxdb/influxdb-updated-ui-v12.3.png)
 
 먼저 연결의 이름을 설정합니다.
 

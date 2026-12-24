@@ -16,10 +16,10 @@
   간선은 선택적 키/값 속성이 있는, 노드 사이의 링크로 표현됩니다.
 
   **매개변수:**
-    **incoming_graph_data입력 그래프(선택 사항, 기본값: None)**
+    **incoming_graph_data : 입력 그래프(선택 사항, 기본값: None)**
       그래프를 초기화할 데이터입니다. None(기본값)이면 빈 그래프를 만듭니다. 데이터는 to_networkx_graph() 함수가 지원하는 어떤 형식이든 될 수 있으며, 현재 간선 리스트, 딕셔너리의 딕셔너리, 리스트의 딕셔너리, NetworkX 그래프, 2차원 NumPy 배열, SciPy 희소 행렬, PyGraphviz 그래프가 포함됩니다.
 
-    **attr키워드 인수, 선택 사항(기본값= 속성 없음)**
+    **attr : 키워드 인수, 선택 사항(기본값= 속성 없음)**
       그래프에 키=값 쌍으로 추가할 속성입니다.
 
   더 보기
@@ -156,7 +156,7 @@
 
   **보고:**
 
-  간단한 그래프 정보는 객체 어트리뷰트와 메서드로 얻습니다. 보고는 일반적으로 메모리 사용량을 줄이기 위해 컨테이너 대신 뷰를 제공합니다. 뷰는 딕셔너리 뷰와 비슷하게 그래프가 업데이트되면 함께 업데이트됩니다. 객체 [`nodes`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.nodes.html), [`edges`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.edges.html), [`adj`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.adj.html)는 조회(예: `nodes[n]`, `edges[u, v]`, `adj[u][v]`)와 반복(예: `nodes.items()`, `nodes.data('color')`, `nodes.data('color', default='blue')`, [`edges`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.edges.html)도 비슷함)을 통해 데이터 속성에 접근할 수 있게 합니다. [`nodes`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.nodes.html), [`edges`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.edges.html), `neighbors()`/[`adj`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.adj.html), [`degree`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.degree.html)에 대한 뷰가 있습니다.
+  간단한 그래프 정보는 객체 어트리뷰트와 메서드로 얻습니다. 보고는 일반적으로 메모리 사용량을 줄이기 위해 컨테이너 대신 뷰를 제공합니다. 뷰는 딕셔너리 뷰와 비슷하게 그래프가 업데이트되면 함께 업데이트됩니다. 객체 [`nodes`](generated/networkx.Graph.nodes.md#networkx.Graph.nodes "networkx.Graph.nodes"), [`edges`](generated/networkx.Graph.edges.md#networkx.Graph.edges "networkx.Graph.edges"), [`adj`](generated/networkx.Graph.adj.md#networkx.Graph.adj "networkx.Graph.adj")는 조회(예: `nodes[n]`, `edges[u, v]`, `adj[u][v]`)와 반복(예: `nodes.items()`, `nodes.data('color')`, `nodes.data('color', default='blue')`, [`edges`](generated/networkx.Graph.edges.md#networkx.Graph.edges "networkx.Graph.edges")도 비슷함)을 통해 데이터 속성에 접근할 수 있게 합니다. [`nodes`](generated/networkx.Graph.nodes.md#networkx.Graph.nodes "networkx.Graph.nodes"), [`edges`](generated/networkx.Graph.edges.md#networkx.Graph.edges "networkx.Graph.edges"), [`neighbors()`](generated/networkx.Graph.neighbors.md#networkx.Graph.neighbors "networkx.Graph.neighbors")/[`adj`](generated/networkx.Graph.adj.md#networkx.Graph.adj "networkx.Graph.adj"), [`degree`](generated/networkx.Graph.degree.md#networkx.Graph.degree "networkx.Graph.degree")에 대한 뷰가 있습니다.
 
   이들과 그 밖의 여러 메서드에 대한 자세한 내용은 아래를 참고하세요.
 
@@ -166,31 +166,31 @@
 
   이 세 딕셔너리는 각각 서브클래스에서 사용자 정의 딕셔너리형 객체로 대체할 수 있습니다. 일반적으로 딕셔너리형 기능은 유지해야 하지만 추가 기능을 더할 수 있습니다. 딕셔너리 중 하나를 대체하려면 그 딕셔너리형 구조의 팩토리를 담은 클래스(!) 변수를 바꾸어 새 그래프 클래스를 만드세요.
 
-  **node_dict_factory함수, (기본값: dict)**
+  **node_dict_factory : 함수, (기본값: dict)**
     노드 id를 키로 하여 노드 속성을 담는 딕셔너리를 만드는 데 사용할 팩토리 함수입니다. 인수가 필요 없고 딕셔너리형 객체를 반환해야 합니다.
 
   **node_attr_dict_factory: 함수, (기본값: dict)**
     속성 이름을 키로 하여 속성 값을 담는 노드 속성 딕셔너리를 만드는 데 사용할 팩토리 함수입니다. 인수가 필요 없고 딕셔너리형 객체를 반환해야 합니다.
 
-  **adjlist_outer_dict_factory함수, (기본값: dict)**
+  **adjlist_outer_dict_factory : 함수, (기본값: dict)**
     자료 구조에서 노드를 키로 하여 인접 정보를 담는 가장 바깥쪽 딕셔너리를 만드는 데 사용할 팩토리 함수입니다. 인수가 필요 없고 딕셔너리형 객체를 반환해야 합니다.
 
-  **adjlist_inner_dict_factory함수, (기본값: dict)**
+  **adjlist_inner_dict_factory : 함수, (기본값: dict)**
     이웃을 키로 하여 간선 데이터를 담는 인접 리스트 딕셔너리를 만드는 데 사용할 팩토리 함수입니다. 인수가 필요 없고 딕셔너리형 객체를 반환해야 합니다.
 
-  **edge_attr_dict_factory함수, (기본값: dict)**
+  **edge_attr_dict_factory : 함수, (기본값: dict)**
     속성 이름을 키로 하여 속성 값을 담는 간선 속성 딕셔너리를 만드는 데 사용할 팩토리 함수입니다. 인수가 필요 없고 딕셔너리형 객체를 반환해야 합니다.
 
-  **graph_attr_dict_factory함수, (기본값: dict)**
+  **graph_attr_dict_factory : 함수, (기본값: dict)**
     속성 이름을 키로 하여 속성 값을 담는 그래프 속성 딕셔너리를 만드는 데 사용할 팩토리 함수입니다. 인수가 필요 없고 딕셔너리형 객체를 반환해야 합니다.
 
   일반적으로 확장이 자료 구조에 영향을 주지 않으면 `to_directed/to_undirected`를 제외한 모든 메서드가 문제없이 상속됩니다. 기본적으로 이 메서드는 DiGraph/Graph 클래스를 만드는데, 아마도 DiGraph/Graph를 확장한 클래스를 만들기를 원할 것입니다. 이를 쉽게 할 수 있도록 서브클래스에서 설정할 수 있는 클래스 변수 두 개를 정의합니다.
 
-  **to_directed_class콜러블, (기본값: DiGraph 또는 MultiDiGraph)**
-    [`to_directed`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.to_directed.html) 메서드에서 새 그래프 구조를 만드는 데 사용할 클래스입니다. [`None`](../../../python/builtins/constants.md#None "(in Python v3.15)")이면 NetworkX 클래스(DiGraph 또는 MultiDiGraph)를 사용합니다.
+  **to_directed_class : 콜러블, (기본값: DiGraph 또는 MultiDiGraph)**
+    [`to_directed`](generated/networkx.Graph.to_directed.md#networkx.Graph.to_directed "networkx.Graph.to_directed") 메서드에서 새 그래프 구조를 만드는 데 사용할 클래스입니다. [`None`](../../../python/builtins/constants.md#None "(in Python v3.15)")이면 NetworkX 클래스(DiGraph 또는 MultiDiGraph)를 사용합니다.
 
-  **to_undirected_class콜러블, (기본값: Graph 또는 MultiGraph)**
-    [`to_undirected`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.to_undirected.html) 메서드에서 새 그래프 구조를 만드는 데 사용할 클래스입니다. [`None`](../../../python/builtins/constants.md#None "(in Python v3.15)")이면 NetworkX 클래스(Graph 또는 MultiGraph)를 사용합니다.
+  **to_undirected_class : 콜러블, (기본값: Graph 또는 MultiGraph)**
+    [`to_undirected`](generated/networkx.Graph.to_undirected.md#networkx.Graph.to_undirected "networkx.Graph.to_undirected") 메서드에서 새 그래프 구조를 만드는 데 사용할 클래스입니다. [`None`](../../../python/builtins/constants.md#None "(in Python v3.15)")이면 NetworkX 클래스(Graph 또는 MultiGraph)를 사용합니다.
 
   **서브클래스 만들기 예제**
 
@@ -220,53 +220,53 @@
 |  |  |
 | --- | --- |
 | [`Graph.__init__`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.__init__.html)([incoming_graph_data]) | 간선, 이름 또는 그래프 속성으로 그래프를 초기화합니다. |
-| [`Graph.add_node`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.add_node.html)(node_for_adding, **attr) | 단일 노드 `node_for_adding`을 추가하고 노드 속성을 업데이트합니다. |
-| [`Graph.add_nodes_from`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.add_nodes_from.html)(nodes_for_adding, **attr) | 여러 노드를 추가합니다. |
-| [`Graph.remove_node`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.remove_node.html)(n) | 노드 n을 제거합니다. |
-| [`Graph.remove_nodes_from`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.remove_nodes_from.html)(nodes) | 여러 노드를 제거합니다. |
-| [`Graph.add_edge`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.add_edge.html)(u_of_edge, v_of_edge, **attr) | u와 v 사이에 간선을 추가합니다. |
-| [`Graph.add_edges_from`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.add_edges_from.html)(ebunch_to_add, **attr) | ebunch_to_add의 모든 간선을 추가합니다. |
-| [`Graph.add_weighted_edges_from`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.add_weighted_edges_from.html)(ebunch_to_add) | 지정한 가중치 속성으로 `ebunch_to_add`의 가중 간선을 추가합니다. |
-| [`Graph.remove_edge`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.remove_edge.html)(u, v) | u와 v 사이의 간선을 제거합니다. |
-| [`Graph.remove_edges_from`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.remove_edges_from.html)(ebunch) | ebunch에 지정된 모든 간선을 제거합니다. |
-| [`Graph.update`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.update.html)([edges, nodes]) | 노드/간선/그래프를 입력으로 사용해 그래프를 업데이트합니다. |
-| [`Graph.clear`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.clear.html)() | 그래프에서 모든 노드와 간선을 제거합니다. |
+| [`Graph.add_node`](generated/networkx.Graph.add_node.md#networkx.Graph.add_node "networkx.Graph.add_node")(node_for_adding, **attr) | 단일 노드 `node_for_adding`을 추가하고 노드 속성을 업데이트합니다. |
+| [`Graph.add_nodes_from`](generated/networkx.Graph.add_nodes_from.md#networkx.Graph.add_nodes_from "networkx.Graph.add_nodes_from")(nodes_for_adding, **attr) | 여러 노드를 추가합니다. |
+| [`Graph.remove_node`](generated/networkx.Graph.remove_node.md#networkx.Graph.remove_node "networkx.Graph.remove_node")(n) | 노드 n을 제거합니다. |
+| [`Graph.remove_nodes_from`](generated/networkx.Graph.remove_nodes_from.md#networkx.Graph.remove_nodes_from "networkx.Graph.remove_nodes_from")(nodes) | 여러 노드를 제거합니다. |
+| [`Graph.add_edge`](generated/networkx.Graph.add_edge.md#networkx.Graph.add_edge "networkx.Graph.add_edge")(u_of_edge, v_of_edge, **attr) | u와 v 사이에 간선을 추가합니다. |
+| [`Graph.add_edges_from`](generated/networkx.Graph.add_edges_from.md#networkx.Graph.add_edges_from "networkx.Graph.add_edges_from")(ebunch_to_add, **attr) | ebunch_to_add의 모든 간선을 추가합니다. |
+| [`Graph.add_weighted_edges_from`](generated/networkx.Graph.add_weighted_edges_from.md#networkx.Graph.add_weighted_edges_from "networkx.Graph.add_weighted_edges_from")(ebunch_to_add) | 지정한 가중치 속성으로 `ebunch_to_add`의 가중 간선을 추가합니다. |
+| [`Graph.remove_edge`](generated/networkx.Graph.remove_edge.md#networkx.Graph.remove_edge "networkx.Graph.remove_edge")(u, v) | u와 v 사이의 간선을 제거합니다. |
+| [`Graph.remove_edges_from`](generated/networkx.Graph.remove_edges_from.md#networkx.Graph.remove_edges_from "networkx.Graph.remove_edges_from")(ebunch) | ebunch에 지정된 모든 간선을 제거합니다. |
+| [`Graph.update`](generated/networkx.Graph.update.md#networkx.Graph.update "networkx.Graph.update")([edges, nodes]) | 노드/간선/그래프를 입력으로 사용해 그래프를 업데이트합니다. |
+| [`Graph.clear`](generated/networkx.Graph.clear.md#networkx.Graph.clear "networkx.Graph.clear")() | 그래프에서 모든 노드와 간선을 제거합니다. |
 | [`Graph.clear_edges`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.clear_edges.html)() | 노드는 바꾸지 않고 그래프에서 모든 간선을 제거합니다. |
 
 ### 노드, 간선, 이웃 보고
 
 |  |  |
 | --- | --- |
-| [`Graph.nodes`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.nodes.html) | G.nodes 또는 G.nodes()로 얻는 Graph의 NodeView입니다. |
+| [`Graph.nodes`](generated/networkx.Graph.nodes.md#networkx.Graph.nodes "networkx.Graph.nodes") | G.nodes 또는 G.nodes()로 얻는 Graph의 NodeView입니다. |
 | [`Graph.__iter__`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.__iter__.html)() | 노드를 순회합니다. |
-| [`Graph.has_node`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.has_node.html)(n) | 그래프에 노드 n이 있으면 True를 반환합니다. |
+| [`Graph.has_node`](generated/networkx.Graph.has_node.md#networkx.Graph.has_node "networkx.Graph.has_node")(n) | 그래프에 노드 n이 있으면 True를 반환합니다. |
 | [`Graph.__contains__`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.__contains__.html)(n) | n이 노드이면 True, 아니면 False를 반환합니다. |
-| [`Graph.edges`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.edges.html) | G.edges 또는 G.edges()로 얻는 Graph의 EdgeView입니다. |
-| [`Graph.has_edge`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.has_edge.html)(u, v) | 간선 (u, v)가 그래프에 있으면 True를 반환합니다. |
-| [`Graph.get_edge_data`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.get_edge_data.html)(u, v[, default]) | 간선 (u, v)와 연관된 속성 딕셔너리를 반환합니다. |
-| [`Graph.neighbors`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.neighbors.html)(n) | 노드 n의 모든 이웃에 대한 이터레이터를 반환합니다. |
-| [`Graph.adj`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.adj.html) | 각 노드의 이웃을 담은 그래프 인접 객체입니다. |
+| [`Graph.edges`](generated/networkx.Graph.edges.md#networkx.Graph.edges "networkx.Graph.edges") | G.edges 또는 G.edges()로 얻는 Graph의 EdgeView입니다. |
+| [`Graph.has_edge`](generated/networkx.Graph.has_edge.md#networkx.Graph.has_edge "networkx.Graph.has_edge")(u, v) | 간선 (u, v)가 그래프에 있으면 True를 반환합니다. |
+| [`Graph.get_edge_data`](generated/networkx.Graph.get_edge_data.md#networkx.Graph.get_edge_data "networkx.Graph.get_edge_data")(u, v[, default]) | 간선 (u, v)와 연관된 속성 딕셔너리를 반환합니다. |
+| [`Graph.neighbors`](generated/networkx.Graph.neighbors.md#networkx.Graph.neighbors "networkx.Graph.neighbors")(n) | 노드 n의 모든 이웃에 대한 이터레이터를 반환합니다. |
+| [`Graph.adj`](generated/networkx.Graph.adj.md#networkx.Graph.adj "networkx.Graph.adj") | 각 노드의 이웃을 담은 그래프 인접 객체입니다. |
 | [`Graph.__getitem__`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.__getitem__.html)(n) | 노드 n의 이웃의 딕셔너리를 반환합니다. |
 | [`Graph.adjacency`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.adjacency.html)() | 모든 노드에 대한 (노드, 인접 딕셔너리) 튜플의 이터레이터를 반환합니다. |
-| [`Graph.nbunch_iter`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.nbunch_iter.html)([nbunch]) | nbunch에 있는 노드 중 그래프에도 있는 노드에 대한 이터레이터를 반환합니다. |
+| [`Graph.nbunch_iter`](generated/networkx.Graph.nbunch_iter.md#networkx.Graph.nbunch_iter "networkx.Graph.nbunch_iter")([nbunch]) | nbunch에 있는 노드 중 그래프에도 있는 노드에 대한 이터레이터를 반환합니다. |
 
 ### 노드, 간선, 이웃 세기
 
 |  |  |
 | --- | --- |
-| [`Graph.order`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.order.html)() | 그래프의 노드 수를 반환합니다. |
-| [`Graph.number_of_nodes`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.number_of_nodes.html)() | 그래프의 노드 수를 반환합니다. |
+| [`Graph.order`](generated/networkx.Graph.order.md#networkx.Graph.order "networkx.Graph.order")() | 그래프의 노드 수를 반환합니다. |
+| [`Graph.number_of_nodes`](generated/networkx.Graph.number_of_nodes.md#networkx.Graph.number_of_nodes "networkx.Graph.number_of_nodes")() | 그래프의 노드 수를 반환합니다. |
 | [`Graph.__len__`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.__len__.html)() | 그래프의 노드 수를 반환합니다. |
-| [`Graph.degree`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.degree.html) | G.degree 또는 G.degree()로 얻는 Graph의 DegreeView입니다. |
-| [`Graph.size`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.size.html)([weight]) | 간선의 수 또는 모든 간선 가중치의 합을 반환합니다. |
-| [`Graph.number_of_edges`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.number_of_edges.html)([u, v]) | 두 노드 사이의 간선 수를 반환합니다. |
+| [`Graph.degree`](generated/networkx.Graph.degree.md#networkx.Graph.degree "networkx.Graph.degree") | G.degree 또는 G.degree()로 얻는 Graph의 DegreeView입니다. |
+| [`Graph.size`](generated/networkx.Graph.size.md#networkx.Graph.size "networkx.Graph.size")([weight]) | 간선의 수 또는 모든 간선 가중치의 합을 반환합니다. |
+| [`Graph.number_of_edges`](generated/networkx.Graph.number_of_edges.md#networkx.Graph.number_of_edges "networkx.Graph.number_of_edges")([u, v]) | 두 노드 사이의 간선 수를 반환합니다. |
 
 ### 사본과 부분 그래프 만들기
 
 |  |  |
 | --- | --- |
-| [`Graph.copy`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.copy.html)([as_view]) | 그래프의 사본을 반환합니다. |
-| [`Graph.to_undirected`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.to_undirected.html)([as_view]) | 그래프의 무향 사본을 반환합니다. |
-| [`Graph.to_directed`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.to_directed.html)([as_view]) | 그래프의 유향 표현을 반환합니다. |
-| [`Graph.subgraph`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.subgraph.html)(nodes) | [`nodes`](https://networkx.org/documentation/stable/reference/generated/networkx.classes.function.nodes.html)에서 유도된 부분 그래프의 SubGraph 뷰를 반환합니다. |
-| [`Graph.edge_subgraph`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.edge_subgraph.html)(edges) | 지정한 간선에서 유도된 부분 그래프를 반환합니다. |
+| [`Graph.copy`](generated/networkx.Graph.copy.md#networkx.Graph.copy "networkx.Graph.copy")([as_view]) | 그래프의 사본을 반환합니다. |
+| [`Graph.to_undirected`](generated/networkx.Graph.to_undirected.md#networkx.Graph.to_undirected "networkx.Graph.to_undirected")([as_view]) | 그래프의 무향 사본을 반환합니다. |
+| [`Graph.to_directed`](generated/networkx.Graph.to_directed.md#networkx.Graph.to_directed "networkx.Graph.to_directed")([as_view]) | 그래프의 유향 표현을 반환합니다. |
+| [`Graph.subgraph`](generated/networkx.Graph.subgraph.md#networkx.Graph.subgraph "networkx.Graph.subgraph")(nodes) | [`nodes`](https://networkx.org/documentation/stable/reference/generated/networkx.classes.function.nodes.html)에서 유도된 부분 그래프의 SubGraph 뷰를 반환합니다. |
+| [`Graph.edge_subgraph`](generated/networkx.Graph.edge_subgraph.md#networkx.Graph.edge_subgraph "networkx.Graph.edge_subgraph")(edges) | 지정한 간선에서 유도된 부분 그래프를 반환합니다. |

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>모델 라우팅 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/llm-gateway-fallbacks.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/llm-gateway-fallbacks" rel="noopener">영어 원문</a><a href="../markdown/langsmith/llm-gateway-fallbacks.md">Markdown</a></div>
+<article><div><h1 id="model-routing">모델 라우팅</h1>
+<p>LLM Gateway에서 모델 별칭을 정의하고, 가중치가 지정된 모델에 요청을 분산하고, 실패한 요청을 백업 모델로 재시도합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>LLM Gateway는 <a href="release-stages.html">베타</a>입니다.</p>
+</div>
+<p>모델 라우트는 어떤 모델이 요청을 처리할 수 있는지 <a href="llm-gateway.html">LLM Gateway</a>에 알려 줍니다. 라우트를 사용하면 제공자에 장애가 발생해도 애플리케이션이 계속 동작하고, 코드를 변경하지 않고 모델을 바꿀 수 있습니다. 예를 들어 제공자가 속도 제한 오류를 반환하면 게이트웨이가 다른 제공자의 백업 모델로 요청을 재시도할 수 있습니다. 어느 경우든 애플리케이션은 같은 요청을 보냅니다.</p>
+<p>라우트는 워크스페이스의 모든 호출자에게 적용되며 두 가지 전략 중 하나를 사용합니다.</p>
+<ul>
+<li><strong>우선순위 폴백</strong>: 게이트웨이가 기본 모델 하나를 호출하고, 시도가 실패할 때만 정해진 순서대로 백업 모델을 시도합니다. 제공자 장애와 속도 제한이 발생해도 요청이 계속 성공하도록 하려면 이 전략을 사용하세요.</li>
+<li><strong><a href="#split-traffic-with-weighted-load-balancing">가중치 기반 부하 분산</a></strong>: 게이트웨이가 가중치에 비례하여 모델 풀에 요청을 분산합니다. 트래픽 일부를 새 모델로 옮기거나 여러 제공자에 부하를 분산하려면 이 전략을 사용하세요.</li>
+</ul>
+<p>라우트는 애플리케이션이 이미 보내는 모델 ID와 일치하거나 <a href="#use-a-model-alias">모델 별칭</a>과 일치할 수 있습니다. 모델 별칭은 하나의 제공자가 아니라 라우트를 가리키도록 직접 정의하는 이름입니다.</p>
+<h2 id="before-you-begin">시작하기 전에<a class="anchor" href="#before-you-begin" aria-label="이 절의 링크">#</a></h2>
+<p>모델 라우트를 만들고 관리하려면 다음이 필요합니다.</p>
+<ul>
+<li><strong>LangSmith Cloud의 유료 플랜.</strong> Developer 플랜에서는 <strong>Model Routing</strong> 탭을 사용할 수 없습니다.</li>
+<li><strong><code>organization:gateway:manage</code> 권한.</strong> Organization Admin과 Organization Operator는 기본적으로 이 권한을 가집니다. <a href="rbac.html#organization-roles">조직 역할</a>을 참고하세요.</li>
+<li>모델 별칭과 가중치 기반 부하 분산을 사용하려면 <strong>조직에 해당 기능이 활성화되어 있어야 합니다</strong>. 각 기능은 따로 활성화됩니다. 활성화되지 않으면 <strong>A new alias</strong>와 <strong>Weighted load balancing</strong>을 사용할 수 없으며, 기존 모델 ID에 대한 우선순위 폴백 라우트는 만들 수 있습니다.</li>
+</ul>
+<h2 id="understand-fallback-behavior">폴백 동작 이해하기<a class="anchor" href="#understand-fallback-behavior" aria-label="이 절의 링크">#</a></h2>
+<p>시도가 실패하면 게이트웨이는 요청을 라우트의 다음 모델로 넘깁니다. 이 절에서는 언제 넘기는지를 제어하는 설정, 게이트웨이가 건너뛰는 모델, 게이트웨이가 반환하는 내용을 다룹니다.</p>
+<h3 id="chain-components">체인 구성 요소<a class="anchor" href="#chain-components" aria-label="이 절의 링크">#</a></h3>
+<p>모델 폴백 체인은 다음으로 구성됩니다.</p>
+<ul>
+<li><strong>기본 모델</strong>: 요청이 실패할 때 체인을 트리거하는 제공자와 모델입니다.</li>
+<li><strong>1~5개의 폴백</strong>: 제공자 모델 또는 저장된 <a href="model-configurations.html">모델 구성</a>의 순서가 있는 목록입니다. 제공자 모델은 해당 제공자에 대한 워크스페이스의 시크릿을 사용하거나, 대상이 되는 호스팅 모델의 경우 Gateway Credits를 사용합니다.</li>
+<li><strong>폴백 트리거</strong>: 요청을 다음 모델로 넘기는 HTTP 상태 코드입니다. 기본값은 <code>408</code>, <code>429</code>, <code>500</code>, <code>503</code>처럼 속도 제한, 과부하, 서버, 요청 타임아웃 오류를 포함합니다.</li>
+<li><strong>첫 출력까지의 시간</strong>: 게이트웨이가 다음 모델로 넘어가기 전에 각 시도가 기다릴 수 있는 시간입니다. 기본적으로 120초로 켜져 있으며 시도마다 타이머가 새로 시작됩니다. <a href="llm-gateway-api-formats.html">통합 API 형식</a>의 스트리밍 요청은 첫 출력을 기다립니다. 비스트리밍 요청과 <a href="llm-gateway-direct-model-access.html">직접 모델 접근</a> 요청은 응답 헤더를 기다립니다.</li>
+<li><strong>모델 쿨다운</strong>(선택 사항): 몇 번 실패하면 게이트웨이가 모델을 건너뛰는지, 그리고 얼마 동안 건너뛰는지를 정합니다. 기본적으로 꺼져 있습니다. 자세한 내용은 <a href="#model-cooldowns">모델 쿨다운</a>을 참고하세요.</li>
+</ul>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>두 가지 상태는 폴백에서 다르게 동작합니다.</p>
+<ul>
+<li><strong>속도 제한 정책의 <code>429</code></strong>: <a href="llm-gateway-rate-limit-policies.html">속도 제한 정책</a>은 게이트웨이가 기본 모델을 호출하기 전에 요청을 차단하므로, 이 정책의 <code>429</code>는 체인을 트리거하지 않습니다. 제공자의 <code>429</code>만 체인을 트리거합니다.</li>
+<li><strong>제공자 키 누락으로 인한 <code>424</code></strong>: 기본 트리거에는 <code>424</code>가 포함되지 않습니다. 워크스페이스에 <a href="llm-gateway-provider-authentication.html#fix-provider-credential-errors">제공자 키</a>가 없는 폴백을 체인이 건너뛰게 하려면 이 상태 코드를 추가하세요. 키가 없는 기본 모델은 체인을 시도하지 않고 <code>424</code>를 반환합니다.</li>
+</ul>
+</div>
+<h3 id="model-cooldowns">모델 쿨다운<a class="anchor" href="#model-cooldowns" aria-label="이 절의 링크">#</a></h3>
+<p>쿨다운은 게이트웨이가 폴백 체인의 모델을 호출하지 않고 건너뛰는 기간입니다. 실패할 가능성이 큰 모델을 건너뛰면 요청마다 실패한 시도로 인한 지연 시간을 줄일 수 있습니다. 모델은 두 가지 방식으로 쿨다운에 들어갑니다.</p>
+<ul>
+<li><strong>제공자 속도 제한</strong>: 제공자가 <code>429</code>를 반환하면 게이트웨이는 제공자 응답에 있는 재시도 지연 시간 동안 해당 모델을 건너뜁니다. 응답에 지연 시간이 없으면 쿨다운은 5초 동안 지속됩니다. 어떤 쿨다운도 300초를 넘지 않습니다. 트리거에 <code>429</code>가 포함된 워크스페이스의 모든 체인이 해당 모델을 건너뜁니다.</li>
+<li><strong>모델 쿨다운</strong>: 체인에 <strong>Model cooldown</strong>을 켜면, 쿨다운 기간 안에 체인의 트리거에 해당하는 실패를 설정된 횟수만큼 한 모델을 해당 체인이 쿨다운 기간 동안 건너뜁니다. 트리거 상태, 타임아웃, 제공자 전송 오류는 실패로 집계됩니다. 다른 상태와 취소된 요청은 집계되지 않으며, 성공해도 횟수가 재설정되지 않습니다. 실패는 체인마다 모델별로 집계되므로 다른 체인은 해당 모델을 계속 호출합니다. 이 기능을 켜면 기본적으로 3번 실패한 후 60초 동안 모델을 건너뜁니다. 기간이 끝나면 게이트웨이가 모델을 다시 호출하고 실패 횟수를 처음부터 다시 셉니다.</li>
+</ul>
+<p>체인의 마지막 모델은 쿨다운 중이더라도 항상 호출됩니다.</p>
+<h3 id="request-flow">요청 흐름<a class="anchor" href="#request-flow" aria-label="이 절의 링크">#</a></h3>
+<p>각 요청은 다음과 같이 처리됩니다.</p>
+<ol>
+<li>게이트웨이가 모델 ID를 라우트와 매칭하고 해당 라우트의 기본 모델을 호출합니다. 별칭의 경우 체인의 첫 번째 모델이 기본 모델입니다.</li>
+<li>시도가 트리거 상태로 실패하거나, 시간이 초과되거나, 전송 오류가 발생하면 게이트웨이가 순서대로 다음 폴백을 호출합니다.</li>
+<li>
+<p>게이트웨이는 다음 중 하나가 발생할 때까지 이전 단계를 반복합니다.</p>
+<ul>
+<li>모델이 성공합니다.</li>
+<li>모델이 트리거가 아닌 상태를 반환합니다.</li>
+<li>남은 폴백이 없습니다.</li>
+</ul>
+</li>
+<li>
+<p>게이트웨이가 클라이언트가 사용한 API 형식으로 마지막 응답을 반환합니다.</p>
+</li>
+</ol>
+<p>각 시도는 원래 요청을 받으며, 필요하면 모델의 API 형식으로 변환된 요청을 받습니다. 게이트웨이는 폴백 모델의 컨텍스트 윈도에 맞추기 위해 대화를 줄이지 않습니다. 따라서 컨텍스트 윈도가 더 작은 모델은 <code>400</code>을 반환할 수 있으며, <code>400</code>이 트리거 상태가 아니면 이로써 체인이 끝납니다.</p>
+<p>게이트웨이는 마지막 모델을 제외하고 <a href="#model-cooldowns">쿨다운 중인</a> 모든 모델을 호출하지 않고 건너뜁니다. 건너뛴 모델은 응답 본문에 나타나지 않습니다. 건너뛴 모델을 보려면 <a href="#investigate-fallback-attempts">체인의 시도를 조사</a>하세요.</p>
+<p>스트리밍 응답이 출력을 보내기 시작하면 게이트웨이는 해당 모델로 확정하며, 나중에 스트림이 실패하더라도 더 이상 폴백하지 않습니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>모든 시도는 하나의 <a href="llm-gateway-traces.html#read-the-trace-tree">게이트웨이 트레이스</a>에서 <code>gateway.request</code> 루트 실행 아래에 나타납니다. 폴백을 두 번 사용하는 요청에는 기본 시도 하나와 폴백 시도 두 개, 총 세 개의 <code>gateway.attempt #N</code> 하위 실행이 있습니다.</p>
+<p>각 제공자 호출은 <a href="llm-gateway-spend-policies.html">지출 정책</a>에 개별적으로 반영되지만, 콘텐츠가 기록된 요청은 시도 횟수와 관계없이 트레이스 청구에 한 번만 집계됩니다. 쿨다운으로 건너뛴 모델도 <code>gateway.attempt.outcome</code>이 <code>skipped</code>로 설정된 <code>gateway.attempt #N</code> 실행으로 나타나지만, 제공자 LLM 실행은 없습니다.</p>
+</div>
+<h3 id="supported-formats-and-endpoints">지원되는 형식과 엔드포인트<a class="anchor" href="#supported-formats-and-endpoints" aria-label="이 절의 링크">#</a></h3>
+<p>폴백은 기본 모델과 다른 제공자 및 API 형식을 사용할 수 있습니다. 게이트웨이는 <a href="llm-gateway-api-formats.html">지원되는 API 형식</a> 간에 요청과 응답을 변환합니다. 예를 들어 클라이언트 측을 변경하지 않고 Anthropic 기본 모델에서 OpenAI 모델로 폴백할 수 있습니다.</p>
+<p>기존 모델 ID에 대한 폴백 체인은 표준 경로와 직접 모델 접근 경로 모두에서 Chat Completions, Responses, Messages 요청에 적용됩니다. 임베딩이나 직접 모델 접근을 통한 Gemini <code>generateContent</code> 요청 같은 다른 엔드포인트는 폴백 없이 요청된 모델을 호출합니다.</p>
+<h2 id="create-a-model-route">모델 라우트 만들기<a class="anchor" href="#create-a-model-route" aria-label="이 절의 링크">#</a></h2>
+<p>라우트를 만드는 방법은 다음과 같습니다.</p>
+<ol>
+<li><strong>LLM Gateway</strong> &gt; <strong>Model Routing</strong>에서 <strong>+ Model route</strong>를 선택합니다.</li>
+<li>라우트를 적용할 <strong>Workspace</strong>를 선택합니다.</li>
+<li>
+<p>라우트가 매칭할 대상을 선택합니다.</p>
+<ul>
+<li><strong>An existing model name</strong>: 애플리케이션이 이미 보내는 모델 ID에 대한 요청입니다.</li>
+<li><strong>A new alias</strong>: 직접 이름을 지정하는 새 모델 ID에 대한 요청입니다. <a href="#use-a-model-alias">모델 별칭 사용하기</a>를 참고하세요.</li>
+</ul>
+</li>
+<li>
+<p>라우팅 전략을 <strong>Priority fallback</strong> 또는 <a href="#split-traffic-with-weighted-load-balancing"><strong>Weighted load balancing</strong></a>으로 설정합니다.</p>
+</li>
+<li><strong>Request Model</strong>에서 요청된 모델 또는 저장된 모델 구성을 선택합니다. 별칭으로 라우팅하는 경우에는 대신 별칭 이름을 입력합니다.</li>
+<li>
+<p>라우트를 처리할 모델을 추가합니다. 각 모델은 제공자 모델이거나 저장된 <a href="model-configurations.html">모델 구성</a>일 수 있습니다.</p>
+<ul>
+<li><strong>Priority fallback</strong>: <strong>Add a fallback</strong>을 클릭하여 게이트웨이가 시도할 순서대로 백업 모델을 1~5개 추가합니다. 별칭의 경우 처음 추가하는 모델이 기본 모델입니다.</li>
+<li><strong>Weighted load balancing</strong>: 모델을 최대 5개 추가하고 <a href="#split-traffic-with-weighted-load-balancing">각각의 가중치를 설정</a>합니다.</li>
+</ul>
+</li>
+<li>
+<p>(선택 사항) <strong>Fallback Settings</strong>를 펼치고 <a href="#chain-components">폴백 트리거, 첫 출력까지의 시간</a>, <a href="#model-cooldowns">모델 쿨다운</a>을 검토합니다.</p>
+</li>
+<li><strong>Create route</strong>를 클릭합니다.</li>
+</ol>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>제공자와 모델의 조합은 각 워크스페이스에서 폴백 체인을 최대 하나만 가질 수 있습니다. 동작을 변경하려면 기존 체인을 편집하세요.</p>
+</div>
+<h3 id="use-a-model-alias">모델 별칭 사용하기<a class="anchor" href="#use-a-model-alias" aria-label="이 절의 링크">#</a></h3>
+<p>모델 별칭은 제공자를 직접 가리키는 대신 라우트를 가리키는 워크스페이스별 모델 ID입니다. 애플리케이션의 모델 ID를 변경하지 않고 요청을 처리하는 모델을 바꾸려면 별칭을 사용하세요.</p>
+<p>별칭 이름은 대소문자를 구분하지 않고 워크스페이스에서 고유해야 합니다.</p>
+<p>별칭을 호출하려면 <a href="llm-gateway-api-formats.html#compare-api-formats">표준 LLM Gateway 엔드포인트</a>에 보내는 요청에서 <code>model</code>을 <code>alias/&lt;name&gt;</code>으로 설정하세요. 별칭을 만든 워크스페이스로 범위가 지정된 API 키를 사용하세요.</p>
+<h3 id="split-traffic-with-weighted-load-balancing">가중치 기반 부하 분산으로 트래픽 분할하기<a class="anchor" href="#split-traffic-with-weighted-load-balancing" aria-label="이 절의 링크">#</a></h3>
+<p>가중치 기반 부하 분산은 각 모델의 가중치에 비례하여 처음 시도할 모델을 선택합니다. 클라이언트가 보내는 모델 ID를 변경하지 않고 모델 간에 트래픽을 옮기려면 이 방식을 사용하세요. 폴백 트리거가 발생하면 게이트웨이는 같은 풀의 다른 모델을 시도합니다.</p>
+<p><strong>Weighted load balancing</strong>을 선택하면 라우트 양식이 우선순위 폴백과 다음과 같이 다릅니다.</p>
+<ul>
+<li><strong>Weights</strong>: 서로 다른 모델을 최대 5개 추가합니다. 각 모델에 1에서 1,000까지의 정수 가중치를 할당합니다. 가중치는 상대적이며 합이 100일 필요는 없습니다.</li>
+<li><strong>Session Affinity</strong>(선택 사항): 켜면 <a href="llm-gateway-coding-agents.html#group-calls-into-conversation-threads">세션 또는 스레드 ID</a>가 같은 요청에 대해 같은 순서로 모델을 시도합니다. 기본적으로 꺼져 있습니다. ID가 없는 요청은 어피니티가 켜져 있어도 매번 새로 추첨합니다.</li>
+</ul>
+<p>기존 모델 ID의 경우 풀에 요청된 모델이 포함되어야 합니다. 게이트웨이가 자동으로 해당 모델을 먼저 시도하지는 않습니다. 별칭의 경우 모든 모델은 구성한 풀에서 나옵니다.</p>
+<h2 id="test-a-fallback-chain">폴백 체인 테스트하기<a class="anchor" href="#test-a-fallback-chain" aria-label="이 절의 링크">#</a></h2>
+<p><strong>Route Simulator</strong>는 속도 제한이나 장애처럼 모델마다 선택한 동작으로 활성화된 워크스페이스 라우트를 테스트합니다. 가중치 기반 라우트의 경우 구성된 순서대로 모델을 시도합니다. 실제 트래픽 분할이나 세션 어피니티는 테스트하지 않습니다.</p>
+<p>라우트를 테스트하는 방법은 다음과 같습니다.</p>
+<ol>
+<li><strong>LLM Gateway</strong> &gt; <strong>Model Routing</strong>으로 이동합니다.</li>
+<li>라우트 행의 재생 아이콘을 선택하여 <strong>Route Simulator</strong>를 엽니다.</li>
+<li><strong>Simulate Provider Behavior</strong>에서 각 모델의 동작(Healthy, Timeout, Rate limit, Outage)을 선택합니다.</li>
+<li><strong>Run request</strong>를 클릭합니다.</li>
+</ol>
+<p>결과에는 요청을 처리한 모델이 표시되고, 이어서 각 시도의 상태와 소요 시간이 나열됩니다. 시도 아래에는 <strong>Fallback hops</strong> 수, 실패한 시도로 추가된 지연 시간인 <strong>Latency added</strong>, 요청의 총 <strong>Tokens</strong>가 표시됩니다. <strong>View trace</strong>를 선택하면 실패한 시도와 요청을 처리한 시도가 포함된 요청의 게이트웨이 트레이스가 열립니다.</p>
+<p>테스트할 때 다음 사항에 유의하세요.</p>
+<ul>
+<li><strong>시뮬레이션된 실패는 추론 요청을 보내지 않습니다.</strong> 네트워크 지연 시간을 근사하기 위해 게이트웨이는 토큰을 생성하지 않는 제공자 엔드포인트를 호출합니다. 시뮬레이션된 실패는 요청 트레이스에 시도 실행으로 나타나며, 제공자 LLM 실행은 없습니다.</li>
+<li><strong>시뮬레이션된 실패는 트리거 상태일 때만 폴백합니다.</strong> Rate limit과 Outage는 <code>429</code>와 <code>503</code>이 체인의 트리거에 있을 때만 다음 모델로 넘어갑니다. 둘 다 기본값에 포함되어 있습니다.</li>
+<li><strong>Simulator는 비스트리밍 요청만 보냅니다.</strong> 체인의 스트리밍 동작을 확인하려면 코드에서 스트리밍 요청을 보내세요.</li>
+<li><strong>Simulator는 쿨다운을 무시합니다.</strong> 쿨다운 중인 모델이 있어도 모든 모델을 호출하며, Simulator의 실패는 <strong>Model cooldown</strong>에 집계되지 않으므로 테스트 실행 때문에 프로덕션 트래픽에서 모델이 쿨다운에 들어가지 않습니다. 쿨다운 동작을 확인하려면 코드에서 체인을 통해 요청을 보내세요.</li>
+<li><strong>시뮬레이션 외부의 오류는 그대로 드러납니다.</strong> 워크스페이스에 폴백의 제공자 키가 없으면 프로덕션에서와 마찬가지로 해당 시도가 <code>424</code>를 반환합니다. 기본 모델에 키가 없으면 Simulator는 체인을 실행하기 전에 키를 추가하도록 요청합니다.</li>
+</ul>
+<h2 id="make-a-call">호출하기<a class="anchor" href="#make-a-call" aria-label="이 절의 링크">#</a></h2>
+<p>기본 모델의 제공자 접두사가 붙은 ID로 표준 LLM Gateway 엔드포인트를 호출하세요. 라우트별 URL이나 추가 요청 필드는 필요하지 않습니다. 이 예시는 <a href="llm-gateway-first-request.html#send-a-request-from-your-code">첫 LLM Gateway 요청 보내기</a>에서 설정한 기본 URL과 API 키를 사용합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span><span class="s2">"</span><span class="nv">$LANGSMITH_GATEWAY_BASE_URL</span><span class="s2">/chat/completions"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$LANGSMITH_API_KEY</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-d<span class="w"> </span><span class="s1">'{"model":"&lt;PRIMARY_MODEL_ID&gt;","messages":[{"role":"user","content":"Hello!"}]}'</span>
+</code></pre></div>
+<p>게이트웨이는 API 키의 워크스페이스에서 <code>&lt;PRIMARY_MODEL_ID&gt;</code>에 구성된 폴백 체인을 적용합니다. 일치하는 체인이 없으면 게이트웨이는 폴백을 시도하지 않고 기본 모델의 응답을 반환합니다.</p>
+<h2 id="investigate-fallback-attempts">폴백 시도 조사하기<a class="anchor" href="#investigate-fallback-attempts" aria-label="이 절의 링크">#</a></h2>
+<p>체인이 실행되면 게이트웨이가 시도한 모델, 각 시도의 상태 코드, 요청을 처리한 모델이 응답에 기록됩니다.</p>
+<ul>
+<li><strong>게이트웨이 트레이스에서</strong>: <a href="llm-gateway-traces.html#find-gateway-traces">게이트웨이 추적 프로젝트</a>에서 요청을 열고 <code>gateway.request</code>를 펼칩니다. 각 <code>gateway.attempt #N</code>에는 해당 시도의 정책 검사와, 제공자를 호출한 경우 제공자 LLM 실행이 포함됩니다. 시도를 선택하여 결과와 업스트림 오류 메타데이터를 살펴보세요.</li>
+<li><strong>애플리케이션 트레이스에서</strong>: 애플리케이션이 <a href="observability.html">추적</a>을 켠 상태로 Python의 LangChain 채팅 모델(<code>langchain-openai&gt;=1.6.7</code> 또는 <code>langchain-anthropic&gt;=1.7.5</code>)을 통해 게이트웨이를 호출하면, 모델의 실행에 각 시도를 나열하는 <strong>Gateway</strong> 섹션이 있습니다. 채팅 모델은 다음 항목에서 설명하는 응답 헤더에서 이 정보를 읽습니다.</li>
+<li><strong>응답에서</strong>: 다른 클라이언트는 <code>X-LangSmith-Gateway-Metadata</code> <a href="llm-gateway-api-formats.html#read-response-metadata">응답 헤더</a>를 읽을 수 있습니다. 이 헤더의 <code>attempt_details</code> 필드는 각 시도의 모델과 상태 코드를 나열하고, <code>selected_model</code>은 요청을 처리한 모델의 이름을 나타냅니다. <a href="#model-cooldowns">쿨다운 중</a>이어서 건너뛴 모델은 <code>fallback_trigger</code>가 <code>cooldown</code>으로 설정되고 상태 코드가 없습니다.</li>
+</ul>
+<h2 id="set-fallbacks-for-a-prompt">프롬프트에 폴백 설정하기<a class="anchor" href="#set-fallbacks-for-a-prompt" aria-label="이 절의 링크">#</a></h2>
+<p>LangSmith에 저장된 <a href="prompt-engineering-concepts.html#prompts-in-langsmith">프롬프트</a>는 템플릿과 함께 모델 선택을 저장하므로, 애플리케이션이 둘을 함께 가져와 실행할 수 있습니다. 폴백 체인은 워크스페이스에서 체인의 기본 모델에 대한 모든 요청에 적용됩니다.</p>
+<p>같은 모델에 대한 다른 트래픽과 다른 폴백 동작을 특정 프롬프트에 부여하려면, 프롬프트가 자체 저장된 <a href="llm-gateway-model-configurations.html">모델 구성</a>을 가리키게 하고 해당 구성을 체인의 기본 모델로 지정하세요. 프롬프트는 구성을 <code>custom/&lt;name&gt;</code>으로 호출하고 게이트웨이는 해당 구성의 체인을 적용합니다.</p>
+<p>프롬프트에 폴백을 구성하는 방법은 다음과 같습니다.</p>
+<ol>
+<li>프롬프트가 사용할 제공자와 모델에 대해 <a href="model-configurations.html#create-a-configuration">워크스페이스 범위 모델 구성을 만듭니다</a>. 제공자 키로 워크스페이스 시크릿을 사용합니다. 다음 두 단계에서 사용할 구성의 이름 <code>&lt;config_name&gt;</code>을 기록해 둡니다.</li>
+<li>같은 워크스페이스에 <a href="#create-a-model-route">우선순위 폴백 라우트를 만듭니다</a>. 기본 모델로는 기반 제공자와 모델이 아니라 모델 목록 끝의 <strong>Model configurations</strong> 섹션에서 구성을 선택합니다. 체인의 기본 모델은 <code>custom/&lt;config_name&gt;</code>이며, 기반 모델에 있는 체인과는 별개입니다.</li>
+<li>Playground에서 <a href="create-a-prompt.html">프롬프트를 만듭니다</a>. 현재 모델의 이름을 클릭하여 <strong>Model Configuration</strong>을 열고 <strong>Provider</strong>로 <strong>LangSmith Gateway</strong>를 선택합니다. <strong>Model</strong> 필드에 <code>custom/&lt;config_name&gt;</code>을 입력하고 <strong>Apply</strong>를 클릭합니다. <strong>Start</strong>를 클릭하여 프롬프트가 실행되는지 확인합니다. <strong>Save</strong>를 클릭하고 프롬프트의 이름을 지정합니다.</li>
+<li>애플리케이션에서 <a href="manage-prompts-programmatically.html#pull-a-prompt">모델과 함께 프롬프트를 가져옵니다</a>. Python에서는 <code>client.pull_prompt</code>를 호출할 때 <code>include_model=True</code>를 설정합니다.</li>
+</ol>
+<p>가져온 프롬프트를 호출하면 게이트웨이를 통해 요청이 전송되고, 게이트웨이는 구성의 폴백 체인을 적용합니다. 프롬프트 템플릿만 가져오면 모델 구성은 포함되지 않습니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>폴백 체인은 프롬프트 자체가 아니라 모델 구성에 속합니다. 같은 구성을 참조하는 프롬프트는 해당 구성의 폴백을 공유합니다.</p>
+</div>
+<h2 id="see-also">함께 보기<a class="anchor" href="#see-also" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="llm-gateway-provider-authentication.html#add-a-provider-key">제공자 키 추가하기</a>: 체인의 각 모델에 제공자 키를 지정합니다.</li>
+<li><a href="llm-gateway-monitoring.html">LLM Gateway 활동 모니터링하기</a>: 모델별로 기본 시도와 폴백 시도의 비용을 검토합니다.</li>
+<li><a href="llm-gateway-spend-policies.html">지출 정책</a>: 폴백 라우팅과 함께 비용 한도를 적용합니다.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/llm-gateway-fallbacks" rel="noopener">https://docs.langchain.com/langsmith/llm-gateway-fallbacks</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#before-you-begin">시작하기 전에</a><a class="h2" href="#understand-fallback-behavior">폴백 동작 이해하기</a><a class="h3" href="#chain-components">체인 구성 요소</a><a class="h3" href="#model-cooldowns">모델 쿨다운</a><a class="h3" href="#request-flow">요청 흐름</a><a class="h3" href="#supported-formats-and-endpoints">지원되는 형식과 엔드포인트</a><a class="h2" href="#create-a-model-route">모델 라우트 만들기</a><a class="h3" href="#use-a-model-alias">모델 별칭 사용하기</a><a class="h3" href="#split-traffic-with-weighted-load-balancing">가중치 기반 부하 분산으로 트래픽 분할하기</a><a class="h2" href="#test-a-fallback-chain">폴백 체인 테스트하기</a><a class="h2" href="#make-a-call">호출하기</a><a class="h2" href="#investigate-fallback-attempts">폴백 시도 조사하기</a><a class="h2" href="#set-fallbacks-for-a-prompt">프롬프트에 폴백 설정하기</a><a class="h2" href="#see-also">함께 보기</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

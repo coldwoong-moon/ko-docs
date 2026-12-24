@@ -34,7 +34,7 @@ NumPy 배열은 리스트나 튜플 같은 Python 시퀀스를 사용해 정의�
 >>> a3D = np.array([[[1, 2], [3, 4]], [[5, 6], [7, 8]]])
 ```
 
-[`numpy.array`](https://numpy.org/doc/2.5/reference/generated/numpy.array.html#numpy.array "(numpyref에서)")를 사용해 새 배열을 정의할 때는 배열 요소의 [dtype](basics.types.md)을 고려해야 하며, 이는 명시적으로 지정할 수 있습니다. 이 기능을 사용하면 기반 자료 구조와 C/C++ 함수에서 요소가 처리되는 방식을 더 잘 제어할 수 있습니다. `dtype`을 사용할 때 값이 맞지 않으면 NumPy가 오류를 발생시킬 수 있습니다:
+[`numpy.array`](../reference/generated/numpy.array.md#numpy.array "numpy.array")를 사용해 새 배열을 정의할 때는 배열 요소의 [dtype](basics.types.md)을 고려해야 하며, 이는 명시적으로 지정할 수 있습니다. 이 기능을 사용하면 기반 자료 구조와 C/C++ 함수에서 요소가 처리되는 방식을 더 잘 제어할 수 있습니다. `dtype`을 사용할 때 값이 맞지 않으면 NumPy가 오류를 발생시킬 수 있습니다:
 
 ```python
 >>> import numpy as np
@@ -72,9 +72,9 @@ NumPy에는 [배열 생성 루틴](../reference/routines.array-creation.md#routi
 
 ### 1 - 1차원 배열 생성 함수
 
-[`numpy.linspace`](https://numpy.org/doc/2.5/reference/generated/numpy.linspace.html#numpy.linspace "(numpyref에서)")와 [`numpy.arange`](https://numpy.org/doc/2.5/reference/generated/numpy.arange.html#numpy.arange "(numpyref에서)") 같은 1차원 배열 생성 함수에는 일반적으로 `start`와 `stop`이라는 최소 두 개의 입력이 필요합니다.
+[`numpy.linspace`](../reference/generated/numpy.linspace.md#numpy.linspace "numpy.linspace")와 [`numpy.arange`](../reference/generated/numpy.arange.md#numpy.arange "numpy.arange") 같은 1차원 배열 생성 함수에는 일반적으로 `start`와 `stop`이라는 최소 두 개의 입력이 필요합니다.
 
-[`numpy.arange`](https://numpy.org/doc/2.5/reference/generated/numpy.arange.html#numpy.arange "(numpyref에서)")는 값이 일정하게 증가하는 배열을 만듭니다. 전체 정보와 예제는 해당 문서를 확인하세요. 몇 가지 예를 보여 드리면 다음과 같습니다:
+[`numpy.arange`](../reference/generated/numpy.arange.md#numpy.arange "numpy.arange")는 값이 일정하게 증가하는 배열을 만듭니다. 전체 정보와 예제는 해당 문서를 확인하세요. 몇 가지 예를 보여 드리면 다음과 같습니다:
 
 ```python
 >>> import numpy as np
@@ -86,9 +86,9 @@ array([2., 3., 4., 5., 6., 7., 8., 9.])
 array([2. , 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9])
 ```
 
-참고: [`numpy.arange`](https://numpy.org/doc/2.5/reference/generated/numpy.arange.html#numpy.arange "(numpyref에서)")의 모범 사례는 시작, 끝, 간격에 정수 값을 사용하는 것입니다. `dtype`과 관련해서는 몇 가지 미묘한 점이 있습니다. 두 번째 예제에서는 `dtype`이 정의되어 있습니다. 세 번째 예제에서는 간격 `0.1`을 수용하기 위해 배열이 `dtype=np.float64`입니다. 반올림 오차 때문에 `stop` 값이 포함될 때도 있습니다.
+참고: [`numpy.arange`](../reference/generated/numpy.arange.md#numpy.arange "numpy.arange")의 모범 사례는 시작, 끝, 간격에 정수 값을 사용하는 것입니다. `dtype`과 관련해서는 몇 가지 미묘한 점이 있습니다. 두 번째 예제에서는 `dtype`이 정의되어 있습니다. 세 번째 예제에서는 간격 `0.1`을 수용하기 위해 배열이 `dtype=np.float64`입니다. 반올림 오차 때문에 `stop` 값이 포함될 때도 있습니다.
 
-[`numpy.linspace`](https://numpy.org/doc/2.5/reference/generated/numpy.linspace.html#numpy.linspace "(numpyref에서)")는 지정한 시작 값과 끝 값 사이에서 같은 간격으로 떨어진, 지정한 수의 요소를 가진 배열을 만듭니다. 예를 들면 다음과 같습니다.
+[`numpy.linspace`](../reference/generated/numpy.linspace.md#numpy.linspace "numpy.linspace")는 지정한 시작 값과 끝 값 사이에서 같은 간격으로 떨어진, 지정한 수의 요소를 가진 배열을 만듭니다. 예를 들면 다음과 같습니다.
 
 ```python
 >>> import numpy as np
@@ -100,7 +100,7 @@ array([1. ,  1.6,  2.2,  2.8,  3.4,  4. ])
 
 ### 2 - 2차원 배열 생성 함수
 
-[`numpy.eye`](https://numpy.org/doc/2.5/reference/generated/numpy.eye.html#numpy.eye "(numpyref에서)"), [`numpy.diag`](https://numpy.org/doc/2.5/reference/generated/numpy.diag.html#numpy.diag "(numpyref에서)"), [`numpy.vander`](https://numpy.org/doc/2.5/reference/generated/numpy.vander.html#numpy.vander "(numpyref에서)") 같은 2차원 배열 생성 함수는 2차원 배열로 표현되는 특수 행렬의 속성을 정의합니다.
+[`numpy.eye`](../reference/generated/numpy.eye.md#numpy.eye "numpy.eye"), [`numpy.diag`](../reference/generated/numpy.diag.md#numpy.diag "numpy.diag"), [`numpy.vander`](https://numpy.org/doc/2.5/reference/generated/numpy.vander.html#numpy.vander "(numpyref에서)") 같은 2차원 배열 생성 함수는 2차원 배열로 표현되는 특수 행렬의 속성을 정의합니다.
 
 `np.eye(n, m)`은 2차원 단위 행렬을 정의합니다. 다음과 같이 i=j인(행 인덱스와 열 인덱스가 같은) 요소는 1이고 나머지는 0입니다:
 
@@ -116,7 +116,7 @@ array([[1., 0., 0., 0., 0.],
        [0., 0., 1., 0., 0.]])
 ```
 
-[`numpy.diag`](https://numpy.org/doc/2.5/reference/generated/numpy.diag.html#numpy.diag "(numpyref에서)")는 대각선을 따라 주어진 값이 있는 정사각 2차원 배열을 정의할 수 있고, *또는* 2차원 배열이 주어지면 대각 요소로만 이루어진 1차원 배열을 반환합니다. 이 두 배열 생성 함수는 다음과 같이 선형대수를 할 때 도움이 됩니다:
+[`numpy.diag`](../reference/generated/numpy.diag.md#numpy.diag "numpy.diag")는 대각선을 따라 주어진 값이 있는 정사각 2차원 배열을 정의할 수 있고, *또는* 2차원 배열이 주어지면 대각 요소로만 이루어진 1차원 배열을 반환합니다. 이 두 배열 생성 함수는 다음과 같이 선형대수를 할 때 도움이 됩니다:
 
 ```python
 >>> import numpy as np
@@ -158,9 +158,9 @@ array([[ 1,  1,  1,  1],
 
 ### 3 - 일반 ndarray 생성 함수
 
-[`numpy.ones`](https://numpy.org/doc/2.5/reference/generated/numpy.ones.html#numpy.ones "(numpyref에서)"), [`numpy.zeros`](https://numpy.org/doc/2.5/reference/generated/numpy.zeros.html#numpy.zeros "(numpyref에서)"), `random` 같은 ndarray 생성 함수는 원하는 형상을 바탕으로 배열을 정의합니다. ndarray 생성 함수는 차원의 수와 각 차원의 길이를 튜플이나 리스트로 지정하여 어떤 차원의 배열이든 만들 수 있습니다.
+[`numpy.ones`](../reference/generated/numpy.ones.md#numpy.ones "numpy.ones"), [`numpy.zeros`](../reference/generated/numpy.zeros.md#numpy.zeros "numpy.zeros"), [`random`](../reference/random/generated/numpy.random.Generator.random.md#numpy.random.Generator.random "numpy.random.Generator.random") 같은 ndarray 생성 함수는 원하는 형상을 바탕으로 배열을 정의합니다. ndarray 생성 함수는 차원의 수와 각 차원의 길이를 튜플이나 리스트로 지정하여 어떤 차원의 배열이든 만들 수 있습니다.
 
-[`numpy.zeros`](https://numpy.org/doc/2.5/reference/generated/numpy.zeros.html#numpy.zeros "(numpyref에서)")는 0 값으로 채워진, 지정한 형상의 배열을 만듭니다. 기본 dtype은 `float64`입니다:
+[`numpy.zeros`](../reference/generated/numpy.zeros.md#numpy.zeros "numpy.zeros")는 0 값으로 채워진, 지정한 형상의 배열을 만듭니다. 기본 dtype은 `float64`입니다:
 
 ```python
 >>> import numpy as np
@@ -177,7 +177,7 @@ array([[[0., 0.],
         [0., 0.]]])
 ```
 
-[`numpy.ones`](https://numpy.org/doc/2.5/reference/generated/numpy.ones.html#numpy.ones "(numpyref에서)")는 1 값으로 채워진 배열을 만듭니다. 그 밖의 모든 면에서는 다음과 같이 `zeros`와 동일합니다:
+[`numpy.ones`](../reference/generated/numpy.ones.md#numpy.ones "numpy.ones")는 1 값으로 채워진 배열을 만듭니다. 그 밖의 모든 면에서는 다음과 같이 `zeros`와 동일합니다:
 
 ```python
 >>> import numpy as np
@@ -194,7 +194,7 @@ array([[[1., 1.],
         [1., 1.]]])
 ```
 
-`default_rng`의 결과가 가진 `random` 메서드는 0과 1 사이의 무작위 값으로 채워진 배열을 만듭니다. 이 메서드는 [`numpy.random`](../reference/random/index.md#module-numpy.random "numpy.random") 라이브러리에 포함되어 있습니다. 아래에서는 형상이 각각 (2,3)과 (2,3,2)인 두 배열을 만듭니다. 이 의사 난수를 재현할 수 있도록 시드를 42로 설정했습니다:
+`default_rng`의 결과가 가진 [`random`](../reference/random/generated/numpy.random.Generator.random.md#numpy.random.Generator.random "numpy.random.Generator.random") 메서드는 0과 1 사이의 무작위 값으로 채워진 배열을 만듭니다. 이 메서드는 [`numpy.random`](../reference/random/index.md#module-numpy.random "numpy.random") 라이브러리에 포함되어 있습니다. 아래에서는 형상이 각각 (2,3)과 (2,3,2)인 두 배열을 만듭니다. 이 의사 난수를 재현할 수 있도록 시드를 42로 설정했습니다:
 
 ```python
 >>> import numpy as np
@@ -211,7 +211,7 @@ array([[[0.77395605, 0.43887844],
         [0.37079802, 0.92676499]]])
 ```
 
-[`numpy.indices`](https://numpy.org/doc/2.5/reference/generated/numpy.indices.html#numpy.indices "(numpyref에서)")는 (차원이 하나 더 많은 배열로 쌓인) 배열의 집합을 만듭니다. 차원마다 하나씩 만들어지며 각각은 해당 차원에서의 변화를 나타냅니다:
+[`numpy.indices`](../reference/generated/numpy.indices.md#numpy.indices "numpy.indices")는 (차원이 하나 더 많은 배열로 쌓인) 배열의 집합을 만듭니다. 차원마다 하나씩 만들어지며 각각은 해당 차원에서의 변화를 나타냅니다:
 
 ```python
 >>> import numpy as np
@@ -228,7 +228,7 @@ array([[[0, 0, 0],
 
 ## 3) 기존 배열의 복제, 결합 또는 변경
 
-배열을 만든 다음에는 기존 배열을 복제, 결합 또는 변경하여 새 배열을 만들 수 있습니다. 배열이나 그 요소를 새 변수에 대입할 때는 명시적으로 배열에 [`numpy.copy`](https://numpy.org/doc/2.5/reference/generated/numpy.copy.html#numpy.copy "(numpyref에서)")를 적용해야 합니다. 그렇지 않으면 그 변수는 원래 배열을 바라보는 뷰입니다. 다음 예제를 생각해 봅시다:
+배열을 만든 다음에는 기존 배열을 복제, 결합 또는 변경하여 새 배열을 만들 수 있습니다. 배열이나 그 요소를 새 변수에 대입할 때는 명시적으로 배열에 [`numpy.copy`](../reference/generated/numpy.copy.md#numpy.copy "numpy.copy")를 적용해야 합니다. 그렇지 않으면 그 변수는 원래 배열을 바라보는 뷰입니다. 다음 예제를 생각해 봅시다:
 
 ```python
 >>> import numpy as np
@@ -239,7 +239,7 @@ array([[[0, 0, 0],
 a = [2 3 3 4 5 6] ; b = [2 3]
 ```
 
-이 예제에서는 새 배열을 만들지 않았습니다. `a`의 처음 두 요소를 바라보는 변수 `b`를 만든 것입니다. `b`에 1을 더하면 `a[:2]`에 1을 더한 것과 같은 결과를 얻습니다. *새* 배열을 만들고 싶다면 다음과 같이 [`numpy.copy`](https://numpy.org/doc/2.5/reference/generated/numpy.copy.html#numpy.copy "(numpyref에서)") 배열 생성 루틴을 사용하세요:
+이 예제에서는 새 배열을 만들지 않았습니다. `a`의 처음 두 요소를 바라보는 변수 `b`를 만든 것입니다. `b`에 1을 더하면 `a[:2]`에 1을 더한 것과 같은 결과를 얻습니다. *새* 배열을 만들고 싶다면 다음과 같이 [`numpy.copy`](../reference/generated/numpy.copy.md#numpy.copy "numpy.copy") 배열 생성 루틴을 사용하세요:
 
 ```python
 >>> import numpy as np
@@ -252,7 +252,7 @@ a =  [1 2 3 4] b =  [2 3]
 
 자세한 정보와 예제는 [사본과 뷰](quickstart.md#quickstart-copies-and-views)를 살펴보세요.
 
-[`numpy.vstack`](https://numpy.org/doc/2.5/reference/generated/numpy.vstack.html#numpy.vstack "(numpyref에서)"), [`numpy.hstack`](https://numpy.org/doc/2.5/reference/generated/numpy.hstack.html#numpy.hstack "(numpyref에서)"), [`numpy.block`](https://numpy.org/doc/2.5/reference/generated/numpy.block.html#numpy.block "(numpyref에서)") 등 기존 배열을 결합하는 루틴이 여러 개 있습니다. 다음은 `block`을 사용해 네 개의 2x2 배열을 하나의 4x4 배열로 결합하는 예입니다:
+[`numpy.vstack`](../reference/generated/numpy.vstack.md#numpy.vstack "numpy.vstack"), [`numpy.hstack`](../reference/generated/numpy.hstack.md#numpy.hstack "numpy.hstack"), [`numpy.block`](https://numpy.org/doc/2.5/reference/generated/numpy.block.html#numpy.block "(numpyref에서)") 등 기존 배열을 결합하는 루틴이 여러 개 있습니다. 다음은 `block`을 사용해 네 개의 2x2 배열을 하나의 4x4 배열로 결합하는 예입니다:
 
 ```python
 >>> import numpy as np
@@ -286,7 +286,7 @@ FITS: Astropy
 
 ### 일반적인 ASCII 형식
 
-쉼표로 구분된 값(csv)이나 탭으로 구분된 값(tsv) 파일과 같은 구분 파일은 Excel이나 LabView 같은 프로그램에서 사용됩니다. Python 함수로 이러한 파일을 한 줄씩 읽고 파싱할 수 있습니다. NumPy에는 구분된 데이터가 있는 파일을 가져오는 두 가지 표준 루틴인 [`numpy.loadtxt`](https://numpy.org/doc/2.5/reference/generated/numpy.loadtxt.html#numpy.loadtxt "(numpyref에서)")와 [`numpy.genfromtxt`](https://numpy.org/doc/2.5/reference/generated/numpy.genfromtxt.html#numpy.genfromtxt "(numpyref에서)")가 있습니다. 이 함수들의 더 복잡한 사용 사례는 [파일 읽기와 쓰기](how-to-io.md)에 있습니다. `simple.csv`가 주어졌을 때의 간단한 예는 다음과 같습니다.
+쉼표로 구분된 값(csv)이나 탭으로 구분된 값(tsv) 파일과 같은 구분 파일은 Excel이나 LabView 같은 프로그램에서 사용됩니다. Python 함수로 이러한 파일을 한 줄씩 읽고 파싱할 수 있습니다. NumPy에는 구분된 데이터가 있는 파일을 가져오는 두 가지 표준 루틴인 [`numpy.loadtxt`](../reference/generated/numpy.loadtxt.md#numpy.loadtxt "numpy.loadtxt")와 [`numpy.genfromtxt`](../reference/generated/numpy.genfromtxt.md#numpy.genfromtxt "numpy.genfromtxt")가 있습니다. 이 함수들의 더 복잡한 사용 사례는 [파일 읽기와 쓰기](how-to-io.md)에 있습니다. `simple.csv`가 주어졌을 때의 간단한 예는 다음과 같습니다.
 
 ```bash
 $ cat simple.csv
@@ -297,7 +297,7 @@ x, y
 3, 9
 ```
 
-`simple.csv`는 [`numpy.loadtxt`](https://numpy.org/doc/2.5/reference/generated/numpy.loadtxt.html#numpy.loadtxt "(numpyref에서)")를 사용해 가져옵니다:
+`simple.csv`는 [`numpy.loadtxt`](../reference/generated/numpy.loadtxt.md#numpy.loadtxt "numpy.loadtxt")를 사용해 가져옵니다:
 
 ```python
 >>> import numpy as np

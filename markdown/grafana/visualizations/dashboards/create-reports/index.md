@@ -12,7 +12,7 @@
 이러한 보고서의 여러 요소를 설정하고 PDF 및 CSV 파일을 생성할 수 있습니다.
 보고서에 사용되는 대시보드를 변경하면 다음에 보고서를 보낼 때 반영됩니다.
 
-[Image: 보고서 설정 화면](https://grafana.com/media/docs/grafana/dashboards/screenshot-report-config-v12.0.png)
+[그림: 보고서 설정 화면](https://grafana.com/media/docs/grafana/dashboards/screenshot-report-config-v12.0.png)
 
 ## 요구 사항
 
@@ -76,7 +76,7 @@ Grafana Enterprise의 경우 Reporting 기능에는 다음 요구 사항이 있�
             - **[Report settings](report-settings/index.md)** - 새 브라우저 탭에서 **Reporting**으로 이동하고, 조직 수준 보고서 설정을 구성할 수 있는 **Report template settings** 서랍을 엽니다.
         - **Send preview** - 원하는 수신자에게 보고서 미리 보기를 보냅니다. 보고서 수신자를 사용하도록 선택할 수 있습니다.
 
-            [Image: Send preview 모달](https://grafana.com/media/docs/grafana/dashboards/screenshot-send-preview-v12.0.png)
+            [그림: Send preview 모달](https://grafana.com/media/docs/grafana/dashboards/screenshot-send-preview-v12.0.png)
 
         - **Schedule report** - 설정한 일정에 따라 보고서가 전송됩니다.
         - **Save draft** - 필수 필드가 누락되어 있더라도 보고서를 처음 만드는 과정의 어느 시점에서든 초안을 저장할 수 있습니다. 초안인 동안에는 보고서가 일정에 따라 전송되지 않습니다.
@@ -106,7 +106,7 @@ Grafana Enterprise의 경우 Reporting 기능에는 다음 요구 사항이 있�
             - **[Report settings](report-settings/index.md)** - 조직 수준 보고서 설정을 구성할 수 있는 **Report template settings** 서랍을 엽니다.
         - **Send preview** - 원하는 수신자에게 보고서 미리 보기를 보냅니다. 보고서 수신자를 사용하도록 선택할 수 있습니다.
 
-            [Image: Send preview 모달](https://grafana.com/media/docs/grafana/dashboards/screenshot-send-preview-v12.0.png)
+            [그림: Send preview 모달](https://grafana.com/media/docs/grafana/dashboards/screenshot-send-preview-v12.0.png)
 
         - **Schedule report** - 설정한 일정에 따라 보고서가 전송됩니다.
         - **Save draft** - 필수 필드가 누락되어 있더라도 보고서를 처음 만드는 과정의 어느 시점에서든 초안을 저장합니다. 초안인 동안에는 보고서가 일정에 따라 전송되지 않습니다.
@@ -196,7 +196,7 @@ Grafana Enterprise의 경우 Reporting 기능에는 다음 요구 사항이 있�
 여러 옵션을 선택할 수 있지만 _최소 하나_ 는 선택해야 합니다.
 
 - **Attach the report as a PDF** - 보고서를 하나의 PDF 파일로 첨부합니다.
-- **[Attach a separate PDF of table data](#table-data-in-pdf)** - 선택한 대시보드의 각 테이블 패널에 대해 별도의 PDF 파일을 보고서 이메일에 첨부합니다. 공개 미리 보기 전용입니다.
+- **[Attach a separate PDF of table data](#table-data-in-pdf)** - 선택한 대시보드의 각 테이블 패널에 대해 별도의 PDF 파일을 보고서 이메일에 첨부합니다. 공개 프리뷰 전용입니다.
 - **Attach a CSV file of table panel data** - 선택한 대시보드의 각 테이블 패널에 대해 CSV 파일을 보고서 이메일에 첨부합니다.
 
 #### PDF 형식
@@ -210,7 +210,7 @@ PDF 첨부 파일을 선택한 경우 다음 서식 옵션을 설정합니다.
 | Zoom | 확대하여 PDF의 텍스트를 크게 하거나 축소하여 패널당 더 많은 데이터(테이블 열 등)를 봅니다. |
 | Combine all dashboard PDFs in one file | 보고서에 포함된 모든 대시보드에 대해 하나의 PDF 파일을 생성하려면 체크박스를 클릭합니다. 이 옵션은 보고서에 대시보드가 여러 개 있는 경우에만 표시됩니다. |
 | Show template variables | 대시보드 변수를 표시하려면 체크박스를 클릭합니다. 이 옵션은 보고서에 변수가 있는 경우에만 표시됩니다. |
-| [Include table data as PDF appendix](#table-data-in-pdf) | 보고서 PDF에 대시보드 테이블 데이터의 부록을 추가합니다. 대시보드 PDF에 표시할 수 있는 것보다 많은 데이터가 테이블 시각화에 있을 때 유용합니다. _공개 미리 보기 전용입니다._ |
+| [Include table data as PDF appendix](#table-data-in-pdf) | 보고서 PDF에 대시보드 테이블 데이터의 부록을 추가합니다. 대시보드 PDF에 표시할 수 있는 것보다 많은 데이터가 테이블 시각화에 있을 때 유용합니다. _공개 프리뷰 전용입니다._ |
 
 이러한 옵션은 하나의 보고서에 적용됩니다.
 조직의 모든 보고서에 대해 PDF 머리글과 바닥글에 나타날 항목을 선택하려면 [보고 설정](report-settings/index.md)을 참고하세요.
@@ -219,16 +219,16 @@ PDF 첨부 파일을 선택한 경우 다음 서식 옵션을 설정합니다.
 
 | 레이아웃 | 방향 | 설명 | 미리 보기 |
 | ------ | ----------- | --------------------------------------------------------------------------------------------------------- | ------------ |
-| Simple | Portrait | 페이지당 패널 세 개가 있는 세로 모드 A4 페이지를 생성합니다. | [Image: 세로 방향의 Simple 레이아웃](https://grafana.com/static/img/docs/enterprise/reports_portrait_preview.png) |
-| Simple | Landscape | 페이지당 패널 하나가 있는 가로 모드 A4 페이지를 생성합니다. | [Image: 가로 방향의 Simple 레이아웃](https://grafana.com/static/img/docs/enterprise/reports_landscape_preview.png) |
-| Grid | Portrait | 원본 대시보드와 같은 방식으로 패널이 배치된 세로 모드 A4 페이지를 생성합니다. | [Image: 세로 방향의 Grid 레이아웃](https://grafana.com/static/img/docs/enterprise/reports_grid_portrait_preview.png) |
-| Grid | Landscape | 원본 대시보드와 같은 방식으로 패널이 배치된 가로 모드 A4 페이지를 생성합니다. | [Image: 가로 방향의 Grid 레이아웃](https://grafana.com/static/img/docs/enterprise/reports_grid_landscape_preview.png) |
+| Simple | Portrait | 페이지당 패널 세 개가 있는 세로 모드 A4 페이지를 생성합니다. | [그림: 세로 방향의 Simple 레이아웃](https://grafana.com/static/img/docs/enterprise/reports_portrait_preview.png) |
+| Simple | Landscape | 페이지당 패널 하나가 있는 가로 모드 A4 페이지를 생성합니다. | [그림: 가로 방향의 Simple 레이아웃](https://grafana.com/static/img/docs/enterprise/reports_landscape_preview.png) |
+| Grid | Portrait | 원본 대시보드와 같은 방식으로 패널이 배치된 세로 모드 A4 페이지를 생성합니다. | [그림: 세로 방향의 Grid 레이아웃](https://grafana.com/static/img/docs/enterprise/reports_grid_portrait_preview.png) |
+| Grid | Landscape | 원본 대시보드와 같은 방식으로 패널이 배치된 가로 모드 A4 페이지를 생성합니다. | [그림: 가로 방향의 Grid 레이아웃](https://grafana.com/static/img/docs/enterprise/reports_grid_landscape_preview.png) |
 
 #### PDF의 테이블 데이터
 
 !!! note
 
-    [Grafana 이미지 렌더러 서비스](https://grafana.com/docs/grafana/latest/setup-grafana/image-rendering/)를 사용하는 [Grafana Enterprise](../../../introduction/grafana-enterprise.md)와 [Grafana Cloud](https://grafana.com/docs/grafana-cloud/)에서 공개 미리 보기(`pdfTables` 기능 토글)로 사용할 수 있습니다.
+    [Grafana 이미지 렌더러 서비스](https://grafana.com/docs/grafana/latest/setup-grafana/image-rendering/)를 사용하는 [Grafana Enterprise](../../../introduction/grafana-enterprise.md)와 [Grafana Cloud](https://grafana.com/docs/grafana-cloud/)에서 공개 프리뷰(`pdfTables` 기능 토글)로 사용할 수 있습니다.
 
 대시보드 PDF에 표시할 수 있는 것보다 많은 데이터가 테이블 시각화에 있을 때 다음 두 옵션 중 하나를 선택하여 보고서에서 모든 테이블 시각화 데이터를 PDF로 볼 수 있습니다.
 
@@ -243,12 +243,12 @@ HTTP API의 [보고서 보내기](../../../developer-resources/api-reference/htt
 
 **Reporting** 페이지에서 모든 보고서를 보고 관리하며 새 보고서를 만들 수 있습니다.
 
-[Image: Reporting 페이지](https://grafana.com/media/docs/grafana/dashboards/screenshot-reporting-page-v12.0.png)
+[그림: Reporting 페이지](https://grafana.com/media/docs/grafana/dashboards/screenshot-reporting-page-v12.0.png)
 
 또는 어떤 대시보드에서든 해당 대시보드에서 생성된 보고서를 보고 관리하며 새 보고서를 만들 수 있습니다.
 대시보드별 목록에서 모든 보고서 목록으로 이동할 수도 있습니다.
 
-[Image: 기존 보고서가 있는 열린 Report schedule 서랍](https://grafana.com/media/docs/grafana/dashboards/screenshot-report-drawer-v12.0.png)
+[그림: 기존 보고서가 있는 열린 Report schedule 서랍](https://grafana.com/media/docs/grafana/dashboards/screenshot-report-drawer-v12.0.png)
 
 ### 보고서 편집하기
 

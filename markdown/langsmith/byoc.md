@@ -56,7 +56,7 @@ AWS에서는 다음 기능이 지원됩니다. GCP와 Azure 베타에서 사용�
 - **[관측 가능성](observability.md)**: 추적, 프로젝트, 대시보드, 알림.
 - **[평가](evaluation.md)**: 데이터셋, 실험, 평가자, 주석 대기열.
 - **[Insights](insights.md)**: 트레이스를 자동으로 분석해 사용 패턴, 일반적인 에이전트 동작, 실패 유형을 드러냅니다.
-- **[Engine과 채팅하기](https://docs.langchain.com/langsmith/ask-engine)**(BYOC 워크스페이스에서는 **Chat**으로 표시): 워크스페이스 안에서 트레이스, 스레드, 프롬프트, 평가를 분석합니다.
+- **[Engine과 채팅하기](ask-engine.md)**(BYOC 워크스페이스에서는 **Chat**으로 표시): 워크스페이스 안에서 트레이스, 스레드, 프롬프트, 평가를 분석합니다.
 - **[프롬프트 엔지니어링](prompt-context-hub.md#prompts)**: 프롬프트와 프롬프트 커밋.
 - **[LangSmith Agent Server](agent-server.md)**: LangSmith Agent Server 컨트롤 플레인이 데이터 플레인의 클러스터 안에서 실행되므로 에이전트 관리 계층과 에이전트가 모두 비공개 네트워크에서 실행됩니다.
 - **[샌드박스](sandboxes.md)**: 데이터 플레인의 엔드포인트를 가리킨다는 점을 빼면 CLI와 SDK 사용법이 클라우드와 같습니다.

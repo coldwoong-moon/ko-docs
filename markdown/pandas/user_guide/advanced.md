@@ -18,7 +18,7 @@
 
 ### MultiIndex(계층적 인덱스) 객체 만들기
 
-[`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)") 객체는 보통 pandas 객체의 축 레이블을 저장하는 표준 [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)") 객체의 계층적 대응물입니다. `MultiIndex`는 각 튜플이 고유한 튜플의 배열로 생각할 수 있습니다. `MultiIndex`는 배열의 리스트에서([`MultiIndex.from_arrays()`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.from_arrays.html#pandas.MultiIndex.from_arrays "(pandasref에서)") 사용), 튜플의 배열에서([`MultiIndex.from_tuples()`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.from_tuples.html#pandas.MultiIndex.from_tuples "(pandasref에서)") 사용), 이터러블의 교차 집합에서([`MultiIndex.from_product()`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.from_product.html#pandas.MultiIndex.from_product "(pandasref에서)") 사용), 또는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에서([`MultiIndex.from_frame()`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.from_frame.html#pandas.MultiIndex.from_frame "(pandasref에서)") 사용) 만들 수 있습니다. `Index` 생성자는 튜플의 리스트를 전달받으면 `MultiIndex`를 반환하려고 합니다. 다음 예제들은 MultiIndex를 초기화하는 여러 방법을 보여 줍니다.
+[`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex") 객체는 보통 pandas 객체의 축 레이블을 저장하는 표준 [`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index") 객체의 계층적 대응물입니다. `MultiIndex`는 각 튜플이 고유한 튜플의 배열로 생각할 수 있습니다. `MultiIndex`는 배열의 리스트에서([`MultiIndex.from_arrays()`](../reference/api/pandas.MultiIndex.from_arrays.md#pandas.MultiIndex.from_arrays "pandas.MultiIndex.from_arrays") 사용), 튜플의 배열에서([`MultiIndex.from_tuples()`](../reference/api/pandas.MultiIndex.from_tuples.md#pandas.MultiIndex.from_tuples "pandas.MultiIndex.from_tuples") 사용), 이터러블의 교차 집합에서([`MultiIndex.from_product()`](../reference/api/pandas.MultiIndex.from_product.md#pandas.MultiIndex.from_product "pandas.MultiIndex.from_product") 사용), 또는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에서([`MultiIndex.from_frame()`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.from_frame.html#pandas.MultiIndex.from_frame "(pandasref에서)") 사용) 만들 수 있습니다. `Index` 생성자는 튜플의 리스트를 전달받으면 `MultiIndex`를 반환하려고 합니다. 다음 예제들은 MultiIndex를 초기화하는 여러 방법을 보여 줍니다.
 
 ```ipython
 In [1]: arrays = [
@@ -70,7 +70,7 @@ qux    one       0.119209
 dtype: float64
 ```
 
-두 이터러블의 요소로 만들 수 있는 모든 쌍을 원한다면 [`MultiIndex.from_product()`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.from_product.html#pandas.MultiIndex.from_product "(pandasref에서)") 메서드를 사용하는 것이 더 쉬울 수 있습니다.
+두 이터러블의 요소로 만들 수 있는 모든 쌍을 원한다면 [`MultiIndex.from_product()`](../reference/api/pandas.MultiIndex.from_product.md#pandas.MultiIndex.from_product "pandas.MultiIndex.from_product") 메서드를 사용하는 것이 더 쉬울 수 있습니다.
 
 ```ipython
 In [8]: iterables = [["bar", "baz", "foo", "qux"], ["one", "two"]]
@@ -207,7 +207,7 @@ dtype: float64
 
 ### 레벨 레이블 재구성하기
 
-[`get_level_values()`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.get_level_values.html#pandas.MultiIndex.get_level_values "(pandasref에서)") 메서드는 특정 레벨에서 각 위치의 레이블로 이루어진 벡터를 반환합니다.
+[`get_level_values()`](../reference/api/pandas.MultiIndex.get_level_values.md#pandas.MultiIndex.get_level_values "pandas.MultiIndex.get_level_values") 메서드는 특정 레벨에서 각 위치의 레이블로 이루어진 벡터를 반환합니다.
 
 ```ipython
 In [23]: index.get_level_values(0)
@@ -324,7 +324,7 @@ two     0.805244  0.813850  1.607920
 
 ### 정의된 레벨
 
-[`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")는 실제로 사용되지 않더라도 인덱스의 정의된 레벨을 모두 유지합니다. 인덱스를 슬라이싱할 때 이를 알아차릴 수 있습니다. 예를 들면 다음과 같습니다.
+[`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")는 실제로 사용되지 않더라도 인덱스의 정의된 레벨을 모두 유지합니다. 인덱스를 슬라이싱할 때 이를 알아차릴 수 있습니다. 예를 들면 다음과 같습니다.
 
 ```ipython
 In [31]: df.columns.levels  # original MultiIndex
@@ -334,7 +334,7 @@ In [32]: df[["foo","qux"]].columns.levels  # sliced
 Out[32]: FrozenList([['bar', 'baz', 'foo', 'qux'], ['one', 'two']])
 ```
 
-이는 슬라이싱의 성능을 높이기 위해 레벨을 다시 계산하지 않으려는 것입니다. 사용된 레벨만 보려면 [`get_level_values()`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.get_level_values.html#pandas.MultiIndex.get_level_values "(pandasref에서)") 메서드를 사용할 수 있습니다.
+이는 슬라이싱의 성능을 높이기 위해 레벨을 다시 계산하지 않으려는 것입니다. 사용된 레벨만 보려면 [`get_level_values()`](../reference/api/pandas.MultiIndex.get_level_values.md#pandas.MultiIndex.get_level_values "pandas.MultiIndex.get_level_values") 메서드를 사용할 수 있습니다.
 
 ```ipython
 In [33]: df[["foo", "qux"]].columns.to_numpy()
@@ -386,7 +386,7 @@ qux  one   -2.079150
 dtype: float64
 ```
 
-`Series`/`DataFrames`의 [`reindex()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.reindex.html#pandas.DataFrame.reindex "(pandasref에서)") 메서드는 다른 `MultiIndex`나 튜플의 리스트 또는 배열로도 호출할 수 있습니다.
+`Series`/`DataFrames`의 [`reindex()`](../reference/api/pandas.DataFrame.reindex.md#pandas.DataFrame.reindex "pandas.DataFrame.reindex") 메서드는 다른 `MultiIndex`나 튜플의 리스트 또는 배열로도 호출할 수 있습니다.
 
 ```ipython
 In [39]: s.reindex(index[:3])
@@ -893,7 +893,7 @@ C     -1.413681  1.024180  0.875906  0.974466
 
 ### 고급 재인덱싱과 정렬
 
-pandas 객체의 [`reindex()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.reindex.html#pandas.DataFrame.reindex "(pandasref에서)")와 [`align()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.align.html#pandas.DataFrame.align "(pandasref에서)") 메서드에서 `level` 매개변수를 사용하면 한 레벨에 걸쳐 값을 브로드캐스팅하는 데 유용합니다. 예를 들면 다음과 같습니다.
+pandas 객체의 [`reindex()`](../reference/api/pandas.DataFrame.reindex.md#pandas.DataFrame.reindex "pandas.DataFrame.reindex")와 [`align()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.align.html#pandas.DataFrame.align "(pandasref에서)") 메서드에서 `level` 매개변수를 사용하면 한 레벨에 걸쳐 값을 브로드캐스팅하는 데 유용합니다. 예를 들면 다음과 같습니다.
 
 ```ipython
 In [82]: midx = pd.MultiIndex(
@@ -985,7 +985,7 @@ x zero  2.410179  1.450520
 
 ### `Index`나 `MultiIndex`의 이름 바꾸기
 
-[`rename()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.rename.html#pandas.DataFrame.rename "(pandasref에서)") 메서드는 `MultiIndex`의 레이블 이름을 바꾸는 데 사용하며, 보통 `DataFrame`의 열 이름을 바꾸는 데 사용합니다. `rename`의 `columns` 인수에는 이름을 바꾸려는 열만 포함하는 딕셔너리를 지정할 수 있습니다.
+[`rename()`](../reference/api/pandas.DataFrame.rename.md#pandas.DataFrame.rename "pandas.DataFrame.rename") 메서드는 `MultiIndex`의 레이블 이름을 바꾸는 데 사용하며, 보통 `DataFrame`의 열 이름을 바꾸는 데 사용합니다. `rename`의 `columns` 인수에는 이름을 바꾸려는 열만 포함하는 딕셔너리를 지정할 수 있습니다.
 
 ```ipython
 In [94]: df.rename(columns={0: "col0", 1: "col1"})
@@ -1078,7 +1078,7 @@ RuntimeError: Cannot set name on a level of a MultiIndex. Use 'MultiIndex.set_na
 
 ## `MultiIndex` 정렬하기
 
-[`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")로 인덱싱된 객체를 효과적으로 인덱싱하고 슬라이싱하려면 정렬되어 있어야 합니다. 다른 인덱스와 마찬가지로 [`sort_index()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.sort_index.html#pandas.DataFrame.sort_index "(pandasref에서)")를 사용할 수 있습니다.
+[`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")로 인덱싱된 객체를 효과적으로 인덱싱하고 슬라이싱하려면 정렬되어 있어야 합니다. 다른 인덱스와 마찬가지로 [`sort_index()`](../reference/api/pandas.DataFrame.sort_index.md#pandas.DataFrame.sort_index "pandas.DataFrame.sort_index")를 사용할 수 있습니다.
 
 ```ipython
 In [103]: import random
@@ -1089,50 +1089,50 @@ In [105]: s = pd.Series(np.random.randn(8), index=pd.MultiIndex.from_tuples(tupl
 
 In [106]: s
 Out[106]: 
-foo  two    0.206053
-qux  one   -0.251905
-     two   -2.213588
-bar  two    1.063327
+baz  two    0.206053
+foo  one   -0.251905
+qux  one   -2.213588
+     two    1.063327
 baz  one    1.266143
-bar  one    0.299368
-foo  one   -0.863838
-baz  two    0.408204
+foo  two    0.299368
+bar  one   -0.863838
+     two    0.408204
 dtype: float64
 
 In [107]: s.sort_index()
 Out[107]: 
-bar  one    0.299368
-     two    1.063327
-baz  one    1.266143
+bar  one   -0.863838
      two    0.408204
-foo  one   -0.863838
+baz  one    1.266143
      two    0.206053
-qux  one   -0.251905
-     two   -2.213588
+foo  one   -0.251905
+     two    0.299368
+qux  one   -2.213588
+     two    1.063327
 dtype: float64
 
 In [108]: s.sort_index(level=0)
 Out[108]: 
-bar  one    0.299368
-     two    1.063327
-baz  one    1.266143
+bar  one   -0.863838
      two    0.408204
-foo  one   -0.863838
+baz  one    1.266143
      two    0.206053
-qux  one   -0.251905
-     two   -2.213588
+foo  one   -0.251905
+     two    0.299368
+qux  one   -2.213588
+     two    1.063327
 dtype: float64
 
 In [109]: s.sort_index(level=1)
 Out[109]: 
-bar  one    0.299368
+bar  one   -0.863838
 baz  one    1.266143
-foo  one   -0.863838
-qux  one   -0.251905
-bar  two    1.063327
-baz  two    0.408204
-foo  two    0.206053
-qux  two   -2.213588
+foo  one   -0.251905
+qux  one   -2.213588
+bar  two    0.408204
+baz  two    0.206053
+foo  two    0.299368
+qux  two    1.063327
 dtype: float64
 ```
 
@@ -1144,27 +1144,27 @@ In [110]: s.index = s.index.set_names(["L1", "L2"])
 In [111]: s.sort_index(level="L1")
 Out[111]: 
 L1   L2 
-bar  one    0.299368
-     two    1.063327
-baz  one    1.266143
+bar  one   -0.863838
      two    0.408204
-foo  one   -0.863838
+baz  one    1.266143
      two    0.206053
-qux  one   -0.251905
-     two   -2.213588
+foo  one   -0.251905
+     two    0.299368
+qux  one   -2.213588
+     two    1.063327
 dtype: float64
 
 In [112]: s.sort_index(level="L2")
 Out[112]: 
 L1   L2 
-bar  one    0.299368
+bar  one   -0.863838
 baz  one    1.266143
-foo  one   -0.863838
-qux  one   -0.251905
-bar  two    1.063327
-baz  two    0.408204
-foo  two    0.206053
-qux  two   -2.213588
+foo  one   -0.251905
+qux  one   -2.213588
+bar  two    0.408204
+baz  two    0.206053
+foo  two    0.299368
+qux  two    1.063327
 dtype: float64
 ```
 
@@ -1416,8 +1416,8 @@ In [143]: random.shuffle(indexer)
 In [144]: %timeit arr[indexer]
    .....: %timeit arr.take(indexer, axis=0)
    .....: 
-180 us +- 3.98 us per loop (mean +- std. dev. of 7 runs, 10,000 loops each)
-45.5 us +- 2.46 us per loop (mean +- std. dev. of 7 runs, 10,000 loops each)
+132 us +- 3.4 us per loop (mean +- std. dev. of 7 runs, 10,000 loops each)
+37.9 us +- 7.07 us per loop (mean +- std. dev. of 7 runs, 10,000 loops each)
 ```
 
 ```ipython
@@ -1426,8 +1426,8 @@ In [145]: ser = pd.Series(arr[:, 0])
 In [146]: %timeit ser.iloc[indexer]
    .....: %timeit ser.take(indexer)
    .....: 
-63.2 us +- 3.9 us per loop (mean +- std. dev. of 7 runs, 10,000 loops each)
-62.7 us +- 4.54 us per loop (mean +- std. dev. of 7 runs, 10,000 loops each)
+66.4 us +- 3.34 us per loop (mean +- std. dev. of 7 runs, 10,000 loops each)
+61.9 us +- 3.94 us per loop (mean +- std. dev. of 7 runs, 10,000 loops each)
 ```
 
 ## 인덱스 타입
@@ -1438,7 +1438,7 @@ In [146]: %timeit ser.iloc[indexer]
 
 ### CategoricalIndex
 
-[`CategoricalIndex`](https://pandas.pydata.org/docs/reference/api/pandas.CategoricalIndex.html#pandas.CategoricalIndex "(pandasref에서)")는 중복이 있는 인덱싱을 지원하는 데 유용한 인덱스 타입입니다. 이는 [`Categorical`](https://pandas.pydata.org/docs/reference/api/pandas.Categorical.html#pandas.Categorical "(pandasref에서)")을 감싸는 컨테이너이며, 중복 요소가 많은 인덱스를 효율적으로 인덱싱하고 저장할 수 있게 합니다.
+[`CategoricalIndex`](https://pandas.pydata.org/docs/reference/api/pandas.CategoricalIndex.html#pandas.CategoricalIndex "(pandasref에서)")는 중복이 있는 인덱싱을 지원하는 데 유용한 인덱스 타입입니다. 이는 [`Categorical`](../reference/api/pandas.Categorical.md#pandas.Categorical "pandas.Categorical")을 감싸는 컨테이너이며, 중복 요소가 많은 인덱스를 효율적으로 인덱싱하고 저장할 수 있게 합니다.
 
 ```ipython
 In [147]: from pandas.api.types import CategoricalDtype
@@ -1615,7 +1615,7 @@ c  1
 
 ### RangeIndex
 
-[`RangeIndex`](https://pandas.pydata.org/docs/reference/api/pandas.RangeIndex.html#pandas.RangeIndex "(pandasref에서)")는 모든 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")과 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 객체에 기본 인덱스를 제공하는 [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)")의 서브클래스입니다. `RangeIndex`는 단조로운 순서 집합을 나타낼 수 있는 `Index`의 최적화된 버전입니다. 이는 Python의 [range 타입](https://docs.python.org/3/library/stdtypes.html#typesseq-range)과 유사합니다. `RangeIndex`의 dtype은 항상 `int64`입니다.
+[`RangeIndex`](https://pandas.pydata.org/docs/reference/api/pandas.RangeIndex.html#pandas.RangeIndex "(pandasref에서)")는 모든 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")과 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series") 객체에 기본 인덱스를 제공하는 [`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index")의 서브클래스입니다. `RangeIndex`는 단조로운 순서 집합을 나타낼 수 있는 `Index`의 최적화된 버전입니다. 이는 Python의 [range 타입](https://docs.python.org/3/library/stdtypes.html#typesseq-range)과 유사합니다. `RangeIndex`의 dtype은 항상 `int64`입니다.
 
 ```ipython
 In [176]: idx = pd.RangeIndex(5)
@@ -1624,7 +1624,7 @@ In [177]: idx
 Out[177]: RangeIndex(start=0, stop=5, step=1)
 ```
 
-`RangeIndex`는 모든 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")과 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 객체의 기본 인덱스입니다.
+`RangeIndex`는 모든 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")과 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series") 객체의 기본 인덱스입니다.
 
 ```ipython
 In [178]: ser = pd.Series([1, 2, 3])
@@ -1641,7 +1641,7 @@ In [182]: df.columns
 Out[182]: RangeIndex(start=0, stop=2, step=1)
 ```
 
-`RangeIndex`는 `int64` dtype의 [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)")와 비슷하게 동작합니다. 결과를 `RangeIndex`로 나타낼 수 없지만 정수 dtype이어야 하는 `RangeIndex` 연산은 `int64`의 `Index`로 변환됩니다. 예를 들면 다음과 같습니다.
+`RangeIndex`는 `int64` dtype의 [`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index")와 비슷하게 동작합니다. 결과를 `RangeIndex`로 나타낼 수 없지만 정수 dtype이어야 하는 `RangeIndex` 연산은 `int64`의 `Index`로 변환됩니다. 예를 들면 다음과 같습니다.
 
 ```ipython
 In [183]: idx[[0, 2]]
@@ -1650,7 +1650,7 @@ Out[183]: RangeIndex(start=0, stop=4, step=2)
 
 ### 구간
 
-[`Interval`](https://pandas.pydata.org/docs/reference/api/pandas.Interval.html#pandas.Interval "(pandasref에서)")은 단일 구간을 나타내고, 구간의 모음은 (해당 dtype이 `IntervalDtype`인) [`IntervalIndex`](https://pandas.pydata.org/docs/reference/api/pandas.IntervalIndex.html#pandas.IntervalIndex "(pandasref에서)")에 담을 수 있습니다. 이들은 함께 pandas에서 구간 표기법을 일급으로 지원합니다. `IntervalIndex`를 사용하면 몇 가지 고유한 인덱싱을 할 수 있으며, [`cut()`](https://pandas.pydata.org/docs/reference/api/pandas.cut.html#pandas.cut "(pandasref에서)")과 [`qcut()`](https://pandas.pydata.org/docs/reference/api/pandas.qcut.html#pandas.qcut "(pandasref에서)")에서 범주의 반환 타입으로도 사용됩니다.
+[`Interval`](https://pandas.pydata.org/docs/reference/api/pandas.Interval.html#pandas.Interval "(pandasref에서)")은 단일 구간을 나타내고, 구간의 모음은 (해당 dtype이 `IntervalDtype`인) [`IntervalIndex`](https://pandas.pydata.org/docs/reference/api/pandas.IntervalIndex.html#pandas.IntervalIndex "(pandasref에서)")에 담을 수 있습니다. 이들은 함께 pandas에서 구간 표기법을 일급으로 지원합니다. `IntervalIndex`를 사용하면 몇 가지 고유한 인덱싱을 할 수 있으며, [`cut()`](../reference/api/pandas.cut.md#pandas.cut "pandas.cut")과 [`qcut()`](../reference/api/pandas.qcut.md#pandas.qcut "pandas.qcut")에서 범주의 반환 타입으로도 사용됩니다.
 
 #### `Interval` 스칼라
 
@@ -1718,7 +1718,7 @@ In [198]: iv.overlaps(pd.Interval(5, 10, closed="both"))
 Out[198]: True
 ```
 
-끝점은 [`Timestamp`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.html#pandas.Timestamp "(pandasref에서)")나 [`Timedelta`](https://pandas.pydata.org/docs/reference/api/pandas.Timedelta.html#pandas.Timedelta "(pandasref에서)") 값일 수도 있어서, `Interval`은 시간 범위를 나타내는 데 유용합니다.
+끝점은 [`Timestamp`](../reference/api/pandas.Timestamp.md#pandas.Timestamp "pandas.Timestamp")나 [`Timedelta`](../reference/api/pandas.Timedelta.md#pandas.Timedelta "pandas.Timedelta") 값일 수도 있어서, `Interval`은 시간 범위를 나타내는 데 유용합니다.
 
 ```ipython
 In [199]: pd.Interval(pd.Timestamp("2017-01-01"), pd.Timestamp("2017-01-08"))
@@ -1845,7 +1845,7 @@ Out[210]:
 
 #### `cut`과 `qcut`으로 데이터를 구간으로 나누기
 
-[`cut()`](https://pandas.pydata.org/docs/reference/api/pandas.cut.html#pandas.cut "(pandasref에서)")과 [`qcut()`](https://pandas.pydata.org/docs/reference/api/pandas.qcut.html#pandas.qcut "(pandasref에서)")은 모두 `Categorical` 객체를 반환하며, 이들이 만드는 구간은 `.categories` 어트리뷰트에 `IntervalIndex`로 저장됩니다.
+[`cut()`](../reference/api/pandas.cut.md#pandas.cut "pandas.cut")과 [`qcut()`](../reference/api/pandas.qcut.md#pandas.qcut "pandas.qcut")은 모두 `Categorical` 객체를 반환하며, 이들이 만드는 구간은 `.categories` 어트리뷰트에 `IntervalIndex`로 저장됩니다.
 
 ```ipython
 In [211]: c = pd.cut(range(4), bins=2)
@@ -1859,7 +1859,7 @@ In [213]: c.categories
 Out[213]: IntervalIndex([(-0.003, 1.5], (1.5, 3.0]], dtype='interval[float64, right]')
 ```
 
-[`cut()`](https://pandas.pydata.org/docs/reference/api/pandas.cut.html#pandas.cut "(pandasref에서)")의 `bins` 인수에는 `IntervalIndex`도 지정할 수 있으며, 이를 통해 유용한 pandas 관용구를 사용할 수 있습니다. 먼저 어떤 데이터와 고정된 수로 설정한 `bins`로 [`cut()`](https://pandas.pydata.org/docs/reference/api/pandas.cut.html#pandas.cut "(pandasref에서)")을 호출해 구간을 생성합니다. 그런 다음 이후 [`cut()`](https://pandas.pydata.org/docs/reference/api/pandas.cut.html#pandas.cut "(pandasref에서)")을 호출할 때 `.categories`의 값을 `bins` 인수로 전달하면서, 같은 구간으로 나눌 새 데이터를 제공합니다.
+[`cut()`](../reference/api/pandas.cut.md#pandas.cut "pandas.cut")의 `bins` 인수에는 `IntervalIndex`도 지정할 수 있으며, 이를 통해 유용한 pandas 관용구를 사용할 수 있습니다. 먼저 어떤 데이터와 고정된 수로 설정한 `bins`로 [`cut()`](../reference/api/pandas.cut.md#pandas.cut "pandas.cut")을 호출해 구간을 생성합니다. 그런 다음 이후 [`cut()`](../reference/api/pandas.cut.md#pandas.cut "pandas.cut")을 호출할 때 `.categories`의 값을 `bins` 인수로 전달하면서, 같은 구간으로 나눌 새 데이터를 제공합니다.
 
 ```ipython
 In [214]: pd.cut([0, 3, 5, 1], bins=c.categories)

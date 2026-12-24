@@ -82,7 +82,7 @@ In [1]: import pandas as pd
   Name: Name, Length: 891, dtype: object
   ```
 
-  [`Series.str.split()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.split.html#pandas.Series.str.split "(pandasref에서)") 메서드를 사용하면 각 값이 2개 요소의 리스트로 반환됩니다. 첫 번째 요소는 쉼표 앞부분이고 두 번째 요소는 쉼표 뒷부분입니다.
+  [`Series.str.split()`](../../reference/api/pandas.Series.str.split.md#pandas.Series.str.split "pandas.Series.str.split") 메서드를 사용하면 각 값이 2개 요소의 리스트로 반환됩니다. 첫 번째 요소는 쉼표 앞부분이고 두 번째 요소는 쉼표 뒷부분입니다.
 
   ```ipython
   In [6]: titanic["Surname"] = titanic["Name"].str.split(",").str.get(0)
@@ -103,7 +103,7 @@ In [1]: import pandas as pd
   Name: Surname, Length: 891, dtype: object
   ```
 
-  성을 나타내는 첫 부분(요소 0)만 필요하므로, 다시 `str` 접근자를 사용하고 [`Series.str.get()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.get.html#pandas.Series.str.get "(pandasref에서)")을 적용해 해당 부분을 추출할 수 있습니다. 실제로 이 문자열 함수들을 이어 붙여 여러 함수를 한 번에 결합할 수 있습니다!
+  성을 나타내는 첫 부분(요소 0)만 필요하므로, 다시 `str` 접근자를 사용하고 [`Series.str.get()`](../../reference/api/pandas.Series.str.get.md#pandas.Series.str.get "pandas.Series.str.get")을 적용해 해당 부분을 추출할 수 있습니다. 실제로 이 문자열 함수들을 이어 붙여 여러 함수를 한 번에 결합할 수 있습니다!
 
 사용자 안내서로 이동
 
@@ -139,11 +139,11 @@ In [1]: import pandas as pd
 
   (*그의 이야기가 궁금하신가요? 다음을 참고하세요:* [Wikipedia](https://en.wikipedia.org/wiki/No%C3%ABl_Leslie,_Countess_of_Rothes)*!*)
 
-  문자열 메서드 [`Series.str.contains()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.contains.html#pandas.Series.str.contains "(pandasref에서)")는 `Name` 열의 각 값에 대해 문자열에 `Countess`라는 단어가 들어 있는지 확인하고, 각 값에 대해 `True`(`Countess`가 이름의 일부임) 또는 `False`(`Countess`가 이름의 일부가 아님)를 반환합니다. 이 출력은 [데이터 부분 선택 튜토리얼](03_subset_data.md#min-tut-03-subset)에서 소개한 조건부(불리언) 인덱싱으로 데이터를 부분 선택하는 데 사용할 수 있습니다. 타이타닉에는 백작 부인이 한 명뿐이었으므로 결과로 한 행을 얻습니다.
+  문자열 메서드 [`Series.str.contains()`](../../reference/api/pandas.Series.str.contains.md#pandas.Series.str.contains "pandas.Series.str.contains")는 `Name` 열의 각 값에 대해 문자열에 `Countess`라는 단어가 들어 있는지 확인하고, 각 값에 대해 `True`(`Countess`가 이름의 일부임) 또는 `False`(`Countess`가 이름의 일부가 아님)를 반환합니다. 이 출력은 [데이터 부분 선택 튜토리얼](03_subset_data.md#min-tut-03-subset)에서 소개한 조건부(불리언) 인덱싱으로 데이터를 부분 선택하는 데 사용할 수 있습니다. 타이타닉에는 백작 부인이 한 명뿐이었으므로 결과로 한 행을 얻습니다.
 
 참고
 
-[`Series.str.contains()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.contains.html#pandas.Series.str.contains "(pandasref에서)")와 [`Series.str.extract()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.extract.html#pandas.Series.str.extract "(pandasref에서)") 메서드는 [정규 표현식](https://docs.python.org/3/library/re.html)을 받으므로 더 강력한 문자열 추출도 지원하지만, 이는 이 튜토리얼의 범위를 벗어납니다.
+[`Series.str.contains()`](../../reference/api/pandas.Series.str.contains.md#pandas.Series.str.contains "pandas.Series.str.contains")와 [`Series.str.extract()`](../../reference/api/pandas.Series.str.extract.md#pandas.Series.str.extract "pandas.Series.str.extract") 메서드는 [정규 표현식](https://docs.python.org/3/library/re.html)을 받으므로 더 강력한 문자열 추출도 지원하지만, 이는 이 튜토리얼의 범위를 벗어납니다.
 
 사용자 안내서로 이동
 
@@ -168,14 +168,14 @@ In [1]: import pandas as pd
   Name: Name, Length: 891, dtype: int64
   ```
 
-  가장 긴 이름을 찾으려면 먼저 `Name` 열의 각 이름의 길이를 구해야 합니다. pandas 문자열 메서드를 사용하면 [`Series.str.len()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.len.html#pandas.Series.str.len "(pandasref에서)") 함수가 각 이름에 개별적으로(요소별로) 적용됩니다.
+  가장 긴 이름을 찾으려면 먼저 `Name` 열의 각 이름의 길이를 구해야 합니다. pandas 문자열 메서드를 사용하면 [`Series.str.len()`](../../reference/api/pandas.Series.str.len.md#pandas.Series.str.len "pandas.Series.str.len") 함수가 각 이름에 개별적으로(요소별로) 적용됩니다.
 
   ```ipython
   In [11]: titanic["Name"].str.len().idxmax()
   Out[11]: 307
   ```
 
-  다음으로 테이블에서 이름 길이가 가장 긴 위치, 가급적이면 인덱스 레이블을 구해야 합니다. [`idxmax()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.idxmax.html#pandas.Series.idxmax "(pandasref에서)") 메서드가 바로 그 일을 합니다. 이는 문자열 메서드가 아니고 정수에 적용되므로 `str`을 사용하지 않습니다.
+  다음으로 테이블에서 이름 길이가 가장 긴 위치, 가급적이면 인덱스 레이블을 구해야 합니다. [`idxmax()`](../../reference/api/pandas.Series.idxmax.md#pandas.Series.idxmax "pandas.Series.idxmax") 메서드가 바로 그 일을 합니다. 이는 문자열 메서드가 아니고 정수에 적용되므로 `str`을 사용하지 않습니다.
 
   ```ipython
   In [12]: titanic.loc[titanic["Name"].str.len().idxmax(), "Name"]
@@ -205,11 +205,11 @@ In [1]: import pandas as pd
   Name: Sex_short, Length: 891, dtype: str
   ```
 
-  [`replace()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.replace.html#pandas.Series.replace "(pandasref에서)")는 문자열 메서드는 아니지만, 매핑이나 어휘를 사용해 특정 값을 변환하는 편리한 방법을 제공합니다. 매핑 `{from: to}`를 정의하는 `dictionary`가 필요합니다.
+  [`replace()`](../../reference/api/pandas.Series.replace.md#pandas.Series.replace "pandas.Series.replace")는 문자열 메서드는 아니지만, 매핑이나 어휘를 사용해 특정 값을 변환하는 편리한 방법을 제공합니다. 매핑 `{from: to}`를 정의하는 `dictionary`가 필요합니다.
 
 경고
 
-특정 문자 집합을 바꾸는 [`replace()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.replace.html#pandas.Series.str.replace "(pandasref에서)") 메서드도 있습니다. 그러나 여러 값의 매핑이 있을 때는 다음과 같이 됩니다.
+특정 문자 집합을 바꾸는 [`replace()`](../../reference/api/pandas.Series.str.replace.md#pandas.Series.str.replace "pandas.Series.str.replace") 메서드도 있습니다. 그러나 여러 값의 매핑이 있을 때는 다음과 같이 됩니다.
 
 ```python
 titanic["Sex_short"] = titanic["Sex"].str.replace("female", "F")

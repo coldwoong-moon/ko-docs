@@ -6,7 +6,7 @@
 
 개요는 [Group by: 분할-적용-결합](../user_guide/groupby.md#groupby)를 참고하세요.
 
-`pandas.api.typing.DataFrameGroupBy`와 `pandas.api.typing.SeriesGroupBy` 인스턴스는 각각 groupby 호출인 [`pandas.DataFrame.groupby()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.groupby.html#pandas.DataFrame.groupby "(pandasref에서)")와 [`pandas.Series.groupby()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.groupby.html#pandas.Series.groupby "(pandasref에서)")가 반환합니다.
+`pandas.api.typing.DataFrameGroupBy`와 `pandas.api.typing.SeriesGroupBy` 인스턴스는 각각 groupby 호출인 [`pandas.DataFrame.groupby()`](api/pandas.DataFrame.groupby.md#pandas.DataFrame.groupby "pandas.DataFrame.groupby")와 [`pandas.Series.groupby()`](api/pandas.Series.groupby.md#pandas.Series.groupby "pandas.Series.groupby")가 반환합니다.
 
 ## 인덱싱, 반복
 
@@ -14,38 +14,38 @@
 | --- | --- |
 | [`DataFrameGroupBy.__iter__`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.__iter__.html#pandas.api.typing.DataFrameGroupBy.__iter__ "(pandasref에서)")() | GroupBy 이터레이터입니다. |
 | [`SeriesGroupBy.__iter__`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.SeriesGroupBy.__iter__.html#pandas.api.typing.SeriesGroupBy.__iter__ "(pandasref에서)")() | GroupBy 이터레이터입니다. |
-| [`DataFrameGroupBy.groups`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.groups.html#pandas.api.typing.DataFrameGroupBy.groups "(pandasref에서)") | 딕셔너리 {그룹 이름 -> 그룹 레이블}입니다. |
+| [`DataFrameGroupBy.groups`](api/pandas.api.typing.DataFrameGroupBy.groups.md#pandas.api.typing.DataFrameGroupBy.groups "pandas.api.typing.DataFrameGroupBy.groups") | 딕셔너리 {그룹 이름 -> 그룹 레이블}입니다. |
 | [`SeriesGroupBy.groups`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.SeriesGroupBy.groups.html#pandas.api.typing.SeriesGroupBy.groups "(pandasref에서)") | 딕셔너리 {그룹 이름 -> 그룹 레이블}입니다. |
 | [`DataFrameGroupBy.indices`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.indices.html#pandas.api.typing.DataFrameGroupBy.indices "(pandasref에서)") | 딕셔너리 {그룹 이름 -> 그룹 인덱스}입니다. |
 | [`SeriesGroupBy.indices`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.SeriesGroupBy.indices.html#pandas.api.typing.SeriesGroupBy.indices "(pandasref에서)") | 딕셔너리 {그룹 이름 -> 그룹 인덱스}입니다. |
-| [`DataFrameGroupBy.get_group`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.get_group.html#pandas.api.typing.DataFrameGroupBy.get_group "(pandasref에서)")(name) | 제공된 이름의 그룹으로 DataFrame을 생성합니다. |
+| [`DataFrameGroupBy.get_group`](api/pandas.api.typing.DataFrameGroupBy.get_group.md#pandas.api.typing.DataFrameGroupBy.get_group "pandas.api.typing.DataFrameGroupBy.get_group")(name) | 제공된 이름의 그룹으로 DataFrame을 생성합니다. |
 | [`SeriesGroupBy.get_group`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.SeriesGroupBy.get_group.html#pandas.api.typing.SeriesGroupBy.get_group "(pandasref에서)")(name) | 제공된 이름의 그룹으로 DataFrame을 생성합니다. |
 
 |  |  |
 | --- | --- |
-| [`Grouper`](https://pandas.pydata.org/docs/reference/api/pandas.Grouper.html#pandas.Grouper "(pandasref에서)")(*args, **kwargs) | Grouper를 사용하면 객체에 대한 groupby 지시를 지정할 수 있습니다. |
+| [`Grouper`](api/pandas.Grouper.md#pandas.Grouper "pandas.Grouper")(*args, **kwargs) | Grouper를 사용하면 객체에 대한 groupby 지시를 지정할 수 있습니다. |
 
 ## 함수 적용 도우미
 
 |  |  |
 | --- | --- |
-| [`NamedAgg`](https://pandas.pydata.org/docs/reference/api/pandas.NamedAgg.html#pandas.NamedAgg "(pandasref에서)")(column, aggfunc, *args, **kwargs) | 출력 열 이름을 제어하면서 열별로 집계하기 위한 도우미입니다. |
+| [`NamedAgg`](api/pandas.NamedAgg.md#pandas.NamedAgg "pandas.NamedAgg")(column, aggfunc, *args, **kwargs) | 출력 열 이름을 제어하면서 열별로 집계하기 위한 도우미입니다. |
 
 ## 함수 적용
 
 |  |  |
 | --- | --- |
 | [`SeriesGroupBy.apply`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.SeriesGroupBy.apply.html#pandas.api.typing.SeriesGroupBy.apply "(pandasref에서)")(func, *args, **kwargs) | 함수 `func`를 그룹별로 적용하고 결과를 결합합니다. |
-| [`DataFrameGroupBy.apply`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.apply.html#pandas.api.typing.DataFrameGroupBy.apply "(pandasref에서)")(func, *args[, ...]) | 함수 `func`를 그룹별로 적용하고 결과를 결합합니다. |
+| [`DataFrameGroupBy.apply`](api/pandas.api.typing.DataFrameGroupBy.apply.md#pandas.api.typing.DataFrameGroupBy.apply "pandas.api.typing.DataFrameGroupBy.apply")(func, *args[, ...]) | 함수 `func`를 그룹별로 적용하고 결과를 결합합니다. |
 | [`SeriesGroupBy.agg`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.SeriesGroupBy.agg.html#pandas.api.typing.SeriesGroupBy.agg "(pandasref에서)")([func, engine, engine_kwargs]) | 하나 이상의 연산으로 집계합니다. |
-| [`DataFrameGroupBy.agg`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.agg.html#pandas.api.typing.DataFrameGroupBy.agg "(pandasref에서)")([func, engine, ...]) | 하나 이상의 연산으로 집계합니다. |
+| [`DataFrameGroupBy.agg`](api/pandas.api.typing.DataFrameGroupBy.agg.md#pandas.api.typing.DataFrameGroupBy.agg "pandas.api.typing.DataFrameGroupBy.agg")([func, engine, ...]) | 하나 이상의 연산으로 집계합니다. |
 | [`SeriesGroupBy.aggregate`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.SeriesGroupBy.aggregate.html#pandas.api.typing.SeriesGroupBy.aggregate "(pandasref에서)")([func, engine, ...]) | 하나 이상의 연산으로 집계합니다. |
-| [`DataFrameGroupBy.aggregate`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.aggregate.html#pandas.api.typing.DataFrameGroupBy.aggregate "(pandasref에서)")([func, engine, ...]) | 하나 이상의 연산으로 집계합니다. |
+| [`DataFrameGroupBy.aggregate`](api/pandas.api.typing.DataFrameGroupBy.aggregate.md#pandas.api.typing.DataFrameGroupBy.aggregate "pandas.api.typing.DataFrameGroupBy.aggregate")([func, engine, ...]) | 하나 이상의 연산으로 집계합니다. |
 | [`SeriesGroupBy.transform`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.SeriesGroupBy.transform.html#pandas.api.typing.SeriesGroupBy.transform "(pandasref에서)")(func, *args[, ...]) | 각 그룹에 대해 인덱스가 같은 Series를 만드는 함수를 호출합니다. |
-| [`DataFrameGroupBy.transform`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.transform.html#pandas.api.typing.DataFrameGroupBy.transform "(pandasref에서)")([func, engine, ...]) | 각 그룹에 대해 인덱스가 같은 DataFrame을 만드는 함수를 호출합니다. |
+| [`DataFrameGroupBy.transform`](api/pandas.api.typing.DataFrameGroupBy.transform.md#pandas.api.typing.DataFrameGroupBy.transform "pandas.api.typing.DataFrameGroupBy.transform")([func, engine, ...]) | 각 그룹에 대해 인덱스가 같은 DataFrame을 만드는 함수를 호출합니다. |
 | [`SeriesGroupBy.pipe`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.SeriesGroupBy.pipe.html#pandas.api.typing.SeriesGroupBy.pipe "(pandasref에서)")(func, *args, **kwargs) | 이 GroupBy 객체에 `func`를 인수와 함께 적용하고 그 결과를 반환합니다. |
-| [`DataFrameGroupBy.pipe`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.pipe.html#pandas.api.typing.DataFrameGroupBy.pipe "(pandasref에서)")(func, *args, **kwargs) | 이 GroupBy 객체에 `func`를 인수와 함께 적용하고 그 결과를 반환합니다. |
-| [`DataFrameGroupBy.filter`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.filter.html#pandas.api.typing.DataFrameGroupBy.filter "(pandasref에서)")(func[, dropna]) | 기준을 만족하지 않는 그룹의 요소를 걸러 냅니다. |
+| [`DataFrameGroupBy.pipe`](api/pandas.api.typing.DataFrameGroupBy.pipe.md#pandas.api.typing.DataFrameGroupBy.pipe "pandas.api.typing.DataFrameGroupBy.pipe")(func, *args, **kwargs) | 이 GroupBy 객체에 `func`를 인수와 함께 적용하고 그 결과를 반환합니다. |
+| [`DataFrameGroupBy.filter`](api/pandas.api.typing.DataFrameGroupBy.filter.md#pandas.api.typing.DataFrameGroupBy.filter "pandas.api.typing.DataFrameGroupBy.filter")(func[, dropna]) | 기준을 만족하지 않는 그룹의 요소를 걸러 냅니다. |
 | [`SeriesGroupBy.filter`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.SeriesGroupBy.filter.html#pandas.api.typing.SeriesGroupBy.filter "(pandasref에서)")(func[, dropna]) | 기준을 만족하지 않는 그룹의 요소를 걸러 냅니다. |
 
 ## `DataFrameGroupBy` 계산 / 기술 통계
@@ -57,49 +57,49 @@
 | [`DataFrameGroupBy.bfill`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.bfill.html#pandas.api.typing.DataFrameGroupBy.bfill "(pandasref에서)")([limit]) | 값을 역방향으로 채웁니다. |
 | [`DataFrameGroupBy.corr`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.corr.html#pandas.api.typing.DataFrameGroupBy.corr "(pandasref에서)")([method, min_periods, ...]) | NA/null 값을 제외하고 열의 쌍별 상관관계를 계산합니다. |
 | [`DataFrameGroupBy.corrwith`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.corrwith.html#pandas.api.typing.DataFrameGroupBy.corrwith "(pandasref에서)")(other[, drop, ...]) | (사용 중단됨) 쌍별 상관관계를 계산합니다. |
-| [`DataFrameGroupBy.count`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.count.html#pandas.api.typing.DataFrameGroupBy.count "(pandasref에서)")() | 결측값을 제외하고 그룹의 개수를 계산합니다. |
+| [`DataFrameGroupBy.count`](api/pandas.api.typing.DataFrameGroupBy.count.md#pandas.api.typing.DataFrameGroupBy.count "pandas.api.typing.DataFrameGroupBy.count")() | 결측값을 제외하고 그룹의 개수를 계산합니다. |
 | [`DataFrameGroupBy.cov`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.cov.html#pandas.api.typing.DataFrameGroupBy.cov "(pandasref에서)")([min_periods, ddof, ...]) | NA/null 값을 제외하고 열의 쌍별 공분산을 계산합니다. |
 | [`DataFrameGroupBy.cumcount`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.cumcount.html#pandas.api.typing.DataFrameGroupBy.cumcount "(pandasref에서)")([ascending]) | 각 그룹의 항목에 0부터 그 그룹의 길이 - 1까지 번호를 매깁니다. |
 | [`DataFrameGroupBy.cummax`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.cummax.html#pandas.api.typing.DataFrameGroupBy.cummax "(pandasref에서)")([numeric_only, skipna]) | 각 그룹의 누적 최댓값입니다. |
 | [`DataFrameGroupBy.cummin`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.cummin.html#pandas.api.typing.DataFrameGroupBy.cummin "(pandasref에서)")([numeric_only, skipna]) | 각 그룹의 누적 최솟값입니다. |
 | [`DataFrameGroupBy.cumprod`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.cumprod.html#pandas.api.typing.DataFrameGroupBy.cumprod "(pandasref에서)")([numeric_only, skipna]) | 각 그룹의 누적 곱입니다. |
 | [`DataFrameGroupBy.cumsum`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.cumsum.html#pandas.api.typing.DataFrameGroupBy.cumsum "(pandasref에서)")([numeric_only, skipna]) | 각 그룹의 누적 합입니다. |
-| [`DataFrameGroupBy.describe`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.describe.html#pandas.api.typing.DataFrameGroupBy.describe "(pandasref에서)")([percentiles, ...]) | 각 그룹의 기술 통계를 생성합니다. |
+| [`DataFrameGroupBy.describe`](api/pandas.api.typing.DataFrameGroupBy.describe.md#pandas.api.typing.DataFrameGroupBy.describe "pandas.api.typing.DataFrameGroupBy.describe")([percentiles, ...]) | 각 그룹의 기술 통계를 생성합니다. |
 | [`DataFrameGroupBy.diff`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.diff.html#pandas.api.typing.DataFrameGroupBy.diff "(pandasref에서)")([periods]) | 요소의 1차 이산 차분입니다. |
 | [`DataFrameGroupBy.ewm`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.ewm.html#pandas.api.typing.DataFrameGroupBy.ewm "(pandasref에서)")([com, span, halflife, ...]) | 그룹별로 ewm 기능을 제공하는 ewm 그룹화 객체를 반환합니다. |
 | [`DataFrameGroupBy.expanding`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.expanding.html#pandas.api.typing.DataFrameGroupBy.expanding "(pandasref에서)")([min_periods, method]) | 그룹별로 확장 기능을 제공하는 확장 그룹화 객체를 반환합니다. |
 | [`DataFrameGroupBy.ffill`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.ffill.html#pandas.api.typing.DataFrameGroupBy.ffill "(pandasref에서)")([limit]) | 값을 앞에서부터 채웁니다(forward fill). |
-| [`DataFrameGroupBy.first`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.first.html#pandas.api.typing.DataFrameGroupBy.first "(pandasref에서)")([numeric_only, ...]) | 각 그룹 안에서 각 열의 첫 번째 항목을 계산합니다. |
-| [`DataFrameGroupBy.head`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.head.html#pandas.api.typing.DataFrameGroupBy.head "(pandasref에서)")([n]) | 각 그룹의 처음 n개 행을 반환합니다. |
+| [`DataFrameGroupBy.first`](api/pandas.api.typing.DataFrameGroupBy.first.md#pandas.api.typing.DataFrameGroupBy.first "pandas.api.typing.DataFrameGroupBy.first")([numeric_only, ...]) | 각 그룹 안에서 각 열의 첫 번째 항목을 계산합니다. |
+| [`DataFrameGroupBy.head`](api/pandas.api.typing.DataFrameGroupBy.head.md#pandas.api.typing.DataFrameGroupBy.head "pandas.api.typing.DataFrameGroupBy.head")([n]) | 각 그룹의 처음 n개 행을 반환합니다. |
 | [`DataFrameGroupBy.idxmax`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.idxmax.html#pandas.api.typing.DataFrameGroupBy.idxmax "(pandasref에서)")([skipna, numeric_only]) | 각 그룹에서 최댓값이 처음 나타나는 인덱스를 반환합니다. |
 | [`DataFrameGroupBy.idxmin`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.idxmin.html#pandas.api.typing.DataFrameGroupBy.idxmin "(pandasref에서)")([skipna, numeric_only]) | 각 그룹에서 최솟값이 처음 나타나는 인덱스를 반환합니다. |
-| [`DataFrameGroupBy.last`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.last.html#pandas.api.typing.DataFrameGroupBy.last "(pandasref에서)")([numeric_only, ...]) | 각 그룹 안에서 각 열의 마지막 항목을 계산합니다. |
-| [`DataFrameGroupBy.max`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.max.html#pandas.api.typing.DataFrameGroupBy.max "(pandasref에서)")([numeric_only, ...]) | 그룹 값의 최댓값을 계산합니다. |
-| [`DataFrameGroupBy.mean`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.mean.html#pandas.api.typing.DataFrameGroupBy.mean "(pandasref에서)")([numeric_only, ...]) | 결측값을 제외하고 그룹의 평균을 계산합니다. |
+| [`DataFrameGroupBy.last`](api/pandas.api.typing.DataFrameGroupBy.last.md#pandas.api.typing.DataFrameGroupBy.last "pandas.api.typing.DataFrameGroupBy.last")([numeric_only, ...]) | 각 그룹 안에서 각 열의 마지막 항목을 계산합니다. |
+| [`DataFrameGroupBy.max`](api/pandas.api.typing.DataFrameGroupBy.max.md#pandas.api.typing.DataFrameGroupBy.max "pandas.api.typing.DataFrameGroupBy.max")([numeric_only, ...]) | 그룹 값의 최댓값을 계산합니다. |
+| [`DataFrameGroupBy.mean`](api/pandas.api.typing.DataFrameGroupBy.mean.md#pandas.api.typing.DataFrameGroupBy.mean "pandas.api.typing.DataFrameGroupBy.mean")([numeric_only, ...]) | 결측값을 제외하고 그룹의 평균을 계산합니다. |
 | [`DataFrameGroupBy.median`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.median.html#pandas.api.typing.DataFrameGroupBy.median "(pandasref에서)")([numeric_only, skipna]) | 결측값을 제외하고 그룹의 중앙값을 계산합니다. |
-| [`DataFrameGroupBy.min`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.min.html#pandas.api.typing.DataFrameGroupBy.min "(pandasref에서)")([numeric_only, ...]) | 그룹 값의 최솟값을 계산합니다. |
+| [`DataFrameGroupBy.min`](api/pandas.api.typing.DataFrameGroupBy.min.md#pandas.api.typing.DataFrameGroupBy.min "pandas.api.typing.DataFrameGroupBy.min")([numeric_only, ...]) | 그룹 값의 최솟값을 계산합니다. |
 | [`DataFrameGroupBy.ngroup`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.ngroup.html#pandas.api.typing.DataFrameGroupBy.ngroup "(pandasref에서)")([ascending]) | 각 그룹에 0부터 그룹 수 - 1까지 번호를 매깁니다. |
 | [`DataFrameGroupBy.nth`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.nth.html#pandas.api.typing.DataFrameGroupBy.nth "(pandasref에서)") | (사용 중단됨) n이 정수이면 각 그룹에서 n번째 행을, 그렇지 않으면 행의 부분집합을 가져옵니다. |
-| [`DataFrameGroupBy.nunique`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.nunique.html#pandas.api.typing.DataFrameGroupBy.nunique "(pandasref에서)")([dropna]) | 각 위치의 고유한 요소 개수를 담은 DataFrame을 반환합니다. |
+| [`DataFrameGroupBy.nunique`](api/pandas.api.typing.DataFrameGroupBy.nunique.md#pandas.api.typing.DataFrameGroupBy.nunique "pandas.api.typing.DataFrameGroupBy.nunique")([dropna]) | 각 위치의 고유한 요소 개수를 담은 DataFrame을 반환합니다. |
 | [`DataFrameGroupBy.ohlc`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.ohlc.html#pandas.api.typing.DataFrameGroupBy.ohlc "(pandasref에서)")() | 결측값을 제외하고 그룹의 시가, 고가, 저가, 종가를 계산합니다. |
 | [`DataFrameGroupBy.pct_change`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.pct_change.html#pandas.api.typing.DataFrameGroupBy.pct_change "(pandasref에서)")([periods, ...]) | 그룹에서 각 값의 이전 항목에 대한 pct_change를 계산합니다. |
 | [`DataFrameGroupBy.prod`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.prod.html#pandas.api.typing.DataFrameGroupBy.prod "(pandasref에서)")([numeric_only, ...]) | 그룹 값의 곱을 계산합니다. |
 | [`DataFrameGroupBy.quantile`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.quantile.html#pandas.api.typing.DataFrameGroupBy.quantile "(pandasref에서)")([q, ...]) | numpy.percentile처럼 주어진 분위수에 해당하는 그룹 값을 반환합니다. |
 | [`DataFrameGroupBy.rank`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.rank.html#pandas.api.typing.DataFrameGroupBy.rank "(pandasref에서)")([method, ascending, ...]) | 각 그룹 안에서 값의 순위를 제공합니다. |
 | [`DataFrameGroupBy.resample`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.resample.html#pandas.api.typing.DataFrameGroupBy.resample "(pandasref에서)")(rule[, closed, ...]) | groupby의 각 그룹 안에서 리샘플링을 제공합니다. |
-| [`DataFrameGroupBy.rolling`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.rolling.html#pandas.api.typing.DataFrameGroupBy.rolling "(pandasref에서)")(window[, ...]) | 그룹별로 롤링 기능을 제공하는 롤링 그룹화 객체를 반환합니다. |
+| [`DataFrameGroupBy.rolling`](api/pandas.api.typing.DataFrameGroupBy.rolling.md#pandas.api.typing.DataFrameGroupBy.rolling "pandas.api.typing.DataFrameGroupBy.rolling")(window[, ...]) | 그룹별로 롤링 기능을 제공하는 롤링 그룹화 객체를 반환합니다. |
 | [`DataFrameGroupBy.sample`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.sample.html#pandas.api.typing.DataFrameGroupBy.sample "(pandasref에서)")([n, frac, replace, ...]) | 각 그룹에서 항목의 무작위 표본을 반환합니다. |
 | [`DataFrameGroupBy.sem`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.sem.html#pandas.api.typing.DataFrameGroupBy.sem "(pandasref에서)")([ddof, numeric_only, ...]) | 결측값을 제외하고 그룹 평균의 표준 오차를 계산합니다. |
 | [`DataFrameGroupBy.shift`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.shift.html#pandas.api.typing.DataFrameGroupBy.shift "(pandasref에서)")([periods, freq, ...]) | 각 그룹을 periods만큼의 관측값 수로 이동합니다. |
-| [`DataFrameGroupBy.size`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.size.html#pandas.api.typing.DataFrameGroupBy.size "(pandasref에서)")() | 그룹 크기를 계산합니다. |
+| [`DataFrameGroupBy.size`](api/pandas.api.typing.DataFrameGroupBy.size.md#pandas.api.typing.DataFrameGroupBy.size "pandas.api.typing.DataFrameGroupBy.size")() | 그룹 크기를 계산합니다. |
 | [`DataFrameGroupBy.skew`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.skew.html#pandas.api.typing.DataFrameGroupBy.skew "(pandasref에서)")([skipna, numeric_only]) | 그룹 안에서 비편향 왜도를 반환합니다. |
 | [`DataFrameGroupBy.kurt`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.kurt.html#pandas.api.typing.DataFrameGroupBy.kurt "(pandasref에서)")([skipna, numeric_only]) | 그룹 안에서 비편향 첨도를 반환합니다. |
-| [`DataFrameGroupBy.std`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.std.html#pandas.api.typing.DataFrameGroupBy.std "(pandasref에서)")([ddof, engine, ...]) | 결측값을 제외하고 그룹의 표준 편차를 계산합니다. |
-| [`DataFrameGroupBy.sum`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.sum.html#pandas.api.typing.DataFrameGroupBy.sum "(pandasref에서)")([numeric_only, ...]) | 그룹 값의 합을 계산합니다. |
+| [`DataFrameGroupBy.std`](api/pandas.api.typing.DataFrameGroupBy.std.md#pandas.api.typing.DataFrameGroupBy.std "pandas.api.typing.DataFrameGroupBy.std")([ddof, engine, ...]) | 결측값을 제외하고 그룹의 표준 편차를 계산합니다. |
+| [`DataFrameGroupBy.sum`](api/pandas.api.typing.DataFrameGroupBy.sum.md#pandas.api.typing.DataFrameGroupBy.sum "pandas.api.typing.DataFrameGroupBy.sum")([numeric_only, ...]) | 그룹 값의 합을 계산합니다. |
 | [`DataFrameGroupBy.var`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.var.html#pandas.api.typing.DataFrameGroupBy.var "(pandasref에서)")([ddof, engine, ...]) | 결측값을 제외하고 그룹의 분산을 계산합니다. |
 | [`DataFrameGroupBy.tail`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.tail.html#pandas.api.typing.DataFrameGroupBy.tail "(pandasref에서)")([n]) | 각 그룹의 마지막 n개 행을 반환합니다. |
 | [`DataFrameGroupBy.take`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.take.html#pandas.api.typing.DataFrameGroupBy.take "(pandasref에서)")(indices, **kwargs) | 각 그룹에서 주어진 *위치* 인덱스에 있는 요소를 반환합니다. |
-| [`DataFrameGroupBy.value_counts`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.value_counts.html#pandas.api.typing.DataFrameGroupBy.value_counts "(pandasref에서)")([subset, ...]) | 고유한 행의 개수를 담은 Series 또는 DataFrame을 반환합니다. |
+| [`DataFrameGroupBy.value_counts`](api/pandas.api.typing.DataFrameGroupBy.value_counts.md#pandas.api.typing.DataFrameGroupBy.value_counts "pandas.api.typing.DataFrameGroupBy.value_counts")([subset, ...]) | 고유한 행의 개수를 담은 Series 또는 DataFrame을 반환합니다. |
 
 ## `SeriesGroupBy` 계산 / 기술 통계
 
@@ -164,6 +164,6 @@
 | --- | --- |
 | [`DataFrameGroupBy.boxplot`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.boxplot.html#pandas.api.typing.DataFrameGroupBy.boxplot "(pandasref에서)")([subplots, column, ...]) | DataFrameGroupBy 데이터로 상자 그림을 그립니다. |
 | [`DataFrameGroupBy.hist`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.hist.html#pandas.api.typing.DataFrameGroupBy.hist "(pandasref에서)")([column, by, grid, ...]) | 각 그룹에 대해 DataFrame 열의 히스토그램을 그립니다. |
-| [`SeriesGroupBy.hist`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.SeriesGroupBy.hist.html#pandas.api.typing.SeriesGroupBy.hist "(pandasref에서)")([by, ax, grid, ...]) | `Series.hist()` API를 사용해 각 그룹 값의 히스토그램을 그립니다. |
+| [`SeriesGroupBy.hist`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.SeriesGroupBy.hist.html#pandas.api.typing.SeriesGroupBy.hist "(pandasref에서)")([by, ax, grid, ...]) | [`Series.hist()`](api/pandas.Series.hist.md) API를 사용해 각 그룹 값의 히스토그램을 그립니다. |
 | [`DataFrameGroupBy.plot`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.plot.html#pandas.api.typing.DataFrameGroupBy.plot "(pandasref에서)") | DataFrame의 그룹에 대한 그래프를 그립니다. |
 | [`SeriesGroupBy.plot`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.SeriesGroupBy.plot.html#pandas.api.typing.SeriesGroupBy.plot "(pandasref에서)") | Series의 그룹에 대한 그래프를 그립니다. |

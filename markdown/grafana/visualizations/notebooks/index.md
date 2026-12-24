@@ -4,7 +4,7 @@
 
 !!! note
 
-    노트북은 현재 [공개 미리 보기](https://grafana.com/docs/release-life-cycle/) 상태입니다. 기능 토글: `dashboard.notebooks`
+    노트북은 현재 [공개 프리뷰](https://grafana.com/docs/release-life-cycle/) 상태입니다. 기능 토글: `dashboard.notebooks`
 
 노트북은 Grafana의 단일 문서에 메모, 쿼리, 시각화를 결합합니다.
 문제를 조사하고, 찾은 내용을 설명하고, 근거 데이터를 팀과 공유하는 방법을 제공합니다.

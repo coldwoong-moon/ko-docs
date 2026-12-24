@@ -8,7 +8,7 @@ Grafana는 이러한 시크릿을 데이터베이스에 쓰기 전에 AES(Advanc
 
 !!! note
 
-    Grafana v9.0 이상은 기본적으로 [봉투 암호화](#envelope-encryption)를 사용합니다. 봉투 암호화는 암호화 과정에 간접 계층을 추가하며, 이로 인해 이전 버전의 Grafana에 [**암묵적인 호환성 파괴 변경**](#implicit-breaking-change)이 생깁니다.
+    Grafana v9.0 이상은 기본적으로 [봉투 암호화](#envelope-encryption)를 사용합니다. 봉투 암호화는 암호화 과정에 간접 계층을 추가하며, 이로 인해 이전 버전의 Grafana에 [**암묵적인 호환성을 깨는 변경**](#implicit-breaking-change)이 생깁니다.
 
 봉투 암호화를 사용하는 Grafana 인스턴스를 운영하는 방법에 대한 자세한 내용은 [운영 작업](#operational-work) 섹션을 참고하세요.
 
@@ -25,9 +25,9 @@ Grafana는 이러한 시크릿을 데이터베이스에 쓰기 전에 AES(Advanc
 Grafana는 모든 시크릿을 하나의 키로 암호화하는 대신 데이터 암호화 키(DEK)라고 하는 키 집합을 사용하여 암호화합니다. 이 데이터 암호화 키 자체는 하나의 키 암호화 키(KEK)로 암호화되며, KEK는
 [Grafana 설정](../../configure-grafana/index.md#secret_key)의 `secret_key` 어트리뷰트를 통해 설정하거나 [키 관리 서비스(KMS)의 키로 데이터베이스를 암호화](#encrypting-your-database-with-a-key-from-a-key-management-service-kms)하여 설정합니다.
 
-### 암묵적인 호환성 파괴 변경
+### 암묵적인 호환성을 깨는 변경
 
-봉투 암호화는 Grafana 데이터베이스에 저장된 시크릿을 암호화하는 방식을 변경하므로 v9.0 이전의 Grafana 버전에 암묵적인 호환성 파괴 변경을 가져옵니다. Grafana 관리자는 데이터베이스 암호화 측면에서 별도의 조치 없이 Grafana v9.0으로 업그레이드할 수 있습니다. 하지만 Grafana v9.0으로 업그레이드한 후 생성되거나 수정된 시크릿은 이전 버전에서 복호화할 수 없으므로, 업그레이드를 Grafana v8.5 이하로 롤백해야 하는 경우에는 매우 주의해야 합니다.
+봉투 암호화는 Grafana 데이터베이스에 저장된 시크릿을 암호화하는 방식을 변경하므로 v9.0 이전의 Grafana 버전에 암묵적인 호환성을 깨는 변경을 가져옵니다. Grafana 관리자는 데이터베이스 암호화 측면에서 별도의 조치 없이 Grafana v9.0으로 업그레이드할 수 있습니다. 하지만 Grafana v9.0으로 업그레이드한 후 생성되거나 수정된 시크릿은 이전 버전에서 복호화할 수 없으므로, 업그레이드를 Grafana v8.5 이하로 롤백해야 하는 경우에는 매우 주의해야 합니다.
 
 Grafana v8.5는 선택적 기능 토글 뒤에 봉투 암호화를 구현했습니다. Grafana v8.5로 다운그레이드해야 하는 Grafana 관리자는 해결 방법으로 [Grafana 설정](../../configure-grafana/index.md#feature_toggles)에 기능 토글 `envelopeEncryption`을 추가하여 봉투 암호화를 활성화할 수 있습니다.
 

@@ -19,7 +19,7 @@ LLM 애플리케이션을 효과적으로 관측하려면 실패, 성능 저하,
 
 LLM Gateway나 **Evaluators** 페이지에서 만든 알림은 예외입니다. 게이트웨이 알림은 에이전트 환경 대신 게이트웨이를 통해 라우팅된 모든 트래픽을 감시하고, 평가자 알림은 워크스페이스 평가자의 실행을 감시합니다. 게이트웨이 알림에 대한 자세한 내용은 [게이트웨이 트래픽에 대한 알림](llm-gateway-monitoring.md#alert-on-gateway-traffic)을 참고하세요.
 
-다음 단계를 따라 UI에서 알림을 설정하거나, 사용할 수 있는 경우 [Engine](https://docs.langchain.com/langsmith/ask-engine#set-up-alerts-follow-ups-and-scheduled-reports)에 요청해 LangSmith나 Slack에서 알림을 만들고 관리하세요.
+다음 단계를 따라 UI에서 알림을 설정하거나, 사용할 수 있는 경우 [Engine](ask-engine.md#set-up-alerts-follow-ups-and-scheduled-reports)에 요청해 LangSmith나 Slack에서 알림을 만들고 관리하세요.
 
 ## 1단계: 알림 작성기 열기
 

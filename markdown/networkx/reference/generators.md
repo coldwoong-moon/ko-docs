@@ -28,11 +28,11 @@
 | [`balanced_tree`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.classic.balanced_tree.html)(r, h[, create_using]) | 높이가 `h`인 완전 균형 `r`진 트리를 반환합니다. |
 | [`barbell_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.classic.barbell_graph.html)(m1, m2[, create_using]) | 바벨 그래프(Barbell Graph), 즉 경로로 연결된 완전 그래프 두 개를 반환합니다. |
 | [`binomial_tree`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.classic.binomial_tree.html)(n[, create_using]) | 차수가 n인 이항 트리를 반환합니다. |
-| [`complete_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.classic.complete_graph.html)(n[, create_using]) | 노드가 n개인 완전 그래프 `K_n`을 반환합니다. |
+| [`complete_graph`](generated/networkx.generators.classic.complete_graph.md#networkx.generators.classic.complete_graph "networkx.generators.classic.complete_graph")(n[, create_using]) | 노드가 n개인 완전 그래프 `K_n`을 반환합니다. |
 | [`complete_multipartite_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.classic.complete_multipartite_graph.html)(*subset_sizes) | 지정한 부분 집합 크기의 완전 다분 그래프를 반환합니다. |
 | [`circular_ladder_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.classic.circular_ladder_graph.html)(n[, create_using]) | 길이가 n인 원형 사다리 그래프 \(CL_n\)을 반환합니다. |
 | [`circulant_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.classic.circulant_graph.html)(n, offsets[, create_using]) | 노드가 \(n\)개인 순환 그래프(circulant graph) \(Ci_n(x_1, x_2, ..., x_m)\)을 반환합니다. |
-| [`cycle_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.classic.cycle_graph.html)(n[, create_using]) | 노드가 순환적으로 연결된 사이클 그래프 \(C_n\)을 반환합니다. |
+| [`cycle_graph`](generated/networkx.generators.classic.cycle_graph.md#networkx.generators.classic.cycle_graph "networkx.generators.classic.cycle_graph")(n[, create_using]) | 노드가 순환적으로 연결된 사이클 그래프 \(C_n\)을 반환합니다. |
 | [`dorogovtsev_goltsev_mendes_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.classic.dorogovtsev_goltsev_mendes_graph.html)(n[, ...]) | 계층적으로 구성한 Dorogovtsev--Goltsev--Mendes 그래프를 반환합니다. |
 | [`empty_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.classic.empty_graph.html)([n, create_using, default]) | 노드가 n개이고 간선이 0개인 빈 그래프를 반환합니다. |
 | [`full_rary_tree`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.classic.full_rary_tree.html)(r, n[, create_using]) | 노드가 `n`개인 꽉 찬 r진 트리를 만듭니다. |
@@ -40,8 +40,8 @@
 | [`ladder_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.classic.ladder_graph.html)(n[, create_using]) | 길이가 n인 사다리 그래프를 반환합니다. |
 | [`lollipop_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.classic.lollipop_graph.html)(m, n[, create_using]) | 롤리팝 그래프(Lollipop Graph; `K_m` - `P_n` 연결)를 반환합니다. |
 | [`null_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.classic.null_graph.html)([create_using]) | 노드도 간선도 없는 널 그래프를 반환합니다. |
-| [`path_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.classic.path_graph.html)(n[, create_using]) | 노드가 선형으로 연결된 경로 그래프 `P_n`을 반환합니다. |
-| [`star_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.classic.star_graph.html)(n[, create_using]) | 별 그래프를 반환합니다. |
+| [`path_graph`](generated/networkx.generators.classic.path_graph.md#networkx.generators.classic.path_graph "networkx.generators.classic.path_graph")(n[, create_using]) | 노드가 선형으로 연결된 경로 그래프 `P_n`을 반환합니다. |
+| [`star_graph`](generated/networkx.generators.classic.star_graph.md#networkx.generators.classic.star_graph "networkx.generators.classic.star_graph")(n[, create_using]) | 별 그래프를 반환합니다. |
 | [`tadpole_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.classic.tadpole_graph.html)(m, n[, create_using]) | `C_m`이 `P_n`에 연결된 (m,n)-올챙이 그래프(tadpole graph)를 반환합니다. |
 | [`trivial_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.classic.trivial_graph.html)([create_using]) | (레이블이 0인) 노드가 하나이고 간선이 없는 자명한 그래프를 반환합니다. |
 | [`turan_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.classic.turan_graph.html)(n, r) | Turan 그래프를 반환합니다. |
@@ -64,11 +64,11 @@
 
 격자 그래프와 격자를 생성하는 함수입니다.
 
-[`grid_2d_graph()`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.lattice.grid_2d_graph.html), [`triangular_lattice_graph()`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.lattice.triangular_lattice_graph.html), [`hexagonal_lattice_graph()`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.lattice.hexagonal_lattice_graph.html) 함수는 세 가지 [평면의 정칙 타일링](https://en.wikipedia.org/wiki/List_of_regular_polytopes_and_compounds#Euclidean_tilings)인 정사각형, 삼각형, 육각형 타일링에 각각 대응합니다. [`grid_graph()`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.lattice.grid_graph.html)와 [`hypercube_graph()`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.lattice.hypercube_graph.html)는 임의의 차원에 대한 비슷한 함수입니다. 유용한 관련 논의는 [삼각형 타일링](https://en.wikipedia.org/wiki/Triangular_tiling)과 [사각형, 육각형, 삼각형 격자](http://www-cs-students.stanford.edu/~amitp/game-programming/grids/)에서 찾을 수 있습니다.
+[`grid_2d_graph()`](generated/networkx.generators.lattice.grid_2d_graph.md#networkx.generators.lattice.grid_2d_graph "networkx.generators.lattice.grid_2d_graph"), [`triangular_lattice_graph()`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.lattice.triangular_lattice_graph.html), [`hexagonal_lattice_graph()`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.lattice.hexagonal_lattice_graph.html) 함수는 세 가지 [평면의 정칙 타일링](https://en.wikipedia.org/wiki/List_of_regular_polytopes_and_compounds#Euclidean_tilings)인 정사각형, 삼각형, 육각형 타일링에 각각 대응합니다. [`grid_graph()`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.lattice.grid_graph.html)와 [`hypercube_graph()`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.lattice.hypercube_graph.html)는 임의의 차원에 대한 비슷한 함수입니다. 유용한 관련 논의는 [삼각형 타일링](https://en.wikipedia.org/wiki/Triangular_tiling)과 [사각형, 육각형, 삼각형 격자](http://www-cs-students.stanford.edu/~amitp/game-programming/grids/)에서 찾을 수 있습니다.
 
 |  |  |
 | --- | --- |
-| [`grid_2d_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.lattice.grid_2d_graph.html)(m, n[, periodic, create_using]) | 2차원 격자 그래프를 반환합니다. |
+| [`grid_2d_graph`](generated/networkx.generators.lattice.grid_2d_graph.md#networkx.generators.lattice.grid_2d_graph "networkx.generators.lattice.grid_2d_graph")(m, n[, periodic, create_using]) | 2차원 격자 그래프를 반환합니다. |
 | [`grid_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.lattice.grid_graph.html)(dim[, periodic]) | *n*차원 격자 그래프를 반환합니다. |
 | [`hexagonal_lattice_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.lattice.hexagonal_lattice_graph.html)(m, n[, periodic, ...]) | `m` x `n` 육각 격자 그래프를 반환합니다. |
 | [`hypercube_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.lattice.hypercube_graph.html)(n) | *n*차원 하이퍼큐브 그래프를 반환합니다. |
@@ -116,13 +116,13 @@
 | [`gnp_random_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.random_graphs.gnp_random_graph.html)(n, p[, seed, directed, ...]) | Erdős-Rényi 그래프 또는 이항 그래프라고도 하는 \(G_{n,p}\) 무작위 그래프를 반환합니다. |
 | [`dense_gnm_random_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.random_graphs.dense_gnm_random_graph.html)(n, m[, seed, ...]) | \(G_{n,m}\) 무작위 그래프를 반환합니다. |
 | [`gnm_random_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.random_graphs.gnm_random_graph.html)(n, m[, seed, directed, ...]) | \(G_{n,m}\) 무작위 그래프를 반환합니다. |
-| [`erdos_renyi_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.random_graphs.erdos_renyi_graph.html)(n, p[, seed, directed, ...]) | Erdős-Rényi 그래프 또는 이항 그래프라고도 하는 \(G_{n,p}\) 무작위 그래프를 반환합니다. |
+| [`erdos_renyi_graph`](generated/networkx.generators.random_graphs.erdos_renyi_graph.md#networkx.generators.random_graphs.erdos_renyi_graph "networkx.generators.random_graphs.erdos_renyi_graph")(n, p[, seed, directed, ...]) | Erdős-Rényi 그래프 또는 이항 그래프라고도 하는 \(G_{n,p}\) 무작위 그래프를 반환합니다. |
 | [`binomial_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.random_graphs.binomial_graph.html)(n, p[, seed, directed, ...]) | Erdős-Rényi 그래프 또는 이항 그래프라고도 하는 \(G_{n,p}\) 무작위 그래프를 반환합니다. |
 | [`newman_watts_strogatz_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.random_graphs.newman_watts_strogatz_graph.html)(n, k, p[, seed, ...]) | Newman–Watts–Strogatz 작은 세상 그래프를 반환합니다. |
-| [`watts_strogatz_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.random_graphs.watts_strogatz_graph.html)(n, k, p[, seed, ...]) | Watts–Strogatz 작은 세상 그래프를 반환합니다. |
+| [`watts_strogatz_graph`](generated/networkx.generators.random_graphs.watts_strogatz_graph.md#networkx.generators.random_graphs.watts_strogatz_graph "networkx.generators.random_graphs.watts_strogatz_graph")(n, k, p[, seed, ...]) | Watts–Strogatz 작은 세상 그래프를 반환합니다. |
 | [`connected_watts_strogatz_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.random_graphs.connected_watts_strogatz_graph.html)(n, k, p[, ...]) | 연결된 Watts–Strogatz 작은 세상 그래프를 반환합니다. |
 | [`random_regular_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.random_graphs.random_regular_graph.html)(d, n[, seed, create_using]) | 노드가 \(n\)개인 무작위 \(d\)-정칙 그래프를 반환합니다. |
-| [`barabasi_albert_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.random_graphs.barabasi_albert_graph.html)(n, m[, seed, ...]) | Barabási–Albert 선호적 연결을 사용한 무작위 그래프를 반환합니다. |
+| [`barabasi_albert_graph`](generated/networkx.generators.random_graphs.barabasi_albert_graph.md#networkx.generators.random_graphs.barabasi_albert_graph "networkx.generators.random_graphs.barabasi_albert_graph")(n, m[, seed, ...]) | Barabási–Albert 선호적 연결을 사용한 무작위 그래프를 반환합니다. |
 | [`dual_barabasi_albert_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.random_graphs.dual_barabasi_albert_graph.html)(n, m1, m2, p[, ...]) | 이중 Barabási–Albert 선호적 연결을 사용한 무작위 그래프를 반환합니다. |
 | [`extended_barabasi_albert_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.random_graphs.extended_barabasi_albert_graph.html)(n, m, p, q[, ...]) | 확장된 Barabási–Albert 모델 그래프를 반환합니다. |
 | [`powerlaw_cluster_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.random_graphs.powerlaw_cluster_graph.html)(n, m, p[, seed, ...]) | 차수 분포가 멱법칙을 따르고 근사 평균 군집화를 갖는 그래프를 키우는 Holme와 Kim의 알고리즘입니다. |
@@ -208,7 +208,7 @@
 
 |  |  |
 | --- | --- |
-| [`ego_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.ego.ego_graph.html)(G, n[, radius, center, ...]) | 노드 n을 중심으로 주어진 반지름 안에 있는 이웃의 유도 부분 그래프를 반환합니다. |
+| [`ego_graph`](generated/networkx.generators.ego.ego_graph.md#networkx.generators.ego.ego_graph "networkx.generators.ego.ego_graph")(G, n[, radius, center, ...]) | 노드 n을 중심으로 주어진 반지름 안에 있는 이웃의 유도 부분 그래프를 반환합니다. |
 
 ## 확률 그래프
 
@@ -242,7 +242,7 @@
 
 |  |  |
 | --- | --- |
-| [`karate_club_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.social.karate_club_graph.html)() | Zachary의 가라테 클럽 그래프를 반환합니다. |
+| [`karate_club_graph`](generated/networkx.generators.social.karate_club_graph.md#networkx.generators.social.karate_club_graph "networkx.generators.social.karate_club_graph")() | Zachary의 가라테 클럽 그래프를 반환합니다. |
 | [`davis_southern_women_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.social.davis_southern_women_graph.html)() | Davis의 남부 여성 사회 네트워크를 반환합니다. |
 | [`florentine_families_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.social.florentine_families_graph.html)() | 피렌체 가문 그래프를 반환합니다. |
 | [`les_miserables_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.social.les_miserables_graph.html)() | 소설 레 미제라블 등장인물의 동시 등장 네트워크를 반환합니다. |
@@ -261,7 +261,7 @@
 | [`random_partition_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.community.random_partition_graph.html)(sizes, p_in, p_out[, ...]) | 지정한 크기의 분할을 갖는 무작위 분할 그래프를 반환합니다. |
 | [`relaxed_caveman_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.community.relaxed_caveman_graph.html)(l, k, p[, seed]) | 완화된 동굴인 그래프를 반환합니다. |
 | [`ring_of_cliques`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.community.ring_of_cliques.html)(num_cliques, clique_size) | "클릭 고리" 그래프를 정의합니다. |
-| [`stochastic_block_model`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.community.stochastic_block_model.html)(sizes, p[, nodelist, ...]) | 확률적 블록 모델 그래프를 반환합니다. |
+| [`stochastic_block_model`](generated/networkx.generators.community.stochastic_block_model.md#networkx.generators.community.stochastic_block_model "networkx.generators.community.stochastic_block_model")(sizes, p[, nodelist, ...]) | 확률적 블록 모델 그래프를 반환합니다. |
 | [`windmill_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.community.windmill_graph.html)(n, k) | 풍차 그래프를 생성합니다. |
 
 ## 스펙트럼
@@ -300,8 +300,8 @@
 
 |  |  |
 | --- | --- |
-| [`nonisomorphic_trees`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.nonisomorphic_trees.nonisomorphic_trees.html)(order) | 지정한 `order`의 비동형 트리를 생성합니다. |
-| [`number_of_nonisomorphic_trees`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.nonisomorphic_trees.number_of_nonisomorphic_trees.html)(order) | 지정한 `order`의 비동형 트리의 수를 반환합니다. |
+| [`nonisomorphic_trees`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.nonisomorphic_trees.nonisomorphic_trees.html)(order) | 지정한 [`order`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.order.html)의 비동형 트리를 생성합니다. |
+| [`number_of_nonisomorphic_trees`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.nonisomorphic_trees.number_of_nonisomorphic_trees.html)(order) | 지정한 [`order`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.order.html)의 비동형 트리의 수를 반환합니다. |
 
 ## 트라이어드
 

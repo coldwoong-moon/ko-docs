@@ -565,15 +565,15 @@ Terraform 설정의 변경 사항을 적용하고 수집기를 실행한 후 다
 
 - 수집기가 Fleet Management **Inventory 탭**에 추가되고, 설정한 `collector_type`(`ALLOY` 또는 `OTEL`)이 표시됩니다.
 
-    [Image: `otelcol-contrib`라는 새 OpenTelemetry Collector가 `env=PROD` 어트리뷰트로 등록되어 있고, 정상 상태이며, 몇 분 전에 마지막으로 수정되었음을 보여 주는 Grafana Cloud의 Fleet Management 인터페이스 Inventory 화면.](https://grafana.com/media/docs/fleet-management/screenshot-fleet-management-terraform-validate-collector-otel.png)
+    [그림: `otelcol-contrib`라는 새 OpenTelemetry Collector가 `env=PROD` 어트리뷰트로 등록되어 있고, 정상 상태이며, 몇 분 전에 마지막으로 수정되었음을 보여 주는 Grafana Cloud의 Fleet Management 인터페이스 Inventory 화면.](https://grafana.com/media/docs/fleet-management/screenshot-fleet-management-terraform-validate-collector-otel.png)
 
 - 파이프라인이 Fleet Management **Remote configuration 탭**에 추가됩니다.
 
-    [Image: `otel_host_metrics`라는 새 OpenTelemetry 설정 파이프라인이 활성 상태임을 보여 주는 Grafana Cloud의 Fleet Management 인터페이스 Remote configuration 화면.](https://grafana.com/media/docs/fleet-management/screenshot-fleet-management-terraform-validate-pipeline-otel.png)
+    [그림: `otel_host_metrics`라는 새 OpenTelemetry 설정 파이프라인이 활성 상태임을 보여 주는 Grafana Cloud의 Fleet Management 인터페이스 Remote configuration 화면.](https://grafana.com/media/docs/fleet-management/screenshot-fleet-management-terraform-validate-pipeline-otel.png)
 
 - 텔레메트리가 Grafana Cloud로 내보내집니다. 예를 들어 호스트 메트릭이 Grafana Cloud Metrics에 표시됩니다.
 
-    [Image: 메모리 사용량 그래프를 포함한 OTLP 호스트 메트릭 데이터를 보여 주는 Grafana Cloud의 대시보드.](https://grafana.com/media/docs/fleet-management/screenshot-fleet-management-terraform-validate-host-metrics.png)
+    [그림: 메모리 사용량 그래프를 포함한 OTLP 호스트 메트릭 데이터를 보여 주는 Grafana Cloud의 대시보드.](https://grafana.com/media/docs/fleet-management/screenshot-fleet-management-terraform-validate-host-metrics.png)
 
 ## 기타 데이터 소스
 

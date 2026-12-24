@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>지원 인프라 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/self-host-smithdb-infrastructure.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/self-host-smithdb-infrastructure" rel="noopener">영어 원문</a><a href="../markdown/langsmith/self-host-smithdb-infrastructure.md">Markdown</a></div>
+<article><div><h1 id="prepare-smithdb-supporting-infrastructure">SmithDB 지원 인프라 준비하기</h1>
+<p>SmithDB를 활성화하기 전에 전용 PostgreSQL 메타스토어, 객체 스토리지, 캐시 스토리지를 준비합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>파드가 <code>Pending</code> 상태에 머무르거나, 객체 저장소 접근이 거부되거나, 메타스토어 연결 오류가 발생하는 등의 실패는 <a href="self-host-smithdb-troubleshooting.html#supporting-infrastructure">SmithDB 문제 해결하기</a>를 참고하세요.</p>
+</div>
+<p>SmithDB는 셀프 호스팅 LangSmith 배포에 세 가지 인프라 의존성을 추가합니다. PostgreSQL 메타스토어, 객체 스토리지, 그리고 쿼리, 수집, 컴팩션 워커를 위한 캐시 스토리지입니다.</p>
+<p>이 내용은 통합 요구 사항과 실용적인 권장 사항이며, 특정 클라우드 아키텍처를 규정하는 것이 아닙니다. AWS(EKS), GCP(GKE), Azure(AKS) 설정은 <a href="#provider-setup">제공자별 설정</a>을 참고하세요. 최소 LangSmith 버전은 사용하는 클라우드에 따라 다릅니다. <a href="https://docs.langchain.com/langsmith/self-host-smithdb#cloud-support">클라우드 지원</a>을 참고하세요.</p>
+<h2 id="requirements">요구 사항<a class="anchor" href="#requirements" aria-label="이 절의 링크">#</a></h2>
+<p>SmithDB를 활성화하기 전에 다음을 준비하세요.</p>
+<ul>
+<li>SmithDB 메타스토어용 빈 데이터베이스가 있는 <strong>전용 PostgreSQL 인스턴스</strong>.</li>
+<li>SmithDB의 영속 데이터를 위한 <strong>전용 객체 스토리지 버킷</strong>.</li>
+<li>쿼리, 수집, 컴팩션 워커를 위한 <strong>캐시 스토리지</strong>. 네트워크 연결 디스크를 사용하거나, 최상의 캐시 성능을 위해 로컬 SSD를 사용합니다.</li>
+<li>데이터베이스와 객체 저장소로의 비공개 네트워크 연결, 그리고 둘 모두에 대한 자격 증명이나 워크로드 ID.</li>
+<li>LangSmith에서 SmithDB 파드 IP로의 네트워크 접근. LangSmith가 HTTP 프록시를 사용하거나 서비스 메시에서 실행된다면 <a href="#pod-network-access">파드 네트워크 접근</a>을 참고하세요.</li>
+</ul>
+<h2 id="postgresql-metastore">PostgreSQL 메타스토어<a class="anchor" href="#postgresql-metastore" aria-label="이 절의 링크">#</a></h2>
+<p>메타스토어에는 SmithDB의 카탈로그와 조율 데이터가 들어 있습니다. 메타스토어용 빈 데이터베이스를 별도의 PostgreSQL 인스턴스에 만드세요. 이렇게 하면 SmithDB가 LangSmith 데이터베이스의 부하와 복원 작업으로부터 격리됩니다. SmithDB는 설치 중에 스키마를 초기화합니다.</p>
+<p>PostgreSQL 18 이상을 사용하고 Kubernetes 클러스터에서 오는 데이터베이스 연결을 허용하세요. 데이터베이스 옵션과 연결 방법은 <a href="#provider-setup">제공자별 설정</a>을 참고하세요.</p>
+<h3 id="metastore-secret">메타스토어 Secret<a class="anchor" href="#metastore-secret" aria-label="이 절의 링크">#</a></h3>
+<p>LangSmith 릴리스 네임스페이스에 데이터베이스의 호스트, 이름, 사용자 이름, 비밀번호를 담은 Kubernetes Secret을 만드세요. <code>smithdb.config.metastore</code>를 통해 해당 키를 매핑합니다.</p>
+<details class="note">
+<summary>메타스토어 Secret과 Helm 값</summary>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Secret</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-metastore</span>
+<span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NAMESPACE</span>
+<span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Opaque</span>
+<span class="nt">stringData</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">smithdb_metastore_db_host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DB_HOST</span>
+<span class="w">  </span><span class="nt">smithdb_metastore_db_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DB_NAME</span>
+<span class="w">  </span><span class="nt">smithdb_metastore_db_username</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DB_USERNAME</span>
+<span class="w">  </span><span class="nt">smithdb_metastore_db_password</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DB_PASSWORD</span>
+</code></pre></div>
+<p>대응하는 키를 사용하도록 차트를 구성합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">smithdb</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">config</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">existingSecretName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-metastore</span>
+<span class="w">    </span><span class="nt">metastore</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">hostSecretKey</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb_metastore_db_host</span>
+<span class="w">      </span><span class="nt">databaseSecretKey</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb_metastore_db_name</span>
+<span class="w">      </span><span class="nt">usernameSecretKey</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb_metastore_db_username</span>
+<span class="w">      </span><span class="nt">passwordSecretKey</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb_metastore_db_password</span>
+<span class="w">      </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="s">"5432"</span>
+<span class="w">      </span><span class="nt">useSsl</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+<p><code>DB_NAME</code>은 <code>smithdb</code>처럼 전용 빈 데이터베이스의 이름이면 무엇이든 됩니다. 차트가 정확히 이 Secret 키 이름을 요구하지는 않습니다. 어떤 이름을 고르든 Helm 값이 그 이름을 매핑합니다.</p>
+</details>
+<h2 id="object-storage">객체 스토리지<a class="anchor" href="#object-storage" aria-label="이 절의 링크">#</a></h2>
+<p>객체 스토리지는 SmithDB의 영속 데이터 계층입니다. 지연 시간과 전송 비용을 최소화하려면 Kubernetes 클러스터와 같은 리전에 있는, SmithDB 데이터 전용 버킷을 사용하세요.</p>
+<p>이 버킷은 더 넓은 LangSmith 배포의 페이로드와 첨부 파일을 저장하는 선택적 <a href="self-host-blob-storage.html">LangSmith Blob 스토리지</a>와는 별개입니다.</p>
+<p>자체 일정에 따라 객체를 만료시키는 버킷 수명 주기 규칙을 추가하지 마세요. 사용 중인 객체를 삭제하면 데이터를 사용할 수 없게 될 수 있습니다.</p>
+<h3 id="use-private-object-storage-connectivity">비공개 객체 스토리지 연결 사용하기<a class="anchor" href="#use-private-object-storage-connectivity" aria-label="이 절의 링크">#</a></h3>
+<p>불필요한 데이터 전송 비용과 NAT 게이트웨이 비용을 피하려면 비공개 연결을 사용하세요. 사용하는 클라우드의 엔드포인트는 <a href="#provider-setup">제공자별 설정</a>에 따라 구성하세요.</p>
+<p>SmithDB 구성 요소가 버킷의 목록을 조회하고 객체를 읽고, 쓰고, 삭제할 수 있도록 접근 권한을 구성하세요.</p>
+<h3 id="select-a-serviceaccount">ServiceAccount 선택하기<a class="anchor" href="#select-a-serviceaccount" aria-label="이 절의 링크">#</a></h3>
+<p>SmithDB 워크로드는 <code>smithdb.serviceAccount</code>를 공유합니다.</p>
+<ul>
+<li><strong>기본</strong>: 차트가 <code>&lt;HELM_RELEASE&gt;-smithdb</code>를 만듭니다.</li>
+<li><strong>사용자 지정</strong>: 다른 이름의 계정을 만들려면 <code>name</code>을 설정하세요.</li>
+<li><strong>기존 계정</strong>: <code>create: false</code>와 <code>name</code>을 설정한 다음 워크로드 ID를 외부에서 구성하세요.</li>
+</ul>
+<p>워크로드 ID는 선택한 네임스페이스와 이름을 대상으로 해야 합니다. <code>create: false</code>이면 <code>name</code>이 필수입니다. 그렇지 않으면 파드가 <code>default</code> ServiceAccount를 사용합니다.</p>
+<h3 id="migration-source-bucket-access">마이그레이션 원본 버킷 접근<a class="anchor" href="#migration-source-bucket-access" aria-label="이 절의 링크">#</a></h3>
+<p>설치에서 LangSmith Blob 스토리지를 사용한다면, 과거 데이터를 마이그레이션하기 전에 <code>smithdb.serviceAccount</code>에 해당 버킷의 읽기 권한을 부여하세요.</p>
+<h2 id="cache-storage">캐시 스토리지<a class="anchor" href="#cache-storage" aria-label="이 절의 링크">#</a></h2>
+<p>쿼리, 수집, 컴팩션 워커는 <code>/data</code>에 마운트된 볼륨에 트레이스 데이터를 캐시합니다. 영속 사본은 객체 스토리지에 유지되며, 파드를 교체하면 해당 파드의 캐시는 버려집니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>smithdb.cache</code>에는 Helm 차트 <code>0.17.0</code> 이상이 필요합니다. LangSmith 0.16 탭은 이전 차트에서의 동등한 구성을 보여 줍니다.</p>
+</div>
+<ul>
+<li><strong>네트워크 연결 디스크</strong>: LangSmith 0.17의 기본값입니다. Kubernetes가 StorageClass에서 파드마다 볼륨을 프로비저닝하므로 전용 노드 풀이 필요 없습니다.</li>
+<li><strong>로컬 SSD</strong>: LangSmith 0.16의 기본값이며, 0.17에서는 명시적으로 재정의해야 합니다. 최상의 캐시 성능을 제공하므로 프로덕션에 권장합니다. 로컬 디스크가 Kubernetes 임시 스토리지를 뒷받침하는 노드 풀이 필요합니다.</li>
+</ul>
+<p>0.17로 업그레이드하면 기본 캐시가 <code>emptyDir</code>에서 파드별 PersistentVolumeClaim으로 바뀝니다. 로컬 SSD를 계속 사용하려면 같은 업그레이드에 <a href="#local-ssd">0.17 로컬 SSD 값</a>을 추가하세요. 사용자 지정 캐시 볼륨을 그대로 가져간다면 이름을 <code>local-ssd-storage</code>에서 <code>cache</code>로 바꾸세요.</p>
+<h3 id="network-attached-disk">네트워크 연결 디스크<a class="anchor" href="#network-attached-disk" aria-label="이 절의 링크">#</a></h3>
+<p>차트는 파드마다 <a href="https://kubernetes.io/docs/concepts/storage/ephemeral-volumes/#generic-ephemeral-volumes">일반 임시 볼륨(generic ephemeral volume)</a>을 요청합니다. Kubernetes는 PersistentVolumeClaim을 파드와 함께 만들고 파드와 함께 삭제합니다. 기반 디스크도 함께 삭제되도록 StorageClass에 <code>reclaimPolicy: Delete</code>를 지정하세요.</p>
+<p>클러스터의 기본 StorageClass는 대개 캐시로 쓰기에 너무 느립니다. <a href="#provider-setup">제공자별 설정</a>에 있는 해당 제공자의 StorageClass를 사용해 볼륨당 최소 7000 IOPS와 1000 MiB/s를 프로비저닝하세요.</p>
+<p>Kubernetes의 기본 CSI fsGroup 정책은 <code>fsGroup: 1001</code>을 적용하려면 파일시스템 유형을 요구합니다. 유형이 없으면 일부 드라이버는 <code>/data</code>를 root 소유로 남겨 두어 SmithDB가 쓸 수 없게 됩니다.</p>
+<p>아래 예제는 <code>small</code> 계층을 사용합니다. 사용하는 계층의 크기로 바꾸세요.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">LangSmith 0.17</label><label for="__tabbed_1_2">LangSmith 0.16</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><code>storageClassName</code>을 설정하거나, 클러스터 기본값을 사용하려면 비워 두세요. 계층이 볼륨 크기, CPU, 메모리를 설정합니다. 차트는 <code>fsGroup: 1001</code>과 쿼리 디스크 캐시 한도를 설정합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">smithdb</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">resourceTier</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">small</span>
+<span class="w">  </span><span class="nt">cache</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">storageClassName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-cache</span>
+</code></pre></div>
+<p>한 구성 요소에 다른 StorageClass나 크기를 지정하려면, 해당 구성 요소의 <code>deployment.volumes</code>를 원하는 클래스와 크기를 지정한 <code>cache</code>라는 이름의 일반 임시 볼륨으로 설정하세요. 변경하는 구성 요소마다 반복하세요. <code>persistentVolumeClaim.claimName</code>을 통해 <code>volumes</code>가 기존 클레임을 가리키게 하지 마세요. 각 레플리카에는 자체 볼륨이 필요합니다.</p>
+</div>
+<div class="tabbed-block">
+<p>0.16에서는 각 구성 요소의 볼륨과 리소스를 교체하고 <code>fsGroup: 1001</code>을 설정하세요. 차트는 <code>ephemeral-storage</code> 한도에서 쿼리 디스크 캐시 한도를 산출하는데 이 구성에는 그 한도가 없으므로, 예시와 같이 <code>extraEnv</code>에서 한도를 설정하세요.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">smithdb</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">query</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">extraEnv</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SMITHDB_QUERY__VORTEX_CACHE__DISK__LIMIT</span>
+<span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"200Gi"</span><span class="w">   </span><span class="c1"># match the PVC size</span>
+<span class="w">      </span><span class="nt">podSecurityContext</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">fsGroup</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1001</span>
+<span class="w">      </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"4"</span>
+<span class="w">          </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"8Gi"</span>
+<span class="w">        </span><span class="nt">limits</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"4"</span>
+<span class="w">          </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"8Gi"</span>
+<span class="w">      </span><span class="nt">volumes</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">local-ssd-storage</span>
+<span class="w">          </span><span class="nt">ephemeral</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">volumeClaimTemplate</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">spec</span><span class="p">:</span>
+<span class="w">                </span><span class="nt">accessModes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"ReadWriteOnce"</span><span class="p p-Indicator">]</span>
+<span class="w">                </span><span class="nt">storageClassName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-cache</span>
+<span class="w">                </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">                  </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">                    </span><span class="nt">storage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">200Gi</span>
+
+<span class="w">  </span><span class="nt">ingestion</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">podSecurityContext</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">fsGroup</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1001</span>
+<span class="w">      </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"4"</span>
+<span class="w">          </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"8Gi"</span>
+<span class="w">        </span><span class="nt">limits</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"4"</span>
+<span class="w">          </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"8Gi"</span>
+<span class="w">      </span><span class="nt">volumes</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">local-ssd-storage</span>
+<span class="w">          </span><span class="nt">ephemeral</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">volumeClaimTemplate</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">spec</span><span class="p">:</span>
+<span class="w">                </span><span class="nt">accessModes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"ReadWriteOnce"</span><span class="p p-Indicator">]</span>
+<span class="w">                </span><span class="nt">storageClassName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-cache</span>
+<span class="w">                </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">                  </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">                    </span><span class="nt">storage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">100Gi</span>
+
+<span class="w">  </span><span class="nt">compactionWorker</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">podSecurityContext</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">fsGroup</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1001</span>
+<span class="w">      </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"8"</span>
+<span class="w">          </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"16Gi"</span>
+<span class="w">        </span><span class="nt">limits</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"8"</span>
+<span class="w">          </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"16Gi"</span>
+<span class="w">      </span><span class="nt">volumes</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">local-ssd-storage</span>
+<span class="w">          </span><span class="nt">ephemeral</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">volumeClaimTemplate</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">spec</span><span class="p">:</span>
+<span class="w">                </span><span class="nt">accessModes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"ReadWriteOnce"</span><span class="p p-Indicator">]</span>
+<span class="w">                </span><span class="nt">storageClassName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-cache</span>
+<span class="w">                </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">                  </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">                    </span><span class="nt">storage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">100Gi</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>노드 셀렉터나 톨러레이션은 필요 없습니다. SmithDB는 범용 노드 풀에서 실행됩니다.</p>
+<p>각 파드에 바인딩된 클레임이 있고 <code>/data</code>가 그 클레임을 사용하는지 확인하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>get<span class="w"> </span>pvc<span class="w"> </span>-n<span class="w"> </span>NAMESPACE
+kubectl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-n<span class="w"> </span>NAMESPACE<span class="w"> </span>POD_NAME<span class="w"> </span>--<span class="w"> </span>df<span class="w"> </span>-h<span class="w"> </span>/data
+</code></pre></div>
+<h3 id="local-ssd">로컬 SSD<a class="anchor" href="#local-ssd" aria-label="이 절의 링크">#</a></h3>
+<p>노드의 로컬 SSD가 Kubernetes 임시 스토리지를 뒷받침하고, 사용 가능한 용량이 할당 가능한 <code>ephemeral-storage</code>로 보고되도록 구성하세요. SmithDB는 이 스토리지를 <code>emptyDir</code> 캐시 볼륨에 사용합니다.</p>
+<p>스케줄링 제어를 사용해 SmithDB 캐시 워크로드를 SSD 기반 노드에 유지하세요. 노드 크기는 파드 요청, 이미지, 로그, Kubernetes 예약보다 여유 있게 정하세요.</p>
+<p>아래 예제는 <code>small</code> 계층을 사용합니다. 사용하는 계층의 크기로 바꾸세요.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><input id="__tabbed_2_2" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">LangSmith 0.17</label><label for="__tabbed_2_2">LangSmith 0.16</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>디스크를 사용하는 구성 요소마다 <code>cache</code>라는 이름의 <code>emptyDir</code>과 그에 맞는 <code>ephemeral-storage</code> 요청 및 한도를 설정하세요. 차트는 그 한도에서 쿼리 디스크 캐시 한도를 산출합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">smithdb</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">resourceTier</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">small</span>
+<span class="w">  </span><span class="nt">query</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"4"</span>
+<span class="w">          </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"8Gi"</span>
+<span class="w">          </span><span class="nt">ephemeral-storage</span><span class="p">:</span><span class="w"> </span><span class="s">"200Gi"</span>
+<span class="w">        </span><span class="nt">limits</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"4"</span>
+<span class="w">          </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"8Gi"</span>
+<span class="w">          </span><span class="nt">ephemeral-storage</span><span class="p">:</span><span class="w"> </span><span class="s">"200Gi"</span>
+<span class="w">      </span><span class="nt">volumes</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cache</span>
+<span class="w">          </span><span class="nt">emptyDir</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">sizeLimit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">200Gi</span>
+<span class="w">  </span><span class="nt">ingestion</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"4"</span>
+<span class="w">          </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"8Gi"</span>
+<span class="w">          </span><span class="nt">ephemeral-storage</span><span class="p">:</span><span class="w"> </span><span class="s">"100Gi"</span>
+<span class="w">        </span><span class="nt">limits</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"4"</span>
+<span class="w">          </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"8Gi"</span>
+<span class="w">          </span><span class="nt">ephemeral-storage</span><span class="p">:</span><span class="w"> </span><span class="s">"100Gi"</span>
+<span class="w">      </span><span class="nt">volumes</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cache</span>
+<span class="w">          </span><span class="nt">emptyDir</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">sizeLimit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">100Gi</span>
+<span class="w">  </span><span class="nt">compactionWorker</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"8"</span>
+<span class="w">          </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"16Gi"</span>
+<span class="w">          </span><span class="nt">ephemeral-storage</span><span class="p">:</span><span class="w"> </span><span class="s">"100Gi"</span>
+<span class="w">        </span><span class="nt">limits</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"8"</span>
+<span class="w">          </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"16Gi"</span>
+<span class="w">          </span><span class="nt">ephemeral-storage</span><span class="p">:</span><span class="w"> </span><span class="s">"100Gi"</span>
+<span class="w">      </span><span class="nt">volumes</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cache</span>
+<span class="w">          </span><span class="nt">emptyDir</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">sizeLimit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">100Gi</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p>0.16에서는 계층이 이미 <code>ephemeral-storage</code> 요청 및 한도와 <code>local-ssd-storage</code>라는 이름의 <code>emptyDir</code>을 설정하므로, 계층을 선택하는 것으로 충분합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">smithdb</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">resourceTier</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">small</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h4 id="schedule-smithdb-workloads">SmithDB 워크로드 스케줄링하기<a class="anchor" href="#schedule-smithdb-workloads" aria-label="이 절의 링크">#</a></h4>
+<p>쿼리, 수집, 컴팩션 워커, 마이그레이션은 로컬 SSD 풀에 배치하세요. 컴팩션과 클러스터 관리자는 범용 컴퓨팅 풀에 배치하세요. 노드 풀의 레이블과 테인트는 Helm 셀렉터 및 톨러레이션과 일치해야 합니다. <code>metastoreMigration</code>은 어느 노드에서나 실행할 수 있으며 셀렉터가 필요 없습니다.</p>
+<p>이 예제의 레이블과 테인트 값은 이 페이지의 제공자별 샘플과 일치합니다. SmithDB가 정확히 이 값을 요구하지는 않습니다. 캐시 워크로드를 SSD 기반 노드에 유지하는 레이블과 테인트라면 무엇이든 됩니다.</p>
+<details class="note">
+<summary>Helm 스케줄링 값</summary>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">smithdb</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">query</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">nodeSelector</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">smithdb-local/instance-store</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">      </span><span class="nt">tolerations</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-local/instance-store</span>
+<span class="w">          </span><span class="nt">operator</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Equal</span>
+<span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">          </span><span class="nt">effect</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NoSchedule</span>
+
+<span class="w">  </span><span class="nt">ingestion</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">nodeSelector</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">smithdb-local/instance-store</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">      </span><span class="nt">tolerations</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-local/instance-store</span>
+<span class="w">          </span><span class="nt">operator</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Equal</span>
+<span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">          </span><span class="nt">effect</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NoSchedule</span>
+
+<span class="w">  </span><span class="nt">compactionWorker</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">nodeSelector</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">smithdb-local/instance-store</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">      </span><span class="nt">tolerations</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-local/instance-store</span>
+<span class="w">          </span><span class="nt">operator</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Equal</span>
+<span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">          </span><span class="nt">effect</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NoSchedule</span>
+
+<span class="w">  </span><span class="nt">migration</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">job</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">nodeSelector</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">smithdb-local/instance-store</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">      </span><span class="nt">tolerations</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-local/instance-store</span>
+<span class="w">          </span><span class="nt">operator</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Equal</span>
+<span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">          </span><span class="nt">effect</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NoSchedule</span>
+
+<span class="w">  </span><span class="nt">compaction</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">nodeSelector</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">smithdb-local/compute</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">      </span><span class="nt">tolerations</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-local/compute</span>
+<span class="w">          </span><span class="nt">operator</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Equal</span>
+<span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">          </span><span class="nt">effect</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NoSchedule</span>
+
+<span class="w">  </span><span class="nt">clusterManager</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">nodeSelector</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">smithdb-local/compute</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">      </span><span class="nt">tolerations</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-local/compute</span>
+<span class="w">          </span><span class="nt">operator</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Equal</span>
+<span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">          </span><span class="nt">effect</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NoSchedule</span>
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>LangSmith 0.16에서는 마이그레이션 Job의 파드 설정이 <code>smithdb.migration.job</code>이 아니라 <code>smithdb.migration.deployment</code> 아래에 있습니다. 다른 키는 모두 같습니다.</p>
+</div>
+</details>
+<details class="note">
+<summary>로컬 SSD 용량 확인하기</summary>
+<p>의도한 레이블과 테인트, 스케줄러가 인식하는 용량, 파드 배치, 캐시 파일시스템을 확인합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>get<span class="w"> </span>nodes<span class="w"> </span>--show-labels
+kubectl<span class="w"> </span>describe<span class="w"> </span>node<span class="w"> </span>NODE_NAME
+kubectl<span class="w"> </span>get<span class="w"> </span>node<span class="w"> </span>NODE_NAME<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-o<span class="w"> </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{.status.allocatable.ephemeral-storage}{"\n"}'</span>
+kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-n<span class="w"> </span>NAMESPACE<span class="w"> </span>-o<span class="w"> </span>wide
+kubectl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-n<span class="w"> </span>NAMESPACE<span class="w"> </span>POD_NAME<span class="w"> </span>--<span class="w"> </span>df<span class="w"> </span>-h<span class="w"> </span>/data
+</code></pre></div>
+<p>파드가 <code>Pending</code> 상태에 머무르거나, 캐시 I/O가 느리거나, 퇴거가 발생하면 <a href="self-host-smithdb-troubleshooting.html#supporting-infrastructure">SmithDB 문제 해결하기</a>를 참고하세요.</p>
+</details>
+<h2 id="provider-setup">제공자별 설정<a class="anchor" href="#provider-setup" aria-label="이 절의 링크">#</a></h2>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:3"><input checked id="__tabbed_3_1" name="__tabbed_3" type="radio"><input id="__tabbed_3_2" name="__tabbed_3" type="radio"><input id="__tabbed_3_3" name="__tabbed_3" type="radio"><div class="tabbed-labels"><label for="__tabbed_3_1">AWS</label><label for="__tabbed_3_2">GCP</label><label for="__tabbed_3_3">Azure</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>일반적인 AWS 매핑은 EKS, RDS for PostgreSQL, S3, IRSA, 그리고 캐시용 EC2 인스턴스 스토어 또는 EBS gp3입니다.</p>
+<h3 id="configure-the-metastore">메타스토어 구성하기<a class="anchor" href="#configure-the-metastore" aria-label="이 절의 링크">#</a></h3>
+<p><a href="#postgresql-metastore">메타스토어 요구 사항</a>을 충족하는 RDS for PostgreSQL이나 Aurora PostgreSQL을 사용하세요.</p>
+<h3 id="configure-s3-access">S3 접근 구성하기<a class="anchor" href="#configure-s3-access" aria-label="이 절의 링크">#</a></h3>
+<p>버킷 트래픽이 공용 인터넷을 거치지 않도록 클러스터의 프라이빗 라우팅 테이블에 S3 게이트웨이 VPC 엔드포인트를 추가하세요.</p>
+<p>IRSA나 EKS Pod Identity 중에서 선택하세요. IRSA에는 역할 어노테이션과 <code>system:serviceaccount:&lt;NAMESPACE&gt;:&lt;HELM_RELEASE&gt;-smithdb</code>에 대한 신뢰가 필요합니다. Pod Identity는 외부 연결(association)을 사용하며 어노테이션이 필요 없습니다.</p>
+<p>역할의 S3 접근 범위를 버킷 목록 조회와 버킷 위치 읽기, 그리고 객체의 읽기, 쓰기, 삭제, 멀티파트 작업으로 제한하세요. 마이그레이션 원본을 읽으려면 LangSmith Blob 스토리지 버킷에 대한 <code>s3:ListBucket</code>과 <code>s3:GetObject</code>도 부여하세요.</p>
+<details class="note">
+<summary>IRSA Helm 값</summary>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">smithdb</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">serviceAccount</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">eks.amazonaws.com/role-arn</span><span class="p">:</span><span class="w"> </span><span class="s">"arn:aws:iam::&lt;ACCOUNT_ID&gt;:role/&lt;ROLE_NAME&gt;"</span>
+<span class="w">  </span><span class="nt">config</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">objectStore</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">s3</span>
+<span class="w">      </span><span class="nt">bucket</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;BUCKET_NAME&gt;"</span>
+<span class="w">      </span><span class="nt">s3</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">region</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;AWS_REGION&gt;"</span>
+<span class="w">        </span><span class="nt">accessKeyIdSecretKey</span><span class="p">:</span><span class="w"> </span><span class="s">""</span>
+<span class="w">        </span><span class="nt">secretAccessKeySecretKey</span><span class="p">:</span><span class="w"> </span><span class="s">""</span>
+</code></pre></div>
+</details>
+<h3 id="create-a-cache-storageclass">캐시 StorageClass 만들기<a class="anchor" href="#create-a-cache-storageclass" aria-label="이 절의 링크">#</a></h3>
+<p><a href="#network-attached-disk">네트워크 연결 디스크</a> 옵션에서는 IOPS와 처리량을 프로비저닝한 gp3 StorageClass를 만드세요. <a href="https://docs.aws.amazon.com/eks/latest/userguide/ebs-csi.html">EBS CSI 드라이버</a>가 설치되어 있어야 합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">storage.k8s.io/v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">StorageClass</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-cache</span>
+<span class="nt">provisioner</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ebs.csi.aws.com</span>
+<span class="nt">parameters</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">csi.storage.k8s.io/fstype</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ext4</span>
+<span class="w">  </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gp3</span>
+<span class="w">  </span><span class="nt">iops</span><span class="p">:</span><span class="w"> </span><span class="s">"7000"</span>
+<span class="w">  </span><span class="nt">throughput</span><span class="p">:</span><span class="w"> </span><span class="s">"1000"</span>
+<span class="nt">volumeBindingMode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">WaitForFirstConsumer</span>
+<span class="nt">reclaimPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Delete</span>
+</code></pre></div>
+<h3 id="provision-eks-nodes-with-karpenter">Karpenter로 EKS 노드 프로비저닝하기<a class="anchor" href="#provision-eks-nodes-with-karpenter" aria-label="이 절의 링크">#</a></h3>
+<p>이어지는 노드 예제는 <a href="#local-ssd">로컬 SSD</a> 옵션에 적용됩니다. Karpenter는 EKS에서 SmithDB 용량을 프로비저닝하는 권장 방법이지만 필수는 아닙니다. 다른 노드 프로비저너도 같은 레이블과 테인트, 그리고 Kubernetes가 인식하는 임시 스토리지 용량을 만들어 내야 합니다.</p>
+<p><a href="https://karpenter.sh/docs/getting-started/getting-started-with-karpenter/">Karpenter EKS 가이드</a>에 따라 Karpenter v1과 해당 CRD를 설치하세요. 아래 예제를 적용하기 전에 다음을 수행하세요.</p>
+<ul>
+<li><code>CLUSTER_NAME</code>과 <code>KarpenterNodeRole-CLUSTER_NAME</code>을 바꾸세요.</li>
+<li>선택한 서브넷과 보안 그룹에 <code>karpenter.sh/discovery: CLUSTER_NAME</code> 태그를 지정하거나, 셀렉터를 사용 중인 환경의 태그나 ID로 바꾸세요.</li>
+<li>노드 IAM 역할과 EKS 액세스 항목이 Karpenter가 프로비저닝하는 노드용으로 구성되어 있는지 확인하세요.</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>이 매니페스트를 적용하면 프로비저닝 구성이 만들어집니다. EC2 노드는 일치하는 SmithDB 파드가 용량을 필요로 할 때 시작됩니다.</p>
+</div>
+<details class="note">
+<summary>Karpenter EC2NodeClass와 NodePool 예제</summary>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">karpenter.k8s.aws/v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">EC2NodeClass</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-instance-store</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">amiSelectorTerms</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">alias</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">al2023@latest</span>
+<span class="w">  </span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">KarpenterNodeRole-CLUSTER_NAME</span>
+<span class="w">  </span><span class="nt">subnetSelectorTerms</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">tags</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">karpenter.sh/discovery</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">CLUSTER_NAME</span>
+<span class="w">  </span><span class="nt">securityGroupSelectorTerms</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">tags</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">karpenter.sh/discovery</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">CLUSTER_NAME</span>
+<span class="w">  </span><span class="nt">associatePublicIPAddress</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">  </span><span class="nt">instanceStorePolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">RAID0</span>
+<span class="w">  </span><span class="nt">metadataOptions</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">httpEndpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">enabled</span>
+<span class="w">    </span><span class="nt">httpProtocolIPv6</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">disabled</span>
+<span class="w">    </span><span class="nt">httpPutResponseHopLimit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="w">    </span><span class="nt">httpTokens</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">required</span>
+<span class="w">  </span><span class="nt">blockDeviceMappings</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">deviceName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/dev/xvda</span>
+<span class="w">      </span><span class="nt">ebs</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">volumeSize</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">100Gi</span>
+<span class="w">        </span><span class="nt">volumeType</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gp3</span>
+<span class="w">        </span><span class="nt">encrypted</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">        </span><span class="nt">deleteOnTermination</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="nn">---</span>
+<span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">karpenter.sh/v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NodePool</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-instance-store</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">template</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">metadata</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">smithdb-local/instance-store</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">    </span><span class="nt">spec</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">taints</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-local/instance-store</span>
+<span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">          </span><span class="nt">effect</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NoSchedule</span>
+<span class="w">      </span><span class="nt">requirements</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kubernetes.io/os</span>
+<span class="w">          </span><span class="nt">operator</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">In</span>
+<span class="w">          </span><span class="nt">values</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"linux"</span><span class="p p-Indicator">]</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kubernetes.io/arch</span>
+<span class="w">          </span><span class="nt">operator</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">In</span>
+<span class="w">          </span><span class="nt">values</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"amd64"</span><span class="p p-Indicator">]</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">karpenter.sh/capacity-type</span>
+<span class="w">          </span><span class="nt">operator</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">In</span>
+<span class="w">          </span><span class="nt">values</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"on-demand"</span><span class="p p-Indicator">]</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">karpenter.k8s.aws/instance-local-nvme</span>
+<span class="w">          </span><span class="nt">operator</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Gt</span>
+<span class="w">          </span><span class="nt">values</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"799"</span><span class="p p-Indicator">]</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">karpenter.k8s.aws/instance-size</span>
+<span class="w">          </span><span class="nt">operator</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">In</span>
+<span class="w">          </span><span class="nt">values</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"4xlarge"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"8xlarge"</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">nodeClassRef</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">group</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">karpenter.k8s.aws</span>
+<span class="w">        </span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">EC2NodeClass</span>
+<span class="w">        </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-instance-store</span>
+<span class="w">  </span><span class="nt">disruption</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">consolidationPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">WhenEmpty</span>
+<span class="w">    </span><span class="nt">consolidateAfter</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2m</span>
+<span class="nn">---</span>
+<span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">karpenter.k8s.aws/v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">EC2NodeClass</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-compute</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">amiSelectorTerms</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">alias</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">al2023@latest</span>
+<span class="w">  </span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">KarpenterNodeRole-CLUSTER_NAME</span>
+<span class="w">  </span><span class="nt">subnetSelectorTerms</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">tags</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">karpenter.sh/discovery</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">CLUSTER_NAME</span>
+<span class="w">  </span><span class="nt">securityGroupSelectorTerms</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">tags</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">karpenter.sh/discovery</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">CLUSTER_NAME</span>
+<span class="w">  </span><span class="nt">associatePublicIPAddress</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">  </span><span class="nt">metadataOptions</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">httpEndpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">enabled</span>
+<span class="w">    </span><span class="nt">httpProtocolIPv6</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">disabled</span>
+<span class="w">    </span><span class="nt">httpPutResponseHopLimit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="w">    </span><span class="nt">httpTokens</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">required</span>
+<span class="w">  </span><span class="nt">blockDeviceMappings</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">deviceName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/dev/xvda</span>
+<span class="w">      </span><span class="nt">ebs</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">volumeSize</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">100Gi</span>
+<span class="w">        </span><span class="nt">volumeType</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gp3</span>
+<span class="w">        </span><span class="nt">encrypted</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">        </span><span class="nt">deleteOnTermination</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="nn">---</span>
+<span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">karpenter.sh/v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NodePool</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-compute</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">template</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">metadata</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">smithdb-local/compute</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">    </span><span class="nt">spec</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">taints</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-local/compute</span>
+<span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">          </span><span class="nt">effect</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NoSchedule</span>
+<span class="w">      </span><span class="nt">requirements</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kubernetes.io/os</span>
+<span class="w">          </span><span class="nt">operator</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">In</span>
+<span class="w">          </span><span class="nt">values</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"linux"</span><span class="p p-Indicator">]</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kubernetes.io/arch</span>
+<span class="w">          </span><span class="nt">operator</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">In</span>
+<span class="w">          </span><span class="nt">values</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"amd64"</span><span class="p p-Indicator">]</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">karpenter.sh/capacity-type</span>
+<span class="w">          </span><span class="nt">operator</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">In</span>
+<span class="w">          </span><span class="nt">values</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"on-demand"</span><span class="p p-Indicator">]</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">karpenter.k8s.aws/instance-generation</span>
+<span class="w">          </span><span class="nt">operator</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Gt</span>
+<span class="w">          </span><span class="nt">values</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"2"</span><span class="p p-Indicator">]</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">karpenter.k8s.aws/instance-size</span>
+<span class="w">          </span><span class="nt">operator</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">In</span>
+<span class="w">          </span><span class="nt">values</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"2xlarge"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"4xlarge"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"8xlarge"</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">nodeClassRef</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">group</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">karpenter.k8s.aws</span>
+<span class="w">        </span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">EC2NodeClass</span>
+<span class="w">        </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-compute</span>
+<span class="w">  </span><span class="nt">disruption</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">consolidationPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">WhenEmpty</span>
+<span class="w">    </span><span class="nt">consolidateAfter</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2m</span>
+</code></pre></div>
+<p>이 예제에서 <code>instanceStorePolicy: RAID0</code>은 로컬 NVMe를 노드 임시 스토리지로 사용할 수 있게 합니다. <code>smithdb-instance-store</code> NodePool은 최소 800 GiB를 요구하고 비어 있을 때만 통합(consolidate)하므로, 캐시가 채워진 노드가 불필요하게 교체되지 않습니다.</p>
+<p>이 800 GiB 하한은 <code>medium</code> 계층에 적합합니다. 선택한 계층에서 가장 큰 레플리카당 임시 스토리지 요청에 노드 여유분을 더한 값을 기준으로 요구 사항의 크기를 정하세요. <a href="self-host-smithdb-scale.html">확장을 위한 SmithDB 구성하기</a>를 참고하세요.</p>
+</details>
+<p>사용자 지정 AMI를 사용하면 부트스트랩에서 kubelet과 컨테이너 런타임 스토리지용으로 인스턴스 스토어 장치를 포맷하고 마운트해야 합니다.</p>
+<h3 id="provision-eks-managed-node-groups">EKS 관리형 노드 그룹 프로비저닝하기<a class="anchor" href="#provision-eks-managed-node-groups" aria-label="이 절의 링크">#</a></h3>
+<p>Karpenter를 사용할 수 없다면 대신 EKS 관리형 노드 그룹을 사용하세요. 이 예제는 인스턴스 스토어 NVMe를 RAID0으로 구성하고 Helm 스케줄링 값에서 사용하는 레이블과 테인트를 적용합니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>대문자로 된 자리 표시자를 바꾸세요. 인스턴스 유형과 용량은 크기 산정 기준과 리전별 가용성을 바탕으로 고르세요. <code>AMI_TYPE</code>은 인스턴스 아키텍처와 일치시키세요. 예를 들어 <code>i8g.4xlarge</code>는 <code>AL2023_ARM_64_STANDARD</code>를 사용합니다.</p>
+</div>
+<details class="note">
+<summary>AWS CLI</summary>
+<p>AWS CLI를 사용하려면 <code>nodeadm</code> 구성을 위한 EC2 시작 템플릿이 필요합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nv">USER_DATA</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>
+<span class="w">  </span>base64<span class="w"> </span><span class="s">&lt;&lt;'EOF' | tr -d '\n'</span>
+<span class="s">MIME-Version: 1.0</span>
+<span class="s">Content-Type: multipart/mixed; boundary="BOUNDARY"</span>
+
+<span class="s">--BOUNDARY</span>
+<span class="s">Content-Type: application/node.eks.aws</span>
+
+<span class="s">---</span>
+<span class="s">apiVersion: node.eks.aws/v1alpha1</span>
+<span class="s">kind: NodeConfig</span>
+<span class="s">spec:</span>
+<span class="s">  instance:</span>
+<span class="s">    localStorage:</span>
+<span class="s">      strategy: RAID0</span>
+
+<span class="s">--BOUNDARY--</span>
+<span class="s">EOF</span>
+<span class="k">)</span><span class="s2">"</span>
+
+<span class="nv">LT_ID</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>aws<span class="w"> </span>ec2<span class="w"> </span>create-launch-template<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--region<span class="w"> </span>AWS_REGION<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--launch-template-name<span class="w"> </span>smithdb-instance-store<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--launch-template-data<span class="w"> </span><span class="s2">"{</span>
+<span class="s2">    \"InstanceType\": \"INSTANCE_TYPE\",</span>
+<span class="s2">    \"UserData\": \"</span><span class="nv">$USER_DATA</span><span class="s2">\",</span>
+<span class="s2">    \"MetadataOptions\": {</span>
+<span class="s2">      \"HttpEndpoint\": \"enabled\",</span>
+<span class="s2">      \"HttpTokens\": \"required\",</span>
+<span class="s2">      \"HttpPutResponseHopLimit\": 2</span>
+<span class="s2">    }</span>
+<span class="s2">  }"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--query<span class="w"> </span><span class="s1">'LaunchTemplate.LaunchTemplateId'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--output<span class="w"> </span>text<span class="k">)</span><span class="s2">"</span>
+
+aws<span class="w"> </span>eks<span class="w"> </span>create-nodegroup<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--region<span class="w"> </span>AWS_REGION<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--cluster-name<span class="w"> </span>CLUSTER_NAME<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--nodegroup-name<span class="w"> </span>smithdb-instance-store<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--node-role<span class="w"> </span>NODE_ROLE_ARN<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--subnets<span class="w"> </span>SUBNET_ID_1<span class="w"> </span>SUBNET_ID_2<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--launch-template<span class="w"> </span><span class="nv">id</span><span class="o">=</span><span class="s2">"</span><span class="nv">$LT_ID</span><span class="s2">"</span>,version<span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--ami-type<span class="w"> </span>AMI_TYPE<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--capacity-type<span class="w"> </span>ON_DEMAND<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--scaling-config<span class="w"> </span><span class="nv">minSize</span><span class="o">=</span><span class="m">1</span>,maxSize<span class="o">=</span>NODE_COUNT,desiredSize<span class="o">=</span>NODE_COUNT<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--labels<span class="w"> </span>smithdb-local/instance-store<span class="o">=</span><span class="nb">true</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--taints<span class="w"> </span><span class="nv">key</span><span class="o">=</span>smithdb-local/instance-store,value<span class="o">=</span>true,effect<span class="o">=</span>NO_SCHEDULE
+</code></pre></div>
+</details>
+<details class="note">
+<summary>eksctl 0.199.0 이상</summary>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">eksctl.io/v1alpha5</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ClusterConfig</span>
+
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">CLUSTER_NAME</span>
+<span class="w">  </span><span class="nt">region</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS_REGION</span>
+
+<span class="nt">managedNodeGroups</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-instance-store</span>
+<span class="w">    </span><span class="nt">amiFamily</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AmazonLinux2023</span>
+<span class="w">    </span><span class="nt">instanceType</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">INSTANCE_TYPE</span>
+<span class="w">    </span><span class="nt">privateNetworking</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">minSize</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="w">    </span><span class="nt">maxSize</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NODE_COUNT</span>
+<span class="w">    </span><span class="nt">desiredCapacity</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NODE_COUNT</span>
+<span class="w">    </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">smithdb-local/instance-store</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">    </span><span class="nt">taints</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-local/instance-store</span>
+<span class="w">        </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">        </span><span class="nt">effect</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NoSchedule</span>
+<span class="w">    </span><span class="nt">overrideBootstrapCommand</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">      </span><span class="no">apiVersion: node.eks.aws/v1alpha1</span>
+<span class="w">      </span><span class="no">kind: NodeConfig</span>
+<span class="w">      </span><span class="no">spec:</span>
+<span class="w">        </span><span class="no">instance:</span>
+<span class="w">          </span><span class="no">localStorage:</span>
+<span class="w">            </span><span class="no">strategy: RAID0</span>
+</code></pre></div>
+<div class="language-bash highlight"><pre><span></span><code>eksctl<span class="w"> </span>create<span class="w"> </span>nodegroup<span class="w"> </span>--config-file<span class="o">=</span>smithdb-nodegroup.yaml
+</code></pre></div>
+</details>
+<details class="note">
+<summary>Terraform</summary>
+<div class="language-hcl highlight"><pre><span></span><code><span class="kr">module</span><span class="w"> </span><span class="nv">"eks"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"terraform-aws-modules/eks/aws"</span>
+
+<span class="c1">  # Existing module version and cluster configuration...</span>
+
+<span class="w">  </span><span class="nb">eks_managed_node_groups</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="c1">    # Existing node groups...</span>
+
+<span class="w">    </span><span class="nb">smithdb_instance_store</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="na">ami_type</span><span class="w">       </span><span class="o">=</span><span class="w"> </span><span class="s2">"AMI_TYPE"</span>
+<span class="w">      </span><span class="na">instance_types</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"INSTANCE_TYPE"</span><span class="p">]</span>
+<span class="w">      </span><span class="na">min_size</span><span class="w">       </span><span class="o">=</span><span class="w"> </span><span class="m">1</span>
+<span class="w">      </span><span class="na">max_size</span><span class="w">       </span><span class="o">=</span><span class="w"> </span><span class="err">NODE_COUNT</span>
+<span class="w">      </span><span class="na">desired_size</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="err">NODE_COUNT</span>
+
+<span class="w">      </span><span class="nb">labels</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="s2">"smithdb-local/instance-store"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"true"</span>
+<span class="w">      </span><span class="p">}</span>
+
+<span class="w">      </span><span class="nb">taints</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nb">smithdb</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="na">key</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="s2">"smithdb-local/instance-store"</span>
+<span class="w">          </span><span class="na">value</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s2">"true"</span>
+<span class="w">          </span><span class="na">effect</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"NO_SCHEDULE"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">}</span>
+
+<span class="w">      </span><span class="na">cloudinit_pre_nodeadm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[{</span>
+<span class="w">        </span><span class="na">content_type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"application/node.eks.aws"</span>
+<span class="w">        </span><span class="na">content</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;&lt;-</span><span class="dl">EOT</span>
+<span class="sh">          apiVersion: node.eks.aws/v1alpha1</span>
+<span class="sh">          kind: NodeConfig</span>
+<span class="sh">          spec:</span>
+<span class="sh">            instance:</span>
+<span class="sh">              localStorage:</span>
+<span class="sh">                strategy: RAID0</span>
+<span class="dl">        EOT</span>
+<span class="w">      </span><span class="p">}]</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+</details>
+</div>
+<div class="tabbed-block">
+<p>일반적인 GCP 매핑은 GKE Standard, AlloyDB 또는 호환되는 다른 PostgreSQL 서비스, Cloud Storage, Workload Identity, 그리고 캐시용 로컬 SSD 또는 Hyperdisk Balanced입니다.</p>
+<h3 id="configure-the-metastore_1">메타스토어 구성하기<a class="anchor" href="#configure-the-metastore_1" aria-label="이 절의 링크">#</a></h3>
+<p><a href="#postgresql-metastore">메타스토어 요구 사항</a>을 충족하는 AlloyDB나 Cloud SQL for PostgreSQL을 사용하세요.</p>
+<details class="note">
+<summary>AlloyDB Auth Proxy를 통해 연결하기</summary>
+<p>SmithDB는 모든 SmithDB 파드에서 사이드카로 실행되는 <a href="https://docs.cloud.google.com/alloydb/docs/auth-proxy/overview">AlloyDB Auth Proxy</a>를 통해 AlloyDB에 접근할 수 있습니다. SmithDB는 루프백으로 프록시에 연결하고, 프록시는 Google Cloud에 인증하고 업스트림 연결을 암호화합니다. 프록시가 네트워크 연결을 만들어 주지는 않으므로, GKE에는 여전히 비공개 IP, Private Service Connect 또는 공용 IP를 통해 AlloyDB로 가는 경로가 필요합니다.</p>
+<p>SmithDB ServiceAccount에 바인딩된 Google 서비스 계정에 <code>roles/alloydb.client</code>와 <code>roles/serviceusage.serviceUsageConsumer</code>를 부여하세요. 메타스토어 Secret의 호스트 키가 <code>127.0.0.1</code>을 가리키게 하고 <code>useSsl: false</code>를 설정하세요. SmithDB는 AlloyDB가 직접 제시하는 인증서를 검증할 수 없으며, 암호화는 프록시에서 시작됩니다.</p>
+<p><code>smithdb.commonInitContainers</code>는 모든 SmithDB Deployment와 Job에 적용됩니다. Kubernetes가 프록시를 사이드카로 실행하고 마이그레이션 Job이 완료될 수 있도록 <code>restartPolicy: Always</code>를 설정하세요.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">smithdb</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">commonInitContainers</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">alloydb-auth-proxy</span>
+<span class="w">      </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gcr.io/alloydb-connectors/alloydb-auth-proxy:PINNED_VERSION</span>
+<span class="w">      </span><span class="nt">restartPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Always</span>
+<span class="w">      </span><span class="nt">args</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"--address=127.0.0.1"</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"--port=5432"</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"--structured-logs"</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"--health-check"</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"--http-address=0.0.0.0"</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"--http-port=9090"</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"projects/PROJECT_ID/locations/REGION/clusters/CLUSTER/instances/INSTANCE"</span>
+<span class="w">      </span><span class="nt">ports</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">proxy-health</span>
+<span class="w">          </span><span class="nt">containerPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">9090</span>
+<span class="w">      </span><span class="nt">startupProbe</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">httpGet</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/startup</span>
+<span class="w">          </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">proxy-health</span>
+<span class="w">      </span><span class="nt">readinessProbe</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">httpGet</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/readiness</span>
+<span class="w">          </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">proxy-health</span>
+<span class="w">      </span><span class="nt">livenessProbe</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">httpGet</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/liveness</span>
+<span class="w">          </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">proxy-health</span>
+<span class="w">  </span><span class="nt">config</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">metastore</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">useSsl</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</code></pre></div>
+<p>Private Service Connect에는 <code>--psc</code>를, 공용 IP에는 <code>--public-ip</code>를, IAM 데이터베이스 인증에는 <code>--auto-iam-authn</code>을 추가하세요. IAM 데이터베이스 인증에는 <code>roles/alloydb.databaseUser</code>와 일치하는 IAM 데이터베이스 사용자도 필요합니다. 마이그레이션 Job이 끝나지 않으면 <code>restartPolicy: Always</code>를 확인하세요. 루프백 연결이 TLS 오류로 실패하면 <code>useSsl</code>이 <code>false</code>인지 확인하세요.</p>
+</details>
+<h3 id="configure-cloud-storage-access">Cloud Storage 접근 구성하기<a class="anchor" href="#configure-cloud-storage-access" aria-label="이 절의 링크">#</a></h3>
+<p>Cloud Storage에 접근하려면 비공개 Google API DNS와 함께 Private Google Access를 사용하세요.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>데이터 복제 비용을 피하고 예측 가능한 꼬리 지연 시간을 얻으려면 단일 리전 버킷을 사용하세요.</p>
+</div>
+<p>SmithDB 버킷에 대한 <code>roles/storage.objectAdmin</code> 또는 동등한 사용자 지정 역할을 Google 서비스 계정에 부여한 다음, <code>serviceAccount:&lt;PROJECT_ID&gt;.svc.id.goog[&lt;NAMESPACE&gt;/&lt;HELM_RELEASE&gt;-smithdb]</code>가 그 계정을 가장(impersonate)할 수 있도록 허용하세요. 마이그레이션 원본을 읽으려면 LangSmith Blob 스토리지 버킷에 대한 <code>roles/storage.objectViewer</code>도 부여하세요.</p>
+<details class="note">
+<summary>GKE Workload Identity Helm 값</summary>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">smithdb</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">serviceAccount</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">iam.gke.io/gcp-service-account</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;GSA_NAME&gt;@&lt;PROJECT_ID&gt;.iam.gserviceaccount.com"</span>
+<span class="w">  </span><span class="nt">config</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">objectStore</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gcs</span>
+<span class="w">      </span><span class="nt">bucket</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;BUCKET_NAME&gt;"</span>
+</code></pre></div>
+</details>
+<details class="note">
+<summary>GCS HMAC 마이그레이션 구성</summary>
+<p>GCS Blob 접근에는 Workload Identity를 우선 사용하세요. LangSmith가 GCS HMAC 키를 사용해야 한다면, <code>smithdb.migration.job.extraEnv</code>(LangSmith 0.16에서는 <code>smithdb.migration.deployment.extraEnv</code>)를 설정해 S3 호환 원본을 강제하고 기존 LangSmith 시크릿(<code>blob_storage_access_key</code> / <code>blob_storage_access_key_secret</code>)을 참조하세요.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked id="__tabbed_4_1" name="__tabbed_4" type="radio"><input id="__tabbed_4_2" name="__tabbed_4" type="radio"><div class="tabbed-labels"><label for="__tabbed_4_1">LangSmith 0.17</label><label for="__tabbed_4_2">LangSmith 0.16</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">smithdb</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">migration</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">job</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">extraEnv</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SMITHDB_MIGRATION__BLOB_STORE_DEFAULT__TYPE</span>
+<span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"s3"</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SMITHDB_MIGRATION__BLOB_STORE_DEFAULT__S3__BUCKET</span>
+<span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"BLOB_BUCKET_NAME"</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SMITHDB_MIGRATION__BLOB_STORE_DEFAULT__S3__ROOT_FOLDER</span>
+<span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"/"</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SMITHDB_MIGRATION__BLOB_STORE_DEFAULT__S3__ENDPOINT</span>
+<span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"https://storage.googleapis.com"</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SMITHDB_MIGRATION__BLOB_STORE_DEFAULT__S3__ACCESS_KEY_ID</span>
+<span class="w">          </span><span class="nt">valueFrom</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">secretKeyRef</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">LANGSMITH_SECRETS_NAME</span>
+<span class="w">              </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">blob_storage_access_key</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SMITHDB_MIGRATION__BLOB_STORE_DEFAULT__S3__SECRET_ACCESS_KEY</span>
+<span class="w">          </span><span class="nt">valueFrom</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">secretKeyRef</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">LANGSMITH_SECRETS_NAME</span>
+<span class="w">              </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">blob_storage_access_key_secret</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">smithdb</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">migration</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">extraEnv</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SMITHDB_MIGRATION__BLOB_STORE_DEFAULT__TYPE</span>
+<span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"s3"</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SMITHDB_MIGRATION__BLOB_STORE_DEFAULT__S3__BUCKET</span>
+<span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"BLOB_BUCKET_NAME"</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SMITHDB_MIGRATION__BLOB_STORE_DEFAULT__S3__ROOT_FOLDER</span>
+<span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"/"</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SMITHDB_MIGRATION__BLOB_STORE_DEFAULT__S3__ENDPOINT</span>
+<span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"https://storage.googleapis.com"</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SMITHDB_MIGRATION__BLOB_STORE_DEFAULT__S3__ACCESS_KEY_ID</span>
+<span class="w">          </span><span class="nt">valueFrom</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">secretKeyRef</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">LANGSMITH_SECRETS_NAME</span>
+<span class="w">              </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">blob_storage_access_key</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SMITHDB_MIGRATION__BLOB_STORE_DEFAULT__S3__SECRET_ACCESS_KEY</span>
+<span class="w">          </span><span class="nt">valueFrom</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">secretKeyRef</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">LANGSMITH_SECRETS_NAME</span>
+<span class="w">              </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">blob_storage_access_key_secret</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</details>
+<h3 id="create-a-cache-storageclass_1">캐시 StorageClass 만들기<a class="anchor" href="#create-a-cache-storageclass_1" aria-label="이 절의 링크">#</a></h3>
+<p><a href="#network-attached-disk">네트워크 연결 디스크</a> 옵션에서는 IOPS와 처리량을 프로비저닝한 Hyperdisk Balanced StorageClass를 만드세요. Hyperdisk를 사용할 수 있는지는 노드 머신 유형에 따라 다릅니다. <a href="https://docs.cloud.google.com/kubernetes-engine/docs/how-to/persistent-volumes/hyperdisk">GKE의 Hyperdisk</a>를 참고하세요.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">storage.k8s.io/v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">StorageClass</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-cache</span>
+<span class="nt">provisioner</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pd.csi.storage.gke.io</span>
+<span class="nt">parameters</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">csi.storage.k8s.io/fstype</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ext4</span>
+<span class="w">  </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">hyperdisk-balanced</span>
+<span class="w">  </span><span class="nt">provisioned-iops-on-create</span><span class="p">:</span><span class="w"> </span><span class="s">"7000"</span>
+<span class="w">  </span><span class="nt">provisioned-throughput-on-create</span><span class="p">:</span><span class="w"> </span><span class="s">"1000Mi"</span>
+<span class="nt">volumeBindingMode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">WaitForFirstConsumer</span>
+<span class="nt">reclaimPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Delete</span>
+</code></pre></div>
+<h3 id="provision-gke-local-ssd-nodes">GKE 로컬 SSD 노드 프로비저닝하기<a class="anchor" href="#provision-gke-local-ssd-nodes" aria-label="이 절의 링크">#</a></h3>
+<p>이 내용은 <a href="#local-ssd">로컬 SSD</a> 옵션에 적용됩니다. <code>--ephemeral-storage-local-ssd</code>로 만드는 <a href="https://cloud.google.com/kubernetes-engine/docs/how-to/persistent-volumes/local-ssd">로컬 SSD 기반 임시 스토리지</a>를 사용하세요. 이 스토리지는 <code>emptyDir</code>, 컨테이너 레이어, 스케줄러 용량을 뒷받침합니다. 원시 블록 옵션인 <code>--local-nvme-ssd-block</code>은 <code>emptyDir</code>을 뒷받침하지 않으므로 SmithDB에 캐시 용량이 없게 됩니다.</p>
+<details class="note">
+<summary>GKE 로컬 SSD 노드 풀 예제</summary>
+<div class="language-bash highlight"><pre><span></span><code>gcloud<span class="w"> </span>container<span class="w"> </span>node-pools<span class="w"> </span>create<span class="w"> </span>POOL_NAME<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--cluster<span class="o">=</span>CLUSTER_NAME<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--machine-type<span class="o">=</span>MACHINE_TYPE<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--num-nodes<span class="o">=</span>NODE_COUNT<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--ephemeral-storage-local-ssd<span class="w"> </span><span class="nv">count</span><span class="o">=</span>DISK_COUNT<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--node-labels<span class="o">=</span>smithdb-local/instance-store<span class="o">=</span><span class="nb">true</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--node-taints<span class="o">=</span>smithdb-local/instance-store<span class="o">=</span>true:NoSchedule
+</code></pre></div>
+</details>
+<details class="note">
+<summary>Terraform GKE 로컬 SSD 노드 풀 예제</summary>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>이 예제는 로컬 SSD와 워크로드 스케줄링만 구성합니다. 노드 IAM, 네트워킹, 보안 설정, 확장은 별도로 구성하세요. 값은 예시입니다.</p>
+</div>
+<div class="language-hcl highlight"><pre><span></span><code><span class="kr">resource</span><span class="w"> </span><span class="nc">"google_container_node_pool"</span><span class="w"> </span><span class="nv">"smithdb_local_ssd"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w">       </span><span class="o">=</span><span class="w"> </span><span class="s2">"POOL_NAME"</span>
+<span class="w">  </span><span class="na">cluster</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="nv">google_container_cluster.primary.id</span>
+<span class="w">  </span><span class="na">node_count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="err">NODE_COUNT</span>
+
+<span class="w">  </span><span class="nb">node_config</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="na">machine_type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"MACHINE_TYPE"</span>
+
+<span class="w">    </span><span class="nb">ephemeral_storage_local_ssd_config</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="na">local_ssd_count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="err">DISK_COUNT</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nb">labels</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="s2">"smithdb-local/instance-store"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"true"</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nb">taint</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="na">key</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="s2">"smithdb-local/instance-store"</span>
+<span class="w">      </span><span class="na">value</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s2">"true"</span>
+<span class="w">      </span><span class="na">effect</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"NO_SCHEDULE"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+</details>
+<p>지원되는 디스크 수와 머신 유형은 영역과 머신 세대에 따라 다릅니다. 노드 풀이 사용하는 모든 영역에서 사용할 수 있는지 확인하세요.</p>
+</div>
+<div class="tabbed-block">
+<p>일반적인 Azure 매핑은 AKS, Azure Database for PostgreSQL, Azure Blob Storage, Workload Identity, 그리고 캐시용 Premium SSD v2 또는 Azure Container Storage를 통한 로컬 NVMe입니다.</p>
+<h3 id="configure-the-metastore_2">메타스토어 구성하기<a class="anchor" href="#configure-the-metastore_2" aria-label="이 절의 링크">#</a></h3>
+<p><a href="#postgresql-metastore">메타스토어 요구 사항</a>을 충족하는 Azure Database for PostgreSQL을 사용하세요.</p>
+<h3 id="configure-blob-storage-access">Blob Storage 접근 구성하기<a class="anchor" href="#configure-blob-storage-access" aria-label="이 절의 링크">#</a></h3>
+<p>Blob Storage에는 비공개 엔드포인트를 사용하세요.</p>
+<p><code>smithdb.config.objectStore.bucket</code>은 Blob 컨테이너 이름입니다. <code>azure.accountName</code>은 필수입니다. Workload Identity를 사용할 때는 <code>accessKeySecretKey</code>를 비워 두세요.</p>
+<p>사용자 할당 관리 ID에 SmithDB 스토리지 계정에 대한 <code>Storage Blob Data Contributor</code>를 부여하고, 마이그레이션 원본을 읽을 수 있도록 LangSmith Blob 스토리지 계정에 대한 <code>Storage Blob Data Reader</code>를 부여하세요. SmithDB ServiceAccount에 해당 ID의 클라이언트 ID를 어노테이션으로 추가하고, 모든 SmithDB 워크로드에 <code>azure.workload.identity/use: "true"</code> 레이블을 추가하세요.</p>
+<details class="note">
+<summary>AKS Workload Identity Helm 값</summary>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">smithdb</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">serviceAccount</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">azure.workload.identity/client-id</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;CLIENT_ID&gt;"</span>
+<span class="w">  </span><span class="nt">config</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">objectStore</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">azure</span>
+<span class="w">      </span><span class="nt">bucket</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;CONTAINER_NAME&gt;"</span>
+<span class="w">      </span><span class="nt">azure</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">accountName</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;STORAGE_ACCOUNT_NAME&gt;"</span>
+<span class="w">        </span><span class="nt">accessKeySecretKey</span><span class="p">:</span><span class="w"> </span><span class="s">""</span>
+<span class="w">  </span><span class="nt">query</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">azure.workload.identity/use</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">  </span><span class="nt">ingestion</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">azure.workload.identity/use</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">  </span><span class="nt">compaction</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">azure.workload.identity/use</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">  </span><span class="nt">compactionWorker</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">azure.workload.identity/use</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">  </span><span class="nt">clusterManager</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">azure.workload.identity/use</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">  </span><span class="nt">metastoreMigration</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">job</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">azure.workload.identity/use</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">  </span><span class="nt">migration</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">job</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">azure.workload.identity/use</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+</code></pre></div>
+</details>
+<h3 id="create-a-cache-storageclass_2">캐시 StorageClass 만들기<a class="anchor" href="#create-a-cache-storageclass_2" aria-label="이 절의 링크">#</a></h3>
+<p><a href="#network-attached-disk">네트워크 연결 디스크</a> 옵션에서는 IOPS와 처리량을 프로비저닝한 Premium SSD v2 StorageClass를 만드세요. Premium SSD v2 디스크는 영역 단위이며 일부 리전에서만 사용할 수 있으므로, 지원되는 리전의 여러 가용 영역에 걸쳐 노드 풀을 배포하세요. <a href="https://learn.microsoft.com/en-us/azure/aks/use-premium-v2-disks">AKS의 Premium SSD v2</a>를 참고하세요.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">storage.k8s.io/v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">StorageClass</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smithdb-cache</span>
+<span class="nt">provisioner</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">disk.csi.azure.com</span>
+<span class="nt">parameters</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">csi.storage.k8s.io/fstype</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ext4</span>
+<span class="w">  </span><span class="nt">skuName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PremiumV2_LRS</span>
+<span class="w">  </span><span class="nt">cachingMode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">None</span>
+<span class="w">  </span><span class="nt">DiskIOPSReadWrite</span><span class="p">:</span><span class="w"> </span><span class="s">"7000"</span>
+<span class="w">  </span><span class="nt">DiskMBpsReadWrite</span><span class="p">:</span><span class="w"> </span><span class="s">"1000"</span>
+<span class="nt">volumeBindingMode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">WaitForFirstConsumer</span>
+<span class="nt">reclaimPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Delete</span>
+</code></pre></div>
+<h3 id="provision-aks-nodes-with-local-nvme">로컬 NVMe를 갖춘 AKS 노드 프로비저닝하기<a class="anchor" href="#provision-aks-nodes-with-local-nvme" aria-label="이 절의 링크">#</a></h3>
+<p>이 내용은 <a href="#local-ssd">로컬 SSD</a> 옵션에 적용됩니다. 로컬 NVMe 디스크가 있는 노드 풀을 사용하고 <a href="https://learn.microsoft.com/en-us/azure/storage/container-storage/container-storage-introduction">Azure Container Storage</a>로 디스크를 노출하세요.</p>
+<p>NVMe 크기는 노드에 있는 모든 캐시 볼륨을 감당하도록 정하세요. 이 예제는 <code>Standard_L16s_v4</code>를 사용합니다.</p>
+<details class="note">
+<summary>Azure CLI 노드 풀 예제</summary>
+<div class="language-bash highlight"><pre><span></span><code>az<span class="w"> </span>aks<span class="w"> </span>nodepool<span class="w"> </span>add<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--resource-group<span class="w"> </span>RESOURCE_GROUP<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--cluster-name<span class="w"> </span>CLUSTER_NAME<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--name<span class="w"> </span>smithcache<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--node-vm-size<span class="w"> </span>Standard_L16s_v4<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--labels<span class="w"> </span>smithdb-local/instance-store<span class="o">=</span><span class="nb">true</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--node-taints<span class="w"> </span>smithdb-local/instance-store<span class="o">=</span>true:NoSchedule
+</code></pre></div>
+</details>
+<details class="note">
+<summary>Terraform AKS 노드 풀 예제</summary>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>이 예제는 캐시 풀만 구성합니다. 노드 IAM, 네트워킹, 보안 설정, 확장은 별도로 구성하고, 사용하는 VM 크기를 해당 리전에서 사용할 수 있는지 확인하세요.</p>
+</div>
+<div class="language-hcl highlight"><pre><span></span><code><span class="kr">resource</span><span class="w"> </span><span class="nc">"azurerm_kubernetes_cluster_node_pool"</span><span class="w"> </span><span class="nv">"smithdb_cache"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">name</span><span class="w">                  </span><span class="o">=</span><span class="w"> </span><span class="s2">"smithcache"</span>
+<span class="w">  </span><span class="na">kubernetes_cluster_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">azurerm_kubernetes_cluster.primary.id</span>
+<span class="w">  </span><span class="na">vm_size</span><span class="w">               </span><span class="o">=</span><span class="w"> </span><span class="s2">"Standard_L16s_v4"</span>
+<span class="w">  </span><span class="na">node_count</span><span class="w">            </span><span class="o">=</span><span class="w"> </span><span class="err">NODE_COUNT</span>
+
+<span class="w">  </span><span class="nb">node_labels</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="s2">"smithdb-local/instance-store"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"true"</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="na">node_taints</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="s2">"smithdb-local/instance-store=true:NoSchedule"</span><span class="p">,</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+</details>
+<p>풀에서 Azure Container Storage를 활성화하세요. 이 작업에는 <code>k8s-extension</code> Azure CLI 확장이 필요하며 <code>local-csi</code> StorageClass가 만들어집니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>az<span class="w"> </span>aks<span class="w"> </span>update<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--resource-group<span class="w"> </span>RESOURCE_GROUP<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--name<span class="w"> </span>CLUSTER_NAME<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--enable-azure-container-storage<span class="w"> </span>ephemeralDisk<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--container-storage-version<span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--azure-container-storage-nodepools<span class="w"> </span>smithcache
+</code></pre></div>
+<p>각 캐시를 <code>emptyDir</code> 대신 <code>local-csi</code>의 임시 PVC로 마운트하세요. 차트가 PVC에서 쿼리 디스크 캐시의 크기를 정하므로 <code>ephemeral-storage</code> 설정은 건너뛰세요. <a href="#schedule-smithdb-workloads">스케줄링 제어</a>도 추가하세요.</p>
+<details class="note">
+<summary>Azure Container Storage 캐시 Helm 값</summary>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">smithdb</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">resourceTier</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">small</span>
+<span class="w">  </span><span class="nt">query</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">volumes</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cache</span>
+<span class="w">          </span><span class="nt">ephemeral</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">volumeClaimTemplate</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">spec</span><span class="p">:</span>
+<span class="w">                </span><span class="nt">accessModes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"ReadWriteOnce"</span><span class="p p-Indicator">]</span>
+<span class="w">                </span><span class="nt">storageClassName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">local-csi</span>
+<span class="w">                </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">                  </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">                    </span><span class="nt">storage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">200Gi</span>
+<span class="w">  </span><span class="nt">ingestion</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">volumes</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cache</span>
+<span class="w">          </span><span class="nt">ephemeral</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">volumeClaimTemplate</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">spec</span><span class="p">:</span>
+<span class="w">                </span><span class="nt">accessModes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"ReadWriteOnce"</span><span class="p p-Indicator">]</span>
+<span class="w">                </span><span class="nt">storageClassName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">local-csi</span>
+<span class="w">                </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">                  </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">                    </span><span class="nt">storage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">100Gi</span>
+<span class="w">  </span><span class="nt">compactionWorker</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">volumes</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cache</span>
+<span class="w">          </span><span class="nt">ephemeral</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">volumeClaimTemplate</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">spec</span><span class="p">:</span>
+<span class="w">                </span><span class="nt">accessModes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"ReadWriteOnce"</span><span class="p p-Indicator">]</span>
+<span class="w">                </span><span class="nt">storageClassName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">local-csi</span>
+<span class="w">                </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">                  </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">                    </span><span class="nt">storage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">100Gi</span>
+</code></pre></div>
+</details>
+</div>
+</div>
+</div>
+<h2 id="pod-network-access">파드 네트워크 접근<a class="anchor" href="#pod-network-access" aria-label="이 절의 링크">#</a></h2>
+<p>SmithDB 클러스터 관리자는 클라이언트에 필요한 데이터를 어느 수집 파드나 쿼리 파드가 보유하는지 알려 주고, 클라이언트는 해당 파드에 IP로 연결합니다. 이 연결은 Kubernetes Service를 우회하므로, 클러스터 네트워크가 SmithDB 파드 IP로의 연결을 허용해야 합니다.</p>
+<p>다음 표는 클라이언트가 각 SmithDB 구성 요소에 접근하는 방식을 보여 줍니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>SmithDB 구성 요소(포트)</th>
+<th>클라이언트의 연결 방식</th>
+<th>클라이언트</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>수집(<code>8082</code>)</td>
+<td>파드 IP</td>
+<td><code>ingest-queue</code>, <code>queue</code>, SmithDB 쿼리</td>
+</tr>
+<tr>
+<td>쿼리(<code>8080</code>)</td>
+<td>파드 IP</td>
+<td><code>platform-backend</code>, <code>ingest-queue</code>, <code>queue</code></td>
+</tr>
+<tr>
+<td>클러스터 관리자(<code>8091</code>)</td>
+<td>Service 이름</td>
+<td>LangSmith와 SmithDB 구성 요소</td>
+</tr>
+<tr>
+<td>컴팩션(<code>8071</code>)</td>
+<td>Service 이름</td>
+<td>SmithDB 컴팩션 워커</td>
+</tr>
+</tbody>
+</table></div>
+<p>선택적인 mutations, run rules, stats query 배포도 포트 <code>8080</code>에서 수신 대기하며, 클라이언트는 파드 IP로 연결합니다. Service 이름을 통한 연결에는 추가 구성이 필요 없습니다.</p>
+<h3 id="http-proxy">HTTP 프록시<a class="anchor" href="#http-proxy" aria-label="이 절의 링크">#</a></h3>
+<p>LangSmith가 HTTP 프록시를 사용한다면 SmithDB 파드에 할당된 IP 범위와 클러스터의 내부 서비스 도메인을 <code>NO_PROXY</code>에 추가하세요.</p>
+<h3 id="service-mesh">서비스 메시<a class="anchor" href="#service-mesh" aria-label="이 절의 링크">#</a></h3>
+<p>LangSmith가 서비스 메시에서 실행된다면, 메시는 포트 <code>8082</code>와 <code>8080</code>에서 SmithDB 파드 IP를 목적지로 하는 연결을 전달해야 합니다. 메시는 다음 두 가지 경우에 이 연결을 끊습니다.</p>
+<ul>
+<li>메시가 자체 서비스 레지스트리에 있는 목적지로 가는 트래픽만 허용하는데 SmithDB 파드가 등록되어 있지 않은 경우.</li>
+<li>메시가 호스트 이름으로 포트를 라우팅하는 경우. 파드 IP를 목적지로 하는 연결은 어떤 호스트 이름과도 일치하지 않습니다. 포트를 TCP로 처리하면 호스트 이름에 따른 라우팅을 피할 수 있습니다.</li>
+</ul>
+<details class="note">
+<summary>예제: 헤드리스 Service로 SmithDB 파드 등록하기</summary>
+<p>Kubernetes Service로 서비스 레지스트리를 구성하는 메시는 <a href="https://kubernetes.io/docs/concepts/services-networking/service/#headless-services">헤드리스 Service</a> 뒤에 있는 모든 파드 IP를 등록합니다. 다음 매니페스트는 SmithDB 수집과 쿼리를 위한 헤드리스 Service를 만듭니다. 이름은 Helm 릴리스 이름이 <code>langsmith</code>라고 가정합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Service</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">langsmith-smithdb-ingestion-headless</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">clusterIP</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">None</span>
+<span class="w">  </span><span class="nt">selector</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">app.kubernetes.io/component</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">langsmith-smithdb-ingestion</span>
+<span class="w">  </span><span class="nt">ports</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tcp-grpc</span>
+<span class="w">      </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8082</span>
+<span class="w">      </span><span class="nt">targetPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">grpc</span>
+<span class="nn">---</span>
+<span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Service</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">langsmith-smithdb-query-headless</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">clusterIP</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">None</span>
+<span class="w">  </span><span class="nt">selector</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">app.kubernetes.io/component</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">langsmith-smithdb-query</span>
+<span class="w">  </span><span class="nt">ports</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tcp-grpc</span>
+<span class="w">      </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8080</span>
+<span class="w">      </span><span class="nt">targetPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">grpc</span>
+</code></pre></div>
+<p>각 포트 이름의 <code>tcp-</code> 접두사는 포트 이름에서 프로토콜을 선택하는 메시에 해당 포트가 TCP임을 표시합니다.</p>
+<p>mutations, run rules 또는 stats query 배포를 활성화한다면, 각각에 대해 <code>langsmith-smithdb-mutations</code>, <code>langsmith-smithdb-run-rules</code> 또는 <code>langsmith-smithdb-stats-query</code>를 선택하는 Service를 포트 <code>8080</code>에 추가하세요.</p>
+</details></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/self-host-smithdb-infrastructure" rel="noopener">https://docs.langchain.com/langsmith/self-host-smithdb-infrastructure</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#requirements">요구 사항</a><a class="h2" href="#postgresql-metastore">PostgreSQL 메타스토어</a><a class="h3" href="#metastore-secret">메타스토어 Secret</a><a class="h2" href="#object-storage">객체 스토리지</a><a class="h3" href="#use-private-object-storage-connectivity">비공개 객체 스토리지 연결 사용하기</a><a class="h3" href="#select-a-serviceaccount">ServiceAccount 선택하기</a><a class="h3" href="#migration-source-bucket-access">마이그레이션 원본 버킷 접근</a><a class="h2" href="#cache-storage">캐시 스토리지</a><a class="h3" href="#network-attached-disk">네트워크 연결 디스크</a><a class="h3" href="#local-ssd">로컬 SSD</a><a class="h2" href="#provider-setup">제공자별 설정</a><a class="h3" href="#configure-the-metastore">메타스토어 구성하기</a><a class="h3" href="#configure-s3-access">S3 접근 구성하기</a><a class="h3" href="#create-a-cache-storageclass">캐시 StorageClass 만들기</a><a class="h3" href="#provision-eks-nodes-with-karpenter">Karpenter로 EKS 노드 프로비저닝하기</a><a class="h3" href="#provision-eks-managed-node-groups">EKS 관리형 노드 그룹 프로비저닝하기</a><a class="h3" href="#configure-the-metastore_1">메타스토어 구성하기</a><a class="h3" href="#configure-cloud-storage-access">Cloud Storage 접근 구성하기</a><a class="h3" href="#create-a-cache-storageclass_1">캐시 StorageClass 만들기</a><a class="h3" href="#provision-gke-local-ssd-nodes">GKE 로컬 SSD 노드 프로비저닝하기</a><a class="h3" href="#configure-the-metastore_2">메타스토어 구성하기</a><a class="h3" href="#configure-blob-storage-access">Blob Storage 접근 구성하기</a><a class="h3" href="#create-a-cache-storageclass_2">캐시 StorageClass 만들기</a><a class="h3" href="#provision-aks-nodes-with-local-nvme">로컬 NVMe를 갖춘 AKS 노드 프로비저닝하기</a><a class="h2" href="#pod-network-access">파드 네트워크 접근</a><a class="h3" href="#http-proxy">HTTP 프록시</a><a class="h3" href="#service-mesh">서비스 메시</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

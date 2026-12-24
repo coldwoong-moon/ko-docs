@@ -62,17 +62,17 @@ In [2]: import matplotlib.pyplot as plt
   Name: datetime, Length: 2068, dtype: datetime64[us, UTC]
   ```
 
-  처음에 `datetime`의 값은 문자열이며 datetime 연산(예: 연도나 요일 추출)을 제공하지 않습니다. `to_datetime` 함수를 적용하면 pandas가 문자열을 해석해 datetime(즉 `datetime64[us, UTC]`) 객체로 변환합니다. 표준 라이브러리의 `datetime.datetime`과 비슷한 이러한 datetime 객체를 pandas에서는 [`pandas.Timestamp`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.html#pandas.Timestamp "(pandasref에서)")라고 합니다.
+  처음에 `datetime`의 값은 문자열이며 datetime 연산(예: 연도나 요일 추출)을 제공하지 않습니다. `to_datetime` 함수를 적용하면 pandas가 문자열을 해석해 datetime(즉 `datetime64[us, UTC]`) 객체로 변환합니다. 표준 라이브러리의 `datetime.datetime`과 비슷한 이러한 datetime 객체를 pandas에서는 [`pandas.Timestamp`](../../reference/api/pandas.Timestamp.md#pandas.Timestamp "pandas.Timestamp")라고 합니다.
 
 참고
 
-많은 데이터셋이 열 중 하나에 날짜 시간 정보를 담고 있으므로, [`pandas.read_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv "(pandasref에서)")와 [`pandas.read_json()`](https://pandas.pydata.org/docs/reference/api/pandas.read_json.html#pandas.read_json "(pandasref에서)") 같은 pandas 입력 함수는 Timestamp로 읽을 열의 리스트를 `parse_dates` 매개변수로 받아 데이터를 읽을 때 날짜로 변환할 수 있습니다.
+많은 데이터셋이 열 중 하나에 날짜 시간 정보를 담고 있으므로, [`pandas.read_csv()`](../../reference/api/pandas.read_csv.md#pandas.read_csv "pandas.read_csv")와 [`pandas.read_json()`](../../reference/api/pandas.read_json.md#pandas.read_json "pandas.read_json") 같은 pandas 입력 함수는 Timestamp로 읽을 열의 리스트를 `parse_dates` 매개변수로 받아 데이터를 읽을 때 날짜로 변환할 수 있습니다.
 
 ```python
 pd.read_csv("../data/air_quality_no2_long.csv", parse_dates=["datetime"])
 ```
 
-이러한 [`pandas.Timestamp`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.html#pandas.Timestamp "(pandasref에서)") 객체는 왜 유용할까요? 몇 가지 예시로 그 부가 가치를 살펴봅시다.
+이러한 [`pandas.Timestamp`](../../reference/api/pandas.Timestamp.md#pandas.Timestamp "pandas.Timestamp") 객체는 왜 유용할까요? 몇 가지 예시로 그 부가 가치를 살펴봅시다.
 
 > 지금 다루는 시계열 데이터셋의 시작 날짜와 끝 날짜는 언제인가요?
 
@@ -83,14 +83,14 @@ Out[9]:
  Timestamp('2019-06-21 00:00:00+0000', tz='UTC'))
 ```
 
-날짜 시간에 [`pandas.Timestamp`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.html#pandas.Timestamp "(pandasref에서)")를 사용하면 날짜 정보로 계산하고 서로 비교할 수 있습니다. 따라서 이를 사용해 시계열의 길이를 구할 수 있습니다.
+날짜 시간에 [`pandas.Timestamp`](../../reference/api/pandas.Timestamp.md#pandas.Timestamp "pandas.Timestamp")를 사용하면 날짜 정보로 계산하고 서로 비교할 수 있습니다. 따라서 이를 사용해 시계열의 길이를 구할 수 있습니다.
 
 ```ipython
 In [10]: air_quality["datetime"].max() - air_quality["datetime"].min()
 Out[10]: Timedelta('44 days 23:00:00')
 ```
 
-결과는 표준 Python 라이브러리의 `datetime.timedelta`와 비슷하며 시간 간격을 정의하는 [`pandas.Timedelta`](https://pandas.pydata.org/docs/reference/api/pandas.Timedelta.html#pandas.Timedelta "(pandasref에서)") 객체입니다.
+결과는 표준 Python 라이브러리의 `datetime.timedelta`와 비슷하며 시간 간격을 정의하는 [`pandas.Timedelta`](../../reference/api/pandas.Timedelta.md#pandas.Timedelta "pandas.Timedelta") 객체입니다.
 
 사용자 안내서로 이동
 
@@ -169,7 +169,7 @@ pandas가 지원하는 여러 시간 개념은 사용자 안내서의 [시간 �
 
 ## 인덱스로 사용하는 datetime
 
-[재구성 튜토리얼](07_reshape_table_layout.md#min-tut-07-reshape)에서 각 측정 위치를 별도의 열로 만들도록 데이터 테이블을 재구성하는 [`pivot()`](https://pandas.pydata.org/docs/reference/api/pandas.pivot.html#pandas.pivot "(pandasref에서)")을 소개했습니다.
+[재구성 튜토리얼](07_reshape_table_layout.md#min-tut-07-reshape)에서 각 측정 위치를 별도의 열로 만들도록 데이터 테이블을 재구성하는 [`pivot()`](../../reference/api/pandas.pivot.md#pandas.pivot "pandas.pivot")을 소개했습니다.
 
 ```ipython
 In [18]: no_2 = air_quality.pivot(index="datetime", columns="location", values="value")
@@ -235,9 +235,9 @@ Out[20]:
   2019-06-01 00:00:00+00:00     52.5     84.7                52.0
   ```
 
-  datetime 인덱스가 있는 시계열 데이터에서 매우 강력한 방법은 시계열을 다른 빈도로 [`resample()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.resample.html#pandas.Series.resample "(pandasref에서)")하는 기능입니다(예: 초 단위 데이터를 5분 단위 데이터로 변환).
+  datetime 인덱스가 있는 시계열 데이터에서 매우 강력한 방법은 시계열을 다른 빈도로 [`resample()`](../../reference/api/pandas.Series.resample.md#pandas.Series.resample "pandas.Series.resample")하는 기능입니다(예: 초 단위 데이터를 5분 단위 데이터로 변환).
 
-[`resample()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.resample.html#pandas.Series.resample "(pandasref에서)") 메서드는 groupby 연산과 비슷합니다.
+[`resample()`](../../reference/api/pandas.Series.resample.md#pandas.Series.resample "pandas.Series.resample") 메서드는 groupby 연산과 비슷합니다.
 
 - 목표 빈도를 정의하는 문자열(예: `M`, `5H` 등)을 사용해 시간 기반 그룹화를 제공합니다
 - `mean`, `max` 같은 집계 함수가 필요합니다

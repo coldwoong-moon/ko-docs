@@ -47,7 +47,7 @@ CloudWatch 데이터 소스에는 널리 사용되는 다섯 가지 AWS 서비�
 
 1. 가져오려는 각 대시보드에 대해 **Import**를 클릭합니다.
 
-[Image: CloudWatch 사전 설정된 대시보드 Grafana v12.1](https://grafana.com/media/docs/cloudwatch/preconfigured-dashboards-cloudwatch-v12.1.png)
+[그림: CloudWatch 사전 설정된 대시보드 Grafana v12.1](https://grafana.com/media/docs/cloudwatch/preconfigured-dashboards-cloudwatch-v12.1.png)
 
 이러한 대시보드 중 하나를 사용자 지정하려면 다른 이름으로 저장할 것을 권장합니다. 그렇지 않으면 Grafana를 업그레이드할 때 새 버전이 사용자 지정 내용을 덮어씁니다.
 

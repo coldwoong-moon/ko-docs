@@ -10,20 +10,20 @@
 
 |  |  |
 | --- | --- |
-| [`melt`](https://pandas.pydata.org/docs/reference/api/pandas.melt.html#pandas.melt "(pandasref에서)")(frame[, id_vars, value_vars, var_name, ...]) | DataFrame을 넓은 형식에서 긴 형식으로 언피벗하며, 선택적으로 식별자를 설정된 채로 남깁니다. |
-| [`pivot`](https://pandas.pydata.org/docs/reference/api/pandas.pivot.html#pandas.pivot "(pandasref에서)")(data, *, columns[, index, values]) | 주어진 인덱스 / 열 값으로 구성한, 재구성된 DataFrame을 반환합니다. |
-| [`pivot_table`](https://pandas.pydata.org/docs/reference/api/pandas.pivot_table.html#pandas.pivot_table "(pandasref에서)")(data[, values, index, columns, ...]) | 스프레드시트 스타일의 피벗 테이블을 DataFrame으로 만듭니다. |
-| [`crosstab`](https://pandas.pydata.org/docs/reference/api/pandas.crosstab.html#pandas.crosstab "(pandasref에서)")(index, columns[, values, rownames, ...]) | 두 개 이상의 요인에 대한 단순 교차표를 계산합니다. |
-| [`cut`](https://pandas.pydata.org/docs/reference/api/pandas.cut.html#pandas.cut "(pandasref에서)")(x, bins[, right, labels, retbins, ...]) | 값을 이산 구간으로 나눕니다. |
-| [`qcut`](https://pandas.pydata.org/docs/reference/api/pandas.qcut.html#pandas.qcut "(pandasref에서)")(x, q[, labels, retbins, precision, ...]) | 분위수 기반 이산화 함수입니다. |
-| [`merge`](https://pandas.pydata.org/docs/reference/api/pandas.merge.html#pandas.merge "(pandasref에서)")(left, right[, how, on, left_on, ...]) | DataFrame이나 이름 있는 Series 객체를 데이터베이스 스타일 조인으로 병합합니다. |
+| [`melt`](api/pandas.melt.md#pandas.melt "pandas.melt")(frame[, id_vars, value_vars, var_name, ...]) | DataFrame을 넓은 형식에서 긴 형식으로 언피벗하며, 선택적으로 식별자를 설정된 채로 남깁니다. |
+| [`pivot`](api/pandas.pivot.md#pandas.pivot "pandas.pivot")(data, *, columns[, index, values]) | 주어진 인덱스 / 열 값으로 구성한, 재구성된 DataFrame을 반환합니다. |
+| [`pivot_table`](api/pandas.pivot_table.md#pandas.pivot_table "pandas.pivot_table")(data[, values, index, columns, ...]) | 스프레드시트 스타일의 피벗 테이블을 DataFrame으로 만듭니다. |
+| [`crosstab`](api/pandas.crosstab.md#pandas.crosstab "pandas.crosstab")(index, columns[, values, rownames, ...]) | 두 개 이상의 요인에 대한 단순 교차표를 계산합니다. |
+| [`cut`](api/pandas.cut.md#pandas.cut "pandas.cut")(x, bins[, right, labels, retbins, ...]) | 값을 이산 구간으로 나눕니다. |
+| [`qcut`](api/pandas.qcut.md#pandas.qcut "pandas.qcut")(x, q[, labels, retbins, precision, ...]) | 분위수 기반 이산화 함수입니다. |
+| [`merge`](api/pandas.merge.md#pandas.merge "pandas.merge")(left, right[, how, on, left_on, ...]) | DataFrame이나 이름 있는 Series 객체를 데이터베이스 스타일 조인으로 병합합니다. |
 | [`merge_ordered`](https://pandas.pydata.org/docs/reference/api/pandas.merge_ordered.html#pandas.merge_ordered "(pandasref에서)")(left, right[, on, left_on, ...]) | 순서 있는 데이터를 병합하며, 선택적으로 채우기/보간을 적용합니다. |
 | [`merge_asof`](https://pandas.pydata.org/docs/reference/api/pandas.merge_asof.html#pandas.merge_asof "(pandasref에서)")(left, right[, on, left_on, ...]) | 키 거리를 기준으로 병합을 수행합니다. |
-| [`concat`](https://pandas.pydata.org/docs/reference/api/pandas.concat.html#pandas.concat "(pandasref에서)")(objs, *[, axis, join, ignore_index, ...]) | 특정 축을 따라 pandas 객체를 연결합니다. |
-| [`get_dummies`](https://pandas.pydata.org/docs/reference/api/pandas.get_dummies.html#pandas.get_dummies "(pandasref에서)")(data[, prefix, prefix_sep, ...]) | 범주형 변수를 더미/지시 변수로 변환합니다. |
+| [`concat`](api/pandas.concat.md#pandas.concat "pandas.concat")(objs, *[, axis, join, ignore_index, ...]) | 특정 축을 따라 pandas 객체를 연결합니다. |
+| [`get_dummies`](api/pandas.get_dummies.md#pandas.get_dummies "pandas.get_dummies")(data[, prefix, prefix_sep, ...]) | 범주형 변수를 더미/지시 변수로 변환합니다. |
 | [`from_dummies`](https://pandas.pydata.org/docs/reference/api/pandas.from_dummies.html#pandas.from_dummies "(pandasref에서)")(data[, sep, default_category]) | 더미 변수로 이루어진 `DataFrame`에서 범주형 `DataFrame`을 만듭니다. |
-| [`factorize`](https://pandas.pydata.org/docs/reference/api/pandas.factorize.html#pandas.factorize "(pandasref에서)")(values[, sort, use_na_sentinel, ...]) | 객체를 열거형 또는 범주형 변수로 인코딩합니다. |
-| [`unique`](https://pandas.pydata.org/docs/reference/api/pandas.unique.html#pandas.unique "(pandasref에서)")(values) | 해시 테이블을 기반으로 고유한 값을 반환합니다. |
+| [`factorize`](api/pandas.factorize.md#pandas.factorize "pandas.factorize")(values[, sort, use_na_sentinel, ...]) | 객체를 열거형 또는 범주형 변수로 인코딩합니다. |
+| [`unique`](api/pandas.unique.md#pandas.unique "pandas.unique")(values) | 해시 테이블을 기반으로 고유한 값을 반환합니다. |
 | [`lreshape`](https://pandas.pydata.org/docs/reference/api/pandas.lreshape.html#pandas.lreshape "(pandasref에서)")(data, groups[, dropna]) | 넓은 형식의 데이터를 긴 형식으로 재구성합니다. |
 | [`wide_to_long`](https://pandas.pydata.org/docs/reference/api/pandas.wide_to_long.html#pandas.wide_to_long "(pandasref에서)")(df, stubnames, i, j[, sep, suffix]) | DataFrame을 넓은 형식에서 긴 형식으로 언피벗합니다. |
 
@@ -31,24 +31,24 @@
 
 |  |  |
 | --- | --- |
-| [`isna`](https://pandas.pydata.org/docs/reference/api/pandas.isna.html#pandas.isna "(pandasref에서)")(obj) | 배열형 객체의 결측값을 탐지합니다. |
+| [`isna`](api/pandas.isna.md#pandas.isna "pandas.isna")(obj) | 배열형 객체의 결측값을 탐지합니다. |
 | [`isnull`](https://pandas.pydata.org/docs/reference/api/pandas.isnull.html#pandas.isnull "(pandasref에서)")(obj) | 배열형 객체의 결측값을 탐지합니다. |
-| [`notna`](https://pandas.pydata.org/docs/reference/api/pandas.notna.html#pandas.notna "(pandasref에서)")(obj) | 배열형 객체의 결측이 아닌 값을 탐지합니다. |
+| [`notna`](api/pandas.notna.md#pandas.notna "pandas.notna")(obj) | 배열형 객체의 결측이 아닌 값을 탐지합니다. |
 | [`notnull`](https://pandas.pydata.org/docs/reference/api/pandas.notnull.html#pandas.notnull "(pandasref에서)")(obj) | 배열형 객체의 결측이 아닌 값을 탐지합니다. |
 
 ## 최상위 숫자 데이터 처리 함수
 
 |  |  |
 | --- | --- |
-| [`to_numeric`](https://pandas.pydata.org/docs/reference/api/pandas.to_numeric.html#pandas.to_numeric "(pandasref에서)")(arg[, errors, downcast, ...]) | 인수를 숫자 타입으로 변환합니다. |
+| [`to_numeric`](api/pandas.to_numeric.md#pandas.to_numeric "pandas.to_numeric")(arg[, errors, downcast, ...]) | 인수를 숫자 타입으로 변환합니다. |
 
 ## 최상위 날짜 시간형 데이터 처리 함수
 
 |  |  |
 | --- | --- |
-| [`to_datetime`](https://pandas.pydata.org/docs/reference/api/pandas.to_datetime.html#pandas.to_datetime "(pandasref에서)")(arg[, errors, dayfirst, ...]) | 인수를 datetime으로 변환합니다. |
-| [`to_timedelta`](https://pandas.pydata.org/docs/reference/api/pandas.to_timedelta.html#pandas.to_timedelta "(pandasref에서)")(arg[, unit, errors]) | 인수를 timedelta로 변환합니다. |
-| [`date_range`](https://pandas.pydata.org/docs/reference/api/pandas.date_range.html#pandas.date_range "(pandasref에서)")([start, end, periods, freq, tz, ...]) | 고정 빈도의 DatetimeIndex를 반환합니다. |
+| [`to_datetime`](api/pandas.to_datetime.md#pandas.to_datetime "pandas.to_datetime")(arg[, errors, dayfirst, ...]) | 인수를 datetime으로 변환합니다. |
+| [`to_timedelta`](api/pandas.to_timedelta.md#pandas.to_timedelta "pandas.to_timedelta")(arg[, unit, errors]) | 인수를 timedelta로 변환합니다. |
+| [`date_range`](api/pandas.date_range.md#pandas.date_range "pandas.date_range")([start, end, periods, freq, tz, ...]) | 고정 빈도의 DatetimeIndex를 반환합니다. |
 | [`bdate_range`](https://pandas.pydata.org/docs/reference/api/pandas.bdate_range.html#pandas.bdate_range "(pandasref에서)")([start, end, periods, freq, tz, ...]) | 영업일을 기본값으로 하는 고정 빈도의 DatetimeIndex를 반환합니다. |
 | [`period_range`](https://pandas.pydata.org/docs/reference/api/pandas.period_range.html#pandas.period_range "(pandasref에서)")([start, end, periods, freq, name]) | 고정 빈도의 PeriodIndex를 반환합니다. |
 | [`timedelta_range`](https://pandas.pydata.org/docs/reference/api/pandas.timedelta_range.html#pandas.timedelta_range "(pandasref에서)")([start, end, periods, freq, ...]) | 일을 기본값으로 하는 고정 빈도의 TimedeltaIndex를 반환합니다. |

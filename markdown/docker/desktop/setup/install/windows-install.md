@@ -14,7 +14,7 @@
 [Microsoft Store의 Windows용 Docker Desktop - x86_64](https://apps.microsoft.com/detail/xp8cbj40xlbwkx?hl=en-GB&gl=GB)
 [Windows용 Docker Desktop - Arm(얼리 액세스)](https://desktop.docker.com/win/main/arm64/Docker%20Desktop%20Installer.exe?utm_source=docker&utm_medium=webreferral&utm_campaign=docs-driven-download-win-arm64)
 
-_체크섬은 [릴리스 노트](https://docs.docker.com/desktop/release-notes/)를 참고하세요._
+_체크섬은 [릴리스 노트](../../release-notes.md)를 참고하세요._
 
 ## 시스템 요구 사항
 
@@ -136,7 +136,7 @@ Docker Desktop은 사용자별 설치와 모든 사용자용 설치의 두 가�
 
 ### 대화형으로 설치하기
 
-1. 페이지 상단의 다운로드 버튼이나 [릴리스 노트](https://docs.docker.com/desktop/release-notes/)에서 설치 프로그램을 다운로드합니다.
+1. 페이지 상단의 다운로드 버튼이나 [릴리스 노트](../../release-notes.md)에서 설치 프로그램을 다운로드합니다.
 
 1. `Docker Desktop Installer.exe`를 두 번 클릭하여 설치 프로그램을 실행합니다. 설치 프로그램이 원하는 설치 모드를 묻습니다. 사용자별을 선택하면 `%LOCALAPPDATA%\Programs\DockerDesktop`에 설치되며 관리자 권한이 필요하지 않습니다. 모든 사용자를 선택하면 권한 상승을 요청합니다.
 
@@ -378,5 +378,5 @@ Windows 컨테이너 모드에서 프록시나 데몬 구성을 설정하면 Win
 - [문제 해결](../../troubleshoot-and-support/troubleshoot/index.md)에서는 일반적인 문제, 해결 방법, 지원을 받는
     방법을 설명합니다.
 - [FAQ](../../troubleshoot-and-support/faqs/general.md)에서는 자주 묻는 질문에 대한 답변을 제공합니다.
-- [릴리스 노트](https://docs.docker.com/desktop/release-notes/)에는 Docker Desktop 릴리스와 관련된 구성 요소 업데이트, 새로운 기능, 개선 사항이 나열되어 있습니다.
+- [릴리스 노트](../../release-notes.md)에는 Docker Desktop 릴리스와 관련된 구성 요소 업데이트, 새로운 기능, 개선 사항이 나열되어 있습니다.
 - [데이터 백업 및 복원](../../settings-and-maintenance/backup-and-restore.md)에서는 Docker와 관련된 데이터를 백업하고 복원하는 방법을 안내합니다.

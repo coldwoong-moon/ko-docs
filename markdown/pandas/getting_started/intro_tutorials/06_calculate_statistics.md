@@ -83,7 +83,7 @@ min      0.420000    0.000000
 max     80.000000  512.329200
 ```
 
-미리 정의된 통계 대신 [`DataFrame.agg()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.agg.html#pandas.DataFrame.agg "(pandasref에서)") 메서드를 사용해 주어진 열에 대한 집계 통계의 특정 조합을 정의할 수 있습니다.
+미리 정의된 통계 대신 [`DataFrame.agg()`](../../reference/api/pandas.DataFrame.agg.md#pandas.DataFrame.agg "pandas.DataFrame.agg") 메서드를 사용해 주어진 열에 대한 집계 통계의 특정 조합을 정의할 수 있습니다.
 
 ```ipython
 In [7]: titanic.agg(
@@ -121,7 +121,7 @@ mean          NaN   32.204208
   male    30.726645
   ```
 
-  성별 평균 나이가 궁금하므로 먼저 이 두 열을 부분 선택합니다(`titanic[["Sex", "Age"]]`). 다음으로 `Sex` 열에 [`groupby()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.groupby.html#pandas.DataFrame.groupby "(pandasref에서)") 메서드를 적용해 범주별로 그룹을 만듭니다. *각 성별의* 평균 나이가 계산되어 반환됩니다.
+  성별 평균 나이가 궁금하므로 먼저 이 두 열을 부분 선택합니다(`titanic[["Sex", "Age"]]`). 다음으로 `Sex` 열에 [`groupby()`](../../reference/api/pandas.DataFrame.groupby.md#pandas.DataFrame.groupby "pandas.DataFrame.groupby") 메서드를 적용해 범주별로 그룹을 만듭니다. *각 성별의* 평균 나이가 계산되어 반환됩니다.
 
 *열의 각 범주별로*(예: `Sex` 열의 남성/여성) 주어진 통계(예: 나이의 `mean`)를 계산하는 것은 흔한 패턴입니다. `groupby` 메서드는 이러한 종류의 연산을 지원하는 데 사용됩니다. 이는 더 일반적인 `split-apply-combine` 패턴에 해당합니다.
 
@@ -176,7 +176,7 @@ Name: Age, dtype: float64
   Name: Fare, dtype: float64
   ```
 
-  여러 열로 동시에 그룹화할 수 있습니다. [`groupby()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.groupby.html#pandas.DataFrame.groupby "(pandasref에서)") 메서드에 열 이름을 리스트로 제공하세요.
+  여러 열로 동시에 그룹화할 수 있습니다. [`groupby()`](../../reference/api/pandas.DataFrame.groupby.md#pandas.DataFrame.groupby "pandas.DataFrame.groupby") 메서드에 열 이름을 리스트로 제공하세요.
 
 사용자 안내서로 이동
 
@@ -198,7 +198,7 @@ Name: Age, dtype: float64
   Name: count, dtype: int64
   ```
 
-  [`value_counts()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.value_counts.html#pandas.Series.value_counts "(pandasref에서)") 메서드는 열의 각 범주에 있는 레코드 수를 셉니다.
+  [`value_counts()`](../../reference/api/pandas.Series.value_counts.md#pandas.Series.value_counts "pandas.Series.value_counts") 메서드는 열의 각 범주에 있는 레코드 수를 셉니다.
 
 이 함수는 단축 기능으로, 실제로는 groupby 연산과 각 그룹 안의 레코드 수 세기를 결합한 것입니다.
 

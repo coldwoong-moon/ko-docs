@@ -256,7 +256,7 @@ NumPy 2.0은 NumPy 1.26으로 만든 피클 파일을 불러올 수 있도록 �
 
 ### `copy` 키워드의 변경 사항에 적응하기
 
-[`asarray`](https://numpy.org/doc/2.5/reference/generated/numpy.asarray.html#numpy.asarray "(numpyref에서)"), [`array`](https://numpy.org/doc/2.5/reference/generated/numpy.array.html#numpy.array "(numpyref에서)"), [`ndarray.__array__`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.__array__.html#numpy.ndarray.__array__ "(numpyref에서)")의 [copy 키워드 동작 변경](release/2.0.0-notes.md#copy-keyword-changes-2-0)으로 다음과 같은 변경이 필요할 수 있습니다.
+[`asarray`](reference/generated/numpy.asarray.md#numpy.asarray "numpy.asarray"), [`array`](reference/generated/numpy.array.md#numpy.array "numpy.array"), [`ndarray.__array__`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.__array__.html#numpy.ndarray.__array__ "(numpyref에서)")의 [copy 키워드 동작 변경](release/2.0.0-notes.md#copy-keyword-changes-2-0)으로 다음과 같은 변경이 필요할 수 있습니다.
 
 - `np.array(..., copy=False)`를 사용하는 코드는 대부분 `np.asarray(...)`로 바꿀 수 있습니다. 오래된 코드에서는 기본 `np.asarray`의 필요 시 복사 동작보다 오버헤드가 적었기 때문에 `np.array`를 이렇게 사용하는 경향이 있었습니다. 이는 더 이상 사실이 아니며 `np.asarray`가 권장되는 함수입니다.
 - NumPy 1.x 및 2.x와 호환되는 방식으로 “필요하면 복사”를 의미하는 `None`/`False`를 명시적으로 전달해야 하는 코드의 경우, 방법의 예로 [scipy#20172](https://github.com/scipy/scipy/pull/20172)를 참고하세요.

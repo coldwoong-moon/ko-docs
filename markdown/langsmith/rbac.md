@@ -21,7 +21,7 @@ LangSmith 조직 및 워크스페이스 역할, 각 역할이 부여하는 권�
 
 !!! note
 
-    RBAC를 설정하고 역할을 할당하려면 [사용자 관리 안내](user-management.md#set-up-access-control)를 참고하세요. ID 제공자가 [SCIM 그룹](user-management.md#set-up-scim-for-your-organization)이나 [SSO Groups Sync](user-management.md#sso-groups-sync-alternative)를 통해 역할을 자동으로 할당할 수도 있습니다. 각 작업에 필요한 권한은 [조직 및 워크스페이스 작업 레퍼런스](https://docs.langchain.com/langsmith/organization-workspace-operations)를 참고하세요.
+    RBAC를 설정하고 역할을 할당하려면 [사용자 관리 안내](user-management.md#set-up-access-control)를 참고하세요. ID 제공자가 [SCIM 그룹](user-management.md#set-up-scim-for-your-organization)이나 [SSO Groups Sync](user-management.md#sso-groups-sync-alternative)를 통해 역할을 자동으로 할당할 수도 있습니다. 각 작업에 필요한 권한은 [조직 및 워크스페이스 작업 레퍼런스](organization-workspace-operations.md)를 참고하세요.
 
 ## 조직 역할
 
@@ -73,15 +73,15 @@ Organization Admin 역할에는 모든 조직 설정, 사용자, 청구, 워크�
 
 - [조직 설정](set-up-hierarchy.md#set-up-an-organization)과 브랜딩을 관리합니다.
 - [SSO와 인증 방법](user-management.md#set-up-saml-sso-for-your-organization)을 설정합니다.
-- [청구](https://docs.langchain.com/langsmith/billing)와 구독 요금제를 관리합니다.
+- [청구](billing.md)와 구독 요금제를 관리합니다.
 - 워크스페이스를 만들고 삭제합니다.
 - 조직 구성원을 초대하고 제거합니다.
 - 모든 구성원의 개인 액세스 토큰을 보고, 비활성화하고, 재활성화하고, 삭제합니다.
 - 구성원에게 조직 역할과 워크스페이스 역할을 할당합니다.
 - [사용자 지정 역할](#custom-roles)을 만들고 관리합니다.
-- RBAC와 [어트리뷰트 기반 접근 제어(ABAC)](https://docs.langchain.com/langsmith/abac) 정책을 설정합니다.
+- RBAC와 [어트리뷰트 기반 접근 제어(ABAC)](abac.md) 정책을 설정합니다.
 - 조직의 [사용량](usage-and-billing.md#usage-limits)과 분석을 봅니다.
-- [감사 로그](https://docs.langchain.com/langsmith/audit-logs)를 봅니다(Enterprise).
+- [감사 로그](audit-logs.md)를 봅니다(Enterprise).
 
 조직 설정과 관리에 대한 자세한 내용은 [관리 개요](administration-overview.md#organizations)를 참고하세요.
 
@@ -301,7 +301,7 @@ Workspace Member Only 역할은 아무 권한도 부여하지 않고 사용자�
 
 역할을 만든 뒤 해당하는 범위에서 [사용자에게 할당](user-management.md#assign-a-role-to-a-user)합니다. 사용자 지정 조직 역할은 [Full Organization 서비스 키](create-account-api-key.md)에도 할당할 수 있습니다. 워크스페이스 범위의 서비스 키는 여전히 Organization Viewer나 Organization Restricted를 조직 역할로 사용합니다.
 
-각 작업에 필요한 권한에 대한 자세한 내용은 [조직 및 워크스페이스 작업 레퍼런스](https://docs.langchain.com/langsmith/organization-workspace-operations)를 참고하세요.
+각 작업에 필요한 권한에 대한 자세한 내용은 [조직 및 워크스페이스 작업 레퍼런스](organization-workspace-operations.md)를 참고하세요.
 
 ### 조직 권한 선택하기
 
@@ -364,7 +364,7 @@ Workspace Member Only 역할은 아무 권한도 부여하지 않고 사용자�
 
 - `bulk-exports:read`와 `bulk-exports:manage`는 대량 내보내기 엔드포인트(내보내기 나열, 생성, 취소와 대상 관리)를 포괄합니다. 사용자 지정 역할에 사용하면 `workspaces:manage` 없이 최소 권한으로 대량 내보내기 접근을 부여할 수 있습니다. 내장 Workspace Admin 역할에는 `bulk-exports:manage`가, 읽기가 가능한 모든 역할에는 `bulk-exports:read`가 자동으로 포함됩니다.
 - `projects:increase-trace-tier`와 `projects:decrease-trace-tier`는 독립적이며 따로 부여할 수 있습니다. 예를 들어 어떤 역할이 보존 기간을 늘리지는 못하고 줄이기만 하도록 허용할 수 있습니다. 사용자에게 두 권한이 모두 없으면 보존 설정 UI가 완전히 숨겨집니다. 하나만 있으면 UI가 부분적으로 활성화됩니다(허용되지 않는 방향은 비활성화됩니다).
-- `runs:read-inputs`와 `runs:read-outputs`는 역할이 실행 입력과 출력을 볼 수 있는지 제어하며 `runs:read`와는 별개입니다. `runs:read`는 있지만 이 권한 중 하나가 없는 역할은 여전히 실행을 나열하고 열 수 있지만, 응답에서 거부된 필드와 그 미리 보기가 제외됩니다. 메시지 보기와 궤적 보기에는 두 권한이 모두 필요합니다. 특정 프로젝트에서만 입력이나 출력을 숨기려면 [접근 정책](https://docs.langchain.com/langsmith/abac#control-access-to-run-inputs-and-outputs)을 사용하세요.
+- `runs:read-inputs`와 `runs:read-outputs`는 역할이 실행 입력과 출력을 볼 수 있는지 제어하며 `runs:read`와는 별개입니다. `runs:read`는 있지만 이 권한 중 하나가 없는 역할은 여전히 실행을 나열하고 열 수 있지만, 응답에서 거부된 필드와 그 미리 보기가 제외됩니다. 메시지 보기와 궤적 보기에는 두 권한이 모두 필요합니다. 특정 프로젝트에서만 입력이나 출력을 숨기려면 [접근 정책](abac.md#control-access-to-run-inputs-and-outputs)을 사용하세요.
 - `projects:update`는 메타데이터 업데이트(이름, 설명, 태그)만 포괄하며 트레이스 보존을 변경할 수 있는 권한은 부여하지 **않습니다**. 사용자 지정 역할이 트레이스 등급을 수정하도록 허용하려면 `projects:increase-trace-tier`, `projects:decrease-trace-tier` 또는 둘 다를 명시적으로 부여해야 합니다.
 
 ## 역할 제한하기
@@ -396,8 +396,8 @@ Organization Admin과 Organization Operator는 항상 제한됩니다. 이 제�
 
 ## 함께 보기
 
-- [조직 및 워크스페이스 작업 레퍼런스](https://docs.langchain.com/langsmith/organization-workspace-operations)
+- [조직 및 워크스페이스 작업 레퍼런스](organization-workspace-operations.md)
 - [사용자 관리](user-management.md)
 - [사용자 그룹](user-groups.md)
-- [어트리뷰트 기반 접근 제어](https://docs.langchain.com/langsmith/abac)
+- [어트리뷰트 기반 접근 제어](abac.md)
 - [관리 개요](administration-overview.md)

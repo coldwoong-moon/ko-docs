@@ -12,7 +12,7 @@ Helm을 사용해 Insights와 Engine chat을 포함한 셀프 호스팅 LangSmit
 
 이 가이드를 완료하면 다음을 갖추게 됩니다.
 
-- **LangSmith UI와 API**: 관측 가능성, 추적, 평가, Insights, [Engine chat](https://docs.langchain.com/langsmith/ask-engine).
+- **LangSmith UI와 API**: 관측 가능성, 추적, 평가, Insights, [Engine chat](ask-engine.md).
 - **백엔드 서비스**: 큐, 플레이그라운드, ACE.
 - **데이터 저장소**: PostgreSQL, Redis, ClickHouse, Blob 스토리지.
 

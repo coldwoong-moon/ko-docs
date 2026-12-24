@@ -34,7 +34,7 @@ Terraform을 다른 코드형 도구와 비교하려면 [도구 선택하기](..
 
 | 영역 | Terraform으로 할 수 있는 작업 | 사용 가능한 에디션 | 가이드 |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Alerting** | 알림 규칙, 연락 지점, 알림 템플릿, 음소거 시간, 알림 정책 트리를 프로비저닝하고, 선택적으로 Grafana UI에서 편집할 수 있도록 허용합니다. | Cloud, Enterprise, OSS | [Terraform으로 알림 리소스 프로비저닝하기](../../alerting/set-up/provision-alerting-resources/terraform-provisioning/index.md) |
+| **Alerting** | 알림 규칙, 수신 지점, 알림 템플릿, 음소거 시간, 알림 정책 트리를 프로비저닝하고, 선택적으로 Grafana UI에서 편집할 수 있도록 허용합니다. | Cloud, Enterprise, OSS | [Terraform으로 알림 리소스 프로비저닝하기](../../alerting/set-up/provision-alerting-resources/terraform-provisioning/index.md) |
 | **App Platform 리소스** | Grafana Cloud 스택에서 Service Center 서비스 같은 `grafana_apps_*` 리소스를 관리하도록 스택 ID로 프로바이더를 설정하고, `HTTP 403 - Forbidden` 오류를 해결합니다. | Cloud | [Grafana Cloud의 App Platform 리소스를 위한 Grafana 프로바이더 설정하기](grafana-resources/terraform-app-platform-resources.md) |
 | **Cloud Provider Observability** | AWS 계정, Amazon CloudWatch 메트릭 및 리소스 메타데이터 스크레이프 작업, Microsoft Azure 자격 증명을 설정합니다. | Cloud | [Terraform으로 Grafana Cloud의 Cloud Provider Observability 관리하기](cloud-products/terraform-cloud-provider-o11y.md) |
 | **대시보드** | 폴더를 생성하고 JSON 소스 코드로 저장된 여러 대시보드를 관리하며, GitHub Actions로 변경 사항을 배포합니다. | Cloud, Enterprise, OSS | [Terraform과 GitHub Actions로 대시보드 생성 및 관리하기](grafana-resources/dashboards-github-action.md) |
@@ -53,7 +53,7 @@ Terraform을 다른 코드형 도구와 비교하려면 [도구 선택하기](..
 | **시크릿 관리** | 보안 값을 생성, 교체, 관리하고 이를 저장하는 키퍼를 설정하고 활성화합니다. | Cloud | [Terraform으로 Grafana Cloud의 시크릿 관리하기](cloud-products/terraform-secrets-management.md) |
 | **자체 관리형 Grafana** | 서비스 계정 토큰으로 프로바이더를 설정하고 Grafana OSS 또는 Grafana Enterprise 인스턴스에 데이터 소스, 폴더, 대시보드를 추가합니다. | Enterprise, OSS | [Terraform으로 자체 관리형 Grafana 인스턴스 관리하기](terraform-self-managed.md) |
 | **SLO** | SLO를 정의하고, 기존 SLO를 Terraform으로 내보내고, Terraform 상태로 가져옵니다. Grafana는 각 SLO의 기록 규칙, 대시보드, 알림을 생성합니다. | Cloud | [Terraform으로 SLO 리소스 프로비저닝하기](https://grafana.com/docs/grafana-cloud/alerting-and-irm/slo/set-up/terraform/) |
-| **Workflows** | YAML 정의에서 워크플로를 생성, 업데이트, 삭제합니다. Grafana Workflows는 공개 미리 보기 상태입니다. | Cloud | [Terraform 사용하기](https://grafana.com/docs/grafana-cloud/platform/workflows/as-code/use-terraform/) |
+| **Workflows** | YAML 정의에서 워크플로를 생성, 업데이트, 삭제합니다. Grafana Workflows는 공개 프리뷰 상태입니다. | Cloud | [Terraform 사용하기](https://grafana.com/docs/grafana-cloud/platform/workflows/as-code/use-terraform/) |
 
 !!! note
 

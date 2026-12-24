@@ -17,6 +17,6 @@ Grafana 경보는 경보를 모니터링하고 경보 설정을 관리하는 기
 - [경보 개요 페이지](alerts-page.md)
 - [경보 규칙 보기](view-alert-rules.md)
 - [경보 상태 보기](view-alert-state.md)
-- [경보 상태 이력 보기](view-alert-state-history.md)
+- [경보 상태 기록 보기](view-alert-state-history.md)
 - [활성 알림 보기](view-active-notifications.md)
 - [알림 이력 보기](view-notification-history.md)

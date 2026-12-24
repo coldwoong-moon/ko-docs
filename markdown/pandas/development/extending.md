@@ -57,7 +57,7 @@ class GeoAccessor:
 
 pandas는 NumPy의 타입 시스템을 *확장하는* 데이터 타입과 배열을 구현하기 위한 인터페이스를 정의합니다. pandas 자체도 NumPy에 내장되지 않은 일부 타입(범주형, 기간, 구간, 시간대가 있는 datetime)에 이 확장 시스템을 사용합니다.
 
-라이브러리는 사용자 정의 배열과 데이터 타입을 정의할 수 있습니다. pandas는 이런 객체를 만나면 올바르게 처리합니다(즉, 객체의 ndarray로 변환하지 않습니다). [`pandas.isna()`](https://pandas.pydata.org/docs/reference/api/pandas.isna.html#pandas.isna "(pandasref에서)") 같은 많은 메서드가 확장 타입의 구현으로 디스패치합니다.
+라이브러리는 사용자 정의 배열과 데이터 타입을 정의할 수 있습니다. pandas는 이런 객체를 만나면 올바르게 처리합니다(즉, 객체의 ndarray로 변환하지 않습니다). [`pandas.isna()`](../reference/api/pandas.isna.md#pandas.isna "pandas.isna") 같은 많은 메서드가 확장 타입의 구현으로 디스패치합니다.
 
 이 인터페이스를 구현하는 라이브러리를 만들고 있다면 [생태계 페이지](https://pandas.pydata.org/community/ecosystem.html)에 알려 주세요.
 
@@ -81,7 +81,7 @@ dtype을 등록하는 방법에 관한 자세한 내용은 [extension dtype dtyp
 
 pandas는 `__new__`나 `__init__`으로 확장 배열을 만드는 방식에 아무런 제약을 두지 않으며, 데이터를 저장하는 방식에도 제약을 두지 않습니다. 다만 (`Categorical`에서처럼) 비교적 비용이 크더라도 배열을 NumPy 배열로 변환할 수 있어야 합니다.
 
-확장 배열은 NumPy 배열로 뒷받침되지 않거나, 하나 또는 여러 개로 뒷받침될 수 있습니다. 예를 들어 [`pandas.Categorical`](https://pandas.pydata.org/docs/reference/api/pandas.Categorical.html#pandas.Categorical "(pandasref에서)")은 코드용 하나와 범주용 하나, 두 배열로 뒷받침되는 확장 배열입니다. IPv6 주소 배열은 하위 64비트용과 상위 64비트용의 두 필드를 가진 NumPy 구조화 배열로 뒷받침될 수 있습니다. 또는 Python 리스트 같은 다른 저장 타입으로 뒷받침될 수도 있습니다.
+확장 배열은 NumPy 배열로 뒷받침되지 않거나, 하나 또는 여러 개로 뒷받침될 수 있습니다. 예를 들어 [`pandas.Categorical`](../reference/api/pandas.Categorical.md#pandas.Categorical "pandas.Categorical")은 코드용 하나와 범주용 하나, 두 배열로 뒷받침되는 확장 배열입니다. IPv6 주소 배열은 하위 64비트용과 상위 64비트용의 두 필드를 가진 NumPy 구조화 배열로 뒷받침될 수 있습니다. 또는 Python 리스트 같은 다른 저장 타입으로 뒷받침될 수도 있습니다.
 
 인터페이스 정의는 [extension array source](https://github.com/pandas-dev/pandas/blob/main/pandas/core/arrays/base.py)를 참고하세요. docstring과 주석에는 인터페이스를 올바르게 구현하기 위한 지침이 있습니다.
 
@@ -126,11 +126,11 @@ MyExtensionArray._add_comparison_ops()
 
 ### NumPy 유니버설 함수
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")는 `__array_ufunc__`를 구현합니다. 그 구현의 일부로 pandas는 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")에서 `ExtensionArray`를 꺼내 ufunc를 적용하고 필요하면 다시 담습니다.
+[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")는 `__array_ufunc__`를 구현합니다. 그 구현의 일부로 pandas는 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")에서 `ExtensionArray`를 꺼내 ufunc를 적용하고 필요하면 다시 담습니다.
 
 해당한다면 ndarray로의 강제 변환을 피하기 위해 확장 배열에 `__array_ufunc__`를 구현하기를 강력히 권장합니다. 예는 [NumPy 문서](https://numpy.org/doc/stable/reference/generated/numpy.lib.mixins.NDArrayOperatorsMixin.html)를 참고하세요.
 
-구현의 일부로, `inputs`에서 pandas 컨테이너([`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)"), [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)"), [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)"))가 감지되면 pandas에 처리를 넘겨야 합니다. 이 중 하나라도 있으면 `NotImplemented`를 반환해야 합니다. pandas가 컨테이너에서 배열을 꺼내고, 꺼낸 입력으로 ufunc를 다시 호출하는 일을 처리합니다.
+구현의 일부로, `inputs`에서 pandas 컨테이너([`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series"), [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame"), [`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index"))가 감지되면 pandas에 처리를 넘겨야 합니다. 이 중 하나라도 있으면 `NotImplemented`를 반환해야 합니다. pandas가 컨테이너에서 배열을 꺼내고, 꺼낸 입력으로 ufunc를 다시 호출하는 일을 처리합니다.
 
 ### 확장 배열 테스트하기
 
@@ -348,7 +348,7 @@ matplotlib = "pandas:plotting._matplotlib"
 
 ## 서드파티 타입과의 산술 연산
 
-사용자 정의 타입과 pandas 타입 사이에서 산술 연산이 작동하는 방식을 제어하려면 `__pandas_priority__`를 구현하세요. numpy의 `__array_priority__` 의미 체계와 비슷하게, [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)"), [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)"), [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)") 객체의 산술 메서드는 `other`에 더 높은 값의 `__pandas_priority__` 어트리뷰트가 있으면 그쪽에 위임합니다.
+사용자 정의 타입과 pandas 타입 사이에서 산술 연산이 작동하는 방식을 제어하려면 `__pandas_priority__`를 구현하세요. numpy의 `__array_priority__` 의미 체계와 비슷하게, [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame"), [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series"), [`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index") 객체의 산술 메서드는 `other`에 더 높은 값의 `__pandas_priority__` 어트리뷰트가 있으면 그쪽에 위임합니다.
 
 기본적으로 pandas 객체는 pandas가 아는 타입이 아니더라도 다른 객체와 연산하려고 합니다.
 
@@ -361,9 +361,9 @@ dtype: int64
 
 위 예에서 `[10, 20]`이 리스트로 이해할 수 있는 사용자 정의 타입이었더라도 pandas 객체는 여전히 같은 방식으로 연산합니다.
 
-어떤 경우에는 연산을 다른 타입에 위임하는 것이 유용합니다. 예를 들어 사용자 정의 리스트 객체를 구현했고, 이 리스트를 pandas [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")와 더한 결과가 앞의 예에서 본 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")가 아니라 내 리스트의 인스턴스이기를 원한다고 합시다. 이제 사용자 정의 리스트에 `__pandas_priority__` 어트리뷰트를 정의하고, 연산하려는 pandas 객체의 우선순위보다 높은 값으로 설정하면 이것이 가능합니다.
+어떤 경우에는 연산을 다른 타입에 위임하는 것이 유용합니다. 예를 들어 사용자 정의 리스트 객체를 구현했고, 이 리스트를 pandas [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")와 더한 결과가 앞의 예에서 본 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")가 아니라 내 리스트의 인스턴스이기를 원한다고 합시다. 이제 사용자 정의 리스트에 `__pandas_priority__` 어트리뷰트를 정의하고, 연산하려는 pandas 객체의 우선순위보다 높은 값으로 설정하면 이것이 가능합니다.
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)"), [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)"), [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)")의 `__pandas_priority__`는 각각 `4000`, `3000`, `2000`입니다. 기본 `ExtensionArray.__pandas_priority__`는 `1000`입니다.
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame"), [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series"), [`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index")의 `__pandas_priority__`는 각각 `4000`, `3000`, `2000`입니다. 기본 `ExtensionArray.__pandas_priority__`는 `1000`입니다.
 
 ```python
 class CustomList(list):

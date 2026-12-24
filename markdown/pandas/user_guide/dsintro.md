@@ -16,7 +16,7 @@ In [2]: import pandas as pd
 
 ## Series
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")는 모든 데이터 타입(정수, 문자열, 부동소수점 수, Python 객체 등)을 담을 수 있는 레이블이 있는 1차원 배열입니다. 축 레이블을 통틀어 **인덱스**라고 합니다. [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")를 만드는 기본 방법은 다음을 호출하는 것입니다.
+[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")는 모든 데이터 타입(정수, 문자열, 부동소수점 수, Python 객체 등)을 담을 수 있는 레이블이 있는 1차원 배열입니다. 축 레이블을 통틀어 **인덱스**라고 합니다. [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")를 만드는 기본 방법은 다음을 호출하는 것입니다.
 
 ```python
 s = pd.Series(data, index=index)
@@ -65,7 +65,7 @@ pandas는 고유하지 않은 인덱스 값을 지원합니다. 중복 인덱스
 
 ### 딕셔너리에서 만들기
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")는 딕셔너리로 인스턴스를 만들 수 있습니다.
+[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")는 딕셔너리로 인스턴스를 만들 수 있습니다.
 
 ```ipython
 In [7]: d = {"b": 1, "a": 0, "c": 2}
@@ -120,7 +120,7 @@ dtype: float64
 
 ### Series는 ndarray와 비슷합니다
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")는 [`numpy.ndarray`](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")와 매우 비슷하게 동작하며 대부분의 NumPy 함수에 유효한 인수입니다. 다만 슬라이싱 같은 연산은 인덱스도 함께 슬라이싱합니다.
+[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")는 [`numpy.ndarray`](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")와 매우 비슷하게 동작하며 대부분의 NumPy 함수에 유효한 인수입니다. 다만 슬라이싱 같은 연산은 인덱스도 함께 슬라이싱합니다.
 
 ```ipython
 In [13]: s.iloc[0]
@@ -160,7 +160,7 @@ dtype: float64
 
 `s.iloc[[4, 3, 1]]` 같은 배열 기반 인덱싱은 [인덱싱 절](indexing.md#indexing)에서 다룹니다.
 
-NumPy 배열처럼 pandas [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")에는 하나의 [`dtype`](https://pandas.pydata.org/docs/reference/api/pandas.Series.dtype.html#pandas.Series.dtype "(pandasref에서)")이 있습니다.
+NumPy 배열처럼 pandas [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")에는 하나의 [`dtype`](../reference/api/pandas.Series.dtype.md#pandas.Series.dtype "pandas.Series.dtype")이 있습니다.
 
 ```ipython
 In [18]: s.dtype
@@ -169,7 +169,7 @@ Out[18]: dtype('float64')
 
 이는 대개 NumPy dtype입니다. 그러나 pandas와 서드 파티 라이브러리는 몇몇 부분에서 NumPy의 타입 시스템을 확장하며, 이 경우 dtype은 [`ExtensionDtype`](https://pandas.pydata.org/docs/reference/api/pandas.api.extensions.ExtensionDtype.html#pandas.api.extensions.ExtensionDtype "(pandasref에서)")이 됩니다. pandas 안의 예로는 [범주형 데이터](categorical.md#categorical)과 [널 허용 정수 데이터 타입](integer_na.md#integer-na)가 있습니다. 자세한 내용은 [dtypes](basics.md#basics-dtypes)를 참고하세요.
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")를 뒷받침하는 실제 배열이 필요하면 [`Series.array`](https://pandas.pydata.org/docs/reference/api/pandas.Series.array.html#pandas.Series.array "(pandasref에서)")를 사용하세요.
+[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")를 뒷받침하는 실제 배열이 필요하면 [`Series.array`](https://pandas.pydata.org/docs/reference/api/pandas.Series.array.html#pandas.Series.array "(pandasref에서)")를 사용하세요.
 
 ```ipython
 In [19]: s.array
@@ -182,20 +182,20 @@ Length: 5, dtype: float64
 
 인덱스 없이 어떤 연산을 해야 할 때(예를 들어 [자동 정렬](#dsintro-alignment)을 끄기 위해) 배열에 접근하면 유용할 수 있습니다.
 
-[`Series.array`](https://pandas.pydata.org/docs/reference/api/pandas.Series.array.html#pandas.Series.array "(pandasref에서)")는 항상 [`ExtensionArray`](https://pandas.pydata.org/docs/reference/api/pandas.api.extensions.ExtensionArray.html#pandas.api.extensions.ExtensionArray "(pandasref에서)")입니다. 간단히 말해 ExtensionArray는 [`numpy.ndarray`](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)") 같은 하나 이상의 *구체적인* 배열을 감싸는 얇은 래퍼입니다. pandas는 [`ExtensionArray`](https://pandas.pydata.org/docs/reference/api/pandas.api.extensions.ExtensionArray.html#pandas.api.extensions.ExtensionArray "(pandasref에서)")를 받아 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")나 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 열에 저장하는 방법을 알고 있습니다. 자세한 내용은 [dtypes](basics.md#basics-dtypes)를 참고하세요.
+[`Series.array`](https://pandas.pydata.org/docs/reference/api/pandas.Series.array.html#pandas.Series.array "(pandasref에서)")는 항상 [`ExtensionArray`](https://pandas.pydata.org/docs/reference/api/pandas.api.extensions.ExtensionArray.html#pandas.api.extensions.ExtensionArray "(pandasref에서)")입니다. 간단히 말해 ExtensionArray는 [`numpy.ndarray`](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)") 같은 하나 이상의 *구체적인* 배열을 감싸는 얇은 래퍼입니다. pandas는 [`ExtensionArray`](https://pandas.pydata.org/docs/reference/api/pandas.api.extensions.ExtensionArray.html#pandas.api.extensions.ExtensionArray "(pandasref에서)")를 받아 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")나 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 열에 저장하는 방법을 알고 있습니다. 자세한 내용은 [dtypes](basics.md#basics-dtypes)를 참고하세요.
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")는 ndarray와 비슷하지만, *실제* ndarray가 필요하면 [`Series.to_numpy()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.to_numpy.html#pandas.Series.to_numpy "(pandasref에서)")를 사용하세요.
+[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")는 ndarray와 비슷하지만, *실제* ndarray가 필요하면 [`Series.to_numpy()`](../reference/api/pandas.Series.to_numpy.md#pandas.Series.to_numpy "pandas.Series.to_numpy")를 사용하세요.
 
 ```ipython
 In [20]: s.to_numpy()
 Out[20]: array([ 0.4691, -0.2829, -1.5091, -1.1356,  1.2121])
 ```
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")가 [`ExtensionArray`](https://pandas.pydata.org/docs/reference/api/pandas.api.extensions.ExtensionArray.html#pandas.api.extensions.ExtensionArray "(pandasref에서)")로 뒷받침되더라도 [`Series.to_numpy()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.to_numpy.html#pandas.Series.to_numpy "(pandasref에서)")는 NumPy ndarray를 반환합니다.
+[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")가 [`ExtensionArray`](https://pandas.pydata.org/docs/reference/api/pandas.api.extensions.ExtensionArray.html#pandas.api.extensions.ExtensionArray "(pandasref에서)")로 뒷받침되더라도 [`Series.to_numpy()`](../reference/api/pandas.Series.to_numpy.md#pandas.Series.to_numpy "pandas.Series.to_numpy")는 NumPy ndarray를 반환합니다.
 
 ### Series는 딕셔너리와 비슷합니다
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")는 인덱스 레이블로 값을 가져오고 설정할 수 있다는 점에서 크기가 고정된 딕셔너리와도 비슷합니다.
+[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")는 인덱스 레이블로 값을 가져오고 설정할 수 있다는 점에서 크기가 고정된 딕셔너리와도 비슷합니다.
 
 ```ipython
 In [21]: s["a"]
@@ -295,7 +295,7 @@ Out[28]: nan
 
 ### Series의 벡터화 연산과 레이블 정렬
 
-NumPy 배열을 직접 다룰 때는 보통 값을 하나씩 반복할 필요가 없습니다. pandas에서 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")를 다룰 때도 마찬가지입니다. [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")는 ndarray를 기대하는 대부분의 NumPy 메서드에도 전달할 수 있습니다.
+NumPy 배열을 직접 다룰 때는 보통 값을 하나씩 반복할 필요가 없습니다. pandas에서 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")를 다룰 때도 마찬가지입니다. [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")는 ndarray를 기대하는 대부분의 NumPy 메서드에도 전달할 수 있습니다.
 
 ```ipython
 In [29]: s + s
@@ -326,7 +326,7 @@ e    162754.791419
 dtype: float64
 ```
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")와 ndarray의 핵심 차이는 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 사이의 연산이 레이블을 기준으로 데이터를 자동으로 정렬한다는 것입니다. 따라서 관련된 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")의 레이블이 같은지 신경 쓰지 않고 계산을 작성할 수 있습니다.
+[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")와 ndarray의 핵심 차이는 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series") 사이의 연산이 레이블을 기준으로 데이터를 자동으로 정렬한다는 것입니다. 따라서 관련된 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")의 레이블이 같은지 신경 쓰지 않고 계산을 작성할 수 있습니다.
 
 ```ipython
 In [32]: s.iloc[1:] + s.iloc[:-1]
@@ -339,7 +339,7 @@ e         NaN
 dtype: float64
 ```
 
-정렬되지 않은 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 사이의 연산 결과는 관련된 인덱스의 **합집합**을 갖습니다. 한쪽 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")에 레이블이 없으면 결과는 결측값 `NaN`으로 표시됩니다. 명시적인 데이터 정렬 없이 코드를 작성할 수 있다는 것은 대화형 데이터 분석과 연구에서 엄청난 자유와 유연성을 줍니다. pandas 자료 구조에 통합된 데이터 정렬 기능은 레이블이 있는 데이터를 다루는 대다수의 관련 도구와 pandas를 구별해 줍니다.
+정렬되지 않은 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series") 사이의 연산 결과는 관련된 인덱스의 **합집합**을 갖습니다. 한쪽 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")에 레이블이 없으면 결과는 결측값 `NaN`으로 표시됩니다. 명시적인 데이터 정렬 없이 코드를 작성할 수 있다는 것은 대화형 데이터 분석과 연구에서 엄청난 자유와 유연성을 줍니다. pandas 자료 구조에 통합된 데이터 정렬 기능은 레이블이 있는 데이터를 다루는 대다수의 관련 도구와 pandas를 구별해 줍니다.
 
 참고
 
@@ -347,7 +347,7 @@ dtype: float64
 
 ### name 어트리뷰트
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")에는 `name` 어트리뷰트도 있습니다.
+[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")에는 `name` 어트리뷰트도 있습니다.
 
 ```ipython
 In [33]: s = pd.Series(np.random.randn(5), name="something")
@@ -365,9 +365,9 @@ In [35]: s.name
 Out[35]: 'something'
 ```
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")의 `name`은 많은 경우 자동으로 할당될 수 있습니다. 특히 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에서 단일 열을 선택하면 `name`에 열 레이블이 할당됩니다.
+[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")의 `name`은 많은 경우 자동으로 할당될 수 있습니다. 특히 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에서 단일 열을 선택하면 `name`에 열 레이블이 할당됩니다.
 
-[`pandas.Series.rename()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.rename.html#pandas.Series.rename "(pandasref에서)") 메서드로 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")의 이름을 바꿀 수 있습니다.
+[`pandas.Series.rename()`](../reference/api/pandas.Series.rename.md#pandas.Series.rename "pandas.Series.rename") 메서드로 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")의 이름을 바꿀 수 있습니다.
 
 ```ipython
 In [36]: s2 = s.rename("different")
@@ -380,13 +380,13 @@ Out[37]: 'different'
 
 ## DataFrame
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")은 타입이 서로 다를 수 있는 열을 가진, 레이블이 있는 2차원 자료 구조입니다. 스프레드시트나 SQL 테이블, 또는 Series 객체의 딕셔너리로 생각할 수 있습니다. 일반적으로 가장 흔히 사용하는 pandas 객체입니다. Series처럼 DataFrame도 여러 종류의 입력을 받습니다.
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")은 타입이 서로 다를 수 있는 열을 가진, 레이블이 있는 2차원 자료 구조입니다. 스프레드시트나 SQL 테이블, 또는 Series 객체의 딕셔너리로 생각할 수 있습니다. 일반적으로 가장 흔히 사용하는 pandas 객체입니다. Series처럼 DataFrame도 여러 종류의 입력을 받습니다.
 
-- 1차원 ndarray, 리스트, 딕셔너리, [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")의 딕셔너리
+- 1차원 ndarray, 리스트, 딕셔너리, [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")의 딕셔너리
 - 2차원 numpy.ndarray
 - [구조화 또는 레코드](https://numpy.org/doc/stable/user/basics.rec.html) ndarray
-- A [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")
-- 다른 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")
+- A [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")
+- 다른 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")
 
 데이터와 함께 선택적으로 **index**(행 레이블)와 **columns**(열 레이블) 인수를 전달할 수 있습니다. 인덱스나 열을 전달하면 결과 DataFrame의 인덱스나 열이 보장됩니다. 따라서 Series의 딕셔너리에 특정 인덱스를 함께 전달하면 전달한 인덱스와 일치하지 않는 데이터는 모두 버려집니다.
 
@@ -562,7 +562,7 @@ c    2
 
 ### 네임드 튜플의 리스트에서 만들기
 
-리스트의 첫 번째 `namedtuple`의 필드 이름이 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 열을 결정합니다. 나머지 네임드 튜플(또는 튜플)은 단순히 언패킹되어 그 값이 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 행에 들어가며, 모두 첫 번째 `namedtuple`과 길이가 같아야 합니다. 길이가 다른 항목을 전달하는 것은 사용 중단되었습니다.
+리스트의 첫 번째 `namedtuple`의 필드 이름이 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 열을 결정합니다. 나머지 네임드 튜플(또는 튜플)은 단순히 언패킹되어 그 값이 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 행에 들어가며, 모두 첫 번째 `namedtuple`과 길이가 같아야 합니다. 길이가 다른 항목을 전달하는 것은 사용 중단되었습니다.
 
 ```ipython
 In [60]: from collections import namedtuple
@@ -604,7 +604,7 @@ Out[65]:
 
 **DataFrame.from_dict**
 
-[`DataFrame.from_dict()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.from_dict.html#pandas.DataFrame.from_dict "(pandasref에서)")는 딕셔너리의 딕셔너리나 배열과 비슷한 시퀀스의 딕셔너리를 받아 DataFrame을 반환합니다. `orient` 매개변수를 제외하면 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 생성자처럼 동작합니다. `orient`의 기본값은 `'columns'`이지만, 딕셔너리의 키를 행 레이블로 사용하려면 `'index'`로 설정할 수 있습니다.
+[`DataFrame.from_dict()`](../reference/api/pandas.DataFrame.from_dict.md#pandas.DataFrame.from_dict "pandas.DataFrame.from_dict")는 딕셔너리의 딕셔너리나 배열과 비슷한 시퀀스의 딕셔너리를 받아 DataFrame을 반환합니다. `orient` 매개변수를 제외하면 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 생성자처럼 동작합니다. `orient`의 기본값은 `'columns'`이지만, 딕셔너리의 키를 행 레이블로 사용하려면 `'index'`로 설정할 수 있습니다.
 
 ```ipython
 In [66]: pd.DataFrame.from_dict(dict([("A", [1, 2, 3]), ("B", [4, 5, 6])]))
@@ -632,7 +632,7 @@ B    4    5      6
 
 **DataFrame.from_records**
 
-[`DataFrame.from_records()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.from_records.html#pandas.DataFrame.from_records "(pandasref에서)")는 튜플의 리스트나 구조화된 dtype의 ndarray를 받습니다. 일반 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 생성자와 비슷하게 동작하지만, 결과 DataFrame의 인덱스가 구조화된 dtype의 특정 필드가 될 수 있다는 점이 다릅니다.
+[`DataFrame.from_records()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.from_records.html#pandas.DataFrame.from_records "(pandasref에서)")는 튜플의 리스트나 구조화된 dtype의 ndarray를 받습니다. 일반 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 생성자와 비슷하게 동작하지만, 결과 DataFrame의 인덱스가 구조화된 dtype의 특정 필드가 될 수 있다는 점이 다릅니다.
 
 ```ipython
 In [68]: data
@@ -650,7 +650,7 @@ b'World'  2  3.0
 
 ### 열 선택, 추가, 삭제
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")은 의미상 인덱스가 비슷한 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 객체의 딕셔너리처럼 다룰 수 있습니다. 열을 가져오고, 설정하고, 삭제하는 일은 대응하는 딕셔너리 연산과 같은 문법으로 동작합니다.
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")은 의미상 인덱스가 비슷한 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series") 객체의 딕셔너리처럼 다룰 수 있습니다. 열을 가져오고, 설정하고, 삭제하는 일은 대응하는 딕셔너리 연산과 같은 문법으로 동작합니다.
 
 ```ipython
 In [70]: df["one"]
@@ -704,7 +704,7 @@ c  3.0   True  bar
 d  NaN  False  bar
 ```
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")과 인덱스가 같지 않은 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")를 삽입하면 DataFrame의 인덱스에 맞춰집니다.
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")과 인덱스가 같지 않은 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")를 삽입하면 DataFrame의 인덱스에 맞춰집니다.
 
 ```ipython
 In [79]: df["one_trunc"] = df["one"][:2]
@@ -720,7 +720,7 @@ d  NaN  False  bar        NaN
 
 ndarray를 직접 삽입할 수도 있지만 길이가 DataFrame 인덱스의 길이와 일치해야 합니다.
 
-기본적으로 열은 끝에 삽입됩니다. [`DataFrame.insert()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.insert.html#pandas.DataFrame.insert "(pandasref에서)")는 열의 특정 위치에 삽입합니다.
+기본적으로 열은 끝에 삽입됩니다. [`DataFrame.insert()`](../reference/api/pandas.DataFrame.insert.md#pandas.DataFrame.insert "pandas.DataFrame.insert")는 열의 특정 위치에 삽입합니다.
 
 ```ipython
 In [81]: df.insert(1, "bar", df["one"])
@@ -736,7 +736,7 @@ d  NaN  NaN  False  bar        NaN
 
 ### 메서드 체인에서 새 열 할당하기
 
-[dplyr의](https://dplyr.tidyverse.org/reference/mutate.html) `mutate` 동사에서 영감을 받아, DataFrame에는 기존 열에서 파생될 수 있는 새 열을 쉽게 만들 수 있는 [`assign()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.assign.html#pandas.DataFrame.assign "(pandasref에서)") 메서드가 있습니다.
+[dplyr의](https://dplyr.tidyverse.org/reference/mutate.html) `mutate` 동사에서 영감을 받아, DataFrame에는 기존 열에서 파생될 수 있는 새 열을 쉽게 만들 수 있는 [`assign()`](../reference/api/pandas.DataFrame.assign.md#pandas.DataFrame.assign "pandas.DataFrame.assign") 메서드가 있습니다.
 
 ```ipython
 In [83]: iris = pd.read_csv("data/iris.data")
@@ -786,9 +786,9 @@ Out[87]:
 4          5.0         3.6          1.4         0.2  Iris-setosa     0.720000
 ```
 
-[`assign()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.assign.html#pandas.DataFrame.assign "(pandasref에서)")은 **항상** 데이터의 사본을 반환하며 원래 DataFrame은 건드리지 않습니다.
+[`assign()`](../reference/api/pandas.DataFrame.assign.md#pandas.DataFrame.assign "pandas.DataFrame.assign")은 **항상** 데이터의 사본을 반환하며 원래 DataFrame은 건드리지 않습니다.
 
-삽입할 실제 값 대신 콜러블을 전달하면 DataFrame에 대한 참조가 바로 없을 때 유용합니다. 이는 연산 체인에서 [`assign()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.assign.html#pandas.DataFrame.assign "(pandasref에서)")을 사용할 때 흔합니다. 예를 들어 DataFrame을 꽃받침 길이(Sepal Length)가 5보다 큰 관측만으로 제한하고, 비율을 계산하고, 플롯을 그릴 수 있습니다.
+삽입할 실제 값 대신 콜러블을 전달하면 DataFrame에 대한 참조가 바로 없을 때 유용합니다. 이는 연산 체인에서 [`assign()`](../reference/api/pandas.DataFrame.assign.md#pandas.DataFrame.assign "pandas.DataFrame.assign")을 사용할 때 흔합니다. 예를 들어 DataFrame을 꽃받침 길이(Sepal Length)가 5보다 큰 관측만으로 제한하고, 비율을 계산하고, 플롯을 그릴 수 있습니다.
 
 ```ipython
 In [88]: (
@@ -807,9 +807,9 @@ Out[88]: <Axes: xlabel='SepalRatio', ylabel='PetalRatio'>
 
 함수를 전달했으므로 할당 대상 DataFrame에 대해 함수가 계산됩니다. 중요한 점은 이것이 꽃받침 길이가 5보다 큰 행으로 필터링된 DataFrame이라는 것입니다. 필터링이 먼저 일어나고 그다음에 비율 계산이 이루어집니다. 이는 *필터링된* DataFrame에 대한 참조가 없었던 예입니다.
 
-[`assign()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.assign.html#pandas.DataFrame.assign "(pandasref에서)")의 함수 시그니처는 단순히 `**kwargs`입니다. 키는 새 필드의 열 이름이고, 값은 삽입할 값(예: [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")나 NumPy 배열)이거나 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 대해 호출할, 인수가 하나인 함수입니다. 새 값이 삽입된 원래 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 *사본*이 반환됩니다.
+[`assign()`](../reference/api/pandas.DataFrame.assign.md#pandas.DataFrame.assign "pandas.DataFrame.assign")의 함수 시그니처는 단순히 `**kwargs`입니다. 키는 새 필드의 열 이름이고, 값은 삽입할 값(예: [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")나 NumPy 배열)이거나 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 대해 호출할, 인수가 하나인 함수입니다. 새 값이 삽입된 원래 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 *사본*이 반환됩니다.
 
-`**kwargs`의 순서는 유지됩니다. 따라서 `**kwargs`의 뒤쪽 표현식이 같은 [`assign()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.assign.html#pandas.DataFrame.assign "(pandasref에서)")에서 앞서 만든 열을 참조하는 *의존적* 할당이 가능합니다.
+`**kwargs`의 순서는 유지됩니다. 따라서 `**kwargs`의 뒤쪽 표현식이 같은 [`assign()`](../reference/api/pandas.DataFrame.assign.md#pandas.DataFrame.assign "pandas.DataFrame.assign")에서 앞서 만든 열을 참조하는 *의존적* 할당이 가능합니다.
 
 ```ipython
 In [89]: dfa = pd.DataFrame({"A": [1, 2, 3], "B": [4, 5, 6]})
@@ -855,7 +855,7 @@ Out[93]:
 2  3  12  15
 ```
 
-[`assign()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.assign.html#pandas.DataFrame.assign "(pandasref에서)")처럼 뒤쪽 인수는 같은 호출에서 앞서 계산한 열을 참조할 수 있지만, 결과에는 요청한 열만 들어 있습니다.
+[`assign()`](../reference/api/pandas.DataFrame.assign.md#pandas.DataFrame.assign "pandas.DataFrame.assign")처럼 뒤쪽 인수는 같은 호출에서 앞서 계산한 열을 참조할 수 있지만, 결과에는 요청한 열만 들어 있습니다.
 
 ```ipython
 In [94]: dfa.select("A", C=pd.col("A") + pd.col("B"), D=pd.col("C") * 2)
@@ -880,7 +880,7 @@ Out[94]:
 | 행 슬라이스 | `df[5:10]` | DataFrame |
 | 불리언 벡터로 행 선택 | `df[bool_vec]` | DataFrame |
 
-예를 들어 행 선택은 인덱스가 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 열인 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")를 반환합니다.
+예를 들어 행 선택은 인덱스가 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 열인 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")를 반환합니다.
 
 ```ipython
 In [95]: df.loc["b"]
@@ -906,7 +906,7 @@ Name: c, dtype: object
 
 ### 데이터 정렬과 산술
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 객체 사이의 데이터 정렬은 **열과 인덱스(행 레이블) 모두**를 기준으로 자동으로 이루어집니다. 이번에도 결과 객체는 열 레이블과 행 레이블의 합집합을 갖습니다.
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 객체 사이의 데이터 정렬은 **열과 인덱스(행 레이블) 모두**를 기준으로 자동으로 이루어집니다. 이번에도 결과 객체는 열 레이블과 행 레이블의 합집합을 갖습니다.
 
 ```ipython
 In [97]: df = pd.DataFrame(np.random.randn(10, 4), columns=["A", "B", "C", "D"])
@@ -928,7 +928,7 @@ Out[99]:
 9       NaN       NaN       NaN NaN
 ```
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")과 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 사이에 연산을 할 때 기본 동작은 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")의 **인덱스**를 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 **열**에 맞춰 정렬하는 것이며, 따라서 행 방향으로 [브로드캐스팅](https://numpy.org/doc/stable/user/basics.broadcasting.html)합니다. 예를 들면 다음과 같습니다.
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")과 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series") 사이에 연산을 할 때 기본 동작은 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")의 **인덱스**를 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 **열**에 맞춰 정렬하는 것이며, 따라서 행 방향으로 [브로드캐스팅](https://numpy.org/doc/stable/user/basics.broadcasting.html)합니다. 예를 들면 다음과 같습니다.
 
 ```ipython
 In [100]: df - df.iloc[0]
@@ -1047,7 +1047,7 @@ D  0.276232 -1.478427 -1.715002 -1.344312  1.643563
 
 ### DataFrame과 NumPy 함수의 상호 운용
 
-대부분의 NumPy 함수는 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")와 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 직접 호출할 수 있습니다.
+대부분의 NumPy 함수는 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")와 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 직접 호출할 수 있습니다.
 
 ```ipython
 In [111]: np.exp(df)
@@ -1078,11 +1078,11 @@ array([[ 0.2719, -0.425 ,  0.567 ,  0.2762],
        [ 2.5656,  1.4313,  1.3403, -1.1703]])
 ```
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")은 인덱싱 의미와 데이터 모델이 n차원 배열과 군데군데 상당히 다르므로 ndarray를 그대로 대체하도록 만들어진 것이 아닙니다.
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")은 인덱싱 의미와 데이터 모델이 n차원 배열과 군데군데 상당히 다르므로 ndarray를 그대로 대체하도록 만들어진 것이 아닙니다.
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")는 `__array_ufunc__`를 구현하므로 NumPy의 [유니버설 함수](https://numpy.org/doc/stable/reference/ufuncs.html)와 함께 동작할 수 있습니다.
+[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")는 `__array_ufunc__`를 구현하므로 NumPy의 [유니버설 함수](https://numpy.org/doc/stable/reference/ufuncs.html)와 함께 동작할 수 있습니다.
 
-ufunc는 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")의 내부 배열에 적용됩니다.
+ufunc는 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")의 내부 배열에 적용됩니다.
 
 ```ipython
 In [113]: ser = pd.Series([1, 2, 3, 4])
@@ -1096,9 +1096,9 @@ Out[114]:
 dtype: float64
 ```
 
-여러 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")를 ufunc에 전달하면 연산을 수행하기 전에 정렬됩니다.
+여러 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")를 ufunc에 전달하면 연산을 수행하기 전에 정렬됩니다.
 
-라이브러리의 다른 부분과 마찬가지로 pandas는 입력이 여러 개인 ufunc의 일부로서 레이블이 있는 입력을 자동으로 정렬합니다. 예를 들어 레이블 순서가 다른 두 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")에 `numpy.remainder()`를 사용하면 연산 전에 정렬됩니다.
+라이브러리의 다른 부분과 마찬가지로 pandas는 입력이 여러 개인 ufunc의 일부로서 레이블이 있는 입력을 자동으로 정렬합니다. 예를 들어 레이블 순서가 다른 두 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")에 [`numpy.remainder()`](https://numpy.org/doc/stable/reference/generated/numpy.remainder.html)를 사용하면 연산 전에 정렬됩니다.
 
 ```ipython
 In [115]: ser1 = pd.Series([1, 2, 3], index=["a", "b", "c"])
@@ -1148,7 +1148,7 @@ d    NaN
 dtype: float64
 ```
 
-이항 ufunc를 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")와 [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)")에 적용하면 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 구현이 우선하며 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")가 반환됩니다.
+이항 ufunc를 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")와 [`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index")에 적용하면 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series") 구현이 우선하며 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")가 반환됩니다.
 
 ```ipython
 In [123]: ser = pd.Series([1, 2, 3])
@@ -1163,11 +1163,11 @@ Out[125]:
 dtype: int64
 ```
 
-NumPy ufunc는 ndarray가 아닌 배열(예: [`arrays.SparseArray`](https://pandas.pydata.org/docs/reference/api/pandas.arrays.SparseArray.html#pandas.arrays.SparseArray "(pandasref에서)"). [희소 계산](sparse.md#sparse-calculation) 참고)로 뒷받침되는 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")에도 안전하게 적용할 수 있습니다. 가능하면 내부 데이터를 ndarray로 변환하지 않고 ufunc를 적용합니다.
+NumPy ufunc는 ndarray가 아닌 배열(예: [`arrays.SparseArray`](https://pandas.pydata.org/docs/reference/api/pandas.arrays.SparseArray.html#pandas.arrays.SparseArray "(pandasref에서)"). [희소 계산](sparse.md#sparse-calculation) 참고)로 뒷받침되는 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")에도 안전하게 적용할 수 있습니다. 가능하면 내부 데이터를 ndarray로 변환하지 않고 ufunc를 적용합니다.
 
 ### 콘솔 표시
 
-매우 큰 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")은 콘솔에 표시할 때 잘립니다. [`info()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.info.html#pandas.DataFrame.info "(pandasref에서)")로 요약을 볼 수도 있습니다. (**baseball** 데이터셋은 **plyr** R 패키지에서 가져왔습니다.)
+매우 큰 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")은 콘솔에 표시할 때 잘립니다. [`info()`](../reference/api/pandas.DataFrame.info.md#pandas.DataFrame.info "pandas.DataFrame.info")로 요약을 볼 수도 있습니다. (**baseball** 데이터셋은 **plyr** R 패키지에서 가져왔습니다.)
 
 ```ipython
 In [126]: baseball = pd.read_csv("data/baseball.csv")
@@ -1215,7 +1215,7 @@ dtypes: float64(9), int64(11), str(3)
 memory usage: 19.5 KB
 ```
 
-그러나 [`DataFrame.to_string()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_string.html#pandas.DataFrame.to_string "(pandasref에서)")을 사용하면 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 표 형태로 나타낸 문자열을 반환합니다. 다만 콘솔에 항상 맞지는 않습니다
+그러나 [`DataFrame.to_string()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_string.html#pandas.DataFrame.to_string "(pandasref에서)")을 사용하면 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 표 형태로 나타낸 문자열을 반환합니다. 다만 콘솔에 항상 맞지는 않습니다
 
 ```ipython
 In [129]: print(baseball.iloc[-20:, :12].to_string())
@@ -1303,7 +1303,7 @@ Out[137]:
 
 ### DataFrame 열의 어트리뷰트 접근과 IPython 완성
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 열 레이블이 유효한 Python 변수 이름이면 어트리뷰트처럼 열에 접근할 수 있습니다.
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 열 레이블이 유효한 Python 변수 이름이면 어트리뷰트처럼 열에 접근할 수 있습니다.
 
 ```ipython
 In [138]: df = pd.DataFrame({"foo1": np.random.randn(5), "foo2": np.random.randn(5)})

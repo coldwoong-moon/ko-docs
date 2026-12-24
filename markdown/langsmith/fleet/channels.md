@@ -39,13 +39,13 @@ Gmail 채널은 받은편지함에 새 이메일이 도착하면 에이전트를
 
 Slack 채널을 사용하면 팀이 Slack에서 직접 에이전트와 채팅할 수 있습니다. Slack으로 한 번 인증하면 Fleet은 클릭 한 번으로 에이전트를 Slack에 추가하고, 에이전트의 이름, 설명, 아이콘으로 Slack 앱을 구성합니다. 채널에서 에이전트를 멘션하거나 다이렉트 메시지를 보내 실행을 시작하세요.
 
-설정 방법은 [Slack을 에이전트와 통합하기](https://docs.langchain.com/langsmith/fleet/slack-app)를 참고하세요.
+설정 방법은 [Slack을 에이전트와 통합하기](slack-app.md)를 참고하세요.
 
 ### Microsoft Teams 채널 추가하기
 
 Teams 채널은 에이전트에 전용 Microsoft Teams 봇을 제공합니다. 봇에 메시지를 보내거나 채널에서 **@mention**하여 실행을 시작하세요. LangSmith Cloud에서는 Fleet이 클릭 한 번으로 Microsoft 조직에 봇을 만들 수 있습니다. 직접 만든 Azure Bot을 연결할 수도 있습니다.
 
-설정 방법, Teams 관리자 승인, 에이전트가 누구로 실행되는지는 [Microsoft Teams를 에이전트와 통합하기](https://docs.langchain.com/langsmith/fleet/teams-app)를 참고하세요.
+설정 방법, Teams 관리자 승인, 에이전트가 누구로 실행되는지는 [Microsoft Teams를 에이전트와 통합하기](teams-app.md)를 참고하세요.
 
 ## 채널 일시 중지 및 재개
 

@@ -29,8 +29,8 @@ Scientific Reports 6, 31708 (2016)
 
 |  |  |
 | --- | --- |
-| [`core_number`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.core_number.html)(G) | 각 노드의 코어 번호를 반환합니다. |
-| [`k_core`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.k_core.html)(G[, k, core_number]) | G의 k-코어를 반환합니다. |
+| [`core_number`](generated/networkx.algorithms.core.core_number.md#networkx.algorithms.core.core_number "networkx.algorithms.core.core_number")(G) | 각 노드의 코어 번호를 반환합니다. |
+| [`k_core`](generated/networkx.algorithms.core.k_core.md#networkx.algorithms.core.k_core "networkx.algorithms.core.k_core")(G[, k, core_number]) | G의 k-코어를 반환합니다. |
 | [`k_shell`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.k_shell.html)(G[, k, core_number]) | G의 k-셸을 반환합니다. |
 | [`k_crust`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.k_crust.html)(G[, k, core_number]) | G의 k-크러스트를 반환합니다. |
 | [`k_corona`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.k_corona.html)(G, k[, core_number]) | G의 k-코로나를 반환합니다. |

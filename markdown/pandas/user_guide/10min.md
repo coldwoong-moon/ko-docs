@@ -16,15 +16,15 @@ In [2]: import pandas as pd
 
 pandas는 데이터를 다루는 두 종류의 클래스를 제공합니다.
 
-1. **[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)"): 모든 타입의 데이터를 담는 레이블이 있는 1차원 배열**
+1. **[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series"): 모든 타입의 데이터를 담는 레이블이 있는 1차원 배열**
      예를 들어 정수, 문자열, Python 객체 등을 담습니다.
-2. [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)"): 2차원 배열이나 행과 열이 있는 테이블처럼 데이터를 담는 2차원 자료 구조입니다.
+2. [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame"): 2차원 배열이나 행과 열이 있는 테이블처럼 데이터를 담는 2차원 자료 구조입니다.
 
 ## 객체 생성
 
 [자료 구조 소개 절](dsintro.md#dsintro)을 참고하세요.
 
-값의 리스트를 전달해 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")를 만들고, pandas가 기본 [`RangeIndex`](https://pandas.pydata.org/docs/reference/api/pandas.RangeIndex.html#pandas.RangeIndex "(pandasref에서)")를 만들게 합니다.
+값의 리스트를 전달해 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")를 만들고, pandas가 기본 [`RangeIndex`](https://pandas.pydata.org/docs/reference/api/pandas.RangeIndex.html#pandas.RangeIndex "(pandasref에서)")를 만들게 합니다.
 
 ```ipython
 In [3]: s = pd.Series([1, 3, 5, np.nan, 6, 8])
@@ -40,7 +40,7 @@ Out[4]:
 dtype: float64
 ```
 
-[`date_range()`](https://pandas.pydata.org/docs/reference/api/pandas.date_range.html#pandas.date_range "(pandasref에서)")로 만든 datetime 인덱스와 레이블이 있는 열과 함께 NumPy 배열을 전달해 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 만듭니다.
+[`date_range()`](../reference/api/pandas.date_range.md#pandas.date_range "pandas.date_range")로 만든 datetime 인덱스와 레이블이 있는 열과 함께 NumPy 배열을 전달해 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 만듭니다.
 
 ```ipython
 In [5]: dates = pd.date_range("20130101", periods=6)
@@ -64,7 +64,7 @@ Out[8]:
 2013-01-06 -0.673690  0.113648 -1.478427  0.524988
 ```
 
-키가 열 레이블이고 값이 열의 값인 객체 딕셔너리를 전달해 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 만듭니다.
+키가 열 레이블이고 값이 열의 값인 객체 딕셔너리를 전달해 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 만듭니다.
 
 ```ipython
 In [9]: df2 = pd.DataFrame(
@@ -88,7 +88,7 @@ Out[10]:
 3  1.0 2013-01-02  1.0  3  train  foo
 ```
 
-결과 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 열은 서로 다른 [dtype](basics.md#basics-dtypes)을 갖습니다.
+결과 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 열은 서로 다른 [dtype](basics.md#basics-dtypes)을 갖습니다.
 
 ```ipython
 In [11]: df2.dtypes
@@ -125,7 +125,7 @@ df2.diff               df2.duplicated
 
 [핵심 기본 기능 절](basics.md#basics)을 참고하세요.
 
-[`DataFrame.head()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.head.html#pandas.DataFrame.head "(pandasref에서)")와 [`DataFrame.tail()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.tail.html#pandas.DataFrame.tail "(pandasref에서)")을 사용해 각각 프레임의 위쪽 행과 아래쪽 행을 봅니다.
+[`DataFrame.head()`](../reference/api/pandas.DataFrame.head.md#pandas.DataFrame.head "pandas.DataFrame.head")와 [`DataFrame.tail()`](../reference/api/pandas.DataFrame.tail.md#pandas.DataFrame.tail "pandas.DataFrame.tail")을 사용해 각각 프레임의 위쪽 행과 아래쪽 행을 봅니다.
 
 ```ipython
 In [13]: df.head()
@@ -145,7 +145,7 @@ Out[14]:
 2013-01-06 -0.673690  0.113648 -1.478427  0.524988
 ```
 
-[`DataFrame.index`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.index.html#pandas.DataFrame.index "(pandasref에서)")나 [`DataFrame.columns`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.columns.html#pandas.DataFrame.columns "(pandasref에서)")를 표시합니다.
+[`DataFrame.index`](../reference/api/pandas.DataFrame.index.md#pandas.DataFrame.index "pandas.DataFrame.index")나 [`DataFrame.columns`](../reference/api/pandas.DataFrame.columns.md#pandas.DataFrame.columns "pandas.DataFrame.columns")를 표시합니다.
 
 ```ipython
 In [15]: df.index
@@ -158,7 +158,7 @@ In [16]: df.columns
 Out[16]: Index(['A', 'B', 'C', 'D'], dtype='str')
 ```
 
-[`DataFrame.to_numpy()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_numpy.html#pandas.DataFrame.to_numpy "(pandasref에서)")로 인덱스나 열 레이블 없이 내부 데이터의 NumPy 표현을 반환합니다.
+[`DataFrame.to_numpy()`](../reference/api/pandas.DataFrame.to_numpy.md#pandas.DataFrame.to_numpy "pandas.DataFrame.to_numpy")로 인덱스나 열 레이블 없이 내부 데이터의 NumPy 표현을 반환합니다.
 
 ```ipython
 In [17]: df.to_numpy()
@@ -173,7 +173,7 @@ array([[ 0.4691, -0.2829, -1.5091, -1.1356],
 
 참고
 
-**NumPy 배열은 배열 전체에 dtype이 하나인 반면, pandas DataFrame은 열마다 dtype이 하나씩 있습니다**. [`DataFrame.to_numpy()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_numpy.html#pandas.DataFrame.to_numpy "(pandasref에서)")를 호출하면 pandas는 DataFrame에 있는 *모든* dtype을 담을 수 있는 NumPy dtype을 찾습니다. 공통 데이터 타입이 `object`이면 [`DataFrame.to_numpy()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_numpy.html#pandas.DataFrame.to_numpy "(pandasref에서)")에 데이터 복사가 필요합니다.
+**NumPy 배열은 배열 전체에 dtype이 하나인 반면, pandas DataFrame은 열마다 dtype이 하나씩 있습니다**. [`DataFrame.to_numpy()`](../reference/api/pandas.DataFrame.to_numpy.md#pandas.DataFrame.to_numpy "pandas.DataFrame.to_numpy")를 호출하면 pandas는 DataFrame에 있는 *모든* dtype을 담을 수 있는 NumPy dtype을 찾습니다. 공통 데이터 타입이 `object`이면 [`DataFrame.to_numpy()`](../reference/api/pandas.DataFrame.to_numpy.md#pandas.DataFrame.to_numpy "pandas.DataFrame.to_numpy")에 데이터 복사가 필요합니다.
 
 ```ipython
 In [18]: df2.dtypes
@@ -195,7 +195,7 @@ array([[1.0, Timestamp('2013-01-02 00:00:00'), 1.0, 3, 'test', 'foo'],
       dtype=object)
 ```
 
-[`describe()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.describe.html#pandas.DataFrame.describe "(pandasref에서)")는 데이터의 간단한 통계 요약을 보여 줍니다.
+[`describe()`](../reference/api/pandas.DataFrame.describe.md#pandas.DataFrame.describe "pandas.DataFrame.describe")는 데이터의 간단한 통계 요약을 보여 줍니다.
 
 ```ipython
 In [20]: df.describe()
@@ -223,7 +223,7 @@ C   -1.509059    0.119209   -0.494929   -1.039575    0.276232   -1.478427
 D   -1.135632   -1.044236    1.071804    0.271860   -1.087401    0.524988
 ```
 
-[`DataFrame.sort_index()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.sort_index.html#pandas.DataFrame.sort_index "(pandasref에서)")는 축을 기준으로 정렬합니다.
+[`DataFrame.sort_index()`](../reference/api/pandas.DataFrame.sort_index.md#pandas.DataFrame.sort_index "pandas.DataFrame.sort_index")는 축을 기준으로 정렬합니다.
 
 ```ipython
 In [22]: df.sort_index(axis=1, ascending=False)
@@ -237,7 +237,7 @@ Out[22]:
 2013-01-06  0.524988 -1.478427  0.113648 -0.673690
 ```
 
-[`DataFrame.sort_values()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.sort_values.html#pandas.DataFrame.sort_values "(pandasref에서)")는 값을 기준으로 정렬합니다.
+[`DataFrame.sort_values()`](../reference/api/pandas.DataFrame.sort_values.md#pandas.DataFrame.sort_values "pandas.DataFrame.sort_values")는 값을 기준으로 정렬합니다.
 
 ```ipython
 In [23]: df.sort_values(by="B")
@@ -255,13 +255,13 @@ Out[23]:
 
 참고
 
-선택과 설정을 위한 표준 Python / NumPy 표현식은 직관적이고 대화형 작업에 유용하지만, 프로덕션 코드에는 최적화된 pandas 데이터 접근 메서드인 [`DataFrame.at`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.at.html#pandas.DataFrame.at "(pandasref에서)"), [`DataFrame.iat`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.iat.html#pandas.DataFrame.iat "(pandasref에서)"), [`DataFrame.loc()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.loc.html#pandas.DataFrame.loc "(pandasref에서)"), [`DataFrame.iloc()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.iloc.html#pandas.DataFrame.iloc "(pandasref에서)")를 권장합니다.
+선택과 설정을 위한 표준 Python / NumPy 표현식은 직관적이고 대화형 작업에 유용하지만, 프로덕션 코드에는 최적화된 pandas 데이터 접근 메서드인 [`DataFrame.at`](../reference/api/pandas.DataFrame.at.md#pandas.DataFrame.at "pandas.DataFrame.at"), [`DataFrame.iat`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.iat.html#pandas.DataFrame.iat "(pandasref에서)"), [`DataFrame.loc()`](../reference/api/pandas.DataFrame.loc.md#pandas.DataFrame.loc "pandas.DataFrame.loc"), [`DataFrame.iloc()`](../reference/api/pandas.DataFrame.iloc.md#pandas.DataFrame.iloc "pandas.DataFrame.iloc")를 권장합니다.
 
 인덱싱 문서인 [데이터 인덱싱과 선택](indexing.md#indexing)과 [MultiIndex / 고급 인덱싱](advanced.md#advanced)을 참고하세요.
 
 ### Getitem(`[]`)
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 단일 레이블을 전달하면 열을 선택해 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")를 만듭니다.
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 단일 레이블을 전달하면 열을 선택해 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")를 만듭니다.
 
 ```ipython
 In [24]: df["A"]
@@ -303,7 +303,7 @@ Out[26]:
 2013-01-06  0.113648 -0.673690
 ```
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 슬라이스 `:`를 전달하면 일치하는 행을 선택합니다.
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 슬라이스 `:`를 전달하면 일치하는 행을 선택합니다.
 
 ```ipython
 In [27]: df[0:3]
@@ -323,7 +323,7 @@ Out[28]:
 
 ### 레이블로 선택하기
 
-[`DataFrame.loc()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.loc.html#pandas.DataFrame.loc "(pandasref에서)")나 [`DataFrame.at`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.at.html#pandas.DataFrame.at "(pandasref에서)")을 사용하는 [레이블로 선택하기](indexing.md#indexing-label)에서 자세히 볼 수 있습니다.
+[`DataFrame.loc()`](../reference/api/pandas.DataFrame.loc.md#pandas.DataFrame.loc "pandas.DataFrame.loc")나 [`DataFrame.at`](../reference/api/pandas.DataFrame.at.md#pandas.DataFrame.at "pandas.DataFrame.at")을 사용하는 [레이블로 선택하기](indexing.md#indexing-label)에서 자세히 볼 수 있습니다.
 
 레이블과 일치하는 행을 선택합니다.
 
@@ -378,7 +378,7 @@ Out[33]: np.float64(0.4691122999071863)
 
 ### 위치로 선택하기
 
-[`DataFrame.iloc()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.iloc.html#pandas.DataFrame.iloc "(pandasref에서)")나 [`DataFrame.iat`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.iat.html#pandas.DataFrame.iat "(pandasref에서)")을 사용하는 [위치로 선택하기](indexing.md#indexing-integer)에서 자세히 볼 수 있습니다.
+[`DataFrame.iloc()`](../reference/api/pandas.DataFrame.iloc.md#pandas.DataFrame.iloc "pandas.DataFrame.iloc")나 [`DataFrame.iat`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.iat.html#pandas.DataFrame.iat "(pandasref에서)")을 사용하는 [위치로 선택하기](indexing.md#indexing-integer)에서 자세히 볼 수 있습니다.
 
 전달한 정수의 위치로 선택합니다.
 
@@ -464,7 +464,7 @@ Out[41]:
 2013-01-04  0.721555 -0.706771 -1.039575  0.271860
 ```
 
-불리언 조건을 만족하는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 값을 선택합니다.
+불리언 조건을 만족하는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 값을 선택합니다.
 
 ```ipython
 In [42]: df[df > 0]
@@ -478,7 +478,7 @@ Out[42]:
 2013-01-06       NaN  0.113648       NaN  0.524988
 ```
 
-필터링에 [`isin()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.isin.html#pandas.Series.isin "(pandasref에서)") 메서드를 사용합니다.
+필터링에 [`isin()`](../reference/api/pandas.Series.isin.md#pandas.Series.isin "pandas.Series.isin") 메서드를 사용합니다.
 
 ```ipython
 In [43]: df2 = df.copy()
@@ -595,7 +595,7 @@ Out[59]:
 2013-01-04  0.721555 -0.706771 -1.039575  5.0  3.0  NaN
 ```
 
-[`DataFrame.dropna()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.dropna.html#pandas.DataFrame.dropna "(pandasref에서)")는 결측 데이터가 있는 모든 행을 삭제합니다.
+[`DataFrame.dropna()`](../reference/api/pandas.DataFrame.dropna.md#pandas.DataFrame.dropna "pandas.DataFrame.dropna")는 결측 데이터가 있는 모든 행을 삭제합니다.
 
 ```ipython
 In [60]: df1.dropna(how="any")
@@ -604,7 +604,7 @@ Out[60]:
 2013-01-02  1.212112 -0.173215  0.119209  5.0  1.0  1.0
 ```
 
-[`DataFrame.fillna()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.fillna.html#pandas.DataFrame.fillna "(pandasref에서)")는 결측 데이터를 채웁니다.
+[`DataFrame.fillna()`](../reference/api/pandas.DataFrame.fillna.md#pandas.DataFrame.fillna "pandas.DataFrame.fillna")는 결측 데이터를 채웁니다.
 
 ```ipython
 In [61]: df1.fillna(value=5)
@@ -616,7 +616,7 @@ Out[61]:
 2013-01-04  0.721555 -0.706771 -1.039575  5.0  3.0  5.0
 ```
 
-[`isna()`](https://pandas.pydata.org/docs/reference/api/pandas.isna.html#pandas.isna "(pandasref에서)")는 값이 `nan`인 위치의 불리언 마스크를 구합니다.
+[`isna()`](../reference/api/pandas.isna.md#pandas.isna "pandas.isna")는 값이 `nan`인 위치의 불리언 마스크를 구합니다.
 
 ```ipython
 In [62]: pd.isna(df1)
@@ -663,7 +663,7 @@ Out[64]:
 Freq: D, dtype: float64
 ```
 
-인덱스나 열이 다른 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")나 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")과 연산하면 인덱스나 열 레이블의 합집합으로 결과가 정렬됩니다. 또한 pandas는 지정한 차원을 따라 자동으로 브로드캐스팅하고 정렬되지 않은 레이블을 `np.nan`으로 채웁니다.
+인덱스나 열이 다른 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")나 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")과 연산하면 인덱스나 열 레이블의 합집합으로 결과가 정렬됩니다. 또한 pandas는 지정한 차원을 따라 자동으로 브로드캐스팅하고 정렬되지 않은 레이블을 `np.nan`으로 채웁니다.
 
 ```ipython
 In [65]: s = pd.Series([1, 3, 5, np.nan, 6, 8], index=dates).shift(2)
@@ -691,7 +691,7 @@ Out[67]:
 
 ### 사용자 정의 함수
 
-[`DataFrame.agg()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.agg.html#pandas.DataFrame.agg "(pandasref에서)")와 [`DataFrame.transform()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.transform.html#pandas.DataFrame.transform "(pandasref에서)")은 각각 결과를 축소하거나 브로드캐스팅하는 사용자 정의 함수를 적용합니다.
+[`DataFrame.agg()`](../reference/api/pandas.DataFrame.agg.md#pandas.DataFrame.agg "pandas.DataFrame.agg")와 [`DataFrame.transform()`](../reference/api/pandas.DataFrame.transform.md#pandas.DataFrame.transform "pandas.DataFrame.transform")은 각각 결과를 축소하거나 브로드캐스팅하는 사용자 정의 함수를 적용합니다.
 
 ```ipython
 In [68]: df.agg(lambda x: np.mean(x) * 5.6)
@@ -746,7 +746,7 @@ Name: count, dtype: int64
 
 ### 문자열 메서드
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")의 `str` 어트리뷰트에는 아래 코드처럼 배열의 각 요소를 쉽게 처리할 수 있는 문자열 처리 메서드가 갖춰져 있습니다. [벡터화된 문자열 메서드](text.md#text-string-methods)에서 자세히 볼 수 있습니다.
+[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")의 `str` 어트리뷰트에는 아래 코드처럼 배열의 각 요소를 쉽게 처리할 수 있는 문자열 처리 메서드가 갖춰져 있습니다. [벡터화된 문자열 메서드](text.md#text-string-methods)에서 자세히 볼 수 있습니다.
 
 ```ipython
 In [73]: s = pd.Series(["A", "B", "C", "Aaba", "Baca", np.nan, "CABA", "dog", "cat"])
@@ -769,11 +769,11 @@ dtype: str
 
 ### 이어 붙이기
 
-pandas는 조인/병합 유형의 연산에서 인덱스에 대한 여러 종류의 집합 논리와 관계 대수 기능을 사용해 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")와 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 객체를 쉽게 결합하는 다양한 기능을 제공합니다.
+pandas는 조인/병합 유형의 연산에서 인덱스에 대한 여러 종류의 집합 논리와 관계 대수 기능을 사용해 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")와 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 객체를 쉽게 결합하는 다양한 기능을 제공합니다.
 
 [병합 절](merging.md#merging)을 참고하세요.
 
-[`concat()`](https://pandas.pydata.org/docs/reference/api/pandas.concat.html#pandas.concat "(pandasref에서)")으로 pandas 객체를 행 방향으로 이어 붙입니다.
+[`concat()`](../reference/api/pandas.concat.md#pandas.concat "pandas.concat")으로 pandas 객체를 행 방향으로 이어 붙입니다.
 
 ```ipython
 In [75]: df = pd.DataFrame(np.random.randn(10, 4))
@@ -812,11 +812,11 @@ Out[78]:
 
 참고
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 열을 추가하는 것은 비교적 빠릅니다. 그러나 행을 추가하려면 복사가 필요하며 비용이 클 수 있습니다. 레코드를 반복해 덧붙여 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 만드는 대신, 미리 만든 레코드 리스트를 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 생성자에 전달하는 것을 권장합니다.
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 열을 추가하는 것은 비교적 빠릅니다. 그러나 행을 추가하려면 복사가 필요하며 비용이 클 수 있습니다. 레코드를 반복해 덧붙여 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 만드는 대신, 미리 만든 레코드 리스트를 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 생성자에 전달하는 것을 권장합니다.
 
 ### 조인
 
-[`merge()`](https://pandas.pydata.org/docs/reference/api/pandas.merge.html#pandas.merge "(pandasref에서)")는 특정 열을 따라 SQL 방식의 조인을 할 수 있게 합니다. [데이터베이스 방식의 조인](merging.md#merging-join) 절을 참고하세요.
+[`merge()`](../reference/api/pandas.merge.md#pandas.merge "pandas.merge")는 특정 열을 따라 SQL 방식의 조인을 할 수 있게 합니다. [데이터베이스 방식의 조인](merging.md#merging-join) 절을 참고하세요.
 
 ```ipython
 In [79]: left = pd.DataFrame({"key": ["foo", "foo"], "lval": [1, 2]})
@@ -844,7 +844,7 @@ Out[83]:
 3  foo     2     5
 ```
 
-고유한 키에 대한 [`merge()`](https://pandas.pydata.org/docs/reference/api/pandas.merge.html#pandas.merge "(pandasref에서)"):
+고유한 키에 대한 [`merge()`](../reference/api/pandas.merge.md#pandas.merge "pandas.merge"):
 
 ```ipython
 In [84]: left = pd.DataFrame({"key": ["foo", "bar"], "lval": [1, 2]})
@@ -904,7 +904,7 @@ Out[90]:
 7  foo  three  0.024580 -0.264610
 ```
 
-열 레이블로 그룹화하고, 열 레이블을 선택한 다음, 결과 그룹에 [`DataFrameGroupBy.sum()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.sum.html#pandas.api.typing.DataFrameGroupBy.sum "(pandasref에서)") 함수를 적용합니다.
+열 레이블로 그룹화하고, 열 레이블을 선택한 다음, 결과 그룹에 [`DataFrameGroupBy.sum()`](../reference/api/pandas.api.typing.DataFrameGroupBy.sum.md#pandas.api.typing.DataFrameGroupBy.sum "pandas.api.typing.DataFrameGroupBy.sum") 함수를 적용합니다.
 
 ```ipython
 In [91]: df.groupby("A")[["C", "D"]].sum()
@@ -917,7 +917,7 @@ foo  2.824590 -0.574779
 
 이제 그룹화된 열의 고유 값이 결과의 인덱스가 됩니다.
 
-여러 열 레이블로 그룹화하면 [`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")가 만들어집니다.
+여러 열 레이블로 그룹화하면 [`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")가 만들어집니다.
 
 ```ipython
 In [92]: df.groupby(["A", "B"]).sum()
@@ -961,7 +961,7 @@ baz   one    -0.339355  0.593616
       two     0.884345  1.591431
 ```
 
-[`stack()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.stack.html#pandas.DataFrame.stack "(pandasref에서)") 메서드는 DataFrame 열의 한 레벨을 “압축”합니다.
+[`stack()`](../reference/api/pandas.DataFrame.stack.md#pandas.DataFrame.stack "pandas.DataFrame.stack") 메서드는 DataFrame 열의 한 레벨을 “압축”합니다.
 
 ```ipython
 In [98]: stacked = df2.stack()
@@ -980,7 +980,7 @@ baz    one     A   -0.339355
 dtype: float64
 ```
 
-“스택된” DataFrame이나 Series(`index`가 [`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)"))에 대해 [`stack()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.stack.html#pandas.DataFrame.stack "(pandasref에서)")의 역연산은 [`unstack()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.unstack.html#pandas.DataFrame.unstack "(pandasref에서)")이며, 기본적으로 **마지막 레벨**을 언스택합니다.
+“스택된” DataFrame이나 Series(`index`가 [`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex"))에 대해 [`stack()`](../reference/api/pandas.DataFrame.stack.md#pandas.DataFrame.stack "pandas.DataFrame.stack")의 역연산은 [`unstack()`](../reference/api/pandas.DataFrame.unstack.md#pandas.DataFrame.unstack "pandas.DataFrame.unstack")이며, 기본적으로 **마지막 레벨**을 언스택합니다.
 
 ```ipython
 In [100]: stacked.unstack()
@@ -1044,7 +1044,7 @@ Out[104]:
 11  three  C  bar  0.166599  1.100230
 ```
 
-[`pivot_table()`](https://pandas.pydata.org/docs/reference/api/pandas.pivot_table.html#pandas.pivot_table "(pandasref에서)")은 `values`, `index`, `columns`를 지정해 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 피벗합니다
+[`pivot_table()`](../reference/api/pandas.pivot_table.md#pandas.pivot_table "pandas.pivot_table")은 `values`, `index`, `columns`를 지정해 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 피벗합니다
 
 ```ipython
 In [105]: pd.pivot_table(df, values="D", index=["A", "B"], columns=["C"])
@@ -1136,7 +1136,7 @@ DatetimeIndex(['2012-03-13', '2012-03-14', '2012-03-15', '2012-03-16',
 
 ## 범주형
 
-pandas는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 범주형 데이터를 포함할 수 있습니다. 전체 문서는 [범주형 소개](categorical.md#categorical)와 [API 문서](../reference/arrays.md#api-arrays-categorical)를 참고하세요.
+pandas는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 범주형 데이터를 포함할 수 있습니다. 전체 문서는 [범주형 소개](categorical.md#categorical)와 [API 문서](../reference/arrays.md#api-arrays-categorical)를 참고하세요.
 
 ```ipython
 In [117]: df = pd.DataFrame(
@@ -1170,7 +1170,7 @@ In [120]: new_categories = ["very good", "good", "very bad"]
 In [121]: df["grade"] = df["grade"].cat.rename_categories(new_categories)
 ```
 
-범주의 순서를 바꾸면서 동시에 누락된 범주를 추가합니다([`Series.cat()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.cat.html#pandas.Series.cat "(pandasref에서)") 아래의 메서드는 기본적으로 새 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")를 반환합니다).
+범주의 순서를 바꾸면서 동시에 누락된 범주를 추가합니다([`Series.cat()`](../reference/api/pandas.Series.cat.md#pandas.Series.cat "pandas.Series.cat") 아래의 메서드는 기본적으로 새 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")를 반환합니다).
 
 ```ipython
 In [122]: df["grade"] = df["grade"].cat.set_categories(
@@ -1244,9 +1244,9 @@ In [130]: ts.plot();
 
 참고
 
-Jupyter를 사용하면 [`plot()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.plot.html#pandas.Series.plot "(pandasref에서)")을 사용할 때 플롯이 나타납니다. 그렇지 않으면 [matplotlib.pyplot.show](https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.show.html)로 표시하거나 [matplotlib.pyplot.savefig](https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.savefig.html)로 파일에 저장합니다.
+Jupyter를 사용하면 [`plot()`](../reference/api/pandas.Series.plot.md#pandas.Series.plot "pandas.Series.plot")을 사용할 때 플롯이 나타납니다. 그렇지 않으면 [matplotlib.pyplot.show](https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.show.html)로 표시하거나 [matplotlib.pyplot.savefig](https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.savefig.html)로 파일에 저장합니다.
 
-[`plot()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.plot.html#pandas.DataFrame.plot "(pandasref에서)")은 모든 열을 그립니다.
+[`plot()`](../reference/api/pandas.DataFrame.plot.md#pandas.DataFrame.plot "pandas.DataFrame.plot")은 모든 열을 그립니다.
 
 ```ipython
 In [131]: df = pd.DataFrame(
@@ -1271,7 +1271,7 @@ In [135]: plt.legend(loc='best');
 
 ### CSV
 
-[csv 파일에 쓰기](io.md#io-store-in-csv). [`DataFrame.to_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_csv.html#pandas.DataFrame.to_csv "(pandasref에서)") 사용
+[csv 파일에 쓰기](io.md#io-store-in-csv). [`DataFrame.to_csv()`](../reference/api/pandas.DataFrame.to_csv.md#pandas.DataFrame.to_csv "pandas.DataFrame.to_csv") 사용
 
 ```ipython
 In [136]: df = pd.DataFrame(np.random.randint(0, 5, (10, 5)))
@@ -1279,7 +1279,7 @@ In [136]: df = pd.DataFrame(np.random.randint(0, 5, (10, 5)))
 In [137]: df.to_csv("foo.csv")
 ```
 
-[csv 파일에서 읽기](io.md#io-read-csv-table). [`read_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv "(pandasref에서)") 사용
+[csv 파일에서 읽기](io.md#io-read-csv-table). [`read_csv()`](../reference/api/pandas.read_csv.md#pandas.read_csv "pandas.read_csv") 사용
 
 ```ipython
 In [138]: pd.read_csv("foo.csv")
@@ -1305,7 +1305,7 @@ Parquet 파일에 쓰기:
 In [139]: df.to_parquet("foo.parquet")
 ```
 
-[`read_parquet()`](https://pandas.pydata.org/docs/reference/api/pandas.read_parquet.html#pandas.read_parquet "(pandasref에서)")으로 Parquet 파일 저장소에서 읽기:
+[`read_parquet()`](../reference/api/pandas.read_parquet.md#pandas.read_parquet "pandas.read_parquet")으로 Parquet 파일 저장소에서 읽기:
 
 ```ipython
 In [140]: pd.read_parquet("foo.parquet")
@@ -1327,13 +1327,13 @@ Out[140]:
 
 [Excel](io.md#io-excel) 읽기와 쓰기.
 
-[`DataFrame.to_excel()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_excel.html#pandas.DataFrame.to_excel "(pandasref에서)")로 excel 파일에 쓰기:
+[`DataFrame.to_excel()`](../reference/api/pandas.DataFrame.to_excel.md#pandas.DataFrame.to_excel "pandas.DataFrame.to_excel")로 excel 파일에 쓰기:
 
 ```ipython
 In [141]: df.to_excel("foo.xlsx", sheet_name="Sheet1")
 ```
 
-[`read_excel()`](https://pandas.pydata.org/docs/reference/api/pandas.read_excel.html#pandas.read_excel "(pandasref에서)")로 excel 파일에서 읽기:
+[`read_excel()`](../reference/api/pandas.read_excel.md#pandas.read_excel "pandas.read_excel")로 excel 파일에서 읽기:
 
 ```ipython
 In [142]: pd.read_excel("foo.xlsx", "Sheet1", index_col=None, na_values=["NA"], engine="openpyxl")
@@ -1353,7 +1353,7 @@ Out[142]:
 
 ## 주의할 점
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")나 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 불리언 연산을 하려고 하면 다음과 같은 예외를 볼 수 있습니다.
+[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")나 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 불리언 연산을 하려고 하면 다음과 같은 예외를 볼 수 있습니다.
 
 ```ipython
 In [143]: if pd.Series([False, True, False]):

@@ -10,7 +10,7 @@ Fleet의 워크스페이스 수준 설정을 구성합니다.
 
 Fleet은 [워크스페이스 시크릿](../workspace-secrets.md)을 사용하여 모델과 도구의 API 키를 저장합니다. 다음 시크릿 유형을 사용할 수 있습니다.
 
-- **모델 제공자 키**: 기본적으로 Fleet은 LangChain이 관리하는 모델을 사용하므로 모델 제공자 API 키가 필요하지 않습니다. OpenAI 또는 Anthropic API 키는 [사용자 지정 모델](https://docs.langchain.com/langsmith/fleet/essentials#custom-models)을 사용할 때만 필요합니다. 설정하면 에이전트 그래프가 추론을 위해 워크스페이스 시크릿에서 이 키를 불러옵니다.
+- **모델 제공자 키**: 기본적으로 Fleet은 LangChain이 관리하는 모델을 사용하므로 모델 제공자 API 키가 필요하지 않습니다. OpenAI 또는 Anthropic API 키는 [사용자 지정 모델](essentials.md#custom-models)을 사용할 때만 필요합니다. 설정하면 에이전트 그래프가 추론을 위해 워크스페이스 시크릿에서 이 키를 불러옵니다.
 - **Fleet 전용 시크릿**: `FLEET_` 접두사가 붙은 시크릿은 Fleet 안에서 워크스페이스 시크릿보다 우선합니다. 이렇게 하면 같은 시크릿을 사용하는 LangSmith의 다른 부분과 구분하여 Fleet의 사용량을 더 잘 추적할 수 있습니다. `OPENAI_API_KEY`와 `FLEET_OPENAI_API_KEY`가 모두 있으면 `FLEET_OPENAI_API_KEY` 시크릿이 사용됩니다.
 - **선택적 도구 키**: 활성화하는 도구의 키를 추가합니다. 이 키는 런타임에 워크스페이스 시크릿에서 읽습니다.
 
@@ -22,7 +22,7 @@ Fleet은 [워크스페이스 시크릿](../workspace-secrets.md)을 사용하여
 
 !!! note
 
-    사용자 지정 모델은 엔터프라이즈 배포에서 사용할 수 있습니다. 자세한 내용은 [사용자 지정 모델](https://docs.langchain.com/langsmith/fleet/essentials#custom-models)을 참고하세요.
+    사용자 지정 모델은 엔터프라이즈 배포에서 사용할 수 있습니다. 자세한 내용은 [사용자 지정 모델](essentials.md#custom-models)을 참고하세요.
 
 ### 시크릿 추가하기
 

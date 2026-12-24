@@ -14,7 +14,7 @@
 
 ## 작동 방식
 
-LangSmith UI나 [컨트롤 플레인 API](https://docs.langchain.com/langsmith/api-ref-control-plane)를 통해 배포에 매니페스트를 최대 16개 추가합니다. LangSmith는 두 가지 리소스 종류를 받습니다.
+LangSmith UI나 [컨트롤 플레인 API](api-ref-control-plane.md)를 통해 배포에 매니페스트를 최대 16개 추가합니다. LangSmith는 두 가지 리소스 종류를 받습니다.
 
 - `v1` `ServiceAccount`: 클라우드용 워크로드 ID 어노테이션을 담습니다.
 - `secrets-store.csi.x-k8s.io/v1` `SecretProviderClass`: Secrets Store CSI 드라이버가 어떤 시크릿을 가져올지 지정합니다.

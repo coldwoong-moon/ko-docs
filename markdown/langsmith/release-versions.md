@@ -63,7 +63,7 @@
 
 ## 샌드박스 런타임 차트 짝 맞추기
 
-[별도 클러스터에서 Sandboxes](https://docs.langchain.com/langsmith/self-host-sandbox-separate-cluster)를 실행하는 설치 환경은 샌드박스 런타임을 위해 두 번째 차트인 `langsmith-sandbox`를 설치합니다. 두 차트는 차트 버전이 아니라 LangSmith 버전인 appVersion으로 짝을 맞춥니다.
+[별도 클러스터에서 Sandboxes](self-host-sandbox-separate-cluster.md)를 실행하는 설치 환경은 샌드박스 런타임을 위해 두 번째 차트인 `langsmith-sandbox`를 설치합니다. 두 차트는 차트 버전이 아니라 LangSmith 버전인 appVersion으로 짝을 맞춥니다.
 
 - appVersion이 `langsmith` 차트의 appVersion과 같은 최신 `langsmith-sandbox` 차트를 실행하세요. 런타임 차트는 `0.18` 같은 메이저 버전을 공유하지만, 패치 번호와 릴리스 후보 번호는 `langsmith` 차트의 번호와 독립적으로 올라갑니다.
 - 런타임 이미지가 차트의 appVersion을 따르도록 런타임 차트의 `images.sandboxHostImage.tag`를 비워 두세요.

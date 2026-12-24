@@ -3,7 +3,7 @@
 # 작업
 
 **제공 상태:** 실험적<br>
-**요구 사항:** Docker Compose 5.8.0 이상, Docker Engine [29.10.0](https://docs.docker.com/engine/release-notes/29/#29100) 이상 with the [jobs extension](../../engine/daemon/jobs.md#turn-on-the-jobs-extension) turned on
+**요구 사항:** Docker Compose 5.8.0 이상, Docker Engine [29.10.0](../../engine/release-notes/29.md#29100) 이상 with the [jobs extension](../../engine/daemon/jobs.md#turn-on-the-jobs-extension) turned on
 
 !!! important "Important"
 

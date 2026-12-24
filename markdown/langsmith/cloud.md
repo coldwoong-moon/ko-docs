@@ -24,7 +24,7 @@ LangSmith Cloud 사용을 시작하려면 다음과 같이 하세요.
 
 3. **(선택 사항) 네트워크 접근 구성하기**
 
-    방화벽이 트래픽을 제한한다면 [LangSmith Cloud IP 주소를 허용 목록에 추가](cloud-ip-allowlist.md)하세요. Enterprise 고객은 공용 인터넷 대신 [사설 연결](cloud-private-connectivity.md)로 접속할 수 있습니다. 조직으로 들어오는 접근을 제한하려면 [조직 IP 허용 목록](ip-allowlist.md) 사용을 요청하세요. 사설 서비스에 접근하거나 샌드박스 이그레스를 자체 네트워크로 라우팅하려면 [터널](https://docs.langchain.com/langsmith/tunnels)이나 [릴레이](https://docs.langchain.com/langsmith/relays)의 베타 사용을 요청하세요.
+    방화벽이 트래픽을 제한한다면 [LangSmith Cloud IP 주소를 허용 목록에 추가](cloud-ip-allowlist.md)하세요. Enterprise 고객은 공용 인터넷 대신 [사설 연결](cloud-private-connectivity.md)로 접속할 수 있습니다. 조직으로 들어오는 접근을 제한하려면 [조직 IP 허용 목록](ip-allowlist.md) 사용을 요청하세요. 사설 서비스에 접근하거나 샌드박스 이그레스를 자체 네트워크로 라우팅하려면 [터널](tunnels.md)이나 [릴레이](relays.md)의 베타 사용을 요청하세요.
 
 4. **개발 시작하기**
 
@@ -52,11 +52,11 @@ LangSmith Cloud 사용을 시작하려면 다음과 같이 하세요.
 
     AWS PrivateLink, GCP Private Service Connect, Azure Private Link로 연결합니다. Enterprise 전용입니다.
 
-- **[터널](https://docs.langchain.com/langsmith/tunnels)**
+- **[터널](tunnels.md)**
 
     아웃바운드 전용 커넥터를 통해 LangSmith Cloud에서 사설 네트워크의 서비스에 접근합니다. 요청하면 베타로 사용할 수 있습니다.
 
-- **[릴레이](https://docs.langchain.com/langsmith/relays)**
+- **[릴레이](relays.md)**
 
     선택한 샌드박스 아웃바운드 연결을 자체 네트워크의 커넥터로 라우팅합니다. 요청하면 베타로 사용할 수 있습니다.
 

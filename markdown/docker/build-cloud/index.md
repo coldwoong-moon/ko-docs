@@ -13,7 +13,7 @@ Docker Build Cloud는 로컬과 CI 모두에서 컨테이너 이미지를 더 �
 - [지속적 통합](ci.md): CI 파이프라인에서 Docker Build Cloud를 사용합니다.
 - [빌더 설정 관리](builder-settings.md): 클라우드 빌더의 설정을 관리합니다.
 - [빌드 최적화](https://docs.docker.com/build-cloud/optimize/): 클라우드에서 빌드할 때의 성능을 개선합니다.
-- [릴리스 노트](https://docs.docker.com/build-cloud/release-notes/): Docker Build Cloud 릴리스를 살펴봅니다.
+- [릴리스 노트](release-notes.md): Docker Build Cloud 릴리스를 살펴봅니다.
 
 ## Docker Build Cloud의 작동 방식
 

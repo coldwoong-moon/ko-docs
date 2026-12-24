@@ -26,7 +26,7 @@ Insights는 에이전트의 트레이스를 지속적으로 카테고리와 하�
 ## 사전 준비
 
 - Insights용 모델 접근 권한: Insights가 사용하는 각 모델 제공자의 API 키가 워크스페이스에 저장되어 있어야 합니다. 키를 확인하거나 추가하려면 인사이트를 만들 때 **Configure**를 클릭하거나 기존 인사이트에서 **Edit**을 클릭한 다음, [모델 선택하기](#select-models) 절에서 **API keys**를 클릭합니다. 워크스페이스 전체의 모델 설정은 [모델 설정](model-configurations.md)을 참고하세요.
-- 에이전트 환경을 볼 수 있는 [권한](https://docs.langchain.com/langsmith/organization-workspace-operations#projects). 접근 정책이 환경에서 볼 수 있는 트레이스를 제한하면 Insights는 그 환경의 인사이트를 표시하지 않습니다.
+- 에이전트 환경을 볼 수 있는 [권한](organization-workspace-operations.md#projects). 접근 정책이 환경에서 볼 수 있는 트레이스를 제한하면 Insights는 그 환경의 인사이트를 표시하지 않습니다.
 - 인사이트를 만들고 카테고리를 새로 고치는 `rules:create` 권한, 편집하는 `rules:update` 권한, 삭제하는 `rules:delete` 권한.
 
 ## 인사이트 만들기

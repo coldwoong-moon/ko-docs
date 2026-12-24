@@ -6,7 +6,7 @@ Python은 특정 데이터 부류의 타입을 하나만 정의합니다(정수 
 
 NumPy에는 다양한 타입의 스칼라를 설명하는 24개의 새로운 기본 Python 타입이 있습니다. 이 타입 서술자는 대부분 CPython이 작성된 언어인 C에서 사용할 수 있는 타입을 기반으로 하며, Python의 타입과 호환되는 추가 타입이 몇 가지 있습니다.
 
-배열 스칼라에는 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")와 같은 어트리뷰트와 메서드가 있습니다. [[1]](#id2) 덕분에 배열의 항목을 부분적으로 배열과 대등하게 취급할 수 있어, 스칼라 연산과 배열 연산을 섞을 때 생기는 거친 부분이 매끄러워집니다.
+배열 스칼라에는 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")와 같은 어트리뷰트와 메서드가 있습니다. [[1]](#id2) 덕분에 배열의 항목을 부분적으로 배열과 대등하게 취급할 수 있어, 스칼라 연산과 배열 연산을 섞을 때 생기는 거친 부분이 매끄러워집니다.
 
 배열 스칼라는 데이터 타입의 계층(아래 그림 참고) 안에 있습니다. 이 계층을 사용하여 배열 스칼라를 감지할 수 있습니다. 예를 들어 *val*이 배열 스칼라 객체이면 `isinstance(val, np.generic)`은 [`True`](../../python/builtins/constants.md#True "(in Python v3.15)")를 반환합니다. 또는 데이터 타입 계층의 다른 멤버를 사용하여 어떤 종류의 배열 스칼라인지 알아낼 수 있습니다. 예를 들어 *val*이 복소수 값 타입이면 `isinstance(val, np.complexfloating)`은 [`True`](../../python/builtins/constants.md#True "(in Python v3.15)")를 반환하고, *val*이 유연한 항목 크기의 배열 타입([`str_`](#numpy.str_ "numpy.str_"), [`bytes_`](#numpy.bytes_ "numpy.bytes_"), [`void`](#numpy.void "numpy.void")) 중 하나이면 `isinstance(val, np.flexible)`은 참을 반환합니다.
 
@@ -48,7 +48,7 @@ NumPy의 기본 데이터 타입은 [`double`](#numpy.double "numpy.double")입�
 **class numpy.generic[[소스]](https://github.com/numpy/numpy/blob/v2.5.5/numpy/_core/src/multiarray/scalartypes.c.src)**
   numpy 스칼라 타입의 기반 클래스입니다.
 
-  대부분(전부?)의 numpy 스칼라 타입이 파생되는 클래스입니다. 일관성을 위해 `ndarray`와 같은 API를 노출하지만, 그 결과로 생기는 많은 어트리뷰트가 “가져오기 전용”이거나 전혀 관련이 없습니다. 사용자는 이 클래스에서 사용자 정의 스칼라 타입을 파생시킬 것을 강력히 권장합니다.
+  대부분(전부?)의 numpy 스칼라 타입이 파생되는 클래스입니다. 일관성을 위해 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")와 같은 API를 노출하지만, 그 결과로 생기는 많은 어트리뷰트가 “가져오기 전용”이거나 전혀 관련이 없습니다. 사용자는 이 클래스에서 사용자 정의 스칼라 타입을 파생시킬 것을 강력히 권장합니다.
 
 **class numpy.number[[소스]](https://github.com/numpy/numpy/blob/v2.5.5/numpy/_core/src/multiarray/scalartypes.c.src)**
   모든 수치 스칼라 타입의 추상 기반 클래스입니다.
@@ -417,7 +417,7 @@ False
 다음 데이터 타입은 **유연**합니다. 미리 정의된 크기가 없으며, 설명하는 데이터의 길이가 배열마다 다를 수 있습니다. (문자 코드에서 `#`은 데이터 타입이 몇 개의 요소로 이루어지는지를 나타내는 정수입니다.)
 
 **class numpy.flexible[[소스]](https://github.com/numpy/numpy/blob/v2.5.5/numpy/_core/src/multiarray/scalartypes.c.src)**
-  미리 정의된 길이가 없는 모든 스칼라 타입의 추상 기반 클래스입니다. 이 타입들의 실제 크기는 구체적인 [`numpy.dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)") 인스턴스화에 따라 달라집니다.
+  미리 정의된 길이가 없는 모든 스칼라 타입의 추상 기반 클래스입니다. 이 타입들의 실제 크기는 구체적인 [`numpy.dtype`](generated/numpy.dtype.md#numpy.dtype "numpy.dtype") 인스턴스화에 따라 달라집니다.
 
 **class numpy.character[[소스]](https://github.com/numpy/numpy/blob/v2.5.5/numpy/_core/src/multiarray/scalartypes.c.src)**
   모든 문자열 스칼라 타입의 추상 기반 클래스입니다.
@@ -458,10 +458,10 @@ False
   새로운 구조화된 또는 구조화되지 않은 void 스칼라를 만듭니다.
 
   **매개변수:**
-    **length_or_dataint, array-like, bytes-like, object**
-      여러 의미 중 하나를 가집니다(참고 사항 참고). 구조화되지 않은 void의 길이 또는 바이트 데이터입니다. 또는 `dtype`이 제공되면 새 스칼라에 저장할 데이터입니다. 이는 배열과 유사한 객체일 수 있으며, 이 경우 배열이 반환될 수 있습니다.
+    **length_or_data : int, array-like, bytes-like, object**
+      여러 의미 중 하나를 가집니다(참고 사항 참고). 구조화되지 않은 void의 길이 또는 바이트 데이터입니다. 또는 [`dtype`](generated/numpy.dtype.md#numpy.dtype "numpy.dtype")이 제공되면 새 스칼라에 저장할 데이터입니다. 이는 배열과 유사한 객체일 수 있으며, 이 경우 배열이 반환될 수 있습니다.
 
-    **dtypedtype, 선택 사항**
+    **dtype : dtype, 선택 사항**
       제공되면 새 스칼라의 dtype입니다. 이 dtype은 “void” dtype이어야 합니다(즉, 구조화된 또는 구조화되지 않은 void입니다. [구조화된 데이터 타입](../user/basics.rec.md#defining-structured-types)도 참고하세요).
 
       버전 1.24에 추가.
@@ -588,7 +588,7 @@ Numeric 호환성: Numeric 코드에서 예전 타입 코드 문자를 사용했
 | [`generic.real`](https://numpy.org/doc/2.5/reference/generated/numpy.generic.real.html#numpy.generic.real "(numpyref에서)") | 스칼라의 실수부입니다. |
 | [`generic.imag`](https://numpy.org/doc/2.5/reference/generated/numpy.generic.imag.html#numpy.generic.imag "(numpyref에서)") | 스칼라의 허수부입니다. |
 | [`generic.flat`](https://numpy.org/doc/2.5/reference/generated/numpy.generic.flat.html#numpy.generic.flat "(numpyref에서)") | 스칼라의 1차원 뷰입니다. |
-| [`generic.T`](https://numpy.org/doc/2.5/reference/generated/numpy.generic.T.html#numpy.generic.T "(numpyref에서)") | [`ndarray.T`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.T.html#numpy.ndarray.T "(numpyref에서)")와 동일한 스칼라 어트리뷰트입니다. |
+| [`generic.T`](https://numpy.org/doc/2.5/reference/generated/numpy.generic.T.html#numpy.generic.T "(numpyref에서)") | [`ndarray.T`](generated/numpy.ndarray.T.md#numpy.ndarray.T "numpy.ndarray.T")와 동일한 스칼라 어트리뷰트입니다. |
 | [`generic.__array_interface__`](https://numpy.org/doc/2.5/reference/generated/numpy.generic.__array_interface__.html#numpy.generic.__array_interface__ "(numpyref에서)") | 배열 프로토콜: Python 측 |
 | [`generic.__array_struct__`](https://numpy.org/doc/2.5/reference/generated/numpy.generic.__array_struct__.html#numpy.generic.__array_struct__ "(numpyref에서)") | 배열 프로토콜: 구조체 |
 | [`generic.__array_priority__`](https://numpy.org/doc/2.5/reference/generated/numpy.generic.__array_priority__.html#numpy.generic.__array_priority__ "(numpyref에서)") | 배열 우선순위입니다. |
@@ -603,7 +603,7 @@ Numeric 호환성: Numeric 코드에서 예전 타입 코드 문자를 사용했
 배열 스칼라는 0차원 배열처럼 인덱싱할 수 있습니다. *x*가 배열 스칼라라면 다음과 같습니다.
 
 - `x[()]`는 배열 스칼라의 사본을 반환합니다.
-- `x[...]`는 0차원 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")를 반환합니다.
+- `x[...]`는 0차원 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")를 반환합니다.
 - `x['field-name']`은 필드 *field-name*의 배열 스칼라를 반환합니다. (예를 들어 *x*가 구조화된 데이터 타입에 대응하면 필드를 가질 수 있습니다.)
 
 ## 메서드
@@ -630,4 +630,4 @@ Numeric 호환성: Numeric 코드에서 예전 타입 코드 문자를 사용했
 
 ## 새 타입 정의하기
 
-(내장 스칼라 타입으로 구조화된 타입 [dtype](arrays.dtypes.md#arrays-dtypes)을 구성하는 것 외에) 새 배열 스칼라 타입을 효과적으로 정의하는 방법은 두 가지입니다. 한 가지 방법은 단순히 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")를 서브클래싱하고 관심 있는 메서드를 덮어쓰는 것입니다. 이 방법은 어느 정도 통하지만, 내부적으로 특정 동작은 배열의 데이터 타입에 의해 고정됩니다. 배열의 데이터 타입을 완전히 사용자 정의하려면 새 데이터 타입을 정의하고 NumPy에 등록해야 합니다. 이러한 새 타입은 [NumPy C-API](c-api/index.md#c-api)를 사용하여 C에서만 정의할 수 있습니다.
+(내장 스칼라 타입으로 구조화된 타입 [dtype](arrays.dtypes.md#arrays-dtypes)을 구성하는 것 외에) 새 배열 스칼라 타입을 효과적으로 정의하는 방법은 두 가지입니다. 한 가지 방법은 단순히 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")를 서브클래싱하고 관심 있는 메서드를 덮어쓰는 것입니다. 이 방법은 어느 정도 통하지만, 내부적으로 특정 동작은 배열의 데이터 타입에 의해 고정됩니다. 배열의 데이터 타입을 완전히 사용자 정의하려면 새 데이터 타입을 정의하고 NumPy에 등록해야 합니다. 이러한 새 타입은 [NumPy C-API](c-api/index.md#c-api)를 사용하여 C에서만 정의할 수 있습니다.

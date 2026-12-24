@@ -20,7 +20,7 @@ Azure의 LangSmith는 단계적으로 배포됩니다. 각 단계는 이전 단�
 | 애플리케이션 | LangSmith 기본 | frontend, backend, platform-backend, queue, ingest-queue, ace-backend, clickhouse, playground |
 | Agent Server 호스팅 애드온 | Agent Server 호스팅 | host-backend, listener, operator + 배포별 파드 |
 | Fleet 애드온 | Fleet | fleet-tool-server, fleet-trigger-server, 클러스터 내 Fleet Redis |
-| Insights + Engine chat 애드온 | Insights + Engine chat | Insights 분석(ClickHouse 기반), [Engine chat](https://docs.langchain.com/langsmith/ask-engine) 에이전트(정적 `standalone-polly` 파드) |
+| Insights + Engine chat 애드온 | Insights + Engine chat | Insights 분석(ClickHouse 기반), [Engine chat](ask-engine.md) 에이전트(정적 `standalone-polly` 파드) |
 | LLM Gateway 애드온 | LLM Gateway(베타) | agent-gateway, PII 마스킹 사용 시 presidio-analyzer 추가 |
 
 Terraform은 `make apply`로 인프라 계층을 프로비저닝합니다. 애플리케이션과 애드온 계층은 `make init-values`와 `make deploy`를 사용해 Helm으로 배포합니다.

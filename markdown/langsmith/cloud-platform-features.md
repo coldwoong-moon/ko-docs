@@ -96,19 +96,19 @@ Serverless 배포는 공유 PostgreSQL 데이터베이스에 체크포인트를 
 
 !!! note
 
-    0으로 축소하는 기능은 [베타](release-stages.md) 단계이며, 처음에는 사용량 기반 요금제의 배포에서만 사용할 수 있습니다. 요금과 전환 일정은 [청구 관리하기](https://docs.langchain.com/langsmith/billing)를 참고하세요.
+    0으로 축소하는 기능은 [베타](release-stages.md) 단계이며, 처음에는 사용량 기반 요금제의 배포에서만 사용할 수 있습니다. 요금과 전환 일정은 [청구 관리하기](billing.md)를 참고하세요.
 
 ### Dedicated
 
 Dedicated 배포는 계속 켜져 있으며 API 서버 레플리카와 큐 워커 레플리카를 따로 [오토스케일링](#scaling)합니다. 각 배포에는 자동 백업, 특정 시점 복구, 고가용성을 갖춘 자체 데이터베이스가 있습니다. 상시 용량이 필요한 지연 시간에 민감한 워크로드에 적합합니다.
 
-Dedicated 배포는 유휴 상태일 때를 포함해 런타임 컴퓨팅과 데이터베이스 용량에 대해 각각 요금이 청구됩니다. 오토스케일링은 런타임 요금을 바꾸지만 데이터베이스 요금은 바꾸지 않습니다. 요율과 예시는 [LangSmith Agent Server 청구](https://docs.langchain.com/langsmith/billing)를 참고하세요.
+Dedicated 배포는 유휴 상태일 때를 포함해 런타임 컴퓨팅과 데이터베이스 용량에 대해 각각 요금이 청구됩니다. 오토스케일링은 런타임 요금을 바꾸지만 데이터베이스 요금은 바꾸지 않습니다. 요율과 예시는 [LangSmith Agent Server 청구](billing.md)를 참고하세요.
 
 리소스를 더 요청하려면 [지원팀에 문의](https://support.langchain.com)하세요. 증설 여부는 사용 사례와 가용 용량에 따라 달라집니다.
 
 ## 크기
 
-다음 표는 GCP의 LangSmith Cloud에서 청구 대상 컴퓨팅에 요청되는 vCPU와 메모리를 보여 줍니다. Redis는 어떤 배포 유형이나 크기에서도 청구되지 않으므로 제외했습니다. [컴퓨팅 청구](https://docs.langchain.com/langsmith/billing)를 참고하세요.
+다음 표는 GCP의 LangSmith Cloud에서 청구 대상 컴퓨팅에 요청되는 vCPU와 메모리를 보여 줍니다. Redis는 어떤 배포 유형이나 크기에서도 청구되지 않으므로 제외했습니다. [컴퓨팅 청구](billing.md)를 참고하세요.
 
 Serverless 배포는 API 서버와 큐 워커가 들어 있는 레플리카 하나와 별도의 Redis 컨테이너를 실행합니다.
 
@@ -135,11 +135,11 @@ Dedicated 배포는 API 서버 레플리카와 큐 워커 레플리카의 개별
 
 Dedicated 배포에서는 **Scaling** 대화 상자에서 컴퓨팅 크기와 데이터베이스 크기를 따로 설정할 수 있습니다. 크기 변경은 새 리비전으로 롤아웃되며 배포의 스레드, 체크포인트, API URL은 유지됩니다.
 
-각 크기의 가격은 배포 비용 계산기가 포함된 [요금 페이지](https://www.langchain.com/pricing)를 참고하세요. Serverless와 Dedicated 배포의 청구 방식은 [청구 관리하기](https://docs.langchain.com/langsmith/billing)를 참고하세요.
+각 크기의 가격은 배포 비용 계산기가 포함된 [요금 페이지](https://www.langchain.com/pricing)를 참고하세요. Serverless와 Dedicated 배포의 청구 방식은 [청구 관리하기](billing.md)를 참고하세요.
 
 ### 하나의 배포에서 여러 에이전트 실행하기
 
-배포 요금은 제공하는 에이전트 수가 아니라 [소비하는 리소스를 기준으로 청구](https://docs.langchain.com/langsmith/billing)됩니다. 배포 하나의 리소스로 여러 에이전트를 실행하려면 하나의 `langgraph.json`에 [여러 그래프를 정의](application-structure.md#define-multiple-graphs-in-one-deployment)하세요. 이 방식은 Dedicated에 잘 맞습니다. 자체 데이터베이스가 있는 상시 가동 인스턴스 하나로 여러 프로덕션 에이전트를 호스팅할 수 있습니다.
+배포 요금은 제공하는 에이전트 수가 아니라 [소비하는 리소스를 기준으로 청구](billing.md)됩니다. 배포 하나의 리소스로 여러 에이전트를 실행하려면 하나의 `langgraph.json`에 [여러 그래프를 정의](application-structure.md#define-multiple-graphs-in-one-deployment)하세요. 이 방식은 Dedicated에 잘 맞습니다. 자체 데이터베이스가 있는 상시 가동 인스턴스 하나로 여러 프로덕션 에이전트를 호스팅할 수 있습니다.
 
 한 배포의 모든 그래프는 컴퓨팅, 데이터베이스, 오토스케일링, 배포 유형을 공유합니다. 또한 하나의 리비전으로 함께 배포됩니다. 에이전트에 다른 크기나 지연 시간 특성, 다른 에이전트와의 격리가 필요하다면 별도의 배포를 사용하세요.
 
@@ -166,7 +166,7 @@ Dedicated 배포는 [크기별 최댓값](#sizes)까지 레플리카를 추가�
 - **API 서버**는 CPU를 기준으로 스케일링됩니다. 목표는 CPU 제한의 50%이며, CPU 제한은 [크기 표](#sizes)에 나온 요청 vCPU의 두 배입니다. 최소 레플리카는 2개입니다.
 - **큐 워커**는 CPU와 실행 백로그 가운데 더 많은 레플리카가 필요한 쪽을 기준으로 스케일링됩니다. CPU 목표는 같습니다. 백로그 목표는 대기 중인 실행과 진행 중인 실행을 세어 [`N_JOBS_PER_WORKER`](env-var-cloud.md#n_jobs_per_worker)의 75%를 내림한 값으로 정합니다. 기본값 10을 사용하면 목표는 레플리카당 실행 7개이며, 실행이 30개면 워커 5개가 필요합니다. 최소 레플리카는 1개입니다.
 
-메모리는 스케일링을 트리거하지 않습니다. Redis와 데이터베이스 컴퓨팅은 오토스케일링되지 않습니다. 급격한 스케일링 변화를 피하기 위해 스케일 다운은 15분을 기다린 다음 2분마다 레플리카의 최대 10%(최소 1개)를 제거합니다. 리비전 롤아웃 중에는 일시 중지됩니다. 레플리카는 스케일 다운될 때까지 계속 [청구 대상](https://docs.langchain.com/langsmith/billing)입니다.
+메모리는 스케일링을 트리거하지 않습니다. Redis와 데이터베이스 컴퓨팅은 오토스케일링되지 않습니다. 급격한 스케일링 변화를 피하기 위해 스케일 다운은 15분을 기다린 다음 2분마다 레플리카의 최대 10%(최소 1개)를 제거합니다. 리비전 롤아웃 중에는 일시 중지됩니다. 레플리카는 스케일 다운될 때까지 계속 [청구 대상](billing.md)입니다.
 
 오토스케일링은 레플리카 수를 바꾸지만, 각 레플리카가 사용할 수 있는 CPU와 메모리는 배포의 [크기](#sizes)에 따라 고정됩니다. 배포에 CPU 부하가 지속되거나 컨테이너의 메모리가 부족해지면 더 큰 크기로 업그레이드하세요. 크기 변경은 다운타임 없이 새 리비전으로 롤아웃되며, 배포 유형은 변경할 수 없습니다.
 
@@ -175,4 +175,4 @@ Dedicated 배포는 [크기별 최댓값](#sizes)까지 레플리카를 추가�
 ## 다음 단계
 
 - [배포 만들기](deploy-to-cloud.md): GitHub 저장소나 `langgraph deploy` CLI로 배포합니다.
-- [청구 관리하기](https://docs.langchain.com/langsmith/billing): 배포 컴퓨팅과 데이터베이스가 어떻게 청구되는지 알아봅니다.
+- [청구 관리하기](billing.md): 배포 컴퓨팅과 데이터베이스가 어떻게 청구되는지 알아봅니다.

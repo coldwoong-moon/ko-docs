@@ -9,9 +9,9 @@ Grafana 업그레이드는 하위 호환되므로 업그레이드 과정이 간�
 
 !!! note
 
-    일부 릴리스에는 호환성을 깨는 변경 사항이 있을 수 있습니다. 이러한 변경 사항은 모두 [새로운 기능](https://grafana.com/docs/grafana/latest/whatsnew/) 문서에 정리되어 있습니다.
+    일부 릴리스에는 호환성을 깨는 변경 사항이 있을 수 있습니다. 이러한 변경 사항은 모두 [새로운 기능](../../../whatsnew/index.md) 문서에 정리되어 있습니다.
 
-v9.2 이전의 Grafana 버전에 대해서는 [릴리스 노트](https://grafana.com/docs/grafana/latest/whatsnew/)에 추가 정보를 게시했습니다.
+v9.2 이전의 Grafana 버전에 대해서는 [릴리스 노트](../../../whatsnew/index.md)에 추가 정보를 게시했습니다.
 
 가능한 경우 풀 리퀘스트나 이슈 링크와 함께 모든 변경 사항을 [변경 로그](https://github.com/grafana/grafana/blob/main/CHANGELOG.md)에 나열합니다.
 

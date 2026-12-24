@@ -79,7 +79,7 @@ playground:
 
 ### 워크로드 ID 사용하기
 
-GKE에서 실행되는 셀프 호스팅 LangSmith에서는 플레이그라운드가 서비스 계정 JSON 키 대신 Workload Identity Federation과 ADC를 사용할 수 있습니다. 플레이그라운드를 [Engine chat](https://docs.langchain.com/langsmith/ask-engine), Insights, Fleet과 함께 구성하려면 [GKE 워크로드 ID로 Vertex AI 인증하기](self-host-gke-vertex-ai-workload-identity.md)를 참고하세요.
+GKE에서 실행되는 셀프 호스팅 LangSmith에서는 플레이그라운드가 서비스 계정 JSON 키 대신 Workload Identity Federation과 ADC를 사용할 수 있습니다. 플레이그라운드를 [Engine chat](ask-engine.md), Insights, Fleet과 함께 구성하려면 [GKE 워크로드 ID로 Vertex AI 인증하기](self-host-gke-vertex-ai-workload-identity.md)를 참고하세요.
 
 ## AWS IRSA (EKS)
 

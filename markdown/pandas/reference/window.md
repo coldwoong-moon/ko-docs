@@ -6,29 +6,29 @@
 
 개요는 [윈도우 연산](../user_guide/window.md#window)를 참고하세요.
 
-`pandas.api.typing.Rolling` 인스턴스는 `.rolling` 호출인 [`pandas.DataFrame.rolling()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.rolling.html#pandas.DataFrame.rolling "(pandasref에서)")과 [`pandas.Series.rolling()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.rolling.html#pandas.Series.rolling "(pandasref에서)")이 반환합니다. `pandas.api.typing.Expanding` 인스턴스는 `.expanding` 호출인 [`pandas.DataFrame.expanding()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.expanding.html#pandas.DataFrame.expanding "(pandasref에서)")과 [`pandas.Series.expanding()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.expanding.html#pandas.Series.expanding "(pandasref에서)")이 반환합니다. `pandas.api.typing.ExponentialMovingWindow` 인스턴스는 `.ewm` 호출인 [`pandas.DataFrame.ewm()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.ewm.html#pandas.DataFrame.ewm "(pandasref에서)")과 [`pandas.Series.ewm()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.ewm.html#pandas.Series.ewm "(pandasref에서)")이 반환합니다.
+`pandas.api.typing.Rolling` 인스턴스는 `.rolling` 호출인 [`pandas.DataFrame.rolling()`](api/pandas.DataFrame.rolling.md#pandas.DataFrame.rolling "pandas.DataFrame.rolling")과 [`pandas.Series.rolling()`](api/pandas.Series.rolling.md#pandas.Series.rolling "pandas.Series.rolling")이 반환합니다. `pandas.api.typing.Expanding` 인스턴스는 `.expanding` 호출인 [`pandas.DataFrame.expanding()`](api/pandas.DataFrame.expanding.md#pandas.DataFrame.expanding "pandas.DataFrame.expanding")과 [`pandas.Series.expanding()`](api/pandas.Series.expanding.md#pandas.Series.expanding "pandas.Series.expanding")이 반환합니다. `pandas.api.typing.ExponentialMovingWindow` 인스턴스는 `.ewm` 호출인 [`pandas.DataFrame.ewm()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.ewm.html#pandas.DataFrame.ewm "(pandasref에서)")과 [`pandas.Series.ewm()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.ewm.html#pandas.Series.ewm "(pandasref에서)")이 반환합니다.
 
 ## 롤링 윈도우 함수
 
 |  |  |
 | --- | --- |
 | [`Rolling.count`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.count.html#pandas.api.typing.Rolling.count "(pandasref에서)")([numeric_only]) | NaN이 아닌 관측값의 롤링 개수를 계산합니다. |
-| [`Rolling.sum`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.sum.html#pandas.api.typing.Rolling.sum "(pandasref에서)")([numeric_only, engine, ...]) | 롤링 합을 계산합니다. |
-| [`Rolling.mean`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.mean.html#pandas.api.typing.Rolling.mean "(pandasref에서)")([numeric_only, engine, ...]) | 롤링 평균을 계산합니다. |
+| [`Rolling.sum`](api/pandas.api.typing.Rolling.sum.md#pandas.api.typing.Rolling.sum "pandas.api.typing.Rolling.sum")([numeric_only, engine, ...]) | 롤링 합을 계산합니다. |
+| [`Rolling.mean`](api/pandas.api.typing.Rolling.mean.md#pandas.api.typing.Rolling.mean "pandas.api.typing.Rolling.mean")([numeric_only, engine, ...]) | 롤링 평균을 계산합니다. |
 | [`Rolling.median`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.median.html#pandas.api.typing.Rolling.median "(pandasref에서)")([numeric_only, engine, ...]) | 롤링 중앙값을 계산합니다. |
 | [`Rolling.var`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.var.html#pandas.api.typing.Rolling.var "(pandasref에서)")([ddof, numeric_only, engine, ...]) | 롤링 분산을 계산합니다. |
-| [`Rolling.std`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.std.html#pandas.api.typing.Rolling.std "(pandasref에서)")([ddof, numeric_only, engine, ...]) | 롤링 표준 편차를 계산합니다. |
-| [`Rolling.min`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.min.html#pandas.api.typing.Rolling.min "(pandasref에서)")([numeric_only, engine, ...]) | 롤링 최솟값을 계산합니다. |
-| [`Rolling.max`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.max.html#pandas.api.typing.Rolling.max "(pandasref에서)")([numeric_only, engine, ...]) | 롤링 최댓값을 계산합니다. |
+| [`Rolling.std`](api/pandas.api.typing.Rolling.std.md#pandas.api.typing.Rolling.std "pandas.api.typing.Rolling.std")([ddof, numeric_only, engine, ...]) | 롤링 표준 편차를 계산합니다. |
+| [`Rolling.min`](api/pandas.api.typing.Rolling.min.md#pandas.api.typing.Rolling.min "pandas.api.typing.Rolling.min")([numeric_only, engine, ...]) | 롤링 최솟값을 계산합니다. |
+| [`Rolling.max`](api/pandas.api.typing.Rolling.max.md#pandas.api.typing.Rolling.max "pandas.api.typing.Rolling.max")([numeric_only, engine, ...]) | 롤링 최댓값을 계산합니다. |
 | [`Rolling.first`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.first.html#pandas.api.typing.Rolling.first "(pandasref에서)")([numeric_only]) | 롤링 윈도우의 첫 번째(가장 왼쪽) 요소를 계산합니다. |
 | [`Rolling.last`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.last.html#pandas.api.typing.Rolling.last "(pandasref에서)")([numeric_only]) | 롤링 윈도우의 마지막(가장 오른쪽) 요소를 계산합니다. |
-| [`Rolling.corr`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.corr.html#pandas.api.typing.Rolling.corr "(pandasref에서)")([other, pairwise, ddof, ...]) | 롤링 상관관계를 계산합니다. |
+| [`Rolling.corr`](api/pandas.api.typing.Rolling.corr.md#pandas.api.typing.Rolling.corr "pandas.api.typing.Rolling.corr")([other, pairwise, ddof, ...]) | 롤링 상관관계를 계산합니다. |
 | [`Rolling.cov`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.cov.html#pandas.api.typing.Rolling.cov "(pandasref에서)")([other, pairwise, ddof, ...]) | 롤링 표본 공분산을 계산합니다. |
 | [`Rolling.skew`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.skew.html#pandas.api.typing.Rolling.skew "(pandasref에서)")([numeric_only]) | 롤링 비편향 왜도를 계산합니다. |
 | [`Rolling.kurt`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.kurt.html#pandas.api.typing.Rolling.kurt "(pandasref에서)")([numeric_only]) | 편향 없이 피셔(Fisher)의 정의에 따른 롤링 첨도를 계산합니다. |
-| [`Rolling.apply`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.apply.html#pandas.api.typing.Rolling.apply "(pandasref에서)")(func[, raw, engine, ...]) | 롤링 사용자 정의 집계 함수를 계산합니다. |
+| [`Rolling.apply`](api/pandas.api.typing.Rolling.apply.md#pandas.api.typing.Rolling.apply "pandas.api.typing.Rolling.apply")(func[, raw, engine, ...]) | 롤링 사용자 정의 집계 함수를 계산합니다. |
 | [`Rolling.pipe`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.pipe.html#pandas.api.typing.Rolling.pipe "(pandasref에서)")(func, *args, **kwargs) | 이 Rolling 객체에 `func`를 인수와 함께 적용하고 그 결과를 반환합니다. |
-| [`Rolling.aggregate`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.aggregate.html#pandas.api.typing.Rolling.aggregate "(pandasref에서)")([func]) | 지정한 축을 따라 하나 이상의 연산으로 집계합니다. |
+| [`Rolling.aggregate`](api/pandas.api.typing.Rolling.aggregate.md#pandas.api.typing.Rolling.aggregate "pandas.api.typing.Rolling.aggregate")([func]) | 지정한 축을 따라 하나 이상의 연산으로 집계합니다. |
 | [`Rolling.quantile`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.quantile.html#pandas.api.typing.Rolling.quantile "(pandasref에서)")(q[, interpolation, ...]) | 롤링 분위수를 계산합니다. |
 | [`Rolling.sem`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.sem.html#pandas.api.typing.Rolling.sem "(pandasref에서)")([ddof, numeric_only]) | 평균의 롤링 표준 오차를 계산합니다. |
 | [`Rolling.rank`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.rank.html#pandas.api.typing.Rolling.rank "(pandasref에서)")([method, ascending, pct, ...]) | 롤링 순위를 계산합니다. |

@@ -145,11 +145,11 @@ kubectl apply -f grafana-token.yml grafana-cloud.yml datasource.yml dashboard.ym
 
 - 새 데이터 소스가 Grafana에 표시됩니다. 다음 이미지에서는 `InfluxDB`라는 데이터 소스가 생성되었습니다.
 
-    [Image: InfluxDB 데이터 소스](https://grafana.com/static/img/docs/grafana-cloud/terraform/influxdb_datasource_tf.png)
+    [그림: InfluxDB 데이터 소스](https://grafana.com/static/img/docs/grafana-cloud/terraform/influxdb_datasource_tf.png)
 
 - 새 대시보드와 폴더가 Grafana에 생성되었습니다. 다음 이미지에서는 `InfluxDB Cloud Demos`라는 대시보드가 `Demos` 폴더 안에 생성되었습니다.
 
-    [Image: InfluxDB 대시보드](https://grafana.com/static/img/docs/grafana-cloud/grizzly/grizzly-folder-dashboard-datasource.png)
+    [그림: InfluxDB 대시보드](https://grafana.com/static/img/docs/grafana-cloud/grizzly/grizzly-folder-dashboard-datasource.png)
 
 ## 다음 단계
 

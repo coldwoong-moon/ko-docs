@@ -369,7 +369,7 @@ FULL OUTER JOIN (
 
 !!! note
 
-    Grafana Assistant는 Grafana Cloud에서 정식으로 제공되며 Grafana OSS와 Grafana Enterprise에서는 공개 미리 보기로 제공됩니다. Grafana Enterprise(버전 13.1 이상)에는 Assistant가 미리 설치되어 있으므로 Grafana Cloud 계정을 연결하기만 하면 사용할 수 있습니다. Grafana OSS에서는 플러그인 카탈로그에서 Assistant 앱을 설치하고 Grafana Cloud 스택에 연결하세요. 자세한 내용은 [Grafana Assistant 문서](../../../../administration/assistant/index.md)를 참고하세요.
+    Grafana Assistant는 Grafana Cloud에서 정식으로 제공되며 Grafana OSS와 Grafana Enterprise에서는 공개 프리뷰로 제공됩니다. Grafana Enterprise(버전 13.1 이상)에는 Assistant가 미리 설치되어 있으므로 Grafana Cloud 계정을 연결하기만 하면 사용할 수 있습니다. Grafana OSS에서는 플러그인 카탈로그에서 Assistant 앱을 설치하고 Grafana Cloud 스택에 연결하세요. 자세한 내용은 [Grafana Assistant 문서](../../../../administration/assistant/index.md)를 참고하세요.
 
 인스턴스에서 Grafana Assistant를 사용할 수 있으면 SQL 표현식 편집기의 **Run query** 버튼 오른쪽에 Assistant 버튼이 표시됩니다. 버튼을 사용하면 SQL 쿼리, 쿼리 오류, 스키마 열 메타데이터가 이미 컨텍스트로 포함된 상태로 Assistant가 사이드바에 열리므로 데이터의 실제 필드 이름과 유형을 참조할 수 있습니다. 거기에서 후속 질문, 대화 기록, Assistant의 내장 도구 사용을 포함한 전체 Assistant 환경을 이용할 수 있습니다.
 

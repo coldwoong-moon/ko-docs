@@ -4,7 +4,7 @@
 
 Studio에서 에이전트를 설명하고 Engine이 구성 초안을 작성하게 한 다음, 코드를 작성하지 않고 검토, 저장, 테스트합니다.
 
-Studio는 [LangSmith Managed Agents](managed-agents-overview.md)로 빌드하는 가장 쉬운 방법입니다. 에이전트가 할 일을 설명하면 [Engine](https://docs.langchain.com/langsmith/ask-engine)이 빌드합니다.
+Studio는 [LangSmith Managed Agents](managed-agents-overview.md)로 빌드하는 가장 쉬운 방법입니다. 에이전트가 할 일을 설명하면 [Engine](ask-engine.md)이 빌드합니다.
 
 결과로 만들어진 [에이전트](agent-registry.md#agent)는 나중에 UI나 코드에서 편집할 수 있습니다. 코드로 시작하려면 [로컬에서 시작하기](managed-agents-quickstart.md)를 참고하세요.
 

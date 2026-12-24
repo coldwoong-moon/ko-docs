@@ -2,7 +2,7 @@
 
 # CLI로 Gordon 사용하기
 
-**요구 사항:** Docker Desktop [4.74.0](https://docs.docker.com/desktop/release-notes/#4740) 이상
+**요구 사항:** Docker Desktop [4.74.0](../../../desktop/release-notes.md#4740) 이상
 
 `docker ai` 명령은 Gordon의 터미널 사용자 인터페이스(TUI)를 제공하여 AI 지원을 터미널에 직접 통합합니다.
 

@@ -64,7 +64,7 @@ API 키를 기대하는 워크스페이스 서버의 경우, 관리자가 모든
 ### 옵션
 
 - **개인 서버**: 서버를 추가하기 전에 **Personal**을 선택합니다(API: `"scope": "personal"`). 본인만 사용할 수 있으며 워크스페이스 도구 키트에는 포함할 수 없습니다.
-- **프라이빗 네트워크**: 서버 URL로 [터널](https://docs.langchain.com/langsmith/tunnels) URL을 사용하고 **Manual OAuth** 또는 **API key**를 선택합니다.
+- **프라이빗 네트워크**: 서버 URL로 [터널](tunnels.md) URL을 사용하고 **Manual OAuth** 또는 **API key**를 선택합니다.
 
 ## 내장 서버 사용하기
 

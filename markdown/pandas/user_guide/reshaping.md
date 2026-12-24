@@ -2,22 +2,22 @@
 
 # 재구성과 피벗 테이블
 
-pandas는 추가 데이터 처리나 데이터 요약을 위해 데이터의 표현을 바꾸도록 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")와 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 조작하는 메서드를 제공합니다.
+pandas는 추가 데이터 처리나 데이터 요약을 위해 데이터의 표현을 바꾸도록 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")와 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 조작하는 메서드를 제공합니다.
 
-- [`pivot()`](https://pandas.pydata.org/docs/reference/api/pandas.pivot.html#pandas.pivot "(pandasref에서)")과 [`pivot_table()`](https://pandas.pydata.org/docs/reference/api/pandas.pivot_table.html#pandas.pivot_table "(pandasref에서)"): 하나 이상의 이산 범주 안에서 고유한 값을 그룹화합니다.
-- [`stack()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.stack.html#pandas.DataFrame.stack "(pandasref에서)")과 [`unstack()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.unstack.html#pandas.DataFrame.unstack "(pandasref에서)"): 각각 열 레벨이나 행 레벨을 반대 축으로 피벗합니다.
-- [`melt()`](https://pandas.pydata.org/docs/reference/api/pandas.melt.html#pandas.melt "(pandasref에서)")와 [`wide_to_long()`](https://pandas.pydata.org/docs/reference/api/pandas.wide_to_long.html#pandas.wide_to_long "(pandasref에서)"): 넓은 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 긴 형식으로 언피벗합니다.
-- [`get_dummies()`](https://pandas.pydata.org/docs/reference/api/pandas.get_dummies.html#pandas.get_dummies "(pandasref에서)")와 [`from_dummies()`](https://pandas.pydata.org/docs/reference/api/pandas.from_dummies.html#pandas.from_dummies "(pandasref에서)"): 지시 변수와의 상호 변환입니다.
-- [`explode()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.explode.html#pandas.Series.explode "(pandasref에서)"): 리스트 유사 값의 열을 개별 행으로 변환합니다.
-- [`crosstab()`](https://pandas.pydata.org/docs/reference/api/pandas.crosstab.html#pandas.crosstab "(pandasref에서)"): 여러 1차원 요인 배열의 교차표를 계산합니다.
-- [`cut()`](https://pandas.pydata.org/docs/reference/api/pandas.cut.html#pandas.cut "(pandasref에서)"): 연속 변수를 이산적인 범주형 값으로 변환합니다
-- [`factorize()`](https://pandas.pydata.org/docs/reference/api/pandas.factorize.html#pandas.factorize "(pandasref에서)"): 1차원 변수를 정수 레이블로 인코딩합니다.
+- [`pivot()`](../reference/api/pandas.pivot.md#pandas.pivot "pandas.pivot")과 [`pivot_table()`](../reference/api/pandas.pivot_table.md#pandas.pivot_table "pandas.pivot_table"): 하나 이상의 이산 범주 안에서 고유한 값을 그룹화합니다.
+- [`stack()`](../reference/api/pandas.DataFrame.stack.md#pandas.DataFrame.stack "pandas.DataFrame.stack")과 [`unstack()`](../reference/api/pandas.DataFrame.unstack.md#pandas.DataFrame.unstack "pandas.DataFrame.unstack"): 각각 열 레벨이나 행 레벨을 반대 축으로 피벗합니다.
+- [`melt()`](../reference/api/pandas.melt.md#pandas.melt "pandas.melt")와 [`wide_to_long()`](https://pandas.pydata.org/docs/reference/api/pandas.wide_to_long.html#pandas.wide_to_long "(pandasref에서)"): 넓은 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 긴 형식으로 언피벗합니다.
+- [`get_dummies()`](../reference/api/pandas.get_dummies.md#pandas.get_dummies "pandas.get_dummies")와 [`from_dummies()`](https://pandas.pydata.org/docs/reference/api/pandas.from_dummies.html#pandas.from_dummies "(pandasref에서)"): 지시 변수와의 상호 변환입니다.
+- [`explode()`](../reference/api/pandas.Series.explode.md#pandas.Series.explode "pandas.Series.explode"): 리스트형 값의 열을 개별 행으로 변환합니다.
+- [`crosstab()`](../reference/api/pandas.crosstab.md#pandas.crosstab "pandas.crosstab"): 여러 1차원 요인 배열의 교차표를 계산합니다.
+- [`cut()`](../reference/api/pandas.cut.md#pandas.cut "pandas.cut"): 연속 변수를 이산적인 범주형 값으로 변환합니다
+- [`factorize()`](../reference/api/pandas.factorize.md#pandas.factorize "pandas.factorize"): 1차원 변수를 정수 레이블로 인코딩합니다.
 
-## [`pivot()`](https://pandas.pydata.org/docs/reference/api/pandas.pivot.html#pandas.pivot "(pandasref에서)")과 [`pivot_table()`](https://pandas.pydata.org/docs/reference/api/pandas.pivot_table.html#pandas.pivot_table "(pandasref에서)")
+## [`pivot()`](../reference/api/pandas.pivot.md#pandas.pivot "pandas.pivot")과 [`pivot_table()`](../reference/api/pandas.pivot_table.md#pandas.pivot_table "pandas.pivot_table")
 
 ![../../../../pandas/_images/reshaping_pivot.png.webp](../../../pandas/_images/reshaping_pivot.png.webp)
 
-### [`pivot()`](https://pandas.pydata.org/docs/reference/api/pandas.pivot.html#pandas.pivot "(pandasref에서)")
+### [`pivot()`](../reference/api/pandas.pivot.md#pandas.pivot "pandas.pivot")
 
 데이터는 이른바 “스택” 또는 “레코드” 형식으로 저장되는 경우가 많습니다. “레코드” 또는 “넓은” 형식에서는 보통 대상마다 행이 하나 있습니다. “스택” 또는 “긴” 형식에서는 해당하는 경우 대상마다 행이 여러 개 있습니다.
 
@@ -32,7 +32,7 @@ In [1]: data = {
 In [2]: df = pd.DataFrame(data)
 ```
 
-각 고유 변수로 시계열 연산을 수행하려면 `columns`가 고유 변수이고 날짜로 이루어진 `index`가 개별 관측값을 식별하는 표현이 더 좋습니다. 데이터를 이 형태로 재구성하려면 [`DataFrame.pivot()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.pivot.html#pandas.DataFrame.pivot "(pandasref에서)") 메서드(최상위 함수 [`pivot()`](https://pandas.pydata.org/docs/reference/api/pandas.pivot.html#pandas.pivot "(pandasref에서)")으로도 구현되어 있음)를 사용합니다.
+각 고유 변수로 시계열 연산을 수행하려면 `columns`가 고유 변수이고 날짜로 이루어진 `index`가 개별 관측값을 식별하는 표현이 더 좋습니다. 데이터를 이 형태로 재구성하려면 [`DataFrame.pivot()`](../reference/api/pandas.DataFrame.pivot.md#pandas.DataFrame.pivot "pandas.DataFrame.pivot") 메서드(최상위 함수 [`pivot()`](../reference/api/pandas.pivot.md#pandas.pivot "pandas.pivot")으로도 구현되어 있음)를 사용합니다.
 
 ```ipython
 In [3]: pivoted = df.pivot(index="date", columns="variable", values="value")
@@ -46,7 +46,7 @@ date
 2020-01-05  2  5  8  11
 ```
 
-`values` 인수를 생략하고 입력 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 [`pivot()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.pivot.html#pandas.DataFrame.pivot "(pandasref에서)")의 열이나 인덱스 입력으로 사용되지 않는 값 열이 둘 이상 있으면, 결과로 나온 “피벗된” [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")은 최상위 레벨이 해당 값 열을 나타내는 [계층적 열](advanced.md#advanced-hierarchical)을 갖습니다.
+`values` 인수를 생략하고 입력 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 [`pivot()`](../reference/api/pandas.DataFrame.pivot.md#pandas.DataFrame.pivot "pandas.DataFrame.pivot")의 열이나 인덱스 입력으로 사용되지 않는 값 열이 둘 이상 있으면, 결과로 나온 “피벗된” [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")은 최상위 레벨이 해당 값 열을 나타내는 [계층적 열](advanced.md#advanced-hierarchical)을 갖습니다.
 
 ```ipython
 In [5]: df["value2"] = df["value"] * 2
@@ -63,7 +63,7 @@ date
 2020-01-05     2  5  8  11      4  10  16  22
 ```
 
-그런 다음 피벗된 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에서 일부를 선택할 수 있습니다.
+그런 다음 피벗된 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에서 일부를 선택할 수 있습니다.
 
 ```ipython
 In [8]: pivoted["value2"]
@@ -79,13 +79,13 @@ date
 
 참고
 
-[`pivot()`](https://pandas.pydata.org/docs/reference/api/pandas.pivot.html#pandas.pivot "(pandasref에서)")은 `index`와 `columns`로 지정한 행이 고유한 경우만 처리할 수 있습니다. 데이터에 중복이 있으면 [`pivot_table()`](https://pandas.pydata.org/docs/reference/api/pandas.pivot_table.html#pandas.pivot_table "(pandasref에서)")을 사용하세요.
+[`pivot()`](../reference/api/pandas.pivot.md#pandas.pivot "pandas.pivot")은 `index`와 `columns`로 지정한 행이 고유한 경우만 처리할 수 있습니다. 데이터에 중복이 있으면 [`pivot_table()`](../reference/api/pandas.pivot_table.md#pandas.pivot_table "pandas.pivot_table")을 사용하세요.
 
-### [`pivot_table()`](https://pandas.pydata.org/docs/reference/api/pandas.pivot_table.html#pandas.pivot_table "(pandasref에서)")
+### [`pivot_table()`](../reference/api/pandas.pivot_table.md#pandas.pivot_table "pandas.pivot_table")
 
-[`pivot()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.pivot.html#pandas.DataFrame.pivot "(pandasref에서)")이 여러 데이터 타입에 대한 범용 피벗을 제공하는 한편, pandas는 숫자 데이터를 집계하며 피벗하기 위한 [`pivot_table()`](https://pandas.pydata.org/docs/reference/api/pandas.pivot_table.html#pandas.pivot_table "(pandasref에서)")이나 [`pivot_table()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.pivot_table.html#pandas.DataFrame.pivot_table "(pandasref에서)")도 제공합니다.
+[`pivot()`](../reference/api/pandas.DataFrame.pivot.md#pandas.DataFrame.pivot "pandas.DataFrame.pivot")이 여러 데이터 타입에 대한 범용 피벗을 제공하는 한편, pandas는 숫자 데이터를 집계하며 피벗하기 위한 [`pivot_table()`](../reference/api/pandas.pivot_table.md#pandas.pivot_table "pandas.pivot_table")이나 [`pivot_table()`](../reference/api/pandas.DataFrame.pivot_table.md#pandas.DataFrame.pivot_table "pandas.DataFrame.pivot_table")도 제공합니다.
 
-[`pivot_table()`](https://pandas.pydata.org/docs/reference/api/pandas.pivot_table.html#pandas.pivot_table "(pandasref에서)") 함수를 사용하면 스프레드시트 방식의 피벗 테이블을 만들 수 있습니다. 몇 가지 고급 전략은 [쿡북](cookbook.md#cookbook-pivot)을 참고하세요.
+[`pivot_table()`](../reference/api/pandas.pivot_table.md#pandas.pivot_table "pandas.pivot_table") 함수를 사용하면 스프레드시트 방식의 피벗 테이블을 만들 수 있습니다. 몇 가지 고급 전략은 [쿡북](cookbook.md#cookbook-pivot)을 참고하세요.
 
 ```ipython
 In [9]: import datetime
@@ -171,7 +171,7 @@ C bar -0.744154 -2.392449       NaN -0.372077 -1.196224       NaN
   foo  1.061810       NaN -3.491906  0.530905       NaN -1.745953
 ```
 
-결과는 인덱스나 열에 [`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")가 있을 수 있는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")입니다. `values` 열 이름을 지정하지 않으면 피벗 테이블은 열의 추가 계층 레벨에 모든 데이터를 포함합니다.
+결과는 인덱스나 열에 [`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")가 있을 수 있는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")입니다. `values` 열 이름을 지정하지 않으면 피벗 테이블은 열의 추가 계층 레벨에 모든 데이터를 포함합니다.
 
 ```ipython
 In [15]: pd.pivot_table(df[["A", "B", "C", "D", "E"]], index=["A", "B"], columns=["C"])
@@ -190,7 +190,7 @@ two   A       NaN  0.197720       NaN -0.533825
       C       NaN -1.274317       NaN -1.745953
 ```
 
-또한 `index`와 `columns` 키워드에 [`Grouper`](https://pandas.pydata.org/docs/reference/api/pandas.Grouper.html#pandas.Grouper "(pandasref에서)")를 사용할 수 있습니다. [`Grouper`](https://pandas.pydata.org/docs/reference/api/pandas.Grouper.html#pandas.Grouper "(pandasref에서)")에 관한 자세한 내용은 [Grouper 지정으로 그룹화하기](groupby.md#groupby-specify)를 참고하세요.
+또한 `index`와 `columns` 키워드에 [`Grouper`](../reference/api/pandas.Grouper.md#pandas.Grouper "pandas.Grouper")를 사용할 수 있습니다. [`Grouper`](../reference/api/pandas.Grouper.md#pandas.Grouper "pandas.Grouper")에 관한 자세한 내용은 [Grouper 지정으로 그룹화하기](groupby.md#groupby-specify)를 참고하세요.
 
 ```ipython
 In [16]: pd.pivot_table(df, values="D", index=pd.Grouper(freq="ME", key="F"), columns="C")
@@ -213,7 +213,7 @@ F
 
 #### 여백 합계 추가하기
 
-[`pivot_table()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.pivot_table.html#pandas.DataFrame.pivot_table "(pandasref에서)")에 `margins=True`를 전달하면, 행과 열의 범주에 걸친 부분 그룹 집계가 있는 `All` 레이블의 행과 열이 추가됩니다.
+[`pivot_table()`](../reference/api/pandas.DataFrame.pivot_table.md#pandas.DataFrame.pivot_table "pandas.DataFrame.pivot_table")에 `margins=True`를 전달하면, 행과 열의 범주에 걸친 부분 그룹 집계가 있는 `All` 레이블의 행과 열이 추가됩니다.
 
 ```ipython
 In [17]: table = df.pivot_table(
@@ -242,7 +242,7 @@ two   A       NaN  0.111032  0.111032       NaN  1.146201  1.146201
 All      1.014073  0.713941  0.871016  0.881376  0.984017  0.923568
 ```
 
-또한 [`DataFrame.stack()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.stack.html#pandas.DataFrame.stack "(pandasref에서)")을 호출해 피벗된 DataFrame을 다중 레벨 인덱스가 있는 것으로 표시할 수 있습니다.
+또한 [`DataFrame.stack()`](../reference/api/pandas.DataFrame.stack.md#pandas.DataFrame.stack "pandas.DataFrame.stack")을 호출해 피벗된 DataFrame을 다중 레벨 인덱스가 있는 것으로 표시할 수 있습니다.
 
 ```ipython
 In [19]: table.stack()
@@ -264,14 +264,14 @@ All   bar  1.014073  0.881376
 [30 rows x 2 columns]
 ```
 
-## [`stack()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.stack.html#pandas.DataFrame.stack "(pandasref에서)")과 [`unstack()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.unstack.html#pandas.DataFrame.unstack "(pandasref에서)")
+## [`stack()`](../reference/api/pandas.DataFrame.stack.md#pandas.DataFrame.stack "pandas.DataFrame.stack")과 [`unstack()`](../reference/api/pandas.DataFrame.unstack.md#pandas.DataFrame.unstack "pandas.DataFrame.unstack")
 
 ![../../../../pandas/_images/reshaping_stack.png.webp](../../../pandas/_images/reshaping_stack.png.webp)
 
-[`pivot()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.pivot.html#pandas.DataFrame.pivot "(pandasref에서)") 메서드와 밀접한 관련이 있는 것으로 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")와 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에서 사용할 수 있는 [`stack()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.stack.html#pandas.DataFrame.stack "(pandasref에서)")과 [`unstack()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.unstack.html#pandas.DataFrame.unstack "(pandasref에서)") 메서드가 있습니다. 이 메서드들은 [`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)") 객체와 함께 동작하도록 설계되었습니다([계층적 인덱싱](advanced.md#advanced-hierarchical) 섹션을 참고하세요).
+[`pivot()`](../reference/api/pandas.DataFrame.pivot.md#pandas.DataFrame.pivot "pandas.DataFrame.pivot") 메서드와 밀접한 관련이 있는 것으로 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")와 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에서 사용할 수 있는 [`stack()`](../reference/api/pandas.DataFrame.stack.md#pandas.DataFrame.stack "pandas.DataFrame.stack")과 [`unstack()`](../reference/api/pandas.DataFrame.unstack.md#pandas.DataFrame.unstack "pandas.DataFrame.unstack") 메서드가 있습니다. 이 메서드들은 [`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex") 객체와 함께 동작하도록 설계되었습니다([계층적 인덱싱](advanced.md#advanced-hierarchical) 섹션을 참고하세요).
 
-- [`stack()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.stack.html#pandas.DataFrame.stack "(pandasref에서)"): (계층적일 수 있는) 열 레이블의 한 레벨을 “피벗”하여, 행 레이블의 새로운 가장 안쪽 레벨이 있는 인덱스를 가진 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 반환합니다.
-- [`unstack()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.unstack.html#pandas.DataFrame.unstack "(pandasref에서)"): ([`stack()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.stack.html#pandas.DataFrame.stack "(pandasref에서)")의 역연산) (계층적일 수 있는) 행 인덱스의 한 레벨을 열 축으로 “피벗”하여, 열 레이블의 새로운 가장 안쪽 레벨이 있는 재구성된 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 만듭니다.
+- [`stack()`](../reference/api/pandas.DataFrame.stack.md#pandas.DataFrame.stack "pandas.DataFrame.stack"): (계층적일 수 있는) 열 레이블의 한 레벨을 “피벗”하여, 행 레이블의 새로운 가장 안쪽 레벨이 있는 인덱스를 가진 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 반환합니다.
+- [`unstack()`](../reference/api/pandas.DataFrame.unstack.md#pandas.DataFrame.unstack "pandas.DataFrame.unstack"): ([`stack()`](../reference/api/pandas.DataFrame.stack.md#pandas.DataFrame.stack "pandas.DataFrame.stack")의 역연산) (계층적일 수 있는) 행 인덱스의 한 레벨을 열 축으로 “피벗”하여, 열 레이블의 새로운 가장 안쪽 레벨이 있는 재구성된 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 만듭니다.
 
 ![../../../../pandas/_images/reshaping_unstack.png.webp](../../../pandas/_images/reshaping_unstack.png.webp)
 
@@ -298,12 +298,12 @@ baz   one     1.431256  1.340309
       two    -1.170299 -0.226169
 ```
 
-[`stack()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.stack.html#pandas.DataFrame.stack "(pandasref에서)") 함수는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 열의 한 레벨을 “압축”해 다음 중 하나를 만듭니다.
+[`stack()`](../reference/api/pandas.DataFrame.stack.md#pandas.DataFrame.stack "pandas.DataFrame.stack") 함수는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 열의 한 레벨을 “압축”해 다음 중 하나를 만듭니다.
 
-- 열이 [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)")인 경우 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)").
-- 열이 [`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")인 경우 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)").
+- 열이 [`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index")인 경우 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series").
+- 열이 [`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")인 경우 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame").
 
-열에 [`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")가 있으면 스택할 레벨을 선택할 수 있습니다. 스택된 레벨은 열의 [`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")에서 새로운 가장 낮은 레벨이 됩니다.
+열에 [`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")가 있으면 스택할 레벨을 선택할 수 있습니다. 스택된 레벨은 열의 [`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")에서 새로운 가장 낮은 레벨이 됩니다.
 
 ```ipython
 In [25]: stacked = df2.stack()
@@ -322,7 +322,7 @@ baz    one     A    1.431256
 dtype: float64
 ```
 
-(`index`가 [`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")인) “스택된” [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")이나 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")에 대해 [`stack()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.stack.html#pandas.DataFrame.stack "(pandasref에서)")의 역연산은 [`unstack()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.unstack.html#pandas.DataFrame.unstack "(pandasref에서)")이며, 기본적으로 **마지막 레벨**을 언스택합니다.
+(`index`가 [`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")인) “스택된” [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")이나 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")에 대해 [`stack()`](../reference/api/pandas.DataFrame.stack.md#pandas.DataFrame.stack "pandas.DataFrame.stack")의 역연산은 [`unstack()`](../reference/api/pandas.DataFrame.unstack.md#pandas.DataFrame.unstack "pandas.DataFrame.unstack")이며, 기본적으로 **마지막 레벨**을 언스택합니다.
 
 ```ipython
 In [27]: stacked.unstack()
@@ -370,7 +370,7 @@ baz   A  1.431256 -1.170299
 
 ![../../../../pandas/_images/reshaping_unstack_0.png.webp](../../../pandas/_images/reshaping_unstack_0.png.webp)
 
-[`unstack()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.unstack.html#pandas.DataFrame.unstack "(pandasref에서)") 메서드는 관련된 인덱스 레벨을 암시적으로 정렬하는 반면 [`stack()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.stack.html#pandas.DataFrame.stack "(pandasref에서)")은 스택된 열 레벨의 순서를 보존한다는 점에 주목하세요. [`unstack()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.unstack.html#pandas.DataFrame.unstack "(pandasref에서)")이 정렬을 하므로, [`stack()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.stack.html#pandas.DataFrame.stack "(pandasref에서)")을 호출한 다음 [`unstack()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.unstack.html#pandas.DataFrame.unstack "(pandasref에서)")을 호출하거나 그 반대로 하면 원래 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")이나 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")의 **정렬된** 사본이 만들어집니다. 여기서 “정렬됨”은 [`MultiIndex.levels`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.levels.html#pandas.MultiIndex.levels "(pandasref에서)")의 순서를 기준으로 하며, 일반적인 [`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")에서는 값으로 정렬한 것과 일치합니다.
+[`unstack()`](../reference/api/pandas.DataFrame.unstack.md#pandas.DataFrame.unstack "pandas.DataFrame.unstack") 메서드는 관련된 인덱스 레벨을 암시적으로 정렬하는 반면 [`stack()`](../reference/api/pandas.DataFrame.stack.md#pandas.DataFrame.stack "pandas.DataFrame.stack")은 스택된 열 레벨의 순서를 보존한다는 점에 주목하세요. [`unstack()`](../reference/api/pandas.DataFrame.unstack.md#pandas.DataFrame.unstack "pandas.DataFrame.unstack")이 정렬을 하므로, [`stack()`](../reference/api/pandas.DataFrame.stack.md#pandas.DataFrame.stack "pandas.DataFrame.stack")을 호출한 다음 [`unstack()`](../reference/api/pandas.DataFrame.unstack.md#pandas.DataFrame.unstack "pandas.DataFrame.unstack")을 호출하거나 그 반대로 하면 원래 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")이나 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")의 **정렬된** 사본이 만들어집니다. 여기서 “정렬됨”은 [`MultiIndex.levels`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.levels.html#pandas.MultiIndex.levels "(pandasref에서)")의 순서를 기준으로 하며, 일반적인 [`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")에서는 값으로 정렬한 것과 일치합니다.
 
 ```ipython
 In [31]: index = pd.MultiIndex.from_product([[2, 1], ["a", "b"]])
@@ -510,11 +510,11 @@ foo     1.314232e+00 -1.000000e+09  6.905793e-01 -1.000000e+09
 qux    -1.000000e+09  3.803956e-01 -1.000000e+09  8.484421e-02
 ```
 
-## [`melt()`](https://pandas.pydata.org/docs/reference/api/pandas.melt.html#pandas.melt "(pandasref에서)")와 [`wide_to_long()`](https://pandas.pydata.org/docs/reference/api/pandas.wide_to_long.html#pandas.wide_to_long "(pandasref에서)")
+## [`melt()`](../reference/api/pandas.melt.md#pandas.melt "pandas.melt")와 [`wide_to_long()`](https://pandas.pydata.org/docs/reference/api/pandas.wide_to_long.html#pandas.wide_to_long "(pandasref에서)")
 
 ![../../../../pandas/_images/reshaping_melt.png.webp](../../../pandas/_images/reshaping_melt.png.webp)
 
-최상위 [`melt()`](https://pandas.pydata.org/docs/reference/api/pandas.melt.html#pandas.melt "(pandasref에서)") 함수와 이에 해당하는 [`DataFrame.melt()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.melt.html#pandas.DataFrame.melt "(pandasref에서)")는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을, 하나 이상의 열이 *식별 변수*이고 나머지 모든 열은 *측정 변수*로 간주되어 행 축으로 “언피벗”되는 형식으로 재구성하는 데 유용합니다. 그러면 식별자가 아닌 열은 “variable”과 “value” 두 개만 남습니다. 이 열들의 이름은 `var_name`과 `value_name` 매개변수로 지정할 수 있습니다.
+최상위 [`melt()`](../reference/api/pandas.melt.md#pandas.melt "pandas.melt") 함수와 이에 해당하는 [`DataFrame.melt()`](../reference/api/pandas.DataFrame.melt.md#pandas.DataFrame.melt "pandas.DataFrame.melt")는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을, 하나 이상의 열이 *식별 변수*이고 나머지 모든 열은 *측정 변수*로 간주되어 행 축으로 “언피벗”되는 형식으로 재구성하는 데 유용합니다. 그러면 식별자가 아닌 열은 “variable”과 “value” 두 개만 남습니다. 이 열들의 이름은 `var_name`과 `value_name` 매개변수로 지정할 수 있습니다.
 
 ```ipython
 In [47]: cheese = pd.DataFrame(
@@ -550,7 +550,7 @@ Out[50]:
 3  Mary   Bo   weight  150.0
 ```
 
-[`melt()`](https://pandas.pydata.org/docs/reference/api/pandas.melt.html#pandas.melt "(pandasref에서)")를 사용해 DataFrame을 변환하면 인덱스가 무시됩니다. `ignore_index` 매개변수를 `False`로 설정하면(기본값은 `True`) 원래 인덱스 값을 유지할 수 있습니다. 다만 `ignore_index=False`는 인덱스 값을 중복시킵니다.
+[`melt()`](../reference/api/pandas.melt.md#pandas.melt "pandas.melt")를 사용해 DataFrame을 변환하면 인덱스가 무시됩니다. `ignore_index` 매개변수를 `False`로 설정하면(기본값은 `True`) 원래 인덱스 값을 유지할 수 있습니다. 다만 `ignore_index=False`는 인덱스 값을 중복시킵니다.
 
 ```ipython
 In [51]: index = pd.MultiIndex.from_tuples([("person", "A"), ("person", "B")])
@@ -589,7 +589,7 @@ person A  John  Doe   height    5.5
        B  Mary   Bo   weight  150.0
 ```
 
-[`wide_to_long()`](https://pandas.pydata.org/docs/reference/api/pandas.wide_to_long.html#pandas.wide_to_long "(pandasref에서)")은 [`melt()`](https://pandas.pydata.org/docs/reference/api/pandas.melt.html#pandas.melt "(pandasref에서)")와 비슷하지만 열을 맞추는 방식을 더 세밀하게 지정할 수 있습니다.
+[`wide_to_long()`](https://pandas.pydata.org/docs/reference/api/pandas.wide_to_long.html#pandas.wide_to_long "(pandasref에서)")은 [`melt()`](../reference/api/pandas.melt.md#pandas.melt "pandas.melt")와 비슷하지만 열을 맞추는 방식을 더 세밀하게 지정할 수 있습니다.
 
 ```ipython
 In [56]: dft = pd.DataFrame(
@@ -624,9 +624,9 @@ id year
 2  1980  0.600178  f  0.1
 ```
 
-## [`get_dummies()`](https://pandas.pydata.org/docs/reference/api/pandas.get_dummies.html#pandas.get_dummies "(pandasref에서)")와 [`from_dummies()`](https://pandas.pydata.org/docs/reference/api/pandas.from_dummies.html#pandas.from_dummies "(pandasref에서)")
+## [`get_dummies()`](../reference/api/pandas.get_dummies.md#pandas.get_dummies "pandas.get_dummies")와 [`from_dummies()`](https://pandas.pydata.org/docs/reference/api/pandas.from_dummies.html#pandas.from_dummies "(pandasref에서)")
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")의 범주형 변수를 “더미” 또는 “지시 변수”로 변환하기 위해 [`get_dummies()`](https://pandas.pydata.org/docs/reference/api/pandas.get_dummies.html#pandas.get_dummies "(pandasref에서)")는 고유 변수의 열과 행마다 그 변수가 있는지를 나타내는 값이 있는 새 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 만듭니다.
+[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")의 범주형 변수를 “더미” 또는 “지시 변수”로 변환하기 위해 [`get_dummies()`](../reference/api/pandas.get_dummies.md#pandas.get_dummies "pandas.get_dummies")는 고유 변수의 열과 행마다 그 변수가 있는지를 나타내는 값이 있는 새 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 만듭니다.
 
 ```ipython
 In [60]: df = pd.DataFrame({"key": list("bbacab"), "data1": range(6)})
@@ -652,7 +652,7 @@ Out[62]:
 5  0  1  0
 ```
 
-`prefix`는 열 이름에 접두사를 추가하며, 이는 결과를 원래 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")과 병합할 때 유용합니다.
+`prefix`는 열 이름에 접두사를 추가하며, 이는 결과를 원래 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")과 병합할 때 유용합니다.
 
 ```ipython
 In [63]: dummies = pd.get_dummies(df["key"], prefix="key")
@@ -678,7 +678,7 @@ Out[65]:
 5      5  False   True  False
 ```
 
-이 함수는 [`cut()`](https://pandas.pydata.org/docs/reference/api/pandas.cut.html#pandas.cut "(pandasref에서)") 같은 이산화 함수와 함께 사용하는 경우가 많습니다.
+이 함수는 [`cut()`](../reference/api/pandas.cut.md#pandas.cut "pandas.cut") 같은 이산화 함수와 함께 사용하는 경우가 많습니다.
 
 ```ipython
 In [66]: values = np.random.randn(10)
@@ -705,7 +705,7 @@ Out[69]:
 9       False       False       False       False       False
 ```
 
-[`get_dummies()`](https://pandas.pydata.org/docs/reference/api/pandas.get_dummies.html#pandas.get_dummies "(pandasref에서)")는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")도 받습니다. 기본적으로 `object`, `string`, `categorical` 타입의 열은 더미 변수로 인코딩되고 다른 열은 바뀌지 않습니다.
+[`get_dummies()`](../reference/api/pandas.get_dummies.md#pandas.get_dummies "pandas.get_dummies")는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")도 받습니다. 기본적으로 `object`, `string`, `categorical` 타입의 열은 더미 변수로 인코딩되고 다른 열은 바뀌지 않습니다.
 
 ```ipython
 In [70]: df = pd.DataFrame({"A": ["a", "b", "a"], "B": ["c", "c", "b"], "C": [1, 2, 3]})
@@ -729,7 +729,7 @@ Out[72]:
 2  b  3   True  False
 ```
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 버전과 마찬가지로 `prefix`와 `prefix_sep`에 값을 전달할 수 있습니다. 기본적으로 열 이름을 접두사로, `_`를 접두사 구분자로 사용합니다. `prefix`와 `prefix_sep`은 3가지 방법으로 지정할 수 있습니다.
+[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series") 버전과 마찬가지로 `prefix`와 `prefix_sep`에 값을 전달할 수 있습니다. 기본적으로 열 이름을 접두사로, `_`를 접두사 구분자로 사용합니다. `prefix`와 `prefix_sep`은 3가지 방법으로 지정할 수 있습니다.
 
 - 문자열: 인코딩할 각 열에 `prefix`나 `prefix_sep`으로 같은 값을 사용합니다.
 - 리스트: 인코딩할 열의 수와 길이가 같아야 합니다.
@@ -826,7 +826,7 @@ A_c    float32
 dtype: object
 ```
 
-[`from_dummies()`](https://pandas.pydata.org/docs/reference/api/pandas.from_dummies.html#pandas.from_dummies "(pandasref에서)")는 [`get_dummies()`](https://pandas.pydata.org/docs/reference/api/pandas.get_dummies.html#pandas.get_dummies "(pandasref에서)")의 출력을 지시값에서 범주형 값의 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")로 다시 변환합니다.
+[`from_dummies()`](https://pandas.pydata.org/docs/reference/api/pandas.from_dummies.html#pandas.from_dummies "(pandasref에서)")는 [`get_dummies()`](../reference/api/pandas.get_dummies.md#pandas.get_dummies "pandas.get_dummies")의 출력을 지시값에서 범주형 값의 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")로 다시 변환합니다.
 
 ```ipython
 In [87]: df = pd.DataFrame({"prefix_a": [0, 1, 0], "prefix_b": [1, 0, 1]})
@@ -866,9 +866,9 @@ Out[92]:
 2      b
 ```
 
-## [`explode()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.explode.html#pandas.Series.explode "(pandasref에서)")
+## [`explode()`](../reference/api/pandas.Series.explode.md#pandas.Series.explode "pandas.Series.explode")
 
-중첩된 리스트 유사 값이 있는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 열의 경우 [`explode()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.explode.html#pandas.Series.explode "(pandasref에서)")는 각 리스트 유사 값을 별도의 행으로 변환합니다. 결과 [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)")는 원래 행의 인덱스 레이블에 해당하도록 중복됩니다.
+중첩된 리스트형 값이 있는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 열의 경우 [`explode()`](../reference/api/pandas.Series.explode.md#pandas.Series.explode "pandas.Series.explode")는 각 리스트형 값을 별도의 행으로 변환합니다. 결과 [`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index")는 원래 행의 인덱스 레이블에 해당하도록 중복됩니다.
 
 ```ipython
 In [93]: keys = ["panda1", "panda2", "panda3"]
@@ -895,7 +895,7 @@ Out[97]:
 Name: values, dtype: str
 ```
 
-[`DataFrame.explode`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.explode.html#pandas.DataFrame.explode "(pandasref에서)")로 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 열을 펼칠 수도 있습니다.
+[`DataFrame.explode`](../reference/api/pandas.DataFrame.explode.md#pandas.DataFrame.explode "pandas.DataFrame.explode")로 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 열을 펼칠 수도 있습니다.
 
 ```ipython
 In [98]: df.explode("values")
@@ -909,7 +909,7 @@ Out[98]:
 2  panda3  leaves
 ```
 
-[`Series.explode()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.explode.html#pandas.Series.explode "(pandasref에서)")는 빈 리스트를 결측값 표시로 대체하고 스칼라 항목은 보존합니다.
+[`Series.explode()`](../reference/api/pandas.Series.explode.md#pandas.Series.explode "pandas.Series.explode")는 빈 리스트를 결측값 표시로 대체하고 스칼라 항목은 보존합니다.
 
 ```ipython
 In [99]: s = pd.Series([[1, 2, 3], "foo", [], ["a", "b"]])
@@ -950,11 +950,11 @@ Out[103]:
 1    f     2
 ```
 
-## [`crosstab()`](https://pandas.pydata.org/docs/reference/api/pandas.crosstab.html#pandas.crosstab "(pandasref에서)")
+## [`crosstab()`](../reference/api/pandas.crosstab.md#pandas.crosstab "pandas.crosstab")
 
-[`crosstab()`](https://pandas.pydata.org/docs/reference/api/pandas.crosstab.html#pandas.crosstab "(pandasref에서)")을 사용해 둘 이상의 요인에 대한 교차표를 계산하세요. 기본적으로 [`crosstab()`](https://pandas.pydata.org/docs/reference/api/pandas.crosstab.html#pandas.crosstab "(pandasref에서)")은 값 배열과 집계 함수를 전달하지 않는 한 요인의 빈도표를 계산합니다.
+[`crosstab()`](../reference/api/pandas.crosstab.md#pandas.crosstab "pandas.crosstab")을 사용해 둘 이상의 요인에 대한 교차표를 계산하세요. 기본적으로 [`crosstab()`](../reference/api/pandas.crosstab.md#pandas.crosstab "pandas.crosstab")은 값 배열과 집계 함수를 전달하지 않는 한 요인의 빈도표를 계산합니다.
 
-교차표의 행 이름이나 열 이름을 지정하지 않으면 전달한 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")의 name 어트리뷰트를 사용합니다
+교차표의 행 이름이나 열 이름을 지정하지 않으면 전달한 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")의 name 어트리뷰트를 사용합니다
 
 ```ipython
 In [104]: a = np.array(["foo", "foo", "bar", "bar", "foo", "foo"], dtype=object)
@@ -972,7 +972,7 @@ bar    1     0    0     1
 foo    2     1    1     0
 ```
 
-[`crosstab()`](https://pandas.pydata.org/docs/reference/api/pandas.crosstab.html#pandas.crosstab "(pandasref에서)")에 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")를 두 개만 전달하면 빈도표를 제공합니다.
+[`crosstab()`](../reference/api/pandas.crosstab.md#pandas.crosstab "pandas.crosstab")에 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")를 두 개만 전달하면 빈도표를 제공합니다.
 
 ```ipython
 In [108]: df = pd.DataFrame(
@@ -997,7 +997,7 @@ A
 2  1  3
 ```
 
-[`crosstab()`](https://pandas.pydata.org/docs/reference/api/pandas.crosstab.html#pandas.crosstab "(pandasref에서)")은 [`Categorical`](https://pandas.pydata.org/docs/reference/api/pandas.Categorical.html#pandas.Categorical "(pandasref에서)") 데이터도 요약할 수 있습니다.
+[`crosstab()`](../reference/api/pandas.crosstab.md#pandas.crosstab "pandas.crosstab")은 [`Categorical`](../reference/api/pandas.Categorical.md#pandas.Categorical "pandas.Categorical") 데이터도 요약할 수 있습니다.
 
 ```ipython
 In [111]: foo = pd.Categorical(["a", "b"], categories=["a", "b", "c"])
@@ -1012,7 +1012,7 @@ a      1  0
 b      0  1
 ```
 
-[`Categorical`](https://pandas.pydata.org/docs/reference/api/pandas.Categorical.html#pandas.Categorical "(pandasref에서)") 데이터의 경우, 실제 데이터에 특정 범주의 사례가 없더라도 데이터 범주를 **모두** 포함하려면 `dropna=False`를 사용하세요.
+[`Categorical`](../reference/api/pandas.Categorical.md#pandas.Categorical "pandas.Categorical") 데이터의 경우, 실제 데이터에 특정 범주의 사례가 없더라도 데이터 범주를 **모두** 포함하려면 `dropna=False`를 사용하세요.
 
 ```ipython
 In [114]: pd.crosstab(foo, bar, dropna=False)
@@ -1048,7 +1048,7 @@ A
 2  0.5  1.0
 ```
 
-[`crosstab()`](https://pandas.pydata.org/docs/reference/api/pandas.crosstab.html#pandas.crosstab "(pandasref에서)")은 세 번째 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")와 집계 함수(`aggfunc`)도 받을 수 있으며, 이 함수는 처음 두 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")로 정의된 각 그룹 안에서 세 번째 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")의 값에 적용됩니다.
+[`crosstab()`](../reference/api/pandas.crosstab.md#pandas.crosstab "pandas.crosstab")은 세 번째 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")와 집계 함수(`aggfunc`)도 받을 수 있으며, 이 함수는 처음 두 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")로 정의된 각 그룹 안에서 세 번째 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")의 값에 적용됩니다.
 
 ```ipython
 In [117]: pd.crosstab(df["A"], df["B"], values=df["C"], aggfunc="sum")
@@ -1076,9 +1076,9 @@ A
 All  0.50  0.5  1.00
 ```
 
-## [`cut()`](https://pandas.pydata.org/docs/reference/api/pandas.cut.html#pandas.cut "(pandasref에서)")
+## [`cut()`](../reference/api/pandas.cut.md#pandas.cut "pandas.cut")
 
-[`cut()`](https://pandas.pydata.org/docs/reference/api/pandas.cut.html#pandas.cut "(pandasref에서)") 함수는 입력 배열의 값에 대한 그룹을 계산하며, 연속 변수를 이산 변수나 범주형 변수로 변환하는 데 자주 사용됩니다.
+[`cut()`](../reference/api/pandas.cut.md#pandas.cut "pandas.cut") 함수는 입력 배열의 값에 대한 그룹을 계산하며, 연속 변수를 이산 변수나 범주형 변수로 변환하는 데 자주 사용됩니다.
 
 정수 `bins`는 너비가 같은 구간을 만듭니다.
 
@@ -1113,9 +1113,9 @@ Out[122]:
 Categories (2, interval[int64, right]): [(0, 40] < (40, 70]]
 ```
 
-## [`factorize()`](https://pandas.pydata.org/docs/reference/api/pandas.factorize.html#pandas.factorize "(pandasref에서)")
+## [`factorize()`](../reference/api/pandas.factorize.md#pandas.factorize "pandas.factorize")
 
-[`factorize()`](https://pandas.pydata.org/docs/reference/api/pandas.factorize.html#pandas.factorize "(pandasref에서)")는 1차원 값을 정수 레이블로 인코딩합니다. 결측값은 `-1`로 인코딩됩니다.
+[`factorize()`](../reference/api/pandas.factorize.md#pandas.factorize "pandas.factorize")는 1차원 값을 정수 레이블로 인코딩합니다. 결측값은 `-1`로 인코딩됩니다.
 
 ```ipython
 In [123]: x = pd.Series(["A", "A", np.nan, "B", 3.14, np.inf])
@@ -1139,7 +1139,7 @@ In [127]: uniques
 Out[127]: Index(['A', 'B', 3.14, inf], dtype='object')
 ```
 
-[`Categorical`](https://pandas.pydata.org/docs/reference/api/pandas.Categorical.html#pandas.Categorical "(pandasref에서)")도 추가적인 범주형 연산을 위해 1차원 값을 비슷하게 인코딩합니다
+[`Categorical`](../reference/api/pandas.Categorical.md#pandas.Categorical "pandas.Categorical")도 추가적인 범주형 연산을 위해 1차원 값을 비슷하게 인코딩합니다
 
 ```ipython
 In [128]: pd.Categorical(x)

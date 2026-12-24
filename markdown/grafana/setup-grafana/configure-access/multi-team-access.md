@@ -80,7 +80,7 @@ Grafana 인스턴스를 배포한 후 다음을 수행합니다.
 
 #### 인스턴스 수준의 리소스
 
-서비스 계정, 알림 연락 지점, [Fleet Management 수집기](https://grafana.com/docs/grafana-cloud/send-data/fleet-management/) 및 기타 기능 리소스 같은 일부 Grafana 리소스는 팀에 연결되지 않고 스택 수준에서 관리됩니다. 이러한 유형의 리소스에 대해서는 팀에 고정 역할을 신중하게 할당하세요.
+서비스 계정, 알림 수신 지점, [Fleet Management 수집기](https://grafana.com/docs/grafana-cloud/send-data/fleet-management/) 및 기타 기능 리소스 같은 일부 Grafana 리소스는 팀에 연결되지 않고 스택 수준에서 관리됩니다. 이러한 유형의 리소스에 대해서는 팀에 고정 역할을 신중하게 할당하세요.
 
 예를 들어 [Frontend Observability](https://grafana.com/docs/grafana-cloud/monitor-applications/frontend-observability/)에서 작업하는 사용자가 서비스를 만들고 관리하려면 writer 고정 역할이 필요합니다.
 

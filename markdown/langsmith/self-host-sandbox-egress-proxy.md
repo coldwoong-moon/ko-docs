@@ -38,7 +38,7 @@
 
 !!! note
 
-    샌드박스를 [별도의 클러스터](https://docs.langchain.com/langsmith/self-host-sandbox-separate-cluster)에서 실행한다면 대신 `langsmith-sandbox` 차트에서 프록시를 구성하세요. `sandbox_egress_proxy_url` 키로 Secret에 URL을 추가하고, `authProxy.httpProxy.noProxy`를 설정하고, 사설 CA를 `config.customCa`에 추가하세요. 외부 런타임을 사용하면 `langsmith` 차트는 `sandboxes.authProxy.httpProxy`를 렌더링하지 못하고 실패합니다.
+    샌드박스를 [별도의 클러스터](self-host-sandbox-separate-cluster.md)에서 실행한다면 대신 `langsmith-sandbox` 차트에서 프록시를 구성하세요. `sandbox_egress_proxy_url` 키로 Secret에 URL을 추가하고, `authProxy.httpProxy.noProxy`를 설정하고, 사설 CA를 `config.customCa`에 추가하세요. 외부 런타임을 사용하면 `langsmith` 차트는 `sandboxes.authProxy.httpProxy`를 렌더링하지 못하고 실패합니다.
 
 샌드박스 이그레스를 정방향 프록시로 라우팅하려면 다음과 같이 하세요.
 

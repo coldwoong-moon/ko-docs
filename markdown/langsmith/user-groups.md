@@ -4,7 +4,7 @@
 
 조직 구성원을 사용자 그룹에 넣은 다음, 각 사용자 그룹이 접근할 수 있는 워크스페이스에서 역할과 접근 정책을 부여합니다.
 
-사용자 그룹은 팀처럼 함께 관리하는 조직 구성원의 집합입니다. 사용자 그룹에 여러 워크스페이스에 대한 접근 권한을 부여하고, 워크스페이스마다 특정 역할을 지정할 수 있습니다. 해당 워크스페이스에 속한 사용자 그룹 구성원은 그곳에서 사용자 그룹의 역할을 받습니다. 사용자 그룹은 [역할 기반 접근 제어(RBAC)](rbac.md)와 [속성 기반 접근 제어(ABAC)](https://docs.langchain.com/langsmith/abac)를 기반으로 합니다.
+사용자 그룹은 팀처럼 함께 관리하는 조직 구성원의 집합입니다. 사용자 그룹에 여러 워크스페이스에 대한 접근 권한을 부여하고, 워크스페이스마다 특정 역할을 지정할 수 있습니다. 해당 워크스페이스에 속한 사용자 그룹 구성원은 그곳에서 사용자 그룹의 역할을 받습니다. 사용자 그룹은 [역할 기반 접근 제어(RBAC)](rbac.md)와 [어트리뷰트 기반 접근 제어(ABAC)](abac.md)를 기반으로 합니다.
 
 !!! note
 
@@ -12,13 +12,13 @@
 
 ## 접근 규칙
 
-워크스페이스에서 사용자의 권한은 사용자 자신의 [워크스페이스 역할](rbac.md#workspace-roles)과 사용자가 속한 각 사용자 그룹의 역할을 합한 것입니다. [접근 정책](https://docs.langchain.com/langsmith/abac)은 이러한 역할과 사용자 그룹 자체에서 올 수 있습니다. 일치하는 거부 정책이 먼저 적용되며, 역할이 무엇을 허용하든 접근을 차단합니다. 평가 순서는 [ABAC가 RBAC와 함께 동작하는 방식](https://docs.langchain.com/langsmith/abac#how-abac-works-with-rbac)을 참고하세요.
+워크스페이스에서 사용자의 권한은 사용자 자신의 [워크스페이스 역할](rbac.md#workspace-roles)과 사용자가 속한 각 사용자 그룹의 역할을 합한 것입니다. [접근 정책](abac.md)은 이러한 역할과 사용자 그룹 자체에서 올 수 있습니다. 일치하는 거부 정책이 먼저 적용되며, 역할이 무엇을 허용하든 접근을 차단합니다. 평가 순서는 [ABAC가 RBAC와 함께 동작하는 방식](abac.md#how-abac-works-with-rbac)을 참고하세요.
 
 사용자 그룹의 역할은 워크스페이스에 속한 구성원에게만 적용됩니다. 사용자 그룹에 접근 권한을 부여해도 워크스페이스에 누구도 추가되지 않습니다. 사용자 그룹 구성원에게 접근 권한을 주려면 [워크스페이스에 사용자를 추가](set-up-hierarchy.md#set-up-a-workspace)하거나 [ID 제공자에서 사용자 그룹을 동기화](#sync-user-group-members-from-your-identity-provider)하세요.
 
 ## 시작하기 전에
 
-- 조직에 [RBAC](rbac.md)와 [ABAC](https://docs.langchain.com/langsmith/abac)가 활성화되어 있는지 확인하세요. ABAC가 없으면 사용자 그룹 접근 정책은 효과가 없습니다.
+- 조직에 [RBAC](rbac.md)와 [ABAC](abac.md)가 활성화되어 있는지 확인하세요. ABAC가 없으면 사용자 그룹 접근 정책은 효과가 없습니다.
 - 셀프 호스팅 배포는 아래를 참고하세요.
 
 ## 셀프 호스팅 배포에서 사용자 그룹 활성화하기
@@ -43,7 +43,7 @@
         value: "true"
     ```
 
-UI에서 사용자 그룹을 관리하려면 조직에 [ABAC가 활성화](https://docs.langchain.com/langsmith/abac#enable-abac-on-a-self-hosted-deployment)되어 있어야 합니다.
+UI에서 사용자 그룹을 관리하려면 조직에 [ABAC가 활성화](abac.md#enable-abac-on-a-self-hosted-deployment)되어 있어야 합니다.
 
 ## 사용자 그룹 만들기
 
@@ -81,7 +81,7 @@ LangSmith는 변경 사항을 함께 저장합니다. 하나가 실패하면 다
 
 ### 접근 정책
 
-[접근 정책](https://docs.langchain.com/langsmith/abac#access-policy-structure)을 연결하려면 **+ Attach policy**를 클릭하세요. 사용자 그룹의 접근 정책은 사용자 그룹이 접근할 수 있는 모든 워크스페이스에서 구성원에게 적용되고, [워크스페이스 전용 구성원](#add-workspace-only-members-and-policies)에게는 추가된 워크스페이스에서 적용됩니다.
+[접근 정책](abac.md#access-policy-structure)을 연결하려면 **+ Attach policy**를 클릭하세요. 사용자 그룹의 접근 정책은 사용자 그룹이 접근할 수 있는 모든 워크스페이스에서 구성원에게 적용되고, [워크스페이스 전용 구성원](#add-workspace-only-members-and-policies)에게는 추가된 워크스페이스에서 적용됩니다.
 
 사용자 그룹의 정책을 하나의 워크스페이스로 제한하려면 `workspace_id`를 설정해 [API](#manage-user-groups-with-the-api)로 연결하세요. 사용자 그룹에 그 워크스페이스에 대한 접근 권한이 있어야 하고, 본인이 그 워크스페이스의 구성원이어야 합니다. 사용자 그룹 대화 상자에는 이러한 정책이 적용되는 워크스페이스가 표시됩니다.
 
@@ -112,7 +112,7 @@ LangSmith는 변경 사항을 함께 저장합니다. 하나가 실패하면 다
 
 ## ID 제공자에서 사용자 그룹 구성원 동기화하기
 
-사용자 그룹을 ID 제공자(IdP)의 그룹에 연결하면 LangSmith가 그 그룹을 기준으로 사용자 그룹의 구성원을 설정합니다. 동기화는 [SCIM](user-management.md#set-up-scim-for-your-organization)과 [SSO Groups Sync](user-management.md#sso-groups-sync-alternative)에서 동작합니다. 워크스페이스 전용 구성원은 동기화되지 않습니다. 기존 이름 규칙 그룹을 사용자 그룹으로 옮기려면 [사용자 그룹으로 마이그레이션하기](https://docs.langchain.com/langsmith/migrate-to-user-groups)를 참고하세요.
+사용자 그룹을 ID 제공자(IdP)의 그룹에 연결하면 LangSmith가 그 그룹을 기준으로 사용자 그룹의 구성원을 설정합니다. 동기화는 [SCIM](user-management.md#set-up-scim-for-your-organization)과 [SSO Groups Sync](user-management.md#sso-groups-sync-alternative)에서 동작합니다. 워크스페이스 전용 구성원은 동기화되지 않습니다. 기존 이름 규칙 그룹을 사용자 그룹으로 옮기려면 [사용자 그룹으로 마이그레이션하기](migrate-to-user-groups.md)를 참고하세요.
 
 사용자 그룹을 동기화하려면 다음과 같이 하세요.
 
@@ -149,17 +149,17 @@ LangSmith는 변경 사항을 함께 저장합니다. 하나가 실패하면 다
 | 워크스페이스 전용 구성원과 정책 보기 | [Workspace Viewer](rbac.md#workspace-viewer) |
 | 워크스페이스 전용 구성원과 정책 추가 또는 제거 | [Workspace Admin](rbac.md#workspace-admin) |
 
-[사용자 지정 역할](rbac.md#custom-roles)은 `workspaces:user-groups:*` 권한을 가질 수 있습니다. 각 작업이 확인하는 권한은 [작업 레퍼런스](https://docs.langchain.com/langsmith/organization-workspace-operations#workspace-user-groups)를 참고하세요.
+[사용자 지정 역할](rbac.md#custom-roles)은 `workspaces:user-groups:*` 권한을 가질 수 있습니다. 각 작업이 확인하는 권한은 [작업 레퍼런스](organization-workspace-operations.md#workspace-user-groups)를 참고하세요.
 
 ## API로 사용자 그룹 관리하기
 
-사용자 그룹 엔드포인트는 `/api/v1/platform/orgs/current/user-groups` 아래에 있습니다. [감사 로그](https://docs.langchain.com/langsmith/audit-logs#tracked-operations-reference)는 사용자 그룹의 각 변경을 기록합니다.
+사용자 그룹 엔드포인트는 `/api/v1/platform/orgs/current/user-groups` 아래에 있습니다. [감사 로그](audit-logs.md#tracked-operations-reference)는 사용자 그룹의 각 변경을 기록합니다.
 
 ## 함께 보기
 
-- LLM Gateway 정책: 공유 [지출](https://docs.langchain.com/langsmith/llm-gateway-spend-policies) 및 [속도 제한](llm-gateway-rate-limit-policies.md)을 설정하고, [모델 접근](llm-gateway-model-access-policies.md)을 제어하고, 그룹 구성원에게 [데이터 정책](llm-gateway-data-policy.md)을 적용합니다.
+- LLM Gateway 정책: 공유 [지출](llm-gateway-spend-policies.md) 및 [속도 제한](llm-gateway-rate-limit-policies.md)을 설정하고, [모델 접근](llm-gateway-model-access-policies.md)을 제어하고, 그룹 구성원에게 [데이터 정책](llm-gateway-data-policy.md)을 적용합니다.
 - [역할 기반 접근 제어](rbac.md)
-- [속성 기반 접근 제어](https://docs.langchain.com/langsmith/abac)
+- [어트리뷰트 기반 접근 제어](abac.md)
 - [사용자 관리](user-management.md)
-- [조직 및 워크스페이스 작업 레퍼런스](https://docs.langchain.com/langsmith/organization-workspace-operations)
-- [감사 로그](https://docs.langchain.com/langsmith/audit-logs)
+- [조직 및 워크스페이스 작업 레퍼런스](organization-workspace-operations.md)
+- [감사 로그](audit-logs.md)

@@ -13,7 +13,7 @@ Microsoft SQL Server 쿼리 편집기에는 두 가지 모드가 있습니다.
 
 편집기 모드를 전환하려면 오른쪽 위에서 해당하는 **Builder** 또는 **Code** 탭을 선택합니다.
 
-[Image: MSSQL 쿼리 빌더](https://grafana.com/media/mssql/mssql-query-editor-v12.png)
+[그림: MSSQL 쿼리 빌더](https://grafana.com/media/mssql/mssql-query-editor-v12.png)
 
 !!! warning
 
@@ -30,7 +30,7 @@ Microsoft SQL Server 쿼리 편집기에는 두 가지 모드가 있습니다.
 
 **Builder 모드**를 사용하면 시각적 인터페이스로 쿼리를 작성할 수 있습니다. 이 모드는 안내가 있는 쿼리 경험을 선호하거나 SQL을 막 시작한 사용자에게 적합합니다.
 
-[Image: MSSQL Builder 모드>](https://grafana.com/media/docs/mssql/mssql-builder-mode-v12.png)
+[그림: MSSQL Builder 모드>](https://grafana.com/media/docs/mssql/mssql-builder-mode-v12.png)
 
 다음 구성 요소는 T-SQL 쿼리를 작성하는 데 도움을 줍니다.
 
@@ -163,7 +163,7 @@ SELECT
 SELECT * FROM [mssql_types]
 ```
 
-[Image: mssql_table_query.png](https://grafana.com/static/img/docs/v51/mssql_table_query.png)
+[그림: mssql_table_query.png](https://grafana.com/static/img/docs/v51/mssql_table_query.png)
 
 쿼리에서 `AS` 키워드를 사용하여 별칭을 정의하면 열이나 테이블의 이름을 바꿀 수 있습니다.
 
@@ -176,7 +176,7 @@ FROM
   [mssql_types]
 ```
 
-[Image: mssql_table_result.png](https://grafana.com/static/img/docs/v51/mssql_table_result.png)
+[그림: mssql_table_result.png](https://grafana.com/static/img/docs/v51/mssql_table_result.png)
 
 ## 시계열 쿼리
 
@@ -200,7 +200,7 @@ select 절에서 매크로 지원을 활성화하여 시계열 쿼리를 만들 
 **Data operations** 드롭다운을 사용하여 `$__timeGroup`이나 `$__timeGroupAlias` 같은 매크로를 선택합니다.
 **Column** 드롭다운에서 시간 열을, **Interval** 드롭다운에서 시간 간격을 선택하여 시계열 쿼리를 만듭니다.
 
-[Image: SQL 쿼리 빌더 시계열 쿼리](https://grafana.com/media/docs/grafana/data-sources/screenshot-sql-builder-time-series-query.png)
+[그림: SQL 쿼리 빌더 시계열 쿼리](https://grafana.com/media/docs/grafana/data-sources/screenshot-sql-builder-time-series-query.png)
 
 **Data operations**에 사용자 지정 값을 추가할 수도 있습니다.
 예를 들어 드롭다운 목록에 없는 함수를 추가할 수 있습니다.
@@ -313,7 +313,7 @@ Microsoft SQL Server 쿼리를 어노테이션 소스로 사용하여 대시보�
 
     Grafana 매크로 함수는 저장 프로시저 안에서 작동하지 않습니다.
 
-[Image: mssql_metrics_graph.png](https://grafana.com/static/img/docs/v51/mssql_metrics_graph.png)
+[그림: mssql_metrics_graph.png](https://grafana.com/static/img/docs/v51/mssql_metrics_graph.png)
 
 다음 예제에서 데이터베이스 테이블은 [시계열 쿼리](#time-series-queries)에 정의되어 있습니다. `valueOne`, `valueTwo`, `measurement` 열의 모든 조합처럼 그래프 패널에 네 개의 시리즈를 시각화하려 한다고 가정합니다. 오른쪽의 그래프 패널은 달성하려는 결과를 보여 줍니다. 이를 해결하려면 두 개의 쿼리를 사용해야 합니다.
 

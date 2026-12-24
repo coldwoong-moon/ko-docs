@@ -6,12 +6,12 @@ polynomial 패키지가 제공하는 편의 클래스는 다음과 같습니다.
 
 | 이름 | 제공하는 것 |
 | --- | --- |
-| `Polynomial` | 거듭제곱 급수 |
-| `Chebyshev` | 체비쇼프 급수 |
-| `Legendre` | 르장드르 급수 |
-| `Laguerre` | 라게르 급수 |
-| `Hermite` | 에르미트 급수 |
-| `HermiteE` | HermiteE 급수 |
+| [`Polynomial`](https://numpy.org/doc/2.5/reference/generated/numpy.polynomial.polynomial.Polynomial.html) | 거듭제곱 급수 |
+| [`Chebyshev`](https://numpy.org/doc/2.5/reference/generated/numpy.polynomial.chebyshev.Chebyshev.html) | 체비쇼프 급수 |
+| [`Legendre`](https://numpy.org/doc/2.5/reference/generated/numpy.polynomial.legendre.Legendre.html) | 르장드르 급수 |
+| [`Laguerre`](https://numpy.org/doc/2.5/reference/generated/numpy.polynomial.laguerre.Laguerre.html) | 라게르 급수 |
+| [`Hermite`](https://numpy.org/doc/2.5/reference/generated/numpy.polynomial.hermite.Hermite.html) | 에르미트 급수 |
+| [`HermiteE`](https://numpy.org/doc/2.5/reference/generated/numpy.polynomial.hermite_e.HermiteE.html) | HermiteE 급수 |
 
 여기서 말하는 급수는 대응하는 다항식 기저 함수에 계수를 곱한 것의 유한 합입니다. 예를 들어 거듭제곱 급수는 다음과 같은 모양이며
 

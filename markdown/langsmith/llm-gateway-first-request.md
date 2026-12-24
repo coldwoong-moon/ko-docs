@@ -30,7 +30,7 @@ Simulator에서 LLM Gateway를 통해 첫 요청을 보내고, 코드에서 게�
 
 Simulator는 브라우저에서 게이트웨이를 통해 샘플 요청을 보내므로, 코드를 변경하기 전에 키와 모델이 동작하는지 확인할 수 있습니다.
 
-Simulator는 로그인한 LangSmith 세션으로 요청을 인증할 수 있습니다. 게이트웨이 키를 요구하면 워크스페이스 범위의 LangSmith API 키를 사용하세요. 제공자 키는 [워크스페이스 시크릿](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#add-a-provider-key)으로 LangSmith에 유지됩니다.
+Simulator는 로그인한 LangSmith 세션으로 요청을 인증할 수 있습니다. 게이트웨이 키를 요구하면 워크스페이스 범위의 LangSmith API 키를 사용하세요. 제공자 키는 [워크스페이스 시크릿](llm-gateway-provider-authentication.md#add-a-provider-key)으로 LangSmith에 유지됩니다.
 
 요청을 실행하는 방법은 다음과 같습니다.
 
@@ -82,7 +82,7 @@ Simulator는 로그인한 LangSmith 세션으로 요청을 인증할 수 있습�
 
     이 요청은 Chat Completions [API 형식](llm-gateway-api-formats.md)을 사용합니다. 같은 요청을 Python이나 TypeScript로, 또는 Anthropic Messages나 Responses 형식으로 보내려면 Simulator에서 형식과 언어를 선택한 다음 복사 아이콘을 클릭하세요. 복사된 코드는 배포의 게이트웨이 URL을 사용하지만 브라우저 세션은 사용하지 않습니다. 실행하기 전에 `LANGSMITH_API_KEY`를 설정하세요.
 
-[LangChain](https://docs.langchain.com/oss/python/langchain/overview) 채팅 모델과 [Deep Agents](https://docs.langchain.com/oss/python/deepagents/overview)는 코드를 변경할 필요가 없습니다. `LANGSMITH_API_KEY`와 함께 `LANGSMITH_GATEWAY`를 `true`로 설정하면 프로세스에서 지원되는 모든 채팅 모델이 제공자의 네이티브 API 형식으로 게이트웨이를 호출합니다. 자세한 내용은 [직접 모델 접근](https://docs.langchain.com/langsmith/llm-gateway-direct-model-access#configure-langchain-and-deep-agents)을 참고하세요.
+[LangChain](https://docs.langchain.com/oss/python/langchain/overview) 채팅 모델과 [Deep Agents](https://docs.langchain.com/oss/python/deepagents/overview)는 코드를 변경할 필요가 없습니다. `LANGSMITH_API_KEY`와 함께 `LANGSMITH_GATEWAY`를 `true`로 설정하면 프로세스에서 지원되는 모든 채팅 모델이 제공자의 네이티브 API 형식으로 게이트웨이를 호출합니다. 자세한 내용은 [직접 모델 접근](llm-gateway-direct-model-access.md#configure-langchain-and-deep-agents)을 참고하세요.
 
 ## 트레이스 보기
 
@@ -90,7 +90,7 @@ Simulator에서 응답 옆의 **View trace**를 클릭합니다. 코드에서 �
 
 ## 문제 해결
 
-`401` 및 `403` 오류는 [인증 오류 해결하기](llm-gateway-authentication.md#fix-authentication-errors)를 참고하세요. `424` 오류는 [제공자 자격 증명 오류 해결하기](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#fix-provider-credential-errors)를 참고하세요.
+`401` 및 `403` 오류는 [인증 오류 해결하기](llm-gateway-authentication.md#fix-authentication-errors)를 참고하세요. `424` 오류는 [제공자 자격 증명 오류 해결하기](llm-gateway-provider-authentication.md#fix-provider-credential-errors)를 참고하세요.
 
 Simulator는 권한이 없음을 오류 코드 없이 알립니다.
 
@@ -103,8 +103,8 @@ Simulator는 권한이 없음을 오류 코드 없이 알립니다.
 
 이제 게이트웨이를 통해 요청을 보낼 수 있으니 다른 기능도 살펴보세요.
 
-- [지출 한도 설정하기](https://docs.langchain.com/langsmith/llm-gateway-spend-policies): 워크스페이스나 API 키 같은 범위의 지출을 제한합니다.
-- [모델 라우팅 구성하기](https://docs.langchain.com/langsmith/llm-gateway-fallbacks): **Model Routing** 탭에서 백업 모델을 설정합니다.
+- [지출 한도 설정하기](llm-gateway-spend-policies.md): 워크스페이스나 API 키 같은 범위의 지출을 제한합니다.
+- [모델 라우팅 구성하기](llm-gateway-fallbacks.md): **Model Routing** 탭에서 백업 모델을 설정합니다.
 - [API 형식](llm-gateway-api-formats.md): Chat Completions, Messages 또는 Responses 요청을 보냅니다.
-- [코딩 에이전트 설정하기](https://docs.langchain.com/langsmith/llm-gateway-coding-agents): Claude Code, Codex, Gemini CLI 또는 Deep Agents Code를 게이트웨이를 통해 라우팅합니다.
+- [코딩 에이전트 설정하기](llm-gateway-coding-agents.md): Claude Code, Codex, Gemini CLI 또는 Deep Agents Code를 게이트웨이를 통해 라우팅합니다.
 - [Gateway Credits](llm-gateway-credits.md): 제공자 키 없이 LangChain 호스팅 모델을 호출합니다.

@@ -6,9 +6,9 @@
 
 `numpy.ndarray`를 서브클래싱하는 것은 가능하지만, 분산 계산을 위한 dask 배열이나 GPU 기반 계산을 위한 cupy 배열처럼 동작이 *수정된* 배열을 만드는 것이 목표라면 서브클래싱은 권장하지 않습니다. 대신 numpy의 [디스패치 메커니즘](../user/basics.dispatch.md#basics-dispatch)을 사용하는 것을 권장합니다.
 
-필요하다면 (Python이나 C에서) [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")를 상속할 수 있습니다. 따라서 ndarray는 여러 유용한 클래스의 토대가 될 수 있습니다. 배열 객체를 서브클래싱할지, 아니면 단순히 핵심 배열 구성 요소를 새 클래스의 내부 부품으로 사용할지는 어려운 결정인 경우가 많으며, 단순한 선택의 문제일 수도 있습니다. NumPy에는 새 객체가 다른 배열 객체와 상호 작용하는 방식을 단순하게 해 주는 여러 도구가 있으므로 결국 그 선택이 중요하지 않을 수도 있습니다. 이 문제를 단순화하는 한 가지 방법은 관심 있는 객체를 단일 배열로 대체할 수 있는지, 아니면 그 핵심에 실제로 둘 이상의 배열이 필요한지 자문해 보는 것입니다.
+필요하다면 (Python이나 C에서) [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")를 상속할 수 있습니다. 따라서 ndarray는 여러 유용한 클래스의 토대가 될 수 있습니다. 배열 객체를 서브클래싱할지, 아니면 단순히 핵심 배열 구성 요소를 새 클래스의 내부 부품으로 사용할지는 어려운 결정인 경우가 많으며, 단순한 선택의 문제일 수도 있습니다. NumPy에는 새 객체가 다른 배열 객체와 상호 작용하는 방식을 단순하게 해 주는 여러 도구가 있으므로 결국 그 선택이 중요하지 않을 수도 있습니다. 이 문제를 단순화하는 한 가지 방법은 관심 있는 객체를 단일 배열로 대체할 수 있는지, 아니면 그 핵심에 실제로 둘 이상의 배열이 필요한지 자문해 보는 것입니다.
 
-[`asarray`](https://numpy.org/doc/2.5/reference/generated/numpy.asarray.html#numpy.asarray "(numpyref에서)")는 항상 기반 클래스 ndarray를 반환합니다. 배열 객체를 사용하는 방식이 ndarray의 어떤 서브클래스든 처리할 수 있다고 확신한다면, [`asanyarray`](https://numpy.org/doc/2.5/reference/generated/numpy.asanyarray.html#numpy.asanyarray "(numpyref에서)")를 사용하여 서브클래스가 서브루틴을 통해 더 깔끔하게 전파되도록 할 수 있습니다. 원칙적으로 서브클래스는 배열의 어떤 측면이든 재정의할 수 있으므로, 엄격한 지침에서는 [`asanyarray`](https://numpy.org/doc/2.5/reference/generated/numpy.asanyarray.html#numpy.asanyarray "(numpyref에서)")가 유용한 경우가 드물 것입니다. 그러나 배열 객체의 서브클래스 대부분은 버퍼 인터페이스나 배열의 어트리뷰트 같은 배열 객체의 특정 측면을 재정의하지 않습니다. 하지만 서브루틴이 배열의 임의의 서브클래스를 처리하지 못할 수 있는 이유를 보여 주는 중요한 예가 하나 있는데, 행렬(matrix)은 “*” 연산자를 요소별 곱셈이 아니라 행렬 곱셈으로 재정의합니다.
+[`asarray`](generated/numpy.asarray.md#numpy.asarray "numpy.asarray")는 항상 기반 클래스 ndarray를 반환합니다. 배열 객체를 사용하는 방식이 ndarray의 어떤 서브클래스든 처리할 수 있다고 확신한다면, [`asanyarray`](https://numpy.org/doc/2.5/reference/generated/numpy.asanyarray.html#numpy.asanyarray "(numpyref에서)")를 사용하여 서브클래스가 서브루틴을 통해 더 깔끔하게 전파되도록 할 수 있습니다. 원칙적으로 서브클래스는 배열의 어떤 측면이든 재정의할 수 있으므로, 엄격한 지침에서는 [`asanyarray`](https://numpy.org/doc/2.5/reference/generated/numpy.asanyarray.html#numpy.asanyarray "(numpyref에서)")가 유용한 경우가 드물 것입니다. 그러나 배열 객체의 서브클래스 대부분은 버퍼 인터페이스나 배열의 어트리뷰트 같은 배열 객체의 특정 측면을 재정의하지 않습니다. 하지만 서브루틴이 배열의 임의의 서브클래스를 처리하지 못할 수 있는 이유를 보여 주는 중요한 예가 하나 있는데, 행렬(matrix)은 “*” 연산자를 요소별 곱셈이 아니라 행렬 곱셈으로 재정의합니다.
 
 ## 특수 어트리뷰트와 메서드
 
@@ -32,23 +32,23 @@ NumPy는 클래스가 사용자 정의할 수 있는 여러 훅을 제공합니�
 
   참고
 
-  우리는 numpy 함수를 (일반화된) Ufunc로 다시 구현할 계획이며, 그렇게 되면 `__array_ufunc__` 메서드로 이 함수들을 재정의할 수 있게 됩니다. 가장 유력한 후보는 [`matmul`](https://numpy.org/doc/2.5/reference/generated/numpy.matmul.html#numpy.matmul "(numpyref에서)")로, 현재는 Ufunc가 아니지만 일반화된 Ufunc(의 집합)로 비교적 쉽게 다시 작성할 수 있습니다. [`median`](https://numpy.org/doc/2.5/reference/generated/numpy.median.html#numpy.median "(numpyref에서)"), [`amin`](https://numpy.org/doc/2.5/reference/generated/numpy.amin.html#numpy.amin "(numpyref에서)"), [`argsort`](https://numpy.org/doc/2.5/reference/generated/numpy.argsort.html#numpy.argsort "(numpyref에서)")와 같은 함수도 마찬가지일 수 있습니다.
+  우리는 numpy 함수를 (일반화된) Ufunc로 다시 구현할 계획이며, 그렇게 되면 `__array_ufunc__` 메서드로 이 함수들을 재정의할 수 있게 됩니다. 가장 유력한 후보는 [`matmul`](generated/numpy.matmul.md#numpy.matmul "numpy.matmul")로, 현재는 Ufunc가 아니지만 일반화된 Ufunc(의 집합)로 비교적 쉽게 다시 작성할 수 있습니다. [`median`](generated/numpy.median.md#numpy.median "numpy.median"), [`amin`](https://numpy.org/doc/2.5/reference/generated/numpy.amin.html#numpy.amin "(numpyref에서)"), [`argsort`](generated/numpy.argsort.md#numpy.argsort "numpy.argsort")와 같은 함수도 마찬가지일 수 있습니다.
 
   `__hash__`와 `__iter__` 같은 Python의 다른 일부 특수 메서드와 마찬가지로, `__array_ufunc__ = None`으로 설정하여 클래스가 ufunc를 지원하지 *않는다*는 것을 나타낼 수 있습니다. `__array_ufunc__ = None`을 설정한 객체에 대해 ufunc를 호출하면 항상 [`TypeError`](../../python/builtins/exceptions.md#TypeError "(in Python v3.15)")가 발생합니다.
 
-  [`__array_ufunc__`](#numpy.class.__array_ufunc__ "numpy.class.__array_ufunc__")의 존재는 `arr`이 `ndarray`이고 `obj`가 사용자 정의 클래스의 인스턴스일 때 `ndarray`가 `arr + obj`와 `arr < obj` 같은 이항 연산을 처리하는 방식에도 영향을 줍니다. 두 가지 가능성이 있습니다. `obj.__array_ufunc__`가 존재하고 None이 아니면 `ndarray.__add__`와 그 동류는 ufunc 장치에 위임합니다. 즉, `arr + obj`는 `np.add(arr, obj)`가 되고, 그다음 [`add`](https://numpy.org/doc/2.5/reference/generated/numpy.add.html#numpy.add "(numpyref에서)")가 `obj.__array_ufunc__`를 호출합니다. 이는 배열처럼 동작하는 객체를 정의하려 할 때 유용합니다.
+  [`__array_ufunc__`](#numpy.class.__array_ufunc__ "numpy.class.__array_ufunc__")의 존재는 `arr`이 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")이고 `obj`가 사용자 정의 클래스의 인스턴스일 때 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")가 `arr + obj`와 `arr < obj` 같은 이항 연산을 처리하는 방식에도 영향을 줍니다. 두 가지 가능성이 있습니다. `obj.__array_ufunc__`가 존재하고 None이 아니면 `ndarray.__add__`와 그 동류는 ufunc 장치에 위임합니다. 즉, `arr + obj`는 `np.add(arr, obj)`가 되고, 그다음 [`add`](generated/numpy.add.md#numpy.add "numpy.add")가 `obj.__array_ufunc__`를 호출합니다. 이는 배열처럼 동작하는 객체를 정의하려 할 때 유용합니다.
 
   반면 `obj.__array_ufunc__`가 None으로 설정되어 있으면 특수한 경우로서 `ndarray.__add__` 같은 특수 메서드가 이를 알아차리고 *무조건* [`TypeError`](../../python/builtins/exceptions.md#TypeError "(in Python v3.15)")를 발생시킵니다. 이는 이항 연산을 통해 배열과 상호 작용하지만 그 자체는 배열이 아닌 객체를 만들려 할 때 유용합니다. 예를 들어 단위 처리 시스템에 “미터” 단위를 나타내는 객체 `m`이 있고, 배열의 단위가 “미터”임을 나타내는 `arr * m` 구문은 지원하고 싶지만 ufunc나 그 밖의 방법으로 배열과 상호 작용하는 것은 원하지 않을 수 있습니다. 이는 `__array_ufunc__ = None`으로 설정하고 `__mul__`과 `__rmul__` 메서드를 정의하면 됩니다. (이는 항상 [`NotImplemented`](../../python/builtins/constants.md#NotImplemented "(in Python v3.15)")를 반환하는 `__array_ufunc__`를 작성하는 것이 `__array_ufunc__ = None`으로 설정하는 것과 똑같지는 않다는 뜻입니다. 전자의 경우 `arr + obj`는 [`TypeError`](../../python/builtins/exceptions.md#TypeError "(in Python v3.15)")를 발생시키지만, 후자의 경우에는 `__radd__` 메서드를 정의하여 이를 막을 수 있습니다.)
 
-  위의 내용은 제자리 연산자에는 해당하지 않으며, 이 경우 `ndarray`는 절대로 [`NotImplemented`](../../python/builtins/constants.md#NotImplemented "(in Python v3.15)")를 반환하지 않습니다. 따라서 `arr += obj`는 항상 [`TypeError`](../../python/builtins/exceptions.md#TypeError "(in Python v3.15)")로 이어집니다. 이는 배열의 경우 제자리 연산을 일반적으로 단순한 역방향 연산으로 대체할 수 없기 때문입니다. (예를 들어 기본적으로 `arr += obj`는 `arr = arr + obj`로 변환되는데, 이렇게 되면 `arr`이 교체되어 제자리 배열 연산에서 기대하는 것과 어긋납니다.)
+  위의 내용은 제자리 연산자에는 해당하지 않으며, 이 경우 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")는 절대로 [`NotImplemented`](../../python/builtins/constants.md#NotImplemented "(in Python v3.15)")를 반환하지 않습니다. 따라서 `arr += obj`는 항상 [`TypeError`](../../python/builtins/exceptions.md#TypeError "(in Python v3.15)")로 이어집니다. 이는 배열의 경우 제자리 연산을 일반적으로 단순한 역방향 연산으로 대체할 수 없기 때문입니다. (예를 들어 기본적으로 `arr += obj`는 `arr = arr + obj`로 변환되는데, 이렇게 되면 `arr`이 교체되어 제자리 배열 연산에서 기대하는 것과 어긋납니다.)
 
   참고
 
   `__array_ufunc__`를 정의하는 경우는 다음과 같습니다.
 
-  - `ndarray`의 서브클래스가 아니라면, ndarray가 하는 것처럼 ufunc에 위임하는 `__add__`와 `__lt__` 같은 특수 메서드를 클래스에 정의하는 것을 권장합니다. 이렇게 하는 쉬운 방법은 `NDArrayOperatorsMixin`을 서브클래싱하는 것입니다.
-  - `ndarray`를 서브클래싱한다면 모든 재정의 로직을 `__array_ufunc__`에 넣고 특수 메서드까지 재정의하지는 않는 것을 권장합니다. 이렇게 하면 클래스 계층이 ufunc 장치와 이항 연산 규칙에 의해 따로따로 결정되지 않고 한 곳에서만 결정됩니다. (이항 연산 규칙은 서브클래스의 특수 메서드를 우선합니다. 한 곳에서만 계층을 결정하도록 강제하는 다른 방법으로 [`__array_ufunc__`](#numpy.class.__array_ufunc__ "numpy.class.__array_ufunc__")를 None으로 설정하는 것이 있지만, 그러면 서브클래스가 ufunc와 전혀 동작하지 않게 되므로 매우 뜻밖이고 혼란스러울 것입니다.)
-  - `ndarray`는 자체 [`__array_ufunc__`](#numpy.class.__array_ufunc__ "numpy.class.__array_ufunc__")를 정의하며, 이는 재정의가 있는 인수가 없으면 ufunc를 평가하고 그렇지 않으면 [`NotImplemented`](../../python/builtins/constants.md#NotImplemented "(in Python v3.15)")를 반환합니다. 이는 [`__array_ufunc__`](#numpy.class.__array_ufunc__ "numpy.class.__array_ufunc__")가 자기 클래스의 인스턴스를 `ndarray`로 변환하는 서브클래스에 유용할 수 있습니다. 그런 서브클래스는 `super().__array_ufunc__(*inputs, **kwargs)`를 사용하여 변환한 것을 슈퍼클래스에 넘기고, 필요하면 역변환한 뒤 최종적으로 결과를 반환할 수 있습니다. 이 방식의 장점은 동작을 확장하는 서브클래스의 계층을 만들 수 있도록 보장한다는 것입니다. 자세한 내용은 [ndarray 서브클래싱](../user/basics.subclassing.md#basics-subclassing)을 참고하세요.
+  - [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")의 서브클래스가 아니라면, ndarray가 하는 것처럼 ufunc에 위임하는 `__add__`와 `__lt__` 같은 특수 메서드를 클래스에 정의하는 것을 권장합니다. 이렇게 하는 쉬운 방법은 `NDArrayOperatorsMixin`을 서브클래싱하는 것입니다.
+  - [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")를 서브클래싱한다면 모든 재정의 로직을 `__array_ufunc__`에 넣고 특수 메서드까지 재정의하지는 않는 것을 권장합니다. 이렇게 하면 클래스 계층이 ufunc 장치와 이항 연산 규칙에 의해 따로따로 결정되지 않고 한 곳에서만 결정됩니다. (이항 연산 규칙은 서브클래스의 특수 메서드를 우선합니다. 한 곳에서만 계층을 결정하도록 강제하는 다른 방법으로 [`__array_ufunc__`](#numpy.class.__array_ufunc__ "numpy.class.__array_ufunc__")를 None으로 설정하는 것이 있지만, 그러면 서브클래스가 ufunc와 전혀 동작하지 않게 되므로 매우 뜻밖이고 혼란스러울 것입니다.)
+  - [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")는 자체 [`__array_ufunc__`](#numpy.class.__array_ufunc__ "numpy.class.__array_ufunc__")를 정의하며, 이는 재정의가 있는 인수가 없으면 ufunc를 평가하고 그렇지 않으면 [`NotImplemented`](../../python/builtins/constants.md#NotImplemented "(in Python v3.15)")를 반환합니다. 이는 [`__array_ufunc__`](#numpy.class.__array_ufunc__ "numpy.class.__array_ufunc__")가 자기 클래스의 인스턴스를 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")로 변환하는 서브클래스에 유용할 수 있습니다. 그런 서브클래스는 `super().__array_ufunc__(*inputs, **kwargs)`를 사용하여 변환한 것을 슈퍼클래스에 넘기고, 필요하면 역변환한 뒤 최종적으로 결과를 반환할 수 있습니다. 이 방식의 장점은 동작을 확장하는 서브클래스의 계층을 만들 수 있도록 보장한다는 것입니다. 자세한 내용은 [ndarray 서브클래싱](../user/basics.subclassing.md#basics-subclassing)을 참고하세요.
 
 **class.__array_function__(*func*, *types*, *args*, *kwargs*)**
   - `func`는 NumPy의 공개 API가 노출하는 임의의 콜러블이며, `func(*args, **kwargs)` 형태로 호출된 것입니다.
@@ -112,7 +112,7 @@ NumPy는 클래스가 사용자 정의할 수 있는 여러 훅을 제공합니�
   `__array_ufunc__`의 현재 동작과 한 가지 다른 점은 NumPy가 고유한 타입마다 *첫 번째* 인수에 대해서만 `__array_function__`을 호출한다는 것입니다. 이는 Python의 [반사된 메서드 호출 규칙](https://docs.python.org/3/reference/datamodel.html#object.__ror__)과 일치하며, 오버로드된 인수가 많을 때에도 오버로드 검사가 받아들일 만한 성능을 내도록 보장합니다.
 
 **class.__array_finalize__(*obj*)**
-  이 메서드는 시스템이 *obj*로부터 새 배열을 내부적으로 할당할 때마다 호출됩니다. 여기서 *obj*는 `ndarray`의 서브클래스(서브타입)입니다. 생성 후에 *self*의 어트리뷰트를 변경하거나(예를 들어 2차원 행렬임을 보장하기 위해) “부모”로부터 메타 정보를 갱신하는 데 사용할 수 있습니다. 서브클래스는 아무 일도 하지 않는 이 메서드의 기본 구현을 상속합니다.
+  이 메서드는 시스템이 *obj*로부터 새 배열을 내부적으로 할당할 때마다 호출됩니다. 여기서 *obj*는 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")의 서브클래스(서브타입)입니다. 생성 후에 *self*의 어트리뷰트를 변경하거나(예를 들어 2차원 행렬임을 보장하기 위해) “부모”로부터 메타 정보를 갱신하는 데 사용할 수 있습니다. 서브클래스는 아무 일도 하지 않는 이 메서드의 기본 구현을 상속합니다.
 
 **class.__array_wrap__(*array*, *context=None*, *return_scalar=False*)**
   모든 [ufunc](../user/basics.ufuncs.md#ufuncs-output-type)의 끝에서, 배열 우선순위가 가장 높은 입력 객체에 대해 또는 출력 객체가 지정된 경우 그 출력 객체에 대해 이 메서드가 호출됩니다. ufunc가 계산한 배열이 전달되고, 반환된 것이 무엇이든 사용자에게 전달됩니다. 서브클래스는 배열을 객체의 클래스의 새 인스턴스로 변환하는 이 메서드의 기본 구현을 상속합니다. 서브클래스는 이 메서드를 사용하여 배열을 사용자에게 반환하기 전에 출력 배열을 서브클래스의 인스턴스로 변환하고 메타데이터를 갱신할 수 있습니다.
@@ -123,7 +123,7 @@ NumPy는 클래스가 사용자 정의할 수 있는 여러 훅을 제공합니�
 
   참고
 
-  언젠가는 ufunc의 경우 [`__array_ufunc__`](#numpy.class.__array_ufunc__ "numpy.class.__array_ufunc__")를(그리고 [`numpy.squeeze`](https://numpy.org/doc/2.5/reference/generated/numpy.squeeze.html#numpy.squeeze "(numpyref에서)") 같은 다른 몇 가지 함수의 경우 [`__array_function__`](#numpy.class.__array_function__ "numpy.class.__array_function__")을) 사용하도록 하고 이 메서드를 사용 중단할 수 있기를 바랍니다.
+  언젠가는 ufunc의 경우 [`__array_ufunc__`](#numpy.class.__array_ufunc__ "numpy.class.__array_ufunc__")를(그리고 [`numpy.squeeze`](generated/numpy.squeeze.md#numpy.squeeze "numpy.squeeze") 같은 다른 몇 가지 함수의 경우 [`__array_function__`](#numpy.class.__array_function__ "numpy.class.__array_function__")을) 사용하도록 하고 이 메서드를 사용 중단할 수 있기를 바랍니다.
 
 **class.__array_priority__**
   이 어트리뷰트의 값은 반환할 객체의 Python 타입에 둘 이상의 가능성이 있는 상황에서 어떤 타입의 객체를 반환할지 결정하는 데 사용됩니다. 서브클래스는 이 어트리뷰트의 기본값 0.0을 상속합니다.
@@ -176,7 +176,7 @@ NumPy는 클래스가 사용자 정의할 수 있는 여러 훅을 제공합니�
   DiagonalArray(N=5, value=1)
   ```
 
-  [`numpy.array`](https://numpy.org/doc/2.5/reference/generated/numpy.array.html#numpy.array "(numpyref에서)")나 [`numpy.asarray`](https://numpy.org/doc/2.5/reference/generated/numpy.asarray.html#numpy.asarray "(numpyref에서)")를 사용하여 numpy 배열로 변환할 수 있으며, 이 함수들은 `__array__` 메서드를 호출하여 표준 `numpy.ndarray`를 얻습니다.
+  [`numpy.array`](generated/numpy.array.md#numpy.array "numpy.array")나 [`numpy.asarray`](generated/numpy.asarray.md#numpy.asarray "numpy.asarray")를 사용하여 numpy 배열로 변환할 수 있으며, 이 함수들은 `__array__` 메서드를 호출하여 표준 `numpy.ndarray`를 얻습니다.
 
   ```python
   >>> np.asarray(arr)
@@ -236,7 +236,7 @@ NumPy는 클래스가 사용자 정의할 수 있는 여러 훅을 제공합니�
    | [`matrix.T`](https://numpy.org/doc/2.5/reference/generated/numpy.matrix.T.html#numpy.matrix.T "(numpyref에서)") | 행렬의 전치를 반환합니다. |
    | [`matrix.H`](https://numpy.org/doc/2.5/reference/generated/numpy.matrix.H.html#numpy.matrix.H "(numpyref에서)") | *self*의 (복소) 켤레 전치를 반환합니다. |
    | [`matrix.I`](https://numpy.org/doc/2.5/reference/generated/numpy.matrix.I.html#numpy.matrix.I "(numpyref에서)") | 가역인 *self*의 (곱셈에 대한) 역행렬을 반환합니다. |
-   | [`matrix.A`](https://numpy.org/doc/2.5/reference/generated/numpy.matrix.A.html#numpy.matrix.A "(numpyref에서)") | *self*를 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)") 객체로 반환합니다. |
+   | [`matrix.A`](https://numpy.org/doc/2.5/reference/generated/numpy.matrix.A.html#numpy.matrix.A "(numpyref에서)") | *self*를 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray") 객체로 반환합니다. |
 
 경고
 
@@ -283,7 +283,7 @@ matrix([[4.17022005e-01, 3.02332573e-01, 1.86260211e-01],
 
 메모리 맵 파일은 레이아웃이 규칙적인 큰 파일의 작은 부분을, 전체 파일을 메모리로 읽지 않고 읽거나 수정하는 데 유용합니다. ndarray의 단순한 서브클래스가 배열의 데이터 버퍼로 메모리 맵 파일을 사용합니다. 작은 파일의 경우 전체 파일을 메모리로 읽는 오버헤드는 대체로 크지 않지만, 큰 파일의 경우 메모리 매핑을 사용하면 상당한 자원을 절약할 수 있습니다.
 
-메모리 맵 파일 배열에는 (ndarray에서 상속한 것 외에) 메서드가 하나 더 있습니다. `.flush()`인데, 배열의 변경 사항이 실제로 디스크에 기록되도록 하려면 사용자가 직접 호출해야 합니다.
+메모리 맵 파일 배열에는 (ndarray에서 상속한 것 외에) 메서드가 하나 더 있습니다. [`.flush()`](https://numpy.org/doc/2.5/reference/generated/numpy.memmap.flush.html)인데, 배열의 변경 사항이 실제로 디스크에 기록되도록 하려면 사용자가 직접 호출해야 합니다.
 
 |  |  |
 | --- | --- |
@@ -323,11 +323,11 @@ matrix([[4.17022005e-01, 3.02332573e-01, 1.86260211e-01],
 
 참고
 
-[`chararray`](https://numpy.org/doc/2.5/reference/generated/numpy.char.chararray.html#numpy.char.chararray "(numpyref에서)") 클래스는 Numarray와의 하위 호환성을 위해 존재하며, 새로운 개발에는 권장하지 않습니다. numpy 1.4부터 문자열 배열이 필요하다면 [`dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)")이 [`object_`](arrays.scalars.md#numpy.object_ "numpy.object_"), [`bytes_`](arrays.scalars.md#numpy.bytes_ "numpy.bytes_") 또는 [`str_`](arrays.scalars.md#numpy.str_ "numpy.str_")인 배열을 사용하고, 빠른 벡터화된 문자열 연산에는 [`numpy.char`](routines.char.md#module-numpy.char "numpy.char") 모듈의 자유 함수를 사용하는 것을 권장합니다.
+[`chararray`](https://numpy.org/doc/2.5/reference/generated/numpy.char.chararray.html#numpy.char.chararray "(numpyref에서)") 클래스는 Numarray와의 하위 호환성을 위해 존재하며, 새로운 개발에는 권장하지 않습니다. numpy 1.4부터 문자열 배열이 필요하다면 [`dtype`](generated/numpy.dtype.md#numpy.dtype "numpy.dtype")이 [`object_`](arrays.scalars.md#numpy.object_ "numpy.object_"), [`bytes_`](arrays.scalars.md#numpy.bytes_ "numpy.bytes_") 또는 [`str_`](arrays.scalars.md#numpy.str_ "numpy.str_")인 배열을 사용하고, 빠른 벡터화된 문자열 연산에는 [`numpy.char`](routines.char.md#module-numpy.char "numpy.char") 모듈의 자유 함수를 사용하는 것을 권장합니다.
 
 버전 2.5부터 폐지됨: `numpy.char.chararray`는 사용 중단되었습니다. 대신 문자열 또는 바이트 dtype의 `ndarray`를 사용하세요.
 
-이것은 [`str_`](arrays.scalars.md#numpy.str_ "numpy.str_") 타입 또는 [`bytes_`](arrays.scalars.md#numpy.bytes_ "numpy.bytes_") 타입의 향상된 배열입니다. 이 배열은 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")를 상속하지만, `+`, `*`, `%` 연산을 (브로드캐스팅되는) 요소별 연산으로 특별히 정의합니다. 이 연산들은 문자 타입의 표준 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")에서는 사용할 수 없습니다. 또한 [`chararray`](https://numpy.org/doc/2.5/reference/generated/numpy.char.chararray.html#numpy.char.chararray "(numpyref에서)")에는 모든 표준 [`str`](../../python/builtins/stdtypes.md#str "(in Python v3.15)")(및 [`bytes`](../../python/builtins/stdtypes.md#bytes "(in Python v3.15)")) 메서드가 있으며, 이를 요소별로 실행합니다. chararray를 만드는 가장 쉬운 방법은 아마도 [`self.view(chararray)`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.view.html#numpy.ndarray.view "(numpyref에서)")를 사용하는 것일 텐데, 여기서 *self*는 str 또는 유니코드 데이터 타입의 ndarray입니다. 그러나 `chararray` 생성자를 사용하거나 [`numpy.char.array`](https://numpy.org/doc/2.5/reference/generated/numpy.char.array.html#numpy.char.array "(numpyref에서)") 함수를 통해서도 chararray를 만들 수 있습니다.
+이것은 [`str_`](arrays.scalars.md#numpy.str_ "numpy.str_") 타입 또는 [`bytes_`](arrays.scalars.md#numpy.bytes_ "numpy.bytes_") 타입의 향상된 배열입니다. 이 배열은 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")를 상속하지만, `+`, `*`, `%` 연산을 (브로드캐스팅되는) 요소별 연산으로 특별히 정의합니다. 이 연산들은 문자 타입의 표준 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")에서는 사용할 수 없습니다. 또한 [`chararray`](https://numpy.org/doc/2.5/reference/generated/numpy.char.chararray.html#numpy.char.chararray "(numpyref에서)")에는 모든 표준 [`str`](../../python/builtins/stdtypes.md#str "(in Python v3.15)")(및 [`bytes`](../../python/builtins/stdtypes.md#bytes "(in Python v3.15)")) 메서드가 있으며, 이를 요소별로 실행합니다. chararray를 만드는 가장 쉬운 방법은 아마도 [`self.view(chararray)`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.view.html#numpy.ndarray.view "(numpyref에서)")를 사용하는 것일 텐데, 여기서 *self*는 str 또는 유니코드 데이터 타입의 ndarray입니다. 그러나 [`chararray`](https://numpy.org/doc/2.5/reference/generated/numpy.char.chararray.html) 생성자를 사용하거나 [`numpy.char.array`](https://numpy.org/doc/2.5/reference/generated/numpy.char.array.html#numpy.char.array "(numpyref에서)") 함수를 통해서도 chararray를 만들 수 있습니다.
 
 |  |  |
 | --- | --- |
@@ -362,7 +362,7 @@ pandas DataFrame은 레코드 배열보다 강력합니다. 가능하면 대신 
 
 ## 표준 컨테이너 클래스
 
-하위 호환성을 위해, 그리고 표준 “컨테이너” 클래스로서 Numeric의 UserArray를 NumPy로 가져와 `numpy.lib.user_array.container`라는 이름을 붙였습니다. 컨테이너 클래스는 self.array 어트리뷰트가 ndarray인 Python 클래스입니다. 다중 상속은 ndarray 자체보다 numpy.lib.user_array.container를 사용하는 편이 아마도 더 쉬우므로 기본적으로 포함되어 있습니다. 가능하면 ndarray 클래스를 직접 사용할 것을 권장하므로, 여기서는 이 클래스가 있다는 것을 언급하는 것 이상으로는 문서화하지 않습니다.
+하위 호환성을 위해, 그리고 표준 “컨테이너” 클래스로서 Numeric의 UserArray를 NumPy로 가져와 [`numpy.lib.user_array.container`](https://numpy.org/doc/2.5/reference/generated/numpy.lib.user_array.container.html)라는 이름을 붙였습니다. 컨테이너 클래스는 self.array 어트리뷰트가 ndarray인 Python 클래스입니다. 다중 상속은 ndarray 자체보다 numpy.lib.user_array.container를 사용하는 편이 아마도 더 쉬우므로 기본적으로 포함되어 있습니다. 가능하면 ndarray 클래스를 직접 사용할 것을 권장하므로, 여기서는 이 클래스가 있다는 것을 언급하는 것 이상으로는 문서화하지 않습니다.
 
 |  |  |
 | --- | --- |

@@ -55,7 +55,7 @@ True
 True
 ```
 
-NumPy는 의도적으로 바이트 순서를 항상 보존하려고 하지 않으며, 예를 들어 [`numpy.concatenate`](https://numpy.org/doc/2.5/reference/generated/numpy.concatenate.html#numpy.concatenate "(numpyref에서)")에서는 네이티브 바이트 순서로 변환합니다.
+NumPy는 의도적으로 바이트 순서를 항상 보존하려고 하지 않으며, 예를 들어 [`numpy.concatenate`](../reference/generated/numpy.concatenate.md#numpy.concatenate "numpy.concatenate")에서는 네이티브 바이트 순서로 변환합니다.
 
 ## 바이트 순서 변경하기
 

@@ -10,7 +10,7 @@ NA는 널 허용 dtype에서 결측값을 나타내는 방법입니다(아래 �
 
 |  |  |
 | --- | --- |
-| [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)") | NA("not available") 결측값 표시자입니다. |
+| [`NA`](api/pandas.NA.md#pandas.NA "pandas.NA") | NA("not available") 결측값 표시자입니다. |
 
 NaT는 timedelta와 datetime 데이터의 결측값입니다(아래 참고).
 

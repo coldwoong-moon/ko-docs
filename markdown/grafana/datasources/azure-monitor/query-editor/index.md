@@ -41,7 +41,7 @@ Azure Monitor Metrics는 [지원되는 리소스](https://docs.microsoft.com/en-
 Monitor Metrics는 숫자 데이터만 특정 구조로 저장하는 가벼운 형식을 사용하고 실시간에 가까운 시나리오를 지원하므로 문제를 빠르게 감지하는 데 유용합니다.
 반면 Azure Monitor Logs는 각각 고유한 구조를 가진 다양한 데이터 유형을 저장할 수 있습니다.
 
-[Image: 시간에 따른 CPU 백분율을 시각화하는 Azure Monitor Metrics 샘플 쿼리](https://grafana.com/static/img/docs/azure-monitor/query-editor-metrics.png)
+[그림: 시간에 따른 CPU 백분율을 시각화하는 Azure Monitor Metrics 샘플 쿼리](https://grafana.com/static/img/docs/azure-monitor/query-editor-metrics.png)
 
 ### Metrics 쿼리 만들기
 
@@ -67,7 +67,7 @@ Monitor Metrics는 숫자 데이터만 특정 구조로 저장하는 가벼운 �
 1. 차원이 여러 개인 메트릭의 경우 반환된 메트릭을 분할하고 필터링할 수 있습니다.
     예를 들어 Application Insights 종속성 호출 메트릭은 성공한 호출과 실패한 호출에 대해 여러 시계열을 반환할 수 있습니다.
 
-[Image: 차원을 보여 주는 Azure Monitor Metrics 스크린샷](https://grafana.com/static/img/docs/azure-monitor/query-editor-metrics-dimensions.png)
+[그림: 차원을 보여 주는 Azure Monitor Metrics 스크린샷](https://grafana.com/static/img/docs/azure-monitor/query-editor-metrics-dimensions.png)
 
 사용 가능한 옵션은 선택한 메트릭과 관련된 항목에 따라 달라집니다.
 
@@ -116,13 +116,13 @@ KQL을 사용하여 Logs 데이터에 대한 복잡한 분석을 수행할 수�
 
 Azure Monitor 데이터 소스는 [Basic Logs](https://learn.microsoft.com/en-us/azure/azure-monitor/logs/basic-logs-query?tabs=portal-1) 테이블 쿼리도 지원합니다(Log Analytics 작업 영역에 있는 경우). 이 기능은 데이터 소스 설정에서 활성화해야 합니다.
 
-[Image: 성공한 요청과 실패한 요청을 비교하는 Azure Monitor Logs 샘플 쿼리](https://grafana.com/static/img/docs/azure-monitor/query-editor-logs.png)
+[그림: 성공한 요청과 실패한 요청을 비교하는 Azure Monitor Logs 샘플 쿼리](https://grafana.com/static/img/docs/azure-monitor/query-editor-logs.png)
 
-### Logs 쿼리 빌더(공개 미리 보기)
+### Logs 쿼리 빌더(공개 프리뷰)
 
 !!! note
 
-    Logs 쿼리 빌더는 [공개 미리 보기 기능](https://grafana.com/docs/release-life-cycle/)입니다. 모든 Grafana 환경에서 활성화되어 있지는 않을 수 있습니다.
+    Logs 쿼리 빌더는 [공개 프리뷰 기능](https://grafana.com/docs/release-life-cycle/)입니다. 모든 Grafana 환경에서 활성화되어 있지는 않을 수 있습니다.
 
 Logs 쿼리 빌더는 KQL을 작성하지 않고 Azure Monitor Logs 쿼리를 작성할 수 있는 시각적 인터페이스를 제공합니다. KQL을 처음 사용하거나 쿼리를 빠르게 작성하려는 경우에 유용합니다.
 
@@ -284,7 +284,7 @@ AzureActivity
 Azure Resource Graph(ARG)는 환경을 더 효과적으로 관리할 수 있도록 효율적인 리소스 탐색과 여러 구독에 걸친 대규모 쿼리 기능으로 Azure Resource Management를 확장하기 위해 설계된 Azure 서비스입니다.
 ARG를 쿼리하면 복잡한 필터링으로 리소스를 쿼리하고, 거버넌스 요구 사항에 따라 리소스를 반복적으로 탐색하고, 방대한 클라우드 환경에서 정책 적용의 영향을 평가할 수 있습니다.
 
-[Image: 계정의 가상 머신을 나열하는 Azure Resource Graph 샘플 쿼리](https://grafana.com/static/img/docs/azure-monitor/query-editor-arg.png)
+[그림: 계정의 가상 머신을 나열하는 Azure Resource Graph 샘플 쿼리](https://grafana.com/static/img/docs/azure-monitor/query-editor-arg.png)
 
 ### Resource Graph 쿼리 만들기
 

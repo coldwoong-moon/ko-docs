@@ -92,9 +92,9 @@ Out[4]:
 2    3    6
 ```
 
-CoW 규칙이 이를 명시적으로 금지하므로 CoW에서는 더 이상 가능하지 않습니다. 여기에는 단일 열을 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")로 갱신하고 그 변경이 부모 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")으로 전파되는 것에 의존하는 것도 포함됩니다. 이런 종류의 연산을 수행하는 방법은 [연쇄 할당 섹션](#copy-on-write-chained-assignment)을 참고하세요.
+CoW 규칙이 이를 명시적으로 금지하므로 CoW에서는 더 이상 가능하지 않습니다. 여기에는 단일 열을 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")로 갱신하고 그 변경이 부모 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")으로 전파되는 것에 의존하는 것도 포함됩니다. 이런 종류의 연산을 수행하는 방법은 [연쇄 할당 섹션](#copy-on-write-chained-assignment)을 참고하세요.
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에서 선택한 열을 inplace 메서드로 갱신하는 것도 더 이상 동작하지 않습니다.
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에서 선택한 열을 inplace 메서드로 갱신하는 것도 더 이상 동작하지 않습니다.
 
 ```ipython
 In [7]: df = pd.DataFrame({"foo": [1, 2, 3], "bar": [4, 5, 6]})
@@ -151,7 +151,7 @@ Out[15]:
 
 **선택한 열에 설정한 어트리뷰트는 유지되지 않습니다**
 
-이제 열을 선택하면 캐싱된 객체가 아니라 매번 새 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 객체를 반환하므로, 선택한 열에 [`Series.attrs`](https://pandas.pydata.org/docs/reference/api/pandas.Series.attrs.html#pandas.Series.attrs "(pandasref에서)")를 설정해도(예: `df["foo"].attrs[...] = ...`) 이후에 그 열을 선택할 때 더 이상 보이지 않습니다. 이러한 메타데이터는 대신 부모 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 [`attrs`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.attrs.html#pandas.DataFrame.attrs "(pandasref에서)")에 저장하세요.
+이제 열을 선택하면 캐싱된 객체가 아니라 매번 새 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series") 객체를 반환하므로, 선택한 열에 [`Series.attrs`](https://pandas.pydata.org/docs/reference/api/pandas.Series.attrs.html#pandas.Series.attrs "(pandasref에서)")를 설정해도(예: `df["foo"].attrs[...] = ...`) 이후에 그 열을 선택할 때 더 이상 보이지 않습니다. 이러한 메타데이터는 대신 부모 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 [`attrs`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.attrs.html#pandas.DataFrame.attrs "(pandasref에서)")에 저장하세요.
 
 **이제 생성자는 기본적으로 NumPy 배열을 복사합니다**
 
@@ -290,7 +290,7 @@ Copy-on-Write에서는 `loc`을 사용해 이를 수행할 수 있습니다.
 In [35]: df.loc[df["bar"] > 5, "foo"] = 100
 ```
 
-열이 이름으로 주어지고(`loc`) 행이 위치로 주어지면(`iloc`), [`Index.get_loc()`](https://pandas.pydata.org/docs/reference/api/pandas.Index.get_loc.html#pandas.Index.get_loc "(pandasref에서)")을 사용해 열 이름을 위치로 변환하거나 행 위치를 인덱스로 변환해야 합니다. 두 가지 방법 모두 다음 예제에 나와 있습니다.
+열이 이름으로 주어지고(`loc`) 행이 위치로 주어지면(`iloc`), [`Index.get_loc()`](../reference/api/pandas.Index.get_loc.md#pandas.Index.get_loc "pandas.Index.get_loc")을 사용해 열 이름을 위치로 변환하거나 행 위치를 인덱스로 변환해야 합니다. 두 가지 방법 모두 다음 예제에 나와 있습니다.
 
 ```ipython
 In [36]: df = pd.DataFrame({"foo": [1, 2, 3], "bar": [4, 5, 6]})
@@ -309,7 +309,7 @@ Out[39]:
 
 `iloc`을 사용한 방법은 연쇄 할당 `df["foo"].iloc[0] = 100`을 직접 대체하는 반면, `loc`을 사용한 방법은 먼저 위치를 인덱스로 변환한 다음 그 인덱스가 있는 모든 위치를 찾습니다. 후자는 더 많은 작업을 하며 DataFrame의 행 인덱스가 고유한 경우에만 동등합니다.
 
-코드에 이러한 문이 많으면 성능이 저하될 수 있다는 점에 유의하세요. 가능하면 열 전체를 한 번에 갱신하는 것이 좋습니다. 불리언 마스크가 있다면 [`DataFrame.where()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.where.html#pandas.DataFrame.where "(pandasref에서)")가 이 경우에 적합한 또 다른 대안입니다.
+코드에 이러한 문이 많으면 성능이 저하될 수 있다는 점에 유의하세요. 가능하면 열 전체를 한 번에 갱신하는 것이 좋습니다. 불리언 마스크가 있다면 [`DataFrame.where()`](../reference/api/pandas.DataFrame.where.md#pandas.DataFrame.where "pandas.DataFrame.where")가 이 경우에 적합한 또 다른 대안입니다.
 
 ### 읽기 전용 NumPy 배열
 
@@ -397,7 +397,7 @@ In [55]: df.iloc[0, 0] = 100
 
 ### Copy-on-Write 최적화
 
-문제의 객체가 수정될 때까지, 그리고 이 객체가 다른 객체와 데이터를 공유하는 경우에만 복사하도록 미루는 새로운 지연 복사 방식입니다. 이 방식은 기반 데이터의 사본이 필요하지 않은 메서드에 추가되었습니다. 대표적인 예는 `axis=1`에 대한 [`DataFrame.drop()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.drop.html#pandas.DataFrame.drop "(pandasref에서)")과 [`DataFrame.rename()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.rename.html#pandas.DataFrame.rename "(pandasref에서)")입니다.
+문제의 객체가 수정될 때까지, 그리고 이 객체가 다른 객체와 데이터를 공유하는 경우에만 복사하도록 미루는 새로운 지연 복사 방식입니다. 이 방식은 기반 데이터의 사본이 필요하지 않은 메서드에 추가되었습니다. 대표적인 예는 `axis=1`에 대한 [`DataFrame.drop()`](../reference/api/pandas.DataFrame.drop.md#pandas.DataFrame.drop "pandas.DataFrame.drop")과 [`DataFrame.rename()`](../reference/api/pandas.DataFrame.rename.md#pandas.DataFrame.rename "pandas.DataFrame.rename")입니다.
 
 이 메서드들은 Copy-on-Write가 활성화되어 있을 때 뷰를 반환하며, 이는 일반적인 실행에 비해 성능을 상당히 향상합니다.
 
@@ -453,7 +453,7 @@ dtype: str
 dtype: str
 ```
 
-마찬가지로 [`read_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv "(pandasref에서)"), [`read_parquet()`](https://pandas.pydata.org/docs/reference/api/pandas.read_parquet.html#pandas.read_parquet "(pandasref에서)") 등의 함수는 이제 문자열 데이터를 읽을 때 새로운 문자열 dtype을 사용합니다.
+마찬가지로 [`read_csv()`](../reference/api/pandas.read_csv.md#pandas.read_csv "pandas.read_csv"), [`read_parquet()`](../reference/api/pandas.read_parquet.md#pandas.read_parquet "pandas.read_parquet") 등의 함수는 이제 문자열 데이터를 읽을 때 새로운 문자열 dtype을 사용합니다.
 
 현재의 object dtype과 대조적으로 새로운 문자열 dtype은 문자열만 저장합니다. 이는 문자열이 아닌 값을 저장하려고 하면 오류가 발생한다는 뜻이기도 합니다(자세한 내용은 아래 참고).
 
@@ -532,9 +532,9 @@ pandas < 3에서 `dtype="str"`은 본질적으로 object dtype의 별칭으로 �
 
 주의
 
-생성자에서 `dtype="str"`을 사용하는 것은 pandas 2.x와 호환되지만, [`astype()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.astype.html#pandas.Series.astype "(pandasref에서)")에서 dtype으로 지정하면 pandas 2.x에서 결측값도 문자열로 만드는 문제가 생깁니다. 자세한 내용은 [결측값을 보존하는 astype(str)](#string-migration-guide-astype-str) 섹션을 참고하세요.
+생성자에서 `dtype="str"`을 사용하는 것은 pandas 2.x와 호환되지만, [`astype()`](../reference/api/pandas.Series.astype.md#pandas.Series.astype "pandas.Series.astype")에서 dtype으로 지정하면 pandas 2.x에서 결측값도 문자열로 만드는 문제가 생깁니다. 자세한 내용은 [결측값을 보존하는 astype(str)](#string-migration-guide-astype-str) 섹션을 참고하세요.
 
-pandas 2.x와 3.x에 호환되는 방식으로 [`select_dtypes()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.select_dtypes.html#pandas.DataFrame.select_dtypes "(pandasref에서)")를 사용해 문자열 열을 선택하려면 `"str"`을 사용할 수 없습니다. 이는 pandas 3.x에서는 동작하지만 pandas 2.x에서는 오류를 발생시킵니다. 대안으로 `object`(pandas 2.x용)와 `"string"`(pandas 3.x용. 기본 `str` dtype도 선택하며 pandas 2.x에서 오류가 발생하지 않음)을 모두 선택할 수 있습니다.
+pandas 2.x와 3.x에 호환되는 방식으로 [`select_dtypes()`](../reference/api/pandas.DataFrame.select_dtypes.md#pandas.DataFrame.select_dtypes "pandas.DataFrame.select_dtypes")를 사용해 문자열 열을 선택하려면 `"str"`을 사용할 수 없습니다. 이는 pandas 3.x에서는 동작하지만 pandas 2.x에서는 오류를 발생시킵니다. 대안으로 `object`(pandas 2.x용)와 `"string"`(pandas 3.x용. 기본 `str` dtype도 선택하며 pandas 2.x에서 오류가 발생하지 않음)을 모두 선택할 수 있습니다.
 
 ```python
 # can use ``include=["str"]`` for pandas >= 3
@@ -571,14 +571,14 @@ nan
 
 **호환되는 코드를 작성하는 방법은 무엇인가요?**
 
-결측값을 확인할 때는 정확한 값 `None`이나 `np.nan`을 확인하는 대신 [`pandas.isna()`](https://pandas.pydata.org/docs/reference/api/pandas.isna.html#pandas.isna "(pandasref에서)") 함수를 사용해야 합니다. 이는 dtype과 정확한 결측값 표식에 관계없이 동작하므로 결측값을 확인하는 가장 견고한 방법입니다.
+결측값을 확인할 때는 정확한 값 `None`이나 `np.nan`을 확인하는 대신 [`pandas.isna()`](../reference/api/pandas.isna.md#pandas.isna "pandas.isna") 함수를 사용해야 합니다. 이는 dtype과 정확한 결측값 표식에 관계없이 동작하므로 결측값을 확인하는 가장 견고한 방법입니다.
 
 ```python
 >>> pd.isna(ser[2])
 True
 ```
 
-한 가지 주의할 점은 이 함수가 스칼라와 배열 유사 객체 모두에서 동작하며, 후자의 경우 불리언의 배열을 반환한다는 것입니다. 불리언 맥락(예: `if pd.isna(..): ..`)에서 사용할 때는 반드시 스칼라만 전달하세요.
+한 가지 주의할 점은 이 함수가 스칼라와 배열형 객체 모두에서 동작하며, 후자의 경우 불리언의 배열을 반환한다는 것입니다. 불리언 맥락(예: `if pd.isna(..): ..`)에서 사용할 때는 반드시 스칼라만 전달하세요.
 
 #### 이제 문자열이 아닌 데이터에 대한 “setitem” 연산이 오류를 발생시킴
 
@@ -597,7 +597,7 @@ TypeError: Invalid value '2.5' for dtype 'str'. Value should be a string or miss
 
 **호환되는 코드를 작성하는 방법은 무엇인가요?**
 
-이러한 열에 문자열 값만 설정하도록 코드를 갱신하거나, 그렇지 않으면 먼저 열이 object dtype이 되도록 명시적으로 보장할 수 있습니다. 이는 생성자에서 dtype을 명시적으로 지정하거나 [`astype()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.astype.html#pandas.Series.astype "(pandasref에서)") 메서드를 사용해 할 수 있습니다.
+이러한 열에 문자열 값만 설정하도록 코드를 갱신하거나, 그렇지 않으면 먼저 열이 object dtype이 되도록 명시적으로 보장할 수 있습니다. 이는 생성자에서 dtype을 명시적으로 지정하거나 [`astype()`](../reference/api/pandas.Series.astype.md#pandas.Series.astype "pandas.Series.astype") 메서드를 사용해 할 수 있습니다.
 
 ```python
 >>> ser = pd.Series(["a", "b", None], dtype="str")
@@ -633,7 +633,7 @@ UnicodeEncodeError: 'utf-8' codec can't encode character '\ud83d' in position 0:
 
 `decode()`를 사용해 문자열로 변환하려는 바이트 데이터가 있는 경우, 이 용도를 위해 문자열 dtype이라는 기본값 대신 object dtype을 지정할 수 있도록 [`decode()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.decode.html#pandas.Series.str.decode "(pandasref에서)") 메서드에 이제 `dtype` 매개변수가 있습니다.
 
-#### [`Series.values()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.values.html#pandas.Series.values "(pandasref에서)")가 이제 [`ExtensionArray`](https://pandas.pydata.org/docs/reference/api/pandas.api.extensions.ExtensionArray.html#pandas.api.extensions.ExtensionArray "(pandasref에서)")를 반환함
+#### [`Series.values()`](../reference/api/pandas.Series.values.md#pandas.Series.values "pandas.Series.values")가 이제 [`ExtensionArray`](https://pandas.pydata.org/docs/reference/api/pandas.api.extensions.ExtensionArray.html#pandas.api.extensions.ExtensionArray "(pandasref에서)")를 반환함
 
 object dtype에서 Series에 `.values`를 사용하면 기반 NumPy 배열을 반환합니다.
 
@@ -653,7 +653,7 @@ object dtype에서 Series에 `.values`를 사용하면 기반 NumPy 배열을 �
 Length: 3, dtype: str
 ```
 
-코드에 NumPy 배열이 필요하면 [`Series.to_numpy()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.to_numpy.html#pandas.Series.to_numpy "(pandasref에서)")를 사용해야 합니다.
+코드에 NumPy 배열이 필요하면 [`Series.to_numpy()`](../reference/api/pandas.Series.to_numpy.md#pandas.Series.to_numpy "pandas.Series.to_numpy")를 사용해야 합니다.
 
 ```python
 >>> ser = pd.Series(["a", "b", pd.NA], dtype="str")
@@ -661,7 +661,7 @@ Length: 3, dtype: str
 ['a' 'b' nan]
 ```
 
-일반적으로 [`Series.values()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.values.html#pandas.Series.values "(pandasref에서)")를 사용하기보다, NumPy 배열을 얻으려면 [`Series.to_numpy()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.to_numpy.html#pandas.Series.to_numpy "(pandasref에서)")를, ExtensionArray를 얻으려면 [`Series.array()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.array.html#pandas.Series.array "(pandasref에서)")를 항상 우선해서 사용해야 합니다.
+일반적으로 [`Series.values()`](../reference/api/pandas.Series.values.md#pandas.Series.values "pandas.Series.values")를 사용하기보다, NumPy 배열을 얻으려면 [`Series.to_numpy()`](../reference/api/pandas.Series.to_numpy.md#pandas.Series.to_numpy "pandas.Series.to_numpy")를, ExtensionArray를 얻으려면 [`Series.array()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.array.html#pandas.Series.array "(pandasref에서)")를 항상 우선해서 사용해야 합니다.
 
 #### 주목할 만한 버그 수정
 

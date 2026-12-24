@@ -17,7 +17,7 @@
 
 Grafana UI 또는 HTTP API를 사용하여 Git Sync로 프로비저닝된 폴더에 대시보드를 직접 가져올 수 있습니다.
 
-[Image: 대시보드 가져오기](https://grafana.com/static/img/docs/ascode/gitsync-dashboards-import.png)
+[그림: 대시보드 가져오기](https://grafana.com/static/img/docs/ascode/gitsync-dashboards-import.png)
 
 Git Sync UI에서 대시보드 가져오기 도구에 접근하는 방법은 다음과 같습니다.
 

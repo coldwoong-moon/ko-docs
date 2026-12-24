@@ -36,7 +36,7 @@ SmithDB는 필요하지만 항상 그것만으로 충분하지는 않습니다. 
 | [스레드 자동화 규칙](rules.md#set-the-item-type-to-runs-or-threads) | 스레드를 주석 대기열이나 데이터셋에 추가하거나 [웹훅](webhooks.md#read-a-thread-rule-payload)을 보내는 스레드 규칙 만들기. 과거 데이터에 스레드 규칙 백필하기. | 실행 자동화 규칙. |
 | 공개 스레드 공유 | 전체 스레드를 공개 링크로 공유하기. | 단일 트레이스를 공개 링크로 공유하기. |
 | 큰 트레이스 작업 | 큰 트레이스를 위한 페이지 단위 트레이스 트리, 전체 트레이스를 JSON으로 내려받기, 트레이스 세부 정보 페이지에서 전체 트레이스 삭제하기. | 트레이스 보기, 개별 실행 내려받기, 기존 삭제 워크플로. |
-| [LLM Gateway 사용량](llm-gateway-monitoring.md) | **Usage** 대시보드: 지출 요약, 차트, 세부 분류, 필터, 드릴다운. | 게이트웨이 라우팅과 [정책](https://docs.langchain.com/langsmith/llm-gateway-spend-policies). |
+| [LLM Gateway 사용량](llm-gateway-monitoring.md) | **Usage** 대시보드: 지출 요약, 차트, 세부 분류, 필터, 드릴다운. | 게이트웨이 라우팅과 [정책](llm-gateway-spend-policies.md). |
 | 에이전트 트레이스 양 | 에이전트 개요 카드의 트레이스 수 스파크라인과 에이전트 개요의 트레이스 양 차트. | 에이전트 배포, 관리, 기타 에이전트 통계. |
 | [지속적 Insights](insights.md) | 새 트레이스가 도착하는 대로 분류하고 카테고리 추세, 세부 분류, CSV 내보내기, Slack 업데이트를 제공. LangSmith v0.18 이상이 필요합니다. | 트레이스 샘플에 대해 한 번 또는 일정에 따라 만드는 [배치 Insights 보고서](insights-batch-reports.md). |
 | [대량 내보내기 필터](data-export.md#2-create-an-export-job) | `field:value` 쿼리 구문으로 내보낼 실행 필터링하기. | 함수 방식 필터로 내보낼 실행 필터링하기. |

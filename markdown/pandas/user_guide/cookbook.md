@@ -276,7 +276,7 @@ Out[38]:
 
 ### 행이나 열 반복하기
 
-[`Series.repeat()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.repeat.html#pandas.Series.repeat "(pandasref에서)")과 달리 `DataFrame`에는 `repeat` 메서드가 없습니다. 행(또는 열) 레이블을 반복하고 이를 [`DataFrame.reindex()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.reindex.html#pandas.DataFrame.reindex "(pandasref에서)")에 전달하면 같은 결과를 얻을 수 있습니다. 이렇게 하려면 반복되는 축의 레이블이 고유해야 합니다 [GH 42943](https://github.com/pandas-dev/pandas/issues/42943)
+[`Series.repeat()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.repeat.html#pandas.Series.repeat "(pandasref에서)")과 달리 `DataFrame`에는 `repeat` 메서드가 없습니다. 행(또는 열) 레이블을 반복하고 이를 [`DataFrame.reindex()`](../reference/api/pandas.DataFrame.reindex.md#pandas.DataFrame.reindex "pandas.DataFrame.reindex")에 전달하면 같은 결과를 얻을 수 있습니다. 이렇게 하려면 반복되는 축의 레이블이 고유해야 합니다 [GH 42943](https://github.com/pandas-dev/pandas/issues/42943)
 
 ```ipython
 In [39]: df = pd.DataFrame({"AAA": [1, 2], "BBB": [3, 4]})
@@ -304,7 +304,7 @@ Out[42]:
 1    2    4    4
 ```
 
-대신 [`DataFrame.iloc()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.iloc.html#pandas.DataFrame.iloc "(pandasref에서)")으로 위치를 반복하면 레이블이 고유한지 여부와 관계없이 동작합니다.
+대신 [`DataFrame.iloc()`](../reference/api/pandas.DataFrame.iloc.md#pandas.DataFrame.iloc "pandas.DataFrame.iloc")으로 위치를 반복하면 레이블이 고유한지 여부와 관계없이 동작합니다.
 
 ```ipython
 In [43]: df.iloc[np.repeat(np.arange(len(df)), 2)]
@@ -318,7 +318,7 @@ Out[43]:
 
 ### 범위를 행으로 확장하기
 
-`start`와 `stop` 값의 열이 주어졌을 때, 각 행을 `range(start, stop)`의 값마다 한 행씩으로 확장합니다. `range`를 행별로 적용하고 [`Series.explode()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.explode.html#pandas.Series.explode "(pandasref에서)")를 호출하는 것은 간단하지만 큰 입력에서는 느립니다. [`numpy.repeat()`](https://numpy.org/doc/stable/reference/generated/numpy.repeat.html#numpy.repeat "(numpyref에서)")을 사용한 벡터화된 구성은 훨씬 빠르며, 확장할 행이 많을 때 특히 그렇습니다 [GH 39630](https://github.com/pandas-dev/pandas/issues/39630)
+`start`와 `stop` 값의 열이 주어졌을 때, 각 행을 `range(start, stop)`의 값마다 한 행씩으로 확장합니다. `range`를 행별로 적용하고 [`Series.explode()`](../reference/api/pandas.Series.explode.md#pandas.Series.explode "pandas.Series.explode")를 호출하는 것은 간단하지만 큰 입력에서는 느립니다. [`numpy.repeat()`](https://numpy.org/doc/stable/reference/generated/numpy.repeat.html#numpy.repeat "(numpyref에서)")을 사용한 벡터화된 구성은 훨씬 빠르며, 확장할 행이 많을 때 특히 그렇습니다 [GH 39630](https://github.com/pandas-dev/pandas/issues/39630)
 
 ```ipython
 In [44]: df = pd.DataFrame({"start": [10, 27, 30], "stop": [15, 31, 31]})
@@ -1991,8 +1991,8 @@ In [238]: %timeit pd.to_datetime((df.year * 10000 + df.month * 100 + df.day).ast
    .....: ds.head()
    .....: %timeit pd.to_datetime(ds)
    .....: 
-2.44 ms +- 143 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
-2.55 ms +- 317 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
+2.48 ms +- 47.1 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
+2.24 ms +- 51.2 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
 ```
 
 #### 머리글과 데이터 사이의 행 건너뛰기
@@ -2212,7 +2212,7 @@ df = pd.DataFrame(np.fromfile("binary.dat", dt))
 
 ### 상관관계
 
-[`DataFrame.corr()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.corr.html#pandas.DataFrame.corr "(pandasref에서)")로 계산한 상관 행렬의 하삼각(또는 상삼각) 형태를 얻는 것이 유용한 경우가 많습니다. 이는 다음과 같이 `where`에 불리언 마스크를 전달해 할 수 있습니다.
+[`DataFrame.corr()`](../reference/api/pandas.DataFrame.corr.md#pandas.DataFrame.corr "pandas.DataFrame.corr")로 계산한 상관 행렬의 하삼각(또는 상삼각) 형태를 얻는 것이 유용한 경우가 많습니다. 이는 다음과 같이 `where`에 불리언 마스크를 전달해 할 수 있습니다.
 
 ```ipython
 In [254]: df = pd.DataFrame(np.random.random(size=(100, 5)))

@@ -168,18 +168,18 @@ array([0.  , 0.25, 0.5 , 0.75, 1.  , 1.25, 1.5 , 1.75, 2.  ])
 
 더 보기
 
-[`array`](../../python/library/array.md#module-array "(in Python v3.15)"),
-[`zeros`](https://numpy.org/doc/2.5/reference/generated/numpy.zeros.html#numpy.zeros "(numpyref에서)"),
-[`zeros_like`](https://numpy.org/doc/2.5/reference/generated/numpy.zeros_like.html#numpy.zeros_like "(numpyref에서)"),
-[`ones`](https://numpy.org/doc/2.5/reference/generated/numpy.ones.html#numpy.ones "(numpyref에서)"),
-[`ones_like`](https://numpy.org/doc/2.5/reference/generated/numpy.ones_like.html#numpy.ones_like "(numpyref에서)"),
-[`empty`](https://numpy.org/doc/2.5/reference/generated/numpy.empty.html#numpy.empty "(numpyref에서)"),
-[`empty_like`](https://numpy.org/doc/2.5/reference/generated/numpy.empty_like.html#numpy.empty_like "(numpyref에서)"),
-[`arange`](https://numpy.org/doc/2.5/reference/generated/numpy.arange.html#numpy.arange "(numpyref에서)"),
-[`linspace`](https://numpy.org/doc/2.5/reference/generated/numpy.linspace.html#numpy.linspace "(numpyref에서)"),
-[`random.Generator.random`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.random.html#numpy.random.Generator.random "(numpyref에서)"),
-[`random.Generator.normal`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.normal.html#numpy.random.Generator.normal "(numpyref에서)"),
-[`fromfunction`](https://numpy.org/doc/2.5/reference/generated/numpy.fromfunction.html#numpy.fromfunction "(numpyref에서)"),
+[`array`](../reference/generated/numpy.array.md#numpy.array "numpy.array"),
+[`zeros`](../reference/generated/numpy.zeros.md#numpy.zeros "numpy.zeros"),
+[`zeros_like`](../reference/generated/numpy.zeros_like.md#numpy.zeros_like "numpy.zeros_like"),
+[`ones`](../reference/generated/numpy.ones.md#numpy.ones "numpy.ones"),
+[`ones_like`](../reference/generated/numpy.ones_like.md#numpy.ones_like "numpy.ones_like"),
+[`empty`](../reference/generated/numpy.empty.md#numpy.empty "numpy.empty"),
+[`empty_like`](../reference/generated/numpy.empty_like.md#numpy.empty_like "numpy.empty_like"),
+[`arange`](../reference/generated/numpy.arange.md#numpy.arange "numpy.arange"),
+[`linspace`](../reference/generated/numpy.linspace.md#numpy.linspace "numpy.linspace"),
+[`random.Generator.random`](../reference/random/generated/numpy.random.Generator.random.md#numpy.random.Generator.random "numpy.random.Generator.random"),
+[`random.Generator.normal`](../reference/random/generated/numpy.random.Generator.normal.md#numpy.random.Generator.normal "numpy.random.Generator.normal"),
+[`fromfunction`](../reference/generated/numpy.fromfunction.md#numpy.fromfunction "numpy.fromfunction"),
 [`fromfile`](https://numpy.org/doc/2.5/reference/generated/numpy.fromfile.html#numpy.fromfile "(numpyref에서)")
 
 ### 배열 출력
@@ -372,48 +372,48 @@ array([2., 0., 6.])
 
 더 보기
 
-[`all`](../../python/builtins/functions.md#all "(in Python v3.15)"),
-[`any`](../../python/builtins/functions.md#any "(in Python v3.15)"),
-[`apply_along_axis`](https://numpy.org/doc/2.5/reference/generated/numpy.apply_along_axis.html#numpy.apply_along_axis "(numpyref에서)"),
-[`argmax`](https://numpy.org/doc/2.5/reference/generated/numpy.argmax.html#numpy.argmax "(numpyref에서)"),
-[`argmin`](https://numpy.org/doc/2.5/reference/generated/numpy.argmin.html#numpy.argmin "(numpyref에서)"),
-[`argsort`](https://numpy.org/doc/2.5/reference/generated/numpy.argsort.html#numpy.argsort "(numpyref에서)"),
-[`average`](https://numpy.org/doc/2.5/reference/generated/numpy.average.html#numpy.average "(numpyref에서)"),
-[`bincount`](https://numpy.org/doc/2.5/reference/generated/numpy.bincount.html#numpy.bincount "(numpyref에서)"),
-[`ceil`](https://numpy.org/doc/2.5/reference/generated/numpy.ceil.html#numpy.ceil "(numpyref에서)"),
-[`clip`](https://numpy.org/doc/2.5/reference/generated/numpy.clip.html#numpy.clip "(numpyref에서)"),
+[`all`](../reference/generated/numpy.all.md#numpy.all "numpy.all"),
+[`any`](../reference/generated/numpy.any.md#numpy.any "numpy.any"),
+[`apply_along_axis`](../reference/generated/numpy.apply_along_axis.md#numpy.apply_along_axis "numpy.apply_along_axis"),
+[`argmax`](../reference/generated/numpy.argmax.md#numpy.argmax "numpy.argmax"),
+[`argmin`](../reference/generated/numpy.argmin.md#numpy.argmin "numpy.argmin"),
+[`argsort`](../reference/generated/numpy.argsort.md#numpy.argsort "numpy.argsort"),
+[`average`](../reference/generated/numpy.average.md#numpy.average "numpy.average"),
+[`bincount`](../reference/generated/numpy.bincount.md#numpy.bincount "numpy.bincount"),
+[`ceil`](../reference/generated/numpy.ceil.md#numpy.ceil "numpy.ceil"),
+[`clip`](../reference/generated/numpy.clip.md#numpy.clip "numpy.clip"),
 [`conj`](https://numpy.org/doc/2.5/reference/generated/numpy.conj.html#numpy.conj "(numpyref에서)"),
-[`corrcoef`](https://numpy.org/doc/2.5/reference/generated/numpy.corrcoef.html#numpy.corrcoef "(numpyref에서)"),
-[`cov`](https://numpy.org/doc/2.5/reference/generated/numpy.cov.html#numpy.cov "(numpyref에서)"),
-[`cross`](https://numpy.org/doc/2.5/reference/generated/numpy.cross.html#numpy.cross "(numpyref에서)"),
-[`cumprod`](https://numpy.org/doc/2.5/reference/generated/numpy.cumprod.html#numpy.cumprod "(numpyref에서)"),
-[`cumsum`](https://numpy.org/doc/2.5/reference/generated/numpy.cumsum.html#numpy.cumsum "(numpyref에서)"),
-[`diff`](https://numpy.org/doc/2.5/reference/generated/numpy.diff.html#numpy.diff "(numpyref에서)"),
-[`dot`](https://numpy.org/doc/2.5/reference/generated/numpy.dot.html#numpy.dot "(numpyref에서)"),
-[`floor`](https://numpy.org/doc/2.5/reference/generated/numpy.floor.html#numpy.floor "(numpyref에서)"),
-[`inner`](https://numpy.org/doc/2.5/reference/generated/numpy.inner.html#numpy.inner "(numpyref에서)"),
+[`corrcoef`](../reference/generated/numpy.corrcoef.md#numpy.corrcoef "numpy.corrcoef"),
+[`cov`](../reference/generated/numpy.cov.md#numpy.cov "numpy.cov"),
+[`cross`](../reference/generated/numpy.cross.md#numpy.cross "numpy.cross"),
+[`cumprod`](../reference/generated/numpy.cumprod.md#numpy.cumprod "numpy.cumprod"),
+[`cumsum`](../reference/generated/numpy.cumsum.md#numpy.cumsum "numpy.cumsum"),
+[`diff`](../reference/generated/numpy.diff.md#numpy.diff "numpy.diff"),
+[`dot`](../reference/generated/numpy.dot.md#numpy.dot "numpy.dot"),
+[`floor`](../reference/generated/numpy.floor.md#numpy.floor "numpy.floor"),
+[`inner`](../reference/generated/numpy.inner.md#numpy.inner "numpy.inner"),
 [`invert`](https://numpy.org/doc/2.5/reference/generated/numpy.invert.html#numpy.invert "(numpyref에서)"),
 [`lexsort`](https://numpy.org/doc/2.5/reference/generated/numpy.lexsort.html#numpy.lexsort "(numpyref에서)"),
-[`max`](../../python/builtins/functions.md#max "(in Python v3.15)"),
-[`maximum`](https://numpy.org/doc/2.5/reference/generated/numpy.maximum.html#numpy.maximum "(numpyref에서)"),
-[`mean`](https://numpy.org/doc/2.5/reference/generated/numpy.mean.html#numpy.mean "(numpyref에서)"),
-[`median`](https://numpy.org/doc/2.5/reference/generated/numpy.median.html#numpy.median "(numpyref에서)"),
-[`min`](../../python/builtins/functions.md#min "(in Python v3.15)"),
-[`minimum`](https://numpy.org/doc/2.5/reference/generated/numpy.minimum.html#numpy.minimum "(numpyref에서)"),
-[`nonzero`](https://numpy.org/doc/2.5/reference/generated/numpy.nonzero.html#numpy.nonzero "(numpyref에서)"),
-[`outer`](https://numpy.org/doc/2.5/reference/generated/numpy.outer.html#numpy.outer "(numpyref에서)"),
-[`prod`](https://numpy.org/doc/2.5/reference/generated/numpy.prod.html#numpy.prod "(numpyref에서)"),
+[`max`](../reference/generated/numpy.max.md#numpy.max "numpy.max"),
+[`maximum`](../reference/generated/numpy.maximum.md#numpy.maximum "numpy.maximum"),
+[`mean`](../reference/generated/numpy.mean.md#numpy.mean "numpy.mean"),
+[`median`](../reference/generated/numpy.median.md#numpy.median "numpy.median"),
+[`min`](../reference/generated/numpy.min.md#numpy.min "numpy.min"),
+[`minimum`](../reference/generated/numpy.minimum.md#numpy.minimum "numpy.minimum"),
+[`nonzero`](../reference/generated/numpy.nonzero.md#numpy.nonzero "numpy.nonzero"),
+[`outer`](../reference/generated/numpy.outer.md#numpy.outer "numpy.outer"),
+[`prod`](../reference/generated/numpy.prod.md#numpy.prod "numpy.prod"),
 [`re`](../../python/library/re.md#module-re "(in Python v3.15)"),
-[`round`](../../python/builtins/functions.md#round "(in Python v3.15)"),
-[`sort`](https://numpy.org/doc/2.5/reference/generated/numpy.sort.html#numpy.sort "(numpyref에서)"),
-[`std`](https://numpy.org/doc/2.5/reference/generated/numpy.std.html#numpy.std "(numpyref에서)"),
-[`sum`](../../python/builtins/functions.md#sum "(in Python v3.15)"),
-[`trace`](../../python/library/trace.md#module-trace "(in Python v3.15)"),
-[`transpose`](https://numpy.org/doc/2.5/reference/generated/numpy.transpose.html#numpy.transpose "(numpyref에서)"),
-[`var`](https://numpy.org/doc/2.5/reference/generated/numpy.var.html#numpy.var "(numpyref에서)"),
+[`round`](../reference/generated/numpy.round.md#numpy.round "numpy.round"),
+[`sort`](../reference/generated/numpy.sort.md#numpy.sort "numpy.sort"),
+[`std`](../reference/generated/numpy.std.md#numpy.std "numpy.std"),
+[`sum`](../reference/generated/numpy.sum.md#numpy.sum "numpy.sum"),
+[`trace`](../reference/generated/numpy.trace.md#numpy.trace "numpy.trace"),
+[`transpose`](../reference/generated/numpy.transpose.md#numpy.transpose "numpy.transpose"),
+[`var`](../reference/generated/numpy.var.md#numpy.var "numpy.var"),
 [`vdot`](https://numpy.org/doc/2.5/reference/generated/numpy.vdot.html#numpy.vdot "(numpyref에서)"),
-[`vectorize`](https://numpy.org/doc/2.5/reference/generated/numpy.vectorize.html#numpy.vectorize "(numpyref에서)"),
-[`where`](https://numpy.org/doc/2.5/reference/generated/numpy.where.html#numpy.where "(numpyref에서)")
+[`vectorize`](../reference/generated/numpy.vectorize.md#numpy.vectorize "numpy.vectorize"),
+[`where`](../reference/generated/numpy.where.md#numpy.where "numpy.where")
 
 ### 인덱싱, 슬라이싱, 순회
 
@@ -546,7 +546,7 @@ array([[  2,  13],
 
 더 보기
 
-[ndarray 인덱싱](basics.indexing.md#basics-indexing), [인덱싱 루틴](../reference/routines.indexing.md#arrays-indexing)(레퍼런스), [`newaxis`](../reference/constants.md#numpy.newaxis "numpy.newaxis"), [`ndenumerate`](https://numpy.org/doc/2.5/reference/generated/numpy.ndenumerate.html#numpy.ndenumerate "(numpyref에서)"), [`indices`](https://numpy.org/doc/2.5/reference/generated/numpy.indices.html#numpy.indices "(numpyref에서)")
+[ndarray 인덱싱](basics.indexing.md#basics-indexing), [인덱싱 루틴](../reference/routines.indexing.md#arrays-indexing)(레퍼런스), [`newaxis`](../reference/constants.md#numpy.newaxis "numpy.newaxis"), [`ndenumerate`](https://numpy.org/doc/2.5/reference/generated/numpy.ndenumerate.html#numpy.ndenumerate "(numpyref에서)"), [`indices`](../reference/generated/numpy.indices.md#numpy.indices "numpy.indices")
 
 ## 형상 조작
 
@@ -589,7 +589,7 @@ array([[3., 1., 7.],
 
 `ravel`로 얻은 배열에서 요소의 순서는 보통 “C 스타일”입니다. 즉 가장 오른쪽 인덱스가 “가장 빨리 변하므로” `a[0, 0]` 다음 요소는 `a[0, 1]`입니다. 배열을 다른 형상으로 바꾸는 경우에도 배열은 “C 스타일”로 취급됩니다. NumPy는 보통 이 순서로 저장된 배열을 만들기 때문에 `ravel`은 대개 인수를 복사할 필요가 없지만, 배열이 다른 배열의 슬라이스로 만들어졌거나 특이한 옵션으로 생성되었다면 복사해야 할 수도 있습니다. 선택적 인수를 사용하면 `ravel`과 `reshape` 함수가 가장 왼쪽 인덱스가 가장 빨리 변하는 FORTRAN 스타일 배열을 사용하도록 지시할 수도 있습니다.
 
-[`reshape`](https://numpy.org/doc/2.5/reference/generated/numpy.reshape.html#numpy.reshape "(numpyref에서)") 함수는 형상이 수정된 인수를 반환하는 반면, [`ndarray.resize`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.resize.html#numpy.ndarray.resize "(numpyref에서)") 메서드는 배열 자체를 수정합니다:
+[`reshape`](../reference/generated/numpy.reshape.md#numpy.reshape "numpy.reshape") 함수는 형상이 수정된 인수를 반환하는 반면, [`ndarray.resize`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.resize.html#numpy.ndarray.resize "(numpyref에서)") 메서드는 배열 자체를 수정합니다:
 
 ```python
 >>> a
@@ -613,10 +613,10 @@ array([[3., 7., 3., 4.],
 
 더 보기
 
-[`ndarray.shape`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.shape.html#numpy.ndarray.shape "(numpyref에서)"),
-[`reshape`](https://numpy.org/doc/2.5/reference/generated/numpy.reshape.html#numpy.reshape "(numpyref에서)"),
-[`resize`](https://numpy.org/doc/2.5/reference/generated/numpy.resize.html#numpy.resize "(numpyref에서)"),
-[`ravel`](https://numpy.org/doc/2.5/reference/generated/numpy.ravel.html#numpy.ravel "(numpyref에서)")
+[`ndarray.shape`](../reference/generated/numpy.ndarray.shape.md#numpy.ndarray.shape "numpy.ndarray.shape"),
+[`reshape`](../reference/generated/numpy.reshape.md#numpy.reshape "numpy.reshape"),
+[`resize`](../reference/generated/numpy.resize.md#numpy.resize "numpy.resize"),
+[`ravel`](../reference/generated/numpy.ravel.md#numpy.ravel "numpy.ravel")
 
 ### 서로 다른 배열 쌓기
 
@@ -641,7 +641,7 @@ array([[9., 7., 1., 9.],
        [5., 2., 5., 1.]])
 ```
 
-[`column_stack`](https://numpy.org/doc/2.5/reference/generated/numpy.column_stack.html#numpy.column_stack "(numpyref에서)") 함수는 1차원 배열을 열로 쌓아 2차원 배열을 만듭니다. 이 함수는 2차원 배열에 대해서만 [`hstack`](https://numpy.org/doc/2.5/reference/generated/numpy.hstack.html#numpy.hstack "(numpyref에서)")과 동등합니다:
+[`column_stack`](https://numpy.org/doc/2.5/reference/generated/numpy.column_stack.html#numpy.column_stack "(numpyref에서)") 함수는 1차원 배열을 열로 쌓아 2차원 배열을 만듭니다. 이 함수는 2차원 배열에 대해서만 [`hstack`](../reference/generated/numpy.hstack.md#numpy.hstack "numpy.hstack")과 동등합니다:
 
 ```python
 >>> from numpy import newaxis
@@ -666,7 +666,7 @@ array([[4., 3.],
        [2., 8.]])
 ```
 
-일반적으로 차원이 2보다 큰 배열의 경우 [`hstack`](https://numpy.org/doc/2.5/reference/generated/numpy.hstack.html#numpy.hstack "(numpyref에서)")은 두 번째 축을 따라 쌓고, [`vstack`](https://numpy.org/doc/2.5/reference/generated/numpy.vstack.html#numpy.vstack "(numpyref에서)")은 첫 번째 축을 따라 쌓으며, [`concatenate`](https://numpy.org/doc/2.5/reference/generated/numpy.concatenate.html#numpy.concatenate "(numpyref에서)")는 연결이 이루어질 축의 번호를 지정하는 선택적 인수를 받습니다.
+일반적으로 차원이 2보다 큰 배열의 경우 [`hstack`](../reference/generated/numpy.hstack.md#numpy.hstack "numpy.hstack")은 두 번째 축을 따라 쌓고, [`vstack`](../reference/generated/numpy.vstack.md#numpy.vstack "numpy.vstack")은 첫 번째 축을 따라 쌓으며, [`concatenate`](../reference/generated/numpy.concatenate.md#numpy.concatenate "numpy.concatenate")는 연결이 이루어질 축의 번호를 지정하는 선택적 인수를 받습니다.
 
 **참고**
 
@@ -677,20 +677,20 @@ array([[4., 3.],
 array([1, 2, 3, 0, 4])
 ```
 
-배열을 인수로 사용하면 [`r_`](https://numpy.org/doc/2.5/reference/generated/numpy.r_.html#numpy.r_ "(numpyref에서)")와 [`c_`](https://numpy.org/doc/2.5/reference/generated/numpy.c_.html#numpy.c_ "(numpyref에서)")의 기본 동작은 [`vstack`](https://numpy.org/doc/2.5/reference/generated/numpy.vstack.html#numpy.vstack "(numpyref에서)")및 [`hstack`](https://numpy.org/doc/2.5/reference/generated/numpy.hstack.html#numpy.hstack "(numpyref에서)")과 비슷하지만, 연결할 축의 번호를 지정하는 선택적 인수를 사용할 수 있습니다.
+배열을 인수로 사용하면 [`r_`](https://numpy.org/doc/2.5/reference/generated/numpy.r_.html#numpy.r_ "(numpyref에서)")와 [`c_`](https://numpy.org/doc/2.5/reference/generated/numpy.c_.html#numpy.c_ "(numpyref에서)")의 기본 동작은 [`vstack`](../reference/generated/numpy.vstack.md#numpy.vstack "numpy.vstack")및 [`hstack`](../reference/generated/numpy.hstack.md#numpy.hstack "numpy.hstack")과 비슷하지만, 연결할 축의 번호를 지정하는 선택적 인수를 사용할 수 있습니다.
 
 더 보기
 
-[`hstack`](https://numpy.org/doc/2.5/reference/generated/numpy.hstack.html#numpy.hstack "(numpyref에서)"),
-[`vstack`](https://numpy.org/doc/2.5/reference/generated/numpy.vstack.html#numpy.vstack "(numpyref에서)"),
+[`hstack`](../reference/generated/numpy.hstack.md#numpy.hstack "numpy.hstack"),
+[`vstack`](../reference/generated/numpy.vstack.md#numpy.vstack "numpy.vstack"),
 [`column_stack`](https://numpy.org/doc/2.5/reference/generated/numpy.column_stack.html#numpy.column_stack "(numpyref에서)"),
-[`concatenate`](https://numpy.org/doc/2.5/reference/generated/numpy.concatenate.html#numpy.concatenate "(numpyref에서)"),
+[`concatenate`](../reference/generated/numpy.concatenate.md#numpy.concatenate "numpy.concatenate"),
 [`c_`](https://numpy.org/doc/2.5/reference/generated/numpy.c_.html#numpy.c_ "(numpyref에서)"),
 [`r_`](https://numpy.org/doc/2.5/reference/generated/numpy.r_.html#numpy.r_ "(numpyref에서)")
 
 ### 하나의 배열을 여러 개의 작은 배열로 나누기
 
-[`hsplit`](https://numpy.org/doc/2.5/reference/generated/numpy.hsplit.html#numpy.hsplit "(numpyref에서)")을 사용하면 배열을 가로 축을 따라 나눌 수 있습니다. 반환할 같은 형상의 배열 수를 지정하거나, 그 뒤에서 나눌 열을 지정하면 됩니다:
+[`hsplit`](../reference/generated/numpy.hsplit.md#numpy.hsplit "numpy.hsplit")을 사용하면 배열을 가로 축을 따라 나눌 수 있습니다. 반환할 같은 형상의 배열 수를 지정하거나, 그 뒤에서 나눌 열을 지정하면 됩니다:
 
 ```python
 >>> a = np.floor(10 * rg.random((2, 12)))
@@ -711,7 +711,7 @@ array([[6., 7., 6., 9., 0., 5., 4., 0., 6., 8., 5., 2.],
        [1., 8., 6., 7., 1., 8., 1., 0.]])]
 ```
 
-[`vsplit`](https://numpy.org/doc/2.5/reference/generated/numpy.vsplit.html#numpy.vsplit "(numpyref에서)")은 세로 축을 따라 나누고, [`array_split`](https://numpy.org/doc/2.5/reference/generated/numpy.array_split.html#numpy.array_split "(numpyref에서)")은 어느 축을 따라 나눌지 지정할 수 있습니다.
+[`vsplit`](../reference/generated/numpy.vsplit.md#numpy.vsplit "numpy.vsplit")은 세로 축을 따라 나누고, [`array_split`](../reference/generated/numpy.array_split.md#numpy.array_split "numpy.array_split")은 어느 축을 따라 나눌지 지정할 수 있습니다.
 
 ## 사본과 뷰
 
@@ -810,95 +810,95 @@ array([[   0,   10,   10,    3],
 다음은 유용한 NumPy 함수와 메서드 이름을 범주별로 정리한 목록입니다. 전체 목록은 [주제별 루틴과 객체](../reference/routines.md#routines)를 참고하세요.
 
 **배열 생성**
-  [`arange`](https://numpy.org/doc/2.5/reference/generated/numpy.arange.html#numpy.arange "(numpyref에서)"),
-  [`array`](../../python/library/array.md#module-array "(in Python v3.15)"),
-  [`copy`](../../python/library/copy.md#module-copy "(in Python v3.15)"),
-  [`empty`](https://numpy.org/doc/2.5/reference/generated/numpy.empty.html#numpy.empty "(numpyref에서)"),
-  [`empty_like`](https://numpy.org/doc/2.5/reference/generated/numpy.empty_like.html#numpy.empty_like "(numpyref에서)"),
-  [`eye`](https://numpy.org/doc/2.5/reference/generated/numpy.eye.html#numpy.eye "(numpyref에서)"),
+  [`arange`](../reference/generated/numpy.arange.md#numpy.arange "numpy.arange"),
+  [`array`](../reference/generated/numpy.array.md#numpy.array "numpy.array"),
+  [`copy`](../reference/generated/numpy.copy.md#numpy.copy "numpy.copy"),
+  [`empty`](../reference/generated/numpy.empty.md#numpy.empty "numpy.empty"),
+  [`empty_like`](../reference/generated/numpy.empty_like.md#numpy.empty_like "numpy.empty_like"),
+  [`eye`](../reference/generated/numpy.eye.md#numpy.eye "numpy.eye"),
   [`fromfile`](https://numpy.org/doc/2.5/reference/generated/numpy.fromfile.html#numpy.fromfile "(numpyref에서)"),
-  [`fromfunction`](https://numpy.org/doc/2.5/reference/generated/numpy.fromfunction.html#numpy.fromfunction "(numpyref에서)"),
+  [`fromfunction`](../reference/generated/numpy.fromfunction.md#numpy.fromfunction "numpy.fromfunction"),
   [`identity`](https://numpy.org/doc/2.5/reference/generated/numpy.identity.html#numpy.identity "(numpyref에서)"),
-  [`linspace`](https://numpy.org/doc/2.5/reference/generated/numpy.linspace.html#numpy.linspace "(numpyref에서)"),
-  [`logspace`](https://numpy.org/doc/2.5/reference/generated/numpy.logspace.html#numpy.logspace "(numpyref에서)"),
+  [`linspace`](../reference/generated/numpy.linspace.md#numpy.linspace "numpy.linspace"),
+  [`logspace`](../reference/generated/numpy.logspace.md#numpy.logspace "numpy.logspace"),
   [`mgrid`](https://numpy.org/doc/2.5/reference/generated/numpy.mgrid.html#numpy.mgrid "(numpyref에서)"),
   [`ogrid`](https://numpy.org/doc/2.5/reference/generated/numpy.ogrid.html#numpy.ogrid "(numpyref에서)"),
-  [`ones`](https://numpy.org/doc/2.5/reference/generated/numpy.ones.html#numpy.ones "(numpyref에서)"),
-  [`ones_like`](https://numpy.org/doc/2.5/reference/generated/numpy.ones_like.html#numpy.ones_like "(numpyref에서)"),
+  [`ones`](../reference/generated/numpy.ones.md#numpy.ones "numpy.ones"),
+  [`ones_like`](../reference/generated/numpy.ones_like.md#numpy.ones_like "numpy.ones_like"),
   [`r_`](https://numpy.org/doc/2.5/reference/generated/numpy.r_.html#numpy.r_ "(numpyref에서)"),
-  [`zeros`](https://numpy.org/doc/2.5/reference/generated/numpy.zeros.html#numpy.zeros "(numpyref에서)"),
-  [`zeros_like`](https://numpy.org/doc/2.5/reference/generated/numpy.zeros_like.html#numpy.zeros_like "(numpyref에서)")
+  [`zeros`](../reference/generated/numpy.zeros.md#numpy.zeros "numpy.zeros"),
+  [`zeros_like`](../reference/generated/numpy.zeros_like.md#numpy.zeros_like "numpy.zeros_like")
 
 **변환**
-  [`ndarray.astype`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.astype.html#numpy.ndarray.astype "(numpyref에서)"),
+  [`ndarray.astype`](../reference/generated/numpy.ndarray.astype.md#numpy.ndarray.astype "numpy.ndarray.astype"),
   [`atleast_1d`](https://numpy.org/doc/2.5/reference/generated/numpy.atleast_1d.html#numpy.atleast_1d "(numpyref에서)"),
   [`atleast_2d`](https://numpy.org/doc/2.5/reference/generated/numpy.atleast_2d.html#numpy.atleast_2d "(numpyref에서)"),
   [`atleast_3d`](https://numpy.org/doc/2.5/reference/generated/numpy.atleast_3d.html#numpy.atleast_3d "(numpyref에서)"),
   *mat*
 
 **조작**
-  [`array_split`](https://numpy.org/doc/2.5/reference/generated/numpy.array_split.html#numpy.array_split "(numpyref에서)"),
+  [`array_split`](../reference/generated/numpy.array_split.md#numpy.array_split "numpy.array_split"),
   [`column_stack`](https://numpy.org/doc/2.5/reference/generated/numpy.column_stack.html#numpy.column_stack "(numpyref에서)"),
-  [`concatenate`](https://numpy.org/doc/2.5/reference/generated/numpy.concatenate.html#numpy.concatenate "(numpyref에서)"),
+  [`concatenate`](../reference/generated/numpy.concatenate.md#numpy.concatenate "numpy.concatenate"),
   [`diagonal`](https://numpy.org/doc/2.5/reference/generated/numpy.diagonal.html#numpy.diagonal "(numpyref에서)"),
   [`dsplit`](https://numpy.org/doc/2.5/reference/generated/numpy.dsplit.html#numpy.dsplit "(numpyref에서)"),
   [`dstack`](https://numpy.org/doc/2.5/reference/generated/numpy.dstack.html#numpy.dstack "(numpyref에서)"),
-  [`hsplit`](https://numpy.org/doc/2.5/reference/generated/numpy.hsplit.html#numpy.hsplit "(numpyref에서)"),
-  [`hstack`](https://numpy.org/doc/2.5/reference/generated/numpy.hstack.html#numpy.hstack "(numpyref에서)"),
-  [`ndarray.item`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.item.html#numpy.ndarray.item "(numpyref에서)"),
+  [`hsplit`](../reference/generated/numpy.hsplit.md#numpy.hsplit "numpy.hsplit"),
+  [`hstack`](../reference/generated/numpy.hstack.md#numpy.hstack "numpy.hstack"),
+  [`ndarray.item`](../reference/generated/numpy.ndarray.item.md#numpy.ndarray.item "numpy.ndarray.item"),
   [`newaxis`](../reference/constants.md#numpy.newaxis "numpy.newaxis"),
-  [`ravel`](https://numpy.org/doc/2.5/reference/generated/numpy.ravel.html#numpy.ravel "(numpyref에서)"),
-  [`repeat`](https://numpy.org/doc/2.5/reference/generated/numpy.repeat.html#numpy.repeat "(numpyref에서)"),
-  [`reshape`](https://numpy.org/doc/2.5/reference/generated/numpy.reshape.html#numpy.reshape "(numpyref에서)"),
-  [`resize`](https://numpy.org/doc/2.5/reference/generated/numpy.resize.html#numpy.resize "(numpyref에서)"),
-  [`squeeze`](https://numpy.org/doc/2.5/reference/generated/numpy.squeeze.html#numpy.squeeze "(numpyref에서)"),
-  [`swapaxes`](https://numpy.org/doc/2.5/reference/generated/numpy.swapaxes.html#numpy.swapaxes "(numpyref에서)"),
-  [`take`](https://numpy.org/doc/2.5/reference/generated/numpy.take.html#numpy.take "(numpyref에서)"),
-  [`transpose`](https://numpy.org/doc/2.5/reference/generated/numpy.transpose.html#numpy.transpose "(numpyref에서)"),
-  [`vsplit`](https://numpy.org/doc/2.5/reference/generated/numpy.vsplit.html#numpy.vsplit "(numpyref에서)"),
-  [`vstack`](https://numpy.org/doc/2.5/reference/generated/numpy.vstack.html#numpy.vstack "(numpyref에서)")
+  [`ravel`](../reference/generated/numpy.ravel.md#numpy.ravel "numpy.ravel"),
+  [`repeat`](../reference/generated/numpy.repeat.md#numpy.repeat "numpy.repeat"),
+  [`reshape`](../reference/generated/numpy.reshape.md#numpy.reshape "numpy.reshape"),
+  [`resize`](../reference/generated/numpy.resize.md#numpy.resize "numpy.resize"),
+  [`squeeze`](../reference/generated/numpy.squeeze.md#numpy.squeeze "numpy.squeeze"),
+  [`swapaxes`](../reference/generated/numpy.swapaxes.md#numpy.swapaxes "numpy.swapaxes"),
+  [`take`](../reference/generated/numpy.take.md#numpy.take "numpy.take"),
+  [`transpose`](../reference/generated/numpy.transpose.md#numpy.transpose "numpy.transpose"),
+  [`vsplit`](../reference/generated/numpy.vsplit.md#numpy.vsplit "numpy.vsplit"),
+  [`vstack`](../reference/generated/numpy.vstack.md#numpy.vstack "numpy.vstack")
 
 **질문**
-  [`all`](../../python/builtins/functions.md#all "(in Python v3.15)"),
-  [`any`](../../python/builtins/functions.md#any "(in Python v3.15)"),
-  [`nonzero`](https://numpy.org/doc/2.5/reference/generated/numpy.nonzero.html#numpy.nonzero "(numpyref에서)"),
-  [`where`](https://numpy.org/doc/2.5/reference/generated/numpy.where.html#numpy.where "(numpyref에서)")
+  [`all`](../reference/generated/numpy.all.md#numpy.all "numpy.all"),
+  [`any`](../reference/generated/numpy.any.md#numpy.any "numpy.any"),
+  [`nonzero`](../reference/generated/numpy.nonzero.md#numpy.nonzero "numpy.nonzero"),
+  [`where`](../reference/generated/numpy.where.md#numpy.where "numpy.where")
 
 **순서**
-  [`argmax`](https://numpy.org/doc/2.5/reference/generated/numpy.argmax.html#numpy.argmax "(numpyref에서)"),
-  [`argmin`](https://numpy.org/doc/2.5/reference/generated/numpy.argmin.html#numpy.argmin "(numpyref에서)"),
-  [`argsort`](https://numpy.org/doc/2.5/reference/generated/numpy.argsort.html#numpy.argsort "(numpyref에서)"),
-  [`max`](../../python/builtins/functions.md#max "(in Python v3.15)"),
-  [`min`](../../python/builtins/functions.md#min "(in Python v3.15)"),
-  [`ptp`](https://numpy.org/doc/2.5/reference/generated/numpy.ptp.html#numpy.ptp "(numpyref에서)"),
-  [`searchsorted`](https://numpy.org/doc/2.5/reference/generated/numpy.searchsorted.html#numpy.searchsorted "(numpyref에서)"),
-  [`sort`](https://numpy.org/doc/2.5/reference/generated/numpy.sort.html#numpy.sort "(numpyref에서)")
+  [`argmax`](../reference/generated/numpy.argmax.md#numpy.argmax "numpy.argmax"),
+  [`argmin`](../reference/generated/numpy.argmin.md#numpy.argmin "numpy.argmin"),
+  [`argsort`](../reference/generated/numpy.argsort.md#numpy.argsort "numpy.argsort"),
+  [`max`](../reference/generated/numpy.max.md#numpy.max "numpy.max"),
+  [`min`](../reference/generated/numpy.min.md#numpy.min "numpy.min"),
+  [`ptp`](../reference/generated/numpy.ptp.md#numpy.ptp "numpy.ptp"),
+  [`searchsorted`](../reference/generated/numpy.searchsorted.md#numpy.searchsorted "numpy.searchsorted"),
+  [`sort`](../reference/generated/numpy.sort.md#numpy.sort "numpy.sort")
 
 **연산**
   [`choose`](https://numpy.org/doc/2.5/reference/generated/numpy.choose.html#numpy.choose "(numpyref에서)"),
   [`compress`](https://numpy.org/doc/2.5/reference/generated/numpy.compress.html#numpy.compress "(numpyref에서)"),
-  [`cumprod`](https://numpy.org/doc/2.5/reference/generated/numpy.cumprod.html#numpy.cumprod "(numpyref에서)"),
-  [`cumsum`](https://numpy.org/doc/2.5/reference/generated/numpy.cumsum.html#numpy.cumsum "(numpyref에서)"),
-  [`inner`](https://numpy.org/doc/2.5/reference/generated/numpy.inner.html#numpy.inner "(numpyref에서)"),
+  [`cumprod`](../reference/generated/numpy.cumprod.md#numpy.cumprod "numpy.cumprod"),
+  [`cumsum`](../reference/generated/numpy.cumsum.md#numpy.cumsum "numpy.cumsum"),
+  [`inner`](../reference/generated/numpy.inner.md#numpy.inner "numpy.inner"),
   [`ndarray.fill`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.fill.html#numpy.ndarray.fill "(numpyref에서)"),
   [`imag`](https://numpy.org/doc/2.5/reference/generated/numpy.imag.html#numpy.imag "(numpyref에서)"),
-  [`prod`](https://numpy.org/doc/2.5/reference/generated/numpy.prod.html#numpy.prod "(numpyref에서)"),
+  [`prod`](../reference/generated/numpy.prod.md#numpy.prod "numpy.prod"),
   [`put`](https://numpy.org/doc/2.5/reference/generated/numpy.put.html#numpy.put "(numpyref에서)"),
   [`putmask`](https://numpy.org/doc/2.5/reference/generated/numpy.putmask.html#numpy.putmask "(numpyref에서)"),
   [`real`](https://numpy.org/doc/2.5/reference/generated/numpy.real.html#numpy.real "(numpyref에서)"),
-  [`sum`](../../python/builtins/functions.md#sum "(in Python v3.15)")
+  [`sum`](../reference/generated/numpy.sum.md#numpy.sum "numpy.sum")
 
 **기본 통계**
-  [`cov`](https://numpy.org/doc/2.5/reference/generated/numpy.cov.html#numpy.cov "(numpyref에서)"),
-  [`mean`](https://numpy.org/doc/2.5/reference/generated/numpy.mean.html#numpy.mean "(numpyref에서)"),
-  [`std`](https://numpy.org/doc/2.5/reference/generated/numpy.std.html#numpy.std "(numpyref에서)"),
-  [`var`](https://numpy.org/doc/2.5/reference/generated/numpy.var.html#numpy.var "(numpyref에서)")
+  [`cov`](../reference/generated/numpy.cov.md#numpy.cov "numpy.cov"),
+  [`mean`](../reference/generated/numpy.mean.md#numpy.mean "numpy.mean"),
+  [`std`](../reference/generated/numpy.std.md#numpy.std "numpy.std"),
+  [`var`](../reference/generated/numpy.var.md#numpy.var "numpy.var")
 
 **기본 선형대수**
-  [`cross`](https://numpy.org/doc/2.5/reference/generated/numpy.cross.html#numpy.cross "(numpyref에서)"),
-  [`dot`](https://numpy.org/doc/2.5/reference/generated/numpy.dot.html#numpy.dot "(numpyref에서)"),
-  [`outer`](https://numpy.org/doc/2.5/reference/generated/numpy.outer.html#numpy.outer "(numpyref에서)"),
-  [`linalg.svd`](https://numpy.org/doc/2.5/reference/generated/numpy.linalg.svd.html#numpy.linalg.svd "(numpyref에서)"),
+  [`cross`](../reference/generated/numpy.cross.md#numpy.cross "numpy.cross"),
+  [`dot`](../reference/generated/numpy.dot.md#numpy.dot "numpy.dot"),
+  [`outer`](../reference/generated/numpy.outer.md#numpy.outer "numpy.outer"),
+  [`linalg.svd`](../reference/generated/numpy.linalg.svd.md#numpy.linalg.svd "numpy.linalg.svd"),
   [`vdot`](https://numpy.org/doc/2.5/reference/generated/numpy.vdot.html#numpy.vdot "(numpyref에서)")
 
 ## 조금 더 고급 주제
@@ -1153,7 +1153,7 @@ array([ 4, 10])
 
 ### ix_() 함수
 
-[`ix_`](https://numpy.org/doc/2.5/reference/generated/numpy.ix_.html#numpy.ix_ "(numpyref에서)") 함수는 서로 다른 벡터를 결합하여 각 n-튜플에 대한 결과를 얻는 데 사용할 수 있습니다. 예를 들어 벡터 a, b, c에서 각각 가져온 모든 세쌍에 대해 a+b*c를 모두 계산하려면 다음과 같이 합니다:
+[`ix_`](../reference/generated/numpy.ix_.md#numpy.ix_ "numpy.ix_") 함수는 서로 다른 벡터를 결합하여 각 n-튜플에 대한 결과를 얻는 데 사용할 수 있습니다. 예를 들어 벡터 a, b, c에서 각각 가져온 모든 세쌍에 대해 a+b*c를 모두 계산하려면 다음과 같이 합니다:
 
 ```python
 >>> a = np.array([2, 3, 4, 5])

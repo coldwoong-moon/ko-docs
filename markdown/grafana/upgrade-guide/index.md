@@ -6,7 +6,7 @@
 
 Grafana 업그레이드는 하위 호환되므로 업그레이드 과정이 간단하며, 대시보드와 그래프는 변경되지 않습니다.
 
-Grafana 릴리스에서 무엇을 사용할 수 있는지 알아보려면 [새로운 기능](https://grafana.com/docs/grafana/latest/whatsnew/)을 참고하세요.
+Grafana 릴리스에서 무엇을 사용할 수 있는지 알아보려면 [새로운 기능](../whatsnew/index.md)을 참고하세요.
 
 다음 업그레이드 안내 중 하나를 참고하세요.
 

@@ -2,7 +2,7 @@
 
 # Gordon의 기능
 
-**요구 사항:** Docker Desktop [4.74.0](https://docs.docker.com/desktop/release-notes/#4740) 이상
+**요구 사항:** Docker Desktop [4.74.0](../../../desktop/release-notes.md#4740) 이상
 
 Gordon은 여러 기능을 결합하여 Docker 워크플로를 처리합니다. 이 페이지에서는 Gordon이 할 수 있는 일과 사용하는 도구를 설명합니다.
 

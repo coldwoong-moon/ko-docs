@@ -600,7 +600,7 @@ JS의 경우 `npx @langchain/langgraph-cli <command>`를 사용합니다(전역�
 
     #### 직접 관리하는 레지스트리에서 배포하기
 
-    셀프 호스팅 LangSmith와, 자체 클러스터의 리스너를 통해 배포하는 LangSmith Cloud 워크스페이스([레거시 하이브리드 모델](https://docs.langchain.com/langsmith/hybrid-legacy))는 직접 관리하는 레지스트리의 이미지를 실행합니다. 해당 레지스트리의 저장소와 함께 `--push-to`를 전달하세요. CLI가 이미지를 빌드하고, 기존 Docker 자격 증명으로 푸시하고, 푸시한 이미지로 Agent Server를 만들거나 업데이트합니다.
+    셀프 호스팅 LangSmith와, 자체 클러스터의 리스너를 통해 배포하는 LangSmith Cloud 워크스페이스([레거시 하이브리드 모델](hybrid-legacy.md))는 직접 관리하는 레지스트리의 이미지를 실행합니다. 해당 레지스트리의 저장소와 함께 `--push-to`를 전달하세요. CLI가 이미지를 빌드하고, 기존 Docker 자격 증명으로 푸시하고, 푸시한 이미지로 Agent Server를 만들거나 업데이트합니다.
 
     ```bash
     # Log in to your registry first, for example with AWS ECR

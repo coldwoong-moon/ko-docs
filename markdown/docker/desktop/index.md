@@ -47,4 +47,4 @@ Docker Desktop은 선호하는 개발 도구 및 언어와 통합되며, Docker 
 - [피드백 보내기](troubleshoot-and-support/feedback.md): Docker Desktop 또는 Docker Desktop 기능에 대한 피드백을 제공합니다.
 - [CLI 레퍼런스](../reference/cli/docker/desktop/index.md): 터미널에서 Docker Desktop을 관리하기 위한 명령과 옵션을 찾아봅니다.
 - [엔터프라이즈용 Docker Desktop](enterprise/enterprise-deployment/index.md): Docker Desktop을 대규모로 배포하고, 개발자 환경을 보호하고, 로그인을 강제합니다.
-- [릴리스 노트 보기](https://docs.docker.com/desktop/release-notes/): 새로운 기능, 개선 사항, 버그 수정에 대해 알아봅니다.
+- [릴리스 노트 보기](release-notes.md): 새로운 기능, 개선 사항, 버그 수정에 대해 알아봅니다.

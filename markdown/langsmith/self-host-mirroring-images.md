@@ -121,7 +121,7 @@ images:
     tag: "2.2.354"
 ```
 
-차트 0.17은 [Engine chat](https://docs.langchain.com/langsmith/ask-engine)(`polly.enabled`, 이전 이름 Polly)과 Insights(`insights.enabled`)를 기본적으로 켜므로, 기본 설치도 `langsmith-polly`와 `langsmith-insights-engine`을 가져옵니다. 해당 기능을 끄지 않는 한 둘 다 미러링하세요. Fleet과 SmithDB 이미지는 해당 기능을 활성화하는 경우에만 미러링하세요. Presidio 분석기 이미지는 `mcr.microsoft.com/presidio-analyzer`에서 제공됩니다.
+차트 0.17은 [Engine chat](ask-engine.md)(`polly.enabled`, 이전 이름 Polly)과 Insights(`insights.enabled`)를 기본적으로 켜므로, 기본 설치도 `langsmith-polly`와 `langsmith-insights-engine`을 가져옵니다. 해당 기능을 끄지 않는 한 둘 다 미러링하세요. Fleet과 SmithDB 이미지는 해당 기능을 활성화하는 경우에만 미러링하세요. Presidio 분석기 이미지는 `mcr.microsoft.com/presidio-analyzer`에서 제공됩니다.
 
 ## 샌드박스용 추가 이미지
 

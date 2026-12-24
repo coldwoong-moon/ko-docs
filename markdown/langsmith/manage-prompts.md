@@ -94,7 +94,7 @@ prompt = client.pull_prompt("joke-generator:a1b2c3d4")
 
 각 프롬프트에는 두 가지 접근 모드가 있으며 [UI](https://smith.langchain.com)의 **Access and Permissions**에서 설정합니다.
 
-- **Workspace authorized users**(기본값): [`prompts:tag`](https://docs.langchain.com/langsmith/organization-workspace-operations#prompts) 권한이 있는 모든 워크스페이스 사용자가 태그를 만들고, 업데이트하고, 삭제할 수 있으며 프롬프트를 삭제할 수 있습니다.
+- **Workspace authorized users**(기본값): [`prompts:tag`](organization-workspace-operations.md#prompts) 권한이 있는 모든 워크스페이스 사용자가 태그를 만들고, 업데이트하고, 삭제할 수 있으며 프롬프트를 삭제할 수 있습니다.
 - **Owners only**: 프롬프트 소유자로 추가된 사용자만 커밋 태그를 만들거나 업데이트하고, 커밋을 환경으로 승격하고, 프롬프트를 삭제할 수 있습니다.
 
 LangSmith는 프롬프트를 만든 사람을 자동으로 소유자로 추가합니다.

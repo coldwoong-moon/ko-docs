@@ -1,6 +1,6 @@
 <!-- 원문: https://numpy.org/doc/stable/user/how-to-index.html | NumPy 2.5.5 | 라이선스: BSD-3-Clause | 번역 상태: 완료 -->
 
-# [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)") 인덱싱 방법
+# [`ndarray`](../reference/generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray") 인덱싱 방법
 
 더 보기
 
@@ -97,7 +97,7 @@ array([[ 1,  3],
 
 ### 특정 축을 따라 인덱싱하기
 
-`take`를 사용하세요. `take_along_axis`와 `put_along_axis`도 참고하세요.
+[`take`](../reference/generated/numpy.take.md#numpy.take "numpy.take")를 사용하세요. [`take_along_axis`](../reference/generated/numpy.take_along_axis.md#numpy.take_along_axis "numpy.take_along_axis")와 [`put_along_axis`](https://numpy.org/doc/2.5/reference/generated/numpy.put_along_axis.html)도 참고하세요.
 
 ```python
 >>> a = np.arange(30).reshape(2, 3, 5)
@@ -167,7 +167,7 @@ array([[ 0,  1,  2,  3,  4],
        [40, 41, 42, 43, 44]])
 ```
 
-`mgrid`를 사용해 인덱스를 생성할 수도 있습니다:
+[`mgrid`](https://numpy.org/doc/2.5/reference/generated/numpy.mgrid.html)를 사용해 인덱스를 생성할 수도 있습니다:
 
 ```python
 >>> indices = np.mgrid[0:6:2]
@@ -190,7 +190,7 @@ array([[ 0,  2,  4],
 
 ### 0이 아닌 요소
 
-`nonzero`를 사용하면 모든 차원에 대응하는 0이 아닌 요소의 배열 인덱스 튜플을 얻을 수 있습니다:
+[`nonzero`](../reference/generated/numpy.nonzero.md#numpy.nonzero "numpy.nonzero")를 사용하면 모든 차원에 대응하는 0이 아닌 요소의 배열 인덱스 튜플을 얻을 수 있습니다:
 
 ```python
 >>> z = np.array([[1, 2, 3, 0], [0, 0, 5, 3], [4, 6, 0, 0]])
@@ -202,7 +202,7 @@ array([[1, 2, 3, 0],
 (array([0, 0, 0, 1, 1, 2, 2]), array([0, 1, 2, 2, 3, 0, 1]))
 ```
 
-`flatnonzero`를 사용하면 ndarray를 평탄화한 버전에서 0이 아닌 요소의 인덱스를 가져올 수 있습니다:
+[`flatnonzero`](../reference/generated/numpy.flatnonzero.md#numpy.flatnonzero "numpy.flatnonzero")를 사용하면 ndarray를 평탄화한 버전에서 0이 아닌 요소의 인덱스를 가져올 수 있습니다:
 
 ```python
 >>> np.flatnonzero(z)
@@ -211,7 +211,7 @@ array([0, 1, 2, 6, 7, 8, 9])
 
 ### 임의의 조건
 
-`where`를 사용해 조건에 따라 인덱스를 생성한 다음 [고급 인덱싱](basics.indexing.md#advanced-indexing)을 사용하세요.
+[`where`](../reference/generated/numpy.where.md#numpy.where "numpy.where")를 사용해 조건에 따라 인덱스를 생성한 다음 [고급 인덱싱](basics.indexing.md#advanced-indexing)을 사용하세요.
 
 ```python
 >>> a = np.arange(30).reshape(2, 3, 5)
@@ -269,7 +269,7 @@ array([[[0, 0, 0, 0, 0],
 
 ## 최댓값/최솟값의 인덱스 가져오기
 
-`argmax`와 `argmin`을 사용하세요:
+[`argmax`](../reference/generated/numpy.argmax.md#numpy.argmax "numpy.argmax")와 [`argmin`](../reference/generated/numpy.argmin.md#numpy.argmin "numpy.argmin")을 사용하세요:
 
 ```python
 >>> a = np.arange(30).reshape(2, 3, 5)
@@ -318,7 +318,7 @@ array([[[2, 2, 2, 2, 2]],
        [[2, 2, 2, 2, 2]]])
 ```
 
-N차원 배열에서 각 (N-1)차원 배열의 최댓값 또는 최솟값의 인덱스를 얻으려면, `reshape`로 배열을 2차원 배열로 바꾸고, `axis=1`을 따라 `argmax`나 `argmin`을 적용한 다음, `unravel_index`를 사용해 슬라이스별 값의 인덱스를 복원하세요:
+N차원 배열에서 각 (N-1)차원 배열의 최댓값 또는 최솟값의 인덱스를 얻으려면, [`reshape`](../reference/generated/numpy.reshape.md#numpy.reshape "numpy.reshape")로 배열을 2차원 배열로 바꾸고, `axis=1`을 따라 [`argmax`](../reference/generated/numpy.argmax.md#numpy.argmax "numpy.argmax")나 [`argmin`](../reference/generated/numpy.argmin.md#numpy.argmin "numpy.argmin")을 적용한 다음, [`unravel_index`](../reference/generated/numpy.unravel_index.md#numpy.unravel_index "numpy.unravel_index")를 사용해 슬라이스별 값의 인덱스를 복원하세요:
 
 ```python
 >>> x = np.arange(2*2*3).reshape(2, 2, 3) % 7  # 3D example array

@@ -280,4 +280,4 @@ LangSmith는 [*트레이스*](observability-concepts.md#traces)를 수집해 에
 
 !!! info
 
-    트레이스를 기록한 뒤에는 [Engine](https://docs.langchain.com/langsmith/ask-engine)에 분석을 요청해 에이전트 성능에 대한 AI 기반 인사이트를 얻으세요.
+    트레이스를 기록한 뒤에는 [Engine](ask-engine.md)에 분석을 요청해 에이전트 성능에 대한 AI 기반 인사이트를 얻으세요.

@@ -42,7 +42,7 @@ LangSmith의 각 요청은 프록시에서 다음 단계를 거칩니다.
 
 !!! note
 
-    인증 프록시는 현재 [플레이그라운드](prompt-engineering-concepts.md), [평가](evaluation.md), [Fleet](https://docs.langchain.com/langsmith/fleet), [Engine 채팅](https://docs.langchain.com/langsmith/ask-engine), [Insights](insights.md) 기능을 지원합니다.
+    인증 프록시는 현재 [플레이그라운드](prompt-engineering-concepts.md), [평가](evaluation.md), [Fleet](https://docs.langchain.com/langsmith/fleet), [Engine 채팅](ask-engine.md), [Insights](insights.md) 기능을 지원합니다.
     플레이그라운드와 평가는 v0.13.33 이상에서 사용할 수 있습니다. Engine 채팅과 Insights는 v0.13.39 이상에서 사용할 수 있습니다.
 
 ## 1. JWT 서명 구성하기(셀프 호스팅 LangSmith만 해당)

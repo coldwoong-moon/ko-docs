@@ -216,7 +216,7 @@ Voice 템플릿은 음성과 오디오 상호작용의 품질을 평가합니다
 
 [조직이나 워크스페이스에서 확장 보존이 비활성화되어](data-purging-compliance.md#disable-extended-trace-retention) 있으면 평가는 여전히 실행되지만 트레이스 보존은 연장되지 않습니다. 이 제한은 평가자 기본 설정을 바꾸지 않고 저장된 확장 환경 기본값보다 우선합니다.
 
-그 밖의 경우 이 제어는 환경의 [기본 보존](https://docs.langchain.com/langsmith/billing#change-default-retention-for-an-environment)이 [기본 등급](usage-and-billing.md#retention-periods)일 때만 사용할 수 있습니다. 환경의 기본값이 확장 보존이면([환경 또는 워크스페이스 수준에서 설정](data-purging-compliance.md#data-retention)) 평가자가 채점한 트레이스는 그 기본값을 따르며 이 옵션은 잠깁니다.
+그 밖의 경우 이 제어는 환경의 [기본 보존](billing.md#change-default-retention-for-an-environment)이 [기본 등급](usage-and-billing.md#retention-periods)일 때만 사용할 수 있습니다. 환경의 기본값이 확장 보존이면([환경 또는 워크스페이스 수준에서 설정](data-purging-compliance.md#data-retention)) 평가자가 채점한 트레이스는 그 기본값을 따르며 이 옵션은 잠깁니다.
 
 채점된 트레이스의 보존을 연장하지 않으려면 다음과 같이 합니다.
 

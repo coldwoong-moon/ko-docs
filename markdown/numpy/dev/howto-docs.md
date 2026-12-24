@@ -72,7 +72,7 @@ NumPy에 기여하기 위해 꼭 여기에 기여해야 하는 것은 아닙니�
 
   현재 규칙은 다음과 같습니다.
 
-  - [`numpy.indices`](https://numpy.org/doc/2.5/reference/generated/numpy.indices.html#numpy.indices "(numpyref에서)")의 선례를 따라 *index*의 복수형으로 [indexes](https://developers.google.com/style/word-list#letter-i)가 아니라 *indices*를 사용합니다.
+  - [`numpy.indices`](../reference/generated/numpy.indices.md#numpy.indices "numpy.indices")의 선례를 따라 *index*의 복수형으로 [indexes](https://developers.google.com/style/word-list#letter-i)가 아니라 *indices*를 사용합니다.
   - 일관성을 위해 *matrix*의 복수형도 *matrices*로 씁니다.
 - NumPy나 Google 규칙에서 충분히 다루지 않는 문법 문제는 최신판 [Chicago Manual of Style](https://en.wikipedia.org/wiki/The_Chicago_Manual_of_Style)의 “Grammar and Usage” 절에 따라 결정합니다.
 - NumPy 스타일 규칙에 추가해야 할 사례를 [알려](https://github.com/numpy/numpy/issues) 주시면 환영합니다.

@@ -260,12 +260,12 @@ array([1, 2, 3, 4, 5, 6, 7, 8])
 
 배열의 정렬된 사본을 반환하는 sort 외에도 다음을 사용할 수 있습니다.
 
-- [`argsort`](https://numpy.org/doc/2.5/reference/generated/numpy.argsort.html#numpy.argsort "(numpyref에서)"): 지정한 축을 따라 수행하는 간접 정렬
+- [`argsort`](../reference/generated/numpy.argsort.md#numpy.argsort "numpy.argsort"): 지정한 축을 따라 수행하는 간접 정렬
 - [`lexsort`](https://numpy.org/doc/2.5/reference/generated/numpy.lexsort.html#numpy.lexsort "(numpyref에서)"): 여러 키에 대한 간접 안정 정렬
-- [`searchsorted`](https://numpy.org/doc/2.5/reference/generated/numpy.searchsorted.html#numpy.searchsorted "(numpyref에서)"): 정렬된 배열에서 요소를 찾음
+- [`searchsorted`](../reference/generated/numpy.searchsorted.md#numpy.searchsorted "numpy.searchsorted"): 정렬된 배열에서 요소를 찾음
 - [`partition`](https://numpy.org/doc/2.5/reference/generated/numpy.partition.html#numpy.partition "(numpyref에서)"): 부분 정렬
 
-배열 정렬에 대한 자세한 내용은 [`sort`](https://numpy.org/doc/2.5/reference/generated/numpy.sort.html#numpy.sort "(numpyref에서)")를 참고하세요.
+배열 정렬에 대한 자세한 내용은 [`sort`](../reference/generated/numpy.sort.md#numpy.sort "numpy.sort")를 참고하세요.
 
 다음 배열들로 시작한다면:
 
@@ -299,7 +299,7 @@ array([[1, 2],
 
 배열에서 요소를 제거하려면 인덱싱을 사용해 남기고 싶은 요소를 선택하면 간단합니다.
 
-concatenate에 대한 자세한 내용은 [`concatenate`](https://numpy.org/doc/2.5/reference/generated/numpy.concatenate.html#numpy.concatenate "(numpyref에서)")를 참고하세요.
+concatenate에 대한 자세한 내용은 [`concatenate`](../reference/generated/numpy.concatenate.md#numpy.concatenate "numpy.concatenate")를 참고하세요.
 
 ## 배열의 형상과 크기는 어떻게 알 수 있나요?
 
@@ -460,7 +460,7 @@ C와 Fortran 순서에 대해 더 알고 싶다면 [NumPy 배열의 내부 구�
 (1, 6)
 ```
 
-[newaxis에 대한 자세한 내용은 여기](../reference/routines.indexing.md#arrays-indexing)에서, `expand_dims`에 대한 자세한 내용은 [`expand_dims`](https://numpy.org/doc/2.5/reference/generated/numpy.expand_dims.html#numpy.expand_dims "(numpyref에서)")에서 확인할 수 있습니다.
+[newaxis에 대한 자세한 내용은 여기](../reference/routines.indexing.md#arrays-indexing)에서, `expand_dims`에 대한 자세한 내용은 [`expand_dims`](../reference/generated/numpy.expand_dims.md#numpy.expand_dims "numpy.expand_dims")에서 확인할 수 있습니다.
 
 ## 인덱싱과 슬라이싱
 
@@ -582,7 +582,7 @@ array([2, 3])
 
 [인덱싱과 슬라이싱에 대해서는 여기](quickstart.md#quickstart-indexing-slicing-and-iterating)와 [여기](basics.indexing.md#basics-indexing)에서 자세히 알아볼 수 있습니다.
 
-nonzero 함수 사용에 대한 자세한 내용은 [`nonzero`](https://numpy.org/doc/2.5/reference/generated/numpy.nonzero.html#numpy.nonzero "(numpyref에서)")에서 확인할 수 있습니다.
+nonzero 함수 사용에 대한 자세한 내용은 [`nonzero`](../reference/generated/numpy.nonzero.md#numpy.nonzero "numpy.nonzero")에서 확인할 수 있습니다.
 
 ## 기존 데이터로 배열을 만드는 방법
 
@@ -1073,7 +1073,7 @@ axis 인수를 전달하지 않으면 2차원 배열이 평탄화됩니다.
 [2 1 1]
 ```
 
-배열에서 고유한 요소를 찾는 방법에 대한 자세한 내용은 [`unique`](https://numpy.org/doc/2.5/reference/generated/numpy.unique.html#numpy.unique "(numpyref에서)")를 참고하세요.
+배열에서 고유한 요소를 찾는 방법에 대한 자세한 내용은 [`unique`](../reference/generated/numpy.unique.md#numpy.unique "numpy.unique")를 참고하세요.
 
 ## 행렬의 전치와 형상 변경
 
@@ -1128,7 +1128,7 @@ array([[0, 3],
        [2, 5]])
 ```
 
-배열의 전치와 형상 변경에 대한 자세한 내용은 [`transpose`](https://numpy.org/doc/2.5/reference/generated/numpy.transpose.html#numpy.transpose "(numpyref에서)")와 [`reshape`](https://numpy.org/doc/2.5/reference/generated/numpy.reshape.html#numpy.reshape "(numpyref에서)")를 참고하세요.
+배열의 전치와 형상 변경에 대한 자세한 내용은 [`transpose`](../reference/generated/numpy.transpose.md#numpy.transpose "numpy.transpose")와 [`reshape`](../reference/generated/numpy.reshape.md#numpy.reshape "numpy.reshape")를 참고하세요.
 
 ## 배열을 뒤집는 방법
 
@@ -1219,7 +1219,7 @@ Reversed Array:  [8 7 6 5 4 3 2 1]
  [ 9  2 11 12]]
 ```
 
-배열 뒤집기에 대한 자세한 내용은 [`flip`](https://numpy.org/doc/2.5/reference/generated/numpy.flip.html#numpy.flip "(numpyref에서)")에서 확인할 수 있습니다.
+배열 뒤집기에 대한 자세한 내용은 [`flip`](../reference/generated/numpy.flip.md#numpy.flip "numpy.flip")에서 확인할 수 있습니다.
 
 ## 다차원 배열의 형상 변경과 평탄화
 
@@ -1272,7 +1272,7 @@ array([ 1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11, 12])
 [98  2  3  4  5  6  7  8  9 10 11 12]
 ```
 
-`flatten`에 대한 자세한 내용은 [`ndarray.flatten`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.flatten.html#numpy.ndarray.flatten "(numpyref에서)")에서, `ravel`에 대한 자세한 내용은 [`ravel`](https://numpy.org/doc/2.5/reference/generated/numpy.ravel.html#numpy.ravel "(numpyref에서)")에서 확인할 수 있습니다.
+`flatten`에 대한 자세한 내용은 [`ndarray.flatten`](../reference/generated/numpy.ndarray.flatten.md#numpy.ndarray.flatten "numpy.ndarray.flatten")에서, `ravel`에 대한 자세한 내용은 [`ravel`](../reference/generated/numpy.ravel.md#numpy.ravel "numpy.ravel")에서 확인할 수 있습니다.
 
 ## 독스트링으로 더 많은 정보를 확인하는 방법
 
@@ -1445,7 +1445,7 @@ NumPy에서 이 공식을 구현하는 것은 간단하고 직관적입니다.
 
 **.npy**와 **.npz** 파일은 데이터, 형상, dtype, 그리고 ndarray를 재구성하는 데 필요한 그 밖의 정보를, 파일이 아키텍처가 다른 기기에 있더라도 배열을 올바르게 가져올 수 있는 방식으로 저장합니다.
 
-하나의 ndarray 객체를 저장하려면 `np.save`를 사용해 .npy 파일로 저장하세요. 하나의 파일에 둘 이상의 ndarray 객체를 저장하려면 `np.savez`를 사용해 .npz 파일로 저장하세요. [`savez_compressed`](https://numpy.org/doc/2.5/reference/generated/numpy.savez_compressed.html#numpy.savez_compressed "(numpyref에서)")를 사용하면 여러 배열을 압축된 npz 형식의 단일 파일로 저장할 수도 있습니다.
+하나의 ndarray 객체를 저장하려면 `np.save`를 사용해 .npy 파일로 저장하세요. 하나의 파일에 둘 이상의 ndarray 객체를 저장하려면 `np.savez`를 사용해 .npz 파일로 저장하세요. [`savez_compressed`](../reference/generated/numpy.savez_compressed.md#numpy.savez_compressed "numpy.savez_compressed")를 사용하면 여러 배열을 압축된 npz 형식의 단일 파일로 저장할 수도 있습니다.
 
 `np.save()`를 사용하면 배열을 쉽게 저장하고 불러올 수 있습니다. 저장할 배열과 파일 이름만 지정하면 됩니다. 예를 들어 다음 배열을 만들었다면:
 
@@ -1493,9 +1493,9 @@ NumPy에서 이 공식을 구현하는 것은 간단하고 직관적입니다.
 array([1., 2., 3., 4., 5., 6., 7., 8.])
 ```
 
-`savetxt()`와 `loadtxt()` 함수는 header, footer, delimiter와 같은 추가 선택적 매개변수를 받습니다. 텍스트 파일은 공유하기에 더 쉬울 수 있지만, .npy와 .npz 파일은 더 작고 읽는 속도도 더 빠릅니다. 텍스트 파일을 더 정교하게 다뤄야 한다면(예를 들어 누락된 값이 있는 줄을 다뤄야 한다면) [`genfromtxt`](https://numpy.org/doc/2.5/reference/generated/numpy.genfromtxt.html#numpy.genfromtxt "(numpyref에서)") 함수를 사용하는 것이 좋습니다.
+`savetxt()`와 `loadtxt()` 함수는 header, footer, delimiter와 같은 추가 선택적 매개변수를 받습니다. 텍스트 파일은 공유하기에 더 쉬울 수 있지만, .npy와 .npz 파일은 더 작고 읽는 속도도 더 빠릅니다. 텍스트 파일을 더 정교하게 다뤄야 한다면(예를 들어 누락된 값이 있는 줄을 다뤄야 한다면) [`genfromtxt`](../reference/generated/numpy.genfromtxt.md#numpy.genfromtxt "numpy.genfromtxt") 함수를 사용하는 것이 좋습니다.
 
-[`savetxt`](https://numpy.org/doc/2.5/reference/generated/numpy.savetxt.html#numpy.savetxt "(numpyref에서)")를 사용하면 머리글, 바닥글, 주석 등을 지정할 수 있습니다.
+[`savetxt`](../reference/generated/numpy.savetxt.md#numpy.savetxt "numpy.savetxt")를 사용하면 머리글, 바닥글, 주석 등을 지정할 수 있습니다.
 
 [입출력 루틴에 대한 자세한 내용은 여기](../reference/routines.io.md#routines-io)에서 확인할 수 있습니다.
 

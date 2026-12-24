@@ -26,10 +26,10 @@ Grafana Enterprise 또는 Grafana Cloud를 사용하는 경우 특정 권한 집
 | `alert.instances:create` | 없음 | 현재 조직에 무음을 만듭니다. |
 | `alert.instances:read` | 없음 | 현재 조직의 경보와 무음을 읽습니다. |
 | `alert.instances:write` | 없음 | 현재 조직의 무음을 업데이트하고 만료시킵니다. |
-| `alert.notifications.external:read` | <ul><li>`datasources:*`</li><li>`datasources:uid:*`</li></ul> | 경보를 지원하는 데이터 소스의 템플릿, 연락 지점, 알림 정책, 음소거 시간을 읽습니다. |
-| `alert.notifications.external:write` | <ul><li>`datasources:*`</li><li>`datasources:uid:*`</li></ul> | 경보를 지원하는 데이터 소스의 템플릿, 연락 지점, 알림 정책, 음소거 시간을 관리합니다. |
-| `alert.notifications:write` | 없음 | **사용 중단.** 현재 조직의 템플릿, 연락 지점, 알림 정책, 음소거 시간을 관리합니다. 대신 세분화된 작업(`alert.notifications.templates:write`, `alert.notifications.receivers:write` 등)을 사용하세요. |
-| `alert.notifications:read` | 없음 | **사용 중단.** 현재 조직의 모든 템플릿, 연락 지점, 알림 정책, 음소거 시간을 읽습니다. 대신 세분화된 작업(`alert.notifications.templates:read`, `alert.notifications.receivers:read` 등)을 사용하세요. |
+| `alert.notifications.external:read` | <ul><li>`datasources:*`</li><li>`datasources:uid:*`</li></ul> | 경보를 지원하는 데이터 소스의 템플릿, 수신 지점, 알림 정책, 음소거 시간을 읽습니다. |
+| `alert.notifications.external:write` | <ul><li>`datasources:*`</li><li>`datasources:uid:*`</li></ul> | 경보를 지원하는 데이터 소스의 템플릿, 수신 지점, 알림 정책, 음소거 시간을 관리합니다. |
+| `alert.notifications:write` | 없음 | **사용 중단.** 현재 조직의 템플릿, 수신 지점, 알림 정책, 음소거 시간을 관리합니다. 대신 세분화된 작업(`alert.notifications.templates:write`, `alert.notifications.receivers:write` 등)을 사용하세요. |
+| `alert.notifications:read` | 없음 | **사용 중단.** 현재 조직의 모든 템플릿, 수신 지점, 알림 정책, 음소거 시간을 읽습니다. 대신 세분화된 작업(`alert.notifications.templates:read`, `alert.notifications.receivers:read` 등)을 사용하세요. |
 | `alert.rules.external:read` | <ul><li>`datasources:*`</li><li>`datasources:uid:*`</li></ul> | 경보를 지원하는 데이터 소스(Prometheus, Mimir, Loki)의 경보 규칙을 읽습니다. |
 | `alert.rules.external:write` | <ul><li>`datasources:*`</li><li>`datasources:uid:*`</li></ul> | 경보를 지원하는 데이터 소스(Mimir 및 Loki)의 경보 규칙을 만들고 업데이트하고 삭제합니다. |
 | `alert.rules:create` | <ul><li>`folders:*`</li><li>`folders:uid:*`</li></ul> | 폴더와 하위 폴더에 Grafana 경보 규칙을 만듭니다. 이 권한을 폴더가 포함된 범위의 `folders:read` 및 사용자가 쿼리할 수 있는 데이터 소스 범위의 `datasources:query`와 결합하세요. |
@@ -169,16 +169,16 @@ Grafana Enterprise 또는 Grafana Cloud를 사용하는 경우 특정 권한 집
 
 | 작업 | 적용 가능한 범위 | 설명 |
 | ----------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `alert.notifications.receivers:read` | `receivers:*`<br>`receivers:uid:*` | 연락 지점을 읽습니다. |
-| `alert.notifications.receivers.secrets:read` | `receivers:*`<br>`receivers:uid:*` | 복호화된 비밀 값과 함께 연락 지점을 내보냅니다. |
-| `alert.notifications.receivers:create` | 없음 | 새 연락 지점을 만듭니다. 만든 사용자에게는 해당 연락 지점에 대한 전체 접근 권한이 자동으로 부여됩니다. |
-| `alert.notifications.receivers:write` | `receivers:*`<br>`receivers:uid:*` | 기존 연락 지점을 업데이트합니다. |
-| `alert.notifications.receivers.protected:write` | `receivers:*`<br>`receivers:uid:*` | 연락 지점의 [보호된 필드](../../../../alerting/configure-notifications/manage-contact-points/index.md#grafana-cloud-protected-fields)(통합의 대상 URL 등)를 업데이트합니다. 이 범위는 Grafana Cloud에만 적용됩니다. |
-| `alert.notifications.receivers:delete` | `receivers:*`<br>`receivers:uid:*` | 기존 연락 지점을 업데이트하고 삭제합니다. |
-| `alert.notifications.receivers:test` | 없음 | 연락 지점 알림을 테스트합니다. 사용 중단되었습니다. "alert.notifications.receivers.test:create"를 사용하세요. |
-| `alert.notifications.receivers.test:create` | `receivers:*`<br>`receivers:uid:*`<br>`receivers:uid:-` | 연락 지점을 테스트하여 설정을 확인합니다. 새 통합을 테스트할 권한을 부여하려면 범위 `receivers:uid:-`를 사용하세요. |
-| `receivers.permissions:read` | `receivers:*`<br>`receivers:uid:*` | 연락 지점에 대한 권한을 읽습니다. |
-| `receivers.permissions:write` | `receivers:*`<br>`receivers:uid:*` | 연락 지점에 대한 권한을 관리합니다. |
+| `alert.notifications.receivers:read` | `receivers:*`<br>`receivers:uid:*` | 수신 지점을 읽습니다. |
+| `alert.notifications.receivers.secrets:read` | `receivers:*`<br>`receivers:uid:*` | 복호화된 비밀 값과 함께 수신 지점을 내보냅니다. |
+| `alert.notifications.receivers:create` | 없음 | 새 수신 지점을 만듭니다. 만든 사용자에게는 해당 수신 지점에 대한 전체 접근 권한이 자동으로 부여됩니다. |
+| `alert.notifications.receivers:write` | `receivers:*`<br>`receivers:uid:*` | 기존 수신 지점을 업데이트합니다. |
+| `alert.notifications.receivers.protected:write` | `receivers:*`<br>`receivers:uid:*` | 수신 지점의 [보호된 필드](../../../../alerting/configure-notifications/manage-contact-points/index.md#grafana-cloud-protected-fields)(통합의 대상 URL 등)를 업데이트합니다. 이 범위는 Grafana Cloud에만 적용됩니다. |
+| `alert.notifications.receivers:delete` | `receivers:*`<br>`receivers:uid:*` | 기존 수신 지점을 업데이트하고 삭제합니다. |
+| `alert.notifications.receivers:test` | 없음 | 수신 지점 알림을 테스트합니다. 사용 중단되었습니다. "alert.notifications.receivers.test:create"를 사용하세요. |
+| `alert.notifications.receivers.test:create` | `receivers:*`<br>`receivers:uid:*`<br>`receivers:uid:-` | 수신 지점을 테스트하여 설정을 확인합니다. 새 통합을 테스트할 권한을 부여하려면 범위 `receivers:uid:-`를 사용하세요. |
+| `receivers.permissions:read` | `receivers:*`<br>`receivers:uid:*` | 수신 지점에 대한 권한을 읽습니다. |
+| `receivers.permissions:write` | `receivers:*`<br>`receivers:uid:*` | 수신 지점에 대한 권한을 관리합니다. |
 | `alert.notifications.time-intervals:read` | 없음 | 음소거 시간 간격을 읽습니다. |
 | `alert.notifications.time-intervals:write` | 없음 | 새 음소거 시간 간격을 만들거나 기존 음소거 시간 간격을 업데이트합니다. |
 | `alert.notifications.time-intervals:delete` | 없음 | 기존 시간 간격을 삭제합니다. |

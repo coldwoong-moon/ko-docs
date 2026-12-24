@@ -129,11 +129,11 @@ Agent Server 호스팅을 활성화하려면 [`langsmith_config.yaml`](kubernete
 
 1. **클러스터 구성 검토하기**
 
-    [하이브리드(레거시) 문서](https://docs.langchain.com/langsmith/hybrid-legacy#listeners)의 클러스터 구성 가이드를 읽고 사용 사례에 맞게 구성하는 방법을 이해하세요.
+    [하이브리드(레거시) 문서](hybrid-legacy.md#listeners)의 클러스터 구성 가이드를 읽고 사용 사례에 맞게 구성하는 방법을 이해하세요.
 
 2. **하이브리드 사전 준비 확인하기**
 
-    새 클러스터에 대해 [하이브리드 절](https://docs.langchain.com/langsmith/hybrid-legacy#prerequisites)의 사전 준비 사항을 확인하세요. [사전 준비](https://docs.langchain.com/langsmith/hybrid-legacy#prerequisites)의 5단계에서는 `https://api.host.langchain.com`과 `https://api.smith.langchain.com` 대신 [셀프 호스팅 LangSmith 인스턴스](self-host-usage.md#configuring-the-application-you-want-to-use-with-langsmith)로의 이그레스를 구성하세요.
+    새 클러스터에 대해 [하이브리드 절](hybrid-legacy.md#prerequisites)의 사전 준비 사항을 확인하세요. [사전 준비](hybrid-legacy.md#prerequisites)의 5단계에서는 `https://api.host.langchain.com`과 `https://api.smith.langchain.com` 대신 [셀프 호스팅 LangSmith 인스턴스](self-host-usage.md#configuring-the-application-you-want-to-use-with-langsmith)로의 이그레스를 구성하세요.
 
 3. **Postgres에서 기능 활성화하기**
 
@@ -148,11 +148,11 @@ Agent Server 호스팅을 활성화하려면 [`langsmith_config.yaml`](kubernete
 
 1. **하이브리드 설정 가이드 따르기**
 
-    [하이브리드 설정 가이드](https://docs.langchain.com/langsmith/hybrid-legacy#setup)의 2단계부터 6단계까지 따르세요. `config.langsmithWorkspaceId`를 이전 단계의 워크스페이스 ID로 설정하세요.
+    [하이브리드 설정 가이드](hybrid-legacy.md#setup)의 2단계부터 6단계까지 따르세요. `config.langsmithWorkspaceId`를 이전 단계의 워크스페이스 ID로 설정하세요.
 
 2. **(선택 사항) 같은 클러스터에 데이터 플레인 더 추가하기**
 
-    같은 클러스터에 데이터 플레인을 둘 이상 추가하려면 [같은 클러스터에 추가 데이터 플레인 구성하기](https://docs.langchain.com/langsmith/hybrid-legacy#configuring-additional-data-planes-in-the-same-cluster)의 안내를 따르세요.
+    같은 클러스터에 데이터 플레인을 둘 이상 추가하려면 [같은 클러스터에 추가 데이터 플레인 구성하기](hybrid-legacy.md#configuring-additional-data-planes-in-the-same-cluster)의 안내를 따르세요.
 
 #### 같은 클러스터의 다른 네임스페이스에 배포하기
 
@@ -175,7 +175,7 @@ Agent Server 호스팅을 활성화하려면 [`langsmith_config.yaml`](kubernete
 
 3. **하이브리드 설정 가이드 따르기**
 
-    [하이브리드 설정 가이드](https://docs.langchain.com/langsmith/hybrid-legacy#setup)의 2단계부터 6단계까지 따르세요. `config.langsmithWorkspaceId`를 이전 단계의 워크스페이스 ID로 설정하세요. `config.watchNamespaces`는 기존 데이터 플레인이 사용하는 것과 다른 네임스페이스로 설정하세요.
+    [하이브리드 설정 가이드](hybrid-legacy.md#setup)의 2단계부터 6단계까지 따르세요. `config.langsmithWorkspaceId`를 이전 단계의 워크스페이스 ID로 설정하세요. `config.watchNamespaces`는 기존 데이터 플레인이 사용하는 것과 다른 네임스페이스로 설정하세요.
 
 4. **(선택 사항) 로그 접근 구성하기**
 

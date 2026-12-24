@@ -6,7 +6,7 @@
 
 [유니버설 함수(ufunc) 기초](../user/basics.ufuncs.md#ufuncs-basics)
 
-유니버설 함수(universal function, 줄여서 [ufunc](../glossary.md#term-ufunc))는 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")에 대해 요소별로 연산하며 [배열 브로드캐스팅](../user/basics.ufuncs.md#ufuncs-broadcasting), [타입 캐스팅](../user/basics.ufuncs.md#ufuncs-casting)과 그 밖의 여러 표준 기능을 지원하는 함수입니다. 즉 ufunc는 정해진 수의 특정 입력을 받아 정해진 수의 특정 출력을 만들어 내는 함수에 대한 “[벡터화된](../glossary.md#term-vectorization)” 래퍼입니다. 유니버설 함수에 대한 자세한 내용은 [유니버설 함수(ufunc) 기초](../user/basics.ufuncs.md#ufuncs-basics)를 참고하세요.
+유니버설 함수(universal function, 줄여서 [ufunc](../glossary.md#term-ufunc))는 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")에 대해 요소별로 연산하며 [배열 브로드캐스팅](../user/basics.ufuncs.md#ufuncs-broadcasting), [타입 캐스팅](../user/basics.ufuncs.md#ufuncs-casting)과 그 밖의 여러 표준 기능을 지원하는 함수입니다. 즉 ufunc는 정해진 수의 특정 입력을 받아 정해진 수의 특정 출력을 만들어 내는 함수에 대한 “[벡터화된](../glossary.md#term-vectorization)” 래퍼입니다. 유니버설 함수에 대한 자세한 내용은 [유니버설 함수(ufunc) 기초](../user/basics.ufuncs.md#ufuncs-basics)를 참고하세요.
 
 단일 요소 스칼라뿐 아니라 벡터(또는 배열)에 대한 함수인 [일반화된 ufunc](c-api/generalized-ufuncs.md#c-api-generalized-ufuncs)도 있습니다.
 
@@ -52,7 +52,7 @@ ufunc의 입력 피연산자와 출력 피연산자의 메모리가 겹치는 �
 
 *casting*
 
-‘no’, ‘equiv’, ‘safe’, ‘same_kind’, ‘unsafe’ 중 하나일 수 있습니다. 매개변수 값에 대한 설명은 [`can_cast`](https://numpy.org/doc/2.5/reference/generated/numpy.can_cast.html#numpy.can_cast "(numpyref에서)")를 참고하세요.
+‘no’, ‘equiv’, ‘safe’, ‘same_kind’, ‘unsafe’ 중 하나일 수 있습니다. 매개변수 값에 대한 설명은 [`can_cast`](generated/numpy.can_cast.md#numpy.can_cast "numpy.can_cast")를 참고하세요.
 
 허용되는 캐스팅의 종류에 대한 정책을 제공합니다. 이전 버전의 NumPy와의 호환성을 위해 numpy < 1.7에서는 기본값이 ‘unsafe’입니다. numpy 1.7에서 ‘same_kind’로의 전환이 시작되어, ‘unsafe’ 규칙에서는 허용되지만 ‘same_kind’ 규칙에서는 허용되지 않는 호출에 대해 ufunc가 DeprecationWarning을 냅니다. numpy 1.10부터 기본값은 ‘same_kind’입니다.
 
@@ -104,7 +104,7 @@ DType, DType의 튜플, 또는 ufunc의 입력 타입과 출력 타입을 나타
 
 |  |  |
 | --- | --- |
-| [`ufunc.reduce`](https://numpy.org/doc/2.5/reference/generated/numpy.ufunc.reduce.html#numpy.ufunc.reduce "(numpyref에서)")(array[, axis, dtype, out, ...]) | 한 축을 따라 ufunc를 적용해 [`array`](../../python/library/array.md#module-array "(in Python v3.15)")의 차원을 하나 줄입니다. |
+| [`ufunc.reduce`](https://numpy.org/doc/2.5/reference/generated/numpy.ufunc.reduce.html#numpy.ufunc.reduce "(numpyref에서)")(array[, axis, dtype, out, ...]) | 한 축을 따라 ufunc를 적용해 [`array`](generated/numpy.array.md#numpy.array "numpy.array")의 차원을 하나 줄입니다. |
 | [`ufunc.accumulate`](https://numpy.org/doc/2.5/reference/generated/numpy.ufunc.accumulate.html#numpy.ufunc.accumulate "(numpyref에서)")(array[, axis, dtype, out]) | 모든 요소에 연산자를 적용한 결과를 누적합니다. |
 | [`ufunc.reduceat`](https://numpy.org/doc/2.5/reference/generated/numpy.ufunc.reduceat.html#numpy.ufunc.reduceat "(numpyref에서)")(array, indices[, axis, ...]) | 단일 축에서 지정한 슬라이스로 (국소적) 축소를 수행합니다. |
 | [`ufunc.outer`](https://numpy.org/doc/2.5/reference/generated/numpy.ufunc.outer.html#numpy.ufunc.outer "(numpyref에서)")(A, B, /, **kwargs) | *A*의 a와 *B*의 b로 이루어진 모든 쌍 (a, b)에 ufunc *op*를 적용합니다. |
@@ -112,11 +112,11 @@ DType, DType의 튜플, 또는 ufunc의 입력 타입과 출력 타입을 나타
 
 경고
 
-결과를 담기에는 범위가 “너무 작은” 데이터 타입의 배열에 축소 계열 연산을 하면 경고 없이 조용히 순환(wrap)됩니다. [`dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)")을 사용해 축소가 수행되는 데이터 타입의 크기를 늘려야 합니다.
+결과를 담기에는 범위가 “너무 작은” 데이터 타입의 배열에 축소 계열 연산을 하면 경고 없이 조용히 순환(wrap)됩니다. [`dtype`](generated/numpy.dtype.md#numpy.dtype "numpy.dtype")을 사용해 축소가 수행되는 데이터 타입의 크기를 늘려야 합니다.
 
 ## 사용 가능한 ufunc
 
-현재 [`numpy`](index.md#module-numpy "numpy")에는 하나 이상의 타입에 대해 60개가 넘는 유니버설 함수가 정의되어 있으며, 매우 다양한 연산을 다룹니다. 이 ufunc 중 일부는 해당하는 중위 표기를 사용하면 배열에 대해 자동으로 호출됩니다(*예를 들어* `a + b`라고 쓰고 *a*나 *b*가 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")이면 내부적으로 [`add(a, b)`](https://numpy.org/doc/2.5/reference/generated/numpy.add.html#numpy.add "(numpyref에서)")가 호출됩니다). 그렇더라도 선택적 출력 인수를 사용해 원하는 객체에 출력을 넣기 위해 ufunc 호출을 사용하고 싶을 수 있습니다.
+현재 [`numpy`](index.md#module-numpy "numpy")에는 하나 이상의 타입에 대해 60개가 넘는 유니버설 함수가 정의되어 있으며, 매우 다양한 연산을 다룹니다. 이 ufunc 중 일부는 해당하는 중위 표기를 사용하면 배열에 대해 자동으로 호출됩니다(*예를 들어* `a + b`라고 쓰고 *a*나 *b*가 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")이면 내부적으로 [`add(a, b)`](generated/numpy.add.md#numpy.add "numpy.add")가 호출됩니다). 그렇더라도 선택적 출력 인수를 사용해 원하는 객체에 출력을 넣기 위해 ufunc 호출을 사용하고 싶을 수 있습니다.
 
 각 ufunc는 요소별로 연산한다는 점을 기억하세요. 따라서 각 스칼라 ufunc는 스칼라 입력 집합에 작용해 스칼라 출력 집합을 반환하는 것처럼 설명합니다.
 
@@ -128,39 +128,39 @@ DType, DType의 튜플, 또는 ufunc의 입력 타입과 출력 타입을 나타
 
 |  |  |
 | --- | --- |
-| [`add`](https://numpy.org/doc/2.5/reference/generated/numpy.add.html#numpy.add "(numpyref에서)") |  |
-| [`subtract`](https://numpy.org/doc/2.5/reference/generated/numpy.subtract.html#numpy.subtract "(numpyref에서)") |  |
-| [`multiply`](https://numpy.org/doc/2.5/reference/generated/numpy.multiply.html#numpy.multiply "(numpyref에서)") |  |
-| [`matmul`](https://numpy.org/doc/2.5/reference/generated/numpy.matmul.html#numpy.matmul "(numpyref에서)") |  |
-| [`divide`](https://numpy.org/doc/2.5/reference/generated/numpy.divide.html#numpy.divide "(numpyref에서)") |  |
+| [`add`](generated/numpy.add.md#numpy.add "numpy.add") |  |
+| [`subtract`](generated/numpy.subtract.md#numpy.subtract "numpy.subtract") |  |
+| [`multiply`](generated/numpy.multiply.md#numpy.multiply "numpy.multiply") |  |
+| [`matmul`](generated/numpy.matmul.md#numpy.matmul "numpy.matmul") |  |
+| [`divide`](generated/numpy.divide.md#numpy.divide "numpy.divide") |  |
 | [`logaddexp`](https://numpy.org/doc/2.5/reference/generated/numpy.logaddexp.html#numpy.logaddexp "(numpyref에서)") |  |
 | [`logaddexp2`](https://numpy.org/doc/2.5/reference/generated/numpy.logaddexp2.html#numpy.logaddexp2 "(numpyref에서)") |  |
 | [`true_divide`](https://numpy.org/doc/2.5/reference/generated/numpy.true_divide.html#numpy.true_divide "(numpyref에서)") |  |
-| [`floor_divide`](https://numpy.org/doc/2.5/reference/generated/numpy.floor_divide.html#numpy.floor_divide "(numpyref에서)") |  |
-| [`negative`](https://numpy.org/doc/2.5/reference/generated/numpy.negative.html#numpy.negative "(numpyref에서)") |  |
+| [`floor_divide`](generated/numpy.floor_divide.md#numpy.floor_divide "numpy.floor_divide") |  |
+| [`negative`](generated/numpy.negative.md#numpy.negative "numpy.negative") |  |
 | [`positive`](https://numpy.org/doc/2.5/reference/generated/numpy.positive.html#numpy.positive "(numpyref에서)") |  |
-| [`power`](https://numpy.org/doc/2.5/reference/generated/numpy.power.html#numpy.power "(numpyref에서)") |  |
+| [`power`](generated/numpy.power.md#numpy.power "numpy.power") |  |
 | [`float_power`](https://numpy.org/doc/2.5/reference/generated/numpy.float_power.html#numpy.float_power "(numpyref에서)") |  |
-| [`remainder`](https://numpy.org/doc/2.5/reference/generated/numpy.remainder.html#numpy.remainder "(numpyref에서)") |  |
-| [`mod`](https://numpy.org/doc/2.5/reference/generated/numpy.mod.html#numpy.mod "(numpyref에서)") |  |
+| [`remainder`](generated/numpy.remainder.md#numpy.remainder "numpy.remainder") |  |
+| [`mod`](generated/numpy.mod.md#numpy.mod "numpy.mod") |  |
 | [`fmod`](https://numpy.org/doc/2.5/reference/generated/numpy.fmod.html#numpy.fmod "(numpyref에서)") |  |
-| [`divmod`](https://numpy.org/doc/2.5/reference/generated/numpy.divmod.html#numpy.divmod "(numpyref에서)") |  |
-| [`absolute`](https://numpy.org/doc/2.5/reference/generated/numpy.absolute.html#numpy.absolute "(numpyref에서)") |  |
+| [`divmod`](generated/numpy.divmod.md#numpy.divmod "numpy.divmod") |  |
+| [`absolute`](generated/numpy.absolute.md#numpy.absolute "numpy.absolute") |  |
 | [`fabs`](https://numpy.org/doc/2.5/reference/generated/numpy.fabs.html#numpy.fabs "(numpyref에서)") |  |
 | [`rint`](https://numpy.org/doc/2.5/reference/generated/numpy.rint.html#numpy.rint "(numpyref에서)") |  |
-| [`sign`](https://numpy.org/doc/2.5/reference/generated/numpy.sign.html#numpy.sign "(numpyref에서)") |  |
+| [`sign`](generated/numpy.sign.md#numpy.sign "numpy.sign") |  |
 | [`heaviside`](https://numpy.org/doc/2.5/reference/generated/numpy.heaviside.html#numpy.heaviside "(numpyref에서)") |  |
 | [`conj`](https://numpy.org/doc/2.5/reference/generated/numpy.conj.html#numpy.conj "(numpyref에서)") |  |
 | [`conjugate`](https://numpy.org/doc/2.5/reference/generated/numpy.conjugate.html#numpy.conjugate "(numpyref에서)") |  |
-| [`exp`](https://numpy.org/doc/2.5/reference/generated/numpy.exp.html#numpy.exp "(numpyref에서)") |  |
+| [`exp`](generated/numpy.exp.md#numpy.exp "numpy.exp") |  |
 | [`exp2`](https://numpy.org/doc/2.5/reference/generated/numpy.exp2.html#numpy.exp2 "(numpyref에서)") |  |
-| [`log`](https://numpy.org/doc/2.5/reference/generated/numpy.log.html#numpy.log "(numpyref에서)") |  |
-| [`log2`](https://numpy.org/doc/2.5/reference/generated/numpy.log2.html#numpy.log2 "(numpyref에서)") |  |
-| [`log10`](https://numpy.org/doc/2.5/reference/generated/numpy.log10.html#numpy.log10 "(numpyref에서)") |  |
+| [`log`](generated/numpy.log.md#numpy.log "numpy.log") |  |
+| [`log2`](generated/numpy.log2.md#numpy.log2 "numpy.log2") |  |
+| [`log10`](generated/numpy.log10.md#numpy.log10 "numpy.log10") |  |
 | [`expm1`](https://numpy.org/doc/2.5/reference/generated/numpy.expm1.html#numpy.expm1 "(numpyref에서)") |  |
 | [`log1p`](https://numpy.org/doc/2.5/reference/generated/numpy.log1p.html#numpy.log1p "(numpyref에서)") |  |
-| [`sqrt`](https://numpy.org/doc/2.5/reference/generated/numpy.sqrt.html#numpy.sqrt "(numpyref에서)") |  |
-| [`square`](https://numpy.org/doc/2.5/reference/generated/numpy.square.html#numpy.square "(numpyref에서)") |  |
+| [`sqrt`](generated/numpy.sqrt.md#numpy.sqrt "numpy.sqrt") |  |
+| [`square`](generated/numpy.square.md#numpy.square "numpy.square") |  |
 | [`cbrt`](https://numpy.org/doc/2.5/reference/generated/numpy.cbrt.html#numpy.cbrt "(numpyref에서)") |  |
 | [`reciprocal`](https://numpy.org/doc/2.5/reference/generated/numpy.reciprocal.html#numpy.reciprocal "(numpyref에서)") |  |
 | [`gcd`](https://numpy.org/doc/2.5/reference/generated/numpy.gcd.html#numpy.gcd "(numpyref에서)") |  |
@@ -176,17 +176,17 @@ DType, DType의 튜플, 또는 ufunc의 입력 타입과 출력 타입을 나타
 
 |  |  |
 | --- | --- |
-| [`sin`](https://numpy.org/doc/2.5/reference/generated/numpy.sin.html#numpy.sin "(numpyref에서)") |  |
-| [`cos`](https://numpy.org/doc/2.5/reference/generated/numpy.cos.html#numpy.cos "(numpyref에서)") |  |
-| [`tan`](https://numpy.org/doc/2.5/reference/generated/numpy.tan.html#numpy.tan "(numpyref에서)") |  |
+| [`sin`](generated/numpy.sin.md#numpy.sin "numpy.sin") |  |
+| [`cos`](generated/numpy.cos.md#numpy.cos "numpy.cos") |  |
+| [`tan`](generated/numpy.tan.md#numpy.tan "numpy.tan") |  |
 | [`arcsin`](https://numpy.org/doc/2.5/reference/generated/numpy.arcsin.html#numpy.arcsin "(numpyref에서)") |  |
 | [`arccos`](https://numpy.org/doc/2.5/reference/generated/numpy.arccos.html#numpy.arccos "(numpyref에서)") |  |
 | [`arctan`](https://numpy.org/doc/2.5/reference/generated/numpy.arctan.html#numpy.arctan "(numpyref에서)") |  |
-| [`arctan2`](https://numpy.org/doc/2.5/reference/generated/numpy.arctan2.html#numpy.arctan2 "(numpyref에서)") |  |
+| [`arctan2`](generated/numpy.arctan2.md#numpy.arctan2 "numpy.arctan2") |  |
 | [`hypot`](https://numpy.org/doc/2.5/reference/generated/numpy.hypot.html#numpy.hypot "(numpyref에서)") |  |
 | [`sinh`](https://numpy.org/doc/2.5/reference/generated/numpy.sinh.html#numpy.sinh "(numpyref에서)") |  |
 | [`cosh`](https://numpy.org/doc/2.5/reference/generated/numpy.cosh.html#numpy.cosh "(numpyref에서)") |  |
-| [`tanh`](https://numpy.org/doc/2.5/reference/generated/numpy.tanh.html#numpy.tanh "(numpyref에서)") |  |
+| [`tanh`](generated/numpy.tanh.md#numpy.tanh "numpy.tanh") |  |
 | [`arcsinh`](https://numpy.org/doc/2.5/reference/generated/numpy.arcsinh.html#numpy.arcsinh "(numpyref에서)") |  |
 | [`arccosh`](https://numpy.org/doc/2.5/reference/generated/numpy.arccosh.html#numpy.arccosh "(numpyref에서)") |  |
 | [`arctanh`](https://numpy.org/doc/2.5/reference/generated/numpy.arctanh.html#numpy.arctanh "(numpyref에서)") |  |
@@ -201,8 +201,8 @@ DType, DType의 튜플, 또는 ufunc의 입력 타입과 출력 타입을 나타
 
 |  |  |
 | --- | --- |
-| [`bitwise_and`](https://numpy.org/doc/2.5/reference/generated/numpy.bitwise_and.html#numpy.bitwise_and "(numpyref에서)") |  |
-| [`bitwise_or`](https://numpy.org/doc/2.5/reference/generated/numpy.bitwise_or.html#numpy.bitwise_or "(numpyref에서)") |  |
+| [`bitwise_and`](generated/numpy.bitwise_and.md#numpy.bitwise_and "numpy.bitwise_and") |  |
+| [`bitwise_or`](generated/numpy.bitwise_or.md#numpy.bitwise_or "numpy.bitwise_or") |  |
 | [`bitwise_xor`](https://numpy.org/doc/2.5/reference/generated/numpy.bitwise_xor.html#numpy.bitwise_xor "(numpyref에서)") |  |
 | [`invert`](https://numpy.org/doc/2.5/reference/generated/numpy.invert.html#numpy.invert "(numpyref에서)") |  |
 | [`left_shift`](https://numpy.org/doc/2.5/reference/generated/numpy.left_shift.html#numpy.left_shift "(numpyref에서)") |  |
@@ -212,12 +212,12 @@ DType, DType의 튜플, 또는 ufunc의 입력 타입과 출력 타입을 나타
 
 |  |  |
 | --- | --- |
-| [`greater`](https://numpy.org/doc/2.5/reference/generated/numpy.greater.html#numpy.greater "(numpyref에서)") |  |
+| [`greater`](generated/numpy.greater.md#numpy.greater "numpy.greater") |  |
 | [`greater_equal`](https://numpy.org/doc/2.5/reference/generated/numpy.greater_equal.html#numpy.greater_equal "(numpyref에서)") |  |
-| [`less`](https://numpy.org/doc/2.5/reference/generated/numpy.less.html#numpy.less "(numpyref에서)") |  |
+| [`less`](generated/numpy.less.md#numpy.less "numpy.less") |  |
 | [`less_equal`](https://numpy.org/doc/2.5/reference/generated/numpy.less_equal.html#numpy.less_equal "(numpyref에서)") |  |
 | [`not_equal`](https://numpy.org/doc/2.5/reference/generated/numpy.not_equal.html#numpy.not_equal "(numpyref에서)") |  |
-| [`equal`](https://numpy.org/doc/2.5/reference/generated/numpy.equal.html#numpy.equal "(numpyref에서)") |  |
+| [`equal`](generated/numpy.equal.md#numpy.equal "numpy.equal") |  |
 
 경고
 
@@ -225,10 +225,10 @@ DType, DType의 튜플, 또는 ufunc의 입력 타입과 출력 타입을 나타
 
 |  |  |
 | --- | --- |
-| [`logical_and`](https://numpy.org/doc/2.5/reference/generated/numpy.logical_and.html#numpy.logical_and "(numpyref에서)") |  |
-| [`logical_or`](https://numpy.org/doc/2.5/reference/generated/numpy.logical_or.html#numpy.logical_or "(numpyref에서)") |  |
-| [`logical_xor`](https://numpy.org/doc/2.5/reference/generated/numpy.logical_xor.html#numpy.logical_xor "(numpyref에서)") |  |
-| [`logical_not`](https://numpy.org/doc/2.5/reference/generated/numpy.logical_not.html#numpy.logical_not "(numpyref에서)") |  |
+| [`logical_and`](generated/numpy.logical_and.md#numpy.logical_and "numpy.logical_and") |  |
+| [`logical_or`](generated/numpy.logical_or.md#numpy.logical_or "numpy.logical_or") |  |
+| [`logical_xor`](generated/numpy.logical_xor.md#numpy.logical_xor "numpy.logical_xor") |  |
+| [`logical_not`](generated/numpy.logical_not.md#numpy.logical_not "numpy.logical_not") |  |
 
 경고
 
@@ -236,7 +236,7 @@ DType, DType의 튜플, 또는 ufunc의 입력 타입과 출력 타입을 나타
 
 |  |  |
 | --- | --- |
-| [`maximum`](https://numpy.org/doc/2.5/reference/generated/numpy.maximum.html#numpy.maximum "(numpyref에서)") |  |
+| [`maximum`](generated/numpy.maximum.md#numpy.maximum "numpy.maximum") |  |
 
 팁
 
@@ -244,7 +244,7 @@ Python 함수 `max()`는 1차원 배열에서 최댓값을 찾지만, 더 느린
 
 |  |  |
 | --- | --- |
-| [`minimum`](https://numpy.org/doc/2.5/reference/generated/numpy.minimum.html#numpy.minimum "(numpyref에서)") |  |
+| [`minimum`](generated/numpy.minimum.md#numpy.minimum "numpy.minimum") |  |
 
 경고
 
@@ -261,9 +261,9 @@ Python 함수 `max()`는 1차원 배열에서 최댓값을 찾지만, 더 느린
 
 |  |  |
 | --- | --- |
-| [`isfinite`](https://numpy.org/doc/2.5/reference/generated/numpy.isfinite.html#numpy.isfinite "(numpyref에서)") |  |
-| [`isinf`](https://numpy.org/doc/2.5/reference/generated/numpy.isinf.html#numpy.isinf "(numpyref에서)") |  |
-| [`isnan`](https://numpy.org/doc/2.5/reference/generated/numpy.isnan.html#numpy.isnan "(numpyref에서)") |  |
+| [`isfinite`](generated/numpy.isfinite.md#numpy.isfinite "numpy.isfinite") |  |
+| [`isinf`](generated/numpy.isinf.md#numpy.isinf "numpy.isinf") |  |
+| [`isnan`](generated/numpy.isnan.md#numpy.isnan "numpy.isnan") |  |
 | [`isnat`](https://numpy.org/doc/2.5/reference/generated/numpy.isnat.html#numpy.isnat "(numpyref에서)") |  |
 | [`fabs`](https://numpy.org/doc/2.5/reference/generated/numpy.fabs.html#numpy.fabs "(numpyref에서)") |  |
 | [`signbit`](https://numpy.org/doc/2.5/reference/generated/numpy.signbit.html#numpy.signbit "(numpyref에서)") |  |
@@ -274,6 +274,6 @@ Python 함수 `max()`는 1차원 배열에서 최댓값을 찾지만, 더 느린
 | [`ldexp`](https://numpy.org/doc/2.5/reference/generated/numpy.ldexp.html#numpy.ldexp "(numpyref에서)") |  |
 | [`frexp`](https://numpy.org/doc/2.5/reference/generated/numpy.frexp.html#numpy.frexp "(numpyref에서)") |  |
 | [`fmod`](https://numpy.org/doc/2.5/reference/generated/numpy.fmod.html#numpy.fmod "(numpyref에서)") |  |
-| [`floor`](https://numpy.org/doc/2.5/reference/generated/numpy.floor.html#numpy.floor "(numpyref에서)") |  |
-| [`ceil`](https://numpy.org/doc/2.5/reference/generated/numpy.ceil.html#numpy.ceil "(numpyref에서)") |  |
+| [`floor`](generated/numpy.floor.md#numpy.floor "numpy.floor") |  |
+| [`ceil`](generated/numpy.ceil.md#numpy.ceil "numpy.ceil") |  |
 | [`trunc`](https://numpy.org/doc/2.5/reference/generated/numpy.trunc.html#numpy.trunc "(numpyref에서)") |  |

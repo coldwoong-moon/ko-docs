@@ -2,7 +2,7 @@
 
 # Docker Desktop에서 Gordon 사용하기
 
-**요구 사항:** Docker Desktop [4.74.0](https://docs.docker.com/desktop/release-notes/#4740) 이상
+**요구 사항:** Docker Desktop [4.74.0](../../../desktop/release-notes.md#4740) 이상
 
 Gordon은 Docker Desktop에 통합되어 있습니다. 사이드바에서 Gordon 보기를 열 수 있습니다.
 

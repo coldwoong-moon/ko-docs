@@ -55,7 +55,7 @@ Out[5]:
 3  a  a
 ```
 
-데이터를 이산 구간으로 그룹화하는 [`cut()`](https://pandas.pydata.org/docs/reference/api/pandas.cut.html#pandas.cut "(pandasref에서)") 같은 특수 함수를 사용합니다. 문서의 [구간 나누기 예제](reshaping.md#reshaping-tile-cut)를 참고하세요.
+데이터를 이산 구간으로 그룹화하는 [`cut()`](../reference/api/pandas.cut.md#pandas.cut "pandas.cut") 같은 특수 함수를 사용합니다. 문서의 [구간 나누기 예제](reshaping.md#reshaping-tile-cut)를 참고하세요.
 
 ```ipython
 In [6]: df = pd.DataFrame({"value": np.random.randint(0, 100, 20)})
@@ -79,7 +79,7 @@ Out[9]:
 9      8    0 - 9
 ```
 
-[`pandas.Categorical`](https://pandas.pydata.org/docs/reference/api/pandas.Categorical.html#pandas.Categorical "(pandasref에서)") 객체를 `Series`에 전달하거나 `DataFrame`에 할당합니다.
+[`pandas.Categorical`](../reference/api/pandas.Categorical.md#pandas.Categorical "pandas.Categorical") 객체를 `Series`에 전달하거나 `DataFrame`에 할당합니다.
 
 ```ipython
 In [10]: raw_cat = pd.Categorical(
@@ -159,7 +159,7 @@ Name: B, dtype: category
 Categories (3, str): ['b', 'c', 'd']
 ```
 
-마찬가지로 기존 `DataFrame`의 모든 열은 [`DataFrame.astype()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.astype.html#pandas.DataFrame.astype "(pandasref에서)")을 사용해 일괄 변환할 수 있습니다.
+마찬가지로 기존 `DataFrame`의 모든 열은 [`DataFrame.astype()`](../reference/api/pandas.DataFrame.astype.md#pandas.DataFrame.astype "pandas.DataFrame.astype")을 사용해 일괄 변환할 수 있습니다.
 
 ```ipython
 In [21]: df = pd.DataFrame({"A": list("abca"), "B": list("bccd")})
@@ -318,7 +318,7 @@ R의 `factor` 함수와 달리 현재 만들 때 레이블을 할당하거나 �
 1. `categories`: 고유한 값의 시퀀스이며 결측값이 없음
 2. `ordered`: 불리언
 
-이 정보는 `CategoricalDtype`에 저장할 수 있습니다. `categories` 인수는 선택 사항이며, 생략하면 실제 범주는 [`pandas.Categorical`](https://pandas.pydata.org/docs/reference/api/pandas.Categorical.html#pandas.Categorical "(pandasref에서)")을 만들 때 데이터에 있는 것에서 추론됩니다. 범주에는 기본적으로 순서가 없는 것으로 간주합니다.
+이 정보는 `CategoricalDtype`에 저장할 수 있습니다. `categories` 인수는 선택 사항이며, 생략하면 실제 범주는 [`pandas.Categorical`](../reference/api/pandas.Categorical.md#pandas.Categorical "pandas.Categorical")을 만들 때 데이터에 있는 것에서 추론됩니다. 범주에는 기본적으로 순서가 없는 것으로 간주합니다.
 
 ```ipython
 In [45]: from pandas.api.types import CategoricalDtype
@@ -333,7 +333,7 @@ In [48]: CategoricalDtype()
 Out[48]: CategoricalDtype(categories=None, ordered=False, categories_dtype=None)
 ```
 
-`CategoricalDtype`은 pandas가 `dtype`을 기대하는 모든 곳에 사용할 수 있습니다. 예를 들어 [`pandas.read_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv "(pandasref에서)"), [`pandas.DataFrame.astype()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.astype.html#pandas.DataFrame.astype "(pandasref에서)"), `Series` 생성자가 그렇습니다.
+`CategoricalDtype`은 pandas가 `dtype`을 기대하는 모든 곳에 사용할 수 있습니다. 예를 들어 [`pandas.read_csv()`](../reference/api/pandas.read_csv.md#pandas.read_csv "pandas.read_csv"), [`pandas.DataFrame.astype()`](../reference/api/pandas.DataFrame.astype.md#pandas.DataFrame.astype "pandas.DataFrame.astype"), `Series` 생성자가 그렇습니다.
 
 참고
 
@@ -375,7 +375,7 @@ Out[55]: False
 
 ## 설명
 
-범주형 데이터에 [`describe()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.describe.html#pandas.DataFrame.describe "(pandasref에서)")를 사용하면 `string` 타입의 `Series`나 `DataFrame`과 비슷한 출력이 나옵니다.
+범주형 데이터에 [`describe()`](../reference/api/pandas.DataFrame.describe.md#pandas.DataFrame.describe "pandas.DataFrame.describe")를 사용하면 `string` 타입의 `Series`나 `DataFrame`과 비슷한 출력이 나옵니다.
 
 ```ipython
 In [56]: cat = pd.Categorical(["a", "c", "c", np.nan], categories=["b", "a", "c"])
@@ -431,7 +431,7 @@ Out[65]: False
 
 참고
 
-[`unique()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.unique.html#pandas.Series.unique "(pandasref에서)")의 결과가 항상 `Series.cat.categories`와 같지는 않습니다. `Series.unique()`에는 몇 가지 보장이 있기 때문입니다. 즉 범주를 나타난 순서대로 반환하며, 실제로 있는 값만 포함합니다.
+[`unique()`](../reference/api/pandas.Series.unique.md#pandas.Series.unique "pandas.Series.unique")의 결과가 항상 `Series.cat.categories`와 같지는 않습니다. `Series.unique()`에는 몇 가지 보장이 있기 때문입니다. 즉 범주를 나타난 순서대로 반환하며, 실제로 있는 값만 포함합니다.
 
 ```ipython
 In [66]: s = pd.Series(list("babc")).astype(CategoricalDtype(list("abcd")))
@@ -524,7 +524,7 @@ In [78]: try:
 ValueError: Categorical categories cannot be null
 ```
 
-여러 범주를 하나로 합치려면 [`Series.replace()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.replace.html#pandas.Series.replace "(pandasref에서)")로 값을 대체한 다음 [`remove_unused_categories()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.cat.remove_unused_categories.html#pandas.Series.cat.remove_unused_categories "(pandasref에서)")로 더 이상 사용하지 않는 범주를 삭제하세요.
+여러 범주를 하나로 합치려면 [`Series.replace()`](../reference/api/pandas.Series.replace.md#pandas.Series.replace "pandas.Series.replace")로 값을 대체한 다음 [`remove_unused_categories()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.cat.remove_unused_categories.html#pandas.Series.cat.remove_unused_categories "(pandasref에서)")로 더 이상 사용하지 않는 범주를 삭제하세요.
 
 ```ipython
 In [79]: s = pd.Series(["a", "b", "c", "a"], dtype="category")
@@ -752,7 +752,7 @@ Out[113]: (np.int64(2), np.int64(1))
 
 참고
 
-`Categorical`에 순서가 없으면 [`Series.min()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.min.html#pandas.Series.min "(pandasref에서)")과 [`Series.max()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.max.html#pandas.Series.max "(pandasref에서)")는 `TypeError`를 발생시킵니다. `+`, `-`, `*`, `/` 같은 숫자 연산과 이에 기반한 연산(예: 배열의 길이가 짝수이면 두 값 사이의 평균을 계산해야 하는 [`Series.median()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.median.html#pandas.Series.median "(pandasref에서)"))은 동작하지 않으며 `TypeError`가 발생합니다.
+`Categorical`에 순서가 없으면 [`Series.min()`](../reference/api/pandas.Series.min.md#pandas.Series.min "pandas.Series.min")과 [`Series.max()`](../reference/api/pandas.Series.max.md#pandas.Series.max "pandas.Series.max")는 `TypeError`를 발생시킵니다. `+`, `-`, `*`, `/` 같은 숫자 연산과 이에 기반한 연산(예: 배열의 길이가 짝수이면 두 값 사이의 평균을 계산해야 하는 [`Series.median()`](../reference/api/pandas.Series.median.md#pandas.Series.median "pandas.Series.median"))은 동작하지 않으며 `TypeError`가 발생합니다.
 
 ### 여러 열로 정렬하기
 
@@ -806,11 +806,11 @@ Out[117]:
 
 범주형 데이터를 다른 객체와 비교하는 것은 세 가지 경우에 가능합니다.
 
-- 범주형 데이터와 길이가 같은 리스트 유사 객체(리스트, Series, 배열 등)와의 동등성 비교(`==`와 `!=`).
+- 범주형 데이터와 길이가 같은 리스트형 객체(리스트, Series, 배열 등)와의 동등성 비교(`==`와 `!=`).
 - `ordered==True`이고 `categories`가 같을 때, 범주형 데이터와 다른 범주형 Series의 모든 비교(`==`, `!=`, `>`, `>=`, `<`, `<=`).
 - 범주형 데이터와 스칼라의 모든 비교.
 
-다른 모든 비교, 특히 범주가 다른 두 범주형 사이의 “동등성이 아닌” 비교나 범주형과 리스트 유사 객체의 비교는 `TypeError`를 발생시킵니다.
+다른 모든 비교, 특히 범주가 다른 두 범주형 사이의 “동등성이 아닌” 비교나 범주형과 리스트형 객체의 비교는 `TypeError`를 발생시킵니다.
 
 참고
 
@@ -866,7 +866,7 @@ Out[125]:
 dtype: bool
 ```
 
-동등성 비교는 길이가 같은 모든 리스트 유사 객체 및 스칼라와 동작합니다.
+동등성 비교는 길이가 같은 모든 리스트형 객체 및 스칼라와 동작합니다.
 
 ```ipython
 In [126]: cat == cat_base
@@ -902,7 +902,7 @@ In [129]: try:
 TypeError: Categoricals can only be compared if 'categories' are the same.
 ```
 
-범주형 series를 범주형 데이터가 아닌 리스트 유사 객체와 “동등성이 아닌” 방식으로 비교하고 싶다면, 명시적으로 범주형 데이터를 원래 값으로 다시 변환해야 합니다.
+범주형 series를 범주형 데이터가 아닌 리스트형 객체와 “동등성이 아닌” 방식으로 비교하고 싶다면, 명시적으로 범주형 데이터를 원래 값으로 다시 변환해야 합니다.
 
 ```ipython
 In [130]: base = np.array([1, 2, 3])
@@ -932,9 +932,9 @@ Out[135]: array([ True,  True])
 
 ## 연산
 
-[`Series.min()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.min.html#pandas.Series.min "(pandasref에서)"), [`Series.max()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.max.html#pandas.Series.max "(pandasref에서)"), [`Series.mode()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.mode.html#pandas.Series.mode "(pandasref에서)") 외에 범주형 데이터로 할 수 있는 연산은 다음과 같습니다.
+[`Series.min()`](../reference/api/pandas.Series.min.md#pandas.Series.min "pandas.Series.min"), [`Series.max()`](../reference/api/pandas.Series.max.md#pandas.Series.max "pandas.Series.max"), [`Series.mode()`](../reference/api/pandas.Series.mode.md#pandas.Series.mode "pandas.Series.mode") 외에 범주형 데이터로 할 수 있는 연산은 다음과 같습니다.
 
-[`Series.value_counts()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.value_counts.html#pandas.Series.value_counts "(pandasref에서)") 같은 `Series` 메서드는 일부 범주가 데이터에 없더라도 모든 범주를 사용합니다.
+[`Series.value_counts()`](../reference/api/pandas.Series.value_counts.md#pandas.Series.value_counts "pandas.Series.value_counts") 같은 `Series` 메서드는 일부 범주가 데이터에 없더라도 모든 범주를 사용합니다.
 
 ```ipython
 In [136]: s = pd.Series(pd.Categorical(["a", "b", "c", "c"], categories=["c", "a", "b", "d"]))
@@ -948,7 +948,7 @@ d    0
 Name: count, dtype: int64
 ```
 
-[`DataFrame.sum()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.sum.html#pandas.DataFrame.sum "(pandasref에서)") 같은 `DataFrame` 메서드도 `observed=False`이면 “사용하지 않는” 범주를 보여 줍니다.
+[`DataFrame.sum()`](../reference/api/pandas.DataFrame.sum.md#pandas.DataFrame.sum "pandas.DataFrame.sum") 같은 `DataFrame` 메서드도 `observed=False`이면 “사용하지 않는” 범주를 보여 줍니다.
 
 ```ipython
 In [138]: columns = pd.Categorical(
@@ -1365,7 +1365,7 @@ Categories (3, str): ['a', 'b', 'c']
 
 ### 합집합 구하기
 
-범주가 반드시 같지는 않은 범주형들을 결합하려면 [`union_categoricals()`](https://pandas.pydata.org/docs/reference/api/pandas.api.types.union_categoricals.html#pandas.api.types.union_categoricals "(pandasref에서)") 함수로 범주형의 리스트 유사 객체를 결합할 수 있습니다. 새 범주는 결합되는 범주들의 합집합이 됩니다.
+범주가 반드시 같지는 않은 범주형들을 결합하려면 [`union_categoricals()`](https://pandas.pydata.org/docs/reference/api/pandas.api.types.union_categoricals.html#pandas.api.types.union_categoricals "(pandasref에서)") 함수로 범주형의 리스트형 객체를 결합할 수 있습니다. 새 범주는 결합되는 범주들의 합집합이 됩니다.
 
 ```ipython
 In [203]: from pandas.api.types import union_categoricals
@@ -1591,7 +1591,7 @@ Out[245]:
 dtype: int8
 ```
 
-결측 데이터를 다루는 메서드(예: [`isna()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.isna.html#pandas.Series.isna "(pandasref에서)"), [`fillna()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.fillna.html#pandas.Series.fillna "(pandasref에서)"), [`dropna()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.dropna.html#pandas.Series.dropna "(pandasref에서)"))는 모두 평소처럼 동작합니다.
+결측 데이터를 다루는 메서드(예: [`isna()`](../reference/api/pandas.Series.isna.md#pandas.Series.isna "pandas.Series.isna"), [`fillna()`](../reference/api/pandas.Series.fillna.md#pandas.Series.fillna "pandas.Series.fillna"), [`dropna()`](../reference/api/pandas.Series.dropna.md#pandas.Series.dropna "pandas.Series.dropna"))는 모두 평소처럼 동작합니다.
 
 ```ipython
 In [246]: s = pd.Series(["a", "b", np.nan], dtype="category")

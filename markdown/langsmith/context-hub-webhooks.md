@@ -6,7 +6,7 @@ Context Hub 커밋 이벤트를 외부 HTTPS 엔드포인트로 보내고 LangSm
 
 [Context Hub](prompt-context-hub.md) 커밋 웹훅은 [워크스페이스](administration-overview.md#workspaces)에 에이전트나 스킬 커밋이 만들어질 때마다 외부 서비스에 알립니다. [LangSmith Fleet](https://docs.langchain.com/langsmith/fleet)을 통해 만들어진 커밋을 포함해 Context Hub의 변경으로 자동화를 트리거하는 데 사용하세요.
 
-Context Hub 웹훅을 관리하려면 [`prompts:update`](https://docs.langchain.com/langsmith/organization-workspace-operations) 권한이 필요하며, [워크스페이스 관리자](rbac.md#workspace-admin)와 [워크스페이스 편집자](rbac.md#workspace-editor)는 기본적으로 이 권한을 가집니다.
+Context Hub 웹훅을 관리하려면 [`prompts:update`](organization-workspace-operations.md) 권한이 필요하며, [워크스페이스 관리자](rbac.md#workspace-admin)와 [워크스페이스 편집자](rbac.md#workspace-editor)는 기본적으로 이 권한을 가집니다.
 
 ## 웹훅 추가하기
 

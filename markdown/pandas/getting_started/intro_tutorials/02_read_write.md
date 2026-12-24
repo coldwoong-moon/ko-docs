@@ -33,7 +33,7 @@ In [1]: import pandas as pd
   In [2]: titanic = pd.read_csv("data/titanic.csv")
   ```
 
-  pandas는 csv 파일로 저장된 데이터를 pandas `DataFrame`으로 읽어 들이는 [`read_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv "(pandasref에서)") 함수를 제공합니다. pandas는 여러 가지 파일 형식과 데이터 소스(csv, excel, sql, json, parquet 등)를 기본으로 지원하며, 각각에는 `read_*` 접두사가 붙습니다.
+  pandas는 csv 파일로 저장된 데이터를 pandas `DataFrame`으로 읽어 들이는 [`read_csv()`](../../reference/api/pandas.read_csv.md#pandas.read_csv "pandas.read_csv") 함수를 제공합니다. pandas는 여러 가지 파일 형식과 데이터 소스(csv, excel, sql, json, parquet 등)를 기본으로 지원하며, 각각에는 `read_*` 접두사가 붙습니다.
 
 데이터를 읽어 들인 뒤에는 항상 데이터를 확인하세요. `DataFrame`을 표시하면 기본적으로 처음과 마지막 5개 행이 나타납니다.
 
@@ -74,11 +74,11 @@ Out[3]:
   [8 rows x 12 columns]
   ```
 
-  `DataFrame`의 처음 N개 행을 보려면 [`head()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.head.html#pandas.DataFrame.head "(pandasref에서)") 메서드에 필요한 행 수(여기서는 8)를 인수로 전달합니다.
+  `DataFrame`의 처음 N개 행을 보려면 [`head()`](../../reference/api/pandas.DataFrame.head.md#pandas.DataFrame.head "pandas.DataFrame.head") 메서드에 필요한 행 수(여기서는 8)를 인수로 전달합니다.
 
 참고
 
-마지막 N개 행이 궁금하신가요? pandas는 [`tail()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.tail.html#pandas.DataFrame.tail "(pandasref에서)") 메서드도 제공합니다. 예를 들어 `titanic.tail(10)`은 DataFrame의 마지막 10개 행을 반환합니다.
+마지막 N개 행이 궁금하신가요? pandas는 [`tail()`](../../reference/api/pandas.DataFrame.tail.md#pandas.DataFrame.tail "pandas.DataFrame.tail") 메서드도 제공합니다. 예를 들어 `titanic.tail(10)`은 DataFrame의 마지막 10개 행을 반환합니다.
 
 pandas가 각 열의 데이터 타입을 어떻게 해석했는지는 pandas `dtypes` 어트리뷰트를 요청해 확인할 수 있습니다.
 
@@ -110,13 +110,13 @@ dtype: object
 
   참고
 
-  `to_excel()`과 [`read_excel()`](https://pandas.pydata.org/docs/reference/api/pandas.read_excel.html#pandas.read_excel "(pandasref에서)")을 사용하려면 설치 문서의 [Excel 파일](../install.md#install-excel-dependencies) 절에 설명된 대로 Excel 리더를 설치해야 합니다.
+  `to_excel()`과 [`read_excel()`](../../reference/api/pandas.read_excel.md#pandas.read_excel "pandas.read_excel")을 사용하려면 설치 문서의 [Excel 파일](../install.md#install-excel-dependencies) 절에 설명된 대로 Excel 리더를 설치해야 합니다.
 
   ```ipython
   In [6]: titanic.to_excel("titanic.xlsx", sheet_name="passengers", index=False)
   ```
 
-  `read_*` 함수가 pandas로 데이터를 읽어 들이는 데 사용되는 반면, `to_*` 메서드는 데이터를 저장하는 데 사용됩니다. [`to_excel()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_excel.html#pandas.DataFrame.to_excel "(pandasref에서)") 메서드는 데이터를 excel 파일로 저장합니다. 이 예제에서는 `sheet_name`을 기본값인 *Sheet1* 대신 *passengers*로 지정합니다. `index=False`로 설정하면 행 인덱스 레이블이 스프레드시트에 저장되지 않습니다.
+  `read_*` 함수가 pandas로 데이터를 읽어 들이는 데 사용되는 반면, `to_*` 메서드는 데이터를 저장하는 데 사용됩니다. [`to_excel()`](../../reference/api/pandas.DataFrame.to_excel.md#pandas.DataFrame.to_excel "pandas.DataFrame.to_excel") 메서드는 데이터를 excel 파일로 저장합니다. 이 예제에서는 `sheet_name`을 기본값인 *Sheet1* 대신 *passengers*로 지정합니다. `index=False`로 설정하면 행 인덱스 레이블이 스프레드시트에 저장되지 않습니다.
 
 대응하는 읽기 함수인 `read_excel()`은 데이터를 다시 `DataFrame`으로 불러옵니다.
 
@@ -162,9 +162,9 @@ Out[8]:
   memory usage: 118.7 KB
   ```
 
-  [`info()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.info.html#pandas.DataFrame.info "(pandasref에서)") 메서드는 `DataFrame`에 관한 기술적인 정보를 제공합니다. 출력을 좀 더 자세히 설명하겠습니다.
+  [`info()`](../../reference/api/pandas.DataFrame.info.md#pandas.DataFrame.info "pandas.DataFrame.info") 메서드는 `DataFrame`에 관한 기술적인 정보를 제공합니다. 출력을 좀 더 자세히 설명하겠습니다.
 
-  - 실제로 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")입니다.
+  - 실제로 [`DataFrame`](../../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")입니다.
   - 항목이 891개, 즉 행이 891개 있습니다.
   - 각 행에는 행 레이블(즉 `index`)이 있으며 값의 범위는 0에서 890까지입니다.
   - 테이블에는 열이 12개 있습니다. 대부분의 열은 모든 행에 값이 있습니다(891개 값이 모두 `non-null`). 일부 열에는 결측값이 있어 `non-null` 값이 891개보다 적습니다.

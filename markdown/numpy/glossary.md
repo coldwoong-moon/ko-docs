@@ -104,7 +104,7 @@
   >>> np.array((a[0,:], a[1,:], a[2,:]))
   ```
 
-  구체적으로 살펴보기 위해, `axis` 인수를 받는 배열 뒤집기 함수 [`numpy.flip`](https://numpy.org/doc/2.5/reference/generated/numpy.flip.html#numpy.flip "(numpyref에서)")을 연산으로 선택할 수 있습니다. 3 x 4 배열 `a`를 구성합니다.
+  구체적으로 살펴보기 위해, `axis` 인수를 받는 배열 뒤집기 함수 [`numpy.flip`](reference/generated/numpy.flip.md#numpy.flip "numpy.flip")을 연산으로 선택할 수 있습니다. 3 x 4 배열 `a`를 구성합니다.
 
   ```python
   >>> a = np.arange(12).reshape(3,4)
@@ -145,7 +145,7 @@
   NumPy 문서에서 [ndarray](#term-ndarray)와 같은 뜻으로 사용합니다.
 
 **array_like**
-  ndarray로 해석할 수 있는 모든 [스칼라](reference/arrays.scalars.md) 또는 [시퀀스](../python/glossary.md#term-sequence "(in Python v3.15)")입니다. ndarray와 스칼라 외에도 이 범주에는 (중첩될 수 있고 서로 다른 요소 타입을 가질 수 있는) 리스트와 튜플이 포함됩니다. [numpy.array](https://numpy.org/doc/2.5/reference/generated/numpy.array.html)가 받는 모든 인수는 array_like입니다.
+  ndarray로 해석할 수 있는 모든 [스칼라](reference/arrays.scalars.md) 또는 [시퀀스](../python/glossary.md#term-sequence "(in Python v3.15)")입니다. ndarray와 스칼라 외에도 이 범주에는 (중첩될 수 있고 서로 다른 요소 타입을 가질 수 있는) 리스트와 튜플이 포함됩니다. [numpy.array](reference/generated/numpy.array.md)가 받는 모든 인수는 array_like입니다.
 
   ```python
   >>> a = np.array([[1, 2.0], [0, 0], (1+1j, 3.)])
@@ -205,7 +205,7 @@
   ```
 
 **.base**
-  배열이 자체 메모리를 소유하지 않으면, 그 배열의 [base](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.base.html) 어트리뷰트는 배열이 참조하는 메모리를 가진 객체를 반환합니다. 그 객체는 또 다른 객체의 메모리를 참조하고 있을 수 있으므로, 메모리를 소유한 객체는 `a.base.base.base...`일 수 있습니다. 일부 글에서는 `base`를 검사하면 배열이 [뷰](#term-view)인지 판단할 수 있다고 잘못 주장합니다. 올바른 방법은 [`numpy.shares_memory`](https://numpy.org/doc/2.5/reference/generated/numpy.shares_memory.html#numpy.shares_memory "(numpyref에서)")를 참고하세요.
+  배열이 자체 메모리를 소유하지 않으면, 그 배열의 [base](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.base.html) 어트리뷰트는 배열이 참조하는 메모리를 가진 객체를 반환합니다. 그 객체는 또 다른 객체의 메모리를 참조하고 있을 수 있으므로, 메모리를 소유한 객체는 `a.base.base.base...`일 수 있습니다. 일부 글에서는 `base`를 검사하면 배열이 [뷰](#term-view)인지 판단할 수 있다고 잘못 주장합니다. 올바른 방법은 [`numpy.shares_memory`](reference/generated/numpy.shares_memory.md#numpy.shares_memory "numpy.shares_memory")를 참고하세요.
 
 **big-endian**
   [엔디언](https://en.wikipedia.org/wiki/Endianness)을 참고하세요.
@@ -367,7 +367,7 @@
   dtype이 `object`인 배열, 즉 Python 객체에 대한 참조를 담은 배열입니다. 배열을 인덱싱하면 Python 객체를 역참조하므로, 다른 ndarray와 달리 객체 배열은 서로 다른 종류의 객체를 담을 수 있습니다.
 
 **ravel**
-  [numpy.ravel](https://numpy.org/doc/2.5/reference/generated/numpy.ravel.html)과 [numpy.flatten](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.flatten.html)은 모두 ndarray를 평탄화합니다. `ravel`은 가능하면 뷰를 반환하고, `flatten`은 항상 사본을 반환합니다.
+  [numpy.ravel](reference/generated/numpy.ravel.md)과 [numpy.flatten](reference/generated/numpy.ndarray.flatten.md)은 모두 ndarray를 평탄화합니다. `ravel`은 가능하면 뷰를 반환하고, `flatten`은 항상 사본을 반환합니다.
 
   평탄화는 다차원 배열을 단일 차원으로 축소합니다. 이를 어떻게 수행하는지에 대한 세부 사항(예를 들어 `a[n+1]`이 다음 행이어야 하는지 다음 열이어야 하는지)은 매개변수로 지정합니다.
 
@@ -381,7 +381,7 @@
   NumPy에서는 보통 [배열 스칼라](#term-array-scalar)와 같은 뜻입니다.
 
 **shape**
-  ndarray의 각 차원의 길이를 나타내는 튜플입니다. 튜플 자체의 길이는 차원 수([numpy.ndim](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.ndim.html))입니다. 튜플 요소의 곱은 배열의 요소 개수입니다. 자세한 내용은 [numpy.ndarray.shape](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.shape.html)를 참고하세요.
+  ndarray의 각 차원의 길이를 나타내는 튜플입니다. 튜플 자체의 길이는 차원 수([numpy.ndim](reference/generated/numpy.ndarray.ndim.md))입니다. 튜플 요소의 곱은 배열의 요소 개수입니다. 자세한 내용은 [numpy.ndarray.shape](reference/generated/numpy.ndarray.shape.md)를 참고하세요.
 
 **stride**
   물리적 메모리는 1차원이며, 스트라이드는 주어진 인덱스를 메모리의 주소로 매핑하는 메커니즘을 제공합니다. N차원 배열의 `strides` 어트리뷰트는 N개의 요소로 이루어진 튜플입니다. 축 `n`에서 인덱스가 `i`에서 `i+1`로 이동하는 것은 주소에 `a.strides[n]` 바이트를 더하는 것을 의미합니다.
@@ -430,7 +430,7 @@
 
   잠재적인 단점은 뷰에 쓰면 원본도 변경될 수 있다는 것입니다. 이것이 문제가 된다면 NumPy는 대신 물리적으로 구별되는 배열인 사본([`copy`](../python/library/copy.md#module-copy "(in Python v3.15)"))을 만들어야 합니다.
 
-  일부 NumPy 루틴은 항상 뷰를 반환하고, 일부는 항상 사본을 반환하며, 일부는 둘 중 하나를 반환할 수 있고, 일부는 선택을 지정할 수 있습니다. 뷰와 사본을 관리하는 책임은 프로그래머에게 있습니다. [`numpy.shares_memory`](https://numpy.org/doc/2.5/reference/generated/numpy.shares_memory.html#numpy.shares_memory "(numpyref에서)")는 `b`가 `a`의 뷰인지 확인하지만, 문서 페이지에서 설명하듯이 정확한 답을 항상 구할 수 있는 것은 아닙니다.
+  일부 NumPy 루틴은 항상 뷰를 반환하고, 일부는 항상 사본을 반환하며, 일부는 둘 중 하나를 반환할 수 있고, 일부는 선택을 지정할 수 있습니다. 뷰와 사본을 관리하는 책임은 프로그래머에게 있습니다. [`numpy.shares_memory`](reference/generated/numpy.shares_memory.md#numpy.shares_memory "numpy.shares_memory")는 `b`가 `a`의 뷰인지 확인하지만, 문서 페이지에서 설명하듯이 정확한 답을 항상 구할 수 있는 것은 아닙니다.
 
   ```python
   >>> x = np.arange(5)

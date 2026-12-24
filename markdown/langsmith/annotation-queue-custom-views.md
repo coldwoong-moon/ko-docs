@@ -4,7 +4,7 @@
 
 Engine으로 사용자 지정 보기를 만들어 주석 대기열에서 실행과 스레드가 검토자에게 어떻게 표시되는지 제어합니다.
 
-*사용자 지정 보기*(custom view)는 [주석 대기열](annotation-queues.md)의 가운데 창에 있는 기본 트레이스 보기를 [Engine](https://docs.langchain.com/langsmith/ask-engine)에 설명한 표시 화면으로 대체합니다. 도구 호출을 뺀 채팅 대화 기록이나 질문과 답변 카드처럼, 검토자가 점수를 매기는 데 필요한 것만 보여 주고 싶을 때 사용합니다.
+*사용자 지정 보기*(custom view)는 [주석 대기열](annotation-queues.md)의 가운데 창에 있는 기본 트레이스 보기를 [Engine](ask-engine.md)에 설명한 표시 화면으로 대체합니다. 도구 호출을 뺀 채팅 대화 기록이나 질문과 답변 카드처럼, 검토자가 점수를 매기는 데 필요한 것만 보여 주고 싶을 때 사용합니다.
 
 사용자 지정 보기는 표시 전용입니다. LangSmith API나 네트워크를 호출할 수 없으며, 항목 목록, 루브릭, 검토자가 제출하는 피드백을 변경하지 않습니다. 사용자 지정 보기는 워크스페이스 리소스이므로 하나의 보기를 여러 대기열에서 사용할 수 있습니다.
 
@@ -66,5 +66,5 @@ Engine으로 사용자 지정 보기를 만들어 주석 대기열에서 실행�
 ## 함께 보기
 
 - [주석 대기열 사용하기](annotation-queues.md)
-- [Engine과 채팅하기](https://docs.langchain.com/langsmith/ask-engine)
+- [Engine과 채팅하기](ask-engine.md)
 - [사용자 지정 앱](custom-apps.md)

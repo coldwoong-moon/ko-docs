@@ -2,19 +2,19 @@
 
 # 병합, 조인, 이어 붙이기, 비교
 
-pandas는 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")나 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 결합하고 비교하는 여러 메서드를 제공합니다.
+pandas는 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")나 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 결합하고 비교하는 여러 메서드를 제공합니다.
 
-- [`concat()`](https://pandas.pydata.org/docs/reference/api/pandas.concat.html#pandas.concat "(pandasref에서)"): 공유 인덱스나 열을 따라 여러 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 또는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 객체를 병합합니다
-- [`DataFrame.join()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.join.html#pandas.DataFrame.join "(pandasref에서)"): 열을 따라 여러 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 객체를 병합합니다
+- [`concat()`](../reference/api/pandas.concat.md#pandas.concat "pandas.concat"): 공유 인덱스나 열을 따라 여러 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series") 또는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 객체를 병합합니다
+- [`DataFrame.join()`](../reference/api/pandas.DataFrame.join.md#pandas.DataFrame.join "pandas.DataFrame.join"): 열을 따라 여러 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 객체를 병합합니다
 - [`DataFrame.combine_first()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.combine_first.html#pandas.DataFrame.combine_first "(pandasref에서)"): 결측값을 같은 위치의 결측이 아닌 값으로 갱신합니다
-- [`merge()`](https://pandas.pydata.org/docs/reference/api/pandas.merge.html#pandas.merge "(pandasref에서)"): SQL 방식 조인으로 두 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 또는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 객체를 결합합니다
-- [`merge_ordered()`](https://pandas.pydata.org/docs/reference/api/pandas.merge_ordered.html#pandas.merge_ordered "(pandasref에서)"): 순서 있는 축을 따라 두 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 또는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 객체를 결합합니다
-- [`merge_asof()`](https://pandas.pydata.org/docs/reference/api/pandas.merge_asof.html#pandas.merge_asof "(pandasref에서)"): 정확히 일치하는 키 대신 가까운 키로 두 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 또는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 객체를 결합합니다
-- [`Series.compare()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.compare.html#pandas.Series.compare "(pandasref에서)")와 [`DataFrame.compare()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.compare.html#pandas.DataFrame.compare "(pandasref에서)"): 두 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 또는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 객체 사이의 값 차이를 보여 줍니다
+- [`merge()`](../reference/api/pandas.merge.md#pandas.merge "pandas.merge"): SQL 방식 조인으로 두 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series") 또는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 객체를 결합합니다
+- [`merge_ordered()`](https://pandas.pydata.org/docs/reference/api/pandas.merge_ordered.html#pandas.merge_ordered "(pandasref에서)"): 순서 있는 축을 따라 두 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series") 또는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 객체를 결합합니다
+- [`merge_asof()`](https://pandas.pydata.org/docs/reference/api/pandas.merge_asof.html#pandas.merge_asof "(pandasref에서)"): 정확히 일치하는 키 대신 가까운 키로 두 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series") 또는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 객체를 결합합니다
+- [`Series.compare()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.compare.html#pandas.Series.compare "(pandasref에서)")와 [`DataFrame.compare()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.compare.html#pandas.DataFrame.compare "(pandasref에서)"): 두 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series") 또는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 객체 사이의 값 차이를 보여 줍니다
 
-## [`concat()`](https://pandas.pydata.org/docs/reference/api/pandas.concat.html#pandas.concat "(pandasref에서)")
+## [`concat()`](../reference/api/pandas.concat.md#pandas.concat "pandas.concat")
 
-[`concat()`](https://pandas.pydata.org/docs/reference/api/pandas.concat.html#pandas.concat "(pandasref에서)") 함수는 한 축을 따라 임의의 개수의 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")나 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 객체를 이어 붙이면서, 다른 축의 인덱스에 대해 선택적으로 집합 논리(합집합 또는 교집합)를 수행합니다. `numpy.concatenate`처럼 [`concat()`](https://pandas.pydata.org/docs/reference/api/pandas.concat.html#pandas.concat "(pandasref에서)")은 동종 타입 객체의 리스트나 딕셔너리를 받아 이어 붙입니다.
+[`concat()`](../reference/api/pandas.concat.md#pandas.concat "pandas.concat") 함수는 한 축을 따라 임의의 개수의 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")나 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 객체를 이어 붙이면서, 다른 축의 인덱스에 대해 선택적으로 집합 논리(합집합 또는 교집합)를 수행합니다. `numpy.concatenate`처럼 [`concat()`](../reference/api/pandas.concat.md#pandas.concat "pandas.concat")은 동종 타입 객체의 리스트나 딕셔너리를 받아 이어 붙입니다.
 
 ```ipython
 In [1]: df1 = pd.DataFrame(
@@ -79,7 +79,7 @@ Out[6]:
 
 참고
 
-[`concat()`](https://pandas.pydata.org/docs/reference/api/pandas.concat.html#pandas.concat "(pandasref에서)")은 데이터의 완전한 사본을 만들며, [`concat()`](https://pandas.pydata.org/docs/reference/api/pandas.concat.html#pandas.concat "(pandasref에서)")을 반복해서 재사용하면 불필요한 사본이 만들어질 수 있습니다. [`concat()`](https://pandas.pydata.org/docs/reference/api/pandas.concat.html#pandas.concat "(pandasref에서)")을 사용하기 전에 모든 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")이나 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 객체를 리스트에 모으세요.
+[`concat()`](../reference/api/pandas.concat.md#pandas.concat "pandas.concat")은 데이터의 완전한 사본을 만들며, [`concat()`](../reference/api/pandas.concat.md#pandas.concat "pandas.concat")을 반복해서 재사용하면 불필요한 사본이 만들어질 수 있습니다. [`concat()`](../reference/api/pandas.concat.md#pandas.concat "pandas.concat")을 사용하기 전에 모든 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")이나 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series") 객체를 리스트에 모으세요.
 
 ```python
 frames = [process_your_file(f) for f in files]
@@ -88,11 +88,11 @@ result = pd.concat(frames)
 
 참고
 
-축에 이름이 있는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 이어 붙일 때 pandas는 가능하면 이 인덱스/열 이름을 보존하려고 합니다. 모든 입력이 공통 이름을 공유하면 그 이름이 결과에 할당됩니다. 입력 이름이 모두 일치하지는 않으면 결과에는 이름이 없습니다. [`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")도 마찬가지이지만, 이 논리는 레벨별로 따로 적용됩니다.
+축에 이름이 있는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 이어 붙일 때 pandas는 가능하면 이 인덱스/열 이름을 보존하려고 합니다. 모든 입력이 공통 이름을 공유하면 그 이름이 결과에 할당됩니다. 입력 이름이 모두 일치하지는 않으면 결과에는 이름이 없습니다. [`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")도 마찬가지이지만, 이 논리는 레벨별로 따로 적용됩니다.
 
 ### 결과 축의 조인 논리
 
-`join` 키워드는 첫 번째 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 없는 축 값을 처리하는 방법을 지정합니다.
+`join` 키워드는 첫 번째 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 없는 축 값을 처리하는 방법을 지정합니다.
 
 `join='outer'`는 모든 축 값의 합집합을 취합니다.
 
@@ -144,7 +144,7 @@ Out[11]:
 
 ![../../../../pandas/_images/merging_concat_axis1_inner.png.webp](../../../pandas/_images/merging_concat_axis1_inner.png.webp)
 
-원래 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 *정확한 인덱스*를 사용해 사실상의 “왼쪽” 조인을 수행하려면 결과를 재인덱싱하면 됩니다.
+원래 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 *정확한 인덱스*를 사용해 사실상의 “왼쪽” 조인을 수행하려면 결과를 재인덱싱하면 됩니다.
 
 ```ipython
 In [12]: result = pd.concat([df1, df4], axis=1).reindex(df1.index)
@@ -166,7 +166,7 @@ Out[13]:
 
 ### 이어 붙이는 축의 인덱스 무시하기
 
-의미 있는 인덱스가 없는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 객체의 경우 `ignore_index`를 사용하면 겹치는 인덱스를 무시합니다.
+의미 있는 인덱스가 없는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 객체의 경우 `ignore_index`를 사용하면 겹치는 인덱스를 무시합니다.
 
 ```ipython
 In [14]: result = pd.concat([df1, df4], ignore_index=True, sort=False)
@@ -190,9 +190,9 @@ Out[15]:
 
 ![../../../../pandas/_images/merging_concat_ignore_index.png.webp](../../../pandas/_images/merging_concat_ignore_index.png.webp)
 
-### [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")와 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 함께 이어 붙이기
+### [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")와 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 함께 이어 붙이기
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")와 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 객체를 섞어 이어 붙일 수 있습니다. [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")는 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")의 이름을 열 이름으로 하는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")으로 변환됩니다.
+[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")와 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 객체를 섞어 이어 붙일 수 있습니다. [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")는 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")의 이름을 열 이름으로 하는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")으로 변환됩니다.
 
 ```ipython
 In [16]: s1 = pd.Series(["X0", "X1", "X2", "X3"], name="X")
@@ -214,7 +214,7 @@ Out[18]:
 
 ![../../../../pandas/_images/merging_concat_mixed_ndim.png.webp](../../../pandas/_images/merging_concat_mixed_ndim.png.webp)
 
-이름 없는 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")에는 연속된 번호가 매겨집니다.
+이름 없는 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")에는 연속된 번호가 매겨집니다.
 
 ```ipython
 In [19]: s2 = pd.Series(["_0", "_1", "_2", "_3"])
@@ -258,7 +258,7 @@ Out[23]:
 
 ### 결과의 `keys`
 
-`keys` 인수는 결과 인덱스나 열에 축 레벨을 하나 더 추가해([`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")를 만들어) 특정 키를 각각의 원래 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")과 연관시킵니다.
+`keys` 인수는 결과 인덱스나 열에 축 레벨을 하나 더 추가해([`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")를 만들어) 특정 키를 각각의 원래 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")과 연관시킵니다.
 
 ```ipython
 In [24]: result = pd.concat(frames, keys=["x", "y", "z"])
@@ -294,7 +294,7 @@ Out[26]:
 
 ![../../../../pandas/_images/merging_concat_keys.png.webp](../../../pandas/_images/merging_concat_keys.png.webp)
 
-기존 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")에 기반해 새 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 만들 때 `keys` 인수로 열 이름을 재정의할 수 있습니다.
+기존 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")에 기반해 새 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 만들 때 `keys` 인수로 열 이름을 재정의할 수 있습니다.
 
 ```ipython
 In [27]: s3 = pd.Series([0, 1, 2, 3], name="foo")
@@ -320,7 +320,7 @@ Out[31]:
 3    3     3       5
 ```
 
-[`concat()`](https://pandas.pydata.org/docs/reference/api/pandas.concat.html#pandas.concat "(pandasref에서)")에 딕셔너리를 전달할 수도 있으며, 이 경우 다른 `keys` 인수를 지정하지 않는 한 딕셔너리 키가 `keys` 인수로 사용됩니다.
+[`concat()`](../reference/api/pandas.concat.md#pandas.concat "pandas.concat")에 딕셔너리를 전달할 수도 있으며, 이 경우 다른 `keys` 인수를 지정하지 않는 한 딕셔너리 키가 `keys` 인수로 사용됩니다.
 
 ```ipython
 In [32]: pieces = {"x": df1, "y": df2, "z": df3}
@@ -372,7 +372,7 @@ y 4    A4   B4   C4   D4
 
 ![../../../../pandas/_images/merging_concat_dict_keys.png.webp](../../../pandas/_images/merging_concat_dict_keys.png.webp)
 
-만들어진 [`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")의 레벨은 전달한 키와 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 조각의 인덱스로 구성됩니다.
+만들어진 [`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")의 레벨은 전달한 키와 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 조각의 인덱스로 구성됩니다.
 
 ```ipython
 In [37]: result.index.levels
@@ -416,9 +416,9 @@ In [40]: result.index.levels
 Out[40]: FrozenList([['z', 'y', 'x', 'w'], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]])
 ```
 
-### [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 행 덧붙이기
+### [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 행 덧붙이기
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 단일 행으로 덧붙이려는 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")가 있다면, 행을 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")으로 변환하고 [`concat()`](https://pandas.pydata.org/docs/reference/api/pandas.concat.html#pandas.concat "(pandasref에서)")을 사용하면 됩니다.
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 단일 행으로 덧붙이려는 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")가 있다면, 행을 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")으로 변환하고 [`concat()`](../reference/api/pandas.concat.md#pandas.concat "pandas.concat")을 사용하면 됩니다.
 
 ```ipython
 In [41]: s2 = pd.Series(["X0", "X1", "X2", "X3"], index=["A", "B", "C", "D"])
@@ -441,23 +441,23 @@ Out[43]:
 
 ![../../../../pandas/_images/merging_append_series_as_row.png.webp](../../../pandas/_images/merging_append_series_as_row.png.webp)
 
-## [`merge()`](https://pandas.pydata.org/docs/reference/api/pandas.merge.html#pandas.merge "(pandasref에서)")
+## [`merge()`](../reference/api/pandas.merge.md#pandas.merge "pandas.merge")
 
-[`merge()`](https://pandas.pydata.org/docs/reference/api/pandas.merge.html#pandas.merge "(pandasref에서)")는 SQL 같은 관계형 데이터베이스와 비슷한 조인 연산을 수행합니다. SQL에는 익숙하지만 pandas는 처음인 사용자는 [SQL과의 비교](../getting_started/comparison/comparison_with_sql.md#compare-with-sql-join)를 참고할 수 있습니다.
+[`merge()`](../reference/api/pandas.merge.md#pandas.merge "pandas.merge")는 SQL 같은 관계형 데이터베이스와 비슷한 조인 연산을 수행합니다. SQL에는 익숙하지만 pandas는 처음인 사용자는 [SQL과의 비교](../getting_started/comparison/comparison_with_sql.md#compare-with-sql-join)를 참고할 수 있습니다.
 
 ### 병합 유형
 
-[`merge()`](https://pandas.pydata.org/docs/reference/api/pandas.merge.html#pandas.merge "(pandasref에서)")는 일반적인 SQL 방식 조인 연산을 구현합니다.
+[`merge()`](../reference/api/pandas.merge.md#pandas.merge "pandas.merge")는 일반적인 SQL 방식 조인 연산을 구현합니다.
 
-- **일대일**: 고유한 값을 담고 있어야 하는 인덱스를 기준으로 두 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 객체를 조인합니다.
-- **다대일**: 고유한 인덱스를 다른 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 하나 이상의 열에 조인합니다.
+- **일대일**: 고유한 값을 담고 있어야 하는 인덱스를 기준으로 두 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 객체를 조인합니다.
+- **다대일**: 고유한 인덱스를 다른 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 하나 이상의 열에 조인합니다.
 - **다대다**: 열과 열을 조인합니다.
 
 참고
 
-열과 열을 조인할 때(다대다 조인일 수 있음) 전달한 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 객체의 인덱스는 **버려집니다**.
+열과 열을 조인할 때(다대다 조인일 수 있음) 전달한 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 객체의 인덱스는 **버려집니다**.
 
-**다대다** 조인에서 키 조합이 두 테이블 모두에 두 번 이상 나타나면 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에는 연관된 데이터의 **데카르트 곱**이 들어갑니다.
+**다대다** 조인에서 키 조합이 두 테이블 모두에 두 번 이상 나타나면 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에는 연관된 데이터의 **데카르트 곱**이 들어갑니다.
 
 ```ipython
 In [44]: left = pd.DataFrame(
@@ -495,7 +495,7 @@ Out[47]:
 
 ![../../../../pandas/_images/merging_merge_on_key.png.webp](../../../pandas/_images/merging_merge_on_key.png.webp)
 
-[`merge()`](https://pandas.pydata.org/docs/reference/api/pandas.merge.html#pandas.merge "(pandasref에서)")의 `how` 인수는 결과 테이블에 어떤 키가 포함될지 지정합니다. 키 조합이 왼쪽이나 오른쪽 테이블에 **나타나지 않으면** 조인된 테이블의 값은 `NA`가 됩니다. `how` 옵션과 이에 해당하는 SQL 이름을 요약하면 다음과 같습니다.
+[`merge()`](../reference/api/pandas.merge.md#pandas.merge "pandas.merge")의 `how` 인수는 결과 테이블에 어떤 키가 포함될지 지정합니다. 키 조합이 왼쪽이나 오른쪽 테이블에 **나타나지 않으면** 조인된 테이블의 값은 `NA`가 됩니다. `how` 옵션과 이에 해당하는 SQL 이름을 요약하면 다음과 같습니다.
 
 | 병합 방법 | SQL 조인 이름 | 설명 |
 | --- | --- | --- |
@@ -626,7 +626,7 @@ Out[59]:
 
 ![../../../../pandas/_images/merging_merge_cross.png.webp](../../../pandas/_images/merging_merge_cross.png.webp)
 
-[`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")의 이름이 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 열에 해당하면, [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")와 [`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")가 있는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 병합할 수 있습니다. 병합하기 전에 [`Series.reset_index()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.reset_index.html#pandas.Series.reset_index "(pandasref에서)")를 사용해 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")를 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")으로 변환할 수도 있습니다.
+[`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")의 이름이 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 열에 해당하면, [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")와 [`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")가 있는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 병합할 수 있습니다. 병합하기 전에 [`Series.reset_index()`](../reference/api/pandas.Series.reset_index.md#pandas.Series.reset_index "pandas.Series.reset_index")를 사용해 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")를 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")으로 변환할 수도 있습니다.
 
 ```ipython
 In [60]: df = pd.DataFrame({"Let": ["A", "B", "C"], "Num": [1, 2, 3]})
@@ -665,7 +665,7 @@ Out[64]:
 2   C    3  c
 ```
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 중복된 조인 키가 있는 외부 조인 수행하기:
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 중복된 조인 키가 있는 외부 조인 수행하기:
 
 ```ipython
 In [65]: left = pd.DataFrame({"A": [1, 2], "B": [2, 2]})
@@ -760,7 +760,7 @@ Duplicates in right:
  2 ...
 ```
 
-오른쪽 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 중복은 알고 있지만 왼쪽 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 중복이 없음을 보장하고 싶다면, 대신 `validate='one_to_many'` 인수를 사용할 수 있으며 이때는 예외가 발생하지 않습니다.
+오른쪽 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 중복은 알고 있지만 왼쪽 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 중복이 없음을 보장하고 싶다면, 대신 `validate='one_to_many'` 인수를 사용할 수 있으며 이때는 예외가 발생하지 않습니다.
 
 ```ipython
 In [72]: pd.merge(left, right, on="B", how="outer", validate="one_to_many")
@@ -774,7 +774,7 @@ Out[72]:
 
 ### 병합 결과 표시자
 
-[`merge()`](https://pandas.pydata.org/docs/reference/api/pandas.merge.html#pandas.merge "(pandasref에서)")는 `indicator` 인수를 받습니다. `True`이면 다음 값을 갖는 `_merge`라는 Categorical 타입 열이 출력 객체에 추가됩니다.
+[`merge()`](../reference/api/pandas.merge.md#pandas.merge "pandas.merge")는 `indicator` 인수를 받습니다. `True`이면 다음 값을 갖는 `_merge`라는 Categorical 타입 열이 출력 객체에 추가됩니다.
 
 > | 관측값의 출처 | `_merge` 값 |
 > | --- | --- |
@@ -810,7 +810,7 @@ Out[76]:
 
 ### 겹치는 값 열
 
-병합의 `suffixes` 인수는 입력 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에서 겹치는 열 이름에 덧붙여 결과 열을 구별할 문자열의 튜플이나 리스트를 받습니다.
+병합의 `suffixes` 인수는 입력 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에서 겹치는 열 이름에 덧붙여 결과 열을 구별할 문자열의 튜플이나 리스트를 받습니다.
 
 ```ipython
 In [77]: left = pd.DataFrame({"k": ["K0", "K1", "K2"], "v": [1, 2, 3]})
@@ -848,9 +848,9 @@ Out[82]:
 
 ![../../../../pandas/_images/merging_merge_overlapped_suffix.png.webp](../../../pandas/_images/merging_merge_overlapped_suffix.png.webp)
 
-## [`DataFrame.join()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.join.html#pandas.DataFrame.join "(pandasref에서)")
+## [`DataFrame.join()`](../reference/api/pandas.DataFrame.join.md#pandas.DataFrame.join "pandas.DataFrame.join")
 
-[`DataFrame.join()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.join.html#pandas.DataFrame.join "(pandasref에서)")은 서로 다르게 인덱싱되었을 수 있는 여러 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 열을 하나의 결과 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")으로 결합합니다.
+[`DataFrame.join()`](../reference/api/pandas.DataFrame.join.md#pandas.DataFrame.join "pandas.DataFrame.join")은 서로 다르게 인덱싱되었을 수 있는 여러 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 열을 하나의 결과 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")으로 결합합니다.
 
 ```ipython
 In [83]: left = pd.DataFrame(
@@ -913,7 +913,7 @@ K2  A2  B2  C2  D2
 
 ![../../../../pandas/_images/merging_join_inner.png.webp](../../../pandas/_images/merging_join_inner.png.webp)
 
-[`DataFrame.join()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.join.html#pandas.DataFrame.join "(pandasref에서)")은 전달한 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 정렬할 기준이 되는 열 이름 하나 또는 여러 개를 나타내는 선택적 `on` 인수를 받습니다.
+[`DataFrame.join()`](../reference/api/pandas.DataFrame.join.md#pandas.DataFrame.join "pandas.DataFrame.join")은 전달한 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 정렬할 기준이 되는 열 이름 하나 또는 여러 개를 나타내는 선택적 `on` 인수를 받습니다.
 
 ```ipython
 In [91]: left = pd.DataFrame(
@@ -965,7 +965,7 @@ Out[96]:
 
 ![../../../../pandas/_images/merging_merge_key_columns.png.webp](../../../pandas/_images/merging_merge_key_columns.png.webp)
 
-여러 키로 조인하려면 전달한 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 [`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")가 있어야 합니다.
+여러 키로 조인하려면 전달한 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 [`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")가 있어야 합니다.
 
 ```ipython
 In [97]: left = pd.DataFrame(
@@ -1005,7 +1005,7 @@ Out[101]:
 
 ![../../../../pandas/_images/merging_join_multikeys.png.webp](../../../pandas/_images/merging_join_multikeys.png.webp)
 
-[`DataFrame.join`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.join.html#pandas.DataFrame.join "(pandasref에서)")의 기본 동작은 호출하는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 있는 키만 사용하는 왼쪽 조인을 수행하는 것입니다. 다른 조인 유형은 `how`로 지정할 수 있습니다.
+[`DataFrame.join`](../reference/api/pandas.DataFrame.join.md#pandas.DataFrame.join "pandas.DataFrame.join")의 기본 동작은 호출하는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 있는 키만 사용하는 왼쪽 조인을 수행하는 것입니다. 다른 조인 유형은 `how`로 지정할 수 있습니다.
 
 ```ipython
 In [102]: result = left.join(right, on=["key1", "key2"], how="inner")
@@ -1026,7 +1026,7 @@ Out[103]:
 
 ### 단일 Index를 MultiIndex에 조인하기
 
-[`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)")가 있는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 [`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")가 있는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 한 레벨을 기준으로 조인할 수 있습니다. [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)")의 `name`은 [`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")의 레벨 이름과 맞춰집니다.
+[`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index")가 있는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 [`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")가 있는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 한 레벨을 기준으로 조인할 수 있습니다. [`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index")의 `name`은 [`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")의 레벨 이름과 맞춰집니다.
 
 ```ipython
 In [104]: left = pd.DataFrame(
@@ -1065,9 +1065,9 @@ K2  Y2  A2  B2  C2  D2
 
 ![../../../../pandas/_images/merging_join_multiindex_inner.png.webp](../../../pandas/_images/merging_join_multiindex_inner.png.webp)
 
-### 두 [`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")로 조인하기
+### 두 [`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")로 조인하기
 
-입력 인수의 [`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")는 조인에 완전히 사용되어야 하며, 왼쪽 인수의 인덱스의 부분 집합이어야 합니다.
+입력 인수의 [`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")는 조인에 완전히 사용되어야 하며, 왼쪽 인수의 인덱스의 부분 집합이어야 합니다.
 
 ```ipython
 In [109]: leftindex = pd.MultiIndex.from_product(
@@ -1173,7 +1173,7 @@ K1  X2 Y1  A2  B2  C1  D1
 
 ### 열과 인덱스 레벨의 조합으로 병합하기
 
-`on`, `left_on`, `right_on` 매개변수로 전달한 문자열은 열 이름이나 인덱스 레벨 이름을 가리킬 수 있습니다. 이를 통해 인덱스를 재설정하지 않고도 인덱스 레벨과 열의 조합으로 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 인스턴스를 병합할 수 있습니다.
+`on`, `left_on`, `right_on` 매개변수로 전달한 문자열은 열 이름이나 인덱스 레벨 이름을 가리킬 수 있습니다. 이를 통해 인덱스를 재설정하지 않고도 인덱스 레벨과 열의 조합으로 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 인스턴스를 병합할 수 있습니다.
 
 ```ipython
 In [122]: left_index = pd.Index(["K0", "K0", "K1", "K2"], name="key1")
@@ -1219,15 +1219,15 @@ K2    A3  B3   K1  C3  D3
 
 참고
 
-두 인수 모두의 인덱스 레벨과 일치하는 문자열로 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 조인하면, 그 인덱스 레벨은 결과 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에서 인덱스 레벨로 보존됩니다.
+두 인수 모두의 인덱스 레벨과 일치하는 문자열로 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 조인하면, 그 인덱스 레벨은 결과 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에서 인덱스 레벨로 보존됩니다.
 
 참고
 
-[`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")의 일부 레벨만 사용해 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 조인하면 나머지 레벨은 결과 조인에서 삭제됩니다. 그 레벨을 보존하려면 조인하기 전에 해당 레벨 이름에 [`DataFrame.reset_index()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.reset_index.html#pandas.DataFrame.reset_index "(pandasref에서)")를 사용해 레벨을 열로 옮기세요.
+[`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")의 일부 레벨만 사용해 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 조인하면 나머지 레벨은 결과 조인에서 삭제됩니다. 그 레벨을 보존하려면 조인하기 전에 해당 레벨 이름에 [`DataFrame.reset_index()`](../reference/api/pandas.DataFrame.reset_index.md#pandas.DataFrame.reset_index "pandas.DataFrame.reset_index")를 사용해 레벨을 열로 옮기세요.
 
-### 여러 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 조인하기
+### 여러 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 조인하기
 
-[`join()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.join.html#pandas.DataFrame.join "(pandasref에서)")에 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 리스트나 튜플을 전달해 인덱스를 기준으로 함께 조인할 수도 있습니다.
+[`join()`](../reference/api/pandas.DataFrame.join.md#pandas.DataFrame.join "pandas.DataFrame.join")에 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 리스트나 튜플을 전달해 인덱스를 기준으로 함께 조인할 수도 있습니다.
 
 ```ipython
 In [128]: right2 = pd.DataFrame({"v": [7, 8, 9]}, index=["K1", "K1", "K2"])
@@ -1243,7 +1243,7 @@ In [129]: result = left.join([right, right2])
 
 ### [`DataFrame.combine_first()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.combine_first.html#pandas.DataFrame.combine_first "(pandasref에서)")
 
-[`DataFrame.combine_first()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.combine_first.html#pandas.DataFrame.combine_first "(pandasref에서)")는 한 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 결측값을 다른 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 해당 위치에 있는 결측이 아닌 값으로 갱신합니다.
+[`DataFrame.combine_first()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.combine_first.html#pandas.DataFrame.combine_first "(pandasref에서)")는 한 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 결측값을 다른 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 해당 위치에 있는 결측이 아닌 값으로 갱신합니다.
 
 ```ipython
 In [130]: df1 = pd.DataFrame(
@@ -1301,7 +1301,7 @@ Out[136]:
 
 ## [`merge_asof()`](https://pandas.pydata.org/docs/reference/api/pandas.merge_asof.html#pandas.merge_asof "(pandasref에서)")
 
-[`merge_asof()`](https://pandas.pydata.org/docs/reference/api/pandas.merge_asof.html#pandas.merge_asof "(pandasref에서)")는 같은 키가 아니라 가장 가까운 키로 맞춘다는 점을 제외하면 순서 있는 왼쪽 조인과 비슷합니다. `left` [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 각 행에 대해, `right` [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에서 `on` 키가 왼쪽의 키보다 작거나 같은 마지막 행을 선택합니다. 두 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 모두 키로 정렬되어 있어야 합니다.
+[`merge_asof()`](https://pandas.pydata.org/docs/reference/api/pandas.merge_asof.html#pandas.merge_asof "(pandasref에서)")는 같은 키가 아니라 가장 가까운 키로 맞춘다는 점을 제외하면 순서 있는 왼쪽 조인과 비슷합니다. `left` [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 각 행에 대해, `right` [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에서 `on` 키가 왼쪽의 키보다 작거나 같은 마지막 행을 선택합니다. 두 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 모두 키로 정렬되어 있어야 합니다.
 
 선택적으로 [`merge_asof()`](https://pandas.pydata.org/docs/reference/api/pandas.merge_asof.html#pandas.merge_asof "(pandasref에서)")는 `on` 키의 가장 가까운 일치에 더해 `by` 키를 맞춰 그룹별 병합을 수행할 수 있습니다.
 
@@ -1414,7 +1414,7 @@ Out[143]:
 
 ## [`compare()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.compare.html#pandas.Series.compare "(pandasref에서)")
 
-[`Series.compare()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.compare.html#pandas.Series.compare "(pandasref에서)")와 [`DataFrame.compare()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.compare.html#pandas.DataFrame.compare "(pandasref에서)") 메서드를 사용하면 각각 두 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 또는 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")를 비교하고 차이를 요약할 수 있습니다.
+[`Series.compare()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.compare.html#pandas.Series.compare "(pandasref에서)")와 [`DataFrame.compare()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.compare.html#pandas.DataFrame.compare "(pandasref에서)") 메서드를 사용하면 각각 두 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 또는 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")를 비교하고 차이를 요약할 수 있습니다.
 
 ```ipython
 In [144]: df = pd.DataFrame(

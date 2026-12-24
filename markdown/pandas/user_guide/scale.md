@@ -102,7 +102,7 @@ timestamp
 
 두 호출의 메모리 사용량을 측정해 보면, 이 경우 `columns`를 지정하면 메모리를 약 1/10만 사용한다는 것을 알 수 있습니다.
 
-[`pandas.read_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv "(pandasref에서)")에서는 `usecols`를 지정해 메모리로 읽어 들이는 열을 제한할 수 있습니다. pandas가 읽을 수 있는 모든 파일 형식이 열의 부분 집합을 읽는 옵션을 제공하지는 않습니다.
+[`pandas.read_csv()`](../reference/api/pandas.read_csv.md#pandas.read_csv "pandas.read_csv")에서는 `usecols`를 지정해 메모리로 읽어 들이는 열을 제한할 수 있습니다. pandas가 읽을 수 있는 모든 파일 형식이 열의 부분 집합을 읽는 옵션을 제공하지는 않습니다.
 
 ## 효율적인 데이터 타입 사용하기
 
@@ -157,7 +157,7 @@ y         8409608
 dtype: int64
 ```
 
-`name` 열은 다른 어떤 열보다 훨씬 많은 메모리를 차지합니다. 고유한 값이 몇 개뿐이므로 [`pandas.Categorical`](https://pandas.pydata.org/docs/reference/api/pandas.Categorical.html#pandas.Categorical "(pandasref에서)")로 변환하기에 좋은 후보입니다. [`pandas.Categorical`](https://pandas.pydata.org/docs/reference/api/pandas.Categorical.html#pandas.Categorical "(pandasref에서)")을 사용하면 각 고유한 이름을 한 번만 저장하고, 각 행에서 어떤 이름이 사용되는지 아는 데 공간 효율적인 정수를 사용합니다.
+`name` 열은 다른 어떤 열보다 훨씬 많은 메모리를 차지합니다. 고유한 값이 몇 개뿐이므로 [`pandas.Categorical`](../reference/api/pandas.Categorical.md#pandas.Categorical "pandas.Categorical")로 변환하기에 좋은 후보입니다. [`pandas.Categorical`](../reference/api/pandas.Categorical.md#pandas.Categorical "pandas.Categorical")을 사용하면 각 고유한 이름을 한 번만 저장하고, 각 행에서 어떤 이름이 사용되는지 아는 데 공간 효율적인 정수를 사용합니다.
 
 ```ipython
 In [17]: ts2 = ts.copy()
@@ -174,7 +174,7 @@ y        8409608
 dtype: int64
 ```
 
-여기서 더 나아가 [`pandas.to_numeric()`](https://pandas.pydata.org/docs/reference/api/pandas.to_numeric.html#pandas.to_numeric "(pandasref에서)")을 사용해 숫자 열을 가장 작은 타입으로 다운캐스팅할 수 있습니다.
+여기서 더 나아가 [`pandas.to_numeric()`](../reference/api/pandas.to_numeric.md#pandas.to_numeric "pandas.to_numeric")을 사용해 숫자 열을 가장 작은 타입으로 다운캐스팅할 수 있습니다.
 
 ```ipython
 In [20]: ts2["id"] = pd.to_numeric(ts2["id"], downcast="unsigned")
@@ -210,7 +210,7 @@ In [25]: print(f"{reduction:0.2f}")
 
 전체적으로 이 데이터 집합의 메모리 내 크기를 원래 크기의 1/5로 줄였습니다.
 
-[`pandas.Categorical`](https://pandas.pydata.org/docs/reference/api/pandas.Categorical.html#pandas.Categorical "(pandasref에서)")에 관한 자세한 내용은 [범주형 데이터](categorical.md#categorical)을, 모든 pandas dtype의 개요는 [dtypes](basics.md#basics-dtypes)를 참고하세요.
+[`pandas.Categorical`](../reference/api/pandas.Categorical.md#pandas.Categorical "pandas.Categorical")에 관한 자세한 내용은 [범주형 데이터](categorical.md#categorical)을, 모든 pandas dtype의 개요는 [dtypes](basics.md#basics-dtypes)를 참고하세요.
 
 ## 청크 나누기 사용하기
 
@@ -257,7 +257,7 @@ tmpdir
 └── ts-11.parquet
 ```
 
-이제 메모리 외부(out-of-core) [`pandas.Series.value_counts()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.value_counts.html#pandas.Series.value_counts "(pandasref에서)")를 구현해 봅시다. 이 작업 흐름의 최대 메모리 사용량은 가장 큰 단일 청크에, 이 시점까지의 고유한 값 개수를 저장하는 작은 series를 더한 것입니다. 각 개별 파일이 메모리에 들어가기만 하면 임의 크기의 데이터 집합에서 동작합니다.
+이제 메모리 외부(out-of-core) [`pandas.Series.value_counts()`](../reference/api/pandas.Series.value_counts.md#pandas.Series.value_counts "pandas.Series.value_counts")를 구현해 봅시다. 이 작업 흐름의 최대 메모리 사용량은 가장 큰 단일 청크에, 이 시점까지의 고유한 값 개수를 저장하는 작은 series를 더한 것입니다. 각 개별 파일이 메모리에 들어가기만 하면 임의 크기의 데이터 집합에서 동작합니다.
 
 ```ipython
 In [33]: %%time
@@ -268,8 +268,8 @@ In [33]: %%time
    ....:     counts = counts.add(df["name"].value_counts(), fill_value=0)
    ....: counts.astype(int)
    ....: 
-CPU times: user 468 ms, sys: 91.6 ms, total: 560 ms
-Wall time: 372 ms
+CPU times: user 515 ms, sys: 72.9 ms, total: 588 ms
+Wall time: 403 ms
 Out[33]: 
 name
 Alice      1994645
@@ -278,9 +278,9 @@ Charlie    1994875
 dtype: int64
 ```
 
-[`pandas.read_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv "(pandasref에서)") 같은 일부 리더는 단일 파일을 읽을 때 `chunksize`를 제어하는 매개변수를 제공합니다.
+[`pandas.read_csv()`](../reference/api/pandas.read_csv.md#pandas.read_csv "pandas.read_csv") 같은 일부 리더는 단일 파일을 읽을 때 `chunksize`를 제어하는 매개변수를 제공합니다.
 
-수동으로 청크를 나누는 것은 지나치게 정교한 연산이 필요하지 않은 작업 흐름에 괜찮은 선택지입니다. [`pandas.DataFrame.groupby()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.groupby.html#pandas.DataFrame.groupby "(pandasref에서)") 같은 일부 연산은 청크별로 수행하기가 훨씬 어렵습니다. 이런 경우에는 이러한 메모리 외부 알고리즘을 대신 구현해 주는 다른 라이브러리로 바꾸는 것이 나을 수 있습니다.
+수동으로 청크를 나누는 것은 지나치게 정교한 연산이 필요하지 않은 작업 흐름에 괜찮은 선택지입니다. [`pandas.DataFrame.groupby()`](../reference/api/pandas.DataFrame.groupby.md#pandas.DataFrame.groupby "pandas.DataFrame.groupby") 같은 일부 연산은 청크별로 수행하기가 훨씬 어렵습니다. 이런 경우에는 이러한 메모리 외부 알고리즘을 대신 구현해 주는 다른 라이브러리로 바꾸는 것이 나을 수 있습니다.
 
 ## 다른 라이브러리 사용하기
 

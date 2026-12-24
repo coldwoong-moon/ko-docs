@@ -1,8 +1,8 @@
 <!-- 원문: https://numpy.org/doc/stable/reference/arrays.dtypes.html | NumPy 2.5.5 | 라이선스: BSD-3-Clause | 번역 상태: 완료 -->
 
-# 데이터 타입 객체([`dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)"))
+# 데이터 타입 객체([`dtype`](generated/numpy.dtype.md#numpy.dtype "numpy.dtype"))
 
-데이터 타입 객체([`numpy.dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)") 클래스의 인스턴스)는 배열 항목에 대응하는 고정 크기 메모리 블록의 바이트를 어떻게 해석해야 하는지 설명합니다. 데이터의 다음과 같은 측면을 설명합니다.
+데이터 타입 객체([`numpy.dtype`](generated/numpy.dtype.md#numpy.dtype "numpy.dtype") 클래스의 인스턴스)는 배열 항목에 대응하는 고정 크기 메모리 블록의 바이트를 어떻게 해석해야 하는지 설명합니다. 데이터의 다음과 같은 측면을 설명합니다.
 
 1. 데이터의 타입(정수, 부동소수점, Python 객체 등)
 2. 데이터의 크기(*예를 들어* 정수가 몇 바이트인지)
@@ -16,7 +16,7 @@
 
 스칼라 데이터의 타입을 설명하기 위해 NumPy에는 다양한 정밀도의 정수, 부동소수점 수 *등*에 대한 여러 [내장 스칼라 타입](arrays.scalars.md#arrays-scalars-built-in)이 있습니다. *예를 들어* 인덱싱으로 배열에서 추출한 항목은, 타입이 배열의 데이터 타입과 연관된 스칼라 타입인 Python 객체가 됩니다.
 
-스칼라 타입은 [`dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)") 객체가 아닙니다. 다만 NumPy에서 데이터 타입 지정이 필요한 곳이면 어디서든 dtype 대신 사용할 수 있습니다.
+스칼라 타입은 [`dtype`](generated/numpy.dtype.md#numpy.dtype "numpy.dtype") 객체가 아닙니다. 다만 NumPy에서 데이터 타입 지정이 필요한 곳이면 어디서든 dtype 대신 사용할 수 있습니다.
 
 구조화된 데이터 타입은 [필드](../glossary.md#term-field)에 다른 데이터 타입이 들어 있는 데이터 타입을 만들어 구성합니다. 각 필드에는 필드에 [접근](../user/basics.indexing.md#arrays-indexing-fields)할 수 있는 이름이 있습니다. 부모 데이터 타입은 모든 필드를 담을 수 있을 만큼 충분히 커야 합니다. 부모는 거의 항상 임의의 항목 크기를 허용하는 [`void`](arrays.scalars.md#numpy.void "numpy.void") 타입을 기반으로 합니다. 구조화된 데이터 타입은 필드에 중첩된 구조화된 부분 배열 데이터 타입을 포함할 수도 있습니다.
 
@@ -84,15 +84,15 @@ array([6.,  7.])
 
 ## 데이터 타입 지정과 구성
 
-NumPy 함수나 메서드에서 데이터 타입이 필요할 때마다 [`dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)") 객체나 그것으로 변환할 수 있는 것을 제공할 수 있습니다. 이러한 변환은 [`dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)") 생성자가 수행합니다.
+NumPy 함수나 메서드에서 데이터 타입이 필요할 때마다 [`dtype`](generated/numpy.dtype.md#numpy.dtype "numpy.dtype") 객체나 그것으로 변환할 수 있는 것을 제공할 수 있습니다. 이러한 변환은 [`dtype`](generated/numpy.dtype.md#numpy.dtype "numpy.dtype") 생성자가 수행합니다.
 
 |  |  |
 | --- | --- |
-| [`dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)")(dtype[, align, copy]) |  |
+| [`dtype`](generated/numpy.dtype.md#numpy.dtype "numpy.dtype")(dtype[, align, copy]) |  |
 
 데이터 타입 객체로 변환할 수 있는 것은 다음과 같습니다.
 
-**[`dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)") 객체**
+**[`dtype`](generated/numpy.dtype.md#numpy.dtype "numpy.dtype") 객체**
   그대로 사용됩니다.
 
 **None**
@@ -128,7 +128,7 @@ NumPy 함수나 메서드에서 데이터 타입이 필요할 때마다 [`dtype`
   버전 1.19부터 폐지됨: 제네릭 스칼라 타입의 이러한 변환은 사용 중단되었습니다. `float32`가 `np.floating`의 서브 dtype인데도 `float32` 배열을 `float64` 배열로 캐스팅하는 `arr.astype(dtype=np.floating)` 같은 맥락에서 예상 밖의 동작이 될 수 있기 때문입니다.
 
 **내장 Python 타입**
-  [`dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)") 객체를 생성하는 데 사용할 때 여러 Python 타입은 대응하는 배열 스칼라와 동등합니다.
+  [`dtype`](generated/numpy.dtype.md#numpy.dtype "numpy.dtype") 객체를 생성하는 데 사용할 때 여러 Python 타입은 대응하는 배열 스칼라와 동등합니다.
 
   | Python 타입 | NumPy 타입 |
   | --- | --- |
@@ -296,7 +296,7 @@ NumPy 함수나 메서드에서 데이터 타입이 필요할 때마다 [`dtype`
 
   선택적인 세 번째 요소 *field_shape*에는 이 필드가 두 번째 요소의 데이터 타입으로 이루어진 배열을 나타내는 경우의 형상이 들어 있습니다. 세 번째 인수가 1인 3-튜플은 2-튜플과 동등합니다.
 
-  이 방식은 [`dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)") 생성자에서 *align*을 받지 않습니다. 배열 인터페이스 설명이 모든 메모리를 설명한다고 가정하기 때문입니다.
+  이 방식은 [`dtype`](generated/numpy.dtype.md#numpy.dtype "numpy.dtype") 생성자에서 *align*을 받지 않습니다. 배열 인터페이스 설명이 모든 메모리를 설명한다고 가정하기 때문입니다.
 
   예
 
@@ -317,7 +317,7 @@ NumPy 함수나 메서드에서 데이터 타입이 필요할 때마다 [`dtype`
   ```
 
 **`{'names': ..., 'formats': ..., 'offsets': ..., 'titles': ..., 'itemsize': ...}`**
-  이 방식에는 필수 키 두 개와 선택적 키 세 개가 있습니다. *names*와 *formats* 키는 필수입니다. 각각의 값은 필드 이름과 필드 형식이 들어 있는, 길이가 같은 리스트입니다. 필드 이름은 문자열이어야 하고 필드 형식은 [`dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)") 생성자가 받는 모든 객체일 수 있습니다.
+  이 방식에는 필수 키 두 개와 선택적 키 세 개가 있습니다. *names*와 *formats* 키는 필수입니다. 각각의 값은 필드 이름과 필드 형식이 들어 있는, 길이가 같은 리스트입니다. 필드 이름은 문자열이어야 하고 필드 형식은 [`dtype`](generated/numpy.dtype.md#numpy.dtype "numpy.dtype") 생성자가 받는 모든 객체일 수 있습니다.
 
   선택적 키 *offsets*와 *titles*를 제공하는 경우 각각의 값은 *names* 및 *formats* 리스트와 길이가 같은 리스트여야 합니다. *offsets* 값은 각 필드의 바이트 오프셋([`ctypes.c_int`](../../python/library/ctypes.md#ctypes.c_int "(in Python v3.15)")로 제한됨) 리스트이고, *titles* 값은 각 필드의 제목 리스트입니다(해당 필드에 제목이 필요 없으면 `None`을 사용할 수 있습니다). *titles*는 어떤 객체든 될 수 있지만, [`str`](../../python/builtins/stdtypes.md#str "(in Python v3.15)") 객체이면 제목을 키로 하는 또 다른 항목이 필드 딕셔너리에 추가됩니다. 이 항목은 같은 필드 튜플을 참조하며, 그 튜플에는 제목이 추가적인 튜플 멤버로 들어 있습니다.
 
@@ -413,11 +413,11 @@ True
 
 Python 타입과 달리 `is`를 사용한 비교는 사용해서는 안 됩니다.
 
-첫째, NumPy는 데이터 타입 지정([`dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)") 생성자에 전달할 수 있는 모든 것)을 데이터 타입 객체 자체와 동등한 것으로 취급합니다. 이 동등성은 `is`가 아니라 `==`를 통해서만 처리할 수 있습니다.
+첫째, NumPy는 데이터 타입 지정([`dtype`](generated/numpy.dtype.md#numpy.dtype "numpy.dtype") 생성자에 전달할 수 있는 모든 것)을 데이터 타입 객체 자체와 동등한 것으로 취급합니다. 이 동등성은 `is`가 아니라 `==`를 통해서만 처리할 수 있습니다.
 
 예
 
-[`dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)") 객체는 자신과 동등한 모든 데이터 타입 지정과 같습니다.
+[`dtype`](generated/numpy.dtype.md#numpy.dtype "numpy.dtype") 객체는 자신과 동등한 모든 데이터 타입 지정과 같습니다.
 
 ```python
 >>> import numpy as np
@@ -454,13 +454,13 @@ True
 False
 ```
 
-## [`dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)")
+## [`dtype`](generated/numpy.dtype.md#numpy.dtype "numpy.dtype")
 
-NumPy 데이터 타입 설명은 [`dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)") 클래스의 인스턴스입니다.
+NumPy 데이터 타입 설명은 [`dtype`](generated/numpy.dtype.md#numpy.dtype "numpy.dtype") 클래스의 인스턴스입니다.
 
 ### 어트리뷰트
 
-데이터의 타입은 다음 [`dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)") 어트리뷰트로 설명됩니다.
+데이터의 타입은 다음 [`dtype`](generated/numpy.dtype.md#numpy.dtype "numpy.dtype") 어트리뷰트로 설명됩니다.
 
 |  |  |
 | --- | --- |
@@ -494,7 +494,7 @@ NumPy 데이터 타입 설명은 [`dtype`](https://numpy.org/doc/2.5/reference/g
 
 |  |  |
 | --- | --- |
-| [`dtype.subdtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.subdtype.html#numpy.dtype.subdtype "(numpyref에서)") | 이 [`dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)")이 부분 배열을 설명하면 튜플 `(item_dtype, shape)`이고, 그렇지 않으면 None입니다. |
+| [`dtype.subdtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.subdtype.html#numpy.dtype.subdtype "(numpyref에서)") | 이 [`dtype`](generated/numpy.dtype.md#numpy.dtype "numpy.dtype")이 부분 배열을 설명하면 튜플 `(item_dtype, shape)`이고, 그렇지 않으면 None입니다. |
 | [`dtype.shape`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.shape.html#numpy.dtype.shape "(numpyref에서)") | 이 데이터 타입이 부분 배열을 설명하면 부분 배열의 형상 튜플이고, 그렇지 않으면 `()`입니다. |
 
 추가 정보를 제공하는 어트리뷰트는 다음과 같습니다.
@@ -534,7 +534,7 @@ NumPy 데이터 타입 설명은 [`dtype`](https://numpy.org/doc/2.5/reference/g
 
 |  |  |
 | --- | --- |
-| [`dtype.__class_getitem__`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.__class_getitem__.html#numpy.dtype.__class_getitem__ "(numpyref에서)")(item, /) | [`dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)") 타입에 대한 매개변수화된 래퍼를 반환합니다. |
+| [`dtype.__class_getitem__`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.__class_getitem__.html#numpy.dtype.__class_getitem__ "(numpyref에서)")(item, /) | [`dtype`](generated/numpy.dtype.md#numpy.dtype "numpy.dtype") 타입에 대한 매개변수화된 래퍼를 반환합니다. |
 
 비교 연산은 다음과 같습니다.
 

@@ -51,7 +51,7 @@ SmithDB는 트레이스 데이터를 데이터 플레인의 Cloud Storage 버킷
 | 50 KB | 연간 \$11 | 연간 \$320 |
 | 200 KB | 연간 \$45 | 연간 \$1,280 |
 
-SmithDB 인프라에 대한 자세한 내용은 [SmithDB 지원 인프라 준비하기](https://docs.langchain.com/langsmith/self-host-smithdb-infrastructure)를 참고하세요.
+SmithDB 인프라에 대한 자세한 내용은 [SmithDB 지원 인프라 준비하기](self-host-smithdb-infrastructure.md)를 참고하세요.
 
 ## 샌드박스 추가 비용
 

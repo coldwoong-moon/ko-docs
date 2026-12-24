@@ -177,7 +177,7 @@ setup(name='spam', version='1.0',
 pip install .
 ```
 
-`spam` 모듈을 python으로 임포트하면 `spam.logit`으로 logit을 호출할 수 있습니다. 위에서 사용한 함수는 numpy 배열에 그대로 적용할 수 없다는 점에 유의하세요. 그렇게 하려면 함수에 `numpy.vectorize`를 호출해야 합니다. 예를 들면 다음과 같습니다:
+`spam` 모듈을 python으로 임포트하면 `spam.logit`으로 logit을 호출할 수 있습니다. 위에서 사용한 함수는 numpy 배열에 그대로 적용할 수 없다는 점에 유의하세요. 그렇게 하려면 함수에 [`numpy.vectorize`](../reference/generated/numpy.vectorize.md#numpy.vectorize "numpy.vectorize")를 호출해야 합니다. 예를 들면 다음과 같습니다:
 
 ```python
 >>> import numpy as np

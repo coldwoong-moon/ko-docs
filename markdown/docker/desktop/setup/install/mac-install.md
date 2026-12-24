@@ -13,7 +13,7 @@
 [Apple silicon Mac용 Docker Desktop](https://desktop.docker.com/mac/main/arm64/Docker.dmg?utm_source=docker&utm_medium=webreferral&utm_campaign=docs-driven-download-mac-arm64)
 [Intel 칩 Mac용 Docker Desktop](https://desktop.docker.com/mac/main/amd64/Docker.dmg?utm_source=docker&utm_medium=webreferral&utm_campaign=docs-driven-download-mac-amd64)
 
-*체크섬은 [릴리스 노트](https://docs.docker.com/desktop/release-notes/)를 참고하세요.*
+*체크섬은 [릴리스 노트](../../release-notes.md)를 참고하세요.*
 
 ## 시스템 요구 사항
 
@@ -61,7 +61,7 @@
 
 ### 대화형으로 설치하기
 
-1. 페이지 상단의 다운로드 버튼이나 [릴리스 노트](https://docs.docker.com/desktop/release-notes/)에서 설치 프로그램을 다운로드합니다.
+1. 페이지 상단의 다운로드 버튼이나 [릴리스 노트](../../release-notes.md)에서 설치 프로그램을 다운로드합니다.
 
 1. `Docker.dmg`를 두 번 클릭하여 설치 프로그램을 연 다음 Docker 아이콘을 **Applications** 폴더로 드래그합니다. 기본적으로 Docker Desktop은 `/Applications/Docker.app`에 설치됩니다.
 
@@ -97,7 +97,7 @@
 
 ### 명령줄에서 설치하기
 
-페이지 상단의 다운로드 버튼이나 [릴리스 노트](https://docs.docker.com/desktop/release-notes/)에서 `Docker.dmg`를 다운로드한 후, 터미널에서 다음 명령을 실행하여 **Applications** 폴더에 Docker Desktop을 설치합니다.
+페이지 상단의 다운로드 버튼이나 [릴리스 노트](../../release-notes.md)에서 `Docker.dmg`를 다운로드한 후, 터미널에서 다음 명령을 실행하여 **Applications** 폴더에 Docker Desktop을 설치합니다.
 
 ```console
 $ sudo hdiutil attach Docker.dmg
@@ -173,6 +173,6 @@ $ sudo /Applications/Docker.app/Contents/MacOS/install --user testuser --proxy-h
 - [문제 해결](../../troubleshoot-and-support/troubleshoot/index.md)에서는 일반적인 문제, 해결 방법, 진단을
     실행하고 제출하는 방법, 이슈를 제출하는 방법을 설명합니다.
 - [FAQ](../../troubleshoot-and-support/faqs/general.md)에서는 자주 묻는 질문에 대한 답변을 제공합니다.
-- [릴리스 노트](https://docs.docker.com/desktop/release-notes/)에는 Docker Desktop 릴리스와 관련된 구성 요소 업데이트, 새로운 기능, 개선 사항이 나열되어 있습니다.
+- [릴리스 노트](../../release-notes.md)에는 Docker Desktop 릴리스와 관련된 구성 요소 업데이트, 새로운 기능, 개선 사항이 나열되어 있습니다.
 - [데이터 백업 및 복원](../../settings-and-maintenance/backup-and-restore.md)에서는 Docker와 관련된 데이터를
     백업하고 복원하는 방법을 안내합니다.

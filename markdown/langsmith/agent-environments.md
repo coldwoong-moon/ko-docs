@@ -19,7 +19,7 @@
 
 에이전트가 네 가지 중 몇 개를 갖는지는 [만들어진 방식](create-an-agent.md)에 따라 다릅니다. [LangSmith Studio에서 만든](build-an-agent.md) 에이전트는 **Production**만으로 시작하며, 나머지는 트레이스가 처음 그 환경으로 전송될 때 나타납니다. 다른 방식으로 만든 에이전트는 네 가지 모두로 시작합니다.
 
-LangSmith는 각 환경의 트레이스를 분리해 유지합니다. [환경별로 LLM Gateway 정책의 범위를 지정](https://docs.langchain.com/langsmith/llm-gateway-spend-policies#target-agents-and-environments)할 수도 있습니다. 환경은 에이전트가 계측되는 방식을 바꾸지 않으며, 같은 빌드도 [에이전트 주소 지정](log-traces-to-agent.md)을 바꾸면 다른 환경으로 보고할 수 있습니다.
+LangSmith는 각 환경의 트레이스를 분리해 유지합니다. [환경별로 LLM Gateway 정책의 범위를 지정](llm-gateway-spend-policies.md#target-agents-and-environments)할 수도 있습니다. 환경은 에이전트가 계측되는 방식을 바꾸지 않으며, 같은 빌드도 [에이전트 주소 지정](log-traces-to-agent.md)을 바꾸면 다른 환경으로 보고할 수 있습니다.
 
 ## 환경 선택하기
 

@@ -4,7 +4,7 @@
 
 !!! note
 
-    Alerts 페이지는 현재 [공개 미리 보기](https://grafana.com/docs/release-life-cycle/) 단계입니다.
+    Alerts 페이지는 현재 [공개 프리뷰](https://grafana.com/docs/release-life-cycle/) 단계입니다.
 
 # 경보 뷰
 

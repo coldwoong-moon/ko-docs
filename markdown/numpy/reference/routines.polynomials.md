@@ -12,7 +12,7 @@ NumPy 1.4 이전에는 [`numpy.poly1d`](https://numpy.org/doc/2.5/reference/gene
 
 *polynomial 모듈*이라는 용어는 `numpy.lib.polynomial`에 정의된 옛 API를 가리킵니다. 여기에는 [`numpy.poly1d`](https://numpy.org/doc/2.5/reference/generated/numpy.poly1d.html#numpy.poly1d "(numpyref에서)") 클래스와 [`numpy`](index.md#module-numpy "numpy") 네임스페이스에서 접근할 수 있는, *poly* 접두어가 붙은 다항식 함수(예: [`numpy.polyadd`](https://numpy.org/doc/2.5/reference/generated/numpy.polyadd.html#numpy.polyadd "(numpyref에서)"), [`numpy.polyval`](https://numpy.org/doc/2.5/reference/generated/numpy.polyval.html#numpy.polyval "(numpyref에서)"), [`numpy.polyfit`](https://numpy.org/doc/2.5/reference/generated/numpy.polyfit.html#numpy.polyfit "(numpyref에서)") 등)가 포함됩니다.
 
-*polynomial 패키지*라는 용어는 [`numpy.polynomial`](routines.polynomials-package.md#module-numpy.polynomial "numpy.polynomial")에 정의된 새 API를 가리키며, 여러 종류의 다항식을 위한 편의 클래스(`Polynomial`, `Chebyshev` 등)를 포함합니다.
+*polynomial 패키지*라는 용어는 [`numpy.polynomial`](routines.polynomials-package.md#module-numpy.polynomial "numpy.polynomial")에 정의된 새 API를 가리키며, 여러 종류의 다항식을 위한 편의 클래스([`Polynomial`](https://numpy.org/doc/2.5/reference/generated/numpy.polynomial.polynomial.Polynomial.html), [`Chebyshev`](https://numpy.org/doc/2.5/reference/generated/numpy.polynomial.chebyshev.Chebyshev.html) 등)를 포함합니다.
 
 ## [`numpy.poly1d`](https://numpy.org/doc/2.5/reference/generated/numpy.poly1d.html#numpy.poly1d "(numpyref에서)")에서 [`numpy.polynomial`](routines.polynomials-package.md#module-numpy.polynomial "numpy.polynomial")로 전환하기
 
@@ -20,7 +20,7 @@ NumPy 1.4 이전에는 [`numpy.poly1d`](https://numpy.org/doc/2.5/reference/gene
 
 ### 빠른 참조
 
-다음 표는 일반적인 작업에 대해 레거시 polynomial 모듈과 polynomial 패키지의 주요 차이점 일부를 보여 줍니다. 간결하게 표기하기 위해 `Polynomial` 클래스를 임포트합니다:
+다음 표는 일반적인 작업에 대해 레거시 polynomial 모듈과 polynomial 패키지의 주요 차이점 일부를 보여 줍니다. 간결하게 표기하기 위해 [`Polynomial`](https://numpy.org/doc/2.5/reference/generated/numpy.polynomial.polynomial.Polynomial.html) 클래스를 임포트합니다:
 
 ```python
 from numpy.polynomial import Polynomial
@@ -46,7 +46,7 @@ from numpy.polynomial import Polynomial
 
 `numpy.lib.polynomial`과 [`numpy.polynomial`](routines.polynomials-package.md#module-numpy.polynomial "numpy.polynomial") 사이에는 큰 차이가 있습니다. 가장 중요한 차이는 다항식 표현의 계수 순서입니다. [`numpy.polynomial`](routines.polynomials-package.md#module-numpy.polynomial "numpy.polynomial")의 여러 루틴은 모두 계수가 0차부터 위로 올라가는 급수를 다루며, 이는 poly1d 규약의 *역순*입니다. 이를 기억하는 쉬운 방법은 인덱스가 차수에 대응한다는 것입니다. 즉 `coef[i]`는 차수가 *i*인 항의 계수입니다.
 
-규약의 차이가 혼란스러울 수 있지만, 레거시 다항식 API에서 새 API로 변환하는 것은 간단합니다. 예를 들어 다음은 \(x^{2} + 2x + 3\)이라는 식을 나타내는 [`numpy.poly1d`](https://numpy.org/doc/2.5/reference/generated/numpy.poly1d.html#numpy.poly1d "(numpyref에서)") 인스턴스를 같은 식을 나타내는 `Polynomial` 인스턴스로 변환하는 방법을 보여 줍니다.
+규약의 차이가 혼란스러울 수 있지만, 레거시 다항식 API에서 새 API로 변환하는 것은 간단합니다. 예를 들어 다음은 \(x^{2} + 2x + 3\)이라는 식을 나타내는 [`numpy.poly1d`](https://numpy.org/doc/2.5/reference/generated/numpy.poly1d.html#numpy.poly1d "(numpyref에서)") 인스턴스를 같은 식을 나타내는 [`Polynomial`](https://numpy.org/doc/2.5/reference/generated/numpy.polynomial.polynomial.Polynomial.html) 인스턴스로 변환하는 방법을 보여 줍니다.
 
 ```python
 >>> import numpy as np
@@ -88,7 +88,7 @@ In [3]: y = np.arange(10) + rng.standard_normal(10)
 
 ```ipython
 In [4]: np.polyfit(x, y, deg=1)
-Out[4]: array([0.95603341, 0.48562723])
+Out[4]: array([1.010441  , 0.06362863])
 ```
 
 새 다항식 API에서는 `fit` 클래스 메서드를 권장합니다.
@@ -97,14 +97,14 @@ Out[4]: array([0.95603341, 0.48562723])
 In [5]: p_fitted = np.polynomial.Polynomial.fit(x, y, deg=1)
 
 In [6]: p_fitted
-Out[6]: Polynomial([4.78777758, 4.30215034], domain=[0., 9.], window=[-1.,  1.], symbol='x')
+Out[6]: Polynomial([4.61061315, 4.54698452], domain=[0., 9.], window=[-1.,  1.], symbol='x')
 ```
 
 계수는 `window`와 `domain` 사이의 선형 매핑으로 정의되는 *스케일링된 정의역에서* 주어진다는 점에 유의하세요. 스케일링되지 않은 데이터 정의역에서의 계수를 얻으려면 `convert`를 사용할 수 있습니다.
 
 ```ipython
 In [7]: p_fitted.convert()
-Out[7]: Polynomial([0.48562723, 0.95603341], domain=[-1.,  1.], window=[-1.,  1.], symbol='x')
+Out[7]: Polynomial([0.06362863, 1.010441  ], domain=[-1.,  1.], window=[-1.,  1.], symbol='x')
 ```
 
 ## [`polynomial`](routines.polynomials-package.md#module-numpy.polynomial "numpy.polynomial") 패키지 문서

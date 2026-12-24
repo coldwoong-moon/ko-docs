@@ -7,7 +7,7 @@ GKE에서 실행되는 셀프 호스팅 LangSmith의 플레이그라운드, Engi
 GKE Workload Identity Federation을 사용하면 다음 셀프 호스팅 LangSmith 서비스가 수명이 긴 서비스 계정 키 없이 Vertex AI를 호출할 수 있습니다.
 
 - [플레이그라운드](prompt-engineering-concepts.md#playground)
-- [Engine chat](https://docs.langchain.com/langsmith/ask-engine)(Helm에서는 `polly`)
+- [Engine chat](ask-engine.md)(Helm에서는 `polly`)
 - [Insights](insights.md)
 - [Fleet](fleet/index.md)
 
@@ -144,5 +144,5 @@ GKE Workload Identity Federation을 사용하면 다음 셀프 호스팅 LangSmi
 
 - [모델 제공자](playground-model-providers.md#gemini-enterprise-agent-platform): 플레이그라운드에서 Vertex AI 모델을 선택합니다.
 - [셀프 호스팅 LangSmith에서 Fleet 활성화하기](enable-self-hosted-fleet.md): 이 페이지의 Fleet 설정에 필요한 Fleet을 설치합니다.
-- [제공자 인증](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#configure-gemini-enterprise-agent-platform): 서비스 계정 키나 워크로드 ID 페더레이션으로 LLM Gateway를 Vertex AI에 인증합니다. GKE 워크로드 ID는 게이트웨이에 적용되지 않습니다.
+- [제공자 인증](llm-gateway-provider-authentication.md#configure-gemini-enterprise-agent-platform): 서비스 계정 키나 워크로드 ID 페더레이션으로 LLM Gateway를 Vertex AI에 인증합니다. GKE 워크로드 ID는 게이트웨이에 적용되지 않습니다.
 - [Engine용 모델 제공자 구성하기](engine-self-hosted-model-providers.md#use-cloud-identity-for-your-model-providers): 자체 Helm 설정을 사용하는 Engine에 워크로드 ID를 설정합니다.

@@ -3,7 +3,7 @@
 # Gordon을 사용하여 마이그레이션하기
 
 **제공 상태:** 실험적<br>
-**요구 사항:** Docker Desktop [4.38.0](https://docs.docker.com/desktop/release-notes/#4380) 이상
+**요구 사항:** Docker Desktop [4.38.0](../../desktop/release-notes.md#4380) 이상
 
 Gordon을 사용하면 Dockerfile이 Docker Hardened Images(DHI)를 사용하도록 자동으로 마이그레이션할 수 있습니다.
 

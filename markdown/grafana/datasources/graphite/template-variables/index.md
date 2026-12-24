@@ -24,7 +24,7 @@ Graphite 쿼리 변수를 만들려면 **Select query type** 드롭다운에서 
 
 Graphite 데이터 소스는 **Query** 필드에서 사용할 수 있는 두 가지 변수 구문을 지원합니다.
 
-[Image: 변수 구문 예제](https://grafana.com/static/img/docs/v2/templated_variable_parameter.png)
+[그림: 변수 구문 예제](https://grafana.com/static/img/docs/v2/templated_variable_parameter.png)
 
 Grafana는 쿼리에서 변수를 참조하는 두 가지 방법을 허용합니다.
 

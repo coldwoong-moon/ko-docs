@@ -206,7 +206,7 @@ docker build github.com/docker/buildx#d4f088e
 
 #### URL 쿼리
 
-**요구 사항:** Docker Buildx [0.28.0](https://github.com/docker/buildx/releases/tag/v0.28.0) 이상, Dockerfile [1.18.0](https://github.com/moby/buildkit/releases/tag/dockerfile%2F1.18.0) 이상, Docker Desktop [4.46.0](https://docs.docker.com/desktop/release-notes/#4460) 이상
+**요구 사항:** Docker Buildx [0.28.0](https://github.com/docker/buildx/releases/tag/v0.28.0) 이상, Dockerfile [1.18.0](https://github.com/moby/buildkit/releases/tag/dockerfile%2F1.18.0) 이상, Docker Desktop [4.46.0](../../desktop/release-notes.md#4460) 이상
 
 URL 쿼리는 더 구조적이며 [URL 프래그먼트](#url-fragments)보다 권장됩니다.
 

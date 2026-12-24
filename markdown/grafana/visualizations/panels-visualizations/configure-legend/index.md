@@ -13,7 +13,7 @@
 - [히스토그램](../visualizations/histogram/index.md)
 - [원형 차트](../visualizations/pie-chart/index.md)
 - [상태 타임라인](../visualizations/state-timeline/index.md)
-- [상태 이력](../visualizations/status-history/index.md)
+- [상태 기록](../visualizations/status-history/index.md)
 - [시계열](../visualizations/time-series/index.md)
 - [추세](../visualizations/trend/index.md)
 - [XY 차트](../visualizations/xy-chart/index.md)
@@ -57,7 +57,7 @@
 기본적으로 표시되는 시리즈 항목 수를 제한합니다.
 시리즈 수가 제한을 초과하면 모든 항목을 표시하는 링크를 클릭하여 시리즈의 전체 목록을 볼 수 있습니다.
 
-범례 제한은 시계열, 막대 차트, 막대 게이지, 캔들스틱, 히스토그램, 원형 차트, 상태 타임라인, 상태 이력, 추세, XY 차트 시각화에서 지원됩니다.
+범례 제한은 시계열, 막대 차트, 막대 게이지, 캔들스틱, 히스토그램, 원형 차트, 상태 타임라인, 상태 기록, 추세, XY 차트 시각화에서 지원됩니다.
 
 ### Values
 

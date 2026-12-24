@@ -12,7 +12,7 @@ LangSmith는 규정 준수와 저장소 관리에 도움이 되는 자동 데이
 
 - **조직 수준**: 기본 보존 등급을 설정하거나 [모든 워크스페이스에서 확장 보존을 비활성화](#disable-extended-retention-for-an-organization)합니다.
 - **워크스페이스 수준**: 필요한 권한이 있는 Enterprise 고객은 확장 보존을 워크스페이스 기본값으로 설정하고 보존 기간을 사용자 지정할 수 있습니다. [확장 보존 정책 사용자 지정하기](#customize-extended-retention-policy)를 참고하세요.
-- **환경 수준**: 필요한 권한이 있는 고객은 각 [에이전트 환경](agent-environments.md)의 기본 보존 등급을 기본 보존과 확장 보존 중에서 선택해 설정할 수 있습니다. [환경의 기본 보존 변경하기](https://docs.langchain.com/langsmith/billing#change-default-retention-for-an-environment)를 참고하세요. 셀프 호스팅에서는 관리자가 프로젝트별 보존을 켜서 프로젝트가 자체 확장 기간을 사용하게 할 수 있습니다. [셀프 호스팅의 프로젝트 수준 확장 보존](#project-level-extended-retention-for-self-hosted)을 참고하세요.
+- **환경 수준**: 필요한 권한이 있는 고객은 각 [에이전트 환경](agent-environments.md)의 기본 보존 등급을 기본 보존과 확장 보존 중에서 선택해 설정할 수 있습니다. [환경의 기본 보존 변경하기](billing.md#change-default-retention-for-an-environment)를 참고하세요. 셀프 호스팅에서는 관리자가 프로젝트별 보존을 켜서 프로젝트가 자체 확장 기간을 사용하게 할 수 있습니다. [셀프 호스팅의 프로젝트 수준 확장 보존](#project-level-extended-retention-for-self-hosted)을 참고하세요.
 
 Cloud, BYOC, 셀프 호스팅에서 각 등급의 보존 기간은 [보존 기간](usage-and-billing.md#retention-periods)을 참고하세요.
 
@@ -30,7 +30,7 @@ Cloud, BYOC, 셀프 호스팅에서 각 등급의 보존 기간은 [보존 기�
 
 ### 확장 보존 구성하기
 
-조직 보존을 변경하려면 Organization Admin과 Operator 역할에 포함된 `organization:retention:manage`가 필요합니다. 워크스페이스 보존을 변경하려면 `workspaces:retention:manage`나 `workspaces:manage`에 더해 `organization:retention:manage`가 필요합니다. 전체 권한 레퍼런스는 [조직 및 워크스페이스 작업](https://docs.langchain.com/langsmith/organization-workspace-operations)을 참고하세요.
+조직 보존을 변경하려면 Organization Admin과 Operator 역할에 포함된 `organization:retention:manage`가 필요합니다. 워크스페이스 보존을 변경하려면 `workspaces:retention:manage`나 `workspaces:manage`에 더해 `organization:retention:manage`가 필요합니다. 전체 권한 레퍼런스는 [조직 및 워크스페이스 작업](organization-workspace-operations.md)을 참고하세요.
 
 === "UI"
 
@@ -157,9 +157,9 @@ Base 프로젝트에서 피드백 등으로 확장 보존으로 업그레이드�
 
     변경 사항이 캐시된 설정에 전파되는 데는 시간이 걸립니다. 큐에 있거나 재시도 중인 작업을 포함해 이전에 수락된 업그레이드는 저장한 뒤에도 완료될 수 있습니다. 이 설정은 즉시 적용되거나 소급 적용되는 삭제 제어가 아닙니다.
 
-이 제한은 [보존 기간](#customize-extended-retention-policy), [환경 기본값](https://docs.langchain.com/langsmith/billing#change-default-retention-for-an-environment), 개별 규칙이나 평가자의 제외 설정과 별개입니다. [확장 보존 사용량 제한](usage-and-billing.md#side-effects-of-extended-data-retention-traces-limit)과 달리 피드백과 평가가 보존을 연장하지 않고 계속되도록 합니다.
+이 제한은 [보존 기간](#customize-extended-retention-policy), [환경 기본값](billing.md#change-default-retention-for-an-environment), 개별 규칙이나 평가자의 제외 설정과 별개입니다. [확장 보존 사용량 제한](usage-and-billing.md#side-effects-of-extended-data-retention-traces-limit)과 달리 피드백과 평가가 보존을 연장하지 않고 계속되도록 합니다.
 
-셀프 호스팅 배포는 버전 0.16.0 이상에서 [장기 보존 트레이스 사용량을 추적하지 않습니다](https://docs.langchain.com/langsmith/granular-usage). **Long-lived only** 필터는 항상 결과가 0개로 표시되므로 이 제한을 확인하는 데 사용할 수 없습니다.
+셀프 호스팅 배포는 버전 0.16.0 이상에서 [장기 보존 트레이스 사용량을 추적하지 않습니다](granular-usage.md). **Long-lived only** 필터는 항상 결과가 0개로 표시되므로 이 제한을 확인하는 데 사용할 수 없습니다.
 
 ## 트레이스 삭제
 

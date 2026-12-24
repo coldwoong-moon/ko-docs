@@ -238,19 +238,19 @@ Ansible 플레이북을 실행한 후 다음을 확인할 수 있습니다.
 
 - 새 Grafana Cloud 스택이 생성되어 Cloud Portal에 표시됩니다.
 
-    [Image: Cloud Portal](https://grafana.com/static/img/docs/grafana-cloud/terraform/cloud_portal_tf.png)
+    [그림: Cloud Portal](https://grafana.com/static/img/docs/grafana-cloud/terraform/cloud_portal_tf.png)
 
 - 새 데이터 소스(이 예제에서는 InfluxDB)가 Grafana 스택에 표시됩니다.
 
-    [Image: InfluxDB 데이터 소스](https://grafana.com/media/docs/grafana-cloud/screenshot-influxdb_datasource_tf.png)
+    [그림: InfluxDB 데이터 소스](https://grafana.com/media/docs/grafana-cloud/screenshot-influxdb_datasource_tf.png)
 
 - 새 폴더를 Grafana 스택에서 사용할 수 있습니다. 다음 이미지에서는 `Demos`라는 폴더가 추가되었습니다.
 
-    [Image: 폴더](https://grafana.com/media/docs/grafana-cloud/screenshot-folder_tf.png)
+    [그림: 폴더](https://grafana.com/media/docs/grafana-cloud/screenshot-folder_tf.png)
 
 - 새 대시보드가 Grafana 스택에 표시됩니다. 다음 이미지에서는 `InfluxDB Cloud Demos`라는 대시보드가 "Demos" 폴더 안에 생성되었습니다.
 
-    [Image: InfluxDB 대시보드](https://grafana.com/static/img/docs/grafana-cloud/terraform/influxdb_dashboard_tf.png)
+    [그림: InfluxDB 대시보드](https://grafana.com/static/img/docs/grafana-cloud/terraform/influxdb_dashboard_tf.png)
 
 ## 다음 단계
 

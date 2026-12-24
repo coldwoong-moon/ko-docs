@@ -19,7 +19,7 @@ AKS의 셀프 호스팅 LangSmith를 위한 Make 타깃과 Terraform, kubectl, A
 | Agent Server 호스팅 애드온 | host-backend, listener, operator. 먼저 `default_node_pool_min_count`를 5로 올리세요 | `make apply && make init-values && make deploy` |
 | Fleet 애드온 | Fleet 도구 서버와 트리거 서버, 전용 `langsmith_fleet` Postgres 데이터베이스. `enable_deployments`와 `postgres_source = "external"`이 필요합니다 | `make apply && make init-values && make deploy` |
 | Agent Builder 애드온 | Fleet이 대체하는 레거시 경로: 도구 서버와 트리거 서버 | `make init-values && make deploy` |
-| Insights + Engine chat 애드온 | Insights 분석, [Engine chat](https://docs.langchain.com/langsmith/ask-engine) 에이전트 | `make init-values && make deploy` |
+| Insights + Engine chat 애드온 | Insights 분석, [Engine chat](ask-engine.md) 에이전트 | `make init-values && make deploy` |
 | SmithDB | PostgreSQL 18 메타스토어, Blob 컨테이너, Workload Identity. `v0.17.*` 모듈 태그의 기본값인 차트 0.17이 필요합니다 | `make apply && make init-values && make deploy` |
 | LLM Gateway 애드온 | 게이트웨이 파드와, PII 가리기를 사용하는 경우 Presidio 분석기. 베타입니다 | `make init-values && make deploy` |
 | OIDC를 사용하는 SSO | 기본 인증을 비활성화하는 OIDC 로그인. 먼저 세 개의 `langsmith-oauth-*` 시크릿을 Key Vault에 저장하세요 | `make k8s-secrets && make init-values && make deploy` |

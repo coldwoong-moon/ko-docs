@@ -2,7 +2,7 @@
 
 # Gordon 사용 사례와 예시
 
-**요구 사항:** Docker Desktop [4.74.0](https://docs.docker.com/desktop/release-notes/#4740) 이상
+**요구 사항:** Docker Desktop [4.74.0](../../desktop/release-notes.md#4740) 이상
 
 Gordon은 자연스러운 대화를 통해 Docker 워크플로를 처리합니다. Docker Desktop에서는 사이드바에서 자유로운 세션을 열거나, Containers, Images, Builds, Volumes 같은 보기의 상황별 진입점에서 Gordon을 사용할 수 있습니다. 이러한 보기에서 Gordon을 선택하면 보고 있는 항목에 대한 컨텍스트가 미리 로드된 대화가 열립니다. CLI에서도 `docker ai`로 같은 질문을 할 수 있습니다.
 

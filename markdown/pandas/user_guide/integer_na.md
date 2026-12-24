@@ -2,7 +2,7 @@
 
 # 널 허용 정수 데이터 타입
 
-[`arrays.IntegerArray`](https://pandas.pydata.org/docs/reference/api/pandas.arrays.IntegerArray.html#pandas.arrays.IntegerArray "(pandasref에서)")는 결측값으로 [`pandas.NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")를 사용합니다.
+[`arrays.IntegerArray`](https://pandas.pydata.org/docs/reference/api/pandas.arrays.IntegerArray.html#pandas.arrays.IntegerArray "(pandasref에서)")는 결측값으로 [`pandas.NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")를 사용합니다.
 
 [결측 데이터 다루기](missing_data.md#missing-data)에서 pandas가 결측 데이터를 나타내는 데 주로 `NaN`을 사용한다는 것을 보았습니다. `NaN`은 부동소수점이므로 결측값이 있는 정수 배열은 강제로 부동소수점이 됩니다. 어떤 경우에는 이것이 크게 문제되지 않을 수 있습니다. 그러나 예컨대 정수 열이 식별자라면 부동소수점으로의 변환은 문제가 될 수 있습니다. 어떤 정수는 부동소수점 수로 나타낼 수조차 없습니다.
 
@@ -30,7 +30,7 @@ Out[3]:
 Length: 3, dtype: Int64
 ```
 
-NA와 비슷한 모든 값은 [`pandas.NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")로 대체됩니다.
+NA와 비슷한 모든 값은 [`pandas.NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")로 대체됩니다.
 
 ```ipython
 In [4]: pd.array([1, 2, np.nan, None, pd.NA], dtype="Int64")
@@ -40,7 +40,7 @@ Out[4]:
 Length: 5, dtype: Int64
 ```
 
-이 배열은 다른 NumPy 배열처럼 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")이나 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")에 저장할 수 있습니다.
+이 배열은 다른 NumPy 배열처럼 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")이나 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")에 저장할 수 있습니다.
 
 ```ipython
 In [5]: pd.Series(arr)
@@ -51,11 +51,11 @@ Out[5]:
 dtype: Int64
 ```
 
-리스트 유사 객체를 dtype과 함께 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 생성자에 전달할 수도 있습니다.
+리스트형 객체를 dtype과 함께 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series") 생성자에 전달할 수도 있습니다.
 
 경고
 
-현재 [`pandas.array()`](https://pandas.pydata.org/docs/reference/api/pandas.array.html#pandas.array "(pandasref에서)")와 [`pandas.Series()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")는 dtype 추론에 서로 다른 규칙을 사용합니다. [`pandas.array()`](https://pandas.pydata.org/docs/reference/api/pandas.array.html#pandas.array "(pandasref에서)")는 널 허용 정수 dtype을 추론합니다
+현재 [`pandas.array()`](https://pandas.pydata.org/docs/reference/api/pandas.array.html#pandas.array "(pandasref에서)")와 [`pandas.Series()`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")는 dtype 추론에 서로 다른 규칙을 사용합니다. [`pandas.array()`](https://pandas.pydata.org/docs/reference/api/pandas.array.html#pandas.array "(pandasref에서)")는 널 허용 정수 dtype을 추론합니다
 
 ```ipython
 In [6]: pd.array([1, None])
@@ -71,7 +71,7 @@ Out[7]:
 Length: 2, dtype: Int64
 ```
 
-하위 호환성을 위해 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")는 이를 정수나 부동소수점 dtype으로 추론합니다.
+하위 호환성을 위해 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")는 이를 정수나 부동소수점 dtype으로 추론합니다.
 
 ```ipython
 In [8]: pd.Series([1, None])
@@ -103,7 +103,7 @@ Out[11]:
 dtype: Int64
 ```
 
-앞으로 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")가 널 허용 정수 dtype을 추론하도록 하는 옵션을 제공할 수도 있습니다.
+앞으로 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")가 널 허용 정수 dtype을 추론하도록 하는 옵션을 제공할 수도 있습니다.
 
 (예컨대 나중에 채우려고) `df['new_col'] = pd.NA`로 `NA` 값의 열을 만들면 새 열의 `dtype`은 `object`로 설정됩니다. 이 열의 성능은 적절한 타입을 사용할 때보다 나쁩니다. `df['new_col'] = pd.Series(pd.NA, dtype="Int64")`(또는 `NA`를 지원하는 다른 `dtype`)를 사용하는 것이 더 좋습니다.
 
@@ -203,7 +203,7 @@ Out[25]:
 Name: A, dtype: float64
 ```
 
-[`sum()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.sum.html#pandas.DataFrame.sum "(pandasref에서)") 같은 축소 및 groupby 연산도 동작합니다.
+[`sum()`](../reference/api/pandas.DataFrame.sum.md#pandas.DataFrame.sum "pandas.DataFrame.sum") 같은 축소 및 groupby 연산도 동작합니다.
 
 ```ipython
 In [26]: df.sum(numeric_only=True)
@@ -229,7 +229,7 @@ Name: A, dtype: Int64
 
 ## 스칼라 NA 값
 
-[`arrays.IntegerArray`](https://pandas.pydata.org/docs/reference/api/pandas.arrays.IntegerArray.html#pandas.arrays.IntegerArray "(pandasref에서)")는 스칼라 결측값으로 [`pandas.NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")를 사용합니다. 결측인 단일 요소를 슬라이싱하면 [`pandas.NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")를 반환합니다
+[`arrays.IntegerArray`](https://pandas.pydata.org/docs/reference/api/pandas.arrays.IntegerArray.html#pandas.arrays.IntegerArray "(pandasref에서)")는 스칼라 결측값으로 [`pandas.NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")를 사용합니다. 결측인 단일 요소를 슬라이싱하면 [`pandas.NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")를 반환합니다
 
 ```ipython
 In [29]: a = pd.array([1, None], dtype="Int64")

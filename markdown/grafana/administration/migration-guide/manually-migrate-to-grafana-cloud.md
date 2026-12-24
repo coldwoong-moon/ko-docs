@@ -20,9 +20,9 @@ Grafana Cloud Migration Assistant가 지원하는 범위를 넘어서는 리소�
 
 [Grafana Labs Trust Center](https://trust.grafana.com/)에서 Grafana Cloud의 보안 및 규정 준수 정책을 평가하세요.
 
-전체 조직을 마이그레이션하기 전에 일정 기간 Grafana Cloud를 테스트할 수도 있습니다. 그러려면 Cloud에 "test" 스택을 설정하고 먼저 그곳으로 리소스를 마이그레이션하세요. Grafana Alerting을 사용하는 경우 경보가 두 번 발생하지 않도록 반드시 다른 연락 지점을 설정하세요.
+전체 조직을 마이그레이션하기 전에 일정 기간 Grafana Cloud를 테스트할 수도 있습니다. 그러려면 Cloud에 "test" 스택을 설정하고 먼저 그곳으로 리소스를 마이그레이션하세요. Grafana Alerting을 사용하는 경우 경보가 두 번 발생하지 않도록 반드시 다른 수신 지점을 설정하세요.
 
-마이그레이션하기로 결정하면 사용자가 새 대시보드나 경보를 만들지 않는 전환일을 하루 정하세요. 새로 만들어진 리소스를 마이그레이션하고, Cloud에서 프로덕션 Alerting 연락 지점과 알림 정책을 켜고 Grafana OSS/Enterprise에서는 끈 다음, 사용자에게 알리세요. Grafana OSS/Enterprise URL을 Grafana Cloud URL로 리디렉션할 수도 있습니다.
+마이그레이션하기로 결정하면 사용자가 새 대시보드나 경보를 만들지 않는 전환일을 하루 정하세요. 새로 만들어진 리소스를 마이그레이션하고, Cloud에서 프로덕션 Alerting 수신 지점과 알림 정책을 켜고 Grafana OSS/Enterprise에서는 끈 다음, 사용자에게 알리세요. Grafana OSS/Enterprise URL을 Grafana Cloud URL로 리디렉션할 수도 있습니다.
 
 | 구성 요소 | 마이그레이션 노력 | 참고 사항 |
 | ------------ | ---------------- | ------------------------------------------------------------------------- |

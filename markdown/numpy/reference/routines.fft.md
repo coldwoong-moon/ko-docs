@@ -8,39 +8,39 @@ SciPy 모듈 `scipy.fft`는 기본적인 루틴만 포함하는 [`numpy.fft`](#m
 
 |  |  |
 | --- | --- |
-| `fft`(a[, n, axis, norm, out]) | 1차원 이산 푸리에 변환을 계산합니다. |
-| `ifft`(a[, n, axis, norm, out]) | 1차원 역 이산 푸리에 변환을 계산합니다. |
-| `fft2`(a[, s, axes, norm, out]) | 2차원 이산 푸리에 변환을 계산합니다. |
-| `ifft2`(a[, s, axes, norm, out]) | 2차원 역 이산 푸리에 변환을 계산합니다. |
-| `fftn`(a[, s, axes, norm, out]) | N차원 이산 푸리에 변환을 계산합니다. |
-| `ifftn`(a[, s, axes, norm, out]) | N차원 역 이산 푸리에 변환을 계산합니다. |
+| [`fft`](generated/numpy.fft.fft.md#numpy.fft.fft "numpy.fft.fft")(a[, n, axis, norm, out]) | 1차원 이산 푸리에 변환을 계산합니다. |
+| [`ifft`](generated/numpy.fft.ifft.md#numpy.fft.ifft "numpy.fft.ifft")(a[, n, axis, norm, out]) | 1차원 역 이산 푸리에 변환을 계산합니다. |
+| [`fft2`](https://numpy.org/doc/2.5/reference/generated/numpy.fft.fft2.html)(a[, s, axes, norm, out]) | 2차원 이산 푸리에 변환을 계산합니다. |
+| [`ifft2`](https://numpy.org/doc/2.5/reference/generated/numpy.fft.ifft2.html)(a[, s, axes, norm, out]) | 2차원 역 이산 푸리에 변환을 계산합니다. |
+| [`fftn`](https://numpy.org/doc/2.5/reference/generated/numpy.fft.fftn.html)(a[, s, axes, norm, out]) | N차원 이산 푸리에 변환을 계산합니다. |
+| [`ifftn`](https://numpy.org/doc/2.5/reference/generated/numpy.fft.ifftn.html)(a[, s, axes, norm, out]) | N차원 역 이산 푸리에 변환을 계산합니다. |
 
 ## 실수 FFT
 
 |  |  |
 | --- | --- |
-| `rfft`(a[, n, axis, norm, out]) | 실수 입력에 대한 1차원 이산 푸리에 변환을 계산합니다. |
-| `irfft`(a[, n, axis, norm, out]) | `rfft`의 역을 계산합니다. |
-| `rfft2`(a[, s, axes, norm, out]) | 실수 배열의 2차원 FFT를 계산합니다. |
-| `irfft2`(a[, s, axes, norm, out]) | `rfft2`의 역을 계산합니다. |
-| `rfftn`(a[, s, axes, norm, out]) | 실수 입력에 대한 N차원 이산 푸리에 변환을 계산합니다. |
-| `irfftn`(a[, s, axes, norm, out]) | `rfftn`의 역을 계산합니다. |
+| [`rfft`](https://numpy.org/doc/2.5/reference/generated/numpy.fft.rfft.html)(a[, n, axis, norm, out]) | 실수 입력에 대한 1차원 이산 푸리에 변환을 계산합니다. |
+| [`irfft`](https://numpy.org/doc/2.5/reference/generated/numpy.fft.irfft.html)(a[, n, axis, norm, out]) | [`rfft`](https://numpy.org/doc/2.5/reference/generated/numpy.fft.rfft.html)의 역을 계산합니다. |
+| [`rfft2`](https://numpy.org/doc/2.5/reference/generated/numpy.fft.rfft2.html)(a[, s, axes, norm, out]) | 실수 배열의 2차원 FFT를 계산합니다. |
+| [`irfft2`](https://numpy.org/doc/2.5/reference/generated/numpy.fft.irfft2.html)(a[, s, axes, norm, out]) | [`rfft2`](https://numpy.org/doc/2.5/reference/generated/numpy.fft.rfft2.html)의 역을 계산합니다. |
+| [`rfftn`](https://numpy.org/doc/2.5/reference/generated/numpy.fft.rfftn.html)(a[, s, axes, norm, out]) | 실수 입력에 대한 N차원 이산 푸리에 변환을 계산합니다. |
+| [`irfftn`](https://numpy.org/doc/2.5/reference/generated/numpy.fft.irfftn.html)(a[, s, axes, norm, out]) | [`rfftn`](https://numpy.org/doc/2.5/reference/generated/numpy.fft.rfftn.html)의 역을 계산합니다. |
 
 ## 에르미트 FFT
 
 |  |  |
 | --- | --- |
-| `hfft`(a[, n, axis, norm, out]) | 에르미트 대칭을 갖는 신호, 즉 스펙트럼이 실수인 신호의 FFT를 계산합니다. |
-| `ihfft`(a[, n, axis, norm, out]) | 에르미트 대칭을 갖는 신호의 역 FFT를 계산합니다. |
+| [`hfft`](https://numpy.org/doc/2.5/reference/generated/numpy.fft.hfft.html)(a[, n, axis, norm, out]) | 에르미트 대칭을 갖는 신호, 즉 스펙트럼이 실수인 신호의 FFT를 계산합니다. |
+| [`ihfft`](https://numpy.org/doc/2.5/reference/generated/numpy.fft.ihfft.html)(a[, n, axis, norm, out]) | 에르미트 대칭을 갖는 신호의 역 FFT를 계산합니다. |
 
 ## 도우미 루틴
 
 |  |  |
 | --- | --- |
-| `fftfreq`(n[, d, device]) | 이산 푸리에 변환의 샘플 주파수를 반환합니다. |
-| `rfftfreq`(n[, d, device]) | 이산 푸리에 변환의 샘플 주파수를 반환합니다(rfft, irfft와 함께 사용). |
-| `fftshift`(x[, axes]) | 주파수가 0인 성분을 스펙트럼의 중앙으로 옮깁니다. |
-| `ifftshift`(x[, axes]) | `fftshift`의 역입니다. |
+| [`fftfreq`](generated/numpy.fft.fftfreq.md#numpy.fft.fftfreq "numpy.fft.fftfreq")(n[, d, device]) | 이산 푸리에 변환의 샘플 주파수를 반환합니다. |
+| [`rfftfreq`](https://numpy.org/doc/2.5/reference/generated/numpy.fft.rfftfreq.html)(n[, d, device]) | 이산 푸리에 변환의 샘플 주파수를 반환합니다(rfft, irfft와 함께 사용). |
+| [`fftshift`](generated/numpy.fft.fftshift.md#numpy.fft.fftshift "numpy.fft.fftshift")(x[, axes]) | 주파수가 0인 성분을 스펙트럼의 중앙으로 옮깁니다. |
+| [`ifftshift`](https://numpy.org/doc/2.5/reference/generated/numpy.fft.ifftshift.html)(x[, axes]) | [`fftshift`](generated/numpy.fft.fftshift.md#numpy.fft.fftshift "numpy.fft.fftshift")의 역입니다. |
 
 ## 배경 정보
 
@@ -76,9 +76,9 @@ DFT는 일반적으로 복소수 입력과 출력에 대해 정의되며, 선형
 
 ## 실수 변환과 에르미트 변환
 
-입력이 순수한 실수이면 그 변환은 에르미트입니다. 즉 주파수 \(f_k\)의 성분은 주파수 \(-f_k\)의 성분의 켤레 복소수입니다. 이는 실수 입력의 경우 음의 주파수 성분에는 양의 주파수 성분에서 이미 얻을 수 있는 것 외의 정보가 없다는 뜻입니다. `rfft` 계열 함수는 실수 입력에 대해 동작하도록 설계되었으며, 나이퀴스트 주파수까지(이를 포함하여) 양의 주파수 성분만 계산함으로써 이 대칭성을 활용합니다. 따라서 `n`개의 입력 점은 `n/2+1`개의 복소수 출력 점을 만듭니다. 이 계열의 역변환은 입력에 같은 대칭성이 있다고 가정하며, `n`개 점의 출력에 `n/2+1`개의 입력 점을 사용합니다.
+입력이 순수한 실수이면 그 변환은 에르미트입니다. 즉 주파수 \(f_k\)의 성분은 주파수 \(-f_k\)의 성분의 켤레 복소수입니다. 이는 실수 입력의 경우 음의 주파수 성분에는 양의 주파수 성분에서 이미 얻을 수 있는 것 외의 정보가 없다는 뜻입니다. [`rfft`](https://numpy.org/doc/2.5/reference/generated/numpy.fft.rfft.html) 계열 함수는 실수 입력에 대해 동작하도록 설계되었으며, 나이퀴스트 주파수까지(이를 포함하여) 양의 주파수 성분만 계산함으로써 이 대칭성을 활용합니다. 따라서 `n`개의 입력 점은 `n/2+1`개의 복소수 출력 점을 만듭니다. 이 계열의 역변환은 입력에 같은 대칭성이 있다고 가정하며, `n`개 점의 출력에 `n/2+1`개의 입력 점을 사용합니다.
 
-이에 대응하여 스펙트럼이 순수한 실수이면 신호는 에르미트입니다. `hfft` 계열 함수는 주파수 영역의 실수 점 `n`개에 대해 입력(시간) 영역의 복소수 점 `n/2+1`개를 사용하여 이 대칭성을 활용합니다.
+이에 대응하여 스펙트럼이 순수한 실수이면 신호는 에르미트입니다. [`hfft`](https://numpy.org/doc/2.5/reference/generated/numpy.fft.hfft.html) 계열 함수는 주파수 영역의 실수 점 `n`개에 대해 입력(시간) 영역의 복소수 점 `n/2+1`개를 사용하여 이 대칭성을 활용합니다.
 
 고차원에서 FFT는 예를 들어 이미지 분석과 필터링에 사용됩니다. FFT의 계산 효율성 덕분에, 시간 영역의 합성곱이 주파수 영역의 점별 곱셈과 동등하다는 성질을 이용하면 큰 합성곱을 더 빠르게 계산하는 방법이 될 수도 있습니다.
 

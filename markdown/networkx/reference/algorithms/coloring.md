@@ -4,10 +4,10 @@
 
 |  |  |
 | --- | --- |
-| [`greedy_color`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.coloring.greedy_color.html)(G[, strategy, interchange]) | 여러 탐욕적 그래프 채색 전략을 사용해 그래프를 채색합니다. |
+| [`greedy_color`](generated/networkx.algorithms.coloring.greedy_color.md#networkx.algorithms.coloring.greedy_color "networkx.algorithms.coloring.greedy_color")(G[, strategy, interchange]) | 여러 탐욕적 그래프 채색 전략을 사용해 그래프를 채색합니다. |
 | [`equitable_color`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.coloring.equitable_color.html)(G, num_colors) | `G`의 노드에 대한 균등 채색을 제공합니다. |
 
-[`greedy_color()`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.coloring.greedy_color.html)와 함께 사용할 수 있는 몇 가지 노드 정렬 전략이 제공됩니다.
+[`greedy_color()`](generated/networkx.algorithms.coloring.greedy_color.md#networkx.algorithms.coloring.greedy_color "networkx.algorithms.coloring.greedy_color")와 함께 사용할 수 있는 몇 가지 노드 정렬 전략이 제공됩니다.
 
 |  |  |
 | --- | --- |

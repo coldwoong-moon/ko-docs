@@ -4,7 +4,7 @@
 
 !!! caution
 
-    Plugin Frontend Sandbox [공개 미리 보기](https://grafana.com/docs/release-life-cycle/)는 사용 중단되었으며 Grafana 13.4에서 제거될 예정입니다.
+    Plugin Frontend Sandbox [공개 프리뷰](https://grafana.com/docs/release-life-cycle/)는 사용 중단되었으며 Grafana 13.4에서 제거될 예정입니다.
 
 Plugin Frontend Sandbox는 플러그인의 프런트엔드 코드가 Grafana 인터페이스에서 플러그인 자체의 영역에만 집중하도록 돕습니다.
 
@@ -22,7 +22,7 @@ Frontend Sandbox는 Grafana 안에서 실행되는 플러그인 코드가 사용
 
 다음 사항이 적용됩니다.
 
-- Frontend Sandbox는 Grafana 11.5 이상에서 공개 미리 보기로 사용할 수 있습니다. 앱 플러그인, 패널 플러그인, 데이터 소스 플러그인을 포함한 모든 유형의 플러그인과 호환됩니다.
+- Frontend Sandbox는 Grafana 11.5 이상에서 공개 프리뷰로 사용할 수 있습니다. 앱 플러그인, 패널 플러그인, 데이터 소스 플러그인을 포함한 모든 유형의 플러그인과 호환됩니다.
 - Angular 기반 플러그인은 지원되지 않습니다.
 - Grafana Labs가 개발하고 서명한 플러그인은 제외되며 샌드박스에서 실행할 수 없습니다.
 

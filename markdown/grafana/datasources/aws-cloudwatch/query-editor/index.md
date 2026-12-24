@@ -114,7 +114,7 @@ Metric Search 쿼리는 사용 가능한 메트릭을 찾고 필터링하는 데
 
 차원 값에 별표(`*`) 와일드카드를 사용하면 변화하는 AWS 리소스 집합을 자동으로 모니터링하는 동적 쿼리를 만들 수 있습니다.
 
-[Image: CloudWatch 차원 와일드카드](https://grafana.com/static/img/docs/cloudwatch/cloudwatch-dimension-wildcard-8.3.0.png)
+[그림: CloudWatch 차원 와일드카드](https://grafana.com/static/img/docs/cloudwatch/cloudwatch-dimension-wildcard-8.3.0.png)
 
 이 쿼리는 기본 리전에 있는 모든 EC2 인스턴스의 평균 CPU 사용률을 반환합니다. `Match Exact`를 비활성화하고 `InstanceId`에 와일드카드를 사용하면 쿼리는 추가 차원과 관계없이 모든 EC2 인스턴스의 메트릭을 가져옵니다.
 
@@ -126,7 +126,7 @@ Metric Search 쿼리는 사용 가능한 메트릭을 찾고 필터링하는 데
 검색 표현식은 기본적으로 쿼리된 메트릭이 정의된 차원 이름과 정확히 일치해야 하도록 정의됩니다.
 즉, 이 예제에서 쿼리는 이름이 `InstanceId`인 차원을 정확히 하나만 가진 메트릭만 반환합니다.
 
-[Image: CloudWatch Meta Inspector](https://grafana.com/static/img/docs/cloudwatch/cloudwatch-meta-inspector-8.3.0.png)
+[그림: CloudWatch Meta Inspector](https://grafana.com/static/img/docs/cloudwatch/cloudwatch-meta-inspector-8.3.0.png)
 
 `Match Exact`를 비활성화하면 추가 차원이 있는 메트릭이 포함되며 와일드카드가 없어도 검색 표현식이 만들어집니다. Grafana는 최소한 네임스페이스, 메트릭 이름, 정의된 모든 차원과 일치하는 메트릭을 검색합니다.
 
@@ -169,7 +169,7 @@ CloudWatch [`SEARCH`](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monito
 CloudWatch 콘솔에 로그인하지 않은 경우 링크가 로그인 페이지로 이동시킵니다.
 제공된 링크는 모든 계정에서 유효하지만, Grafana에서 선택한 데이터 소스에 해당하는 계정에 로그인한 경우에만 예상한 메트릭이 표시됩니다.
 
-[Image: CloudWatch 딥 링크](https://grafana.com/media/docs/cloudwatch/cloudwatch-deep-link-v12.1.png)
+[그림: CloudWatch 딥 링크](https://grafana.com/media/docs/cloudwatch/cloudwatch-deep-link-v12.1.png)
 
 이 기능은 [메트릭 수식 표현식](#use-metric-math-expressions)을 기반으로 하는 메트릭에는 사용할 수 없습니다.
 
@@ -411,7 +411,7 @@ CloudWatch 플러그인은 한 리전 내에서 여러 계정에 걸쳐 있는 �
 교차 계정 쿼리는 플러그인의 **Logs**, **Metric search**, **Metric Insights** 모드에서 사용할 수 있습니다.
 설정을 마치면 쿼리 편집기 헤더에 **Monitoring account** 배지가 표시됩니다.
 
-[Image: Monitoring account 배지](https://grafana.com/static/img/docs/cloudwatch/cloudwatch-monitoring-badge-9.3.0.png)
+[그림: Monitoring account 배지](https://grafana.com/static/img/docs/cloudwatch/cloudwatch-monitoring-badge-9.3.0.png)
 
 ## 쿼리 캐싱
 

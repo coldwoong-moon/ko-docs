@@ -9,7 +9,7 @@
 |  |  |
 | --- | --- |
 | [`enumerate_all_cliques`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.clique.enumerate_all_cliques.html)(G) | 무향 그래프의 모든 클릭을 반환합니다. |
-| [`find_cliques`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.clique.find_cliques.html)(G[, nodes]) | 무향 그래프의 모든 극대 클릭을 반환합니다. |
+| [`find_cliques`](generated/networkx.algorithms.clique.find_cliques.md#networkx.algorithms.clique.find_cliques "networkx.algorithms.clique.find_cliques")(G[, nodes]) | 무향 그래프의 모든 극대 클릭을 반환합니다. |
 | [`find_cliques_recursive`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.clique.find_cliques_recursive.html)(G[, nodes]) | 그래프의 모든 극대 클릭을 반환합니다. |
 | [`make_max_clique_graph`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.clique.make_max_clique_graph.html)(G[, create_using]) | 주어진 그래프의 극대 클릭 그래프를 반환합니다. |
 | [`make_clique_bipartite`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.clique.make_clique_bipartite.html)(G[, fpos, ...]) | `G`에 대응하는 이분 클릭 그래프를 반환합니다. |

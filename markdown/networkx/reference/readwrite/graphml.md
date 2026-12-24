@@ -30,7 +30,7 @@ GraphML은 XML 형식입니다. 명세는 <http://graphml.graphdrawing.org/speci
 
 |  |  |
 | --- | --- |
-| [`read_graphml`](https://networkx.org/documentation/stable/reference/readwrite/generated/networkx.readwrite.graphml.read_graphml.html)(path[, node_type, ...]) | path에서 GraphML 형식의 그래프를 읽습니다. |
-| [`write_graphml`](https://networkx.org/documentation/stable/reference/readwrite/generated/networkx.readwrite.graphml.write_graphml.html)(G, path[, encoding, ...]) | G를 GraphML XML 형식으로 path에 씁니다. |
+| [`read_graphml`](generated/networkx.readwrite.graphml.read_graphml.md#networkx.readwrite.graphml.read_graphml "networkx.readwrite.graphml.read_graphml")(path[, node_type, ...]) | path에서 GraphML 형식의 그래프를 읽습니다. |
+| [`write_graphml`](generated/networkx.readwrite.graphml.write_graphml.md#networkx.readwrite.graphml.write_graphml "networkx.readwrite.graphml.write_graphml")(G, path[, encoding, ...]) | G를 GraphML XML 형식으로 path에 씁니다. |
 | [`generate_graphml`](https://networkx.org/documentation/stable/reference/readwrite/generated/networkx.readwrite.graphml.generate_graphml.html)(G[, encoding, prettyprint, ...]) | G의 GraphML 줄을 생성합니다. |
 | [`parse_graphml`](https://networkx.org/documentation/stable/reference/readwrite/generated/networkx.readwrite.graphml.parse_graphml.html)(graphml_string[, node_type, ...]) | 문자열에서 GraphML 형식의 그래프를 읽습니다. |

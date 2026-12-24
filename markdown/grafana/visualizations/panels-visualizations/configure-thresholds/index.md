@@ -35,7 +35,7 @@
 - [히스토그램](../visualizations/histogram/index.md)
 - [통계](../visualizations/stat/index.md)
 - [상태 타임라인](../visualizations/state-timeline/index.md)
-- [상태 이력](../visualizations/status-history/index.md)
+- [상태 기록](../visualizations/status-history/index.md)
 - [테이블](../visualizations/table/index.md)
 - [시계열](../visualizations/time-series/index.md)
 - [추세](../visualizations/trend/index.md)

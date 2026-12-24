@@ -128,7 +128,7 @@ Helm 차트와 `host-backend`는 다음 제약 조건을 적용합니다. 차트
 
 ## 네임스페이스 선택하기
 
-배포 생성 권한이 있는 사용자는 LangSmith UI 또는 [컨트롤 플레인 API](https://docs.langchain.com/langsmith/api-ref-control-plane)를 통해 자신의 워크스페이스에 허용된 네임스페이스 중에서 선택할 수 있습니다.
+배포 생성 권한이 있는 사용자는 LangSmith UI 또는 [컨트롤 플레인 API](api-ref-control-plane.md)를 통해 자신의 워크스페이스에 허용된 네임스페이스 중에서 선택할 수 있습니다.
 
 ### LangSmith UI 사용하기
 
@@ -255,4 +255,4 @@ kubectl get lgp,pods -n <target-namespace>
 - [Agent Server 호스팅 활성화하기](enable-self-hosted-agent-server.md)
 - [설치용 Ingress 만들기(Kubernetes)](self-host-ingress.md)
 - [셀프 호스팅 플랫폼 기능](https://docs.langchain.com/langsmith/self-hosted-platform-features)
-- [컨트롤 플레인 API](https://docs.langchain.com/langsmith/api-ref-control-plane)
+- [컨트롤 플레인 API](api-ref-control-plane.md)

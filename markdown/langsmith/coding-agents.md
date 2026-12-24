@@ -99,6 +99,6 @@ LangSmith는 GitHub나 GitLab이 열기, 업데이트, 병합 같은 풀 리퀘�
 - [Devin 세션 추적하기](trace-with-devin.md)
 - [GitHub Copilot 추적하기](trace-with-vscode-copilot.md)
 - [Deep Agents Code 추적하기](https://docs.langchain.com/oss/python/deepagents/code/quickstart#trace-with-langsmith)
-- [LLM Gateway를 통해 코딩 에이전트 라우팅하기](https://docs.langchain.com/langsmith/llm-gateway-coding-agents)
+- [LLM Gateway를 통해 코딩 에이전트 라우팅하기](llm-gateway-coding-agents.md)
 - [코딩 에이전트 메타데이터 계약](coding-agent-metadata-contract.md)
 - [비용 추적](cost-tracking.md)

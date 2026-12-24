@@ -16,10 +16,10 @@
   간선은 선택적 키/값 속성이 있는, 노드 사이의 링크로 표현됩니다.
 
   **매개변수:**
-    **incoming_graph_data입력 그래프(선택 사항, 기본값: None)**
+    **incoming_graph_data : 입력 그래프(선택 사항, 기본값: None)**
       그래프를 초기화할 데이터입니다. None(기본값)이면 빈 그래프를 만듭니다. 데이터는 to_networkx_graph() 함수가 지원하는 어떤 형식이든 될 수 있으며, 현재 간선 리스트, 딕셔너리의 딕셔너리, 리스트의 딕셔너리, NetworkX 그래프, 2차원 NumPy 배열, SciPy 희소 행렬, PyGraphviz 그래프가 포함됩니다.
 
-    **attr키워드 인수, 선택 사항(기본값= 속성 없음)**
+    **attr : 키워드 인수, 선택 사항(기본값= 속성 없음)**
       그래프에 키=값 쌍으로 추가할 속성입니다.
 
   더 보기
@@ -166,30 +166,30 @@
 
   이 세 딕셔너리는 각각 서브클래스에서 사용자 정의 딕셔너리형 객체로 대체할 수 있습니다. 일반적으로 딕셔너리형 기능은 유지해야 하지만 추가 기능을 더할 수 있습니다. 딕셔너리 중 하나를 대체하려면 그 딕셔너리형 구조의 팩토리를 담은 클래스(!) 변수를 바꾸어 새 그래프 클래스를 만드세요. 변수 이름은 node_dict_factory, node_attr_dict_factory, adjlist_inner_dict_factory, adjlist_outer_dict_factory, edge_attr_dict_factory, graph_attr_dict_factory입니다.
 
-  **node_dict_factory함수, (기본값: dict)**
+  **node_dict_factory : 함수, (기본값: dict)**
     노드 id를 키로 하여 노드 속성을 담는 딕셔너리를 만드는 데 사용할 팩토리 함수입니다. 인수가 필요 없고 딕셔너리형 객체를 반환해야 합니다.
 
   **node_attr_dict_factory: 함수, (기본값: dict)**
     속성 이름을 키로 하여 속성 값을 담는 노드 속성 딕셔너리를 만드는 데 사용할 팩토리 함수입니다. 인수가 필요 없고 딕셔너리형 객체를 반환해야 합니다.
 
-  **adjlist_outer_dict_factory함수, (기본값: dict)**
+  **adjlist_outer_dict_factory : 함수, (기본값: dict)**
     자료 구조에서 노드를 키로 하여 인접 정보를 담는 가장 바깥쪽 딕셔너리를 만드는 데 사용할 팩토리 함수입니다. 인수가 필요 없고 딕셔너리형 객체를 반환해야 합니다.
 
-  **adjlist_inner_dict_factory함수, 선택 사항(기본값: dict)**
+  **adjlist_inner_dict_factory : 함수, 선택 사항(기본값: dict)**
     이웃을 키로 하여 간선 데이터를 담는 인접 리스트 딕셔너리를 만드는 데 사용할 팩토리 함수입니다. 인수가 필요 없고 딕셔너리형 객체를 반환해야 합니다.
 
-  **edge_attr_dict_factory함수, 선택 사항(기본값: dict)**
+  **edge_attr_dict_factory : 함수, 선택 사항(기본값: dict)**
     속성 이름을 키로 하여 속성 값을 담는 간선 속성 딕셔너리를 만드는 데 사용할 팩토리 함수입니다. 인수가 필요 없고 딕셔너리형 객체를 반환해야 합니다.
 
-  **graph_attr_dict_factory함수, (기본값: dict)**
+  **graph_attr_dict_factory : 함수, (기본값: dict)**
     속성 이름을 키로 하여 속성 값을 담는 그래프 속성 딕셔너리를 만드는 데 사용할 팩토리 함수입니다. 인수가 필요 없고 딕셔너리형 객체를 반환해야 합니다.
 
   일반적으로 확장이 자료 구조에 영향을 주지 않으면 `to_directed/to_undirected`를 제외한 모든 메서드가 문제없이 상속됩니다. 기본적으로 이 메서드는 DiGraph/Graph 클래스를 만드는데, 아마도 DiGraph/Graph를 확장한 클래스를 만들기를 원할 것입니다. 이를 쉽게 할 수 있도록 서브클래스에서 설정할 수 있는 클래스 변수 두 개를 정의합니다.
 
-  **to_directed_class콜러블, (기본값: DiGraph 또는 MultiDiGraph)**
+  **to_directed_class : 콜러블, (기본값: DiGraph 또는 MultiDiGraph)**
     [`to_directed`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.to_directed.html) 메서드에서 새 그래프 구조를 만드는 데 사용할 클래스입니다. [`None`](../../../python/builtins/constants.md#None "(in Python v3.15)")이면 NetworkX 클래스(DiGraph 또는 MultiDiGraph)를 사용합니다.
 
-  **to_undirected_class콜러블, (기본값: Graph 또는 MultiGraph)**
+  **to_undirected_class : 콜러블, (기본값: Graph 또는 MultiGraph)**
     [`to_undirected`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.to_undirected.html) 메서드에서 새 그래프 구조를 만드는 데 사용할 클래스입니다. [`None`](../../../python/builtins/constants.md#None "(in Python v3.15)")이면 NetworkX 클래스(Graph 또는 MultiGraph)를 사용합니다.
 
   **서브클래스 만들기 예제**
@@ -242,16 +242,16 @@
 | [`DiGraph.has_node`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.has_node.html)(n) | 그래프에 노드 n이 있으면 True를 반환합니다. |
 | [`DiGraph.__contains__`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.__contains__.html)(n) | n이 노드이면 True, 아니면 False를 반환합니다. |
 | [`DiGraph.edges`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.edges.html) | G.edges 또는 G.edges()로 얻는 DiGraph의 OutEdgeView입니다. |
-| [`DiGraph.out_edges`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.out_edges.html) | G.edges 또는 G.edges()로 얻는 DiGraph의 OutEdgeView입니다. |
-| [`DiGraph.in_edges`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.in_edges.html) | G.in_edges 또는 G.in_edges()로 얻는, 그래프의 진입 간선에 대한 뷰입니다. |
+| [`DiGraph.out_edges`](generated/networkx.DiGraph.out_edges.md#networkx.DiGraph.out_edges "networkx.DiGraph.out_edges") | G.edges 또는 G.edges()로 얻는 DiGraph의 OutEdgeView입니다. |
+| [`DiGraph.in_edges`](generated/networkx.DiGraph.in_edges.md#networkx.DiGraph.in_edges "networkx.DiGraph.in_edges") | G.in_edges 또는 G.in_edges()로 얻는, 그래프의 진입 간선에 대한 뷰입니다. |
 | [`DiGraph.has_edge`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.has_edge.html)(u, v) | 간선 (u, v)가 그래프에 있으면 True를 반환합니다. |
 | [`DiGraph.get_edge_data`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.get_edge_data.html)(u, v[, default]) | 간선 (u, v)와 연관된 속성 딕셔너리를 반환합니다. |
 | [`DiGraph.neighbors`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.neighbors.html)(n) | n의 후속 노드에 대한 이터레이터를 반환합니다. |
 | [`DiGraph.adj`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.adj.html) | 각 노드의 이웃을 담은 그래프 인접 객체입니다. |
 | [`DiGraph.__getitem__`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.__getitem__.html)(n) | 노드 n의 이웃의 딕셔너리를 반환합니다. |
-| [`DiGraph.successors`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.successors.html)(n) | n의 후속 노드에 대한 이터레이터를 반환합니다. |
+| [`DiGraph.successors`](generated/networkx.DiGraph.successors.md#networkx.DiGraph.successors "networkx.DiGraph.successors")(n) | n의 후속 노드에 대한 이터레이터를 반환합니다. |
 | [`DiGraph.succ`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.succ.html) | 각 노드의 후속 노드를 담은 그래프 인접 객체입니다. |
-| [`DiGraph.predecessors`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.predecessors.html)(n) | n의 선행 노드에 대한 이터레이터를 반환합니다. |
+| [`DiGraph.predecessors`](generated/networkx.DiGraph.predecessors.md#networkx.DiGraph.predecessors "networkx.DiGraph.predecessors")(n) | n의 선행 노드에 대한 이터레이터를 반환합니다. |
 | [`DiGraph.pred`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.pred.html) | 각 노드의 선행 노드를 담은 그래프 인접 객체입니다. |
 | [`DiGraph.adjacency`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.adjacency.html)() | 모든 노드에 대한 (노드, 인접 딕셔너리) 튜플의 이터레이터를 반환합니다. |
 | [`DiGraph.nbunch_iter`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.nbunch_iter.html)([nbunch]) | nbunch에 있는 노드 중 그래프에도 있는 노드에 대한 이터레이터를 반환합니다. |
@@ -264,8 +264,8 @@
 | [`DiGraph.number_of_nodes`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.number_of_nodes.html)() | 그래프의 노드 수를 반환합니다. |
 | [`DiGraph.__len__`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.__len__.html)() | 그래프의 노드 수를 반환합니다. |
 | [`DiGraph.degree`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.degree.html) | G.degree 또는 G.degree()로 얻는 Graph의 DegreeView입니다. |
-| [`DiGraph.in_degree`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.in_degree.html) | (node, in_degree) 또는 단일 노드의 in_degree에 대한 InDegreeView입니다. |
-| [`DiGraph.out_degree`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.out_degree.html) | (node, out_degree)에 대한 OutDegreeView입니다. |
+| [`DiGraph.in_degree`](generated/networkx.DiGraph.in_degree.md#networkx.DiGraph.in_degree "networkx.DiGraph.in_degree") | (node, in_degree) 또는 단일 노드의 in_degree에 대한 InDegreeView입니다. |
+| [`DiGraph.out_degree`](generated/networkx.DiGraph.out_degree.md#networkx.DiGraph.out_degree "networkx.DiGraph.out_degree") | (node, out_degree)에 대한 OutDegreeView입니다. |
 | [`DiGraph.size`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.size.html)([weight]) | 간선의 수 또는 모든 간선 가중치의 합을 반환합니다. |
 | [`DiGraph.number_of_edges`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.number_of_edges.html)([u, v]) | 두 노드 사이의 간선 수를 반환합니다. |
 
@@ -278,4 +278,4 @@
 | [`DiGraph.to_directed`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.to_directed.html)([as_view]) | 그래프의 유향 표현을 반환합니다. |
 | [`DiGraph.subgraph`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.subgraph.html)(nodes) | [`nodes`](https://networkx.org/documentation/stable/reference/generated/networkx.classes.function.nodes.html)에서 유도된 부분 그래프의 SubGraph 뷰를 반환합니다. |
 | [`DiGraph.edge_subgraph`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.edge_subgraph.html)(edges) | 지정한 간선에서 유도된 부분 그래프를 반환합니다. |
-| [`DiGraph.reverse`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.reverse.html)([copy]) | 그래프의 역방향 그래프를 반환합니다. |
+| [`DiGraph.reverse`](generated/networkx.DiGraph.reverse.md#networkx.DiGraph.reverse "networkx.DiGraph.reverse")([copy]) | 그래프의 역방향 그래프를 반환합니다. |

@@ -53,7 +53,7 @@ LangSmith는 키를 저장할 때 확인하지 않습니다. 잘못된 키는 �
 
 각 기능은 특정 시크릿 이름을 읽습니다. 제공자의 기본 이름은 **Provider** 목록이 채우는 이름입니다. 전체 목록과 둘 이상의 시크릿이 필요한 제공자는 다음을 참고하세요.
 
-- LLM Gateway의 [제공자 시크릿 이름](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#add-a-provider-key). [Amazon Bedrock](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#configure-amazon-bedrock)과 [Azure Foundry](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#configure-azure-foundry)를 포함합니다.
+- LLM Gateway의 [제공자 시크릿 이름](llm-gateway-provider-authentication.md#add-a-provider-key). [Amazon Bedrock](llm-gateway-provider-authentication.md#configure-amazon-bedrock)과 [Azure Foundry](llm-gateway-provider-authentication.md#configure-azure-foundry)를 포함합니다.
 - 고급 코드 평가자가 외부 서비스로 보내는 시크릿의 [허용된 호스트](advanced-code-evaluators.md#configure-allowed-hosts-for-a-secret).
 - 헤더 규칙이 아웃바운드 HTTPS 요청에 주입하는 시크릿의 [샌드박스 인증 프록시](sandbox-auth-proxy.md#restrict-where-workspace-secrets-are-sent).
 - 도구 키와 Fleet 안에서 우선하는 `FLEET_` 접두사 시크릿을 포함한 [Fleet 시크릿](fleet/workspace-admin.md#workspace-secrets).
@@ -62,4 +62,4 @@ LangSmith는 키를 저장할 때 확인하지 않습니다. 잘못된 키는 �
 ## 자격 증명을 저장하는 다른 위치
 
 - **OAuth 클라이언트 자격 증명**: 제공자가 OAuth2 `client_credentials`로 인증하면 대신 모델 구성에서 자격 증명을 구성하세요. [OAuth 클라이언트 자격 증명](model-configurations.md#oauth-client-credentials)을 참고하세요.
-- **조직 시크릿**: 하나의 워크스페이스가 아니라 조직 수준에 저장되는 키입니다. [조직 범위 모델 구성](llm-gateway-model-configurations.md)은 워크스페이스 시크릿이 아니라 조직 시크릿을 읽습니다. LLM Gateway는 자체 워크로드 ID가 없는 워크스페이스에 대해 [조직에 저장된 워크로드 ID](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#use-workload-identity-federation)도 읽습니다.
+- **조직 시크릿**: 하나의 워크스페이스가 아니라 조직 수준에 저장되는 키입니다. [조직 범위 모델 구성](llm-gateway-model-configurations.md)은 워크스페이스 시크릿이 아니라 조직 시크릿을 읽습니다. LLM Gateway는 자체 워크로드 ID가 없는 워크스페이스에 대해 [조직에 저장된 워크로드 ID](llm-gateway-provider-authentication.md#use-workload-identity-federation)도 읽습니다.

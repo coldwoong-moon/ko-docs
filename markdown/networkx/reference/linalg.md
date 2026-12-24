@@ -8,8 +8,8 @@
 
 |  |  |
 | --- | --- |
-| [`adjacency_matrix`](https://networkx.org/documentation/stable/reference/generated/networkx.linalg.graphmatrix.adjacency_matrix.html)(G[, nodelist, dtype, ...]) | `G`의 인접 행렬을 반환합니다. |
-| [`incidence_matrix`](https://networkx.org/documentation/stable/reference/generated/networkx.linalg.graphmatrix.incidence_matrix.html)(G[, nodelist, edgelist, ...]) | G의 접속 행렬을 반환합니다. |
+| [`adjacency_matrix`](generated/networkx.linalg.graphmatrix.adjacency_matrix.md#networkx.linalg.graphmatrix.adjacency_matrix "networkx.linalg.graphmatrix.adjacency_matrix")(G[, nodelist, dtype, ...]) | `G`의 인접 행렬을 반환합니다. |
+| [`incidence_matrix`](generated/networkx.linalg.graphmatrix.incidence_matrix.md#networkx.linalg.graphmatrix.incidence_matrix "networkx.linalg.graphmatrix.incidence_matrix")(G[, nodelist, edgelist, ...]) | G의 접속 행렬을 반환합니다. |
 
 ## 라플라시안 행렬
 
@@ -17,11 +17,11 @@
 
 여기의 모든 계산은 진출 차수를 사용합니다. 진입 차수를 사용한 라플라시안을 구하려면 `G` 대신 `G.reverse(copy=False)`를 사용하고 전치하세요.
 
-[`laplacian_matrix`](https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.laplacian_matrix.html) 함수는 정규화되지 않은 행렬을 제공하고, [`normalized_laplacian_matrix`](https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.normalized_laplacian_matrix.html), [`directed_laplacian_matrix`](https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.directed_laplacian_matrix.html), [`directed_combinatorial_laplacian_matrix`](https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.directed_combinatorial_laplacian_matrix.html)는 모두 정규화된 행렬을 제공합니다.
+[`laplacian_matrix`](generated/networkx.linalg.laplacianmatrix.laplacian_matrix.md#networkx.linalg.laplacianmatrix.laplacian_matrix "networkx.linalg.laplacianmatrix.laplacian_matrix") 함수는 정규화되지 않은 행렬을 제공하고, [`normalized_laplacian_matrix`](https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.normalized_laplacian_matrix.html), [`directed_laplacian_matrix`](https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.directed_laplacian_matrix.html), [`directed_combinatorial_laplacian_matrix`](https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.directed_combinatorial_laplacian_matrix.html)는 모두 정규화된 행렬을 제공합니다.
 
 |  |  |
 | --- | --- |
-| [`laplacian_matrix`](https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.laplacian_matrix.html)(G[, nodelist, weight]) | G의 라플라시안 행렬을 반환합니다. |
+| [`laplacian_matrix`](generated/networkx.linalg.laplacianmatrix.laplacian_matrix.md#networkx.linalg.laplacianmatrix.laplacian_matrix "networkx.linalg.laplacianmatrix.laplacian_matrix")(G[, nodelist, weight]) | G의 라플라시안 행렬을 반환합니다. |
 | [`normalized_laplacian_matrix`](https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.normalized_laplacian_matrix.html)(G[, nodelist, ...]) | G의 정규화된 라플라시안 행렬을 반환합니다. |
 | [`directed_laplacian_matrix`](https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.directed_laplacian_matrix.html)(G[, nodelist, ...]) | G의 유향 라플라시안 행렬을 반환합니다. |
 | [`directed_combinatorial_laplacian_matrix`](https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.directed_combinatorial_laplacian_matrix.html)(G[, ...]) | G의 유향 조합론적 라플라시안 행렬을 반환합니다. |

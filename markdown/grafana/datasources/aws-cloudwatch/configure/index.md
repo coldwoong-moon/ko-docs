@@ -128,7 +128,7 @@ Amazon CloudWatch 데이터 소스 옵션을 설정한 후 하단의 **Save & te
 2. Successfully queried the CloudWatch logs API.
 ```
 
-[Image: CloudWatch-config-success-message.png](https://grafana.com/media/docs/CloudWatch/CloudWatch-config-success-message.png)
+[그림: CloudWatch-config-success-message.png](https://grafana.com/media/docs/CloudWatch/CloudWatch-config-success-message.png)
 
 !!! note
 

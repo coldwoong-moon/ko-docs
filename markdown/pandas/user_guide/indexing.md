@@ -81,7 +81,7 @@ e  21  23
 | DataFrame | `frame[[colname]]` | `[colname]`에 해당하는 열이 있는 `DataFrame` |
 | DataFrame | `frame[list_of_colnames]` | `list_of_colnames`에 해당하는 열이 있는 `DataFrame` |
 
-`.loc`을 사용한 레이블 기반 선택에도 같은 원칙이 적용됩니다. 레이블의 리스트 유사 객체는 해당 축을 보존하는 반면(따라서 `df.loc[:, ["A"]]`는 리스트에 레이블이 하나만 있어도 `DataFrame`을 반환함), 스칼라 레이블은 그 축의 레이블이 고유할 때 축을 줄입니다(따라서 `df.loc[:, "A"]`는 보통 `Series`를 반환하며, `"A"`가 축에서 중복되면 대신 `DataFrame`이 반환됨). 자세한 내용은 [레이블로 선택하기](#indexing-label)을 참고하세요.
+`.loc`을 사용한 레이블 기반 선택에도 같은 원칙이 적용됩니다. 레이블의 리스트형 객체는 해당 축을 보존하는 반면(따라서 `df.loc[:, ["A"]]`는 리스트에 레이블이 하나만 있어도 `DataFrame`을 반환함), 스칼라 레이블은 그 축의 레이블이 고유할 때 축을 줄입니다(따라서 `df.loc[:, "A"]`는 보통 `Series`를 반환하며, `"A"`가 축에서 중복되면 대신 `DataFrame`이 반환됨). 자세한 내용은 [레이블로 선택하기](#indexing-label)을 참고하세요.
 
 여기서는 인덱싱 기능을 보여 주는 데 사용할 간단한 시계열 데이터셋을 구성합니다.
 
@@ -407,7 +407,7 @@ Out[40]:
 
 > 참고
 >
-> [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")에 부동소수점 인덱스가 있으면 슬라이싱은 위치로 선택합니다.
+> [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")에 부동소수점 인덱스가 있으면 슬라이싱은 위치로 선택합니다.
 
 Series의 구문은 ndarray와 정확히 똑같이 동작하며, 값의 슬라이스와 해당 레이블을 반환합니다.
 
@@ -1458,7 +1458,7 @@ ValueError: cannot reindex on an axis with duplicate labels
 
 ## 무작위 표본 선택하기
 
-[`sample()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.sample.html#pandas.DataFrame.sample "(pandasref에서)") 메서드를 사용해 Series나 DataFrame에서 행이나 열을 무작위로 선택합니다. 이 메서드는 기본적으로 행을 표본 추출하며, 반환할 행/열의 구체적인 수나 행의 비율을 받습니다.
+[`sample()`](../reference/api/pandas.DataFrame.sample.md#pandas.DataFrame.sample "pandas.DataFrame.sample") 메서드를 사용해 Series나 DataFrame에서 행이나 열을 무작위로 선택합니다. 이 메서드는 기본적으로 행을 표본 추출하며, 반환할 행/열의 구체적인 수나 행의 비율을 받습니다.
 
 ```ipython
 In [136]: s = pd.Series([0, 1, 2, 3, 4, 5])
@@ -1826,7 +1826,7 @@ Name: B, dtype: int64
 
 버전 3.1.0에 추가.
 
-[`DataFrame.filter()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.filter.html#pandas.DataFrame.filter "(pandasref에서)")와 [`Series.filter()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.filter.html#pandas.Series.filter "(pandasref에서)")도 `cond` 키워드로 불리언 마스크를 받아 마스크가 True인 행을 유지합니다. [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 마스크는 인덱스를 기준으로 정렬되며, 다른 배열 유사 객체는 인덱스와 길이가 같아야 합니다.
+[`DataFrame.filter()`](../reference/api/pandas.DataFrame.filter.md#pandas.DataFrame.filter "pandas.DataFrame.filter")와 [`Series.filter()`](../reference/api/pandas.Series.filter.md#pandas.Series.filter "pandas.Series.filter")도 `cond` 키워드로 불리언 마스크를 받아 마스크가 True인 행을 유지합니다. [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series") 마스크는 인덱스를 기준으로 정렬되며, 다른 배열형 객체는 인덱스와 길이가 같아야 합니다.
 
 ```ipython
 In [189]: df = pd.DataFrame({'A': [1, 2, 3], 'B': [4, 5, 6]}, index=list('abc'))
@@ -1884,7 +1884,7 @@ b  2  5
 
 ## isin으로 인덱싱하기
 
-`Series`의 [`isin()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.isin.html#pandas.Series.isin "(pandasref에서)") 메서드를 생각해 봅시다. 이 메서드는 `Series` 요소가 전달한 리스트에 있는 곳마다 참인 불리언 벡터를 반환합니다. 이를 통해 하나 이상의 열에 원하는 값이 있는 행을 선택할 수 있습니다.
+`Series`의 [`isin()`](../reference/api/pandas.Series.isin.md#pandas.Series.isin "pandas.Series.isin") 메서드를 생각해 봅시다. 이 메서드는 `Series` 요소가 전달한 리스트에 있는 곳마다 참인 불리언 벡터를 반환합니다. 이를 통해 하나 이상의 열에 원하는 값이 있는 행을 선택할 수 있습니다.
 
 ```ipython
 In [197]: s = pd.Series(np.arange(5), index=np.arange(5)[::-1], dtype='int64')
@@ -1964,7 +1964,7 @@ Out[206]:
 dtype: int64
 ```
 
-DataFrame에도 [`isin()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.isin.html#pandas.DataFrame.isin "(pandasref에서)") 메서드가 있습니다. `isin`을 호출할 때 값의 집합을 배열이나 딕셔너리로 전달하세요. 값이 배열이면 `isin`은 원래 DataFrame과 형상이 같고, 요소가 값 시퀀스에 있는 곳마다 True인 불리언 DataFrame을 반환합니다.
+DataFrame에도 [`isin()`](../reference/api/pandas.DataFrame.isin.md#pandas.DataFrame.isin "pandas.DataFrame.isin") 메서드가 있습니다. `isin`을 호출할 때 값의 집합을 배열이나 딕셔너리로 전달하세요. 값이 배열이면 `isin`은 원래 DataFrame과 형상이 같고, 요소가 값 시퀀스에 있는 곳마다 True인 불리언 DataFrame을 반환합니다.
 
 ```ipython
 In [207]: df = pd.DataFrame({'vals': [1, 2, 3, 4], 'ids': ['a', 'b', 'f', 'n'],
@@ -2023,7 +2023,7 @@ Out[216]:
 0     1   a    a
 ```
 
-## [`where()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.where.html#pandas.DataFrame.where "(pandasref에서)") 메서드와 마스킹
+## [`where()`](../reference/api/pandas.DataFrame.where.md#pandas.DataFrame.where "pandas.DataFrame.where") 메서드와 마스킹
 
 불리언 벡터로 Series에서 값을 선택하면 일반적으로 데이터의 일부가 반환됩니다. 선택 출력의 형상이 원래 데이터와 같도록 보장하려면 `Series`와 `DataFrame`의 `where` 메서드를 사용할 수 있습니다.
 
@@ -2127,7 +2127,7 @@ Out[228]:
 
 참고
 
-[`DataFrame.where()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.where.html#pandas.DataFrame.where "(pandasref에서)")의 시그니처는 [`numpy.where()`](https://numpy.org/doc/stable/reference/generated/numpy.where.html#numpy.where "(numpyref에서)")와 다릅니다. 대략 `df1.where(m, df2)`는 `np.where(m, df1, df2)`와 같습니다.
+[`DataFrame.where()`](../reference/api/pandas.DataFrame.where.md#pandas.DataFrame.where "pandas.DataFrame.where")의 시그니처는 [`numpy.where()`](https://numpy.org/doc/stable/reference/generated/numpy.where.html#numpy.where "(numpyref에서)")와 다릅니다. 대략 `df1.where(m, df2)`는 `np.where(m, df1, df2)`와 같습니다.
 
 ```ipython
 In [229]: df.where(df < 0, -df) == np.where(df < 0, df, -df)
@@ -2246,7 +2246,7 @@ Out[240]:
 
 ## `numpy()`를 사용해 조건부로 확장하며 설정하기
 
-[`where()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.where.html#pandas.DataFrame.where "(pandasref에서)")의 대안은 [`numpy.where()`](https://numpy.org/doc/stable/reference/generated/numpy.where.html#numpy.where "(numpyref에서)")를 사용하는 것입니다. 새 열 설정과 결합하면 값이 조건에 따라 결정되는 DataFrame을 확장하는 데 사용할 수 있습니다.
+[`where()`](../reference/api/pandas.DataFrame.where.md#pandas.DataFrame.where "pandas.DataFrame.where")의 대안은 [`numpy.where()`](https://numpy.org/doc/stable/reference/generated/numpy.where.html#numpy.where "(numpyref에서)")를 사용하는 것입니다. 새 열 설정과 결합하면 값이 조건에 따라 결정되는 DataFrame을 확장하는 데 사용할 수 있습니다.
 
 다음 DataFrame에서 고를 수 있는 선택지가 두 개 있다고 합시다. 그리고 두 번째 열이 ‘Z’일 때 새 열 color를 ‘green’으로 설정하고 싶다고 합시다. 다음과 같이 할 수 있습니다.
 
@@ -2287,9 +2287,9 @@ Out[247]:
 3    C    Y   black
 ```
 
-## [`query()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.query.html#pandas.DataFrame.query "(pandasref에서)") 메서드
+## [`query()`](../reference/api/pandas.DataFrame.query.md#pandas.DataFrame.query "pandas.DataFrame.query") 메서드
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 객체에는 표현식을 사용해 선택할 수 있는 [`query()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.query.html#pandas.DataFrame.query "(pandasref에서)") 메서드가 있습니다.
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 객체에는 표현식을 사용해 선택할 수 있는 [`query()`](../reference/api/pandas.DataFrame.query.md#pandas.DataFrame.query "pandas.DataFrame.query") 메서드가 있습니다.
 
 열 `b`의 값이 열 `a`와 `c`의 값 사이에 있는 프레임의 값을 얻을 수 있습니다. 예를 들면 다음과 같습니다.
 
@@ -2409,9 +2409,9 @@ a
 
 어떤 이유로 이름이 `index`인 열이 있다면 인덱스를 `ilevel_0`으로도 참조할 수 있지만, 이쯤 되면 열 이름을 덜 모호한 것으로 바꾸는 것을 고려해야 합니다.
 
-### [`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)") [`query()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.query.html#pandas.DataFrame.query "(pandasref에서)") 구문
+### [`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex") [`query()`](../reference/api/pandas.DataFrame.query.md#pandas.DataFrame.query "pandas.DataFrame.query") 구문
 
-[`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")가 있는 `DataFrame`의 레벨을 프레임의 열인 것처럼 사용할 수도 있습니다.
+[`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")가 있는 `DataFrame`의 레벨을 프레임의 열인 것처럼 사용할 수도 있습니다.
 
 ```ipython
 In [264]: n = 10
@@ -2491,9 +2491,9 @@ red ham  -1.460084 -0.020351
 
 규칙은 `ilevel_0`이며, 이는 `index`의 0번째 레벨에 대한 “인덱스 레벨 0”을 뜻합니다.
 
-### [`query()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.query.html#pandas.DataFrame.query "(pandasref에서)") 사용 사례
+### [`query()`](../reference/api/pandas.DataFrame.query.md#pandas.DataFrame.query "pandas.DataFrame.query") 사용 사례
 
-[`query()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.query.html#pandas.DataFrame.query "(pandasref에서)")의 사용 사례 중 하나는 열 이름(또는 인덱스 레벨/이름)의 일부를 공통으로 가지는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 객체의 모음이 있을 때입니다. 어느 프레임을 쿼리할지 *지정하지 않고도* 두 프레임에 같은 쿼리를 전달할 수 있습니다
+[`query()`](../reference/api/pandas.DataFrame.query.md#pandas.DataFrame.query "pandas.DataFrame.query")의 사용 사례 중 하나는 열 이름(또는 인덱스 레벨/이름)의 일부를 공통으로 가지는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 객체의 모음이 있을 때입니다. 어느 프레임을 쿼리할지 *지정하지 않고도* 두 프레임에 같은 쿼리를 전달할 수 있습니다
 
 ```ipython
 In [276]: df = pd.DataFrame(np.random.rand(n, 3), columns=list('abc'))
@@ -2533,10 +2533,10 @@ Out[279]:
 In [280]: expr = '0.0 <= a <= c <= 0.5'
 
 In [281]: map(lambda frame: frame.query(expr), [df, df2])
-Out[281]: <map at 0x7fee63d34cd0>
+Out[281]: <map at 0x7f1d2b076140>
 ```
 
-### [`query()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.query.html#pandas.DataFrame.query "(pandasref에서)") Python과 pandas의 구문 비교
+### [`query()`](../reference/api/pandas.DataFrame.query.md#pandas.DataFrame.query "pandas.DataFrame.query") Python과 pandas의 구문 비교
 
 완전한 numpy 방식 구문:
 
@@ -2602,7 +2602,7 @@ Index: []
 
 ### `in`과 `not in` 연산자
 
-[`query()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.query.html#pandas.DataFrame.query "(pandasref에서)")는 Python의 `in`과 `not in` 비교 연산자의 특수한 용법도 지원하여, `Series`나 `DataFrame`의 `isin` 메서드를 호출하는 간결한 구문을 제공합니다.
+[`query()`](../reference/api/pandas.DataFrame.query.md#pandas.DataFrame.query "pandas.DataFrame.query")는 Python의 `in`과 `not in` 비교 연산자의 특수한 용법도 지원하여, `Series`나 `DataFrame`의 `isin` 메서드를 호출하는 간결한 구문을 제공합니다.
 
 ```ipython
 # get all rows where columns "a" and "b" have overlapping values
@@ -2862,7 +2862,7 @@ Out[313]:
 7  True  True  True   True
 ```
 
-### [`query()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.query.html#pandas.DataFrame.query "(pandasref에서)")의 성능
+### [`query()`](../reference/api/pandas.DataFrame.query.md#pandas.DataFrame.query "pandas.DataFrame.query")의 성능
 
 `numexpr`을 사용하는 `DataFrame.query()`는 큰 프레임에서 Python보다 약간 빠릅니다.
 
@@ -3081,9 +3081,9 @@ def pd_lookup_hom(df, row_labels, col_labels):
 
 ## Index 객체
 
-pandas [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)") 클래스와 그 서브클래스는 *순서 있는 다중 집합*을 구현하는 것으로 볼 수 있습니다. 중복이 허용됩니다.
+pandas [`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index") 클래스와 그 서브클래스는 *순서 있는 다중 집합*을 구현하는 것으로 볼 수 있습니다. 중복이 허용됩니다.
 
-[`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)")는 조회, 데이터 정렬, 재인덱싱에 필요한 기반도 제공합니다. [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)")를 직접 만드는 가장 쉬운 방법은 `list`나 다른 시퀀스를 [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)")에 전달하는 것입니다.
+[`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index")는 조회, 데이터 정렬, 재인덱싱에 필요한 기반도 제공합니다. [`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index")를 직접 만드는 가장 쉬운 방법은 `list`나 다른 시퀀스를 [`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index")에 전달하는 것입니다.
 
 ```ipython
 In [335]: index = pd.Index(['e', 'd', 'a', 'b'])
@@ -3107,7 +3107,7 @@ In [340]: 5 in index
 Out[340]: True
 ```
 
-dtype을 지정하지 않으면 `Index`는 데이터에서 dtype을 추론하려고 합니다. [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)")를 인스턴스화할 때 명시적 dtype을 지정할 수도 있습니다.
+dtype을 지정하지 않으면 `Index`는 데이터에서 dtype을 추론하려고 합니다. [`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index")를 인스턴스화할 때 명시적 dtype을 지정할 수도 있습니다.
 
 ```ipython
 In [341]: index = pd.Index(['e', 'd', 'a', 'b'], dtype="string")
@@ -3245,7 +3245,7 @@ Out[369]: Index([1, 5], dtype='int64')
 
 집합 연산의 결과 인덱스는 오름차순으로 정렬됩니다.
 
-dtype이 다른 인덱스 사이에 [`Index.union()`](https://pandas.pydata.org/docs/reference/api/pandas.Index.union.html#pandas.Index.union "(pandasref에서)")을 수행할 때는 인덱스를 공통 dtype으로 변환해야 합니다. 항상은 아니지만 보통 object dtype입니다. 예외는 정수 데이터와 부동소수점 데이터의 합집합을 구할 때입니다. 이 경우 정수 값은 부동소수점으로 변환됩니다
+dtype이 다른 인덱스 사이에 [`Index.union()`](../reference/api/pandas.Index.union.md#pandas.Index.union "pandas.Index.union")을 수행할 때는 인덱스를 공통 dtype으로 변환해야 합니다. 항상은 아니지만 보통 object dtype입니다. 예외는 정수 데이터와 부동소수점 데이터의 합집합을 구할 때입니다. 이 경우 정수 값은 부동소수점으로 변환됩니다
 
 ```ipython
 In [370]: idx1 = pd.Index([0, 1, 2])
@@ -3295,7 +3295,7 @@ DatetimeIndex(['2011-01-01', '2011-01-02', '2011-01-03'],
 
 ### 인덱스 설정하기
 
-DataFrame에는 (일반 `Index`의 경우) 열 이름이나 (`MultiIndex`의 경우) 열 이름의 리스트를 받는 [`set_index()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.set_index.html#pandas.DataFrame.set_index "(pandasref에서)") 메서드가 있습니다. 다시 인덱싱된 새 DataFrame을 만들려면 다음과 같이 합니다.
+DataFrame에는 (일반 `Index`의 경우) 열 이름이나 (`MultiIndex`의 경우) 열 이름의 리스트를 받는 [`set_index()`](../reference/api/pandas.DataFrame.set_index.md#pandas.DataFrame.set_index "pandas.DataFrame.set_index") 메서드가 있습니다. 다시 인덱싱된 새 DataFrame을 만들려면 다음과 같이 합니다.
 
 ```ipython
 In [379]: data = pd.DataFrame({'a': ['bar', 'bar', 'foo', 'foo'],
@@ -3367,7 +3367,7 @@ w  foo  two  w  4.0
 
 ### 인덱스 재설정하기
 
-편의를 위해 DataFrame에는 인덱스 값을 DataFrame의 열로 옮기고 간단한 정수 인덱스를 설정하는 [`reset_index()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.reset_index.html#pandas.DataFrame.reset_index "(pandasref에서)")라는 새 함수가 있습니다. 이는 [`set_index()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.set_index.html#pandas.DataFrame.set_index "(pandasref에서)")의 역연산입니다.
+편의를 위해 DataFrame에는 인덱스 값을 DataFrame의 열로 옮기고 간단한 정수 인덱스를 설정하는 [`reset_index()`](../reference/api/pandas.DataFrame.reset_index.md#pandas.DataFrame.reset_index "pandas.DataFrame.reset_index")라는 새 함수가 있습니다. 이는 [`set_index()`](../reference/api/pandas.DataFrame.set_index.md#pandas.DataFrame.set_index "pandas.DataFrame.set_index")의 역연산입니다.
 
 ```ipython
 In [389]: data

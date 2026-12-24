@@ -131,10 +131,10 @@ def phase(x: np.complexfloating) -> np.floating:
 
 ndarray
 
-[`numpy.ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)") 클래스는 두 개의 타입 인수를 받는 [제네릭 타입](https://typing.python.org/en/latest/spec/generics.html)입니다.
+[`numpy.ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray") 클래스는 두 개의 타입 인수를 받는 [제네릭 타입](https://typing.python.org/en/latest/spec/generics.html)입니다.
 
-1. [`numpy.ndarray.shape`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.shape.html#numpy.ndarray.shape "(numpyref에서)")의 타입. *int*의 *tuple*이어야 합니다. 예를 들면 `tuple[int, int]`(2차원 형상)나 `tuple[()]`(0차원 형상)입니다. 기본 형상은 `tuple[Any, ...]`이며, *임의의* 차원 수를 가진 알 수 없는 형상을 나타냅니다. 현재 `Literal` 정수나 그 밖의 더 구체적인 타입은 지원되지 않습니다.
-2. [`numpy.ndarray.dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.dtype.html#numpy.ndarray.dtype "(numpyref에서)")의 타입. `numpy.dtype[numpy.float64]` 같은 [`numpy.dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)")의 서브타입이어야 합니다. 생략하면 기본값은 `numpy.dtype[Any]`입니다.
+1. [`numpy.ndarray.shape`](generated/numpy.ndarray.shape.md#numpy.ndarray.shape "numpy.ndarray.shape")의 타입. *int*의 *tuple*이어야 합니다. 예를 들면 `tuple[int, int]`(2차원 형상)나 `tuple[()]`(0차원 형상)입니다. 기본 형상은 `tuple[Any, ...]`이며, *임의의* 차원 수를 가진 알 수 없는 형상을 나타냅니다. 현재 `Literal` 정수나 그 밖의 더 구체적인 타입은 지원되지 않습니다.
+2. [`numpy.ndarray.dtype`](generated/numpy.ndarray.dtype.md#numpy.ndarray.dtype "numpy.ndarray.dtype")의 타입. `numpy.dtype[numpy.float64]` 같은 [`numpy.dtype`](generated/numpy.dtype.md#numpy.dtype "numpy.dtype")의 서브타입이어야 합니다. 생략하면 기본값은 `numpy.dtype[Any]`입니다.
 
 ```python
 >>> import numpy as np
@@ -144,7 +144,7 @@ ndarray
 ```
 
 **numpy.typing.ArrayLike = typing.Union[...]**
-  [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")로 강제 변환할 수 있는 객체를 나타내는 [`Union`](../../python/library/typing.md#typing.Union "(in Python v3.15)")입니다.
+  [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")로 강제 변환할 수 있는 객체를 나타내는 [`Union`](../../python/library/typing.md#typing.Union "(in Python v3.15)")입니다.
 
   여기에는 다음과 같은 것이 포함됩니다.
 
@@ -170,7 +170,7 @@ ndarray
   ```
 
 **numpy.typing.DTypeLike = typing.Union[...]**
-  [`dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)")으로 강제 변환할 수 있는 객체를 나타내는 [`Union`](../../python/library/typing.md#typing.Union "(in Python v3.15)")입니다.
+  [`dtype`](generated/numpy.dtype.md#numpy.dtype "numpy.dtype")으로 강제 변환할 수 있는 객체를 나타내는 [`Union`](../../python/library/typing.md#typing.Union "(in Python v3.15)")입니다.
 
   여기에는 다음과 같은 것이 포함됩니다.
 
@@ -196,7 +196,7 @@ ndarray
   ```
 
 **numpy.typing.NDArray = NDArray**
-  [`dtype.type`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.type.html#numpy.dtype.type "(numpyref에서)")에 대해 제네릭인 [`np.ndarray[tuple[Any, ...], np.dtype[ScalarT]]`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)") 타입 별칭입니다.
+  [`dtype.type`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.type.html#numpy.dtype.type "(numpyref에서)")에 대해 제네릭인 [`np.ndarray[tuple[Any, ...], np.dtype[ScalarT]]`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray") 타입 별칭입니다.
 
   런타임에 주어진 dtype과 지정되지 않은 형상을 가진 배열의 타입을 지정하는 데 사용할 수 있습니다.
 

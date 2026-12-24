@@ -2,7 +2,7 @@
 
 # NumPy의 메모리 관리
 
-[`numpy.ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")는 Python 클래스입니다. [`numpy.ndarray.strides`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.strides.html#numpy.ndarray.strides "(numpyref에서)"), [`numpy.ndarray.shape`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.shape.html#numpy.ndarray.shape "(numpyref에서)"), [`numpy.ndarray.data`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.data.html#numpy.ndarray.data "(numpyref에서)") 어트리뷰트를 담으려면 추가 메모리 할당이 필요합니다. 이 어트리뷰트들은 [`__new__`](../../../python/reference/datamodel.md#object.__new__ "(in Python v3.15)")에서 Python 객체를 만든 뒤 특별히 할당됩니다. `strides`와 `shape`는 내부적으로 할당된 메모리에 저장됩니다.
+[`numpy.ndarray`](../generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")는 Python 클래스입니다. [`numpy.ndarray.strides`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.strides.html#numpy.ndarray.strides "(numpyref에서)"), [`numpy.ndarray.shape`](../generated/numpy.ndarray.shape.md#numpy.ndarray.shape "numpy.ndarray.shape"), [`numpy.ndarray.data`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.data.html#numpy.ndarray.data "(numpyref에서)") 어트리뷰트를 담으려면 추가 메모리 할당이 필요합니다. 이 어트리뷰트들은 [`__new__`](../../../python/reference/datamodel.md#object.__new__ "(in Python v3.15)")에서 Python 객체를 만든 뒤 특별히 할당됩니다. `strides`와 `shape`는 내부적으로 할당된 메모리에 저장됩니다.
 
 실제 배열 값(`object` 배열의 경우 포인터일 수 있음)을 저장하는 데 사용하는 `data` 할당은 매우 클 수 있으므로, NumPy는 그 할당과 해제를 관리하는 인터페이스를 제공합니다. 이 문서는 그 인터페이스가 어떻게 동작하는지 자세히 설명합니다.
 

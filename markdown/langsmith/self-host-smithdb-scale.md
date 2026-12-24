@@ -47,7 +47,7 @@ smithdb:
 
 계층은 처리량 한도나 반드시 따라야 하는 구성이 아닙니다. CPU, 메모리, 캐시 크기는 레플리카당 값입니다. 캐시 크기는 각 레플리카가 받는 볼륨으로, 네트워크 연결 디스크에서는 클레임 크기이고 로컬 SSD에서는 `emptyDir` 한도입니다.
 
-테스트된 수집 및 쿼리 속도가 예상되는 정상 상태 부하와 가장 가깝거나 이를 넘는 계층을 고르세요. 현재 트레이스 양을 추정하려면 LangSmith에서 **Settings > Organization > Usage Dashboard**를 여세요. [세분화된 청구 가능 사용량](https://docs.langchain.com/langsmith/granular-usage)을 참고하세요.
+테스트된 수집 및 쿼리 속도가 예상되는 정상 상태 부하와 가장 가깝거나 이를 넘는 계층을 고르세요. 현재 트레이스 양을 추정하려면 LangSmith에서 **Settings > Organization > Usage Dashboard**를 여세요. [세분화된 청구 가능 사용량](granular-usage.md)을 참고하세요.
 
 부하를 측정할 수 없으면 `small`에서 시작해 확장하세요.
 
@@ -112,7 +112,7 @@ smithdb:
 
 LangSmith 0.17에서는 계층의 캐시 크기가 생성된 클레임의 용량이 됩니다. 0.16에서는 `ephemeral-storage` 요청과 한도이며, 생성된 `emptyDir`의 크기도 정합니다. 레플리카 수와 오토스케일링은 따로 구성합니다.
 
-구성 요소에 `resources` 블록을 명시하면 계층의 CPU와 메모리를 대체합니다. 0.17에서는 캐시 크기가 바뀌지 않으므로, 이를 바꾸려면 다른 계층을 고르거나 `deployment.volumes`를 재정의하세요. 로컬 SSD 값은 [캐시 스토리지](https://docs.langchain.com/langsmith/self-host-smithdb-infrastructure#cache-storage)를 참고하세요.
+구성 요소에 `resources` 블록을 명시하면 계층의 CPU와 메모리를 대체합니다. 0.17에서는 캐시 크기가 바뀌지 않으므로, 이를 바꾸려면 다른 계층을 고르거나 `deployment.volumes`를 재정의하세요. 로컬 SSD 값은 [캐시 스토리지](self-host-smithdb-infrastructure.md#cache-storage)를 참고하세요.
 
 현재 값과 차트 세부 정보는 [SmithDB 리소스 계층](https://github.com/langchain-ai/helm/tree/main/charts/langsmith#smithdb-resource-tiers)을 참고하세요.
 

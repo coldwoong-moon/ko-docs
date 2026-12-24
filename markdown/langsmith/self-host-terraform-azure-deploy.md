@@ -11,7 +11,7 @@ LangChain Terraform 모듈을 사용해 Azure AKS에 셀프 호스팅 LangSmith�
 1. **인프라**: Terraform이 AKS, Postgres, Redis, Blob Storage, Key Vault, cert-manager, KEDA, 인그레스를 프로비저닝합니다.
 2. **애플리케이션**: Helm이 클러스터에 LangSmith 차트를 설치합니다.
 
-기본 설치 후에는 플래그를 설정하고 다시 배포해 선택적 애드온(Agent Server 호스팅, Fleet, Insights, [Engine chat](https://docs.langchain.com/langsmith/ask-engine), SmithDB, LLM Gateway)과 SSO를 활성화하세요.
+기본 설치 후에는 플래그를 설정하고 다시 배포해 선택적 애드온(Agent Server 호스팅, Fleet, Insights, [Engine chat](ask-engine.md), SmithDB, LLM Gateway)과 SSO를 활성화하세요.
 
 !!! note
 

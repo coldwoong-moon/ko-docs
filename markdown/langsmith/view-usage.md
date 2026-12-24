@@ -29,7 +29,7 @@ LangSmith는 [플랜](https://docs.langchain.com/langsmith/pricing-plans)과 [�
 |--------|----------------|
 | **LangSmith Traces (Base Charge)** | 데이터 보존 등급과 관계없이 청구 기간 동안 LangSmith로 전송된 모든 트레이스. |
 | **LangSmith Traces (Extended Data Retention Upgrades)** | [확장 보존](usage-and-billing.md#retention-periods)으로 업그레이드된 트레이스. 기본 요금에 더해 청구됩니다. |
-| **LangSmith Deployment Runs** | 배포된 LangGraph 에이전트의 엔드투엔드 호출. 가격 세부 정보는 [LangSmith Agent Server 청구](https://docs.langchain.com/langsmith/billing)를 참고하세요. |
+| **LangSmith Deployment Runs** | 배포된 LangGraph 에이전트의 엔드투엔드 호출. 가격 세부 정보는 [LangSmith Agent Server 청구](billing.md)를 참고하세요. |
 | **LangSmith Fleet Runs** | [Fleet](https://docs.langchain.com/langsmith/fleet) 에이전트의 엔드투엔드 호출. Cloud 호스팅 배포와 셀프 호스팅 배포를 별도로 추적합니다. |
 | **LangSmith Deployment Nodes Executed** | 배포된 에이전트 전체의 개별 LangGraph 노드 실행. 배포된 에이전트 그래프의 각 단계가 하나의 노드 실행으로 집계됩니다. Cloud 호스팅 배포와 셀프 호스팅 배포를 별도로 추적합니다. |
 
@@ -52,7 +52,7 @@ Enterprise에서는 **Settings** > **Organization** > **Contract Usage**로, 셀
 - **월간 사용량 차트**: 계약 기간 안의 월별 사용 금액을 보여 주는 막대 차트입니다.
 - **제품 요율**: 이용 권한이 있는 제품과 그 가격을 나타낸 표입니다.
 
-계약 사용량에는 [`organization:billing:read` 권한](https://docs.langchain.com/langsmith/organization-workspace-operations)이 필요합니다. Enterprise 계약이나 선불 Gateway Credits가 있는 조직에만 나타납니다. 셀프 호스팅 인스턴스는 이 보기의 데이터를 `beacon.langchain.com`에서 가져옵니다. 요청과 반환되는 필드는 이그레스 페이지의 [계약 사용량](self-host-egress.md#contract-usage)을 참고하세요.
+계약 사용량에는 [`organization:billing:read` 권한](organization-workspace-operations.md)이 필요합니다. Enterprise 계약이나 선불 Gateway Credits가 있는 조직에만 나타납니다. 셀프 호스팅 인스턴스는 이 보기의 데이터를 `beacon.langchain.com`에서 가져옵니다. 요청과 반환되는 필드는 이그레스 페이지의 [계약 사용량](self-host-egress.md#contract-usage)을 참고하세요.
 
 !!! note
 
@@ -66,7 +66,7 @@ Enterprise에서는 **Settings** > **Organization** > **Contract Usage**로, 셀
 
 ## 세분화된 사용량
 
-세분화된 사용량은 선택한 시간 범위의 트레이스, Agent Server, 샌드박스 사용량을 나누어 보여 줍니다. 이를 사용하여 사용량에 따라 팀별로 비용을 배분하세요. 필터, 그룹화, CSV 내보내기는 [UI에서 세분화된 사용량 보기](https://docs.langchain.com/langsmith/granular-usage#view-granular-usage-in-the-ui)를 참고하세요.
+세분화된 사용량은 선택한 시간 범위의 트레이스, Agent Server, 샌드박스 사용량을 나누어 보여 줍니다. 이를 사용하여 사용량에 따라 팀별로 비용을 배분하세요. 필터, 그룹화, CSV 내보내기는 [UI에서 세분화된 사용량 보기](granular-usage.md#view-granular-usage-in-the-ui)를 참고하세요.
 
 ## 셀프 호스팅의 제한 사항
 
@@ -74,7 +74,7 @@ Enterprise에서는 **Settings** > **Organization** > **Contract Usage**로, 셀
 
 | **기능** | **셀프 호스팅 사용 가능 여부** |
 |---------|--------------------------|
-| 세분화된 사용량 | 사용 가능. 버전 요구 사항은 [세분화된 청구 대상 사용량](https://docs.langchain.com/langsmith/granular-usage)을 참고하세요. |
+| 세분화된 사용량 | 사용 가능. 버전 요구 사항은 [세분화된 청구 대상 사용량](granular-usage.md)을 참고하세요. |
 | 사용량 그래프(총 트레이스) | 온라인 라이선스로 사용 가능. [셀프 호스팅의 총사용량](#aggregate-usage-on-self-hosted)을 참고하세요. |
 | 계약 사용량 | 오프라인(에어갭) 모드로 실행하지 않는 한 사용 가능. [청구 텔레메트리](self-host-egress.md#billing-telemetry)를 참고하세요. |
 | 청구서 및 결제 관리 | 사용 불가(청구는 LangSmith 외부에서 처리됨) |
@@ -94,9 +94,9 @@ Enterprise에서는 **Settings** > **Organization** > **Contract Usage**로, 셀
 
 ## 함께 보기
 
-- [세분화된 청구 대상 사용량](https://docs.langchain.com/langsmith/granular-usage)
-- [청구 관리하기](https://docs.langchain.com/langsmith/billing)
+- [세분화된 청구 대상 사용량](granular-usage.md)
+- [청구 관리하기](billing.md)
 - [데이터 보존 및 사용량 한도](usage-and-billing.md#data-retention)
 - [평가자 지출 추적 및 제한하기](evaluator-spend.md)
 - [LLM Gateway 활동 모니터링하기](llm-gateway-monitoring.md)
-- [조직 및 워크스페이스 작업](https://docs.langchain.com/langsmith/organization-workspace-operations)
+- [조직 및 워크스페이스 작업](organization-workspace-operations.md)

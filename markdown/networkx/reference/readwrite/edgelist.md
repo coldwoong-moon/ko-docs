@@ -30,8 +30,8 @@ NetworkX 그래프를 간선 리스트로 읽고 씁니다.
 
 |  |  |
 | --- | --- |
-| [`read_edgelist`](https://networkx.org/documentation/stable/reference/readwrite/generated/networkx.readwrite.edgelist.read_edgelist.html)(path[, comments, delimiter, ...]) | 간선의 리스트에서 그래프를 읽습니다. |
-| [`write_edgelist`](https://networkx.org/documentation/stable/reference/readwrite/generated/networkx.readwrite.edgelist.write_edgelist.html)(G, path[, comments, ...]) | 그래프를 간선의 리스트로 씁니다. |
+| [`read_edgelist`](generated/networkx.readwrite.edgelist.read_edgelist.md#networkx.readwrite.edgelist.read_edgelist "networkx.readwrite.edgelist.read_edgelist")(path[, comments, delimiter, ...]) | 간선의 리스트에서 그래프를 읽습니다. |
+| [`write_edgelist`](generated/networkx.readwrite.edgelist.write_edgelist.md#networkx.readwrite.edgelist.write_edgelist "networkx.readwrite.edgelist.write_edgelist")(G, path[, comments, ...]) | 그래프를 간선의 리스트로 씁니다. |
 | [`read_weighted_edgelist`](https://networkx.org/documentation/stable/reference/readwrite/generated/networkx.readwrite.edgelist.read_weighted_edgelist.html)(path[, comments, ...]) | 수치 가중치가 있는 간선의 리스트로 그래프를 읽습니다. |
 | [`write_weighted_edgelist`](https://networkx.org/documentation/stable/reference/readwrite/generated/networkx.readwrite.edgelist.write_weighted_edgelist.html)(G, path[, comments, ...]) | 그래프 `G`를 수치 가중치가 있는 간선의 리스트로 씁니다. |
 | [`generate_edgelist`](https://networkx.org/documentation/stable/reference/readwrite/generated/networkx.readwrite.edgelist.generate_edgelist.html)(G[, delimiter, data]) | `G`의 간선을 간선 리스트 형식으로 나타내는 줄을 생성합니다. |

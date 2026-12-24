@@ -14,7 +14,7 @@ In [3]: df = pd.DataFrame(np.random.randn(8, 3), index=index, columns=["A", "B",
 
 ## Head와 tail
 
-Series나 DataFrame 객체의 작은 표본을 보려면 [`head()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.head.html#pandas.DataFrame.head "(pandasref에서)")와 [`tail()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.tail.html#pandas.DataFrame.tail "(pandasref에서)") 메서드를 사용합니다. 표시할 요소의 기본 개수는 다섯 개이지만 원하는 수를 전달할 수 있습니다.
+Series나 DataFrame 객체의 작은 표본을 보려면 [`head()`](../reference/api/pandas.DataFrame.head.md#pandas.DataFrame.head "pandas.DataFrame.head")와 [`tail()`](../reference/api/pandas.DataFrame.tail.md#pandas.DataFrame.tail "pandas.DataFrame.tail") 메서드를 사용합니다. 표시할 요소의 기본 개수는 다섯 개이지만 원하는 수를 전달할 수 있습니다.
 
 ```ipython
 In [4]: long_series = pd.Series(np.random.randn(1000))
@@ -69,9 +69,9 @@ Out[9]:
 2000-01-08 -1.715002 -1.039268 -0.370647
 ```
 
-pandas 객체([`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)"), [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)"), [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)"))는 실제 데이터를 담고 실제 계산을 하는 배열의 컨테이너로 생각할 수 있습니다. 많은 타입에서 내부 배열은 [`numpy.ndarray`](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")입니다. 그러나 pandas와 서드 파티 라이브러리는 NumPy의 타입 시스템을 *확장*해 사용자 정의 배열 지원을 추가할 수 있습니다([dtypes](#basics-dtypes) 참고).
+pandas 객체([`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index"), [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series"), [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame"))는 실제 데이터를 담고 실제 계산을 하는 배열의 컨테이너로 생각할 수 있습니다. 많은 타입에서 내부 배열은 [`numpy.ndarray`](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")입니다. 그러나 pandas와 서드 파티 라이브러리는 NumPy의 타입 시스템을 *확장*해 사용자 정의 배열 지원을 추가할 수 있습니다([dtypes](#basics-dtypes) 참고).
 
-[`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)")나 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 안의 실제 데이터를 얻으려면 `.array` 프로퍼티를 사용합니다.
+[`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index")나 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series") 안의 실제 데이터를 얻으려면 `.array` 프로퍼티를 사용합니다.
 
 ```ipython
 In [10]: s.array
@@ -90,7 +90,7 @@ Length: 5, dtype: str
 
 [`array`](https://pandas.pydata.org/docs/reference/api/pandas.Series.array.html#pandas.Series.array "(pandasref에서)")는 항상 [`ExtensionArray`](https://pandas.pydata.org/docs/reference/api/pandas.api.extensions.ExtensionArray.html#pandas.api.extensions.ExtensionArray "(pandasref에서)")입니다. [`ExtensionArray`](https://pandas.pydata.org/docs/reference/api/pandas.api.extensions.ExtensionArray.html#pandas.api.extensions.ExtensionArray "(pandasref에서)")가 정확히 무엇이고 pandas가 왜 이를 사용하는지는 이 소개의 범위를 약간 벗어납니다. 자세한 내용은 [dtypes](#basics-dtypes)를 참고하세요.
 
-NumPy 배열이 필요하다면 [`to_numpy()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.to_numpy.html#pandas.Series.to_numpy "(pandasref에서)")나 `numpy.asarray()`를 사용하세요.
+NumPy 배열이 필요하다면 [`to_numpy()`](../reference/api/pandas.Series.to_numpy.md#pandas.Series.to_numpy "pandas.Series.to_numpy")나 [`numpy.asarray()`](https://numpy.org/doc/stable/reference/generated/numpy.asarray.html)를 사용하세요.
 
 ```ipython
 In [12]: s.to_numpy()
@@ -100,11 +100,11 @@ In [13]: np.asarray(s)
 Out[13]: array([ 0.4691, -0.2829, -1.5091, -1.1356,  1.2121])
 ```
 
-Series나 Index가 [`ExtensionArray`](https://pandas.pydata.org/docs/reference/api/pandas.api.extensions.ExtensionArray.html#pandas.api.extensions.ExtensionArray "(pandasref에서)")로 뒷받침되면 [`to_numpy()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.to_numpy.html#pandas.Series.to_numpy "(pandasref에서)")는 데이터를 복사하고 값을 강제 변환할 수 있습니다. 자세한 내용은 [dtypes](#basics-dtypes)를 참고하세요.
+Series나 Index가 [`ExtensionArray`](https://pandas.pydata.org/docs/reference/api/pandas.api.extensions.ExtensionArray.html#pandas.api.extensions.ExtensionArray "(pandasref에서)")로 뒷받침되면 [`to_numpy()`](../reference/api/pandas.Series.to_numpy.md#pandas.Series.to_numpy "pandas.Series.to_numpy")는 데이터를 복사하고 값을 강제 변환할 수 있습니다. 자세한 내용은 [dtypes](#basics-dtypes)를 참고하세요.
 
-[`to_numpy()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.to_numpy.html#pandas.Series.to_numpy "(pandasref에서)")를 사용하면 결과 [`numpy.ndarray`](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")의 `dtype`을 어느 정도 제어할 수 있습니다. 예를 들어 시간대가 있는 datetime을 생각해 봅시다. NumPy에는 시간대 정보가 있는 datetime을 나타내는 dtype이 없으므로, 유용할 수 있는 표현이 두 가지 있습니다.
+[`to_numpy()`](../reference/api/pandas.Series.to_numpy.md#pandas.Series.to_numpy "pandas.Series.to_numpy")를 사용하면 결과 [`numpy.ndarray`](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")의 `dtype`을 어느 정도 제어할 수 있습니다. 예를 들어 시간대가 있는 datetime을 생각해 봅시다. NumPy에는 시간대 정보가 있는 datetime을 나타내는 dtype이 없으므로, 유용할 수 있는 표현이 두 가지 있습니다.
 
-1. 각각 올바른 `tz`를 가진 [`Timestamp`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.html#pandas.Timestamp "(pandasref에서)") 객체를 담은 object dtype의 [`numpy.ndarray`](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)").
+1. 각각 올바른 `tz`를 가진 [`Timestamp`](../reference/api/pandas.Timestamp.md#pandas.Timestamp "pandas.Timestamp") 객체를 담은 object dtype의 [`numpy.ndarray`](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)").
 2. 값을 UTC로 변환하고 시간대를 버린 `datetime64[ns]` dtype의 [`numpy.ndarray`](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)").
 
 `dtype=object`를 사용하면 시간대를 유지할 수 있습니다.
@@ -127,7 +127,7 @@ array(['1999-12-31T23:00:00.000000000', '2000-01-01T23:00:00.000000000'],
       dtype='datetime64[ns]')
 ```
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 안의 “원시 데이터”를 얻는 것은 조금 더 복잡할 수 있습니다. `DataFrame`의 모든 열이 하나의 데이터 타입이면 [`DataFrame.to_numpy()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_numpy.html#pandas.DataFrame.to_numpy "(pandasref에서)")는 내부 데이터를 반환합니다.
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 안의 “원시 데이터”를 얻는 것은 조금 더 복잡할 수 있습니다. `DataFrame`의 모든 열이 하나의 데이터 타입이면 [`DataFrame.to_numpy()`](../reference/api/pandas.DataFrame.to_numpy.md#pandas.DataFrame.to_numpy "pandas.DataFrame.to_numpy")는 내부 데이터를 반환합니다.
 
 ```ipython
 In [17]: df.to_numpy()
@@ -148,10 +148,10 @@ DataFrame에 동종 타입의 데이터가 들어 있으면 ndarray를 실제로
 
 이종 데이터를 다룰 때 결과 ndarray의 dtype은 관련된 모든 데이터를 수용할 수 있도록 선택됩니다. 예를 들어 문자열이 있으면 결과는 object dtype이 됩니다. 부동소수점과 정수만 있으면 결과 배열은 float dtype이 됩니다.
 
-과거에 pandas는 Series나 DataFrame에서 데이터를 추출하는 데 [`Series.values`](https://pandas.pydata.org/docs/reference/api/pandas.Series.values.html#pandas.Series.values "(pandasref에서)")나 [`DataFrame.values`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.values.html#pandas.DataFrame.values "(pandasref에서)")를 권장했습니다. 오래된 코드베이스와 온라인에서 여전히 이에 대한 언급을 볼 수 있습니다. 앞으로는 `.values`를 피하고 `.array`나 `.to_numpy()`를 사용하는 것을 권장합니다. `.values`에는 다음과 같은 단점이 있습니다.
+과거에 pandas는 Series나 DataFrame에서 데이터를 추출하는 데 [`Series.values`](../reference/api/pandas.Series.values.md#pandas.Series.values "pandas.Series.values")나 [`DataFrame.values`](../reference/api/pandas.DataFrame.values.md#pandas.DataFrame.values "pandas.DataFrame.values")를 권장했습니다. 오래된 코드베이스와 온라인에서 여전히 이에 대한 언급을 볼 수 있습니다. 앞으로는 `.values`를 피하고 `.array`나 `.to_numpy()`를 사용하는 것을 권장합니다. `.values`에는 다음과 같은 단점이 있습니다.
 
-1. Series가 [확장 타입](../development/extending.md#extending-extension-types)을 담고 있을 때 [`Series.values`](https://pandas.pydata.org/docs/reference/api/pandas.Series.values.html#pandas.Series.values "(pandasref에서)")가 NumPy 배열을 반환하는지 확장 배열을 반환하는지 불분명합니다. [`Series.array`](https://pandas.pydata.org/docs/reference/api/pandas.Series.array.html#pandas.Series.array "(pandasref에서)")는 항상 [`ExtensionArray`](https://pandas.pydata.org/docs/reference/api/pandas.api.extensions.ExtensionArray.html#pandas.api.extensions.ExtensionArray "(pandasref에서)")를 반환하며 데이터를 절대 복사하지 않습니다. [`Series.to_numpy()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.to_numpy.html#pandas.Series.to_numpy "(pandasref에서)")는 항상 NumPy 배열을 반환하며, 값의 복사/강제 변환 비용이 들 수 있습니다.
-2. DataFrame에 여러 데이터 타입이 섞여 있을 때 [`DataFrame.values`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.values.html#pandas.DataFrame.values "(pandasref에서)")는 데이터를 복사하고 값을 공통 dtype으로 강제 변환할 수 있으며, 이는 비교적 비용이 큰 연산입니다. [`DataFrame.to_numpy()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_numpy.html#pandas.DataFrame.to_numpy "(pandasref에서)")는 메서드이므로, 반환된 NumPy 배열이 DataFrame의 같은 데이터에 대한 뷰가 아닐 수 있다는 점을 더 분명히 합니다.
+1. Series가 [확장 타입](../development/extending.md#extending-extension-types)을 담고 있을 때 [`Series.values`](../reference/api/pandas.Series.values.md#pandas.Series.values "pandas.Series.values")가 NumPy 배열을 반환하는지 확장 배열을 반환하는지 불분명합니다. [`Series.array`](https://pandas.pydata.org/docs/reference/api/pandas.Series.array.html#pandas.Series.array "(pandasref에서)")는 항상 [`ExtensionArray`](https://pandas.pydata.org/docs/reference/api/pandas.api.extensions.ExtensionArray.html#pandas.api.extensions.ExtensionArray "(pandasref에서)")를 반환하며 데이터를 절대 복사하지 않습니다. [`Series.to_numpy()`](../reference/api/pandas.Series.to_numpy.md#pandas.Series.to_numpy "pandas.Series.to_numpy")는 항상 NumPy 배열을 반환하며, 값의 복사/강제 변환 비용이 들 수 있습니다.
+2. DataFrame에 여러 데이터 타입이 섞여 있을 때 [`DataFrame.values`](../reference/api/pandas.DataFrame.values.md#pandas.DataFrame.values "pandas.DataFrame.values")는 데이터를 복사하고 값을 공통 dtype으로 강제 변환할 수 있으며, 이는 비교적 비용이 큰 연산입니다. [`DataFrame.to_numpy()`](../reference/api/pandas.DataFrame.to_numpy.md#pandas.DataFrame.to_numpy "pandas.DataFrame.to_numpy")는 메서드이므로, 반환된 NumPy 배열이 DataFrame의 같은 데이터에 대한 뷰가 아닐 수 있다는 점을 더 분명히 합니다.
 
 ## 가속 연산
 
@@ -423,7 +423,7 @@ d   True  False  False
 
 ### 불리언 축소
 
-[`empty`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.empty.html#pandas.DataFrame.empty "(pandasref에서)"), [`any()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.any.html#pandas.DataFrame.any "(pandasref에서)"), [`all()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.all.html#pandas.DataFrame.all "(pandasref에서)") 축소 연산을 적용할 수 있습니다.
+[`empty`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.empty.html#pandas.DataFrame.empty "(pandasref에서)"), [`any()`](../reference/api/pandas.DataFrame.any.md#pandas.DataFrame.any "pandas.DataFrame.any"), [`all()`](../reference/api/pandas.DataFrame.all.md#pandas.DataFrame.all "pandas.DataFrame.all") 축소 연산을 적용할 수 있습니다.
 
 ```ipython
 In [50]: (df > 0).all()
@@ -568,7 +568,7 @@ In [66]: pd.Index(["foo", "bar", "baz"]) == "foo"
 Out[66]: array([ True, False, False])
 ```
 
-pandas는 길이가 같은 여러 배열 유사 객체 사이의 요소별 비교도 처리합니다.
+pandas는 길이가 같은 여러 배열형 객체 사이의 요소별 비교도 처리합니다.
 
 ```ipython
 In [67]: pd.Series(["foo", "bar", "baz"]) == pd.Index(["foo", "bar", "qux"])
@@ -718,7 +718,7 @@ Out[77]:
 
 ## 기술 통계
 
-[Series](../reference/series.md#api-series-stats)와 [DataFrame](../reference/frame.md#api-dataframe-stats)에는 기술 통계와 기타 관련 연산을 계산하는 메서드가 많이 있습니다. 대부분은 [`sum()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.sum.html#pandas.DataFrame.sum "(pandasref에서)"), [`mean()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.mean.html#pandas.DataFrame.mean "(pandasref에서)"), [`quantile()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.quantile.html#pandas.DataFrame.quantile "(pandasref에서)") 같은 집계(따라서 더 낮은 차원의 결과를 만듦)이지만, [`cumsum()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.cumsum.html#pandas.DataFrame.cumsum "(pandasref에서)")과 [`cumprod()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.cumprod.html#pandas.DataFrame.cumprod "(pandasref에서)") 같은 일부는 크기가 같은 객체를 만듭니다. 일반적으로 이 메서드들은 *ndarray.{sum, std, …}*처럼 **axis** 인수를 받지만, 축을 이름이나 정수로 지정할 수 있습니다.
+[Series](../reference/series.md#api-series-stats)와 [DataFrame](../reference/frame.md#api-dataframe-stats)에는 기술 통계와 기타 관련 연산을 계산하는 메서드가 많이 있습니다. 대부분은 [`sum()`](../reference/api/pandas.DataFrame.sum.md#pandas.DataFrame.sum "pandas.DataFrame.sum"), [`mean()`](../reference/api/pandas.DataFrame.mean.md#pandas.DataFrame.mean "pandas.DataFrame.mean"), [`quantile()`](../reference/api/pandas.DataFrame.quantile.md#pandas.DataFrame.quantile "pandas.DataFrame.quantile") 같은 집계(따라서 더 낮은 차원의 결과를 만듦)이지만, [`cumsum()`](../reference/api/pandas.DataFrame.cumsum.md#pandas.DataFrame.cumsum "pandas.DataFrame.cumsum")과 [`cumprod()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.cumprod.html#pandas.DataFrame.cumprod "(pandasref에서)") 같은 일부는 크기가 같은 객체를 만듭니다. 일반적으로 이 메서드들은 *ndarray.{sum, std, …}*처럼 **axis** 인수를 받지만, 축을 이름이나 정수로 지정할 수 있습니다.
 
 - **Series**: axis 인수가 필요 없음
 - **DataFrame**: “index”(axis=0, 기본값), “columns”(axis=1)
@@ -792,7 +792,7 @@ d    1.0
 dtype: float64
 ```
 
-[`cumsum()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.cumsum.html#pandas.DataFrame.cumsum "(pandasref에서)")과 [`cumprod()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.cumprod.html#pandas.DataFrame.cumprod "(pandasref에서)") 같은 메서드는 `NaN` 값의 위치를 유지한다는 점에 유의하세요. 이는 `NaN` 동작이 `min_periods` 매개변수에 의해서도 결정되는 [`expanding()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.expanding.html#pandas.DataFrame.expanding "(pandasref에서)")이나 [`rolling()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.rolling.html#pandas.DataFrame.rolling "(pandasref에서)")과는 다소 다릅니다.
+[`cumsum()`](../reference/api/pandas.DataFrame.cumsum.md#pandas.DataFrame.cumsum "pandas.DataFrame.cumsum")과 [`cumprod()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.cumprod.html#pandas.DataFrame.cumprod "(pandasref에서)") 같은 메서드는 `NaN` 값의 위치를 유지한다는 점에 유의하세요. 이는 `NaN` 동작이 `min_periods` 매개변수에 의해서도 결정되는 [`expanding()`](../reference/api/pandas.DataFrame.expanding.md#pandas.DataFrame.expanding "pandas.DataFrame.expanding")이나 [`rolling()`](../reference/api/pandas.DataFrame.rolling.md#pandas.DataFrame.rolling "pandas.DataFrame.rolling")과는 다소 다릅니다.
 
 ```ipython
 In [87]: df.cumsum()
@@ -838,7 +838,7 @@ In [89]: np.mean(df["one"].to_numpy())
 Out[89]: np.float64(nan)
 ```
 
-[`Series.nunique()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.nunique.html#pandas.Series.nunique "(pandasref에서)")는 Series에서 NA가 아닌 고유 값의 수를 반환합니다.
+[`Series.nunique()`](../reference/api/pandas.Series.nunique.md#pandas.Series.nunique "pandas.Series.nunique")는 Series에서 NA가 아닌 고유 값의 수를 반환합니다.
 
 ```ipython
 In [90]: series = pd.Series(np.random.randn(500))
@@ -853,7 +853,7 @@ Out[93]: 11
 
 ### 데이터 요약: describe
 
-Series나 DataFrame의 열에 대해 다양한 요약 통계를 (물론 NA를 제외하고) 계산하는 편리한 [`describe()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.describe.html#pandas.DataFrame.describe "(pandasref에서)") 함수가 있습니다.
+Series나 DataFrame의 열에 대해 다양한 요약 통계를 (물론 NA를 제외하고) 계산하는 편리한 [`describe()`](../reference/api/pandas.DataFrame.describe.md#pandas.DataFrame.describe "pandas.DataFrame.describe") 함수가 있습니다.
 
 ```ipython
 In [94]: series = pd.Series(np.random.randn(1000))
@@ -908,7 +908,7 @@ dtype: float64
 
 기본적으로 중앙값은 항상 포함됩니다.
 
-숫자가 아닌 Series 객체에 대해 [`describe()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.describe.html#pandas.Series.describe "(pandasref에서)")는 고유 값의 수와 가장 자주 나타나는 값의 간단한 요약을 제공합니다.
+숫자가 아닌 Series 객체에 대해 [`describe()`](../reference/api/pandas.Series.describe.md#pandas.Series.describe "pandas.Series.describe")는 고유 값의 수와 가장 자주 나타나는 값의 간단한 요약을 제공합니다.
 
 ```ipython
 In [101]: s = pd.Series(["a", "a", "b", "b", "a", "a", np.nan, "c", "d", "a"])
@@ -922,7 +922,7 @@ freq      5
 dtype: object
 ```
 
-타입이 섞인 DataFrame 객체에서 [`describe()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.describe.html#pandas.DataFrame.describe "(pandasref에서)")는 숫자 열만 요약에 포함하고, 숫자 열이 없으면 범주형 열만 포함한다는 점에 유의하세요.
+타입이 섞인 DataFrame 객체에서 [`describe()`](../reference/api/pandas.DataFrame.describe.md#pandas.DataFrame.describe "pandas.DataFrame.describe")는 숫자 열만 요약에 포함하고, 숫자 열이 없으면 범주형 열만 포함한다는 점에 유의하세요.
 
 ```ipython
 In [103]: frame = pd.DataFrame({"a": ["Yes", "Yes", "No", "No"], "b": range(4)})
@@ -983,7 +983,7 @@ max     NaN  3.000000
 
 ### 최솟값/최댓값의 인덱스
 
-Series와 DataFrame의 [`idxmin()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.idxmin.html#pandas.DataFrame.idxmin "(pandasref에서)")과 [`idxmax()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.idxmax.html#pandas.DataFrame.idxmax "(pandasref에서)") 함수는 최솟값과 최댓값에 해당하는 인덱스 레이블을 계산합니다.
+Series와 DataFrame의 [`idxmin()`](../reference/api/pandas.DataFrame.idxmin.md#pandas.DataFrame.idxmin "pandas.DataFrame.idxmin")과 [`idxmax()`](../reference/api/pandas.DataFrame.idxmax.md#pandas.DataFrame.idxmax "pandas.DataFrame.idxmax") 함수는 최솟값과 최댓값에 해당하는 인덱스 레이블을 계산합니다.
 
 ```ipython
 In [108]: s1 = pd.Series(np.random.randn(5))
@@ -1028,7 +1028,7 @@ Out[114]:
 dtype: str
 ```
 
-최솟값이나 최댓값과 일치하는 행(또는 열)이 여러 개이면 [`idxmin()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.idxmin.html#pandas.DataFrame.idxmin "(pandasref에서)")과 [`idxmax()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.idxmax.html#pandas.DataFrame.idxmax "(pandasref에서)")는 처음 일치하는 인덱스를 반환합니다.
+최솟값이나 최댓값과 일치하는 행(또는 열)이 여러 개이면 [`idxmin()`](../reference/api/pandas.DataFrame.idxmin.md#pandas.DataFrame.idxmin "pandas.DataFrame.idxmin")과 [`idxmax()`](../reference/api/pandas.DataFrame.idxmax.md#pandas.DataFrame.idxmax "pandas.DataFrame.idxmax")는 처음 일치하는 인덱스를 반환합니다.
 
 ```ipython
 In [115]: df3 = pd.DataFrame([2, 1, 1, 3, np.nan], columns=["A"], index=list("edcba"))
@@ -1052,7 +1052,7 @@ Out[117]: 'd'
 
 ### 값의 개수(히스토그램) / 최빈값
 
-Series의 [`value_counts()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.value_counts.html#pandas.Series.value_counts "(pandasref에서)") 메서드는 1차원 값 배열의 히스토그램을 계산합니다. 일반 배열에 대한 함수로도 사용할 수 있습니다.
+Series의 [`value_counts()`](../reference/api/pandas.Series.value_counts.md#pandas.Series.value_counts "pandas.Series.value_counts") 메서드는 1차원 값 배열의 히스토그램을 계산합니다. 일반 배열에 대한 함수로도 사용할 수 있습니다.
 
 ```ipython
 In [118]: data = np.random.randint(0, 7, size=50)
@@ -1077,7 +1077,7 @@ Out[121]:
 Name: count, dtype: int64
 ```
 
-[`value_counts()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.value_counts.html#pandas.DataFrame.value_counts "(pandasref에서)") 메서드는 여러 열에 걸친 조합의 개수를 세는 데 사용할 수 있습니다. 기본적으로 모든 열을 사용하지만 `subset` 인수로 일부를 선택할 수 있습니다.
+[`value_counts()`](../reference/api/pandas.DataFrame.value_counts.md#pandas.DataFrame.value_counts "pandas.DataFrame.value_counts") 메서드는 여러 열에 걸친 조합의 개수를 세는 데 사용할 수 있습니다. 기본적으로 모든 열을 사용하지만 `subset` 인수로 일부를 선택할 수 있습니다.
 
 ```ipython
 In [122]: data = {"a": [1, 2, 3, 4], "b": ["x", "x", "y", "y"]}
@@ -1123,7 +1123,7 @@ Out[128]:
 
 ### 이산화와 분위수 나누기
 
-연속 값은 [`cut()`](https://pandas.pydata.org/docs/reference/api/pandas.cut.html#pandas.cut "(pandasref에서)")(값을 기준으로 한 구간)과 [`qcut()`](https://pandas.pydata.org/docs/reference/api/pandas.qcut.html#pandas.qcut "(pandasref에서)")(표본 분위수를 기준으로 한 구간) 함수로 이산화할 수 있습니다.
+연속 값은 [`cut()`](../reference/api/pandas.cut.md#pandas.cut "pandas.cut")(값을 기준으로 한 구간)과 [`qcut()`](../reference/api/pandas.qcut.md#pandas.qcut "pandas.qcut")(표본 분위수를 기준으로 한 구간) 함수로 이산화할 수 있습니다.
 
 ```ipython
 In [129]: arr = np.random.randn(20)
@@ -1149,7 +1149,7 @@ Length: 20
 Categories (4, interval[int64, right]): [(-5, -1] < (-1, 0] < (0, 1] < (1, 5]]
 ```
 
-[`qcut()`](https://pandas.pydata.org/docs/reference/api/pandas.qcut.html#pandas.qcut "(pandasref에서)")은 표본 분위수를 계산합니다. 예를 들어 정규 분포 데이터를 다음과 같이 크기가 같은 사분위로 나눌 수 있습니다.
+[`qcut()`](../reference/api/pandas.qcut.md#pandas.qcut "pandas.qcut")은 표본 분위수를 계산합니다. 예를 들어 정규 분포 데이터를 다음과 같이 크기가 같은 사분위로 나눌 수 있습니다.
 
 ```ipython
 In [134]: arr = np.random.randn(30)
@@ -1214,7 +1214,7 @@ In [144]: means.nunique()
 Out[144]: 2
 ```
 
-계산된 부동소수점 수를 비교하거나 그룹화해야 한다면 먼저 [`round()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.round.html#pandas.Series.round "(pandasref에서)")로 반올림하거나, [`numpy.isclose()`](https://numpy.org/doc/stable/reference/generated/numpy.isclose.html#numpy.isclose "(numpyref에서)")로 비교하거나, [`cut()`](https://pandas.pydata.org/docs/reference/api/pandas.cut.html#pandas.cut "(pandasref에서)")으로 값을 구간으로 나누세요.
+계산된 부동소수점 수를 비교하거나 그룹화해야 한다면 먼저 [`round()`](../reference/api/pandas.Series.round.md#pandas.Series.round "pandas.Series.round")로 반올림하거나, [`numpy.isclose()`](https://numpy.org/doc/stable/reference/generated/numpy.isclose.html#numpy.isclose "(numpyref에서)")로 비교하거나, [`cut()`](../reference/api/pandas.cut.md#pandas.cut "pandas.cut")으로 값을 구간으로 나누세요.
 
 ```ipython
 In [145]: means.round(10).nunique()
@@ -1226,9 +1226,9 @@ Out[145]: 1
 자신이나 다른 라이브러리의 함수를 pandas 객체에 적용하려면 아래 세 가지 메서드를 알아 두어야 합니다. 어떤 메서드가 적절한지는 함수가 `DataFrame`이나 `Series` 전체에 대해 동작하는지, 행 또는 열 단위로 동작하는지, 요소별로 동작하는지에 따라 다릅니다.
 
 1. [테이블 단위 함수 적용](#tablewise-function-application): [`pipe()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.pipe.html#pandas.DataFrame.pipe "(pandasref에서)")
-2. [행 또는 열 단위 함수 적용](#row-or-column-wise-function-application): [`apply()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.apply.html#pandas.DataFrame.apply "(pandasref에서)")
-3. [Aggregation API](#aggregation-api): [`agg()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.agg.html#pandas.DataFrame.agg "(pandasref에서)")와 [`transform()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.transform.html#pandas.DataFrame.transform "(pandasref에서)")
-4. [요소별 함수 적용하기](#applying-elementwise-functions): [`map()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.map.html#pandas.DataFrame.map "(pandasref에서)")
+2. [행 또는 열 단위 함수 적용](#row-or-column-wise-function-application): [`apply()`](../reference/api/pandas.DataFrame.apply.md#pandas.DataFrame.apply "pandas.DataFrame.apply")
+3. [Aggregation API](#aggregation-api): [`agg()`](../reference/api/pandas.DataFrame.agg.md#pandas.DataFrame.agg "pandas.DataFrame.agg")와 [`transform()`](../reference/api/pandas.DataFrame.transform.md#pandas.DataFrame.transform "pandas.DataFrame.transform")
+4. [요소별 함수 적용하기](#applying-elementwise-functions): [`map()`](../reference/api/pandas.DataFrame.map.md#pandas.DataFrame.map "pandas.DataFrame.map")
 
 ### 테이블 단위 함수 적용
 
@@ -1336,7 +1336,7 @@ pipe 메서드는 유닉스 파이프, 그리고 더 최근에는 [R](https://ww
 
 ### 행 또는 열 단위 함수 적용
 
-[`apply()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.apply.html#pandas.DataFrame.apply "(pandasref에서)") 메서드를 사용하면 DataFrame의 축을 따라 임의의 함수를 적용할 수 있습니다. 이 메서드는 기술 통계 메서드처럼 선택적으로 `axis` 인수를 받습니다.
+[`apply()`](../reference/api/pandas.DataFrame.apply.md#pandas.DataFrame.apply "pandas.DataFrame.apply") 메서드를 사용하면 DataFrame의 축을 따라 임의의 함수를 적용할 수 있습니다. 이 메서드는 기술 통계 메서드처럼 선택적으로 `axis` 인수를 받습니다.
 
 ```ipython
 In [151]: df.apply(lambda x: np.mean(x))
@@ -1380,7 +1380,7 @@ d       NaN  1.322262  0.541630
 
 경고
 
-일반 Python 콜러블에 대해 [`apply()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.apply.html#pandas.DataFrame.apply "(pandasref에서)")는 Python 수준의 루프에서 열마다 한 번씩(`axis=1`이면 행마다 한 번씩) 이를 호출합니다. 이는 속도가 아니라 유연성을 위한 도구입니다. 벡터화된 대안이 있으면 그쪽이 일반적으로 훨씬 빠릅니다. 위의 모든 예제는 `apply` 없이 더 직접적으로 작성할 수 있습니다.
+일반 Python 콜러블에 대해 [`apply()`](../reference/api/pandas.DataFrame.apply.md#pandas.DataFrame.apply "pandas.DataFrame.apply")는 Python 수준의 루프에서 열마다 한 번씩(`axis=1`이면 행마다 한 번씩) 이를 호출합니다. 이는 속도가 아니라 유연성을 위한 도구입니다. 벡터화된 대안이 있으면 그쪽이 일반적으로 훨씬 빠릅니다. 위의 모든 예제는 `apply` 없이 더 직접적으로 작성할 수 있습니다.
 
 ```ipython
 In [156]: df.mean()            # df.apply(lambda x: np.mean(x))
@@ -1426,7 +1426,7 @@ d       NaN  1.322262  0.541630
 
 `apply`를 쓰기 전에 벡터화된 대안을 찾아보세요. DataFrame이나 Series 메서드, 산술 또는 비교 연산([유연한 이항 연산](#basics-binop) 참고), 또는 `.str` 아래의 [벡터화된 문자열 메서드](text.md#text-string-methods)나 `.dt` 아래의 [datetime 프로퍼티](#basics-dt-accessors) 같은 접근자 메서드가 있습니다. `apply`는 한 번에 한 행이나 열에 대해 동작하는 서드 파티 라이브러리의 함수처럼 벡터화된 대안이 없는 로직에만 사용하세요.
 
-[`apply()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.apply.html#pandas.DataFrame.apply "(pandasref에서)") 메서드는 문자열 메서드 이름으로도 디스패치합니다.
+[`apply()`](../reference/api/pandas.DataFrame.apply.md#pandas.DataFrame.apply "pandas.DataFrame.apply") 메서드는 문자열 메서드 이름으로도 디스패치합니다.
 
 ```ipython
 In [161]: df.apply("mean")
@@ -1445,14 +1445,14 @@ d   -0.166914
 dtype: float64
 ```
 
-[`apply()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.apply.html#pandas.DataFrame.apply "(pandasref에서)")에 전달한 함수의 반환 타입은 기본 동작에서 `DataFrame.apply`의 최종 출력 타입에 영향을 줍니다.
+[`apply()`](../reference/api/pandas.DataFrame.apply.md#pandas.DataFrame.apply "pandas.DataFrame.apply")에 전달한 함수의 반환 타입은 기본 동작에서 `DataFrame.apply`의 최종 출력 타입에 영향을 줍니다.
 
 - 적용한 함수가 `Series`를 반환하면 최종 출력은 `DataFrame`입니다. 열은 적용한 함수가 반환한 `Series`의 인덱스와 일치합니다.
 - 적용한 함수가 다른 타입을 반환하면 최종 출력은 `Series`입니다.
 
 이 기본 동작은 `reduce`, `broadcast`, `expand` 세 가지 옵션을 받는 `result_type`으로 재정의할 수 있습니다. 이 옵션은 리스트와 비슷한 반환값을 `DataFrame`으로 확장할지(또는 하지 않을지) 결정합니다.
 
-[`apply()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.apply.html#pandas.DataFrame.apply "(pandasref에서)")를 재치 있게 사용하면 데이터셋에 관한 많은 질문에 답할 수 있습니다. 예를 들어 각 열의 최댓값이 나타난 날짜를 추출하고 싶다고 합시다.
+[`apply()`](../reference/api/pandas.DataFrame.apply.md#pandas.DataFrame.apply "pandas.DataFrame.apply")를 재치 있게 사용하면 데이터셋에 관한 많은 질문에 답할 수 있습니다. 예를 들어 각 열의 최댓값이 나타난 날짜를 추출하고 싶다고 합시다.
 
 ```ipython
 In [163]: tsdf = pd.DataFrame(
@@ -1472,7 +1472,7 @@ dtype: datetime64[us]
 
 (이 경우 내장된 `tsdf.idxmax()`가 더 간단하게 같은 결과를 냅니다. `apply`는 설명을 위해 보여 준 것입니다.)
 
-[`apply()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.apply.html#pandas.DataFrame.apply "(pandasref에서)") 메서드에 추가 인수와 키워드 인수를 전달할 수도 있습니다.
+[`apply()`](../reference/api/pandas.DataFrame.apply.md#pandas.DataFrame.apply "pandas.DataFrame.apply") 메서드에 추가 인수와 키워드 인수를 전달할 수도 있습니다.
 
 ```ipython
 In [165]: def subtract_and_divide(x, sub, divide=1):
@@ -1531,11 +1531,11 @@ Out[171]:
 
 (여기서도 `tsdf.interpolate()`가 관용적인 표현입니다.)
 
-마지막으로 [`apply()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.apply.html#pandas.DataFrame.apply "(pandasref에서)")는 기본값이 False인 `raw` 인수를 받습니다. 기본 상태에서는 함수를 적용하기 전에 각 행이나 열을 Series로 변환합니다. True로 설정하면 전달한 함수가 대신 ndarray 객체를 받으며, 인덱싱 기능이 필요 없다면 성능에 도움이 됩니다.
+마지막으로 [`apply()`](../reference/api/pandas.DataFrame.apply.md#pandas.DataFrame.apply "pandas.DataFrame.apply")는 기본값이 False인 `raw` 인수를 받습니다. 기본 상태에서는 함수를 적용하기 전에 각 행이나 열을 Series로 변환합니다. True로 설정하면 전달한 함수가 대신 ndarray 객체를 받으며, 인덱싱 기능이 필요 없다면 성능에 도움이 됩니다.
 
 ### 집계 API
 
-집계 API를 사용하면 여러 개일 수도 있는 집계 연산을 하나의 간결한 방식으로 표현할 수 있습니다. 이 API는 pandas 객체 전반에서 비슷합니다. [groupby API](groupby.md#groupby-aggregate), [윈도우 API](window.md#window-overview), [resample API](timeseries.md#timeseries-aggregate)를 참고하세요. 집계의 진입점은 [`DataFrame.aggregate()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.aggregate.html#pandas.DataFrame.aggregate "(pandasref에서)") 또는 그 별칭인 [`DataFrame.agg()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.agg.html#pandas.DataFrame.agg "(pandasref에서)")입니다.
+집계 API를 사용하면 여러 개일 수도 있는 집계 연산을 하나의 간결한 방식으로 표현할 수 있습니다. 이 API는 pandas 객체 전반에서 비슷합니다. [groupby API](groupby.md#groupby-aggregate), [윈도우 API](window.md#window-overview), [resample API](timeseries.md#timeseries-aggregate)를 참고하세요. 집계의 진입점은 [`DataFrame.aggregate()`](../reference/api/pandas.DataFrame.aggregate.md#pandas.DataFrame.aggregate "pandas.DataFrame.aggregate") 또는 그 별칭인 [`DataFrame.agg()`](../reference/api/pandas.DataFrame.agg.md#pandas.DataFrame.agg "pandas.DataFrame.agg")입니다.
 
 위와 비슷한 프레임으로 시작하겠습니다.
 
@@ -1564,7 +1564,7 @@ Out[174]:
 2000-01-10  2.169758 -1.333363  0.283157
 ```
 
-단일 함수를 사용하는 것은 [`apply()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.apply.html#pandas.DataFrame.apply "(pandasref에서)")와 동등합니다. 메서드 이름을 문자열로 전달할 수도 있습니다. 이는 집계된 출력의 `Series`를 반환합니다.
+단일 함수를 사용하는 것은 [`apply()`](../reference/api/pandas.DataFrame.apply.md#pandas.DataFrame.apply "pandas.DataFrame.apply")와 동등합니다. 메서드 이름을 문자열로 전달할 수도 있습니다. 이는 집계된 출력의 `Series`를 반환합니다.
 
 ```ipython
 In [175]: tsdf.agg(lambda x: np.sum(x))
@@ -1706,7 +1706,7 @@ max     2.169758  1.004194  0.896839
 
 ### 변환 API
 
-[`transform()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.transform.html#pandas.DataFrame.transform "(pandasref에서)") 메서드는 원래 객체와 인덱스가 같은(크기가 같은) 객체를 반환합니다. 이 API를 사용하면 연산을 하나씩이 아니라 *여러 개* 동시에 제공할 수 있습니다. API는 `.agg` API와 매우 비슷합니다.
+[`transform()`](../reference/api/pandas.DataFrame.transform.md#pandas.DataFrame.transform "pandas.DataFrame.transform") 메서드는 원래 객체와 인덱스가 같은(크기가 같은) 객체를 반환합니다. 이 API를 사용하면 연산을 하나씩이 아니라 *여러 개* 동시에 제공할 수 있습니다. API는 `.agg` API와 매우 비슷합니다.
 
 위 절에서 사용한 것과 비슷한 프레임을 만듭니다.
 
@@ -1781,7 +1781,7 @@ Out[198]:
 2000-01-10  0.030876  0.371900  0.061932
 ```
 
-여기서 [`transform()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.transform.html#pandas.DataFrame.transform "(pandasref에서)")은 함수 하나를 받았습니다. 이는 [ufunc](https://numpy.org/doc/stable/reference/ufuncs.html) 적용과 동등합니다.
+여기서 [`transform()`](../reference/api/pandas.DataFrame.transform.md#pandas.DataFrame.transform "pandas.DataFrame.transform")은 함수 하나를 받았습니다. 이는 [ufunc](https://numpy.org/doc/stable/reference/ufuncs.html) 적용과 동등합니다.
 
 ```ipython
 In [199]: np.abs(tsdf)
@@ -1897,7 +1897,7 @@ Out[204]:
 
 ### 요소별 함수 적용하기
 
-모든 함수를 벡터화(NumPy 배열을 받아 다른 배열이나 값을 반환)할 수 있는 것은 아니므로, DataFrame의 [`map()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.map.html#pandas.DataFrame.map "(pandasref에서)") 메서드와 그에 대응하는 Series의 [`map()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.map.html#pandas.Series.map "(pandasref에서)") 메서드는 단일 값을 받아 단일 값을 반환하는 모든 Python 함수를 받습니다. 예를 들면 다음과 같습니다.
+모든 함수를 벡터화(NumPy 배열을 받아 다른 배열이나 값을 반환)할 수 있는 것은 아니므로, DataFrame의 [`map()`](../reference/api/pandas.DataFrame.map.md#pandas.DataFrame.map "pandas.DataFrame.map") 메서드와 그에 대응하는 Series의 [`map()`](../reference/api/pandas.Series.map.md#pandas.Series.map "pandas.Series.map") 메서드는 단일 값을 받아 단일 값을 반환하는 모든 Python 함수를 받습니다. 예를 들면 다음과 같습니다.
 
 ```ipython
 In [205]: df4 = df.copy()
@@ -1931,7 +1931,7 @@ c   18   18     16
 d    3   19     19
 ```
 
-[`Series.map()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.map.html#pandas.Series.map "(pandasref에서)")에는 추가 기능이 있습니다. 보조 series로 정의된 값을 쉽게 “연결”하거나 “매핑”하는 데 사용할 수 있습니다. 이는 [병합/조인 기능](merging.md#merging)과 밀접한 관련이 있습니다.
+[`Series.map()`](../reference/api/pandas.Series.map.md#pandas.Series.map "pandas.Series.map")에는 추가 기능이 있습니다. 보조 series로 정의된 값을 쉽게 “연결”하거나 “매핑”하는 데 사용할 수 있습니다. 이는 [병합/조인 기능](merging.md#merging)과 밀접한 관련이 있습니다.
 
 ```ipython
 In [210]: s = pd.Series(
@@ -1962,7 +1962,7 @@ dtype: float64
 
 ## 재인덱싱과 레이블 변경
 
-[`reindex()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.reindex.html#pandas.Series.reindex "(pandasref에서)")는 pandas의 기본 데이터 정렬 메서드입니다. 레이블 정렬 기능에 의존하는 거의 모든 다른 기능을 구현하는 데 사용됩니다. *재인덱싱*은 특정 축을 따라 주어진 레이블 집합에 맞도록 데이터를 맞추는 것을 뜻합니다. 이를 통해 다음과 같은 일을 합니다.
+[`reindex()`](../reference/api/pandas.Series.reindex.md#pandas.Series.reindex "pandas.Series.reindex")는 pandas의 기본 데이터 정렬 메서드입니다. 레이블 정렬 기능에 의존하는 거의 모든 다른 기능을 구현하는 데 사용됩니다. *재인덱싱*은 특정 축을 따라 주어진 레이블 집합에 맞도록 데이터를 맞추는 것을 뜻합니다. 이를 통해 다음과 같은 일을 합니다.
 
 - 기존 데이터를 새 레이블 집합에 맞게 재정렬합니다
 - 해당 레이블의 데이터가 없던 위치에 결측값(NA) 표시를 삽입합니다
@@ -2031,7 +2031,7 @@ Out[221]: True
 
 이는 재인덱싱된 Series의 인덱스가 DataFrame의 인덱스와 같은 Python 객체임을 뜻합니다.
 
-[`DataFrame.reindex()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.reindex.html#pandas.DataFrame.reindex "(pandasref에서)")는 `labels` 인수 하나와 그것을 적용할 `axis`를 지정하는 “축 방식” 호출 규칙도 지원합니다.
+[`DataFrame.reindex()`](../reference/api/pandas.DataFrame.reindex.md#pandas.DataFrame.reindex "pandas.DataFrame.reindex")는 `labels` 인수 하나와 그것을 적용할 `axis`를 지정하는 “축 방식” 호출 규칙도 지원합니다.
 
 ```ipython
 In [222]: df.reindex(["c", "f", "b"], axis="index")
@@ -2195,7 +2195,7 @@ Out[237]:
 
 ### 재인덱싱하면서 채우기
 
-[`reindex()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.reindex.html#pandas.Series.reindex "(pandasref에서)")는 다음 표에서 선택하는 채우기 방법인 `method` 매개변수를 선택적으로 받습니다.
+[`reindex()`](../reference/api/pandas.Series.reindex.md#pandas.Series.reindex "pandas.Series.reindex")는 다음 표에서 선택하는 채우기 방법인 `method` 매개변수를 선택적으로 받습니다.
 
 | 메서드 | 동작 |
 | --- | --- |
@@ -2298,7 +2298,7 @@ Out[247]:
 Freq: D, dtype: float64
 ```
 
-인덱스가 단조 증가하거나 감소하지 않으면 [`reindex()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.reindex.html#pandas.Series.reindex "(pandasref에서)")는 ValueError를 발생시킵니다. [`fillna()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.fillna.html#pandas.Series.fillna "(pandasref에서)")와 [`interpolate()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.interpolate.html#pandas.Series.interpolate "(pandasref에서)")는 인덱스의 순서를 전혀 검사하지 않습니다.
+인덱스가 단조 증가하거나 감소하지 않으면 [`reindex()`](../reference/api/pandas.Series.reindex.md#pandas.Series.reindex "pandas.Series.reindex")는 ValueError를 발생시킵니다. [`fillna()`](../reference/api/pandas.Series.fillna.md#pandas.Series.fillna "pandas.Series.fillna")와 [`interpolate()`](../reference/api/pandas.Series.interpolate.md#pandas.Series.interpolate "pandas.Series.interpolate")는 인덱스의 순서를 전혀 검사하지 않습니다.
 
 ### 재인덱싱하면서 채울 때의 제한
 
@@ -2338,7 +2338,7 @@ Freq: D, dtype: float64
 
 ### 축에서 레이블 삭제하기
 
-`reindex`와 밀접하게 관련된 메서드는 [`drop()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.drop.html#pandas.DataFrame.drop "(pandasref에서)") 함수입니다. 이 함수는 축에서 레이블 집합을 제거합니다.
+`reindex`와 밀접하게 관련된 메서드는 [`drop()`](../reference/api/pandas.DataFrame.drop.md#pandas.DataFrame.drop "pandas.DataFrame.drop") 함수입니다. 이 함수는 축에서 레이블 집합을 제거합니다.
 
 ```ipython
 In [250]: df
@@ -2376,7 +2376,7 @@ c  0.695246  1.478369  1.227435
 
 ### 레이블 이름 바꾸기 / 매핑하기
 
-[`rename()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.rename.html#pandas.DataFrame.rename "(pandasref에서)") 메서드를 사용하면 어떤 매핑(딕셔너리나 Series)이나 임의의 함수를 바탕으로 축의 레이블을 다시 지정할 수 있습니다.
+[`rename()`](../reference/api/pandas.DataFrame.rename.md#pandas.DataFrame.rename "pandas.DataFrame.rename") 메서드를 사용하면 어떤 매핑(딕셔너리나 Series)이나 임의의 함수를 바탕으로 축의 레이블을 다시 지정할 수 있습니다.
 
 ```ipython
 In [254]: s
@@ -2416,7 +2416,7 @@ durian       NaN  0.279344 -0.613172
 
 매핑에 열/인덱스 레이블이 없으면 이름이 바뀌지 않습니다. 매핑에 여분의 레이블이 있어도 오류가 발생하지 않습니다.
 
-[`DataFrame.rename()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.rename.html#pandas.DataFrame.rename "(pandasref에서)")은 `mapper` 하나와 그 매핑을 적용할 `axis`를 지정하는 “축 방식” 호출 규칙도 지원합니다.
+[`DataFrame.rename()`](../reference/api/pandas.DataFrame.rename.md#pandas.DataFrame.rename "pandas.DataFrame.rename")은 `mapper` 하나와 그 매핑을 적용할 `axis`를 지정하는 “축 방식” 호출 규칙도 지원합니다.
 
 ```ipython
 In [257]: df.rename({"one": "foo", "two": "bar"}, axis="columns")
@@ -2436,7 +2436,7 @@ c       0.695246  1.478369  1.227435
 durian       NaN  0.279344 -0.613172
 ```
 
-마지막으로 [`rename()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.rename.html#pandas.Series.rename "(pandasref에서)")은 `Series.name` 어트리뷰트를 변경하기 위해 스칼라나 리스트와 비슷한 객체도 받습니다.
+마지막으로 [`rename()`](../reference/api/pandas.Series.rename.md#pandas.Series.rename "pandas.Series.rename")은 `Series.name` 어트리뷰트를 변경하기 위해 스칼라나 리스트와 비슷한 객체도 받습니다.
 
 ```ipython
 In [259]: s.rename("scalar-name")
@@ -2518,19 +2518,19 @@ col1
 col2
 ```
 
-pandas 객체에는 (키, 값) 쌍을 반복하는 딕셔너리와 비슷한 [`items()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.items.html#pandas.DataFrame.items "(pandasref에서)") 메서드도 있습니다.
+pandas 객체에는 (키, 값) 쌍을 반복하는 딕셔너리와 비슷한 [`items()`](../reference/api/pandas.DataFrame.items.md#pandas.DataFrame.items "pandas.DataFrame.items") 메서드도 있습니다.
 
 DataFrame의 행을 반복하려면 다음 메서드를 사용할 수 있습니다.
 
-- [`iterrows()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.iterrows.html#pandas.DataFrame.iterrows "(pandasref에서)"): DataFrame의 행을 (인덱스, Series) 쌍으로 반복합니다. 행을 Series 객체로 변환하므로 dtype이 바뀔 수 있고 성능에도 영향이 있습니다.
-- [`itertuples()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.itertuples.html#pandas.DataFrame.itertuples "(pandasref에서)"): DataFrame의 행을 값의 네임드 튜플로 반복합니다. [`iterrows()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.iterrows.html#pandas.DataFrame.iterrows "(pandasref에서)")보다 훨씬 빠르며, 대부분의 경우 DataFrame의 값을 반복할 때 이쪽을 사용하는 것이 좋습니다.
+- [`iterrows()`](../reference/api/pandas.DataFrame.iterrows.md#pandas.DataFrame.iterrows "pandas.DataFrame.iterrows"): DataFrame의 행을 (인덱스, Series) 쌍으로 반복합니다. 행을 Series 객체로 변환하므로 dtype이 바뀔 수 있고 성능에도 영향이 있습니다.
+- [`itertuples()`](../reference/api/pandas.DataFrame.itertuples.md#pandas.DataFrame.itertuples "pandas.DataFrame.itertuples"): DataFrame의 행을 값의 네임드 튜플로 반복합니다. [`iterrows()`](../reference/api/pandas.DataFrame.iterrows.md#pandas.DataFrame.iterrows "pandas.DataFrame.iterrows")보다 훨씬 빠르며, 대부분의 경우 DataFrame의 값을 반복할 때 이쪽을 사용하는 것이 좋습니다.
 
 경고
 
 pandas 객체를 반복하는 것은 일반적으로 **느립니다**. 많은 경우 행을 직접 반복할 필요가 없으며 다음 접근법 중 하나로 피할 수 있습니다.
 
 - *벡터화된* 해법을 찾아보세요. 많은 연산을 내장 메서드나 NumPy 함수, (불리언) 인덱싱 등으로 수행할 수 있습니다.
-- DataFrame/Series 전체에 한 번에 동작할 수 없는 함수가 있다면 값을 반복하는 대신 [`apply()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.apply.html#pandas.DataFrame.apply "(pandasref에서)")를 사용하는 것이 좋습니다. [함수 적용](#basics-apply) 문서를 참고하세요.
+- DataFrame/Series 전체에 한 번에 동작할 수 없는 함수가 있다면 값을 반복하는 대신 [`apply()`](../reference/api/pandas.DataFrame.apply.md#pandas.DataFrame.apply "pandas.DataFrame.apply")를 사용하는 것이 좋습니다. [함수 적용](#basics-apply) 문서를 참고하세요.
 - 값을 반복적으로 조작해야 하지만 성능이 중요하다면 안쪽 루프를 cython이나 numba로 작성하는 것을 고려하세요. 이 접근법의 예제는 [성능 향상](enhancingperf.md#enhancingperf) 절을 참고하세요.
 
 경고
@@ -2556,7 +2556,7 @@ Out[268]:
 
 ### items
 
-딕셔너리와 비슷한 인터페이스와 일관되게 [`items()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.items.html#pandas.DataFrame.items "(pandasref에서)")는 키-값 쌍을 반복합니다.
+딕셔너리와 비슷한 인터페이스와 일관되게 [`items()`](../reference/api/pandas.DataFrame.items.md#pandas.DataFrame.items "pandas.DataFrame.items")는 키-값 쌍을 반복합니다.
 
 - **Series**: (인덱스, 스칼라 값) 쌍
 - **DataFrame**: (열, Series) 쌍
@@ -2582,7 +2582,7 @@ Name: b, dtype: str
 
 ### iterrows
 
-[`iterrows()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.iterrows.html#pandas.DataFrame.iterrows "(pandasref에서)")를 사용하면 DataFrame의 행을 Series 객체로 반복할 수 있습니다. 각 인덱스 값과 함께 각 행의 데이터를 담은 Series를 내놓는 이터레이터를 반환합니다.
+[`iterrows()`](../reference/api/pandas.DataFrame.iterrows.md#pandas.DataFrame.iterrows "pandas.DataFrame.iterrows")를 사용하면 DataFrame의 행을 Series 객체로 반복할 수 있습니다. 각 인덱스 값과 함께 각 행의 데이터를 담은 Series를 내놓는 이터레이터를 반환합니다.
 
 ```ipython
 In [270]: for row_index, row in df.iterrows():
@@ -2604,7 +2604,7 @@ Name: 2, dtype: object
 
 참고
 
-[`iterrows()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.iterrows.html#pandas.DataFrame.iterrows "(pandasref에서)")는 각 행에 대해 Series를 반환하므로 행 전체에 걸쳐 dtype을 유지하지 **않습니다**(DataFrame에서 dtype은 열별로 유지됩니다). 예를 들면 다음과 같습니다.
+[`iterrows()`](../reference/api/pandas.DataFrame.iterrows.md#pandas.DataFrame.iterrows "pandas.DataFrame.iterrows")는 각 행에 대해 Series를 반환하므로 행 전체에 걸쳐 dtype을 유지하지 **않습니다**(DataFrame에서 dtype은 열별로 유지됩니다). 예를 들면 다음과 같습니다.
 
 ```ipython
 In [271]: df_orig = pd.DataFrame([[1, 1.5]], columns=["int", "float"])
@@ -2634,7 +2634,7 @@ In [276]: df_orig["int"].dtype
 Out[276]: dtype('int64')
 ```
 
-행을 반복하면서 dtype을 유지하려면 값의 네임드 튜플을 반환하며 일반적으로 [`iterrows()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.iterrows.html#pandas.DataFrame.iterrows "(pandasref에서)")보다 훨씬 빠른 [`itertuples()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.itertuples.html#pandas.DataFrame.itertuples "(pandasref에서)")를 사용하는 것이 좋습니다.
+행을 반복하면서 dtype을 유지하려면 값의 네임드 튜플을 반환하며 일반적으로 [`iterrows()`](../reference/api/pandas.DataFrame.iterrows.md#pandas.DataFrame.iterrows "pandas.DataFrame.iterrows")보다 훨씬 빠른 [`itertuples()`](../reference/api/pandas.DataFrame.itertuples.md#pandas.DataFrame.itertuples "pandas.DataFrame.itertuples")를 사용하는 것이 좋습니다.
 
 예를 들어 DataFrame을 전치하는 억지스러운 방법은 다음과 같습니다.
 
@@ -2662,7 +2662,7 @@ y  4  5  6
 
 ### itertuples
 
-[`itertuples()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.itertuples.html#pandas.DataFrame.itertuples "(pandasref에서)") 메서드는 DataFrame의 각 행에 대해 네임드 튜플을 내놓는 이터레이터를 반환합니다. 튜플의 첫 번째 요소는 행에 해당하는 인덱스 값이고, 나머지 값은 행의 값입니다.
+[`itertuples()`](../reference/api/pandas.DataFrame.itertuples.md#pandas.DataFrame.itertuples "pandas.DataFrame.itertuples") 메서드는 DataFrame의 각 행에 대해 네임드 튜플을 내놓는 이터레이터를 반환합니다. 튜플의 첫 번째 요소는 행에 해당하는 인덱스 값이고, 나머지 값은 행의 값입니다.
 
 예를 들면 다음과 같습니다.
 
@@ -2675,7 +2675,7 @@ Pandas(Index=1, a=2, b='b')
 Pandas(Index=2, a=3, b='c')
 ```
 
-이 메서드는 행을 Series 객체로 변환하지 않고 값을 네임드 튜플 안에 넣어 반환할 뿐입니다. 따라서 [`itertuples()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.itertuples.html#pandas.DataFrame.itertuples "(pandasref에서)")는 값의 데이터 타입을 유지하며 일반적으로 [`iterrows()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.iterrows.html#pandas.DataFrame.iterrows "(pandasref에서)")보다 빠릅니다.
+이 메서드는 행을 Series 객체로 변환하지 않고 값을 네임드 튜플 안에 넣어 반환할 뿐입니다. 따라서 [`itertuples()`](../reference/api/pandas.DataFrame.itertuples.md#pandas.DataFrame.itertuples "pandas.DataFrame.itertuples")는 값의 데이터 타입을 유지하며 일반적으로 [`iterrows()`](../reference/api/pandas.DataFrame.iterrows.md#pandas.DataFrame.iterrows "pandas.DataFrame.iterrows")보다 빠릅니다.
 
 참고
 
@@ -2760,7 +2760,7 @@ Out[292]:
 dtype: datetime64[us, US/Eastern]
 ```
 
-표준 [`strftime()`](../../python/library/datetime.md#datetime.datetime.strftime "(in Python v3.15)")과 같은 형식을 지원하는 [`Series.dt.strftime()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.dt.strftime.html#pandas.Series.dt.strftime "(pandasref에서)")으로 datetime 값을 문자열로 형식화할 수도 있습니다.
+표준 [`strftime()`](../../python/library/datetime.md#datetime.datetime.strftime "(in Python v3.15)")과 같은 형식을 지원하는 [`Series.dt.strftime()`](../reference/api/pandas.Series.dt.strftime.md#pandas.Series.dt.strftime "pandas.Series.dt.strftime")으로 datetime 값을 문자열로 형식화할 수도 있습니다.
 
 ```ipython
 # DatetimeIndex
@@ -2914,7 +2914,7 @@ pandas는 세 가지 정렬을 지원합니다. 인덱스 레이블로 정렬, �
 
 ### 인덱스로 정렬
 
-[`Series.sort_index()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.sort_index.html#pandas.Series.sort_index "(pandasref에서)")와 [`DataFrame.sort_index()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.sort_index.html#pandas.DataFrame.sort_index "(pandasref에서)") 메서드는 pandas 객체를 인덱스 레벨로 정렬하는 데 사용합니다.
+[`Series.sort_index()`](../reference/api/pandas.Series.sort_index.md#pandas.Series.sort_index "pandas.Series.sort_index")와 [`DataFrame.sort_index()`](../reference/api/pandas.DataFrame.sort_index.md#pandas.DataFrame.sort_index "pandas.DataFrame.sort_index") 메서드는 pandas 객체를 인덱스 레벨로 정렬하는 데 사용합니다.
 
 ```ipython
 In [310]: df = pd.DataFrame(
@@ -3013,7 +3013,7 @@ C 3  4
 
 ### 값으로 정렬
 
-[`Series.sort_values()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.sort_values.html#pandas.Series.sort_values "(pandasref에서)") 메서드는 `Series`를 값으로 정렬하는 데 사용합니다. [`DataFrame.sort_values()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.sort_values.html#pandas.DataFrame.sort_values "(pandasref에서)") 메서드는 `DataFrame`을 열 값이나 행 값으로 정렬하는 데 사용합니다. [`DataFrame.sort_values()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.sort_values.html#pandas.DataFrame.sort_values "(pandasref에서)")의 선택적 매개변수 `by`로 정렬 순서를 결정하는 데 사용할 하나 이상의 열을 지정할 수 있습니다.
+[`Series.sort_values()`](../reference/api/pandas.Series.sort_values.md#pandas.Series.sort_values "pandas.Series.sort_values") 메서드는 `Series`를 값으로 정렬하는 데 사용합니다. [`DataFrame.sort_values()`](../reference/api/pandas.DataFrame.sort_values.md#pandas.DataFrame.sort_values "pandas.DataFrame.sort_values") 메서드는 `DataFrame`을 열 값이나 행 값으로 정렬하는 데 사용합니다. [`DataFrame.sort_values()`](../reference/api/pandas.DataFrame.sort_values.md#pandas.DataFrame.sort_values "pandas.DataFrame.sort_values")의 선택적 매개변수 `by`로 정렬 순서를 결정하는 데 사용할 하나 이상의 열을 지정할 수 있습니다.
 
 ```ipython
 In [321]: df1 = pd.DataFrame(
@@ -3096,7 +3096,7 @@ Out[329]:
 dtype: str
 ```
 
-`key`에는 값의 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")가 전달되며, 변환된 값을 담은 같은 형상의 `Series`나 배열을 반환해야 합니다. `DataFrame` 객체에서는 key가 열별로 적용되므로 key는 여전히 Series를 받아 Series를 반환해야 합니다. 예를 들면 다음과 같습니다.
+`key`에는 값의 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")가 전달되며, 변환된 값을 담은 같은 형상의 `Series`나 배열을 반환해야 합니다. `DataFrame` 객체에서는 key가 열별로 적용되므로 key는 여전히 Series를 받아 Series를 반환해야 합니다. 예를 들면 다음과 같습니다.
 
 ```ipython
 In [330]: df = pd.DataFrame({"a": ["B", "a", "C"], "b": [1, 2, 3]})
@@ -3122,7 +3122,7 @@ Out[332]:
 
 ### 인덱스와 값으로 정렬
 
-[`DataFrame.sort_values()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.sort_values.html#pandas.DataFrame.sort_values "(pandasref에서)")의 `by` 매개변수로 전달한 문자열은 열이나 인덱스 레벨 이름을 가리킬 수 있습니다.
+[`DataFrame.sort_values()`](../reference/api/pandas.DataFrame.sort_values.md#pandas.DataFrame.sort_values "pandas.DataFrame.sort_values")의 `by` 매개변수로 전달한 문자열은 열이나 인덱스 레벨 이름을 가리킬 수 있습니다.
 
 ```ipython
 # Build MultiIndex
@@ -3169,7 +3169,7 @@ a     2       4
 
 ### searchsorted
 
-Series에는 [`numpy.ndarray.searchsorted()`](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.searchsorted.html#numpy.ndarray.searchsorted "(numpyref에서)")와 비슷하게 동작하는 [`searchsorted()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.searchsorted.html#pandas.Series.searchsorted "(pandasref에서)") 메서드가 있습니다.
+Series에는 [`numpy.ndarray.searchsorted()`](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.searchsorted.html#numpy.ndarray.searchsorted "(numpyref에서)")와 비슷하게 동작하는 [`searchsorted()`](../reference/api/pandas.Series.searchsorted.md#pandas.Series.searchsorted "pandas.Series.searchsorted") 메서드가 있습니다.
 
 ```ipython
 In [338]: ser = pd.Series([1, 2, 3])
@@ -3194,7 +3194,7 @@ Out[344]: array([0, 2])
 
 ### 가장 작은 값 / 가장 큰 값
 
-`Series`에는 가장 작거나 가장 큰 \(n\)개의 값을 반환하는 [`nsmallest()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.nsmallest.html#pandas.Series.nsmallest "(pandasref에서)")와 [`nlargest()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.nlargest.html#pandas.Series.nlargest "(pandasref에서)") 메서드가 있습니다. 큰 `Series`에서는 전체 Series를 정렬하고 결과에 `head(n)`을 호출하는 것보다 훨씬 빠를 수 있습니다.
+`Series`에는 가장 작거나 가장 큰 \(n\)개의 값을 반환하는 [`nsmallest()`](../reference/api/pandas.Series.nsmallest.md#pandas.Series.nsmallest "pandas.Series.nsmallest")와 [`nlargest()`](../reference/api/pandas.Series.nlargest.md#pandas.Series.nlargest "pandas.Series.nlargest") 메서드가 있습니다. 큰 `Series`에서는 전체 Series를 정렬하고 결과에 `head(n)`을 호출하는 것보다 훨씬 빠를 수 있습니다.
 
 ```ipython
 In [345]: s = pd.Series(np.random.permutation(10))
@@ -3309,7 +3309,7 @@ Out[356]:
 
 ## 복사
 
-pandas 객체의 [`copy()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.copy.html#pandas.DataFrame.copy "(pandasref에서)") 메서드는 내부 데이터를 복사해(단, 축 인덱스는 불변이므로 복사하지 않음) 새 객체를 반환합니다. **객체를 복사해야 하는 경우는 드물다는 점**에 유의하세요. 예를 들어 DataFrame을 *제자리에서* 변경하는 방법은 몇 가지뿐입니다.
+pandas 객체의 [`copy()`](../reference/api/pandas.DataFrame.copy.md#pandas.DataFrame.copy "pandas.DataFrame.copy") 메서드는 내부 데이터를 복사해(단, 축 인덱스는 불변이므로 복사하지 않음) 새 객체를 반환합니다. **객체를 복사해야 하는 경우는 드물다는 점**에 유의하세요. 예를 들어 DataFrame을 *제자리에서* 변경하는 방법은 몇 가지뿐입니다.
 
 - 열을 삽입, 삭제, 수정하기.
 - `index`나 `columns` 어트리뷰트에 할당하기.
@@ -3327,8 +3327,8 @@ pandas와 서드 파티 라이브러리는 몇몇 부분에서 NumPy의 타입 �
 
 | 데이터 종류 | 데이터 타입 | | 스칼라 | | 배열 | 문자열 별칭 |
 | --- | --- | --- | --- | --- | --- | --- |
-| [시간대 정보가 있는 datetime](timeseries.md#timeseries-timezone) | [`DatetimeTZDtype`](https://pandas.pydata.org/docs/reference/api/pandas.DatetimeTZDtype.html#pandas.DatetimeTZDtype "(pandasref에서)") | | [`Timestamp`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.html#pandas.Timestamp "(pandasref에서)") | | [`arrays.DatetimeArray`](https://pandas.pydata.org/docs/reference/api/pandas.arrays.DatetimeArray.html#pandas.arrays.DatetimeArray "(pandasref에서)") | `'datetime64[ns, <tz>]'` |
-| [범주형](categorical.md#categorical) | [`CategoricalDtype`](https://pandas.pydata.org/docs/reference/api/pandas.CategoricalDtype.html#pandas.CategoricalDtype "(pandasref에서)") | | (없음) | | [`Categorical`](https://pandas.pydata.org/docs/reference/api/pandas.Categorical.html#pandas.Categorical "(pandasref에서)") | `'category'` |
+| [시간대 정보가 있는 datetime](timeseries.md#timeseries-timezone) | [`DatetimeTZDtype`](https://pandas.pydata.org/docs/reference/api/pandas.DatetimeTZDtype.html#pandas.DatetimeTZDtype "(pandasref에서)") | | [`Timestamp`](../reference/api/pandas.Timestamp.md#pandas.Timestamp "pandas.Timestamp") | | [`arrays.DatetimeArray`](https://pandas.pydata.org/docs/reference/api/pandas.arrays.DatetimeArray.html#pandas.arrays.DatetimeArray "(pandasref에서)") | `'datetime64[ns, <tz>]'` |
+| [범주형](categorical.md#categorical) | [`CategoricalDtype`](../reference/api/pandas.CategoricalDtype.md#pandas.CategoricalDtype "pandas.CategoricalDtype") | | (없음) | | [`Categorical`](../reference/api/pandas.Categorical.md#pandas.Categorical "pandas.Categorical") | `'category'` |
 | [기간(시간 범위)](timeseries.md#timeseries-periods) | [`PeriodDtype`](https://pandas.pydata.org/docs/reference/api/pandas.PeriodDtype.html#pandas.PeriodDtype "(pandasref에서)") | | [`Period`](https://pandas.pydata.org/docs/reference/api/pandas.Period.html#pandas.Period "(pandasref에서)") | | [`arrays.PeriodArray`](https://pandas.pydata.org/docs/reference/api/pandas.arrays.PeriodArray.html#pandas.arrays.PeriodArray "(pandasref에서)") `'Period[<freq>]'` | `'period[<freq>]'`, |
 | [희소](sparse.md#sparse) | [`SparseDtype`](https://pandas.pydata.org/docs/reference/api/pandas.SparseDtype.html#pandas.SparseDtype "(pandasref에서)") | | (없음) | | [`arrays.SparseArray`](https://pandas.pydata.org/docs/reference/api/pandas.arrays.SparseArray.html#pandas.arrays.SparseArray "(pandasref에서)") | `'Sparse'`, `'Sparse[int]'`, `'Sparse[float]'` |
 | [구간](advanced.md#advanced-intervalindex) | [`IntervalDtype`](https://pandas.pydata.org/docs/reference/api/pandas.IntervalDtype.html#pandas.IntervalDtype "(pandasref에서)") | | [`Interval`](https://pandas.pydata.org/docs/reference/api/pandas.Interval.html#pandas.Interval "(pandasref에서)") | | [`arrays.IntervalArray`](https://pandas.pydata.org/docs/reference/api/pandas.arrays.IntervalArray.html#pandas.arrays.IntervalArray "(pandasref에서)") | `'interval'`, `'Interval'`, `'Interval[<numpy_dtype>]'`, `'Interval[datetime64[ns, <tz>]]'`, `'Interval[timedelta64[<freq>]]'` |
@@ -3346,7 +3346,7 @@ pandas에는 문자열을 저장하는 두 가지 방법이 있습니다.
 
 마지막으로 임의의 객체는 `object` dtype으로 저장할 수 있지만, (성능과 다른 라이브러리 및 메서드와의 상호 운용을 위해) 가능한 한 피해야 합니다. [object 변환](#basics-object-conversion)을 참고하세요.
 
-DataFrame의 편리한 [`dtypes`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.dtypes.html#pandas.DataFrame.dtypes "(pandasref에서)") 어트리뷰트는 각 열의 데이터 타입을 담은 Series를 반환합니다.
+DataFrame의 편리한 [`dtypes`](../reference/api/pandas.DataFrame.dtypes.md#pandas.DataFrame.dtypes "pandas.DataFrame.dtypes") 어트리뷰트는 각 열의 데이터 타입을 담은 Series를 반환합니다.
 
 ```ipython
 In [357]: dft = pd.DataFrame(
@@ -3381,7 +3381,7 @@ G              int8
 dtype: object
 ```
 
-`Series` 객체에서는 [`dtype`](https://pandas.pydata.org/docs/reference/api/pandas.Series.dtype.html#pandas.Series.dtype "(pandasref에서)") 어트리뷰트를 사용합니다.
+`Series` 객체에서는 [`dtype`](../reference/api/pandas.Series.dtype.md#pandas.Series.dtype "pandas.Series.dtype") 어트리뷰트를 사용합니다.
 
 ```ipython
 In [360]: dft["A"].dtype
@@ -3533,7 +3533,7 @@ C    float64
 dtype: object
 ```
 
-[`DataFrame.to_numpy()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_numpy.html#pandas.DataFrame.to_numpy "(pandasref에서)")는 dtype들의 *최소 공통분모*, 즉 결과로 나오는 동종 dtype NumPy 배열에서 **모든** 타입을 수용할 수 있는 dtype을 반환합니다. 이로 인해 *업캐스팅*이 일어날 수 있습니다.
+[`DataFrame.to_numpy()`](../reference/api/pandas.DataFrame.to_numpy.md#pandas.DataFrame.to_numpy "pandas.DataFrame.to_numpy")는 dtype들의 *최소 공통분모*, 즉 결과로 나오는 동종 dtype NumPy 배열에서 **모든** 타입을 수용할 수 있는 dtype을 반환합니다. 이로 인해 *업캐스팅*이 일어날 수 있습니다.
 
 ```ipython
 In [377]: df3.to_numpy().dtype
@@ -3542,7 +3542,7 @@ Out[377]: dtype('float64')
 
 ### astype
 
-[`astype()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.astype.html#pandas.DataFrame.astype "(pandasref에서)") 메서드로 dtype을 다른 dtype으로 명시적으로 변환할 수 있습니다. dtype이 바뀌지 않더라도 기본적으로 사본을 반환합니다(이 동작을 바꾸려면 `copy=False`를 전달하세요). 또한 astype 연산이 유효하지 않으면 예외가 발생합니다.
+[`astype()`](../reference/api/pandas.DataFrame.astype.md#pandas.DataFrame.astype "pandas.DataFrame.astype") 메서드로 dtype을 다른 dtype으로 명시적으로 변환할 수 있습니다. dtype이 바뀌지 않더라도 기본적으로 사본을 반환합니다(이 동작을 바꾸려면 `copy=False`를 전달하세요). 또한 astype 연산이 유효하지 않으면 예외가 발생합니다.
 
 업캐스팅은 항상 **NumPy** 규칙을 따릅니다. 연산에 서로 다른 두 dtype이 관련되면 더 *일반적인* 쪽이 연산의 결과로 사용됩니다.
 
@@ -3575,7 +3575,7 @@ C    float32
 dtype: object
 ```
 
-[`astype()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.astype.html#pandas.DataFrame.astype "(pandasref에서)")으로 일부 열을 지정한 타입으로 변환합니다.
+[`astype()`](../reference/api/pandas.DataFrame.astype.md#pandas.DataFrame.astype "pandas.DataFrame.astype")으로 일부 열을 지정한 타입으로 변환합니다.
 
 ```ipython
 In [381]: dft = pd.DataFrame({"a": [1, 2, 3], "b": [4, 5, 6], "c": [7, 8, 9]})
@@ -3597,7 +3597,7 @@ c    int64
 dtype: object
 ```
 
-[`astype()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.astype.html#pandas.DataFrame.astype "(pandasref에서)")에 딕셔너리를 전달해 특정 열을 특정 dtype으로 변환합니다.
+[`astype()`](../reference/api/pandas.DataFrame.astype.md#pandas.DataFrame.astype "pandas.DataFrame.astype")에 딕셔너리를 전달해 특정 열을 특정 dtype으로 변환합니다.
 
 ```ipython
 In [385]: dft1 = pd.DataFrame({"a": [1, 0, 1], "b": [4, 5, 6], "c": [7, 8, 9]})
@@ -3621,9 +3621,9 @@ dtype: object
 
 참고
 
-[`astype()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.astype.html#pandas.DataFrame.astype "(pandasref에서)")과 [`loc()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.loc.html#pandas.DataFrame.loc "(pandasref에서)")를 사용해 일부 열을 지정한 타입으로 변환하려고 하면 업캐스팅이 일어납니다.
+[`astype()`](../reference/api/pandas.DataFrame.astype.md#pandas.DataFrame.astype "pandas.DataFrame.astype")과 [`loc()`](../reference/api/pandas.DataFrame.loc.md#pandas.DataFrame.loc "pandas.DataFrame.loc")를 사용해 일부 열을 지정한 타입으로 변환하려고 하면 업캐스팅이 일어납니다.
 
-[`loc()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.loc.html#pandas.DataFrame.loc "(pandasref에서)")는 할당하는 값을 현재 dtype에 맞추려고 하는 반면, `[]`는 오른쪽의 dtype을 취해 덮어씁니다. 따라서 다음 코드는 의도하지 않은 결과를 냅니다.
+[`loc()`](../reference/api/pandas.DataFrame.loc.md#pandas.DataFrame.loc "pandas.DataFrame.loc")는 할당하는 값을 현재 dtype에 맞추려고 하는 반면, `[]`는 오른쪽의 dtype을 취해 덮어씁니다. 따라서 다음 코드는 의도하지 않은 결과를 냅니다.
 
 ```ipython
 In [389]: dft = pd.DataFrame({"a": [1, 2, 3], "b": [4, 5, 6], "c": [7, 8, 9]})
@@ -3689,7 +3689,7 @@ pandas는 `object` dtype에서 다른 타입으로의 변환을 강제하는 여
 
 1차원 object 배열이나 스칼라에 대해 객체를 지정한 타입으로 강제 변환하는 다음 함수를 사용할 수 있습니다.
 
-- [`to_numeric()`](https://pandas.pydata.org/docs/reference/api/pandas.to_numeric.html#pandas.to_numeric "(pandasref에서)")(숫자 dtype으로 변환)
+- [`to_numeric()`](../reference/api/pandas.to_numeric.md#pandas.to_numeric "pandas.to_numeric")(숫자 dtype으로 변환)
 
   ```ipython
   In [399]: m = ["1.1", 2, 3]
@@ -3697,7 +3697,7 @@ pandas는 `object` dtype에서 다른 타입으로의 변환을 강제하는 여
   In [400]: pd.to_numeric(m)
   Out[400]: array([1.1, 2. , 3. ])
   ```
-- [`to_datetime()`](https://pandas.pydata.org/docs/reference/api/pandas.to_datetime.html#pandas.to_datetime "(pandasref에서)")(datetime 객체로 변환)
+- [`to_datetime()`](../reference/api/pandas.to_datetime.md#pandas.to_datetime "pandas.to_datetime")(datetime 객체로 변환)
 
   ```ipython
   In [401]: import datetime
@@ -3707,7 +3707,7 @@ pandas는 `object` dtype에서 다른 타입으로의 변환을 강제하는 여
   In [403]: pd.to_datetime(m)
   Out[403]: DatetimeIndex(['2016-07-09', '2016-03-02'], dtype='datetime64[us]', freq=None)
   ```
-- [`to_timedelta()`](https://pandas.pydata.org/docs/reference/api/pandas.to_timedelta.html#pandas.to_timedelta "(pandasref에서)")(timedelta 객체로 변환)
+- [`to_timedelta()`](../reference/api/pandas.to_timedelta.md#pandas.to_timedelta "pandas.to_timedelta")(timedelta 객체로 변환)
 
   ```ipython
   In [404]: m = ["5us", pd.Timedelta("1day")]
@@ -3739,7 +3739,7 @@ In [412]: pd.to_timedelta(m, errors="coerce")
 Out[412]: TimedeltaIndex([NaT, '1 days'], dtype='timedelta64[us]', freq=None)
 ```
 
-객체 변환 외에도 [`to_numeric()`](https://pandas.pydata.org/docs/reference/api/pandas.to_numeric.html#pandas.to_numeric "(pandasref에서)")은 또 다른 인수 `downcast`를 제공합니다. 이는 새로(또는 이미) 숫자가 된 데이터를 더 작은 dtype으로 다운캐스팅하는 옵션으로, 메모리를 절약할 수 있습니다.
+객체 변환 외에도 [`to_numeric()`](../reference/api/pandas.to_numeric.md#pandas.to_numeric "pandas.to_numeric")은 또 다른 인수 `downcast`를 제공합니다. 이는 새로(또는 이미) 숫자가 된 데이터를 더 작은 dtype으로 다운캐스팅하는 옵션으로, 메모리를 절약할 수 있습니다.
 
 ```ipython
 In [413]: m = ["1", 2, 3]
@@ -3757,7 +3757,7 @@ In [417]: pd.to_numeric(m, downcast="float")  # smallest float dtype
 Out[417]: array([1., 2., 3.], dtype=float32)
 ```
 
-이 메서드들은 1차원 배열, 리스트, 스칼라에만 적용되므로 DataFrame 같은 다차원 객체에 직접 사용할 수 없습니다. 그러나 [`apply()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.apply.html#pandas.DataFrame.apply "(pandasref에서)")를 사용하면 각 열에 함수를 효율적으로 “적용”할 수 있습니다.
+이 메서드들은 1차원 배열, 리스트, 스칼라에만 적용되므로 DataFrame 같은 다차원 객체에 직접 사용할 수 없습니다. 그러나 [`apply()`](../reference/api/pandas.DataFrame.apply.md#pandas.DataFrame.apply "pandas.DataFrame.apply")를 사용하면 각 열에 함수를 효율적으로 “적용”할 수 있습니다.
 
 ```ipython
 In [418]: import datetime
@@ -3895,9 +3895,9 @@ dtype: object
 
 ## `dtype`에 따라 열 선택하기
 
-[`select_dtypes()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.select_dtypes.html#pandas.DataFrame.select_dtypes "(pandasref에서)") 메서드는 `dtype`을 기준으로 한 열의 부분 선택을 구현합니다.
+[`select_dtypes()`](../reference/api/pandas.DataFrame.select_dtypes.md#pandas.DataFrame.select_dtypes "pandas.DataFrame.select_dtypes") 메서드는 `dtype`을 기준으로 한 열의 부분 선택을 구현합니다.
 
-먼저 여러 가지 dtype이 있는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 만들어 봅시다.
+먼저 여러 가지 dtype이 있는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 만들어 봅시다.
 
 ```ipython
 In [441]: df = pd.DataFrame(
@@ -3952,7 +3952,7 @@ tz_aware_dates    datetime64[us, US/Eastern]
 dtype: object
 ```
 
-[`select_dtypes()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.select_dtypes.html#pandas.DataFrame.select_dtypes "(pandasref에서)")에는 “이 dtype이 *있는* 열을 달라”(`include`)거나 “이 dtype이 *없는* 열을 달라”(`exclude`)고 말할 수 있는 두 매개변수 `include`와 `exclude`가 있습니다.
+[`select_dtypes()`](../reference/api/pandas.DataFrame.select_dtypes.md#pandas.DataFrame.select_dtypes "pandas.DataFrame.select_dtypes")에는 “이 dtype이 *있는* 열을 달라”(`include`)거나 “이 dtype이 *없는* 열을 달라”(`exclude`)고 말할 수 있는 두 매개변수 `include`와 `exclude`가 있습니다.
 
 예를 들어 `bool` 열을 선택하려면 다음과 같이 합니다.
 
@@ -3976,7 +3976,7 @@ Out[449]:
 2   True  False
 ```
 
-[`select_dtypes()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.select_dtypes.html#pandas.DataFrame.select_dtypes "(pandasref에서)")는 일반(generic) dtype에서도 동작합니다.
+[`select_dtypes()`](../reference/api/pandas.DataFrame.select_dtypes.md#pandas.DataFrame.select_dtypes "pandas.DataFrame.select_dtypes")는 일반(generic) dtype에서도 동작합니다.
 
 예를 들어 부호 없는 정수를 제외하고 모든 숫자 열과 불리언 열을 선택하려면 다음과 같이 합니다.
 

@@ -20,7 +20,7 @@
 - Gmail 계정
 - Google Calendar
 
-Fleet이 AI 모델을 대신 관리하므로 자체 모델 제공자 API 키가 필요하지 않습니다. 자세한 내용은 [모델](https://docs.langchain.com/langsmith/fleet/essentials#models)을 참고하세요.
+Fleet이 AI 모델을 대신 관리하므로 자체 모델 제공자 API 키가 필요하지 않습니다. 자세한 내용은 [모델](essentials.md#models)을 참고하세요.
 
 ## 1. 에이전트 만들기
 
@@ -72,14 +72,14 @@ Fleet이 AI 모델을 대신 관리하므로 자체 모델 제공자 API 키가 
 
 !!! info
 
-    에이전트는 부여한 작업을 수행할 때만 계정에 접근합니다. [에이전트 사이드바](https://docs.langchain.com/langsmith/fleet/essentials#agent-sidebar)나 Google 계정 설정에서 언제든지 접근 권한을 취소할 수 있습니다.
+    에이전트는 부여한 작업을 수행할 때만 계정에 접근합니다. [에이전트 사이드바](essentials.md#agent-sidebar)나 Google 계정 설정에서 언제든지 접근 권한을 취소할 수 있습니다.
 
 ## 3. 에이전트 구성하기
 
 에이전트를 구성하는 방법은 두 가지입니다.
 
 - 에이전트와 직접 채팅하기
-- [에이전트 사이드바](https://docs.langchain.com/langsmith/fleet/essentials#agent-sidebar)에서 설정 수정하기
+- [에이전트 사이드바](essentials.md#agent-sidebar)에서 설정 수정하기
 
 이 섹션에서는 에이전트 사이드바를 사용하여 에이전트를 구성하는 방법을 설명합니다.
 
@@ -95,7 +95,7 @@ Fleet이 AI 모델을 대신 관리하므로 자체 모델 제공자 API 키가 
 
     **Connections** 서랍에서 **Gmail**을 클릭하여 사용 가능한 도구를 봅니다. 기본적으로 도구는 활성화되어 있고 **Auto**로 설정되어 있으므로 승인 없이 실행됩니다.
 
-    **Apply Label**에서 **Ask**를 클릭하면 에이전트가 일시 중지하고 계속하기 전에 승인을 기다립니다. 제안된 작업을 수락하거나, 거부하고 무엇을 바꿔야 하는지 에이전트에게 알릴 수 있습니다. 자세한 내용은 [휴먼 인 더 루프](https://docs.langchain.com/langsmith/fleet/essentials#human-in-the-loop)를 참고하세요.
+    **Apply Label**에서 **Ask**를 클릭하면 에이전트가 일시 중지하고 계속하기 전에 승인을 기다립니다. 제안된 작업을 수락하거나, 거부하고 무엇을 바꿔야 하는지 에이전트에게 알릴 수 있습니다. 자세한 내용은 [휴먼 인 더 루프](essentials.md#human-in-the-loop)를 참고하세요.
 
 4. **채널 연결하기**
 
@@ -123,11 +123,11 @@ Fleet이 AI 모델을 대신 관리하므로 자체 모델 제공자 API 키가 
 
 ## 에이전트 편집하기
 
-에이전트의 지침을 업데이트하거나 도구를 더 추가하고 싶을 수 있습니다. 에이전트와 직접 채팅하여 업데이트를 요청하거나 [에이전트 사이드바](https://docs.langchain.com/langsmith/fleet/essentials#agent-sidebar)에서 구성할 수 있습니다.
+에이전트의 지침을 업데이트하거나 도구를 더 추가하고 싶을 수 있습니다. 에이전트와 직접 채팅하여 업데이트를 요청하거나 [에이전트 사이드바](essentials.md#agent-sidebar)에서 구성할 수 있습니다.
 
-- **Knowledge** 서랍에서 에이전트의 지침(`AGENTS.md`)을 편집합니다. [지침](https://docs.langchain.com/langsmith/fleet/essentials#instructions)을 참고하세요.
-- **Connections** 서랍에서 통합과 도구를 추가하고, 각 도구를 자동으로 실행하거나 [승인을 요청](https://docs.langchain.com/langsmith/fleet/essentials#human-in-the-loop)하도록 설정합니다. [도구](tools.md)를 참고하세요.
-- **Channels** 서랍에서 [Slack](https://docs.langchain.com/langsmith/fleet/slack-app), [Gmail](channels.md#add-a-gmail-channel) 또는 [Microsoft Teams](https://docs.langchain.com/langsmith/fleet/teams-app)를 연결합니다.
+- **Knowledge** 서랍에서 에이전트의 지침(`AGENTS.md`)을 편집합니다. [지침](essentials.md#instructions)을 참고하세요.
+- **Connections** 서랍에서 통합과 도구를 추가하고, 각 도구를 자동으로 실행하거나 [승인을 요청](essentials.md#human-in-the-loop)하도록 설정합니다. [도구](tools.md)를 참고하세요.
+- **Channels** 서랍에서 [Slack](slack-app.md), [Gmail](channels.md#add-a-gmail-channel) 또는 [Microsoft Teams](teams-app.md)를 연결합니다.
 - **Schedules** 서랍에서 [스케줄](schedules.md)에 따라 에이전트를 실행합니다.
 - **Advanced settings** 서랍에서 [모델](manage-agent-settings.md#change-the-model)을 변경합니다.
 
@@ -139,7 +139,7 @@ Fleet이 AI 모델을 대신 관리하므로 자체 모델 제공자 API 키가 
 
     일반적인 작업을 위해 미리 빌드된 에이전트를 살펴봅니다
 
-- **[자동화 추가하기](https://docs.langchain.com/langsmith/fleet/essentials#channels)**
+- **[자동화 추가하기](essentials.md#channels)**
 
     채널(Slack, 이메일, 스케줄)로 에이전트를 자동 실행합니다
 
@@ -147,6 +147,6 @@ Fleet이 AI 모델을 대신 관리하므로 자체 모델 제공자 API 키가 
 
     Slack, GitHub, Linear 등을 추가합니다
 
-- **[복잡한 에이전트 빌드하기](https://docs.langchain.com/langsmith/fleet/essentials#sub-agents)**
+- **[복잡한 에이전트 빌드하기](essentials.md#sub-agents)**
 
     하위 에이전트를 사용하여 큰 작업을 나눕니다

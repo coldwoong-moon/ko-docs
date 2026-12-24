@@ -173,6 +173,6 @@ $ sudo dnf install ./docker-desktop-<arch>-rhel.rpm
 - [Docker Desktop](../../../use-desktop/index.md)과 모든 기능을 살펴보세요.
 - [문제 해결](../../../troubleshoot-and-support/troubleshoot/index.md)에서는 일반적인 문제, 해결 방법, 진단을 실행하고 제출하는 방법, 이슈를 제출하는 방법을 설명합니다.
 - [FAQ](../../../troubleshoot-and-support/faqs/general.md)에서는 자주 묻는 질문에 대한 답변을 제공합니다.
-- [릴리스 노트](https://docs.docker.com/desktop/release-notes/)에는 Docker Desktop 릴리스와 관련된 구성 요소 업데이트, 새로운 기능, 개선 사항이 나열되어 있습니다.
+- [릴리스 노트](../../../release-notes.md)에는 Docker Desktop 릴리스와 관련된 구성 요소 업데이트, 새로운 기능, 개선 사항이 나열되어 있습니다.
 - [데이터 백업 및 복원](../../../settings-and-maintenance/backup-and-restore.md)에서는 Docker와 관련된 데이터를
     백업하고 복원하는 방법을 안내합니다.

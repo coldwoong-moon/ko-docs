@@ -16,7 +16,7 @@
     - DHI Select 또는 Enterprise 구독. DHI Enterprise를 구매하려면 [Docker 영업팀에 문의](https://www.docker.com/products/hardened-images/#compare)하거나 [DHI 요금제에 대해 자세히 알아보세요](../../subscription-billing/plans/dhi.md).
     - 활성 상태인 DHI 평가판. [무료 DHI 평가판을 시작하세요](https://hub.docker.com/hardened-images/start-free-trial).
 
-- `docker dhi` CLI를 사용하려면 [Docker Desktop](https://docs.docker.com/desktop/release-notes/) 4.65 이상.
+- `docker dhi` CLI를 사용하려면 [Docker Desktop](../../desktop/release-notes.md) 4.65 이상.
 
 각 단계에는 해당하는 경우 Docker Hub와 명령줄 사용 방법이 함께 나와 있습니다. 어느 인터페이스를 사용해도 됩니다.
 

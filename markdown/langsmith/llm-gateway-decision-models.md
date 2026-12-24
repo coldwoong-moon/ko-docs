@@ -12,7 +12,7 @@ LangSmith LLM Gateway를 통해 TypeSafe, OpenAI, Gemini 결정 API를 호출합
 | [OpenAI 결정 모델](#use-openai-decision-models) | OpenAI Decisions | `/openai/v1/decisions` | `OPENAI_API_KEY` 제공자 시크릿 |
 | [Gemini Decisions](#use-gemini-decisions) | Gemini Decisions | `/gemini/v1beta/decisions` | `GOOGLE_API_KEY` 제공자 시크릿 |
 
-이 엔드포인트에는 워크스페이스 범위의 LangSmith API 키와 일치하는 워크스페이스 [제공자 시크릿](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#add-a-provider-key)이 필요합니다. 키 유형, 권한, 각 클라이언트가 보내는 헤더는 [LLM Gateway에 인증하기](llm-gateway-authentication.md)를 참고하세요. 이 페이지의 예시를 실행하기 전에 LangSmith API 키를 설정하세요.
+이 엔드포인트에는 워크스페이스 범위의 LangSmith API 키와 일치하는 워크스페이스 [제공자 시크릿](llm-gateway-provider-authentication.md#add-a-provider-key)이 필요합니다. 키 유형, 권한, 각 클라이언트가 보내는 헤더는 [LLM Gateway에 인증하기](llm-gateway-authentication.md)를 참고하세요. 이 페이지의 예시를 실행하기 전에 LangSmith API 키를 설정하세요.
 
 ```bash
 export LANGSMITH_API_KEY="<your-api-key>"
@@ -20,7 +20,7 @@ export LANGSMITH_API_KEY="<your-api-key>"
 
 ## TypeSafe(Jev) 사용하기
 
-게이트웨이는 자체 키 사용(BYOK) 방식으로 TypeSafe 결정 모델을 지원합니다. `TYPESAFE_API_KEY`를 워크스페이스 [제공자 시크릿](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#add-a-provider-key)으로 구성하세요. 키를 만들고 LangChain 통합을 설치하려면 [TypeSafe 설정](https://docs.langchain.com/oss/python/integrations/providers/typesafe#setup)을 참고하세요.
+게이트웨이는 자체 키 사용(BYOK) 방식으로 TypeSafe 결정 모델을 지원합니다. `TYPESAFE_API_KEY`를 워크스페이스 [제공자 시크릿](llm-gateway-provider-authentication.md#add-a-provider-key)으로 구성하세요. 키를 만들고 LangChain 통합을 설치하려면 [TypeSafe 설정](https://docs.langchain.com/oss/python/integrations/providers/typesafe#setup)을 참고하세요.
 
 TypeSafe(Jev)는 System One API를 사용합니다. 평가할 텍스트를 `state`에, 이름이 지정된 하나 이상의 질문을 `questions`에 전달하세요. System One은 세 가지 질문 유형을 지원합니다.
 
@@ -118,7 +118,7 @@ OpenRouter나 자체 서버처럼 다른 서버가 호스팅하는 System One �
 
 ## OpenAI 결정 모델 사용하기
 
-OpenAI 결정 모델은 System One과 별개로 자체 요청 및 응답 형식을 가진 OpenAI Decisions API를 사용합니다. 게이트웨이는 [직접 모델 접근](https://docs.langchain.com/langsmith/llm-gateway-direct-model-access)을 통해 OpenAI Decisions API를 지원합니다. `OPENAI_API_KEY`를 워크스페이스 [제공자 시크릿](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#add-a-provider-key)으로 구성하세요.
+OpenAI 결정 모델은 System One과 별개로 자체 요청 및 응답 형식을 가진 OpenAI Decisions API를 사용합니다. 게이트웨이는 [직접 모델 접근](llm-gateway-direct-model-access.md)을 통해 OpenAI Decisions API를 지원합니다. `OPENAI_API_KEY`를 워크스페이스 [제공자 시크릿](llm-gateway-provider-authentication.md#add-a-provider-key)으로 구성하세요.
 
 워크스페이스 범위의 LangSmith API 키를 사용하여 `POST /openai/v1/decisions`로 요청을 보내세요. `model`을 `openai/` 접두사 없이 네이티브 OpenAI 모델 이름으로 설정합니다.
 
@@ -166,7 +166,7 @@ curl https://gateway.smith.langchain.com/openai/v1/decisions \
 }
 ```
 
-게이트웨이 [접근](llm-gateway-model-access-policies.md), [속도 제한](llm-gateway-rate-limit-policies.md), [예산 정책](https://docs.langchain.com/langsmith/llm-gateway-spend-policies)이 Decisions 요청에 적용되며, 토큰 사용량은 지출 상한에 집계됩니다. 게이트웨이는 각 요청을 LangSmith에 추적하며, 요청을 입력으로, 답변과 토큰 사용량을 출력으로 기록합니다.
+게이트웨이 [접근](llm-gateway-model-access-policies.md), [속도 제한](llm-gateway-rate-limit-policies.md), [예산 정책](llm-gateway-spend-policies.md)이 Decisions 요청에 적용되며, 토큰 사용량은 지출 상한에 집계됩니다. 게이트웨이는 각 요청을 LangSmith에 추적하며, 요청을 입력으로, 답변과 토큰 사용량을 출력으로 기록합니다.
 
 ## Gemini Decisions 사용하기
 

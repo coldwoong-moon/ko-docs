@@ -387,7 +387,7 @@ Docker v23.0은 이제 기본적으로 BuildKit을 사용하여 Linux 이미지�
 
 Buildx 구성 요소는 `.deb` 또는 `.rpm` 패키지를 사용하여 `docker` CLI를 설치할 때 자동으로 설치되며, 정적으로 링크된 바이너리는 `download.docker.com`과 Docker Hub의 [`docker/buildx-bin` 이미지](https://hub.docker.com/r/docker/buildx-bin)를 통해 제공됩니다. Buildx 구성 요소 설치에 대한 자세한 안내는 [Buildx 절](../build/concepts/overview.md#install-buildx)을 참고하세요.
 
-이 릴리스는 Linux 이미지용 클래식("레거시") 빌더의 사용 중단 주기가 시작됨을 의미합니다. 클래식 빌더에서는 (버그 수정을 제외하고) 더 이상 활발한 개발이 이루어지지 않습니다. BuildKit 개발은 5년 전에 시작되었고, Docker 18.09부터 "실험적" 단계를 벗어났으며, 이미 [Docker Desktop](https://docs.docker.com/desktop/previous-versions/3.x-mac/#docker-desktop-320)의 기본 빌더입니다. BuildKit은 일반적으로 사용하기에 안정적이라고 확신하지만 동작에 일부 변경이 있을 수 있습니다. BuildKit에서 문제가 발생하면 [GitHub의 BuildKit 이슈 트래커](https://github.com/moby/buildkit/){:target="_blank" rel="noopener" class="_"}에 문제를 보고해 주시기 바랍니다.
+이 릴리스는 Linux 이미지용 클래식("레거시") 빌더의 사용 중단 주기가 시작됨을 의미합니다. 클래식 빌더에서는 (버그 수정을 제외하고) 더 이상 활발한 개발이 이루어지지 않습니다. BuildKit 개발은 5년 전에 시작되었고, Docker 18.09부터 "실험적" 단계를 벗어났으며, 이미 [Docker Desktop](../desktop/previous-versions/3.x-mac.md#docker-desktop-320)의 기본 빌더입니다. BuildKit은 일반적으로 사용하기에 안정적이라고 확신하지만 동작에 일부 변경이 있을 수 있습니다. BuildKit에서 문제가 발생하면 [GitHub의 BuildKit 이슈 트래커](https://github.com/moby/buildkit/){:target="_blank" rel="noopener" class="_"}에 문제를 보고해 주시기 바랍니다.
 
 > Windows 이미지 빌드를 위한 클래식 빌더
 >

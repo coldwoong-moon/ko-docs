@@ -408,7 +408,7 @@ def test_really_cool_feature():
 
 - 이름이 `def test_*`이고 픽스처나 매개변수인 인수*만* 받는 함수형 테스트를 씁니다.
 - 스칼라와 참/거짓을 테스트할 때는 단순한 `assert`를 사용합니다
-- [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")와 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 결과를 비교할 때는 각각 `tm.assert_series_equal(result, expected)`와 `tm.assert_frame_equal(result, expected)`를 사용합니다.
+- [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")와 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 결과를 비교할 때는 각각 `tm.assert_series_equal(result, expected)`와 `tm.assert_frame_equal(result, expected)`를 사용합니다.
 - 여러 경우를 테스트할 때는 [@pytest.mark.parameterize](https://docs.pytest.org/en/latest/how-to/parametrize.html)를 사용합니다.
 - 테스트 케이스가 실패할 것으로 예상되면 [pytest.mark.xfail](https://docs.pytest.org/en/latest/reference/reference.html?#pytest.mark.xfail)을 사용합니다.
 - 테스트 케이스가 절대 통과할 것으로 예상되지 않으면 [pytest.mark.skip](https://docs.pytest.org/en/latest/reference/reference.html?#pytest.mark.skip)을 사용합니다.

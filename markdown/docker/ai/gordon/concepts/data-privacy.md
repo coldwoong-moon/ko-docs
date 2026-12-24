@@ -2,7 +2,7 @@
 
 # 데이터 개인정보 보호와 Gordon
 
-**요구 사항:** Docker Desktop [4.74.0](https://docs.docker.com/desktop/release-notes/#4740) 이상
+**요구 사항:** Docker Desktop [4.74.0](../../../desktop/release-notes.md#4740) 이상
 
 이 페이지에서는 Gordon이 접근하는 데이터, 데이터가 사용되는 방식, 마련되어 있는 개인정보 보호 조치를 설명합니다.
 

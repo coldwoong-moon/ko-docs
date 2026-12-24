@@ -12,14 +12,14 @@ NumPy 배열은 원시 배열 데이터(이제부터 데이터 버퍼라고 부�
 4. 각 차원에서 요소 사이의 간격([stride](../glossary.md#term-stride)). 요소 크기의 배수일 필요는 없습니다.
 5. 데이터의 바이트 순서(네이티브 바이트 순서가 아닐 수도 있음).
 6. 버퍼가 읽기 전용인지 여부.
-7. 기본 데이터 요소의 해석에 대한 ([`dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)") 객체를 통한) 정보. 기본 데이터 요소는 int나 float처럼 간단할 수도 있고, 복합 객체(예: [구조체와 비슷한 것](../glossary.md#term-structured-data-type)), 고정 문자 필드, Python 객체 포인터일 수도 있습니다.
+7. 기본 데이터 요소의 해석에 대한 ([`dtype`](../reference/generated/numpy.dtype.md#numpy.dtype "numpy.dtype") 객체를 통한) 정보. 기본 데이터 요소는 int나 float처럼 간단할 수도 있고, 복합 객체(예: [구조체와 비슷한 것](../glossary.md#term-structured-data-type)), 고정 문자 필드, Python 객체 포인터일 수도 있습니다.
 8. 배열을 [C 순서](../glossary.md#term-C-order)로 해석할지 [Fortran 순서](../glossary.md#term-Fortran-order)로 해석할지 여부.
 
 이러한 구성 덕분에 배열을 매우 유연하게 사용할 수 있습니다. 가능한 일 하나는 메타데이터를 간단히 변경해 배열 버퍼의 해석을 바꾸는 것입니다. 배열의 바이트 순서를 바꾸는 것은 데이터를 재배치하지 않는 간단한 변경입니다. 배열의 [형상](../glossary.md#term-shape)은 데이터 버퍼를 전혀 바꾸지 않고 데이터를 복사하지도 않으면서 매우 쉽게 변경할 수 있습니다.
 
 또 가능한 일 하나는, 같은 데이터 버퍼를 사용하는 새 배열 메타데이터 객체를 만들어, 버퍼를 다르게 해석하지만(예: 다른 형상, 오프셋, 바이트 순서, 스트라이드 등) 같은 데이터 바이트를 공유하는 그 데이터 버퍼의 새 [뷰](../glossary.md#term-view)를 만드는 것입니다. [슬라이싱](../../python/glossary.md#term-slice "(in Python v3.15)")처럼 NumPy의 많은 연산이 바로 이렇게 합니다. 전치 같은 다른 연산은 배열 안에서 데이터 요소를 옮기지 않고, 형상과 스트라이드에 대한 정보를 변경해 배열의 인덱싱은 바뀌지만 배열의 데이터는 움직이지 않습니다.
 
-보통 배열 메타데이터는 새롭지만 데이터 버퍼는 같은 이러한 버전은 데이터 버퍼에 대한 새 뷰입니다. [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)") 객체는 다르지만 같은 데이터 버퍼를 사용합니다. 그래서 정말로 데이터 버퍼의 새롭고 독립적인 사본을 만들고 싶다면 [`copy`](https://numpy.org/doc/2.5/reference/generated/numpy.copy.html#numpy.copy "(numpyref에서)") 메서드를 사용해 복사를 강제해야 합니다.
+보통 배열 메타데이터는 새롭지만 데이터 버퍼는 같은 이러한 버전은 데이터 버퍼에 대한 새 뷰입니다. [`ndarray`](../reference/generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray") 객체는 다르지만 같은 데이터 버퍼를 사용합니다. 그래서 정말로 데이터 버퍼의 새롭고 독립적인 사본을 만들고 싶다면 [`copy`](../reference/generated/numpy.copy.md#numpy.copy "numpy.copy") 메서드를 사용해 복사를 강제해야 합니다.
 
 배열에 대한 새 뷰는 데이터 버퍼의 객체 참조 카운트가 증가한다는 것을 의미합니다. 원래 배열 객체를 없애더라도 그에 대한 다른 뷰가 여전히 존재한다면 데이터 버퍼는 제거되지 않습니다.
 

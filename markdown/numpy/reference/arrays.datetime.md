@@ -135,7 +135,7 @@ array(['1970-01-01T00:00:00.000', '2020-01-01T00:00:00.000'],
       dtype='datetime64[ms]')
 ```
 
-datetime 타입은 많은 일반적인 NumPy 함수와 함께 동작합니다. 예를 들어 [`arange`](https://numpy.org/doc/2.5/reference/generated/numpy.arange.html#numpy.arange "(numpyref에서)")를 사용하여 날짜의 범위를 생성할 수 있습니다.
+datetime 타입은 많은 일반적인 NumPy 함수와 함께 동작합니다. 예를 들어 [`arange`](generated/numpy.arange.md#numpy.arange "numpy.arange")를 사용하여 날짜의 범위를 생성할 수 있습니다.
 
 예
 
@@ -247,7 +247,7 @@ np.datetime64('NaT', 'D')
 
 특별하게 취급되는 시간 간격 단위가 두 개(‘Y’ 년과 ‘M’ 월) 있는데, 이들이 나타내는 시간의 양은 사용되는 시점에 따라 달라지기 때문입니다. 시간 간격의 일 단위는 24시간과 같지만, 월과 년 단위는 ‘unsafe’ 캐스팅을 사용하지 않고는 일로 직접 변환할 수 없습니다.
 
-[`numpy.ndarray.astype`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.astype.html#numpy.ndarray.astype "(numpyref에서)") 메서드를 사용하여 월/년을 일로 안전하지 않게(unsafe) 변환할 수 있습니다. 이 변환은 400년 윤년 주기에서 평균값을 계산하는 방식을 따릅니다.
+[`numpy.ndarray.astype`](generated/numpy.ndarray.astype.md#numpy.ndarray.astype "numpy.ndarray.astype") 메서드를 사용하여 월/년을 일로 안전하지 않게(unsafe) 변환할 수 있습니다. 이 변환은 400년 윤년 주기에서 평균값을 계산하는 방식을 따릅니다.
 
 예
 

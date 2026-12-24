@@ -374,15 +374,15 @@ D3 JavaScript 라이브러리로 그리기와 Cuthill-McKee 알고리즘으로 �
 
 다음은 이제 기본적으로 (리스트 대신) 딕셔너리를 반환하며 with_labels 키워드가 제거되었습니다.
 
-> - [`Graph.degree()`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.degree.html),
+> - [`Graph.degree()`](../reference/classes/generated/networkx.Graph.degree.md#networkx.Graph.degree "networkx.Graph.degree"),
 >   [`MultiGraph.degree()`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.MultiGraph.degree.html),
 >   [`DiGraph.degree()`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.degree.html),
->   [`DiGraph.in_degree()`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.in_degree.html),
->   [`DiGraph.out_degree()`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.out_degree.html),
+>   [`DiGraph.in_degree()`](../reference/classes/generated/networkx.DiGraph.in_degree.md#networkx.DiGraph.in_degree "networkx.DiGraph.in_degree"),
+>   [`DiGraph.out_degree()`](../reference/classes/generated/networkx.DiGraph.out_degree.md#networkx.DiGraph.out_degree "networkx.DiGraph.out_degree"),
 >   [`MultiDiGraph.degree()`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.MultiDiGraph.degree.html),
 >   [`MultiDiGraph.in_degree()`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.MultiDiGraph.in_degree.html),
 >   [`MultiDiGraph.out_degree()`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.MultiDiGraph.out_degree.html).
-> - `clustering()`,
+> - [`clustering()`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bipartite.cluster.clustering.html),
 >   [`triangles()`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cluster.triangles.html)
 > - [`node_clique_number()`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.clique.node_clique_number.html),
 >   [`number_of_cliques()`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.clique.number_of_cliques.html),

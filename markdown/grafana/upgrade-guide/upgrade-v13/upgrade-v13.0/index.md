@@ -9,9 +9,9 @@ Grafana 업그레이드는 하위 호환되므로 업그레이드 과정이 간�
 
 !!! note
 
-    일부 릴리스에는 호환성을 깨는 변경 사항이 있을 수 있습니다. 이러한 변경 사항은 모두 [새로운 기능](https://grafana.com/docs/grafana/latest/whatsnew/) 문서에 정리되어 있습니다.
+    일부 릴리스에는 호환성을 깨는 변경 사항이 있을 수 있습니다. 이러한 변경 사항은 모두 [새로운 기능](../../../whatsnew/index.md) 문서에 정리되어 있습니다.
 
-v9.2 이전의 Grafana 버전에 대해서는 [릴리스 노트](https://grafana.com/docs/grafana/latest/whatsnew/)에 추가 정보를 게시했습니다.
+v9.2 이전의 Grafana 버전에 대해서는 [릴리스 노트](../../../whatsnew/index.md)에 추가 정보를 게시했습니다.
 
 가능한 경우 풀 리퀘스트나 이슈 링크와 함께 모든 변경 사항을 [변경 로그](https://github.com/grafana/grafana/blob/main/CHANGELOG.md)에 나열합니다.
 
@@ -415,4 +415,4 @@ Terraform, API 또는 프로비저닝을 통해 사용자 지정 RBAC 역할을 
 
 Grafana가 업데이트나 삭제를 거부하여 역할이 멈춰 있다면, Terraform 또는 API 업데이트가 성공하기 전에 제거해야 하는 사용 중단된 권한이 역할에 포함되어 있을 수 있습니다. Grafana 지원팀에 도움을 요청하세요.
 
-자세한 예시와 문제 해결 방법은 [Grafana 13의 RBAC 동작 변경 사항](https://grafana.com/docs/grafana/latest/whatsnew/whats-new-in-v13/whats-new-in-v13-0/#rbac-behavior-changes-with-grafana-13)을 참고하세요.
+자세한 예시와 문제 해결 방법은 [Grafana 13의 RBAC 동작 변경 사항](../../../whatsnew/whats-new-in-v13/whats-new-in-v13-0.md#rbac-behavior-changes-with-grafana-13)을 참고하세요.

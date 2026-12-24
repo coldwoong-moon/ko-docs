@@ -73,11 +73,11 @@ Anthropic 모델에 대한 Chat Completions 요청처럼 클라이언트와 모�
 
 ### 라우팅된 모델 확인하기
 
-요청이 [모델 라우트](https://docs.langchain.com/langsmith/llm-gateway-fallbacks)와 일치하면 게이트웨이는 호출하는 각 모델을 모델 접근 정책에 대해 확인합니다.
+요청이 [모델 라우트](llm-gateway-fallbacks.md)와 일치하면 게이트웨이는 호출하는 각 모델을 모델 접근 정책에 대해 확인합니다.
 
 - **요청된 모델**: 게이트웨이는 모델을 호출하기 전에 요청의 모델 ID를 확인합니다. 정책이 이를 차단하면 요청은 `403`으로 실패하고 폴백은 실행되지 않습니다.
 - **모델 별칭**: 게이트웨이는 `alias/<name>` ID 자체를 확인하지 않습니다. 모델 접근 정책에는 별칭 항목이 없습니다.
-- **라우트 모델**: 각 폴백 모델이나 가중 모델은 게이트웨이가 호출할 때 확인됩니다. 제공자 모델은 정책에 해당 제공자가 있어야 하고, 저장된 모델 구성은 **Model configurations** 제공자가 있어야 합니다. 차단된 모델은 라우트에 `403`을 반환하며, `403`이 라우트의 [폴백 트리거](https://docs.langchain.com/langsmith/llm-gateway-fallbacks#chain-components) 중 하나일 때만 다음 모델로 넘어갑니다. 그렇지 않으면 클라이언트가 `403`을 받습니다.
+- **라우트 모델**: 각 폴백 모델이나 가중 모델은 게이트웨이가 호출할 때 확인됩니다. 제공자 모델은 정책에 해당 제공자가 있어야 하고, 저장된 모델 구성은 **Model configurations** 제공자가 있어야 합니다. 차단된 모델은 라우트에 `403`을 반환하며, `403`이 라우트의 [폴백 트리거](llm-gateway-fallbacks.md#chain-components) 중 하나일 때만 다음 모델로 넘어갑니다. 그렇지 않으면 클라이언트가 `403`을 받습니다.
 
 ## 모델 접근 정책 만들기
 
@@ -96,7 +96,7 @@ Anthropic 모델에 대한 Chat Completions 요청처럼 클라이언트와 모�
 ## 함께 보기
 
 - [Simulator에서 요청 실행하기](llm-gateway-first-request.md#run-a-request-in-the-simulator): 정책이 차단하는 모델을 요청하여 정책을 테스트합니다.
-- [지출 정책](https://docs.langchain.com/langsmith/llm-gateway-spend-policies): LLM 사용량에 비용 상한을 설정합니다.
+- [지출 정책](llm-gateway-spend-policies.md): LLM 사용량에 비용 상한을 설정합니다.
 - [속도 제한 정책](llm-gateway-rate-limit-policies.md): 요청 또는 토큰 처리량을 제한합니다.
-- [헤더 기반 정책](https://docs.langchain.com/langsmith/llm-gateway-header-policies): 특정 사용자 지정 요청 헤더 값을 가진 요청으로 정책을 좁힙니다.
+- [헤더 기반 정책](llm-gateway-header-policies.md): 특정 사용자 지정 요청 헤더 값을 가진 요청으로 정책을 좁힙니다.
 - [데이터 정책](llm-gateway-data-policy.md): 데이터 보호 정책을 추가합니다.

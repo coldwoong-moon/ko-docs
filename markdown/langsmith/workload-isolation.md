@@ -20,7 +20,7 @@ LangSmith는 조직, 워크스페이스, 에이전트, 리소스로 이루어진
 LangSmith 권한 시스템은 [리소스 계층 구조](administration-overview.md#resource-hierarchy)를 기반으로 합니다.
 
 - [역할 기반 접근 제어(RBAC)](rbac.md)를 사용하면 사용자 권한의 범위가 하나 이상의 워크스페이스로 지정되어 워크스페이스 간 격리가 적용됩니다.
-- 더 세분화된 [속성 기반 접근 제어](https://docs.langchain.com/langsmith/organization-workspace-operations#access-policies)(ABAC)를 사용하면 워크스페이스 안의 태그나 에이전트 같은 속성에 따라 접근을 추가로 제한하거나 부여할 수 있습니다. 예를 들어 ABAC를 사용하면 개발 리소스에만 또는 특정 에이전트와 연결된 리소스에만 접근하도록 제한할 수 있습니다.
+- 더 세분화된 [어트리뷰트 기반 접근 제어](organization-workspace-operations.md#access-policies)(ABAC)를 사용하면 워크스페이스 안의 태그나 에이전트 같은 속성에 따라 접근을 추가로 제한하거나 부여할 수 있습니다. 예를 들어 ABAC를 사용하면 개발 리소스에만 또는 특정 에이전트와 연결된 리소스에만 접근하도록 제한할 수 있습니다.
 
 ## 워크스페이스로 격리하기
 
@@ -76,11 +76,11 @@ graph LR
 ```
 
 - **장점:** 단일 워크스페이스를 사용하면 한 사업부에 속한 모든 리소스를 그 사업부 안에서 공유할 수 있습니다. 따라서 사업부 안에서 협업하고 반복 개선하기가 쉽습니다. 개발에서 프로덕션으로 승격하는 과정도 간단해집니다. 예를 들어 복사하거나 복제하지 않고 태그를 사용하여 같은 [프롬프트](prompt-context-hub.md#prompts)의 버전을 관리하고 프로덕션으로 승격할 수 있습니다.
-- **단점:** 개발, 테스트, 프로덕션 작업이 한 워크스페이스에 공존하므로 워크스페이스 범위의 [RBAC](rbac.md)만으로는 이를 분리할 수 없습니다. 환경은 별도로 유지해야 할 규칙 없이 에이전트의 트레이스를 나눕니다. [ABAC](https://docs.langchain.com/langsmith/organization-workspace-operations#access-policies)는 사용자가 개발 리소스에만 접근하도록 허용하는 것처럼 리소스 속성에 따라 접근을 제한하여 워크스페이스 안에서 더 세분화된 권한을 제공합니다.
+- **단점:** 개발, 테스트, 프로덕션 작업이 한 워크스페이스에 공존하므로 워크스페이스 범위의 [RBAC](rbac.md)만으로는 이를 분리할 수 없습니다. 환경은 별도로 유지해야 할 규칙 없이 에이전트의 트레이스를 나눕니다. [ABAC](organization-workspace-operations.md#access-policies)는 사용자가 개발 리소스에만 접근하도록 허용하는 것처럼 리소스 속성에 따라 접근을 제한하여 워크스페이스 안에서 더 세분화된 권한을 제공합니다.
 
 ## 에이전트로 격리하기
 
-이 모델에서는 여러 사업부가 조직 안에서 단일 워크스페이스를 공유합니다. 에이전트를 [ABAC](https://docs.langchain.com/langsmith/organization-workspace-operations#access-policies)와 함께 사용하여 리소스를 분리하고 접근을 관리합니다. 그 결과 [프롬프트](prompt-context-hub.md#prompts)와 [배포](deploy-overview.md) 같은 공유 리소스를 여러 사업부에서 재사용할 수 있습니다. [트레이스](observability-concepts.md#traces)와 [데이터세트](evaluation-concepts.md#datasets) 같은 민감한 리소스에 대한 접근은 이를 소유한 사업부로 제한됩니다.
+이 모델에서는 여러 사업부가 조직 안에서 단일 워크스페이스를 공유합니다. 에이전트를 [ABAC](organization-workspace-operations.md#access-policies)와 함께 사용하여 리소스를 분리하고 접근을 관리합니다. 그 결과 [프롬프트](prompt-context-hub.md#prompts)와 [배포](deploy-overview.md) 같은 공유 리소스를 여러 사업부에서 재사용할 수 있습니다. [트레이스](observability-concepts.md#traces)와 [데이터세트](evaluation-concepts.md#datasets) 같은 민감한 리소스에 대한 접근은 이를 소유한 사업부로 제한됩니다.
 
 ```mermaid
 graph LR

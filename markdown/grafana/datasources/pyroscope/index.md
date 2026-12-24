@@ -70,7 +70,7 @@ Pyroscope 데이터 소스를 사용하면 프로파일을 대시보드에 통�
 
 이 예제는 메모리 프로파일을 로그 및 메트릭 패널과 나란히 보여 주며, 관련 로그 및 메트릭과 함께 메모리 부족(OOM) 오류를 디버깅하는 데 도움이 됩니다.
 
-[Image: 대시보드](https://grafana.com/static/img/pyroscope/grafana-pyroscope-dashboard-2023-11-30.png)
+[그림: 대시보드](https://grafana.com/static/img/pyroscope/grafana-pyroscope-dashboard-2023-11-30.png)
 
 ## 트레이스에서 프로파일로 기능을 사용하여 트레이스와 프로파일 데이터 시각화하기
 
@@ -78,7 +78,7 @@ Pyroscope 데이터 소스와 Tempo 데이터 소스를 사용하여 프로파�
 
 트레이스와 프로파일을 결합하면 트레이스 스팬에 대해 사용 가능한 경우 세밀한 줄 수준의 상세 정보를 볼 수 있습니다. 이를 통해 특정 요청뿐만 아니라 애플리케이션에서 병목을 일으키는 정확한 함수까지 짚어 낼 수 있습니다.
 
-[Image: trace-profiler-view](https://grafana.com/static/img/pyroscope/pyroscope-trace-profiler-view-2023-11-30.png)
+[그림: trace-profiler-view](https://grafana.com/static/img/pyroscope/pyroscope-trace-profiler-view-2023-11-30.png)
 
 자세한 내용은 [트레이스에서 프로파일로 설정하기](configure-traces-to-profiles/index.md)와 [스팬 프로파일로 추적과 프로파일링 연결하기](https://grafana.com/docs/pyroscope/latest/configure-client/trace-span-profiles/)를 참고하세요.
 

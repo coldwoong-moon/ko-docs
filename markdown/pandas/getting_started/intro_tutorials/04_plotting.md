@@ -34,7 +34,7 @@ In [2]: import matplotlib.pyplot as plt
 
   참고
 
-  `read_csv` 함수에 전달한 `index_col=0`과 `parse_dates=True` 매개변수는 각각 첫 번째(0번째) 열을 결과 `DataFrame`의 인덱스로 정의하고, 그 열의 날짜를 [`Timestamp`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.html#pandas.Timestamp "(pandasref에서)") 객체로 변환합니다.
+  `read_csv` 함수에 전달한 `index_col=0`과 `parse_dates=True` 매개변수는 각각 첫 번째(0번째) 열을 결과 `DataFrame`의 인덱스로 정의하고, 그 열의 날짜를 [`Timestamp`](../../reference/api/pandas.Timestamp.md#pandas.Timestamp "pandas.Timestamp") 객체로 변환합니다.
 
 - 데이터를 눈으로 빠르게 확인하고 싶습니다.
 
@@ -60,7 +60,7 @@ In [2]: import matplotlib.pyplot as plt
 
   ![../../../../../pandas/_images/04_airqual_paris.png.webp](../../../../pandas/_images/04_airqual_paris.png.webp)
 
-  특정 열을 그리려면 [데이터 부분 선택 튜토리얼](03_subset_data.md#min-tut-03-subset)의 선택 방법을 [`plot()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.plot.html#pandas.DataFrame.plot "(pandasref에서)") 메서드와 함께 사용합니다. 따라서 [`plot()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.plot.html#pandas.DataFrame.plot "(pandasref에서)") 메서드는 `Series`와 `DataFrame` 모두에서 동작합니다.
+  특정 열을 그리려면 [데이터 부분 선택 튜토리얼](03_subset_data.md#min-tut-03-subset)의 선택 방법을 [`plot()`](../../reference/api/pandas.DataFrame.plot.md#pandas.DataFrame.plot "pandas.DataFrame.plot") 메서드와 함께 사용합니다. 따라서 [`plot()`](../../reference/api/pandas.DataFrame.plot.md#pandas.DataFrame.plot "pandas.DataFrame.plot") 메서드는 `Series`와 `DataFrame` 모두에서 동작합니다.
 
 - 런던과 파리에서 측정한 \(NO_2\) 값을 눈으로 비교하고 싶습니다.
 

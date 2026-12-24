@@ -1,12 +1,12 @@
 <!-- 원문: https://numpy.org/doc/stable/user/basics.indexing.html | NumPy 2.5.5 | 라이선스: BSD-3-Clause | 번역 상태: 완료 -->
 
-# [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)") 인덱싱
+# [`ndarray`](../reference/generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray") 인덱싱
 
 더 보기
 
 [인덱싱 루틴](../reference/routines.indexing.md#routines-indexing)
 
-[`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")는 표준 Python `x[obj]` 구문을 사용해 인덱싱할 수 있으며, 여기서 *x*는 배열이고 *obj*는 선택 객체입니다. *obj*에 따라 기본 인덱싱, 고급 인덱싱, 필드 접근이라는 여러 종류의 인덱싱을 사용할 수 있습니다.
+[`ndarray`](../reference/generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")는 표준 Python `x[obj]` 구문을 사용해 인덱싱할 수 있으며, 여기서 *x*는 배열이고 *obj*는 선택 객체입니다. *obj*에 따라 기본 인덱싱, 고급 인덱싱, 필드 접근이라는 여러 종류의 인덱싱을 사용할 수 있습니다.
 
 다음 예제 대부분은 배열의 데이터를 참조할 때의 인덱싱 사용법을 보여 줍니다. 이 예제들은 배열에 대입할 때도 똑같이 동작합니다. 대입이 동작하는 방식에 대한 구체적인 예제와 설명은 [인덱싱된 배열에 값 대입하기](#assigning-values-to-indexed-arrays)를 참고하세요.
 
@@ -155,7 +155,7 @@ array([[0, 1, 2, 3, 4],
 
 ## 고급 인덱싱
 
-고급 인덱싱은 선택 객체 *obj*가 튜플이 아닌 시퀀스 객체, (데이터 타입이 정수 또는 bool인) [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)"), 또는 적어도 하나의 시퀀스 객체나 (데이터 타입이 정수 또는 bool인) ndarray가 있는 튜플일 때 일어납니다. 고급 인덱싱에는 정수와 불리언의 두 가지 유형이 있습니다.
+고급 인덱싱은 선택 객체 *obj*가 튜플이 아닌 시퀀스 객체, (데이터 타입이 정수 또는 bool인) [`ndarray`](../reference/generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray"), 또는 적어도 하나의 시퀀스 객체나 (데이터 타입이 정수 또는 bool인) ndarray가 있는 튜플일 때 일어납니다. 고급 인덱싱에는 정수와 불리언의 두 가지 유형이 있습니다.
 
 고급 인덱싱은 항상 데이터의 *사본*을 반환합니다([뷰](../glossary.md#term-view)를 반환하는 기본 슬라이싱과 대조됩니다).
 
@@ -259,7 +259,7 @@ array([[ 0,  1,  2,  3,  4,  5,  6],
 array([1, 4, 5])
 ```
 
-위의 기본 슬라이싱과 비슷한 동작을 얻으려면 브로드캐스팅을 사용할 수 있습니다. 함수 [`ix_`](https://numpy.org/doc/2.5/reference/generated/numpy.ix_.html#numpy.ix_ "(numpyref에서)")가 이 브로드캐스팅에 도움이 됩니다. 이는 예제로 가장 잘 이해할 수 있습니다.
+위의 기본 슬라이싱과 비슷한 동작을 얻으려면 브로드캐스팅을 사용할 수 있습니다. 함수 [`ix_`](../reference/generated/numpy.ix_.md#numpy.ix_ "numpy.ix_")가 이 브로드캐스팅에 도움이 됩니다. 이는 예제로 가장 잘 이해할 수 있습니다.
 
 예
 
@@ -292,7 +292,7 @@ array([[ 0,  2],
        [ 9, 11]])
 ```
 
-이 브로드캐스팅은 함수 [`ix_`](https://numpy.org/doc/2.5/reference/generated/numpy.ix_.html#numpy.ix_ "(numpyref에서)")를 사용해서도 할 수 있습니다.
+이 브로드캐스팅은 함수 [`ix_`](../reference/generated/numpy.ix_.md#numpy.ix_ "numpy.ix_")를 사용해서도 할 수 있습니다.
 
 ```python
 >>> x[np.ix_(rows, columns)]
@@ -315,7 +315,7 @@ array([ 0, 11])
 
 ### 불리언 배열 인덱싱
 
-이 고급 인덱싱은 *obj*가 비교 연산자에서 반환될 수 있는 것과 같은 불리언 타입의 배열 객체일 때 일어납니다. 단일 불리언 인덱스 배열은 `x[obj.nonzero()]`와 사실상 동일하며, 여기서 위에 설명한 것처럼 [`obj.nonzero()`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.nonzero.html#numpy.ndarray.nonzero "(numpyref에서)")는 *obj*의 [`True`](../../python/builtins/constants.md#True "(in Python v3.15)") 요소를 나타내는 정수 인덱스 배열의 튜플(길이는 [`obj.ndim`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.ndim.html#numpy.ndarray.ndim "(numpyref에서)"))을 반환합니다. 다만 `obj.shape == x.shape`일 때는 더 빠릅니다.
+이 고급 인덱싱은 *obj*가 비교 연산자에서 반환될 수 있는 것과 같은 불리언 타입의 배열 객체일 때 일어납니다. 단일 불리언 인덱스 배열은 `x[obj.nonzero()]`와 사실상 동일하며, 여기서 위에 설명한 것처럼 [`obj.nonzero()`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.nonzero.html#numpy.ndarray.nonzero "(numpyref에서)")는 *obj*의 [`True`](../../python/builtins/constants.md#True "(in Python v3.15)") 요소를 나타내는 정수 인덱스 배열의 튜플(길이는 [`obj.ndim`](../reference/generated/numpy.ndarray.ndim.md#numpy.ndarray.ndim "numpy.ndarray.ndim"))을 반환합니다. 다만 `obj.shape == x.shape`일 때는 더 빠릅니다.
 
 `obj.ndim == x.ndim`이면 `x[obj]`는 *obj*의 [`True`](../../python/builtins/constants.md#True "(in Python v3.15)") 값에 대응하는 *x*의 요소로 채워진 1차원 배열을 반환합니다. 검색 순서는 C 스타일인 [행 우선](../glossary.md#term-row-major)입니다. *obj*의 형상이 *x*의 해당 차원과 일치하지 않으면, 그 값이 [`True`](../../python/builtins/constants.md#True "(in Python v3.15)")인지 [`False`](../../python/builtins/constants.md#False "(in Python v3.15)")인지와 관계없이 인덱스 오류가 발생합니다.
 
@@ -366,11 +366,11 @@ array([[0, 1],
        [1, 1]])
 ```
 
-여러 불리언 인덱싱 배열을 결합하거나 불리언을 정수 인덱싱 배열과 결합하는 것은 [`obj.nonzero()`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.nonzero.html#numpy.ndarray.nonzero "(numpyref에서)")에 빗대어 보면 가장 잘 이해할 수 있습니다. 함수 [`ix_`](https://numpy.org/doc/2.5/reference/generated/numpy.ix_.html#numpy.ix_ "(numpyref에서)")도 불리언 배열을 지원하며 뜻밖의 일 없이 동작합니다.
+여러 불리언 인덱싱 배열을 결합하거나 불리언을 정수 인덱싱 배열과 결합하는 것은 [`obj.nonzero()`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.nonzero.html#numpy.ndarray.nonzero "(numpyref에서)")에 빗대어 보면 가장 잘 이해할 수 있습니다. 함수 [`ix_`](../reference/generated/numpy.ix_.md#numpy.ix_ "numpy.ix_")도 불리언 배열을 지원하며 뜻밖의 일 없이 동작합니다.
 
 예
 
-불리언 인덱싱을 사용해 합이 짝수인 모든 행을 선택합니다. 동시에 고급 정수 인덱스로 0번과 2번 열을 선택해야 합니다. [`ix_`](https://numpy.org/doc/2.5/reference/generated/numpy.ix_.html#numpy.ix_ "(numpyref에서)") 함수를 사용하면 다음과 같이 할 수 있습니다:
+불리언 인덱싱을 사용해 합이 짝수인 모든 행을 선택합니다. 동시에 고급 정수 인덱스로 0번과 2번 열을 선택해야 합니다. [`ix_`](../reference/generated/numpy.ix_.md#numpy.ix_ "numpy.ix_") 함수를 사용하면 다음과 같이 할 수 있습니다:
 
 ```python
 >>> x = np.array([[ 0,  1,  2],
@@ -467,7 +467,7 @@ array([[4, 5]])
 
 예
 
-`x.shape`가 (10, 20, 30, 40, 50)이고 `ind_1`과 `ind_2`를 형상 (2, 3, 4)로 브로드캐스트할 수 있다고 가정합시다. 그러면 `x[:, ind_1, ind_2]`의 형상은 (10, 2, 3, 4, 40, 50)입니다. X에서 형상이 (20, 30)인 부분 공간이 인덱스에서 나온 (2, 3, 4) 부분 공간으로 대체되었기 때문입니다. 그러나 `x[:, ind_1, :, ind_2]`의 형상은 (2, 3, 4, 10, 30, 50)입니다. 인덱싱 부분 공간을 넣을 모호하지 않은 위치가 없으므로 맨 앞에 덧붙이기 때문입니다. 언제든지 [`.transpose()`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.transpose.html#numpy.ndarray.transpose "(numpyref에서)")를 사용해 부분 공간을 원하는 곳으로 옮길 수 있습니다. 이 예제는 [`take`](https://numpy.org/doc/2.5/reference/generated/numpy.take.html#numpy.take "(numpyref에서)")로는 재현할 수 없다는 점에 유의하세요.
+`x.shape`가 (10, 20, 30, 40, 50)이고 `ind_1`과 `ind_2`를 형상 (2, 3, 4)로 브로드캐스트할 수 있다고 가정합시다. 그러면 `x[:, ind_1, ind_2]`의 형상은 (10, 2, 3, 4, 40, 50)입니다. X에서 형상이 (20, 30)인 부분 공간이 인덱스에서 나온 (2, 3, 4) 부분 공간으로 대체되었기 때문입니다. 그러나 `x[:, ind_1, :, ind_2]`의 형상은 (2, 3, 4, 10, 30, 50)입니다. 인덱싱 부분 공간을 넣을 모호하지 않은 위치가 없으므로 맨 앞에 덧붙이기 때문입니다. 언제든지 [`.transpose()`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.transpose.html#numpy.ndarray.transpose "(numpyref에서)")를 사용해 부분 공간을 원하는 곳으로 옮길 수 있습니다. 이 예제는 [`take`](../reference/generated/numpy.take.md#numpy.take "numpy.take")로는 재현할 수 없다는 점에 유의하세요.
 
 예
 
@@ -493,7 +493,7 @@ array([[22, 23],
 
 [구조화된 배열](basics.rec.md#structured-arrays)
 
-[`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)") 객체가 구조화된 배열이면 딕셔너리처럼 문자열로 배열을 인덱싱하여 배열의 [필드](../glossary.md#term-field)에 접근할 수 있습니다.
+[`ndarray`](../reference/generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray") 객체가 구조화된 배열이면 딕셔너리처럼 문자열로 배열을 인덱싱하여 배열의 [필드](../glossary.md#term-field)에 접근할 수 있습니다.
 
 `x['field-name']` 인덱싱은 배열에 대한 새 [뷰](../glossary.md#term-view)를 반환합니다. 이 뷰는 *x*와 형상이 같지만(필드가 부분 배열인 경우 제외) 데이터 타입이 `x.dtype['field-name']`이고 지정한 필드의 데이터만 들어 있습니다. [레코드 배열](../reference/arrays.classes.md#arrays-classes-rec) 스칼라도 이런 방식으로 “인덱싱”할 수 있습니다.
 

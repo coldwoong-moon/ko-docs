@@ -4,7 +4,7 @@
 
 !!! note
 
-    O11y-1 Flash는 현재 [비공개 미리 보기](https://grafana.com/docs/release-life-cycle/) 상태입니다.
+    O11y-1 Flash는 현재 [비공개 프리뷰](https://grafana.com/docs/release-life-cycle/) 상태입니다.
 
 O11y-1 Flash는 관측 가능성 에이전트가 어디서 시작해야 하는지, 즉 어떤 서비스가 중요한지, 어떤 신호가 있는지, 그 신호를 어떻게 사용하는지 파악하도록 돕는 270억 매개변수의 오픈 웨이트 모델입니다. 데이터 소스를 찾고, 대시보드를 만들고 편집하고, 텔레메트리를 쿼리하고, 여러 신호에 걸쳐 인시던트를 조사하고, 결과를 해석하고, 도구 오류에서 복구합니다. 사용자가 모델을 직접 서빙하고 [오픈 소스 Grafana MCP 서버](https://grafana.com/docs/grafana/latest/ai-tools/mcp/)를 통해 Grafana에 연결합니다.
 

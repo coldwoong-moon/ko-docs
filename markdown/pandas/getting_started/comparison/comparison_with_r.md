@@ -153,7 +153,7 @@ df <- data.frame(
 aggregate(x=df[, c("v1", "v2")], by=list(mydf2$by1, mydf2$by2), FUN = mean)
 ```
 
-[`groupby()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.groupby.html#pandas.DataFrame.groupby "(pandasref에서)") 메서드는 기본 R의 `aggregate` 함수와 비슷합니다.
+[`groupby()`](../../reference/api/pandas.DataFrame.groupby.md#pandas.DataFrame.groupby "pandas.DataFrame.groupby") 메서드는 기본 R의 `aggregate` 함수와 비슷합니다.
 
 ```ipython
 In [9]: df = pd.DataFrame(
@@ -206,7 +206,7 @@ s <- 0:4
 s %in% c(2,4)
 ```
 
-[`isin()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.isin.html#pandas.DataFrame.isin "(pandasref에서)") 메서드는 R의 `%in%` 연산자와 비슷합니다.
+[`isin()`](../../reference/api/pandas.DataFrame.isin.md#pandas.DataFrame.isin "pandas.DataFrame.isin") 메서드는 R의 `%in%` 연산자와 비슷합니다.
 
 ```ipython
 In [12]: s = pd.Series(np.arange(5), dtype=np.float32)
@@ -245,7 +245,7 @@ tapply(baseball$batting.average, baseball.example$team,
        max)
 ```
 
-pandas에서는 [`pivot_table()`](https://pandas.pydata.org/docs/reference/api/pandas.pivot_table.html#pandas.pivot_table "(pandasref에서)") 메서드로 이를 처리할 수 있습니다.
+pandas에서는 [`pivot_table()`](../../reference/api/pandas.pivot_table.md#pandas.pivot_table "pandas.pivot_table") 메서드로 이를 처리할 수 있습니다.
 
 ```ipython
 In [14]: import random
@@ -271,7 +271,7 @@ batting avg  0.352134  0.295327  0.397191  0.394457  0.396194
 
 ### [`subset`](https://stat.ethz.ch/R-manual/R-patched/library/base/html/subset.html)
 
-[`query()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.query.html#pandas.DataFrame.query "(pandasref에서)") 메서드는 기본 R의 `subset` 함수와 비슷합니다. R에서는 한 열의 값이 다른 열의 값보다 작은 `data.frame`의 행을 가져오고 싶을 수 있습니다.
+[`query()`](../../reference/api/pandas.DataFrame.query.md#pandas.DataFrame.query "pandas.DataFrame.query") 메서드는 기본 R의 `subset` 함수와 비슷합니다. R에서는 한 열의 값이 다른 열의 값보다 작은 `data.frame`의 행을 가져오고 싶을 수 있습니다.
 
 ```r
 df <- data.frame(a=rnorm(10), b=rnorm(10))
@@ -279,7 +279,7 @@ subset(df, a <= b)
 df[df$a <= df$b,]  # note the comma
 ```
 
-pandas에서 부분 선택을 하는 방법은 몇 가지가 있습니다. [`query()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.query.html#pandas.DataFrame.query "(pandasref에서)")를 사용하거나, 표준 불리언 인덱싱처럼 인덱스/슬라이스인 것처럼 표현식을 전달할 수 있습니다.
+pandas에서 부분 선택을 하는 방법은 몇 가지가 있습니다. [`query()`](../../reference/api/pandas.DataFrame.query.md#pandas.DataFrame.query "pandas.DataFrame.query")를 사용하거나, 표준 불리언 인덱싱처럼 인덱스/슬라이스인 것처럼 표현식을 전달할 수 있습니다.
 
 ```ipython
 In [18]: df = pd.DataFrame({"a": np.random.randn(10), "b": np.random.randn(10)})
@@ -395,7 +395,7 @@ ddply(df, .(month, week), summarize,
       sd = round(sd(x), 2))
 ```
 
-pandas에서 [`groupby()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.groupby.html#pandas.DataFrame.groupby "(pandasref에서)") 메서드를 사용한 동등한 표현식은 다음과 같습니다.
+pandas에서 [`groupby()`](../../reference/api/pandas.DataFrame.groupby.md#pandas.DataFrame.groupby "pandas.DataFrame.groupby") 메서드를 사용한 동등한 표현식은 다음과 같습니다.
 
 ```ipython
 In [25]: df = pd.DataFrame(
@@ -474,7 +474,7 @@ a <- as.list(c(1:4, NA))
 data.frame(melt(a))
 ```
 
-Python에서 이 리스트는 튜플의 리스트이므로, [`DataFrame()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 메서드가 이를 필요한 대로 데이터프레임으로 변환합니다.
+Python에서 이 리스트는 튜플의 리스트이므로, [`DataFrame()`](../../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 메서드가 이를 필요한 대로 데이터프레임으로 변환합니다.
 
 ```ipython
 In [30]: a = list(enumerate(list(range(1, 5)) + [np.nan]))
@@ -505,7 +505,7 @@ cheese <- data.frame(
 melt(cheese, id=c("first", "last"))
 ```
 
-Python에서는 [`melt()`](https://pandas.pydata.org/docs/reference/api/pandas.melt.html#pandas.melt "(pandasref에서)") 메서드가 R의 해당 기능에 대응합니다.
+Python에서는 [`melt()`](../../reference/api/pandas.melt.md#pandas.melt "pandas.melt") 메서드가 R의 해당 기능에 대응합니다.
 
 ```ipython
 In [32]: cheese = pd.DataFrame(
@@ -555,7 +555,7 @@ mdf <- melt(df, id=c("month", "week"))
 acast(mdf, week ~ month ~ variable, mean)
 ```
 
-Python에서 가장 좋은 방법은 [`pivot_table()`](https://pandas.pydata.org/docs/reference/api/pandas.pivot_table.html#pandas.pivot_table "(pandasref에서)")을 사용하는 것입니다.
+Python에서 가장 좋은 방법은 [`pivot_table()`](../../reference/api/pandas.pivot_table.md#pandas.pivot_table "pandas.pivot_table")을 사용하는 것입니다.
 
 ```ipython
 In [35]: df = pd.DataFrame(
@@ -605,7 +605,7 @@ dcast(df, Animal ~ FeedType, sum, fill=NaN)
 with(df, tapply(Amount, list(Animal, FeedType), sum))
 ```
 
-Python에서는 두 가지 방법으로 접근할 수 있습니다. 첫째, 위와 비슷하게 [`pivot_table()`](https://pandas.pydata.org/docs/reference/api/pandas.pivot_table.html#pandas.pivot_table "(pandasref에서)")을 사용합니다.
+Python에서는 두 가지 방법으로 접근할 수 있습니다. 첫째, 위와 비슷하게 [`pivot_table()`](../../reference/api/pandas.pivot_table.md#pandas.pivot_table "pandas.pivot_table")을 사용합니다.
 
 ```ipython
 In [38]: df = pd.DataFrame(
@@ -634,7 +634,7 @@ Animal2    2.0  13.0
 Animal3    6.0   NaN
 ```
 
-두 번째 방법은 [`groupby()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.groupby.html#pandas.DataFrame.groupby "(pandasref에서)") 메서드를 사용하는 것입니다.
+두 번째 방법은 [`groupby()`](../../reference/api/pandas.DataFrame.groupby.md#pandas.DataFrame.groupby "pandas.DataFrame.groupby") 메서드를 사용하는 것입니다.
 
 ```ipython
 In [40]: df.groupby(["Animal", "FeedType"])["Amount"].sum()

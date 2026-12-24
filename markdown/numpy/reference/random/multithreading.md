@@ -2,7 +2,7 @@
 
 # 멀티스레드 생성
 
-네 가지 핵심 분포(`random`, `standard_normal`, `standard_exponential`, `standard_gamma`)는 모두 `out` 키워드 인수를 사용해 기존 배열을 채울 수 있습니다. 기존 배열은 연속적이고 올바르게 동작하는 배열(쓰기 가능하고 정렬된 배열)이어야 합니다. 일반적인 상황에서는 `numpy.empty` 같은 일반 생성자로 만든 배열이 이 요구 사항을 충족합니다.
+네 가지 핵심 분포([`random`](generated/numpy.random.Generator.random.md#numpy.random.Generator.random "numpy.random.Generator.random"), [`standard_normal`](generated/numpy.random.Generator.standard_normal.md#numpy.random.Generator.standard_normal "numpy.random.Generator.standard_normal"), `standard_exponential`, `standard_gamma`)는 모두 `out` 키워드 인수를 사용해 기존 배열을 채울 수 있습니다. 기존 배열은 연속적이고 올바르게 동작하는 배열(쓰기 가능하고 정렬된 배열)이어야 합니다. 일반적인 상황에서는 [`numpy.empty`](../generated/numpy.empty.md#numpy.empty "numpy.empty") 같은 일반 생성자로 만든 배열이 이 요구 사항을 충족합니다.
 
 더 보기
 

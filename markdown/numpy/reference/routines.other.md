@@ -13,7 +13,7 @@
 
 |  |  |
 | --- | --- |
-| [`shares_memory`](https://numpy.org/doc/2.5/reference/generated/numpy.shares_memory.html#numpy.shares_memory "(numpyref에서)")(a, b, /[, max_work]) | 두 배열이 메모리를 공유하는지 판별합니다. |
+| [`shares_memory`](generated/numpy.shares_memory.md#numpy.shares_memory "numpy.shares_memory")(a, b, /[, max_work]) | 두 배열이 메모리를 공유하는지 판별합니다. |
 | [`may_share_memory`](https://numpy.org/doc/2.5/reference/generated/numpy.may_share_memory.html#numpy.may_share_memory "(numpyref에서)")(a, b, /[, max_work]) | 두 배열이 메모리를 공유할 가능성이 있는지 판별합니다 |
 
 ## 유틸리티

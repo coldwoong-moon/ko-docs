@@ -4,7 +4,7 @@
 
 |  |  |
 | --- | --- |
-| [`is_isomorphic`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.isomorphism.is_isomorphic.html)(G1, G2[, node_match, edge_match]) | 그래프 G1과 G2가 동형이면 True, 아니면 False를 반환합니다. |
+| [`is_isomorphic`](generated/networkx.algorithms.isomorphism.is_isomorphic.md#networkx.algorithms.isomorphism.is_isomorphic "networkx.algorithms.isomorphism.is_isomorphic")(G1, G2[, node_match, edge_match]) | 그래프 G1과 G2가 동형이면 True, 아니면 False를 반환합니다. |
 | [`could_be_isomorphic`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.isomorphism.could_be_isomorphic.html)(G1, G2, *[, properties]) | 그래프가 확실히 동형이 아니면 False를 반환합니다. |
 | [`fast_could_be_isomorphic`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.isomorphism.fast_could_be_isomorphic.html)(G1, G2) | 그래프가 확실히 동형이 아니면 False를 반환합니다. |
 | [`faster_could_be_isomorphic`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.isomorphism.faster_could_be_isomorphic.html)(G1, G2) | 그래프가 확실히 동형이 아니면 False를 반환합니다. |

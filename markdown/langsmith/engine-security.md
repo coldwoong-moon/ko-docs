@@ -59,7 +59,7 @@ Engine은 실행마다 추적하는 GitLab 프로젝트를 GitHub 저장소에 �
 
 각 워크스페이스의 머지 리퀘스트 웹훅에는 자체 URL과 시크릿이 있습니다. LangSmith는 전달마다 시크릿을 확인하며, 하나의 전달은 그 워크스페이스의 이슈만 업데이트할 수 있습니다.
 
-GitLab 연결과 연결 해제는 [감사 로그](https://docs.langchain.com/langsmith/audit-logs)에 `upsert_gitlab_connection`과 `delete_gitlab_connection`으로 기록됩니다.
+GitLab 연결과 연결 해제는 [감사 로그](audit-logs.md)에 `upsert_gitlab_connection`과 `delete_gitlab_connection`으로 기록됩니다.
 
 **Settings** > **Integrations** > **GitLab**에서 GitLab 연결을 해제하거나, GitLab에서 토큰을 폐기하거나 계정을 제거하면 언제든지 GitLab에 대한 Engine의 접근을 철회할 수 있습니다.
 
@@ -111,7 +111,7 @@ Engine은 LangSmith의 통제 환경에서 운영되며, 이 환경은 매년 SO
 - [Engine 알림](engine-notifications.md)
 - [트레이스에 민감한 데이터가 기록되지 않게 하기](mask-inputs-outputs.md)
 - [규정 준수를 위한 데이터 제거](data-purging-compliance.md)
-- [감사 로그](https://docs.langchain.com/langsmith/audit-logs)
+- [감사 로그](audit-logs.md)
 - [리전 FAQ](regions-faq.md)
 - [LangChain Trust Center](https://trust.langchain.com/)
 

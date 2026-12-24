@@ -26,7 +26,7 @@
 
     Agent Server 런타임이 제공하는 REST 엔드포인트로, 어시스턴트, 스레드, 실행, 크론 작업, 장기 메모리 저장소를 다룹니다.
 
-- **[컨트롤 플레인 API](https://docs.langchain.com/langsmith/api-ref-control-plane)**
+- **[컨트롤 플레인 API](api-ref-control-plane.md)**
 
     배포, 리비전, 리스너를 관리하는 REST 엔드포인트입니다.
 

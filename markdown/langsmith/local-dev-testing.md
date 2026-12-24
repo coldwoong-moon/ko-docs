@@ -50,7 +50,7 @@ flowchart LR
 1. **일상적인 개발**: 빠른 반복을 위해 `langgraph dev`를 사용합니다.
 1. **주기적인 검증**: 주요 변경 사항을 `langgraph up`으로 테스트합니다.
 1. **배포 전 확인**: `langgraph up --recreate`를 실행해 새로 빌드합니다.
-1. **배포**: [LangSmith UI](deployment-quickstart.md)나 [Control Plane API](https://docs.langchain.com/langsmith/api-ref-control-plane)를 통해 프로덕션으로 푸시합니다.
+1. **배포**: [LangSmith UI](deployment-quickstart.md)나 [Control Plane API](api-ref-control-plane.md)를 통해 프로덕션으로 푸시합니다.
 
 ## `langgraph dev`
 

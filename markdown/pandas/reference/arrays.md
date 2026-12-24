@@ -4,25 +4,25 @@
 
 ## 객체
 
-대부분의 데이터 타입에서 pandas는 [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)"), [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)"), [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 담기는 구체적인 객체로 NumPy 배열을 사용합니다.
+대부분의 데이터 타입에서 pandas는 [`Index`](api/pandas.Index.md#pandas.Index "pandas.Index"), [`Series`](api/pandas.Series.md#pandas.Series "pandas.Series"), [`DataFrame`](api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 담기는 구체적인 객체로 NumPy 배열을 사용합니다.
 
 일부 데이터 타입에서는 pandas가 NumPy의 타입 시스템을 확장합니다. 이러한 타입의 문자열 별칭은 [dtypes](../user_guide/basics.md#basics-dtypes)에서 찾을 수 있습니다.
 
 | 데이터 종류 | pandas 데이터 타입 | 스칼라 | 배열 |
 | --- | --- | --- | --- |
-| 시간대 인식 datetime | [`DatetimeTZDtype`](https://pandas.pydata.org/docs/reference/api/pandas.DatetimeTZDtype.html#pandas.DatetimeTZDtype "(pandasref에서)") | [`Timestamp`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.html#pandas.Timestamp "(pandasref에서)") | [날짜 시간](#api-arrays-datetime) |
-| 시간 차이 | (없음) | [`Timedelta`](https://pandas.pydata.org/docs/reference/api/pandas.Timedelta.html#pandas.Timedelta "(pandasref에서)") | [시간 차이](#api-arrays-timedelta) |
+| 시간대 인식 datetime | [`DatetimeTZDtype`](https://pandas.pydata.org/docs/reference/api/pandas.DatetimeTZDtype.html#pandas.DatetimeTZDtype "(pandasref에서)") | [`Timestamp`](api/pandas.Timestamp.md#pandas.Timestamp "pandas.Timestamp") | [날짜 시간](#api-arrays-datetime) |
+| 시간 차이 | (없음) | [`Timedelta`](api/pandas.Timedelta.md#pandas.Timedelta "pandas.Timedelta") | [시간 차이](#api-arrays-timedelta) |
 | Period(시간 범위) | [`PeriodDtype`](https://pandas.pydata.org/docs/reference/api/pandas.PeriodDtype.html#pandas.PeriodDtype "(pandasref에서)") | [`Period`](https://pandas.pydata.org/docs/reference/api/pandas.Period.html#pandas.Period "(pandasref에서)") | [기간](#api-arrays-period) |
 | 구간 | [`IntervalDtype`](https://pandas.pydata.org/docs/reference/api/pandas.IntervalDtype.html#pandas.IntervalDtype "(pandasref에서)") | [`Interval`](https://pandas.pydata.org/docs/reference/api/pandas.Interval.html#pandas.Interval "(pandasref에서)") | [구간](#api-arrays-interval) |
 | 널 허용 정수 | [`Int64Dtype`](https://pandas.pydata.org/docs/reference/api/pandas.Int64Dtype.html#pandas.Int64Dtype "(pandasref에서)"), … | (없음) | [널 허용 정수](#api-arrays-integer-na) |
 | 널 허용 부동소수점 | [`Float64Dtype`](https://pandas.pydata.org/docs/reference/api/pandas.Float64Dtype.html#pandas.Float64Dtype "(pandasref에서)"), … | (없음) | [널 허용 부동소수점](#api-arrays-float-na) |
-| 범주형 | [`CategoricalDtype`](https://pandas.pydata.org/docs/reference/api/pandas.CategoricalDtype.html#pandas.CategoricalDtype "(pandasref에서)") | (없음) | [범주형](#api-arrays-categorical) |
+| 범주형 | [`CategoricalDtype`](api/pandas.CategoricalDtype.md#pandas.CategoricalDtype "pandas.CategoricalDtype") | (없음) | [범주형](#api-arrays-categorical) |
 | 희소 | [`SparseDtype`](https://pandas.pydata.org/docs/reference/api/pandas.SparseDtype.html#pandas.SparseDtype "(pandasref에서)") | (없음) | [희소](#api-arrays-sparse) |
 | 문자열 | [`StringDtype`](https://pandas.pydata.org/docs/reference/api/pandas.StringDtype.html#pandas.StringDtype "(pandasref에서)") | [`str`](../../python/builtins/stdtypes.md#str "(in Python v3.15)") | [문자열](#api-arrays-string) |
 | 널 허용 불리언 | [`BooleanDtype`](https://pandas.pydata.org/docs/reference/api/pandas.BooleanDtype.html#pandas.BooleanDtype "(pandasref에서)") | [`bool`](../../python/builtins/functions.md#bool "(in Python v3.15)") | [널 허용 불리언](#api-arrays-bool) |
-| PyArrow | [`ArrowDtype`](https://pandas.pydata.org/docs/reference/api/pandas.ArrowDtype.html#pandas.ArrowDtype "(pandasref에서)") | Python 스칼라 또는 [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)") | [PyArrow](#api-arrays-arrow) |
+| PyArrow | [`ArrowDtype`](https://pandas.pydata.org/docs/reference/api/pandas.ArrowDtype.html#pandas.ArrowDtype "(pandasref에서)") | Python 스칼라 또는 [`NA`](api/pandas.NA.md#pandas.NA "pandas.NA") | [PyArrow](#api-arrays-arrow) |
 
-pandas와 서드파티 라이브러리는 NumPy의 타입 시스템을 확장할 수 있습니다([확장 타입](../development/extending.md#extending-extension-types) 참고). 최상위 [`array()`](https://pandas.pydata.org/docs/reference/api/pandas.array.html#pandas.array "(pandasref에서)") 메서드로 새 배열을 만들 수 있으며, 이 배열은 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)"), [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)")에 저장하거나 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 열로 저장할 수 있습니다.
+pandas와 서드파티 라이브러리는 NumPy의 타입 시스템을 확장할 수 있습니다([확장 타입](../development/extending.md#extending-extension-types) 참고). 최상위 [`array()`](https://pandas.pydata.org/docs/reference/api/pandas.array.html#pandas.array "(pandasref에서)") 메서드로 새 배열을 만들 수 있으며, 이 배열은 [`Series`](api/pandas.Series.md#pandas.Series "pandas.Series"), [`Index`](api/pandas.Index.md#pandas.Index "pandas.Index")에 저장하거나 [`DataFrame`](api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 열로 저장할 수 있습니다.
 
 |  |  |
 | --- | --- |
@@ -64,13 +64,13 @@ pandas와 서드파티 라이브러리는 NumPy의 타입 시스템을 확장할
 |  | (없음) | (없음) |
 |  | (없음) | (없음) |
 |  | (없음) | (없음) |
-|  | [`CategoricalDtype`](https://pandas.pydata.org/docs/reference/api/pandas.CategoricalDtype.html#pandas.CategoricalDtype "(pandasref에서)") | (없음) |
+|  | [`CategoricalDtype`](api/pandas.CategoricalDtype.md#pandas.CategoricalDtype "pandas.CategoricalDtype") | (없음) |
 
 참고
 
 pyarrow 기반 문자열 지원은 `pd.StringDtype("pyarrow")`와 `pd.ArrowDtype(pa.string())` 모두에서 제공됩니다. `pd.StringDtype("pyarrow")`는 아래의 [문자열 절](#api-arrays-string)에서 설명하며, 문자열 별칭 `"string[pyarrow]"`를 지정하면 반환됩니다. `pd.ArrowDtype(pa.string())`는 일반적으로 다른 타입의 [`ArrowDtype`](https://pandas.pydata.org/docs/reference/api/pandas.ArrowDtype.html#pandas.ArrowDtype "(pandasref에서)")과 상호 운용성이 더 좋습니다.
 
-[`arrays.ArrowExtensionArray`](https://pandas.pydata.org/docs/reference/api/pandas.arrays.ArrowExtensionArray.html#pandas.arrays.ArrowExtensionArray "(pandasref에서)")의 개별 값은 PyArrow 객체로 저장되지만, 스칼라는 데이터 타입에 해당하는 Python 스칼라로 **반환** 됩니다. 예를 들어 PyArrow int64는 Python int로 반환되고, 결측값은 [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")로 반환됩니다.
+[`arrays.ArrowExtensionArray`](https://pandas.pydata.org/docs/reference/api/pandas.arrays.ArrowExtensionArray.html#pandas.arrays.ArrowExtensionArray "(pandasref에서)")의 개별 값은 PyArrow 객체로 저장되지만, 스칼라는 데이터 타입에 해당하는 Python 스칼라로 **반환** 됩니다. 예를 들어 PyArrow int64는 Python int로 반환되고, 결측값은 [`NA`](api/pandas.NA.md#pandas.NA "pandas.NA")로 반환됩니다.
 
 |  |  |
 | --- | --- |
@@ -86,11 +86,11 @@ pyarrow 기반 문자열 지원은 `pd.StringDtype("pyarrow")`와 `pd.ArrowDtype
 
 NumPy는 시간대 인식 datetime을 기본적으로 표현할 수 없습니다. pandas는 시간대 비인식 값이나 시간대 인식 값을 담을 수 있는 확장 배열 [`arrays.DatetimeArray`](https://pandas.pydata.org/docs/reference/api/pandas.arrays.DatetimeArray.html#pandas.arrays.DatetimeArray "(pandasref에서)")로 이를 지원합니다.
 
-[`datetime.datetime`](../../python/library/datetime.md#datetime.datetime "(in Python v3.15)")의 서브클래스인 [`Timestamp`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.html#pandas.Timestamp "(pandasref에서)")는 시간대 비인식 또는 시간대 인식 datetime 데이터를 위한 pandas의 스칼라 타입입니다. [`NaT`](https://pandas.pydata.org/docs/reference/api/pandas.NaT.html#pandas.NaT "(pandasref에서)")는 datetime 데이터의 결측값입니다.
+[`datetime.datetime`](../../python/library/datetime.md#datetime.datetime "(in Python v3.15)")의 서브클래스인 [`Timestamp`](api/pandas.Timestamp.md#pandas.Timestamp "pandas.Timestamp")는 시간대 비인식 또는 시간대 인식 datetime 데이터를 위한 pandas의 스칼라 타입입니다. [`NaT`](https://pandas.pydata.org/docs/reference/api/pandas.NaT.html#pandas.NaT "(pandasref에서)")는 datetime 데이터의 결측값입니다.
 
 |  |  |
 | --- | --- |
-| [`Timestamp`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.html#pandas.Timestamp "(pandasref에서)")([ts_input, year, month, day, ...]) | python datetime.datetime 객체를 대체하는 pandas 객체입니다. |
+| [`Timestamp`](api/pandas.Timestamp.md#pandas.Timestamp "pandas.Timestamp")([ts_input, year, month, day, ...]) | python datetime.datetime 객체를 대체하는 pandas 객체입니다. |
 
 #### 프로퍼티
 
@@ -191,11 +191,11 @@ NumPy는 시간대 인식 datetime을 기본적으로 표현할 수 없습니다
 
 ### 시간 차이
 
-NumPy는 timedelta를 기본적으로 표현할 수 있습니다. pandas는 [`Timestamp`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.html#pandas.Timestamp "(pandasref에서)")와의 대칭을 위해 [`Timedelta`](https://pandas.pydata.org/docs/reference/api/pandas.Timedelta.html#pandas.Timedelta "(pandasref에서)")를 제공합니다. [`NaT`](https://pandas.pydata.org/docs/reference/api/pandas.NaT.html#pandas.NaT "(pandasref에서)")는 timedelta 데이터의 결측값입니다.
+NumPy는 timedelta를 기본적으로 표현할 수 있습니다. pandas는 [`Timestamp`](api/pandas.Timestamp.md#pandas.Timestamp "pandas.Timestamp")와의 대칭을 위해 [`Timedelta`](api/pandas.Timedelta.md#pandas.Timedelta "pandas.Timedelta")를 제공합니다. [`NaT`](https://pandas.pydata.org/docs/reference/api/pandas.NaT.html#pandas.NaT "(pandasref에서)")는 timedelta 데이터의 결측값입니다.
 
 |  |  |
 | --- | --- |
-| [`Timedelta`](https://pandas.pydata.org/docs/reference/api/pandas.Timedelta.html#pandas.Timedelta "(pandasref에서)")([value, unit]) | 두 날짜 또는 시간의 차이인 지속 시간을 나타냅니다. |
+| [`Timedelta`](api/pandas.Timedelta.md#pandas.Timedelta "pandas.Timedelta")([value, unit]) | 두 날짜 또는 시간의 차이인 지속 시간을 나타냅니다. |
 
 #### 프로퍼티
 
@@ -229,7 +229,7 @@ NumPy는 timedelta를 기본적으로 표현할 수 있습니다. pandas는 [`Ti
 | [`Timedelta.to_numpy`](https://pandas.pydata.org/docs/reference/api/pandas.Timedelta.to_numpy.html#pandas.Timedelta.to_numpy "(pandasref에서)")([dtype, copy]) | Timedelta를 NumPy timedelta64로 변환합니다. |
 | [`Timedelta.total_seconds`](https://pandas.pydata.org/docs/reference/api/pandas.Timedelta.total_seconds.html#pandas.Timedelta.total_seconds "(pandasref에서)")() | 지속 시간의 총 초 수입니다. |
 
-[`Timedelta`](https://pandas.pydata.org/docs/reference/api/pandas.Timedelta.html#pandas.Timedelta "(pandasref에서)")의 모음은 `TimedeltaArray`에 저장할 수 있습니다.
+[`Timedelta`](api/pandas.Timedelta.md#pandas.Timedelta "pandas.Timedelta")의 모음은 `TimedeltaArray`에 저장할 수 있습니다.
 
 |  |  |
 | --- | --- |
@@ -358,22 +358,22 @@ pandas는 시간 범위를 [`Period`](https://pandas.pydata.org/docs/reference/a
 
 ### 범주형
 
-pandas는 제한되고 고정된 값의 집합만 가질 수 있는 데이터를 표현하기 위한 사용자 정의 데이터 타입을 정의합니다. [`Categorical`](https://pandas.pydata.org/docs/reference/api/pandas.Categorical.html#pandas.Categorical "(pandasref에서)")의 dtype은 [`CategoricalDtype`](https://pandas.pydata.org/docs/reference/api/pandas.CategoricalDtype.html#pandas.CategoricalDtype "(pandasref에서)")으로 기술할 수 있습니다.
+pandas는 제한되고 고정된 값의 집합만 가질 수 있는 데이터를 표현하기 위한 사용자 정의 데이터 타입을 정의합니다. [`Categorical`](api/pandas.Categorical.md#pandas.Categorical "pandas.Categorical")의 dtype은 [`CategoricalDtype`](api/pandas.CategoricalDtype.md#pandas.CategoricalDtype "pandas.CategoricalDtype")으로 기술할 수 있습니다.
 
 |  |  |
 | --- | --- |
-| [`CategoricalDtype`](https://pandas.pydata.org/docs/reference/api/pandas.CategoricalDtype.html#pandas.CategoricalDtype "(pandasref에서)")([categories, ordered]) | 범주와 순서 여부를 가진 범주형 데이터를 위한 타입입니다. |
+| [`CategoricalDtype`](api/pandas.CategoricalDtype.md#pandas.CategoricalDtype "pandas.CategoricalDtype")([categories, ordered]) | 범주와 순서 여부를 가진 범주형 데이터를 위한 타입입니다. |
 
 |  |  |
 | --- | --- |
 | [`CategoricalDtype.categories`](https://pandas.pydata.org/docs/reference/api/pandas.CategoricalDtype.categories.html#pandas.CategoricalDtype.categories "(pandasref에서)") | 허용되는 고유한 범주를 담은 `Index`입니다. |
 | [`CategoricalDtype.ordered`](https://pandas.pydata.org/docs/reference/api/pandas.CategoricalDtype.ordered.html#pandas.CategoricalDtype.ordered "(pandasref에서)") | 범주에 순서 관계가 있는지를 나타냅니다. |
 
-범주형 데이터는 [`pandas.Categorical`](https://pandas.pydata.org/docs/reference/api/pandas.Categorical.html#pandas.Categorical "(pandasref에서)")에 저장할 수 있습니다.
+범주형 데이터는 [`pandas.Categorical`](api/pandas.Categorical.md#pandas.Categorical "pandas.Categorical")에 저장할 수 있습니다.
 
 |  |  |
 | --- | --- |
-| [`Categorical`](https://pandas.pydata.org/docs/reference/api/pandas.Categorical.html#pandas.Categorical "(pandasref에서)")(values[, categories, ordered, ...]) | 고전적인 R / S-plus 방식으로 범주형 변수를 나타냅니다. |
+| [`Categorical`](api/pandas.Categorical.md#pandas.Categorical "pandas.Categorical")(values[, categories, ordered, ...]) | 고전적인 R / S-plus 방식으로 범주형 변수를 나타냅니다. |
 
 범주와 정수 코드가 이미 있을 때는 대체 생성자인 [`Categorical.from_codes()`](https://pandas.pydata.org/docs/reference/api/pandas.Categorical.from_codes.html#pandas.Categorical.from_codes "(pandasref에서)")를 사용할 수 있습니다.
 
@@ -381,7 +381,7 @@ pandas는 제한되고 고정된 값의 집합만 가질 수 있는 데이터를
 | --- | --- |
 | [`Categorical.from_codes`](https://pandas.pydata.org/docs/reference/api/pandas.Categorical.from_codes.html#pandas.Categorical.from_codes "(pandasref에서)")(codes[, categories, ...]) | 코드와 범주 또는 dtype으로 Categorical 타입을 만듭니다. |
 
-dtype 정보는 [`Categorical`](https://pandas.pydata.org/docs/reference/api/pandas.Categorical.html#pandas.Categorical "(pandasref에서)")에서 확인할 수 있습니다
+dtype 정보는 [`Categorical`](api/pandas.Categorical.md#pandas.Categorical "pandas.Categorical")에서 확인할 수 있습니다
 
 |  |  |
 | --- | --- |
@@ -390,20 +390,20 @@ dtype 정보는 [`Categorical`](https://pandas.pydata.org/docs/reference/api/pan
 | [`Categorical.ordered`](https://pandas.pydata.org/docs/reference/api/pandas.Categorical.ordered.html#pandas.Categorical.ordered "(pandasref에서)") | 범주에 순서 관계가 있는지를 나타냅니다. |
 | [`Categorical.codes`](https://pandas.pydata.org/docs/reference/api/pandas.Categorical.codes.html#pandas.Categorical.codes "(pandasref에서)") | 이 범주형 인덱스의 범주 코드입니다. |
 
-`np.asarray(categorical)`은 배열 인터페이스를 구현하여 동작합니다. 이는 [`Categorical`](https://pandas.pydata.org/docs/reference/api/pandas.Categorical.html#pandas.Categorical "(pandasref에서)")을 다시 NumPy 배열로 변환하므로 범주와 순서 정보가 보존되지 않는다는 점에 유의하세요!
+`np.asarray(categorical)`은 배열 인터페이스를 구현하여 동작합니다. 이는 [`Categorical`](api/pandas.Categorical.md#pandas.Categorical "pandas.Categorical")을 다시 NumPy 배열로 변환하므로 범주와 순서 정보가 보존되지 않는다는 점에 유의하세요!
 
 |  |  |
 | --- | --- |
 | [`Categorical.__array__`](https://pandas.pydata.org/docs/reference/api/pandas.Categorical.__array__.html#pandas.Categorical.__array__ "(pandasref에서)")([dtype, copy]) | numpy 배열 인터페이스입니다. |
 
-[`Categorical`](https://pandas.pydata.org/docs/reference/api/pandas.Categorical.html#pandas.Categorical "(pandasref에서)")은 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")나 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 저장할 수 있습니다. dtype이 `category`인 Series를 만들려면 `cat = s.astype(dtype)` 또는 `Series(..., dtype=dtype)`를 사용합니다. 여기서 `dtype`은 다음 중 하나입니다
+[`Categorical`](api/pandas.Categorical.md#pandas.Categorical "pandas.Categorical")은 [`Series`](api/pandas.Series.md#pandas.Series "pandas.Series")나 [`DataFrame`](api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 저장할 수 있습니다. dtype이 `category`인 Series를 만들려면 `cat = s.astype(dtype)` 또는 `Series(..., dtype=dtype)`를 사용합니다. 여기서 `dtype`은 다음 중 하나입니다
 
 - 문자열 `'category'`
-- [`CategoricalDtype`](https://pandas.pydata.org/docs/reference/api/pandas.CategoricalDtype.html#pandas.CategoricalDtype "(pandasref에서)")의 인스턴스.
+- [`CategoricalDtype`](api/pandas.CategoricalDtype.md#pandas.CategoricalDtype "pandas.CategoricalDtype")의 인스턴스.
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")의 dtype이 [`CategoricalDtype`](https://pandas.pydata.org/docs/reference/api/pandas.CategoricalDtype.html#pandas.CategoricalDtype "(pandasref에서)")이면 `Series.cat`을 사용해 범주형 데이터를 변경할 수 있습니다. 자세한 내용은 [범주형 접근자](series.md#api-series-cat)을 참고하세요.
+[`Series`](api/pandas.Series.md#pandas.Series "pandas.Series")의 dtype이 [`CategoricalDtype`](api/pandas.CategoricalDtype.md#pandas.CategoricalDtype "pandas.CategoricalDtype")이면 `Series.cat`을 사용해 범주형 데이터를 변경할 수 있습니다. 자세한 내용은 [범주형 접근자](series.md#api-series-cat)을 참고하세요.
 
-[`Categorical`](https://pandas.pydata.org/docs/reference/api/pandas.Categorical.html#pandas.Categorical "(pandasref에서)")에서는 더 많은 메서드를 사용할 수 있습니다.
+[`Categorical`](api/pandas.Categorical.md#pandas.Categorical "pandas.Categorical")에서는 더 많은 메서드를 사용할 수 있습니다.
 
 |  |  |
 | --- | --- |
@@ -429,7 +429,7 @@ dtype 정보는 [`Categorical`](https://pandas.pydata.org/docs/reference/api/pan
 | --- | --- |
 | [`SparseDtype`](https://pandas.pydata.org/docs/reference/api/pandas.SparseDtype.html#pandas.SparseDtype "(pandasref에서)")([dtype, fill_value]) | `SparseArray`에 저장된 데이터를 위한 dtype입니다. |
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")에 희소 값이 있으면 `Series.sparse` 접근자를 사용해 희소 전용 어트리뷰트와 메서드에 접근할 수 있습니다. 자세한 내용은 [희소 접근자](series.md#api-series-sparse)와 [사용자 가이드](../user_guide/sparse.md#sparse)를 참고하세요.
+[`Series`](api/pandas.Series.md#pandas.Series "pandas.Series")에 희소 값이 있으면 `Series.sparse` 접근자를 사용해 희소 전용 어트리뷰트와 메서드에 접근할 수 있습니다. 자세한 내용은 [희소 접근자](series.md#api-series-sparse)와 [사용자 가이드](../user_guide/sparse.md#sparse)를 참고하세요.
 
 ### 문자열
 
@@ -444,7 +444,7 @@ dtype 정보는 [`Categorical`](https://pandas.pydata.org/docs/reference/api/pan
 | --- | --- |
 | [`StringDtype`](https://pandas.pydata.org/docs/reference/api/pandas.StringDtype.html#pandas.StringDtype "(pandasref에서)")([storage, na_value]) | 문자열 데이터를 위한 확장 dtype입니다. |
 
-`Series.str` 접근자는 [`arrays.StringArray`](https://pandas.pydata.org/docs/reference/api/pandas.arrays.StringArray.html#pandas.arrays.StringArray "(pandasref에서)")를 기반으로 하는 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")에서 사용할 수 있습니다. 자세한 내용은 [문자열 처리](series.md#api-series-str)을 참고하세요.
+`Series.str` 접근자는 [`arrays.StringArray`](https://pandas.pydata.org/docs/reference/api/pandas.arrays.StringArray.html#pandas.arrays.StringArray "(pandasref에서)")를 기반으로 하는 [`Series`](api/pandas.Series.md#pandas.Series "pandas.Series")에서 사용할 수 있습니다. 자세한 내용은 [문자열 처리](series.md#api-series-str)을 참고하세요.
 
 ### 널 허용 불리언
 

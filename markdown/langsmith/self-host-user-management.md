@@ -93,7 +93,7 @@ config:
 
 기본적으로 사용자는 모든 조직에서 개인용 액세스 토큰(PAT)을 만들 수 있습니다. 셀프 호스팅 고객의 관리자는 모든 조직에서 PAT 생성을 전역으로 비활성화하고 싶을 수 있습니다. 이 환경 변수를 사용하면 관리자가 인스턴스의 모든 조직에서 사용자가 새 PAT를 만들지 못하게 할 수 있습니다.
 
-대신 단일 조직의 PAT 생성을 비활성화하려면 [조직별 API 옵션](https://docs.langchain.com/langsmith/manage-organization-by-api#security-settings)을 참고하세요.
+대신 단일 조직의 PAT 생성을 비활성화하려면 [조직별 API 옵션](manage-organization-by-api.md#security-settings)을 참고하세요.
 
 #### 구성
 

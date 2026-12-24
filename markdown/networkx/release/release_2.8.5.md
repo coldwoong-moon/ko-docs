@@ -20,7 +20,7 @@ NetworkX는 복잡한 네트워크의 구조, 동역학, 기능을 생성하고 
 - Check that nodes have “pos” attribute in geometric_edges (#5707)
 - Correct louvain formula, solve infinite loops (#5713)
 - Add more comprehensive tests for pydot (#5792)
-- Compute `is_strongly_connected` lazily (#5793)
+- Compute [`is_strongly_connected`](../reference/algorithms/generated/networkx.algorithms.components.is_strongly_connected.md) lazily (#5793)
 - Compute [`is_weakly_connected`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.is_weakly_connected.html) lazily (#5795)
 - Updated astar docstring (#5797)
 - Fix typo in bipartite closeness_centrality and thought-o in tests (#5800)

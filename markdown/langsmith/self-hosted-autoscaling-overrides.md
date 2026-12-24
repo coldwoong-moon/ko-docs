@@ -121,11 +121,11 @@ images:
 
 ## API 동작과 예제
 
-[컨트롤 플레인 API](https://docs.langchain.com/langsmith/api-ref-control-plane)는 재정의 필드에 다음 규칙을 적용합니다.
+[컨트롤 플레인 API](api-ref-control-plane.md)는 재정의 필드에 다음 규칙을 적용합니다.
 
 - **전부 아니면 전무**: 재정의 필드 중 하나라도 null이 아닌 값으로 설정하면 [필드 레퍼런스](#field-reference)의 설명대로 여덟 개를 모두 설정하세요. 불완전한 요청은 누락되거나 유효하지 않은 필드 목록과 함께 `400`을 반환합니다.
 - **기능 꺼짐**: `POST /v2/deployments`와 `POST /v2/deployments/{deployment_id}/revisions`는 null이 아닌 재정의 필드를 거부합니다. `PATCH /v2/deployments/{deployment_id}`는 저장된 값과 다른 재정의 값을 거부합니다. 둘 다 `400`(`Scaling overrides (...) are not enabled on this control plane`)을 반환합니다. `PATCH`는 저장된 값을 변경 없이 다시 보내거나, 여덟 개의 필드를 모두 `null`로 설정해 지울 수 있습니다.
-- **`PATCH`는 전체 `resource_spec`을 대체합니다**: 생략한 필드는 Redis와 PostgreSQL 크기, `volumes`, `volume_mounts`, `sidecars`, `service_account_name`을 포함해 기본값으로 재설정됩니다. 자세한 내용은 [리소스 사양](https://docs.langchain.com/langsmith/api-ref-control-plane#resource-spec)을 참고하세요.
+- **`PATCH`는 전체 `resource_spec`을 대체합니다**: 생략한 필드는 Redis와 PostgreSQL 크기, `volumes`, `volume_mounts`, `sidecars`, `service_account_name`을 포함해 기본값으로 재설정됩니다. 자세한 내용은 [리소스 사양](api-ref-control-plane.md#resource-spec)을 참고하세요.
 
 `PATCH`로 기존 배포에 재정의를 추가하려면 다음과 같이 하세요.
 
@@ -223,4 +223,4 @@ curl -sS https://<host>/api/v1/info | jq '.instance_flags.lgp_scaling_overrides_
 - [Agent Server 호스팅 활성화하기](enable-self-hosted-agent-server.md)
 - [확장을 위한 Agent Server 구성하기](agent-server-scale.md)
 - [셀프 호스팅 플랫폼 기능](https://docs.langchain.com/langsmith/self-hosted-platform-features)
-- [컨트롤 플레인 API](https://docs.langchain.com/langsmith/api-ref-control-plane#resource-spec)
+- [컨트롤 플레인 API](api-ref-control-plane.md#resource-spec)

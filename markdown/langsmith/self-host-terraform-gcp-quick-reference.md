@@ -16,7 +16,7 @@ GKE의 셀프 호스팅 LangSmith를 위한 Make 타깃과 Terraform, kubectl, g
 | Fleet 애드온(독립형) | standalone-fleet-* API 서버, 도구 서버, 트리거 서버, 큐 | `make apply && make init-values && make deploy` |
 | Agent Server 호스팅 애드온 | host-backend, listener, operator | `make init-values && make deploy` |
 | Agent Builder 애드온(사용 중단됨) | tool-server, trigger-server | `make init-values && make deploy` |
-| Insights + Engine chat 애드온 | Insights 분석, [Engine chat](https://docs.langchain.com/langsmith/ask-engine) 에이전트 | `make init-values && make deploy` |
+| Insights + Engine chat 애드온 | Insights 분석, [Engine chat](ask-engine.md) 에이전트 | `make init-values && make deploy` |
 | SmithDB 애드온 | 메타스토어, 객체 저장소 버킷, 노드 풀, SmithDB 서비스 | `make apply && make init-values && make deploy` |
 | 샌드박스 애드온 | sandbox-host 노드 풀, JuiceFS 메타데이터 Redis | `make apply && make init-values && make deploy` |
 

@@ -277,7 +277,7 @@ TraceQL이 모든 시나리오에 적합한 것은 아닙니다. 예를 들면 �
 
     !!! caution
 
-        TraceQL 경보는 Grafana v12.1 이상에서 사용할 수 있으며 [비공개 미리 보기 기능](https://grafana.com/docs/release-life-cycle/)으로 지원됩니다.
+        TraceQL 경보는 Grafana v12.1 이상에서 사용할 수 있으며 [비공개 프리뷰 기능](https://grafana.com/docs/release-life-cycle/)으로 지원됩니다.
         엔지니어링 및 온콜 지원은 제공되지 않습니다. SLA도 제공되지 않습니다.
 
         TraceQL은 트레이스 데이터에서 직접 문제를 탐색하고 감지하는 데 강력할 수 있지만, **TraceQL을 사용한 경보는 아직 프로덕션 환경에서 사용해서는 안 됩니다**. 현재는 테스트와 실험 용도로 사용하세요.

@@ -6,24 +6,24 @@
 
 |  |  |
 | --- | --- |
-| [`degree_centrality`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.degree_centrality.html)(G) | 노드의 차수 중심성을 계산합니다. |
-| [`in_degree_centrality`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.in_degree_centrality.html)(G) | 노드의 진입 차수 중심성을 계산합니다. |
-| [`out_degree_centrality`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.out_degree_centrality.html)(G) | 노드의 진출 차수 중심성을 계산합니다. |
+| [`degree_centrality`](generated/networkx.algorithms.centrality.degree_centrality.md#networkx.algorithms.centrality.degree_centrality "networkx.algorithms.centrality.degree_centrality")(G) | 노드의 차수 중심성을 계산합니다. |
+| [`in_degree_centrality`](generated/networkx.algorithms.centrality.in_degree_centrality.md#networkx.algorithms.centrality.in_degree_centrality "networkx.algorithms.centrality.in_degree_centrality")(G) | 노드의 진입 차수 중심성을 계산합니다. |
+| [`out_degree_centrality`](generated/networkx.algorithms.centrality.out_degree_centrality.md#networkx.algorithms.centrality.out_degree_centrality "networkx.algorithms.centrality.out_degree_centrality")(G) | 노드의 진출 차수 중심성을 계산합니다. |
 
 ## 고유벡터
 
 |  |  |
 | --- | --- |
-| [`eigenvector_centrality`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.eigenvector_centrality.html)(G[, max_iter, tol, ...]) | 그래프 G의 고유벡터 중심성을 계산합니다. |
+| [`eigenvector_centrality`](generated/networkx.algorithms.centrality.eigenvector_centrality.md#networkx.algorithms.centrality.eigenvector_centrality "networkx.algorithms.centrality.eigenvector_centrality")(G[, max_iter, tol, ...]) | 그래프 G의 고유벡터 중심성을 계산합니다. |
 | [`eigenvector_centrality_numpy`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.eigenvector_centrality_numpy.html)(G[, weight, ...]) | 그래프 `G`의 고유벡터 중심성을 계산합니다. |
-| [`katz_centrality`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.katz_centrality.html)(G[, alpha, beta, max_iter, ...]) | 그래프 G에 있는 노드의 Katz 중심성을 계산합니다. |
+| [`katz_centrality`](generated/networkx.algorithms.centrality.katz_centrality.md#networkx.algorithms.centrality.katz_centrality "networkx.algorithms.centrality.katz_centrality")(G[, alpha, beta, max_iter, ...]) | 그래프 G에 있는 노드의 Katz 중심성을 계산합니다. |
 | [`katz_centrality_numpy`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.katz_centrality_numpy.html)(G[, alpha, beta, ...]) | 그래프 G의 Katz 중심성을 계산합니다. |
 
 ## 근접성
 
 |  |  |
 | --- | --- |
-| [`closeness_centrality`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.closeness_centrality.html)(G[, u, distance, ...]) | 노드의 근접 중심성을 계산합니다. |
+| [`closeness_centrality`](generated/networkx.algorithms.centrality.closeness_centrality.md#networkx.algorithms.centrality.closeness_centrality "networkx.algorithms.centrality.closeness_centrality")(G[, u, distance, ...]) | 노드의 근접 중심성을 계산합니다. |
 | [`incremental_closeness_centrality`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.incremental_closeness_centrality.html)(G, edge[, ...]) | 노드의 근접 중심성을 점진적으로 계산합니다. |
 
 ## 전류 흐름 근접성
@@ -37,9 +37,9 @@
 
 |  |  |
 | --- | --- |
-| [`betweenness_centrality`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.betweenness_centrality.html)(G[, k, normalized, ...]) | 노드의 최단 경로 매개 중심성을 계산합니다. |
+| [`betweenness_centrality`](generated/networkx.algorithms.centrality.betweenness_centrality.md#networkx.algorithms.centrality.betweenness_centrality "networkx.algorithms.centrality.betweenness_centrality")(G[, k, normalized, ...]) | 노드의 최단 경로 매개 중심성을 계산합니다. |
 | [`betweenness_centrality_subset`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.betweenness_centrality_subset.html)(G, sources, ...) | 노드 부분 집합의 매개 중심성을 계산합니다. |
-| [`edge_betweenness_centrality`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.edge_betweenness_centrality.html)(G[, k, ...]) | 간선의 매개 중심성을 계산합니다. |
+| [`edge_betweenness_centrality`](generated/networkx.algorithms.centrality.edge_betweenness_centrality.md#networkx.algorithms.centrality.edge_betweenness_centrality "networkx.algorithms.centrality.edge_betweenness_centrality")(G[, k, ...]) | 간선의 매개 중심성을 계산합니다. |
 | [`edge_betweenness_centrality_subset`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.edge_betweenness_centrality_subset.html)(G, ...[, ...]) | 노드 부분 집합에 대한 간선의 매개 중심성을 계산합니다. |
 
 ## 전류 흐름 매개성
@@ -88,7 +88,7 @@
 
 |  |  |
 | --- | --- |
-| [`harmonic_centrality`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.harmonic_centrality.html)(G[, nbunch, distance, ...]) | 노드의 조화 중심성을 계산합니다. |
+| [`harmonic_centrality`](generated/networkx.algorithms.centrality.harmonic_centrality.md#networkx.algorithms.centrality.harmonic_centrality "networkx.algorithms.centrality.harmonic_centrality")(G[, nbunch, distance, ...]) | 노드의 조화 중심성을 계산합니다. |
 
 ## 분산도
 

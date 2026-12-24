@@ -36,7 +36,7 @@ NetworkX를 위한 여러 가지 도우미입니다.
 
 |  |  |
 | --- | --- |
-| [`UnionFind.union`](https://networkx.org/documentation/stable/reference/generated/networkx.utils.union_find.UnionFind.union.html)(*objects) | 객체가 들어 있는 집합을 찾아 모두 병합합니다. |
+| [`UnionFind.union`](generated/networkx.utils.union_find.UnionFind.union.md#networkx.utils.union_find.UnionFind.union "networkx.utils.union_find.UnionFind.union")(*objects) | 객체가 들어 있는 집합을 찾아 모두 병합합니다. |
 
 ## 무작위 시퀀스 생성기
 

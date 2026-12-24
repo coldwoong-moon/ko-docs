@@ -4,7 +4,7 @@
 
 그래프의 *거리 폐포*(metric closure)는 각 간선 가중치가 원래 그래프에서 두 노드 사이의 최단 경로 거리에 해당하는 완전 그래프입니다.
 
-이 예제는 [`all_pairs_shortest_path_length()`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.all_pairs_shortest_path_length.html)를 사용해 구성한 *가중치 없는* 거리 폐포를 보여 줍니다. 여기서는 각 간선의 가중치를 1로 가정하므로, 거리는 노드 사이의 최소 홉 수에 해당합니다.
+이 예제는 [`all_pairs_shortest_path_length()`](../../reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.all_pairs_shortest_path_length.md#networkx.algorithms.shortest_paths.unweighted.all_pairs_shortest_path_length "networkx.algorithms.shortest_paths.unweighted.all_pairs_shortest_path_length")를 사용해 구성한 *가중치 없는* 거리 폐포를 보여 줍니다. 여기서는 각 간선의 가중치를 1로 가정하므로, 거리는 노드 사이의 최소 홉 수에 해당합니다.
 
 가중 그래프의 거리 폐포는 대신 [`all_pairs_dijkstra_path_length()`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.all_pairs_dijkstra_path_length.html)로 얻을 수 있습니다. 이 함수는 경로를 따라 간선 가중치의 최소 총합을 사용해 거리를 계산합니다.
 

@@ -273,7 +273,7 @@ LangSmith는 두 가지 대기열 방식을 지원합니다.
 
 ### 검토 창 사용자 지정하기
 
-사용자 지정 보기는 가운데 창의 기본 트레이스 보기를, 도구 호출이 없는 채팅 기록처럼 [Engine](https://docs.langchain.com/langsmith/ask-engine)에 설명한 표시로 대체합니다. 하나의 보기를 여러 대기열에서 사용할 수 있습니다. 자세한 내용은 [주석 대기열의 사용자 지정 보기 만들기](annotation-queue-custom-views.md)를 참고하세요.
+사용자 지정 보기는 가운데 창의 기본 트레이스 보기를, 도구 호출이 없는 채팅 기록처럼 [Engine](ask-engine.md)에 설명한 표시로 대체합니다. 하나의 보기를 여러 대기열에서 사용할 수 있습니다. 자세한 내용은 [주석 대기열의 사용자 지정 보기 만들기](annotation-queue-custom-views.md)를 참고하세요.
 
 ## 쌍별 주석 대기열
 

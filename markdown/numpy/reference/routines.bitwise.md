@@ -6,8 +6,8 @@
 
 |  |  |
 | --- | --- |
-| [`bitwise_and`](https://numpy.org/doc/2.5/reference/generated/numpy.bitwise_and.html#numpy.bitwise_and "(numpyref에서)") |  |
-| [`bitwise_or`](https://numpy.org/doc/2.5/reference/generated/numpy.bitwise_or.html#numpy.bitwise_or "(numpyref에서)") |  |
+| [`bitwise_and`](generated/numpy.bitwise_and.md#numpy.bitwise_and "numpy.bitwise_and") |  |
+| [`bitwise_or`](generated/numpy.bitwise_or.md#numpy.bitwise_or "numpy.bitwise_or") |  |
 | [`bitwise_xor`](https://numpy.org/doc/2.5/reference/generated/numpy.bitwise_xor.html#numpy.bitwise_xor "(numpyref에서)") |  |
 | [`invert`](https://numpy.org/doc/2.5/reference/generated/numpy.invert.html#numpy.invert "(numpyref에서)") |  |
 | [`bitwise_invert`](https://numpy.org/doc/2.5/reference/generated/numpy.bitwise_invert.html#numpy.bitwise_invert "(numpyref에서)") |  |

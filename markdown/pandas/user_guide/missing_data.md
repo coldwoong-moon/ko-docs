@@ -49,7 +49,7 @@ Out[5]:
 dtype: period[D]
 ```
 
-[`StringDtype`](https://pandas.pydata.org/docs/reference/api/pandas.StringDtype.html#pandas.StringDtype "(pandasref에서)"), [`Int64Dtype`](https://pandas.pydata.org/docs/reference/api/pandas.Int64Dtype.html#pandas.Int64Dtype "(pandasref에서)")(및 다른 비트 너비), [`Float64Dtype`](https://pandas.pydata.org/docs/reference/api/pandas.Float64Dtype.html#pandas.Float64Dtype "(pandasref에서)")(및 다른 비트 너비), [`BooleanDtype`](https://pandas.pydata.org/docs/reference/api/pandas.BooleanDtype.html#pandas.BooleanDtype "(pandasref에서)"), [`ArrowDtype`](https://pandas.pydata.org/docs/reference/api/pandas.ArrowDtype.html#pandas.ArrowDtype "(pandasref에서)")에는 [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)"). 이 타입들은 데이터의 원래 데이터 타입을 유지합니다. 타이핑 용도에는 `api.typing.NAType`을 사용하세요.
+[`StringDtype`](https://pandas.pydata.org/docs/reference/api/pandas.StringDtype.html#pandas.StringDtype "(pandasref에서)"), [`Int64Dtype`](https://pandas.pydata.org/docs/reference/api/pandas.Int64Dtype.html#pandas.Int64Dtype "(pandasref에서)")(및 다른 비트 너비), [`Float64Dtype`](https://pandas.pydata.org/docs/reference/api/pandas.Float64Dtype.html#pandas.Float64Dtype "(pandasref에서)")(및 다른 비트 너비), [`BooleanDtype`](https://pandas.pydata.org/docs/reference/api/pandas.BooleanDtype.html#pandas.BooleanDtype "(pandasref에서)"), [`ArrowDtype`](https://pandas.pydata.org/docs/reference/api/pandas.ArrowDtype.html#pandas.ArrowDtype "(pandasref에서)")에는 [`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA"). 이 타입들은 데이터의 원래 데이터 타입을 유지합니다. 타이핑 용도에는 `api.typing.NAType`을 사용하세요.
 
 ```ipython
 In [6]: pd.Series([1, 2], dtype="Int64").reindex([0, 1, 2])
@@ -67,7 +67,7 @@ Out[7]:
 dtype: bool[pyarrow]
 ```
 
-이러한 결측값을 감지하려면 [`isna()`](https://pandas.pydata.org/docs/reference/api/pandas.isna.html#pandas.isna "(pandasref에서)")나 [`notna()`](https://pandas.pydata.org/docs/reference/api/pandas.notna.html#pandas.notna "(pandasref에서)") 메서드를 사용하세요.
+이러한 결측값을 감지하려면 [`isna()`](../reference/api/pandas.isna.md#pandas.isna "pandas.isna")나 [`notna()`](../reference/api/pandas.notna.md#pandas.notna "pandas.notna") 메서드를 사용하세요.
 
 ```ipython
 In [8]: ser = pd.Series([pd.Timestamp("2020-01-01"), pd.NaT])
@@ -87,7 +87,7 @@ dtype: bool
 
 참고
 
-[`isna()`](https://pandas.pydata.org/docs/reference/api/pandas.isna.html#pandas.isna "(pandasref에서)")나 [`notna()`](https://pandas.pydata.org/docs/reference/api/pandas.notna.html#pandas.notna "(pandasref에서)")는 `None`도 결측값으로 간주합니다.
+[`isna()`](../reference/api/pandas.isna.md#pandas.isna "pandas.isna")나 [`notna()`](../reference/api/pandas.notna.md#pandas.notna "pandas.notna")는 `None`도 결측값으로 간주합니다.
 
 ```ipython
 In [11]: ser = pd.Series([1, None], dtype=object)
@@ -107,7 +107,7 @@ dtype: bool
 
 경고
 
-`np.nan`, [`NaT`](https://pandas.pydata.org/docs/reference/api/pandas.NaT.html#pandas.NaT "(pandasref에서)"), [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)") 사이의 동등성 비교는 `None`처럼 동작하지 않습니다
+`np.nan`, [`NaT`](https://pandas.pydata.org/docs/reference/api/pandas.NaT.html#pandas.NaT "(pandasref에서)"), [`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA") 사이의 동등성 비교는 `None`처럼 동작하지 않습니다
 
 ```ipython
 In [14]: None == None  # noqa: E711
@@ -123,7 +123,7 @@ In [17]: pd.NA == pd.NA
 Out[17]: <NA>
 ```
 
-따라서 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")이나 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")를 이 결측값 중 하나와 동등성 비교하는 것은 [`isna()`](https://pandas.pydata.org/docs/reference/api/pandas.isna.html#pandas.isna "(pandasref에서)")나 [`notna()`](https://pandas.pydata.org/docs/reference/api/pandas.notna.html#pandas.notna "(pandasref에서)")와 같은 정보를 제공하지 않습니다.
+따라서 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")이나 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")를 이 결측값 중 하나와 동등성 비교하는 것은 [`isna()`](../reference/api/pandas.isna.md#pandas.isna "pandas.isna")나 [`notna()`](../reference/api/pandas.notna.md#pandas.notna "pandas.notna")와 같은 정보를 제공하지 않습니다.
 
 ```ipython
 In [18]: ser = pd.Series([True, None], dtype="boolean[pyarrow]")
@@ -141,15 +141,15 @@ Out[20]:
 dtype: bool
 ```
 
-## [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")의 의미
+## [`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")의 의미
 
 참고
 
-[`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")는 널 허용 dtype의 결측값 표식입니다. 일부 특수한 경우의 동작은 향후 릴리스에서 여전히 바뀔 수 있습니다.
+[`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")는 널 허용 dtype의 결측값 표식입니다. 일부 특수한 경우의 동작은 향후 릴리스에서 여전히 바뀔 수 있습니다.
 
-[`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")는 널 허용 dtype의 결측값을 나타내는 데 사용하는 스칼라(싱글턴)입니다. [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")의 목표는 (데이터 타입에 따라 `np.nan`, `None`, `pd.NaT`를 사용하는 대신) 모든 데이터 타입에서 일관되게 사용할 수 있는 “결측” 표시를 제공하는 것입니다.
+[`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")는 널 허용 dtype의 결측값을 나타내는 데 사용하는 스칼라(싱글턴)입니다. [`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")의 목표는 (데이터 타입에 따라 `np.nan`, `None`, `pd.NaT`를 사용하는 대신) 모든 데이터 타입에서 일관되게 사용할 수 있는 “결측” 표시를 제공하는 것입니다.
 
-예를 들어 널 허용 정수 dtype의 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")에 결측값이 있으면 [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")를 사용합니다.
+예를 들어 널 허용 정수 dtype의 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")에 결측값이 있으면 [`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")를 사용합니다.
 
 ```ipython
 In [21]: s = pd.Series([1, 2, None], dtype="Int64")
@@ -168,13 +168,13 @@ In [24]: s[2] is pd.NA
 Out[24]: True
 ```
 
-현재 pandas는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")이나 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")에서 [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")를 사용하는 이러한 데이터 타입을 기본으로 사용하지 않으므로 dtype을 명시적으로 지정해야 합니다. 이러한 dtype으로 쉽게 변환하는 방법은 [변환 섹션](#missing-data-na-conversion)에서 설명합니다.
+현재 pandas는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")이나 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")에서 [`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")를 사용하는 이러한 데이터 타입을 기본으로 사용하지 않으므로 dtype을 명시적으로 지정해야 합니다. 이러한 dtype으로 쉽게 변환하는 방법은 [변환 섹션](#missing-data-na-conversion)에서 설명합니다.
 
 ### 산술 및 비교 연산에서의 전파
 
-일반적으로 결측값은 [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")가 관련된 연산에서 *전파됩니다*. 피연산자 중 하나를 알 수 없으면 연산의 결과도 알 수 없습니다.
+일반적으로 결측값은 [`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")가 관련된 연산에서 *전파됩니다*. 피연산자 중 하나를 알 수 없으면 연산의 결과도 알 수 없습니다.
 
-예를 들어 [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")는 `np.nan`과 비슷하게 산술 연산에서 전파됩니다.
+예를 들어 [`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")는 `np.nan`과 비슷하게 산술 연산에서 전파됩니다.
 
 ```ipython
 In [25]: pd.NA + 1
@@ -194,7 +194,7 @@ In [28]: 1 ** pd.NA
 Out[28]: 1
 ```
 
-동등성 및 비교 연산에서도 [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")가 전파됩니다. 이는 `np.nan`과의 비교가 항상 `False`를 반환하는 `np.nan`의 동작과 다릅니다.
+동등성 및 비교 연산에서도 [`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")가 전파됩니다. 이는 `np.nan`과의 비교가 항상 `False`를 반환하는 `np.nan`의 동작과 다릅니다.
 
 ```ipython
 In [29]: pd.NA == 1
@@ -207,7 +207,7 @@ In [31]: pd.NA < 2.5
 Out[31]: <NA>
 ```
 
-값이 [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")와 같은지 확인하려면 [`isna()`](https://pandas.pydata.org/docs/reference/api/pandas.isna.html#pandas.isna "(pandasref에서)")를 사용하세요
+값이 [`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")와 같은지 확인하려면 [`isna()`](../reference/api/pandas.isna.md#pandas.isna "pandas.isna")를 사용하세요
 
 ```ipython
 In [32]: pd.isna(pd.NA)
@@ -220,9 +220,9 @@ Out[32]: True
 
 ### 논리 연산
 
-논리 연산에서 [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")는 [3값 논리](https://en.wikipedia.org/wiki/Three-valued_logic)(또는 R, SQL, Julia와 비슷하게 *클레이니 논리*)의 규칙을 따릅니다. 이 논리는 논리적으로 필요한 경우에만 결측값을 전파한다는 뜻입니다.
+논리 연산에서 [`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")는 [3값 논리](https://en.wikipedia.org/wiki/Three-valued_logic)(또는 R, SQL, Julia와 비슷하게 *클레이니 논리*)의 규칙을 따릅니다. 이 논리는 논리적으로 필요한 경우에만 결측값을 전파한다는 뜻입니다.
 
-예를 들어 논리 “or” 연산(`|`)에서 피연산자 중 하나가 `True`이면, 다른 값과 관계없이(즉 결측값이 `True`이든 `False`이든) 결과가 `True`임을 이미 압니다. 이 경우 [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")는 전파되지 않습니다.
+예를 들어 논리 “or” 연산(`|`)에서 피연산자 중 하나가 `True`이면, 다른 값과 관계없이(즉 결측값이 `True`이든 `False`이든) 결과가 `True`임을 이미 압니다. 이 경우 [`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")는 전파되지 않습니다.
 
 ```ipython
 In [33]: True | False
@@ -235,7 +235,7 @@ In [35]: pd.NA | True
 Out[35]: True
 ```
 
-반면 피연산자 중 하나가 `False`이면 결과는 다른 피연산자의 값에 달려 있습니다. 따라서 이 경우 [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")가 전파됩니다.
+반면 피연산자 중 하나가 `False`이면 결과는 다른 피연산자의 값에 달려 있습니다. 따라서 이 경우 [`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")가 전파됩니다.
 
 ```ipython
 In [36]: False | True
@@ -248,7 +248,7 @@ In [38]: False | pd.NA
 Out[38]: <NA>
 ```
 
-논리 “and” 연산(`&`)의 동작도 비슷한 논리로 도출할 수 있습니다(이번에는 피연산자 중 하나가 이미 `False`이면 [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")가 전파되지 않습니다).
+논리 “and” 연산(`&`)의 동작도 비슷한 논리로 도출할 수 있습니다(이번에는 피연산자 중 하나가 이미 `False`이면 [`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")가 전파되지 않습니다).
 
 ```ipython
 In [39]: False & True
@@ -288,9 +288,9 @@ File pandas/_libs/missing.pyx:462, in pandas._libs.missing.NAType.__bool__()
 TypeError: boolean value of NA is ambiguous
 ```
 
-이는 `condition`이 [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")일 수 있는 `if condition: ...`처럼 불리언으로 평가되는 컨텍스트에서는 [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")를 사용할 수 없다는 뜻이기도 합니다. 이런 경우 [`isna()`](https://pandas.pydata.org/docs/reference/api/pandas.isna.html#pandas.isna "(pandasref에서)")를 사용해 [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")인지 확인하거나, 예컨대 결측값을 미리 채워 `condition`이 [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")가 되는 것을 피할 수 있습니다.
+이는 `condition`이 [`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")일 수 있는 `if condition: ...`처럼 불리언으로 평가되는 컨텍스트에서는 [`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")를 사용할 수 없다는 뜻이기도 합니다. 이런 경우 [`isna()`](../reference/api/pandas.isna.md#pandas.isna "pandas.isna")를 사용해 [`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")인지 확인하거나, 예컨대 결측값을 미리 채워 `condition`이 [`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")가 되는 것을 피할 수 있습니다.
 
-같은 이유로 Python 키워드 `and`, `or`, `not`은 [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")와 함께 사용할 수 없습니다. 이 키워드들은 항상 피연산자에 `bool()`을 호출하며 재정의할 수 없으므로 같은 `TypeError`가 발생합니다. `and`와 `or`는 왼쪽 피연산자에만 `bool()`을 호출하므로, 이는 피연산자 위치에 따른 비대칭으로 나타납니다.
+같은 이유로 Python 키워드 `and`, `or`, `not`은 [`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")와 함께 사용할 수 없습니다. 이 키워드들은 항상 피연산자에 `bool()`을 호출하며 재정의할 수 없으므로 같은 `TypeError`가 발생합니다. `and`와 `or`는 왼쪽 피연산자에만 `bool()`을 호출하므로, 이는 피연산자 위치에 따른 비대칭으로 나타납니다.
 
 ```ipython
 In [46]: True and pd.NA
@@ -309,9 +309,9 @@ TypeError: boolean value of NA is ambiguous
 
 대신 비트 연산자 `&`, `|`, `~`를 사용하세요. 이들은 `__and__`, `__or__`, `__invert__`로 디스패치하며 위에서 설명한 클레이니 논리를 따릅니다.
 
-`if` 문에서 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")나 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 객체를 사용할 때도 비슷한 상황이 생깁니다. [pandas에서 if/진릿값 문 사용하기](gotchas.md#gotchas-truth)를 참고하세요.
+`if` 문에서 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")나 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 객체를 사용할 때도 비슷한 상황이 생깁니다. [pandas에서 if/진릿값 문 사용하기](gotchas.md#gotchas-truth)를 참고하세요.
 
-널 허용 배열을 NumPy로 변환하면 결과 object dtype 배열에 [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")가 유지되므로, 불리언 결과를 내야 하는 NumPy 연산에서 같은 `TypeError`가 발생합니다. 요소별 비교가 흔한 경우입니다. NumPy는 각 요소 쌍을 비교해 결측 항목에 대해 [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")를 돌려받고, 결과를 bool dtype으로 변환할 때 실패합니다.
+널 허용 배열을 NumPy로 변환하면 결과 object dtype 배열에 [`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")가 유지되므로, 불리언 결과를 내야 하는 NumPy 연산에서 같은 `TypeError`가 발생합니다. 요소별 비교가 흔한 경우입니다. NumPy는 각 요소 쌍을 비교해 결측 항목에 대해 [`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")를 돌려받고, 결과를 bool dtype으로 변환할 때 실패합니다.
 
 ```ipython
 In [48]: arr = pd.array(["a", "b", None], dtype="string")
@@ -341,7 +341,7 @@ array([[ True, False, False],
 
 ### NumPy ufunc
 
-[`pandas.NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")는 NumPy의 `__array_ufunc__` 프로토콜을 구현합니다. 대부분의 ufunc은 `NA`와 동작하며 일반적으로 `NA`를 반환합니다.
+[`pandas.NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")는 NumPy의 `__array_ufunc__` 프로토콜을 구현합니다. 대부분의 ufunc은 `NA`와 동작하며 일반적으로 `NA`를 반환합니다.
 
 ```ipython
 In [52]: np.log(pd.NA)
@@ -368,7 +368,7 @@ ufunc에 관한 자세한 내용은 [DataFrame과 NumPy 함수의 상호 운용]
 
 #### 변환
 
-`np.nan`을 사용하는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")이나 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")가 있다면, 각각 [`DataFrame.convert_dtypes()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.convert_dtypes.html#pandas.DataFrame.convert_dtypes "(pandasref에서)")와 [`Series.convert_dtypes()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.convert_dtypes.html#pandas.Series.convert_dtypes "(pandasref에서)")가 데이터를 [`Int64Dtype`](https://pandas.pydata.org/docs/reference/api/pandas.Int64Dtype.html#pandas.Int64Dtype "(pandasref에서)")이나 [`ArrowDtype`](https://pandas.pydata.org/docs/reference/api/pandas.ArrowDtype.html#pandas.ArrowDtype "(pandasref에서)")처럼 [`NA`](https://pandas.pydata.org/docs/reference/api/pandas.NA.html#pandas.NA "(pandasref에서)")를 지원하는 널 허용 데이터 타입으로 변환합니다. 이는 데이터 타입이 추론된 입출력 메서드로 데이터셋을 읽어 들인 뒤에 특히 유용합니다.
+`np.nan`을 사용하는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")이나 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")가 있다면, 각각 [`DataFrame.convert_dtypes()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.convert_dtypes.html#pandas.DataFrame.convert_dtypes "(pandasref에서)")와 [`Series.convert_dtypes()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.convert_dtypes.html#pandas.Series.convert_dtypes "(pandasref에서)")가 데이터를 [`Int64Dtype`](https://pandas.pydata.org/docs/reference/api/pandas.Int64Dtype.html#pandas.Int64Dtype "(pandasref에서)")이나 [`ArrowDtype`](https://pandas.pydata.org/docs/reference/api/pandas.ArrowDtype.html#pandas.ArrowDtype "(pandasref에서)")처럼 [`NA`](../reference/api/pandas.NA.md#pandas.NA "pandas.NA")를 지원하는 널 허용 데이터 타입으로 변환합니다. 이는 데이터 타입이 추론된 입출력 메서드로 데이터셋을 읽어 들인 뒤에 특히 유용합니다.
 
 ```ipython
 In [56]: import io
@@ -400,7 +400,7 @@ dtype: object
 
 ## 결측 데이터 삽입하기
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")나 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 할당하기만 하면 결측값을 삽입할 수 있습니다. 사용되는 결측값 표식은 dtype에 따라 선택됩니다.
+[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")나 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 할당하기만 하면 결측값을 삽입할 수 있습니다. 사용되는 결측값 표식은 dtype에 따라 선택됩니다.
 
 ```ipython
 In [63]: ser = pd.Series([1., 2., 3.])
@@ -488,7 +488,7 @@ dtype: float64
 
 [자료 구조 개요](basics.md#basics-stats)에서 다룬(그리고 [여기](../reference/series.md#api-series-stats)와 [여기](../reference/frame.md#api-dataframe-stats)에 나열된) 기술 통계와 계산 메서드는 모두 결측 데이터를 고려합니다.
 
-기본 동작은 많은 NumPy 축소 함수와 다릅니다. 예를 들어 [`Series.std()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.std.html#pandas.Series.std "(pandasref에서)")와 [`DataFrame.std()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.std.html#pandas.DataFrame.std "(pandasref에서)") 같은 pandas 축소는 기본적으로 결측값을 건너뛰지만, [`numpy.std()`](https://numpy.org/doc/stable/reference/generated/numpy.std.html#numpy.std "(numpyref에서)")는 입력에 `nan` 값이 있으면 `nan`을 반환합니다. pandas 축소에 결측값을 포함하려면 `skipna=False`를 전달하세요.
+기본 동작은 많은 NumPy 축소 함수와 다릅니다. 예를 들어 [`Series.std()`](../reference/api/pandas.Series.std.md#pandas.Series.std "pandas.Series.std")와 [`DataFrame.std()`](../reference/api/pandas.DataFrame.std.md#pandas.DataFrame.std "pandas.DataFrame.std") 같은 pandas 축소는 기본적으로 결측값을 건너뛰지만, [`numpy.std()`](https://numpy.org/doc/stable/reference/generated/numpy.std.html#numpy.std "(numpyref에서)")는 입력에 `nan` 값이 있으면 `nan`을 반환합니다. pandas 축소에 결측값을 포함하려면 `skipna=False`를 전달하세요.
 
 ```ipython
 In [81]: ser = pd.Series([1.0, np.nan, 3.0])
@@ -523,7 +523,7 @@ In [88]: pd.Series([], dtype="float64").prod()
 Out[88]: np.float64(1.0)
 ```
 
-[`cumsum()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.cumsum.html#pandas.DataFrame.cumsum "(pandasref에서)")과 [`cumprod()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.cumprod.html#pandas.DataFrame.cumprod "(pandasref에서)") 같은 누적 메서드는 기본적으로 NA 값을 무시하지만 결과 배열에는 보존합니다. 이 동작을 재정의해 계산에 NA 값을 포함하려면 `skipna=False`를 사용하세요.
+[`cumsum()`](../reference/api/pandas.DataFrame.cumsum.md#pandas.DataFrame.cumsum "pandas.DataFrame.cumsum")과 [`cumprod()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.cumprod.html#pandas.DataFrame.cumprod "(pandasref에서)") 같은 누적 메서드는 기본적으로 NA 값을 무시하지만 결과 배열에는 보존합니다. 이 동작을 재정의해 계산에 NA 값을 포함하려면 `skipna=False`를 사용하세요.
 
 ```ipython
 In [89]: ser = pd.Series([1, np.nan, 3, np.nan])
@@ -555,7 +555,7 @@ dtype: float64
 
 ## 결측 데이터 삭제하기
 
-[`dropna()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.dropna.html#pandas.DataFrame.dropna "(pandasref에서)")는 결측 데이터가 있는 행이나 열을 삭제합니다.
+[`dropna()`](../reference/api/pandas.DataFrame.dropna.md#pandas.DataFrame.dropna "pandas.DataFrame.dropna")는 결측 데이터가 있는 행이나 열을 삭제합니다.
 
 ```ipython
 In [93]: df = pd.DataFrame([[np.nan, 1, 2], [1, 2, np.nan], [1, 2, 3]])
@@ -591,7 +591,7 @@ dtype: int64[pyarrow]
 
 ### 값으로 채우기
 
-[`fillna()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.fillna.html#pandas.DataFrame.fillna "(pandasref에서)")는 NA 값을 NA가 아닌 데이터로 대체합니다.
+[`fillna()`](../reference/api/pandas.DataFrame.fillna.md#pandas.DataFrame.fillna "pandas.DataFrame.fillna")는 NA 값을 NA가 아닌 데이터로 대체합니다.
 
 NA를 스칼라 값으로 대체합니다
 
@@ -735,7 +735,7 @@ Out[117]:
 3  2.0    2.0
 ```
 
-원래 객체와 채워진 객체 사이에 인덱스와 열이 정렬되는 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")나 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 해당 값으로 NA 값을 대체할 수 있습니다.
+원래 객체와 채워진 객체 사이에 인덱스와 열이 정렬되는 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")나 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 해당 값으로 NA 값을 대체할 수 있습니다.
 
 ```ipython
 In [118]: dff = pd.DataFrame(np.arange(30, dtype=np.float64).reshape(10, 3), columns=list("ABC"))
@@ -777,7 +777,7 @@ Out[123]:
 
 참고
 
-[`DataFrame.where()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.where.html#pandas.DataFrame.where "(pandasref에서)")를 사용해 NA 값을 채울 수도 있습니다. 결과는 위와 같습니다.
+[`DataFrame.where()`](../reference/api/pandas.DataFrame.where.md#pandas.DataFrame.where "pandas.DataFrame.where")를 사용해 NA 값을 채울 수도 있습니다. 결과는 위와 같습니다.
 
 ```ipython
 In [124]: dff.where(pd.notna(dff), dff.mean(), axis="columns")
@@ -797,7 +797,7 @@ Out[124]:
 
 ### 보간
 
-[`DataFrame.interpolate()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.interpolate.html#pandas.DataFrame.interpolate "(pandasref에서)")와 [`Series.interpolate()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.interpolate.html#pandas.Series.interpolate "(pandasref에서)")는 여러 보간 방법을 사용해 NA 값을 채웁니다.
+[`DataFrame.interpolate()`](../reference/api/pandas.DataFrame.interpolate.md#pandas.DataFrame.interpolate "pandas.DataFrame.interpolate")와 [`Series.interpolate()`](../reference/api/pandas.Series.interpolate.md#pandas.Series.interpolate "pandas.Series.interpolate")는 여러 보간 방법을 사용해 NA 값을 채웁니다.
 
 ```ipython
 In [125]: df = pd.DataFrame(
@@ -877,7 +877,7 @@ Out[135]: <Axes: >
 
 ![../../../../pandas/_images/series_interpolate.png.webp](../../../pandas/_images/series_interpolate.png.webp)
 
-`method="time"`으로 설정하면 [`DatetimeIndex`](https://pandas.pydata.org/docs/reference/api/pandas.DatetimeIndex.html#pandas.DatetimeIndex "(pandasref에서)")의 [`Timestamp`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.html#pandas.Timestamp "(pandasref에서)")를 기준으로 보간할 수 있습니다
+`method="time"`으로 설정하면 [`DatetimeIndex`](https://pandas.pydata.org/docs/reference/api/pandas.DatetimeIndex.html#pandas.DatetimeIndex "(pandasref에서)")의 [`Timestamp`](../reference/api/pandas.Timestamp.md#pandas.Timestamp "pandas.Timestamp")를 기준으로 보간할 수 있습니다
 
 ```ipython
 In [136]: ts2 = ts.iloc[[0, 1, 3, 7, 9]]
@@ -1044,7 +1044,7 @@ Out[158]: <Axes: >
 
 ![../../../../pandas/_images/compare_interpolations.png.webp](../../../pandas/_images/compare_interpolations.png.webp)
 
-[`Series.reindex()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.reindex.html#pandas.Series.reindex "(pandasref에서)")로 데이터를 확장해 새 관측값을 보간합니다.
+[`Series.reindex()`](../reference/api/pandas.Series.reindex.md#pandas.Series.reindex "pandas.Series.reindex")로 데이터를 확장해 새 관측값을 보간합니다.
 
 ```ipython
 In [159]: ser = pd.Series(np.sort(np.random.uniform(size=100)))
@@ -1070,7 +1070,7 @@ dtype: float64
 
 #### 보간 제한
 
-[`interpolate()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.interpolate.html#pandas.DataFrame.interpolate "(pandasref에서)")는 마지막 유효한 관측값 이후 채우는 연속된 `NaN` 값의 수를 제한하는 `limit` 키워드 인수를 받습니다
+[`interpolate()`](../reference/api/pandas.DataFrame.interpolate.md#pandas.DataFrame.interpolate "pandas.DataFrame.interpolate")는 마지막 유효한 관측값 이후 채우는 연속된 `NaN` 값의 수를 제한하는 `limit` 키워드 인수를 받습니다
 
 ```ipython
 In [163]: ser = pd.Series([np.nan, np.nan, 5, np.nan, np.nan, np.nan, 13, np.nan, np.nan])
@@ -1208,7 +1208,7 @@ dtype: float64
 
 ### 값 대체하기
 
-[`Series.replace()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.replace.html#pandas.Series.replace "(pandasref에서)")와 [`DataFrame.replace()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.replace.html#pandas.DataFrame.replace "(pandasref에서)")는 [`Series.fillna()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.fillna.html#pandas.Series.fillna "(pandasref에서)") 및 [`DataFrame.fillna()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.fillna.html#pandas.DataFrame.fillna "(pandasref에서)")와 비슷하게 결측값을 대체하거나 삽입하는 데 사용할 수 있습니다.
+[`Series.replace()`](../reference/api/pandas.Series.replace.md#pandas.Series.replace "pandas.Series.replace")와 [`DataFrame.replace()`](../reference/api/pandas.DataFrame.replace.md#pandas.DataFrame.replace "pandas.DataFrame.replace")는 [`Series.fillna()`](../reference/api/pandas.Series.fillna.md#pandas.Series.fillna "pandas.Series.fillna") 및 [`DataFrame.fillna()`](../reference/api/pandas.DataFrame.fillna.md#pandas.DataFrame.fillna "pandas.DataFrame.fillna")와 비슷하게 결측값을 대체하거나 삽입하는 데 사용할 수 있습니다.
 
 ```ipython
 In [173]: df = pd.DataFrame(np.eye(3))

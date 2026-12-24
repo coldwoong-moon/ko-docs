@@ -29,7 +29,7 @@
 
     또는 [`docker image save -o images.tar image1 [image2 ...]`](../../reference/cli/docker/image/save.md)를 사용하여 보관하려는 이미지를 로컬 `.tar` 파일로 저장합니다.
 
-데이터를 백업한 후에는 현재 버전의 Docker Desktop을 제거하고 [다른 버전을 설치](https://docs.docker.com/desktop/release-notes/)하거나 Docker Desktop을 공장 기본값으로 재설정할 수 있습니다.
+데이터를 백업한 후에는 현재 버전의 Docker Desktop을 제거하고 [다른 버전을 설치](../release-notes.md)하거나 Docker Desktop을 공장 기본값으로 재설정할 수 있습니다.
 
 ### 데이터 복원하기
 

@@ -48,7 +48,7 @@ Docker Desktop 샌드박스를 사용하면 `docker sandbox` 명령을 통해 �
 
 ### Docker Scout 기능
 
-다음 Docker Scout 기능은 종료되었거나 사용 중단되었습니다. 자세한 내용은 [Scout 플랫폼 릴리스 노트](https://docs.docker.com/scout/release-notes/platform/)를 참고하세요.
+다음 Docker Scout 기능은 종료되었거나 사용 중단되었습니다. 자세한 내용은 [Scout 플랫폼 릴리스 노트](scout/release-notes/platform.md)를 참고하세요.
 
 - 상태 점수와 Scout Everywhere: 정책 준수 여부에 따라 Docker Hub 이미지에 A부터 F까지 등급을 매겨 Docker Hub 전반에 표시했습니다. 2026년 7월 1일에 종료되었습니다.
 - Sysdig 통합: Sysdig API를 통해 클러스터에서 실행 중인 이미지를 감지했습니다. 2026년 7월 1일에 종료되었습니다.

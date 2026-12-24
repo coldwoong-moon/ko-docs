@@ -285,7 +285,7 @@ source infra/scripts/setup-env.sh
 | `deployments-encryption-key` | 자동 생성된 Fernet 키 | Agent Server 호스팅 애드온 |
 | `agent-builder-encryption-key` | 자동 생성된 Fernet 키 | Fleet에서 사용. 이름은 명칭 변경 이전의 것입니다 |
 | `insights-encryption-key` | 자동 생성된 Fernet 키 | Insights 애드온 |
-| `polly-encryption-key` | 자동 생성된 Fernet 키 | [Engine chat](https://docs.langchain.com/langsmith/ask-engine)(이전 명칭 LangSmith Chat 및 Polly) 애드온 |
+| `polly-encryption-key` | 자동 생성된 Fernet 키 | [Engine chat](ask-engine.md)(이전 명칭 LangSmith Chat 및 Polly) 애드온 |
 
 나중에 `enable_sandboxes`를 켜는 경우 `make apply` 전에 `setup-env.sh`를 다시 소싱해 샌드박스 시크릿을 만드세요.
 
@@ -369,7 +369,7 @@ kubectl get httproute -n langsmith
     - `helm/values/langsmith-values-smithdb.yaml`에서 `smithdb.migration.deployment`의 이름을 `smithdb.migration.job`으로 바꾸세요.
     - `helm/values/langsmith-values-sizing-*.yaml`에서 `smithdb.query.autoscaling.*`, `smithdb.ingestion.autoscaling.*`, `smithdb.compactionWorker.autoscaling.*`를 `autoscaling.hpa.*` 아래로 옮기세요. `langsmith-values-sizing-production-large.yaml`에서는 `local-ssd-storage` 볼륨의 이름을 `cache`로 바꾸세요.
 
-    이 파일을 사용자 지정하지 않았다면 대신 파일을 삭제하고 `make init-values`를 다시 실행해 v17 버전을 복사하세요. 이 키와 관련된 차트 변경 사항은 [캐시 스토리지](https://docs.langchain.com/langsmith/self-host-smithdb-infrastructure#cache-storage)를 참고하세요.
+    이 파일을 사용자 지정하지 않았다면 대신 파일을 삭제하고 `make init-values`를 다시 실행해 v17 버전을 복사하세요. 이 키와 관련된 차트 변경 사항은 [캐시 스토리지](self-host-smithdb-infrastructure.md#cache-storage)를 참고하세요.
 
     `production-large` 크기 조정 파일만 `cache` 볼륨을 정의합니다. `dev`, `minimum`, `production` 프로필에서 차트 v17은 각 SmithDB 캐시에 `smithdb.cache.storageClassName`의 파드별 PVC를 제공하며, 이 값이 설정되지 않은 경우 클러스터 기본 StorageClass의 PVC를 제공합니다. 차트 v16에서는 각 캐시가 `emptyDir`이었습니다. 캐시 위치를 선택하려면 `smithdb.cache.storageClassName`을 설정하거나, 디스크를 사용하는 각 SmithDB 구성 요소에 `cache`라는 볼륨을 정의하세요.
 

@@ -204,7 +204,7 @@ stream_memory_bytes = peak_streamed_bytes_per_second * (RESUMABLE_STREAM_TTL_SEC
 | **Redis 리소스** | 1 CPU<br />2 Gi(기본값) | 1 CPU<br />2 Gi(기본값) | 1 CPU<br />2 Gi(기본값) | 1 CPU<br />2 Gi(기본값) | 1 CPU<br />2 Gi(기본값) |
 | **Postgres 리소스** | 2 CPU<br />8 Gi(기본값) | 4 CPU<br />16 Gi 메모리 | 4 CPU<br />16 Gi | 4 CPU<br />16 Gi 메모리 | 8 CPU<br />32 Gi 메모리 |
 
-배포마다 Redis 크기를 정하려면 [`resource_spec`](https://docs.langchain.com/langsmith/api-ref-control-plane#resource-spec)의 `redis_cpu`, `redis_cpu_limit`, `redis_memory_mb`, `redis_memory_limit_mb` 필드를 설정하세요. Redis 메모리는 512~16384MB를 받으므로 최솟값은 512Mi입니다. Redis CPU에는 리스너 0.13.22 이상이, 2048 미만의 Redis 메모리에는 리스너 0.13.27 이상이 필요합니다. [리스너 버전 요구 사항](https://docs.langchain.com/langsmith/self-hosted-platform-features#listener-version-requirements)을 참고하세요.
+배포마다 Redis 크기를 정하려면 [`resource_spec`](api-ref-control-plane.md#resource-spec)의 `redis_cpu`, `redis_cpu_limit`, `redis_memory_mb`, `redis_memory_limit_mb` 필드를 설정하세요. Redis 메모리는 512~16384MB를 받으므로 최솟값은 512Mi입니다. Redis CPU에는 리스너 0.13.22 이상이, 2048 미만의 Redis 메모리에는 리스너 0.13.27 이상이 필요합니다. [리스너 버전 요구 사항](https://docs.langchain.com/langsmith/self-hosted-platform-features#listener-version-requirements)을 참고하세요.
 
 Agent Server v0.19.0rc1부터 Redis 메모리는 실행이 스트리밍하는 양에 따라서도 달라집니다. 크기를 정하려면 [스트리밍을 위한 Redis 메모리 크기 정하기](#size-redis-memory-for-streaming)를 참고하세요.
 

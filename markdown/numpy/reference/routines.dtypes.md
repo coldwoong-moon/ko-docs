@@ -2,7 +2,7 @@
 
 # 데이터 타입 클래스([`numpy.dtypes`](#module-numpy.dtypes "numpy.dtypes"))
 
-이 모듈에는 특정 dtype과 관련된 기능과 그 클래스가 있습니다. dtype에 대한 더 일반적인 정보는 [`numpy.dtype`](https://numpy.org/doc/2.5/reference/generated/numpy.dtype.html#numpy.dtype "(numpyref에서)")과 [데이터 타입 객체(dtype)](arrays.dtypes.md#arrays-dtypes)도 참고하세요.
+이 모듈에는 특정 dtype과 관련된 기능과 그 클래스가 있습니다. dtype에 대한 더 일반적인 정보는 [`numpy.dtype`](generated/numpy.dtype.md#numpy.dtype "numpy.dtype")과 [데이터 타입 객체(dtype)](arrays.dtypes.md#arrays-dtypes)도 참고하세요.
 
 내장 `types` 모듈과 비슷하게, 이 하위 모듈은 직접 널리 사용되지는 않는 타입(클래스)을 정의합니다.
 

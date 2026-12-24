@@ -259,7 +259,7 @@ Grafana는 Prometheus 경보 규칙을 표시할 수 있지만 UI에서 만들�
 
 이 동작을 일으키는 흔한 일시적 오류는 다음과 같습니다.
 
-- 경보 상태 이력의 `sse.dependencyError` 또는 `sse.dataQueryError`
+- 경보 상태 기록의 `sse.dependencyError` 또는 `sse.dataQueryError`
 - "context deadline exceeded" 또는 "i/o timeout" 메시지
 - Prometheus 서버의 HTTP 502 또는 500 응답
 

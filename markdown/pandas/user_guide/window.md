@@ -2,7 +2,7 @@
 
 # 윈도우 연산
 
-pandas에는 윈도우 연산, 즉 값의 슬라이딩 분할에 대해 집계를 수행하는 연산을 위한 간결한 API 모음이 있습니다. [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")와 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에서 필요한 매개변수로 윈도우 메서드를 호출한 다음 집계 함수를 호출한다는 점에서 이 API는 `groupby` API와 비슷하게 동작합니다.
+pandas에는 윈도우 연산, 즉 값의 슬라이딩 분할에 대해 집계를 수행하는 연산을 위한 간결한 API 모음이 있습니다. [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")와 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에서 필요한 매개변수로 윈도우 메서드를 호출한 다음 집계 함수를 호출한다는 점에서 이 API는 `groupby` API와 비슷하게 동작합니다.
 
 ```ipython
 In [1]: s = pd.Series(range(5))
@@ -94,7 +94,7 @@ b 1  1.0
 
 일부 윈도우 집계 메서드(`mean`, `sum`, `var`, `std`)는 내부 윈도우 알고리즘이 합을 누적하기 때문에 수치적으로 부정확할 수 있습니다. 값의 크기 차이가 `1/np.finfo(np.double).eps`(약 \(4.5 \times 10^{15}\))이면 잘림이 발생합니다. 큰 값은 그 값을 포함하지 않는 윈도우에도 영향을 줄 수 있다는 점에 유의해야 합니다. 정확도를 가능한 한 보존하기 위해 롤링 합을 계산하는 데 [Kahan 합산](https://en.wikipedia.org/wiki/Kahan_summation_algorithm)을 사용합니다.
 
-일부 윈도우 연산은 생성자에서 `method='table'` 옵션도 지원합니다. 이 옵션은 한 번에 한 열이 아니라 전체 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 대해 윈도우 연산을 수행합니다. 열이 많은 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에서 유용한 성능상 이점을 제공하거나, 윈도우 연산 중에 다른 열을 활용할 수 있게 합니다. `method='table'` 옵션은 해당 메서드 호출에 `engine='numba'`를 지정한 경우에만 사용할 수 있습니다.
+일부 윈도우 연산은 생성자에서 `method='table'` 옵션도 지원합니다. 이 옵션은 한 번에 한 열이 아니라 전체 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 대해 윈도우 연산을 수행합니다. 열이 많은 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에서 유용한 성능상 이점을 제공하거나, 윈도우 연산 중에 다른 열을 활용할 수 있게 합니다. `method='table'` 옵션은 해당 메서드 호출에 `engine='numba'`를 지정한 경우에만 사용할 수 있습니다.
 
 예를 들어 가중치가 담긴 별도의 열을 지정해 [`apply()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.apply.html#pandas.api.typing.Rolling.apply "(pandasref에서)")로 [가중 평균](https://en.wikipedia.org/wiki/Weighted_arithmetic_mean)을 계산할 수 있습니다.
 
@@ -116,9 +116,9 @@ Out[10]:
 3  1.555556  7.000000  1.0
 ```
 
-일부 윈도우 연산은 윈도우 객체를 구성한 뒤 `online` 메서드도 지원합니다. 이 메서드는 새 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")이나 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 객체를 전달해 새 값으로 윈도우 계산을 계속하는 것(즉 온라인 계산)을 지원하는 새 객체를 반환합니다.
+일부 윈도우 연산은 윈도우 객체를 구성한 뒤 `online` 메서드도 지원합니다. 이 메서드는 새 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")이나 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series") 객체를 전달해 새 값으로 윈도우 계산을 계속하는 것(즉 온라인 계산)을 지원하는 새 객체를 반환합니다.
 
-이 새 윈도우 객체의 메서드는 먼저 집계 메서드를 호출해 온라인 계산의 초기 상태를 “준비”해야 합니다. 그런 다음 `update` 인수에 새 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")이나 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 객체를 전달해 윈도우 계산을 계속할 수 있습니다.
+이 새 윈도우 객체의 메서드는 먼저 집계 메서드를 호출해 온라인 계산의 초기 상태를 “준비”해야 합니다. 그런 다음 `update` 인수에 새 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")이나 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series") 객체를 전달해 윈도우 계산을 계속할 수 있습니다.
 
 ```ipython
 In [11]: df = pd.DataFrame([[1, 2, 0.6], [2, 3, 0.4], [3, 4, 0.2], [4, 5, 0.7]])
@@ -361,7 +361,7 @@ Out[39]:
 
 `rolling`은 `window` 인수로 정수나 오프셋 외에 `BaseIndexer` 서브클래스도 받으며, 이를 통해 윈도우 경계를 계산하는 사용자 지정 메서드를 정의할 수 있습니다. `BaseIndexer` 서브클래스는 두 배열의 튜플을 반환하는 `get_window_bounds` 메서드를 정의해야 합니다. 첫 번째 배열은 윈도우의 시작 인덱스이고 두 번째 배열은 윈도우의 끝 인덱스입니다. 또한 `num_values`, `min_periods`, `center`, `closed`, `step`이 `get_window_bounds`에 자동으로 전달되므로, 정의한 메서드는 항상 이 인수들을 받아야 합니다.
 
-예를 들어 다음 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")이 있고
+예를 들어 다음 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")이 있고
 
 ```ipython
 In [40]: use_expanding = [True, False, True, False, True]
@@ -513,7 +513,7 @@ time
 
 ### 롤링 apply
 
-[`apply()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.apply.html#pandas.api.typing.Rolling.apply "(pandasref에서)") 함수는 추가 `func` 인수를 받아 일반적인 롤링 계산을 수행합니다. `func` 인수는 ndarray 입력에서 단일 값을 만드는 단일 함수여야 합니다. `raw`는 윈도우를 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 객체로 변환할지(`raw=False`) ndarray 객체로 변환할지(`raw=True`) 지정합니다.
+[`apply()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.apply.html#pandas.api.typing.Rolling.apply "(pandasref에서)") 함수는 추가 `func` 인수를 받아 일반적인 롤링 계산을 수행합니다. `func` 인수는 ndarray 입력에서 단일 값을 만드는 단일 함수여야 합니다. `raw`는 윈도우를 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series") 객체로 변환할지(`raw=False`) ndarray 객체로 변환할지(`raw=True`) 지정합니다.
 
 ```ipython
 In [61]: def mad(x):
@@ -552,11 +552,11 @@ Numba는 다음 두 루틴에 적용될 수 있습니다.
 
 ### 이항 윈도우 함수
 
-[`cov()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.cov.html#pandas.api.typing.Rolling.cov "(pandasref에서)")와 [`corr()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.corr.html#pandas.api.typing.Rolling.corr "(pandasref에서)")는 두 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)"), 또는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")/[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")나 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")/[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 모든 조합에 대한 이동 윈도우 통계량을 계산할 수 있습니다. 각 경우의 동작은 다음과 같습니다.
+[`cov()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.cov.html#pandas.api.typing.Rolling.cov "(pandasref에서)")와 [`corr()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.Rolling.corr.html#pandas.api.typing.Rolling.corr "(pandasref에서)")는 두 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series"), 또는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")/[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")나 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")/[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 모든 조합에 대한 이동 윈도우 통계량을 계산할 수 있습니다. 각 경우의 동작은 다음과 같습니다.
 
-- 두 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)"): 해당 쌍의 통계량을 계산합니다.
-- [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")/[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)"): 전달한 Series와 DataFrame의 각 열에 대한 통계량을 계산하여 DataFrame을 반환합니다.
-- [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")/[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)"): 기본적으로 일치하는 열 이름에 대한 통계량을 계산해 DataFrame을 반환합니다. 키워드 인수 `pairwise=True`를 전달하면 각 열 쌍의 통계량을 계산하여, 값이 해당 날짜인 [`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")가 있는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 반환합니다([다음 섹션](#window-corr-pairwise) 참고).
+- 두 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series"): 해당 쌍의 통계량을 계산합니다.
+- [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")/[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series"): 전달한 Series와 DataFrame의 각 열에 대한 통계량을 계산하여 DataFrame을 반환합니다.
+- [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")/[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame"): 기본적으로 일치하는 열 이름에 대한 통계량을 계산해 DataFrame을 반환합니다. 키워드 인수 `pairwise=True`를 전달하면 각 열 쌍의 통계량을 계산하여, 값이 해당 날짜인 [`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")가 있는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 반환합니다([다음 섹션](#window-corr-pairwise) 참고).
 
 예를 들면 다음과 같습니다.
 
@@ -583,7 +583,7 @@ Out[67]:
 
 ### 롤링 쌍별 공분산과 상관관계 계산하기
 
-금융 데이터 분석과 다른 분야에서는 시계열 모음의 공분산 행렬과 상관 행렬을 계산하는 일이 흔합니다. 이동 윈도우의 공분산 행렬과 상관 행렬에 관심이 있는 경우도 많습니다. `pairwise` 키워드 인수를 전달하면 이를 할 수 있으며, 입력이 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")인 경우 `index`가 해당 날짜인 MultiIndex가 있는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")이 만들어집니다. 인수로 단일 DataFrame을 사용하는 경우에는 `pairwise` 인수를 생략할 수도 있습니다.
+금융 데이터 분석과 다른 분야에서는 시계열 모음의 공분산 행렬과 상관 행렬을 계산하는 일이 흔합니다. 이동 윈도우의 공분산 행렬과 상관 행렬에 관심이 있는 경우도 많습니다. `pairwise` 키워드 인수를 전달하면 이를 할 수 있으며, 입력이 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")인 경우 `index`가 해당 날짜인 MultiIndex가 있는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")이 만들어집니다. 인수로 단일 DataFrame을 사용하는 경우에는 `pairwise` 인수를 생략할 수도 있습니다.
 
 참고
 

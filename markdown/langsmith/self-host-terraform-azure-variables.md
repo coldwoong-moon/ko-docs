@@ -190,7 +190,7 @@ Azure AKS의 셀프 호스팅 LangSmith를 위한 주요 Terraform 변수 레퍼
 | `enable_agent_builder` | `false` | 아니요 | Fleet이 대체하는 레거시 Agent Builder UI를 활성화합니다. `enable_deployments = true`가 필요합니다. `enable_fleet`과 함께 사용할 수 없습니다. |
 | `enable_fleet` | `false` | 아니요 | Agent Builder의 후속 제품인 Fleet을 활성화합니다. `enable_deployments = true`와 `postgres_source = "external"`이 필요합니다. `enable_agent_builder`와 함께 사용할 수 없습니다. Terraform이 `langsmith_fleet` 데이터베이스와 `langsmith-fleet-postgres` Kubernetes 시크릿도 만들므로 배포 전에 `make apply`를 실행하세요. |
 | `enable_insights` | `false` | 아니요 | Insights(ClickHouse 기반 분석)를 활성화합니다. |
-| `enable_polly` | `false` | 아니요 | [Engine 채팅](https://docs.langchain.com/langsmith/ask-engine)(이전 이름은 LangSmith Chat과 Polly)을 활성화합니다. Engine 채팅은 Agent Server에서 실행되므로 `enable_deployments = true`도 설정하세요. 배포 스크립트는 이를 확인하지 않습니다. |
+| `enable_polly` | `false` | 아니요 | [Engine 채팅](ask-engine.md)(이전 이름은 LangSmith Chat과 Polly)을 활성화합니다. Engine 채팅은 Agent Server에서 실행되므로 `enable_deployments = true`도 설정하세요. 배포 스크립트는 이를 확인하지 않습니다. |
 | `enable_llm_gateway` | `false` | 아니요 | 베타인 [LLM Gateway](llm-gateway.md)를 배포합니다. 차트 0.17이 필요합니다. [LLM Gateway](self-host-terraform-azure-deploy.md#llm-gateway)를 참고하세요. |
 | `enable_gateway_pii_redaction` | `false` | 아니요 | 게이트웨이 트래픽에서 PII를 가리기 위해 LLM Gateway 옆에서 Presidio 분석기를 실행하고 새 조직에 가리기를 켭니다. `enable_llm_gateway = true`가 필요합니다. |
 | `enable_sso_oidc` | `false` | 아니요 | OIDC 제공자를 통한 SSO로 로그인을 전환하고 기본 인증을 비활성화합니다. `make k8s-secrets`가 Key Vault의 클라이언트 ID, 클라이언트 시크릿, 발급자 URL을 `langsmith-config-secret`으로 복사합니다. 기본 인증으로 조직 관리자 로그인을 마친 뒤에만 활성화하세요. [OIDC를 사용한 SSO](self-host-terraform-azure-deploy.md#sso-with-oidc)를 참고하세요. |

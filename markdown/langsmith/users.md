@@ -121,13 +121,13 @@ user_id:user_123
 
 ### 권한 설정하기
 
-각 작업에는 권한이 필요합니다. 각 권한이 포함된 역할은 [조직 및 워크스페이스 작업](https://docs.langchain.com/langsmith/organization-workspace-operations#runs)을 참고하세요.
+각 작업에는 권한이 필요합니다. 각 권한이 포함된 역할은 [조직 및 워크스페이스 작업](organization-workspace-operations.md#runs)을 참고하세요.
 
 - **사용자 생성**: `runs:create`. 트레이스를 보낼 때 필요한 것과 같은 권한입니다.
 - **특성 업데이트**: `runs:create`와 `runs:read`.
 - **사용자 가져오기 또는 나열**: `runs:read`.
 
-[접근 정책](https://docs.langchain.com/langsmith/abac#control-trace-access-with-root-run-metadata)이 루트 실행 메타데이터를 기준으로 읽을 수 있는 트레이스를 제한하는 환경에서는 특성 API를 사용할 수 없습니다. 이러한 요청에 대해 LangSmith는 `403`을 반환합니다.
+[접근 정책](abac.md#control-trace-access-with-root-run-metadata)이 루트 실행 메타데이터를 기준으로 읽을 수 있는 트레이스를 제한하는 환경에서는 특성 API를 사용할 수 없습니다. 이러한 요청에 대해 LangSmith는 `403`을 반환합니다.
 
 ### 사용자 생성 및 업데이트하기
 

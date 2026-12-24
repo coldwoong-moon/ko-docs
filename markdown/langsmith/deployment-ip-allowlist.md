@@ -51,7 +51,7 @@ LangSmith Cloud의 Agent Server에 접근할 수 있는 IP 주소와 CIDR 범위
 
 ### API로 허용 목록 설정하기
 
-[컨트롤 플레인 API](https://docs.langchain.com/langsmith/api-ref-control-plane)에 보내는 `PATCH /v2/deployments/{deployment_id}` 요청의 `allowed_ip_ranges` 필드에 전체 목록을 보내세요. 각 요청은 기존 목록을 대체합니다. 목록을 제거하려면 빈 목록을 보내세요.
+[컨트롤 플레인 API](api-ref-control-plane.md)에 보내는 `PATCH /v2/deployments/{deployment_id}` 요청의 `allowed_ip_ranges` 필드에 전체 목록을 보내세요. 각 요청은 기존 목록을 대체합니다. 목록을 제거하려면 빈 목록을 보내세요.
 
 ```bash
 curl -X PATCH "https://api.host.langchain.com/v2/deployments/$DEPLOYMENT_ID" \
@@ -61,7 +61,7 @@ curl -X PATCH "https://api.host.langchain.com/v2/deployments/$DEPLOYMENT_ID" \
   -d '{"allowed_ip_ranges": ["203.0.113.10", "198.51.100.0/24"]}'
 ```
 
-GCP EU 리전과 GCP APAC 리전에서는 [컨트롤 플레인 API 레퍼런스](https://docs.langchain.com/langsmith/api-ref-control-plane#host)에 나열된 리전별 컨트롤 플레인 호스트를 사용하세요.
+GCP EU 리전과 GCP APAC 리전에서는 [컨트롤 플레인 API 레퍼런스](api-ref-control-plane.md#host)에 나열된 리전별 컨트롤 플레인 호스트를 사용하세요.
 
 ## 허용 목록 상태 확인하기
 

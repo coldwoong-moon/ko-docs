@@ -38,13 +38,13 @@
 
 **class numpy.ma.MaskedArray[[소스]](https://github.com/numpy/numpy/blob/v2.5.5/numpy/ma/core.py)**
 
-누락된 데이터가 있는 숫자 배열을 다루도록 설계된 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")의 서브클래스입니다.
+누락된 데이터가 있는 숫자 배열을 다루도록 설계된 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")의 서브클래스입니다.
 
 [`MaskedArray`](#numpy.ma.MaskedArray "numpy.ma.MaskedArray")의 인스턴스는 다음과 같은 여러 요소의 조합으로 생각할 수 있습니다.
 
-- [`data`](#numpy.ma.MaskedArray.data "numpy.ma.MaskedArray.data"): 임의의 형상이나 데이터 타입을 가진 일반 [`numpy.ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")입니다(데이터).
+- [`data`](#numpy.ma.MaskedArray.data "numpy.ma.MaskedArray.data"): 임의의 형상이나 데이터 타입을 가진 일반 [`numpy.ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")입니다(데이터).
 - 불리언 [`mask`](#numpy.ma.MaskedArray.mask "numpy.ma.MaskedArray.mask"): 데이터와 형상이 같으며, `True` 값은 데이터의 해당 요소가 유효하지 않음을 나타냅니다. 이름 있는 필드가 없는 배열에는 특수 값 [`nomask`](#numpy.ma.nomask "numpy.ma.nomask")도 사용할 수 있으며, 이는 유효하지 않은 데이터가 없음을 나타냅니다.
-- [`fill_value`](#numpy.ma.MaskedArray.fill_value "numpy.ma.MaskedArray.fill_value"): 표준 [`numpy.ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")를 반환하기 위해 유효하지 않은 항목을 대체하는 데 사용할 수 있는 값입니다.
+- [`fill_value`](#numpy.ma.MaskedArray.fill_value "numpy.ma.MaskedArray.fill_value"): 표준 [`numpy.ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")를 반환하기 위해 유효하지 않은 항목을 대체하는 데 사용할 수 있는 값입니다.
 
 ## 마스크드 배열의 어트리뷰트와 프로퍼티
 
@@ -55,7 +55,7 @@
 **ma.MaskedArray.data**
   내부 데이터를 마스크드 배열의 뷰로 반환합니다.
 
-  기반 데이터가 [`numpy.ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")의 서브클래스이면 그 서브클래스 그대로 반환됩니다.
+  기반 데이터가 [`numpy.ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")의 서브클래스이면 그 서브클래스 그대로 반환됩니다.
 
   ```python
   >>> x = np.ma.array(np.matrix([[1, 2], [3, 4]]), mask=[[0, 1], [1, 0]])
@@ -126,9 +126,9 @@
 
   더 보기
 
-  **`ma.MaskedArray.harden_mask`**
+  **[`ma.MaskedArray.harden_mask`](https://numpy.org/doc/2.5/reference/generated/numpy.ma.MaskedArray.harden_mask.html)**
 
-  **`ma.MaskedArray.soften_mask`**
+  **[`ma.MaskedArray.soften_mask`](https://numpy.org/doc/2.5/reference/generated/numpy.ma.MaskedArray.soften_mask.html)**
 
   예제
 
@@ -163,7 +163,7 @@
          fill_value=999999)
   ```
 
-[`MaskedArray`](#numpy.ma.MaskedArray "numpy.ma.MaskedArray")는 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")의 서브클래스이므로, 마스크드 배열은 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)") 인스턴스의 모든 어트리뷰트와 프로퍼티도 상속합니다.
+[`MaskedArray`](#numpy.ma.MaskedArray "numpy.ma.MaskedArray")는 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")의 서브클래스이므로, 마스크드 배열은 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray") 인스턴스의 모든 어트리뷰트와 프로퍼티도 상속합니다.
 
 |  |  |
 | --- | --- |

@@ -42,7 +42,7 @@ In [6]: ts.plot();
 
 인덱스가 날짜로 이루어져 있으면, 위와 같이 x축의 형식을 보기 좋게 지정하기 위해 `gcf().autofmt_xdate()`를 호출합니다.
 
-DataFrame에서 [`plot()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.plot.html#pandas.DataFrame.plot "(pandasref에서)")은 모든 열을 레이블과 함께 그리는 편의 기능입니다.
+DataFrame에서 [`plot()`](../reference/api/pandas.DataFrame.plot.md#pandas.DataFrame.plot "pandas.DataFrame.plot")은 모든 열을 레이블과 함께 그리는 편의 기능입니다.
 
 ```ipython
 In [7]: df = pd.DataFrame(np.random.randn(1000, 4), index=ts.index, columns=list("ABCD"))
@@ -56,7 +56,7 @@ In [10]: df.plot();
 
 ![../../../../pandas/_images/frame_plot_basic.png.webp](../../../pandas/_images/frame_plot_basic.png.webp)
 
-[`plot()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.plot.html#pandas.DataFrame.plot "(pandasref에서)")의 `x`와 `y` 키워드를 사용하면 한 열을 다른 열에 대해 그릴 수 있습니다.
+[`plot()`](../reference/api/pandas.DataFrame.plot.md#pandas.DataFrame.plot "pandas.DataFrame.plot")의 `x`와 `y` 키워드를 사용하면 한 열을 다른 열에 대해 그릴 수 있습니다.
 
 ```ipython
 In [11]: df3 = pd.DataFrame(np.random.randn(1000, 2), columns=["B", "C"]).cumsum()
@@ -74,7 +74,7 @@ In [13]: df3.plot(x="A", y="B");
 
 ## 다른 그림
 
-플롯 메서드는 기본 선 그림 외에 몇 가지 그림 스타일을 지원합니다. 이는 [`plot()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.plot.html#pandas.DataFrame.plot "(pandasref에서)")의 `kind` 키워드 인수로 제공할 수 있으며, 다음을 포함합니다.
+플롯 메서드는 기본 선 그림 외에 몇 가지 그림 스타일을 지원합니다. 이는 [`plot()`](../reference/api/pandas.DataFrame.plot.md#pandas.DataFrame.plot "pandas.DataFrame.plot")의 `kind` 키워드 인수로 제공할 수 있으며, 다음을 포함합니다.
 
 - 막대 그림을 위한 [‘bar’](#visualization-barplot) 또는 [‘barh’](#visualization-barplot)
 - 히스토그램을 위한 [‘hist’](#visualization-hist)
@@ -107,7 +107,7 @@ df.plot.bar      df.plot.box      df.plot.hexbin   df.plot.kde      df.plot.pie
 
 이러한 `kind` 외에도 별도의 인터페이스를 사용하는 [DataFrame.hist()](#visualization-hist)와 [DataFrame.boxplot()](#visualization-box) 메서드가 있습니다.
 
-마지막으로 `pandas.plotting`에는 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")나 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 인수로 받는 여러 [플롯 함수](#visualization-tools)가 있습니다. 여기에는 다음이 포함됩니다.
+마지막으로 `pandas.plotting`에는 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")나 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 인수로 받는 여러 [플롯 함수](#visualization-tools)가 있습니다. 여기에는 다음이 포함됩니다.
 
 - [산점도 행렬](#visualization-scatter-matrix)
 - [앤드루스 곡선](#visualization-andrews-curves)
@@ -213,7 +213,7 @@ In [33]: df["A"].diff().hist();
 
 ![../../../../pandas/_images/hist_plot_ex.png.webp](../../../pandas/_images/hist_plot_ex.png.webp)
 
-[`DataFrame.hist()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.hist.html#pandas.DataFrame.hist "(pandasref에서)")는 여러 서브플롯에 열의 히스토그램을 그립니다.
+[`DataFrame.hist()`](../reference/api/pandas.DataFrame.hist.md#pandas.DataFrame.hist "pandas.DataFrame.hist")는 여러 서브플롯에 열의 히스토그램을 그립니다.
 
 ```ipython
 In [34]: plt.figure();
@@ -509,7 +509,7 @@ In [86]: series.plot.pie(figsize=(6, 6));
 
 원 그림에는 정사각형 그림, 즉 가로세로 비율이 1인 그림을 사용하는 것이 가장 좋습니다. 너비와 높이가 같은 그림을 만들거나, 그린 뒤 반환된 `axes` 객체에 `ax.set_aspect('equal')`을 호출해 가로세로 비율이 같도록 강제할 수 있습니다.
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 사용한 원 그림에는 `y` 인수로 대상 열을 지정하거나 `subplots=True`를 지정해야 한다는 점에 유의하세요. `y`를 지정하면 선택한 열의 원 그림이 그려집니다. `subplots=True`를 지정하면 각 열의 원 그림이 서브플롯으로 그려집니다. 기본적으로 각 원 그림에 범례가 그려지며, 숨기려면 `legend=False`를 지정하세요.
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 사용한 원 그림에는 `y` 인수로 대상 열을 지정하거나 `subplots=True`를 지정해야 한다는 점에 유의하세요. `y`를 지정하면 선택한 열의 원 그림이 그려집니다. `subplots=True`를 지정하면 각 열의 원 그림이 서브플롯으로 그려집니다. 기본적으로 각 원 그림에 범례가 그려지며, 숨기려면 `legend=False`를 지정하세요.
 
 ```ipython
 In [87]: df = pd.DataFrame(
@@ -572,11 +572,11 @@ pandas는 결측 데이터가 있는 `DataFrames`나 `Series`를 그릴 때 실�
 | 육각형 구간 | NaN 삭제 |
 | 원 | 0으로 채움 |
 
-이러한 기본값이 원하는 것이 아니거나 결측값을 처리하는 방법을 명시하고 싶다면, 그리기 전에 [`fillna()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.fillna.html#pandas.DataFrame.fillna "(pandasref에서)")나 [`dropna()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.dropna.html#pandas.DataFrame.dropna "(pandasref에서)")를 사용하는 것을 고려하세요.
+이러한 기본값이 원하는 것이 아니거나 결측값을 처리하는 방법을 명시하고 싶다면, 그리기 전에 [`fillna()`](../reference/api/pandas.DataFrame.fillna.md#pandas.DataFrame.fillna "pandas.DataFrame.fillna")나 [`dropna()`](../reference/api/pandas.DataFrame.dropna.md#pandas.DataFrame.dropna "pandas.DataFrame.dropna")를 사용하는 것을 고려하세요.
 
 ## 플롯 도구
 
-이 함수들은 `pandas.plotting`에서 가져올 수 있으며 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")나 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 인수로 받습니다.
+이 함수들은 `pandas.plotting`에서 가져올 수 있으며 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")나 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 인수로 받습니다.
 
 ### 산점도 행렬
 
@@ -808,7 +808,7 @@ In [139]: df.plot(secondary_y=["A", "B"], mark_right=False);
 
 ### 시계열 그림의 사용자 지정 포매터
 
-pandas는 시계열 그림을 위한 사용자 지정 포매터를 제공합니다. 이는 날짜와 시간에 대한 축 레이블의 형식을 바꿉니다. 기본적으로 사용자 지정 포매터는 [`DataFrame.plot()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.plot.html#pandas.DataFrame.plot "(pandasref에서)")이나 [`Series.plot()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.plot.html#pandas.Series.plot "(pandasref에서)")으로 pandas가 만든 그림에만 적용됩니다. matplotlib으로 만든 것을 포함한 모든 그림에 적용하려면 `pd.options.plotting.matplotlib.register_converters = True` 옵션을 설정하거나 [`pandas.plotting.register_matplotlib_converters()`](https://pandas.pydata.org/docs/reference/api/pandas.plotting.register_matplotlib_converters.html#pandas.plotting.register_matplotlib_converters "(pandasref에서)")를 사용하세요.
+pandas는 시계열 그림을 위한 사용자 지정 포매터를 제공합니다. 이는 날짜와 시간에 대한 축 레이블의 형식을 바꿉니다. 기본적으로 사용자 지정 포매터는 [`DataFrame.plot()`](../reference/api/pandas.DataFrame.plot.md#pandas.DataFrame.plot "pandas.DataFrame.plot")이나 [`Series.plot()`](../reference/api/pandas.Series.plot.md#pandas.Series.plot "pandas.Series.plot")으로 pandas가 만든 그림에만 적용됩니다. matplotlib으로 만든 것을 포함한 모든 그림에 적용하려면 `pd.options.plotting.matplotlib.register_converters = True` 옵션을 설정하거나 [`pandas.plotting.register_matplotlib_converters()`](https://pandas.pydata.org/docs/reference/api/pandas.plotting.register_matplotlib_converters.html#pandas.plotting.register_matplotlib_converters "(pandasref에서)")를 사용하세요.
 
 ### 눈금 해상도 조정 막기
 
@@ -884,7 +884,7 @@ In [148]: df.plot(subplots=True, layout=(2, -1), figsize=(6, 6), sharex=False);
 
 필요한 열의 수(3)는 그릴 series의 수와 주어진 행의 수(2)에서 추론됩니다.
 
-미리 만든 여러 axes를 `ax` 키워드에 리스트 유사 객체로 전달할 수 있습니다. 이를 통해 더 복잡한 레이아웃을 만들 수 있습니다. 전달한 axes의 수는 그려지는 서브플롯의 수와 같아야 합니다.
+미리 만든 여러 axes를 `ax` 키워드에 리스트형 객체로 전달할 수 있습니다. 이를 통해 더 복잡한 레이아웃을 만들 수 있습니다. 전달한 axes의 수는 그려지는 서브플롯의 수와 같아야 합니다.
 
 `ax` 키워드로 여러 axes를 전달하면 `layout`, `sharex`, `sharey` 키워드는 출력에 영향을 주지 않습니다. `sharex=False`와 `sharey=False`를 명시적으로 전달해야 하며, 그렇지 않으면 경고가 표시됩니다.
 
@@ -904,7 +904,7 @@ In [154]: (-df).plot(subplots=True, ax=target2, legend=False, sharex=False, shar
 
 ![../../../../pandas/_images/frame_plot_subplots_multi_ax.png.webp](../../../pandas/_images/frame_plot_subplots_multi_ax.png.webp)
 
-또 다른 방법은 [`Series.plot()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.plot.html#pandas.Series.plot "(pandasref에서)")에 `ax` 인수를 전달해 특정 축에 그리는 것입니다.
+또 다른 방법은 [`Series.plot()`](../reference/api/pandas.Series.plot.md#pandas.Series.plot "pandas.Series.plot")에 `ax` 인수를 전달해 특정 축에 그리는 것입니다.
 
 ```ipython
 In [155]: np.random.seed(123456)
@@ -944,13 +944,13 @@ In [169]: axes[1, 1].set_title("D");
 
 ### 오차 막대가 있는 그림
 
-오차 막대가 있는 그림은 [`DataFrame.plot()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.plot.html#pandas.DataFrame.plot "(pandasref에서)")과 [`Series.plot()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.plot.html#pandas.Series.plot "(pandasref에서)")에서 지원됩니다.
+오차 막대가 있는 그림은 [`DataFrame.plot()`](../reference/api/pandas.DataFrame.plot.md#pandas.DataFrame.plot "pandas.DataFrame.plot")과 [`Series.plot()`](../reference/api/pandas.Series.plot.md#pandas.Series.plot "pandas.Series.plot")에서 지원됩니다.
 
-가로 및 세로 오차 막대는 [`plot()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.plot.html#pandas.DataFrame.plot "(pandasref에서)")의 `xerr`과 `yerr` 키워드 인수에 제공할 수 있습니다. 오차 값은 다양한 형식으로 지정할 수 있습니다.
+가로 및 세로 오차 막대는 [`plot()`](../reference/api/pandas.DataFrame.plot.md#pandas.DataFrame.plot "pandas.DataFrame.plot")의 `xerr`과 `yerr` 키워드 인수에 제공할 수 있습니다. 오차 값은 다양한 형식으로 지정할 수 있습니다.
 
-- 열 이름이 그리는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 `columns` 어트리뷰트와 일치하거나 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")의 `name` 어트리뷰트와 일치하는 오차의 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 또는 `dict`로 지정합니다.
-- 그리는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 열 중 오차 값이 담긴 열을 나타내는 `str`로 지정합니다.
-- 원시 값(`list`, `tuple`, `np.ndarray`)으로 지정합니다. 그리는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")/[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")와 길이가 같아야 합니다.
+- 열 이름이 그리는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 `columns` 어트리뷰트와 일치하거나 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")의 `name` 어트리뷰트와 일치하는 오차의 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 또는 `dict`로 지정합니다.
+- 그리는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 열 중 오차 값이 담긴 열을 나타내는 `str`로 지정합니다.
+- 원시 값(`list`, `tuple`, `np.ndarray`)으로 지정합니다. 그리는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")/[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")와 길이가 같아야 합니다.
 
 다음은 원시 데이터에서 표준 편차와 함께 그룹 평균을 쉽게 그리는 한 가지 방법의 예입니다.
 
@@ -1008,7 +1008,7 @@ In [178]: means.plot.bar(yerr=errors, ax=ax, capsize=4, rot=0);
 
 ![../../../../pandas/_images/errorbar_example.png.webp](../../../pandas/_images/errorbar_example.png.webp)
 
-비대칭 오차 막대도 지원되지만, 이 경우에는 원시 오차 값을 제공해야 합니다. 길이가 `N`인 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")에는 아래쪽과 위쪽(또는 왼쪽과 오른쪽) 오차를 나타내는 `2xN` 배열을 제공해야 합니다. `MxN` [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에서 비대칭 오차는 `Mx2xN` 배열이어야 합니다.
+비대칭 오차 막대도 지원되지만, 이 경우에는 원시 오차 값을 제공해야 합니다. 길이가 `N`인 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")에는 아래쪽과 위쪽(또는 왼쪽과 오른쪽) 오차를 나타내는 `2xN` 배열을 제공해야 합니다. `MxN` [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에서 비대칭 오차는 `Mx2xN` 배열이어야 합니다.
 
 다음은 비대칭 오차 막대를 사용해 최소/최대 범위를 그리는 한 가지 방법의 예입니다.
 
@@ -1030,7 +1030,7 @@ In [183]: means.plot.bar(yerr=errors, ax=ax, capsize=4, rot=0);
 
 ### 테이블 그리기
 
-[`DataFrame.plot()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.plot.html#pandas.DataFrame.plot "(pandasref에서)")과 [`Series.plot()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.plot.html#pandas.Series.plot "(pandasref에서)")에서 `table` 키워드로 matplotlib 테이블을 함께 그릴 수 있습니다. `table` 키워드는 `bool`, [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)"), [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")를 받을 수 있습니다. 테이블을 그리는 간단한 방법은 `table=True`를 지정하는 것입니다. 데이터는 matplotlib의 기본 레이아웃에 맞게 전치됩니다.
+[`DataFrame.plot()`](../reference/api/pandas.DataFrame.plot.md#pandas.DataFrame.plot "pandas.DataFrame.plot")과 [`Series.plot()`](../reference/api/pandas.Series.plot.md#pandas.Series.plot "pandas.Series.plot")에서 `table` 키워드로 matplotlib 테이블을 함께 그릴 수 있습니다. `table` 키워드는 `bool`, [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame"), [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")를 받을 수 있습니다. 테이블을 그리는 간단한 방법은 `table=True`를 지정하는 것입니다. 데이터는 matplotlib의 기본 레이아웃에 맞게 전치됩니다.
 
 ```ipython
 In [184]: np.random.seed(123456)
@@ -1046,7 +1046,7 @@ In [188]: df.plot(table=True, ax=ax);
 
 ![../../../../pandas/_images/line_plot_table_true.png.webp](../../../pandas/_images/line_plot_table_true.png.webp)
 
-또한 `table` 키워드에 다른 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")이나 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")를 전달할 수 있습니다. 데이터는 출력 메서드에 표시되는 대로 그려집니다(자동으로 전치되지 않음). 필요하면 아래 예제와 같이 직접 전치해야 합니다.
+또한 `table` 키워드에 다른 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")이나 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")를 전달할 수 있습니다. 데이터는 출력 메서드에 표시되는 대로 그려집니다(자동으로 전치되지 않음). 필요하면 아래 예제와 같이 직접 전치해야 합니다.
 
 ```ipython
 In [189]: fig, ax = plt.subplots(1, 1, figsize=(7, 6.75))
@@ -1058,7 +1058,7 @@ In [191]: df.plot(table=np.round(df.T, 2), ax=ax);
 
 ![../../../../pandas/_images/line_plot_table_data.png.webp](../../../pandas/_images/line_plot_table_data.png.webp)
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")이나 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")에서 테이블을 만들어 `matplotlib.Axes` 인스턴스에 추가하는 헬퍼 함수 `pandas.plotting.table`도 있습니다. 이 함수는 matplotlib [table](https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.table.html)이 가진 키워드를 받을 수 있습니다.
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")이나 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")에서 테이블을 만들어 `matplotlib.Axes` 인스턴스에 추가하는 헬퍼 함수 `pandas.plotting.table`도 있습니다. 이 함수는 matplotlib [table](https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.table.html)이 가진 키워드를 받을 수 있습니다.
 
 ```ipython
 In [192]: from pandas.plotting import table

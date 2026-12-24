@@ -17,15 +17,15 @@
 | HTTP와 비동기 | AnyIO | 4.16.0 | 완료 (문서 23개) | MIT | https://anyio.readthedocs.io/en/stable/ |  |
 | HTTP와 비동기 | aiohttp | 3.14.5 | 완료 (문서 38개) | Apache-2.0 | https://docs.aiohttp.org/en/stable/ |  |
 | HTTP와 비동기 | Tenacity | 9.2.1 | 완료 (문서 3개) | Apache-2.0 | https://tenacity.readthedocs.io/en/latest/ |  |
-| 데이터와 머신러닝 | NumPy | 2.5.5 | 완료 (문서 331개) | BSD-3-Clause | https://numpy.org/doc/stable/ |  |
-| 데이터와 머신러닝 | pandas | 3.1.2 | 완료 (문서 197개) | BSD-3-Clause | https://pandas.pydata.org/docs/ |  |
-| 데이터와 머신러닝 | scikit-learn | 1.10.0 | 미완료 (완료 95, 부분 번역 0, 미번역 27) | BSD-3-Clause | https://scikit-learn.org/stable/ |  |
+| 데이터와 머신러닝 | NumPy | 2.5.5 | 완료 (문서 548개) | BSD-3-Clause | https://numpy.org/doc/stable/ |  |
+| 데이터와 머신러닝 | pandas | 3.1.2 | 완료 (문서 507개) | BSD-3-Clause | https://pandas.pydata.org/docs/ |  |
+| 데이터와 머신러닝 | scikit-learn | 1.10.0 | 미완료 (완료 119, 부분 번역 0, 미번역 3) | BSD-3-Clause | https://scikit-learn.org/stable/ |  |
 | 데이터와 머신러닝 | Transformers | 5.27.1 | 미완료 (완료 230, 부분 번역 0, 미번역 1) | Apache-2.0 | https://huggingface.co/docs/transformers/ |  |
 | 데이터와 머신러닝 | Sentence Transformers | 6.3.0 | 완료 (문서 147개) | Apache-2.0 | https://www.sbert.net/ |  |
 | 검색과 그래프 | FlagEmbedding, BGE-M3 | 1.4.2 | 완료 (문서 175개) | MIT | https://github.com/FlagOpen/FlagEmbedding |  |
 | 검색과 그래프 | FAISS | 1.16.1 | 미완료 (완료 31, 부분 번역 0, 미번역 47) | MIT | https://faiss.ai/ |  |
 | 검색과 그래프 | BM25 (rank_bm25) | 0.2.2 | 완료 (문서 1개) | Apache-2.0 | https://github.com/dorianbrown/rank_bm25 |  |
-| 검색과 그래프 | NetworkX | 3.7 | 완료 (문서 274개) | BSD-3-Clause | https://networkx.org/documentation/stable/ |  |
+| 검색과 그래프 | NetworkX | 3.7 | 완료 (문서 468개) | BSD-3-Clause | https://networkx.org/documentation/stable/ |  |
 | 데이터베이스 | PostgreSQL | 19.0 | 미완료 (완료 1154, 부분 번역 0, 미번역 1) | PostgreSQL License | https://www.postgresql.org/docs/current/ |  |
 | 데이터베이스 | pgvector | 1.0.0 | 미완료 (완료 1, 부분 번역 0, 미번역 1) | PostgreSQL License | https://github.com/pgvector/pgvector |  |
 | 데이터베이스 | Psycopg | 3.3.11 | 완료 (문서 39개) | LGPL-3.0 | https://www.psycopg.org/psycopg3/docs/ |  |
@@ -42,9 +42,9 @@
 | LLM과 에이전트 | OpenAI Agents SDK | 0.29.0 | 완료 (문서 135개) | MIT | https://openai.github.io/openai-agents-python/ |  |
 | LLM과 에이전트 | Anthropic SDK | 2.25.0 | 미완료 (완료 9, 부분 번역 0, 미번역 1) | Apache-2.0 | https://github.com/anthropics/anthropic-sdk-python |  |
 | LLM과 에이전트 | Anthropic API 문서 | - | 미완료 | 공개 라이선스 미확인 | https://platform.claude.com/docs | 허가가 확인되지 않아 원문 링크만 제공 |
-| LLM과 에이전트 | LangChain | 1.7.1 | 미완료 (완료 86, 부분 번역 0, 미번역 2) | MIT | https://docs.langchain.com/ |  |
+| LLM과 에이전트 | LangChain | 1.7.1 | 미완료 (완료 86, 부분 번역 0, 미번역 1) | MIT | https://docs.langchain.com/ |  |
 | LLM과 에이전트 | LangGraph | 1.3.6 | 미완료 (완료 45, 부분 번역 0, 미번역 1) | MIT | https://docs.langchain.com/oss/python/langgraph/overview |  |
-| LLM과 에이전트 | LangSmith | 0.18.3 | 미완료 (완료 580, 부분 번역 0, 미번역 53) | MIT | https://docs.langchain.com/langsmith/home |  |
+| LLM과 에이전트 | LangSmith | 0.18.3 | 미완료 (완료 607, 부분 번역 0, 미번역 16) | MIT | https://docs.langchain.com/langsmith/home |  |
 | LLM과 에이전트 | MCP | 2.4.1 | 미완료 (완료 307, 부분 번역 0, 미번역 1) | 문서 CC BY 4.0, 명세 Apache-2.0, 일부 MIT | https://modelcontextprotocol.io/ | 버전은 Python SDK 기준 |
 | 테스트와 평가 | Ragas | 0.4.4 | 완료 (문서 137개) | Apache-2.0 | https://docs.ragas.io/ |  |
 | 테스트와 평가 | DeepEval | 4.3.7 | 미완료 (완료 359, 부분 번역 0, 미번역 31) | Apache-2.0 | https://deepeval.com/docs/ |  |
@@ -53,9 +53,9 @@
 | 테스트와 평가 | Hypothesis | 6.177.3 | 완료 (문서 44개) | MPL-2.0 | https://hypothesis.readthedocs.io/en/latest/ |  |
 | 관측과 모니터링 | OpenTelemetry | 1.46.2 | 완료 (문서 221개) | CC BY 4.0 | https://opentelemetry.io/docs/ | 버전은 Python SDK 기준 |
 | 관측과 모니터링 | Prometheus | 3.17.0 | 완료 (문서 122개) | Apache-2.0 | https://prometheus.io/docs/ |  |
-| 관측과 모니터링 | Grafana | 13.4.1 | 미완료 (완료 658, 부분 번역 0, 미번역 47) | AGPL-3.0 | https://grafana.com/docs/grafana/latest/ |  |
-| 관측과 모니터링 | Arize Phoenix | 23.3.0 | 미완료 (완료 494, 부분 번역 0, 미번역 6) | Elastic License 2.0 | https://arize.com/docs/phoenix |  |
-| 인프라와 자동화 | Docker, Docker Compose | Engine 29.10.2, Compose 5.6.0 | 미완료 (완료 1426, 부분 번역 0, 미번역 59) | Apache-2.0 | https://docs.docker.com/ |  |
+| 관측과 모니터링 | Grafana | 13.4.1 | 미완료 (완료 704, 부분 번역 0, 미번역 1) | AGPL-3.0 | https://grafana.com/docs/grafana/latest/ |  |
+| 관측과 모니터링 | Arize Phoenix | 23.3.0 | 미완료 (완료 494, 부분 번역 0, 미번역 4) | Elastic License 2.0 | https://arize.com/docs/phoenix |  |
+| 인프라와 자동화 | Docker, Docker Compose | Engine 29.10.2, Compose 5.6.0 | 미완료 (완료 1469, 부분 번역 0, 미번역 16) | Apache-2.0 | https://docs.docker.com/ |  |
 | 인프라와 자동화 | GitHub Actions | - | 완료 (문서 251개) | CC BY 4.0 | https://docs.github.com/actions |  |
 | 인프라와 자동화 | Linux (man-pages) | 5.13 | 완료 (문서 33개) | 문서별 상이 | https://man7.org/linux/man-pages/ | 페이지마다 원 저작권 고지를 문서 끝에 실음. 최신 판을 받을 수 없어 5.13(2021-08) 기준 |
 | 공공 데이터 | 국가법령정보 공동활용 Open API | - | 번역 대상 아님 | 이용 조건 미확인 | https://open.law.go.kr/LSO/openApi/guideList.do | 원문이 한국어이므로 번역 대상이 아님 |

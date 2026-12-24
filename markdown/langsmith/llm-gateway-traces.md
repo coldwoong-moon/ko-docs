@@ -46,12 +46,12 @@ gateway.request
     - `gateway.request.served_model`은 응답한 모델의 이름입니다.
     - `gateway.request.id`는 대량 내보내기를 포함하여 요청의 루트, 시도, 정책, 제공자 실행을 서로 연관시킵니다.
 
-- **`gateway.attempt #N`**: 모델 후보입니다. 기본 모델, [폴백](https://docs.langchain.com/langsmith/llm-gateway-fallbacks) 또는 `/routes` 후보입니다. 시도가 항상 제공자 호출을 수행하는 것은 아닙니다.
+- **`gateway.attempt #N`**: 모델 후보입니다. 기본 모델, [폴백](llm-gateway-fallbacks.md) 또는 `/routes` 후보입니다. 시도가 항상 제공자 호출을 수행하는 것은 아닙니다.
 
     - `gateway.attempt.outcome`은 시도의 결과를 기록합니다. 쿨다운 때문에 건너뛴 후보는 결과가 `skipped`이며 제공자 LLM 실행이 없습니다. `skipped`는 시도에만 있는 결과이며 요청 결과가 아닙니다.
     - `gateway.attempt.upstream_status_code`는 호출이 실패했을 때 제공자의 상태 코드를 기록합니다.
 
-- **`gateway.policy_check`**: [지출](https://docs.langchain.com/langsmith/llm-gateway-spend-policies), [속도 제한](llm-gateway-rate-limit-policies.md), [모델 접근](llm-gateway-model-access-policies.md), 라우팅 정책에 대한 검사입니다. 이 실행은 게이트웨이가 시도에 대해 정책을 평가했음을 보여 줍니다. 트레이스를 깔끔하게 유지하기 위해 요청을 거부하거나 스로틀링한 정책만 `policy: <name>` 하위 실행으로 나타납니다.
+- **`gateway.policy_check`**: [지출](llm-gateway-spend-policies.md), [속도 제한](llm-gateway-rate-limit-policies.md), [모델 접근](llm-gateway-model-access-policies.md), 라우팅 정책에 대한 검사입니다. 이 실행은 게이트웨이가 시도에 대해 정책을 평가했음을 보여 줍니다. 트레이스를 깔끔하게 유지하기 위해 요청을 거부하거나 스로틀링한 정책만 `policy: <name>` 하위 실행으로 나타납니다.
 
     - 각 `policy: <name>` 실행의 `gateway.policy.action`은 정책이 요청을 거부했는지 스로틀링했는지 기록합니다.
     - `gateway.policy.matched_names`는 요청을 거부하거나 스로틀링하지 않은 정책을 포함하여 일치한 모든 정책 이름을 나열합니다.
@@ -75,7 +75,7 @@ gateway.request
 
 - **`gateway.api_key_id`**: 요청을 보낸 API 키입니다.
 - **`gateway.user_id`**: 요청을 보낸 사용자입니다. 개인 액세스 토큰에만 설정되므로 서비스 키 요청에는 사용자가 없습니다.
-- **`gateway.<name>`**: 각 `X-Gateway-*` 요청 헤더입니다. 이름이 정규화되는 방식은 [일치시킬 수 있는 헤더](https://docs.langchain.com/langsmith/llm-gateway-header-policies#matchable-headers)를 참고하세요.
+- **`gateway.<name>`**: 각 `X-Gateway-*` 요청 헤더입니다. 이름이 정규화되는 방식은 [일치시킬 수 있는 헤더](llm-gateway-header-policies.md#matchable-headers)를 참고하세요.
 
 !!! note
 
@@ -96,7 +96,7 @@ gateway.request
 게이트웨이 트레이스에 대한 접근을 제한하는 방법은 두 가지입니다.
 
 - **별도 워크스페이스**(모든 [플랜](https://docs.langchain.com/langsmith/pricing-plans)에서 동작): 구성원이 제한된 워크스페이스 하나와, 구성원 범위가 더 넓은 개발자 코딩 에이전트용 워크스페이스를 하나 더 만듭니다. 각 워크스페이스에는 자체 제공자 시크릿과 추적 프로젝트가 있습니다.
-- **프로젝트 수준 접근 정책**([Enterprise 플랜](https://docs.langchain.com/langsmith/pricing-plans) 필요): 게이트웨이 프로젝트에 대한 `projects:read`와 `runs:read`를 특정 사용자나 역할로 제한하는 [ABAC](https://docs.langchain.com/langsmith/abac) 정책을 작성합니다.
+- **프로젝트 수준 접근 정책**([Enterprise 플랜](https://docs.langchain.com/langsmith/pricing-plans) 필요): 게이트웨이 프로젝트에 대한 `projects:read`와 `runs:read`를 특정 사용자나 역할로 제한하는 [ABAC](abac.md) 정책을 작성합니다.
 
 ## 정책 위반 분류하기
 
@@ -112,5 +112,5 @@ Engine 권장 사항에서 다음을 할 수 있습니다.
 ## 함께 보기
 
 - [LLM Gateway 활동 모니터링하기](llm-gateway-monitoring.md): 사용자 그룹, 사용자, API 키, 모델, 제공자별 지출을 추적하고 게이트웨이 트래픽을 시각화합니다.
-- [지출 정책](https://docs.langchain.com/langsmith/llm-gateway-spend-policies): API 키와 사용자에 비용 한도를 연결합니다.
+- [지출 정책](llm-gateway-spend-policies.md): API 키와 사용자에 비용 한도를 연결합니다.
 - [데이터 정책](llm-gateway-data-policy.md): 데이터 정책을 구성합니다.

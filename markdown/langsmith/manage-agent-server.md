@@ -30,7 +30,7 @@ Agent Server 설정을 구성하려면 다음과 같이 합니다.
 
 저장소를 다른 GitHub 계정으로 이전했다면 먼저 [앱에 저장소 접근 권한을 부여](deploy-to-cloud.md#manage-github-repository-access)하세요.
 
-API로 저장소를 변경하려면 `PATCH /v2/deployments/{deployment_id}` 요청에 `source_config.repo_url`을 보냅니다. 자세한 내용은 [컨트롤 플레인 API 레퍼런스](https://docs.langchain.com/langsmith/api-ref-control-plane)를 참고하세요.
+API로 저장소를 변경하려면 `PATCH /v2/deployments/{deployment_id}` 요청에 `source_config.repo_url`을 보냅니다. 자세한 내용은 [컨트롤 플레인 API 레퍼런스](api-ref-control-plane.md)를 참고하세요.
 
 ## Agent Server 삭제하기
 

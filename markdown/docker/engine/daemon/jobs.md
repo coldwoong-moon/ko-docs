@@ -15,7 +15,7 @@ Compose 파일의 최상위 [`jobs`](../../reference/compose-file/jobs.md) 요�
 
     작업은 실험적 기능입니다. 작업의 동작은 릴리스 간에 바뀔 수 있습니다.
 
-    작업에는 Docker Engine [29.10.0](https://docs.docker.com/engine/release-notes/29/#29100) 이상(API 버전 1.57)이 필요합니다. Docker Engine은 작업을 기본적으로 꺼져 있는 확장으로 제공합니다. [켜기](#turn-on-the-jobs-extension) 전까지 `docker compose up`, `create`, `start`는 예약된 작업을 선언하는 프로젝트를 거부합니다.
+    작업에는 Docker Engine [29.10.0](../release-notes/29.md#29100) 이상(API 버전 1.57)이 필요합니다. Docker Engine은 작업을 기본적으로 꺼져 있는 확장으로 제공합니다. [켜기](#turn-on-the-jobs-extension) 전까지 `docker compose up`, `create`, `start`는 예약된 작업을 선언하는 프로젝트를 거부합니다.
 
 ## jobs 확장 켜기
 

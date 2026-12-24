@@ -125,7 +125,7 @@ LLM 애플리케이션의 프로덕션 로그를 직접 살펴보고 처리할 �
 
 ## 규칙 작업의 보존 설정하기
 
-각 작업에는 일치하는 트레이스를 [확장 보존](usage-and-billing.md#data-retention-auto-upgrades)으로 업그레이드할지 제어하는 독립적인 **Extend Data Retention** 토글이 있습니다. 이 토글은 관리자 전용 컨트롤이며 [`rules:configure-retention`](https://docs.langchain.com/langsmith/organization-workspace-operations#rules) 권한이 필요합니다. 권한이 없는 워크스페이스 구성원에게는 토글이 비활성화된 상태로 보이지만, 보존 설정에 영향을 주지 않고 규칙을 만들고 편집할 수는 있습니다.
+각 작업에는 일치하는 트레이스를 [확장 보존](usage-and-billing.md#data-retention-auto-upgrades)으로 업그레이드할지 제어하는 독립적인 **Extend Data Retention** 토글이 있습니다. 이 토글은 관리자 전용 컨트롤이며 [`rules:configure-retention`](organization-workspace-operations.md#rules) 권한이 필요합니다. 권한이 없는 워크스페이스 구성원에게는 토글이 비활성화된 상태로 보이지만, 보존 설정에 영향을 주지 않고 규칙을 만들고 편집할 수는 있습니다.
 
 기본값은 두 항목 유형 모두에서 같습니다.
 

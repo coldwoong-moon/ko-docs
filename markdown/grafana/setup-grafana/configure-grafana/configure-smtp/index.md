@@ -29,7 +29,7 @@ Grafana가 경보 알림, 사용자 초대, 비밀번호 재설정 같은 이메
         비밀번호를 설정 파일에 두지 않으려면 `GF_SMTP_PASSWORD` 환경 변수로 설정하거나, [변수 확장](../index.md#variable-expansion)을 사용하여 환경 변수(`$__env{SMTP_PASSWORD}`)나 파일(`$__file{/etc/secrets/smtp_password}`)에서 읽습니다. 자세한 내용은 [환경 변수로 설정 재정의하기](../index.md#override-configuration-with-environment-variables)를 참고하세요.
 
 1. 변경 사항을 저장하고 Grafana를 다시 시작합니다.
-1. 테스트 이메일을 보냅니다. 예를 들어 [이메일 연락 지점](../../../alerting/configure-notifications/manage-contact-points/integrations/configure-email.md)을 만들고 **Test**를 클릭합니다.
+1. 테스트 이메일을 보냅니다. 예를 들어 [이메일 수신 지점](../../../alerting/configure-notifications/manage-contact-points/integrations/configure-email.md)을 만들고 **Test**를 클릭합니다.
 
 ## SMTP 설정 항목
 

@@ -454,7 +454,7 @@ Grafana는 대시보드의 JSON 정의를 내보내는 옵션을 제공합니다
 
 다음 스크린샷은 이 동작을 보여 줍니다.
 
-[Image: provisioning_cannot_save_dashboard.png](https://grafana.com/static/img/docs/v51/provisioning_cannot_save_dashboard.png)
+[그림: provisioning_cannot_save_dashboard.png](https://grafana.com/static/img/docs/v51/provisioning_cannot_save_dashboard.png)
 
 Grafana는 프로비저닝 워크플로를 돕기 위해 대시보드 JSON에서 `id` 필드를 제거합니다.
 이제 대시보드 변경 사항을 프로비저닝 소스에 다시 동기화합니다.

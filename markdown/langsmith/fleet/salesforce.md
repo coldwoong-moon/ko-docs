@@ -126,6 +126,6 @@ Salesforce 도구는 연결된 사용자의 권한으로 실행됩니다. 에이
 
     에이전트가 공유 자격 증명을 사용할지 사용자별 자격 증명을 사용할지 선택합니다
 
-- **[휴먼 인 더 루프](https://docs.langchain.com/langsmith/fleet/essentials#human-in-the-loop)**
+- **[휴먼 인 더 루프](essentials.md#human-in-the-loop)**
 
     에이전트가 민감한 작업을 수행하기 전에 승인을 요구합니다

@@ -11,7 +11,7 @@
 
 ## Docker Desktop(사전 설치됨)
 
-[Docker Desktop 4.63](https://docs.docker.com/desktop/release-notes/#4630)부터는 **Docker Agent를 바로 사용할 수 있습니다**. 별도로 설치할 필요 없이 터미널을 열고 다음을 실행하면 됩니다.
+[Docker Desktop 4.63](../../../../desktop/release-notes.md#4630)부터는 **Docker Agent를 바로 사용할 수 있습니다**. 별도로 설치할 필요 없이 터미널을 열고 다음을 실행하면 됩니다.
 
 ```bash
 $ docker agent version

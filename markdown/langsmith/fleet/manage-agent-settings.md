@@ -15,7 +15,7 @@ Fleet에서 에이전트를 관리합니다.
 1. **Model** 섹션에서 사용할 모델을 선택합니다.
 1. 모델에 API 키가 필요하면 **API keys** 섹션에서 추가합니다.
 
-사용자 지정 모델은 엔터프라이즈 배포에서 사용할 수 있습니다. 자세한 내용은 [사용자 지정 모델](https://docs.langchain.com/langsmith/fleet/essentials#custom-models)을 참고하세요.
+사용자 지정 모델은 엔터프라이즈 배포에서 사용할 수 있습니다. 자세한 내용은 [사용자 지정 모델](essentials.md#custom-models)을 참고하세요.
 
 ## 도구 통합 다시 연결하기
 
@@ -76,7 +76,7 @@ Fleet에서 에이전트를 관리합니다.
 1. **Developer**에서 **View code snippets**를 클릭합니다.
 1. 에이전트에 맞게 미리 채워진 코드 스니펫을 복사합니다.
 
-자세한 내용은 [코드에서 에이전트 호출하기](https://docs.langchain.com/langsmith/fleet/code)를 참고하세요.
+자세한 내용은 [코드에서 에이전트 호출하기](code.md)를 참고하세요.
 
 ## 에이전트 일시 중지하기
 

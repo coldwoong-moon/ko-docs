@@ -25,7 +25,7 @@ Organization Admin은 누가 LangSmith 조직에 로그인할 수 있는지, 각
 | 제한해야 하는 대상 | 설정할 항목 |
 | --- | --- |
 | 워크스페이스의 모든 것 | [별도의 워크스페이스](set-up-hierarchy.md#set-up-a-workspace). 민감한 데이터를 그곳으로 보내고, 승인된 구성원을 추가하고, 워크스페이스 역할을 부여하세요. 이것이 역할 기반 접근 제어(RBAC)입니다. |
-| 공유 워크스페이스에 있어야 하는 선택된 프로젝트나 트레이스 | 워크스페이스 역할에 더해 [접근 정책](https://docs.langchain.com/langsmith/abac). 전체 프로젝트에는 프로젝트 태그를, 개별 트레이스에는 루트 실행 메타데이터를 일치 조건으로 사용하세요. 이것이 속성 기반 접근 제어(ABAC)입니다. |
+| 공유 워크스페이스에 있어야 하는 선택된 프로젝트나 트레이스 | 워크스페이스 역할에 더해 [접근 정책](abac.md). 전체 프로젝트에는 프로젝트 태그를, 개별 트레이스에는 루트 실행 메타데이터를 일치 조건으로 사용하세요. 이것이 어트리뷰트 기반 접근 제어(ABAC)입니다. |
 
 두 설정의 다이어그램은 [워크로드 격리](workload-isolation.md)를 참고하세요.
 
@@ -53,10 +53,10 @@ Organization Admin은 누가 LangSmith 조직에 로그인할 수 있는지, 각
 - **다른 구성원이 이 트레이스를 읽을 수 없는 경우**: 승인된 리드만 그룹에 넣고 **Allow**를 사용하세요. 그룹에 `workspaces:read`와 `projects:read`만 있는 [사용자 지정 워크스페이스 역할](rbac.md#custom-roles)을 부여하세요. 각 리드의 직접 역할, 그룹 역할, 정책을 확인하세요. 허용 규칙은 기존 `runs:read` 부여를 좁힐 수 없습니다.
 - **다른 구성원이 이미 이 트레이스를 읽을 수 있는 경우**: 승인된 리드를 제외하고 읽을 수 있는 모든 사람을 그룹에 넣으세요. **Deny**를 사용해 일치하는 트레이스만 차단하세요. 새로운 읽기 권한이 부여되지 않도록 그룹에 **Workspace Member Only**를 부여하세요. 리드에게 여전히 트레이스를 읽을 권한이 있는지 확인하세요. 일치하는 거부는 모든 허용보다 우선합니다.
 
-프로젝트 태그와 일치하는 `runs:read`에 대한 **Project** 규칙으로 [정책을 만드세요](https://docs.langchain.com/langsmith/abac#create-an-access-policy-in-the-ui).
+프로젝트 태그와 일치하는 `runs:read`에 대한 **Project** 규칙으로 [정책을 만드세요](abac.md#create-an-access-policy-in-the-ui).
 
-- 트레이스가 프로젝트까지 공유해야 한다면 같은 규칙에 [루트 실행 메타데이터 조건](https://docs.langchain.com/langsmith/abac#control-trace-access-with-root-run-metadata)을 추가하세요. 트레이스를 보내기 전에 메타데이터를 설정하세요. 예상 메타데이터가 없는 트레이스는 거부 규칙과 일치하지 않습니다. 그 레이블이 있다고 보장할 수 없다면 대신 별도의 프로젝트나 워크스페이스를 사용하세요. 이 방식을 사용하기 전에 [트레이스 조건이 스레드, 공유, 실험 비교에 미치는 영향](https://docs.langchain.com/langsmith/abac#responses-under-metadata-conditions)을 확인하세요.
-- 리드가 허용 정책을 통해 트레이스 콘텐츠를 봐야 한다면 `runs:read-inputs`와 `runs:read-outputs`에 대한 **Project** 규칙 두 개를 추가하세요. `runs:read`와 같은 조건을 사용하세요. [실행 입력과 출력에 대한 접근 제어하기](https://docs.langchain.com/langsmith/abac#control-access-to-run-inputs-and-outputs)를 참고하세요.
+- 트레이스가 프로젝트까지 공유해야 한다면 같은 규칙에 [루트 실행 메타데이터 조건](abac.md#control-trace-access-with-root-run-metadata)을 추가하세요. 트레이스를 보내기 전에 메타데이터를 설정하세요. 예상 메타데이터가 없는 트레이스는 거부 규칙과 일치하지 않습니다. 그 레이블이 있다고 보장할 수 없다면 대신 별도의 프로젝트나 워크스페이스를 사용하세요. 이 방식을 사용하기 전에 [트레이스 조건이 스레드, 공유, 실험 비교에 미치는 영향](abac.md#responses-under-metadata-conditions)을 확인하세요.
+- 리드가 허용 정책을 통해 트레이스 콘텐츠를 봐야 한다면 `runs:read-inputs`와 `runs:read-outputs`에 대한 **Project** 규칙 두 개를 추가하세요. `runs:read`와 같은 조건을 사용하세요. [실행 입력과 출력에 대한 접근 제어하기](abac.md#control-access-to-run-inputs-and-outputs)를 참고하세요.
 
 정책을 만들 때 **Roles**는 비워 두세요. 그런 다음 [정책을 그룹에 연결](user-groups.md#access-policies)하세요.
 
@@ -67,7 +67,7 @@ Organization Admin은 누가 LangSmith 조직에 로그인할 수 있는지, 각
 3. 리드만 보호된 트레이스와 의도한 콘텐츠를 읽을 수 있는지 확인합니다. 두 사용자 모두 필요한 다른 트레이스에 계속 접근할 수 있는지 검증하세요.
 4. 서비스 자격 증명을 별도로 확인합니다. 필요하면 [기존 공개 링크의 공유를 해제](manage-trace.md#share-a-trace)하세요. 정책은 공개 링크를 취소하지 않습니다.
 
-역할 권한에 대한 자세한 내용은 [조직 및 워크스페이스 작업](https://docs.langchain.com/langsmith/organization-workspace-operations)을 참고하세요.
+역할 권한에 대한 자세한 내용은 [조직 및 워크스페이스 작업](organization-workspace-operations.md)을 참고하세요.
 
 ### 역할 만들기
 
@@ -138,7 +138,7 @@ LangSmith는 SAML SSO를 사용할 때 JIT 프로비저닝을 지원합니다. �
 
     **SSO-Only Login**을 켜려면 SAML SSO로 로그인되어 있어야 합니다. 이는 SAML 설정이 유효한지 확인하고 사용자가 조직에 접근하지 못하게 되는 상황을 방지하기 위한 것입니다.
 
-문제 해결은 [SSO FAQ](https://docs.langchain.com/langsmith/faq#sso-faqs)를 참고하세요. SAML SSO를 설정하는 데 문제가 있으면 [support.langchain.com](https://support.langchain.com)을 통해 LangChain 지원팀에 문의하세요.
+문제 해결은 [SSO FAQ](faq.md#sso-faqs)를 참고하세요. SAML SSO를 설정하는 데 문제가 있으면 [support.langchain.com](https://support.langchain.com)을 통해 LangChain 지원팀에 문의하세요.
 
 ### 사전 준비 사항
 
@@ -147,7 +147,7 @@ LangSmith는 SAML SSO를 사용할 때 JIT 프로비저닝을 지원합니다. �
     SAML SSO는 [Enterprise 플랜](https://www.langchain.com/pricing-langsmith)의 조직에서 사용할 수 있습니다. 자세한 내용은 [영업팀에 문의](https://www.langchain.com/contact-sales)하세요.
 
 - ID 제공자(IdP)가 SAML 2.0 표준을 지원해야 합니다.
-- [`Organization Admins`](https://docs.langchain.com/langsmith/organization-workspace-operations#sso-and-authentication)만 SAML SSO를 구성할 수 있습니다.
+- [`Organization Admins`](organization-workspace-operations.md#sso-and-authentication)만 SAML SSO를 구성할 수 있습니다.
 
 사용자 프로비저닝과 프로비저닝 해제를 위해 SCIM을 SAML과 함께 사용하는 방법은 [SCIM 설정](#set-up-scim-for-your-organization)을 참고하세요.
 
@@ -541,7 +541,7 @@ https://smith.langchain.com/sso/login/<slug>?redirect_to=%2Fo%2F<organization-id
 ### 사전 준비 사항
 
 - IdP가 클라이언트 시크릿을 사용하는 OIDC 인가 코드 흐름을 지원하고, 디스커버리 문서와 서명 키를 게시하고, 각 사용자의 이메일 주소를 반환해야 합니다.
-- [`Organization Admins`](https://docs.langchain.com/langsmith/organization-workspace-operations#sso-and-authentication)와 [`Organization Operators`](rbac.md#organization-operator)만 OIDC SSO를 구성할 수 있습니다.
+- [`Organization Admins`](organization-workspace-operations.md#sso-and-authentication)와 [`Organization Operators`](rbac.md#organization-operator)만 OIDC SSO를 구성할 수 있습니다.
 
 ### OIDC SSO 요청하기
 
@@ -734,7 +734,7 @@ LangSmith는 이름을 기준으로 그룹을 접근 권한에 매핑합니다.
 
     [그룹 이름 생성기](https://enterprise-hub.langchain.com/tools/role-provisioning)를 사용해 워크스페이스와 역할에 맞는 올바른 형식의 그룹 이름을 만드세요.
 
-이름 규칙 없이 IdP 그룹에서 워크스페이스 역할을 부여하려면 [사용자 그룹으로 마이그레이션하기](https://docs.langchain.com/langsmith/migrate-to-user-groups)를 참고하세요.
+이름 규칙 없이 IdP 그룹에서 워크스페이스 역할을 부여하려면 [사용자 그룹으로 마이그레이션하기](migrate-to-user-groups.md)를 참고하세요.
 
 다음 예제는 별도로 언급하지 않는 한 기본 콜론 구분자를 사용합니다.
 
@@ -993,7 +993,7 @@ SCIM 베어러 토큰 값은 이 요청의 응답 외에서는 확인할 수 없
 2. 초기 동기화를 모니터링해 사용자와 그룹이 올바르게 프로비저닝되는지 확인합니다.
 3. 확인이 끝나면 사용자와 그룹 매핑 모두에 `Delete` 작업을 활성화합니다.
 
-문제 해결은 [SSO FAQ](https://docs.langchain.com/langsmith/faq#sso-faqs)를 참고하세요. SCIM을 설정하는 데 문제가 있으면 [support.langchain.com](https://support.langchain.com)을 통해 LangChain 지원팀에 문의하세요.
+문제 해결은 [SSO FAQ](faq.md#sso-faqs)를 참고하세요. SCIM을 설정하는 데 문제가 있으면 [support.langchain.com](https://support.langchain.com)을 통해 LangChain 지원팀에 문의하세요.
 
 #### Okta 구성 단계
 

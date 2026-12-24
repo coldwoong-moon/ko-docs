@@ -155,7 +155,7 @@ UI에서는 [프롬프트 세부 정보 페이지](manage-prompts.md#prompt-deta
 
 !!! info
 
-    플레이그라운드에서 [Engine](https://docs.langchain.com/langsmith/ask-engine#prompt-engineering)에 프롬프트 최적화, 도구 생성, 출력 스키마 작성을 요청할 수 있습니다.
+    플레이그라운드에서 [Engine](ask-engine.md#prompt-engineering)에 프롬프트 최적화, 도구 생성, 출력 스키마 작성을 요청할 수 있습니다.
 
 ## 여러 프롬프트 테스트하기
 

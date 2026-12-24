@@ -63,7 +63,7 @@ In [1]: import pandas as pd
 
   자세한 설명은 [Python과 pandas의 대괄호](https://python-public-policy.afeld.me/en/columbia/brackets.html)를 참고하세요.
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 각 열은 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")입니다. 열 하나를 선택했으므로 반환된 객체는 pandas [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")입니다. 출력의 타입을 확인해 이를 검증할 수 있습니다.
+[`DataFrame`](../../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 각 열은 [`Series`](../../reference/api/pandas.Series.md#pandas.Series "pandas.Series")입니다. 열 하나를 선택했으므로 반환된 객체는 pandas [`Series`](../../reference/api/pandas.Series.md#pandas.Series "pandas.Series")입니다. 출력의 타입을 확인해 이를 검증할 수 있습니다.
 
 ```ipython
 In [6]: type(titanic["Age"])
@@ -77,7 +77,7 @@ In [7]: titanic["Age"].shape
 Out[7]: (891,)
 ```
 
-[`DataFrame.shape`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.shape.html#pandas.DataFrame.shape "(pandasref에서)")는 pandas `Series`와 `DataFrame`의 어트리뷰트로([읽기와 쓰기 튜토리얼](02_read_write.md#min-tut-02-read-write)에서 보았듯이 어트리뷰트에는 괄호를 사용하지 않습니다), 행과 열의 수를 *(nrows, ncolumns)* 형태로 담고 있습니다. pandas Series는 1차원이므로 행의 수만 반환됩니다.
+[`DataFrame.shape`](../../reference/api/pandas.DataFrame.shape.md#pandas.DataFrame.shape "pandas.DataFrame.shape")는 pandas `Series`와 `DataFrame`의 어트리뷰트로([읽기와 쓰기 튜토리얼](02_read_write.md#min-tut-02-read-write)에서 보았듯이 어트리뷰트에는 괄호를 사용하지 않습니다), 행과 열의 수를 *(nrows, ncolumns)* 형태로 담고 있습니다. pandas Series는 1차원이므로 행의 수만 반환됩니다.
 
 - 타이타닉 승객의 나이와 성별이 궁금합니다.
 
@@ -186,7 +186,7 @@ Out[15]: (217, 12)
   [5 rows x 12 columns]
   ```
 
-  조건 표현식과 비슷하게, 조건 함수 [`isin()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.isin.html#pandas.Series.isin "(pandasref에서)")은 값이 제공된 리스트에 들어 있는 각 행에 대해 `True`를 반환합니다. 이러한 함수를 바탕으로 행을 필터링하려면 선택 대괄호 `[]` 안에 조건 함수를 사용합니다. 이 경우 선택 대괄호 안의 조건 `titanic["Pclass"].isin([2, 3])`은 `Pclass` 열이 2 또는 3인 행이 어느 것인지 확인합니다.
+  조건 표현식과 비슷하게, 조건 함수 [`isin()`](../../reference/api/pandas.Series.isin.md#pandas.Series.isin "pandas.Series.isin")은 값이 제공된 리스트에 들어 있는 각 행에 대해 `True`를 반환합니다. 이러한 함수를 바탕으로 행을 필터링하려면 선택 대괄호 `[]` 안에 조건 함수를 사용합니다. 이 경우 선택 대괄호 안의 조건 `titanic["Pclass"].isin([2, 3])`은 `Pclass` 열이 2 또는 3인 행이 어느 것인지 확인합니다.
 
 위 코드는 등급이 2 또는 3인 행을 각각 필터링하고 두 문장을 `|`(또는) 연산자로 결합하는 것과 같습니다.
 
@@ -230,7 +230,7 @@ Out[19]:
   [5 rows x 12 columns]
   ```
 
-  조건 함수 [`notna()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.notna.html#pandas.Series.notna "(pandasref에서)")는 값이 `Null` 값이 아닌 각 행에 대해 `True`를 반환합니다. 따라서 이를 선택 대괄호 `[]`와 결합해 데이터 테이블을 필터링할 수 있습니다.
+  조건 함수 [`notna()`](../../reference/api/pandas.Series.notna.md#pandas.Series.notna "pandas.Series.notna")는 값이 `Null` 값이 아닌 각 행에 대해 `True`를 반환합니다. 따라서 이를 선택 대괄호 `[]`와 결합해 데이터 테이블을 필터링할 수 있습니다.
 
 처음 5줄의 값이 여전히 같으므로 실제로 무엇이 바뀌었는지 궁금할 수 있습니다. 확인하는 한 가지 방법은 형상이 바뀌었는지 검사하는 것입니다.
 

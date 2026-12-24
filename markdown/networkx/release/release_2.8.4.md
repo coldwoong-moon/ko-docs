@@ -25,7 +25,7 @@ NetworkX는 복잡한 네트워크의 구조, 동역학, 기능을 생성하고 
 - Update ISMAGS.analyze_symmetry docstring. (#5696)
 - Add default value p=2 for minkowski distance metric. (#5700)
 - Update inline code to inline math in docstring (#5701)
-- Update multigraph docstrings to reflect `remove_edges_from` behavior. (#5699)
+- Update multigraph docstrings to reflect [`remove_edges_from`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.remove_edges_from.html) behavior. (#5699)
 - Update simple_cycles docstring w/ yields and examples (#5709)
 - Chromatic polynomial (#5675)
 - Catch ‘:’ explicitly while working with pydot (#5710)

@@ -106,7 +106,7 @@ SELECT *, tip/total_bill as tip_rate
 FROM tips;
 ```
 
-pandas에서는 DataFrame의 [`DataFrame.assign()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.assign.html#pandas.DataFrame.assign "(pandasref에서)") 메서드로 새 열을 덧붙일 수 있습니다.
+pandas에서는 DataFrame의 [`DataFrame.assign()`](../../reference/api/pandas.DataFrame.assign.md#pandas.DataFrame.assign "pandas.DataFrame.assign") 메서드로 새 열을 덧붙일 수 있습니다.
 
 ```ipython
 In [7]: tips.assign(tip_rate=tips["tip"] / tips["total_bill"])
@@ -261,7 +261,7 @@ Out[14]:
 216       28.15   3.00    Male    Yes   Sat  Dinner     5
 ```
 
-NULL 검사는 [`notna()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.notna.html#pandas.Series.notna "(pandasref에서)")와 [`isna()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.isna.html#pandas.Series.isna "(pandasref에서)") 메서드로 합니다.
+NULL 검사는 [`notna()`](../../reference/api/pandas.Series.notna.md#pandas.Series.notna "pandas.Series.notna")와 [`isna()`](../../reference/api/pandas.Series.isna.md#pandas.Series.isna "pandas.Series.isna") 메서드로 합니다.
 
 ```ipython
 In [15]: frame = pd.DataFrame(
@@ -294,7 +294,7 @@ Out[17]:
 1    B  NaN
 ```
 
-`col1`이 IS NOT NULL인 항목은 [`notna()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.notna.html#pandas.Series.notna "(pandasref에서)")로 가져올 수 있습니다.
+`col1`이 IS NOT NULL인 항목은 [`notna()`](../../reference/api/pandas.Series.notna.md#pandas.Series.notna "pandas.Series.notna")로 가져올 수 있습니다.
 
 ```sql
 SELECT *
@@ -314,7 +314,7 @@ Out[18]:
 
 ## GROUP BY
 
-pandas에서 SQL의 `GROUP BY` 연산은 이름이 비슷한 [`groupby()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.groupby.html#pandas.DataFrame.groupby "(pandasref에서)") 메서드로 수행합니다. [`groupby()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.groupby.html#pandas.DataFrame.groupby "(pandasref에서)")는 일반적으로 데이터셋을 그룹으로 나누고, 어떤 함수(보통 집계)를 적용한 다음, 그룹을 다시 결합하는 과정을 가리킵니다.
+pandas에서 SQL의 `GROUP BY` 연산은 이름이 비슷한 [`groupby()`](../../reference/api/pandas.DataFrame.groupby.md#pandas.DataFrame.groupby "pandas.DataFrame.groupby") 메서드로 수행합니다. [`groupby()`](../../reference/api/pandas.DataFrame.groupby.md#pandas.DataFrame.groupby "pandas.DataFrame.groupby")는 일반적으로 데이터셋을 그룹으로 나누고, 어떤 함수(보통 집계)를 적용한 다음, 그룹을 다시 결합하는 과정을 가리킵니다.
 
 흔한 SQL 연산은 데이터셋 전체에서 각 그룹의 레코드 수를 구하는 것입니다. 예를 들어 성별로 남긴 팁의 수를 구하는 쿼리는 다음과 같습니다.
 
@@ -339,7 +339,7 @@ Male      157
 dtype: int64
 ```
 
-pandas 코드에서 [`DataFrameGroupBy.count()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.count.html#pandas.api.typing.DataFrameGroupBy.count "(pandasref에서)")가 아니라 [`DataFrameGroupBy.size()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.size.html#pandas.api.typing.DataFrameGroupBy.size "(pandasref에서)")를 사용했음에 주목하세요. [`DataFrameGroupBy.count()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.count.html#pandas.api.typing.DataFrameGroupBy.count "(pandasref에서)")는 각 열에 함수를 적용해 각 열에서 `NOT NULL`인 레코드의 수를 반환하기 때문입니다.
+pandas 코드에서 [`DataFrameGroupBy.count()`](../../reference/api/pandas.api.typing.DataFrameGroupBy.count.md#pandas.api.typing.DataFrameGroupBy.count "pandas.api.typing.DataFrameGroupBy.count")가 아니라 [`DataFrameGroupBy.size()`](../../reference/api/pandas.api.typing.DataFrameGroupBy.size.md#pandas.api.typing.DataFrameGroupBy.size "pandas.api.typing.DataFrameGroupBy.size")를 사용했음에 주목하세요. [`DataFrameGroupBy.count()`](../../reference/api/pandas.api.typing.DataFrameGroupBy.count.md#pandas.api.typing.DataFrameGroupBy.count "pandas.api.typing.DataFrameGroupBy.count")는 각 열에 함수를 적용해 각 열에서 `NOT NULL`인 레코드의 수를 반환하기 때문입니다.
 
 ```ipython
 In [20]: tips.groupby("sex").count()
@@ -350,7 +350,7 @@ Female          87   87      87   87    87    87
 Male           157  157     157  157   157   157
 ```
 
-또는 개별 열에 [`DataFrameGroupBy.count()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.count.html#pandas.api.typing.DataFrameGroupBy.count "(pandasref에서)") 메서드를 적용할 수도 있습니다.
+또는 개별 열에 [`DataFrameGroupBy.count()`](../../reference/api/pandas.api.typing.DataFrameGroupBy.count.md#pandas.api.typing.DataFrameGroupBy.count "pandas.api.typing.DataFrameGroupBy.count") 메서드를 적용할 수도 있습니다.
 
 ```ipython
 In [21]: tips.groupby("sex")["total_bill"].count()
@@ -361,7 +361,7 @@ Male      157
 Name: total_bill, dtype: int64
 ```
 
-여러 함수를 한 번에 적용할 수도 있습니다. 예를 들어 요일별로 팁 금액이 어떻게 다른지 보고 싶다고 합시다. [`DataFrameGroupBy.agg()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.agg.html#pandas.api.typing.DataFrameGroupBy.agg "(pandasref에서)")를 사용하면 특정 열에 어떤 함수를 적용할지 나타내는 딕셔너리를 그룹화된 DataFrame에 전달할 수 있습니다.
+여러 함수를 한 번에 적용할 수도 있습니다. 예를 들어 요일별로 팁 금액이 어떻게 다른지 보고 싶다고 합시다. [`DataFrameGroupBy.agg()`](../../reference/api/pandas.api.typing.DataFrameGroupBy.agg.md#pandas.api.typing.DataFrameGroupBy.agg "pandas.api.typing.DataFrameGroupBy.agg")를 사용하면 특정 열에 어떤 함수를 적용할지 나타내는 딕셔너리를 그룹화된 DataFrame에 전달할 수 있습니다.
 
 ```sql
 SELECT day, AVG(tip), COUNT(*)
@@ -386,7 +386,7 @@ Sun   3.255132   76
 Thur  2.771452   62
 ```
 
-둘 이상의 열로 그룹화하려면 [`groupby()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.groupby.html#pandas.DataFrame.groupby "(pandasref에서)") 메서드에 열의 리스트를 전달합니다.
+둘 이상의 열로 그룹화하려면 [`groupby()`](../../reference/api/pandas.DataFrame.groupby.md#pandas.DataFrame.groupby "pandas.DataFrame.groupby") 메서드에 열의 리스트를 전달합니다.
 
 ```sql
 SELECT smoker, day, COUNT(*), AVG(tip)
@@ -423,7 +423,7 @@ Yes    Fri    15  2.714000
 
 ## JOIN
 
-`JOIN`은 [`join()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.join.html#pandas.DataFrame.join "(pandasref에서)")이나 [`merge()`](https://pandas.pydata.org/docs/reference/api/pandas.merge.html#pandas.merge "(pandasref에서)")로 수행할 수 있습니다. 기본적으로 [`join()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.join.html#pandas.DataFrame.join "(pandasref에서)")은 인덱스를 기준으로 DataFrame을 조인합니다. 각 메서드에는 수행할 조인의 종류(`LEFT`, `RIGHT`, `INNER`, `FULL`)나 조인할 열(열 이름 또는 인덱스)을 지정하는 매개변수가 있습니다.
+`JOIN`은 [`join()`](../../reference/api/pandas.DataFrame.join.md#pandas.DataFrame.join "pandas.DataFrame.join")이나 [`merge()`](../../reference/api/pandas.merge.md#pandas.merge "pandas.merge")로 수행할 수 있습니다. 기본적으로 [`join()`](../../reference/api/pandas.DataFrame.join.md#pandas.DataFrame.join "pandas.DataFrame.join")은 인덱스를 기준으로 DataFrame을 조인합니다. 각 메서드에는 수행할 조인의 종류(`LEFT`, `RIGHT`, `INNER`, `FULL`)나 조인할 열(열 이름 또는 인덱스)을 지정하는 매개변수가 있습니다.
 
 경고
 
@@ -458,7 +458,7 @@ Out[26]:
 2   D -1.135632  0.119209
 ```
 
-[`merge()`](https://pandas.pydata.org/docs/reference/api/pandas.merge.html#pandas.merge "(pandasref에서)")는 한 DataFrame의 열을 다른 DataFrame의 인덱스와 조인하려는 경우를 위한 매개변수도 제공합니다.
+[`merge()`](../../reference/api/pandas.merge.md#pandas.merge "pandas.merge")는 한 DataFrame의 열을 다른 DataFrame의 인덱스와 조인하려는 경우를 위한 매개변수도 제공합니다.
 
 ```ipython
 In [27]: indexed_df2 = df2.set_index("key")
@@ -471,7 +471,7 @@ Out[28]:
 3   D -1.135632  0.119209
 ```
 
-[`merge()`](https://pandas.pydata.org/docs/reference/api/pandas.merge.html#pandas.merge "(pandasref에서)")는 열 이름의 리스트를 전달해 여러 열로 조인하는 것도 지원합니다.
+[`merge()`](../../reference/api/pandas.merge.md#pandas.merge "pandas.merge")는 열 이름의 리스트를 전달해 여러 열로 조인하는 것도 지원합니다.
 
 ```sql
 SELECT *
@@ -592,7 +592,7 @@ Out[36]:
 
 ## UNION
 
-`UNION ALL`은 [`concat()`](https://pandas.pydata.org/docs/reference/api/pandas.concat.html#pandas.concat "(pandasref에서)")으로 수행할 수 있습니다.
+`UNION ALL`은 [`concat()`](../../reference/api/pandas.concat.md#pandas.concat "pandas.concat")으로 수행할 수 있습니다.
 
 ```ipython
 In [37]: df1 = pd.DataFrame(
@@ -654,7 +654,7 @@ New York City     3
 */
 ```
 
-pandas에서는 [`concat()`](https://pandas.pydata.org/docs/reference/api/pandas.concat.html#pandas.concat "(pandasref에서)")을 [`drop_duplicates()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.drop_duplicates.html#pandas.DataFrame.drop_duplicates "(pandasref에서)")와 함께 사용할 수 있습니다.
+pandas에서는 [`concat()`](../../reference/api/pandas.concat.md#pandas.concat "pandas.concat")을 [`drop_duplicates()`](../../reference/api/pandas.DataFrame.drop_duplicates.md#pandas.DataFrame.drop_duplicates "pandas.DataFrame.drop_duplicates")와 함께 사용할 수 있습니다.
 
 ```ipython
 In [40]: pd.concat([df1, df2]).drop_duplicates()

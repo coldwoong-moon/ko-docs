@@ -72,7 +72,7 @@ Grafana가 값을 가져오는 방식과 사용자가 값과 상호작용하는 
 
 !!! note
 
-    패널 옵션의 변수는 현재 [공개 미리 보기](https://grafana.com/docs/release-life-cycle/) 상태입니다. 기능 토글: `grafana.panelOptionInterpolation`
+    패널 옵션의 변수는 현재 [공개 프리뷰](https://grafana.com/docs/release-life-cycle/) 상태입니다. 기능 토글: `grafana.panelOptionInterpolation`
 
 숫자 필드가 있는 필드 옵션과 이 절에 나열된 텍스트 옵션에서 변수를 사용할 수 있습니다.
 필드 옵션은 **Standard options**의 옵션과 축 설정처럼 시각화가 각 필드에 적용하는 옵션입니다.

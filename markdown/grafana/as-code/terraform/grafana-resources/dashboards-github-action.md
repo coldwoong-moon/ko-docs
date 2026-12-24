@@ -226,19 +226,19 @@ GitHub 워크플로 실행이 성공하면 다음을 확인할 수 있습니다.
 
 - `ElasticSearch`, `InfluxDB`, `AWS` 폴더가 Grafana 인스턴스에 생성됩니다.
 
-    [Image: Dashboards의 폴더](https://grafana.com/media/docs/grafana-cloud/screenshot-folders-github-action-tf.png)
+    [그림: Dashboards의 폴더](https://grafana.com/media/docs/grafana-cloud/screenshot-folders-github-action-tf.png)
 
 - GitHub의 `elasticsearch` 폴더에 JSON 소스 코드로 표현된 대시보드가 Grafana 인스턴스의 `ElasticSearch` 폴더 아래에 추가됩니다.
 
-    [Image: ElasticSearch 폴더](https://grafana.com/media/docs/grafana-cloud/screenshot-elastic-folder-github-action-tf.png)
+    [그림: ElasticSearch 폴더](https://grafana.com/media/docs/grafana-cloud/screenshot-elastic-folder-github-action-tf.png)
 
 - GitHub의 `influxdb` 폴더에 있는 대시보드 소스 코드가 Grafana 인스턴스의 `InfluxDB` 폴더 아래에 추가됩니다.
 
-    [Image: InfluxDB 폴더](https://grafana.com/media/docs/grafana-cloud/screenshot-influxdb-folder-github-action-tf.png)
+    [그림: InfluxDB 폴더](https://grafana.com/media/docs/grafana-cloud/screenshot-influxdb-folder-github-action-tf.png)
 
 - GitHub의 `aws` 폴더에 있는 대시보드가 Grafana 인스턴스의 `AWS` 폴더 아래에 추가됩니다.
 
-    [Image: AWS EC2 폴더](https://grafana.com/media/docs/grafana-cloud/screenshots-aws-folder-github-action-tf.png)
+    [그림: AWS EC2 폴더](https://grafana.com/media/docs/grafana-cloud/screenshots-aws-folder-github-action-tf.png)
 
 ## 요약
 

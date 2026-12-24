@@ -297,7 +297,7 @@ curl --request PATCH \
 
 `session_token` 필드는 선택 사항이며 [임시 자격 증명](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_temp_use-resources.html)에 포함할 수 있습니다.
 
-[**필요한 권한**](https://docs.langchain.com/langsmith/organization-workspace-operations#bulk-exports): `bulk-exports:manage`.
+[**필요한 권한**](organization-workspace-operations.md#bulk-exports): `bulk-exports:manage`.
 
 새 자격 증명을 저장하기 전에 LangSmith는 기존 대상 설정을 사용해 버킷에 테스트 쓰기를 수행해 검증합니다. 자격 증명에 충분한 쓰기 권한이 없으면 요청이 `400`으로 실패합니다. 요청이 실패하면 [대상 오류 디버깅하기](#debug-destination-errors)를 참고하세요.
 
@@ -598,7 +598,7 @@ curl --request POST \
 
 기존 대상을 다시 만들지 않고 정적 자격 증명, [AWS IAM 역할 위임](#authenticate-with-an-aws-iam-role), [GCS 워크로드 아이덴티티](#authenticate-to-gcs-with-workload-identity) 사이에서 전환합니다. `PATCH /api/v1/bulk-exports/destinations/{destination_id}`를 사용하세요.
 
-[**필요한 권한**](https://docs.langchain.com/langsmith/organization-workspace-operations#bulk-exports): `bulk-exports:manage`.
+[**필요한 권한**](organization-workspace-operations.md#bulk-exports): `bulk-exports:manage`.
 
 LangSmith는 함께 사용할 수 없는 세 가지 모드를 지원합니다.
 
@@ -674,7 +674,7 @@ curl --request PATCH \
 
     셀프 호스팅 LangSmith에서 대상을 삭제하려면 Helm 버전 `0.17.0` 이상(애플리케이션 버전 `0.17.29` 이상)이 필요합니다.
 
-더 이상 필요 없는 대상을 삭제하려면 `DELETE /api/v1/bulk-exports/destinations/{destination_id}`를 사용합니다. 대상을 삭제하려면 `bulk-exports:manage` [권한](https://docs.langchain.com/langsmith/organization-workspace-operations#bulk-exports)이 필요합니다.
+더 이상 필요 없는 대상을 삭제하려면 `DELETE /api/v1/bulk-exports/destinations/{destination_id}`를 사용합니다. 대상을 삭제하려면 `bulk-exports:manage` [권한](organization-workspace-operations.md#bulk-exports)이 필요합니다.
 
 ```bash
 curl --request DELETE \

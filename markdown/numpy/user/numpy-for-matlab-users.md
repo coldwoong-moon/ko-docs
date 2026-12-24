@@ -44,7 +44,7 @@ from scipy.sparse.linalg import cg, eigs
 | ```matlab a=4 if a==4     fprintf('a = 4\n') elseif a==5     fprintf('a = 5\n') end ``` | ```python a = 4 if a == 4:     print('a = 4') elif a == 5:     print('a = 5') ``` | `a`가 4인지 5인지 확인하고 결과를 출력하는 if-else 문을 만듭니다 |
 | `1*i`, `1*j`, `1i`, `1j` | `1j` | 복소수 |
 | `eps` | `np.finfo(float).eps` 또는 `np.spacing(1)` | 배정밀도에서 1과 그다음으로 큰 표현 가능한 실수 사이의 거리 |
-| `load data.mat` | `io.loadmat('data.mat')` | `data.mat` 파일에 저장된 MATLAB 변수를 불러옵니다. (참고: MATLAB/Octave에서 배열을 `data.mat`에 저장할 때는 최신 바이너리 형식을 사용하세요. `scipy.io.loadmat`은 저장된 배열과 추가 정보를 담은 딕셔너리를 생성합니다.) |
+| `load data.mat` | `io.loadmat('data.mat')` | `data.mat` 파일에 저장된 MATLAB 변수를 불러옵니다. (참고: MATLAB/Octave에서 배열을 `data.mat`에 저장할 때는 최신 바이너리 형식을 사용하세요. [`scipy.io.loadmat`](https://docs.scipy.org/doc/scipy/reference/generated/scipy.io.loadmat.html)은 저장된 배열과 추가 정보를 담은 딕셔너리를 생성합니다.) |
 | `ode45` | `integrate.solve_ivp(f)` | Runge-Kutta 4,5로 ODE를 적분합니다 |
 | `ode15s` | `integrate.solve_ivp(f, method='BDF')` | BDF 방법으로 ODE를 적분합니다 |
 

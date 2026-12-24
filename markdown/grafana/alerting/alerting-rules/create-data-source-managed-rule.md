@@ -40,7 +40,7 @@ Grafana 경보에서 다음을 할 수 있습니다.
 | [오래된 경보 인스턴스](../fundamentals/alert-rule-evaluation/stale-alert-instances.md) | 예 | 아니요 |
 | [경보 알림의 이미지](../configure-notifications/template-notifications/images-in-notifications.md) | 예 | 아니요 |
 | [역할 기반 접근 제어](../set-up/configure-rbac/index.md) | 예 | 아니요 |
-| [경보 상태 이력](../monitor-status/view-alert-state-history.md) | 예 | 아니요 |
+| [경보 상태 기록](../monitor-status/view-alert-state-history.md) | 예 | 아니요 |
 | [경보 버전 이력](../monitor-status/view-alert-rules.md#view-compare-and-restore-alert-rules-versions) | 예 | 아니요 |
 | [Terraform 프로비저닝](../set-up/provision-alerting-resources/terraform-provisioning/index.md) | 예 | 아니요 |
 | [기록 규칙](create-recording-rules/index.md) | 예 | 예 |

@@ -8,13 +8,13 @@
 
 ### 결측값이 없는 경우
 
-[`numpy.loadtxt`](https://numpy.org/doc/2.5/reference/generated/numpy.loadtxt.html#numpy.loadtxt "(numpyref에서)")를 사용하세요.
+[`numpy.loadtxt`](../reference/generated/numpy.loadtxt.md#numpy.loadtxt "numpy.loadtxt")를 사용하세요.
 
 ### 결측값이 있는 경우
 
-[`numpy.genfromtxt`](https://numpy.org/doc/2.5/reference/generated/numpy.genfromtxt.html#numpy.genfromtxt "(numpyref에서)")를 사용하세요.
+[`numpy.genfromtxt`](../reference/generated/numpy.genfromtxt.md#numpy.genfromtxt "numpy.genfromtxt")를 사용하세요.
 
-[`numpy.genfromtxt`](https://numpy.org/doc/2.5/reference/generated/numpy.genfromtxt.html#numpy.genfromtxt "(numpyref에서)")는 다음 중 하나를 수행합니다.
+[`numpy.genfromtxt`](../reference/generated/numpy.genfromtxt.md#numpy.genfromtxt "numpy.genfromtxt")는 다음 중 하나를 수행합니다.
 
 - **결측값을 마스킹한** [마스크드 배열](../reference/maskedarray.generic.md#maskedarray-generic)을 반환합니다(`usemask=True`인 경우).
 - `filling_values`에 지정한 값(기본값은 float의 경우 `np.nan`, int의 경우 -1)으로 **결측값을 채웁니다**.
@@ -63,7 +63,7 @@ array([[ 1,  2,  3],
 
 #### 공백으로 구분된 경우
 
-[`numpy.genfromtxt`](https://numpy.org/doc/2.5/reference/generated/numpy.genfromtxt.html#numpy.genfromtxt "(numpyref에서)")는 다음과 같은 경우 결측값이 있는 공백 구분 데이터 파일도 파싱할 수 있습니다.
+[`numpy.genfromtxt`](../reference/generated/numpy.genfromtxt.md#numpy.genfromtxt "numpy.genfromtxt")는 다음과 같은 경우 결측값이 있는 공백 구분 데이터 파일도 파싱할 수 있습니다.
 
 - **각 필드의 폭이 고정된 경우**: 폭을 *delimiter* 인수로 사용합니다.:
 
@@ -150,14 +150,14 @@ array([[ 1,  2,  3],
 
 선택지는 다음과 같습니다.
 
-- [`numpy.load`](https://numpy.org/doc/2.5/reference/generated/numpy.load.html#numpy.load "(numpyref에서)")를 사용합니다. 이 함수는 [`numpy.save`](https://numpy.org/doc/2.5/reference/generated/numpy.save.html#numpy.save "(numpyref에서)"), [`numpy.savez`](https://numpy.org/doc/2.5/reference/generated/numpy.savez.html#numpy.savez "(numpyref에서)"), [`numpy.savez_compressed`](https://numpy.org/doc/2.5/reference/generated/numpy.savez_compressed.html#numpy.savez_compressed "(numpyref에서)") 중 어느 것으로 생성한 파일이든 읽을 수 있습니다.
+- [`numpy.load`](../reference/generated/numpy.load.md#numpy.load "numpy.load")를 사용합니다. 이 함수는 [`numpy.save`](../reference/generated/numpy.save.md#numpy.save "numpy.save"), [`numpy.savez`](../reference/generated/numpy.savez.md#numpy.savez "numpy.savez"), [`numpy.savez_compressed`](../reference/generated/numpy.savez_compressed.md#numpy.savez_compressed "numpy.savez_compressed") 중 어느 것으로 생성한 파일이든 읽을 수 있습니다.
 - 메모리 매핑을 사용합니다. [`numpy.lib.format.open_memmap`](https://numpy.org/doc/2.5/reference/generated/numpy.lib.format.open_memmap.html#numpy.lib.format.open_memmap "(numpyref에서)")을 참고하세요.
 
 ## NumPy로 다시 읽을 파일에 쓰기
 
 ### 바이너리
 
-[`numpy.save`](https://numpy.org/doc/2.5/reference/generated/numpy.save.html#numpy.save "(numpyref에서)")를 사용하고, 여러 배열을 저장하려면 [`numpy.savez`](https://numpy.org/doc/2.5/reference/generated/numpy.savez.html#numpy.savez "(numpyref에서)")나 [`numpy.savez_compressed`](https://numpy.org/doc/2.5/reference/generated/numpy.savez_compressed.html#numpy.savez_compressed "(numpyref에서)")를 사용하세요.
+[`numpy.save`](../reference/generated/numpy.save.md#numpy.save "numpy.save")를 사용하고, 여러 배열을 저장하려면 [`numpy.savez`](../reference/generated/numpy.savez.md#numpy.savez "numpy.savez")나 [`numpy.savez_compressed`](../reference/generated/numpy.savez_compressed.md#numpy.savez_compressed "numpy.savez_compressed")를 사용하세요.
 
 [보안과 이식성](#how-to-io-pickle-file)을 위해, 피클링이 필요한 Python 객체가 dtype에 들어 있지 않다면 `allow_pickle=False`로 설정하세요.
 
@@ -165,7 +165,7 @@ array([[ 1,  2,  3],
 
 ### 사람이 읽을 수 있는 형식
 
-[`numpy.save`](https://numpy.org/doc/2.5/reference/generated/numpy.save.html#numpy.save "(numpyref에서)")와 [`numpy.savez`](https://numpy.org/doc/2.5/reference/generated/numpy.savez.html#numpy.savez "(numpyref에서)")는 바이너리 파일을 만듭니다. **사람이 읽을 수 있는 파일을 쓰려면** [`numpy.savetxt`](https://numpy.org/doc/2.5/reference/generated/numpy.savetxt.html#numpy.savetxt "(numpyref에서)")를 사용하세요. 배열은 1차원 또는 2차원만 가능하며, 여러 파일을 위한 `savetxtz`는 없습니다.
+[`numpy.save`](../reference/generated/numpy.save.md#numpy.save "numpy.save")와 [`numpy.savez`](../reference/generated/numpy.savez.md#numpy.savez "numpy.savez")는 바이너리 파일을 만듭니다. **사람이 읽을 수 있는 파일을 쓰려면** [`numpy.savetxt`](../reference/generated/numpy.savetxt.md#numpy.savetxt "numpy.savetxt")를 사용하세요. 배열은 1차원 또는 2차원만 가능하며, 여러 파일을 위한 `savetxtz`는 없습니다.
 
 ### 큰 배열
 
@@ -228,12 +228,12 @@ header = np.fromfile(f, dtype=wave_header_dtype, count=1)[0]
 
 **메모리에 담기에 너무 큰 배열**은 메모리 매핑을 사용해 일반적인 메모리 내 배열처럼 다룰 수 있습니다.
 
-- `numpy.ndarray.tofile`이나 `numpy.ndarray.tobytes`로 쓴 원시 배열 데이터는 `numpy.memmap`으로 읽을 수 있습니다:
+- [`numpy.ndarray.tofile`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.tofile.html)이나 [`numpy.ndarray.tobytes`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.tobytes.html)로 쓴 원시 배열 데이터는 [`numpy.memmap`](https://numpy.org/doc/2.5/reference/generated/numpy.memmap.html)으로 읽을 수 있습니다:
 
   ```python
   array = numpy.memmap("mydata/myarray.arr", mode="r", dtype=np.int16, shape=(1024, 1024))
   ```
-- [`numpy.save`](https://numpy.org/doc/2.5/reference/generated/numpy.save.html#numpy.save "(numpyref에서)")로 출력한(즉 numpy 형식을 사용한) 파일은 `mmap_mode` 키워드 인수와 함께 [`numpy.load`](https://numpy.org/doc/2.5/reference/generated/numpy.load.html#numpy.load "(numpyref에서)")를 사용해 읽을 수 있습니다:
+- [`numpy.save`](../reference/generated/numpy.save.md#numpy.save "numpy.save")로 출력한(즉 numpy 형식을 사용한) 파일은 `mmap_mode` 키워드 인수와 함께 [`numpy.load`](../reference/generated/numpy.load.md#numpy.load "numpy.load")를 사용해 읽을 수 있습니다:
 
   ```python
   large_array[some_slice] = np.load("path/to/small_array", mmap_mode="r")
@@ -243,7 +243,7 @@ header = np.fromfile(f, dtype=wave_header_dtype, count=1)[0]
 
 - **HDF5**: [h5py](https://www.h5py.org/) 또는 [PyTables](https://www.pytables.org/).
 - **Zarr**: [여기](https://zarr.readthedocs.io/en/stable/tutorial.html#reading-and-writing-data).
-- **NetCDF**: `scipy.io.netcdf_file`.
+- **NetCDF**: [`scipy.io.netcdf_file`](https://docs.scipy.org/doc/scipy/reference/generated/scipy.io.netcdf_file.html).
 
 memmap, Zarr, HDF5 사이의 장단점은 [pythonspeed.com](https://pythonspeed.com/articles/mmap-vs-zarr-hdf5/)을 참고하세요.
 
@@ -259,9 +259,9 @@ NumPy 배열과 대부분의 NumPy 스칼라는 직접 [JSON으로 직렬화할 
 
 가능하면 피하세요. [피클](../../python/library/pickle.md "(in Python v3.15)")은 오류가 있거나 악의적으로 구성된 데이터에 대해 안전하지 않습니다.
 
-[`numpy.save`](https://numpy.org/doc/2.5/reference/generated/numpy.save.html#numpy.save "(numpyref에서)")와 [`numpy.load`](https://numpy.org/doc/2.5/reference/generated/numpy.load.html#numpy.load "(numpyref에서)")를 사용하세요. 배열 dtype에 Python 객체가 들어 있어 피클링이 필요한 경우가 아니라면 `allow_pickle=False`로 설정하세요.
+[`numpy.save`](../reference/generated/numpy.save.md#numpy.save "numpy.save")와 [`numpy.load`](../reference/generated/numpy.load.md#numpy.load "numpy.load")를 사용하세요. 배열 dtype에 Python 객체가 들어 있어 피클링이 필요한 경우가 아니라면 `allow_pickle=False`로 설정하세요.
 
-[`numpy.load`](https://numpy.org/doc/2.5/reference/generated/numpy.load.html#numpy.load "(numpyref에서)")와 [`pickle`](../../python/library/pickle.md#module-pickle "(in Python v3.15)") 서브모듈은 NumPy 1.26으로 만든 파일의 언피클링도 지원합니다.
+[`numpy.load`](../reference/generated/numpy.load.md#numpy.load "numpy.load")와 [`pickle`](../../python/library/pickle.md#module-pickle "(in Python v3.15)") 서브모듈은 NumPy 1.26으로 만든 파일의 언피클링도 지원합니다.
 
 ## pandas DataFrame을 NumPy 배열로 변환하기
 
@@ -269,6 +269,6 @@ NumPy 배열과 대부분의 NumPy 스칼라는 직접 [JSON으로 직렬화할 
 
 ## [`tofile`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.tofile.html#numpy.ndarray.tofile "(numpyref에서)")과 [`fromfile`](https://numpy.org/doc/2.5/reference/generated/numpy.fromfile.html#numpy.fromfile "(numpyref에서)")을 사용해 저장/복원하기
 
-일반적으로 [`numpy.save`](https://numpy.org/doc/2.5/reference/generated/numpy.save.html#numpy.save "(numpyref에서)")와 [`numpy.load`](https://numpy.org/doc/2.5/reference/generated/numpy.load.html#numpy.load "(numpyref에서)")를 사용하는 편이 좋습니다.
+일반적으로 [`numpy.save`](../reference/generated/numpy.save.md#numpy.save "numpy.save")와 [`numpy.load`](../reference/generated/numpy.load.md#numpy.load "numpy.load")를 사용하는 편이 좋습니다.
 
-`numpy.ndarray.tofile`과 [`numpy.fromfile`](https://numpy.org/doc/2.5/reference/generated/numpy.fromfile.html#numpy.fromfile "(numpyref에서)")은 엔디언과 정밀도에 대한 정보를 잃으므로 임시 저장 외의 용도로는 적합하지 않습니다.
+[`numpy.ndarray.tofile`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.tofile.html)과 [`numpy.fromfile`](https://numpy.org/doc/2.5/reference/generated/numpy.fromfile.html#numpy.fromfile "(numpyref에서)")은 엔디언과 정밀도에 대한 정보를 잃으므로 임시 저장 외의 용도로는 적합하지 않습니다.

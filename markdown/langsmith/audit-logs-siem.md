@@ -8,13 +8,13 @@
 
     감사 로그는 [**Enterprise** 플랜](https://docs.langchain.com/langsmith/pricing-plans)에서 사용할 수 있습니다.
 
-Organization Admin과 Organization Operator는 LangSmith [감사 로그](https://docs.langchain.com/langsmith/audit-logs)를 보안 정보 및 이벤트 관리(SIEM) 시스템으로 전달할 수 있습니다. 예약된 스크립트가 [감사 로그 API](https://docs.langchain.com/langsmith/audit-logs#query-audit-logs-via-api)에서 이벤트를 가져와 SIEM의 수집 엔드포인트로 게시합니다. 그러면 보안 팀이 에이전트 액세스 토큰 요청 같은 LangSmith 활동을 다른 시스템의 로그와 함께 검색할 수 있습니다.
+Organization Admin과 Organization Operator는 LangSmith [감사 로그](audit-logs.md)를 보안 정보 및 이벤트 관리(SIEM) 시스템으로 전달할 수 있습니다. 예약된 스크립트가 [감사 로그 API](audit-logs.md#query-audit-logs-via-api)에서 이벤트를 가져와 SIEM의 수집 엔드포인트로 게시합니다. 그러면 보안 팀이 에이전트 액세스 토큰 요청 같은 LangSmith 활동을 다른 시스템의 로그와 함께 검색할 수 있습니다.
 
 이 페이지에서는 Splunk를 예시로 사용합니다. HTTP로 JSON 이벤트를 받는 모든 SIEM에 같은 접근 방식을 적용할 수 있습니다.
 
 ## 사전 준비 사항
 
-[감사 로그 사전 요구 사항](https://docs.langchain.com/langsmith/audit-logs#prerequisites)을 충족하세요. [셀프 호스팅](self-hosted.md) 인스턴스에서는 먼저 [감사 로그를 활성화](https://docs.langchain.com/langsmith/audit-logs#enable-audit-logs-for-self-hosted-deployments)하세요. 또한 다음이 필요합니다.
+[감사 로그 사전 요구 사항](audit-logs.md#prerequisites)을 충족하세요. [셀프 호스팅](self-hosted.md) 인스턴스에서는 먼저 [감사 로그를 활성화](audit-logs.md#enable-audit-logs-for-self-hosted-deployments)하세요. 또한 다음이 필요합니다.
 
 - Organization Admin 또는 Organization Operator 역할이 있는 [개인 액세스 토큰 또는 서비스 키](create-account-api-key.md).
 - 조직 ID.
@@ -180,6 +180,6 @@ index=main source="langsmith:audit_logs" api.operation=mint_agent_access_token
 
 ## 함께 보기
 
-- [감사 로그](https://docs.langchain.com/langsmith/audit-logs)
+- [감사 로그](audit-logs.md)
 - [OCSF API Activity 클래스](https://schema.ocsf.io/1.7.0/classes/api_activity)
 - [Splunk Web에서 HTTP Event Collector 설정 및 사용하기](https://help.splunk.com/en/splunk-enterprise/get-started/get-data-in/10.6/get-data-with-http-event-collector/set-up-and-use-http-event-collector-in-splunk-web)

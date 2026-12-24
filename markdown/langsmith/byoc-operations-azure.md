@@ -101,7 +101,7 @@ LangSmith 워크로드를 방해하지 않는 한 자체 관측 가능성 에이
 
 ### 감사
 
-- **LangSmith 감사 로그**: 데이터 플레인 작업은 데이터 플레인에, 컨트롤 플레인 작업은 컨트롤 플레인에 기록됩니다. [감사 로그](https://docs.langchain.com/langsmith/audit-logs)를 참고하세요.
+- **LangSmith 감사 로그**: 데이터 플레인 작업은 데이터 플레인에, 컨트롤 플레인 작업은 컨트롤 플레인에 기록됩니다. [감사 로그](audit-logs.md)를 참고하세요.
 - **Azure Activity Log**: 고객의 구독에서 LangSmith가 Azure Resource Manager를 호출한 내역을 기록합니다.
 - **리소스 로그와 네트워크 로그**: LangSmith는 Azure 진단 설정이나 VNet 흐름 로그를 구성하지 않습니다. AKS 컨트롤 플레인 로그와 감사 로그, Key Vault 감사 로그, PostgreSQL 로그, 네트워크 흐름 로그는 기본적으로 수집되지 않습니다. 수집하려면 진단 설정과 흐름 로그를 구성하세요.
 

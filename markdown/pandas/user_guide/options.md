@@ -4,7 +4,7 @@
 
 ## 개요
 
-pandas에는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 표시, 데이터 동작 등과 관련된 전역 동작을 설정하고 사용자 지정하는 옵션 API가 있습니다.
+pandas에는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 표시, 데이터 동작 등과 관련된 전역 동작을 설정하고 사용자 지정하는 옵션 API가 있습니다.
 
 옵션은 대소문자를 구분하지 않는 전체 “점 표기 방식” 이름을 가집니다(예: `display.max_rows`). 최상위 `options` 어트리뷰트의 어트리뷰트로 옵션을 직접 가져오고 설정할 수 있습니다.
 
@@ -22,8 +22,8 @@ Out[4]: 999
 
 API는 `pandas` 네임스페이스에서 직접 사용할 수 있는 관련 함수 5개로 이루어져 있습니다.
 
-- [`get_option()`](https://pandas.pydata.org/docs/reference/api/pandas.get_option.html#pandas.get_option "(pandasref에서)") / [`set_option()`](https://pandas.pydata.org/docs/reference/api/pandas.set_option.html#pandas.set_option "(pandasref에서)") - 단일 옵션의 값을 가져오거나 설정합니다.
-- [`reset_option()`](https://pandas.pydata.org/docs/reference/api/pandas.reset_option.html#pandas.reset_option "(pandasref에서)") - 하나 이상의 옵션을 기본값으로 재설정합니다.
+- [`get_option()`](../reference/api/pandas.get_option.md#pandas.get_option "pandas.get_option") / [`set_option()`](../reference/api/pandas.set_option.md#pandas.set_option "pandas.set_option") - 단일 옵션의 값을 가져오거나 설정합니다.
+- [`reset_option()`](../reference/api/pandas.reset_option.md#pandas.reset_option "pandas.reset_option") - 하나 이상의 옵션을 기본값으로 재설정합니다.
 - [`describe_option()`](https://pandas.pydata.org/docs/reference/api/pandas.describe_option.html#pandas.describe_option "(pandasref에서)") - 하나 이상의 옵션에 대한 설명을 출력합니다.
 - [`option_context()`](https://pandas.pydata.org/docs/reference/api/pandas.option_context.html#pandas.option_context "(pandasref에서)") - 실행 후 이전 설정으로 되돌아가는 옵션 집합으로 코드 블록을 실행합니다.
 
@@ -455,7 +455,7 @@ styler.sparse.index : bool
 
 ## 옵션 가져오기와 설정하기
 
-위에서 설명했듯이 [`get_option()`](https://pandas.pydata.org/docs/reference/api/pandas.get_option.html#pandas.get_option "(pandasref에서)")과 [`set_option()`](https://pandas.pydata.org/docs/reference/api/pandas.set_option.html#pandas.set_option "(pandasref에서)")은 pandas 네임스페이스에서 사용할 수 있습니다. 옵션을 바꾸려면 `set_option('option regex', new_value)`를 호출하세요.
+위에서 설명했듯이 [`get_option()`](../reference/api/pandas.get_option.md#pandas.get_option "pandas.get_option")과 [`set_option()`](../reference/api/pandas.set_option.md#pandas.set_option "pandas.set_option")은 pandas 네임스페이스에서 사용할 수 있습니다. 옵션을 바꾸려면 `set_option('option regex', new_value)`를 호출하세요.
 
 ```ipython
 In [12]: pd.get_option("mode.sim_interactive")
@@ -471,7 +471,7 @@ Out[14]: True
 
 `'mode.sim_interactive'` 옵션은 주로 디버깅 목적으로 사용됩니다.
 
-[`reset_option()`](https://pandas.pydata.org/docs/reference/api/pandas.reset_option.html#pandas.reset_option "(pandasref에서)")을 사용해 설정의 기본값으로 되돌릴 수 있습니다
+[`reset_option()`](../reference/api/pandas.reset_option.md#pandas.reset_option "pandas.reset_option")을 사용해 설정의 기본값으로 되돌릴 수 있습니다
 
 ```ipython
 In [15]: pd.get_option("display.max_rows")
@@ -606,7 +606,7 @@ In [36]: pd.reset_option("display.max_rows")
 In [37]: pd.reset_option("display.min_rows")
 ```
 
-`display.expand_frame_repr`을 사용하면 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 표현이 모든 열에 걸쳐 줄바꿈되면서 여러 페이지로 늘어날 수 있습니다.
+`display.expand_frame_repr`을 사용하면 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 표현이 모든 열에 걸쳐 줄바꿈되면서 여러 페이지로 늘어날 수 있습니다.
 
 ```ipython
 In [38]: df = pd.DataFrame(np.random.randn(5, 10))
@@ -638,7 +638,7 @@ Out[42]:
 In [43]: pd.reset_option("expand_frame_repr")
 ```
 
-`display.large_repr`은 `max_columns`나 `max_rows`를 넘는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 잘린 프레임이나 요약으로 표시합니다.
+`display.large_repr`은 `max_columns`나 `max_rows`를 넘는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 잘린 프레임이나 요약으로 표시합니다.
 
 ```ipython
 In [44]: df = pd.DataFrame(np.random.randn(10, 10))
@@ -717,7 +717,7 @@ Out[56]:
 In [57]: pd.reset_option("max_colwidth")
 ```
 
-`display.max_info_columns`는 [`info()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.info.html#pandas.DataFrame.info "(pandasref에서)")를 호출할 때 표시되는 열 수의 임곗값을 설정합니다.
+`display.max_info_columns`는 [`info()`](../reference/api/pandas.DataFrame.info.md#pandas.DataFrame.info "pandas.DataFrame.info")를 호출할 때 표시되는 열 수의 임곗값을 설정합니다.
 
 ```ipython
 In [58]: df = pd.DataFrame(np.random.randn(10, 10))
@@ -755,7 +755,7 @@ memory usage: 932.0 bytes
 In [63]: pd.reset_option("max_info_columns")
 ```
 
-`display.max_info_rows`: [`info()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.info.html#pandas.DataFrame.info "(pandasref에서)")는 보통 각 열의 널 개수를 표시합니다. 큰 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에서는 이것이 상당히 느릴 수 있습니다. `max_info_rows`와 `max_info_cols`는 이 널 검사를 각각 지정한 행과 열로 제한합니다. [`info()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.info.html#pandas.DataFrame.info "(pandasref에서)")의 키워드 인수 `show_counts=True`는 이를 재정의합니다.
+`display.max_info_rows`: [`info()`](../reference/api/pandas.DataFrame.info.md#pandas.DataFrame.info "pandas.DataFrame.info")는 보통 각 열의 널 개수를 표시합니다. 큰 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에서는 이것이 상당히 느릴 수 있습니다. `max_info_rows`와 `max_info_cols`는 이 널 검사를 각각 지정한 행과 열로 제한합니다. [`info()`](../reference/api/pandas.DataFrame.info.md#pandas.DataFrame.info "pandas.DataFrame.info")의 키워드 인수 `show_counts=True`는 이를 재정의합니다.
 
 ```ipython
 In [64]: df = pd.DataFrame(np.random.choice([0, 1, np.nan], size=(10, 10)))
@@ -847,7 +847,7 @@ Out[75]:
 4  0.2621  0.0362  0.1847 -0.2551 -0.2710
 ```
 
-`display.chop_threshold`는 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")나 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")을 표시할 때 0으로 반올림하는 임곗값을 설정합니다. 이 설정은 숫자가 저장되는 정밀도를 바꾸지 않습니다.
+`display.chop_threshold`는 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")나 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")을 표시할 때 0으로 반올림하는 임곗값을 설정합니다. 이 설정은 숫자가 저장되는 정밀도를 바꾸지 않습니다.
 
 ```ipython
 In [76]: df = pd.DataFrame(np.random.randn(6, 6))
@@ -946,7 +946,7 @@ e   -1.94e-06
 dtype: float64
 ```
 
-개별 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 반올림을 구체적으로 제어하려면 [`round()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.round.html#pandas.DataFrame.round "(pandasref에서)")를 사용하세요
+개별 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 반올림을 구체적으로 제어하려면 [`round()`](../reference/api/pandas.DataFrame.round.md#pandas.DataFrame.round "pandas.DataFrame.round")를 사용하세요
 
 ## 유니코드 서식
 
@@ -1008,7 +1008,7 @@ Out[100]:
 
 ## 테이블 스키마 표시
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")과 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")는 기본적으로 테이블 스키마 표현을 게시합니다. `display.html.table_schema` 옵션으로 이를 전역에서 활성화할 수 있습니다.
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")과 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")는 기본적으로 테이블 스키마 표현을 게시합니다. `display.html.table_schema` 옵션으로 이를 전역에서 활성화할 수 있습니다.
 
 ```ipython
 In [101]: pd.set_option("display.html.table_schema", True)

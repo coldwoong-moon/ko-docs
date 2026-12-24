@@ -63,7 +63,7 @@
   dtype을 ctypes 타입으로 변환합니다.
 
   **매개변수:**
-    **dtypedtype**
+    **dtype : dtype**
       변환할 dtype입니다
 
   **반환값:**
@@ -122,14 +122,14 @@
   버전 1.20.0에서 변경: libname과 loader_path에 경로류 객체를 쓸 수 있습니다.
 
   **매개변수:**
-    **libnamepath-like**
+    **libname : path-like**
       라이브러리의 이름입니다. 접두어로 ‘lib’가 있을 수 있지만 확장자는 없어야 합니다.
 
-    **loader_pathpath-like**
+    **loader_path : path-like**
       라이브러리를 찾을 수 있는 위치입니다.
 
   **반환값:**
-    **ctypes.cdll[libpath]library object**
+    **ctypes.cdll[libpath] : library object**
       ctypes 라이브러리 객체입니다
 
   **발생하는 예외:**
@@ -142,16 +142,16 @@
   ndpointer 인스턴스는 restypes와 argtypes 명세에서 ndarray를 기술하는 데 사용됩니다. 이 접근 방식은 예를 들어 `POINTER(c_double)`을 사용하는 것보다 유연합니다. 여러 제약을 지정할 수 있고, ctypes 함수를 호출할 때 이를 검증하기 때문입니다. 이러한 제약에는 데이터 타입, 차원 수, 형상, 플래그가 포함됩니다. 주어진 배열이 지정된 제약을 충족하지 않으면 `TypeError`가 발생합니다.
 
   **매개변수:**
-    **dtypedata-type, optional**
+    **dtype : data-type, optional**
       배열의 데이터 타입입니다.
 
-    **ndimint, optional**
+    **ndim : int, optional**
       배열의 차원 수입니다.
 
-    **shapetuple of ints, optional**
+    **shape : tuple of ints, optional**
       배열의 형상입니다.
 
-    **flagsstr or tuple of str**
+    **flags : str or tuple of str**
       배열 플래그입니다. 다음 중 하나 이상일 수 있습니다.
 
       - C_CONTIGUOUS / C / CONTIGUOUS
@@ -162,7 +162,7 @@
       - WRITEBACKIFCOPY / X
 
   **반환값:**
-    **klassndpointer type object**
+    **klass : ndpointer type object**
       타입 객체로, dtype, ndim, shape, flags 정보를 담은 `_ndtpr` 인스턴스입니다.
 
   **발생하는 예외:**

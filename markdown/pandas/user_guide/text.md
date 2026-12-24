@@ -16,7 +16,7 @@ pandas에서 텍스트 데이터를 저장하는 방법은 두 가지입니다.
 pandas 1.0 이전에는 `object` dtype이 유일한 선택지였습니다. 이는 여러 가지 이유로 아쉬운 점이 있었습니다.
 
 1. `object` dtype 배열에 문자열과 문자열이 아닌 것을 실수로 *섞어* 저장할 수 있습니다. 전용 dtype이 있는 것이 더 좋습니다.
-2. `object` dtype은 [`DataFrame.select_dtypes()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.select_dtypes.html#pandas.DataFrame.select_dtypes "(pandasref에서)") 같은 dtype별 연산을 망가뜨립니다. 텍스트가 아니면서 object dtype인 열을 제외하고 텍스트*만* 선택하는 명확한 방법이 없습니다.
+2. `object` dtype은 [`DataFrame.select_dtypes()`](../reference/api/pandas.DataFrame.select_dtypes.md#pandas.DataFrame.select_dtypes "pandas.DataFrame.select_dtypes") 같은 dtype별 연산을 망가뜨립니다. 텍스트가 아니면서 object dtype인 열을 제외하고 텍스트*만* 선택하는 명확한 방법이 없습니다.
 3. 코드를 읽을 때 `object` dtype 배열의 내용은 `'string'`보다 덜 명확합니다.
 
 저장 방식으로 PyArrow를 사용하는(아래 참고) [`StringDtype`](https://pandas.pydata.org/docs/reference/api/pandas.StringDtype.html#pandas.StringDtype "(pandasref에서)")을 쓰면 `object` dtype 배열과 비교해 메모리뿐 아니라 특정 연산의 시간도 크게 개선됩니다. 저장 방식으로 PyArrow를 사용하지 않으면 [`StringDtype`](https://pandas.pydata.org/docs/reference/api/pandas.StringDtype.html#pandas.StringDtype "(pandasref에서)")의 성능은 `object`와 거의 같습니다. 이 경우에도 향후 개선을 통해 [`StringDtype`](https://pandas.pydata.org/docs/reference/api/pandas.StringDtype.html#pandas.StringDtype "(pandasref에서)")의 성능이 크게 높아지고 메모리 오버헤드가 줄어들 것으로 기대합니다.
@@ -486,9 +486,9 @@ In [61]: t.str.cat(sep=",", na_rep="-")
 Out[61]: 'a,b,-,d'
 ```
 
-### Series와 리스트 유사 객체를 Series로 이어 붙이기
+### Series와 리스트형 객체를 Series로 이어 붙이기
 
-[`cat()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.cat.html#pandas.Series.str.cat "(pandasref에서)")의 첫 번째 인수는 호출하는 `Series`(또는 `Index`)와 길이가 같은 리스트 유사 객체일 수 있습니다.
+[`cat()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.cat.html#pandas.Series.str.cat "(pandasref에서)")의 첫 번째 인수는 호출하는 `Series`(또는 `Index`)와 길이가 같은 리스트형 객체일 수 있습니다.
 
 ```ipython
 In [62]: s.str.cat(["A", "B", "C", "D"])
@@ -520,7 +520,7 @@ Out[64]:
 dtype: str
 ```
 
-### Series와 배열 유사 객체를 Series로 이어 붙이기
+### Series와 배열형 객체를 Series로 이어 붙이기
 
 매개변수 `others`는 2차원일 수도 있습니다. 이 경우 행의 수가 호출하는 `Series`(또는 `Index`)의 길이와 같아야 합니다.
 
@@ -665,7 +665,7 @@ dtype: str
 
 ### Series와 여러 객체를 Series로 이어 붙이기
 
-여러 배열 유사 항목(구체적으로 `Series`, `Index`, `np.ndarray`의 1차원 변형)을 리스트 유사 컨테이너(이터레이터, `dict` 뷰 등 포함)에 담아 결합할 수 있습니다.
+여러 배열형 항목(구체적으로 `Series`, `Index`, `np.ndarray`의 1차원 변형)을 리스트형 컨테이너(이터레이터, `dict` 뷰 등 포함)에 담아 결합할 수 있습니다.
 
 ```ipython
 In [83]: s
@@ -693,7 +693,7 @@ Out[85]:
 dtype: str
 ```
 
-전달한 리스트 유사 객체 안에서 인덱스가 없는 모든 요소(예: `np.ndarray`)는 호출하는 `Series`(또는 `Index`)와 길이가 같아야 하지만, `Series`와 `Index`는 (`join=None`으로 정렬을 끄지 않는 한) 길이가 임의일 수 있습니다.
+전달한 리스트형 객체 안에서 인덱스가 없는 모든 요소(예: `np.ndarray`)는 호출하는 `Series`(또는 `Index`)와 길이가 같아야 하지만, `Series`와 `Index`는 (`join=None`으로 정렬을 끄지 않는 한) 길이가 임의일 수 있습니다.
 
 ```ipython
 In [86]: v
@@ -716,7 +716,7 @@ Out[87]:
 dtype: str
 ```
 
-서로 다른 인덱스를 담은 `others` 리스트 유사 객체에 `join='right'`를 사용하면, 이 인덱스들의 합집합이 최종 이어 붙이기의 기준으로 사용됩니다.
+서로 다른 인덱스를 담은 `others` 리스트형 객체에 `join='right'`를 사용하면, 이 인덱스들의 합집합이 최종 이어 붙이기의 기준으로 사용됩니다.
 
 ```ipython
 In [88]: u.loc[[3]]
@@ -1140,7 +1140,7 @@ MultiIndex([(1, 0, 0),
            names=['a', 'b', 'c'])
 ```
 
-[`get_dummies()`](https://pandas.pydata.org/docs/reference/api/pandas.get_dummies.html#pandas.get_dummies "(pandasref에서)")도 참고하세요.
+[`get_dummies()`](../reference/api/pandas.get_dummies.md#pandas.get_dummies "pandas.get_dummies")도 참고하세요.
 
 ## 동작의 차이
 
@@ -1240,7 +1240,7 @@ MultiIndex([(1, 0, 0),
    dtype: boolean
    ```
 2. 기반 배열에는 바이트가 아니라 문자열만 담을 수 있으므로 [`Series.str.decode()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.decode.html#pandas.Series.str.decode "(pandasref에서)") 같은 일부 문자열 메서드는 사용할 수 없습니다.
-3. 비교 연산은 `bool` dtype 객체가 아니라 [`BooleanDtype`](https://pandas.pydata.org/docs/reference/api/pandas.BooleanDtype.html#pandas.BooleanDtype "(pandasref에서)") 객체를 반환합니다. 결측값은 `numpy.nan`처럼 항상 같지 않다고 비교되는 대신 비교 연산에서 전파됩니다.
+3. 비교 연산은 `bool` dtype 객체가 아니라 [`BooleanDtype`](https://pandas.pydata.org/docs/reference/api/pandas.BooleanDtype.html#pandas.BooleanDtype "(pandasref에서)") 객체를 반환합니다. 결측값은 [`numpy.nan`](https://numpy.org/doc/stable/reference/generated/numpy.nan.html)처럼 항상 같지 않다고 비교되는 대신 비교 연산에서 전파됩니다.
 
 중요
 
@@ -1355,41 +1355,41 @@ dtype: string
 | 메서드 | 설명 |
 | --- | --- |
 | [`cat()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.cat.html#pandas.Series.str.cat "(pandasref에서)") | 문자열을 이어 붙입니다 |
-| [`split()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.split.html#pandas.Series.str.split "(pandasref에서)") | 구분자로 문자열을 분할합니다 |
+| [`split()`](../reference/api/pandas.Series.str.split.md#pandas.Series.str.split "pandas.Series.str.split") | 구분자로 문자열을 분할합니다 |
 | [`rsplit()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.rsplit.html#pandas.Series.str.rsplit "(pandasref에서)") | 문자열의 끝에서부터 구분자로 문자열을 분할합니다 |
-| [`get()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.get.html#pandas.Series.str.get "(pandasref에서)") | 각 요소를 인덱싱합니다(i번째 요소를 가져옴) |
-| [`join()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.join.html#pandas.Series.str.join "(pandasref에서)") | Series의 각 요소에 있는 문자열을 전달한 구분자로 결합합니다 |
-| [`get_dummies()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.get_dummies.html#pandas.Series.str.get_dummies "(pandasref에서)") | 구분자로 문자열을 분할해 더미 변수의 DataFrame을 반환합니다 |
-| [`contains()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.contains.html#pandas.Series.str.contains "(pandasref에서)") | 각 문자열에 패턴/정규식이 포함되어 있는지를 나타내는 불리언 배열을 반환합니다 |
-| [`replace()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.replace.html#pandas.Series.str.replace "(pandasref에서)") | 패턴/정규식/문자열이 나타난 곳을 다른 문자열이나, 나타난 것을 인수로 받은 콜러블의 반환값으로 치환합니다 |
+| [`get()`](../reference/api/pandas.Series.str.get.md#pandas.Series.str.get "pandas.Series.str.get") | 각 요소를 인덱싱합니다(i번째 요소를 가져옴) |
+| [`join()`](../reference/api/pandas.Series.str.join.md#pandas.Series.str.join "pandas.Series.str.join") | Series의 각 요소에 있는 문자열을 전달한 구분자로 결합합니다 |
+| [`get_dummies()`](../reference/api/pandas.Series.str.get_dummies.md#pandas.Series.str.get_dummies "pandas.Series.str.get_dummies") | 구분자로 문자열을 분할해 더미 변수의 DataFrame을 반환합니다 |
+| [`contains()`](../reference/api/pandas.Series.str.contains.md#pandas.Series.str.contains "pandas.Series.str.contains") | 각 문자열에 패턴/정규식이 포함되어 있는지를 나타내는 불리언 배열을 반환합니다 |
+| [`replace()`](../reference/api/pandas.Series.str.replace.md#pandas.Series.str.replace "pandas.Series.str.replace") | 패턴/정규식/문자열이 나타난 곳을 다른 문자열이나, 나타난 것을 인수로 받은 콜러블의 반환값으로 치환합니다 |
 | [`removeprefix()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.removeprefix.html#pandas.Series.str.removeprefix "(pandasref에서)") | 문자열에서 접두사를 제거합니다. 즉 문자열이 접두사로 시작할 때만 제거합니다. |
 | [`removesuffix()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.removesuffix.html#pandas.Series.str.removesuffix "(pandasref에서)") | 문자열에서 접미사를 제거합니다. 즉 문자열이 접미사로 끝날 때만 제거합니다. |
 | [`repeat()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.repeat.html#pandas.Series.str.repeat "(pandasref에서)") | 값을 반복합니다(`s.str.repeat(3)`은 `x * 3`과 같음) |
-| [`pad()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.pad.html#pandas.Series.str.pad "(pandasref에서)") | 문자열의 양옆에 공백을 추가합니다 |
+| [`pad()`](../reference/api/pandas.Series.str.pad.md#pandas.Series.str.pad "pandas.Series.str.pad") | 문자열의 양옆에 공백을 추가합니다 |
 | [`center()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.center.html#pandas.Series.str.center "(pandasref에서)") | `str.center`와 같습니다 |
 | [`ljust()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.ljust.html#pandas.Series.str.ljust "(pandasref에서)") | `str.ljust`와 같습니다 |
 | [`rjust()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.rjust.html#pandas.Series.str.rjust "(pandasref에서)") | `str.rjust`와 같습니다 |
-| [`zfill()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.zfill.html#pandas.Series.str.zfill "(pandasref에서)") | `str.zfill`과 같습니다 |
+| [`zfill()`](../reference/api/pandas.Series.str.zfill.md#pandas.Series.str.zfill "pandas.Series.str.zfill") | `str.zfill`과 같습니다 |
 | [`wrap()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.wrap.html#pandas.Series.str.wrap "(pandasref에서)") | 긴 문자열을 길이가 주어진 너비보다 작은 줄로 분할합니다 |
-| [`slice()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.slice.html#pandas.Series.str.slice "(pandasref에서)") | Series의 각 문자열을 슬라이싱합니다 |
+| [`slice()`](../reference/api/pandas.Series.str.slice.md#pandas.Series.str.slice "pandas.Series.str.slice") | Series의 각 문자열을 슬라이싱합니다 |
 | [`slice_replace()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.slice_replace.html#pandas.Series.str.slice_replace "(pandasref에서)") | 각 문자열의 슬라이스를 전달한 값으로 바꿉니다 |
-| [`count()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.count.html#pandas.Series.str.count "(pandasref에서)") | 패턴이 나타난 횟수를 셉니다 |
-| [`startswith()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.startswith.html#pandas.Series.str.startswith "(pandasref에서)") | 각 요소에 대한 `str.startswith(pat)`와 같습니다 |
-| [`endswith()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.endswith.html#pandas.Series.str.endswith "(pandasref에서)") | 각 요소에 대한 `str.endswith(pat)`와 같습니다 |
-| [`findall()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.findall.html#pandas.Series.str.findall "(pandasref에서)") | 각 문자열에서 패턴/정규식이 나타난 모든 것의 리스트를 계산합니다 |
-| [`match()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.match.html#pandas.Series.str.match "(pandasref에서)") | 각 요소에 `re.match`를 호출해 일치한 그룹을 리스트로 반환합니다 |
-| [`extract()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.extract.html#pandas.Series.str.extract "(pandasref에서)") | 각 요소에 `re.search`를 호출해, 요소마다 행이 하나이고 정규식 캡처 그룹마다 열이 하나인 DataFrame을 반환합니다 |
-| [`extractall()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.extractall.html#pandas.Series.str.extractall "(pandasref에서)") | 각 요소에 `re.findall`을 호출해, 일치마다 행이 하나이고 정규식 캡처 그룹마다 열이 하나인 DataFrame을 반환합니다 |
-| [`len()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.len.html#pandas.Series.str.len "(pandasref에서)") | 문자열의 길이를 계산합니다 |
-| [`strip()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.strip.html#pandas.Series.str.strip "(pandasref에서)") | `str.strip`과 같습니다 |
-| [`rstrip()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.rstrip.html#pandas.Series.str.rstrip "(pandasref에서)") | `str.rstrip`과 같습니다 |
-| [`lstrip()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.lstrip.html#pandas.Series.str.lstrip "(pandasref에서)") | `str.lstrip`과 같습니다 |
+| [`count()`](../reference/api/pandas.Series.str.count.md#pandas.Series.str.count "pandas.Series.str.count") | 패턴이 나타난 횟수를 셉니다 |
+| [`startswith()`](../reference/api/pandas.Series.str.startswith.md#pandas.Series.str.startswith "pandas.Series.str.startswith") | 각 요소에 대한 `str.startswith(pat)`와 같습니다 |
+| [`endswith()`](../reference/api/pandas.Series.str.endswith.md#pandas.Series.str.endswith "pandas.Series.str.endswith") | 각 요소에 대한 `str.endswith(pat)`와 같습니다 |
+| [`findall()`](../reference/api/pandas.Series.str.findall.md#pandas.Series.str.findall "pandas.Series.str.findall") | 각 문자열에서 패턴/정규식이 나타난 모든 것의 리스트를 계산합니다 |
+| [`match()`](../reference/api/pandas.Series.str.match.md#pandas.Series.str.match "pandas.Series.str.match") | 각 요소에 `re.match`를 호출해 일치한 그룹을 리스트로 반환합니다 |
+| [`extract()`](../reference/api/pandas.Series.str.extract.md#pandas.Series.str.extract "pandas.Series.str.extract") | 각 요소에 `re.search`를 호출해, 요소마다 행이 하나이고 정규식 캡처 그룹마다 열이 하나인 DataFrame을 반환합니다 |
+| [`extractall()`](../reference/api/pandas.Series.str.extractall.md#pandas.Series.str.extractall "pandas.Series.str.extractall") | 각 요소에 `re.findall`을 호출해, 일치마다 행이 하나이고 정규식 캡처 그룹마다 열이 하나인 DataFrame을 반환합니다 |
+| [`len()`](../reference/api/pandas.Series.str.len.md#pandas.Series.str.len "pandas.Series.str.len") | 문자열의 길이를 계산합니다 |
+| [`strip()`](../reference/api/pandas.Series.str.strip.md#pandas.Series.str.strip "pandas.Series.str.strip") | `str.strip`과 같습니다 |
+| [`rstrip()`](../reference/api/pandas.Series.str.rstrip.md#pandas.Series.str.rstrip "pandas.Series.str.rstrip") | `str.rstrip`과 같습니다 |
+| [`lstrip()`](../reference/api/pandas.Series.str.lstrip.md#pandas.Series.str.lstrip "pandas.Series.str.lstrip") | `str.lstrip`과 같습니다 |
 | [`partition()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.partition.html#pandas.Series.str.partition "(pandasref에서)") | `str.partition`과 같습니다 |
 | [`rpartition()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.rpartition.html#pandas.Series.str.rpartition "(pandasref에서)") | `str.rpartition`과 같습니다 |
-| [`lower()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.lower.html#pandas.Series.str.lower "(pandasref에서)") | `str.lower`와 같습니다 |
+| [`lower()`](../reference/api/pandas.Series.str.lower.md#pandas.Series.str.lower "pandas.Series.str.lower") | `str.lower`와 같습니다 |
 | [`casefold()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.casefold.html#pandas.Series.str.casefold "(pandasref에서)") | `str.casefold`와 같습니다 |
-| [`upper()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.upper.html#pandas.Series.str.upper "(pandasref에서)") | `str.upper`와 같습니다 |
-| [`find()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.find.html#pandas.Series.str.find "(pandasref에서)") | `str.find`와 같습니다 |
+| [`upper()`](../reference/api/pandas.Series.str.upper.md#pandas.Series.str.upper "pandas.Series.str.upper") | `str.upper`와 같습니다 |
+| [`find()`](../reference/api/pandas.Series.str.find.md#pandas.Series.str.find "pandas.Series.str.find") | `str.find`와 같습니다 |
 | [`rfind()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.rfind.html#pandas.Series.str.rfind "(pandasref에서)") | `str.rfind`와 같습니다 |
 | [`index()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.index.html#pandas.Series.str.index "(pandasref에서)") | `str.index`와 같습니다 |
 | [`rindex()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.rindex.html#pandas.Series.str.rindex "(pandasref에서)") | `str.rindex`와 같습니다 |

@@ -8,7 +8,7 @@
   기본 BitGenerator(PCG64)로 새 Generator를 생성합니다.
 
   **매개변수:**
-    **seed{None, int, array_like[ints], SeedSequence, BitGenerator, Generator, RandomState}, 선택 사항**
+    **seed : {None, int, array_like[ints], SeedSequence, BitGenerator, Generator, RandomState}, 선택 사항**
       [`BitGenerator`](https://numpy.org/doc/2.5/reference/generated/numpy.random.BitGenerator.html#numpy.random.BitGenerator "(numpyref에서)")를 초기화할 시드입니다. None이면 예측할 수 없는 새로운 엔트로피를 OS에서 가져옵니다. `int`나 `array_like[ints]`를 전달할 때는 모든 값이 음이 아니어야 하며, 이 값들은 [`SeedSequence`](https://numpy.org/doc/2.5/reference/generated/numpy.random.SeedSequence.html#numpy.random.SeedSequence "(numpyref에서)")에 전달되어 [`BitGenerator`](https://numpy.org/doc/2.5/reference/generated/numpy.random.BitGenerator.html#numpy.random.BitGenerator "(numpyref에서)")의 초기 상태를 도출합니다. [`SeedSequence`](https://numpy.org/doc/2.5/reference/generated/numpy.random.SeedSequence.html#numpy.random.SeedSequence "(numpyref에서)") 인스턴스를 전달할 수도 있습니다. 또한 [`BitGenerator`](https://numpy.org/doc/2.5/reference/generated/numpy.random.BitGenerator.html#numpy.random.BitGenerator "(numpyref에서)")를 전달하면 [`Generator`](#numpy.random.Generator "numpy.random.Generator")로 감쌉니다. [`Generator`](#numpy.random.Generator "numpy.random.Generator")를 전달하면 변경 없이 그대로 반환합니다. 레거시 [`RandomState`](legacy.md#numpy.random.RandomState "numpy.random.RandomState") 인스턴스를 전달하면 [`Generator`](#numpy.random.Generator "numpy.random.Generator")로 변환합니다.
 
   **반환값:**
@@ -82,14 +82,14 @@
 
   [`Generator`](#numpy.random.Generator "numpy.random.Generator")는 다양한 확률 분포에서 추출한 난수를 생성하는 여러 메서드를 제공합니다. 각 메서드는 분포별 인수 외에 기본값이 `None`인 키워드 인수 *size*를 받습니다. *size*가 `None`이면 값 하나가 생성되어 반환됩니다. *size*가 정수이면 생성된 값으로 채워진 1차원 배열이 반환됩니다. *size*가 튜플이면 그 형상을 가진 배열이 채워져 반환됩니다.
 
-  [`numpy.random.default_rng`](#numpy.random.default_rng "numpy.random.default_rng") 함수는 numpy의 기본 `BitGenerator`로 [`Generator`](#numpy.random.Generator "numpy.random.Generator")를 인스턴스화합니다.
+  [`numpy.random.default_rng`](#numpy.random.default_rng "numpy.random.default_rng") 함수는 numpy의 기본 [`BitGenerator`](https://numpy.org/doc/2.5/reference/random/bit_generators/generated/numpy.random.BitGenerator.html)로 [`Generator`](#numpy.random.Generator "numpy.random.Generator")를 인스턴스화합니다.
 
   **호환성을 보장하지 않음**
 
   [`Generator`](#numpy.random.Generator "numpy.random.Generator")는 버전 호환성을 보장하지 않습니다. 특히 더 나은 알고리즘이 발전함에 따라 비트 스트림이 바뀔 수 있습니다.
 
   **매개변수:**
-    **bit_generatorBitGenerator**
+    **bit_generator : BitGenerator**
       핵심 제너레이터로 사용할 BitGenerator입니다.
 
   더 보기
@@ -121,9 +121,9 @@
 
 |  |  |
 | --- | --- |
-| [`integers`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.integers.html#numpy.random.Generator.integers "(numpyref에서)")(low[, high, size, dtype, endpoint]) | *low*(포함)부터 *high*(제외)까지, 또는 endpoint=True이면 *low*(포함)부터 *high*(포함)까지의 무작위 정수를 반환합니다. |
-| [`random`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.random.html#numpy.random.Generator.random "(numpyref에서)")([size, dtype, out]) | 반열린 구간 [0.0, 1.0)의 무작위 부동소수점 수를 반환합니다. |
-| [`choice`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.choice.html#numpy.random.Generator.choice "(numpyref에서)")(a[, size, replace, p, axis, shuffle]) | 주어진 배열에서 무작위 표본을 생성합니다 |
+| [`integers`](generated/numpy.random.Generator.integers.md#numpy.random.Generator.integers "numpy.random.Generator.integers")(low[, high, size, dtype, endpoint]) | *low*(포함)부터 *high*(제외)까지, 또는 endpoint=True이면 *low*(포함)부터 *high*(포함)까지의 무작위 정수를 반환합니다. |
+| [`random`](generated/numpy.random.Generator.random.md#numpy.random.Generator.random "numpy.random.Generator.random")([size, dtype, out]) | 반열린 구간 [0.0, 1.0)의 무작위 부동소수점 수를 반환합니다. |
+| [`choice`](generated/numpy.random.Generator.choice.md#numpy.random.Generator.choice "numpy.random.Generator.choice")(a[, size, replace, p, axis, shuffle]) | 주어진 배열에서 무작위 표본을 생성합니다 |
 | [`bytes`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.bytes.html#numpy.random.Generator.bytes "(numpyref에서)")(length) | 무작위 바이트를 반환합니다. |
 
 ## 순열
@@ -132,8 +132,8 @@
 
 |  |  |
 | --- | --- |
-| [`shuffle`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.shuffle.html#numpy.random.Generator.shuffle "(numpyref에서)")(x[, axis]) | 배열이나 시퀀스의 내용을 섞어 제자리에서 수정합니다. |
-| [`permutation`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.permutation.html#numpy.random.Generator.permutation "(numpyref에서)")(x[, axis]) | 시퀀스를 무작위로 섞거나, 섞인 범위를 반환합니다. |
+| [`shuffle`](generated/numpy.random.Generator.shuffle.md#numpy.random.Generator.shuffle "numpy.random.Generator.shuffle")(x[, axis]) | 배열이나 시퀀스의 내용을 섞어 제자리에서 수정합니다. |
+| [`permutation`](generated/numpy.random.Generator.permutation.md#numpy.random.Generator.permutation "numpy.random.Generator.permutation")(x[, axis]) | 시퀀스를 무작위로 섞거나, 섞인 범위를 반환합니다. |
 | [`permuted`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.permuted.html#numpy.random.Generator.permuted "(numpyref에서)")(x[, axis, out]) | 축 *axis*를 따라 *x*를 무작위로 섞습니다. |
 
 다음 표는 메서드들의 동작을 요약합니다.
@@ -148,7 +148,7 @@
 
 ### 제자리와 사본
 
-[`Generator.shuffle`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.shuffle.html#numpy.random.Generator.shuffle "(numpyref에서)")과 [`Generator.permutation`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.permutation.html#numpy.random.Generator.permutation "(numpyref에서)")의 주된 차이점은 [`Generator.shuffle`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.shuffle.html#numpy.random.Generator.shuffle "(numpyref에서)")은 제자리에서 동작하고 [`Generator.permutation`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.permutation.html#numpy.random.Generator.permutation "(numpyref에서)")은 사본을 반환한다는 것입니다.
+[`Generator.shuffle`](generated/numpy.random.Generator.shuffle.md#numpy.random.Generator.shuffle "numpy.random.Generator.shuffle")과 [`Generator.permutation`](generated/numpy.random.Generator.permutation.md#numpy.random.Generator.permutation "numpy.random.Generator.permutation")의 주된 차이점은 [`Generator.shuffle`](generated/numpy.random.Generator.shuffle.md#numpy.random.Generator.shuffle "numpy.random.Generator.shuffle")은 제자리에서 동작하고 [`Generator.permutation`](generated/numpy.random.Generator.permutation.md#numpy.random.Generator.permutation "numpy.random.Generator.permutation")은 사본을 반환한다는 것입니다.
 
 기본적으로 [`Generator.permuted`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.permuted.html#numpy.random.Generator.permuted "(numpyref에서)")는 사본을 반환합니다. [`Generator.permuted`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.permuted.html#numpy.random.Generator.permuted "(numpyref에서)")로 제자리에서 연산하려면 같은 배열을 첫 번째 인수로 전달하는 *동시에* `out` 매개변수의 값으로도 전달하세요. 예를 들면 다음과 같습니다.
 
@@ -176,7 +176,7 @@ True
 
 ### `axis` 매개변수 처리
 
-이 메서드들의 중요한 차이점은 `axis` 매개변수를 처리하는 방식입니다. [`Generator.shuffle`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.shuffle.html#numpy.random.Generator.shuffle "(numpyref에서)")과 [`Generator.permutation`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.permutation.html#numpy.random.Generator.permutation "(numpyref에서)")은 모두 입력을 1차원 시퀀스로 취급하며, `axis` 매개변수는 입력 배열의 어느 차원을 시퀀스로 사용할지 결정합니다. 2차원 배열의 경우 `axis=0`은 사실상 배열의 행을 재배열하고, `axis=1`은 열을 재배열합니다. 예를 들면 다음과 같습니다
+이 메서드들의 중요한 차이점은 `axis` 매개변수를 처리하는 방식입니다. [`Generator.shuffle`](generated/numpy.random.Generator.shuffle.md#numpy.random.Generator.shuffle "numpy.random.Generator.shuffle")과 [`Generator.permutation`](generated/numpy.random.Generator.permutation.md#numpy.random.Generator.permutation "numpy.random.Generator.permutation")은 모두 입력을 1차원 시퀀스로 취급하며, `axis` 매개변수는 입력 배열의 어느 차원을 시퀀스로 사용할지 결정합니다. 2차원 배열의 경우 `axis=0`은 사실상 배열의 행을 재배열하고, `axis=1`은 열을 재배열합니다. 예를 들면 다음과 같습니다
 
 ```python
 >>> import numpy as np
@@ -194,7 +194,7 @@ array([[ 1,  3,  2,  0,  4],  # random
 
 열이 “통째로” 재배열되었다는 점에 유의하세요. 각 열 안의 값은 바뀌지 않았습니다.
 
-[`Generator.permuted`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.permuted.html#numpy.random.Generator.permuted "(numpyref에서)") 메서드는 [`numpy.sort`](https://numpy.org/doc/2.5/reference/generated/numpy.sort.html#numpy.sort "(numpyref에서)")가 `axis` 매개변수를 취급하는 방식과 비슷하게 이를 취급합니다. 주어진 축을 따르는 각 슬라이스는 서로 독립적으로 섞입니다. 다음 [`Generator.permuted`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.permuted.html#numpy.random.Generator.permuted "(numpyref에서)") 사용 예제를 위의 [`Generator.permutation`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.permutation.html#numpy.random.Generator.permutation "(numpyref에서)") 예제와 비교해 보세요.
+[`Generator.permuted`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.permuted.html#numpy.random.Generator.permuted "(numpyref에서)") 메서드는 [`numpy.sort`](../generated/numpy.sort.md#numpy.sort "numpy.sort")가 `axis` 매개변수를 취급하는 방식과 비슷하게 이를 취급합니다. 주어진 축을 따르는 각 슬라이스는 서로 독립적으로 섞입니다. 다음 [`Generator.permuted`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.permuted.html#numpy.random.Generator.permuted "(numpyref에서)") 사용 예제를 위의 [`Generator.permutation`](generated/numpy.random.Generator.permutation.md#numpy.random.Generator.permutation "numpy.random.Generator.permutation") 예제와 비교해 보세요.
 
 ```python
 >>> import numpy as np
@@ -209,7 +209,7 @@ array([[ 1,  0,  2,  4,  3],  # random
 
 ### NumPy가 아닌 시퀀스 섞기
 
-[`Generator.shuffle`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.shuffle.html#numpy.random.Generator.shuffle "(numpyref에서)")은 NumPy가 아닌 시퀀스에서도 동작합니다. 즉 NumPy 배열이 아닌 시퀀스를 받으면 그 시퀀스를 제자리에서 섞습니다.
+[`Generator.shuffle`](generated/numpy.random.Generator.shuffle.md#numpy.random.Generator.shuffle "numpy.random.Generator.shuffle")은 NumPy가 아닌 시퀀스에서도 동작합니다. 즉 NumPy 배열이 아닌 시퀀스를 받으면 그 시퀀스를 제자리에서 섞습니다.
 
 ```python
 >>> import numpy as np
@@ -225,10 +225,10 @@ array([[ 1,  0,  2,  4,  3],  # random
 |  |  |
 | --- | --- |
 | [`beta`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.beta.html#numpy.random.Generator.beta "(numpyref에서)")(a, b[, size]) | 베타 분포에서 표본을 추출합니다. |
-| [`binomial`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.binomial.html#numpy.random.Generator.binomial "(numpyref에서)")(n, p[, size]) | 이항 분포에서 표본을 추출합니다. |
+| [`binomial`](generated/numpy.random.Generator.binomial.md#numpy.random.Generator.binomial "numpy.random.Generator.binomial")(n, p[, size]) | 이항 분포에서 표본을 추출합니다. |
 | [`chisquare`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.chisquare.html#numpy.random.Generator.chisquare "(numpyref에서)")(df[, size]) | 카이제곱 분포에서 표본을 추출합니다. |
 | [`dirichlet`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.dirichlet.html#numpy.random.Generator.dirichlet "(numpyref에서)")(alpha[, size]) | 디리클레 분포에서 표본을 추출합니다. |
-| [`exponential`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.exponential.html#numpy.random.Generator.exponential "(numpyref에서)")([scale, size]) | 지수 분포에서 표본을 추출합니다. |
+| [`exponential`](generated/numpy.random.Generator.exponential.md#numpy.random.Generator.exponential "numpy.random.Generator.exponential")([scale, size]) | 지수 분포에서 표본을 추출합니다. |
 | [`f`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.f.html#numpy.random.Generator.f "(numpyref에서)")(dfnum, dfden[, size]) | F 분포에서 표본을 추출합니다. |
 | [`gamma`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.gamma.html#numpy.random.Generator.gamma "(numpyref에서)")(shape[, scale, size]) | 감마 분포에서 표본을 추출합니다. |
 | [`geometric`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.geometric.html#numpy.random.Generator.geometric "(numpyref에서)")(p[, size]) | 기하 분포에서 표본을 추출합니다. |
@@ -240,22 +240,22 @@ array([[ 1,  0,  2,  4,  3],  # random
 | [`logseries`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.logseries.html#numpy.random.Generator.logseries "(numpyref에서)")(p[, size]) | 로그 급수 분포에서 표본을 추출합니다. |
 | [`multinomial`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.multinomial.html#numpy.random.Generator.multinomial "(numpyref에서)")(n, pvals[, size]) | 다항 분포에서 표본을 추출합니다. |
 | [`multivariate_hypergeometric`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.multivariate_hypergeometric.html#numpy.random.Generator.multivariate_hypergeometric "(numpyref에서)")(colors, nsample) | 다변량 초기하 분포에서 변량을 생성합니다. |
-| [`multivariate_normal`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.multivariate_normal.html#numpy.random.Generator.multivariate_normal "(numpyref에서)")(mean, cov[, size, ...]) | 다변량 정규 분포에서 무작위 표본을 추출합니다. |
+| [`multivariate_normal`](generated/numpy.random.Generator.multivariate_normal.md#numpy.random.Generator.multivariate_normal "numpy.random.Generator.multivariate_normal")(mean, cov[, size, ...]) | 다변량 정규 분포에서 무작위 표본을 추출합니다. |
 | [`negative_binomial`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.negative_binomial.html#numpy.random.Generator.negative_binomial "(numpyref에서)")(n, p[, size]) | 음이항 분포에서 표본을 추출합니다. |
 | [`noncentral_chisquare`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.noncentral_chisquare.html#numpy.random.Generator.noncentral_chisquare "(numpyref에서)")(df, nonc[, size]) | 비중심 카이제곱 분포에서 표본을 추출합니다. |
 | [`noncentral_f`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.noncentral_f.html#numpy.random.Generator.noncentral_f "(numpyref에서)")(dfnum, dfden, nonc[, size]) | 비중심 F 분포에서 표본을 추출합니다. |
-| [`normal`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.normal.html#numpy.random.Generator.normal "(numpyref에서)")([loc, scale, size]) | 정규(가우시안) 분포에서 무작위 표본을 추출합니다. |
+| [`normal`](generated/numpy.random.Generator.normal.md#numpy.random.Generator.normal "numpy.random.Generator.normal")([loc, scale, size]) | 정규(가우시안) 분포에서 무작위 표본을 추출합니다. |
 | [`pareto`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.pareto.html#numpy.random.Generator.pareto "(numpyref에서)")(a[, size]) | 지정한 형상을 갖는 파레토 II(로맥스라고도 함) 분포에서 표본을 추출합니다. |
-| [`poisson`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.poisson.html#numpy.random.Generator.poisson "(numpyref에서)")([lam, size]) | 푸아송 분포에서 표본을 추출합니다. |
+| [`poisson`](generated/numpy.random.Generator.poisson.md#numpy.random.Generator.poisson "numpy.random.Generator.poisson")([lam, size]) | 푸아송 분포에서 표본을 추출합니다. |
 | [`power`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.power.html#numpy.random.Generator.power "(numpyref에서)")(a[, size]) | 양의 지수 a - 1을 갖는 거듭제곱 분포에서 [0, 1] 범위의 표본을 추출합니다. |
 | [`rayleigh`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.rayleigh.html#numpy.random.Generator.rayleigh "(numpyref에서)")([scale, size]) | 레일리 분포에서 표본을 추출합니다. |
 | [`standard_cauchy`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.standard_cauchy.html#numpy.random.Generator.standard_cauchy "(numpyref에서)")([size]) | 최빈값 = 0인 표준 코시 분포에서 표본을 추출합니다. |
 | [`standard_exponential`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.standard_exponential.html#numpy.random.Generator.standard_exponential "(numpyref에서)")([size, dtype, method, out]) | 표준 지수 분포에서 표본을 추출합니다. |
 | [`standard_gamma`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.standard_gamma.html#numpy.random.Generator.standard_gamma "(numpyref에서)")(shape[, size, dtype, out]) | 표준 감마 분포에서 표본을 추출합니다. |
-| [`standard_normal`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.standard_normal.html#numpy.random.Generator.standard_normal "(numpyref에서)")([size, dtype, out]) | 표준 정규 분포(평균=0, 표준편차=1)에서 표본을 추출합니다. |
+| [`standard_normal`](generated/numpy.random.Generator.standard_normal.md#numpy.random.Generator.standard_normal "numpy.random.Generator.standard_normal")([size, dtype, out]) | 표준 정규 분포(평균=0, 표준편차=1)에서 표본을 추출합니다. |
 | [`standard_t`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.standard_t.html#numpy.random.Generator.standard_t "(numpyref에서)")(df[, size]) | 자유도가 *df*인 표준 스튜던트 t 분포에서 표본을 추출합니다. |
 | [`triangular`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.triangular.html#numpy.random.Generator.triangular "(numpyref에서)")(left, mode, right[, size]) | 구간 `[left, right]`에 걸친 삼각 분포에서 표본을 추출합니다. |
-| [`uniform`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.uniform.html#numpy.random.Generator.uniform "(numpyref에서)")([low, high, size]) | 균등 분포에서 표본을 추출합니다. |
+| [`uniform`](generated/numpy.random.Generator.uniform.md#numpy.random.Generator.uniform "numpy.random.Generator.uniform")([low, high, size]) | 균등 분포에서 표본을 추출합니다. |
 | [`vonmises`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.vonmises.html#numpy.random.Generator.vonmises "(numpyref에서)")(mu, kappa[, size]) | 폰 미제스 분포에서 표본을 추출합니다. |
 | [`wald`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.wald.html#numpy.random.Generator.wald "(numpyref에서)")(mean, scale[, size]) | 발트(Wald) 분포(역가우시안 분포)에서 표본을 추출합니다. |
 | [`weibull`](https://numpy.org/doc/2.5/reference/generated/numpy.random.Generator.weibull.html#numpy.random.Generator.weibull "(numpyref에서)")(a[, size]) | 베이불 분포에서 표본을 추출합니다. |

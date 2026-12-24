@@ -12,7 +12,7 @@
 
 |  |  |
 | --- | --- |
-| [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)")([data, dtype, copy, name, tupleize_cols]) | 인덱싱과 정렬에 사용되는 불변 시퀀스입니다. |
+| [`Index`](api/pandas.Index.md#pandas.Index "pandas.Index")([data, dtype, copy, name, tupleize_cols]) | 인덱싱과 정렬에 사용되는 불변 시퀀스입니다. |
 
 ### 프로퍼티
 
@@ -64,7 +64,7 @@
 | [`Index.where`](https://pandas.pydata.org/docs/reference/api/pandas.Index.where.html#pandas.Index.where "(pandasref에서)")(cond[, other]) | 조건이 False인 곳의 값을 바꿉니다. |
 | [`Index.take`](https://pandas.pydata.org/docs/reference/api/pandas.Index.take.html#pandas.Index.take "(pandasref에서)")(indices[, axis, allow_fill, ...]) | 인덱스들로 선택한 값의 새 Index를 반환합니다. |
 | [`Index.putmask`](https://pandas.pydata.org/docs/reference/api/pandas.Index.putmask.html#pandas.Index.putmask "(pandasref에서)")(mask, value) | 마스크로 설정한 값의 새 Index를 반환합니다. |
-| [`Index.unique`](https://pandas.pydata.org/docs/reference/api/pandas.Index.unique.html#pandas.Index.unique "(pandasref에서)")([level]) | 인덱스의 고유한 값을 반환합니다. |
+| [`Index.unique`](api/pandas.Index.unique.md#pandas.Index.unique "pandas.Index.unique")([level]) | 인덱스의 고유한 값을 반환합니다. |
 | [`Index.nunique`](https://pandas.pydata.org/docs/reference/api/pandas.Index.nunique.html#pandas.Index.nunique "(pandasref에서)")([dropna]) | 객체에 있는 고유한 요소의 수를 반환합니다. |
 | [`Index.value_counts`](https://pandas.pydata.org/docs/reference/api/pandas.Index.value_counts.html#pandas.Index.value_counts "(pandasref에서)")([normalize, sort, ...]) | 고유한 값의 개수를 담은 Series를 반환합니다. |
 
@@ -119,8 +119,8 @@
 | --- | --- |
 | [`Index.append`](https://pandas.pydata.org/docs/reference/api/pandas.Index.append.html#pandas.Index.append "(pandasref에서)")(other) | Index 옵션의 모음을 이어 붙입니다. |
 | [`Index.join`](https://pandas.pydata.org/docs/reference/api/pandas.Index.join.html#pandas.Index.join "(pandasref에서)")(other, *[, how, level, ...]) | 데이터 구조를 새 인덱스에 맞추기 위한 join_index와 인덱서를 계산합니다. |
-| [`Index.intersection`](https://pandas.pydata.org/docs/reference/api/pandas.Index.intersection.html#pandas.Index.intersection "(pandasref에서)")(other[, sort]) | 두 Index 객체의 교집합을 만듭니다. |
-| [`Index.union`](https://pandas.pydata.org/docs/reference/api/pandas.Index.union.html#pandas.Index.union "(pandasref에서)")(other[, sort]) | 두 Index 객체의 합집합을 만듭니다. |
+| [`Index.intersection`](api/pandas.Index.intersection.md#pandas.Index.intersection "pandas.Index.intersection")(other[, sort]) | 두 Index 객체의 교집합을 만듭니다. |
+| [`Index.union`](api/pandas.Index.union.md#pandas.Index.union "pandas.Index.union")(other[, sort]) | 두 Index 객체의 합집합을 만듭니다. |
 | [`Index.difference`](https://pandas.pydata.org/docs/reference/api/pandas.Index.difference.html#pandas.Index.difference "(pandasref에서)")(other[, sort]) | 인덱스의 요소 가운데 other에 없는 것을 담은 새 Index를 반환합니다. |
 | [`Index.symmetric_difference`](https://pandas.pydata.org/docs/reference/api/pandas.Index.symmetric_difference.html#pandas.Index.symmetric_difference "(pandasref에서)")(other[, ...]) | 두 Index 객체의 대칭 차집합을 계산합니다. |
 
@@ -130,13 +130,13 @@
 | --- | --- |
 | [`Index.asof`](https://pandas.pydata.org/docs/reference/api/pandas.Index.asof.html#pandas.Index.asof "(pandasref에서)")(label) | 인덱스에서 레이블을 반환하거나, 없으면 그 이전 레이블을 반환합니다. |
 | [`Index.asof_locs`](https://pandas.pydata.org/docs/reference/api/pandas.Index.asof_locs.html#pandas.Index.asof_locs "(pandasref에서)")(where, mask) | 인덱스에서 레이블의 위치(인덱스)를 반환합니다. |
-| [`Index.get_indexer`](https://pandas.pydata.org/docs/reference/api/pandas.Index.get_indexer.html#pandas.Index.get_indexer "(pandasref에서)")(target[, method, limit, ...]) | 현재 인덱스를 기준으로 새 인덱스에 대한 인덱서와 마스크를 계산합니다. |
+| [`Index.get_indexer`](api/pandas.Index.get_indexer.md#pandas.Index.get_indexer "pandas.Index.get_indexer")(target[, method, limit, ...]) | 현재 인덱스를 기준으로 새 인덱스에 대한 인덱서와 마스크를 계산합니다. |
 | [`Index.get_indexer_for`](https://pandas.pydata.org/docs/reference/api/pandas.Index.get_indexer_for.html#pandas.Index.get_indexer_for "(pandasref에서)")(target) | 고유하지 않은 경우에도 인덱서의 반환을 보장합니다. |
 | [`Index.get_indexer_non_unique`](https://pandas.pydata.org/docs/reference/api/pandas.Index.get_indexer_non_unique.html#pandas.Index.get_indexer_non_unique "(pandasref에서)")(target) | 현재 인덱스를 기준으로 새 인덱스에 대한 인덱서와 마스크를 계산합니다. |
 | [`Index.get_level_values`](https://pandas.pydata.org/docs/reference/api/pandas.Index.get_level_values.html#pandas.Index.get_level_values "(pandasref에서)")(level) | 요청한 레벨의 값으로 이루어진 Index를 반환합니다. |
-| [`Index.get_loc`](https://pandas.pydata.org/docs/reference/api/pandas.Index.get_loc.html#pandas.Index.get_loc "(pandasref에서)")(key) | 요청한 레이블의 정수 위치, 슬라이스 또는 불리언 마스크를 가져옵니다. |
+| [`Index.get_loc`](api/pandas.Index.get_loc.md#pandas.Index.get_loc "pandas.Index.get_loc")(key) | 요청한 레이블의 정수 위치, 슬라이스 또는 불리언 마스크를 가져옵니다. |
 | [`Index.get_slice_bound`](https://pandas.pydata.org/docs/reference/api/pandas.Index.get_slice_bound.html#pandas.Index.get_slice_bound "(pandasref에서)")(label, side) | 주어진 레이블에 해당하는 슬라이스 경계를 계산합니다. |
-| [`Index.isin`](https://pandas.pydata.org/docs/reference/api/pandas.Index.isin.html#pandas.Index.isin "(pandasref에서)")(values[, level]) | 인덱스 값이 values에 있는지를 나타내는 불리언 배열을 반환합니다. |
+| [`Index.isin`](api/pandas.Index.isin.md#pandas.Index.isin "pandas.Index.isin")(values[, level]) | 인덱스 값이 values에 있는지를 나타내는 불리언 배열을 반환합니다. |
 | [`Index.slice_indexer`](https://pandas.pydata.org/docs/reference/api/pandas.Index.slice_indexer.html#pandas.Index.slice_indexer "(pandasref에서)")([start, end, step]) | 입력 레이블과 step에 대한 슬라이스 인덱서를 계산합니다. |
 | [`Index.slice_locs`](https://pandas.pydata.org/docs/reference/api/pandas.Index.slice_locs.html#pandas.Index.slice_locs "(pandasref에서)")([start, end, step]) | 입력 레이블에 대한 슬라이스 위치를 계산합니다. |
 
@@ -157,7 +157,7 @@
 
 |  |  |
 | --- | --- |
-| [`CategoricalIndex`](https://pandas.pydata.org/docs/reference/api/pandas.CategoricalIndex.html#pandas.CategoricalIndex "(pandasref에서)")([data, categories, ...]) | 기반이 되는 [`Categorical`](https://pandas.pydata.org/docs/reference/api/pandas.Categorical.html#pandas.Categorical "(pandasref에서)")에 근거한 인덱스입니다. |
+| [`CategoricalIndex`](https://pandas.pydata.org/docs/reference/api/pandas.CategoricalIndex.html#pandas.CategoricalIndex "(pandasref에서)")([data, categories, ...]) | 기반이 되는 [`Categorical`](api/pandas.Categorical.md#pandas.Categorical "pandas.Categorical")에 근거한 인덱스입니다. |
 
 ### 범주형 구성 요소
 
@@ -194,7 +194,7 @@
 |  |  |
 | --- | --- |
 | [`IntervalIndex.from_arrays`](https://pandas.pydata.org/docs/reference/api/pandas.IntervalIndex.from_arrays.html#pandas.IntervalIndex.from_arrays "(pandasref에서)")(left, right[, ...]) | 왼쪽과 오른쪽 경계를 정의하는 두 배열로부터 생성합니다. |
-| [`IntervalIndex.from_tuples`](https://pandas.pydata.org/docs/reference/api/pandas.IntervalIndex.from_tuples.html#pandas.IntervalIndex.from_tuples "(pandasref에서)")(data[, closed, ...]) | 튜플로 이루어진 배열 유사 객체로부터 IntervalIndex를 생성합니다. |
+| [`IntervalIndex.from_tuples`](https://pandas.pydata.org/docs/reference/api/pandas.IntervalIndex.from_tuples.html#pandas.IntervalIndex.from_tuples "(pandasref에서)")(data[, closed, ...]) | 튜플로 이루어진 배열형 객체로부터 IntervalIndex를 생성합니다. |
 | [`IntervalIndex.from_breaks`](https://pandas.pydata.org/docs/reference/api/pandas.IntervalIndex.from_breaks.html#pandas.IntervalIndex.from_breaks "(pandasref에서)")(breaks[, closed, ...]) | 분할점의 배열로부터 IntervalIndex를 생성합니다. |
 | [`IntervalIndex.left`](https://pandas.pydata.org/docs/reference/api/pandas.IntervalIndex.left.html#pandas.IntervalIndex.left "(pandasref에서)") | IntervalIndex에 있는 구간들의 왼쪽 경계를 반환합니다. |
 | [`IntervalIndex.right`](https://pandas.pydata.org/docs/reference/api/pandas.IntervalIndex.right.html#pandas.IntervalIndex.right "(pandasref에서)") | IntervalIndex에 있는 구간들의 오른쪽 경계를 반환합니다. |
@@ -220,15 +220,15 @@
 
 |  |  |
 | --- | --- |
-| [`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")([levels, codes, sortorder, ...]) | pandas 객체를 위한 다중 레벨 또는 계층적 인덱스 객체입니다. |
+| [`MultiIndex`](api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")([levels, codes, sortorder, ...]) | pandas 객체를 위한 다중 레벨 또는 계층적 인덱스 객체입니다. |
 
 ### MultiIndex 생성자
 
 |  |  |
 | --- | --- |
-| [`MultiIndex.from_arrays`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.from_arrays.html#pandas.MultiIndex.from_arrays "(pandasref에서)")(arrays[, sortorder, ...]) | 배열들을 MultiIndex로 변환합니다. |
-| [`MultiIndex.from_tuples`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.from_tuples.html#pandas.MultiIndex.from_tuples "(pandasref에서)")(tuples[, sortorder, ...]) | 튜플의 리스트를 MultiIndex로 변환합니다. |
-| [`MultiIndex.from_product`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.from_product.html#pandas.MultiIndex.from_product "(pandasref에서)")(iterables[, ...]) | 여러 이터러블의 데카르트 곱으로 MultiIndex를 만듭니다. |
+| [`MultiIndex.from_arrays`](api/pandas.MultiIndex.from_arrays.md#pandas.MultiIndex.from_arrays "pandas.MultiIndex.from_arrays")(arrays[, sortorder, ...]) | 배열들을 MultiIndex로 변환합니다. |
+| [`MultiIndex.from_tuples`](api/pandas.MultiIndex.from_tuples.md#pandas.MultiIndex.from_tuples "pandas.MultiIndex.from_tuples")(tuples[, sortorder, ...]) | 튜플의 리스트를 MultiIndex로 변환합니다. |
+| [`MultiIndex.from_product`](api/pandas.MultiIndex.from_product.md#pandas.MultiIndex.from_product "pandas.MultiIndex.from_product")(iterables[, ...]) | 여러 이터러블의 데카르트 곱으로 MultiIndex를 만듭니다. |
 | [`MultiIndex.from_frame`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.from_frame.html#pandas.MultiIndex.from_frame "(pandasref에서)")(df[, sortorder, names]) | DataFrame으로 MultiIndex를 만듭니다. |
 
 ### MultiIndex 프로퍼티
@@ -255,7 +255,7 @@
 | [`MultiIndex.swaplevel`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.swaplevel.html#pandas.MultiIndex.swaplevel "(pandasref에서)")([i, j]) | 레벨 i와 레벨 j를 맞바꿉니다. |
 | [`MultiIndex.reorder_levels`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.reorder_levels.html#pandas.MultiIndex.reorder_levels "(pandasref에서)")(order) | 입력 순서에 따라 레벨을 재배열합니다. |
 | [`MultiIndex.remove_unused_levels`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.remove_unused_levels.html#pandas.MultiIndex.remove_unused_levels "(pandasref에서)")() | 현재 MultiIndex에서 사용되지 않는 레벨을 제거한 새 MultiIndex를 만듭니다. |
-| [`MultiIndex.drop`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.drop.html#pandas.MultiIndex.drop "(pandasref에서)")(codes[, level, errors]) | 전달된 코드 리스트를 삭제한 새 [`pandas.MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)")를 만듭니다. |
+| [`MultiIndex.drop`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.drop.html#pandas.MultiIndex.drop "(pandasref에서)")(codes[, level, errors]) | 전달된 코드 리스트를 삭제한 새 [`pandas.MultiIndex`](api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex")를 만듭니다. |
 | [`MultiIndex.copy`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.copy.html#pandas.MultiIndex.copy "(pandasref에서)")([names, deep, name]) | 이 객체의 사본을 만듭니다. |
 | [`MultiIndex.append`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.append.html#pandas.MultiIndex.append "(pandasref에서)")(other) | Index 옵션의 모음을 이어 붙입니다. |
 | [`MultiIndex.truncate`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.truncate.html#pandas.MultiIndex.truncate "(pandasref에서)")([before, after]) | 두 레이블 / 튜플 사이에서 인덱스를 슬라이싱하여 새 MultiIndex를 반환합니다. |
@@ -268,7 +268,7 @@
 | [`MultiIndex.get_locs`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.get_locs.html#pandas.MultiIndex.get_locs "(pandasref에서)")(seq) | 레이블 시퀀스의 위치를 가져옵니다. |
 | [`MultiIndex.get_loc_level`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.get_loc_level.html#pandas.MultiIndex.get_loc_level "(pandasref에서)")(key[, level, ...]) | 요청한 레이블/레벨의 위치와 슬라이싱된 인덱스를 가져옵니다. |
 | [`MultiIndex.get_indexer`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.get_indexer.html#pandas.MultiIndex.get_indexer "(pandasref에서)")(target[, method, ...]) | 현재 인덱스를 기준으로 새 인덱스에 대한 인덱서와 마스크를 계산합니다. |
-| [`MultiIndex.get_level_values`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.get_level_values.html#pandas.MultiIndex.get_level_values "(pandasref에서)")(level) | 요청한 레벨의 레이블 값 벡터를 반환합니다. |
+| [`MultiIndex.get_level_values`](api/pandas.MultiIndex.get_level_values.md#pandas.MultiIndex.get_level_values "pandas.MultiIndex.get_level_values")(level) | 요청한 레벨의 레이블 값 벡터를 반환합니다. |
 
 |  |  |
 | --- | --- |

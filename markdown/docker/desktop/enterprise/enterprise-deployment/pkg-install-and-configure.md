@@ -28,7 +28,7 @@ PKG 패키지는 다양한 MDM(모바일 디바이스 관리) 솔루션을 지�
 
     업데이트를 사용할 수 있으면 Docker Desktop이 알려 줍니다. Docker Desktop을 업데이트하려면 Docker Home에서 최신 설치 프로그램을 다운로드하세요. **Deploy** 페이지로 이동하면 됩니다.
 
-    새 릴리스에 대한 최신 정보는 [릴리스 노트](https://docs.docker.com/desktop/release-notes/) 페이지를 확인하세요.
+    새 릴리스에 대한 최신 정보는 [릴리스 노트](../../release-notes.md) 페이지를 확인하세요.
 
 ## 명령줄에서 설치하기
 

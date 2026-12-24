@@ -30,16 +30,16 @@ Docker 지원의 범위는 다음과 같습니다.
 
 자세한 내용은 [지원되는 버전](../../../support/index.md#supported-versions)을 참고하세요.
 
-Docker는 최신 Docker Desktop 릴리스를 실행할 것을 권장합니다. 최신 버전과 다운로드 링크는 [릴리스 노트](https://docs.docker.com/desktop/release-notes/)를 참고하세요.
+Docker는 최신 Docker Desktop 릴리스를 실행할 것을 권장합니다. 최신 버전과 다운로드 링크는 [릴리스 노트](../../release-notes.md)를 참고하세요.
 
 ### 이전 버전을 설치하려면 어떻게 하나요?
 
 설치 프로그램은 [6개월 다운로드 기간](#which-docker-desktop-versions-are-supported) 내의 것으로 제한됩니다.
-[릴리스 노트](https://docs.docker.com/desktop/release-notes/)에 아직 **Download Docker Desktop** 링크가 포함되어 있는 버전을 선택하세요.
+[릴리스 노트](../../release-notes.md)에 아직 **Download Docker Desktop** 링크가 포함되어 있는 버전을 선택하세요.
 
 설치 명령은 버전 번호를 받지 않습니다. 해당 릴리스의 설치 프로그램을 다운로드하여 버전을 선택한 다음 운영 체제에 맞는 설치 단계를 실행하세요.
 
-1. [릴리스 노트](https://docs.docker.com/desktop/release-notes/)를 엽니다.
+1. [릴리스 노트](../../release-notes.md)를 엽니다.
 1. 원하는 버전으로 이동합니다. 버전 제목과 날짜 아래에서 Windows, Mac, Linux용 링크가
     있는 **Download Docker Desktop** 섹션을
     찾습니다.
@@ -61,4 +61,4 @@ Docker는 최신 Docker Desktop 릴리스를 실행할 것을 권장합니다. �
 `403 Forbidden` 응답은 해당 빌드의 설치 프로그램을 다운로드할 수 없다는 의미입니다. 이는 보통 빌드가 [6개월 다운로드 기간](#which-docker-desktop-versions-are-supported)을 벗어났다는 뜻입니다.
 브라우저, 패키지 관리자 또는 다른 다운로드 도구 중 무엇을 사용하든 Windows, Mac, Linux 모두에 적용됩니다. 실패는 설치 명령을 실행할 때가 아니라 설치 프로그램을 가져올 때 발생합니다.
 
-[릴리스 노트](https://docs.docker.com/desktop/release-notes/)에 **Download Docker Desktop** 섹션이 포함된 버전을 다운로드하세요.
+[릴리스 노트](../../release-notes.md)에 **Download Docker Desktop** 섹션이 포함된 버전을 다운로드하세요.

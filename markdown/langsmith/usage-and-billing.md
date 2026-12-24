@@ -8,7 +8,7 @@ LangSmith의 트레이스 데이터 보존 등급, 요금, 속도 제한, 사용
 
 !!! note
 
-    청구를 설정하거나, 청구서 정보를 업데이트하거나, 지출 한도를 설정하려면 [청구 관리하기](https://docs.langchain.com/langsmith/billing)를 참고하세요.
+    청구를 설정하거나, 청구서 정보를 업데이트하거나, 지출 한도를 설정하려면 [청구 관리하기](billing.md)를 참고하세요.
 
 ## 데이터 보존
 
@@ -17,7 +17,7 @@ LangSmith는 각 트레이스를 해당 등급의 보존 기간 동안만 유지
 ### 보존이 중요한 이유
 
 * **개인정보 보호**: 유럽의 GDPR이나 캘리포니아의 CCPA 같은 여러 데이터 개인정보 보호 규정은 수집 목적에 더 이상 필요하지 않은 개인 데이터를 삭제하도록 조직에 요구합니다. 보존 기간을 설정하면 이러한 규정을 준수하는 데 도움이 됩니다.
-* **비용**: 기본(base) 트레이스는 확장(extended) 트레이스보다 비용이 적게 듭니다. 추적에 지출하는 비용을 제어하려면 [지출 한도 적용하기](https://docs.langchain.com/langsmith/billing#enforce-spend-limits)를 참고하세요.
+* **비용**: 기본(base) 트레이스는 확장(extended) 트레이스보다 비용이 적게 듭니다. 추적에 지출하는 비용을 제어하려면 [지출 한도 적용하기](billing.md#enforce-spend-limits)를 참고하세요.
 
 ### 보존 기간
 
@@ -39,13 +39,13 @@ AWS 또는 Azure BYOC 데이터 플레인에서는 데이터 플레인의 두 �
 
 ### 보존 등급이 설정되는 위치
 
-기본으로 적용되는 보존 등급은 에이전트 전체가 아니라 에이전트 [환경](agent-environments.md)에 속합니다. 새 환경은 [트레이스 등급 분포 설정하기](https://docs.langchain.com/langsmith/billing#configure-trace-tier-distribution)에서 설정한 워크스페이스의 기본 등급을 상속합니다. 워크스페이스 기본값을 변경해도 모든 환경에 적용하도록 선택하지 않는 한 기존 환경은 변경되지 않습니다. [자동 업그레이드](#data-retention-auto-upgrades)는 환경의 등급과 관계없이 개별 트레이스를 확장 보존으로 옮길 수 있습니다.
+기본으로 적용되는 보존 등급은 에이전트 전체가 아니라 에이전트 [환경](agent-environments.md)에 속합니다. 새 환경은 [트레이스 등급 분포 설정하기](billing.md#configure-trace-tier-distribution)에서 설정한 워크스페이스의 기본 등급을 상속합니다. 워크스페이스 기본값을 변경해도 모든 환경에 적용하도록 선택하지 않는 한 기존 환경은 변경되지 않습니다. [자동 업그레이드](#data-retention-auto-upgrades)는 환경의 등급과 관계없이 개별 트레이스를 확장 보존으로 옮길 수 있습니다.
 
 환경별로 등급을 설정하므로 한 에이전트에서 프로덕션 트레이스는 확장 보존으로, 개발 트레이스는 기본 보존으로 유지할 수 있습니다. 에이전트 전체의 등급을 변경하려면 각 환경에서 설정하세요.
 
 !!! tip
 
-    트레이스를 보내기 전에 보존 등급을 계획하세요. 환경의 등급을 변경하면 새 트레이스에만 적용됩니다. 이미 수집된 트레이스는 기존 등급을 유지합니다. [환경의 기본 보존 변경하기](https://docs.langchain.com/langsmith/billing#change-default-retention-for-an-environment)를 참고하세요.
+    트레이스를 보내기 전에 보존 등급을 계획하세요. 환경의 등급을 변경하면 새 트레이스에만 적용됩니다. 이미 수집된 트레이스는 기존 등급을 유지합니다. [환경의 기본 보존 변경하기](billing.md#change-default-retention-for-an-environment)를 참고하세요.
 
 ### 데이터 보존 자동 업그레이드
 
@@ -251,7 +251,7 @@ GCP에서 호스팅되는 US 리전에서는 이 엔드포인트에 대한 API �
 
 ## 사용량 한도
 
-사용량 한도는 LangSmith가 매월 수집하는 트레이스 수의 상한을 정합니다. 지출이 아니라 트레이스 수를 제한합니다. 월간 지출 목표를 설정하고 LangSmith가 그에 맞는 한도를 계산하게 하려면 [워크스페이스 지출 한도 설정하기](https://docs.langchain.com/langsmith/billing#set-a-workspace-spend-limit)를 참고하세요. 평가자 실행에 대한 지출 한도는 [평가자 지출 추적하고 제한하기](evaluator-spend.md)를 참고하세요.
+사용량 한도는 LangSmith가 매월 수집하는 트레이스 수의 상한을 정합니다. 지출이 아니라 트레이스 수를 제한합니다. 월간 지출 목표를 설정하고 LangSmith가 그에 맞는 한도를 계산하게 하려면 [워크스페이스 지출 한도 설정하기](billing.md#set-a-workspace-spend-limit)를 참고하세요. 평가자 실행에 대한 지출 한도는 [평가자 지출 추적하고 제한하기](evaluator-spend.md)를 참고하세요.
 
 세 가지 범위에서 사용량 한도를 설정할 수 있습니다.
 
@@ -305,5 +305,5 @@ GCP에서 호스팅되는 US 리전에서는 이 엔드포인트에 대한 API �
 
 ## 관련 콘텐츠
 
-* [지출 한도를 적용](https://docs.langchain.com/langsmith/billing#enforce-spend-limits)하는 방법에 대한 튜토리얼
+* [지출 한도를 적용](billing.md#enforce-spend-limits)하는 방법에 대한 튜토리얼
 * LangSmith Cloud의 엔드포인트별 [API 속도 제한](cloud-rate-limits.md)

@@ -43,7 +43,7 @@
 
 !!! note
 
-    특정 사용자와의 외부 공유는 현재 [비공개 미리 보기](https://grafana.com/docs/release-life-cycle/#private-preview) 상태입니다. 이 기능을 활성화하려면 지원팀에 문의하세요.
+    특정 사용자와의 외부 공유는 현재 [비공개 프리뷰](https://grafana.com/docs/release-life-cycle/#private-preview) 상태입니다. 이 기능을 활성화하려면 지원팀에 문의하세요.
 
     이 기능은 정식 출시되면 비용이 발생합니다.
 

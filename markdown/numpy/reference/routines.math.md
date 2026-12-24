@@ -6,9 +6,9 @@
 
 |  |  |
 | --- | --- |
-| [`sin`](https://numpy.org/doc/2.5/reference/generated/numpy.sin.html#numpy.sin "(numpyref에서)") |  |
-| [`cos`](https://numpy.org/doc/2.5/reference/generated/numpy.cos.html#numpy.cos "(numpyref에서)") |  |
-| [`tan`](https://numpy.org/doc/2.5/reference/generated/numpy.tan.html#numpy.tan "(numpyref에서)") |  |
+| [`sin`](generated/numpy.sin.md#numpy.sin "numpy.sin") |  |
+| [`cos`](generated/numpy.cos.md#numpy.cos "numpy.cos") |  |
+| [`tan`](generated/numpy.tan.md#numpy.tan "numpy.tan") |  |
 | [`arcsin`](https://numpy.org/doc/2.5/reference/generated/numpy.arcsin.html#numpy.arcsin "(numpyref에서)") |  |
 | [`asin`](https://numpy.org/doc/2.5/reference/generated/numpy.asin.html#numpy.asin "(numpyref에서)") |  |
 | [`arccos`](https://numpy.org/doc/2.5/reference/generated/numpy.arccos.html#numpy.arccos "(numpyref에서)") |  |
@@ -16,7 +16,7 @@
 | [`arctan`](https://numpy.org/doc/2.5/reference/generated/numpy.arctan.html#numpy.arctan "(numpyref에서)") |  |
 | [`atan`](https://numpy.org/doc/2.5/reference/generated/numpy.atan.html#numpy.atan "(numpyref에서)") |  |
 | [`hypot`](https://numpy.org/doc/2.5/reference/generated/numpy.hypot.html#numpy.hypot "(numpyref에서)") |  |
-| [`arctan2`](https://numpy.org/doc/2.5/reference/generated/numpy.arctan2.html#numpy.arctan2 "(numpyref에서)") |  |
+| [`arctan2`](generated/numpy.arctan2.md#numpy.arctan2 "numpy.arctan2") |  |
 | [`atan2`](https://numpy.org/doc/2.5/reference/generated/numpy.atan2.html#numpy.atan2 "(numpyref에서)") |  |
 | [`degrees`](https://numpy.org/doc/2.5/reference/generated/numpy.degrees.html#numpy.degrees "(numpyref에서)") |  |
 | [`radians`](https://numpy.org/doc/2.5/reference/generated/numpy.radians.html#numpy.radians "(numpyref에서)") |  |
@@ -30,7 +30,7 @@
 | --- | --- |
 | [`sinh`](https://numpy.org/doc/2.5/reference/generated/numpy.sinh.html#numpy.sinh "(numpyref에서)") |  |
 | [`cosh`](https://numpy.org/doc/2.5/reference/generated/numpy.cosh.html#numpy.cosh "(numpyref에서)") |  |
-| [`tanh`](https://numpy.org/doc/2.5/reference/generated/numpy.tanh.html#numpy.tanh "(numpyref에서)") |  |
+| [`tanh`](generated/numpy.tanh.md#numpy.tanh "numpy.tanh") |  |
 | [`arcsinh`](https://numpy.org/doc/2.5/reference/generated/numpy.arcsinh.html#numpy.arcsinh "(numpyref에서)") |  |
 | [`asinh`](https://numpy.org/doc/2.5/reference/generated/numpy.asinh.html#numpy.asinh "(numpyref에서)") |  |
 | [`arccosh`](https://numpy.org/doc/2.5/reference/generated/numpy.arccosh.html#numpy.arccosh "(numpyref에서)") |  |
@@ -42,44 +42,44 @@
 
 |  |  |
 | --- | --- |
-| [`round`](https://numpy.org/doc/2.5/reference/generated/numpy.round.html#numpy.round "(numpyref에서)")(a[, decimals, out]) | 주어진 소수 자릿수로 균등하게(짝수 쪽으로) 반올림합니다. |
+| [`round`](generated/numpy.round.md#numpy.round "numpy.round")(a[, decimals, out]) | 주어진 소수 자릿수로 균등하게(짝수 쪽으로) 반올림합니다. |
 | [`around`](https://numpy.org/doc/2.5/reference/generated/numpy.around.html#numpy.around "(numpyref에서)")(a[, decimals, out]) | 배열을 주어진 소수 자릿수로 반올림합니다. |
 | [`rint`](https://numpy.org/doc/2.5/reference/generated/numpy.rint.html#numpy.rint "(numpyref에서)") |  |
 | [`fix`](https://numpy.org/doc/2.5/reference/generated/numpy.fix.html#numpy.fix "(numpyref에서)")(x[, out]) | 0에 가까운 방향으로 가장 가까운 정수로 반올림합니다. |
-| [`floor`](https://numpy.org/doc/2.5/reference/generated/numpy.floor.html#numpy.floor "(numpyref에서)") |  |
-| [`ceil`](https://numpy.org/doc/2.5/reference/generated/numpy.ceil.html#numpy.ceil "(numpyref에서)") |  |
+| [`floor`](generated/numpy.floor.md#numpy.floor "numpy.floor") |  |
+| [`ceil`](generated/numpy.ceil.md#numpy.ceil "numpy.ceil") |  |
 | [`trunc`](https://numpy.org/doc/2.5/reference/generated/numpy.trunc.html#numpy.trunc "(numpyref에서)") |  |
 
 ## 합, 곱, 차분
 
 |  |  |
 | --- | --- |
-| [`prod`](https://numpy.org/doc/2.5/reference/generated/numpy.prod.html#numpy.prod "(numpyref에서)")(a[, axis, dtype, out, keepdims, ...]) | 주어진 축에 대한 배열 요소의 곱을 반환합니다. |
-| [`sum`](https://numpy.org/doc/2.5/reference/generated/numpy.sum.html#numpy.sum "(numpyref에서)")(a[, axis, dtype, out, keepdims, ...]) | 주어진 축에 대한 배열 요소의 합입니다. |
-| [`nanprod`](https://numpy.org/doc/2.5/reference/generated/numpy.nanprod.html#numpy.nanprod "(numpyref에서)")(a[, axis, dtype, out, keepdims, ...]) | NaN(Not a Number)을 1로 취급하여 주어진 축에 대한 배열 요소의 곱을 반환합니다. |
-| [`nansum`](https://numpy.org/doc/2.5/reference/generated/numpy.nansum.html#numpy.nansum "(numpyref에서)")(a[, axis, dtype, out, keepdims, ...]) | NaN(Not a Number)을 0으로 취급하여 주어진 축에 대한 배열 요소의 합을 반환합니다. |
+| [`prod`](generated/numpy.prod.md#numpy.prod "numpy.prod")(a[, axis, dtype, out, keepdims, ...]) | 주어진 축에 대한 배열 요소의 곱을 반환합니다. |
+| [`sum`](generated/numpy.sum.md#numpy.sum "numpy.sum")(a[, axis, dtype, out, keepdims, ...]) | 주어진 축에 대한 배열 요소의 합입니다. |
+| [`nanprod`](generated/numpy.nanprod.md#numpy.nanprod "numpy.nanprod")(a[, axis, dtype, out, keepdims, ...]) | NaN(Not a Number)을 1로 취급하여 주어진 축에 대한 배열 요소의 곱을 반환합니다. |
+| [`nansum`](generated/numpy.nansum.md#numpy.nansum "numpy.nansum")(a[, axis, dtype, out, keepdims, ...]) | NaN(Not a Number)을 0으로 취급하여 주어진 축에 대한 배열 요소의 합을 반환합니다. |
 | [`cumulative_sum`](https://numpy.org/doc/2.5/reference/generated/numpy.cumulative_sum.html#numpy.cumulative_sum "(numpyref에서)")(x, /, *[, axis, dtype, out, ...]) | 주어진 축을 따라 요소의 누적 합을 반환합니다. |
 | [`cumulative_prod`](https://numpy.org/doc/2.5/reference/generated/numpy.cumulative_prod.html#numpy.cumulative_prod "(numpyref에서)")(x, /, *[, axis, dtype, out, ...]) | 주어진 축을 따라 요소의 누적 곱을 반환합니다. |
-| [`cumprod`](https://numpy.org/doc/2.5/reference/generated/numpy.cumprod.html#numpy.cumprod "(numpyref에서)")(a[, axis, dtype, out]) | 주어진 축을 따라 요소의 누적 곱을 반환합니다. |
-| [`cumsum`](https://numpy.org/doc/2.5/reference/generated/numpy.cumsum.html#numpy.cumsum "(numpyref에서)")(a[, axis, dtype, out]) | 주어진 축을 따라 요소의 누적 합을 반환합니다. |
+| [`cumprod`](generated/numpy.cumprod.md#numpy.cumprod "numpy.cumprod")(a[, axis, dtype, out]) | 주어진 축을 따라 요소의 누적 곱을 반환합니다. |
+| [`cumsum`](generated/numpy.cumsum.md#numpy.cumsum "numpy.cumsum")(a[, axis, dtype, out]) | 주어진 축을 따라 요소의 누적 합을 반환합니다. |
 | [`nancumprod`](https://numpy.org/doc/2.5/reference/generated/numpy.nancumprod.html#numpy.nancumprod "(numpyref에서)")(a[, axis, dtype, out]) | NaN(Not a Number)을 1로 취급하여 주어진 축에 대한 배열 요소의 누적 곱을 반환합니다. |
 | [`nancumsum`](https://numpy.org/doc/2.5/reference/generated/numpy.nancumsum.html#numpy.nancumsum "(numpyref에서)")(a[, axis, dtype, out]) | NaN(Not a Number)을 0으로 취급하여 주어진 축에 대한 배열 요소의 누적 합을 반환합니다. |
-| [`diff`](https://numpy.org/doc/2.5/reference/generated/numpy.diff.html#numpy.diff "(numpyref에서)")(a[, n, axis, prepend, append]) | 주어진 축을 따라 n차 이산 차분을 계산합니다. |
+| [`diff`](generated/numpy.diff.md#numpy.diff "numpy.diff")(a[, n, axis, prepend, append]) | 주어진 축을 따라 n차 이산 차분을 계산합니다. |
 | [`ediff1d`](https://numpy.org/doc/2.5/reference/generated/numpy.ediff1d.html#numpy.ediff1d "(numpyref에서)")(ary[, to_end, to_begin]) | 배열의 연속한 요소 간 차이입니다. |
-| [`gradient`](https://numpy.org/doc/2.5/reference/generated/numpy.gradient.html#numpy.gradient "(numpyref에서)")(f, *varargs[, axis, edge_order]) | N차원 배열의 기울기를 반환합니다. |
-| [`cross`](https://numpy.org/doc/2.5/reference/generated/numpy.cross.html#numpy.cross "(numpyref에서)")(a, b[, axisa, axisb, axisc, axis]) | 두 벡터(의 배열)의 벡터곱(cross product)을 반환합니다. |
-| [`trapezoid`](https://numpy.org/doc/2.5/reference/generated/numpy.trapezoid.html#numpy.trapezoid "(numpyref에서)")(y[, x, dx, axis]) | 합성 사다리꼴 공식을 사용하여 주어진 축을 따라 적분합니다. |
+| [`gradient`](generated/numpy.gradient.md#numpy.gradient "numpy.gradient")(f, *varargs[, axis, edge_order]) | N차원 배열의 기울기를 반환합니다. |
+| [`cross`](generated/numpy.cross.md#numpy.cross "numpy.cross")(a, b[, axisa, axisb, axisc, axis]) | 두 벡터(의 배열)의 벡터곱(cross product)을 반환합니다. |
+| [`trapezoid`](generated/numpy.trapezoid.md#numpy.trapezoid "numpy.trapezoid")(y[, x, dx, axis]) | 합성 사다리꼴 공식을 사용하여 주어진 축을 따라 적분합니다. |
 
 ## 지수와 로그
 
 |  |  |
 | --- | --- |
-| [`exp`](https://numpy.org/doc/2.5/reference/generated/numpy.exp.html#numpy.exp "(numpyref에서)") |  |
+| [`exp`](generated/numpy.exp.md#numpy.exp "numpy.exp") |  |
 | [`expm1`](https://numpy.org/doc/2.5/reference/generated/numpy.expm1.html#numpy.expm1 "(numpyref에서)") |  |
 | [`exp2`](https://numpy.org/doc/2.5/reference/generated/numpy.exp2.html#numpy.exp2 "(numpyref에서)") |  |
-| [`log`](https://numpy.org/doc/2.5/reference/generated/numpy.log.html#numpy.log "(numpyref에서)") |  |
-| [`log10`](https://numpy.org/doc/2.5/reference/generated/numpy.log10.html#numpy.log10 "(numpyref에서)") |  |
-| [`log2`](https://numpy.org/doc/2.5/reference/generated/numpy.log2.html#numpy.log2 "(numpyref에서)") |  |
+| [`log`](generated/numpy.log.md#numpy.log "numpy.log") |  |
+| [`log10`](generated/numpy.log10.md#numpy.log10 "numpy.log10") |  |
+| [`log2`](generated/numpy.log2.md#numpy.log2 "numpy.log2") |  |
 | [`log1p`](https://numpy.org/doc/2.5/reference/generated/numpy.log1p.html#numpy.log1p "(numpyref에서)") |  |
 | [`logaddexp`](https://numpy.org/doc/2.5/reference/generated/numpy.logaddexp.html#numpy.logaddexp "(numpyref에서)") |  |
 | [`logaddexp2`](https://numpy.org/doc/2.5/reference/generated/numpy.logaddexp2.html#numpy.logaddexp2 "(numpyref에서)") |  |
@@ -113,23 +113,23 @@
 
 |  |  |
 | --- | --- |
-| [`add`](https://numpy.org/doc/2.5/reference/generated/numpy.add.html#numpy.add "(numpyref에서)") |  |
+| [`add`](generated/numpy.add.md#numpy.add "numpy.add") |  |
 | [`reciprocal`](https://numpy.org/doc/2.5/reference/generated/numpy.reciprocal.html#numpy.reciprocal "(numpyref에서)") |  |
 | [`positive`](https://numpy.org/doc/2.5/reference/generated/numpy.positive.html#numpy.positive "(numpyref에서)") |  |
-| [`negative`](https://numpy.org/doc/2.5/reference/generated/numpy.negative.html#numpy.negative "(numpyref에서)") |  |
-| [`multiply`](https://numpy.org/doc/2.5/reference/generated/numpy.multiply.html#numpy.multiply "(numpyref에서)") |  |
-| [`divide`](https://numpy.org/doc/2.5/reference/generated/numpy.divide.html#numpy.divide "(numpyref에서)") |  |
-| [`power`](https://numpy.org/doc/2.5/reference/generated/numpy.power.html#numpy.power "(numpyref에서)") |  |
+| [`negative`](generated/numpy.negative.md#numpy.negative "numpy.negative") |  |
+| [`multiply`](generated/numpy.multiply.md#numpy.multiply "numpy.multiply") |  |
+| [`divide`](generated/numpy.divide.md#numpy.divide "numpy.divide") |  |
+| [`power`](generated/numpy.power.md#numpy.power "numpy.power") |  |
 | [`pow`](https://numpy.org/doc/2.5/reference/generated/numpy.pow.html#numpy.pow "(numpyref에서)") |  |
-| [`subtract`](https://numpy.org/doc/2.5/reference/generated/numpy.subtract.html#numpy.subtract "(numpyref에서)") |  |
+| [`subtract`](generated/numpy.subtract.md#numpy.subtract "numpy.subtract") |  |
 | [`true_divide`](https://numpy.org/doc/2.5/reference/generated/numpy.true_divide.html#numpy.true_divide "(numpyref에서)") |  |
-| [`floor_divide`](https://numpy.org/doc/2.5/reference/generated/numpy.floor_divide.html#numpy.floor_divide "(numpyref에서)") |  |
+| [`floor_divide`](generated/numpy.floor_divide.md#numpy.floor_divide "numpy.floor_divide") |  |
 | [`float_power`](https://numpy.org/doc/2.5/reference/generated/numpy.float_power.html#numpy.float_power "(numpyref에서)") |  |
 | [`fmod`](https://numpy.org/doc/2.5/reference/generated/numpy.fmod.html#numpy.fmod "(numpyref에서)") |  |
-| [`mod`](https://numpy.org/doc/2.5/reference/generated/numpy.mod.html#numpy.mod "(numpyref에서)") |  |
+| [`mod`](generated/numpy.mod.md#numpy.mod "numpy.mod") |  |
 | [`modf`](https://numpy.org/doc/2.5/reference/generated/numpy.modf.html#numpy.modf "(numpyref에서)") |  |
-| [`remainder`](https://numpy.org/doc/2.5/reference/generated/numpy.remainder.html#numpy.remainder "(numpyref에서)") |  |
-| [`divmod`](https://numpy.org/doc/2.5/reference/generated/numpy.divmod.html#numpy.divmod "(numpyref에서)") |  |
+| [`remainder`](generated/numpy.remainder.md#numpy.remainder "numpy.remainder") |  |
+| [`divmod`](generated/numpy.divmod.md#numpy.divmod "numpy.divmod") |  |
 
 ## 복소수 처리
 
@@ -145,30 +145,30 @@
 
 |  |  |
 | --- | --- |
-| [`maximum`](https://numpy.org/doc/2.5/reference/generated/numpy.maximum.html#numpy.maximum "(numpyref에서)") |  |
-| [`max`](https://numpy.org/doc/2.5/reference/generated/numpy.max.html#numpy.max "(numpyref에서)")(a[, axis, out, keepdims, initial, where]) | 배열의 최댓값 또는 축을 따른 최댓값을 반환합니다. |
+| [`maximum`](generated/numpy.maximum.md#numpy.maximum "numpy.maximum") |  |
+| [`max`](generated/numpy.max.md#numpy.max "numpy.max")(a[, axis, out, keepdims, initial, where]) | 배열의 최댓값 또는 축을 따른 최댓값을 반환합니다. |
 | [`amax`](https://numpy.org/doc/2.5/reference/generated/numpy.amax.html#numpy.amax "(numpyref에서)")(a[, axis, out, keepdims, initial, where]) | 배열의 최댓값 또는 축을 따른 최댓값을 반환합니다. |
 | [`fmax`](https://numpy.org/doc/2.5/reference/generated/numpy.fmax.html#numpy.fmax "(numpyref에서)") |  |
-| [`nanmax`](https://numpy.org/doc/2.5/reference/generated/numpy.nanmax.html#numpy.nanmax "(numpyref에서)")(a[, axis, out, keepdims, initial, where]) | NaN을 무시하고 배열의 최댓값 또는 축을 따른 최댓값을 반환합니다. |
-| [`minimum`](https://numpy.org/doc/2.5/reference/generated/numpy.minimum.html#numpy.minimum "(numpyref에서)") |  |
-| [`min`](https://numpy.org/doc/2.5/reference/generated/numpy.min.html#numpy.min "(numpyref에서)")(a[, axis, out, keepdims, initial, where]) | 배열의 최솟값 또는 축을 따른 최솟값을 반환합니다. |
+| [`nanmax`](generated/numpy.nanmax.md#numpy.nanmax "numpy.nanmax")(a[, axis, out, keepdims, initial, where]) | NaN을 무시하고 배열의 최댓값 또는 축을 따른 최댓값을 반환합니다. |
+| [`minimum`](generated/numpy.minimum.md#numpy.minimum "numpy.minimum") |  |
+| [`min`](generated/numpy.min.md#numpy.min "numpy.min")(a[, axis, out, keepdims, initial, where]) | 배열의 최솟값 또는 축을 따른 최솟값을 반환합니다. |
 | [`amin`](https://numpy.org/doc/2.5/reference/generated/numpy.amin.html#numpy.amin "(numpyref에서)")(a[, axis, out, keepdims, initial, where]) | 배열의 최솟값 또는 축을 따른 최솟값을 반환합니다. |
 | [`fmin`](https://numpy.org/doc/2.5/reference/generated/numpy.fmin.html#numpy.fmin "(numpyref에서)") |  |
-| [`nanmin`](https://numpy.org/doc/2.5/reference/generated/numpy.nanmin.html#numpy.nanmin "(numpyref에서)")(a[, axis, out, keepdims, initial, where]) | NaN을 무시하고 배열의 최솟값 또는 축을 따른 최솟값을 반환합니다. |
+| [`nanmin`](generated/numpy.nanmin.md#numpy.nanmin "numpy.nanmin")(a[, axis, out, keepdims, initial, where]) | NaN을 무시하고 배열의 최솟값 또는 축을 따른 최솟값을 반환합니다. |
 
 ## 기타
 
 |  |  |
 | --- | --- |
-| [`convolve`](https://numpy.org/doc/2.5/reference/generated/numpy.convolve.html#numpy.convolve "(numpyref에서)")(a, v[, mode]) | 두 1차원 시퀀스의 이산 선형 합성곱을 반환합니다. |
-| [`clip`](https://numpy.org/doc/2.5/reference/generated/numpy.clip.html#numpy.clip "(numpyref에서)")(a[, a_min, a_max, out, min, max]) | 배열의 값을 클리핑(제한)합니다. |
-| [`sqrt`](https://numpy.org/doc/2.5/reference/generated/numpy.sqrt.html#numpy.sqrt "(numpyref에서)") |  |
+| [`convolve`](generated/numpy.convolve.md#numpy.convolve "numpy.convolve")(a, v[, mode]) | 두 1차원 시퀀스의 이산 선형 합성곱을 반환합니다. |
+| [`clip`](generated/numpy.clip.md#numpy.clip "numpy.clip")(a[, a_min, a_max, out, min, max]) | 배열의 값을 클리핑(제한)합니다. |
+| [`sqrt`](generated/numpy.sqrt.md#numpy.sqrt "numpy.sqrt") |  |
 | [`cbrt`](https://numpy.org/doc/2.5/reference/generated/numpy.cbrt.html#numpy.cbrt "(numpyref에서)") |  |
-| [`square`](https://numpy.org/doc/2.5/reference/generated/numpy.square.html#numpy.square "(numpyref에서)") |  |
-| [`absolute`](https://numpy.org/doc/2.5/reference/generated/numpy.absolute.html#numpy.absolute "(numpyref에서)") |  |
+| [`square`](generated/numpy.square.md#numpy.square "numpy.square") |  |
+| [`absolute`](generated/numpy.absolute.md#numpy.absolute "numpy.absolute") |  |
 | [`fabs`](https://numpy.org/doc/2.5/reference/generated/numpy.fabs.html#numpy.fabs "(numpyref에서)") |  |
-| [`sign`](https://numpy.org/doc/2.5/reference/generated/numpy.sign.html#numpy.sign "(numpyref에서)") |  |
+| [`sign`](generated/numpy.sign.md#numpy.sign "numpy.sign") |  |
 | [`heaviside`](https://numpy.org/doc/2.5/reference/generated/numpy.heaviside.html#numpy.heaviside "(numpyref에서)") |  |
-| [`nan_to_num`](https://numpy.org/doc/2.5/reference/generated/numpy.nan_to_num.html#numpy.nan_to_num "(numpyref에서)")(x[, copy, nan, posinf, neginf]) | NaN은 0으로, 무한대는 큰 유한한 숫자로 바꾸거나(기본 동작), 사용자가 [`nan`](constants.md#numpy.nan "numpy.nan"), *posinf*, *neginf* 키워드로 정의한 숫자로 바꿉니다. |
+| [`nan_to_num`](generated/numpy.nan_to_num.md#numpy.nan_to_num "numpy.nan_to_num")(x[, copy, nan, posinf, neginf]) | NaN은 0으로, 무한대는 큰 유한한 숫자로 바꾸거나(기본 동작), 사용자가 [`nan`](constants.md#numpy.nan "numpy.nan"), *posinf*, *neginf* 키워드로 정의한 숫자로 바꿉니다. |
 | [`real_if_close`](https://numpy.org/doc/2.5/reference/generated/numpy.real_if_close.html#numpy.real_if_close "(numpyref에서)")(a[, tol]) | 입력이 복소수이고 모든 허수부가 0에 가까우면 실수부를 반환합니다. |
-| [`interp`](https://numpy.org/doc/2.5/reference/generated/numpy.interp.html#numpy.interp "(numpyref에서)")(x, xp, fp[, left, right, period]) | 단조 증가하는 샘플 점에 대한 1차원 선형 보간입니다. |
+| [`interp`](generated/numpy.interp.md#numpy.interp "numpy.interp")(x, xp, fp[, left, right, period]) | 단조 증가하는 샘플 점에 대한 1차원 선형 보간입니다. |

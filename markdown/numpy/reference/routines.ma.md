@@ -208,7 +208,7 @@
 | [`ma.compress_rowcols`](https://numpy.org/doc/2.5/reference/generated/numpy.ma.compress_rowcols.html#numpy.ma.compress_rowcols "(numpyref에서)")(x[, axis]) | 2차원 배열에서 마스킹된 값이 있는 행과 열 또는 그중 하나를 제거합니다. |
 | [`ma.compress_rows`](https://numpy.org/doc/2.5/reference/generated/numpy.ma.compress_rows.html#numpy.ma.compress_rows "(numpyref에서)")(a) | 2차원 배열에서 마스킹된 값이 있는 행 전체를 제거합니다. |
 | [`ma.compressed`](https://numpy.org/doc/2.5/reference/generated/numpy.ma.compressed.html#numpy.ma.compressed "(numpyref에서)")(x) | 마스킹되지 않은 모든 데이터를 1차원 배열로 반환합니다. |
-| [`ma.filled`](https://numpy.org/doc/2.5/reference/generated/numpy.ma.filled.html#numpy.ma.filled "(numpyref에서)")(a[, fill_value]) | 마스킹된 값을 *fill_value*로 바꾼 입력을 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")로 반환합니다. |
+| [`ma.filled`](https://numpy.org/doc/2.5/reference/generated/numpy.ma.filled.html#numpy.ma.filled "(numpyref에서)")(a[, fill_value]) | 마스킹된 값을 *fill_value*로 바꾼 입력을 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")로 반환합니다. |
 | [`ma.MaskedArray.compressed`](https://numpy.org/doc/2.5/reference/generated/numpy.ma.MaskedArray.compressed.html#numpy.ma.MaskedArray.compressed "(numpyref에서)")() | 마스킹되지 않은 모든 데이터를 1차원 배열로 반환합니다. |
 | [`ma.MaskedArray.filled`](https://numpy.org/doc/2.5/reference/generated/numpy.ma.MaskedArray.filled.html#numpy.ma.MaskedArray.filled "(numpyref에서)")([fill_value]) | 마스킹된 값을 주어진 값으로 채운 self의 사본을 반환합니다. |
 

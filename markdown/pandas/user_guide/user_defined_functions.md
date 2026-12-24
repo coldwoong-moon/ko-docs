@@ -80,7 +80,7 @@ pandas에서 UDF를 적용할 때는 특정 작업에 맞는 적절한 메서드
 
 이 메서드 중 일부는 groupby, resample, 여러 윈도우 객체에도 적용할 수 있습니다. 자세한 내용은 [Group by: 분할-적용-결합](groupby.md#groupby), [resample()](timeseries.md#timeseries), [rolling()](window.md#window), [expanding()](window.md#window), [ewm()](window.md#window)을 참고하세요.
 
-### [`Series.map()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.map.html#pandas.Series.map "(pandasref에서)")과 [`DataFrame.map()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.map.html#pandas.DataFrame.map "(pandasref에서)")
+### [`Series.map()`](../reference/api/pandas.Series.map.md#pandas.Series.map "pandas.Series.map")과 [`DataFrame.map()`](../reference/api/pandas.DataFrame.map.md#pandas.DataFrame.map "pandas.DataFrame.map")
 
 `map()` 메서드는 특별히 요소별 UDF를 적용하는 데 사용합니다. 이는 `Series`나 `DataFrame`의 각 요소에 대해 함수가 호출되며, 개별 값이나 셀이 함수 인수가 된다는 뜻입니다.
 
@@ -109,7 +109,7 @@ Out[6]:
 
 사용 시기: DataFrame이나 Series에 요소별 UDF를 적용하려면 `map()`을 사용하세요.
 
-### [`Series.apply()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.apply.html#pandas.Series.apply "(pandasref에서)")와 [`DataFrame.apply()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.apply.html#pandas.DataFrame.apply "(pandasref에서)")
+### [`Series.apply()`](../reference/api/pandas.Series.apply.md#pandas.Series.apply "pandas.Series.apply")와 [`DataFrame.apply()`](../reference/api/pandas.DataFrame.apply.md#pandas.DataFrame.apply "pandas.DataFrame.apply")
 
 `apply()` 메서드를 사용하면 열이나 행 전체에 UDF를 적용할 수 있습니다. 이는 함수가 각 개별 값이 아니라 각 열(또는 행)에 대해 호출된다는 점에서 `map()`과 다릅니다.
 
@@ -253,9 +253,9 @@ In [25]: fahrenheit = (temperature_celsius.pipe(multiply_by_9)
 
 사용 시기: 연산의 파이프라인을 만들어야 하고 코드를 읽기 쉽고 유지 관리하기 쉽게 유지하려면 `pipe()`를 사용하세요.
 
-### [`Series.filter()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.filter.html#pandas.Series.filter "(pandasref에서)")와 [`DataFrame.filter()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.filter.html#pandas.DataFrame.filter "(pandasref에서)")
+### [`Series.filter()`](../reference/api/pandas.Series.filter.md#pandas.Series.filter "pandas.Series.filter")와 [`DataFrame.filter()`](../reference/api/pandas.DataFrame.filter.md#pandas.DataFrame.filter "pandas.DataFrame.filter")
 
-`filter` 메서드는 특정 기준과 일치하는 행의 부분 집합을 선택하는 데 사용합니다. [`Series.filter()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.filter.html#pandas.Series.filter "(pandasref에서)")와 [`DataFrame.filter()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.filter.html#pandas.DataFrame.filter "(pandasref에서)")는 객체를 전달받아 불리언 마스크를 반환하는 콜러블을 받으며, 마스크가 True인 행이 유지됩니다. 이는 중간 객체에 이름이 없는 메서드 연쇄에서 편리합니다.
+`filter` 메서드는 특정 기준과 일치하는 행의 부분 집합을 선택하는 데 사용합니다. [`Series.filter()`](../reference/api/pandas.Series.filter.md#pandas.Series.filter "pandas.Series.filter")와 [`DataFrame.filter()`](../reference/api/pandas.DataFrame.filter.md#pandas.DataFrame.filter "pandas.DataFrame.filter")는 객체를 전달받아 불리언 마스크를 반환하는 콜러블을 받으며, 마스크가 True인 행이 유지됩니다. 이는 중간 객체에 이름이 없는 메서드 연쇄에서 편리합니다.
 
 ```ipython
 In [26]: df = pd.DataFrame({"a": [1, 2, 3], "b": [4, 5, 6]})
@@ -269,7 +269,7 @@ Out[27]:
 
 불리언 마스크를 사용한 필터링에 관한 자세한 내용은 [DataFrame.filter로 필터링하기](indexing.md#indexing-boolean-filter)에서 읽을 수 있습니다. [`SeriesGroupBy.filter()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.SeriesGroupBy.filter.html#pandas.api.typing.SeriesGroupBy.filter "(pandasref에서)")와 [`DataFrameGroupBy.filter()`](https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.filter.html#pandas.api.typing.DataFrameGroupBy.filter "(pandasref에서)")는 대신 그룹마다 함수를 한 번 호출합니다. groupby 연산의 `filter`에 관한 자세한 내용은 [필터링](groupby.md#groupby-filter)에서 읽을 수 있습니다.
 
-### [`Series.agg()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.agg.html#pandas.Series.agg "(pandasref에서)")와 [`DataFrame.agg()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.agg.html#pandas.DataFrame.agg "(pandasref에서)")
+### [`Series.agg()`](../reference/api/pandas.Series.agg.md#pandas.Series.agg "pandas.Series.agg")와 [`DataFrame.agg()`](../reference/api/pandas.DataFrame.agg.md#pandas.DataFrame.agg "pandas.DataFrame.agg")
 
 `agg` 메서드는 데이터 점의 집합을 하나로 집계하는 데 사용합니다. `min`, `max`, `mean`, `sum` 등 가장 일반적인 집계 함수는 이미 pandas에 구현되어 있습니다. `agg`를 사용하면 다른 사용자 지정 집계 함수를 구현할 수 있습니다.
 
@@ -293,7 +293,7 @@ dtype: float64
 
 사용 시기: 연산이 각 입력에 대해 스칼라 값을 반환하는 사용자 지정 집계를 수행하려면 `agg()`를 사용하세요.
 
-### [`Series.transform()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.transform.html#pandas.Series.transform "(pandasref에서)")과 [`DataFrame.transform()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.transform.html#pandas.DataFrame.transform "(pandasref에서)")
+### [`Series.transform()`](../reference/api/pandas.Series.transform.md#pandas.Series.transform "pandas.Series.transform")과 [`DataFrame.transform()`](../reference/api/pandas.DataFrame.transform.md#pandas.DataFrame.transform "pandas.DataFrame.transform")
 
 `transform` 메서드는 집계와 비슷하지만, 결과가 원래 데이터로 브로드캐스팅된다는 차이가 있습니다.
 
@@ -352,7 +352,7 @@ User-defined function:  5.6435 secs
 Vectorized:             0.0043 secs
 ```
 
-pandas의 벡터화된 연산은 `NumPy`를 통해 고도로 최적화된 C 함수를 활용해 배열 전체를 한 번에 처리하므로, UDF와 함께 [`DataFrame.apply()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.apply.html#pandas.DataFrame.apply "(pandasref에서)")를 사용하는 것보다 상당히 빠릅니다. 이 방식은 Python에서 행을 순회하고 각 행마다 별도로 함수를 호출하는 느리고 비효율적인 오버헤드를 피합니다. 또한 `NumPy` 배열은 메모리 효율성과 CPU 수준 최적화의 이점을 얻으므로, 가능할 때마다 벡터화된 연산을 우선해서 선택하는 것이 좋습니다.
+pandas의 벡터화된 연산은 `NumPy`를 통해 고도로 최적화된 C 함수를 활용해 배열 전체를 한 번에 처리하므로, UDF와 함께 [`DataFrame.apply()`](../reference/api/pandas.DataFrame.apply.md#pandas.DataFrame.apply "pandas.DataFrame.apply")를 사용하는 것보다 상당히 빠릅니다. 이 방식은 Python에서 행을 순회하고 각 행마다 별도로 함수를 호출하는 느리고 비효율적인 오버헤드를 피합니다. 또한 `NumPy` 배열은 메모리 효율성과 CPU 수준 최적화의 이점을 얻으므로, 가능할 때마다 벡터화된 연산을 우선해서 선택하는 것이 좋습니다.
 
 ### UDF의 성능 향상하기
 

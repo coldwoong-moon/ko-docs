@@ -150,19 +150,19 @@ NumPy는 풍부한 [C-API](c-api/index.md#c-api)를 제공합니다. 이 API는 
   함수 조각의 목록 *functions*로 c-확장 모듈 *modname*을 빌드하고 임포트합니다.
 
   **매개변수:**
-    **functions조각의 리스트**
+    **functions : 조각의 리스트**
       각 조각은 func_name, 호출 규약, 코드 조각의 시퀀스입니다.
 
-    **prologuestring**
+    **prologue : string**
       나머지보다 앞에 올 코드로, 보통 추가 `#include`나 `#define` 매크로입니다.
 
-    **build_dirpathlib.Path**
+    **build_dir : pathlib.Path**
       모듈을 빌드할 위치로, 보통 임시 디렉터리입니다
 
-    **include_dirslist**
+    **include_dirs : list**
       컴파일할 때 include 파일을 찾을 추가 디렉터리입니다
 
-    **more_initstring**
+    **more_init : string**
       모듈의 PyMODINIT_FUNC에 나타날 코드입니다
 
   **반환값:**
@@ -397,11 +397,11 @@ def test_thread_unsafe():
   이 테스트 함수를 호출하면 모듈과 모든 서브모듈에 연결된 모든 테스트를 찾아 실행합니다.
 
   **매개변수:**
-    **module_name모듈 이름**
+    **module_name : 모듈 이름**
       테스트할 모듈의 이름입니다.
 
   **어트리뷰트:**
-    **module_namestr**
+    **module_name : str**
       테스트할 패키지의 전체 경로입니다.
 
   참고 사항

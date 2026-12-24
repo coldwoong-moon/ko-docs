@@ -150,7 +150,7 @@ Helm 배포 스크립트는 `terraform.tfvars`에서 이 플래그를 읽어 해
 | `enable_deployments` | `false` | 아니요 | Agent Server 호스팅(listener, operator, host-backend)을 활성화합니다. Deployments 라이선스 권한이 필요합니다. |
 | `enable_agent_builder` | `false` | 아니요 | Agent Builder를 활성화합니다. `enable_deployments = true`와 Agent Builder 권한이 필요합니다. |
 | `enable_insights` | `false` | 아니요 | Insights(ClickHouse 기반 분석)를 활성화합니다. Insights 권한이 필요합니다. |
-| `enable_polly` | `false` | 아니요 | [Engine chat](https://docs.langchain.com/langsmith/ask-engine)(이전 명칭 LangSmith Chat 및 Polly)을 활성화합니다. `enable_deployments = true`와 Engine과의 채팅이 포함된 라이선스가 필요합니다. |
+| `enable_polly` | `false` | 아니요 | [Engine chat](ask-engine.md)(이전 명칭 LangSmith Chat 및 Polly)을 활성화합니다. `enable_deployments = true`와 Engine과의 채팅이 포함된 라이선스가 필요합니다. |
 | `enable_fleet` | `false` | 아니요 | Fleet 독립형 배포를 활성화합니다. `enable_deployments`가 필요하지 않습니다. `enable_agent_builder`와 함께 사용할 수 없습니다. `enable_agent_builder`에서 마이그레이션할 때 `langsmith_agent_builder_encryption_key`를 재사용합니다. |
 | `enable_standalone_polly` | `false` | 아니요 | Engine chat을 독립형 서비스로 배포합니다. `enable_deployments`가 필요하지 않습니다. `langsmith_polly_encryption_key`를 재사용합니다. |
 | `enable_standalone_insights` | `false` | 아니요 | Insights 독립형 배포를 활성화합니다. `enable_deployments`가 필요하지 않습니다. `langsmith_insights_encryption_key`를 재사용합니다. |

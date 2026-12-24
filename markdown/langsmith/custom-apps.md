@@ -12,7 +12,7 @@
 
 배포된 앱은 `custom-apps:read` 권한이 있는 워크스페이스의 모든 사람에게 사이드바의 **Custom Apps** 아래에 나타납니다. 별도의 서비스를 호스팅하거나 별도의 로그인을 관리하지 않아도 됩니다.
 
-앱은 자체 네트워크 접근이 없는 샌드박스에서 실행됩니다. 호스트는 보는 사람의 자격 증명으로 앱의 LangSmith API 요청을 전달하므로 각 사람은 자신의 [권한](https://docs.langchain.com/langsmith/organization-workspace-operations)이 허용하는 데이터만 볼 수 있습니다. 호스트는 그 밖의 것은 전달하지 않으며 API 키, 구성원, 사용자, 아이덴티티, 역할, 권한, SCIM, 서비스 계정의 엔드포인트를 차단합니다.
+앱은 자체 네트워크 접근이 없는 샌드박스에서 실행됩니다. 호스트는 보는 사람의 자격 증명으로 앱의 LangSmith API 요청을 전달하므로 각 사람은 자신의 [권한](organization-workspace-operations.md)이 허용하는 데이터만 볼 수 있습니다. 호스트는 그 밖의 것은 전달하지 않으며 API 키, 구성원, 사용자, 아이덴티티, 역할, 권한, SCIM, 서비스 계정의 엔드포인트를 차단합니다.
 
 <a id="configure-self-hosted-chat"></a>
 
@@ -43,7 +43,7 @@
 - **샌드박스**: 각 세션은 [샌드박스](sandboxes.md)에서 실행됩니다. 셀프 호스팅 배포에서는 먼저 [셀프 호스팅 채팅 설정](#configure-self-hosted-chat)을 완료하세요.
 - **권한**: `custom-apps:create`, `custom-apps:update`, `custom-apps:delete`, `custom-apps:download` 권한과 [샌드박스 권한](#permissions).
 
-둘 다 없으면 **App** 동작이 대신 CLI 안내를 엽니다. Engine이 메시지를 보내려면 사용할 수 있는 모델도 필요합니다. 조직에서 활성화된 경우 LangChain이 제공하는 추론을 사용하거나, [설정된 모델 제공자](https://docs.langchain.com/langsmith/ask-engine#get-started)를 사용하세요.
+둘 다 없으면 **App** 동작이 대신 CLI 안내를 엽니다. Engine이 메시지를 보내려면 사용할 수 있는 모델도 필요합니다. 조직에서 활성화된 경우 LangChain이 제공하는 추론을 사용하거나, [설정된 모델 제공자](ask-engine.md#get-started)를 사용하세요.
 
 Engine에 요청해 앱을 만들려면 다음과 같이 합니다.
 
@@ -180,6 +180,6 @@ CLI가 이름으로 앱을 찾을 때는 같은 이름의 조직 앱보다 워�
 
 ## 권한
 
-`custom-apps:*` 권한은 사용자 지정 앱에 대한 접근을 제어합니다. 전체 표는 [사용자 지정 앱](https://docs.langchain.com/langsmith/organization-workspace-operations#custom-apps)을 참고하세요.
+`custom-apps:*` 권한은 사용자 지정 앱에 대한 접근을 제어합니다. 전체 표는 [사용자 지정 앱](organization-workspace-operations.md#custom-apps)을 참고하세요.
 
 각 세션이 샌드박스에서 실행되므로 브라우저에서 편집하려면 `sandboxes:create`, `sandboxes:read`, `sandboxes:update`, `sandboxes:delete`, `sandboxes:exec` 권한도 필요합니다. **Edit** 동작은 `custom-apps:update`, `custom-apps:download`, 샌드박스 권한이 있는 사용자에게만 나타납니다.

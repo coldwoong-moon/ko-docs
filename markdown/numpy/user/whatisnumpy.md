@@ -4,9 +4,9 @@
 
 NumPy는 Python에서 과학 계산을 하기 위한 기본 패키지입니다. 다차원 배열 객체, 다양한 파생 객체(마스크드 배열과 행렬 등), 그리고 수학, 논리, 형상 조작, 정렬, 선택, 입출력, 이산 푸리에 변환, 기본 선형대수, 기본 통계 연산, 무작위 시뮬레이션 등 배열에 대한 빠른 연산을 위한 여러 루틴을 제공하는 Python 라이브러리입니다.
 
-NumPy 패키지의 핵심에는 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)") 객체가 있습니다. 이 객체는 동질적인 데이터 타입의 *n*차원 배열을 캡슐화하며, 성능을 위해 많은 연산이 컴파일된 코드에서 수행됩니다. NumPy 배열과 표준 Python 시퀀스 사이에는 몇 가지 중요한 차이가 있습니다.
+NumPy 패키지의 핵심에는 [`ndarray`](../reference/generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray") 객체가 있습니다. 이 객체는 동질적인 데이터 타입의 *n*차원 배열을 캡슐화하며, 성능을 위해 많은 연산이 컴파일된 코드에서 수행됩니다. NumPy 배열과 표준 Python 시퀀스 사이에는 몇 가지 중요한 차이가 있습니다.
 
-- NumPy 배열은 (동적으로 늘어날 수 있는) Python 리스트와 달리 생성할 때 크기가 고정됩니다. [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")의 크기를 바꾸면 새 배열이 생성되고 원래 배열은 삭제됩니다.
+- NumPy 배열은 (동적으로 늘어날 수 있는) Python 리스트와 달리 생성할 때 크기가 고정됩니다. [`ndarray`](../reference/generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")의 크기를 바꾸면 새 배열이 생성되고 원래 배열은 삭제됩니다.
 - NumPy 배열의 요소는 모두 같은 데이터 타입이어야 하며, 따라서 메모리에서 크기가 같습니다. 예외적으로 (NumPy를 포함한 Python) 객체의 배열을 만들 수 있으며, 이를 통해 서로 다른 크기의 요소를 갖는 배열이 가능합니다.
 - NumPy 배열은 많은 양의 데이터에 대한 고급 수학 연산과 그 밖의 연산을 쉽게 해 줍니다. 보통 이러한 연산은 Python의 내장 시퀀스를 사용할 때보다 더 적은 코드로 더 효율적으로 실행됩니다.
 - 점점 더 많은 과학 및 수학용 Python 기반 패키지가 NumPy 배열을 사용하고 있습니다. 이러한 패키지는 보통 Python 시퀀스 입력을 지원하지만, 처리하기 전에 입력을 NumPy 배열로 변환하고, 출력도 NumPy 배열인 경우가 많습니다. 다시 말해 오늘날의 과학/수학용 Python 기반 소프트웨어의 상당수(어쩌면 대부분)를 효율적으로 사용하려면 Python의 내장 시퀀스 타입을 사용하는 방법을 아는 것만으로는 부족하며, NumPy 배열을 사용하는 방법도 알아야 합니다.
@@ -37,7 +37,7 @@ for (i = 0; i < rows; i++) {
 }
 ```
 
-NumPy는 두 세계의 장점을 모두 제공합니다. [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")가 관련되면 요소별 연산이 “기본 모드”이지만, 그 요소별 연산은 미리 컴파일된 C 코드로 빠르게 실행됩니다. NumPy에서는
+NumPy는 두 세계의 장점을 모두 제공합니다. [`ndarray`](../reference/generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")가 관련되면 요소별 연산이 “기본 모드”이지만, 그 요소별 연산은 미리 컴파일된 C 코드로 빠르게 실행됩니다. NumPy에서는
 
 ```python
 c = a * b
@@ -58,4 +58,4 @@ c = a * b
 
 ## 또 누가 NumPy를 사용하나요?
 
-NumPy는 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")를 시작으로 객체 지향 접근 방식을 완전히 지원합니다. 예를 들어 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")는 수많은 메서드와 어트리뷰트를 갖는 클래스입니다. 많은 메서드가 NumPy의 최상위 네임스페이스에 있는 함수로도 제공되므로, 프로그래머는 선호하는 패러다임으로 코딩할 수 있습니다. 이러한 유연성 덕분에 NumPy 배열 방언과 NumPy [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)") 클래스는 Python에서 쓰이는 다차원 데이터 교환의 *사실상의* 공용어가 되었습니다.
+NumPy는 [`ndarray`](../reference/generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")를 시작으로 객체 지향 접근 방식을 완전히 지원합니다. 예를 들어 [`ndarray`](../reference/generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")는 수많은 메서드와 어트리뷰트를 갖는 클래스입니다. 많은 메서드가 NumPy의 최상위 네임스페이스에 있는 함수로도 제공되므로, 프로그래머는 선호하는 패러다임으로 코딩할 수 있습니다. 이러한 유연성 덕분에 NumPy 배열 방언과 NumPy [`ndarray`](../reference/generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray") 클래스는 Python에서 쓰이는 다차원 데이터 교환의 *사실상의* 공용어가 되었습니다.

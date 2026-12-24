@@ -52,7 +52,7 @@ SDK는 스레드를 다루는 두 가지 메서드를 제공합니다.
 
 `threads.query`는 에이전트 환경에서 볼 수 있는 스레드마다 한 행을 반환합니다. SDK는 커서를 사용해 모든 페이지를 순회합니다.
 
-[루트 실행 조건이 트레이스 접근을 제한](https://docs.langchain.com/langsmith/abac#threads-under-trace-conditions)하면 각 행에는 `thread_id`만 들어 있습니다. 다음 예제에서는 트레이스 접근에 제한이 없다고 가정합니다.
+[루트 실행 조건이 트레이스 접근을 제한](abac.md#threads-under-trace-conditions)하면 각 행에는 `thread_id`만 들어 있습니다. 다음 예제에서는 트레이스 접근에 제한이 없다고 가정합니다.
 
 === "Python"
 
@@ -90,7 +90,7 @@ conv-def456
 | `project_id` | `string` | — | **필수.** 프로젝트 ID. |
 | `min_start_time` | `datetime` / ISO `string` | 1일 전 | 이 시각 이후에 시작한 트레이스가 있는 스레드만 포함합니다. 더 오래된 스레드를 보려면 범위를 넓히세요. |
 | `max_start_time` | `datetime` / ISO `string` | 현재 | 이 시각 이전에 시작한 트레이스가 있는 스레드만 포함합니다. |
-| `filter` | `string` | — | 제한 없는 스레드 목록을 위한 필터 표현식. [LangSmith 트레이스 쿼리 구문](trace-query-syntax.md)을 사용합니다. [루트 실행 조건이 트레이스 접근을 제한](https://docs.langchain.com/langsmith/abac#threads-under-trace-conditions)하면 지원되지 않습니다. |
+| `filter` | `string` | — | 제한 없는 스레드 목록을 위한 필터 표현식. [LangSmith 트레이스 쿼리 구문](trace-query-syntax.md)을 사용합니다. [루트 실행 조건이 트레이스 접근을 제한](abac.md#threads-under-trace-conditions)하면 지원되지 않습니다. |
 | `trace_filter` | `string` | — | 루트 실행이 이 표현식(예: `status:error`)과 일치하는 트레이스가 하나 이상 있는 스레드만 반환합니다. 조건이 적용된 스레드 목록에서 지원됩니다. |
 | `page_size` | `int` | — | 페이지당 스레드 수. |
 | `cursor` | `string` | — | 직접 페이지를 넘길 때 사용하는 다음 페이지의 커서. |

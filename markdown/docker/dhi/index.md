@@ -72,5 +72,5 @@ DHI의 핵심 기능은 Apache 2.0에 따라 무료로 사용하고, 공유하�
 - [보안 개념](explore/security-concepts/index.md): Docker Hardened Images를 프로덕션에 적합하게 만드는 안전한 공급망 원칙을 이해합니다.
 - [도구](tools/index.md): Docker Hub, CLI, MCP 서버, Terraform을 사용하여 Docker Hardened Images를 찾아보고 관리합니다.
 - [리소스 및 피드백](resources.md): 가이드, GitHub 저장소, 커뮤니티 채널, 피드백을 제공하는 방법입니다.
-- [릴리스 노트](https://docs.docker.com/dhi/release-notes/platform/): Docker Hardened Images의 새 기능, 개선 사항, 변경 사항입니다.
+- [릴리스 노트](release-notes/platform.md): Docker Hardened Images의 새 기능, 개선 사항, 변경 사항입니다.
 - [CLI 레퍼런스](../reference/cli/docker/dhi/index.md): Docker Hardened Images를 찾아보고, 미러링하고, 사용자 지정하는 명령과 옵션을 찾아봅니다.

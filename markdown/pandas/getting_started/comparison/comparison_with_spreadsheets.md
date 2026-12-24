@@ -93,7 +93,7 @@ Out[4]:
 
 #### CSV
 
-pandas 테스트에 있는 CSV 파일인 [tips](https://github.com/pandas-dev/pandas/blob/main/pandas/tests/io/data/csv/tips.csv) 데이터셋을 불러와 표시해 봅시다. Excel에서는 파일을 내려받은 다음 [CSV를 엽니다](https://support.microsoft.com/en-us/office/import-or-export-text-txt-or-csv-files-5250ac4c-663c-47ce-937b-339e391393ba). pandas에서는 CSV 파일의 URL이나 로컬 경로를 [`read_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv "(pandasref에서)")에 전달합니다.
+pandas 테스트에 있는 CSV 파일인 [tips](https://github.com/pandas-dev/pandas/blob/main/pandas/tests/io/data/csv/tips.csv) 데이터셋을 불러와 표시해 봅시다. Excel에서는 파일을 내려받은 다음 [CSV를 엽니다](https://support.microsoft.com/en-us/office/import-or-export-text-txt-or-csv-files-5250ac4c-663c-47ce-937b-339e391393ba). pandas에서는 CSV 파일의 URL이나 로컬 경로를 [`read_csv()`](../../reference/api/pandas.read_csv.md#pandas.read_csv "pandas.read_csv")에 전달합니다.
 
 ```ipython
 In [5]: url = (
@@ -153,7 +153,7 @@ tips_df = pd.read_excel("./tips.xlsx", index_col=0)
 
 스프레드시트 프로그램은 한 번에 한 화면 분량의 데이터만 보여 주고 스크롤할 수 있게 하므로 출력을 제한할 필요가 별로 없습니다. pandas에서는 `DataFrame`이 표시되는 방식을 제어하는 데 조금 더 신경 써야 합니다.
 
-기본적으로 pandas는 큰 `DataFrame`의 출력을 잘라 처음과 마지막 행만 보여 줍니다. 이는 [pandas 옵션을 변경](../../user_guide/options.md#options)하거나 [`DataFrame.head()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.head.html#pandas.DataFrame.head "(pandasref에서)") 또는 [`DataFrame.tail()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.tail.html#pandas.DataFrame.tail "(pandasref에서)")을 사용해 바꿀 수 있습니다.
+기본적으로 pandas는 큰 `DataFrame`의 출력을 잘라 처음과 마지막 행만 보여 줍니다. 이는 [pandas 옵션을 변경](../../user_guide/options.md#options)하거나 [`DataFrame.head()`](../../reference/api/pandas.DataFrame.head.md#pandas.DataFrame.head "pandas.DataFrame.head") 또는 [`DataFrame.tail()`](../../reference/api/pandas.DataFrame.tail.md#pandas.DataFrame.tail "pandas.DataFrame.tail")을 사용해 바꿀 수 있습니다.
 
 ```ipython
 In [8]: tips.head(5)
@@ -178,7 +178,7 @@ Out[8]:
 
 스프레드시트에서는 [수식](https://support.microsoft.com/en-us/office/overview-of-formulas-in-excel-ecfdc708-9162-49e8-b993-c311f47ca173)을 보통 개별 셀에 만든 다음 다른 셀로 [끌어서](https://support.microsoft.com/en-us/office/copy-a-formula-by-dragging-the-fill-handle-in-excel-for-mac-dd928259-622b-473f-9a33-83aa1a63e218) 다른 열에 대해 계산합니다. pandas에서는 열 전체에 직접 연산을 할 수 있습니다.
 
-pandas는 `DataFrame`의 개별 `Series`를 지정하는 방식으로 벡터화 연산을 제공합니다. 새 열도 같은 방법으로 할당할 수 있습니다. [`DataFrame.drop()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.drop.html#pandas.DataFrame.drop "(pandasref에서)") 메서드는 `DataFrame`에서 열을 삭제합니다.
+pandas는 `DataFrame`의 개별 `Series`를 지정하는 방식으로 벡터화 연산을 제공합니다. 새 열도 같은 방법으로 할당할 수 있습니다. [`DataFrame.drop()`](../../reference/api/pandas.DataFrame.drop.md#pandas.DataFrame.drop "pandas.DataFrame.drop") 메서드는 `DataFrame`에서 열을 삭제합니다.
 
 ```ipython
 In [9]: tips["total_bill"] = tips["total_bill"] - 2
@@ -449,7 +449,7 @@ Out[29]:
 
 ![sex 열 다음 total_bill 열로 정렬하는 Excel 대화 상자의 스크린숏](../../../../pandas/_images/sort.png.webp)
 
-pandas에는 정렬 기준 열의 리스트를 받는 [`DataFrame.sort_values()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.sort_values.html#pandas.DataFrame.sort_values "(pandasref에서)") 메서드가 있습니다.
+pandas에는 정렬 기준 열의 리스트를 받는 [`DataFrame.sort_values()`](../../reference/api/pandas.DataFrame.sort_values.md#pandas.DataFrame.sort_values "pandas.DataFrame.sort_values") 메서드가 있습니다.
 
 ```ipython
 In [30]: tips = tips.sort_values(["sex", "total_bill"])
@@ -482,7 +482,7 @@ Out[31]:
 =LEN(TRIM(A2))
 ```
 
-[`Series.str.len()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.len.html#pandas.Series.str.len "(pandasref에서)")으로 문자열의 길이를 구할 수 있습니다. Python 3에서 모든 문자열은 유니코드 문자열입니다. `len`은 뒤쪽 공백을 포함합니다. 뒤쪽 공백을 제외하려면 `len`과 `rstrip`을 함께 사용하세요.
+[`Series.str.len()`](../../reference/api/pandas.Series.str.len.md#pandas.Series.str.len "pandas.Series.str.len")으로 문자열의 길이를 구할 수 있습니다. Python 3에서 모든 문자열은 유니코드 문자열입니다. `len`은 뒤쪽 공백을 포함합니다. 뒤쪽 공백을 제외하려면 `len`과 `rstrip`을 함께 사용하세요.
 
 ```ipython
 In [32]: tips["time"].str.len()
@@ -524,7 +524,7 @@ Name: time, Length: 244, dtype: int64
 
 ![Excel에서 사용 중인 FIND 수식의 스크린숏](../../../../pandas/_images/sort.png.webp)
 
-[`Series.str.find()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.find.html#pandas.Series.str.find "(pandasref에서)") 메서드로 문자열 열에서 문자의 위치를 찾을 수 있습니다. `find`는 부분 문자열이 처음 나타나는 위치를 찾습니다. 부분 문자열이 발견되면 그 위치를 반환하고, 발견되지 않으면 `-1`을 반환합니다. Python 인덱스는 0부터 시작한다는 점에 유의하세요.
+[`Series.str.find()`](../../reference/api/pandas.Series.str.find.md#pandas.Series.str.find "pandas.Series.str.find") 메서드로 문자열 열에서 문자의 위치를 찾을 수 있습니다. `find`는 부분 문자열이 처음 나타나는 위치를 찾습니다. 부분 문자열이 발견되면 그 위치를 반환하고, 발견되지 않으면 `-1`을 반환합니다. Python 인덱스는 0부터 시작한다는 점에 유의하세요.
 
 ```ipython
 In [34]: tips["sex"].str.find("ale")
@@ -594,7 +594,7 @@ Out[39]:
 
 스프레드시트는 텍스트를 각각 대문자, 소문자, 제목 표기로 변환하는 [UPPER, LOWER, PROPER 함수](https://support.microsoft.com/en-us/office/change-the-case-of-text-01481046-0fa7-4f3b-a693-496795a7a44d)를 제공합니다.
 
-대응하는 pandas 메서드는 [`Series.str.upper()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.upper.html#pandas.Series.str.upper "(pandasref에서)"), [`Series.str.lower()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.lower.html#pandas.Series.str.lower "(pandasref에서)"), [`Series.str.title()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.title.html#pandas.Series.str.title "(pandasref에서)")입니다.
+대응하는 pandas 메서드는 [`Series.str.upper()`](../../reference/api/pandas.Series.str.upper.md#pandas.Series.str.upper "pandas.Series.str.upper"), [`Series.str.lower()`](../../reference/api/pandas.Series.str.lower.md#pandas.Series.str.lower "pandas.Series.str.lower"), [`Series.str.title()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.str.title.html#pandas.Series.str.title "(pandasref에서)")입니다.
 
 ```ipython
 In [40]: firstlast = pd.DataFrame({"string": ["John Smith", "Jane Cook"]})
@@ -642,7 +642,7 @@ Excel에서는 [VLOOKUP으로 테이블을 병합할 수 있습니다](https://s
 
 ![Excel에서 두 테이블 사이의 VLOOKUP 수식을 보여 주는 스크린숏. 일부 값은 채워지고 나머지는 "#N/A"로 표시됨](../../../../pandas/_images/vlookup.png.webp)
 
-pandas DataFrame에는 비슷한 기능을 제공하는 [`merge()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.merge.html#pandas.DataFrame.merge "(pandasref에서)") 메서드가 있습니다. 데이터를 미리 정렬할 필요가 없으며, 여러 조인 종류는 `how` 키워드로 수행합니다.
+pandas DataFrame에는 비슷한 기능을 제공하는 [`merge()`](../../reference/api/pandas.DataFrame.merge.md#pandas.DataFrame.merge "pandas.DataFrame.merge") 메서드가 있습니다. 데이터를 미리 정렬할 필요가 없으며, 여러 조인 종류는 `how` 키워드로 수행합니다.
 
 ```ipython
 In [49]: inner_join = df1.merge(df2, on=["key"], how="inner")
@@ -740,7 +740,7 @@ Out[62]:
 
 ### 중복 항목 삭제
 
-Excel에는 [중복 값을 제거](https://support.microsoft.com/en-us/office/find-and-remove-duplicates-00e35bea-b46a-4d5d-b28e-66a552dc138d)하는 기능이 내장되어 있습니다. pandas에서는 [`drop_duplicates()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.drop_duplicates.html#pandas.DataFrame.drop_duplicates "(pandasref에서)")로 지원합니다.
+Excel에는 [중복 값을 제거](https://support.microsoft.com/en-us/office/find-and-remove-duplicates-00e35bea-b46a-4d5d-b28e-66a552dc138d)하는 기능이 내장되어 있습니다. pandas에서는 [`drop_duplicates()`](../../reference/api/pandas.DataFrame.drop_duplicates.md#pandas.DataFrame.drop_duplicates "pandas.DataFrame.drop_duplicates")로 지원합니다.
 
 ```ipython
 In [63]: df = pd.DataFrame(
@@ -799,7 +799,7 @@ size
 
 ### 행 추가하기
 
-[`RangeIndex`](https://pandas.pydata.org/docs/reference/api/pandas.RangeIndex.html#pandas.RangeIndex "(pandasref에서)")(`0`, `1` 등으로 번호를 매김)를 사용한다고 가정하면, [`concat()`](https://pandas.pydata.org/docs/reference/api/pandas.concat.html#pandas.concat "(pandasref에서)")을 사용해 `DataFrame`의 맨 아래에 행을 추가할 수 있습니다.
+[`RangeIndex`](https://pandas.pydata.org/docs/reference/api/pandas.RangeIndex.html#pandas.RangeIndex "(pandasref에서)")(`0`, `1` 등으로 번호를 매김)를 사용한다고 가정하면, [`concat()`](../../reference/api/pandas.concat.md#pandas.concat "pandas.concat")을 사용해 `DataFrame`의 맨 아래에 행을 추가할 수 있습니다.
 
 ```ipython
 In [67]: df
@@ -883,7 +883,7 @@ Out[72]:
 Name: day, Length: 244, dtype: bool
 ```
 
-pandas의 [`replace()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.replace.html#pandas.DataFrame.replace "(pandasref에서)")는 Excel의 `Replace All`에 해당합니다.
+pandas의 [`replace()`](../../reference/api/pandas.DataFrame.replace.md#pandas.DataFrame.replace "pandas.DataFrame.replace")는 Excel의 `Replace All`에 해당합니다.
 
 ```ipython
 In [73]: tips.replace("Thu", "Thursday")

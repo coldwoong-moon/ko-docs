@@ -13,7 +13,7 @@ Desktop 설정 보고는 Docker Desktop 설정 정책에 대한 사용자의 준
 
 Docker Desktop 설정 보고를 사용하려면 먼저 다음이 필요합니다.
 
-- 조직 전체에 설치된 [Docker Desktop](https://docs.docker.com/desktop/release-notes/)
+- 조직 전체에 설치된 [Docker Desktop](../../../release-notes.md)
 - [확인된 도메인](../../../../security/authentication/single-sign-on/connect.md)
 - 조직의 [로그인 강제](../../enforce-sign-in/index.md)
 - Docker Business 구독

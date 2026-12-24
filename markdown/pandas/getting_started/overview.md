@@ -11,7 +11,7 @@ pandas는 다음과 같은 다양한 종류의 데이터에 적합합니다.
 > - 행과 열에 레이블이 있는 임의의 행렬 데이터(동종 타입이든 이종 타입이든)
 > - 그 밖의 모든 형태의 관측/통계 데이터셋. pandas 자료 구조에 넣기 위해 데이터에 레이블이 있을 필요는 전혀 없습니다
 
-pandas의 두 가지 주요 자료 구조인 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")(1차원)와 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")(2차원)은 금융, 통계, 사회 과학, 여러 공학 분야의 일반적인 사용 사례를 대부분 처리합니다. R 사용자에게 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")은 R의 `data.frame`이 제공하는 모든 것과 그 이상을 제공합니다. pandas는 [NumPy](https://numpy.org) 위에 만들어졌으며, 다른 많은 서드 파티 라이브러리와 함께 과학 계산 환경에 잘 통합되도록 만들어졌습니다.
+pandas의 두 가지 주요 자료 구조인 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")(1차원)와 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")(2차원)은 금융, 통계, 사회 과학, 여러 공학 분야의 일반적인 사용 사례를 대부분 처리합니다. R 사용자에게 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")은 R의 `data.frame`이 제공하는 모든 것과 그 이상을 제공합니다. pandas는 [NumPy](https://numpy.org) 위에 만들어졌으며, 다른 많은 서드 파티 라이브러리와 함께 과학 계산 환경에 잘 통합되도록 만들어졌습니다.
 
 pandas가 잘하는 일 몇 가지를 들면 다음과 같습니다.
 

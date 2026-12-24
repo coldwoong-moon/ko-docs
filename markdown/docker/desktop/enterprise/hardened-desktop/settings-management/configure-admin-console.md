@@ -11,7 +11,7 @@ Docker Home을 사용하여 조직 전체의 Docker Desktop 설정 정책을 만
 
 시작하기 전에 다음이 준비되어 있는지 확인하세요.
 
-- 설치된 [Docker Desktop](https://docs.docker.com/desktop/release-notes/)
+- 설치된 [Docker Desktop](../../../release-notes.md)
 - [확인된 도메인](../../../../security/authentication/single-sign-on/connect.md#step-1-add-a-domain)
 - 조직의 [로그인 강제](../../enforce-sign-in/index.md)
 - Docker Business 구독

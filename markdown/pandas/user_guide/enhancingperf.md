@@ -2,7 +2,7 @@
 
 # 성능 향상하기
 
-이 튜토리얼에서는 Cython, Numba, [`pandas.eval()`](https://pandas.pydata.org/docs/reference/api/pandas.eval.html#pandas.eval "(pandasref에서)")을 사용해 pandas [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 대해 동작하는 특정 함수의 속도를 높이는 방법을 살펴봅니다. 일반적으로 Cython과 Numba를 사용하면 [`pandas.eval()`](https://pandas.pydata.org/docs/reference/api/pandas.eval.html#pandas.eval "(pandasref에서)")을 사용할 때보다 속도가 더 크게 향상되지만 훨씬 많은 코드가 필요합니다.
+이 튜토리얼에서는 Cython, Numba, [`pandas.eval()`](https://pandas.pydata.org/docs/reference/api/pandas.eval.html#pandas.eval "(pandasref에서)")을 사용해 pandas [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 대해 동작하는 특정 함수의 속도를 높이는 방법을 살펴봅니다. 일반적으로 Cython과 Numba를 사용하면 [`pandas.eval()`](https://pandas.pydata.org/docs/reference/api/pandas.eval.html#pandas.eval "(pandasref에서)")을 사용할 때보다 속도가 더 크게 향상되지만 훨씬 많은 코드가 필요합니다.
 
 참고
 
@@ -18,7 +18,7 @@
 
 ### 순수 Python
 
-행별로 함수를 적용하려는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")이 있습니다.
+행별로 함수를 적용하려는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")이 있습니다.
 
 ```ipython
 In [1]: df = pd.DataFrame(
@@ -65,11 +65,11 @@ In [4]: def integrate_f(a, b, N):
    ...:
 ```
 
-[`DataFrame.apply()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.apply.html#pandas.DataFrame.apply "(pandasref에서)")(행별)를 사용해 결과를 얻습니다.
+[`DataFrame.apply()`](../reference/api/pandas.DataFrame.apply.md#pandas.DataFrame.apply "pandas.DataFrame.apply")(행별)를 사용해 결과를 얻습니다.
 
 ```ipython
 In [5]: %timeit df.apply(lambda x: integrate_f(x["a"], x["b"], x["N"]), axis=1)
-51.4 ms +- 10.6 ms per loop (mean +- std. dev. of 7 runs, 10 loops each)
+55.5 ms +- 6.07 ms per loop (mean +- std. dev. of 7 runs, 10 loops each)
 ```
 
 [prun ipython 매직 함수](https://ipython.readthedocs.io/en/stable/interactive/magics.html#magic-prun)를 사용해 이 연산 중에 시간이 어디에서 소비되는지 살펴봅시다.
@@ -77,16 +77,16 @@ In [5]: %timeit df.apply(lambda x: integrate_f(x["a"], x["b"], x["N"]), axis=1)
 ```ipython
 # most time consuming 4 calls
 In [6]: %prun -l 4 df.apply(lambda x: integrate_f(x['a'], x['b'], x['N']), axis=1)
-         617888 function calls (617863 primitive calls) in 0.222 seconds
+         617888 function calls (617863 primitive calls) in 0.232 seconds
 
    Ordered by: internal time
    List reduced from 173 to 4 due to restriction <4>
 
    ncalls  tottime  percall  cumtime  percall filename:lineno(function)
-     1000    0.128    0.000    0.187    0.000 <ipython-input-4-c2a74e076cf0>:1(integrate_f)
-   552423    0.058    0.000    0.058    0.000 <ipython-input-3-c138bdd570e3>:1(f)
-     3000    0.005    0.000    0.024    0.000 series.py:1088(__getitem__)
-    19098    0.003    0.000    0.004    0.000 {built-in method builtins.isinstance}
+     1000    0.127    0.000    0.191    0.000 <ipython-input-4-c2a74e076cf0>:1(integrate_f)
+   552423    0.064    0.000    0.064    0.000 <ipython-input-3-c138bdd570e3>:1(f)
+    19098    0.006    0.000    0.007    0.000 {built-in method builtins.isinstance}
+     3000    0.005    0.000    0.028    0.000 series.py:1088(__getitem__)
 ```
 
 시간의 대부분은 `integrate_f`나 `f` 안에서 소비되므로, 이 두 함수를 cython화하는 데 노력을 집중하겠습니다.
@@ -116,7 +116,7 @@ In [8]: %%cython
 
 ```ipython
 In [9]: %timeit df.apply(lambda x: integrate_f_plain(x["a"], x["b"], x["N"]), axis=1)
-42.3 ms +- 3.75 ms per loop (mean +- std. dev. of 7 runs, 10 loops each)
+39.6 ms +- 2.15 ms per loop (mean +- std. dev. of 7 runs, 10 loops each)
 ```
 
 이렇게 하면 순수 Python 방식에 비해 성능이 3분의 1만큼 향상됩니다.
@@ -142,27 +142,27 @@ In [10]: %%cython
 
 ```ipython
 In [11]: %timeit df.apply(lambda x: integrate_f_typed(x["a"], x["b"], x["N"]), axis=1)
-8.2 ms +- 956 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
+7.17 ms +- 333 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
 ```
 
 함수에 C 타입 어노테이션을 달면 원래 Python 구현에 비해 성능이 10배 넘게 향상됩니다.
 
 ### ndarray 사용하기
 
-다시 프로파일링하면 각 행에서 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")를 만들고, 인덱스와 series 양쪽에서 `__getitem__`을 호출하는 데(각 행마다 세 번) 시간이 소비됩니다. 이 Python 함수 호출은 비용이 크며 `np.ndarray`를 전달해 개선할 수 있습니다.
+다시 프로파일링하면 각 행에서 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")를 만들고, 인덱스와 series 양쪽에서 `__getitem__`을 호출하는 데(각 행마다 세 번) 시간이 소비됩니다. 이 Python 함수 호출은 비용이 크며 `np.ndarray`를 전달해 개선할 수 있습니다.
 
 ```ipython
 In [12]: %prun -l 4 df.apply(lambda x: integrate_f_typed(x['a'], x['b'], x['N']), axis=1)
-         64465 function calls (64440 primitive calls) in 0.036 seconds
+         64465 function calls (64440 primitive calls) in 0.035 seconds
 
    Ordered by: internal time
    List reduced from 171 to 4 due to restriction <4>
 
    ncalls  tottime  percall  cumtime  percall filename:lineno(function)
-     3000    0.005    0.000    0.025    0.000 series.py:1088(__getitem__)
-    19098    0.003    0.000    0.005    0.000 {built-in method builtins.isinstance}
-     3000    0.003    0.000    0.013    0.000 series.py:1172(_get_value)
+     3000    0.005    0.000    0.024    0.000 series.py:1088(__getitem__)
+    19098    0.003    0.000    0.004    0.000 {built-in method builtins.isinstance}
      3000    0.003    0.000    0.007    0.000 series.py:1063(_ixs)
+     3000    0.003    0.000    0.012    0.000 series.py:1172(_get_value)
 ```
 
 ```ipython
@@ -193,13 +193,13 @@ In [13]: %%cython
    ....:
 ```
 
-이 구현은 0으로 채워진 배열을 만들고 각 행에 `integrate_f_typed`를 적용한 결과를 넣습니다. Cython에서 `ndarray`를 순회하는 것은 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 객체를 순회하는 것보다 빠릅니다.
+이 구현은 0으로 채워진 배열을 만들고 각 행에 `integrate_f_typed`를 적용한 결과를 넣습니다. Cython에서 `ndarray`를 순회하는 것은 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series") 객체를 순회하는 것보다 빠릅니다.
 
-`apply_integrate_f`는 `np.ndarray`를 받도록 타입이 지정되어 있으므로, 이 함수를 활용하려면 [`Series.to_numpy()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.to_numpy.html#pandas.Series.to_numpy "(pandasref에서)")를 호출해야 합니다.
+`apply_integrate_f`는 `np.ndarray`를 받도록 타입이 지정되어 있으므로, 이 함수를 활용하려면 [`Series.to_numpy()`](../reference/api/pandas.Series.to_numpy.md#pandas.Series.to_numpy "pandas.Series.to_numpy")를 호출해야 합니다.
 
 ```ipython
 In [14]: %timeit apply_integrate_f(df['a'].to_numpy(), df['b'].to_numpy(), df['N'].to_numpy())
-1.07 ms +- 210 us per loop (mean +- std. dev. of 7 runs, 1,000 loops each)
+1.05 ms +- 125 us per loop (mean +- std. dev. of 7 runs, 1,000 loops each)
 ```
 
 이전 구현보다 성능이 거의 10배 향상되었습니다.
@@ -217,9 +217,9 @@ In [15]: %prun -l 4 apply_integrate_f(df['a'].to_numpy(), df['b'].to_numpy(), df
 
    ncalls  tottime  percall  cumtime  percall filename:lineno(function)
         1    0.001    0.001    0.002    0.002 <string>:1(<module>)
-        3    0.000    0.000    0.000    0.000 managers.py:1241(iget)
+        3    0.000    0.000    0.000    0.000 array.py:1046(__getitem__)
         1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
-        1    0.000    0.000    0.002    0.002 {built-in method builtins.exec}
+       51    0.000    0.000    0.000    0.000 {built-in method builtins.isinstance}
 ```
 
 ```ipython
@@ -255,7 +255,7 @@ In [16]: %%cython
 
 ```ipython
 In [17]: %timeit apply_integrate_f_wrap(df['a'].to_numpy(), df['b'].to_numpy(), df['N'].to_numpy())
-890 us +- 202 us per loop (mean +- std. dev. of 7 runs, 1,000 loops each)
+751 us +- 76.8 us per loop (mean +- std. dev. of 7 runs, 1,000 loops each)
 ```
 
 그러나 메모리 접근을 검사하지 않으므로, 배열의 유효하지 않은 위치에 접근하는 반복문 인덱서 `i`는 세그멘테이션 오류를 일으킵니다. `boundscheck`와 `wraparound`에 관한 자세한 내용은 [컴파일러 지시문](https://cython.readthedocs.io/en/latest/src/userguide/source_files_and_compilation.html#compiler-directives)에 관한 Cython 문서를 참고하세요.
@@ -275,7 +275,7 @@ Numba는 임포트 시점, 런타임, 또는 정적으로(포함된 pycc 도구 
 Numba는 pandas와 함께 2가지 방법으로 사용할 수 있습니다.
 
 1. 일부 pandas 메서드에서 `engine="numba"` 키워드 지정하기
-2. `@jit`으로 데코레이트한 자체 Python 함수를 정의하고, ([`Series.to_numpy()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.to_numpy.html#pandas.Series.to_numpy "(pandasref에서)")를 사용해) [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")나 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 기반 NumPy 배열을 함수에 전달하기
+2. `@jit`으로 데코레이트한 자체 Python 함수를 정의하고, ([`Series.to_numpy()`](../reference/api/pandas.Series.to_numpy.md#pandas.Series.to_numpy "pandas.Series.to_numpy")를 사용해) [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")나 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 기반 NumPy 배열을 함수에 전달하기
 
 ### pandas Numba 엔진
 
@@ -303,7 +303,7 @@ In [6]: %timeit roll.apply(f, engine='cython', raw=True)
 3.92 s ± 59 ms per loop (mean ± std. dev. of 7 runs, 1 loop each)
 ```
 
-계산 하드웨어에 CPU가 여러 개 있으면 `parallel`을 `True`로 설정해 1개보다 많은 CPU를 활용할 때 가장 큰 성능 향상을 얻을 수 있습니다. 내부적으로 pandas는 numba를 활용해 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 열에 걸쳐 계산을 병렬화하므로, 이 성능 이점은 열의 수가 많은 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에서만 유익합니다.
+계산 하드웨어에 CPU가 여러 개 있으면 `parallel`을 `True`로 설정해 1개보다 많은 CPU를 활용할 때 가장 큰 성능 향상을 얻을 수 있습니다. 내부적으로 pandas는 numba를 활용해 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 열에 걸쳐 계산을 병렬화하므로, 이 성능 이점은 열의 수가 많은 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에서만 유익합니다.
 
 ```ipython
 In [1]: import numba
@@ -325,7 +325,7 @@ In [7]: %timeit roll.mean(engine="numba", engine_kwargs={"parallel": True})
 
 ### 사용자 지정 함수 예제
 
-`@jit`으로 데코레이트한 사용자 지정 Python 함수는 [`Series.to_numpy()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.to_numpy.html#pandas.Series.to_numpy "(pandasref에서)")로 pandas 객체의 NumPy 배열 표현을 전달하여 pandas 객체와 함께 사용할 수 있습니다.
+`@jit`으로 데코레이트한 사용자 지정 Python 함수는 [`Series.to_numpy()`](../reference/api/pandas.Series.to_numpy.md#pandas.Series.to_numpy "pandas.Series.to_numpy")로 pandas 객체의 NumPy 배열 표현을 전달하여 pandas 객체와 함께 사용할 수 있습니다.
 
 ```python
 import numba
@@ -402,11 +402,11 @@ Numba는 NumPy 배열에 수치 함수를 적용하는 함수를 가속하는 �
 
 ## [`eval()`](https://pandas.pydata.org/docs/reference/api/pandas.eval.html#pandas.eval "(pandasref에서)")을 통한 표현식 평가
 
-최상위 함수 [`pandas.eval()`](https://pandas.pydata.org/docs/reference/api/pandas.eval.html#pandas.eval "(pandasref에서)")은 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")와 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 표현식 평가를 구현합니다. 표현식 평가를 사용하면 연산을 문자열로 표현할 수 있으며, 충분히 복잡한 표현식이 있는 큰 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 대해 산술 및 불리언 표현식을 한꺼번에 평가하여 성능을 향상할 수 있습니다.
+최상위 함수 [`pandas.eval()`](https://pandas.pydata.org/docs/reference/api/pandas.eval.html#pandas.eval "(pandasref에서)")은 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")와 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 표현식 평가를 구현합니다. 표현식 평가를 사용하면 연산을 문자열로 표현할 수 있으며, 충분히 복잡한 표현식이 있는 큰 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 대해 산술 및 불리언 표현식을 한꺼번에 평가하여 성능을 향상할 수 있습니다.
 
 참고
 
-간단한 표현식이나 작은 DataFrame이 포함된 표현식에는 [`eval()`](https://pandas.pydata.org/docs/reference/api/pandas.eval.html#pandas.eval "(pandasref에서)")을 사용하지 않아야 합니다. 실제로 [`eval()`](https://pandas.pydata.org/docs/reference/api/pandas.eval.html#pandas.eval "(pandasref에서)")은 작은 표현식이나 객체에 대해 일반 Python보다 수십, 수백 배 이상 느립니다. 경험칙으로는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 100,000개보다 많은 행이 있고 **또한** 표현식에 여러 연산이 포함된 경우에만 [`eval()`](https://pandas.pydata.org/docs/reference/api/pandas.eval.html#pandas.eval "(pandasref에서)")을 사용하는 것이 좋습니다. 간단한 표현식(예: 단일 비교나 산술 연산)에서 [`eval()`](https://pandas.pydata.org/docs/reference/api/pandas.eval.html#pandas.eval "(pandasref에서)")은 오버헤드를 더하며 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 크기와 관계없이 더 느립니다.
+간단한 표현식이나 작은 DataFrame이 포함된 표현식에는 [`eval()`](https://pandas.pydata.org/docs/reference/api/pandas.eval.html#pandas.eval "(pandasref에서)")을 사용하지 않아야 합니다. 실제로 [`eval()`](https://pandas.pydata.org/docs/reference/api/pandas.eval.html#pandas.eval "(pandasref에서)")은 작은 표현식이나 객체에 대해 일반 Python보다 수십, 수백 배 이상 느립니다. 경험칙으로는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 100,000개보다 많은 행이 있고 **또한** 표현식에 여러 연산이 포함된 경우에만 [`eval()`](https://pandas.pydata.org/docs/reference/api/pandas.eval.html#pandas.eval "(pandasref에서)")을 사용하는 것이 좋습니다. 간단한 표현식(예: 단일 비교나 산술 연산)에서 [`eval()`](https://pandas.pydata.org/docs/reference/api/pandas.eval.html#pandas.eval "(pandasref에서)")은 오버헤드를 더하며 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 크기와 관계없이 더 느립니다.
 
 ### 지원되는 구문
 
@@ -440,7 +440,7 @@ Numba는 NumPy 배열에 수치 함수를 적용하는 함수를 가속하는 �
 
 ### 지역 변수
 
-표현식에서 사용하려는 지역 변수는 이름 앞에 `@` 문자를 붙여 *명시적으로 참조*해야 합니다. 이 방식은 [`DataFrame.query()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.query.html#pandas.DataFrame.query "(pandasref에서)")와 [`DataFrame.eval()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.eval.html#pandas.DataFrame.eval "(pandasref에서)") 모두에서 같습니다. 예를 들면 다음과 같습니다.
+표현식에서 사용하려는 지역 변수는 이름 앞에 `@` 문자를 붙여 *명시적으로 참조*해야 합니다. 이 방식은 [`DataFrame.query()`](../reference/api/pandas.DataFrame.query.md#pandas.DataFrame.query "pandas.DataFrame.query")와 [`DataFrame.eval()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.eval.html#pandas.DataFrame.eval "(pandasref에서)") 모두에서 같습니다. 예를 들면 다음과 같습니다.
 
 ```ipython
 In [18]: df = pd.DataFrame(np.random.randn(5, 2), columns=list("ab"))
@@ -466,7 +466,7 @@ Out[21]:
 
 지역 변수 앞에 `@`를 붙이지 않으면 pandas는 변수가 정의되지 않았다고 알리는 예외를 발생시킵니다.
 
-[`DataFrame.eval()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.eval.html#pandas.DataFrame.eval "(pandasref에서)")과 [`DataFrame.query()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.query.html#pandas.DataFrame.query "(pandasref에서)")를 사용할 때, 이를 통해 표현식에서 이름이 같은 지역 변수와 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 열을 함께 사용할 수 있습니다.
+[`DataFrame.eval()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.eval.html#pandas.DataFrame.eval "(pandasref에서)")과 [`DataFrame.query()`](../reference/api/pandas.DataFrame.query.md#pandas.DataFrame.query "pandas.DataFrame.query")를 사용할 때, 이를 통해 표현식에서 이름이 같은 지역 변수와 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 열을 함께 사용할 수 있습니다.
 
 ```ipython
 In [22]: a = np.random.randn()
@@ -571,23 +571,23 @@ Out[39]: np.True_
 
 두 가지 표현식 엔진이 있습니다.
 
-`'numexpr'` 엔진은 성능이 더 좋은 엔진으로, 큰 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에서 표준 Python 구문에 비해 성능을 향상할 수 있습니다. 이 엔진을 사용하려면 선택 의존성 `numexpr`이 설치되어 있어야 합니다.
+`'numexpr'` 엔진은 성능이 더 좋은 엔진으로, 큰 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에서 표준 Python 구문에 비해 성능을 향상할 수 있습니다. 이 엔진을 사용하려면 선택 의존성 `numexpr`이 설치되어 있어야 합니다.
 
 `'python'` 엔진은 다른 평가 엔진을 이와 비교해 테스트하는 경우를 제외하면 일반적으로 유용하지 *않습니다*. `engine='python'`으로 [`eval()`](https://pandas.pydata.org/docs/reference/api/pandas.eval.html#pandas.eval "(pandasref에서)")을 사용하면 성능 이점이 전혀 **없으며** 성능이 저하될 수 있습니다.
 
 ```ipython
 In [40]: %timeit df1 + df2 + df3 + df4
-20.5 ms +- 765 us per loop (mean +- std. dev. of 7 runs, 10 loops each)
+9.68 ms +- 222 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
 ```
 
 ```ipython
 In [41]: %timeit pd.eval("df1 + df2 + df3 + df4", engine="python")
-22.8 ms +- 3 ms per loop (mean +- std. dev. of 7 runs, 10 loops each)
+11.5 ms +- 128 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
 ```
 
 ### [`DataFrame.eval()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.eval.html#pandas.DataFrame.eval "(pandasref에서)") 메서드
 
-최상위 [`pandas.eval()`](https://pandas.pydata.org/docs/reference/api/pandas.eval.html#pandas.eval "(pandasref에서)") 함수 외에 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 “맥락”에서 표현식을 평가할 수도 있습니다.
+최상위 [`pandas.eval()`](https://pandas.pydata.org/docs/reference/api/pandas.eval.html#pandas.eval "(pandasref에서)") 함수 외에 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 “맥락”에서 표현식을 평가할 수도 있습니다.
 
 ```ipython
 In [42]: df = pd.DataFrame(np.random.randn(5, 2), columns=["a", "b"])
@@ -602,7 +602,7 @@ Out[43]:
 dtype: float64
 ```
 
-유효한 [`pandas.eval()`](https://pandas.pydata.org/docs/reference/api/pandas.eval.html#pandas.eval "(pandasref에서)") 표현식은 모두 유효한 [`DataFrame.eval()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.eval.html#pandas.DataFrame.eval "(pandasref에서)") 표현식이기도 하며, 평가하려는 열 앞에 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 이름을 붙이지 않아도 된다는 이점이 더해집니다.
+유효한 [`pandas.eval()`](https://pandas.pydata.org/docs/reference/api/pandas.eval.html#pandas.eval "(pandasref에서)") 표현식은 모두 유효한 [`DataFrame.eval()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.eval.html#pandas.DataFrame.eval "(pandasref에서)") 표현식이기도 하며, 평가하려는 열 앞에 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 이름을 붙이지 않아도 된다는 이점이 더해집니다.
 
 또한 표현식 안에서 열 할당을 수행할 수 있습니다. 이를 통해 *수식 평가*가 가능합니다. 할당 대상은 새 열 이름이거나 기존 열 이름일 수 있으며, 유효한 Python 식별자여야 합니다.
 
@@ -625,7 +625,7 @@ Out[48]:
 4  1  9  13  26
 ```
 
-새 열이나 수정된 열이 있는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 사본이 반환되며 원래 프레임은 바뀌지 않습니다.
+새 열이나 수정된 열이 있는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 사본이 반환되며 원래 프레임은 바뀌지 않습니다.
 
 ```ipython
 In [49]: df
@@ -706,42 +706,42 @@ In [58]: nrows, ncols = 20000, 100
 In [59]: df1, df2, df3, df4 = [pd.DataFrame(np.random.randn(nrows, ncols)) for _ in range(4)]
 ```
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 산술:
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 산술:
 
 ```ipython
 In [60]: %timeit df1 + df2 + df3 + df4
-10.8 ms +- 390 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
+5.17 ms +- 264 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
 ```
 
 ```ipython
 In [61]: %timeit pd.eval("df1 + df2 + df3 + df4")
-14 ms +- 410 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
+8.05 ms +- 528 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
 ```
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 비교:
+[`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 비교:
 
 ```ipython
 In [62]: %timeit (df1 > 0) & (df2 > 0) & (df3 > 0) & (df4 > 0)
-17.2 ms +- 636 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
+10.5 ms +- 213 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
 ```
 
 ```ipython
 In [63]: %timeit pd.eval("(df1 > 0) & (df2 > 0) & (df3 > 0) & (df4 > 0)")
-22.5 ms +- 1.97 ms per loop (mean +- std. dev. of 7 runs, 10 loops each)
+13.3 ms +- 352 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
 ```
 
-축이 정렬되지 않은 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 산술.
+축이 정렬되지 않은 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 산술.
 
 ```ipython
 In [64]: s = pd.Series(np.random.randn(50))
 
 In [65]: %timeit df1 + df2 + df3 + df4 + s
-14.1 ms +- 646 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
+7.33 ms +- 110 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
 ```
 
 ```ipython
 In [66]: %timeit pd.eval("df1 + df2 + df3 + df4 + s")
-16.2 ms +- 761 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
+9.43 ms +- 319 us per loop (mean +- std. dev. of 7 runs, 100 loops each)
 ```
 
 참고
@@ -760,9 +760,9 @@ Python에서 수행해야 합니다. `bool`이나 `np.bool_` 타입이 아닌 �
 
 ![../../../../pandas/_images/eval-perf.png.webp](../../../pandas/_images/eval-perf.png.webp)
 
-[`pandas.eval()`](https://pandas.pydata.org/docs/reference/api/pandas.eval.html#pandas.eval "(pandasref에서)")과 함께 `numexpr` 엔진을 사용할 때의 성능 이점은 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")에 대략 100,000개보다 많은 행이 있는 경우에만 나타납니다. 그 경우에도 이점은 표현식의 복잡도에 따라 달라지며, 표현식의 연산이 많을수록 속도가 향상될 가능성이 커집니다. 간단한 표현식(예: `df["a"] + df["b"]`)에서는 [`eval()`](https://pandas.pydata.org/docs/reference/api/pandas.eval.html#pandas.eval "(pandasref에서)")의 파싱 및 컴파일 오버헤드가 `numexpr`의 이점보다 크므로 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 크기와 관계없이 표준 Python/NumPy 연산이 더 빠릅니다.
+[`pandas.eval()`](https://pandas.pydata.org/docs/reference/api/pandas.eval.html#pandas.eval "(pandasref에서)")과 함께 `numexpr` 엔진을 사용할 때의 성능 이점은 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")에 대략 100,000개보다 많은 행이 있는 경우에만 나타납니다. 그 경우에도 이점은 표현식의 복잡도에 따라 달라지며, 표현식의 연산이 많을수록 속도가 향상될 가능성이 커집니다. 간단한 표현식(예: `df["a"] + df["b"]`)에서는 [`eval()`](https://pandas.pydata.org/docs/reference/api/pandas.eval.html#pandas.eval "(pandasref에서)")의 파싱 및 컴파일 오버헤드가 `numexpr`의 이점보다 크므로 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 크기와 관계없이 표준 Python/NumPy 연산이 더 빠릅니다.
 
-이 그래프는 `numpy.random.randn()`으로 생성한 부동소수점 값이 각각 들어 있는 3개 열의 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")과 표현식 `a + b * (c ** 2 + b ** 2 - a) / (a * c) ** 3`을 사용해 만들었습니다.
+이 그래프는 `numpy.random.randn()`으로 생성한 부동소수점 값이 각각 들어 있는 3개 열의 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")과 표현식 `a + b * (c ** 2 + b ** 2 - a) / (a * c) ** 3`을 사용해 만들었습니다.
 
 ### `numexpr`의 표현식 평가 한계
 

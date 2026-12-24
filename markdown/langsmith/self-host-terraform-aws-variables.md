@@ -202,7 +202,7 @@ Terraform은 `enable_envoy_gateway`, `enable_istio_gateway`, `enable_nginx_ingre
 | `fleet_storage` | `external` | 아니요 | Fleet이 PostgreSQL과 Redis 데이터를 보관하는 위치: `external`(`postgres_source`와 `redis_source`가 `external`이어야 함) 또는 `in-cluster`. |
 | `enable_insights` | `false` | 아니요 | Insights(AI 기반 트레이스 분석)를 활성화합니다. Insights 권한이 필요합니다. 스토리지는 `insights_storage`를 따릅니다. |
 | `insights_storage` | `in-cluster` | 아니요 | Insights가 PostgreSQL과 Redis 데이터를 보관하는 위치: `in-cluster`(차트 StatefulSet) 또는 `external`(공유 RDS와 ElastiCache의 전용 데이터베이스. `postgres_source`와 `redis_source`가 `external`이어야 함). |
-| `enable_polly` | `false` | 아니요 | [Engine chat](https://docs.langchain.com/langsmith/ask-engine)(이전 명칭 LangSmith Chat 및 Polly)을 활성화합니다. `enable_deployments`가 필요하지 않습니다. Engine과의 채팅이 포함된 라이선스가 필요합니다. 스토리지는 `polly_storage`를 따릅니다. |
+| `enable_polly` | `false` | 아니요 | [Engine chat](ask-engine.md)(이전 명칭 LangSmith Chat 및 Polly)을 활성화합니다. `enable_deployments`가 필요하지 않습니다. Engine과의 채팅이 포함된 라이선스가 필요합니다. 스토리지는 `polly_storage`를 따릅니다. |
 | `polly_storage` | `in-cluster` | 아니요 | Engine chat이 PostgreSQL과 Redis 데이터를 보관하는 위치: `in-cluster` 또는 `external`(`insights_storage`와 같은 규칙). |
 | `enable_standalone_polly` | `false` | 아니요 | `polly_storage = "external"`인 `enable_polly = true`의 레거시 단축 설정으로, 공유 RDS와 ElastiCache의 전용 데이터베이스를 사용합니다. `postgres_source`와 `redis_source`가 `external`이어야 합니다. |
 | `enable_standalone_insights` | `false` | 아니요 | `insights_storage = "external"`인 `enable_insights = true`의 레거시 단축 설정으로, 공유 RDS와 ElastiCache의 전용 데이터베이스를 사용합니다. ClickHouse는 여전히 필요합니다. `postgres_source`와 `redis_source`가 `external`이어야 합니다. |

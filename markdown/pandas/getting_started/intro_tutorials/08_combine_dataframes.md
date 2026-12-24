@@ -80,7 +80,7 @@ In [1]: import pandas as pd
   4  2019-06-17 05:00:00+00:00  BETR801      pm25    7.5
   ```
 
-  [`concat()`](https://pandas.pydata.org/docs/reference/api/pandas.concat.html#pandas.concat "(pandasref에서)") 함수는 축 중 하나를 따라(행 방향 또는 열 방향으로) 여러 테이블을 이어 붙이는 연산을 수행합니다.
+  [`concat()`](../../reference/api/pandas.concat.md#pandas.concat "pandas.concat") 함수는 축 중 하나를 따라(행 방향 또는 열 방향으로) 여러 테이블을 이어 붙이는 연산을 수행합니다.
 
 기본적으로 이어 붙이기는 축 0을 따라 이루어지므로, 결과 테이블은 입력 테이블의 행을 결합합니다. 원래 테이블과 이어 붙인 테이블의 형상을 확인해 연산을 검증해 봅시다.
 
@@ -198,7 +198,7 @@ PM25 0  2019-06-18 06:00:00+00:00  BETR801      pm25   18.0
   [5 rows x 6 columns]
   ```
 
-  [`merge()`](https://pandas.pydata.org/docs/reference/api/pandas.merge.html#pandas.merge "(pandasref에서)") 함수를 사용하면 `air_quality` 테이블의 각 행에 `air_quality_stations_coord` 테이블의 해당 좌표가 추가됩니다. 두 테이블에는 공통으로 `location` 열이 있으며, 이를 키로 사용해 정보를 결합합니다. `left` 조인을 선택하면 `air_quality`(왼쪽) 테이블에 있는 위치, 즉 FR04014, BETR801, London Westminster만 결과 테이블에 들어갑니다. `merge` 함수는 데이터베이스 방식의 연산과 비슷한 여러 조인 옵션을 지원합니다.
+  [`merge()`](../../reference/api/pandas.merge.md#pandas.merge "pandas.merge") 함수를 사용하면 `air_quality` 테이블의 각 행에 `air_quality_stations_coord` 테이블의 해당 좌표가 추가됩니다. 두 테이블에는 공통으로 `location` 열이 있으며, 이를 키로 사용해 정보를 결합합니다. `left` 조인을 선택하면 `air_quality`(왼쪽) 테이블에 있는 위치, 즉 FR04014, BETR801, London Westminster만 결과 테이블에 들어갑니다. `merge` 함수는 데이터베이스 방식의 연산과 비슷한 여러 조인 옵션을 지원합니다.
 
 - 매개변수 메타데이터 테이블이 제공하는 측정 항목의 전체 설명과 이름을 측정값 테이블에 추가합니다.
 

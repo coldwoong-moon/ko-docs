@@ -288,7 +288,7 @@ result = prompt_with_model.invoke({"topic": "cats"})
 
     LangChain 채팅 모델의 게이트웨이 라우팅에는 Python과 지원되는 `langchain-*` 통합 패키지가 필요합니다. 이전 통합 패키지를 사용하면 호출이 게이트웨이를 우회해 제공자로 직접 전송됩니다.
 
-지원되는 제공자와 리전별 엔드포인트는 [LangChain과 Deep Agents 설정하기](https://docs.langchain.com/langsmith/llm-gateway-direct-model-access#configure-langchain-and-deep-agents)를 참고하세요.
+지원되는 제공자와 리전별 엔드포인트는 [LangChain과 Deep Agents 설정하기](llm-gateway-direct-model-access.md#configure-langchain-and-deep-agents)를 참고하세요.
 
 ## 프롬프트 캐싱
 

@@ -187,7 +187,7 @@ channel = channels.slack(name="Support Bot", reactions=choose_emoji)
 배포에 `TYPESAFE_API_KEY`를 설정하세요. 대신 LLM Gateway를 통해 라우팅하려면
 `TYPESAFE_BASE_URL=https://gateway.smith.langchain.com`을 설정하고 워크스페이스 범위의
 LangSmith API 키를 사용하며, `TYPESAFE_API_KEY`는 워크스페이스
-[제공업체 시크릿](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#add-a-provider-key)에 둡니다.
+[제공업체 시크릿](llm-gateway-provider-authentication.md#add-a-provider-key)에 둡니다.
 
 ## 실행 진행 상황 표시하기
 

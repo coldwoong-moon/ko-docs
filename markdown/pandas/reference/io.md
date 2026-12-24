@@ -10,7 +10,7 @@
 
 |  |  |
 | --- | --- |
-| [`read_pickle`](https://pandas.pydata.org/docs/reference/api/pandas.read_pickle.html#pandas.read_pickle "(pandasref에서)")(filepath_or_buffer[, ...]) | 피클된 pandas 객체(또는 임의의 객체)를 파일에서 로드하고 언피클된 객체를 반환합니다. |
+| [`read_pickle`](api/pandas.read_pickle.md#pandas.read_pickle "pandas.read_pickle")(filepath_or_buffer[, ...]) | 피클된 pandas 객체(또는 임의의 객체)를 파일에서 로드하고 언피클된 객체를 반환합니다. |
 | [`DataFrame.to_pickle`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_pickle.html#pandas.DataFrame.to_pickle "(pandasref에서)")(path, *[, compression, ...]) | 객체를 피클링(직렬화)하여 파일에 저장합니다. |
 
 ## 플랫 파일
@@ -18,14 +18,14 @@
 |  |  |
 | --- | --- |
 | [`read_table`](https://pandas.pydata.org/docs/reference/api/pandas.read_table.html#pandas.read_table "(pandasref에서)")(filepath_or_buffer, *[, sep, ...]) | 일반적인 구분자로 구분된 파일을 DataFrame으로 읽습니다. |
-| [`read_csv`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv "(pandasref에서)")(filepath_or_buffer, *[, sep, ...]) | 쉼표로 구분된 값(csv) 파일을 DataFrame으로 읽습니다. |
-| [`DataFrame.to_csv`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_csv.html#pandas.DataFrame.to_csv "(pandasref에서)")([path_or_buf, sep, na_rep, ...]) | 객체를 쉼표로 구분된 값(csv) 파일에 씁니다. |
+| [`read_csv`](api/pandas.read_csv.md#pandas.read_csv "pandas.read_csv")(filepath_or_buffer, *[, sep, ...]) | 쉼표로 구분된 값(csv) 파일을 DataFrame으로 읽습니다. |
+| [`DataFrame.to_csv`](api/pandas.DataFrame.to_csv.md#pandas.DataFrame.to_csv "pandas.DataFrame.to_csv")([path_or_buf, sep, na_rep, ...]) | 객체를 쉼표로 구분된 값(csv) 파일에 씁니다. |
 | [`read_fwf`](https://pandas.pydata.org/docs/reference/api/pandas.read_fwf.html#pandas.read_fwf "(pandasref에서)")(filepath_or_buffer, *[, colspecs, ...]) | 고정 폭 형식의 줄로 이루어진 테이블을 DataFrame으로 읽습니다. |
 
 |  |  |
 | --- | --- |
 | [`TextFileReader`](https://pandas.pydata.org/docs/reference/api/pandas.io.parsers.TextFileReader.html#pandas.io.parsers.TextFileReader "(pandasref에서)")(f[, engine]) | 구분자로 구분된 텍스트 파일의 청크를 순회하는 이터레이터입니다. |
-| [`TextFileReader.read`](https://pandas.pydata.org/docs/reference/api/pandas.io.parsers.TextFileReader.read.html#pandas.io.parsers.TextFileReader.read "(pandasref에서)")([nrows]) | 파일에서 행을 읽어 `DataFrame`으로 만듭니다. |
+| [`TextFileReader.read`](https://pandas.pydata.org/docs/reference/api/pandas.io.parsers.TextFileReader.read.html#pandas.io.parsers.TextFileReader.read "(pandasref에서)")([nrows]) | 파일에서 행을 읽어 [`DataFrame`](api/pandas.DataFrame.md)으로 만듭니다. |
 | [`TextFileReader.get_chunk`](https://pandas.pydata.org/docs/reference/api/pandas.io.parsers.TextFileReader.get_chunk.html#pandas.io.parsers.TextFileReader.get_chunk "(pandasref에서)")([size]) | 파일에서 다음 행 청크를 읽습니다. |
 | [`TextFileReader.close`](https://pandas.pydata.org/docs/reference/api/pandas.io.parsers.TextFileReader.close.html#pandas.io.parsers.TextFileReader.close "(pandasref에서)")() | 내부 파일 핸들과 파서 엔진을 닫습니다. |
 
@@ -33,15 +33,15 @@
 
 |  |  |
 | --- | --- |
-| [`read_clipboard`](https://pandas.pydata.org/docs/reference/api/pandas.read_clipboard.html#pandas.read_clipboard "(pandasref에서)")([sep, dtype_backend]) | 클립보드에서 텍스트를 읽어 [`read_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv "(pandasref에서)")에 전달합니다. |
+| [`read_clipboard`](https://pandas.pydata.org/docs/reference/api/pandas.read_clipboard.html#pandas.read_clipboard "(pandasref에서)")([sep, dtype_backend]) | 클립보드에서 텍스트를 읽어 [`read_csv()`](api/pandas.read_csv.md#pandas.read_csv "pandas.read_csv")에 전달합니다. |
 | [`DataFrame.to_clipboard`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_clipboard.html#pandas.DataFrame.to_clipboard "(pandasref에서)")(*[, excel, sep]) | 객체를 시스템 클립보드에 복사합니다. |
 
 ## Excel
 
 |  |  |
 | --- | --- |
-| [`read_excel`](https://pandas.pydata.org/docs/reference/api/pandas.read_excel.html#pandas.read_excel "(pandasref에서)")(io[, sheet_name, header, names, ...]) | Excel 파일을 `DataFrame`으로 읽습니다. |
-| [`DataFrame.to_excel`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_excel.html#pandas.DataFrame.to_excel "(pandasref에서)")(excel_writer, *[, ...]) | 객체를 Excel 시트에 씁니다. |
+| [`read_excel`](api/pandas.read_excel.md#pandas.read_excel "pandas.read_excel")(io[, sheet_name, header, names, ...]) | Excel 파일을 `DataFrame`으로 읽습니다. |
+| [`DataFrame.to_excel`](api/pandas.DataFrame.to_excel.md#pandas.DataFrame.to_excel "pandas.DataFrame.to_excel")(excel_writer, *[, ...]) | 객체를 Excel 시트에 씁니다. |
 | [`ExcelFile`](https://pandas.pydata.org/docs/reference/api/pandas.ExcelFile.html#pandas.ExcelFile "(pandasref에서)")(path_or_buffer[, engine, ...]) | 표 형식 Excel 시트를 DataFrame 객체로 파싱하기 위한 클래스입니다. |
 | [`ExcelFile.book`](https://pandas.pydata.org/docs/reference/api/pandas.ExcelFile.book.html#pandas.ExcelFile.book "(pandasref에서)") | Excel 통합 문서를 가져옵니다. |
 | [`ExcelFile.sheet_names`](https://pandas.pydata.org/docs/reference/api/pandas.ExcelFile.sheet_names.html#pandas.ExcelFile.sheet_names "(pandasref에서)") | 문서에 있는 시트의 이름입니다. |
@@ -59,9 +59,9 @@
 
 |  |  |
 | --- | --- |
-| [`read_json`](https://pandas.pydata.org/docs/reference/api/pandas.read_json.html#pandas.read_json "(pandasref에서)")(path_or_buf, *[, orient, typ, ...]) | JSON 문자열을 pandas 객체로 변환합니다. |
-| [`json_normalize`](https://pandas.pydata.org/docs/reference/api/pandas.json_normalize.html#pandas.json_normalize "(pandasref에서)")(data[, record_path, meta, ...]) | 반구조화된 JSON 데이터를 평평한 테이블로 정규화합니다. |
-| [`DataFrame.to_json`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_json.html#pandas.DataFrame.to_json "(pandasref에서)")([path_or_buf, orient, ...]) | 객체를 JSON 문자열로 변환합니다. |
+| [`read_json`](api/pandas.read_json.md#pandas.read_json "pandas.read_json")(path_or_buf, *[, orient, typ, ...]) | JSON 문자열을 pandas 객체로 변환합니다. |
+| [`json_normalize`](api/pandas.json_normalize.md#pandas.json_normalize "pandas.json_normalize")(data[, record_path, meta, ...]) | 반구조화된 JSON 데이터를 평평한 테이블로 정규화합니다. |
+| [`DataFrame.to_json`](api/pandas.DataFrame.to_json.md#pandas.DataFrame.to_json "pandas.DataFrame.to_json")([path_or_buf, orient, ...]) | 객체를 JSON 문자열로 변환합니다. |
 
 |  |  |
 | --- | --- |
@@ -75,7 +75,7 @@
 
 |  |  |
 | --- | --- |
-| [`read_html`](https://pandas.pydata.org/docs/reference/api/pandas.read_html.html#pandas.read_html "(pandasref에서)")(io, *[, match, flavor, header, ...]) | HTML 테이블을 `DataFrame` 객체의 `list`로 읽습니다. |
+| [`read_html`](api/pandas.read_html.md#pandas.read_html "pandas.read_html")(io, *[, match, flavor, header, ...]) | HTML 테이블을 `DataFrame` 객체의 `list`로 읽습니다. |
 | [`DataFrame.to_html`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_html.html#pandas.DataFrame.to_html "(pandasref에서)")([buf, columns, col_space, ...]) | DataFrame을 HTML 테이블로 렌더링합니다. |
 
 |  |  |
@@ -86,7 +86,7 @@
 
 |  |  |
 | --- | --- |
-| [`read_xml`](https://pandas.pydata.org/docs/reference/api/pandas.read_xml.html#pandas.read_xml "(pandasref에서)")(path_or_buffer, *[, xpath, ...]) | XML 문서를 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 객체로 읽습니다. |
+| [`read_xml`](https://pandas.pydata.org/docs/reference/api/pandas.read_xml.html#pandas.read_xml "(pandasref에서)")(path_or_buffer, *[, xpath, ...]) | XML 문서를 [`DataFrame`](api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 객체로 읽습니다. |
 | [`DataFrame.to_xml`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_xml.html#pandas.DataFrame.to_xml "(pandasref에서)")([path_or_buffer, index, ...]) | DataFrame을 XML 문서로 렌더링합니다. |
 
 ## Latex
@@ -125,7 +125,7 @@
 
 경고
 
-[`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")이나 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")의 서브클래스를 HDF5에 저장할 수 있지만, 저장하면 서브클래스의 타입은 사라집니다.
+[`DataFrame`](api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")이나 [`Series`](api/pandas.Series.md#pandas.Series "pandas.Series")의 서브클래스를 HDF5에 저장할 수 있지만, 저장하면 서브클래스의 타입은 사라집니다.
 
 ## Feather
 
@@ -138,8 +138,8 @@
 
 |  |  |
 | --- | --- |
-| [`read_parquet`](https://pandas.pydata.org/docs/reference/api/pandas.read_parquet.html#pandas.read_parquet "(pandasref에서)")(path[, engine, columns, ...]) | 파일 경로에서 parquet 객체를 로드하여 DataFrame을 반환합니다. |
-| [`DataFrame.to_parquet`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_parquet.html#pandas.DataFrame.to_parquet "(pandasref에서)")([path, engine, ...]) | DataFrame을 바이너리 parquet 형식으로 씁니다. |
+| [`read_parquet`](api/pandas.read_parquet.md#pandas.read_parquet "pandas.read_parquet")(path[, engine, columns, ...]) | 파일 경로에서 parquet 객체를 로드하여 DataFrame을 반환합니다. |
+| [`DataFrame.to_parquet`](api/pandas.DataFrame.to_parquet.md#pandas.DataFrame.to_parquet "pandas.DataFrame.to_parquet")([path, engine, ...]) | DataFrame을 바이너리 parquet 형식으로 씁니다. |
 
 ## Iceberg
 
@@ -176,9 +176,9 @@
 |  |  |
 | --- | --- |
 | [`read_sql_table`](https://pandas.pydata.org/docs/reference/api/pandas.read_sql_table.html#pandas.read_sql_table "(pandasref에서)")(table_name, con[, schema, ...]) | SQL 데이터베이스 테이블을 DataFrame으로 읽습니다. |
-| [`read_sql_query`](https://pandas.pydata.org/docs/reference/api/pandas.read_sql_query.html#pandas.read_sql_query "(pandasref에서)")(sql, con[, index_col, ...]) | SQL 쿼리를 DataFrame으로 읽습니다. |
-| [`read_sql`](https://pandas.pydata.org/docs/reference/api/pandas.read_sql.html#pandas.read_sql "(pandasref에서)")(sql, con[, index_col, ...]) | SQL 쿼리나 데이터베이스 테이블을 DataFrame으로 읽습니다. |
-| [`DataFrame.to_sql`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_sql.html#pandas.DataFrame.to_sql "(pandasref에서)")(name, con, *[, schema, ...]) | DataFrame에 저장된 레코드를 SQL 데이터베이스에 씁니다. |
+| [`read_sql_query`](api/pandas.read_sql_query.md#pandas.read_sql_query "pandas.read_sql_query")(sql, con[, index_col, ...]) | SQL 쿼리를 DataFrame으로 읽습니다. |
+| [`read_sql`](api/pandas.read_sql.md#pandas.read_sql "pandas.read_sql")(sql, con[, index_col, ...]) | SQL 쿼리나 데이터베이스 테이블을 DataFrame으로 읽습니다. |
+| [`DataFrame.to_sql`](api/pandas.DataFrame.to_sql.md#pandas.DataFrame.to_sql "pandas.DataFrame.to_sql")(name, con, *[, schema, ...]) | DataFrame에 저장된 레코드를 SQL 데이터베이스에 씁니다. |
 
 ## STATA
 

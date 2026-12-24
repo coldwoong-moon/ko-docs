@@ -68,10 +68,10 @@ curl https://gateway.smith.langchain.com/v1/responses \
 
 요청에 [모델 접근 정책](llm-gateway-model-access-policies.md#allow-saved-model-configurations)이 적용되면 정책이 저장된 모델 구성을 허용해야 하며, 그렇지 않으면 게이트웨이가 `403` 응답을 반환합니다.
 
-모델 라우팅은 저장된 채팅 구성을 지원하지만 결정 모델 구성은 지원하지 않습니다. 저장된 채팅 구성을 폴백 체인의 기본 모델이나 백업 모델로 사용하세요. Playground 프롬프트에 자체 폴백 동작을 부여하려면 [프롬프트에 폴백 설정하기](https://docs.langchain.com/langsmith/llm-gateway-fallbacks#set-fallbacks-for-a-prompt)를 참고하세요.
+모델 라우팅은 저장된 채팅 구성을 지원하지만 결정 모델 구성은 지원하지 않습니다. 저장된 채팅 구성을 폴백 체인의 기본 모델이나 백업 모델로 사용하세요. Playground 프롬프트에 자체 폴백 동작을 부여하려면 [프롬프트에 폴백 설정하기](llm-gateway-fallbacks.md#set-fallbacks-for-a-prompt)를 참고하세요.
 
 ## 함께 보기
 
 - [모델 구성 관리하기](model-configurations.md): 구성을 만들고, 편집하고, 삭제합니다. OAuth 클라이언트 자격 증명을 구성하고 조직 범위 구성을 관리합니다.
-- [모델 라우팅](https://docs.langchain.com/langsmith/llm-gateway-fallbacks): 실패한 요청을 백업 모델과 구성으로 재시도합니다.
+- [모델 라우팅](llm-gateway-fallbacks.md): 실패한 요청을 백업 모델과 구성으로 재시도합니다.
 - [API 형식](llm-gateway-api-formats.md): 지원되는 요청 및 응답 형식, 모델 ID 구문, 변환 동작을 알아봅니다.

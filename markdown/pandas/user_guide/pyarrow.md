@@ -13,7 +13,7 @@ pandas는 [PyArrow](https://arrow.apache.org/docs/python/index.html)를 활용�
 
 ## 자료 구조 통합
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)"), [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)"), 또는 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 열은 NumPy 배열과 비슷한 로 직접 뒷받침될 수 있습니다. 주요 pandas 자료 구조에서 이를 구성하려면 타입 문자열 뒤에 `[pyarrow]`를 붙인 문자열(예: `"int64[pyarrow]"`)을 `dtype` 매개변수에 전달하면 됩니다
+[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series"), [`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index"), 또는 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 열은 NumPy 배열과 비슷한 로 직접 뒷받침될 수 있습니다. 주요 pandas 자료 구조에서 이를 구성하려면 타입 문자열 뒤에 `[pyarrow]`를 붙인 문자열(예: `"int64[pyarrow]"`)을 `dtype` 매개변수에 전달하면 됩니다
 
 ```ipython
 In [1]: ser = pd.Series([-1.5, 0.2, None], dtype="float32[pyarrow]")
@@ -111,7 +111,7 @@ Out[25]:
 1  <NA>  -1.23
 ```
 
-이미 나 가 있다면, 이를 [`arrays.ArrowExtensionArray`](https://pandas.pydata.org/docs/reference/api/pandas.arrays.ArrowExtensionArray.html#pandas.arrays.ArrowExtensionArray "(pandasref에서)")에 전달해 연관된 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)"), [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)"), [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)") 객체를 구성할 수 있습니다.
+이미 나 가 있다면, 이를 [`arrays.ArrowExtensionArray`](https://pandas.pydata.org/docs/reference/api/pandas.arrays.ArrowExtensionArray.html#pandas.arrays.ArrowExtensionArray "(pandasref에서)")에 전달해 연관된 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series"), [`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index"), [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame") 객체를 구성할 수 있습니다.
 
 ```ipython
 In [26]: pa_array = pa.array(
@@ -130,14 +130,14 @@ Out[28]:
 dtype: map<string, string>[pyarrow]
 ```
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")나 [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)")에서 pyarrow 를 가져오려면, [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")나 [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)")에 pyarrow 배열 생성자를 호출하면 됩니다.
+[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")나 [`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index")에서 pyarrow 를 가져오려면, [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")나 [`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index")에 pyarrow 배열 생성자를 호출하면 됩니다.
 
 ```ipython
 In [29]: ser = pd.Series([1, 2, None], dtype="uint8[pyarrow]")
 
 In [30]: pa.array(ser)
 Out[30]: 
-<pyarrow.lib.UInt8Array object at 0x7fee3380ebc0>
+<pyarrow.lib.UInt8Array object at 0x7f1cf9b74340>
 [
   1,
   2,
@@ -148,7 +148,7 @@ In [31]: idx = pd.Index(ser)
 
 In [32]: pa.array(idx)
 Out[32]: 
-<pyarrow.lib.UInt8Array object at 0x7fee3380ca60>
+<pyarrow.lib.UInt8Array object at 0x7f1cf9b74640>
 [
   1,
   2,
@@ -156,7 +156,7 @@ Out[32]:
 ]
 ```
 
-을 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")으로 변환하려면 `types_mapper=pd.ArrowDtype`으로 메서드를 호출하면 됩니다.
+을 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")으로 변환하려면 `types_mapper=pd.ArrowDtype`으로 메서드를 호출하면 됩니다.
 
 ```ipython
 In [33]: table = pa.table([pa.array([1, 2, 3], type=pa.int64())], names=["a"])
@@ -261,11 +261,11 @@ dtype: string[pyarrow]
 
 PyArrow는 여러 pandas 입출력 리더에 통합된 입출력 읽기 기능도 제공합니다. 다음 함수들은 입출력 소스에서 읽는 속도를 높이기 위해 PyArrow로 디스패치할 수 있는 `engine` 키워드를 제공합니다.
 
-- [`read_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv "(pandasref에서)")
+- [`read_csv()`](../reference/api/pandas.read_csv.md#pandas.read_csv "pandas.read_csv")
 - [`read_feather()`](https://pandas.pydata.org/docs/reference/api/pandas.read_feather.html#pandas.read_feather "(pandasref에서)")
-- [`read_json()`](https://pandas.pydata.org/docs/reference/api/pandas.read_json.html#pandas.read_json "(pandasref에서)")
+- [`read_json()`](../reference/api/pandas.read_json.md#pandas.read_json "pandas.read_json")
 - [`read_orc()`](https://pandas.pydata.org/docs/reference/api/pandas.read_orc.html#pandas.read_orc "(pandasref에서)")
-- [`read_parquet()`](https://pandas.pydata.org/docs/reference/api/pandas.read_parquet.html#pandas.read_parquet "(pandasref에서)")
+- [`read_parquet()`](../reference/api/pandas.read_parquet.md#pandas.read_parquet "pandas.read_parquet")
 - [`read_table()`](https://pandas.pydata.org/docs/reference/api/pandas.read_table.html#pandas.read_table "(pandasref에서)")(실험적)
 
 ```ipython
@@ -315,6 +315,6 @@ dtype: object
 
 입출력 리더가 아닌 여러 함수도 `dtype_backend` 인수를 사용해 PyArrow로 뒷받침되는 데이터를 반환할 수 있습니다.
 
-- [`to_numeric()`](https://pandas.pydata.org/docs/reference/api/pandas.to_numeric.html#pandas.to_numeric "(pandasref에서)")
+- [`to_numeric()`](../reference/api/pandas.to_numeric.md#pandas.to_numeric "pandas.to_numeric")
 - [`DataFrame.convert_dtypes()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.convert_dtypes.html#pandas.DataFrame.convert_dtypes "(pandasref에서)")
 - [`Series.convert_dtypes()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.convert_dtypes.html#pandas.Series.convert_dtypes "(pandasref에서)")

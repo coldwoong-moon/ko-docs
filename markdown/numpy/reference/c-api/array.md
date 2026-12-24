@@ -62,7 +62,7 @@
   배열의 차원/형상에 대한 포인터를 반환합니다. 요소 개수는 배열의 차원 수와 일치합니다. 0차원 배열에서는 `NULL`을 반환할 수 있습니다.
 
 **[npy_intp](dtype.md#c.npy_intp "npy_intp") *PyArray_SHAPE([PyArrayObject](types-and-structures.md#c.PyArrayObject "PyArrayObject") *arr)**
-  [`PyArray_DIMS`](#c.PyArray_DIMS "PyArray_DIMS")의 동의어로, Python의 [`shape`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.shape.html#numpy.ndarray.shape "(numpyref에서)") 용례와 일관되도록 이름을 붙였습니다.
+  [`PyArray_DIMS`](#c.PyArray_DIMS "PyArray_DIMS")의 동의어로, Python의 [`shape`](../generated/numpy.ndarray.shape.md#numpy.ndarray.shape "numpy.ndarray.shape") 용례와 일관되도록 이름을 붙였습니다.
 
 **[npy_intp](dtype.md#c.npy_intp "npy_intp") *PyArray_STRIDES([PyArrayObject](types-and-structures.md#c.PyArrayObject "PyArrayObject") *arr)**
   배열의 스트라이드에 대한 포인터를 반환합니다. 요소 개수는 배열의 차원 수와 일치합니다.
@@ -103,7 +103,7 @@
 **PyObject *PyArray_GETITEM([PyArrayObject](types-and-structures.md#c.PyArrayObject "PyArrayObject") *arr, void *itemptr)**
   ndarray *arr*에서 itemptr이 가리키는 위치에 있는 내장 타입의 Python 객체를 가져옵니다. 실패하면 `NULL`을 반환합니다.
 
-  [`numpy.ndarray.item`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.item.html#numpy.ndarray.item "(numpyref에서)")은 PyArray_GETITEM과 동일합니다.
+  [`numpy.ndarray.item`](../generated/numpy.ndarray.item.md#numpy.ndarray.item "numpy.ndarray.item")은 PyArray_GETITEM과 동일합니다.
 
 **int PyArray_FinalizeFunc([PyArrayObject](types-and-structures.md#c.PyArrayObject "PyArrayObject") *arr, PyObject *obj)**
   `PyCapsule` [`__array_finalize__`](../arrays.classes.md#numpy.class.__array_finalize__ "numpy.class.__array_finalize__")가 가리키는 함수입니다. 첫 번째 인수는 새로 생성된 서브타입입니다. 두 번째 인수는 (NULL이 아니라면) “부모” 배열입니다(슬라이싱이나 부모를 명확히 구분할 수 있는 다른 연산으로 배열이 생성된 경우). 이 루틴은 원하는 것은 무엇이든 할 수 있습니다. 오류가 발생하면 -1을, 그렇지 않으면 0을 반환해야 합니다.
@@ -565,7 +565,7 @@ typenum 매크로의 인수는 열거된 배열 데이터 타입을 나타내는
 **[PyArray_Descr](types-and-structures.md#c.PyArray_Descr "PyArray_Descr") *PyArray_ResultType([npy_intp](dtype.md#c.npy_intp "npy_intp") narrs, [PyArrayObject](types-and-structures.md#c.PyArrayObject "PyArrayObject") arrs, [npy_intp](dtype.md#c.npy_intp "npy_intp") ndtypes, [PyArray_Descr](types-and-structures.md#c.PyArray_Descr "PyArray_Descr") dtypes)**
   스칼라와 배열을 결합하는 NumPy 규칙을 사용하여 모든 입력 배열과 dtype 객체에 타입 승격을 적용해, 주어진 피연산자 집합에 대한 연산의 출력 타입을 결정합니다. 이는 ufunc가 만들어 내는 것과 같은 결과 타입입니다.
 
-  타입 승격 알고리즘에 관한 자세한 내용은 [`numpy.result_type`](https://numpy.org/doc/2.5/reference/generated/numpy.result_type.html#numpy.result_type "(numpyref에서)") 문서를 참고하세요.
+  타입 승격 알고리즘에 관한 자세한 내용은 [`numpy.result_type`](../generated/numpy.result_type.md#numpy.result_type "numpy.result_type") 문서를 참고하세요.
 
 **int PyArray_ObjectType(PyObject *op, int mintype)**
   이 함수는 [`PyArray_ResultType`](#c.PyArray_ResultType "PyArray_ResultType")으로 대체되었습니다.
@@ -998,7 +998,7 @@ ArrayMethod API 사용자가 구현할 수 있는 함수의 typedef를 아래에
   > 버전 2.5에서 변경: 2.5 이후 `1`을 반환하면 프로모터가 성공했으며 재귀 방지 단계를 건너뜀을 나타냅니다. 이는 주로 프로모터가, 이제 프로모터 자신 대신 일치해야 하는 새 루프를 ufunc에 추가할 수 있게 하기 위한 것입니다. (보통 프로모터는 올바른 루프를 찾는 데 도움이 되도록 DType을 수정해야 합니다.)
 
 **int PyUFunc_GiveFloatingpointErrors(const char *name, int fpe_errors)**
-  부동소수점 연산을 수행한 뒤 부동소수점 오류를 검사합니다. 이때 [`numpy.errstate`](https://numpy.org/doc/2.5/reference/generated/numpy.errstate.html#numpy.errstate "(numpyref에서)")로 구성한 오류 알림 방식을 고려합니다. 오류 메시지에 사용할 연산 이름과, 어떤 오류를 검사할지 나타내는 정수 플래그를 받습니다. 플래그는 `NPY_FPE_DIVIDEBYZERO`, `NPY_FPE_OVERFLOW`, `NPY_FPE_UNDERFLOW`, `NPY_FPE_INVALID` 중 하나입니다.
+  부동소수점 연산을 수행한 뒤 부동소수점 오류를 검사합니다. 이때 [`numpy.errstate`](../generated/numpy.errstate.md#numpy.errstate "numpy.errstate")로 구성한 오류 알림 방식을 고려합니다. 오류 메시지에 사용할 연산 이름과, 어떤 오류를 검사할지 나타내는 정수 플래그를 받습니다. 플래그는 `NPY_FPE_DIVIDEBYZERO`, `NPY_FPE_OVERFLOW`, `NPY_FPE_UNDERFLOW`, `NPY_FPE_INVALID` 중 하나입니다.
 
   실패하면(오류가 발생한 경우) -1을, 성공하면 0을 반환합니다.
 
@@ -1109,7 +1109,7 @@ dtype의 정렬 및 인덱스 정렬 메서드는 ArrayMethod API로 등록할 �
   [`ndarray.copy`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.copy.html#numpy.ndarray.copy "(numpyref에서)") (*self*, *fortran*)와 같습니다. *old* 배열의 사본을 만듭니다. 반환되는 배열은 항상 정렬되어 있고 쓰기 가능하며, 데이터는 이전 배열과 같은 방식으로 해석됩니다. *order*가 [`NPY_CORDER`](#c.NPY_ORDER.NPY_CORDER "NPY_CORDER")이면 C 방식 연속 배열이 반환됩니다. *order*가 [`NPY_FORTRANORDER`](#c.NPY_ORDER.NPY_FORTRANORDER "NPY_FORTRANORDER")이면 Fortran 방식 연속 배열이 반환됩니다. *order*가 [`NPY_ANYORDER`](#c.NPY_ORDER.NPY_ANYORDER "NPY_ANYORDER")이면 이전 배열이 Fortran 방식 연속인 경우에만 반환되는 배열이 Fortran 방식 연속이고, 그렇지 않으면 C 방식 연속입니다.
 
 **PyObject *PyArray_ToList([PyArrayObject](types-and-structures.md#c.PyArrayObject "PyArrayObject") *self)**
-  [`ndarray.tolist`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.tolist.html#numpy.ndarray.tolist "(numpyref에서)") (*self*)와 같습니다. *self*에서 중첩된 Python 리스트를 반환합니다.
+  [`ndarray.tolist`](../generated/numpy.ndarray.tolist.md#numpy.ndarray.tolist "numpy.ndarray.tolist") (*self*)와 같습니다. *self*에서 중첩된 Python 리스트를 반환합니다.
 
 **PyObject *PyArray_ToString([PyArrayObject](types-and-structures.md#c.PyArrayObject "PyArrayObject") *self, [NPY_ORDER](#c.NPY_ORDER "NPY_ORDER") order)**
   [`ndarray.tobytes`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.tobytes.html#numpy.ndarray.tobytes "(numpyref에서)") (*self*, *order*)와 같습니다. 이 배열의 바이트를 Python 문자열로 반환합니다.
@@ -1162,7 +1162,7 @@ matrix 객체는 항상 2차원입니다. 따라서 [`PyArray_Squeeze`](#c.PyArr
   [`ndarray.transpose`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.transpose.html#numpy.ndarray.transpose "(numpyref에서)") (*self*, *permute*)와 같습니다. 데이터 구조체 *permute*에 따라 ndarray 객체 *self*의 축을 치환하고 그 결과를 반환합니다. *permute*가 `NULL`이면 결과 배열의 축은 반대 순서가 됩니다. 예를 들어 *self*의 형상이 \(10\times20\times30\)이고 *permute* `.ptr`이 (0,2,1)이면 결과의 형상은 \(10\times30\times20.\)입니다. *permute*가 `NULL`이면 결과의 형상은 \(30\times20\times10.\)입니다.
 
 **PyObject *PyArray_Flatten([PyArrayObject](types-and-structures.md#c.PyArrayObject "PyArrayObject") *self, [NPY_ORDER](#c.NPY_ORDER "NPY_ORDER") order)**
-  [`ndarray.flatten`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.flatten.html#numpy.ndarray.flatten "(numpyref에서)") (*self*, *order*)와 같습니다. 배열의 1차원 사본을 반환합니다. *order*가 [`NPY_FORTRANORDER`](#c.NPY_ORDER.NPY_FORTRANORDER "NPY_FORTRANORDER")이면 요소를 Fortran 순서(첫 번째 차원이 가장 빠르게 변함)로 훑습니다. *order*가 [`NPY_CORDER`](#c.NPY_ORDER.NPY_CORDER "NPY_CORDER")이면 `self`의 요소를 C 순서(마지막 차원이 가장 빠르게 변함)로 훑습니다. *order*가 [`NPY_ANYORDER`](#c.NPY_ORDER.NPY_ANYORDER "NPY_ANYORDER")이면 [`PyArray_ISFORTRAN`](#c.PyArray_ISFORTRAN "PyArray_ISFORTRAN") (*self*)의 결과를 사용하여 어떤 순서로 평탄화할지 결정합니다.
+  [`ndarray.flatten`](../generated/numpy.ndarray.flatten.md#numpy.ndarray.flatten "numpy.ndarray.flatten") (*self*, *order*)와 같습니다. 배열의 1차원 사본을 반환합니다. *order*가 [`NPY_FORTRANORDER`](#c.NPY_ORDER.NPY_FORTRANORDER "NPY_FORTRANORDER")이면 요소를 Fortran 순서(첫 번째 차원이 가장 빠르게 변함)로 훑습니다. *order*가 [`NPY_CORDER`](#c.NPY_ORDER.NPY_CORDER "NPY_CORDER")이면 `self`의 요소를 C 순서(마지막 차원이 가장 빠르게 변함)로 훑습니다. *order*가 [`NPY_ANYORDER`](#c.NPY_ORDER.NPY_ANYORDER "NPY_ANYORDER")이면 [`PyArray_ISFORTRAN`](#c.PyArray_ISFORTRAN "PyArray_ISFORTRAN") (*self*)의 결과를 사용하여 어떤 순서로 평탄화할지 결정합니다.
 
 **PyObject *PyArray_Ravel([PyArrayObject](types-and-structures.md#c.PyArrayObject "PyArrayObject") *self, [NPY_ORDER](#c.NPY_ORDER "NPY_ORDER") order)**
   *self*.ravel(*order*)와 같습니다. 기본 기능은 [`PyArray_Flatten`](#c.PyArray_Flatten "PyArray_Flatten") (*self*, *order*)와 같지만, *order*가 0이고 *self*가 C 방식 연속이면 형상은 바뀌되 복사는 수행하지 않습니다.
@@ -1341,7 +1341,7 @@ rtype 인수는 축소를 수행할 데이터 타입을 지정합니다. 이는 
 **[PyArrayObject](types-and-structures.md#c.PyArrayObject "PyArrayObject") *PyArray_EinsteinSum(char *subscripts, [npy_intp](dtype.md#c.npy_intp "npy_intp") nop, [PyArrayObject](types-and-structures.md#c.PyArrayObject "PyArrayObject") op_in, [PyArray_Descr](types-and-structures.md#c.PyArray_Descr "PyArray_Descr") *dtype, [NPY_ORDER](#c.NPY_ORDER "NPY_ORDER") order, [NPY_CASTING](#c.NPY_CASTING "NPY_CASTING") casting, [PyArrayObject](types-and-structures.md#c.PyArrayObject "PyArrayObject") *out)**
   제공된 배열 피연산자에 아인슈타인 합 규약을 적용하여 새 배열을 반환하거나 결과를 *out*에 놓습니다. *subscripts* 문자열은 쉼표로 구분된 인덱스 문자 목록입니다. 피연산자의 개수는 *nop*이고, *op_in*은 그 피연산자들을 담은 배열입니다. *dtype*으로 출력의 데이터 타입을 강제할 수 있고, *order*로 출력 순서를 강제할 수 있으며([`NPY_KEEPORDER`](#c.NPY_ORDER.NPY_KEEPORDER "NPY_KEEPORDER")를 권장합니다), *dtype*을 지정한 경우 *casting*은 데이터 변환을 얼마나 허용할지 나타냅니다.
 
-  자세한 내용은 [`einsum`](https://numpy.org/doc/2.5/reference/generated/numpy.einsum.html#numpy.einsum "(numpyref에서)") 함수를 참고하세요.
+  자세한 내용은 [`einsum`](../generated/numpy.einsum.md#numpy.einsum "numpy.einsum") 함수를 참고하세요.
 
 **PyObject *PyArray_Correlate(PyObject *op1, PyObject *op2, int mode)**
   1차원 배열 *op1*과 *op2*의 1차원 상관을 계산합니다. 상관은 각 출력 지점에서 *op1*에 *op2*를 이동한 버전을 곱하고 그 결과를 합산하여 계산합니다. 이동의 결과로 *op1*과 *op2*의 정의된 범위 밖에서 필요한 값은 0으로 해석됩니다. mode는 반환할 이동의 수를 결정합니다. 0은 0 값을 가정할 필요가 없었던 이동만 반환하고, 1은 *op1*과 크기가 같은 객체를 반환하며, 2는 가능한 모든 이동을 반환합니다(조금이라도 겹치면 허용됩니다).
@@ -1706,7 +1706,7 @@ NumPy 1.6.0부터 이 배열 이터레이터들은 새 배열 이터레이터 [`
 ## 데이터 타입 승격과 검사
 
 **[PyArray_DTypeMeta](types-and-structures.md#c.PyArray_DTypeMeta "PyArray_DTypeMeta") *PyArray_CommonDType(const [PyArray_DTypeMeta](types-and-structures.md#c.PyArray_DTypeMeta "PyArray_DTypeMeta") *dtype1, const [PyArray_DTypeMeta](types-and-structures.md#c.PyArray_DTypeMeta "PyArray_DTypeMeta") *dtype2)**
-  이 함수는 공통 DType 연산자를 정의합니다. (DType 중 하나가 `object`인 경우가 아니면) 공통 DType은 `object`가 되지 않는다는 점에 유의하세요. [`numpy.result_type`](https://numpy.org/doc/2.5/reference/generated/numpy.result_type.html#numpy.result_type "(numpyref에서)")과 비슷하지만 인스턴스가 아니라 클래스에서 동작합니다.
+  이 함수는 공통 DType 연산자를 정의합니다. (DType 중 하나가 `object`인 경우가 아니면) 공통 DType은 `object`가 되지 않는다는 점에 유의하세요. [`numpy.result_type`](../generated/numpy.result_type.md#numpy.result_type "numpy.result_type")과 비슷하지만 인스턴스가 아니라 클래스에서 동작합니다.
 
 **[PyArray_DTypeMeta](types-and-structures.md#c.PyArray_DTypeMeta "PyArray_DTypeMeta") *PyArray_PromoteDTypeSequence([npy_intp](dtype.md#c.npy_intp "npy_intp") length, [PyArray_DTypeMeta](types-and-structures.md#c.PyArray_DTypeMeta "PyArray_DTypeMeta") dtypes_in)**
   순서를 바꾸더라도 안정적인 결과를 보장하는 방식으로 DType 리스트를 서로 승격합니다. 이 함수는 더 똑똑해서, `common_dtype(common_dtype(dt1, dt2), dt3)`이 연산 순서에 의존하거나 실패할 때에도 성공적이고 모호하지 않은 결과를 반환할 수 있는 경우가 많습니다. 그렇더라도 DType은 공통 dtype 구현이 결합적이고 교환적이도록 하는 것을 목표로 해야 합니다! (주로 부호 없는 정수와 부호 있는 정수가 그렇지 않습니다.)
@@ -1800,7 +1800,7 @@ DType을 초기화하기 위해 `PyArrayDTypeMeta_Spec`에 설정할 수 있는 
   정의하면 배열의 데이터를 비우는 순회 루프를 설정합니다. 이는 배열이 가비지 컬렉션되기 전에 배열 항목을 정리해야 하는 참조 배열에 가장 유용합니다. `PyArrayMethod_GetTraverseLoop`를 구현합니다.
 
 **NPY_DT_get_fill_zero_loop**
-  정의하면 배열을 “0” 값으로 채우는 순회 루프를 설정합니다. 이 값은 DType에 따라 특정한 의미를 가질 수 있습니다. 어떤 이유로 0으로 채워진 배열로는 충분하지 않아 0을 나타내는 사용자 정의 센티널 값을 써야 하는 배열에 대해 [`numpy.zeros`](https://numpy.org/doc/2.5/reference/generated/numpy.zeros.html#numpy.zeros "(numpyref에서)") 내부에서 호출됩니다. `PyArrayMethod_GetTraverseLoop`를 구현합니다.
+  정의하면 배열을 “0” 값으로 채우는 순회 루프를 설정합니다. 이 값은 DType에 따라 특정한 의미를 가질 수 있습니다. 어떤 이유로 0으로 채워진 배열로는 충분하지 않아 0을 나타내는 사용자 정의 센티널 값을 써야 하는 배열에 대해 [`numpy.zeros`](../generated/numpy.zeros.md#numpy.zeros "numpy.zeros") 내부에서 호출됩니다. `PyArrayMethod_GetTraverseLoop`를 구현합니다.
 
 **NPY_DT_finalize_descr**
 
@@ -1812,7 +1812,7 @@ DType을 초기화하기 위해 `PyArrayDTypeMeta_Spec`에 설정할 수 있는 
 **typedef int (PyArrayDTypeMeta_GetConstant)([PyArray_Descr](types-and-structures.md#c.PyArray_Descr "PyArray_Descr") *descr, int constant_id, void *out)**
   정의하면 DType이 머신 한계, 특수 값(무한대, NaN), 부동소수점 특성 같은 상수 값을 노출할 수 있습니다. *descr*은 디스크립터 인스턴스이고, *constant_id*는 `NPY_CONSTANT_*` 매크로 중 하나이며, *out*은 상수 값을 써야 하는 초기화되지 않은 메모리에 대한 포인터입니다. *out*이 가리키는 메모리는 정렬되어 있지 않을 수 있으며 초기화되어 있지 않습니다. 성공하면 1을, 상수를 사용할 수 없으면 0을, 오류를 설정한 경우에는 -1을 반환합니다.
 
-  모든 `finfo` 상수를 구현하면 DType을 [`numpy.finfo`](https://numpy.org/doc/2.5/reference/generated/numpy.finfo.html#numpy.finfo "(numpyref에서)")와 함께 사용할 수 있습니다. 복소수 dtype은 해당하는 실수 DType이 이를 구현한 경우 `imag`와 `real` 슬롯([`PyUFunc_AddLoopFromSpec`](#c.PyUFunc_AddLoopFromSpec "PyUFunc_AddLoopFromSpec") 참고)을 구현하여 `finfo`를 지원할 수 있습니다.
+  모든 `finfo` 상수를 구현하면 DType을 [`numpy.finfo`](../generated/numpy.finfo.md#numpy.finfo "numpy.finfo")와 함께 사용할 수 있습니다. 복소수 dtype은 해당하는 실수 DType이 이를 구현한 경우 `imag`와 `real` 슬롯([`PyUFunc_AddLoopFromSpec`](#c.PyUFunc_AddLoopFromSpec "PyUFunc_AddLoopFromSpec") 참고)을 구현하여 `finfo`를 지원할 수 있습니다.
 
   **상수 ID**:
 
@@ -1891,16 +1891,16 @@ DType을 초기화하기 위해 `PyArrayDTypeMeta_Spec`에 설정할 수 있는 
   dtype별 setitem을 설정할 수 있게 합니다. `NPY_DT_setitem` ID로 정의한 함수를 호출하는 기본 버전이 어떤 이유로 적합하지 않은 경우가 아니면 정의할 필요가 없다는 점에 유의하세요.
 
 **NPY_DT_PyArray_ArrFuncs_compare**
-  [`numpy.sort`](https://numpy.org/doc/2.5/reference/generated/numpy.sort.html#numpy.sort "(numpyref에서)")를 위한 비교를 계산하며, `PyArray_CompareFunc`를 구현합니다.
+  [`numpy.sort`](../generated/numpy.sort.md#numpy.sort "numpy.sort")를 위한 비교를 계산하며, `PyArray_CompareFunc`를 구현합니다.
 
 **NPY_DT_PyArray_ArrFuncs_argmax**
-  [`numpy.argmax`](https://numpy.org/doc/2.5/reference/generated/numpy.argmax.html#numpy.argmax "(numpyref에서)")를 위한 argmax를 계산하며, `PyArray_ArgFunc`를 구현합니다.
+  [`numpy.argmax`](../generated/numpy.argmax.md#numpy.argmax "numpy.argmax")를 위한 argmax를 계산하며, `PyArray_ArgFunc`를 구현합니다.
 
 **NPY_DT_PyArray_ArrFuncs_argmin**
-  [`numpy.argmin`](https://numpy.org/doc/2.5/reference/generated/numpy.argmin.html#numpy.argmin "(numpyref에서)")을 위한 argmin을 계산하며, `PyArray_ArgFunc`를 구현합니다.
+  [`numpy.argmin`](../generated/numpy.argmin.md#numpy.argmin "numpy.argmin")을 위한 argmin을 계산하며, `PyArray_ArgFunc`를 구현합니다.
 
 **NPY_DT_PyArray_ArrFuncs_dotfunc**
-  [`numpy.dot`](https://numpy.org/doc/2.5/reference/generated/numpy.dot.html#numpy.dot "(numpyref에서)")을 위한 점곱을 계산하며, `PyArray_DotFunc`를 구현합니다.
+  [`numpy.dot`](../generated/numpy.dot.md#numpy.dot "numpy.dot")을 위한 점곱을 계산하며, `PyArray_DotFunc`를 구현합니다.
 
 **NPY_DT_PyArray_ArrFuncs_scanfunc**
   [`numpy.fromfile`](https://numpy.org/doc/2.5/reference/generated/numpy.fromfile.html#numpy.fromfile "(numpyref에서)")을 위한 형식화된 입력 함수로, `PyArray_ScanFunc`를 구현합니다.
@@ -1909,7 +1909,7 @@ DType을 초기화하기 위해 `PyArrayDTypeMeta_Spec`에 설정할 수 있는 
   [`numpy.fromstring`](https://numpy.org/doc/2.5/reference/generated/numpy.fromstring.html#numpy.fromstring "(numpyref에서)")을 위한 문자열 파싱 함수로, `PyArray_FromStrFunc`를 구현합니다.
 
 **NPY_DT_PyArray_ArrFuncs_nonzero**
-  [`numpy.nonzero`](https://numpy.org/doc/2.5/reference/generated/numpy.nonzero.html#numpy.nonzero "(numpyref에서)")를 위한 nonzero 함수를 계산하며, `PyArray_NonzeroFunc`를 구현합니다.
+  [`numpy.nonzero`](../generated/numpy.nonzero.md#numpy.nonzero "numpy.nonzero")를 위한 nonzero 함수를 계산하며, `PyArray_NonzeroFunc`를 구현합니다.
 
 **NPY_DT_PyArray_ArrFuncs_fill**
   [`numpy.ndarray.fill`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.fill.html#numpy.ndarray.fill "(numpyref에서)")을 위한 배열 채우기 함수로, `PyArray_FillFunc`를 구현합니다.

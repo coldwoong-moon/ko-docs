@@ -2,7 +2,7 @@
 
 # Gordon 사용량 한도
 
-**요구 사항:** Docker Desktop [4.74.0](https://docs.docker.com/desktop/release-notes/#4740) 이상
+**요구 사항:** Docker Desktop [4.74.0](../../desktop/release-notes.md#4740) 이상
 
 Gordon은 무료로 사용할 수 있으며 사용량 한도가 있습니다. Docker Desktop과 CLI에서의 사용량은 Docker 계정의 한도에 포함됩니다.
 

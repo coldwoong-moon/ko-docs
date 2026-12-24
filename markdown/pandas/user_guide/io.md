@@ -2,7 +2,7 @@
 
 # 입출력 도구(텍스트, CSV, HDF5 등)
 
-pandas 입출력 API는 [`pandas.read_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv "(pandasref에서)")처럼 접근하며 일반적으로 pandas 객체를 반환하는 최상위 `reader` 함수의 모음입니다. 대응하는 `writer` 함수는 [`DataFrame.to_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_csv.html#pandas.DataFrame.to_csv "(pandasref에서)")처럼 접근하는 객체 메서드입니다. 아래는 사용할 수 있는 `readers`와 `writers`를 담은 표입니다.
+pandas 입출력 API는 [`pandas.read_csv()`](../reference/api/pandas.read_csv.md#pandas.read_csv "pandas.read_csv")처럼 접근하며 일반적으로 pandas 객체를 반환하는 최상위 `reader` 함수의 모음입니다. 대응하는 `writer` 함수는 [`DataFrame.to_csv()`](../reference/api/pandas.DataFrame.to_csv.md#pandas.DataFrame.to_csv "pandas.DataFrame.to_csv")처럼 접근하는 객체 메서드입니다. 아래는 사용할 수 있는 `readers`와 `writers`를 담은 표입니다.
 
 | 형식 종류 | 데이터 설명 | 리더 | 라이터 |
 | --- | --- | --- | --- |
@@ -34,34 +34,34 @@ pandas 입출력 API는 [`pandas.read_csv()`](https://pandas.pydata.org/docs/ref
 
 ## CSV와 텍스트 파일
 
-텍스트 파일(플랫 파일이라고도 함)을 읽는 주력 함수는 [`read_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv "(pandasref에서)")입니다. 몇 가지 고급 전략은 [쿡북](cookbook.md#cookbook-csv)을 참고하세요.
+텍스트 파일(플랫 파일이라고도 함)을 읽는 주력 함수는 [`read_csv()`](../reference/api/pandas.read_csv.md#pandas.read_csv "pandas.read_csv")입니다. 몇 가지 고급 전략은 [쿡북](cookbook.md#cookbook-csv)을 참고하세요.
 
 ### 파싱 옵션
 
-[`read_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv "(pandasref에서)")는 다음과 같은 일반적인 인수를 받습니다.
+[`read_csv()`](../reference/api/pandas.read_csv.md#pandas.read_csv "pandas.read_csv")는 다음과 같은 일반적인 인수를 받습니다.
 
 #### 기본
 
-**filepath_or_buffer여러 가지**
+**filepath_or_buffer : 여러 가지**
   파일 경로([`str`](../../python/builtins/stdtypes.md#str "(in Python v3.15)"), [`pathlib.Path`](../../python/library/pathlib.md#pathlib.Path "(in Python v3.15)")), URL(http, ftp, S3 위치 포함), 또는 `read()` 메서드가 있는 모든 객체(예: 열린 파일이나 [`StringIO`](../../python/library/io.md#io.StringIO "(in Python v3.15)")).
 
-**sepstr, [`read_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv "(pandasref에서)")에서는 기본값 `','`, [`read_table()`](https://pandas.pydata.org/docs/reference/api/pandas.read_table.html#pandas.read_table "(pandasref에서)")에서는 `\t`**
+**sep : str, [`read_csv()`](../reference/api/pandas.read_csv.md#pandas.read_csv "pandas.read_csv")에서는 기본값 `','`, [`read_table()`](https://pandas.pydata.org/docs/reference/api/pandas.read_table.html#pandas.read_table "(pandasref에서)")에서는 `\t`**
   사용할 구분자입니다. `sep=None`은 Python의 내장 스니퍼 도구인 [`csv.Sniffer`](../../python/library/csv.md#csv.Sniffer "(in Python v3.15)")로 파일의 첫 번째 유효한 행에서 구분자를 감지합니다. 이는 Python 파싱 엔진에서만 지원되며 자동으로 이 엔진이 사용됩니다. 또한 길이가 1자보다 길고 `'\s+'`와 다른 구분자는 정규 표현식으로 해석되며 Python 파싱 엔진을 강제로 사용하게 합니다. 정규식 구분자는 따옴표로 묶인 데이터를 무시하기 쉽다는 점에 유의하세요. 정규식 예: `'\\r\\t'`.
 
-**delimiterstr, 선택 사항**
+**delimiter : str, 선택 사항**
   sep의 다른 인수 이름입니다.
 
 #### 열과 인덱스의 위치와 이름
 
-**headerint 또는 int의 리스트, 기본값 `'infer'`**
+**header : int 또는 int의 리스트, 기본값 `'infer'`**
   열 이름과 데이터의 시작으로 사용할 행 번호입니다. 기본 동작은 열 이름을 추론하는 것입니다. 이름을 전달하지 않으면 `header=0`과 똑같이 동작하며 파일의 첫 번째 줄에서 열 이름을 추론합니다. 열 이름을 명시적으로 전달하면 `header=None`과 똑같이 동작합니다. 기존 이름을 바꾸려면 `header=0`을 명시적으로 전달하세요.
 
   header는 열의 MultiIndex를 위한 행 위치를 지정하는 int의 리스트일 수 있습니다(예: `[0,1,3]`). 지정하지 않은 중간 행은 건너뜁니다(이 예에서는 2를 건너뜀). 이 매개변수는 `skip_blank_lines=True`이면 주석 줄과 빈 줄을 무시하므로, header=0은 파일의 첫 번째 줄이 아니라 데이터의 첫 번째 줄을 뜻합니다.
 
-**names배열 유사 객체, 기본값 `None`**
+**names : 배열형 객체, 기본값 `None`**
   사용할 열 이름의 리스트입니다. 파일에 머리글 행이 없으면 `header=None`을 명시적으로 전달해야 합니다. 이 리스트에는 중복이 허용되지 않습니다.
 
-**index_colint, str, int / str의 시퀀스, 또는 False, 선택 사항, 기본값 `None`**
+**index_col : int, str, int / str의 시퀀스, 또는 False, 선택 사항, 기본값 `None`**
   `DataFrame`의 행 레이블로 사용할 열입니다. 문자열 이름이나 열 인덱스로 지정합니다. int / str의 시퀀스를 지정하면 MultiIndex가 사용됩니다.
 
   참고
@@ -74,8 +74,8 @@ pandas 입출력 API는 [`pandas.read_csv()`](https://pandas.pydata.org/docs/ref
 
   이는 `usecols`로 피할 수 있습니다. 그러면 열을 있는 그대로 취하고 뒤쪽 데이터는 무시합니다.
 
-**usecols리스트 유사 객체 또는 콜러블, 기본값 `None`**
-  열의 일부를 반환합니다. 리스트 유사 객체이면 모든 요소가 위치(즉 문서 열에 대한 정수 인덱스)이거나, 사용자가 `names`로 제공하거나 문서 머리글 행에서 추론한 열 이름에 해당하는 문자열이어야 합니다. `names`가 주어지면 문서 머리글 행은 고려하지 않습니다. 예를 들어 유효한 리스트 유사 `usecols` 매개변수는 `[0, 1, 2]`나 `['foo', 'bar', 'baz']`입니다.
+**usecols : 리스트형 객체 또는 콜러블, 기본값 `None`**
+  열의 일부를 반환합니다. 리스트형 객체이면 모든 요소가 위치(즉 문서 열에 대한 정수 인덱스)이거나, 사용자가 `names`로 제공하거나 문서 머리글 행에서 추론한 열 이름에 해당하는 문자열이어야 합니다. `names`가 주어지면 문서 머리글 행은 고려하지 않습니다. 예를 들어 유효한 리스트형 `usecols` 매개변수는 `[0, 1, 2]`나 `['foo', 'bar', 'baz']`입니다.
 
   요소의 순서는 무시되므로 `usecols=[0, 1]`은 `[1, 0]`과 같습니다. 요소 순서를 유지하면서 `data`로 DataFrame을 만들려면 `['foo', 'bar']` 순서의 열에는 `pd.read_csv(data, usecols=['foo', 'bar'])[['foo', 'bar']]`를, `['bar', 'foo']` 순서에는 `pd.read_csv(data, usecols=['foo', 'bar'])[['bar', 'foo']]`를 사용하세요.
 
@@ -107,32 +107,32 @@ pandas 입출력 API는 [`pandas.read_csv()`](https://pandas.pydata.org/docs/ref
 
 #### 일반 파싱 구성
 
-**dtype타입 이름 또는 열 -> 타입의 딕셔너리, 기본값 `None`**
+**dtype : 타입 이름 또는 열 -> 타입의 딕셔너리, 기본값 `None`**
   데이터 또는 열의 데이터 타입입니다. 예: `{'a': np.float64, 'b': np.int32, 'c': 'Int64'}`. dtype을 해석하지 않고 유지하려면 적절한 `na_values` 설정과 함께 `str`이나 `object`를 사용하세요. converters를 지정하면 dtype 변환 대신 converters가 적용됩니다. defaultdict를 입력으로 지정하면 명시적으로 나열하지 않은 열의 dtype은 그 기본값이 결정합니다.
 
-**dtype_backend{“numpy_nullable”, “pyarrow”}, 기본값은 NumPy 기반 DataFrame**
+**dtype_backend : {“numpy_nullable”, “pyarrow”}, 기본값은 NumPy 기반 DataFrame**
   사용할 dtype_backend입니다. 예를 들어 DataFrame이 NumPy 배열을 가질지 정합니다. “numpy_nullable”로 설정하면 널 허용 구현이 있는 모든 dtype에 널 허용 dtype을 사용하고, “pyarrow”로 설정하면 모든 dtype에 pyarrow를 사용합니다.
 
   dtype_backend는 아직 실험적입니다.
 
   버전 2.0에 추가.
 
-**engine{`'c'`, `'python'`, `'pyarrow'`}**
+**engine : {`'c'`, `'python'`, `'pyarrow'`}**
   사용할 파서 엔진입니다. C 엔진과 pyarrow 엔진이 더 빠르고, python 엔진은 현재 기능이 더 완전합니다. pyarrow 엔진은 멀티스레드로 동작하며, C 엔진은 [충분히 큰 파일](#io-csv-parallel)을 병렬로 읽습니다. “pyarrow” 엔진의 일부 기능은 지원되지 않거나 올바르게 동작하지 않을 수 있습니다.
 
-**convertersdict, 기본값 `None`**
+**converters : dict, 기본값 `None`**
   특정 열의 값을 변환하는 함수의 딕셔너리입니다. 키는 정수나 열 레이블일 수 있습니다. 함수는 파일에서 읽은 원시 텍스트에 적용되므로 빈 필드는 빈 문자열 `''`로 전달됩니다. 그런 다음 함수가 반환한 값에 `na_values`와 `keep_default_na`가 적용됩니다.
 
-**true_valueslist, 기본값 `None`**
+**true_values : list, 기본값 `None`**
   `True`로 간주할 값입니다.
 
-**false_valueslist, 기본값 `None`**
+**false_values : list, 기본값 `None`**
   `False`로 간주할 값입니다.
 
-**skipinitialspaceboolean, 기본값 `False`**
+**skipinitialspace : boolean, 기본값 `False`**
   구분자 뒤의 공백을 건너뜁니다.
 
-**skiprows리스트 유사 객체 또는 정수, 기본값 `None`**
+**skiprows : 리스트형 객체 또는 정수, 기본값 `None`**
   파일 시작 부분에서 건너뛸 줄 번호(0부터 시작) 또는 건너뛸 줄 수(int)입니다.
 
   콜러블이면 콜러블 함수를 행 인덱스에 대해 평가해, 행을 건너뛰어야 하면 True를, 그렇지 않으면 False를 반환합니다.
@@ -153,24 +153,24 @@ pandas 입출력 API는 [`pandas.read_csv()`](https://pandas.pydata.org/docs/ref
   0    a    b     2
   ```
 
-**skipfooterint, 기본값 `0`**
+**skipfooter : int, 기본값 `0`**
   파일 끝에서 건너뛸 줄 수입니다(engine=’c’에서는 지원되지 않음).
 
-**nrowsint, 기본값 `None`**
+**nrows : int, 기본값 `None`**
   읽을 파일의 행 수입니다. 큰 파일의 일부를 읽을 때 유용합니다.
 
-**low_memoryboolean, 기본값 `True`**
+**low_memory : boolean, 기본값 `True`**
   내부적으로 파일을 청크로 나누어 처리해 파싱 중 메모리 사용량을 줄이지만, 타입 추론이 섞일 수 있습니다. 섞인 타입이 없도록 하려면 `False`로 설정하거나 `dtype` 매개변수로 타입을 지정하세요. 이와 관계없이 파일 전체가 하나의 `DataFrame`으로 읽힌다는 점에 유의하세요. 데이터를 청크로 반환하려면 `chunksize`나 `iterator` 매개변수를 사용하세요. (C 파서에서만 유효함)
 
-**memory_mapboolean, 기본값 False**
+**memory_map : boolean, 기본값 False**
   `filepath_or_buffer`에 파일 경로를 제공하면 파일 객체를 메모리에 직접 매핑하고 거기서 데이터에 직접 접근합니다. 이 옵션을 사용하면 입출력 오버헤드가 없어지므로 성능이 향상될 수 있습니다.
 
 #### NA와 결측 데이터 처리
 
-**na_values스칼라, str, 리스트 유사 객체, 또는 dict, 기본값 `None`**
+**na_values : 스칼라, str, 리스트형 객체, 또는 dict, 기본값 `None`**
   NA/NaN으로 인식할 추가 문자열입니다. 딕셔너리를 전달하면 열별로 특정한 NA 값을 지정합니다. 기본적으로 NaN으로 해석되는 값의 목록은 아래의 [na 값 상수](#io-navaluesconst)를 참고하세요.
 
-**keep_default_naboolean, 기본값 `True`**
+**keep_default_na : boolean, 기본값 `True`**
   데이터를 파싱할 때 기본 NaN 값을 포함할지 여부입니다. `na_values`를 전달했는지에 따라 동작은 다음과 같습니다.
 
   - `keep_default_na`가 `True`이고 `na_values`를 지정하면, 파싱에 사용하는 기본 NaN 값에 `na_values`가 추가됩니다.
@@ -180,18 +180,18 @@ pandas 입출력 API는 [`pandas.read_csv()`](https://pandas.pydata.org/docs/ref
 
   `na_filter`를 `False`로 전달하면 `keep_default_na`와 `na_values` 매개변수는 무시된다는 점에 유의하세요.
 
-**na_filterboolean, 기본값 `True`**
+**na_filter : boolean, 기본값 `True`**
   결측값 표시(빈 문자열과 na_values의 값)를 감지합니다. NA가 전혀 없는 데이터에서 `na_filter=False`를 전달하면 큰 파일을 읽는 성능이 향상될 수 있습니다.
 
-**verboseboolean, 기본값 `False`**
+**verbose : boolean, 기본값 `False`**
   숫자가 아닌 열에 넣은 NA 값의 수를 표시합니다.
 
-**skip_blank_linesboolean, 기본값 `True`**
+**skip_blank_lines : boolean, 기본값 `True`**
   `True`이면 빈 줄을 NaN 값으로 해석하지 않고 건너뜁니다.
 
 #### 날짜 시간 처리
 
-**parse_datesboolean 또는 int나 이름의 리스트, 기본값 `False`.**
+**parse_dates : boolean 또는 int나 이름의 리스트, 기본값 `False`.**
   - `True` -> 인덱스를 파싱하려고 시도합니다.
   - `[1, 2, 3]` -> 열 1, 2, 3을 각각 별도의 날짜 열로 파싱하려고 시도합니다.
 
@@ -199,66 +199,66 @@ pandas 입출력 API는 [`pandas.read_csv()`](https://pandas.pydata.org/docs/ref
 
   iso8601 형식의 날짜에는 빠른 경로가 있습니다.
 
-**date_formatstr 또는 열 -> 형식의 딕셔너리, 기본값 `None`**
-  `parse_dates`와 함께 사용하면 이 형식에 따라 날짜를 파싱합니다. 더 복잡한 경우에는 `object`로 읽어 들인 다음 필요에 따라 [`to_datetime()`](https://pandas.pydata.org/docs/reference/api/pandas.to_datetime.html#pandas.to_datetime "(pandasref에서)")을 적용하세요.
+**date_format : str 또는 열 -> 형식의 딕셔너리, 기본값 `None`**
+  `parse_dates`와 함께 사용하면 이 형식에 따라 날짜를 파싱합니다. 더 복잡한 경우에는 `object`로 읽어 들인 다음 필요에 따라 [`to_datetime()`](../reference/api/pandas.to_datetime.md#pandas.to_datetime "pandas.to_datetime")을 적용하세요.
 
   버전 2.0.0에 추가.
 
-**dayfirstboolean, 기본값 `False`**
+**dayfirst : boolean, 기본값 `False`**
   DD/MM 형식의 날짜, 국제 및 유럽 형식.
 
-**cache_datesboolean, 기본값 True**
+**cache_dates : boolean, 기본값 True**
   True이면 변환된 고유 날짜의 캐시를 사용해 datetime 변환을 적용합니다. 중복된 날짜 문자열, 특히 시간대 오프셋이 있는 문자열을 파싱할 때 속도가 크게 향상될 수 있습니다.
 
 #### 반복
 
-**iteratorboolean, 기본값 `False`**
+**iterator : boolean, 기본값 `False`**
   반복하거나 `get_chunk()`로 청크를 가져오기 위한 `TextFileReader` 객체를 반환합니다.
 
-**chunksizeint, 기본값 `None`**
+**chunksize : int, 기본값 `None`**
   반복을 위한 `TextFileReader` 객체를 반환합니다. 아래의 [반복과 청크](#io-chunking)를 참고하세요.
 
 #### 따옴표, 압축, 파일 형식
 
-**compression{`'infer'`, `'gzip'`, `'bz2'`, `'zip'`, `'xz'`, `'zstd'`, `None`, `dict`}, 기본값 `'infer'`**
+**compression : {`'infer'`, `'gzip'`, `'bz2'`, `'zip'`, `'xz'`, `'zstd'`, `None`, `dict`}, 기본값 `'infer'`**
   디스크에 있는 데이터를 즉석에서 압축 해제하기 위한 것입니다. ‘infer’이면 `filepath_or_buffer`가 각각 ‘.gz’, ‘.bz2’, ‘.zip’, ‘.xz’, ‘.zst’로 끝나는 경로 유사 객체일 때 gzip, bz2, zip, xz, zstandard를 사용하고, 그렇지 않으면 압축을 해제하지 않습니다. ‘zip’을 사용하면 ZIP 파일에 읽을 데이터 파일이 하나만 들어 있어야 합니다. 압축을 해제하지 않으려면 `None`으로 설정하세요. `'method'` 키를 {`'zip'`, `'gzip'`, `'bz2'`, `'zstd'`} 중 하나로 설정한 딕셔너리일 수도 있으며, 다른 키-값 쌍은 `zipfile.ZipFile`, `gzip.GzipFile`, `bz2.BZ2File`, `zstandard.ZstdDecompressor`로 전달됩니다. 예를 들어 더 빠르게 압축하고 재현 가능한 gzip 아카이브를 만들려면 `compression={'method': 'gzip', 'compresslevel': 1, 'mtime': 1}`을 전달할 수 있습니다.
 
-**thousandsstr, 기본값 `None`**
+**thousands : str, 기본값 `None`**
   천 단위 구분자입니다.
 
-**decimalstr, 기본값 `'.'`**
+**decimal : str, 기본값 `'.'`**
   소수점으로 인식할 문자입니다. 예를 들어 유럽 데이터에는 `','`를 사용합니다.
 
-**float_precisionstring, 기본값 None**
+**float_precision : string, 기본값 None**
   C 엔진이 부동소수점 값에 사용할 변환기를 지정합니다. 옵션은 일반 변환기를 뜻하는 `None`, 고정밀 변환기를 뜻하는 `high`, 왕복 변환기를 뜻하는 `round_trip`입니다.
 
-**lineterminatorstr(길이 1), 기본값 `None`**
+**lineterminator : str(길이 1), 기본값 `None`**
   파일을 줄로 나누는 문자입니다. C 파서에서만 유효합니다.
 
-**quotecharstr(길이 1)**
+**quotechar : str(길이 1)**
   따옴표로 묶인 항목의 시작과 끝을 나타내는 데 사용하는 문자입니다. 따옴표로 묶인 항목에는 구분자가 들어갈 수 있으며 이는 무시됩니다.
 
-**quotingint 또는 `csv.QUOTE_*` 인스턴스, 기본값 `0`**
+**quoting : int 또는 `csv.QUOTE_*` 인스턴스, 기본값 `0`**
   `csv.QUOTE_*` 상수에 따라 필드의 따옴표 처리 동작을 제어합니다. `QUOTE_MINIMAL`(0), `QUOTE_ALL`(1), `QUOTE_NONNUMERIC`(2), `QUOTE_NONE`(3) 중 하나를 사용하세요.
 
-**doublequoteboolean, 기본값 `True`**
+**doublequote : boolean, 기본값 `True`**
   `quotechar`를 지정하고 `quoting`이 `QUOTE_NONE`이 아닐 때, 필드 **안에** 연속된 두 개의 `quotechar` 요소를 하나의 `quotechar` 요소로 해석할지 나타냅니다.
 
-**escapecharstr(길이 1), 기본값 `None`**
+**escapechar : str(길이 1), 기본값 `None`**
   따옴표 처리가 `QUOTE_NONE`일 때 구분자를 이스케이프하는 데 사용하는 한 글자 문자열입니다.
 
-**commentstr, 기본값 `None`**
+**comment : str, 기본값 `None`**
   줄의 나머지를 파싱하지 않아야 함을 나타냅니다. 줄의 시작에 있으면 그 줄 전체를 무시합니다. 이 매개변수는 한 글자여야 합니다. (`skip_blank_lines=True`인 한) 빈 줄과 마찬가지로, 완전히 주석 처리된 줄은 `header` 매개변수에서는 무시되지만 `skiprows`에서는 무시되지 않습니다. 예를 들어 `comment='#'`이면, ‘#empty\na,b,c\n1,2,3’을 `header=0`으로 파싱하면 ‘a,b,c’가 머리글로 처리됩니다.
 
-**encodingstr, 기본값 `None`**
+**encoding : str, 기본값 `None`**
   읽거나 쓸 때 UTF에 사용할 인코딩입니다(예: `'utf-8'`). [Python 표준 인코딩 목록](https://docs.python.org/3/library/codecs.html#standard-encodings).
 
-**dialectstr 또는 [`csv.Dialect`](../../python/library/csv.md#csv.Dialect "(in Python v3.15)") 인스턴스, 기본값 `None`**
+**dialect : str 또는 [`csv.Dialect`](../../python/library/csv.md#csv.Dialect "(in Python v3.15)") 인스턴스, 기본값 `None`**
   이 매개변수를 제공하면 다음 매개변수의 값(기본값이든 아니든)을 재정의합니다: `delimiter`, `doublequote`, `escapechar`, `skipinitialspace`, `quotechar`, `quoting`. 값을 재정의해야 하면 ParserWarning이 발생합니다. 자세한 내용은 [`csv.Dialect`](../../python/library/csv.md#csv.Dialect "(in Python v3.15)") 문서를 참고하세요.
 
 #### 오류 처리
 
-**on_bad_lines(‘error’, ‘warn’, ‘skip’), 기본값 ‘error’**
+**on_bad_lines : (‘error’, ‘warn’, ‘skip’), 기본값 ‘error’**
   잘못된 줄(필드가 너무 많은 줄)을 만났을 때 할 일을 지정합니다. 허용되는 값은 다음과 같습니다.
 
   - ‘error’, 잘못된 줄을 만나면 ParserError를 발생시킵니다.
@@ -305,7 +305,7 @@ dtype: object
 
 다행히 pandas는 열에 `dtype`이 하나만 있도록 보장하는 방법을 둘 이상 제공합니다. 이러한 개념에 익숙하지 않다면 dtype에 관해서는 [여기](basics.md#basics-dtypes)를, pandas의 `object` 변환에 관해서는 [여기](basics.md#basics-object-conversion)를 참고하세요.
 
-예를 들어 [`read_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv "(pandasref에서)")의 `converters` 인수를 사용할 수 있습니다.
+예를 들어 [`read_csv()`](../reference/api/pandas.read_csv.md#pandas.read_csv "pandas.read_csv")의 `converters` 인수를 사용할 수 있습니다.
 
 ```ipython
 In [17]: data = "col_1\n1\n2\n'A'\n4.22"
@@ -327,7 +327,7 @@ col_1
 Name: count, dtype: int64
 ```
 
-또는 데이터를 읽어 들인 뒤 [`to_numeric()`](https://pandas.pydata.org/docs/reference/api/pandas.to_numeric.html#pandas.to_numeric "(pandasref에서)") 함수를 사용해 dtype을 강제 변환할 수 있습니다.
+또는 데이터를 읽어 들인 뒤 [`to_numeric()`](../reference/api/pandas.to_numeric.md#pandas.to_numeric "pandas.to_numeric") 함수를 사용해 dtype을 강제 변환할 수 있습니다.
 
 ```ipython
 In [21]: df2 = pd.read_csv(StringIO(data))
@@ -351,7 +351,7 @@ Name: count, dtype: int64
 
 이는 유효하게 파싱되는 것을 모두 부동소수점으로 변환하고, 유효하지 않은 것은 `NaN`으로 남깁니다.
 
-결국 섞인 dtype이 들어 있는 열을 어떻게 읽어 들일지는 구체적인 필요에 따라 다릅니다. 위의 경우 비정상 데이터를 `NaN`으로 만들고 싶다면 [`to_numeric()`](https://pandas.pydata.org/docs/reference/api/pandas.to_numeric.html#pandas.to_numeric "(pandasref에서)")이 아마 가장 좋은 선택입니다. 그러나 타입에 관계없이 모든 데이터를 강제 변환하고 싶다면 [`read_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv "(pandasref에서)")의 `converters` 인수를 사용해 볼 만합니다.
+결국 섞인 dtype이 들어 있는 열을 어떻게 읽어 들일지는 구체적인 필요에 따라 다릅니다. 위의 경우 비정상 데이터를 `NaN`으로 만들고 싶다면 [`to_numeric()`](../reference/api/pandas.to_numeric.md#pandas.to_numeric "pandas.to_numeric")이 아마 가장 좋은 선택입니다. 그러나 타입에 관계없이 모든 데이터를 강제 변환하고 싶다면 [`read_csv()`](../reference/api/pandas.read_csv.md#pandas.read_csv "pandas.read_csv")의 `converters` 인수를 사용해 볼 만합니다.
 
 참고
 
@@ -507,9 +507,9 @@ Name: col3, dtype: category
 Categories (3, int64): [1, 2, 3]
 ```
 
-값이 모두 숫자나 불리언으로 파싱되지는 않는 열은 문자열 범주를 유지하며, [`to_datetime()`](https://pandas.pydata.org/docs/reference/api/pandas.to_datetime.html#pandas.to_datetime "(pandasref에서)") 같은 명시적인 변환기로 변환할 수 있습니다.
+값이 모두 숫자나 불리언으로 파싱되지는 않는 열은 문자열 범주를 유지하며, [`to_datetime()`](../reference/api/pandas.to_datetime.md#pandas.to_datetime "pandas.to_datetime") 같은 명시적인 변환기로 변환할 수 있습니다.
 
-기본값이 아닌 `thousands`나 `decimal` 옵션으로 읽은 열도 문자열 범주를 유지합니다. 추론이 이러한 옵션을 알지 못하기 때문입니다. 이를 변환하기 전에 구분자를 제거하세요. `thousands="."`이면 [`to_numeric()`](https://pandas.pydata.org/docs/reference/api/pandas.to_numeric.html#pandas.to_numeric "(pandasref에서)")은 `"1.000"`을 `1000`이 아니라 `1.0`으로 읽습니다.
+기본값이 아닌 `thousands`나 `decimal` 옵션으로 읽은 열도 문자열 범주를 유지합니다. 추론이 이러한 옵션을 알지 못하기 때문입니다. 이를 변환하기 전에 구분자를 제거하세요. `thousands="."`이면 [`to_numeric()`](../reference/api/pandas.to_numeric.md#pandas.to_numeric "pandas.to_numeric")은 `"1.000"`을 `1000`이 아니라 `1.0`으로 읽습니다.
 
 `dtype`이 동종 `categories`(모두 숫자, 모두 datetime 등)를 가진 `CategoricalDtype`이면 변환이 자동으로 이루어집니다.
 
@@ -887,7 +887,7 @@ Out[100]:
 
 #### 날짜 열 지정하기
 
-날짜 시간 데이터를 더 쉽게 다룰 수 있도록 [`read_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv "(pandasref에서)")는 키워드 인수 `parse_dates`와 `date_format`을 사용해, 입력 텍스트 데이터를 `datetime` 객체로 바꿀 다양한 열과 날짜/시간 형식을 지정할 수 있게 합니다.
+날짜 시간 데이터를 더 쉽게 다룰 수 있도록 [`read_csv()`](../reference/api/pandas.read_csv.md#pandas.read_csv "pandas.read_csv")는 키워드 인수 `parse_dates`와 `date_format`을 사용해, 입력 텍스트 데이터를 `datetime` 객체로 바꿀 다양한 열과 날짜/시간 형식을 지정할 수 있게 합니다.
 
 가장 간단한 경우는 `parse_dates=True`를 전달하는 것입니다.
 
@@ -918,7 +918,7 @@ DatetimeIndex(['2009-01-01', '2009-01-02', '2009-01-03'],
 
 참고
 
-열이나 인덱스에 파싱할 수 없는 날짜가 있으면 열이나 인덱스 전체가 object 데이터 타입으로 변경 없이 반환됩니다. 표준이 아닌 날짜 시간 파싱에는 `pd.read_csv` 뒤에 [`to_datetime()`](https://pandas.pydata.org/docs/reference/api/pandas.to_datetime.html#pandas.to_datetime "(pandasref에서)")을 사용하세요.
+열이나 인덱스에 파싱할 수 없는 날짜가 있으면 열이나 인덱스 전체가 object 데이터 타입으로 변경 없이 반환됩니다. 표준이 아닌 날짜 시간 파싱에는 `pd.read_csv` 뒤에 [`to_datetime()`](../reference/api/pandas.to_datetime.md#pandas.to_datetime "pandas.to_datetime")을 사용하세요.
 
 참고
 
@@ -933,7 +933,7 @@ read_csv에는 iso8601 형식의 날짜 시간 문자열(예: “2000-01-01T00:0
 
 #### 시간대가 섞인 CSV 파싱하기
 
-pandas는 시간대가 섞인 열이나 인덱스를 기본적으로 나타낼 수 없습니다. CSV 파일에 시간대가 섞인 열이 있으면, `parse_dates`를 사용하더라도 기본 결과는 문자열을 담은 object dtype 열이 됩니다. 시간대가 섞인 값을 datetime 열로 파싱하려면 `object` dtype으로 읽어 들인 다음 `utc=True`로 [`to_datetime()`](https://pandas.pydata.org/docs/reference/api/pandas.to_datetime.html#pandas.to_datetime "(pandasref에서)")을 호출하세요.
+pandas는 시간대가 섞인 열이나 인덱스를 기본적으로 나타낼 수 없습니다. CSV 파일에 시간대가 섞인 열이 있으면, `parse_dates`를 사용하더라도 기본 결과는 문자열을 담은 object dtype 열이 됩니다. 시간대가 섞인 값을 datetime 열로 파싱하려면 `object` dtype으로 읽어 들인 다음 `utc=True`로 [`to_datetime()`](../reference/api/pandas.to_datetime.md#pandas.to_datetime "pandas.to_datetime")을 호출하세요.
 
 ```ipython
 In [105]: content = """\
@@ -1462,7 +1462,7 @@ Out[169]:
 
 ### 열 너비가 고정된 파일
 
-[`read_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv "(pandasref에서)")가 구분자로 나뉜 데이터를 읽는 반면, [`read_fwf()`](https://pandas.pydata.org/docs/reference/api/pandas.read_fwf.html#pandas.read_fwf "(pandasref에서)") 함수는 열 너비가 알려져 있고 고정된 데이터 파일을 다룹니다. `read_fwf`의 함수 매개변수는 대체로 `read_csv`와 같지만, 추가 매개변수가 두 개 있고 `delimiter` 매개변수의 용법이 다릅니다.
+[`read_csv()`](../reference/api/pandas.read_csv.md#pandas.read_csv "pandas.read_csv")가 구분자로 나뉜 데이터를 읽는 반면, [`read_fwf()`](https://pandas.pydata.org/docs/reference/api/pandas.read_fwf.html#pandas.read_fwf "(pandasref에서)") 함수는 열 너비가 알려져 있고 고정된 데이터 파일을 다룹니다. `read_fwf`의 함수 매개변수는 대체로 `read_csv`와 같지만, 추가 매개변수가 두 개 있고 `delimiter` 매개변수의 용법이 다릅니다.
 
 - `colspecs`: 각 줄의 고정 너비 필드의 범위를 반열린 구간(즉 [from, to[ )으로 나타내는 쌍(튜플)의 리스트입니다. 문자열 값 ‘infer’를 사용하면 파서가 데이터의 처음 100개 행에서 열 지정을 감지하도록 지시할 수 있습니다. 지정하지 않으면 기본 동작은 추론하는 것입니다.
 - `widths`: 구간이 연속적이면 ‘colspecs’ 대신 사용할 수 있는 필드 너비의 리스트입니다.
@@ -1740,7 +1740,7 @@ Out[208]:
 
 ### 여러 파일을 읽어 하나의 DataFrame 만들기
 
-여러 파일을 결합하려면 [`concat()`](https://pandas.pydata.org/docs/reference/api/pandas.concat.html#pandas.concat "(pandasref에서)")을 사용하는 것이 가장 좋습니다. 예제는 [쿡북](cookbook.md#cookbook-csv-multiple-files)을 참고하세요.
+여러 파일을 결합하려면 [`concat()`](../reference/api/pandas.concat.md#pandas.concat "pandas.concat")을 사용하는 것이 가장 좋습니다. 예제는 [쿡북](cookbook.md#cookbook-csv-multiple-files)을 참고하세요.
 
 ### 파일을 청크 단위로 반복하기
 
@@ -1768,7 +1768,7 @@ Out[212]:
 9 -1.226825  0.769804 -1.281247 -0.727707
 ```
 
-[`read_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv "(pandasref에서)")에 `chunksize`를 지정하고 컨텍스트 관리자로 사용하면, 반환값은 `TextFileReader` 타입의 이터러블 객체입니다.
+[`read_csv()`](../reference/api/pandas.read_csv.md#pandas.read_csv "pandas.read_csv")에 `chunksize`를 지정하고 컨텍스트 관리자로 사용하면, 반환값은 `TextFileReader` 타입의 이터러블 객체입니다.
 
 ```ipython
 In [213]: with pd.read_csv("tmp.csv", chunksize=4) as reader:
@@ -1776,7 +1776,7 @@ In [213]: with pd.read_csv("tmp.csv", chunksize=4) as reader:
    .....:     for chunk in reader:
    .....:         print(chunk)
    .....: 
-<pandas.io.parsers.readers.TextFileReader object at 0x7fee7abc7750>
+<pandas.io.parsers.readers.TextFileReader object at 0x7f1d213af9d0>
           0         1         2         3
 0 -1.294524  0.413738  0.276662 -0.472035
 1 -0.013960 -0.362543 -0.006154 -0.923061
@@ -1834,7 +1834,7 @@ pandas는 가능하면 C 파서(`engine='c'`로 지정)를 사용하지만, C가
 
 버전 3.1.0에 추가.
 
-C 엔진으로 큰 파일을 읽을 때 [`read_csv()`](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html#pandas.read_csv "(pandasref에서)")는 파일을 청크로 나누어 여러 스레드에서 파싱하며, 이로써 읽기 속도가 상당히 빨라질 수 있습니다. 다음 조건이 모두 성립하면 자동으로 그렇게 합니다.
+C 엔진으로 큰 파일을 읽을 때 [`read_csv()`](../reference/api/pandas.read_csv.md#pandas.read_csv "pandas.read_csv")는 파일을 청크로 나누어 여러 스레드에서 파싱하며, 이로써 읽기 속도가 상당히 빨라질 수 있습니다. 다음 조건이 모두 성립하면 자동으로 그렇게 합니다.
 
 - `filepath_or_buffer`가 압축되지 않은 로컬 파일 경로임
 - C 엔진을 사용함(기본값)
@@ -2184,10 +2184,10 @@ JSON 문자열을 pandas 객체로 읽을 때는 여러 매개변수를 사용�
 - `convert_axes`: 불리언, 축을 적절한 dtype으로 변환하려고 시도함, 기본값은 `True`
 - `convert_dates`: 날짜로 파싱할 열의 리스트. `True`이면 날짜와 비슷한 열을 파싱하려고 시도함, 기본값은 `True`.
 
-  버전 3.1.0부터 폐지됨: 타입 변환을 끄려면 `dtype=False`를 전달하고, 또는 읽은 뒤 [`to_datetime()`](https://pandas.pydata.org/docs/reference/api/pandas.to_datetime.html#pandas.to_datetime "(pandasref에서)")으로 날짜 열을 파싱하세요.
+  버전 3.1.0부터 폐지됨: 타입 변환을 끄려면 `dtype=False`를 전달하고, 또는 읽은 뒤 [`to_datetime()`](../reference/api/pandas.to_datetime.md#pandas.to_datetime "pandas.to_datetime")으로 날짜 열을 파싱하세요.
 - `keep_default_dates`: 불리언, 기본값 `True`. 날짜를 파싱하는 경우 기본 날짜 유사 열을 파싱합니다.
 
-  버전 3.1.0부터 폐지됨: 타입 변환을 끄려면 `dtype=False`를 전달하고, 또는 읽은 뒤 [`to_datetime()`](https://pandas.pydata.org/docs/reference/api/pandas.to_datetime.html#pandas.to_datetime "(pandasref에서)")으로 날짜 열을 파싱하세요.
+  버전 3.1.0부터 폐지됨: 타입 변환을 끄려면 `dtype=False`를 전달하고, 또는 읽은 뒤 [`to_datetime()`](../reference/api/pandas.to_datetime.md#pandas.to_datetime "pandas.to_datetime")으로 날짜 열을 파싱하세요.
 - `precise_float`: 불리언, 기본값 `False`. 문자열을 배정밀도 값으로 디코딩할 때 정밀도가 더 높은 함수(strtod)를 사용하려면 설정하세요. 기본값(`False`)은 빠르지만 덜 정밀한 내장 기능을 사용합니다.
 - `date_unit`: 문자열, 날짜를 변환할 때 감지할 타임스탬프 단위. 기본값 None. 기본적으로 타임스탬프 정밀도를 감지하며, 이를 원하지 않으면 ‘s’, ‘ms’, ‘us’, ‘ns’ 중 하나를 전달해 타임스탬프 정밀도를 각각 초, 밀리초, 마이크로초, 나노초로 강제하세요.
 - `lines`: 파일을 한 줄에 json 객체 하나씩으로 읽습니다.
@@ -2712,7 +2712,7 @@ qux          category
 dtype: object
 ```
 
-[`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)")의 이름으로 쓰인 리터럴 문자열 ‘index’는 왕복할 수 없으며, [`MultiIndex`](https://pandas.pydata.org/docs/reference/api/pandas.MultiIndex.html#pandas.MultiIndex "(pandasref에서)") 안에서 `'level_'`로 시작하는 이름도 마찬가지라는 점에 유의하세요. 이들은 [`DataFrame.to_json()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_json.html#pandas.DataFrame.to_json "(pandasref에서)")에서 결측값을 나타내는 데 기본적으로 사용되며, 이후 읽을 때 의도를 구별할 수 없습니다.
+[`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index")의 이름으로 쓰인 리터럴 문자열 ‘index’는 왕복할 수 없으며, [`MultiIndex`](../reference/api/pandas.MultiIndex.md#pandas.MultiIndex "pandas.MultiIndex") 안에서 `'level_'`로 시작하는 이름도 마찬가지라는 점에 유의하세요. 이들은 [`DataFrame.to_json()`](../reference/api/pandas.DataFrame.to_json.md#pandas.DataFrame.to_json "pandas.DataFrame.to_json")에서 결측값을 나타내는 데 기본적으로 사용되며, 이후 읽을 때 의도를 구별할 수 없습니다.
 
 ```ipython
 In [310]: df.index.name = "index"
@@ -4010,7 +4010,7 @@ In [402]: print(geom_df.to_xml(stylesheet=StringIO(xsl)))
 
 ## Excel 파일
 
-[`read_excel()`](https://pandas.pydata.org/docs/reference/api/pandas.read_excel.html#pandas.read_excel "(pandasref에서)") 메서드는 `openpyxl` Python 모듈을 사용해 Excel 2007 이상(`.xlsx`) 파일을 읽을 수 있습니다. Excel 2003(`.xls`)과 바이너리 Excel(`.xlsb`) 파일은 [calamine](#io-calamine) 엔진으로 읽을 수 있으며, 이 엔진은 다른 모든 Excel 형식도 지원합니다. [`to_excel()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_excel.html#pandas.DataFrame.to_excel "(pandasref에서)") 인스턴스 메서드는 `DataFrame`을 Excel로 저장하는 데 사용합니다. 일반적으로 의미는 [csv](#io-read-csv-table) 데이터를 다루는 것과 비슷합니다. 몇 가지 고급 전략은 [쿡북](cookbook.md#cookbook-excel)을 참고하세요.
+[`read_excel()`](../reference/api/pandas.read_excel.md#pandas.read_excel "pandas.read_excel") 메서드는 `openpyxl` Python 모듈을 사용해 Excel 2007 이상(`.xlsx`) 파일을 읽을 수 있습니다. Excel 2003(`.xls`)과 바이너리 Excel(`.xlsb`) 파일은 [calamine](#io-calamine) 엔진으로 읽을 수 있으며, 이 엔진은 다른 모든 Excel 형식도 지원합니다. [`to_excel()`](../reference/api/pandas.DataFrame.to_excel.md#pandas.DataFrame.to_excel "pandas.DataFrame.to_excel") 인스턴스 메서드는 `DataFrame`을 Excel로 저장하는 데 사용합니다. 일반적으로 의미는 [csv](#io-read-csv-table) 데이터를 다루는 것과 비슷합니다. 몇 가지 고급 전략은 [쿡북](cookbook.md#cookbook-excel)을 참고하세요.
 
 참고
 
@@ -4205,7 +4205,7 @@ b    c     3  7
 
 참고
 
-`MultiIndex` 열이 있는 `DataFrame`을 [`to_excel()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_excel.html#pandas.DataFrame.to_excel "(pandasref에서)")로 쓰면, 인덱스 이름을 담은 행(인덱스에 이름이 없으면 빈 행)이 항상 머리글 행과 데이터 사이에 삽입됩니다. 이로써 형식이 모호하지 않게 되며, `read_excel`은 `header`가 둘 이상의 행 리스트이고 `index_col`이 주어지면 이 레이아웃을 가정합니다. 즉 마지막 머리글 행 다음 행에서 `index_col` 밖의 셀이 모두 비어 있으면, 그 행을 데이터가 아니라 인덱스 이름으로 해석합니다. 따라서 pandas가 쓰지 않았고 이 구분 행이 없는 스프레드시트는, 첫 번째 데이터 행이 인덱스 열에만 값이 있으면 그 행을 인덱스 이름으로 잃게 됩니다. 파서가 두 레이아웃을 구별할 방법은 없습니다. 파일에 구분 행이 없다면 `index_col` 없이 읽은 다음 결과 열에 [`set_index()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.set_index.html#pandas.DataFrame.set_index "(pandasref에서)")를 호출하세요.
+`MultiIndex` 열이 있는 `DataFrame`을 [`to_excel()`](../reference/api/pandas.DataFrame.to_excel.md#pandas.DataFrame.to_excel "pandas.DataFrame.to_excel")로 쓰면, 인덱스 이름을 담은 행(인덱스에 이름이 없으면 빈 행)이 항상 머리글 행과 데이터 사이에 삽입됩니다. 이로써 형식이 모호하지 않게 되며, `read_excel`은 `header`가 둘 이상의 행 리스트이고 `index_col`이 주어지면 이 레이아웃을 가정합니다. 즉 마지막 머리글 행 다음 행에서 `index_col` 밖의 셀이 모두 비어 있으면, 그 행을 데이터가 아니라 인덱스 이름으로 해석합니다. 따라서 pandas가 쓰지 않았고 이 구분 행이 없는 스프레드시트는, 첫 번째 데이터 행이 인덱스 열에만 값이 있으면 그 행을 인덱스 이름으로 잃게 됩니다. 파서가 두 레이아웃을 구별할 방법은 없습니다. 파일에 구분 행이 없다면 `index_col` 없이 읽은 다음 결과 열에 [`set_index()`](../reference/api/pandas.DataFrame.set_index.md#pandas.DataFrame.set_index "pandas.DataFrame.set_index")를 호출하세요.
 
 `index_col`에 지정한 열의 결측값은 `merged_cells=True`인 `to_excel`과 왕복할 수 있도록 앞으로 채워집니다. 결측값을 앞으로 채우지 않으려면 `index_col` 대신 데이터를 읽은 뒤 `set_index`를 사용하세요.
 
@@ -4384,7 +4384,7 @@ df.style.map_index(lambda x: css).map_index(lambda x: css, axis=1).to_excel("myf
 
 [Excel files](#excel-files)의 io 메서드는 [odfpy](https://pypi.org/project/odfpy/) 모듈을 사용해 OpenDocument 스프레드시트를 읽고 쓰는 것도 지원합니다. OpenDocument 스프레드시트를 읽고 쓰는 의미와 기능은 `engine='odf'`를 사용해 [Excel files](#excel-files)로 할 수 있는 것과 같습니다. 선택적 의존성 ‘odfpy’를 설치해야 합니다.
 
-[`read_excel()`](https://pandas.pydata.org/docs/reference/api/pandas.read_excel.html#pandas.read_excel "(pandasref에서)") 메서드는 OpenDocument 스프레드시트를 읽을 수 있습니다
+[`read_excel()`](../reference/api/pandas.read_excel.md#pandas.read_excel "pandas.read_excel") 메서드는 OpenDocument 스프레드시트를 읽을 수 있습니다
 
 ```python
 # Returns a DataFrame
@@ -4400,7 +4400,7 @@ df.to_excel("path_to_file.ods", engine="odf")
 
 ## 바이너리 Excel(.xlsb) 파일
 
-[`read_excel()`](https://pandas.pydata.org/docs/reference/api/pandas.read_excel.html#pandas.read_excel "(pandasref에서)") 메서드는 [calamine](#io-calamine) 엔진을 사용해 바이너리 Excel 파일도 읽을 수 있습니다. 바이너리 Excel 파일을 읽는 의미와 기능은 [Excel files](#excel-files)로 할 수 있는 것과 대체로 같습니다.
+[`read_excel()`](../reference/api/pandas.read_excel.md#pandas.read_excel "pandas.read_excel") 메서드는 [calamine](#io-calamine) 엔진을 사용해 바이너리 Excel 파일도 읽을 수 있습니다. 바이너리 Excel 파일을 읽는 의미와 기능은 [Excel files](#excel-files)로 할 수 있는 것과 대체로 같습니다.
 
 ```python
 # Returns a DataFrame
@@ -4417,7 +4417,7 @@ pd.read_excel("path_to_file.xlsb", engine="calamine")
 
 ## Calamine(Excel과 ODS 파일)
 
-[`read_excel()`](https://pandas.pydata.org/docs/reference/api/pandas.read_excel.html#pandas.read_excel "(pandasref에서)") 메서드는 `python-calamine` 모듈을 사용해 Excel 파일(`.xlsx`, `.xlsm`, `.xls`, `.xlsb`)과 OpenDocument 스프레드시트(`.ods`)를 읽을 수 있습니다. 이 모듈은 Rust 라이브러리 [calamine](https://crates.io/crates/calamine)의 바인딩이며 대부분의 경우 다른 엔진보다 빠릅니다. 선택적 의존성 ‘python-calamine’을 설치해야 합니다.
+[`read_excel()`](../reference/api/pandas.read_excel.md#pandas.read_excel "pandas.read_excel") 메서드는 `python-calamine` 모듈을 사용해 Excel 파일(`.xlsx`, `.xlsm`, `.xls`, `.xlsb`)과 OpenDocument 스프레드시트(`.ods`)를 읽을 수 있습니다. 이 모듈은 Rust 라이브러리 [calamine](https://crates.io/crates/calamine)의 바인딩이며 대부분의 경우 다른 엔진보다 빠릅니다. 선택적 의존성 ‘python-calamine’을 설치해야 합니다.
 
 ```python
 # Returns a DataFrame
@@ -4512,11 +4512,11 @@ b    c     3  7
 
 경고
 
-[`read_pickle()`](https://pandas.pydata.org/docs/reference/api/pandas.read_pickle.html#pandas.read_pickle "(pandasref에서)")은 pandas의 현재 또는 이전 주 버전이 만든 피클에 대해서만 하위 호환성이 보장됩니다. 예를 들어 pandas 3.x.y에서 지원되는 가장 이른 피클은 2.0.0의 것입니다.
+[`read_pickle()`](../reference/api/pandas.read_pickle.md#pandas.read_pickle "pandas.read_pickle")은 pandas의 현재 또는 이전 주 버전이 만든 피클에 대해서만 하위 호환성이 보장됩니다. 예를 들어 pandas 3.x.y에서 지원되는 가장 이른 피클은 2.0.0의 것입니다.
 
 ### 압축된 pickle 파일
 
-[`read_pickle()`](https://pandas.pydata.org/docs/reference/api/pandas.read_pickle.html#pandas.read_pickle "(pandasref에서)"), [`DataFrame.to_pickle()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_pickle.html#pandas.DataFrame.to_pickle "(pandasref에서)"), [`Series.to_pickle()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.to_pickle.html#pandas.Series.to_pickle "(pandasref에서)")은 압축된 pickle 파일을 읽고 쓸 수 있습니다. 읽기와 쓰기에 `gzip`, `bz2`, `xz`, `zstd` 압축 타입이 지원됩니다. `zip` 파일 형식은 읽기만 지원하며, 읽을 데이터 파일이 하나만 들어 있어야 합니다.
+[`read_pickle()`](../reference/api/pandas.read_pickle.md#pandas.read_pickle "pandas.read_pickle"), [`DataFrame.to_pickle()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_pickle.html#pandas.DataFrame.to_pickle "(pandasref에서)"), [`Series.to_pickle()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.to_pickle.html#pandas.Series.to_pickle "(pandasref에서)")은 압축된 pickle 파일을 읽고 쓸 수 있습니다. 읽기와 쓰기에 `gzip`, `bz2`, `xz`, `zstd` 압축 타입이 지원됩니다. `zip` 파일 형식은 읽기만 지원하며, 읽을 데이터 파일이 하나만 들어 있어야 합니다.
 
 압축 타입은 명시적 매개변수로 지정하거나 파일 확장자에서 추론할 수 있습니다. ‘infer’이면 파일 이름이 각각 `'.gz'`, `'.bz2'`, `'.zip'`, `'.xz'`, `'.zst'`로 끝날 때 `gzip`, `bz2`, `zip`, `xz`, `zstd`를 사용합니다.
 
@@ -4658,7 +4658,7 @@ pandas의 `msgpack` 지원은 버전 1.0.0에서 제거되었습니다. 대신 [
 
 ## HDF5(PyTables)
 
-`HDFStore`는 훌륭한 [PyTables](https://www.pytables.org/) 라이브러리를 사용해 고성능 HDF5 형식으로 pandas를 읽고 쓰는 딕셔너리 유사 객체입니다. 몇 가지 고급 전략은 [쿡북](cookbook.md#cookbook-hdf)을 참고하세요
+`HDFStore`는 훌륭한 [PyTables](https://www.pytables.org/) 라이브러리를 사용해 고성능 HDF5 형식으로 pandas를 읽고 쓰는 딕셔너리형 객체입니다. 몇 가지 고급 전략은 [쿡북](cookbook.md#cookbook-hdf)을 참고하세요
 
 참고
 
@@ -4779,9 +4779,9 @@ Out[451]:
 
 `append=True`는 [table 형식](#io-hdf5-table)에서만 동작합니다. 기본 형식은 `fixed`이며, 이 형식은 더 빠르지만 덧붙이거나 쿼리할 수 없습니다. 기존 `fixed` 형식 객체에 `append=True`로 `to_hdf`를 호출하면 `ValueError`가 발생합니다. 나중에 덧붙일 생각이라면 `format="table"`을 전달하세요(또는 `pd.set_option("io.hdf.default_format", "table")`을 설정하세요). 덧붙일 때마다 기존 테이블과 정확히 같은 열을 같은 순서로 사용해야 합니다.
 
-HDFStore는 기본적으로 모두 결측인 행을 삭제하지 않습니다. 쓰기 전에 모두 NaN인 행을 삭제하려면 [`to_hdf()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_hdf.html#pandas.DataFrame.to_hdf "(pandasref에서)")를 호출하기 전에 [`DataFrame.dropna()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.dropna.html#pandas.DataFrame.dropna "(pandasref에서)")를 사용하세요.
+HDFStore는 기본적으로 모두 결측인 행을 삭제하지 않습니다. 쓰기 전에 모두 NaN인 행을 삭제하려면 [`to_hdf()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_hdf.html#pandas.DataFrame.to_hdf "(pandasref에서)")를 호출하기 전에 [`DataFrame.dropna()`](../reference/api/pandas.DataFrame.dropna.md#pandas.DataFrame.dropna "pandas.DataFrame.dropna")를 사용하세요.
 
-버전 3.1.0부터 폐지됨: [`to_hdf()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_hdf.html#pandas.DataFrame.to_hdf "(pandasref에서)"), [`HDFStore.put()`](https://pandas.pydata.org/docs/reference/api/pandas.HDFStore.put.html#pandas.HDFStore.put "(pandasref에서)"), [`HDFStore.append()`](https://pandas.pydata.org/docs/reference/api/pandas.HDFStore.append.html#pandas.HDFStore.append "(pandasref에서)"), [`HDFStore.append_to_multiple()`](https://pandas.pydata.org/docs/reference/api/pandas.HDFStore.append_to_multiple.html#pandas.HDFStore.append_to_multiple "(pandasref에서)")의 `dropna` 키워드와 `io.hdf.dropna_table` 옵션은 사용 중단되었습니다. 대신 쓰기 전에 [`DataFrame.dropna()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.dropna.html#pandas.DataFrame.dropna "(pandasref에서)")를 사용하세요.
+버전 3.1.0부터 폐지됨: [`to_hdf()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_hdf.html#pandas.DataFrame.to_hdf "(pandasref에서)"), [`HDFStore.put()`](https://pandas.pydata.org/docs/reference/api/pandas.HDFStore.put.html#pandas.HDFStore.put "(pandasref에서)"), [`HDFStore.append()`](https://pandas.pydata.org/docs/reference/api/pandas.HDFStore.append.html#pandas.HDFStore.append "(pandasref에서)"), [`HDFStore.append_to_multiple()`](https://pandas.pydata.org/docs/reference/api/pandas.HDFStore.append_to_multiple.html#pandas.HDFStore.append_to_multiple "(pandasref에서)")의 `dropna` 키워드와 `io.hdf.dropna_table` 옵션은 사용 중단되었습니다. 대신 쓰기 전에 [`DataFrame.dropna()`](../reference/api/pandas.DataFrame.dropna.md#pandas.DataFrame.dropna "pandas.DataFrame.dropna")를 사용하세요.
 
 ```ipython
 In [452]: df_with_missing = pd.DataFrame(
@@ -5977,7 +5977,7 @@ ptrepack --chunkshape=auto --propindexes --complevel=9 --complib=blosc in.h5 out
 
 `unicode` 열은 지원되지 않으며 **실패합니다**.
 
-여러 확장 dtype은 DataFrame 열이나 Series 값으로 지원되지 않으며 쓸 때 [`NotImplementedError`](../../python/builtins/exceptions.md#NotImplementedError "(in Python v3.15)")가 발생합니다. 특히 [`IntervalDtype`](https://pandas.pydata.org/docs/reference/api/pandas.IntervalDtype.html#pandas.IntervalDtype "(pandasref에서)"), [`SparseDtype`](https://pandas.pydata.org/docs/reference/api/pandas.SparseDtype.html#pandas.SparseDtype "(pandasref에서)"), 널 허용 정수/부동소수점/불리언 dtype(`Int8`, `Float64`, `boolean`, …)은 저장할 수 없습니다. 쓰기 전에 이러한 열을 NumPy dtype으로 변환하세요(예: `df["col"] = df["col"].astype("float64")`). 이 dtype들을 행 [`Index`](https://pandas.pydata.org/docs/reference/api/pandas.Index.html#pandas.Index "(pandasref에서)")로 사용할 때도 같은 제한이 적용됩니다. 인덱스가 이 dtype 중 하나인 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")나 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")도 마찬가지로 쓸 수 없습니다.
+여러 확장 dtype은 DataFrame 열이나 Series 값으로 지원되지 않으며 쓸 때 [`NotImplementedError`](../../python/builtins/exceptions.md#NotImplementedError "(in Python v3.15)")가 발생합니다. 특히 [`IntervalDtype`](https://pandas.pydata.org/docs/reference/api/pandas.IntervalDtype.html#pandas.IntervalDtype "(pandasref에서)"), [`SparseDtype`](https://pandas.pydata.org/docs/reference/api/pandas.SparseDtype.html#pandas.SparseDtype "(pandasref에서)"), 널 허용 정수/부동소수점/불리언 dtype(`Int8`, `Float64`, `boolean`, …)은 저장할 수 없습니다. 쓰기 전에 이러한 열을 NumPy dtype으로 변환하세요(예: `df["col"] = df["col"].astype("float64")`). 이 dtype들을 행 [`Index`](../reference/api/pandas.Index.md#pandas.Index "pandas.Index")로 사용할 때도 같은 제한이 적용됩니다. 인덱스가 이 dtype 중 하나인 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")나 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")도 마찬가지로 쓸 수 없습니다.
 
 #### 범주형 데이터
 
@@ -6364,7 +6364,7 @@ In [604]: df.to_parquet("test.parquet")
 
 예상치 못한 이 추가 열은 대상 테이블에 존재하지 않으므로, Amazon Redshift 같은 일부 데이터베이스는 이 때문에 파일을 거부합니다.
 
-쓸 때 데이터프레임의 인덱스를 생략하려면 [`to_parquet()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_parquet.html#pandas.DataFrame.to_parquet "(pandasref에서)")에 `index=False`를 전달하세요.
+쓸 때 데이터프레임의 인덱스를 생략하려면 [`to_parquet()`](../reference/api/pandas.DataFrame.to_parquet.md#pandas.DataFrame.to_parquet "pandas.DataFrame.to_parquet")에 `index=False`를 전달하세요.
 
 ```ipython
 In [605]: df.to_parquet("test.parquet", index=False)
@@ -6590,13 +6590,13 @@ SQLAlchemy가 설치되어 있지 않으면 SQLAlchemy 엔진, 연결, URI 문�
 |  |  |
 | --- | --- |
 | [`read_sql_table`](https://pandas.pydata.org/docs/reference/api/pandas.read_sql_table.html#pandas.read_sql_table "(pandasref에서)")(table_name, con[, schema, ...]) | SQL 데이터베이스 테이블을 DataFrame으로 읽습니다. |
-| [`read_sql_query`](https://pandas.pydata.org/docs/reference/api/pandas.read_sql_query.html#pandas.read_sql_query "(pandasref에서)")(sql, con[, index_col, ...]) | SQL 쿼리를 DataFrame으로 읽습니다. |
-| [`read_sql`](https://pandas.pydata.org/docs/reference/api/pandas.read_sql.html#pandas.read_sql "(pandasref에서)")(sql, con[, index_col, ...]) | SQL 쿼리나 데이터베이스 테이블을 DataFrame으로 읽습니다. |
-| [`DataFrame.to_sql`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_sql.html#pandas.DataFrame.to_sql "(pandasref에서)")(name, con, *[, schema, ...]) | DataFrame에 저장된 레코드를 SQL 데이터베이스에 씁니다. |
+| [`read_sql_query`](../reference/api/pandas.read_sql_query.md#pandas.read_sql_query "pandas.read_sql_query")(sql, con[, index_col, ...]) | SQL 쿼리를 DataFrame으로 읽습니다. |
+| [`read_sql`](../reference/api/pandas.read_sql.md#pandas.read_sql "pandas.read_sql")(sql, con[, index_col, ...]) | SQL 쿼리나 데이터베이스 테이블을 DataFrame으로 읽습니다. |
+| [`DataFrame.to_sql`](../reference/api/pandas.DataFrame.to_sql.md#pandas.DataFrame.to_sql "pandas.DataFrame.to_sql")(name, con, *[, schema, ...]) | DataFrame에 저장된 레코드를 SQL 데이터베이스에 씁니다. |
 
 참고
 
-[`read_sql()`](https://pandas.pydata.org/docs/reference/api/pandas.read_sql.html#pandas.read_sql "(pandasref에서)") 함수는 [`read_sql_table()`](https://pandas.pydata.org/docs/reference/api/pandas.read_sql_table.html#pandas.read_sql_table "(pandasref에서)")과 [`read_sql_query()`](https://pandas.pydata.org/docs/reference/api/pandas.read_sql_query.html#pandas.read_sql_query "(pandasref에서)")를 감싼 편의 래퍼이며(하위 호환성을 위한 것이기도 함), 제공된 입력(데이터베이스 테이블 이름 또는 sql 쿼리)에 따라 특정 함수에 위임합니다. 테이블 이름에 특수 문자가 있어도 따옴표로 묶을 필요가 없습니다.
+[`read_sql()`](../reference/api/pandas.read_sql.md#pandas.read_sql "pandas.read_sql") 함수는 [`read_sql_table()`](https://pandas.pydata.org/docs/reference/api/pandas.read_sql_table.html#pandas.read_sql_table "(pandasref에서)")과 [`read_sql_query()`](../reference/api/pandas.read_sql_query.md#pandas.read_sql_query "pandas.read_sql_query")를 감싼 편의 래퍼이며(하위 호환성을 위한 것이기도 함), 제공된 입력(데이터베이스 테이블 이름 또는 sql 쿼리)에 따라 특정 함수에 위임합니다. 테이블 이름에 특수 문자가 있어도 따옴표로 묶을 필요가 없습니다.
 
 다음 예제에서는 [SQlite](https://www.sqlite.org/index.html) SQL 데이터베이스 엔진을 사용합니다. 데이터가 “메모리”에 저장되는 임시 SQLite 데이터베이스를 사용할 수 있습니다.
 
@@ -6632,7 +6632,7 @@ with engine.connect() as conn, conn.begin():
 
 ### DataFrame 쓰기
 
-다음 데이터가 `DataFrame` `data`에 있다고 가정하면, [`to_sql()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_sql.html#pandas.DataFrame.to_sql "(pandasref에서)")을 사용해 데이터베이스에 삽입할 수 있습니다.
+다음 데이터가 `DataFrame` `data`에 있다고 가정하면, [`to_sql()`](../reference/api/pandas.DataFrame.to_sql.md#pandas.DataFrame.to_sql "pandas.DataFrame.to_sql")을 사용해 데이터베이스에 삽입할 수 있습니다.
 
 | id | Date | Col_1 | Col_2 | Col_3 |
 | --- | --- | --- | --- | --- |
@@ -6703,7 +6703,7 @@ Out[624]: 3
 
 작성 시점에는 구현되어 있지 않지만 이론적으로는 가능합니다
 
-DataFrame의 수명 주기 전체에서 데이터베이스 타입을 최대한 보존하는 데 관심이 있다면 [`read_sql()`](https://pandas.pydata.org/docs/reference/api/pandas.read_sql.html#pandas.read_sql "(pandasref에서)")의 `dtype_backend="pyarrow"` 인수를 활용하는 것이 좋습니다
+DataFrame의 수명 주기 전체에서 데이터베이스 타입을 최대한 보존하는 데 관심이 있다면 [`read_sql()`](../reference/api/pandas.read_sql.md#pandas.read_sql "pandas.read_sql")의 `dtype_backend="pyarrow"` 인수를 활용하는 것이 좋습니다
 
 ```ipython
 # for roundtripping
@@ -6713,7 +6713,7 @@ with pg_dbapi.connect(uri) as conn:
 
 이렇게 하면 데이터가 전통적인 pandas/NumPy 타입 시스템으로 변환되지 않습니다. 이 타입 시스템은 SQL 타입을 왕복이 불가능한 방식으로 변환하는 경우가 많습니다.
 
-ADBC 드라이버를 사용할 수 없는 경우 [`to_sql()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_sql.html#pandas.DataFrame.to_sql "(pandasref에서)")은 데이터의 dtype에 기반해 데이터를 적절한 SQL 데이터 타입에 대응시키려고 합니다. dtype이 `object`인 열이 있으면 pandas는 데이터 타입을 추론하려고 합니다.
+ADBC 드라이버를 사용할 수 없는 경우 [`to_sql()`](../reference/api/pandas.DataFrame.to_sql.md#pandas.DataFrame.to_sql "pandas.DataFrame.to_sql")은 데이터의 dtype에 기반해 데이터를 적절한 SQL 데이터 타입에 대응시키려고 합니다. dtype이 `object`인 열이 있으면 pandas는 데이터 타입을 추론하려고 합니다.
 
 `dtype` 인수를 사용해 열의 원하는 SQL 타입을 지정하면 언제든지 기본 타입을 재정의할 수 있습니다. 이 인수에는 열 이름을 SQLAlchemy 타입(또는 sqlite3 대체 모드의 경우 문자열)에 대응시키는 딕셔너리가 필요합니다. 예를 들어 문자열 열에 기본 `Text` 타입 대신 sqlalchemy `String` 타입을 사용하도록 지정합니다.
 
@@ -6734,7 +6734,7 @@ Out[626]: 3
 
 ### 날짜 시간 데이터 타입
 
-ADBC나 SQLAlchemy를 사용하면 [`to_sql()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_sql.html#pandas.DataFrame.to_sql "(pandasref에서)")은 시간대 정보가 없거나 있는 datetime 데이터를 쓸 수 있습니다. 그러나 데이터베이스에 저장되는 결과 데이터는 궁극적으로 사용하는 데이터베이스 시스템이 datetime 데이터에 지원하는 데이터 타입에 달려 있습니다.
+ADBC나 SQLAlchemy를 사용하면 [`to_sql()`](../reference/api/pandas.DataFrame.to_sql.md#pandas.DataFrame.to_sql "pandas.DataFrame.to_sql")은 시간대 정보가 없거나 있는 datetime 데이터를 쓸 수 있습니다. 그러나 데이터베이스에 저장되는 결과 데이터는 궁극적으로 사용하는 데이터베이스 시스템이 datetime 데이터에 지원하는 데이터 타입에 달려 있습니다.
 
 다음 표는 몇몇 일반적인 데이터베이스에서 datetime 데이터에 지원되는 데이터 타입을 나열합니다. 다른 데이터베이스 방언에서는 datetime 데이터의 데이터 타입이 다를 수 있습니다.
 
@@ -6750,7 +6750,7 @@ ADBC나 SQLAlchemy를 사용하면 [`to_sql()`](https://pandas.pydata.org/docs/r
 
 참고
 
-Microsoft SQL Server와 pyodbc에서 `fast_executemany=True`로 [`to_sql()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_sql.html#pandas.DataFrame.to_sql "(pandasref에서)")을 사용하면, 로컬 임시 테이블(이름이 `#`으로 시작하는 테이블)에 쓸 때 datetime 정밀도가 손실될 수 있습니다. 이 코드 경로는 매개변수를 배열로 바인딩하고 ODBC 드라이버가 임시 테이블의 열 타입을 추론하는 데 의존하는데, 드라이버가 임시 테이블에 대해서는 이를 할 수 없기 때문입니다. 기본(행별) 삽입 경로는 영향을 받지 않습니다.
+Microsoft SQL Server와 pyodbc에서 `fast_executemany=True`로 [`to_sql()`](../reference/api/pandas.DataFrame.to_sql.md#pandas.DataFrame.to_sql "pandas.DataFrame.to_sql")을 사용하면, 로컬 임시 테이블(이름이 `#`으로 시작하는 테이블)에 쓸 때 datetime 정밀도가 손실될 수 있습니다. 이 코드 경로는 매개변수를 배열로 바인딩하고 ODBC 드라이버가 임시 테이블의 열 타입을 추론하는 데 의존하는데, 드라이버가 임시 테이블에 대해서는 이를 할 수 없기 때문입니다. 기본(행별) 삽입 경로는 영향을 받지 않습니다.
 
 SQL Server 임시 테이블에서 datetime 정밀도를 보존하려면 연결 문자열에 `UseFMTONLY=Yes`를 추가하세요.
 
@@ -6864,7 +6864,7 @@ Out[630]:
 2      2  63 2010-10-20     Z   5.73   True
 ```
 
-필요하면 형식 문자열이나 [`pandas.to_datetime()`](https://pandas.pydata.org/docs/reference/api/pandas.to_datetime.html#pandas.to_datetime "(pandasref에서)")에 전달할 인수의 딕셔너리를 명시적으로 지정할 수 있습니다.
+필요하면 형식 문자열이나 [`pandas.to_datetime()`](../reference/api/pandas.to_datetime.md#pandas.to_datetime "pandas.to_datetime")에 전달할 인수의 딕셔너리를 명시적으로 지정할 수 있습니다.
 
 ```python
 pd.read_sql_table("data", engine, parse_dates={"Date": "%Y-%m-%d"})
@@ -6879,7 +6879,7 @@ pd.read_sql_table(
 
 ### 스키마 지원
 
-[`read_sql_table()`](https://pandas.pydata.org/docs/reference/api/pandas.read_sql_table.html#pandas.read_sql_table "(pandasref에서)")과 [`to_sql()`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_sql.html#pandas.DataFrame.to_sql "(pandasref에서)") 함수의 `schema` 키워드를 통해 서로 다른 스키마에서 읽고 쓰는 것이 지원됩니다. 다만 이는 데이터베이스 종류에 따라 다르다는 점에 유의하세요(sqlite에는 스키마가 없습니다). 예를 들면 다음과 같습니다.
+[`read_sql_table()`](https://pandas.pydata.org/docs/reference/api/pandas.read_sql_table.html#pandas.read_sql_table "(pandasref에서)")과 [`to_sql()`](../reference/api/pandas.DataFrame.to_sql.md#pandas.DataFrame.to_sql "pandas.DataFrame.to_sql") 함수의 `schema` 키워드를 통해 서로 다른 스키마에서 읽고 쓰는 것이 지원됩니다. 다만 이는 데이터베이스 종류에 따라 다르다는 점에 유의하세요(sqlite에는 스키마가 없습니다). 예를 들면 다음과 같습니다.
 
 ```python
 df.to_sql(name="table", con=engine, schema="other_schema")
@@ -6888,7 +6888,7 @@ pd.read_sql_table("table", engine, schema="other_schema")
 
 ### 쿼리하기
 
-[`read_sql_query()`](https://pandas.pydata.org/docs/reference/api/pandas.read_sql_query.html#pandas.read_sql_query "(pandasref에서)") 함수에서 원시 SQL로 쿼리할 수 있습니다. 이 경우 데이터베이스에 적합한 SQL 변형을 사용해야 합니다. SQLAlchemy를 사용하면 데이터베이스에 구애받지 않는 SQLAlchemy 표현식 언어 구문을 전달할 수도 있습니다.
+[`read_sql_query()`](../reference/api/pandas.read_sql_query.md#pandas.read_sql_query "pandas.read_sql_query") 함수에서 원시 SQL로 쿼리할 수 있습니다. 이 경우 데이터베이스에 적합한 SQL 변형을 사용해야 합니다. SQLAlchemy를 사용하면 데이터베이스에 구애받지 않는 SQLAlchemy 표현식 언어 구문을 전달할 수도 있습니다.
 
 ```ipython
 In [631]: pd.read_sql_query("SELECT * FROM data", engine)
@@ -6908,7 +6908,7 @@ Out[632]:
 0  42     Y  -12.5
 ```
 
-[`read_sql_query()`](https://pandas.pydata.org/docs/reference/api/pandas.read_sql_query.html#pandas.read_sql_query "(pandasref에서)") 함수는 `chunksize` 인수를 지원합니다. 이를 지정하면 쿼리 결과의 청크를 순회하는 이터레이터를 반환합니다.
+[`read_sql_query()`](../reference/api/pandas.read_sql_query.md#pandas.read_sql_query "pandas.read_sql_query") 함수는 `chunksize` 인수를 지원합니다. 이를 지정하면 쿼리 결과의 청크를 순회하는 이터레이터를 반환합니다.
 
 ```ipython
 In [633]: df = pd.DataFrame(np.random.randn(20, 3), columns=list("abc"))
@@ -7023,7 +7023,7 @@ Columns: [index, Date, Col_1, Col_2, Col_3]
 Index: []
 ```
 
-`sqlalchemy.bindparam()`을 사용하면 SQLAlchemy 표현식을 [`read_sql()`](https://pandas.pydata.org/docs/reference/api/pandas.read_sql.html#pandas.read_sql "(pandasref에서)")에 전달한 매개변수와 결합할 수 있습니다
+`sqlalchemy.bindparam()`을 사용하면 SQLAlchemy 표현식을 [`read_sql()`](../reference/api/pandas.read_sql.md#pandas.read_sql "pandas.read_sql")에 전달한 매개변수와 결합할 수 있습니다
 
 ```ipython
 In [641]: import datetime as dt

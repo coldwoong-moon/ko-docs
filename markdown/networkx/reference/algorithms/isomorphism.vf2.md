@@ -4,7 +4,7 @@
 
 그래프 동형 검사를 위한 VF2 알고리즘의 구현입니다.
 
-이 모듈을 사용하는 가장 간단한 인터페이스는 [`is_isomorphic`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.isomorphism.is_isomorphic.html) 함수를 호출하는 것입니다.
+이 모듈을 사용하는 가장 간단한 인터페이스는 [`is_isomorphic`](generated/networkx.algorithms.isomorphism.is_isomorphic.md#networkx.algorithms.isomorphism.is_isomorphic "networkx.algorithms.isomorphism.is_isomorphic") 함수를 호출하는 것입니다.
 
 ## 소개
 

@@ -123,7 +123,7 @@ TimedeltaIndex(['0 days', '1 days', '2 days', '3 days', '4 days'],
 
 ### Timedelta의 한계
 
-[`Timedelta`](https://pandas.pydata.org/docs/reference/api/pandas.Timedelta.html#pandas.Timedelta "(pandasref에서)")는 시간을 나타내는 데 64비트 정수를 사용하므로 나타낼 수 있는 범위는 선택한 해상도(`unit`)에 따라 다릅니다. 클래스 수준의 어트리뷰트 [`Timedelta.min`](https://pandas.pydata.org/docs/reference/api/pandas.Timedelta.min.html#pandas.Timedelta.min "(pandasref에서)"), [`Timedelta.max`](https://pandas.pydata.org/docs/reference/api/pandas.Timedelta.max.html#pandas.Timedelta.max "(pandasref에서)"), [`Timedelta.resolution`](https://pandas.pydata.org/docs/reference/api/pandas.Timedelta.resolution.html#pandas.Timedelta.resolution "(pandasref에서)")은 기본적으로 나노초의 한계를 나타냅니다.
+[`Timedelta`](../reference/api/pandas.Timedelta.md#pandas.Timedelta "pandas.Timedelta")는 시간을 나타내는 데 64비트 정수를 사용하므로 나타낼 수 있는 범위는 선택한 해상도(`unit`)에 따라 다릅니다. 클래스 수준의 어트리뷰트 [`Timedelta.min`](https://pandas.pydata.org/docs/reference/api/pandas.Timedelta.min.html#pandas.Timedelta.min "(pandasref에서)"), [`Timedelta.max`](https://pandas.pydata.org/docs/reference/api/pandas.Timedelta.max.html#pandas.Timedelta.max "(pandasref에서)"), [`Timedelta.resolution`](https://pandas.pydata.org/docs/reference/api/pandas.Timedelta.resolution.html#pandas.Timedelta.resolution "(pandasref에서)")은 기본적으로 나노초의 한계를 나타냅니다.
 
 ```ipython
 In [22]: pd.Timedelta.min
@@ -136,7 +136,7 @@ In [24]: pd.Timedelta.resolution
 Out[24]: Timedelta('0 days 00:00:00.000000001')
 ```
 
-[`Timedelta`](https://pandas.pydata.org/docs/reference/api/pandas.Timedelta.html#pandas.Timedelta "(pandasref에서)") *인스턴스*에서 같은 어트리뷰트는 그 인스턴스 해상도의 경계와 간격 크기를 나타냅니다.
+[`Timedelta`](../reference/api/pandas.Timedelta.md#pandas.Timedelta "pandas.Timedelta") *인스턴스*에서 같은 어트리뷰트는 그 인스턴스 해상도의 경계와 간격 크기를 나타냅니다.
 
 ```ipython
 In [25]: td = pd.Timedelta(1, unit="s")
@@ -678,7 +678,7 @@ TimedeltaIndex(['0 days', '10 days', '20 days'], dtype='timedelta64[us]',
 
 ### 시간 차이의 범위 생성하기
 
-[`date_range()`](https://pandas.pydata.org/docs/reference/api/pandas.date_range.html#pandas.date_range "(pandasref에서)")와 비슷하게 [`timedelta_range()`](https://pandas.pydata.org/docs/reference/api/pandas.timedelta_range.html#pandas.timedelta_range "(pandasref에서)")를 사용해 규칙적인 범위의 `TimedeltaIndex`를 구성할 수 있습니다. `timedelta_range`의 기본 빈도는 달력상의 하루입니다.
+[`date_range()`](../reference/api/pandas.date_range.md#pandas.date_range "pandas.date_range")와 비슷하게 [`timedelta_range()`](https://pandas.pydata.org/docs/reference/api/pandas.timedelta_range.html#pandas.timedelta_range "(pandasref에서)")를 사용해 규칙적인 범위의 `TimedeltaIndex`를 구성할 수 있습니다. `timedelta_range`의 기본 빈도는 달력상의 하루입니다.
 
 ```ipython
 In [113]: pd.timedelta_range(start="1 days", periods=5)

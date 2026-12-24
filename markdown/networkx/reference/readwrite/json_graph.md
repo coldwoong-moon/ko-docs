@@ -14,8 +14,8 @@ NetworkX로 생성할 수 있는 세 가지 형식은 다음과 같습니다.
 
 |  |  |
 | --- | --- |
-| [`node_link_data`](https://networkx.org/documentation/stable/reference/readwrite/generated/networkx.readwrite.json_graph.node_link_data.html)(G, *[, source, target, name, ...]) | JSON 직렬화와 JavaScript 문서에서의 사용에 적합한 노드-링크 형식의 데이터를 반환합니다. |
-| [`node_link_graph`](https://networkx.org/documentation/stable/reference/readwrite/generated/networkx.readwrite.json_graph.node_link_graph.html)(data[, directed, ...]) | 노드-링크 데이터 형식에서 그래프를 만들어 반환합니다. |
+| [`node_link_data`](generated/networkx.readwrite.json_graph.node_link_data.md#networkx.readwrite.json_graph.node_link_data "networkx.readwrite.json_graph.node_link_data")(G, *[, source, target, name, ...]) | JSON 직렬화와 JavaScript 문서에서의 사용에 적합한 노드-링크 형식의 데이터를 반환합니다. |
+| [`node_link_graph`](generated/networkx.readwrite.json_graph.node_link_graph.md#networkx.readwrite.json_graph.node_link_graph "networkx.readwrite.json_graph.node_link_graph")(data[, directed, ...]) | 노드-링크 데이터 형식에서 그래프를 만들어 반환합니다. |
 | [`adjacency_data`](https://networkx.org/documentation/stable/reference/readwrite/generated/networkx.readwrite.json_graph.adjacency_data.html)(G[, attrs]) | JSON 직렬화와 JavaScript 문서에서의 사용에 적합한 인접 형식의 데이터를 반환합니다. |
 | [`adjacency_graph`](https://networkx.org/documentation/stable/reference/readwrite/generated/networkx.readwrite.json_graph.adjacency_graph.html)(data[, directed, ...]) | 인접 데이터 형식에서 그래프를 만들어 반환합니다. |
 | [`cytoscape_data`](https://networkx.org/documentation/stable/reference/readwrite/generated/networkx.readwrite.json_graph.cytoscape_data.html)(G[, name, ident]) | Cytoscape JSON 형식(cyjs)의 데이터를 반환합니다. |

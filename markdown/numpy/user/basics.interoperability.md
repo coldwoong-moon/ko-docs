@@ -107,7 +107,7 @@ NumPy API가 정의하는 두 번째 방법들은 NumPy 함수의 실행을 다�
 ...     return np.mean(np.exp(x))
 ```
 
-[`np.exp`](https://numpy.org/doc/2.5/reference/generated/numpy.exp.html#numpy.exp "(numpyref에서)")는 [ufunc](basics.ufuncs.md#ufuncs-basics)이므로 ndarray에 요소별로 동작한다는 점에 유의하세요. 반면 [`np.mean`](https://numpy.org/doc/2.5/reference/generated/numpy.mean.html#numpy.mean "(numpyref에서)")은 배열의 축 하나를 따라 동작합니다.
+[`np.exp`](../reference/generated/numpy.exp.md#numpy.exp "numpy.exp")는 [ufunc](basics.ufuncs.md#ufuncs-basics)이므로 ndarray에 요소별로 동작한다는 점에 유의하세요. 반면 [`np.mean`](../reference/generated/numpy.mean.md#numpy.mean "numpy.mean")은 배열의 축 하나를 따라 동작합니다.
 
 `f`를 NumPy ndarray 객체에 직접 적용할 수 있습니다.
 

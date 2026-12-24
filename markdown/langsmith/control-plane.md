@@ -23,7 +23,7 @@
 
 ## 컨트롤 플레인 API
 
-이 절에서는 컨트롤 플레인 API의 데이터 모델을 설명합니다. 이 API는 배포를 만들고, 업데이트하고, 삭제하는 데 사용됩니다. 자세한 내용은 [컨트롤 플레인 API 레퍼런스](https://docs.langchain.com/langsmith/api-ref-control-plane)를 참고하세요.
+이 절에서는 컨트롤 플레인 API의 데이터 모델을 설명합니다. 이 API는 배포를 만들고, 업데이트하고, 삭제하는 데 사용됩니다. 자세한 내용은 [컨트롤 플레인 API 레퍼런스](api-ref-control-plane.md)를 참고하세요.
 
 ### 통합
 

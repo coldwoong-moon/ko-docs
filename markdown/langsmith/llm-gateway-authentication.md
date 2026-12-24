@@ -15,7 +15,7 @@ LLM Gateway 요청에 사용할 LangSmith API 키를 선택하고, 게이트웨�
 게이트웨이 요청은 서로 다른 두 가지 인증 확인을 거칩니다.
 
 - **클라이언트에서 게이트웨이로**: 코드는 `lsv2_`로 시작하는 LangSmith API 키를 보냅니다. 게이트웨이는 키의 권한을 확인한 다음 조직의 정책을 적용합니다.
-- **게이트웨이에서 제공자로**: 게이트웨이는 LangSmith에 저장된 자격 증명으로 모델 제공자를 호출합니다. 보통 워크스페이스 시크릿으로 저장된 제공자 API 키입니다. 코드는 이 자격 증명을 보유하지 않습니다. 각 제공자가 받는 자격 증명 유형은 [제공자 인증](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication)을 참고하세요.
+- **게이트웨이에서 제공자로**: 게이트웨이는 LangSmith에 저장된 자격 증명으로 모델 제공자를 호출합니다. 보통 워크스페이스 시크릿으로 저장된 제공자 API 키입니다. 코드는 이 자격 증명을 보유하지 않습니다. 각 제공자가 받는 자격 증명 유형은 [제공자 인증](llm-gateway-provider-authentication.md)을 참고하세요.
 
 ## 키 유형 선택하기
 
@@ -26,7 +26,7 @@ LLM Gateway 요청에 사용할 LangSmith API 키를 선택하고, 게이트웨�
 
 !!! tip
 
-    키 유형에 따라 [지출 한도](https://docs.langchain.com/langsmith/llm-gateway-spend-policies)가 적용되는 방식이 달라집니다. 사용자 범위 지출 한도는 해당 사용자의 PAT로 보낸 요청에 적용됩니다. 같은 사용자가 만든 것이라도 서비스 키로 보낸 요청에는 적용되지 않습니다. 서비스 키를 제한하려면 해당 API 키로 범위를 지정한 지출 한도를 만드세요.
+    키 유형에 따라 [지출 한도](llm-gateway-spend-policies.md)가 적용되는 방식이 달라집니다. 사용자 범위 지출 한도는 해당 사용자의 PAT로 보낸 요청에 적용됩니다. 같은 사용자가 만든 것이라도 서비스 키로 보낸 요청에는 적용되지 않습니다. 서비스 키를 제한하려면 해당 API 키로 범위를 지정한 지출 한도를 만드세요.
 
 ## 게이트웨이 호출 권한 부여하기
 
@@ -43,7 +43,7 @@ LLM Gateway 요청에 사용할 LangSmith API 키를 선택하고, 게이트웨�
 
 자체 역할이 있는 서비스 키에는 정확히 이 두 권한만 있는 기본 제공 [Gateway Invoker](rbac.md#roles-for-keys-that-langsmith-creates) 역할이나 이를 포함하는 사용자 지정 역할을 할당하세요. 역할에 `gateway:invoke`가 없는 서비스 키는 `missing permission gateway:invoke`와 함께 `403`을 받습니다.
 
-역할은 키가 게이트웨이를 호출할 수 있는지를 제어할 뿐, 얼마나 사용하는지는 제어하지 않습니다. 지출을 제한하거나 키가 호출할 수 있는 모델을 제한하려면 [지출 한도](https://docs.langchain.com/langsmith/llm-gateway-spend-policies)와 [모델 접근 정책](llm-gateway-model-access-policies.md)을 설정하세요.
+역할은 키가 게이트웨이를 호출할 수 있는지를 제어할 뿐, 얼마나 사용하는지는 제어하지 않습니다. 지출을 제한하거나 키가 호출할 수 있는 모델을 제한하려면 [지출 한도](llm-gateway-spend-policies.md)와 [모델 접근 정책](llm-gateway-model-access-policies.md)을 설정하세요.
 
 ## 워크스페이스 범위 키 사용하기
 
@@ -68,16 +68,16 @@ LLM Gateway 요청에 사용할 LangSmith API 키를 선택하고, 게이트웨�
 | Anthropic SDK, Claude Code | `api_key` 또는 `ANTHROPIC_API_KEY` | `X-Api-Key` |
 | Google Gen AI SDK, Gemini CLI | `api_key` 또는 `GEMINI_API_KEY` | `X-Goog-Api-Key` |
 
-[Claude 구독](https://docs.langchain.com/langsmith/llm-gateway-coding-agents#use-claude-subscription-oauth)을 사용하는 Claude Code는 예외입니다. `Authorization` 헤더에 Anthropic OAuth 토큰이 담기므로 `ANTHROPIC_CUSTOM_HEADERS`를 통해 `X-Api-Key`로 LangSmith API 키를 보냅니다.
+[Claude 구독](llm-gateway-coding-agents.md#use-claude-subscription-oauth)을 사용하는 Claude Code는 예외입니다. `Authorization` 헤더에 Anthropic OAuth 토큰이 담기므로 `ANTHROPIC_CUSTOM_HEADERS`를 통해 `X-Api-Key`로 LangSmith API 키를 보냅니다.
 
-기본 URL과 요청 예시는 [API 형식](llm-gateway-api-formats.md)과 [직접 모델 접근](https://docs.langchain.com/langsmith/llm-gateway-direct-model-access)을 참고하세요.
+기본 URL과 요청 예시는 [API 형식](llm-gateway-api-formats.md)과 [직접 모델 접근](llm-gateway-direct-model-access.md)을 참고하세요.
 
 ## 환경 변수 설정하기
 
 [LangChain](https://docs.langchain.com/oss/python/langchain/overview) 채팅 모델과 [Deep Agents](https://docs.langchain.com/oss/python/deepagents/overview)는 환경에서 키를 읽습니다.
 
 - `LANGSMITH_API_KEY`: LangSmith API 키이며 추적에도 사용됩니다.
-- `LANGSMITH_GATEWAY`: 지원되는 채팅 모델을 게이트웨이를 통해 보내려면 `true`로 설정합니다. 자세한 내용은 [직접 모델 접근](https://docs.langchain.com/langsmith/llm-gateway-direct-model-access#configure-langchain-and-deep-agents)을 참고하세요.
+- `LANGSMITH_GATEWAY`: 지원되는 채팅 모델을 게이트웨이를 통해 보내려면 `true`로 설정합니다. 자세한 내용은 [직접 모델 접근](llm-gateway-direct-model-access.md#configure-langchain-and-deep-agents)을 참고하세요.
 - `LANGSMITH_GATEWAY_API_KEY`: 게이트웨이 요청에 `LANGSMITH_API_KEY`와 다른 키가 필요할 때 사용하는 재정의 값입니다. `gateway:invoke`가 있는 워크스페이스 범위 키라는 같은 요구 사항을 충족해야 합니다.
 
 [Deep Agents Code](https://docs.langchain.com/oss/python/deepagents/code/overview)에는 `LANGSMITH_API_KEY`와 같은 키를 담더라도 `LANGSMITH_GATEWAY_API_KEY`가 필요합니다. `LANGSMITH_API_KEY`만 설정하면 시작 시 `No credentials found for provider`와 함께 중지됩니다.
@@ -93,12 +93,12 @@ LLM Gateway 요청에 사용할 LangSmith API 키를 선택하고, 게이트웨�
 | `missing permission gateway:invoke`와 함께 `403` | 키의 역할에 `gateway:invoke`가 없습니다. | 관리자에게 [권한 부여](#grant-permission-to-call-the-gateway)를 요청하세요. |
 | `org_scoped_key_requires_workspace`와 함께 `403` | 키가 둘 이상의 워크스페이스에 접근할 수 있고 기본 워크스페이스가 없는 서비스 키이므로, 게이트웨이가 어떤 워크스페이스를 사용할지 알 수 없습니다. | PAT나 하나의 워크스페이스로 범위가 지정된 서비스 키 같은 [워크스페이스 범위 키](#use-a-workspace-scoped-key)를 사용하세요. 클라이언트가 사용자 지정 헤더를 보낼 수 있다면 대신 요청과 함께 `X-Tenant-ID: <workspace-id>`를 보낼 수 있습니다. |
 
-`424`, 마스킹된 제공자 키가 표시되는 오류, 또는 기본 URL이 이미 게이트웨이를 가리키는데도 발생하는 Anthropic `invalid x-api-key`의 경우, 문제는 API 키가 아니라 LangSmith에 저장된 제공자 키에 있습니다. [제공자 자격 증명 오류 해결하기](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#fix-provider-credential-errors)를 참고하세요.
+`424`, 마스킹된 제공자 키가 표시되는 오류, 또는 기본 URL이 이미 게이트웨이를 가리키는데도 발생하는 Anthropic `invalid x-api-key`의 경우, 문제는 API 키가 아니라 LangSmith에 저장된 제공자 키에 있습니다. [제공자 자격 증명 오류 해결하기](llm-gateway-provider-authentication.md#fix-provider-credential-errors)를 참고하세요.
 
-정책이 차단한 요청은 [지출 한도](https://docs.langchain.com/langsmith/llm-gateway-spend-policies)의 경우 `402`를, [속도 제한](llm-gateway-rate-limit-policies.md)의 경우 `429`를 반환합니다. 응답 본문에는 정책 이름이 표시됩니다. 예를 들면 `{"type":"error","error":{"message":"request blocked by gateway policies: <POLICY_NAME>"}}`입니다.
+정책이 차단한 요청은 [지출 한도](llm-gateway-spend-policies.md)의 경우 `402`를, [속도 제한](llm-gateway-rate-limit-policies.md)의 경우 `429`를 반환합니다. 응답 본문에는 정책 이름이 표시됩니다. 예를 들면 `{"type":"error","error":{"message":"request blocked by gateway policies: <POLICY_NAME>"}}`입니다.
 
 ## 함께 보기
 
-- [제공자 인증](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication): 게이트웨이가 각 제공자를 호출하는 데 사용하는 자격 증명을 저장합니다.
+- [제공자 인증](llm-gateway-provider-authentication.md): 게이트웨이가 각 제공자를 호출하는 데 사용하는 자격 증명을 저장합니다.
 - [LLM Gateway 설정하기](llm-gateway-admin-setup.md): 조직의 제공자 키, 권한, 정책을 설정합니다.
 - [LangSmith API 키 만들기](create-account-api-key.md): PAT 또는 서비스 키를 만듭니다.

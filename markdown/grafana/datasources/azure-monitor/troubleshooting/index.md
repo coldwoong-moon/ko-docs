@@ -424,7 +424,7 @@
 
 **해결 방법:**
 
-1. [Grafana 릴리스 노트](https://grafana.com/docs/grafana/latest/whatsnew/)에서 템플릿 변수나 Azure Monitor 데이터 소스와 관련된 호환성을 깨는 변경 사항을 확인합니다.
+1. [Grafana 릴리스 노트](../../../whatsnew/index.md)에서 템플릿 변수나 Azure Monitor 데이터 소스와 관련된 호환성을 깨는 변경 사항을 확인합니다.
 1. Azure Monitor 플러그인 버전이 Grafana 버전과 호환되는지 확인합니다. **Administration** > **Plugins and data** > **Plugins**로 이동하여 "Azure Monitor"를 검색하고 버전을 확인합니다.
 1. 브라우저 캐시를 지우고 대시보드를 다시 로드합니다.
 1. 변수 설정을 다시 열고 **Run query**를 클릭하여 예상한 결과를 반환하는지 확인합니다.

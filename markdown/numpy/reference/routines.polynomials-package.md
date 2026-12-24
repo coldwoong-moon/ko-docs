@@ -10,12 +10,12 @@
 
 | **이름** | **제공하는 것** |
 | --- | --- |
-| `Polynomial` | 거듭제곱 급수 |
-| `Chebyshev` | 체비쇼프 급수 |
-| `Legendre` | 르장드르 급수 |
-| `Laguerre` | 라게르 급수 |
-| `Hermite` | 에르미트 급수 |
-| `HermiteE` | HermiteE 급수 |
+| [`Polynomial`](https://numpy.org/doc/2.5/reference/generated/numpy.polynomial.polynomial.Polynomial.html) | 거듭제곱 급수 |
+| [`Chebyshev`](https://numpy.org/doc/2.5/reference/generated/numpy.polynomial.chebyshev.Chebyshev.html) | 체비쇼프 급수 |
+| [`Legendre`](https://numpy.org/doc/2.5/reference/generated/numpy.polynomial.legendre.Legendre.html) | 르장드르 급수 |
+| [`Laguerre`](https://numpy.org/doc/2.5/reference/generated/numpy.polynomial.laguerre.Laguerre.html) | 라게르 급수 |
+| [`Hermite`](https://numpy.org/doc/2.5/reference/generated/numpy.polynomial.hermite.Hermite.html) | 에르미트 급수 |
+| [`HermiteE`](https://numpy.org/doc/2.5/reference/generated/numpy.polynomial.hermite_e.HermiteE.html) | HermiteE 급수 |
 
 이러한 *편의 클래스*는 서로 다른 기저의 다항식을 생성하고 조작하며 데이터를 적합하는 일관된 인터페이스를 제공합니다. 편의 클래스는 [`polynomial`](#module-numpy.polynomial "numpy.polynomial") 패키지의 권장 인터페이스이며 `numpy.polynomial` 네임스페이스에서 사용할 수 있습니다. 따라서 해당 하위 모듈로 찾아 들어갈 필요가 없습니다. 예를 들어 `np.polynomial.polynomial.Polynomial`이나 `np.polynomial.chebyshev.Chebyshev` 대신 각각 `np.polynomial.Polynomial`이나 `np.polynomial.Chebyshev`를 쓰면 됩니다. 이 클래스들은 다항식 종류별 하위 모듈에 정의된 타입별 함수보다 더 일관되고 간결한 인터페이스를 제공합니다. 예를 들어 배열 `xdata`와 `ydata`로 주어진 데이터에 차수가 `1`인 체비쇼프 다항식을 적합하려면, 다음과 같은 `fit` 클래스 메서드가:
 
@@ -26,7 +26,7 @@
 >>> c = Chebyshev.fit(xdata, ydata, deg=1)
 ```
 
-`np.polynomial.chebyshev` 모듈의 다음과 같은 `chebyshev.chebfit` 함수보다 권장됩니다:
+`np.polynomial.chebyshev` 모듈의 다음과 같은 [`chebyshev.chebfit`](https://numpy.org/doc/2.5/reference/generated/numpy.polynomial.chebyshev.chebfit.html) 함수보다 권장됩니다:
 
 ```python
 >>> from numpy.polynomial.chebyshev import chebfit
@@ -37,7 +37,7 @@
 
 ## 편의 클래스
 
-다음은 여러 종류의 다항식을 나타내는 모든 클래스에 공통인 다양한 상수와 메서드의 목록입니다. 아래에서 `Poly`라는 용어는 편의 클래스 중 임의의 하나(예: `Polynomial`, `Chebyshev`, `Hermite` 등)를 나타내고, 소문자 `p`는 다항식 클래스의 **인스턴스**를 나타냅니다.
+다음은 여러 종류의 다항식을 나타내는 모든 클래스에 공통인 다양한 상수와 메서드의 목록입니다. 아래에서 `Poly`라는 용어는 편의 클래스 중 임의의 하나(예: [`Polynomial`](https://numpy.org/doc/2.5/reference/generated/numpy.polynomial.polynomial.Polynomial.html), [`Chebyshev`](https://numpy.org/doc/2.5/reference/generated/numpy.polynomial.chebyshev.Chebyshev.html), [`Hermite`](https://numpy.org/doc/2.5/reference/generated/numpy.polynomial.hermite.Hermite.html) 등)를 나타내고, 소문자 `p`는 다항식 클래스의 **인스턴스**를 나타냅니다.
 
 ### 상수
 

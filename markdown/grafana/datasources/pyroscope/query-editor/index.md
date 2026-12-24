@@ -17,7 +17,7 @@
 Grafana Cloud나 자체 Grafana 인스턴스에서 Profiles Drilldown을 사용할 수 있습니다.
 자세한 내용은 [Profiles Drilldown에 접근하거나 설치하기](https://grafana.com/docs/grafana/latest/explore/simplified-exploration/profiles/access/)를 참고하세요.
 
-[Image: Profiles Drilldown 홈 화면](https://grafana.com/media/docs/explore-profiles/explore-profiles-homescreen-v0.1.17.png)
+[그림: Profiles Drilldown 홈 화면](https://grafana.com/media/docs/explore-profiles/explore-profiles-homescreen-v0.1.17.png)
 
 ### 사용 사례
 
@@ -43,7 +43,7 @@ Pyroscope 데이터 소스 쿼리 편집기에서는 프로파일 유형 선택�
 
 Profiles Drilldown과 마찬가지로 쿼리 편집기도 데이터를 시각화하는 플레임 그래프를 제공합니다.
 
-[Image: 쿼리 편집기](https://grafana.com/media/docs/pyroscope/query-editor/query-editor.png)
+[그림: 쿼리 편집기](https://grafana.com/media/docs/pyroscope/query-editor/query-editor.png)
 
 쿼리 편집기에 접근하려면 다음을 수행합니다.
 
@@ -53,7 +53,7 @@ Profiles Drilldown과 마찬가지로 쿼리 편집기도 데이터를 시각화
 
 1. 드롭다운 메뉴에서 프로파일 유형을 선택합니다.
 
-    [Image: 프로파일 선택기](https://grafana.com/media/docs/pyroscope/query-editor/select-profile.png)
+    [그림: 프로파일 선택기](https://grafana.com/media/docs/pyroscope/query-editor/select-profile.png)
 
 1. 레이블 선택기 입력란을 사용하여 레이블로 필터링합니다. Pyroscope는 레이블을 필터링하는 데 Prometheus와 비슷한 구문을 사용합니다.
     사용 가능한 연산자와 구문은 [레이블 선택기 구문](#label-selector-syntax)을 참고하세요.
@@ -62,10 +62,10 @@ Profiles Drilldown과 마찬가지로 쿼리 편집기도 데이터를 시각화
 
     쿼리가 실행될 때 프로파일 유형이나 앱이 선택되어 있지 않으면 Grafana는 데이터를 표시하지 않습니다.
 
-    [Image: 레이블 선택기](https://grafana.com/media/docs/pyroscope/query-editor/labels-selector.png)
+    [그림: 레이블 선택기](https://grafana.com/media/docs/pyroscope/query-editor/labels-selector.png)
 
 1. **Options** 섹션을 펼쳐 사용 가능한 쿼리 옵션을 봅니다.
-    [Image: Options 섹션](https://grafana.com/media/docs/pyroscope/query-editor/options-section.png)
+    [그림: Options 섹션](https://grafana.com/media/docs/pyroscope/query-editor/options-section.png)
 
 ### 레이블 선택기 구문
 
@@ -134,7 +134,7 @@ Profiles Drilldown과 마찬가지로 쿼리 편집기도 데이터를 시각화
 `pyroscopeUTF8LabelNames` 기능이 활성화되면 레이블 선택기가 UTF-8 레이블 이름을 지원합니다.
 점 같은 문자가 포함된 레이블 이름은 큰따옴표로 묶습니다(예: `{"k8s.namespace"="production"}`).
 
-`pyroscopeUTF8LabelNames` 기능은 공개 미리 보기 상태이며 기본적으로 활성화되어 있습니다.
+`pyroscopeUTF8LabelNames` 기능은 공개 프리뷰 상태이며 기본적으로 활성화되어 있습니다.
 
 ### 쿼리 예제
 
@@ -177,7 +177,7 @@ Explore에서 **Query Type**을 **Both**로 설정하여 CPU 사용량 시계열
 프로파일은 플레임 그래프로 시각화할 수 있습니다.
 이 시각화와 기능에 대해 알아보려면 [플레임 그래프 문서](../../../visualizations/panels-visualizations/visualizations/flame-graph/index.md)를 참고하세요.
 
-[Image: 플레임 그래프](https://grafana.com/media/docs/pyroscope/query-editor/flame-graph.png)
+[그림: 플레임 그래프](https://grafana.com/media/docs/pyroscope/query-editor/flame-graph.png)
 
 Pyroscope는 선택한 시간 범위에 걸쳐 집계된 프로파일을 반환합니다.
 플레임 그래프의 절댓값은 시간 범위가 커질수록 커지지만 상대적인 값은 의미를 유지합니다.
@@ -187,7 +187,7 @@ Pyroscope는 선택한 시간 범위에 걸쳐 집계된 프로파일을 반환�
 
 메트릭 결과는 선택한 프로파일 유형의 시간에 따른 집계 합계 값을 나타냅니다.
 
-[Image: 메트릭 그래프](https://grafana.com/media/docs/pyroscope/query-editor/metric-graph.png)
+[그림: 메트릭 그래프](https://grafana.com/media/docs/pyroscope/query-editor/metric-graph.png)
 
 이를 통해 스크레이프한 프로파일 값의 급증을 빠르게 확인하고 특정 시간 범위로 확대할 수 있습니다.
 

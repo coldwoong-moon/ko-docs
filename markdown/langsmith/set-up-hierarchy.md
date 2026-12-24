@@ -16,7 +16,7 @@
 
 !!! note
 
-    프로그래밍 방식으로 조직과 워크스페이스를 관리하려면 [API로 조직 관리하기](https://docs.langchain.com/langsmith/manage-organization-by-api)를 참고하세요.
+    프로그래밍 방식으로 조직과 워크스페이스를 관리하려면 [API로 조직 관리하기](manage-organization-by-api.md)를 참고하세요.
 
 ### 조직 만들기
 
@@ -26,7 +26,7 @@
 1. 공유 조직에서는 조직 이름을 선택해 조직 목록을 엽니다.
 1. **Create organization**을 선택합니다.
 
-공유 조직을 사용하려면 먼저 신용카드를 등록해야 합니다. 계속하려면 [청구를 설정](https://docs.langchain.com/langsmith/billing#set-up-billing-for-your-account)해야 합니다.
+공유 조직을 사용하려면 먼저 신용카드를 등록해야 합니다. 계속하려면 [청구를 설정](billing.md#set-up-billing-for-your-account)해야 합니다.
 
 ### 보안 연락처 관리하기
 

@@ -175,7 +175,7 @@ value4 , value5 , value6
 
 !!! note
 
-    Auto fit은 현재 [공개 미리 보기](https://grafana.com/docs/release-life-cycle/) 상태입니다. 기능 토글: `grafana.dashboardsAutoHeightPanels`
+    Auto fit은 현재 [공개 프리뷰](https://grafana.com/docs/release-life-cycle/) 상태입니다. 기능 토글: `grafana.dashboardsAutoHeightPanels`
 
 자동 그리드 레이아웃을 사용하는 대시보드에서는 이 시각화가 있는 패널의 크기를 고정된 행 높이가 아니라 내용에 맞출 수 있습니다.
 각 패널은 레이아웃에 설정된 **Min height**와 **Max height** 범위 안에서 커지거나 작아집니다.

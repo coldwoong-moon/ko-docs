@@ -170,21 +170,21 @@ NetworkX 문서 웹사이트의 함수 레퍼런스에도 NetworkX의 신뢰할 
    1. 백엔드 디스패치가 동작하려면 `convert_from_nx`와 `convert_to_nx` 메서드 또는 함수가 필요합니다. `convert_from_nx`의 인수는 다음과 같습니다.
 
       - `G`: NetworkX 그래프
-      - **`edge_attrs`dict, 선택 사항**
+      - **`edge_attrs` : dict, 선택 사항**
           간선 속성이 `G`에 없을 때 간선 속성을 기본값으로 매핑하는 딕셔너리입니다. None이면 간선 속성을 변환하지 않으며 기본값은 1일 수 있습니다.
       - **`node_attrs`: dict, 선택 사항**
           노드 속성이 `G`에 없을 때 노드 속성을 기본값으로 매핑하는 딕셔너리입니다. None이면 노드 속성을 변환하지 않습니다.
-      - **`preserve_edge_attrs`bool**
+      - **`preserve_edge_attrs` : bool**
           모든 간선 속성을 보존할지 여부입니다.
-      - **`preserve_node_attrs`bool**
+      - **`preserve_node_attrs` : bool**
           모든 노드 속성을 보존할지 여부입니다.
-      - **`preserve_graph_attrs`bool**
+      - **`preserve_graph_attrs` : bool**
           모든 그래프 속성을 보존할지 여부입니다.
-      - **`preserve_all_attrs`bool**
+      - **`preserve_all_attrs` : bool**
           모든 그래프, 노드, 간선 속성을 보존할지 여부입니다.
-      - **`name`str**
+      - **`name` : str**
           알고리즘의 이름입니다.
-      - **`graph_name`str**
+      - **`graph_name` : str**
           변환되는 그래프 인수의 이름입니다.
    2. **`can_run`(선택 사항):**
         백엔드가 알고리즘을 부분적으로만 구현한다면, 백엔드가 주어진 인수로 알고리즘을 실행할 수 있는지를 나타내는 True 또는 False를 반환하는 `can_run(name, args, kwargs)` 함수를 `BackendInterface` 객체에 정의할 수 있습니다. 불리언 대신 그 알고리즘을 실행할 수 없는 이유를 사용자에게 알리는 문자열 메시지를 반환할 수도 있습니다.
@@ -209,23 +209,23 @@ NetworkX 문서 웹사이트의 함수 레퍼런스에도 NetworkX의 신뢰할 
    ```
 
    **`get_info`는 다음 키-값 쌍이 있는 딕셔너리를 반환해야 합니다.**
-     - **`backend_name`str 또는 None**
+     - **`backend_name` : str 또는 None**
          `backend` kwarg에 전달하는 이름이며 유효한 Python 식별자여야 합니다.
-     - **`project`str 또는 None**
+     - **`project` : str 또는 None**
          백엔드 프로젝트의 이름입니다.
-     - **`package`str 또는 None**
+     - **`package` : str 또는 None**
          백엔드 패키지의 이름입니다.
-     - **`url`str 또는 None**
+     - **`url` : str 또는 None**
          백엔드의 코드베이스 또는 문서의 url이며, “Additional backend implementations” 절에서 `backend_name`에 하이퍼링크로 표시됩니다.
-     - **`short_summary`str 또는 None**
+     - **`short_summary` : str 또는 None**
          “Additional backend implementations” 절에 표시되는 백엔드의 한 줄 요약입니다.
-     - **`default_config`dict**
+     - **`default_config` : dict**
          백엔드 구성 매개변수 이름을 기본값으로 매핑하는 딕셔너리입니다. networkx를 임포트할 때 설치된 모든 백엔드의 기본 구성을 자동으로 초기화하는 데 사용됩니다.
 
          더 보기
 
          [`Config`](configs.md#networkx.utils.configs.Config "networkx.utils.configs.Config")
-     - **`functions`dict 또는 None**
+     - **`functions` : dict 또는 None**
          함수 이름을 함수에 대한 정보의 딕셔너리로 매핑하는 딕셔너리입니다. 정보에는 다음 키가 포함될 수 있습니다.
 
          - `url`: str 또는 None. `function`의 소스 코드나 문서의 url입니다.

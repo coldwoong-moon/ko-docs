@@ -2,7 +2,7 @@
 
 # 행렬 라이브러리([`numpy.matlib`](#module-numpy.matlib "numpy.matlib"))
 
-이 모듈에는 [`numpy`](index.md#module-numpy "numpy") 네임스페이스의 모든 함수가 들어 있으며, 다음 함수들은 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)") 대신 [`행렬`](https://numpy.org/doc/2.5/reference/generated/numpy.matrix.html#numpy.matrix "(numpyref에서)")을 반환하는 대체 함수입니다.
+이 모듈에는 [`numpy`](index.md#module-numpy "numpy") 네임스페이스의 모든 함수가 들어 있으며, 다음 함수들은 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray") 대신 [`행렬`](https://numpy.org/doc/2.5/reference/generated/numpy.matrix.html#numpy.matrix "(numpyref에서)")을 반환하는 대체 함수입니다.
 
 numpy 네임스페이스에도 있으며 행렬을 반환하는 함수
 

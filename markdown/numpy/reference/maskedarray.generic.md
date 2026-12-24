@@ -10,7 +10,7 @@
 
 많은 상황에서 데이터세트는 불완전하거나 유효하지 않은 데이터로 오염되어 있을 수 있습니다. 예를 들어 센서가 데이터 포인트를 기록하지 못했거나 유효하지 않은 값을 기록했을 수 있습니다. [`numpy.ma`](#module-numpy.ma "numpy.ma") 모듈은 마스크드 배열을 도입해 이 문제를 편리하게 해결하는 방법을 제공합니다.
 
-마스크드 배열은 표준 [`numpy.ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")와 마스크의 조합입니다. 마스크는 연결된 배열에 유효하지 않은 값이 없음을 나타내는 [`nomask`](maskedarray.baseclass.md#numpy.ma.nomask "numpy.ma.nomask")이거나, 연결된 배열의 각 요소에 대해 값이 유효한지를 결정하는 불리언 배열입니다. 마스크의 요소가 `False`이면 연결된 배열의 해당 요소는 유효하며 마스킹되지 않았다(unmasked)고 합니다. 마스크의 요소가 `True`이면 연결된 배열의 해당 요소는 마스킹되었다(masked, 유효하지 않다)고 합니다.
+마스크드 배열은 표준 [`numpy.ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")와 마스크의 조합입니다. 마스크는 연결된 배열에 유효하지 않은 값이 없음을 나타내는 [`nomask`](maskedarray.baseclass.md#numpy.ma.nomask "numpy.ma.nomask")이거나, 연결된 배열의 각 요소에 대해 값이 유효한지를 결정하는 불리언 배열입니다. 마스크의 요소가 `False`이면 연결된 배열의 해당 요소는 유효하며 마스킹되지 않았다(unmasked)고 합니다. 마스크의 요소가 `True`이면 연결된 배열의 해당 요소는 마스킹되었다(masked, 유효하지 않다)고 합니다.
 
 이 패키지는 마스킹된 항목이 계산에 사용되지 않도록 보장합니다.
 
@@ -37,7 +37,7 @@
 
 ## [`numpy.ma`](#module-numpy.ma "numpy.ma") 모듈
 
-[`numpy.ma`](#module-numpy.ma "numpy.ma") 모듈의 주요 기능은 [`numpy.ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")의 서브클래스인 [`MaskedArray`](maskedarray.baseclass.md#numpy.ma.MaskedArray "numpy.ma.MaskedArray") 클래스입니다. 이 클래스와 어트리뷰트, 메서드는 [MaskedArray 클래스](maskedarray.baseclass.md#maskedarray-baseclass) 절에서 더 자세히 설명합니다.
+[`numpy.ma`](#module-numpy.ma "numpy.ma") 모듈의 주요 기능은 [`numpy.ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")의 서브클래스인 [`MaskedArray`](maskedarray.baseclass.md#numpy.ma.MaskedArray "numpy.ma.MaskedArray") 클래스입니다. 이 클래스와 어트리뷰트, 메서드는 [MaskedArray 클래스](maskedarray.baseclass.md#maskedarray-baseclass) 절에서 더 자세히 설명합니다.
 
 [`numpy.ma`](#module-numpy.ma "numpy.ma") 모듈은 [`numpy`](index.md#module-numpy "numpy")에 더해 사용할 수 있습니다:
 
@@ -67,7 +67,7 @@
 마스크드 배열을 구성하는 방법은 여러 가지입니다.
 
 - 첫 번째 방법은 [`MaskedArray`](maskedarray.baseclass.md#numpy.ma.MaskedArray "numpy.ma.MaskedArray") 클래스를 직접 호출하는 것입니다.
-- 두 번째 방법은 두 가지 마스크드 배열 생성자인 [`array`](https://numpy.org/doc/2.5/reference/generated/numpy.ma.array.html#numpy.ma.array "(numpyref에서)")와 `masked_array`를 사용하는 것입니다.
+- 두 번째 방법은 두 가지 마스크드 배열 생성자인 [`array`](https://numpy.org/doc/2.5/reference/generated/numpy.ma.array.html#numpy.ma.array "(numpyref에서)")와 [`masked_array`](https://numpy.org/doc/2.5/reference/generated/numpy.ma.masked_array.html)를 사용하는 것입니다.
 
   |  |  |
   | --- | --- |
@@ -114,12 +114,12 @@ masked_array(data=[(1, 1.0), (2, 2.0)],
 
 마스크드 배열의 기반 데이터에는 여러 가지 방법으로 접근할 수 있습니다.
 
-- [`data`](maskedarray.baseclass.md#numpy.ma.MaskedArray.data "numpy.ma.MaskedArray.data") 어트리뷰트를 사용합니다. 출력은 마스크드 배열을 생성할 때의 기반 데이터 타입에 따라 [`numpy.ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)") 또는 그 서브클래스 중 하나인 배열의 뷰입니다.
-- [`__array__`](https://numpy.org/doc/2.5/reference/generated/numpy.ma.MaskedArray.__array__.html#numpy.ma.MaskedArray.__array__ "(numpyref에서)") 메서드를 사용합니다. 이때 출력은 [`numpy.ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")입니다.
-- 마스크드 배열의 뷰를 [`numpy.ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)") 또는 그 서브클래스 중 하나로 직접 취합니다(실제로 [`data`](maskedarray.baseclass.md#numpy.ma.MaskedArray.data "numpy.ma.MaskedArray.data") 어트리뷰트를 사용할 때 하는 일이 바로 이것입니다).
+- [`data`](maskedarray.baseclass.md#numpy.ma.MaskedArray.data "numpy.ma.MaskedArray.data") 어트리뷰트를 사용합니다. 출력은 마스크드 배열을 생성할 때의 기반 데이터 타입에 따라 [`numpy.ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray") 또는 그 서브클래스 중 하나인 배열의 뷰입니다.
+- [`__array__`](https://numpy.org/doc/2.5/reference/generated/numpy.ma.MaskedArray.__array__.html#numpy.ma.MaskedArray.__array__ "(numpyref에서)") 메서드를 사용합니다. 이때 출력은 [`numpy.ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")입니다.
+- 마스크드 배열의 뷰를 [`numpy.ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray") 또는 그 서브클래스 중 하나로 직접 취합니다(실제로 [`data`](maskedarray.baseclass.md#numpy.ma.MaskedArray.data "numpy.ma.MaskedArray.data") 어트리뷰트를 사용할 때 하는 일이 바로 이것입니다).
 - [`getdata`](https://numpy.org/doc/2.5/reference/generated/numpy.ma.getdata.html#numpy.ma.getdata "(numpyref에서)") 함수를 사용합니다.
 
-일부 항목이 유효하지 않은 것으로 표시되어 있다면 이 방법들 중 어느 것도 완전히 만족스럽지 않습니다. 일반적으로, 마스킹된 항목이 없는 배열 표현이 필요한 곳에서는 `filled` 메서드로 배열을 채우는 것이 좋습니다.
+일부 항목이 유효하지 않은 것으로 표시되어 있다면 이 방법들 중 어느 것도 완전히 만족스럽지 않습니다. 일반적으로, 마스킹된 항목이 없는 배열 표현이 필요한 곳에서는 [`filled`](https://numpy.org/doc/2.5/reference/generated/numpy.ma.filled.html) 메서드로 배열을 채우는 것이 좋습니다.
 
 ## 마스크에 접근하기
 
@@ -129,7 +129,7 @@ masked_array(data=[(1, 1.0), (2, 2.0)],
 
 ## 유효한 항목에만 접근하기
 
-유효한 항목만 가져오려면 마스크의 역을 인덱스로 사용할 수 있습니다. 마스크의 역은 [`numpy.logical_not`](https://numpy.org/doc/2.5/reference/generated/numpy.logical_not.html#numpy.logical_not "(numpyref에서)") 함수나 간단히 `~` 연산자로 계산할 수 있습니다.
+유효한 항목만 가져오려면 마스크의 역을 인덱스로 사용할 수 있습니다. 마스크의 역은 [`numpy.logical_not`](generated/numpy.logical_not.md#numpy.logical_not "numpy.logical_not") 함수나 간단히 `~` 연산자로 계산할 수 있습니다.
 
 ```python
 >>> import numpy as np
@@ -140,14 +140,14 @@ masked_array(data=[1, 4],
          fill_value=999999)
 ```
 
-유효한 데이터를 가져오는 또 다른 방법은 `compressed` 메서드를 사용하는 것으로, 이 메서드는 1차원 [`ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")(또는 [`baseclass`](maskedarray.baseclass.md#numpy.ma.MaskedArray.baseclass "numpy.ma.MaskedArray.baseclass") 속성의 값에 따라 그 서브클래스 중 하나)를 반환합니다:
+유효한 데이터를 가져오는 또 다른 방법은 [`compressed`](https://numpy.org/doc/2.5/reference/generated/numpy.ma.compressed.html) 메서드를 사용하는 것으로, 이 메서드는 1차원 [`ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")(또는 [`baseclass`](maskedarray.baseclass.md#numpy.ma.MaskedArray.baseclass "numpy.ma.MaskedArray.baseclass") 속성의 값에 따라 그 서브클래스 중 하나)를 반환합니다:
 
 ```python
 >>> x.compressed()
 array([1, 4])
 ```
 
-`compressed`의 출력은 항상 1차원입니다.
+[`compressed`](https://numpy.org/doc/2.5/reference/generated/numpy.ma.compressed.html)의 출력은 항상 1차원입니다.
 
 ## 마스크 수정하기
 
@@ -231,7 +231,7 @@ masked_array(data=[1, 2, 5],
 
 참고
 
-마스크드 배열이 [`hardmask`](maskedarray.baseclass.md#numpy.ma.MaskedArray.hardmask "numpy.ma.MaskedArray.hardmask") 어트리뷰트로 나타나는 *하드* 마스크를 가지고 있으면, 직접 대입으로 항목의 마스킹을 해제하려는 시도는 오류 없이 조용히 실패합니다. 이 기능은 마스크를 덮어쓰지 못하게 하려고 도입되었습니다. 배열이 하드 마스크를 가진 상태에서 항목의 마스킹을 강제로 해제하려면, 대입하기 전에 먼저 `soften_mask` 메서드로 마스크를 소프트 마스크로 바꾸어야 합니다. 다음과 같이 `harden_mask`로 다시 하드 마스크로 만들 수 있습니다.
+마스크드 배열이 [`hardmask`](maskedarray.baseclass.md#numpy.ma.MaskedArray.hardmask "numpy.ma.MaskedArray.hardmask") 어트리뷰트로 나타나는 *하드* 마스크를 가지고 있으면, 직접 대입으로 항목의 마스킹을 해제하려는 시도는 오류 없이 조용히 실패합니다. 이 기능은 마스크를 덮어쓰지 못하게 하려고 도입되었습니다. 배열이 하드 마스크를 가진 상태에서 항목의 마스킹을 강제로 해제하려면, 대입하기 전에 먼저 [`soften_mask`](https://numpy.org/doc/2.5/reference/generated/numpy.ma.soften_mask.html) 메서드로 마스크를 소프트 마스크로 바꾸어야 합니다. 다음과 같이 [`harden_mask`](https://numpy.org/doc/2.5/reference/generated/numpy.ma.harden_mask.html)로 다시 하드 마스크로 만들 수 있습니다.
 
 ```python
 >>> import numpy.ma as ma
@@ -278,7 +278,7 @@ masked_array(data=[1, 2, 3],
 
 ## 인덱싱과 슬라이싱
 
-[`MaskedArray`](maskedarray.baseclass.md#numpy.ma.MaskedArray "numpy.ma.MaskedArray")는 [`numpy.ndarray`](https://numpy.org/doc/2.5/reference/generated/numpy.ndarray.html#numpy.ndarray "(numpyref에서)")의 서브클래스이므로 인덱싱과 슬라이싱 메커니즘을 상속합니다.
+[`MaskedArray`](maskedarray.baseclass.md#numpy.ma.MaskedArray "numpy.ma.MaskedArray")는 [`numpy.ndarray`](generated/numpy.ndarray.md#numpy.ndarray "numpy.ndarray")의 서브클래스이므로 인덱싱과 슬라이싱 메커니즘을 상속합니다.
 
 이름 있는 필드가 없는 마스크드 배열의 단일 항목에 접근하면, 출력은 스칼라(마스크의 해당 항목이 `False`인 경우)이거나 특수 값 [`masked`](maskedarray.baseclass.md#numpy.ma.masked "numpy.ma.masked")(마스크의 해당 항목이 `True`인 경우)입니다.
 
@@ -337,7 +337,7 @@ array([ 1, -1,  3,  4,  5])
 
 이 동작이 체계적으로 지켜지지 않을 수 있고, 경우에 따라 마스킹된 데이터가 연산의 영향을 받을 수 있으므로, 이 데이터가 바뀌지 않고 남아 있을 것이라고 의존해서는 안 된다는 점을 강조합니다.
 
-[`numpy.ma`](#module-numpy.ma "numpy.ma") 모듈에는 대부분의 ufunc에 대한 전용 구현이 들어 있습니다. 유효 정의역이 있는 단항 함수와 이항 함수(예: [`log`](https://numpy.org/doc/2.5/reference/generated/numpy.log.html#numpy.log "(numpyref에서)"), [`divide`](https://numpy.org/doc/2.5/reference/generated/numpy.divide.html#numpy.divide "(numpyref에서)"))는 입력이 마스킹되어 있거나 유효 정의역을 벗어나면 [`masked`](maskedarray.baseclass.md#numpy.ma.masked "numpy.ma.masked") 상수를 반환합니다.
+[`numpy.ma`](#module-numpy.ma "numpy.ma") 모듈에는 대부분의 ufunc에 대한 전용 구현이 들어 있습니다. 유효 정의역이 있는 단항 함수와 이항 함수(예: [`log`](generated/numpy.log.md#numpy.log "numpy.log"), [`divide`](generated/numpy.divide.md#numpy.divide "numpy.divide"))는 입력이 마스킹되어 있거나 유효 정의역을 벗어나면 [`masked`](maskedarray.baseclass.md#numpy.ma.masked "numpy.ma.masked") 상수를 반환합니다.
 
 ```python
 >>> import numpy.ma as ma

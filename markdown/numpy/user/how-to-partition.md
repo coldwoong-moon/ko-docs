@@ -6,11 +6,11 @@
 
 여기서 언급하는 함수는 다음과 같습니다.
 
-- [`numpy.linspace`](https://numpy.org/doc/2.5/reference/generated/numpy.linspace.html#numpy.linspace "(numpyref에서)")
-- [`numpy.arange`](https://numpy.org/doc/2.5/reference/generated/numpy.arange.html#numpy.arange "(numpyref에서)")
+- [`numpy.linspace`](../reference/generated/numpy.linspace.md#numpy.linspace "numpy.linspace")
+- [`numpy.arange`](../reference/generated/numpy.arange.md#numpy.arange "numpy.arange")
 - [`numpy.geomspace`](https://numpy.org/doc/2.5/reference/generated/numpy.geomspace.html#numpy.geomspace "(numpyref에서)")
-- [`numpy.logspace`](https://numpy.org/doc/2.5/reference/generated/numpy.logspace.html#numpy.logspace "(numpyref에서)")
-- [`numpy.meshgrid`](https://numpy.org/doc/2.5/reference/generated/numpy.meshgrid.html#numpy.meshgrid "(numpyref에서)")
+- [`numpy.logspace`](../reference/generated/numpy.logspace.md#numpy.logspace "numpy.logspace")
+- [`numpy.meshgrid`](../reference/generated/numpy.meshgrid.md#numpy.meshgrid "numpy.meshgrid")
 - [`numpy.mgrid`](https://numpy.org/doc/2.5/reference/generated/numpy.mgrid.html#numpy.mgrid "(numpyref에서)")
 - [`numpy.ogrid`](https://numpy.org/doc/2.5/reference/generated/numpy.ogrid.html#numpy.ogrid "(numpyref에서)")
 
@@ -18,11 +18,11 @@
 
 ### `linspace`와 `arange` 비교
 
-[`numpy.linspace`](https://numpy.org/doc/2.5/reference/generated/numpy.linspace.html#numpy.linspace "(numpyref에서)")와 [`numpy.arange`](https://numpy.org/doc/2.5/reference/generated/numpy.arange.html#numpy.arange "(numpyref에서)")는 모두 구간(1차원 영역)을 길이가 같은 부분 구간으로 분할하는 방법을 제공합니다. 이러한 분할은 선택한 시작점과 끝점, 그리고 **간격**(부분 구간의 길이)에 따라 달라집니다.
+[`numpy.linspace`](../reference/generated/numpy.linspace.md#numpy.linspace "numpy.linspace")와 [`numpy.arange`](../reference/generated/numpy.arange.md#numpy.arange "numpy.arange")는 모두 구간(1차원 영역)을 길이가 같은 부분 구간으로 분할하는 방법을 제공합니다. 이러한 분할은 선택한 시작점과 끝점, 그리고 **간격**(부분 구간의 길이)에 따라 달라집니다.
 
-- **정수 간격을 원한다면** [`numpy.arange`](https://numpy.org/doc/2.5/reference/generated/numpy.arange.html#numpy.arange "(numpyref에서)")**를 사용하세요.**
+- **정수 간격을 원한다면** [`numpy.arange`](../reference/generated/numpy.arange.md#numpy.arange "numpy.arange")**를 사용하세요.**
 
-  [`numpy.arange`](https://numpy.org/doc/2.5/reference/generated/numpy.arange.html#numpy.arange "(numpyref에서)")는 간격 크기에 의존하여 반환되는 배열의 요소 수를 결정하며, 이 배열에는 끝점이 포함되지 않습니다. 이는 `arange`의 `step` 인수로 결정됩니다.
+  [`numpy.arange`](../reference/generated/numpy.arange.md#numpy.arange "numpy.arange")는 간격 크기에 의존하여 반환되는 배열의 요소 수를 결정하며, 이 배열에는 끝점이 포함되지 않습니다. 이는 `arange`의 `step` 인수로 결정됩니다.
 
   예를 들면 다음과 같습니다:
 
@@ -31,12 +31,12 @@
   array([0, 2, 4, 6, 8])
   ```
 
-  `start`와 `stop` 인수는 정수나 실수여야 하며 복소수는 안 됩니다. [`numpy.arange`](https://numpy.org/doc/2.5/reference/generated/numpy.arange.html#numpy.arange "(numpyref에서)")는 Python 내장 [`range`](../../python/builtins/stdtypes.md#range "(in Python v3.15)")와 비슷합니다.
+  `start`와 `stop` 인수는 정수나 실수여야 하며 복소수는 안 됩니다. [`numpy.arange`](../reference/generated/numpy.arange.md#numpy.arange "numpy.arange")는 Python 내장 [`range`](../../python/builtins/stdtypes.md#range "(in Python v3.15)")와 비슷합니다.
 
-  부동소수점의 부정확성 때문에 부동소수점 수를 사용한 `arange` 결과가 혼란스러울 수 있습니다. 이 경우에는 대신 [`numpy.linspace`](https://numpy.org/doc/2.5/reference/generated/numpy.linspace.html#numpy.linspace "(numpyref에서)")를 사용해야 합니다.
-- **끝점을 결과에 포함하려는 경우나 정수가 아닌 간격 크기를 사용하는 경우에는** [`numpy.linspace`](https://numpy.org/doc/2.5/reference/generated/numpy.linspace.html#numpy.linspace "(numpyref에서)")**를 사용하세요.**
+  부동소수점의 부정확성 때문에 부동소수점 수를 사용한 `arange` 결과가 혼란스러울 수 있습니다. 이 경우에는 대신 [`numpy.linspace`](../reference/generated/numpy.linspace.md#numpy.linspace "numpy.linspace")를 사용해야 합니다.
+- **끝점을 결과에 포함하려는 경우나 정수가 아닌 간격 크기를 사용하는 경우에는** [`numpy.linspace`](../reference/generated/numpy.linspace.md#numpy.linspace "numpy.linspace")**를 사용하세요.**
 
-  [`numpy.linspace`](https://numpy.org/doc/2.5/reference/generated/numpy.linspace.html#numpy.linspace "(numpyref에서)")는 끝점을 포함할 *수* 있으며, 반환되는 배열의 요소 수를 지정하는 *num* 인수로부터 간격 크기를 결정합니다.
+  [`numpy.linspace`](../reference/generated/numpy.linspace.md#numpy.linspace "numpy.linspace")는 끝점을 포함할 *수* 있으며, 반환되는 배열의 요소 수를 지정하는 *num* 인수로부터 간격 크기를 결정합니다.
 
   끝점의 포함 여부는 선택적 불리언 인수 `endpoint`로 결정되며 기본값은 `True`입니다. `endpoint=False`를 선택하면 간격 크기 계산과 그에 따른 함수의 출력이 달라진다는 점에 유의하세요.
 
@@ -49,7 +49,7 @@
   array([0.1, 0.12, 0.14, 0.16, 0.18])
   ```
 
-  [`numpy.linspace`](https://numpy.org/doc/2.5/reference/generated/numpy.linspace.html#numpy.linspace "(numpyref에서)")는 복소수 인수로도 사용할 수 있습니다:
+  [`numpy.linspace`](../reference/generated/numpy.linspace.md#numpy.linspace "numpy.linspace")는 복소수 인수로도 사용할 수 있습니다:
 
   ```python
   >>> np.linspace(1+1.j, 4, 5, dtype=np.complex64)

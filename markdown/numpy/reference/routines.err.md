@@ -25,7 +25,7 @@
 
 정수를 0으로 나누는 경우도 같은 메커니즘으로 처리된다는 점에 유의하세요.
 
-오류 처리 모드는 `numpy.errstate` 컨텍스트 관리자로 구성할 수 있습니다.
+오류 처리 모드는 [`numpy.errstate`](generated/numpy.errstate.md#numpy.errstate "numpy.errstate") 컨텍스트 관리자로 구성할 수 있습니다.
 
 ## 예제
 
@@ -70,4 +70,4 @@ array([nan, nan, nan, nan, nan])
 | [`geterr`](https://numpy.org/doc/2.5/reference/generated/numpy.geterr.html#numpy.geterr "(numpyref에서)")() | 현재의 부동소수점 오류 처리 방식을 가져옵니다. |
 | [`seterrcall`](https://numpy.org/doc/2.5/reference/generated/numpy.seterrcall.html#numpy.seterrcall "(numpyref에서)")(func) | 부동소수점 오류 콜백 함수 또는 로그 객체를 설정합니다. |
 | [`geterrcall`](https://numpy.org/doc/2.5/reference/generated/numpy.geterrcall.html#numpy.geterrcall "(numpyref에서)")() | 부동소수점 오류에 사용되는 현재 콜백 함수를 반환합니다. |
-| [`errstate`](https://numpy.org/doc/2.5/reference/generated/numpy.errstate.html#numpy.errstate "(numpyref에서)")(**kwargs) | 부동소수점 오류 처리를 위한 컨텍스트 관리자입니다. |
+| [`errstate`](generated/numpy.errstate.md#numpy.errstate "numpy.errstate")(**kwargs) | 부동소수점 오류 처리를 위한 컨텍스트 관리자입니다. |

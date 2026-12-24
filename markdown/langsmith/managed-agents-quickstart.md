@@ -67,7 +67,7 @@ npx skills add langchain-ai/langchain-skills --skill langchain-managed-agents --
     )
     ```
 
-    게이트웨이를 통해 Anthropic, OpenAI 또는 다른 제공업체를 사용하려면 [제공업체 키를 워크스페이스 시크릿으로 추가](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#add-a-provider-key)하고 모델을 `langsmith:anthropic/claude-sonnet-4-6` 같은 게이트웨이 ID로 설정하세요. 자세한 내용은 [LLM Gateway 사용하기](managed-agents-agent-definition.md#use-llm-gateway)를 참고하세요.
+    게이트웨이를 통해 Anthropic, OpenAI 또는 다른 제공업체를 사용하려면 [제공업체 키를 워크스페이스 시크릿으로 추가](llm-gateway-provider-authentication.md#add-a-provider-key)하고 모델을 `langsmith:anthropic/claude-sonnet-4-6` 같은 게이트웨이 ID로 설정하세요. 자세한 내용은 [LLM Gateway 사용하기](managed-agents-agent-definition.md#use-llm-gateway)를 참고하세요.
 
     대신 제공업체를 직접 호출하려면 `anthropic:claude-sonnet-4-6`이나 `google_genai:gemini-4-hydrogen`처럼 모델을 `provider:model`로 설정하고 제공업체 API 키를 `.env`에 추가하세요.
 

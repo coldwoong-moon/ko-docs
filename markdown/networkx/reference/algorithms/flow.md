@@ -6,9 +6,9 @@
 
 |  |  |
 | --- | --- |
-| [`maximum_flow`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.flow.maximum_flow.html)(flowG, _s, _t[, capacity, ...]) | 단일 상품 최대 흐름을 찾습니다. |
+| [`maximum_flow`](generated/networkx.algorithms.flow.maximum_flow.md#networkx.algorithms.flow.maximum_flow "networkx.algorithms.flow.maximum_flow")(flowG, _s, _t[, capacity, ...]) | 단일 상품 최대 흐름을 찾습니다. |
 | [`maximum_flow_value`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.flow.maximum_flow_value.html)(flowG, _s, _t[, ...]) | 단일 상품 최대 흐름의 값을 찾습니다. |
-| [`minimum_cut`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.flow.minimum_cut.html)(flowG, _s, _t[, capacity, flow_func]) | 최소 (s, t)-컷의 값과 노드 분할을 계산합니다. |
+| [`minimum_cut`](generated/networkx.algorithms.flow.minimum_cut.md#networkx.algorithms.flow.minimum_cut "networkx.algorithms.flow.minimum_cut")(flowG, _s, _t[, capacity, flow_func]) | 최소 (s, t)-컷의 값과 노드 분할을 계산합니다. |
 | [`minimum_cut_value`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.flow.minimum_cut_value.html)(flowG, _s, _t[, capacity, ...]) | 최소 (s, t)-컷의 값을 계산합니다. |
 
 ## Edmonds-Karp

@@ -96,11 +96,11 @@ graph TD
 
 ## GitHub Actions 워크플로
 
-CI/CD 파이프라인은 GitHub Actions를 [Control Plane API](https://docs.langchain.com/langsmith/api-ref-control-plane) 및 [LangSmith API](smith-api-ref.md)와 함께 사용해 배포를 자동화합니다. 도우미 스크립트가 API 상호작용과 배포를 관리합니다: https://github.com/langchain-ai/cicd-pipeline-example/blob/main/.github/scripts/langgraph_api.py.
+CI/CD 파이프라인은 GitHub Actions를 [Control Plane API](api-ref-control-plane.md) 및 [LangSmith API](smith-api-ref.md)와 함께 사용해 배포를 자동화합니다. 도우미 스크립트가 API 상호작용과 배포를 관리합니다: https://github.com/langchain-ai/cicd-pipeline-example/blob/main/.github/scripts/langgraph_api.py.
 
 워크플로에는 다음이 포함됩니다.
 
-- **새 에이전트 배포**: 새 PR이 열리고 테스트를 통과하면 [Control Plane API](https://docs.langchain.com/langsmith/api-ref-control-plane)를 사용해 새 미리 보기 Agent Server가 만들어집니다. 프로덕션으로 승격하기 전에 스테이징 환경에서 에이전트를 테스트할 수 있습니다.
+- **새 에이전트 배포**: 새 PR이 열리고 테스트를 통과하면 [Control Plane API](api-ref-control-plane.md)를 사용해 새 미리 보기 Agent Server가 만들어집니다. 프로덕션으로 승격하기 전에 스테이징 환경에서 에이전트를 테스트할 수 있습니다.
 
 - **에이전트 배포 리비전**: ID가 같은 기존 Agent Server가 발견되거나 PR이 main에 병합되면 리비전이 만들어집니다. main에 병합하는 경우 미리 보기 Agent Server가 삭제되고 프로덕션 Agent Server가 만들어집니다. 이를 통해 에이전트의 모든 업데이트가 프로덕션 인프라에 제대로 배포되고 통합됩니다.
 

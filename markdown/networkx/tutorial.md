@@ -119,7 +119,7 @@ G.number_of_edges()
 
 참고
 
-인접 보고(예: [`G.adj`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.adj.html), [`G.successors`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.successors.html), [`G.predecessors`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.predecessors.html))의 순서는 간선을 추가한 순서입니다. 하지만 G.edges의 순서는 인접의 순서이며, 여기에는 노드의 순서와 각 노드의 인접 순서가 모두 포함됩니다. 아래 예제를 참고하세요.
+인접 보고(예: [`G.adj`](reference/classes/generated/networkx.Graph.adj.md#networkx.Graph.adj "networkx.Graph.adj"), [`G.successors`](reference/classes/generated/networkx.DiGraph.successors.md#networkx.DiGraph.successors "networkx.DiGraph.successors"), [`G.predecessors`](reference/classes/generated/networkx.DiGraph.predecessors.md#networkx.DiGraph.predecessors "networkx.DiGraph.predecessors"))의 순서는 간선을 추가한 순서입니다. 하지만 G.edges의 순서는 인접의 순서이며, 여기에는 노드의 순서와 각 노드의 인접 순서가 모두 포함됩니다. 아래 예제를 참고하세요.
 
 ```ipython3
 DG = nx.DiGraph()
@@ -216,7 +216,7 @@ NodeDataView({1: None, 2: None, 3: None, 'spam': 'blue', 's': None, 'p': None, '
 
 ## 그래프에서 요소 제거하기
 
-노드와 간선은 추가할 때와 비슷한 방식으로 그래프에서 제거할 수 있습니다. [`Graph.remove_node()`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.remove_node.html), [`Graph.remove_nodes_from()`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.remove_nodes_from.html), [`Graph.remove_edge()`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.remove_edge.html), [`Graph.remove_edges_from()`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.remove_edges_from.html) 메서드를 사용하세요.
+노드와 간선은 추가할 때와 비슷한 방식으로 그래프에서 제거할 수 있습니다. [`Graph.remove_node()`](reference/classes/generated/networkx.Graph.remove_node.md#networkx.Graph.remove_node "networkx.Graph.remove_node"), [`Graph.remove_nodes_from()`](reference/classes/generated/networkx.Graph.remove_nodes_from.md#networkx.Graph.remove_nodes_from "networkx.Graph.remove_nodes_from"), [`Graph.remove_edge()`](reference/classes/generated/networkx.Graph.remove_edge.md#networkx.Graph.remove_edge "networkx.Graph.remove_edge"), [`Graph.remove_edges_from()`](reference/classes/generated/networkx.Graph.remove_edges_from.md#networkx.Graph.remove_edges_from "networkx.Graph.remove_edges_from") 메서드를 사용하세요.
 
 노드를 제거하면 그 노드에 접속한 간선도 제거됩니다.
 
@@ -307,7 +307,7 @@ list(H.edges())
 
 ## 간선과 이웃에 접근하기
 
-[`Graph.edges`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.edges.html) 뷰와 [`Graph.adj`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.adj.html) 뷰 외에도 첨자 표기를 사용해 간선과 이웃에 접근할 수 있습니다.
+[`Graph.edges`](reference/classes/generated/networkx.Graph.edges.md#networkx.Graph.edges "networkx.Graph.edges") 뷰와 [`Graph.adj`](reference/classes/generated/networkx.Graph.adj.md#networkx.Graph.adj "networkx.Graph.adj") 뷰 외에도 첨자 표기를 사용해 간선과 이웃에 접근할 수 있습니다.
 
 ```ipython3
 G = nx.Graph([(1, 2, {"color": "yellow"})])
@@ -449,7 +449,7 @@ G.edges[3, 4]['weight'] = 4.2
 
 ## 유향 그래프
 
-[`DiGraph`](reference/classes/digraph.md#networkx.DiGraph "networkx.DiGraph") 클래스는 [`DiGraph.out_edges`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.out_edges.html), [`DiGraph.in_degree`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.in_degree.html), [`DiGraph.predecessors()`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.predecessors.html), [`DiGraph.successors()`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.successors.html) 등 유향 간선에 특화된 추가 메서드와 프로퍼티를 제공합니다. 알고리즘이 두 클래스 모두에서 쉽게 동작하도록, 유향 버전의 [`neighbors`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.neighbors.html)는 [`successors`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.successors.html)와 동등하고 [`DiGraph.degree`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.degree.html)는 [`DiGraph.in_degree`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.in_degree.html)와 [`DiGraph.out_degree`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.out_degree.html)의 합을 보고합니다. 이는 때로 일관성이 없게 느껴질 수 있습니다.
+[`DiGraph`](reference/classes/digraph.md#networkx.DiGraph "networkx.DiGraph") 클래스는 [`DiGraph.out_edges`](reference/classes/generated/networkx.DiGraph.out_edges.md#networkx.DiGraph.out_edges "networkx.DiGraph.out_edges"), [`DiGraph.in_degree`](reference/classes/generated/networkx.DiGraph.in_degree.md#networkx.DiGraph.in_degree "networkx.DiGraph.in_degree"), [`DiGraph.predecessors()`](reference/classes/generated/networkx.DiGraph.predecessors.md#networkx.DiGraph.predecessors "networkx.DiGraph.predecessors"), [`DiGraph.successors()`](reference/classes/generated/networkx.DiGraph.successors.md#networkx.DiGraph.successors "networkx.DiGraph.successors") 등 유향 간선에 특화된 추가 메서드와 프로퍼티를 제공합니다. 알고리즘이 두 클래스 모두에서 쉽게 동작하도록, 유향 버전의 [`neighbors`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.neighbors.html)는 [`successors`](reference/classes/generated/networkx.DiGraph.successors.md#networkx.DiGraph.successors "networkx.DiGraph.successors")와 동등하고 [`DiGraph.degree`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.DiGraph.degree.html)는 [`DiGraph.in_degree`](reference/classes/generated/networkx.DiGraph.in_degree.md#networkx.DiGraph.in_degree "networkx.DiGraph.in_degree")와 [`DiGraph.out_degree`](reference/classes/generated/networkx.DiGraph.out_degree.md#networkx.DiGraph.out_degree "networkx.DiGraph.out_degree")의 합을 보고합니다. 이는 때로 일관성이 없게 느껴질 수 있습니다.
 
 ```ipython3
 DG = nx.DiGraph()
@@ -485,7 +485,7 @@ list(DG.neighbors(1))
 [2]
 ```
 
-일부 알고리즘은 유향 그래프에서만 동작하고, 다른 일부는 유향 그래프에 대해 잘 정의되지 않습니다. 실제로 유향 그래프와 무향 그래프를 한데 묶어 다루는 경향은 위험합니다. 어떤 측정을 위해 유향 그래프를 무향 그래프로 취급하려면 [`Graph.to_undirected()`](https://networkx.org/documentation/stable/reference/classes/generated/networkx.Graph.to_undirected.html)를 사용하거나 다음과 같이 변환하는 것이 좋습니다.
+일부 알고리즘은 유향 그래프에서만 동작하고, 다른 일부는 유향 그래프에 대해 잘 정의되지 않습니다. 실제로 유향 그래프와 무향 그래프를 한데 묶어 다루는 경향은 위험합니다. 어떤 측정을 위해 유향 그래프를 무향 그래프로 취급하려면 [`Graph.to_undirected()`](reference/classes/generated/networkx.Graph.to_undirected.md#networkx.Graph.to_undirected "networkx.Graph.to_undirected")를 사용하거나 다음과 같이 변환하는 것이 좋습니다.
 
 ```ipython3
 H = nx.Graph(G)  # create an undirected graph H from a directed graph G
@@ -527,15 +527,15 @@ nx.shortest_path(GG, 1, 3)
 
 |  |  |
 | --- | --- |
-| [`subgraph`](https://networkx.org/documentation/stable/reference/generated/networkx.classes.function.subgraph.html)(G, nbunch) | nbunch의 노드에서 유도된 부분 그래프를 반환합니다. |
-| [`union`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.union.html)(G, H[, rename]) | 그래프 G와 H를 결합합니다. |
+| [`subgraph`](reference/generated/networkx.classes.function.subgraph.md#networkx.classes.function.subgraph "networkx.classes.function.subgraph")(G, nbunch) | nbunch의 노드에서 유도된 부분 그래프를 반환합니다. |
+| [`union`](reference/algorithms/generated/networkx.algorithms.operators.binary.union.md#networkx.algorithms.operators.binary.union "networkx.algorithms.operators.binary.union")(G, H[, rename]) | 그래프 G와 H를 결합합니다. |
 | [`disjoint_union`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.disjoint_union.html)(G, H) | 그래프 G와 H를 결합합니다. |
 | [`cartesian_product`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.product.cartesian_product.html)(G, H) | G와 H의 데카르트 곱을 반환합니다. |
-| [`compose`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.compose.html)(G, H) | 노드와 간선을 단일 그래프로 결합하여 그래프 G와 H를 합성합니다. |
-| [`complement`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.unary.complement.html)(G) | G의 여그래프를 반환합니다. |
+| [`compose`](reference/algorithms/generated/networkx.algorithms.operators.binary.compose.md#networkx.algorithms.operators.binary.compose "networkx.algorithms.operators.binary.compose")(G, H) | 노드와 간선을 단일 그래프로 결합하여 그래프 G와 H를 합성합니다. |
+| [`complement`](reference/algorithms/generated/networkx.algorithms.operators.unary.complement.md#networkx.algorithms.operators.unary.complement "networkx.algorithms.operators.unary.complement")(G) | G의 여그래프를 반환합니다. |
 | [`create_empty_copy`](https://networkx.org/documentation/stable/reference/generated/networkx.classes.function.create_empty_copy.html)(G[, with_data]) | 모든 간선을 제거한, 그래프 G의 사본을 반환합니다. |
-| [`to_undirected`](https://networkx.org/documentation/stable/reference/generated/networkx.classes.function.to_undirected.html)(graph) | 그래프 `graph`의 무향 뷰를 반환합니다. |
-| [`to_directed`](https://networkx.org/documentation/stable/reference/generated/networkx.classes.function.to_directed.html)(graph) | 그래프 `graph`의 유향 뷰를 반환합니다. |
+| [`to_undirected`](reference/generated/networkx.classes.function.to_undirected.md#networkx.classes.function.to_undirected "networkx.classes.function.to_undirected")(graph) | 그래프 `graph`의 무향 뷰를 반환합니다. |
+| [`to_directed`](reference/generated/networkx.classes.function.to_directed.md#networkx.classes.function.to_directed "networkx.classes.function.to_directed")(graph) | 그래프 `graph`의 유향 뷰를 반환합니다. |
 
 ### 2. 고전적인 작은 그래프 중 하나를 호출합니다. 예를 들면 다음과 같습니다.
 
@@ -550,7 +550,7 @@ nx.shortest_path(GG, 1, 3)
 
 |  |  |
 | --- | --- |
-| [`complete_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.classic.complete_graph.html)(n[, create_using]) | 노드가 n개인 완전 그래프 `K_n`을 반환합니다. |
+| [`complete_graph`](reference/generated/networkx.generators.classic.complete_graph.md#networkx.generators.classic.complete_graph "networkx.generators.classic.complete_graph")(n[, create_using]) | 노드가 n개인 완전 그래프 `K_n`을 반환합니다. |
 | [`complete_bipartite_graph`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bipartite.generators.complete_bipartite_graph.html)(n1, n2[, create_using]) | 완전 이분 그래프 `K_{n_1,n_2}`를 반환합니다. |
 | [`barbell_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.classic.barbell_graph.html)(m1, m2[, create_using]) | 바벨 그래프(Barbell Graph), 즉 경로로 연결된 완전 그래프 두 개를 반환합니다. |
 | [`lollipop_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.classic.lollipop_graph.html)(m, n[, create_using]) | 롤리팝 그래프(Lollipop Graph; `K_m` - `P_n` 연결)를 반환합니다. |
@@ -568,9 +568,9 @@ lollipop = nx.lollipop_graph(10, 20)
 
 |  |  |
 | --- | --- |
-| [`erdos_renyi_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.random_graphs.erdos_renyi_graph.html)(n, p[, seed, directed, ...]) | Erdős-Rényi 그래프 또는 이항 그래프라고도 하는 :math:`G_{n,p}` 무작위 그래프를 반환합니다. |
-| [`watts_strogatz_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.random_graphs.watts_strogatz_graph.html)(n, k, p[, seed, ...]) | Watts–Strogatz 작은 세상 그래프를 반환합니다. |
-| [`barabasi_albert_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.random_graphs.barabasi_albert_graph.html)(n, m[, seed, ...]) | Barabási–Albert 선호적 연결을 사용한 무작위 그래프를 반환합니다. |
+| [`erdos_renyi_graph`](reference/generated/networkx.generators.random_graphs.erdos_renyi_graph.md#networkx.generators.random_graphs.erdos_renyi_graph "networkx.generators.random_graphs.erdos_renyi_graph")(n, p[, seed, directed, ...]) | Erdős-Rényi 그래프 또는 이항 그래프라고도 하는 :math:`G_{n,p}` 무작위 그래프를 반환합니다. |
+| [`watts_strogatz_graph`](reference/generated/networkx.generators.random_graphs.watts_strogatz_graph.md#networkx.generators.random_graphs.watts_strogatz_graph "networkx.generators.random_graphs.watts_strogatz_graph")(n, k, p[, seed, ...]) | Watts–Strogatz 작은 세상 그래프를 반환합니다. |
+| [`barabasi_albert_graph`](reference/generated/networkx.generators.random_graphs.barabasi_albert_graph.md#networkx.generators.random_graphs.barabasi_albert_graph "networkx.generators.random_graphs.barabasi_albert_graph")(n, m[, seed, ...]) | Barabási–Albert 선호적 연결을 사용한 무작위 그래프를 반환합니다. |
 | [`random_lobster_graph`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.random_graphs.random_lobster_graph.html)(n, p1, p2[, seed, ...]) | 무작위 로브스터 그래프를 반환합니다. |
 
 사용 방법은 다음과 같습니다.
@@ -806,7 +806,7 @@ subax2 = plt.subplot(122)
 nx.draw_shell(G, nlist=[range(5, 10), range(5)], with_labels=True, font_weight='bold')
 ```
 
-![../../../networkx/_images/c819d176b6217a5439929564ce3c7311727802e47677137855126ac6f21f70d6.png.webp](../../networkx/_images/c819d176b6217a5439929564ce3c7311727802e47677137855126ac6f21f70d6.png.webp)
+![../../../networkx/_images/6dc799a44009f6e2ad339252f3075705cb520c2c9d3a1b911474b22a9fac2b61.png.webp](../../networkx/_images/6dc799a44009f6e2ad339252f3075705cb520c2c9d3a1b911474b22a9fac2b61.png.webp)
 
 matplotlib을 대화형 모드로 사용하고 있지 않다면 다음 Matplotlib
 
@@ -832,9 +832,9 @@ subax4 = plt.subplot(224)
 nx.draw_shell(G, nlist=[range(5,10), range(5)], **options)
 ```
 
-![../../../networkx/_images/da08daa82121f21269403994bc2291c7f964aa295171028ea1290ac87facd711.png.webp](../../networkx/_images/da08daa82121f21269403994bc2291c7f964aa295171028ea1290ac87facd711.png.webp)
+![../../../networkx/_images/f305b23aa928f5efc6f2efcba5555907cf98415d97310ed37e50c0cba8a25655.png.webp](../../networkx/_images/f305b23aa928f5efc6f2efcba5555907cf98415d97310ed37e50c0cba8a25655.png.webp)
 
-추가 옵션은 [`draw_networkx()`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.nx_pylab.draw_networkx.html)에서, 레이아웃은 [`레이아웃 모듈`](reference/drawing.md#module-networkx.drawing.layout "networkx.drawing.layout")에서 찾을 수 있습니다. [`draw_shell()`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.nx_pylab.draw_shell.html)로 여러 셸을 사용할 수 있습니다.
+추가 옵션은 [`draw_networkx()`](reference/generated/networkx.drawing.nx_pylab.draw_networkx.md#networkx.drawing.nx_pylab.draw_networkx "networkx.drawing.nx_pylab.draw_networkx")에서, 레이아웃은 [`레이아웃 모듈`](reference/drawing.md#module-networkx.drawing.layout "networkx.drawing.layout")에서 찾을 수 있습니다. [`draw_shell()`](https://networkx.org/documentation/stable/reference/generated/networkx.drawing.nx_pylab.draw_shell.html)로 여러 셸을 사용할 수 있습니다.
 
 ```ipython3
 G = nx.dodecahedral_graph()

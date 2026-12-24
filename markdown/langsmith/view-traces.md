@@ -20,7 +20,7 @@ Trajectory 보기나 Details 보기를 사용해 LangSmith에서 에이전트 �
 
 !!! note
 
-    렌더링할 수 있는 메시지가 없는 스레드에서는 Trajectory 탭이 비활성화됩니다. 측면 패널의 기본값은 Details 보기입니다. LangSmith Cloud에서는 [트레이스 읽기를 제한하는 접근 정책](https://docs.langchain.com/langsmith/abac#threads-under-trace-conditions)이 사용할 수 있는 스레드 보기도 제한합니다.
+    렌더링할 수 있는 메시지가 없는 스레드에서는 Trajectory 탭이 비활성화됩니다. 측면 패널의 기본값은 Details 보기입니다. LangSmith Cloud에서는 [트레이스 읽기를 제한하는 접근 정책](abac.md#threads-under-trace-conditions)이 사용할 수 있는 스레드 보기도 제한합니다.
 
 Trajectory 보기로 대화의 흐름을 파악하고 집중할 곳을 찾은 다음, Details 보기로 전환해 특정 실행을 살펴보세요.
 

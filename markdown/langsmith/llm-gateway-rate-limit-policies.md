@@ -18,11 +18,11 @@
 
 요청은 게이트웨이가 차단하더라도 `requests` 한도에 집계되므로, 기다리지 않고 재시도하는 클라이언트는 시간 창이 재설정될 때까지 계속 차단됩니다. 토큰 사용량은 요청이 완료된 후 기록됩니다. `tokens` 한도를 넘는 요청 자체는 성공하고, 해당 시간 창의 이후 요청이 차단됩니다.
 
-차단된 요청은 제공자에 도달하지 않으므로, `429`가 기본 폴백 트리거이더라도 [폴백 체인](https://docs.langchain.com/langsmith/llm-gateway-fallbacks)을 트리거하지 않습니다. 체인이 실행되면 게이트웨이는 폴백 시도마다 속도 제한을 다시 확인하며, 각 시도는 하나의 요청으로 집계됩니다. 속도 제한이 차단한 폴백은 체인에 `429`를 반환하고, `429`가 체인의 트리거 중 하나이면(기본값) 체인은 다음 모델로 넘어갑니다.
+차단된 요청은 제공자에 도달하지 않으므로, `429`가 기본 폴백 트리거이더라도 [폴백 체인](llm-gateway-fallbacks.md)을 트리거하지 않습니다. 체인이 실행되면 게이트웨이는 폴백 시도마다 속도 제한을 다시 확인하며, 각 시도는 하나의 요청으로 집계됩니다. 속도 제한이 차단한 폴백은 체인에 `429`를 반환하고, `429`가 체인의 트리거 중 하나이면(기본값) 체인은 다음 모델로 넘어갑니다.
 
 !!! tip
 
-    속도 제한 정책과 [지출 정책](https://docs.langchain.com/langsmith/llm-gateway-spend-policies)은 상호 보완적이며 함께 적용할 수 있습니다. 지출 상한은 비용 제어에, 속도 제한은 처리량과 트래픽 제어에 사용합니다.
+    속도 제한 정책과 [지출 정책](llm-gateway-spend-policies.md)은 상호 보완적이며 함께 적용할 수 있습니다. 지출 상한은 비용 제어에, 속도 제한은 처리량과 트래픽 제어에 사용합니다.
 
 ## 정책 차원
 
@@ -74,17 +74,17 @@
 1. **LLM Gateway**로 이동하여 **Policies** 탭을 선택합니다.
 1. **+ Policy**를 클릭합니다.
 1. **Policy type**에서 **Rate limit**을 선택합니다.
-1. **Scope**와 정책을 적용할 주체를 정의합니다. **Agent** 범위에서는 [에이전트, 환경 또는 둘 다를 선택](https://docs.langchain.com/langsmith/llm-gateway-spend-policies#target-agents-and-environments)합니다.
+1. **Scope**와 정책을 적용할 주체를 정의합니다. **Agent** 범위에서는 [에이전트, 환경 또는 둘 다를 선택](llm-gateway-spend-policies.md#target-agents-and-environments)합니다.
 1. 값, 메트릭, 시간 창을 지정하여 한도를 하나 이상 추가합니다.
 1. **Create policy**를 클릭합니다.
 
 정책은 즉시 적용됩니다.
 
-속도 제한 정책에는 사용자 지정 요청 헤더에 대한 조건도 지정할 수 있으므로, 단일 주체의 트래픽을 헤더 값에 따라 별도의 한도로 나눌 수 있습니다. 이를 사용하면 최종 고객, 테넌트 또는 비용 센터마다 별도의 API 키를 발급하지 않고도 각각 자체 처리량 허용량을 제공할 수 있습니다. 자세한 내용은 [헤더 기반 정책](https://docs.langchain.com/langsmith/llm-gateway-header-policies)을 참고하세요.
+속도 제한 정책에는 사용자 지정 요청 헤더에 대한 조건도 지정할 수 있으므로, 단일 주체의 트래픽을 헤더 값에 따라 별도의 한도로 나눌 수 있습니다. 이를 사용하면 최종 고객, 테넌트 또는 비용 센터마다 별도의 API 키를 발급하지 않고도 각각 자체 처리량 허용량을 제공할 수 있습니다. 자세한 내용은 [헤더 기반 정책](llm-gateway-header-policies.md)을 참고하세요.
 
 ## 함께 보기
 
-- [지출 정책](https://docs.langchain.com/langsmith/llm-gateway-spend-policies): 속도 제한과 함께 비용 상한을 설정합니다.
-- [헤더 기반 정책](https://docs.langchain.com/langsmith/llm-gateway-header-policies): 사용자 지정 요청 헤더로 한도를 나누어 각 헤더 값이 자체 허용량을 갖게 합니다.
+- [지출 정책](llm-gateway-spend-policies.md): 속도 제한과 함께 비용 상한을 설정합니다.
+- [헤더 기반 정책](llm-gateway-header-policies.md): 사용자 지정 요청 헤더로 한도를 나누어 각 헤더 값이 자체 허용량을 갖게 합니다.
 - [모델 접근 정책](llm-gateway-model-access-policies.md): 각 주체가 호출할 수 있는 제공자와 모델을 제어합니다.
 - [데이터 정책](llm-gateway-data-policy.md): 민감한 데이터를 삭제 처리하고 트레이스 콘텐츠를 제어합니다.

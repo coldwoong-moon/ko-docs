@@ -13,7 +13,7 @@
 - [히트맵](../visualizations/heatmap/index.md)
 - [원형 차트](../visualizations/pie-chart/index.md)
 - [상태 타임라인](../visualizations/state-timeline/index.md)
-- [상태 이력](../visualizations/status-history/index.md)
+- [상태 기록](../visualizations/status-history/index.md)
 - [시계열](../visualizations/time-series/index.md)
 - [추세](../visualizations/trend/index.md)
 - [XY 차트](../visualizations/xy-chart/index.md)

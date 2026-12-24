@@ -201,23 +201,23 @@ Terraform이 설정을 적용한 후 다음을 확인합니다.
 
 - 새 Grafana Cloud 스택이 Cloud Portal에 나타납니다.
 
-    [Image: 새 Grafana Cloud 스택을 보여 주는 Cloud Portal](https://grafana.com/static/img/docs/grafana-cloud/terraform/cloud_portal_tf.png)
+    [그림: 새 Grafana Cloud 스택을 보여 주는 Cloud Portal](https://grafana.com/static/img/docs/grafana-cloud/terraform/cloud_portal_tf.png)
 
 - 서비스 계정 토큰이 Grafana 인스턴스에 나타납니다. 다음 이미지에서는 [`grafana_cloud_stack_service_account_token`](#create-a-cloud-stack) 리소스가 "terraform serviceaccount key"라는 토큰을 추가했습니다.
 
-    [Image: Terraform이 생성한 서비스 계정 토큰](https://grafana.com/media/docs/grafana-cloud/screenshot-api_key_tf.png)
+    [그림: Terraform이 생성한 서비스 계정 토큰](https://grafana.com/media/docs/grafana-cloud/screenshot-api_key_tf.png)
 
 - 데이터 소스(이 예제에서는 InfluxDB)가 Grafana 인스턴스의 **Connections** > **Data sources**에 나타납니다.
 
-    [Image: Terraform이 생성한 InfluxDB 데이터 소스](https://grafana.com/media/docs/grafana-cloud/screenshot-influxdb_datasource_tf.png)
+    [그림: Terraform이 생성한 InfluxDB 데이터 소스](https://grafana.com/media/docs/grafana-cloud/screenshot-influxdb_datasource_tf.png)
 
 - 폴더가 **Dashboards**에 나타납니다. 다음 이미지에서는 [`grafana_folder`](#add-a-folder) 리소스가 "Demos"라는 폴더를 추가했습니다.
 
-    [Image: Terraform이 생성한 Demos 폴더](https://grafana.com/media/docs/grafana-cloud/screenshot-folder_tf.png)
+    [그림: Terraform이 생성한 Demos 폴더](https://grafana.com/media/docs/grafana-cloud/screenshot-folder_tf.png)
 
 - 대시보드가 폴더 안에 나타납니다. 다음 이미지에서는 Terraform이 "Demos" 폴더 안에 "InfluxDB Cloud Demos"라는 대시보드를 생성했습니다.
 
-    [Image: Terraform이 생성한 InfluxDB Cloud Demos 대시보드](https://grafana.com/static/img/docs/grafana-cloud/terraform/influxdb_dashboard_tf.png)
+    [그림: Terraform이 생성한 InfluxDB Cloud Demos 대시보드](https://grafana.com/static/img/docs/grafana-cloud/terraform/influxdb_dashboard_tf.png)
 
 ## 다음 단계
 

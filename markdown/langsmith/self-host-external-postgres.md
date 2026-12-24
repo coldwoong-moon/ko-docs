@@ -40,7 +40,7 @@ LangSmith는 PostgreSQL 데이터베이스를 트랜잭션 워크로드와 운�
 
 PostgreSQL 연결 URL에 클러스터의 읽기-쓰기 엔드포인트를 사용하세요. LangSmith를 설치하기 전에 읽기-쓰기 컴퓨팅 풀에 연결된 매개변수 그룹에서 필요한 확장을 허용하세요. 비공개 연결에는 Azure Private Link를 사용하세요.
 
-HorizonDB에는 내장 연결 풀러가 없으므로 워크로드에 맞게 `max_connections` 크기를 정하세요. [SmithDB 메타스토어](https://docs.langchain.com/langsmith/self-host-smithdb-infrastructure#postgresql-metastore)에도 HorizonDB를 사용한다면 PostgreSQL 18 이상을 사용하세요.
+HorizonDB에는 내장 연결 풀러가 없으므로 워크로드에 맞게 `max_connections` 크기를 정하세요. [SmithDB 메타스토어](self-host-smithdb-infrastructure.md#postgresql-metastore)에도 HorizonDB를 사용한다면 PostgreSQL 18 이상을 사용하세요.
 
 ## 연결 문자열
 

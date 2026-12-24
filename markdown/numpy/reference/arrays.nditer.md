@@ -405,7 +405,7 @@ ValueError: operands could not be broadcast together with shapes (2,) (2,3)
 
 NumPy 함수에서 흔한 경우는 입력의 브로드캐스팅을 기반으로 출력을 할당하고, 추가로 제공되면 결과가 저장되는 ‘out’이라는 선택적 매개변수를 두는 것입니다. [`nditer`](https://numpy.org/doc/2.5/reference/generated/numpy.nditer.html#numpy.nditer "(numpyref에서)") 객체는 이 메커니즘을 매우 쉽게 지원할 수 있는 편리한 관용구를 제공합니다.
 
-입력을 제곱하는 [`square`](https://numpy.org/doc/2.5/reference/generated/numpy.square.html#numpy.square "(numpyref에서)") 함수를 만들어 이것이 어떻게 동작하는지 보여 드리겠습니다. ‘out’ 매개변수 지원을 제외한 최소한의 함수 정의부터 시작합시다.
+입력을 제곱하는 [`square`](generated/numpy.square.md#numpy.square "numpy.square") 함수를 만들어 이것이 어떻게 동작하는지 보여 드리겠습니다. ‘out’ 매개변수 지원을 제외한 최소한의 함수 정의부터 시작합시다.
 
 예
 
@@ -474,7 +474,7 @@ match the broadcast shape (2,3)
 
 ### 외적 이터레이션
 
-모든 이항 연산은 [`outer`](https://numpy.org/doc/2.5/reference/generated/numpy.outer.html#numpy.outer "(numpyref에서)")에서처럼 외적 방식의 배열 연산으로 확장할 수 있으며, [`nditer`](https://numpy.org/doc/2.5/reference/generated/numpy.nditer.html#numpy.nditer "(numpyref에서)") 객체는 피연산자의 축을 명시적으로 매핑하여 이를 수행하는 방법을 제공합니다. [`newaxis`](constants.md#numpy.newaxis "numpy.newaxis") 인덱싱으로도 할 수 있지만, 여기서는 중간 뷰 없이 nditer의 *op_axes* 매개변수를 직접 사용하여 수행하는 방법을 보여 드리겠습니다.
+모든 이항 연산은 [`outer`](generated/numpy.outer.md#numpy.outer "numpy.outer")에서처럼 외적 방식의 배열 연산으로 확장할 수 있으며, [`nditer`](https://numpy.org/doc/2.5/reference/generated/numpy.nditer.html#numpy.nditer "(numpyref에서)") 객체는 피연산자의 축을 명시적으로 매핑하여 이를 수행하는 방법을 제공합니다. [`newaxis`](constants.md#numpy.newaxis "numpy.newaxis") 인덱싱으로도 할 수 있지만, 여기서는 중간 뷰 없이 nditer의 *op_axes* 매개변수를 직접 사용하여 수행하는 방법을 보여 드리겠습니다.
 
 첫 번째 피연산자의 차원을 두 번째 피연산자의 차원 앞에 놓는 간단한 외적을 수행합니다. *op_axes* 매개변수에는 피연산자마다 축의 리스트가 하나씩 필요하며, 이터레이터의 축에서 피연산자의 축으로의 매핑을 제공합니다.
 
@@ -594,7 +594,7 @@ array([[ 6, 22, 38],
 
 저수준 연산에서 정말 좋은 성능을 원한다면 C에서 제공되는 이터레이션 API를 직접 사용하는 것을 적극적으로 고려해야 하지만, C나 C++에 익숙하지 않은 사람에게는 Cython이 합리적인 성능 절충을 제공하는 좋은 중간 지점입니다. [`nditer`](https://numpy.org/doc/2.5/reference/generated/numpy.nditer.html#numpy.nditer "(numpyref에서)") 객체의 경우, 이는 브로드캐스팅, dtype 변환, 버퍼링은 이터레이터가 처리하게 하고 안쪽 루프는 Cython에 맡긴다는 뜻입니다.
 
-예제로 제곱합 함수를 만들어 보겠습니다. 먼저 이 함수를 간단한 Python으로 구현해 봅시다. numpy [`sum`](../../python/builtins/functions.md#sum "(in Python v3.15)") 함수와 비슷한 ‘axis’ 매개변수를 지원하려고 하므로 *op_axes* 매개변수를 위한 리스트를 구성해야 합니다. 다음과 같은 모습입니다.
+예제로 제곱합 함수를 만들어 보겠습니다. 먼저 이 함수를 간단한 Python으로 구현해 봅시다. numpy [`sum`](generated/numpy.sum.md#numpy.sum "numpy.sum") 함수와 비슷한 ‘axis’ 매개변수를 지원하려고 하므로 *op_axes* 매개변수를 위한 리스트를 구성해야 합니다. 다음과 같은 모습입니다.
 
 예
 

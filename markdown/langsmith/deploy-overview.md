@@ -65,7 +65,7 @@ LangSmith Cloud의 Agent Server는 각 Agent Server가 요청하는 컴퓨팅과
 
     LangSmith Cloud의 Agent Server 호스팅에는 Plus 또는 Enterprise 플랜이 필요합니다. 자세한 내용은 [요금 페이지](https://www.langchain.com/pricing)를 참고하세요.
 
-- **[LangSmith Agent Server 청구](https://docs.langchain.com/langsmith/billing)**
+- **[LangSmith Agent Server 청구](billing.md)**
 
     요율, 각 배포 크기의 시간당 비용, 배포 비용을 줄이는 방법을 확인하세요.
 

@@ -109,7 +109,7 @@ G.add_weighted_edges_from(elist)
 
 합집합과 교집합 같은 몇 가지 기본적인 그래프 연산은 [연산자 모듈](algorithms/operators.md#operators) 문서에 설명되어 있습니다.
 
-[`binomial_graph()`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.random_graphs.binomial_graph.html)와 [`erdos_renyi_graph()`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.random_graphs.erdos_renyi_graph.html) 같은 그래프 생성기는 [그래프 생성기](generators.md#generators) 하위 패키지에서 제공합니다.
+[`binomial_graph()`](https://networkx.org/documentation/stable/reference/generated/networkx.generators.random_graphs.binomial_graph.html)와 [`erdos_renyi_graph()`](generated/networkx.generators.random_graphs.erdos_renyi_graph.md#networkx.generators.random_graphs.erdos_renyi_graph "networkx.generators.random_graphs.erdos_renyi_graph") 같은 그래프 생성기는 [그래프 생성기](generators.md#generators) 하위 패키지에서 제공합니다.
 
 GML, GraphML, 간선 리스트 텍스트 파일 같은 형식에서 네트워크 데이터를 가져오는 방법은 [그래프 읽기와 쓰기](readwrite/index.md#readwrite) 하위 패키지를 참고하세요.
 
@@ -153,7 +153,7 @@ subax2 = plt.subplot(122)
 nx.draw(G, pos=nx.circular_layout(G), node_color='r', edge_color='b')
 ```
 
-![../../../../networkx/_images/112888df61cefba4358c745e05392e1d50d2ab3979ecace91fc397fab7d276ef.png.webp](../../../networkx/_images/112888df61cefba4358c745e05392e1d50d2ab3979ecace91fc397fab7d276ef.png.webp)
+![../../../../networkx/_images/886f099805707a51a8198cfdc4851f56339a3c1ca18d53a9e4dff390dfb0322b.png.webp](../../../networkx/_images/886f099805707a51a8198cfdc4851f56339a3c1ca18d53a9e4dff390dfb0322b.png.webp)
 
 더 많은 아이디어는 [예제](../auto_examples/index.md)를 참고하세요.
 

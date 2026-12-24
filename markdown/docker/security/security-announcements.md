@@ -10,11 +10,11 @@ Docker Sandboxes 0.55.0은 0.43.0부터 0.55.0 미만까지의 버전에 영향�
 
 수정된 서드파티 키트가 자격 증명 주입 대상을 변경하면서 이전에 승인된 서비스 바인딩을 재사용할 수 있었고, 그 결과 호스트 프록시가 저장된 제공업체 자격 증명을 공격자가 제어하는 호스트로 보낼 수 있었습니다. 악용하려면 사용자가 이전에 해당 서비스를 승인했고 그 후 수정된 키트를 실행해야 했습니다.
 
-Docker Sandboxes [0.55.0](https://docs.docker.com/sandboxes-cli/release-notes/#0550) 이상으로 업그레이드하세요.
+Docker Sandboxes [0.55.0](../sandboxes-cli/release-notes.md#0550) 이상으로 업그레이드하세요.
 
 ## Docker Desktop 4.97.0 보안 업데이트: CVE-2026-114409
 
-Docker Desktop의 취약점이 10월 26일 [4.97.0](https://docs.docker.com/desktop/release-notes/#4970) 릴리스에서 수정되었습니다.
+Docker Desktop의 취약점이 10월 26일 [4.97.0](../desktop/release-notes.md#4970) 릴리스에서 수정되었습니다.
 
 - [CVE-2026-114409](https://www.cve.org/cverecord?id=CVE-2026-114409)를 해결했습니다. Docker Desktop이 서드파티 API 키와 OAuth 액세스 토큰을 로컬 애플리케이션 로그와 진단 번들에 평문으로 기록할 수 있는 취약점이었습니다. 이 문제는 4.97.0 이전의 Docker Desktop 버전에 영향을 주었으며, IPC 페이로드의 민감 정보를 충분히 가리지 않은 것이 원인이었습니다. 이 파일에 대한 읽기 권한이 있는 공격자가 자격 증명을 얻을 수 있었습니다. 이 OAuth 토큰은 Docker 계정 토큰이 아닙니다.
 
@@ -22,11 +22,11 @@ Docker Desktop의 취약점이 10월 26일 [4.97.0](https://docs.docker.com/desk
 
     Docker Desktop 4.96.x 이하에서 진단 번들을 생성하거나 공유했거나 Docker Desktop 로그의 사본을 다른 곳에 보관했다면, 이를 삭제하거나 민감 정보를 제거하세요.
 
-Docker Desktop [4.97.0](https://docs.docker.com/desktop/release-notes/#4970)으로 업데이트하세요.
+Docker Desktop [4.97.0](../desktop/release-notes.md#4970)으로 업데이트하세요.
 
 ## Docker Desktop 4.97.0 보안 업데이트: CVE-2026-99999
 
-Docker Desktop의 취약점이 10월 26일 [4.97.0](https://docs.docker.com/desktop/release-notes/#4970) 릴리스에서 수정되었습니다.
+Docker Desktop의 취약점이 10월 26일 [4.97.0](../desktop/release-notes.md#4970) 릴리스에서 수정되었습니다.
 
 - [CVE-2026-99999](https://www.cve.org/cverecord?id=CVE-2026-99999)를 해결했습니다. 컨테이너가 TUN 또는 `AF_PACKET`을 통해 잘못된 IPv4 체크섬 메타데이터를 악용하여 VM의 네트워크 스택을 손상시킬 수 있는 커널 취약점이었습니다.
 
@@ -76,55 +76,55 @@ Docker Sandboxes의 취약점 두 개가 9월 7일 [0.42.0](https://github.com/d
 
 ## Docker Desktop 4.86.0 보안 업데이트: CVE-2026-17106
 
-Docker Desktop의 취약점이 8월 10일 [4.86.0](https://docs.docker.com/desktop/release-notes/#4860) 릴리스에서 수정되었습니다.
+Docker Desktop의 취약점이 8월 10일 [4.86.0](../desktop/release-notes.md#4860) 릴리스에서 수정되었습니다.
 
 - `docker container cp`에서 대상 경로를 벗어날 수 있는 결함인 CVE-2026-17106을 해결했습니다.
 
 ## Docker Desktop 4.71.0 보안 업데이트: CVE-2026-5843
 
-Docker Desktop의 취약점이 4월 27일 [4.71.0](https://docs.docker.com/desktop/release-notes/#4710) 릴리스에서 수정되었습니다.
+Docker Desktop의 취약점이 4월 27일 [4.71.0](../desktop/release-notes.md#4710) 릴리스에서 수정되었습니다.
 
 - Docker Model Runner MLX 추론 백엔드에서 컨테이너가 호스트의 코드를 실행할 수 있는 취약점인 [CVE-2026-5843](https://www.cve.org/cverecord?id=CVE-2026-5843)을 해결했습니다.
 
 ## Docker Desktop 4.68.0 보안 업데이트: CVE-2026-5817
 
-Docker Desktop의 취약점이 4월 7일 [4.68.0](https://docs.docker.com/desktop/release-notes/#4680) 릴리스에서 수정되었습니다.
+Docker Desktop의 취약점이 4월 7일 [4.68.0](../desktop/release-notes.md#4680) 릴리스에서 수정되었습니다.
 
 - Docker Model Runner vllm-metal 추론 백엔드에서 컨테이너가 호스트의 코드를 실행할 수 있는 취약점인 [CVE-2026-5817](https://www.cve.org/cverecord?id=CVE-2026-5817)을 해결했습니다.
 
 ## Docker Desktop 4.67.0 보안 업데이트: CVE-2026-33990
 
-Docker Desktop의 취약점이 3월 30일 [4.67.0](https://docs.docker.com/desktop/release-notes/#4670) 릴리스에서 수정되었습니다.
+Docker Desktop의 취약점이 3월 30일 [4.67.0](../desktop/release-notes.md#4670) 릴리스에서 수정되었습니다.
 
 - Docker Model Runner OCI 레지스트리 클라이언트의 SSRF 취약점인 [CVE-2026-33990](https://www.cve.org/cverecord?id=CVE-2026-33990)을 해결했습니다.
 
 ## Docker Desktop 4.62.0 보안 업데이트: CVE-2026-28400
 
-Docker Desktop의 취약점이 2월 23일 [4.62.0](https://docs.docker.com/desktop/release-notes/#4620) 릴리스에서 수정되었습니다.
+Docker Desktop의 취약점이 2월 23일 [4.62.0](../desktop/release-notes.md#4620) 릴리스에서 수정되었습니다.
 
 - Docker Model Runner의 런타임 플래그 주입 취약점인 [CVE-2026-28400](https://www.cve.org/cverecord?id=CVE-2026-28400)을 해결했습니다.
 
 ## Docker Desktop 4.62.0 보안 업데이트: CVE-2026-2664
 
-Docker Desktop의 취약점이 2월 23일 [4.62.0](https://docs.docker.com/desktop/release-notes/#4620) 릴리스에서 수정되었습니다.
+Docker Desktop의 취약점이 2월 23일 [4.62.0](../desktop/release-notes.md#4620) 릴리스에서 수정되었습니다.
 
 - gRPC-FUSE 커널 모듈의 범위를 벗어난 읽기 취약점인 [CVE-2026-2664](https://www.cve.org/cverecord?id=CVE-2026-2664)를 수정했습니다.
 
 ## Docker Desktop 4.54.0 보안 업데이트: CVE-2025-13743
 
-Docker Desktop의 취약점이 12월 4일 [4.54.0](https://docs.docker.com/desktop/release-notes/#4540) 릴리스에서 수정되었습니다.
+Docker Desktop의 취약점이 12월 4일 [4.54.0](../desktop/release-notes.md#4540) 릴리스에서 수정되었습니다.
 
 - [CVE-2025-13743](https://www.cve.org/cverecord?id=CVE-2025-13743)을 수정했습니다. 오류 객체 직렬화로 인해 Docker Desktop 진단 번들의 로그 출력에 만료된 Hub PAT가 포함되는 취약점이었습니다.
 
 ## Docker Desktop 4.49.0 보안 업데이트: CVE-2025-9164
 
-Docker Desktop for Windows의 취약점이 10월 23일 [4.49.0](https://docs.docker.com/desktop/release-notes/#4490) 릴리스에서 수정되었습니다.
+Docker Desktop for Windows의 취약점이 10월 23일 [4.49.0](../desktop/release-notes.md#4490) 릴리스에서 수정되었습니다.
 
 - [CVE-2025-9164](https://www.cve.org/cverecord?id=CVE-2025-9164)를 수정했습니다. 안전하지 않은 DLL 검색 순서 때문에 Docker Desktop for Windows 설치 프로그램이 DLL 하이재킹에 취약했습니다. 설치 프로그램은 필요한 DLL을 시스템 디렉터리보다 사용자의 Downloads 폴더에서 먼저 검색하므로, 악성 DLL을 배치하여 로컬 권한을 상승시킬 수 있었습니다.
 
 ## Docker Desktop 4.47.0 보안 업데이트: CVE-2025-10657
 
-Docker Desktop의 취약점이 9월 25일 [4.47.0](https://docs.docker.com/desktop/release-notes/#4470) 릴리스에서 수정되었습니다.
+Docker Desktop의 취약점이 9월 25일 [4.47.0](../desktop/release-notes.md#4470) 릴리스에서 수정되었습니다.
 
 - [CVE-2025-10657](https://www.cve.org/CVERecord?id=CVE-2025-10657)을 수정했습니다. Docker Desktop 4.46.0에서만 Enhanced Container Isolation의 [Docker 소켓 명령 제한](../desktop/enterprise/hardened-desktop/enhanced-container-isolation/config.md#command-restrictions) 기능이 제대로 작동하지 않는 문제였습니다(해당 구성이 무시되었습니다).
 
@@ -132,7 +132,7 @@ Docker Desktop의 취약점이 9월 25일 [4.47.0](https://docs.docker.com/deskt
 
 *최종 업데이트: 2025년 8월 20일*
 
-Docker Desktop의 취약점이 8월 20일 [4.44.3](https://docs.docker.com/desktop/release-notes/#4443) 릴리스에서 수정되었습니다.
+Docker Desktop의 취약점이 8월 20일 [4.44.3](../desktop/release-notes.md#4443) 릴리스에서 수정되었습니다.
 
 - [CVE-2025-9074](https://www.cve.org/CVERecord?id=CVE-2025-9074)를 수정했습니다. Docker Desktop에서 실행되는 악성 컨테이너가 Docker 소켓을 마운트하지 않고도 Docker Engine에 접근하여 추가 컨테이너를 실행할 수 있는 취약점이었습니다. 이로 인해 호스트 시스템의 사용자 파일에 무단으로 접근할 수 있었습니다. Enhanced Container Isolation(ECI)은 이 취약점을 완화하지 못합니다.
 
@@ -146,7 +146,7 @@ Docker는 CDI 모드의 NVIDIA Container Toolkit 1.17.7 이하 버전에 영향�
 
 *최종 업데이트: 2025년 7월 3일*
 
-Docker Desktop의 취약점이 7월 3일 [4.43.0](https://docs.docker.com/desktop/release-notes/#4430) 릴리스에서 수정되었습니다.
+Docker Desktop의 취약점이 7월 3일 [4.43.0](../desktop/release-notes.md#4430) 릴리스에서 수정되었습니다.
 
 - [CVE-2025-6587](https://www.cve.org/CVERecord?id=CVE-2025-6587)을 수정했습니다. 민감한 시스템 환경 변수가 Docker Desktop 진단 로그에 포함되어 시크릿이 노출될 수 있는 취약점이었습니다.
 
@@ -154,26 +154,26 @@ Docker Desktop의 취약점이 7월 3일 [4.43.0](https://docs.docker.com/deskto
 
 *최종 업데이트: 2025년 5월 15일*
 
-Docker Desktop의 취약점 세 개가 4월 28일 [4.41.0](https://docs.docker.com/desktop/release-notes/#4410) 릴리스에서 수정되었습니다.
+Docker Desktop의 취약점 세 개가 4월 28일 [4.41.0](../desktop/release-notes.md#4410) 릴리스에서 수정되었습니다.
 
 - 사용자 컴퓨터에 접근할 수 있는 공격자가 Docker Desktop이 업데이트될 때 권한을 상승시킬 수 있는 [CVE-2025-3224](https://www.cve.org/CVERecord?id=CVE-2025-3224)를 수정했습니다.
 - macOS 구성 프로필을 사용할 때 Registry Access Management(RAM) 정책이 강제 적용되지 않아 사용자가 승인되지 않은 레지스트리에서 이미지를 풀할 수 있는 [CVE-2025-4095](https://www.cve.org/CVERecord?id=CVE-2025-4095)를 수정했습니다.
 - 사용자 컴퓨터에 대한 읽기 권한이 있는 공격자가 실행 중인 컨테이너에 구성된 환경 변수를 비롯한 민감한 정보를 Docker Desktop 로그 파일에서 얻을 수 있는 [CVE-2025-3911](https://www.cve.org/CVERecord?id=CVE-2025-3911)을 수정했습니다.
 
-Docker Desktop [4.41.0](https://docs.docker.com/desktop/release-notes/#4410)으로 업데이트하세요.
+Docker Desktop [4.41.0](../desktop/release-notes.md#4410)으로 업데이트하세요.
 
 ## Docker Desktop 4.34.2 보안 업데이트: CVE-2024-8695 및 CVE-2024-8696
 
 *최종 업데이트: 2024년 9월 13일*
 
-Docker Extensions와 관련된 Docker Desktop의 원격 코드 실행(RCE) 취약점 두 개를 [Cure53](https://cure53.de/)이 보고했으며, 이 취약점은 9월 12일 [4.34.2](https://docs.docker.com/desktop/release-notes/#4342) 릴리스에서 수정되었습니다.
+Docker Extensions와 관련된 Docker Desktop의 원격 코드 실행(RCE) 취약점 두 개를 [Cure53](https://cure53.de/)이 보고했으며, 이 취약점은 9월 12일 [4.34.2](../desktop/release-notes.md#4342) 릴리스에서 수정되었습니다.
 
 - [CVE-2024-8695](https://www.cve.org/cverecord?id=CVE-2024-8695): 4.34.2 이전의 Docker Desktop에서 악성 확장이 조작된 확장 설명이나 변경 로그를 통한 원격 코드 실행(RCE) 취약점을 악용할 수 있었습니다. [Critical]
 - [CVE-2024-8696](https://www.cve.org/cverecord?id=CVE-2024-8696): 4.34.2 이전의 Docker Desktop에서 악성 확장이 조작된 확장 publisher-url/additional-urls를 통한 원격 코드 실행(RCE) 취약점을 악용할 수 있었습니다. [High]
 
 Extensions Marketplace에서 이 취약점을 악용하는 기존 확장은 발견되지 않았습니다. Docker 팀은 새 확장 게시 요청을 면밀히 모니터링하고 철저히 검토할 것입니다.
 
-Docker Desktop [4.34.2](https://docs.docker.com/desktop/release-notes/#4342)로 업데이트하세요. 바로 업데이트할 수 없다면 임시 해결 방법으로 [Docker Extensions를 비활성화](../extensions/settings-feedback.md#turn-on-or-turn-off-extensions)할 수 있습니다.
+Docker Desktop [4.34.2](../desktop/release-notes.md#4342)로 업데이트하세요. 바로 업데이트할 수 없다면 임시 해결 방법으로 [Docker Extensions를 비활성화](../extensions/settings-feedback.md#turn-on-or-turn-off-extensions)할 수 있습니다.
 
 ## SSO 강제 시 CLI 비밀번호 로그인 사용 중단
 
@@ -219,7 +219,7 @@ Docker는 이 취약점을 해결하기 위해 1월 31일에 runc, BuildKit, Mob
 | `runc`                 | >= [1.1.12](https://github.com/opencontainers/runc/releases/tag/v1.1.12)                                                          |
 | `BuildKit`             | >= [0.12.5](https://github.com/moby/buildkit/releases/tag/v0.12.5)                                                                |
 | `Moby (Docker Engine)` | >= [25.0.2](https://github.com/moby/moby/releases/tag/v25.0.2) 및 >= [24.0.9](https://github.com/moby/moby/releases/tag/v24.0.9) |
-| `Docker Desktop`       | >= [4.27.1](https://docs.docker.com/desktop/release-notes/#4271)                                                                               |
+| `Docker Desktop`       | >= [4.27.1](../desktop/release-notes.md#4271)                                                                               |
 
 영향을 받지 않는 버전으로 바로 업데이트할 수 없다면 다음 모범 사례에 따라 위험을 완화하세요.
 

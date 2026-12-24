@@ -47,7 +47,7 @@
 
     Studio 명령에 있는 값을 사용하거나 다음에서 찾으세요.
 
-    - **에이전트 ID**: 에이전트의 [코드 스니펫](https://docs.langchain.com/langsmith/fleet/code#1-get-the-agent-id-and-url).
+    - **에이전트 ID**: 에이전트의 [코드 스니펫](fleet/code.md#1-get-the-agent-id-and-url).
     - **워크스페이스 ID**: **Settings** > **General**.
 
     !!! note
@@ -86,7 +86,7 @@ LANGSMITH_ENDPOINT="<LANGSMITH_ENDPOINT>"
 LANGSMITH_WORKSPACE_ID="<WORKSPACE_ID>"
 ```
 
-제공업체에 직접 연결하는 자격 증명이 있으면 `.env`에 추가합니다. 게이트웨이 모델은 [워크스페이스 제공업체 시크릿](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#add-a-provider-key)을 사용합니다. 브라우저 로그인, API 키, 자격 증명 우선순위는 [CLI 인증](managed-agents-cli.md#authentication)을 참고하세요.
+제공업체에 직접 연결하는 자격 증명이 있으면 `.env`에 추가합니다. 게이트웨이 모델은 [워크스페이스 제공업체 시크릿](llm-gateway-provider-authentication.md#add-a-provider-key)을 사용합니다. 브라우저 로그인, API 키, 자격 증명 우선순위는 [CLI 인증](managed-agents-cli.md#authentication)을 참고하세요.
 
 Managed Agents CLI v0.11.3 이상에서는 브라우저 로그인이나 사용자 소유 API 키로 LangSmith 관리형 Slack 앱을 설정합니다. 기존 Slack 채널을 다시 배포할 때는 서비스 키를 사용할 수 있습니다. [에이전트를 Slack에 배포하기](managed-agents-channels-slack.md#deploy-the-agent)를 참고하세요.
 
@@ -106,6 +106,6 @@ Managed Agents CLI v0.11.3 이상에서는 브라우저 로그인이나 사용�
 
 ## 함께 보기
 
-- [코드에서 Fleet 에이전트 사용하기](https://docs.langchain.com/langsmith/fleet/code): 기존 에이전트를 원격으로 호출하거나 ZIP 기반 Python 내보내기를 사용합니다.
+- [코드에서 Fleet 에이전트 사용하기](fleet/code.md): 기존 에이전트를 원격으로 호출하거나 ZIP 기반 Python 내보내기를 사용합니다.
 - [LangSmith Managed Agents CLI 레퍼런스](managed-agents-cli.md): 프로젝트를 초기화하고 개발하고 배포합니다.
 - [연결](managed-agents-connections.md): 도구 자격 증명을 구성합니다.

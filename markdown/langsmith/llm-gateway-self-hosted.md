@@ -114,7 +114,7 @@ agentGateway:
 
 !!! info
 
-    첫 호출을 하기 전에, 제공자를 호출하는 워크스페이스마다 [제공자 키를 추가](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#add-a-provider-key)하거나 [워크로드 ID 페더레이션](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#use-workload-identity-federation)을 설정하고, 사용자에게 `gateway:invoke`와 `workspaces:read` [권한](llm-gateway-authentication.md#grant-permission-to-call-the-gateway)이 있는 역할을 부여하고, [워크스페이스 범위 API 키를 배포](llm-gateway-authentication.md#use-a-workspace-scoped-key)하세요. 셀프 호스팅 LangSmith에서는 내장 Workspace Editor 역할에 `gateway:invoke`가 포함되지 않으므로, Workspace Editor에게 두 권한이 모두 있는 사용자 지정 역할을 할당하세요. [LLM Gateway 설정하기](llm-gateway-admin-setup.md)를 참고하세요.
+    첫 호출을 하기 전에, 제공자를 호출하는 워크스페이스마다 [제공자 키를 추가](llm-gateway-provider-authentication.md#add-a-provider-key)하거나 [워크로드 ID 페더레이션](llm-gateway-provider-authentication.md#use-workload-identity-federation)을 설정하고, 사용자에게 `gateway:invoke`와 `workspaces:read` [권한](llm-gateway-authentication.md#grant-permission-to-call-the-gateway)이 있는 역할을 부여하고, [워크스페이스 범위 API 키를 배포](llm-gateway-authentication.md#use-a-workspace-scoped-key)하세요. 셀프 호스팅 LangSmith에서는 내장 Workspace Editor 역할에 `gateway:invoke`가 포함되지 않으므로, Workspace Editor에게 두 권한이 모두 있는 사용자 지정 역할을 할당하세요. [LLM Gateway 설정하기](llm-gateway-admin-setup.md)를 참고하세요.
 
 1. **환경 변수 설정하기**
 
@@ -124,7 +124,7 @@ agentGateway:
     export LANGSMITH_API_KEY="lsv2_..."
     ```
 
-    [LangChain 채팅 모델과 Deep Agents](https://docs.langchain.com/langsmith/llm-gateway-direct-model-access#configure-langchain-and-deep-agents)에서는 `LANGSMITH_GATEWAY`를 `true` 대신 게이트웨이 URL로 설정하세요. 지원되는 각 통합이 `ChatOpenAI`의 `/openai/v1`이나 `ChatAnthropic`의 `/anthropic`처럼 자체 제공자 경로를 덧붙입니다. [Deep Agents Code](https://docs.langchain.com/oss/python/deepagents/code/overview)에는 `LANGSMITH_GATEWAY_API_KEY`도 필요합니다.
+    [LangChain 채팅 모델과 Deep Agents](llm-gateway-direct-model-access.md#configure-langchain-and-deep-agents)에서는 `LANGSMITH_GATEWAY`를 `true` 대신 게이트웨이 URL로 설정하세요. 지원되는 각 통합이 `ChatOpenAI`의 `/openai/v1`이나 `ChatAnthropic`의 `/anthropic`처럼 자체 제공자 경로를 덧붙입니다. [Deep Agents Code](https://docs.langchain.com/oss/python/deepagents/code/overview)에는 `LANGSMITH_GATEWAY_API_KEY`도 필요합니다.
 
     ```bash
     export LANGSMITH_GATEWAY="https://<your-hostname>/gateway"
@@ -195,13 +195,13 @@ agentGateway:
     {"type": "error", "error": {"message": "request blocked by gateway policies: R&D Spend Cap"}}
     ```
 
-    전체 가이드는 [지출 정책](https://docs.langchain.com/langsmith/llm-gateway-spend-policies)을 참고하세요.
+    전체 가이드는 [지출 정책](llm-gateway-spend-policies.md)을 참고하세요.
 
 ## 문제 해결
 
 - **업그레이드 직후 게이트웨이 파드가 `CrashLoopBackOff` 상태가 됨**: `kubectl logs deploy/langsmith-agent-gateway`를 확인하세요.
 - **모델 호출이 `agent-gateway`에 대한 연결 거부나 타임아웃으로 실패함**: 게이트웨이 파드가 `Running`인지, 클러스터의 NetworkPolicy가 LangSmith 네임스페이스의 파드 간 포트 `8083`을 차단하지 않는지 확인하세요.
-- **요청이 `401`, `403`, `424`를 반환함**: 게이트웨이에는 접근할 수 있으며, 문제는 API 키나 저장된 제공자 키에 있습니다. [인증 오류 해결하기](llm-gateway-authentication.md#fix-authentication-errors)와 [제공자 자격 증명 오류 해결하기](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#fix-provider-credential-errors)를 참고하세요.
+- **요청이 `401`, `403`, `424`를 반환함**: 게이트웨이에는 접근할 수 있으며, 문제는 API 키나 저장된 제공자 키에 있습니다. [인증 오류 해결하기](llm-gateway-authentication.md#fix-authentication-errors)와 [제공자 자격 증명 오류 해결하기](llm-gateway-provider-authentication.md#fix-provider-credential-errors)를 참고하세요.
 
 ## 보안 참고 사항
 

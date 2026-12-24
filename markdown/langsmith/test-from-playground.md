@@ -19,12 +19,12 @@
 
 !!! info
 
-    플레이그라운드에서 [Engine](https://docs.langchain.com/langsmith/ask-engine#prompt-engineering)에 프롬프트 최적화, 도구 생성, 출력 스키마 작성을 요청할 수 있습니다.
+    플레이그라운드에서 [Engine](ask-engine.md#prompt-engineering)에 프롬프트 최적화, 도구 생성, 출력 스키마 작성을 요청할 수 있습니다.
 
 ## 함께 보기
 
 * [프롬프트 엔지니어링 개념: 플레이그라운드](prompt-engineering-concepts.md#playground)
 * [애플리케이션에서 데이터셋 관리하기: 플레이그라운드에서 추가하기](manage-datasets-in-application.md#from-the-playground)
 * [플레이그라운드에서 평가 실행하기: 플레이그라운드에서 실험 만들기](run-evaluation-from-playground.md#create-an-experiment-in-the-playground)
-* [Engine으로 프롬프트 작업하기](https://docs.langchain.com/langsmith/ask-engine#work-on-prompts)
+* [Engine으로 프롬프트 작업하기](ask-engine.md#work-on-prompts)
 * [Studio: 플레이그라운드](observability-studio.md#playground)

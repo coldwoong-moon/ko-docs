@@ -103,7 +103,7 @@ PII 삭제 처리를 활성화하려면 **Request access**를 클릭하거나 �
 1. **+ Policy**를 클릭합니다.
 1. **Policy type**에서 **Data protection**을 선택합니다.
 1. **Name**을 입력하거나 생성된 이름을 그대로 둡니다.
-1. **Scope**와 정책을 적용할 주체를 정의합니다. **Agent** 범위에서는 [에이전트, 환경 또는 둘 다를 선택](https://docs.langchain.com/langsmith/llm-gateway-spend-policies#target-agents-and-environments)합니다.
+1. **Scope**와 정책을 적용할 주체를 정의합니다. **Agent** 범위에서는 [에이전트, 환경 또는 둘 다를 선택](llm-gateway-spend-policies.md#target-agents-and-environments)합니다.
 1. **What should this policy do**에서 **Redact personal information (PII)**, **Redact secrets**, **Store trace content**를 원하는 조합으로 선택합니다. PII의 경우 삭제 처리할 유형을 선택합니다.
 1. (선택 사항) **If redaction takes too long**에서 시간(초)과 스캔이 제시간에 끝나지 않을 때의 동작을 설정합니다.
 1. **Create policy**를 클릭합니다.
@@ -170,5 +170,5 @@ Confirming John Smith's SSN as 123-45-6789. I will process the full refund.
 ## 함께 보기
 
 - [LLM Gateway 트레이스 보기](llm-gateway-traces.md): 게이트웨이 트레이스가 저장되는 위치와 읽을 수 있는 사람을 알아봅니다.
-- [지출 정책](https://docs.langchain.com/langsmith/llm-gateway-spend-policies): 데이터 보호와 함께 비용 제어를 추가합니다.
+- [지출 정책](llm-gateway-spend-policies.md): 데이터 보호와 함께 비용 제어를 추가합니다.
 - [모델 접근 정책](llm-gateway-model-access-policies.md): 각 주체가 호출할 수 있는 제공자와 모델을 제어합니다.

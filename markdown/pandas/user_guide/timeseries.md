@@ -117,7 +117,7 @@ pandas는 시간과 관련된 4가지 일반 개념을 다룹니다.
 
 날짜 시간과 시간 차이의 기본 해상도는 마이크로초(“us”)이지만, 초(“s”), 밀리초(“ms”), 나노초(“ns”)도 지원됩니다. 해상도는 [`as_unit()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.dt.as_unit.html#pandas.Series.dt.as_unit "(pandasref에서)")으로 바꿀 수 있습니다. 산술 연산은 피연산자의 해상도를 유지합니다. [Timedelta 산술](timedeltas.md#timedeltas-unit-preserving-arithmetic)을 참고하세요.
 
-시계열 데이터의 경우 시간 요소를 기준으로 조작할 수 있도록 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")나 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")의 인덱스에 시간 성분을 나타내는 것이 관례입니다.
+시계열 데이터의 경우 시간 요소를 기준으로 조작할 수 있도록 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")나 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")의 인덱스에 시간 성분을 나타내는 것이 관례입니다.
 
 ```ipython
 In [19]: pd.Series(range(3), index=pd.date_range("2000", freq="D", periods=3))
@@ -128,7 +128,7 @@ Out[19]:
 Freq: D, dtype: int64
 ```
 
-그러나 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")와 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")은 시간 성분을 데이터 자체로도 직접 지원할 수 있습니다.
+그러나 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")와 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")은 시간 성분을 데이터 자체로도 직접 지원할 수 있습니다.
 
 ```ipython
 In [20]: pd.Series(pd.date_range("2000", freq="D", periods=3))
@@ -139,7 +139,7 @@ Out[20]:
 dtype: datetime64[us]
 ```
 
-[`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")와 [`DataFrame`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame "(pandasref에서)")은 생성자에 전달된 `datetime`, `timedelta`, `Period` 데이터에 대해 확장된 데이터 타입 지원과 기능을 제공합니다. 그러나 `DateOffset` 데이터는 `object` 데이터로 저장됩니다.
+[`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")와 [`DataFrame`](../reference/api/pandas.DataFrame.md#pandas.DataFrame "pandas.DataFrame")은 생성자에 전달된 `datetime`, `timedelta`, `Period` 데이터에 대해 확장된 데이터 타입 지원과 기능을 제공합니다. 그러나 `DateOffset` 데이터는 `object` 데이터로 저장됩니다.
 
 ```ipython
 In [21]: pd.Series(pd.period_range("1/1/2011", freq="M", periods=3))
@@ -209,7 +209,7 @@ In [33]: pd.Period("2012-05", freq="D")
 Out[33]: Period('2012-05-01', 'D')
 ```
 
-[`Timestamp`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.html#pandas.Timestamp "(pandasref에서)")와 [`Period`](https://pandas.pydata.org/docs/reference/api/pandas.Period.html#pandas.Period "(pandasref에서)")는 인덱스 역할을 할 수 있습니다. `Timestamp`와 `Period`의 리스트는 각각 [`DatetimeIndex`](https://pandas.pydata.org/docs/reference/api/pandas.DatetimeIndex.html#pandas.DatetimeIndex "(pandasref에서)")와 [`PeriodIndex`](https://pandas.pydata.org/docs/reference/api/pandas.PeriodIndex.html#pandas.PeriodIndex "(pandasref에서)")로 자동으로 강제 변환됩니다.
+[`Timestamp`](../reference/api/pandas.Timestamp.md#pandas.Timestamp "pandas.Timestamp")와 [`Period`](https://pandas.pydata.org/docs/reference/api/pandas.Period.html#pandas.Period "(pandasref에서)")는 인덱스 역할을 할 수 있습니다. `Timestamp`와 `Period`의 리스트는 각각 [`DatetimeIndex`](https://pandas.pydata.org/docs/reference/api/pandas.DatetimeIndex.html#pandas.DatetimeIndex "(pandasref에서)")와 [`PeriodIndex`](https://pandas.pydata.org/docs/reference/api/pandas.PeriodIndex.html#pandas.PeriodIndex "(pandasref에서)")로 자동으로 강제 변환됩니다.
 
 ```ipython
 In [34]: dates = [
@@ -258,7 +258,7 @@ pandas에서는 두 표현을 모두 다루고 서로 변환할 수 있습니다
 
 ## 타임스탬프로 변환하기
 
-문자열, epoch, 또는 이들이 섞인 것 같은 날짜 유사 객체의 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")나 리스트 유사 객체를 변환하려면 `to_datetime` 함수를 사용할 수 있습니다. `Series`를 전달하면 (인덱스가 같은) `Series`를 반환하고, 리스트 유사 객체는 `DatetimeIndex`로 변환됩니다.
+문자열, epoch, 또는 이들이 섞인 것 같은 날짜 유사 객체의 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")나 리스트형 객체를 변환하려면 `to_datetime` 함수를 사용할 수 있습니다. `Series`를 전달하면 (인덱스가 같은) `Series`를 반환하고, 리스트형 객체는 `DatetimeIndex`로 변환됩니다.
 
 ```ipython
 In [44]: pd.to_datetime(pd.Series(["Jul 31, 2009", "Jan 10, 2010", None]))
@@ -314,7 +314,7 @@ DatetimeIndex(['2018-01-01', '2018-01-03', '2018-01-05'],
               dtype='datetime64[us]', freq='2D')
 ```
 
-대부분의 경우 ([`to_datetime()`](https://pandas.pydata.org/docs/reference/api/pandas.to_datetime.html#pandas.to_datetime "(pandasref에서)"), [`DatetimeIndex`](https://pandas.pydata.org/docs/reference/api/pandas.DatetimeIndex.html#pandas.DatetimeIndex "(pandasref에서)"), [`Timestamp`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.html#pandas.Timestamp "(pandasref에서)") 중 어느 것으로든) 문자열을 datetime으로 파싱하면 단위가 마이크로초(“us”)인 객체가 만들어집니다. 이 규칙의 예외는 문자열이 나노초 정밀도인 경우이며, 이때 결과의 단위는 “ns”입니다.
+대부분의 경우 ([`to_datetime()`](../reference/api/pandas.to_datetime.md#pandas.to_datetime "pandas.to_datetime"), [`DatetimeIndex`](https://pandas.pydata.org/docs/reference/api/pandas.DatetimeIndex.html#pandas.DatetimeIndex "(pandasref에서)"), [`Timestamp`](../reference/api/pandas.Timestamp.md#pandas.Timestamp "pandas.Timestamp") 중 어느 것으로든) 문자열을 datetime으로 파싱하면 단위가 마이크로초(“us”)인 객체가 만들어집니다. 이 규칙의 예외는 문자열이 나노초 정밀도인 경우이며, 이때 결과의 단위는 “ns”입니다.
 
 ```ipython
 In [52]: pd.to_datetime(["2016-01-01 02:03:04"]).unit
@@ -330,7 +330,7 @@ In [55]: pd.to_datetime(["2016-01-01 02:03:04.123456789"]).unit
 Out[55]: 'ns'
 ```
 
-버전 3.0.0에서 변경: 이전에는 [`to_datetime()`](https://pandas.pydata.org/docs/reference/api/pandas.to_datetime.html#pandas.to_datetime "(pandasref에서)")과 [`DatetimeIndex`](https://pandas.pydata.org/docs/reference/api/pandas.DatetimeIndex.html#pandas.DatetimeIndex "(pandasref에서)")가 항상 문자열을 “ns” 단위로 파싱했습니다. pandas 2.x에서 [`Timestamp`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.html#pandas.Timestamp "(pandasref에서)")는 입력 문자열의 구체성에 따라 “s”, “ms”, “us”, “ns” 중 어느 것이든 될 수 있었습니다.
+버전 3.0.0에서 변경: 이전에는 [`to_datetime()`](../reference/api/pandas.to_datetime.md#pandas.to_datetime "pandas.to_datetime")과 [`DatetimeIndex`](https://pandas.pydata.org/docs/reference/api/pandas.DatetimeIndex.html#pandas.DatetimeIndex "(pandasref에서)")가 항상 문자열을 “ns” 단위로 파싱했습니다. pandas 2.x에서 [`Timestamp`](../reference/api/pandas.Timestamp.md#pandas.Timestamp "pandas.Timestamp")는 입력 문자열의 구체성에 따라 “s”, “ms”, “us”, “ns” 중 어느 것이든 될 수 있었습니다.
 
 ### format 인수 제공하기
 
@@ -470,9 +470,9 @@ DatetimeIndex(['2012-10-08 18:15:05.100000', '2012-10-08 18:15:05.200000',
 
 참고
 
-`unit` 매개변수는 [위](#timeseries-converting-format)에서 다룬 `format` 매개변수와 같은 문자열을 사용하지 않습니다. 사용할 수 있는 단위는 [`pandas.to_datetime()`](https://pandas.pydata.org/docs/reference/api/pandas.to_datetime.html#pandas.to_datetime "(pandasref에서)") 문서에 나열되어 있습니다.
+`unit` 매개변수는 [위](#timeseries-converting-format)에서 다룬 `format` 매개변수와 같은 문자열을 사용하지 않습니다. 사용할 수 있는 단위는 [`pandas.to_datetime()`](../reference/api/pandas.to_datetime.md#pandas.to_datetime "pandas.to_datetime") 문서에 나열되어 있습니다.
 
-`tz` 인수를 지정하고 epoch 타임스탬프로 [`Timestamp`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.html#pandas.Timestamp "(pandasref에서)")나 [`DatetimeIndex`](https://pandas.pydata.org/docs/reference/api/pandas.DatetimeIndex.html#pandas.DatetimeIndex "(pandasref에서)")를 구성하면 ValueError가 발생합니다. 다른 시간대의 벽시계 시간으로 된 epoch이 있다면, epoch을 시간대 정보가 없는 타임스탬프로 읽은 다음 적절한 시간대로 현지화할 수 있습니다.
+`tz` 인수를 지정하고 epoch 타임스탬프로 [`Timestamp`](../reference/api/pandas.Timestamp.md#pandas.Timestamp "pandas.Timestamp")나 [`DatetimeIndex`](https://pandas.pydata.org/docs/reference/api/pandas.DatetimeIndex.html#pandas.DatetimeIndex "(pandasref에서)")를 구성하면 ValueError가 발생합니다. 다른 시간대의 벽시계 시간으로 된 epoch이 있다면, epoch을 시간대 정보가 없는 타임스탬프로 읽은 다음 적절한 시간대로 현지화할 수 있습니다.
 
 ```ipython
 In [65]: pd.Timestamp(1262347200000000000).tz_localize("US/Pacific")
@@ -599,7 +599,7 @@ DatetimeIndex(['2012-05-01', '2012-05-02', '2012-05-03'],
               dtype='datetime64[us]', freq=None)
 ```
 
-실제로는 많은 수의 타임스탬프가 있는 매우 긴 인덱스가 필요한 경우가 많아 이 방법은 매우 번거롭습니다. 규칙적인 빈도의 타임스탬프가 필요하면 [`date_range()`](https://pandas.pydata.org/docs/reference/api/pandas.date_range.html#pandas.date_range "(pandasref에서)")와 [`bdate_range()`](https://pandas.pydata.org/docs/reference/api/pandas.bdate_range.html#pandas.bdate_range "(pandasref에서)") 함수를 사용해 `DatetimeIndex`를 만들 수 있습니다. `date_range`의 기본 빈도는 **달력일**이고 `bdate_range`의 기본값은 **영업일**입니다.
+실제로는 많은 수의 타임스탬프가 있는 매우 긴 인덱스가 필요한 경우가 많아 이 방법은 매우 번거롭습니다. 규칙적인 빈도의 타임스탬프가 필요하면 [`date_range()`](../reference/api/pandas.date_range.md#pandas.date_range "pandas.date_range")와 [`bdate_range()`](https://pandas.pydata.org/docs/reference/api/pandas.bdate_range.html#pandas.bdate_range "(pandasref에서)") 함수를 사용해 `DatetimeIndex`를 만들 수 있습니다. `date_range`의 기본 빈도는 **달력일**이고 `bdate_range`의 기본값은 **영업일**입니다.
 
 ```ipython
 In [82]: start = datetime.datetime(2011, 1, 1)
@@ -759,7 +759,7 @@ DatetimeIndex(['2011-01-03', '2011-02-02', '2011-03-02', '2011-04-01',
 
 ## 타임스탬프의 한계
 
-[`Timestamp`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.html#pandas.Timestamp "(pandasref에서)")는 시간을 나타내는 데 64비트 정수를 사용하므로 나타낼 수 있는 범위는 선택한 해상도(`unit`)에 따라 다릅니다. 기본 나노초 해상도에서 범위는 약 584년으로 제한되며, 초 같은 더 거친 해상도에서는 범위가 대략 `+/- 2.9e11`년으로 늘어납니다.
+[`Timestamp`](../reference/api/pandas.Timestamp.md#pandas.Timestamp "pandas.Timestamp")는 시간을 나타내는 데 64비트 정수를 사용하므로 나타낼 수 있는 범위는 선택한 해상도(`unit`)에 따라 다릅니다. 기본 나노초 해상도에서 범위는 약 584년으로 제한되며, 초 같은 더 거친 해상도에서는 범위가 대략 `+/- 2.9e11`년으로 늘어납니다.
 
 클래스 수준의 어트리뷰트 [`Timestamp.min`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.min.html#pandas.Timestamp.min "(pandasref에서)"), [`Timestamp.max`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.max.html#pandas.Timestamp.max "(pandasref에서)"), [`Timestamp.resolution`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.resolution.html#pandas.Timestamp.resolution "(pandasref에서)")은 기본적으로 나노초의 한계를 나타냅니다.
 
@@ -774,7 +774,7 @@ In [102]: pd.Timestamp.resolution
 Out[102]: Timedelta('0 days 00:00:00.000000001')
 ```
 
-[`Timestamp`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.html#pandas.Timestamp "(pandasref에서)") *인스턴스*에서 같은 어트리뷰트는 그 인스턴스 해상도의 경계와 간격 크기를 나타냅니다.
+[`Timestamp`](../reference/api/pandas.Timestamp.md#pandas.Timestamp "pandas.Timestamp") *인스턴스*에서 같은 어트리뷰트는 그 인스턴스 해상도의 경계와 간격 크기를 나타냅니다.
 
 ```ipython
 In [103]: ts = pd.Timestamp("2262-04-12").as_unit("s")
@@ -789,7 +789,7 @@ In [106]: ts.resolution
 Out[106]: Timedelta('0 days 00:00:01')
 ```
 
-[`Timestamp`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.html#pandas.Timestamp "(pandasref에서)")를 구성할 때 입력을 나타내기에 충분히 넓은 해상도가 자동으로 선택되므로, 나노초 범위를 벗어나는 값(예: `"3000-06-10"`)은 `OutOfBoundsDatetime`을 발생시키지 않고 더 거친 단위를 사용해 파싱됩니다.
+[`Timestamp`](../reference/api/pandas.Timestamp.md#pandas.Timestamp "pandas.Timestamp")를 구성할 때 입력을 나타내기에 충분히 넓은 해상도가 자동으로 선택되므로, 나노초 범위를 벗어나는 값(예: `"3000-06-10"`)은 `OutOfBoundsDatetime`을 발생시키지 않고 더 거친 단위를 사용해 파싱됩니다.
 
 ```ipython
 In [107]: far_future = pd.Timestamp("3000-06-10")
@@ -1479,10 +1479,10 @@ Out[174]:
 
 앞의 예제에서는 다음을 정의하는 빈도를 지정하는 데 빈도 문자열(예: `'D'`)을 사용했습니다.
 
-- [`date_range()`](https://pandas.pydata.org/docs/reference/api/pandas.date_range.html#pandas.date_range "(pandasref에서)")를 사용할 때 [`DatetimeIndex`](https://pandas.pydata.org/docs/reference/api/pandas.DatetimeIndex.html#pandas.DatetimeIndex "(pandasref에서)")에서 날짜 시간의 간격
+- [`date_range()`](../reference/api/pandas.date_range.md#pandas.date_range "pandas.date_range")를 사용할 때 [`DatetimeIndex`](https://pandas.pydata.org/docs/reference/api/pandas.DatetimeIndex.html#pandas.DatetimeIndex "(pandasref에서)")에서 날짜 시간의 간격
 - [`Period`](https://pandas.pydata.org/docs/reference/api/pandas.Period.html#pandas.Period "(pandasref에서)")나 [`PeriodIndex`](https://pandas.pydata.org/docs/reference/api/pandas.PeriodIndex.html#pandas.PeriodIndex "(pandasref에서)")의 빈도
 
-이 빈도 문자열은 `DateOffset` 객체와 그 서브클래스에 대응합니다. `DateOffset`은 시간 길이를 나타내는 [`Timedelta`](https://pandas.pydata.org/docs/reference/api/pandas.Timedelta.html#pandas.Timedelta "(pandasref에서)")와 비슷하지만 특정한 달력 기간 규칙을 따릅니다. 예를 들어 [`Timedelta`](https://pandas.pydata.org/docs/reference/api/pandas.Timedelta.html#pandas.Timedelta "(pandasref에서)")의 하루는 항상 `datetimes`를 24시간만큼 증가시키지만, `DateOffset`의 하루는 일광 절약 시간 때문에 하루가 23시간, 24시간, 25시간 중 무엇이든 `datetimes`를 다음 날의 같은 시각으로 증가시킵니다. 그러나 한 시간 이하인 모든 `DateOffset` 서브클래스(`Hour`, `Minute`, `Second`, `Milli`, `Micro`, `Nano`)는 [`Timedelta`](https://pandas.pydata.org/docs/reference/api/pandas.Timedelta.html#pandas.Timedelta "(pandasref에서)")처럼 동작하며 절대 시간을 따릅니다.
+이 빈도 문자열은 `DateOffset` 객체와 그 서브클래스에 대응합니다. `DateOffset`은 시간 길이를 나타내는 [`Timedelta`](../reference/api/pandas.Timedelta.md#pandas.Timedelta "pandas.Timedelta")와 비슷하지만 특정한 달력 기간 규칙을 따릅니다. 예를 들어 [`Timedelta`](../reference/api/pandas.Timedelta.md#pandas.Timedelta "pandas.Timedelta")의 하루는 항상 `datetimes`를 24시간만큼 증가시키지만, `DateOffset`의 하루는 일광 절약 시간 때문에 하루가 23시간, 24시간, 25시간 중 무엇이든 `datetimes`를 다음 날의 같은 시각으로 증가시킵니다. 그러나 한 시간 이하인 모든 `DateOffset` 서브클래스(`Hour`, `Minute`, `Second`, `Milli`, `Micro`, `Nano`)는 [`Timedelta`](../reference/api/pandas.Timedelta.md#pandas.Timedelta "pandas.Timedelta")처럼 동작하며 절대 시간을 따릅니다.
 
 기본 `DateOffset`은 지정한 달력 기간만큼 날짜 시간을 이동하는 `dateutil.relativedelta`([relativedelta documentation](https://dateutil.readthedocs.io/en/stable/relativedelta.html))와 비슷하게 동작합니다. 산술 연산자(`+`)를 사용해 이동할 수 있습니다.
 
@@ -2004,7 +2004,7 @@ Out[270]: Timestamp('2014-01-21 10:00:00')
 
 참고
 
-> 위의 오프셋 별칭을 사용할 때 [`date_range()`](https://pandas.pydata.org/docs/reference/api/pandas.date_range.html#pandas.date_range "(pandasref에서)"), [`bdate_range()`](https://pandas.pydata.org/docs/reference/api/pandas.bdate_range.html#pandas.bdate_range "(pandasref에서)") 같은 함수는 `start_date`와 `end_date`로 정의된 구간에 있는 타임스탬프만 반환한다는 점에 유의해야 합니다. `start_date`가 빈도에 해당하지 않으면 반환되는 타임스탬프는 다음 유효한 타임스탬프에서 시작하고, `end_date`도 마찬가지로 반환되는 타임스탬프는 이전 유효한 타임스탬프에서 끝납니다.
+> 위의 오프셋 별칭을 사용할 때 [`date_range()`](../reference/api/pandas.date_range.md#pandas.date_range "pandas.date_range"), [`bdate_range()`](https://pandas.pydata.org/docs/reference/api/pandas.bdate_range.html#pandas.bdate_range "(pandasref에서)") 같은 함수는 `start_date`와 `end_date`로 정의된 구간에 있는 타임스탬프만 반환한다는 점에 유의해야 합니다. `start_date`가 빈도에 해당하지 않으면 반환되는 타임스탬프는 다음 유효한 타임스탬프에서 시작하고, `end_date`도 마찬가지로 반환되는 타임스탬프는 이전 유효한 타임스탬프에서 끝납니다.
 
 예를 들어 오프셋 `MS`의 경우 `start_date`가 그 달의 첫째 날이 아니면 반환되는 타임스탬프는 다음 달의 첫째 날부터 시작합니다. `end_date`가 달의 첫째 날이 아니면 마지막으로 반환되는 타임스탬프는 해당 달의 첫째 날입니다.
 
@@ -2024,7 +2024,7 @@ DatetimeIndex(['2020-01-01', '2020-02-01', '2020-03-01', '2020-04-01'],
               dtype='datetime64[us]', freq='MS')
 ```
 
-위 예제에서 [`date_range()`](https://pandas.pydata.org/docs/reference/api/pandas.date_range.html#pandas.date_range "(pandasref에서)")와 [`bdate_range()`](https://pandas.pydata.org/docs/reference/api/pandas.bdate_range.html#pandas.bdate_range "(pandasref에서)")가 `start_date`와 `end_date` 사이의 유효한 타임스탬프만 반환한다는 것을 알 수 있습니다. 이들이 주어진 빈도에 유효한 타임스탬프가 아니면 `start_date`는 다음 값으로(`end_date`는 이전 값으로) 이동합니다
+위 예제에서 [`date_range()`](../reference/api/pandas.date_range.md#pandas.date_range "pandas.date_range")와 [`bdate_range()`](https://pandas.pydata.org/docs/reference/api/pandas.bdate_range.html#pandas.bdate_range "(pandasref에서)")가 `start_date`와 `end_date` 사이의 유효한 타임스탬프만 반환한다는 것을 알 수 있습니다. 이들이 주어진 빈도에 유효한 타임스탬프가 아니면 `start_date`는 다음 값으로(`end_date`는 이전 값으로) 이동합니다
 
 ### 기간 별칭
 
@@ -2333,7 +2333,7 @@ In [311]: cal = get_calendar("ExampleCalendar")
 In [312]: cal.rules
 Out[312]: 
 [Holiday: Memorial Day (month=5, day=31, offset=<DateOffset: weekday=MO(-1)>),
- Holiday: July 4th (month=7, day=4, observance=<function nearest_workday at 0x7fee82cab060>),
+ Holiday: July 4th (month=7, day=4, observance=<function nearest_workday at 0x7f1d45d8a340>),
  Holiday: Columbus Day (month=10, day=1, offset=<DateOffset: weekday=MO(+2)>)]
 
 In [313]: new_cal = HolidayCalendarFactory("NewExampleCalendar", cal, USLaborDay)
@@ -2342,7 +2342,7 @@ In [314]: new_cal.rules
 Out[314]: 
 [Holiday: Labor Day (month=9, day=1, offset=<DateOffset: weekday=MO(+1)>),
  Holiday: Memorial Day (month=5, day=31, offset=<DateOffset: weekday=MO(-1)>),
- Holiday: July 4th (month=7, day=4, observance=<function nearest_workday at 0x7fee82cab060>),
+ Holiday: July 4th (month=7, day=4, observance=<function nearest_workday at 0x7f1d45d8a340>),
  Holiday: Columbus Day (month=10, day=1, offset=<DateOffset: weekday=MO(+2)>)]
 ```
 
@@ -2350,7 +2350,7 @@ Out[314]:
 
 ### 이동 / 지연
 
-시계열의 값을 시간상 앞뒤로 *이동*하거나 *지연*시키고 싶을 수 있습니다. 이를 위한 메서드는 모든 pandas 객체에서 사용할 수 있는 [`shift()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.shift.html#pandas.Series.shift "(pandasref에서)")입니다.
+시계열의 값을 시간상 앞뒤로 *이동*하거나 *지연*시키고 싶을 수 있습니다. 이를 위한 메서드는 모든 pandas 객체에서 사용할 수 있는 [`shift()`](../reference/api/pandas.Series.shift.md#pandas.Series.shift "pandas.Series.shift")입니다.
 
 ```ipython
 In [315]: ts = pd.Series(range(len(rng)), index=rng)
@@ -2396,7 +2396,7 @@ dtype: int64
 
 ### 빈도 변환
 
-빈도를 바꾸는 주된 함수는 [`asfreq()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.asfreq.html#pandas.Series.asfreq "(pandasref에서)") 메서드입니다. `DatetimeIndex`의 경우 이는 기본적으로 `date_range`를 생성하고 `reindex`를 호출하는 [`reindex()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.reindex.html#pandas.Series.reindex "(pandasref에서)")를 감싼 얇지만 편리한 래퍼입니다.
+빈도를 바꾸는 주된 함수는 [`asfreq()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.asfreq.html#pandas.Series.asfreq "(pandasref에서)") 메서드입니다. `DatetimeIndex`의 경우 이는 기본적으로 `date_range`를 생성하고 `reindex`를 호출하는 [`reindex()`](../reference/api/pandas.Series.reindex.md#pandas.Series.reindex "pandas.Series.reindex")를 감싼 얇지만 편리한 래퍼입니다.
 
 ```ipython
 In [321]: dr = pd.date_range("1/1/2010", periods=3, freq=3 * pd.offsets.BDay())
@@ -2439,7 +2439,7 @@ Freq: B, dtype: float64
 
 ### 앞/뒤 방향으로 채우기
 
-`asfreq` 및 `reindex`와 관련된 것으로 [`fillna()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.fillna.html#pandas.Series.fillna "(pandasref에서)")가 있으며, 이는 [결측 데이터 섹션](missing_data.md#missing-data-fillna)에 설명되어 있습니다.
+`asfreq` 및 `reindex`와 관련된 것으로 [`fillna()`](../reference/api/pandas.Series.fillna.md#pandas.Series.fillna "pandas.Series.fillna")가 있으며, 이는 [결측 데이터 섹션](missing_data.md#missing-data-fillna)에 설명되어 있습니다.
 
 ### Python datetime으로 변환하기
 
@@ -2449,7 +2449,7 @@ Freq: B, dtype: float64
 
 pandas에는 빈도 변환 중에 리샘플링 연산을 수행하는(예: 초별 데이터를 5분별 데이터로 변환) 간단하고 강력하며 효율적인 기능이 있습니다. 이는 금융 응용에서 매우 흔하지만 거기에 국한되지는 않습니다.
 
-[`resample()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.resample.html#pandas.Series.resample "(pandasref에서)")은 시간 기반 groupby를 한 다음 각 그룹에 축소 메서드를 적용하는 것입니다. 몇 가지 고급 전략은 [쿡북 예제](cookbook.md#cookbook-resample)를 참고하세요.
+[`resample()`](../reference/api/pandas.Series.resample.md#pandas.Series.resample "pandas.Series.resample")은 시간 기반 groupby를 한 다음 각 그룹에 축소 메서드를 적용하는 것입니다. 몇 가지 고급 전략은 [쿡북 예제](cookbook.md#cookbook-resample)를 참고하세요.
 
 `resample()` 메서드는 `DataFrameGroupBy` 객체에서 직접 사용할 수 있습니다. [groupby 문서](groupby.md#groupby-transform-window-resample)를 참고하세요.
 
@@ -3592,7 +3592,7 @@ In [471]: rng.tz is None
 Out[471]: True
 ```
 
-이 날짜들을 시간대로 현지화하려면(시간대 정보가 없는 날짜에 특정 시간대를 할당하려면) `tz_localize` 메서드나 [`date_range()`](https://pandas.pydata.org/docs/reference/api/pandas.date_range.html#pandas.date_range "(pandasref에서)"), [`Timestamp`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.html#pandas.Timestamp "(pandasref에서)"), [`DatetimeIndex`](https://pandas.pydata.org/docs/reference/api/pandas.DatetimeIndex.html#pandas.DatetimeIndex "(pandasref에서)")의 `tz` 키워드 인수를 사용할 수 있습니다. `zoneinfo`, `pytz`, `dateutil` 시간대 객체나 Olson 시간대 데이터베이스 문자열을 전달할 수 있습니다. Olson 시간대 문자열은 기본적으로 `zoneinfo` 시간대 객체를 반환합니다. `dateutil` 시간대 객체를 반환하려면 문자열 앞에 `dateutil/`을 붙이세요.
+이 날짜들을 시간대로 현지화하려면(시간대 정보가 없는 날짜에 특정 시간대를 할당하려면) `tz_localize` 메서드나 [`date_range()`](../reference/api/pandas.date_range.md#pandas.date_range "pandas.date_range"), [`Timestamp`](../reference/api/pandas.Timestamp.md#pandas.Timestamp "pandas.Timestamp"), [`DatetimeIndex`](https://pandas.pydata.org/docs/reference/api/pandas.DatetimeIndex.html#pandas.DatetimeIndex "(pandasref에서)")의 `tz` 키워드 인수를 사용할 수 있습니다. `zoneinfo`, `pytz`, `dateutil` 시간대 객체나 Olson 시간대 데이터베이스 문자열을 전달할 수 있습니다. Olson 시간대 문자열은 기본적으로 `zoneinfo` 시간대 객체를 반환합니다. `dateutil` 시간대 객체를 반환하려면 문자열 앞에 `dateutil/`을 붙이세요.
 
 - `zoneinfo`의 경우 사용할 수 있는 시간대 목록은 [`zoneinfo.available_timezones()`](../../python/library/zoneinfo.md#zoneinfo.available_timezones "(in Python v3.15)")에서 얻을 수 있습니다.
 - `pytz`가 설치되어 있으면(선택 사항) `pytz.all_timezones`를 사용해 흔한(그리고 덜 흔한) 시간대의 목록을 찾을 수 있습니다.
@@ -3688,7 +3688,7 @@ DatetimeIndex(['2012-03-05 19:00:00-05:00', '2012-03-06 19:00:00-05:00',
 
 시간대의 UTC 오프셋은 해당 정부가 바꿀 수 있으므로, 미래의 시간에 대해서는 어떤 시간대 라이브러리도 시간대(및 UTC) 사이의 올바른 변환을 보장할 수 없다는 점에 유의하세요.
 
-내부적으로 모든 타임스탬프는 UTC로 저장됩니다. 시간대 정보가 있는 [`DatetimeIndex`](https://pandas.pydata.org/docs/reference/api/pandas.DatetimeIndex.html#pandas.DatetimeIndex "(pandasref에서)")나 [`Timestamp`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.html#pandas.Timestamp "(pandasref에서)")의 값에서 필드(일, 시, 분 등)는 그 시간대로 현지화됩니다. 그러나 UTC 값이 같은 타임스탬프는 시간대가 다르더라도 여전히 같다고 간주됩니다.
+내부적으로 모든 타임스탬프는 UTC로 저장됩니다. 시간대 정보가 있는 [`DatetimeIndex`](https://pandas.pydata.org/docs/reference/api/pandas.DatetimeIndex.html#pandas.DatetimeIndex "(pandasref에서)")나 [`Timestamp`](../reference/api/pandas.Timestamp.md#pandas.Timestamp "pandas.Timestamp")의 값에서 필드(일, 시, 분 등)는 그 시간대로 현지화됩니다. 그러나 UTC 값이 같은 타임스탬프는 시간대가 다르더라도 여전히 같다고 간주됩니다.
 
 ```ipython
 In [491]: rng_eastern = rng_utc.tz_convert("US/Eastern")
@@ -3705,7 +3705,7 @@ In [495]: rng_eastern[2] == rng_berlin[2]
 Out[495]: True
 ```
 
-시간대가 다른 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)") 사이의 연산은 UTC 타임스탬프를 기준으로 데이터를 정렬하여 UTC [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")를 산출합니다.
+시간대가 다른 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series") 사이의 연산은 UTC 타임스탬프를 기준으로 데이터를 정렬하여 UTC [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")를 산출합니다.
 
 ```ipython
 In [496]: ts_utc = pd.Series(range(3), pd.date_range("20130101", periods=3, tz="UTC"))
@@ -3763,7 +3763,7 @@ DatetimeIndex(['2014-08-01 13:00:00', '2014-08-01 14:00:00',
 
 ### Fold
 
-모호한 시간에 대해 pandas는 키워드 전용 fold 인수를 명시적으로 지정하는 것을 지원합니다. 일광 절약 시간 때문에 여름 시간에서 겨울 시간으로 바뀔 때 하나의 벽시계 시간이 두 번 나타날 수 있습니다. fold는 datetime 유사 객체가 벽시계가 모호한 시간에 도달하는 첫 번째(0)에 해당하는지 두 번째(1)에 해당하는지를 나타냅니다. fold는 시간대 정보가 없는 `datetime.datetime`에서 구성할 때(자세한 내용은 [datetime 문서](https://docs.python.org/3/library/datetime.html) 참고), [`Timestamp`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.html#pandas.Timestamp "(pandasref에서)")에서 구성할 때, 구성 요소로 구성할 때(아래 참고)만 지원됩니다. fold는 `zoneinfo`와 `dateutil` 시간대에서 지원됩니다. 모호한 datetime을 현지화할 때 처리 방법을 직접 제어해야 한다면 [`Timestamp.tz_localize()`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.tz_localize.html#pandas.Timestamp.tz_localize "(pandasref에서)")를 사용하는 것을 권장합니다.
+모호한 시간에 대해 pandas는 키워드 전용 fold 인수를 명시적으로 지정하는 것을 지원합니다. 일광 절약 시간 때문에 여름 시간에서 겨울 시간으로 바뀔 때 하나의 벽시계 시간이 두 번 나타날 수 있습니다. fold는 datetime 유사 객체가 벽시계가 모호한 시간에 도달하는 첫 번째(0)에 해당하는지 두 번째(1)에 해당하는지를 나타냅니다. fold는 시간대 정보가 없는 `datetime.datetime`에서 구성할 때(자세한 내용은 [datetime 문서](https://docs.python.org/3/library/datetime.html) 참고), [`Timestamp`](../reference/api/pandas.Timestamp.md#pandas.Timestamp "pandas.Timestamp")에서 구성할 때, 구성 요소로 구성할 때(아래 참고)만 지원됩니다. fold는 `zoneinfo`와 `dateutil` 시간대에서 지원됩니다. 모호한 datetime을 현지화할 때 처리 방법을 직접 제어해야 한다면 [`Timestamp.tz_localize()`](https://pandas.pydata.org/docs/reference/api/pandas.Timestamp.tz_localize.html#pandas.Timestamp.tz_localize "(pandasref에서)")를 사용하는 것을 권장합니다.
 
 ```ipython
 In [507]: pd.Timestamp(
@@ -3794,7 +3794,7 @@ Out[508]: Timestamp('2019-10-27 01:30:00+0000', tz='dateutil//usr/share/zoneinfo
 - `'raise'`: `ValueError`를 발생시킵니다(기본 동작)
 - `'infer'`: 타임스탬프의 단조성에 기반해 올바른 오프셋을 결정하려고 시도합니다
 - `'NaT'`: 모호한 시간을 `NaT`로 대체합니다
-- `bool`: `True`는 DST 시간을, `False`는 DST가 아닌 시간을 나타냅니다. 시간의 시퀀스에 대해 `bool` 값의 배열 유사 객체가 지원됩니다.
+- `bool`: `True`는 DST 시간을, `False`는 DST가 아닌 시간을 나타냅니다. 시간의 시퀀스에 대해 `bool` 값의 배열형 객체가 지원됩니다.
 
 ```ipython
 In [509]: rng_hourly = pd.DatetimeIndex(
@@ -3974,7 +3974,7 @@ DatetimeIndex(['NaT', '2015-03-29 03:30:00+02:00',
 
 ### 시간대가 있는 Series의 연산
 
-시간대 정보가 **없는** 값의 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")는 `datetime64[us]` dtype으로 표현됩니다.
+시간대 정보가 **없는** 값의 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")는 `datetime64[us]` dtype으로 표현됩니다.
 
 ```ipython
 In [521]: s_naive = pd.Series(pd.date_range("20130101", periods=3))
@@ -3987,7 +3987,7 @@ Out[522]:
 dtype: datetime64[us]
 ```
 
-시간대 정보가 **있는** 값의 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")는 `datetime64[us, tz]` dtype으로 표현되며, 여기서 `tz`는 시간대입니다
+시간대 정보가 **있는** 값의 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")는 `datetime64[us, tz]` dtype으로 표현되며, 여기서 `tz`는 시간대입니다
 
 ```ipython
 In [523]: s_aware = pd.Series(pd.date_range("20130101", periods=3, tz="US/Eastern"))
@@ -4000,7 +4000,7 @@ Out[524]:
 dtype: datetime64[us, US/Eastern]
 ```
 
-이 두 [`Series`](https://pandas.pydata.org/docs/reference/api/pandas.Series.html#pandas.Series "(pandasref에서)")의 시간대 정보는 모두 `.dt` 접근자로 조작할 수 있습니다. [dt 접근자 섹션](basics.md#basics-dt-accessors)을 참고하세요.
+이 두 [`Series`](../reference/api/pandas.Series.md#pandas.Series "pandas.Series")의 시간대 정보는 모두 `.dt` 접근자로 조작할 수 있습니다. [dt 접근자 섹션](basics.md#basics-dt-accessors)을 참고하세요.
 
 예를 들어 시간대 정보가 없는 타임스탬프를 현지화하고 시간대 정보가 있는 것으로 변환하려면 다음과 같이 합니다.
 
@@ -4027,7 +4027,7 @@ dtype: datetime64[us, CET]
 
 참고
 
-`Series`에 [`Series.to_numpy()`](https://pandas.pydata.org/docs/reference/api/pandas.Series.to_numpy.html#pandas.Series.to_numpy "(pandasref에서)")를 사용하면 데이터의 NumPy 배열을 반환합니다. NumPy는 (현지 시간대로 *출력하더라도*!) 현재 시간대를 지원하지 않으므로, 시간대 정보가 있는 데이터에 대해서는 Timestamp의 object 배열이 반환됩니다.
+`Series`에 [`Series.to_numpy()`](../reference/api/pandas.Series.to_numpy.md#pandas.Series.to_numpy "pandas.Series.to_numpy")를 사용하면 데이터의 NumPy 배열을 반환합니다. NumPy는 (현지 시간대로 *출력하더라도*!) 현재 시간대를 지원하지 않으므로, 시간대 정보가 있는 데이터에 대해서는 Timestamp의 object 배열이 반환됩니다.
 
 ```ipython
 In [527]: s_naive.to_numpy()

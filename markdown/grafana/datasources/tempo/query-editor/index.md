@@ -194,7 +194,7 @@ Show data source help
 : 문서 링크가 있는 **Tempo Cheat Sheet**를 표시합니다.
 
 Create recorded query
-: 현재 쿼리 블록을 기록된 쿼리로 저장할 수 있습니다. 이 옵션은 Grafana Cloud와 Grafana Enterprise에서 사용할 수 있습니다. 자세한 내용은 [기록된 쿼리](https://grafana.com/docs/grafana/latest/administration/recorded-queries/)를 참고하세요.
+: 현재 쿼리 블록을 기록된 쿼리로 저장할 수 있습니다. 이 옵션은 Grafana Cloud와 Grafana Enterprise에서 사용할 수 있습니다. 자세한 내용은 [기록된 쿼리](../../../administration/recorded-queries/index.md)를 참고하세요.
 
 Duplicate query
 : 현재 블록을 복사하여 똑같은 새 블록을 추가합니다.

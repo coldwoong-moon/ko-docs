@@ -159,7 +159,7 @@
     이 매개변수는 `postgresql.conf` 파일이나 서버 명령줄에서만 설정할 수 있습니다. 이 매개변수는 서버를 시작할 때 `archive_mode`가 활성화되어 있고 `archive_library`가 빈 문자열로 설정된 경우에만 사용됩니다. `archive_command`와 `archive_library`를 모두 설정하면 오류가 발생합니다. `archive_mode`가 활성화되어 있는 동안 `archive_command`가 빈 문자열(기본값)이면(그리고 `archive_library`가 빈 문자열로 설정되어 있으면), WAL 아카이빙은 일시적으로 비활성화되지만 서버는 곧 명령이 제공될 것으로 예상하고 WAL 세그먼트 파일을 계속 쌓아 둡니다. `archive_command`를 참을 반환하는 것 외에 아무것도 하지 않는 명령, 예를 들어 `/bin/true`(Windows에서는 `REM`)로 설정하면 사실상 아카이빙이 비활성화되지만, 아카이브 복구에 필요한 WAL 파일의 연속도 끊어지므로 특수한 상황에서만 사용해야 합니다.
 
 <a id="GUC-ARCHIVE-LIBRARY"></a>`archive_library` (`string`)
-:   완료된 WAL 파일 세그먼트를 아카이빙하는 데 사용할 라이브러리입니다. 빈 문자열(기본값)로 설정하면 셸을 통한 아카이빙이 활성화되어 [archive_command](#GUC-ARCHIVE-COMMAND)를 사용합니다. `archive_command`와 `archive_library`를 모두 설정하면 오류가 발생합니다. 그 외의 경우에는 지정한 공유 라이브러리를 아카이빙에 사용합니다. 이 매개변수가 변경되면 postmaster가 WAL 아카이버 프로세스를 다시 시작합니다. 자세한 내용은 [25.3.1절](continuous-archiving.md#BACKUP-ARCHIVING-WAL)과 [49장](https://www.postgresql.org/docs/19/archive-modules.html)을 참고하세요.
+:   완료된 WAL 파일 세그먼트를 아카이빙하는 데 사용할 라이브러리입니다. 빈 문자열(기본값)로 설정하면 셸을 통한 아카이빙이 활성화되어 [archive_command](#GUC-ARCHIVE-COMMAND)를 사용합니다. `archive_command`와 `archive_library`를 모두 설정하면 오류가 발생합니다. 그 외의 경우에는 지정한 공유 라이브러리를 아카이빙에 사용합니다. 이 매개변수가 변경되면 postmaster가 WAL 아카이버 프로세스를 다시 시작합니다. 자세한 내용은 [25.3.1절](continuous-archiving.md#BACKUP-ARCHIVING-WAL)과 [49장](archive-modules.md)을 참고하세요.
 
     이 매개변수는 `postgresql.conf` 파일이나 서버 명령줄에서만 설정할 수 있습니다.
 

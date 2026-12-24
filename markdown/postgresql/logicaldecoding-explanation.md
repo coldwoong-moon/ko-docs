@@ -32,7 +32,7 @@ PostgreSQL에서 논리적 디코딩은 저장 수준의 변경을 기술하는 
 
 복제 슬롯에는 PostgreSQL 클러스터의 모든 데이터베이스에서 고유한 식별자가 있습니다. 슬롯은 이를 사용하는 접속과 독립적으로 유지되며 크래시에 안전합니다.
 
-논리 슬롯은 정상 동작에서 각 변경을 한 번만 내보냅니다. 각 슬롯의 현재 위치는 체크포인트에서만 영속화되므로, 크래시가 발생하면 슬롯이 더 이전 LSN으로 돌아갈 수 있으며, 그러면 서버가 재시작할 때 최근 변경이 다시 전송됩니다. 같은 메시지를 두 번 이상 처리하여 생기는 나쁜 영향을 피하는 것은 논리적 디코딩 클라이언트의 책임입니다. 클라이언트는 디코딩할 때 마지막으로 본 LSN을 기록해 두고 반복된 데이터를 건너뛰거나, (복제 프로토콜을 사용하는 경우) 서버가 시작점을 결정하게 하는 대신 그 LSN부터 디코딩을 시작하도록 요청할 수 있습니다. 복제 진행 추적(Replication Progress Tracking) 기능은 이 목적을 위해 설계되었습니다. [복제 오리진](https://www.postgresql.org/docs/19/replication-origins.html)을 참고하세요.
+논리 슬롯은 정상 동작에서 각 변경을 한 번만 내보냅니다. 각 슬롯의 현재 위치는 체크포인트에서만 영속화되므로, 크래시가 발생하면 슬롯이 더 이전 LSN으로 돌아갈 수 있으며, 그러면 서버가 재시작할 때 최근 변경이 다시 전송됩니다. 같은 메시지를 두 번 이상 처리하여 생기는 나쁜 영향을 피하는 것은 논리적 디코딩 클라이언트의 책임입니다. 클라이언트는 디코딩할 때 마지막으로 본 LSN을 기록해 두고 반복된 데이터를 건너뛰거나, (복제 프로토콜을 사용하는 경우) 서버가 시작점을 결정하게 하는 대신 그 LSN부터 디코딩을 시작하도록 요청할 수 있습니다. 복제 진행 추적(Replication Progress Tracking) 기능은 이 목적을 위해 설계되었습니다. [복제 오리진](replication-origins.md)을 참고하세요.
 
 단일 데이터베이스에 여러 개의 독립적인 슬롯이 존재할 수 있습니다. 각 슬롯은 자체 상태를 가지므로, 서로 다른 소비자가 데이터베이스 변경 스트림의 서로 다른 지점에서 변경을 받을 수 있습니다. 대부분의 애플리케이션에서는 소비자마다 별도의 슬롯이 필요합니다.
 
@@ -77,6 +77,6 @@ DETAIL:  Synchronization could lead to data loss, because the remote slot needs 
 
 ## 47.2.5. 내보낸 스냅숏 {#LOGICALDECODING-EXPLANATION-EXPORTED-SNAPSHOTS}
 
-스트리밍 복제 인터페이스를 사용하여 새 복제 슬롯을 생성하면([CREATE_REPLICATION_SLOT](https://www.postgresql.org/docs/19/protocol-replication.html#PROTOCOL-REPLICATION-CREATE-REPLICATION-SLOT) 참고) 스냅숏이 내보내지며([9.29.5절](functions-admin.md#FUNCTIONS-SNAPSHOT-SYNCHRONIZATION) 참고), 이 스냅숏은 그 이후의 모든 변경이 변경 스트림에 포함되는 시점의 데이터베이스 상태를 정확히 보여 줍니다. [`SET TRANSACTION SNAPSHOT`](sql-set-transaction.md)을 사용하여 슬롯이 생성된 순간의 데이터베이스 상태를 읽음으로써, 이를 새 복제본을 만드는 데 사용할 수 있습니다. 그런 다음 이 트랜잭션을 사용하여 그 시점의 데이터베이스 상태를 덤프할 수 있으며, 이후 변경을 잃지 않고 슬롯의 내용을 사용하여 갱신할 수 있습니다.
+스트리밍 복제 인터페이스를 사용하여 새 복제 슬롯을 생성하면([CREATE_REPLICATION_SLOT](protocol-replication.md#PROTOCOL-REPLICATION-CREATE-REPLICATION-SLOT) 참고) 스냅숏이 내보내지며([9.29.5절](functions-admin.md#FUNCTIONS-SNAPSHOT-SYNCHRONIZATION) 참고), 이 스냅숏은 그 이후의 모든 변경이 변경 스트림에 포함되는 시점의 데이터베이스 상태를 정확히 보여 줍니다. [`SET TRANSACTION SNAPSHOT`](sql-set-transaction.md)을 사용하여 슬롯이 생성된 순간의 데이터베이스 상태를 읽음으로써, 이를 새 복제본을 만드는 데 사용할 수 있습니다. 그런 다음 이 트랜잭션을 사용하여 그 시점의 데이터베이스 상태를 덤프할 수 있으며, 이후 변경을 잃지 않고 슬롯의 내용을 사용하여 갱신할 수 있습니다.
 
 스냅숏 내보내기가 필요하지 않은 애플리케이션은 `SNAPSHOT 'nothing'` 옵션으로 이를 억제할 수 있습니다.

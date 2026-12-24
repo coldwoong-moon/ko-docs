@@ -111,7 +111,7 @@ docker run -d -p 3000:3000 --name=grafana \
 
 ### 환경 변수를 사용하여 Grafana 설정하기
 
-Grafana는 [환경 변수](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#override-configuration-with-environment-variables)를 사용하여 사용자 지정 설정을 지정하는 것을 지원합니다.
+Grafana는 [환경 변수](../../configure-grafana/index.md#override-configuration-with-environment-variables)를 사용하여 사용자 지정 설정을 지정하는 것을 지원합니다.
 
 ```bash
 # enable debug logs
@@ -375,4 +375,4 @@ volumes:
 
 ## Grafana 설정하기
 
-환경, 로깅, 데이터베이스 등을 사용자 지정하는 옵션에 대한 자세한 내용은 [설정](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/) 페이지를 참고하세요.
+환경, 로깅, 데이터베이스 등을 사용자 지정하는 옵션에 대한 자세한 내용은 [설정](../../configure-grafana/index.md) 페이지를 참고하세요.

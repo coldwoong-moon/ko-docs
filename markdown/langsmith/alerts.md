@@ -17,7 +17,7 @@ LLM 애플리케이션을 효과적으로 관측하려면 실패, 성능 저하,
 
 알림의 범위는 한 [에이전트](agent-registry.md#agent)의 한 [환경](agent-environments.md#select-an-environment)으로 지정되므로, 모니터링하는 환경마다 별도의 알림이 필요합니다. 따라서 환경이 이미 테스트 트래픽을 제외하므로, 프로덕션 동작에 대한 알림에 테스트 트래픽을 제외하는 필터가 필요하지 않습니다.
 
-LLM Gateway나 **Evaluators** 페이지에서 만든 알림은 예외입니다. 게이트웨이 알림은 에이전트 환경 대신 게이트웨이를 통해 라우팅된 모든 트래픽을 감시하고, 평가자 알림은 워크스페이스 평가자의 실행을 감시합니다. 게이트웨이 알림에 대한 자세한 내용은 [게이트웨이 트래픽에 대한 알림](https://docs.langchain.com/langsmith/llm-gateway-monitoring#alert-on-gateway-traffic)을 참고하세요.
+LLM Gateway나 **Evaluators** 페이지에서 만든 알림은 예외입니다. 게이트웨이 알림은 에이전트 환경 대신 게이트웨이를 통해 라우팅된 모든 트래픽을 감시하고, 평가자 알림은 워크스페이스 평가자의 실행을 감시합니다. 게이트웨이 알림에 대한 자세한 내용은 [게이트웨이 트래픽에 대한 알림](llm-gateway-monitoring.md#alert-on-gateway-traffic)을 참고하세요.
 
 다음 단계를 따라 UI에서 알림을 설정하거나, 사용할 수 있는 경우 [Engine](https://docs.langchain.com/langsmith/ask-engine#set-up-alerts-follow-ups-and-scheduled-reports)에 요청해 LangSmith나 Slack에서 알림을 만들고 관리하세요.
 
@@ -25,7 +25,7 @@ LLM Gateway나 **Evaluators** 페이지에서 만든 알림은 예외입니다. 
 
 [UI](https://smith.langchain.com)의 다음 위치 어디에서든 알림을 만들 수 있습니다. 모두 같은 알림 작성기를 엽니다.
 
-- **Tracing**: [에이전트 전환기](https://docs.langchain.com/langsmith/navigate-agents)에서 에이전트를 선택합니다. **Tracing**으로 이동해 알림을 설정할 환경을 선택합니다. **+ New** > **New Alert**를 클릭합니다. 환경의 기존 알림을 보려면 오른쪽 위의 **Alerts** 아이콘을 클릭하세요. 새 탭의 **Monitoring** 페이지에서 열립니다.
+- **Tracing**: [에이전트 전환기](navigate-agents.md)에서 에이전트를 선택합니다. **Tracing**으로 이동해 알림을 설정할 환경을 선택합니다. **+ New** > **New Alert**를 클릭합니다. 환경의 기존 알림을 보려면 오른쪽 위의 **Alerts** 아이콘을 클릭하세요. 새 탭의 **Monitoring** 페이지에서 열립니다.
 - **Monitoring**: **Monitoring**으로 이동해 **Alerts** 탭을 선택하고 **+ Alert**를 클릭합니다. 이 탭에는 에이전트의 모든 알림이 나열되며 환경별로 필터링할 수 있습니다.
 - **LLM Gateway**: LLM Gateway에서 **Alerts** 탭을 선택하고 **+ Alert**를 클릭합니다. 이 알림은 항상 게이트웨이 트래픽을 대상으로 하므로 작성기가 에이전트나 환경을 묻지 않습니다.
 - **Evaluators**: 왼쪽 사이드바에서 **Evaluators**로 이동해 **Alerts**를 클릭하고 **+ Alert**를 클릭합니다. 이 알림은 워크스페이스 [평가자](evaluators.md)의 실행을 대상으로 하며, 예를 들어 평가자 오류나 LLM-as-a-judge 비용 증가를 포착합니다. 평가자가 실행되기 전까지 **Alerts** 보기는 비어 있습니다.

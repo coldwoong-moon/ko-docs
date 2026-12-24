@@ -28,7 +28,7 @@ Grafana는 세 가지 유형의 플러그인을 지원합니다.
 
 ### 데이터 소스 플러그인의 접근 관리하기
 
-관리자는 [LBAC](https://grafana.com/docs/grafana/latest/administration/data-source-management/teamlbac/)를 사용하여 데이터 소스 플러그인에 대한 접근 권한을 부여할 수 있습니다.
+관리자는 [LBAC](../data-source-management/teamlbac/index.md)를 사용하여 데이터 소스 플러그인에 대한 접근 권한을 부여할 수 있습니다.
 
 레이블 기반 접근 제어(LBAC)는 팀 구성원 자격을 기준으로 접근 권한을 사용자 지정하여 사용자가 할당된 권한과 관련된 데이터만 쿼리하도록 보장합니다.
 
@@ -42,7 +42,7 @@ Grafana는 세 가지 유형의 플러그인을 지원합니다.
 
 ### 앱 플러그인의 접근 관리하기
 
-[RBAC](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/access-control/rbac-for-app-plugins/)를 사용하여 앱 플러그인에 대한 접근을 사용자 지정합니다.
+[RBAC](../roles-and-permissions/access-control/rbac-for-app-plugins/index.md)를 사용하여 앱 플러그인에 대한 접근을 사용자 지정합니다.
 
 기본적으로 Viewer, Editor, Admin 역할은 조직 역할이 접근을 허용하는 모든 앱 플러그인에 접근할 수 있습니다.
 
@@ -50,4 +50,4 @@ Grafana는 세 가지 유형의 플러그인을 지원합니다.
 
 !!! note
 
-    사용자가 앱 플러그인을 보지 못하게 하려면 [이 권한 시나리오](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/access-control/plan-rbac-rollout-strategy/#prevent-viewers-from-accessing-an-app-plugin)를 참고하세요.
+    사용자가 앱 플러그인을 보지 못하게 하려면 [이 권한 시나리오](../roles-and-permissions/access-control/plan-rbac-rollout-strategy/index.md#prevent-viewers-from-accessing-an-app-plugin)를 참고하세요.

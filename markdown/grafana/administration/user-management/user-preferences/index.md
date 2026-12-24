@@ -34,10 +34,10 @@ Grafana 비밀번호는 언제든지 변경할 수 있습니다.
 
 ## 환경설정 편집하기
 
-사용자 인터페이스 테마, 홈 대시보드, 시간대, 한 주의 첫 번째 요일을 포함하여 Grafana에 데이터가 표시되는 방식을 선택할 수 있습니다. 이러한 환경설정은 자신의 계정, 팀, 조직에 대해 설정하거나 설정 파일의 설정을 사용하여 Grafana 전체에 대해 설정할 수 있습니다. 사용자 환경설정은 팀, 조직 및 Grafana 기본 환경설정보다 우선합니다. 자세한 내용은 [Grafana 환경설정](https://grafana.com/docs/grafana/latest/administration/organization-preferences/)을 참고하세요.
+사용자 인터페이스 테마, 홈 대시보드, 시간대, 한 주의 첫 번째 요일을 포함하여 Grafana에 데이터가 표시되는 방식을 선택할 수 있습니다. 이러한 환경설정은 자신의 계정, 팀, 조직에 대해 설정하거나 설정 파일의 설정을 사용하여 Grafana 전체에 대해 설정할 수 있습니다. 사용자 환경설정은 팀, 조직 및 Grafana 기본 환경설정보다 우선합니다. 자세한 내용은 [Grafana 환경설정](../../organization-preferences/index.md)을 참고하세요.
 
 - **Interface theme**은 Grafana가 라이트 모드로 표시될지 다크 모드로 표시될지를 결정합니다. 여러 실험적 모드 중에서 선택할 수도 있습니다. 기본적으로 인터페이스 테마는 다크 모드로 설정됩니다. **Change theme** 옵션을 사용하여 [테마를 빠르게 확인하고 변경](#view-and-change-themes)할 수도 있습니다.
-- **Home dashboard**는 Grafana 홈 페이지를 선택한 대시보드로 바꿉니다. 선택하지 않으면 팀이나 조직에서 설정한 대시보드 또는 인스턴스 기본값이 표시됩니다. 팀과 조직 대시보드를 건너뛰고 인스턴스 기본값을 보려면 **Grafana home**을 선택하세요. 전체 순서는 [Grafana가 홈 페이지를 선택하는 방법](https://grafana.com/docs/grafana/latest/administration/organization-preferences/#how-grafana-picks-the-home-page)을 참고하세요.
+- **Home dashboard**는 Grafana 홈 페이지를 선택한 대시보드로 바꿉니다. 선택하지 않으면 팀이나 조직에서 설정한 대시보드 또는 인스턴스 기본값이 표시됩니다. 팀과 조직 대시보드를 건너뛰고 인스턴스 기본값을 보려면 **Grafana home**을 선택하세요. 전체 순서는 [Grafana가 홈 페이지를 선택하는 방법](../../organization-preferences/index.md#how-grafana-picks-the-home-page)을 참고하세요.
 - **Timezone**은 시간 범위를 설정할 때 대시보드에서 사용되며, 데이터를 UTC 대신 자신의 시간대로 볼 수 있게 합니다.
 - **Week start**는 대시보드 시간 범위(예: `This week`)에서 사용할 한 주의 첫 번째 요일입니다.
 - **Language**는 Grafana 인터페이스의 일부에 사용되는 언어를 결정합니다.
@@ -82,7 +82,7 @@ Grafana에 로그인하면 시스템이 기본 조직으로 로그인합니다. 
 1. 페이지 오른쪽 위의 사용자 아이콘을 클릭하고 **Profile**을 선택합니다.
 1. Organizations 섹션까지 아래로 스크롤하여 다음 정보를 확인합니다.
     - **Name**: 구성원으로 속한 조직의 이름입니다.
-    - **Role**: 조직에서 할당된 역할입니다. 역할과 권한에 대한 자세한 내용은 [조직 사용자 및 권한](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/#organization-users-and-permissions)을 참고하세요.
+    - **Role**: 조직에서 할당된 역할입니다. 역할과 권한에 대한 자세한 내용은 [조직 사용자 및 권한](../../roles-and-permissions/index.md#organization-users-and-permissions)을 참고하세요.
     - **Current**: Grafana는 현재 로그인한 조직을 *Current*로 표시합니다. 여러 조직의 구성원인 경우 **Select**를 클릭하여 해당 조직으로 전환할 수 있습니다.
 
 ## Grafana 세션 보기

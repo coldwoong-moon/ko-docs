@@ -114,7 +114,7 @@ RED는 다음을 의미합니다.
     - 대시보드 사용을 추적합니다. Enterprise 사용자는 [사용 인사이트](../../assess-dashboard-usage/index.md)를 활용할 수 있습니다.
 - 설계를 통한 일관성.
 - 스크립팅 라이브러리를 사용하여 대시보드를 생성하고 패턴과 스타일의 일관성을 보장합니다.
-    - [Grafana Foundation SDK](https://grafana.com/docs/grafana/latest/as-code/foundation-sdk/)
+    - [Grafana Foundation SDK](../../../../as-code/foundation-sdk/index.md)
     - grafonnet (Jsonnet)
     - grafanalib (Python)
 - 브라우저에서 편집하지 않습니다. 대시보드를 보는 사람은 변수로 뷰를 변경합니다.

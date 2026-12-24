@@ -13,7 +13,7 @@ LangSmith는 [*데이터셋*](evaluation-concepts.md#datasets)을 관리하고 �
 
 !!! tip
 
-    [LangSmith Engine](https://docs.langchain.com/langsmith/engine-recommendations#add-offline-examples)은 프로덕션 트레이스에서 정답 데이터셋 예제를 자동으로 생성할 수 있습니다.
+    [LangSmith Engine](engine-recommendations.md#add-offline-examples)은 프로덕션 트레이스에서 정답 데이터셋 예제를 자동으로 생성할 수 있습니다.
 
 !!! tip
 

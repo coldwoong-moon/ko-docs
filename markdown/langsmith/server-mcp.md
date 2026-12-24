@@ -14,7 +14,7 @@ Agent Server는 `2024-11-05`부터 `2026-07-28`까지의 MCP 프로토콜 리비
 
     이 페이지에서 설명하는 프로토콜 리비전, 도구 필드, 결과 형식, 세션 동작, `Origin` 검사에는 `langgraph-api>=0.18.0`이 필요합니다.
 
-LangSmith Managed Agents 배포는 Agent Server에서 실행되므로 같은 `/mcp` 엔드포인트를 노출합니다. Managed Agents의 URL 확인 방법과 ID 헤더는 [MCP 클라이언트를 관리형 에이전트에 연결하기](https://docs.langchain.com/langsmith/python/managed-agents-mcp-endpoint)를 참고하세요.
+LangSmith Managed Agents 배포는 Agent Server에서 실행되므로 같은 `/mcp` 엔드포인트를 노출합니다. Managed Agents의 URL 확인 방법과 ID 헤더는 [MCP 클라이언트를 관리형 에이전트에 연결하기](managed-agents-mcp-endpoint.md)를 참고하세요.
 
 [사용자 지정 인증 미들웨어](custom-auth.md)를 설정해 MCP 서버에서 사용자를 인증하고 LangSmith 배포 안에서 사용자 범위 도구에 접근할 수 있습니다.
 

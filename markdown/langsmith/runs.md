@@ -66,7 +66,7 @@ flowchart TB
 - 여러 실행이 같은 어시스턴트 설정을 사용할 수 있습니다.
 - 어시스턴트의 설정은 기반 그래프가 실행되는 방식에 영향을 줍니다.
 
-Agent Server API는 실행을 만들고 관리하는 여러 엔드포인트를 제공합니다. 자세한 내용은 [API 레퍼런스](https://docs.langchain.com/langsmith/server-api-ref)를 참고하세요.
+Agent Server API는 실행을 만들고 관리하는 여러 엔드포인트를 제공합니다. 자세한 내용은 [API 레퍼런스](server-api-ref.md)를 참고하세요.
 
 ## 이 구역의 내용
 

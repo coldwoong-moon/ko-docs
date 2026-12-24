@@ -718,7 +718,7 @@ if __name__ == "__main__":
 
 OTEL 팬아웃이 필요하면 `LANGSMITH_OTEL_ENABLED=true`를 사용하세요. 에이전트가 OTEL 스팬을 한 번만 내보내도록 설정한 다음, OpenTelemetry Collector를 사용해 LangSmith와 추가 관측성 백엔드로 라우팅합니다.
 
-에이전트가 아니라 셀프 호스팅 LangSmith 서비스에서 로그, 지표, 트레이스를 수집하려면 [컬렉터 설정하기](https://docs.langchain.com/langsmith/export-backend#configure-your-collector)를 참고하세요.
+에이전트가 아니라 셀프 호스팅 LangSmith 서비스에서 로그, 지표, 트레이스를 수집하려면 [컬렉터 설정하기](export-backend.md#configure-your-collector)를 참고하세요.
 
 더 고급 시나리오에서는 OpenTelemetry Collector를 사용해 텔레메트리 데이터를 여러 대상으로 팬아웃할 수 있습니다. 에이전트 코드에 여러 익스포터를 설정하는 것보다 확장성이 좋은 방식입니다.
 

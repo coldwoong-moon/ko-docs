@@ -32,7 +32,7 @@
 
 !!! note
 
-    Elasticsearch에서 Loki로 바꾸는 경우처럼 대상 로그 데이터 소스를 변경하려면 다음 단계의 **Data source** 드롭다운에서 새 데이터 소스를 선택하고 태그와 사용자 지정 쿼리를 해당 쿼리 언어에 맞게 업데이트하세요. 로그 줄에서 다시 트레이스로 가는 반대 방향은 로그 데이터 소스 자체에서 설정하며 메커니즘은 유형에 따라 다릅니다. Loki는 [파생 필드](../../loki/configure/index.md#derived-fields)를 사용하고 Elasticsearch와 Splunk는 [데이터 링크](https://grafana.com/docs/grafana/latest/datasources/elasticsearch/configure/#data-links)를 사용합니다.
+    Elasticsearch에서 Loki로 바꾸는 경우처럼 대상 로그 데이터 소스를 변경하려면 다음 단계의 **Data source** 드롭다운에서 새 데이터 소스를 선택하고 태그와 사용자 지정 쿼리를 해당 쿼리 언어에 맞게 업데이트하세요. 로그 줄에서 다시 트레이스로 가는 반대 방향은 로그 데이터 소스 자체에서 설정하며 메커니즘은 유형에 따라 다릅니다. Loki는 [파생 필드](../../loki/configure/index.md#derived-fields)를 사용하고 Elasticsearch와 Splunk는 [데이터 링크](../../elasticsearch/configure/index.md#data-links)를 사용합니다.
 
 1. **Connections** > **Data sources**로 이동하여 Tempo 데이터 소스를 선택합니다.
 1. **Trace to logs** 섹션으로 스크롤합니다.
@@ -171,7 +171,7 @@ Loki 데이터 소스의 파생 필드 설정은 다음과 같습니다.
 
 ## 문제 해결
 
-트레이스에서 로그로 가는 링크가 나타나지 않거나, 데이터를 반환하지 않거나, 일부 서비스에서만 작동하는 경우 문제 해결 안내서의 [트레이스에서 로그/메트릭/프로파일로 연결 문제](https://grafana.com/docs/grafana/latest/datasources/tempo/troubleshooting/#trace-to-logsmetricsprofiles-issues)를 참고하세요.
+트레이스에서 로그로 가는 링크가 나타나지 않거나, 데이터를 반환하지 않거나, 일부 서비스에서만 작동하는 경우 문제 해결 안내서의 [트레이스에서 로그/메트릭/프로파일로 연결 문제](../troubleshooting/index.md#trace-to-logsmetricsprofiles-issues)를 참고하세요.
 
 설정 필드가 회색으로 표시되어 있으면 데이터 소스가 프로비저닝된 것입니다. 사용할 수 있는 옵션은 [트레이스에서 로그로 설정 프로비저닝하기](#provision-trace-to-logs-settings)를 참고하세요.
 

@@ -276,7 +276,7 @@ referential_action in a FOREIGN KEY/REFERENCES constraint is:
 :   `oid` 시스템 열을 제거하는 하위 호환 구문입니다. `oid` 시스템 열은 더 이상 추가할 수 없으므로 이는 아무 효과가 없습니다.
 
 <a id="SQL-ALTERTABLE-DESC-SET-ACCESS-METHOD"></a>`SET ACCESS METHOD`
-:   이 형식은 지정한 접근 메서드를 사용하여 테이블을 다시 써서 테이블의 접근 메서드를 변경합니다. `DEFAULT`를 지정하면 [default_table_access_method](runtime-config-client.md#GUC-DEFAULT-TABLE-ACCESS-METHOD) 구성 매개변수로 설정된 접근 메서드를 선택합니다. 자세한 정보는 [62장](https://www.postgresql.org/docs/19/tableam.html)을 참고하세요.
+:   이 형식은 지정한 접근 메서드를 사용하여 테이블을 다시 써서 테이블의 접근 메서드를 변경합니다. `DEFAULT`를 지정하면 [default_table_access_method](runtime-config-client.md#GUC-DEFAULT-TABLE-ACCESS-METHOD) 구성 매개변수로 설정된 접근 메서드를 선택합니다. 자세한 정보는 [62장](tableam.md)을 참고하세요.
 
     파티션된 테이블에 적용하면 다시 쓸 데이터는 없지만, 이후에 만들어지는 파티션은 `USING` 절로 재정의하지 않는 한 지정한 접근 메서드를 기본값으로 사용합니다. `DEFAULT`를 지정하면 이전 값이 제거되어 이후의 파티션은 `default_table_access_method`를 기본값으로 사용합니다.
 

@@ -40,7 +40,7 @@ config:
 
 ## 워크스페이스가 마이그레이션되었는지 확인하기
 
-마이그레이션된 워크스페이스는 상단 표시줄에 [에이전트 전환기](https://docs.langchain.com/langsmith/navigate-agents)를 표시하고, 왼쪽 위의 컨트롤은 워크스페이스 이름을 보여 주는 워크스페이스 전환기가 됩니다. 아직 마이그레이션되지 않은 워크스페이스는 계속 추적 프로젝트 방식으로 표시됩니다.
+마이그레이션된 워크스페이스는 상단 표시줄에 [에이전트 전환기](navigate-agents.md)를 표시하고, 왼쪽 위의 컨트롤은 워크스페이스 이름을 보여 주는 워크스페이스 전환기가 됩니다. 아직 마이그레이션되지 않은 워크스페이스는 계속 추적 프로젝트 방식으로 표시됩니다.
 
 ## 추적 프로젝트가 에이전트에 대응하는 방식
 
@@ -64,13 +64,13 @@ LangSmith는 트레이스를 다시 수집하거나, 옮기거나, 이름을 바
 - **알림**: 에이전트의 한 환경에 적용됩니다. [알림](alerts.md)을 참고하세요.
 - **평가자**: 환경에 연결됩니다. [평가자 관리하기](evaluators.md)를 참고하세요.
 - **데이터셋**: 프로젝트가 아니라 하나 이상의 에이전트에 연결되고 환경에는 연결되지 않으므로, 하나의 데이터셋을 여러 에이전트에 사용할 수 있습니다. [UI에서 데이터셋 만들기와 관리하기](manage-datasets-in-application.md)를 참고하세요.
-- **탐색**: 상단 표시줄에 에이전트 목록과 단일 에이전트의 Overview 사이를 이동하는 에이전트 전환기가 추가됩니다. [에이전트 탐색하기](https://docs.langchain.com/langsmith/navigate-agents)를 참고하세요.
+- **탐색**: 상단 표시줄에 에이전트 목록과 단일 에이전트의 Overview 사이를 이동하는 에이전트 전환기가 추가됩니다. [에이전트 탐색하기](navigate-agents.md)를 참고하세요.
 
 ## 함께 보기
 
 - [Agent Registry](agent-registry.md)
 - [에이전트 환경](agent-environments.md)
-- [에이전트 탐색하기](https://docs.langchain.com/langsmith/navigate-agents)
+- [에이전트 탐색하기](navigate-agents.md)
 - [에이전트 만들기](create-an-agent.md)
 - [셀프 호스팅 변경 로그](https://docs.langchain.com/langsmith/self-hosted-changelog)
 - [관리 개요](administration-overview.md#agents)

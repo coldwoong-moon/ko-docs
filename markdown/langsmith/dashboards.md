@@ -16,7 +16,7 @@ LangSmith는 두 가지 대시보드 유형을 제공합니다.
 
 미리 만들어진 대시보드는 트레이스 수, 오류율, 토큰 사용량 같은 필수 지표를 다룹니다. 환경의 미리 만들어진 대시보드를 열려면 **Tracing** 페이지 오른쪽 위의 **Dashboard**를 클릭하세요.
 
-**Monitoring**의 **Analytics** 탭에는 에이전트가 필요하며, 대시보드 선택기는 두 유형을 탭으로 나눕니다. **Environments**에는 에이전트의 각 환경에 대한 미리 만들어진 대시보드가, **Custom**에는 그 에이전트의 [리소스 태그](https://docs.langchain.com/langsmith/set-up-resource-tags)가 붙은 사용자 지정 대시보드가 나열됩니다. 태그가 없는 사용자 지정 대시보드는 에이전트의 선택기에 나타나지 않습니다.
+**Monitoring**의 **Analytics** 탭에는 에이전트가 필요하며, 대시보드 선택기는 두 유형을 탭으로 나눕니다. **Environments**에는 에이전트의 각 환경에 대한 미리 만들어진 대시보드가, **Custom**에는 그 에이전트의 [리소스 태그](set-up-resource-tags.md)가 붙은 사용자 지정 대시보드가 나열됩니다. 태그가 없는 사용자 지정 대시보드는 에이전트의 선택기에 나타나지 않습니다.
 
 ### 대시보드 구역
 
@@ -43,7 +43,7 @@ LangSmith는 두 가지 대시보드 유형을 제공합니다.
 
 !!! note
 
-    LangSmith [Cloud](https://docs.langchain.com/langsmith/cloud) US와 [SmithDB를 쿼리](https://docs.langchain.com/langsmith/self-host-smithdb-install#step-6-switch-queries-to-smithdb)하는 LangSmith [Self-hosted](self-hosted.md) 설치에서 사용할 수 있습니다.
+    LangSmith [Cloud](cloud.md) US와 [SmithDB를 쿼리](https://docs.langchain.com/langsmith/self-host-smithdb-install#step-6-switch-queries-to-smithdb)하는 LangSmith [Self-hosted](self-hosted.md) 설치에서 사용할 수 있습니다.
 
 에이전트에 가장 중요한 지표를 추적하는 맞춤형 차트 모음을 만듭니다.
 
@@ -178,7 +178,7 @@ LangSmith는 두 가지 대시보드 유형을 제공합니다.
 
 !!! note
 
-    LangSmith [Cloud](https://docs.langchain.com/langsmith/cloud) EU/APAC 고객과 ClickHouse를 쿼리하는 LangSmith [Self-hosted](self-hosted.md) 설치에서 사용할 수 있습니다.
+    LangSmith [Cloud](cloud.md) EU/APAC 고객과 ClickHouse를 쿼리하는 LangSmith [Self-hosted](self-hosted.md) 설치에서 사용할 수 있습니다.
 
 에이전트에 가장 중요한 지표를 추적하는 맞춤형 차트 모음을 만듭니다.
 

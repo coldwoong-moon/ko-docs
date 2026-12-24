@@ -97,7 +97,7 @@ Grafana에는 **Grafana**, **Mixed**, **Dashboard**라는 세 가지 특수 데�
 
     Loki, Mimir, Tempo 또는 Pyroscope 데이터 소스를 사용하는 쿼리를 선택하면 **Saved queries** 대화 상자에 **Drilldown** 버튼이 표시됩니다.
     버튼을 클릭하면 쿼리의 맥락을 유지하면서 관련 Drilldown 앱이 열립니다.
-    이러한 앱에 대한 자세한 내용은 [Drilldown 문서](https://grafana.com/docs/grafana/latest/visualizations/simplified-exploration/)에서 알아보세요.
+    이러한 앱에 대한 자세한 내용은 [Drilldown 문서](../simplified-exploration/index.md)에서 알아보세요.
 
 ### 역할, 권한, RBAC
 
@@ -138,7 +138,7 @@ Grafana는 쿼리를 대시보드에 삽입하기 전에 선택 사항을 쿼리
 ### 저장된 쿼리를 코드로 관리하기
 
 Grafana Terraform 프로바이더로 저장된 쿼리를 코드로 관리할 수 있으며, 이를 통해 쿼리 라이브러리의 버전을 관리하고 여러 인스턴스에서 일관되게 유지할 수 있습니다.
-자세한 내용은 [Terraform을 사용하여 저장된 쿼리 관리하기](https://grafana.com/docs/grafana/latest/as-code/terraform/grafana-resources/manage-saved-queries/)를 참고하세요.
+자세한 내용은 [Terraform을 사용하여 저장된 쿼리 관리하기](../../as-code/terraform/grafana-resources/manage-saved-queries.md)를 참고하세요.
 
 ### 알려진 제한 사항
 
@@ -177,7 +177,7 @@ Grafana가 데이터 소스를 쿼리합니다.
 | ------- | -------------------------------------------- |
 | [그림: 쿼리 바꾸기 아이콘](https://grafana.com/media/docs/grafana/panels-visualizations/replace-query-icon-v13.1.png) | [저장된 쿼리](#saved-queries) 옵션입니다. 드롭다운 목록을 열고 **Save query** 또는 **Replace query** 중에서 선택합니다(Enterprise와 Cloud 전용). |
 | [그림: 도움말 아이콘](https://grafana.com/static/img/docs/queries/query-editor-help-7-4.png) | 쿼리 편집기 도움말을 토글합니다. 데이터 소스에서 지원하는 경우 이 아이콘을 클릭하면 쿼리 편집기 사용 방법에 대한 정보가 표시되거나 일반적인 쿼리에 빠르게 접근할 수 있습니다. 이 옵션에 접근하려면 **More query actions** 메뉴를 클릭합니다. |
-| [그림: 기록된 쿼리 만들기 아이콘](https://grafana.com/media/docs/grafana/panels-visualizations/create-recorded-query-icon.png) | [기록된 쿼리](https://grafana.com/docs/grafana/latest/administration/recorded-queries/)를 만듭니다. 정해진 간격으로 데이터 포인트의 스냅숏을 만들어 시간에 따른 추세를 볼 수 있습니다(Enterprise와 Cloud 전용). |
+| [그림: 기록된 쿼리 만들기 아이콘](https://grafana.com/media/docs/grafana/panels-visualizations/create-recorded-query-icon.png) | [기록된 쿼리](../../administration/recorded-queries/index.md)를 만듭니다. 정해진 간격으로 데이터 포인트의 스냅숏을 만들어 시간에 따른 추세를 볼 수 있습니다(Enterprise와 Cloud 전용). |
 | [그림: 복제 아이콘](https://grafana.com/static/img/docs/queries/duplicate-query-icon-7-0.png) | 쿼리를 복사합니다. 비슷한 복잡한 쿼리를 여러 개 다루면서 다양한 변형을 실험하거나 약간만 수정하려는 경우 쿼리 복제가 유용합니다. 이 옵션에 접근하려면 **More query actions** 메뉴를 클릭합니다. |
 | [그림: 숨기기 아이콘](https://grafana.com/static/img/docs/queries/hide-query-icon-7-0.png) | 쿼리를 숨깁니다. Grafana는 숨긴 쿼리를 데이터 소스에 보내지 않습니다. |
 | [그림: 제거 아이콘](https://grafana.com/static/img/docs/queries/remove-query-icon-7-0.png) | 쿼리를 제거합니다. 쿼리를 제거하면 영구적으로 삭제되지만, 이전에 저장된 패널 버전으로 되돌려 삭제된 쿼리를 복구할 수 있는 경우도 있습니다. |

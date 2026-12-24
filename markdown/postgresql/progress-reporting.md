@@ -2,7 +2,7 @@
 
 # 27.4. 진행 상황 보고 {#PROGRESS-REPORTING}
 
-PostgreSQL은 명령을 실행하는 동안 특정 명령의 진행 상황을 보고할 수 있습니다. 현재 진행 상황 보고를 지원하는 명령은 `ANALYZE`, `COPY`, `CREATE INDEX`, `REPACK`(과 더 이상 쓰지 않는 표기인 `CLUSTER`), `VACUUM`, [BASE_BACKUP](https://www.postgresql.org/docs/19/protocol-replication.html#PROTOCOL-REPLICATION-BASE-BACKUP)(즉, [pg_basebackup](app-pgbasebackup.md)이 베이스 백업을 만들기 위해 실행하는 복제 명령)뿐입니다. 이는 향후 확장될 수 있습니다.
+PostgreSQL은 명령을 실행하는 동안 특정 명령의 진행 상황을 보고할 수 있습니다. 현재 진행 상황 보고를 지원하는 명령은 `ANALYZE`, `COPY`, `CREATE INDEX`, `REPACK`(과 더 이상 쓰지 않는 표기인 `CLUSTER`), `VACUUM`, [BASE_BACKUP](protocol-replication.md#PROTOCOL-REPLICATION-BASE-BACKUP)(즉, [pg_basebackup](app-pgbasebackup.md)이 베이스 백업을 만들기 위해 실행하는 복제 명령)뿐입니다. 이는 향후 확장될 수 있습니다.
 
 ## 27.4.1. ANALYZE 진행 상황 보고 {#ANALYZE-PROGRESS-REPORTING}
 

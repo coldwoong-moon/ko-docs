@@ -32,4 +32,4 @@
 
 -   병렬 쿼리를 위해 시작된 백그라운드 워커의 총수가 [max_parallel_workers](runtime-config-resource.md#GUC-MAX-PARALLEL-WORKERS)를 초과할 수 없다는 제한 때문에 백그라운드 워커를 얻을 수 없습니다.
 
--   클라이언트가 0이 아닌 가져오기 개수로 Execute 메시지를 보냅니다. [확장 쿼리 프로토콜](https://www.postgresql.org/docs/19/protocol-flow.html#PROTOCOL-FLOW-EXT-QUERY)의 설명을 참고하세요. [libpq](libpq.md)는 현재 그런 메시지를 보내는 방법을 제공하지 않으므로, 이는 libpq에 의존하지 않는 클라이언트를 사용할 때만 발생할 수 있습니다. 이런 일이 자주 발생하면, 직렬로 실행될 때 최적이 아닐 수 있는 쿼리 플랜이 생성되지 않도록, 발생할 가능성이 높은 세션에서 [max_parallel_workers_per_gather](runtime-config-resource.md#GUC-MAX-PARALLEL-WORKERS-PER-GATHER)를 0으로 설정하는 것이 좋을 수 있습니다.
+-   클라이언트가 0이 아닌 가져오기 개수로 Execute 메시지를 보냅니다. [확장 쿼리 프로토콜](protocol-flow.md#PROTOCOL-FLOW-EXT-QUERY)의 설명을 참고하세요. [libpq](libpq.md)는 현재 그런 메시지를 보내는 방법을 제공하지 않으므로, 이는 libpq에 의존하지 않는 클라이언트를 사용할 때만 발생할 수 있습니다. 이런 일이 자주 발생하면, 직렬로 실행될 때 최적이 아닐 수 있는 쿼리 플랜이 생성되지 않도록, 발생할 가능성이 높은 세션에서 [max_parallel_workers_per_gather](runtime-config-resource.md#GUC-MAX-PARALLEL-WORKERS-PER-GATHER)를 0으로 설정하는 것이 좋을 수 있습니다.

@@ -107,7 +107,7 @@ for token in tokens:
 
 사전 서명된 URL이 있으면 프런트엔드 코드나 이메일 클라이언트가 그 URL로 `POST` 또는 `GET` 요청을 보내 피드백을 제출합니다. 토큰이 권한을 부여하므로 URL에는 API 키나 인증이 필요하지 않습니다.
 
-사전 서명된 URL의 피드백은 기본적으로 기본 보존 트레이스를 확장 보존으로 연장합니다. 사전 서명된 URL에는 요청별로 이를 끄는 매개변수가 없습니다. [조직이나 워크스페이스에서 확장 보존이 비활성화](https://docs.langchain.com/langsmith/data-purging-compliance#disable-extended-trace-retention)되어 있어도 피드백은 보존을 연장하지 않고 동작합니다. 전체 보존 모델은 [데이터 보존 자동 업그레이드](usage-and-billing.md#data-retention-auto-upgrades)를 참고하세요.
+사전 서명된 URL의 피드백은 기본적으로 기본 보존 트레이스를 확장 보존으로 연장합니다. 사전 서명된 URL에는 요청별로 이를 끄는 매개변수가 없습니다. [조직이나 워크스페이스에서 확장 보존이 비활성화](data-purging-compliance.md#disable-extended-trace-retention)되어 있어도 피드백은 보존을 연장하지 않고 동작합니다. 전체 보존 모델은 [데이터 보존 자동 업그레이드](usage-and-billing.md#data-retention-auto-upgrades)를 참고하세요.
 
 ### POST 요청
 

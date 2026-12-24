@@ -164,7 +164,7 @@ kubectl describe lgps <lgps_name>
 
 문제 해결에 대한 자세한 정보는 다음을 참고하세요.
 
-- [문제 해결](https://docs.langchain.com/langsmith/troubleshooting): 흔한 문제의 해결책이 담긴 일반 문제 해결 가이드.
+- [문제 해결](troubleshooting.md): 흔한 문제의 해결책이 담긴 일반 문제 해결 가이드.
 - [셀프 호스팅 개요](self-hosted.md): 시스템 아키텍처와 구성 요소 상호 작용에 대한 자세한 내용.
 
 ## 지원 {#support}

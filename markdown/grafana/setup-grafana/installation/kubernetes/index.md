@@ -609,7 +609,7 @@ Kubernetes 애플리케이션 로그 접근에 대한 자세한 내용은 [파�
 
 ### 로그 수준을 디버그 모드로 높이기
 
-기본적으로 Grafana 로그 수준은 `info`로 설정되어 있지만 문제를 진단하고 해결하는 데 필요한 정보를 가져오기 위해 `debug` 모드로 높일 수 있습니다. Grafana 로그 수준에 대한 자세한 내용은 [로그 설정하기](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#log)를 참고하세요.
+기본적으로 Grafana 로그 수준은 `info`로 설정되어 있지만 문제를 진단하고 해결하는 데 필요한 정보를 가져오기 위해 `debug` 모드로 높일 수 있습니다. Grafana 로그 수준에 대한 자세한 내용은 [로그 설정하기](../../configure-grafana/index.md#log)를 참고하세요.
 
 다음 예제는 기밀이 아닌 데이터를 키-값 쌍으로 저장하는 API 오브젝트인 Kubernetes ConfigMap을 사용합니다. 자세한 내용은 [Kubernetes ConfigMap 개념](https://kubernetes.io/docs/concepts/configuration/configmap/)을 참고하세요.
 
@@ -622,7 +622,7 @@ Kubernetes 애플리케이션 로그 접근에 대한 자세한 내용은 [파�
     level = debug
     ```
 
-    이 예제는 설정 파일에서 로그 섹션 부분을 추가합니다. 모든 기본 설정을 보려면 [Grafana 설정](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/) 문서를 참고하세요.
+    이 예제는 설정 파일에서 로그 섹션 부분을 추가합니다. 모든 기본 설정을 보려면 [Grafana 설정](../../configure-grafana/index.md) 문서를 참고하세요.
 
 1. ConfigMap 오브젝트를 통해 설정 파일을 Kubernetes 클러스터에 추가하려면 다음 명령을 실행합니다.
 

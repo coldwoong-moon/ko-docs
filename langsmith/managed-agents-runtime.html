@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Managed Agents 런타임 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/managed-agents-runtime.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/python/managed-agents-runtime" rel="noopener">영어 원문</a><a href="../markdown/langsmith/managed-agents-runtime.md">Markdown</a></div>
+<article><div><h1 id="managed-agents-runtime">Managed Agents 런타임</h1>
+<p>에이전트 팩토리, 도구, 미들웨어가 받는 네이티브 런타임 타입에서 실행 컨텍스트, 검증된 호출자, 스레드, 샌드박스를 읽습니다.</p>
+<p>에이전트 팩토리, 도구, 미들웨어 훅은 각각 런타임을 받습니다. 이 런타임은 네이티브 LangChain 또는 LangGraph 런타임에 관리형 필드 세 개를 더한 것입니다. 컨텍스트, 상태, 스토어는 <a href="https://docs.langchain.com/oss/python/langchain/runtime">LangChain</a>에서와 같이 동작하며, 타입 검사기는 자체 컨텍스트 타입을 인식합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>LangSmith Managed Agents는 <a href="cloud.html">LangSmith Cloud</a>, <a href="byoc.html">Bring Your Own Cloud (BYOC)</a>, <a href="managed-agents-deploy.html#select-a-self-hosted-instance">셀프 호스팅 LangSmith v0.18 이상</a>에서 <a href="release-stages.html">베타</a>로 제공됩니다. BYOC에는 Managed Agents CLI와 SDK v0.10 이상을, 셀프 호스팅에는 v0.11 이상을 사용하세요.</p>
+</div>
+<h2 id="understand-the-runtime-types">런타임 타입 이해하기<a class="anchor" href="#understand-the-runtime-types" aria-label="이 절의 링크">#</a></h2>
+<p>LangSmith Managed Agents는 코드가 실행되는 위치마다 네이티브 타입 하나를 확장합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>코드</th>
+<th>타입</th>
+<th>확장하는 타입</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>에이전트 팩토리</td>
+<td><code>ManagedServerRuntime[Context]</code></td>
+<td><code>langgraph_sdk.runtime</code>의 <code>ServerRuntime</code></td>
+</tr>
+<tr>
+<td>도구</td>
+<td><code>ManagedToolRuntime[Context, State]</code></td>
+<td><code>langchain.tools</code>의 <code>ToolRuntime</code></td>
+</tr>
+<tr>
+<td>미들웨어 훅</td>
+<td><code>ManagedRuntime[Context]</code></td>
+<td><code>langgraph.runtime</code>의 <code>Runtime</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>타입 매개변수는 네이티브 순서를 따르므로 <code>ManagedToolRuntime</code>은 컨텍스트를 먼저, 상태를 다음에 받습니다. 두 매개변수 모두 선택 사항입니다. <code>ManagedDeepAgentRuntime</code>은 <code>ManagedToolRuntime</code>의 별칭입니다.</p>
+<p>각 타입은 <code>context</code>, <code>state</code>, <code>store</code>, <code>stream_writer</code>, <code>tool_call_id</code> 같은 네이티브 필드와 메서드를 모두 유지합니다. Managed Agents는 다음 세 필드를 추가합니다.</p>
+<ul>
+<li><strong><code>server_info</code></strong>: 네이티브 서버 메타데이터와 검증된 호출자. 도구와 미들웨어가 받습니다.</li>
+<li><strong><code>thread</code></strong>: 실행의 스레드와 그 스레드가 시작된 채널 대화. <a href="#thread">스레드</a>를 참고하세요.</li>
+<li><strong><code>backend</code></strong>: 스레드의 <a href="managed-agents-sandboxes.html">샌드박스</a> 파일 시스템. 프로젝트가 샌드박스를 선언하지 않으면 <code>None</code>입니다.</li>
+</ul>
+<h2 id="separate-context-caller-and-delivery">컨텍스트, 호출자, 전달 구분하기<a class="anchor" href="#separate-context-caller-and-delivery" aria-label="이 절의 링크">#</a></h2>
+<p>컨텍스트, 호출자, 채널 전달은 출처가 서로 다르고 신뢰 수준도 다릅니다. 런타임은 이들을 별도의 필드에 둡니다.</p>
+<ul>
+<li><strong>컨텍스트</strong>는 API 호출의 <code>context</code> 매개변수에서 옵니다. LangGraph가 컨텍스트 스키마로 유효성을 검사합니다. 접근 권한을 부여하는 데 쓰지 말고 동작을 선택하는 데 사용하세요.</li>
+<li><strong>서버 정보</strong>는 검증된 토큰에서 호출자를 확인하는 <a href="managed-agents-identity.html">신원</a>에서 옵니다. LangSmith Managed Agents는 클라이언트가 <code>configurable</code>로 보낸 신원 키를 제거하므로, 인가에는 이 필드를 사용하세요.</li>
+<li><strong>채널</strong>은 실행이 시작되기 전에 전달을 검증하는 관리형 <a href="managed-agents-channels.html">채널</a> 수신에서 옵니다. 직접 API 호출의 컨텍스트에 <code>channel</code> 키가 있어도 <code>runtime.thread.origin</code>이 만들어지지 않습니다.</li>
+</ul>
+<p>API 호출자는 입력 옆에 컨텍스트를 전달합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">runs</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+    <span class="n">thread_id</span><span class="p">,</span>
+    <span class="s2">"support"</span><span class="p">,</span>
+    <span class="nb">input</span><span class="o">=</span><span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Where is my order?"</span><span class="p">}]},</span>
+    <span class="n">context</span><span class="o">=</span><span class="p">{</span><span class="s2">"tier"</span><span class="p">:</span> <span class="s2">"fast"</span><span class="p">},</span>
+<span class="p">)</span>
+</code></pre></div>
+<h3 id="handle-channel-runs-without-context">컨텍스트 없는 채널 실행 처리하기<a class="anchor" href="#handle-channel-runs-without-context" aria-label="이 절의 링크">#</a></h3>
+<p>채널 전달에는 애플리케이션 컨텍스트가 없습니다. Managed Agents는 LangGraph가 컨텍스트의 유효성을 검사하기 전에 전달 데이터를 제거하므로, 필수 컨텍스트 필드가 있어도 채널 실행이 거부되지 않습니다. 직접 API 실행에는 네이티브 유효성 검사가 그대로 적용됩니다.</p>
+<p>채널 실행에서는 에이전트 팩토리, 도구, 미들웨어에서 컨텍스트가 <code>None</code>입니다.</p>
+<p>채널 실행과 직접 실행을 구분하려면 <code>runtime.thread.origin</code>을 확인하세요.</p>
+<h2 id="read-the-runtime-in-the-agent-factory">에이전트 팩토리에서 런타임 읽기<a class="anchor" href="#read-the-runtime-in-the-agent-factory" aria-label="이 절의 링크">#</a></h2>
+<p>에이전트 팩토리는 네이티브 <a href="graph-rebuild.html"><code>ServerRuntime</code></a>에 <code>thread</code>와 <code>backend</code>를 더한 <code>ManagedServerRuntime</code>을 받습니다. 팩토리를 작성하려면 <a href="managed-agents-agent-definition.html#select-configuration-per-run">실행별 구성 선택하기</a>를 참고하세요.</p>
+<p>Agent Server는 스키마와 상태를 읽을 때도 팩토리를 호출합니다. <code>access_context</code>가 작업의 이름을 나타냅니다. <a href="graph-rebuild.html#access-contexts"><code>execution_runtime</code></a>은 <code>threads.create_run</code> 밖에서 <code>None</code>이므로, 실행 컨텍스트는 <code>execution_runtime.context</code>에서 읽으세요. 모든 호출에서 같은 그래프 구조와 스키마를 반환해야 합니다.</p>
+<p><code>thread</code>를 사용할 수 있으므로 팩토리는 채널별로 구성을 선택할 수 있습니다. 샌드박스는 팩토리가 선택하므로 <code>backend</code>는 항상 <code>None</code>입니다. 네이티브 <code>user</code>, <code>store</code>, <code>ensure_user()</code>는 계속 사용할 수 있습니다.</p>
+<h2 id="read-the-runtime-in-tools">도구에서 런타임 읽기<a class="anchor" href="#read-the-runtime-in-tools" aria-label="이 절의 링크">#</a></h2>
+<p>런타임 매개변수에 <code>ManagedToolRuntime</code> 어노테이션을 붙입니다. 매개변수 이름과 관계없이 LangSmith Managed Agents가 관리형 런타임을 주입합니다.</p>
+<div class="language-python highlight"><span class="filename">tools/check_order.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">managed_deepagents</span><span class="w"> </span><span class="kn">import</span> <span class="n">ManagedToolRuntime</span>
+
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">AppContext</span><span class="p">:</span>
+    <span class="n">region</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"us"</span>
+
+<span class="nd">@tool</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">check_order</span><span class="p">(</span><span class="n">order_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">runtime</span><span class="p">:</span> <span class="n">ManagedToolRuntime</span><span class="p">[</span><span class="n">AppContext</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Check the status of an order."""</span>
+    <span class="n">principal</span> <span class="o">=</span> <span class="n">runtime</span><span class="o">.</span><span class="n">server_info</span><span class="o">.</span><span class="n">principal</span> <span class="k">if</span> <span class="n">runtime</span><span class="o">.</span><span class="n">server_info</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">principal</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"Sign in to check orders."</span>
+    <span class="n">origin</span> <span class="o">=</span> <span class="n">runtime</span><span class="o">.</span><span class="n">thread</span><span class="o">.</span><span class="n">origin</span>
+    <span class="k">if</span> <span class="n">origin</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">origin</span><span class="o">.</span><span class="n">channel</span><span class="o">.</span><span class="n">post</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">await</span> <span class="n">origin</span><span class="o">.</span><span class="n">channel</span><span class="o">.</span><span class="n">post</span><span class="p">({</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"content"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Checking that order now."</span><span class="p">})</span>
+    <span class="n">region</span> <span class="o">=</span> <span class="n">runtime</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">region</span> <span class="k">if</span> <span class="n">runtime</span><span class="o">.</span><span class="n">context</span> <span class="k">else</span> <span class="s2">"us"</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Order </span><span class="si">{</span><span class="n">order_id</span><span class="si">}</span><span class="s2"> for </span><span class="si">{</span><span class="n">principal</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2"> ships from </span><span class="si">{</span><span class="n">region</span><span class="si">}</span><span class="s2">."</span>
+</code></pre></div>
+<p>신원은 선택적으로 사용하는 기능이므로, 호출자가 확인되지 않으면 <code>principal</code>이 없습니다. <code>post</code>는 추가 메시지를 보내며, 에이전트의 최종 응답은 여전히 자동으로 게시됩니다. 도구 작성에 대한 자세한 내용은 <a href="managed-agents-tools.html">사용자 지정 도구</a>를 참고하세요.</p>
+<h2 id="read-the-runtime-in-middleware">미들웨어에서 런타임 읽기<a class="anchor" href="#read-the-runtime-in-middleware" aria-label="이 절의 링크">#</a></h2>
+<p>수명 주기 훅과 모델 훅은 네이티브 <code>Runtime[Context]</code> 시그니처를 유지합니다. 관리형 필드를 읽으려면 <code>isinstance</code>로 타입을 좁히세요.</p>
+<div class="language-python highlight"><span class="filename">middleware/log_caller.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">AgentState</span><span class="p">,</span> <span class="n">before_model</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.runtime</span><span class="w"> </span><span class="kn">import</span> <span class="n">Runtime</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">managed_deepagents</span><span class="w"> </span><span class="kn">import</span> <span class="n">ManagedRuntime</span>
+
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">AppContext</span><span class="p">:</span>
+    <span class="n">region</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"us"</span>
+
+<span class="nd">@before_model</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">log_caller</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">AgentState</span><span class="p">,</span> <span class="n">runtime</span><span class="p">:</span> <span class="n">Runtime</span><span class="p">[</span><span class="n">AppContext</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">runtime</span><span class="p">,</span> <span class="n">ManagedRuntime</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">principal</span> <span class="o">=</span> <span class="n">runtime</span><span class="o">.</span><span class="n">server_info</span><span class="o">.</span><span class="n">principal</span> <span class="k">if</span> <span class="n">runtime</span><span class="o">.</span><span class="n">server_info</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="n">source</span> <span class="o">=</span> <span class="n">runtime</span><span class="o">.</span><span class="n">thread</span><span class="o">.</span><span class="n">origin</span><span class="o">.</span><span class="n">channel</span><span class="o">.</span><span class="n">provider</span> <span class="k">if</span> <span class="n">runtime</span><span class="o">.</span><span class="n">thread</span><span class="o">.</span><span class="n">origin</span> <span class="k">else</span> <span class="s2">"api"</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">principal</span><span class="o">.</span><span class="n">id</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">principal</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">'anonymous'</span><span class="si">}</span><span class="s2"> via </span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="kc">None</span>
+</code></pre></div>
+<p>도구 호출 훅은 <code>ManagedToolRuntime</code>을 받습니다. 선언적 서브에이전트도 같은 관리형 필드를 받습니다. 둘 다 신원이나 샌드박스 선언이 필요하지 않습니다. 미들웨어 작성에 대한 자세한 내용은 <a href="managed-agents-middleware.html">사용자 지정 미들웨어</a>를 참고하세요.</p>
+<h2 id="reference-the-managed-fields">관리형 필드 레퍼런스<a class="anchor" href="#reference-the-managed-fields" aria-label="이 절의 링크">#</a></h2>
+<h3 id="server-info">서버 정보<a class="anchor" href="#server-info" aria-label="이 절의 링크">#</a></h3>
+<p><code>runtime.server_info</code>는 <code>ManagedServerInfo</code>입니다. 네이티브 <code>assistant_id</code>, <code>graph_id</code>, <code>user</code> 필드를 유지하고 호출자를 추가합니다.</p>
+<ul>
+<li><strong><code>principal</code></strong>: 검증된 호출자. <code>id</code>는 호출자 ID이고, <code>kind</code>는 <code>"person"</code>, <code>"service"</code>, <code>"channel"</code> 중 하나이며, <code>claims</code>는 토큰 클레임을 담습니다. <code>claims["groups"]</code>는 항상 문자열 튜플이고 <code>claims["email"]</code>은 항상 문자열입니다.</li>
+<li><strong><code>subject</code></strong>: 실행이 행사하는 권한의 주체. <code>authority</code>는 <code>"agent"</code> 또는 <code>"user"</code>이며 <code>agent_id</code>와 <code>user_id</code>가 함께 있습니다.</li>
+<li><strong><code>link</code></strong>: 계정 연결. <code>status</code>는 현재 <code>"not_required"</code>를 보고합니다.</li>
+<li><strong><code>source</code></strong>: 실행이 들어온 곳. <code>provider</code>는 <code>"http"</code>, <code>"schedule"</code>, <code>"studio"</code>, <code>"slack"</code> 같은 값이며, 선택 사항인 <code>thread_id</code>가 있습니다.</li>
+</ul>
+<p>호출자는 네이티브 <code>user</code>가 아니라 <code>principal</code>에서 읽으세요. 신원 제공업체와 클레임 매핑은 <a href="managed-agents-identity.html">신원</a>을 참고하세요.</p>
+<h3 id="thread">스레드<a class="anchor" href="#thread" aria-label="이 절의 링크">#</a></h3>
+<p><code>runtime.thread</code>는 <code>ManagedThread</code>입니다.</p>
+<ul>
+<li><strong><code>id</code></strong>: LangGraph 스레드 ID.</li>
+<li><strong><code>origin</code></strong>: 스레드가 시작된 채널 대화로, <code>channel</code>과 최신 메시지의 <code>sender</code>를 담습니다. 채널 메시지가 도달한 적 없는 스레드에는 설정되지 않습니다.</li>
+<li><strong><code>participants</code></strong>: 스레드에 있는 사람들. 각각 <code>id</code>와 <code>"owner"</code> 또는 <code>"member"</code>인 <code>role</code>이 있습니다.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p><code>runtime.channel</code>은 사용 중단되었으며 <code>managed-deepagents</code> 0.11에서 제거될 예정입니다. 대신 <code>runtime.thread.origin.channel</code>을 읽으세요.</p>
+</div>
+<h3 id="channel">채널<a class="anchor" href="#channel" aria-label="이 절의 링크">#</a></h3>
+<p><code>runtime.thread.origin.channel</code>은 <code>RuntimeChannel</code>입니다.</p>
+<ul>
+<li><strong><code>name</code></strong>: 구성된 채널 이름.</li>
+<li><strong><code>provider</code></strong>: <code>"slack"</code> 같은 제공업체 레이블.</li>
+<li><strong><code>event</code></strong>: 타입이 지정된 전달. Studio 재개처럼 채널 이벤트가 시작하지 않은 실행에서는 <code>None</code>입니다. 아래의 이벤트 타입을 참고하세요.</li>
+<li><strong><code>raw_event</code></strong>: 채널이 제공하는 경우 제공업체의 원래 페이로드. Slack에서는 HTTP 헤더나 Trigger 봉투가 없는 내부 Slack 이벤트입니다. 재개나 예약된 실행에서는 생략될 수 있습니다.</li>
+<li><strong><code>address</code></strong>: <code>conversation_id</code>와 선택 사항인 <code>thread_ts</code>가 있는 <code>SlackChannelAddress</code>처럼, 스레드의 타입이 지정된 대화 주소. 예약된 실행을 포함해 스레드의 모든 실행에 있습니다. <code>channels.http()</code>처럼 타입이 지정된 주소가 없는 제공업체에서는 <code>None</code>입니다. <code>managed-deepagents</code> 버전 0.11 이상이 필요합니다.</li>
+<li><strong><code>post</code></strong>: 실행을 시작한 대화로 메시지를 보내는 비동기 함수. 채널이 보낼 수 없으면 <code>None</code>입니다.</li>
+</ul>
+<p><code>event.type</code>은 다음 중 하나입니다.</p>
+<ul>
+<li><strong><code>message</code></strong>: 새 메시지. <code>messages</code>에 수신 메시지가 들어 있습니다.</li>
+<li><strong><code>schedule</code></strong>: 채널에서 시작된 스레드의 예약된 실행. <code>new_thread</code>를 담습니다.</li>
+<li><strong><code>user_prompt_response</code></strong>: 대화형 프롬프트에 대한 응답. <code>action</code>, 선택 사항인 <code>value</code>, 선택 사항인 <code>correlation_id</code>를 담습니다. <a href="managed-agents-agent-owned-interrupts.html">에이전트 소유 인터럽트</a>를 참고하세요.</li>
+<li><strong><code>interrupt_resume</code></strong>: 대기 중인 인터럽트의 재개. <code>resume</code>에 재개 값이 들어 있습니다.</li>
+</ul>
+<p><code>post</code>는 콘텐츠 메시지인 <code>{"type": "content", "content": ...}</code> 또는 네이티브 메시지인 <code>{"type": "native", "native": ...}</code>를 받습니다. 기본 제공 Slack 채널은 텍스트 콘텐츠만 보냅니다. 기본적으로 <code>post</code>는 실행을 시작한 대화에 답합니다.</p>
+<h3 id="backend">백엔드<a class="anchor" href="#backend" aria-label="이 절의 링크">#</a></h3>
+<p><code>runtime.backend</code>는 스레드의 샌드박스에 있는 파일을 읽고 씁니다. <a href="managed-agents-sandboxes.html#read-and-write-sandbox-files-from-code">코드에서 샌드박스 파일 읽고 쓰기</a>를 참고하세요.</p>
+<h2 id="see-also">함께 보기<a class="anchor" href="#see-also" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="https://docs.langchain.com/oss/python/langchain/runtime">런타임</a></li>
+<li><a href="graph-rebuild.html">런타임에 그래프 다시 빌드하기</a></li>
+<li><a href="managed-agents-agent-definition.html">에이전트 정의</a></li>
+<li><a href="managed-agents-tools.html">사용자 지정 도구</a></li>
+<li><a href="managed-agents-middleware.html">사용자 지정 미들웨어</a></li>
+<li><a href="managed-agents-channels.html">채널</a></li>
+<li><a href="managed-agents-identity.html">신원</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/python/managed-agents-runtime" rel="noopener">https://docs.langchain.com/langsmith/python/managed-agents-runtime</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#understand-the-runtime-types">런타임 타입 이해하기</a><a class="h2" href="#separate-context-caller-and-delivery">컨텍스트, 호출자, 전달 구분하기</a><a class="h3" href="#handle-channel-runs-without-context">컨텍스트 없는 채널 실행 처리하기</a><a class="h2" href="#read-the-runtime-in-the-agent-factory">에이전트 팩토리에서 런타임 읽기</a><a class="h2" href="#read-the-runtime-in-tools">도구에서 런타임 읽기</a><a class="h2" href="#read-the-runtime-in-middleware">미들웨어에서 런타임 읽기</a><a class="h2" href="#reference-the-managed-fields">관리형 필드 레퍼런스</a><a class="h3" href="#server-info">서버 정보</a><a class="h3" href="#thread">스레드</a><a class="h3" href="#channel">채널</a><a class="h3" href="#backend">백엔드</a><a class="h2" href="#see-also">함께 보기</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

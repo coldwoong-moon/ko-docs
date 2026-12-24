@@ -118,7 +118,7 @@ SmithDB 파드가 다시 시작되면 진행 중이던 쓰기, 쿼리, 컴팩션
 
 | 나타나는 현상 | 원인 |
 |---|---|
-| `Last State`가 `OOMKilled`입니다. | 부하에 비해 메모리 한도가 너무 낮습니다. 해당 구성 요소의 메모리를 늘리거나 더 큰 [계층](self-host-smithdb-scale.md#baseline-tiers)을 선택하세요. [파드의 메모리 사용량](https://docs.langchain.com/langsmith/self-host-smithdb-metrics#pod-resources)을 한도와 비교하세요. |
+| `Last State`가 `OOMKilled`입니다. | 부하에 비해 메모리 한도가 너무 낮습니다. 해당 구성 요소의 메모리를 늘리거나 더 큰 [계층](self-host-smithdb-scale.md#baseline-tiers)을 선택하세요. [파드의 메모리 사용량](self-host-smithdb-metrics.md#pod-resources)을 한도와 비교하세요. |
 | 파드가 `Pending` 상태로 남아 있습니다. | Kubernetes가 파드를 스케줄링할 수 없습니다. CPU, 메모리, 스토리지 요청이 노드에 맞지 않습니다. |
 | 파드가 실행되지만 준비 상태 프로브가 실패합니다. | SmithDB 프로세스가 제시간에 상태 확인에 응답하지 않습니다. 상태 확인은 프로세스가 응답하는지만 검사합니다. 파드의 로그를 읽고 CPU와 메모리 사용량을 살펴보세요. |
 | 파드가 이미지를 가져올 수 없습니다. | 클러스터가 이미지 레지스트리에 연결할 수 없거나 접근 권한이 없습니다. |
@@ -127,8 +127,8 @@ SmithDB 파드가 다시 시작되면 진행 중이던 쓰기, 쿼리, 컴팩션
 
 ## 함께 보기
 
-- [권장 SmithDB 알림](https://docs.langchain.com/langsmith/self-host-smithdb-alerts)
-- [필수 SmithDB 메트릭](https://docs.langchain.com/langsmith/self-host-smithdb-metrics)
+- [권장 SmithDB 알림](self-host-smithdb-alerts.md)
+- [필수 SmithDB 메트릭](self-host-smithdb-metrics.md)
 - [SmithDB가 데이터를 처리하는 방식](self-host-smithdb-data-paths.md)
 - [확장을 위한 SmithDB 구성하기](self-host-smithdb-scale.md)
 - [SmithDB 문제 해결하기](self-host-smithdb-troubleshooting.md)

@@ -135,7 +135,7 @@ grafana cli --homepath "/usr/share/grafana" admin reset-admin-password <new pass
 
 ### 설정 파일 재정의하기
 
-`--config value`는 Grafana가 설정 파일이 있을 것으로 예상하는 기본 위치를 재정의합니다. 값은 디렉터리가 아니라 설정 파일의 경로여야 합니다. Grafana 설정과 기본 설정 파일 위치에 대한 자세한 내용은 [설정](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/)을 참고하세요.
+`--config value`는 Grafana가 설정 파일이 있을 것으로 예상하는 기본 위치를 재정의합니다. 값은 디렉터리가 아니라 설정 파일의 경로여야 합니다. Grafana 설정과 기본 설정 파일 위치에 대한 자세한 내용은 [설정](../setup-grafana/configure-grafana/index.md)을 참고하세요.
 
 **예제:**
 
@@ -235,7 +235,7 @@ grafana cli --homepath "/usr/share/grafana" admin reset-admin-password <new pass
 
 관리자 비밀번호를 잃어버린 것이 아니라면 User Preferences 또는 **Server Admin > User** 탭에서 사용자 비밀번호를 변경하는 것이 좋습니다.
 
-스크립트에서 비밀번호를 설정해야 하는 경우 `--password-from-stdin` 플래그나 [Grafana User API](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/user/#change-password)를 사용할 수 있습니다.
+스크립트에서 비밀번호를 설정해야 하는 경우 `--password-from-stdin` 플래그나 [Grafana User API](../developer-resources/api-reference/http-api/api-legacy/user.md#change-password)를 사용할 수 있습니다.
 
 #### 관리자 비밀번호 재설정하기
 

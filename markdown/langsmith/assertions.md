@@ -4,7 +4,7 @@
 
 LangSmith Engine이 권장 사항의 트레이스에서 제안하는 어서션을 검토하고 편집한 다음, 오프라인 평가를 위한 데이터셋 예제로 저장합니다.
 
-어서션은 영어로 쓴 기준을 자동화된 검사로 바꿉니다. 어서션은 올바른 답변에 포함되어야 하거나 포함되지 않아야 하는 내용에 대한 짧은 자유 형식의 주장입니다. [LangSmith Engine](https://docs.langchain.com/langsmith/engine)은 [권장 사항](https://docs.langchain.com/langsmith/engine-recommendations)의 근거가 되는 트레이스에 대한 어서션을 제안합니다. [단일 실행 주석 대기열](annotation-queues.md#single-run-annotation-queues)에서 이를 검토하고 편집하면 LangSmith가 [데이터셋 예제](example-data-format.md)에 저장합니다. 그러면 어떤 [오프라인 평가자](evaluation-concepts.md#offline-evaluations)든 애플리케이션의 새 출력이 각 주장을 충족하는지 확인할 수 있습니다.
+어서션은 영어로 쓴 기준을 자동화된 검사로 바꿉니다. 어서션은 올바른 답변에 포함되어야 하거나 포함되지 않아야 하는 내용에 대한 짧은 자유 형식의 주장입니다. [LangSmith Engine](engine.md)은 [권장 사항](engine-recommendations.md)의 근거가 되는 트레이스에 대한 어서션을 제안합니다. [단일 실행 주석 대기열](annotation-queues.md#single-run-annotation-queues)에서 이를 검토하고 편집하면 LangSmith가 [데이터셋 예제](example-data-format.md)에 저장합니다. 그러면 어떤 [오프라인 평가자](evaluation-concepts.md#offline-evaluations)든 애플리케이션의 새 출력이 각 주장을 충족하는지 확인할 수 있습니다.
 
 실행의 출력이 잘못되었을 때 어서션을 사용하면 올바른 답변을 직접 작성하는 대신 설명할 수 있습니다.
 
@@ -16,7 +16,7 @@ LangSmith Engine이 권장 사항의 트레이스에서 제안하는 어서션�
 
 Engine이 제안하는 어서션을 검토하고 저장하려면 다음을 수행합니다.
 
-1. Engine 권장 사항에서 **Engine proposed N examples**를 클릭한 다음 **Edit in annotation queue**를 클릭합니다. 자세한 내용은 [오프라인 예제 추가하기](https://docs.langchain.com/langsmith/engine-recommendations#add-offline-examples)를 참고하세요.
+1. Engine 권장 사항에서 **Engine proposed N examples**를 클릭한 다음 **Edit in annotation queue**를 클릭합니다. 자세한 내용은 [오프라인 예제 추가하기](engine-recommendations.md#add-offline-examples)를 참고하세요.
 1. 주석 대기열의 측면 패널에서 **Assertions** 섹션을 찾습니다. Engine이 제안한 어서션으로 섹션을 채우고, 실행에는 **Proposed by Engine** 배너가 표시됩니다.
 1. 각 어서션의 **key**와 **comment**를 편집합니다. key는 주장의 짧은 요약(예: `must_cite_source` 또는 `must_not_invent_url`)이고, comment는 주장을 설명하는 한 문장입니다.
 

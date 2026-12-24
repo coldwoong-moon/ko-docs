@@ -88,4 +88,94 @@ Qwen2-VL은 `mrope_section = [16, 24, 24]`를 사용합니다(`head_dim`이 128�
 
 ## 유틸리티
 
-[`RopeParameters`](https://huggingface.co/docs/transformers/v5.27.1/en/internal/rope_utils#transformers.RopeParameters)
+
+### `transformers.RopeParameters` {#transformers.RopeParameters}
+
+```python
+class transformers.RopeParameters(
+    rope_theta: float | None,
+    rope_type: str | None,
+    partial_rotary_factor: float | None,
+    factor: float | None,
+    original_max_position_embeddings: int | None,
+    attention_factor: float | None,
+    beta_fast: float | None,
+    beta_slow: float | None,
+    short_factor: list[float] | None,
+    long_factor: list[float] | None,
+    low_freq_factor: float | None,
+    high_freq_factor: float | None,
+    mscale: float | None,
+    mscale_all_dim: float | None,
+    truncate: bool | None,
+    mrope_section: list[int] | None,
+)
+```
+
+[소스](https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/modeling_rope_utils.py#L696)
+
+**매개변수:**
+
+- **`rope_theta`** (`float`, *선택*, 기본값 `RotaryEmbeddingConfigMixin.default_theta`):
+
+    RoPE 임베딩의 기본 주기입니다. 직렬화된 설정에서는 선택 사항이며, 생략하면 모델의 `default_theta`(보통 10000.0)를 사용합니다.
+
+- **`rope_type`** (`str`, *선택*, 기본값 "default"):
+
+    사용할 RoPE의 하위 변형입니다. ['default', 'linear', 'dynamic', 'yarn', 'longrope', 'llama3', 'proportional', 'axial'] 중 하나일 수 있으며, 'default'는 원래의 RoPE 구현입니다.
+
+- **`partial_rotary_factor`** (`float`, *선택*):
+
+    RoPE를 적용할 쿼리 및 키 헤드 임베딩의 비율입니다.
+
+- **`factor`** (`float`, *선택*):
+
+    'default'를 제외한 모든 rope 유형에서 사용합니다. RoPE 임베딩에 적용할 스케일링 계수입니다. 대부분의 스케일링 유형에서 `factor`가 x이면 모델이 길이 x * 원래 최대 사전 학습 길이의 시퀀스를 처리할 수 있습니다.
+
+- **`original_max_position_embeddings`** (`int`, *선택*):
+
+    'yarn', 'longrope', 'llama3'에서 사용합니다. 사전 학습 중에 사용한 원래의 최대 위치 임베딩입니다.
+
+- **`attention_factor`** (`float`, *선택*):
+
+    'yarn'과 'longrope'에서 사용합니다. 어텐션 계산에 적용할 스케일링 계수입니다. 지정하지 않으면 `factor` 필드로 권장 값을 추론해 구현에서 권장하는 값을 기본값으로 사용합니다.
+
+- **`beta_fast`** (`float`, *선택*):
+
+    'yarn'에서만 사용합니다. 선형 램프 함수에서 외삽(만)의 경계를 설정하는 매개변수입니다. 지정하지 않으면 기본값은 32입니다.
+
+- **`beta_slow`** (`float`, *선택*):
+
+    'yarn'에서만 사용합니다. 선형 램프 함수에서 보간(만)의 경계를 설정하는 매개변수입니다. 지정하지 않으면 기본값은 1입니다.
+
+- **`short_factor`** (`list[float]`, *선택*):
+
+    'longrope'에서만 사용합니다. 짧은 컨텍스트(< `original_max_position_embeddings`)에 적용할 스케일링 계수입니다. 길이가 은닉 크기를 어텐션 헤드 수로 나누고 다시 2로 나눈 값과 같은 숫자 리스트여야 합니다.
+
+- **`long_factor`** (`list[float]`, *선택*):
+
+    'longrope'에서만 사용합니다. 긴 컨텍스트(< `original_max_position_embeddings`)에 적용할 스케일링 계수입니다. 길이가 은닉 크기를 어텐션 헤드 수로 나누고 다시 2로 나눈 값과 같은 숫자 리스트여야 합니다.
+
+- **`low_freq_factor`** (`float`, *선택*):
+
+    'llama3'에서만 사용합니다. RoPE의 저주파 성분에 적용하는 스케일링 계수입니다.
+
+- **`high_freq_factor`** (`float`, *선택*):
+
+    'llama3'에서만 사용합니다. RoPE의 고주파 성분에 적용하는 스케일링 계수입니다.
+
+- **`mscale`** (`float`, *선택*):
+
+    'yarn'에서만 사용합니다. `attention_factor`가 `None`이고 `mscale`과 `mscale_all_dim`이 모두 제공되면, `mscale`은 `attention_factor`의 추론 값에서 분자를 계산할 때 `log(factor)`를 증폭하는 스칼라로 작용합니다. 제공하지 않으면 `attention_factor`는 `factor`만으로 계산합니다.
+
+- **`mscale_all_dim`** (`float`, *선택*):
+
+    'yarn'에서만 사용합니다. `attention_factor`가 `None`이고 `mscale`과 `mscale_all_dim`이 모두 제공되면, `mscale_all_dim`은 `attention_factor`의 추론 값에서 분모를 계산할 때 `log(factor)`를 증폭하는 스칼라로 작용합니다. 제공하지 않으면 `attention_factor`는 `factor`만으로 계산합니다.
+
+- **`truncate`** (`bool`, *선택*):
+
+    'yarn'에서만 사용합니다. `math.floor`와 `math.ceil`을 사용해 보정 범위를 정수로 자를지 여부입니다. 지정하지 않으면 기본값은 `True`입니다.
+
+- **`mrope_section`** (`list[int]`, *선택*):
+
+    멀티모달 RoPE(MRoPE)에서 사용합니다. 멀티모달 축(보통 시간, 높이, 너비이며 합은 `head_dim // 2`와 같음)의 연속된 주파수 대역 크기입니다.

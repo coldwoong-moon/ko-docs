@@ -8,7 +8,7 @@ LangSmith SDK 프로필을 사용하면 셸 세션마다 같은 환경 변수를
 
 다음과 같은 경우에 프로필을 사용하세요.
 
-- [LangSmith Cloud 리전](https://docs.langchain.com/langsmith/cloud-regions), 셀프 호스팅 인스턴스, [워크스페이스](administration-overview.md#workspaces) 사이를 자주 전환합니다.
+- [LangSmith Cloud 리전](cloud-regions.md), 셀프 호스팅 인스턴스, [워크스페이스](administration-overview.md#workspaces) 사이를 자주 전환합니다.
 - 원격 런타임이 마운트된 파일에서 같은 SDK 설정을 불러오게 하고 싶습니다.
 
 !!! warning
@@ -310,4 +310,4 @@ export LANGSMITH_CONFIG_FILE="$RUNNER_TEMP/langsmith/config.json"
 export LANGSMITH_PROFILE=prod
 ```
 
-호스팅된 [LangSmith Cloud](https://docs.langchain.com/langsmith/cloud)에서는 플랫폼이 시크릿 파일 마운트를 명시적으로 지원하지 않는 한 이 값을 환경 변수나 [워크스페이스 시크릿](https://docs.langchain.com/langsmith/workspace-secrets)으로 설정하세요.
+호스팅된 [LangSmith Cloud](cloud.md)에서는 플랫폼이 시크릿 파일 마운트를 명시적으로 지원하지 않는 한 이 값을 환경 변수나 [워크스페이스 시크릿](workspace-secrets.md)으로 설정하세요.

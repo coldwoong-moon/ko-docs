@@ -4,7 +4,7 @@
 
 !!! note
 
-    이 가이드는 [관리 가이드](administration-overview.md)와 [조직 설정 가이드](https://docs.langchain.com/langsmith/set-up-hierarchy#set-up-an-organization)를 읽었다고 가정합니다.
+    이 가이드는 [관리 가이드](administration-overview.md)와 [조직 설정 가이드](set-up-hierarchy.md#set-up-an-organization)를 읽었다고 가정합니다.
 
 LangSmith는 기능 플래그를 사용한 사용자 관리의 추가 사용자 지정 기능을 제공합니다.
 
@@ -51,9 +51,9 @@ helm **v0.11.10**부터 OAuth SSO를 사용하는 셀프 호스팅 배포에서�
 
     셀프 호스팅에서 SSO Groups Sync를 사용하려면 LangSmith 차트 버전 **0.15.0-rc.3**(애플리케이션 버전 **0.15.2rc1**) 이상이 필요합니다.
 
-[SSO Groups Sync](https://docs.langchain.com/langsmith/user-management#sso-groups-sync-alternative)는 OIDC ID 토큰에서 그룹 멤버십을 읽고 [SCIM 이름 지정 규칙](https://docs.langchain.com/langsmith/user-management#group-naming-convention)을 사용해 조직 역할과 워크스페이스 역할을 할당합니다. IdP가 OIDC 토큰에 그룹을 포함할 수 있지만 SCIM 프로비저닝을 쉽게 실행할 수 없는 셀프 호스팅 조직을 위한, [SCIM](https://docs.langchain.com/langsmith/user-management#set-up-scim-for-your-organization)보다 단순한 대안입니다.
+[SSO Groups Sync](user-management.md#sso-groups-sync-alternative)는 OIDC ID 토큰에서 그룹 멤버십을 읽고 [SCIM 이름 지정 규칙](user-management.md#group-naming-convention)을 사용해 조직 역할과 워크스페이스 역할을 할당합니다. IdP가 OIDC 토큰에 그룹을 포함할 수 있지만 SCIM 프로비저닝을 쉽게 실행할 수 없는 셀프 호스팅 조직을 위한, [SCIM](user-management.md#set-up-scim-for-your-organization)보다 단순한 대안입니다.
 
-IdP 측 구성(클레임, 스코프)은 [OIDC SSO 설정 가이드의 SSO Groups Sync 절](self-host-sso.md#sso-groups-sync)을 참고하세요. 설정 레퍼런스와 동작은 [주요 SSO Groups Sync 문서](https://docs.langchain.com/langsmith/user-management#sso-groups-sync-alternative)를 참고하세요.
+IdP 측 구성(클레임, 스코프)은 [OIDC SSO 설정 가이드의 SSO Groups Sync 절](self-host-sso.md#sso-groups-sync)을 참고하세요. 설정 레퍼런스와 동작은 [주요 SSO Groups Sync 문서](user-management.md#sso-groups-sync-alternative)를 참고하세요.
 
 ### 조직 만들기 비활성화하기
 

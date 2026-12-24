@@ -30,7 +30,7 @@ Agent Server는 워크로드에 따라 수평으로 확장되도록 설계되었
 
 ## Postgres 복원력
 
-LangSmith가 Postgres 데이터베이스를 관리하는 배포 옵션에서 LangSmith는 주기적으로 백업하고, 자동 장애 조치를 위해 지속적으로 복제되는 대기 복제본을 유지합니다. 이 Postgres 구성은 [Cloud 배포 옵션](https://docs.langchain.com/langsmith/cloud)의 [Dedicated 배포 유형](cloud-platform-features.md#deployment-types)에서만 사용할 수 있습니다. [체크포인트를 MongoDB에 저장](configure-checkpointer.md)한다면 그 MongoDB 인스턴스는 직접 관리해야 하며, 이 Postgres 백업에는 체크포인트 데이터가 포함되지 않습니다.
+LangSmith가 Postgres 데이터베이스를 관리하는 배포 옵션에서 LangSmith는 주기적으로 백업하고, 자동 장애 조치를 위해 지속적으로 복제되는 대기 복제본을 유지합니다. 이 Postgres 구성은 [Cloud 배포 옵션](cloud.md)의 [Dedicated 배포 유형](cloud-platform-features.md#deployment-types)에서만 사용할 수 있습니다. [체크포인트를 MongoDB에 저장](configure-checkpointer.md)한다면 그 MongoDB 인스턴스는 직접 관리해야 하며, 이 Postgres 백업에는 체크포인트 데이터가 포함되지 않습니다.
 
 Agent Server는 재시도할 수 있는 오류로 실패한 Postgres 작업을 재시도합니다. 데이터베이스가 재시작하는 동안처럼 Postgres를 잠시 사용할 수 없어도 대부분 또는 모든 트래픽은 계속 성공해야 합니다. Postgres를 계속 사용할 수 없으면 Agent Server도 사용할 수 없게 됩니다.
 

@@ -8,7 +8,7 @@ Prometheus 경보 모델을 기반으로 구축되었으며, Grafana 스택과 �
 
 !!! tip
 
-    실습 위주의 소개는 [Grafana 경보 시작하기 튜토리얼](https://grafana.com/docs/grafana/latest/alerting/examples/tutorials/)을 참고하세요.
+    실습 위주의 소개는 [Grafana 경보 시작하기 튜토리얼](../examples/tutorials.md)을 참고하세요.
 
 ## 동작 방식 한눈에 보기
 
@@ -47,7 +47,7 @@ sum by(cpu) (
 
 [그림: 단일 경보 규칙의 여러 경보 인스턴스](https://grafana.com/static/img/docs/alerting/unified/multi-dimensional-alert.png)
 
-*데모는 [다차원 경보 예제](https://grafana.com/docs/grafana/latest/alerting/examples/multi-dimensional-alerts/)를 참고하세요.*
+*데모는 [다차원 경보 예제](../examples/multi-dimensional-alerts.md)를 참고하세요.*
 
 ### 수신 지점
 
@@ -79,4 +79,4 @@ sum by(cpu) (
 
 ### 사일런스와 음소거 시간
 
-[사일런스](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/create-silence/)와 [음소거 시간](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/mute-timings/)을 사용하면 경보 규칙 평가를 중단하지 않고 알림을 일시 중지할 수 있습니다. 유지 관리 기간처럼 일회성으로 알림을 일시 중지하려면 사일런스를 사용하고, 저녁과 주말처럼 정기적인 간격으로 알림을 일시 중지하려면 음소거 시간을 사용합니다.
+[사일런스](../configure-notifications/create-silence.md)와 [음소거 시간](../configure-notifications/mute-timings.md)을 사용하면 경보 규칙 평가를 중단하지 않고 알림을 일시 중지할 수 있습니다. 유지 관리 기간처럼 일회성으로 알림을 일시 중지하려면 사일런스를 사용하고, 저녁과 주말처럼 정기적인 간격으로 알림을 일시 중지하려면 음소거 시간을 사용합니다.

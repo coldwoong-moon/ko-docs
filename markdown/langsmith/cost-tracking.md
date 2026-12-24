@@ -12,7 +12,7 @@
 
 !!! tip
 
-    [LLM Gateway](https://docs.langchain.com/langsmith/llm-gateway)를 통해 LLM 호출을 라우팅하면 게이트웨이가 비용을 기록하고 지출을 제한할 수도 있습니다.
+    [LLM Gateway](llm-gateway.md)를 통해 LLM 호출을 라우팅하면 게이트웨이가 비용을 기록하고 지출을 제한할 수도 있습니다.
 
 ## LangSmith UI에서 비용 보기
 

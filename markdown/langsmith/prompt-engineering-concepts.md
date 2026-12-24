@@ -135,7 +135,7 @@ UI에서는 [프롬프트 세부 정보 페이지](manage-prompts.md#prompt-deta
 
 !!! note
 
-    **리소스 태그와 혼동하지 마세요**: 커밋 태그는 특정 프롬프트 버전을 참조합니다. [리소스 태그](https://docs.langchain.com/langsmith/set-up-resource-tags)는 워크스페이스 리소스를 정리하는 데 사용하는 키-값 쌍입니다.
+    **리소스 태그와 혼동하지 마세요**: 커밋 태그는 특정 프롬프트 버전을 참조합니다. [리소스 태그](set-up-resource-tags.md)는 워크스페이스 리소스를 정리하는 데 사용하는 키-값 쌍입니다.
 
 커밋 태그를 만들고 관리하는 자세한 방법은 [프롬프트 관리하기](manage-prompts.md#commit-tags)를 참고하세요.
 

@@ -110,7 +110,7 @@ Kubernetes에 LangSmith를 셀프 호스팅하려면 설치하기 전에 다음�
 ### 네트워크 접근
 
 - **라이선스 확인**: 오프라인(에어갭) 모드로 실행하지 않는 한, LangSmith에는 라이선스 확인과 사용량 보고를 위해 `https://beacon.langchain.com`으로의 이그레스가 필요합니다. 자세한 내용은 [이그레스](self-host-egress.md)를 참고하세요.
-- **모델 제공자 접근**: Insights와 Engine chat에는 [제공자 자격 증명과 모델 구성](https://docs.langchain.com/langsmith/model-configurations)이 필요합니다. 클러스터가 인터넷에 접근할 수 없다면 설치하기 전에 어떤 모델 제공자 엔드포인트에 접근할 수 있는지 확인하세요.
+- **모델 제공자 접근**: Insights와 Engine chat에는 [제공자 자격 증명과 모델 구성](model-configurations.md)이 필요합니다. 클러스터가 인터넷에 접근할 수 없다면 설치하기 전에 어떤 모델 제공자 엔드포인트에 접근할 수 있는지 확인하세요.
 - **컨테이너 이미지와 차트**: 클러스터가 공용 레지스트리에 접근할 수 없다면 [LangSmith 이미지를 미러링](self-host-mirroring-images.md)해 자체 레지스트리에 두고 로컬 차트로 설치하세요.
 
 ### 데이터 저장소
@@ -363,4 +363,4 @@ curl https://<your-langsmith-host>/.well-known/jwks.json
     * 큰 파일을 저장할 [Blob 스토리지](self-host-blob-storage.md)를 설정합니다.
 
 5. 선택 사항: Sandboxes, Engine, Fleet 또는 Agent Server 호스팅을 추가합니다. [셀프 호스팅 추가 기능 구성하기](https://docs.langchain.com/langsmith/self-host-additional-features)에서 사용 사례에 필요한 설정 가이드만 따르세요.
-6. 선택 사항: 상태, 진단, 사전 점검, 알림을 위한 클러스터 내부 콘솔인 [Mission Control](https://docs.langchain.com/langsmith/self-hosted-mission-control)로 인스턴스를 모니터링합니다. 콘솔에서 이 인스턴스를 업그레이드하고 라이선스 키를 변경하는 일도 하려면 [관리 모드](https://docs.langchain.com/langsmith/self-hosted-mission-control#manage-existing-langsmith)로 설치하고 [배포 권한을 켜세요](https://docs.langchain.com/langsmith/self-hosted-mission-control#turn-on-deploy-permissions). Mission Control에 클러스터 쓰기 권한을 주지 않고 인스턴스를 지켜보려면 [관측 가능성 모드](https://docs.langchain.com/langsmith/self-hosted-mission-control#watch-langsmith-in-observability-mode)를 사용하세요.
+6. 선택 사항: 상태, 진단, 사전 점검, 알림을 위한 클러스터 내부 콘솔인 [Mission Control](self-hosted-mission-control.md)로 인스턴스를 모니터링합니다. 콘솔에서 이 인스턴스를 업그레이드하고 라이선스 키를 변경하는 일도 하려면 [관리 모드](self-hosted-mission-control.md#manage-existing-langsmith)로 설치하고 [배포 권한을 켜세요](self-hosted-mission-control.md#turn-on-deploy-permissions). Mission Control에 클러스터 쓰기 권한을 주지 않고 인스턴스를 지켜보려면 [관측 가능성 모드](self-hosted-mission-control.md#watch-langsmith-in-observability-mode)를 사용하세요.

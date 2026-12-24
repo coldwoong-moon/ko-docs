@@ -128,7 +128,7 @@ primary_conninfo = 'host=192.168.1.50 port=5432 user=foo password=foopass'
 
 기존 복제 슬롯과 그 상태는 [`pg_replication_slots`](view-pg-replication-slots.md) 뷰에서 볼 수 있습니다.
 
-슬롯은 스트리밍 복제 프로토콜([54.4절](https://www.postgresql.org/docs/19/protocol-replication.html) 참고)이나 SQL 함수([9.29.6절](functions-admin.md#FUNCTIONS-REPLICATION) 참고)로 생성하고 삭제할 수 있습니다.
+슬롯은 스트리밍 복제 프로토콜([54.4절](protocol-replication.md) 참고)이나 SQL 함수([9.29.6절](functions-admin.md#FUNCTIONS-REPLICATION) 참고)로 생성하고 삭제할 수 있습니다.
 
 ### 26.2.6.2. 구성 예제 {#STREAMING-REPLICATION-SLOTS-CONFIG}
 

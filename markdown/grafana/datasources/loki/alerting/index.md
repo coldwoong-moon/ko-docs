@@ -16,7 +16,7 @@ Loki 데이터로 경보 규칙을 만들기 전에 다음이 있는지 확인�
 - [설정된 Loki 데이터 소스](../configure/index.md).
 - Grafana에서 경보 규칙을 만들 수 있는 권한.
 - [Grafana 경보 개념](../../../alerting/fundamentals/index.md)에 대한 이해.
-- 데이터 소스 관리형 규칙의 경우, 룰러가 활성화된 Loki 배포와 데이터 소스 설정에서 켜진 **Manage alert rules in Alerting UI** 설정. 결과 경보를 라우팅하려면 별도의 [Alertmanager 데이터 소스](https://grafana.com/docs/grafana/latest/datasources/alertmanager/)를 추가합니다.
+- 데이터 소스 관리형 규칙의 경우, 룰러가 활성화된 Loki 배포와 데이터 소스 설정에서 켜진 **Manage alert rules in Alerting UI** 설정. 결과 경보를 라우팅하려면 별도의 [Alertmanager 데이터 소스](../../alertmanager/index.md)를 추가합니다.
 
 ## 경보에 지원되는 쿼리
 
@@ -93,7 +93,7 @@ Loki 데이터를 사용하여 Grafana 관리형 경보 규칙을 만들려면 �
 
 Loki 데이터 소스에서 **Manage alert rules in Alerting UI**를 켜면 Loki 룰러가 저장하고 평가하는 경보 규칙과 기록 규칙을 만들고 편집할 수 있습니다. 이러한 규칙은 Grafana 경보 UI에서 Grafana 관리형 규칙과 함께 Loki 데이터 소스 아래에 그룹화되어 나타납니다.
 
-Loki 데이터 소스 설정에는 Alertmanager 라우팅이 포함되지 않습니다. 결과 경보를 라우팅하려면 별도의 [Alertmanager 데이터 소스](https://grafana.com/docs/grafana/latest/datasources/alertmanager/)를 추가합니다. 자세한 내용은 [Loki 데이터 소스 설정하기](../configure/index.md#alerting)와 [데이터 소스 관리형 경보 규칙](../../../alerting/alerting-rules/create-data-source-managed-rule.md)을 참고하세요.
+Loki 데이터 소스 설정에는 Alertmanager 라우팅이 포함되지 않습니다. 결과 경보를 라우팅하려면 별도의 [Alertmanager 데이터 소스](../../alertmanager/index.md)를 추가합니다. 자세한 내용은 [Loki 데이터 소스 설정하기](../configure/index.md#alerting)와 [데이터 소스 관리형 경보 규칙](../../../alerting/alerting-rules/create-data-source-managed-rule.md)을 참고하세요.
 
 ## 모범 사례
 

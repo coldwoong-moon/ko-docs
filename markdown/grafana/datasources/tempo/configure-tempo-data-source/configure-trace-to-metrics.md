@@ -91,7 +91,7 @@
 
 ## 문제 해결
 
-트레이스에서 메트릭으로 가는 링크가 나타나지 않거나 데이터를 반환하지 않으면 문제 해결 안내서의 [트레이스에서 로그/메트릭/프로파일로 연결 문제](https://grafana.com/docs/grafana/latest/datasources/tempo/troubleshooting/#trace-to-logsmetricsprofiles-issues)를 참고하세요.
+트레이스에서 메트릭으로 가는 링크가 나타나지 않거나 데이터를 반환하지 않으면 문제 해결 안내서의 [트레이스에서 로그/메트릭/프로파일로 연결 문제](../troubleshooting/index.md#trace-to-logsmetricsprofiles-issues)를 참고하세요.
 
 설정 필드가 회색으로 표시되어 있으면 데이터 소스가 프로비저닝된 것입니다. YAML로 설정을 업데이트하는 방법은 [프로비저닝](#provisioning) 섹션을 참고하세요.
 

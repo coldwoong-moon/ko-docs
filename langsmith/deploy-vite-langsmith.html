@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LangSmith와 Vite로 배포하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/deploy-vite-langsmith.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/deploy-vite-langsmith" rel="noopener">영어 원문</a><a href="../markdown/langsmith/deploy-vite-langsmith.md">Markdown</a></div>
+<article><div><h1 id="deploy-with-langsmith-and-vite">LangSmith와 Vite로 배포하기</h1>
+<p>LangChain 심층 에이전트를 LangSmith Agent Server에 배포하고 Vercel, Netlify, Cloudflare Pages의 Vite React 채팅 UI에서 스트리밍합니다.</p>
+<p>이 예제는 로컬 체크아웃에서 시작해 동작하는 채팅 UI를 갖춘 배포된 LangChain 심층 에이전트까지 만듭니다. 백엔드는 <a href="agent-server.html">LangSmith Agent Server</a>에서 실행되고, 프런트엔드는 거기에서 스트리밍하는 Vite + React 앱입니다.</p>
+<p>에이전트를 로컬에서 실행하고, LangSmith에 배포하고, UI가 배포된 Agent Server를 가리키게 하려면 이 가이드를 사용하세요.</p>
+<p>소스: 배포 쿡북의 <a href="https://github.com/langchain-ai/deployment-cookbook/tree/main/js-langsmith"><code>js-langsmith</code></a>.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>더 이상 제공되지 않는 Next.js, SvelteKit, Nuxt, Cloudflare Workers, Deno Deploy 가이드를 바탕으로 한 앱은 이미 사용 중인 패키지 버전에서 계속 동작합니다. 이 앱들은 <a href="https://docs.langchain.com/langsmith/event-streaming">이벤트 스트리밍 프로토콜</a>을 호스팅하는데, 이 프로토콜은 사용 중단되었으며 향후 릴리스에서 제거됩니다. <code>@langchain/react</code> 2.0에서는 <a href="https://github.com/langchain-ai/langgraphjs/blob/main/libs/sdk-react/docs/custom-transport.md">사용자 지정 전송 계층</a>으로 사용자 지정 백엔드를 연결합니다.</p>
+</div>
+<h2 id="what-you-are-deploying">배포하는 항목<a class="anchor" href="#what-you-are-deploying" aria-label="이 절의 링크">#</a></h2>
+<p><strong>Agent Server</strong>는 LangSmith의 호스팅 인프라에서 LangGraph 그래프를 실행합니다. 이 예제의 구성은 다음과 같습니다.</p>
+<ul>
+<li><code>agent/</code>에는 심층 에이전트 그래프, 하위 에이전트, 미들웨어, 도구가 있습니다.</li>
+<li><code>langgraph.json</code>은 제공하고 배포할 그래프를 LangGraph CLI에 알려 줍니다.</li>
+<li><code>src/</code>에는 React 채팅 UI가 있습니다.</li>
+<li>UI는 LangGraph SDK와 <code>@langchain/react</code>를 통해 Agent Server API와 통신합니다.</li>
+</ul>
+<p>배포되는 에이전트는 하위 에이전트 두 개를 거느린 코디네이터입니다.</p>
+<ul>
+<li><code>researcher</code>는 로컬 <code>search_web</code> 도구를 사용합니다.</li>
+<li><code>math-whiz</code>는 로컬 <code>calculator</code> 도구를 사용합니다.</li>
+</ul>
+<h3 id="how-the-pieces-fit">각 부분이 맞물리는 방식<a class="anchor" href="#how-the-pieces-fit" aria-label="이 절의 링크">#</a></h3>
+<p class="mmd"><img src="../assets/mermaid/1ce04905bef8.svg" alt="다이어그램" loading="lazy"></p>
+<p>로컬 개발 중에는 <code>pnpm run dev</code>가 LangGraph 개발 서버와 Vite 앱을 모두 시작합니다. 프로덕션에서는 LangSmith가 에이전트를 호스팅하고 정적 호스트가 Vite로 빌드한 UI를 제공합니다.</p>
+<h3 id="prerequisites">사전 준비 사항<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li>배포 접근 권한이 있는 <a href="create-account-api-key.html">LangSmith API 키</a>.</li>
+<li>에이전트 모델용 OpenAI API 키.</li>
+<li><code>pnpm</code>.</li>
+</ul>
+<h2 id="run-locally">로컬에서 실행하기<a class="anchor" href="#run-locally" aria-label="이 절의 링크">#</a></h2>
+<ol>
+<li>
+<p><strong>의존성 설치하기</strong></p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>js-langsmith
+pnpm<span class="w"> </span>install
+</code></pre></div>
+</li>
+<li>
+<p><strong>환경 파일 만들기</strong></p>
+<div class="language-bash highlight"><pre><span></span><code>cp<span class="w"> </span>.env.example<span class="w"> </span>.env
+</code></pre></div>
+<p><code>.env</code>를 열고 다음을 설정합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nv">OPENAI_API_KEY</span><span class="o">=</span>&lt;your<span class="w"> </span>OpenAI<span class="w"> </span>API<span class="w"> </span>key&gt;
+</code></pre></div>
+<p>로컬 개발에서는 <code>LANGSMITH_API_KEY</code>와 <code>VITE_AGENT_API_URL</code>을 비워 둡니다. <code>LANGSMITH_API_KEY</code>는 배포하거나 원격 LangSmith 배포를 상대로 UI를 테스트할 때만 필요합니다.</p>
+</li>
+<li>
+<p><strong>에이전트와 UI 시작하기</strong></p>
+<div class="language-bash highlight"><pre><span></span><code>pnpm<span class="w"> </span>run<span class="w"> </span>dev
+</code></pre></div>
+<p>이 명령은 두 프로세스를 시작합니다.</p>
+<ul>
+<li><a href="http://localhost:2024">http://localhost:2024</a>의 LangGraph 개발 서버.</li>
+<li><a href="http://localhost:5173">http://localhost:5173</a>의 Vite 개발 서버.</li>
+</ul>
+</li>
+<li>
+<p><strong>채팅 열기</strong></p>
+<p><a href="http://localhost:5173">http://localhost:5173</a>을 엽니다. 두 하위 에이전트를 모두 사용하는 프롬프트를 시도해 보세요.</p>
+<div class="language-text highlight"><pre><span></span><code>Research LangGraph streaming, and separately calculate 42 * 17.
+</code></pre></div>
+<p><code>VITE_AGENT_API_URL</code>이 비어 있으면 Vite 앱은 <code>/api/langgraph</code>의 로컬 프록시를 사용합니다. 이 프록시는 요청을 LangGraph 개발 서버로 전달하고 CORS 문제를 피하게 해 줍니다.</p>
+</li>
+</ol>
+<h2 id="deploy-the-agent-to-langsmith">LangSmith에 에이전트 배포하기<a class="anchor" href="#deploy-the-agent-to-langsmith" aria-label="이 절의 링크">#</a></h2>
+<ol>
+<li>
+<p><strong>환경 확인하기</strong></p>
+<p><code>.env</code>에는 다음이 있어야 합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nv">OPENAI_API_KEY</span><span class="o">=</span>&lt;your<span class="w"> </span>OpenAI<span class="w"> </span>API<span class="w"> </span>key&gt;
+<span class="nv">LANGSMITH_API_KEY</span><span class="o">=</span>&lt;your<span class="w"> </span>LangSmith<span class="w"> </span>API<span class="w"> </span>key&gt;
+</code></pre></div>
+<p>선택적으로 배포 이름을 설정합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nv">LANGSMITH_DEPLOYMENT_NAME</span><span class="o">=</span>deployment-cookbook-agent
+</code></pre></div>
+<p><code>LANGSMITH_DEPLOYMENT_NAME</code>을 설정하지 않으면 배포 이름은 기본적으로 디렉터리 이름이 됩니다.</p>
+</li>
+<li>
+<p><strong>LangSmith에 에이전트 배포하기</strong></p>
+<div class="language-bash highlight"><pre><span></span><code>pnpm<span class="w"> </span>run<span class="w"> </span>deploy
+</code></pre></div>
+<p>이 명령은 <code>langgraphjs deploy</code>를 실행합니다. CLI는 <code>langgraph.json</code>을 사용해 <code>agent/index.ts</code>의 <code>agent</code> 그래프를 배포합니다.</p>
+</li>
+<li>
+<p><strong>배포 API URL 복사하기</strong></p>
+<p>배포한 뒤 LangSmith에서 배포를 열고 <strong>API URL</strong>을 복사합니다. 다음과 같은 형태여야 합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>https://your-app.us.langgraph.app/
+</code></pre></div>
+<p>루트 URL만 사용하세요. API 경로 접미사를 추가하지 마세요.</p>
+</li>
+<li>
+<p><strong>원격 배포를 상대로 UI 테스트하기</strong></p>
+<p><code>.env</code>에 <code>VITE_AGENT_API_URL</code>을 설정합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nv">VITE_AGENT_API_URL</span><span class="o">=</span>https://your-app.us.langgraph.app
+</code></pre></div>
+<p>그런 다음 UI를 실행합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>pnpm<span class="w"> </span>run<span class="w"> </span>dev
+</code></pre></div>
+<p>브라우저 클라이언트는 원격 배포와 통신할 때 <code>LANGSMITH_API_KEY</code>를 재사용합니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>이 데모는 UI가 LangSmith 배포를 직접 호출할 수 있도록 <code>LANGSMITH_API_KEY</code>를 브라우저 번들에 노출합니다. 로컬 테스트에는 편리하지만 프로덕션에서는 안전하지 않습니다. 실제 앱에서는 자체 백엔드로 요청을 프록시하고 키를 서버 측에 두세요.</p>
+</div>
+</li>
+</ol>
+<h2 id="deploy-the-frontend">프런트엔드 배포하기<a class="anchor" href="#deploy-the-frontend" aria-label="이 절의 링크">#</a></h2>
+<p>에이전트와 UI는 따로 배포합니다. <code>pnpm run deploy</code>가 성공하면 Vite 빌드(<code>dist/</code>)를 원하는 정적 플랫폼에 호스팅하고 LangSmith 배포 URL을 가리키게 하세요.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><input id="__tabbed_1_3" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">Vercel</label><label for="__tabbed_1_2">Netlify</label><label for="__tabbed_1_3">Cloudflare Pages</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<ol>
+<li>
+<p><strong>저장소 가져오기</strong></p>
+<p>아래의 <strong>Deploy with Vercel</strong>을 클릭하거나 <a href="https://github.com/langchain-ai/deployment-cookbook"><code>langchain-ai/deployment-cookbook</code></a>을 직접 가져옵니다.</p>
+<p><a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Flangchain-ai%2Fdeployment-cookbook&amp;root-directory=js-langsmith&amp;env=VITE_AGENT_API_URL,LANGSMITH_API_KEY&amp;envDescription=LangSmith%20deployment%20URL%20and%20API%20key" target="_blank" rel="noopener noreferrer"></a></p>
+<p><img alt="Vercel로 배포" src="https://vercel.com/button" loading="lazy"></p>
+<p></p>
+</li>
+<li>
+<p><strong>프로젝트 구성하기</strong></p>
+<ol>
+<li><strong>Root Directory</strong>를 <code>js-langsmith</code>로 설정합니다.</li>
+<li>기본 Vite 빌드를 사용합니다. 빌드 출력은 <code>dist/</code>입니다.</li>
+<li>
+<p>다음 환경 변수를 설정합니다.</p>
+<ul>
+<li><code>VITE_AGENT_API_URL</code>: LangSmith 배포 루트 URL.</li>
+<li><code>LANGSMITH_API_KEY</code>: 데모 클라이언트가 사용하는 LangSmith API 키.</li>
+</ul>
+</li>
+</ol>
+</li>
+</ol>
+</div>
+<div class="tabbed-block">
+<ol>
+<li>
+<p><strong>저장소 가져오기</strong></p>
+<p>아래의 <strong>Deploy to Netlify</strong>를 클릭하거나 <a href="https://github.com/langchain-ai/deployment-cookbook"><code>langchain-ai/deployment-cookbook</code></a>을 직접 가져옵니다.</p>
+<p><a href="https://app.netlify.com/start/deploy?repository=https://github.com/langchain-ai/deployment-cookbook&amp;base=js-langsmith" target="_blank" rel="noopener noreferrer"></a></p>
+<p><img alt="Netlify에 배포" src="https://www.netlify.com/img/deploy/button.svg" loading="lazy"></p>
+<p></p>
+</li>
+<li>
+<p><strong>프로젝트 구성하기</strong></p>
+<p><strong>Base directory</strong>를 <code>js-langsmith</code>로 설정합니다. 기본 빌드 명령(<code>pnpm build</code> 또는 <code>npm run build</code>)과 게시 디렉터리 <code>dist/</code>를 사용합니다.</p>
+</li>
+<li>
+<p><strong>환경 변수 설정하기</strong></p>
+<p>배포하기 전에 Netlify에 다음 변수를 추가합니다.</p>
+<ul>
+<li><code>VITE_AGENT_API_URL</code>: LangSmith 배포 루트 URL.</li>
+<li><code>LANGSMITH_API_KEY</code>: 데모 클라이언트가 사용하는 LangSmith API 키.</li>
+</ul>
+</li>
+</ol>
+</div>
+<div class="tabbed-block">
+<ol>
+<li>
+<p><strong>저장소 연결하기</strong></p>
+<p><a href="https://dash.cloudflare.com/">Cloudflare 대시보드</a>에서 <a href="https://github.com/langchain-ai/deployment-cookbook"><code>langchain-ai/deployment-cookbook</code></a>으로 <strong>Workers &amp; Pages</strong> 프로젝트를 만듭니다.</p>
+</li>
+<li>
+<p><strong>빌드 구성하기</strong></p>
+<ul>
+<li><strong>루트 디렉터리</strong>: <code>js-langsmith</code></li>
+<li><strong>빌드 명령</strong>: <code>pnpm install &amp;&amp; pnpm build</code></li>
+<li><strong>빌드 출력 디렉터리</strong>: <code>dist</code></li>
+</ul>
+</li>
+<li>
+<p><strong>환경 변수 설정하기</strong></p>
+<p>Pages 프로젝트 설정에 다음 변수를 추가합니다.</p>
+<ul>
+<li><code>VITE_AGENT_API_URL</code>: LangSmith 배포 루트 URL.</li>
+<li><code>LANGSMITH_API_KEY</code>: 데모 클라이언트가 사용하는 LangSmith API 키.</li>
+</ul>
+</li>
+</ol>
+</div>
+</div>
+</div>
+<h2 id="troubleshooting">문제 해결<a class="anchor" href="#troubleshooting" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><code>pnpm run dev</code>는 시작되지만 UI가 연결되지 않음: 로컬 개발에서는 <code>VITE_AGENT_API_URL</code>을 비워 두고 <code>pnpm run dev</code>를 다시 시작하세요.</li>
+<li>에이전트가 로컬에서 응답하지 못함: <code>.env</code>에 <code>OPENAI_API_KEY</code>가 설정되어 있는지 확인하세요.</li>
+<li><code>pnpm run deploy</code>가 인증 오류로 실패함: <code>LANGSMITH_API_KEY</code>에 배포 접근 권한이 있는지 확인하세요.</li>
+<li>원격 UI가 연결되지 않음: <code>VITE_AGENT_API_URL</code>이 경로 접미사가 없는 배포 루트 URL인지 확인하세요.</li>
+<li>로컬 개발을 다시 시작하면 스레드가 사라짐: 로컬 <code>langgraph dev</code>는 메모리 기반 <code>MemorySaver</code>를 사용합니다. 프로덕션에서는 LangSmith Agent Server가 내구성 있는 스토리지를 제공합니다.</li>
+<li><code>agent/</code>의 파일을 바꿨는데 프로덕션이 바뀌지 않음: <code>pnpm run deploy</code>를 다시 실행하세요.</li>
+</ul>
+<h2 id="learn-about-the-project">프로젝트 알아보기<a class="anchor" href="#learn-about-the-project" aria-label="이 절의 링크">#</a></h2>
+<details class="note">
+<summary>에이전트 파일</summary>
+<p>LangSmith 백엔드는 <code>agent/</code>에 있습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>agent/
+├── index.ts       # createDeepAgent graph
+├── middleware.ts  # response middleware
+└── tools.ts       # custom code tools
+</code></pre></div>
+<p><code>agent/index.ts</code>는 LangGraph가 로컬에서 제공하고 LangSmith가 배포하는 그래프를 내보냅니다. 로컬 <code>MemorySaver</code> 체크포인터는 <code>langgraph dev</code>에서만 사용됩니다. 프로덕션에서는 LangSmith Agent Server가 코드 변경 없이 이를 내구성 있는 Postgres 기반 스토리지로 대체합니다.</p>
+</details>
+<details class="note">
+<summary>LangGraph 구성</summary>
+<p><code>langgraph.json</code>은 CLI가 그래프를 가리키게 합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"graphs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"agent"</span><span class="p">:</span><span class="w"> </span><span class="s2">"./agent/index.ts:agent"</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="s2">".env"</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>그래프 ID는 <code>agent</code>입니다. 프런트엔드는 스트리밍할 때 이 ID를 어시스턴트 ID로 사용합니다.</p>
+</details>
+<details class="note">
+<summary>채팅 UI</summary>
+<p><code>src/</code>의 React 앱은 스트리밍 채팅, 스레드 기록, 하위 에이전트 렌더링, 도구 호출 렌더링을 제공합니다.</p>
+<p>프런트엔드는 다음을 사용합니다.</p>
+<ul>
+<li>스레드 사이드바를 위한 <code>client.threads.search()</code>.</li>
+<li>대화 관리를 위한 <code>client.threads.create()</code>와 <code>client.threads.delete()</code>.</li>
+<li>스트리밍 채팅을 위한 <code>StreamProvider</code>와 <code>assistantId: "agent"</code>.</li>
+</ul>
+<p>기반이 되는 스레드 API와 스트리밍 API는 <a href="server-api-ref.html">Agent Server API 레퍼런스</a>를 참고하세요.</p>
+</details>
+<details class="note">
+<summary>로컬 명령</summary>
+<p>두 로컬 프로세스를 모두 실행합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>pnpm<span class="w"> </span>run<span class="w"> </span>dev
+</code></pre></div>
+<p>따로 실행합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>pnpm<span class="w"> </span>run<span class="w"> </span>dev:agent
+pnpm<span class="w"> </span>run<span class="w"> </span>dev:web
+</code></pre></div>
+<p>프런트엔드를 빌드하고 미리 봅니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>pnpm<span class="w"> </span>build
+pnpm<span class="w"> </span>preview
+</code></pre></div>
+</details>
+<details class="note">
+<summary>CI/CD</summary>
+<p><code>js-langsmith/agent/</code> 아래의 파일이나 공유 구성 파일이 바뀌면 GitHub Actions로 에이전트가 배포됩니다.</p>
+<ul>
+<li>워크플로: <a href="https://github.com/langchain-ai/deployment-cookbook/blob/main/.github/workflows/deploy-agent.yml"><code>.github/workflows/deploy-agent.yml</code></a></li>
+<li>액션: LangSmith로 <code>langgraphjs deploy</code>.</li>
+<li>필수 시크릿: <code>LANGSMITH_API_KEY</code>.</li>
+<li>선택 변수: <code>LANGSMITH_DEPLOYMENT_NAME</code>.</li>
+</ul>
+<p>프런트엔드는 정적 호스트의 Git 통합(예: Vercel, Netlify, Cloudflare Pages)으로 배포됩니다.</p>
+</details>
+<h2 id="see-also">함께 보기<a class="anchor" href="#see-also" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="deploy-overview.html">에이전트 배포하기</a></li>
+<li><a href="cli.html">LangGraph CLI</a></li>
+<li><a href="https://docs.langchain.com/oss/python/deepagents/going-to-production">Deep Agents 프로덕션 적용하기</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/deploy-vite-langsmith" rel="noopener">https://docs.langchain.com/langsmith/deploy-vite-langsmith</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#what-you-are-deploying">배포하는 항목</a><a class="h3" href="#how-the-pieces-fit">각 부분이 맞물리는 방식</a><a class="h3" href="#prerequisites">사전 준비 사항</a><a class="h2" href="#run-locally">로컬에서 실행하기</a><a class="h2" href="#deploy-the-agent-to-langsmith">LangSmith에 에이전트 배포하기</a><a class="h2" href="#deploy-the-frontend">프런트엔드 배포하기</a><a class="h2" href="#troubleshooting">문제 해결</a><a class="h2" href="#learn-about-the-project">프로젝트 알아보기</a><a class="h2" href="#see-also">함께 보기</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

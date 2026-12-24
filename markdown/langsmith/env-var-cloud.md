@@ -229,7 +229,7 @@ LangSmith로의 추적을 비활성화하려면 `LANGSMITH_TRACING`을 `false`�
 
 구성된 `JSONRenderer`를 사용해 모든 로그 메시지를 JSON 객체로 렌더링하려면 `LOG_JSON`을 `true`로 설정하세요. 그러면 로그 관리 시스템이 쉽게 파싱하거나 수집할 수 있는 구조화된 로그가 생성됩니다.
 
-클라우드, [하이브리드](https://docs.langchain.com/langsmith/hybrid), 컨트롤 플레인이 있는 셀프 호스팅 배포를 포함해 LangSmith [컨트롤 플레인](control-plane.md)이 관리하는 모든 배포에서 플랫폼은 항상 `LOG_JSON`을 `true`로 설정합니다. 이 값은 변경할 수 없으며, 컨트롤 플레인은 `LOG_JSON`을 설정하는 배포나 리비전을 거부합니다. [독립형 서버](deploy-standalone-server.md)에서는 설정할 수 있으며 기본값은 `false`입니다.
+클라우드, [하이브리드](hybrid.md), 컨트롤 플레인이 있는 셀프 호스팅 배포를 포함해 LangSmith [컨트롤 플레인](control-plane.md)이 관리하는 모든 배포에서 플랫폼은 항상 `LOG_JSON`을 `true`로 설정합니다. 이 값은 변경할 수 없으며, 컨트롤 플레인은 `LOG_JSON`을 설정하는 배포나 리비전을 거부합니다. [독립형 서버](deploy-standalone-server.md)에서는 설정할 수 있으며 기본값은 `false`입니다.
 
 ## `N_JOBS_PER_WORKER`
 
@@ -304,7 +304,7 @@ Redis 키의 접두사를 지정합니다. 이를 통해 여러 Agent Server 인
 !!! info
 
     **하이브리드와 셀프 호스팅 전용**
-    사용자 지정 Redis 인스턴스는 [하이브리드](https://docs.langchain.com/langsmith/hybrid) 배포와 [셀프 호스팅](self-hosted.md) 배포에서만 사용할 수 있습니다.
+    사용자 지정 Redis 인스턴스는 [하이브리드](hybrid.md) 배포와 [셀프 호스팅](self-hosted.md) 배포에서만 사용할 수 있습니다.
 
 사용자 지정 Redis 인스턴스를 사용하려면 `REDIS_URI_CUSTOM`을 지정하세요. `REDIS_URI_CUSTOM`의 값은 유효한 [Redis 연결 URI](https://redis.readthedocs.io/en/stable/connections.html#redis.Redis.from_url)여야 합니다.
 

@@ -324,7 +324,7 @@ curl --request PATCH \
 
 ## AWS IAM 역할로 인증하기
 
-AWS IAM 역할 위임을 사용하면 GCP에서 호스팅되는 LangSmith SaaS와 [BYOC](https://docs.langchain.com/langsmith/byoc) AWS 및 GCP 데이터 플레인이 정적 AWS 자격 증명을 저장하지 않고 S3로 내보낼 수 있습니다. LangSmith를 신뢰하는 AWS 역할을 설정한 다음 대상을 만들거나 업데이트할 때 그 ARN을 제공하세요.
+AWS IAM 역할 위임을 사용하면 GCP에서 호스팅되는 LangSmith SaaS와 [BYOC](byoc.md) AWS 및 GCP 데이터 플레인이 정적 AWS 자격 증명을 저장하지 않고 S3로 내보낼 수 있습니다. LangSmith를 신뢰하는 AWS 역할을 설정한 다음 대상을 만들거나 업데이트할 때 그 ARN을 제공하세요.
 
 IAM 역할 위임을 사용하려면 `credentials` 대신 `aws_role_arn`을 전달합니다.
 
@@ -460,13 +460,13 @@ IAM 역할 위임을 사용하려면 `credentials` 대신 `aws_role_arn`을 전�
 
 ### BYOC의 IAM 역할
 
-[BYOC](https://docs.langchain.com/langsmith/byoc) 데이터 플레인에서는 데이터 플레인 자체의 아이덴티티가 역할을 위임받습니다. LangSmith의 서비스 계정은 위임받지 않습니다. 위와 같은 S3 권한을 역할에 부여한 다음 데이터 플레인의 클라우드에 맞는 신뢰 정책을 설정하세요.
+[BYOC](byoc.md) 데이터 플레인에서는 데이터 플레인 자체의 아이덴티티가 역할을 위임받습니다. LangSmith의 서비스 계정은 위임받지 않습니다. 위와 같은 S3 권한을 역할에 부여한 다음 데이터 플레인의 클라우드에 맞는 신뢰 정책을 설정하세요.
 
 #### AWS 데이터 플레인
 
 데이터 플레인의 워크로드 역할이 역할을 위임받습니다. `LangSmithBulkExport=true` 태그가 있는 역할만, 그리고 외부 ID가 있을 때만 위임받을 수 있습니다. LangSmith는 워크스페이스 ID를 외부 ID로 보냅니다. 세션은 한 시간 동안 유지되며 LangSmith가 자동으로 갱신합니다.
 
-데이터 플레인이 [자체 IAM 사용](https://docs.langchain.com/langsmith/byoc-byoiam-aws) 방식을 쓴다면 [`byoiam` Terraform 모듈](https://github.com/langchain-ai/terraform/tree/main/modules/byoc/aws/byoiam)을 최신 버전으로 업그레이드하고 다시 적용하세요. 이전 버전에서는 워크로드 역할이 대량 내보내기 역할을 위임받을 수 없습니다.
+데이터 플레인이 [자체 IAM 사용](byoc-byoiam-aws.md) 방식을 쓴다면 [`byoiam` Terraform 모듈](https://github.com/langchain-ai/terraform/tree/main/modules/byoc/aws/byoiam)을 최신 버전으로 업그레이드하고 다시 적용하세요. 이전 버전에서는 워크로드 역할이 대량 내보내기 역할을 위임받을 수 없습니다.
 
 설정하려면 다음과 같이 합니다.
 
@@ -548,10 +548,10 @@ GCP에서 호스팅되는 SaaS와 마찬가지로, 데이터 플레인의 앱 �
 
     GCS 워크로드 아이덴티티는 BYOC 배포에서 사용할 수 없습니다.
 
-워크로드 아이덴티티를 사용하면 LangSmith가 HMAC 키 없이 GCS 버킷으로 내보낼 수 있습니다. 대상은 [아웃바운드 아이덴티티](https://docs.langchain.com/langsmith/outbound-identities)를 지정하고, Google Cloud Workload Identity Federation이 그 아이덴티티의 수명이 짧은 토큰을 Google 액세스 토큰으로 교환합니다. LangSmith는 대상에 대한 Google 자격 증명을 저장하지 않습니다.
+워크로드 아이덴티티를 사용하면 LangSmith가 HMAC 키 없이 GCS 버킷으로 내보낼 수 있습니다. 대상은 [아웃바운드 아이덴티티](outbound-identities.md)를 지정하고, Google Cloud Workload Identity Federation이 그 아이덴티티의 수명이 짧은 토큰을 Google 액세스 토큰으로 교환합니다. LangSmith는 대상에 대한 Google 자격 증명을 저장하지 않습니다.
 
-1. [아웃바운드 아이덴티티를 만듭니다](https://docs.langchain.com/langsmith/outbound-identities#create-an-outbound-identity). 대상마다 하나씩 사용하고, `allowed_urls`를 설정한다면 `https://sts.googleapis.com`을 포함하고, 에이전트로 제한하지 마세요.
-1. [Google Cloud에서 아이덴티티를 신뢰하도록 설정합니다](https://docs.langchain.com/langsmith/outbound-identities#trust-an-identity-from-google-cloud).
+1. [아웃바운드 아이덴티티를 만듭니다](outbound-identities.md#create-an-outbound-identity). 대상마다 하나씩 사용하고, `allowed_urls`를 설정한다면 `https://sts.googleapis.com`을 포함하고, 에이전트로 제한하지 마세요.
+1. [Google Cloud에서 아이덴티티를 신뢰하도록 설정합니다](outbound-identities.md#trust-an-identity-from-google-cloud).
 1. 아이덴티티의 주체나 그것이 가장하는 서비스 계정에 버킷 쓰기 권한을 부여합니다.
 
     ```bash
@@ -592,7 +592,7 @@ curl --request POST \
 
 ### 셀프 호스팅 배포
 
-셀프 호스팅 배포에는 [아웃바운드 아이덴티티: 셀프 호스팅 배포](https://docs.langchain.com/langsmith/outbound-identities#self-hosted-deployments)의 설정이 필요하며, `https://storage.googleapis.com`에도 접근할 수 있어야 합니다.
+셀프 호스팅 배포에는 [아웃바운드 아이덴티티: 셀프 호스팅 배포](outbound-identities.md#self-hosted-deployments)의 설정이 필요하며, `https://storage.googleapis.com`에도 접근할 수 있어야 합니다.
 
 ## 인증 모드 전환하기
 

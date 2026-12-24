@@ -10,6 +10,6 @@
 
 -   `START_REPLICATION SLOT slot_name LOGICAL ...`
 
-각각 복제 슬롯을 생성하고, 삭제하고, 복제 슬롯의 변경을 스트리밍하는 데 사용됩니다. 이 명령들은 복제 접속을 통해서만 사용할 수 있으며, SQL을 통해서는 사용할 수 없습니다. 이 명령들에 관한 자세한 내용은 [54.4절](https://www.postgresql.org/docs/19/protocol-replication.html)을 참고하세요.
+각각 복제 슬롯을 생성하고, 삭제하고, 복제 슬롯의 변경을 스트리밍하는 데 사용됩니다. 이 명령들은 복제 접속을 통해서만 사용할 수 있으며, SQL을 통해서는 사용할 수 없습니다. 이 명령들에 관한 자세한 내용은 [54.4절](protocol-replication.md)을 참고하세요.
 
 스트리밍 복제 접속을 통해 논리적 디코딩을 제어하는 데 [pg_recvlogical](app-pgrecvlogical.md) 명령을 사용할 수 있습니다. (이 명령은 내부적으로 위의 명령들을 사용합니다.)

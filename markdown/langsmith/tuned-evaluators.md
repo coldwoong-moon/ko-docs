@@ -86,7 +86,7 @@ LangChain Tuned Evaluators를 활성화하면 조직의 모든 워크스페이�
 
 제공 여부와 가격은 LangChain Tuned Evaluator마다 다릅니다. LangSmith는 피드백을 첨부한 평가 실행에만 LSU를 부과합니다. 피드백을 첨부하지 않은 건너뛰거나 실패한 평가 시도에는 요금이 부과되지 않습니다.
 
-다른 온라인 평가자와 마찬가지로 LangChain Tuned Evaluators는 평가된 트레이스를 확장 보존으로 업그레이드합니다. 이 때문에 트레이스 저장 요금이 늘어날 수 있습니다. [조직 또는 워크스페이스 보존 제한](https://docs.langchain.com/langsmith/data-purging-compliance#disable-extended-trace-retention)은 평가를 중지하지 않고 새 업그레이드를 차단합니다. 현재 요금은 [LangSmith 가격](https://docs.langchain.com/langsmith/pricing-plans)을 참고하세요. 보존 업그레이드와 트레이스 요금에 대한 자세한 내용은 [데이터 보존 자동 업그레이드](usage-and-billing.md#data-retention-auto-upgrades)를 참고하세요.
+다른 온라인 평가자와 마찬가지로 LangChain Tuned Evaluators는 평가된 트레이스를 확장 보존으로 업그레이드합니다. 이 때문에 트레이스 저장 요금이 늘어날 수 있습니다. [조직 또는 워크스페이스 보존 제한](data-purging-compliance.md#disable-extended-trace-retention)은 평가를 중지하지 않고 새 업그레이드를 차단합니다. 현재 요금은 [LangSmith 가격](https://docs.langchain.com/langsmith/pricing-plans)을 참고하세요. 보존 업그레이드와 트레이스 요금에 대한 자세한 내용은 [데이터 보존 자동 업그레이드](usage-and-billing.md#data-retention-auto-upgrades)를 참고하세요.
 
 ## LangChain Tuned Evaluators 문제 해결하기
 

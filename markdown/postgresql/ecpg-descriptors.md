@@ -229,7 +229,7 @@ typedef struct sqlvar_struct sqlvar_t;
 :   필드의 이진 길이가 들어 있습니다. 예를 들어 `ECPGt_int`는 4바이트입니다.
 
 <a id="ECPG-SQLDA-SQLVAR-SQLDATA"></a>`sqldata`
-:   데이터를 가리킵니다. 데이터의 형식은 [34.4.4절](https://www.postgresql.org/docs/19/ecpg-variables.html#ECPG-VARIABLES-TYPE-MAPPING)에서 설명합니다.
+:   데이터를 가리킵니다. 데이터의 형식은 [34.4.4절](ecpg-variables.md#ECPG-VARIABLES-TYPE-MAPPING)에서 설명합니다.
 
 <a id="ECPG-SQLDA-SQLVAR-SQLIND"></a>`sqlind`
 :   null 지시자를 가리킵니다. 0은 null이 아님을, -1은 null임을 의미합니다.

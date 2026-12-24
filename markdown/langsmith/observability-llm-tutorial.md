@@ -48,7 +48,7 @@ export OPENAI_API_KEY="<your-openai-api-key>"
 
 트레이스를 보내기 전에 LangSmith에서 [에이전트를 만드세요](create-an-agent.md#name-an-agent-traced-from-outside-langsmith). 에이전트를 만들려면 `projects:create` 권한이 필요합니다.
 
-1. **All agents**를 선택한 상태에서 **+ Agent**를 누르거나, [에이전트 전환기](https://docs.langchain.com/langsmith/navigate-agents)의 검색 상자 옆에 있는 **+** 버튼을 눌러 새 에이전트 메뉴를 엽니다.
+1. **All agents**를 선택한 상태에서 **+ Agent**를 누르거나, [에이전트 전환기](navigate-agents.md)의 검색 상자 옆에 있는 **+** 버튼을 눌러 새 에이전트 메뉴를 엽니다.
 1. **Connect** > **Connect an existing agent**를 선택합니다.
 1. **Connect an agent** 대화 상자에서 **Agent name**과 **Agent ID**를 입력합니다.
 1. **Agent ID**를 복사하고 환경을 `local`, `development`, `staging`, `production` 중에서 고릅니다.

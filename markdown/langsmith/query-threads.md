@@ -21,7 +21,7 @@ SDK는 스레드를 다루는 두 가지 메서드를 제공합니다.
 
 !!! note
 
-    이 메서드는 사용 중단된 `list_threads` / `listThreads`와 `read_thread` / `readThread`를 대체합니다. LangSmith Cloud는 2027년 2월 15일에, 셀프 호스팅 LangSmith는 v0.19에서 이들을 제거합니다. 새 메서드에는 `langsmith>=0.10.15`(Python) 또는 `langsmith>=0.8.9`(TypeScript)가 필요하고, 셀프 호스팅 LangSmith에서는 v0.16 이상이 필요합니다. 전체 변경 목록은 [마이그레이션 안내](https://docs.langchain.com/langsmith/smithdb-sdk-migration-threads)를 참고하세요.
+    이 메서드는 사용 중단된 `list_threads` / `listThreads`와 `read_thread` / `readThread`를 대체합니다. LangSmith Cloud는 2027년 2월 15일에, 셀프 호스팅 LangSmith는 v0.19에서 이들을 제거합니다. 새 메서드에는 `langsmith>=0.10.15`(Python) 또는 `langsmith>=0.8.9`(TypeScript)가 필요하고, 셀프 호스팅 LangSmith에서는 v0.16 이상이 필요합니다. 전체 변경 목록은 [마이그레이션 안내](smithdb-sdk-migration-threads.md)를 참고하세요.
 
 ## 스레드의 동작 방식
 
@@ -140,7 +140,7 @@ conv-def456
     asyncio.run(main())
     ```
 
-각 항목은 전체 실행이 아니라 가벼운 `ThreadTrace`입니다. `selects`에 나열한 필드만 채워지며, `selects`가 없으면 `trace_id`만 얻습니다. 트레이스의 자식 실행(도구 호출, 하위 체인)을 가져오려면 [`traces.list_runs`](https://docs.langchain.com/langsmith/smithdb-sdk-migration-traces)를 사용하세요.
+각 항목은 전체 실행이 아니라 가벼운 `ThreadTrace`입니다. `selects`에 나열한 필드만 채워지며, `selects`가 없으면 `trace_id`만 얻습니다. 트레이스의 자식 실행(도구 호출, 하위 체인)을 가져오려면 [`traces.list_runs`](smithdb-sdk-migration-traces.md)를 사용하세요.
 
 ### 매개변수
 

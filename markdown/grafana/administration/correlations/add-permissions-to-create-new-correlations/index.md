@@ -4,7 +4,7 @@
 
 ## 시작하기 전에
 
-[역할 기반 접근 제어](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/access-control/)를 사용하면 [Viewer와 Editor](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/)에게 상관관계를 만들 수 있는 접근 권한을 추가할 수 있습니다.
+[역할 기반 접근 제어](../../roles-and-permissions/access-control/index.md)를 사용하면 [Viewer와 Editor](../../roles-and-permissions/index.md)에게 상관관계를 만들 수 있는 접근 권한을 추가할 수 있습니다.
 
 ## 상관관계를 만들 권한 추가하기
 

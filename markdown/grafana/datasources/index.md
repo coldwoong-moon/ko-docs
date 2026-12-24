@@ -25,7 +25,7 @@ Grafana는 많은 데이터 소스를 기본적으로 지원합니다.
 
 ## 데이터 소스 관리하기
 
-[조직 관리자 역할](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/#organization-roles)을 가진 사용자만 데이터 소스를 추가하거나 제거할 수 있습니다.
+[조직 관리자 역할](../administration/roles-and-permissions/index.md#organization-roles)을 가진 사용자만 데이터 소스를 추가하거나 제거할 수 있습니다.
 관리자로서 Grafana의 데이터 소스 관리 도구에 접근하려면 왼쪽 메뉴에서 **Connections > Data sources**로 이동합니다.
 
 쿼리에 대한 사용자 권한 설정 방법을 포함한 데이터 소스 관리에 대한 자세한 내용은 [관리 문서](../administration/data-source-management/index.md)를 참고하세요.
@@ -125,38 +125,38 @@ Grafana에는 다음과 같은 핵심 데이터 소스가 함께 제공되며, �
 
 ### 메트릭과 시계열
 
-- [AWS CloudWatch](https://grafana.com/docs/grafana/latest/datasources/aws-cloudwatch/)
-- [Azure Monitor](https://grafana.com/docs/grafana/latest/datasources/azure-monitor/)
-- [Google Cloud Monitoring](https://grafana.com/docs/grafana/latest/datasources/google-cloud-monitoring/)
-- [Graphite](https://grafana.com/docs/grafana/latest/datasources/graphite/)
-- [InfluxDB](https://grafana.com/docs/grafana/latest/datasources/influxdb/)
-- [OpenTSDB](https://grafana.com/docs/grafana/latest/datasources/opentsdb/)
+- [AWS CloudWatch](aws-cloudwatch/index.md)
+- [Azure Monitor](azure-monitor/index.md)
+- [Google Cloud Monitoring](google-cloud-monitoring/index.md)
+- [Graphite](graphite/index.md)
+- [InfluxDB](influxdb/index.md)
+- [OpenTSDB](opentsdb/index.md)
 - [Prometheus](prometheus/index.md)
 
 ### 로그
 
-- [Elasticsearch](https://grafana.com/docs/grafana/latest/datasources/elasticsearch/)
+- [Elasticsearch](elasticsearch/index.md)
 - [Loki](loki/index.md)
 
 ### 트레이스
 
-- [Jaeger](https://grafana.com/docs/grafana/latest/datasources/jaeger/)
+- [Jaeger](jaeger/index.md)
 - [Tempo](tempo/index.md)
-- [Zipkin](https://grafana.com/docs/grafana/latest/datasources/zipkin/)
+- [Zipkin](zipkin/index.md)
 
 ### 프로파일
 
-- [Pyroscope](https://grafana.com/docs/grafana/latest/datasources/pyroscope/)
+- [Pyroscope](pyroscope/index.md)
 
 ### SQL 데이터베이스
 
-- [Microsoft SQL Server (MSSQL)](https://grafana.com/docs/grafana/latest/datasources/mssql/)
+- [Microsoft SQL Server (MSSQL)](mssql/index.md)
 - [MySQL](mysql/index.md)
 - [PostgreSQL](postgres/index.md)
 
 ### 경보
 
-- [Alertmanager](https://grafana.com/docs/grafana/latest/datasources/alertmanager/)
+- [Alertmanager](alertmanager/index.md)
 
 ### 테스트와 디버깅
 

@@ -121,7 +121,7 @@ GCS Bucket (Workload Identity, no static keys)
 
 !!! warning
 
-    클러스터 내 ClickHouse는 개발/POC 전용입니다(단일 파드, 복제 없음, 백업 없음). 프로덕션에서는 [LangChain Managed ClickHouse](https://docs.langchain.com/langsmith/langsmith-managed-clickhouse) 또는 자체 관리형 외부 클러스터를 사용하세요.
+    클러스터 내 ClickHouse는 개발/POC 전용입니다(단일 파드, 복제 없음, 백업 없음). 프로덕션에서는 [LangChain Managed ClickHouse](langsmith-managed-clickhouse.md) 또는 자체 관리형 외부 클러스터를 사용하세요.
 
 !!! note
 

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>차원별 동적 임계값 예제 | Grafana 13.4.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"><link rel="stylesheet" href="../../../assets/katex/katex.min.css"><script defer src="../../../assets/katex/katex.min.js"></script><script defer src="../../../assets/katex/auto-render.min.js"></script></head>
+<body data-up="../../../" data-key="grafana/alerting/examples/dynamic-thresholds.html" data-col="grafana">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Grafana 13.4.1</span><span class="st ok">완료</span><a href="https://grafana.com/docs/grafana/latest/alerting/examples/dynamic-thresholds/" rel="noopener">영어 원문</a><a href="../../../markdown/grafana/alerting/examples/dynamic-thresholds.md">Markdown</a></div>
+<article><div><h1 id="example-of-dynamic-thresholds-per-dimension">차원별 동적 임계값 예제</h1>
+<p>Grafana 경보에서 각 경보 규칙은 하나의 조건 표현식만 지원합니다.</p>
+<p>많은 경우 이것으로 충분합니다. 대부분의 경보는 <code>latency &gt; 3s</code>나 <code>error_rate &gt; 5%</code> 같은 고정된 숫자 임계값을 사용하여 상태를 결정합니다.</p>
+<p>경보 구성이 커지면 대상마다 서로 다른 임계값이 필요할 수 있습니다.</p>
+<p>경보 규칙을 복제하는 대신 같은 조건을 유지하면서 <strong>각 대상에 서로 다른 임계값</strong>을 할당할 수 있습니다. 이렇게 하면 경보 유지 관리가 단순해집니다.</p>
+<p>이 예제에서는 <a href="multi-dimensional-alerts.html">다차원 경보</a>와 <a href="../fundamentals/alert-rules/queries-conditions.html#math">Math 표현식</a>을 사용하여 이를 수행하는 방법을 보여 줍니다.</p>
+<h2 id="example-overview">예제 개요<a class="anchor" href="#example-overview" aria-label="이 절의 링크">#</a></h2>
+<p>여러 API 서비스의 지연 시간을 모니터링하고 있다고 가정합니다. 처음에는 95번째 백분위수 지연 시간(<code>p95_api_latency</code>)이 3초를 초과하면 경보를 받으려 하므로 경보 규칙은 하나의 정적 임계값을 사용합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>p95_api_latency &gt; 3
+</code></pre></div>
+<p>하지만 팀은 일부 서비스에 더 엄격한 임계값이 필요하다는 것을 곧 알게 됩니다. 예를 들어 결제 API의 지연 시간은 1.5초 미만으로 유지되어야 하지만 백그라운드 작업은 최대 5초까지 허용할 수 있습니다. 팀은 서비스별로 서로 다른 임계값을 설정합니다.</p>
+<ul>
+<li><code>p95_api_latency{service="checkout-api"}</code>: <code>1.5s</code> 미만으로 유지되어야 합니다.</li>
+<li><code>p95_api_latency{service="auth-api"}</code>: 역시 엄격하게 <code>1.5s</code>입니다.</li>
+<li><code>p95_api_latency{service="catalog-api"}</code>: 덜 중요하며 <code>3s</code>입니다.</li>
+<li><code>p95_api_latency{service="async-tasks"}</code>: 백그라운드 작업은 최대 <code>5s</code>까지 허용할 수 있습니다.</li>
+</ul>
+<p>서비스마다 경보 규칙을 하나씩 만드는 것은 유지 관리가 더 어려우므로 피하려고 합니다.</p>
+<p>Grafana 경보에서는 이 시나리오처럼 여러 비슷한 구성 요소를 모니터링하는 경보 규칙 하나를 정의할 수 있습니다. 이를 <a href="multi-dimensional-alerts.html">다차원 경보</a>라고 합니다. 하나의 경보 규칙에 많은 경보 인스턴스가 있으며 <strong>고유한 레이블 집합마다 하나씩</strong> 있습니다.</p>
+<p>하지만 문제가 있습니다. Grafana는 <strong>규칙당 하나의 경보 조건</strong>만 지원합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>One alert rule
+├─ One condition ( e.g., $A &gt; 3)
+│  └─ Applies to all returned series in $A
+│     ├─ {service="checkout-api"}
+│     ├─ {service="auth-api"}
+│     ├─ {service="catalog-api"}
+│     └─ {service="async-tasks"}
+</code></pre></div>
+<p>서비스별 임계값을 평가하려면 반환된 시계열마다 별개의 임계값이 필요합니다.</p>
+<h2 id="dynamic-thresholds-using-a-math-expression">Math 표현식을 사용한 동적 임계값<a class="anchor" href="#dynamic-thresholds-using-a-math-expression" aria-label="이 절의 링크">#</a></h2>
+<p><a href="../fundamentals/alert-rules/queries-conditions.html#math">Math 표현식</a>으로 두 쿼리에 대해 연산하여 동적 경보 조건을 만들 수 있습니다.</p>
+<ul>
+<li><code>$A</code>는 쿼리 결과입니다(예: <code>p95_api_latency</code>).</li>
+<li><code>$B</code>는 서비스별 임계값입니다(CSV 데이터나 다른 쿼리에서).</li>
+<li><code>$A &gt; $B</code>는 경보 조건을 정의하는 <em>Math</em> 표현식입니다.</li>
+</ul>
+<p>Grafana는 표현식을 적용하기 전에 공유 레이블을 기준으로 <code>$A</code>와 <code>$B</code>의 시계열을 조인하여 <em>Math</em> 표현식을 <strong>시계열별로</strong> 평가합니다.</p>
+<p>다음은 산술 연산의 예입니다.</p>
+<ul>
+<li><code>$A</code>는 <code>{host="web01"} 30</code>과 <code>{host="web02"} 20</code> 시리즈를 반환합니다.</li>
+<li><code>$B</code>는 <code>{host="web01"} 10</code>과 <code>{host="web02"} 0</code> 시리즈를 반환합니다.</li>
+<li><code>$A + $B</code>는 <code>{host="web01"} 40</code>과 <code>{host="web02"} 20</code>을 반환합니다.</li>
+</ul>
+<p>실제로는 임계값 입력을 경보 쿼리가 반환하는 레이블 집합과 맞춰야 합니다.</p>
+<p>다음 표는 앞의 예제에서 서비스별 임계값이 평가되는 방식을 보여 줍니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th style="text-align: left;">$A: p95 지연 시간 쿼리</th>
+<th style="text-align: left;">$B: 임계값</th>
+<th style="text-align: left;">$C: <span class="arithmatex">\(A\&gt;\)</span>B</th>
+<th style="text-align: left;">상태</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>{service="checkout-api"} 3</code></td>
+<td style="text-align: left;"><code>{service="checkout-api"} 1.5</code></td>
+<td style="text-align: left;"><code>{service="checkout-api"} 1</code></td>
+<td style="text-align: left;"><strong>Firing</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>{service="auth-api"} 1</code></td>
+<td style="text-align: left;"><code>{service="auth-api"} 1.5</code></td>
+<td style="text-align: left;"><code>{service="auth-api"} 0</code></td>
+<td style="text-align: left;"><strong>Normal</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>{service="catalog-api"} 2</code></td>
+<td style="text-align: left;"><code>{service="catalog-api"} 3</code></td>
+<td style="text-align: left;"><code>{service="catalog-api"} 0</code></td>
+<td style="text-align: left;"><strong>Normal</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>{service="sync-work"} 3</code></td>
+<td style="text-align: left;"><code>{service="sync-work"} 5</code></td>
+<td style="text-align: left;"><code>{service="sync-work"} 0</code></td>
+<td style="text-align: left;"><strong>Normal</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>이 예제에서는 다음과 같습니다.</p>
+<ul>
+<li><code>$A</code>는 <code>p95_api_latency</code> 쿼리에서 나옵니다.</li>
+<li><code>$B</code>는 <code>$A</code>의 각 시계열에 대한 임계값으로 수동 정의됩니다.</li>
+<li>경보 조건은 일치하는 레이블로 시계열을 조인하는 <em>Math</em> 관계 연산자(예: <code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&lt;=</code>, <code>==</code>, <code>!=</code>)를 사용하여 <code>$A&gt;$B</code>를 비교합니다.</li>
+<li>Grafana는 경보 조건을 평가하고 조건이 참인 곳에 발생 중 상태를 설정합니다.</li>
+</ul>
+<p><em>Math</em> 표현식은 <code>$A</code>의 각 시계열이 <code>$B</code>의 정확히 한 시계열과 일치할 수 있는 한 동작합니다. <code>$A</code>와 <code>$B</code>의 시계열이 일대일로 일치하도록 맞아야 합니다.</p>
+<div class="admonition caution">
+<p class="admonition-title">주의</p>
+<p>한 쿼리의 시계열이 다른 쿼리의 어떤 시계열과도 일치하지 않으면 결과에서 제외되고 경고 메시지가 표시됩니다.</p>
+<p><em>1 items <strong>dropped from union(s)</strong>: ["$A &gt; <span class="arithmatex">\(B": (\)</span>B: {service=payment-api})]</em></p>
+</div>
+<p><strong>두 시계열의 레이블이 동일할 필요는 없습니다</strong>. 한쪽 레이블이 다른 쪽의 부분 집합이면 조인할 수 있습니다. 예를 들면 다음과 같습니다.</p>
+<ul>
+<li><code>$A</code>는 시계열 <code>{host="web01", job="event"}</code> 30과 <code>{host="web02", job="event"}</code> 20을 반환합니다.</li>
+<li><code>$B</code>는 시계열 <code>{host="web01"}</code> 10과 <code>{host="web02"}</code> 0을 반환합니다.</li>
+<li><code>$A</code> + <code>$B</code>는 <code>{host="web01", job="event"}</code> 40과 <code>{host="web02", job="event"}</code> 20을 반환합니다.</li>
+</ul>
+<h3 id="try-it-with-testdata">TestData로 사용해 보기<a class="anchor" href="#try-it-with-testdata" aria-label="이 절의 링크">#</a></h3>
+<p><a href="../../datasources/testdata/index.html">TestData 데이터 소스</a>를 사용하여 이 예제를 재현할 수 있습니다.</p>
+<ol>
+<li><strong>Connections</strong> 메뉴를 통해 <strong>TestData</strong> 데이터 소스를 추가합니다.</li>
+<li>
+<p>경보 규칙을 만듭니다.</p>
+<p><strong>Alerting</strong> → <strong>Alert rules</strong>로 이동하여 <strong>New alert rule</strong>을 클릭합니다.</p>
+</li>
+<li>
+<p>각 서비스의 지연 시간을 반환하는 쿼리(<code>$A</code>)를 시뮬레이션합니다.</p>
+<p>데이터 소스로 <strong>TestData</strong>를 선택하고 시나리오를 설정합니다.</p>
+<ul>
+<li>Scenario: Random Walk</li>
+<li>Alias: latency</li>
+<li>Labels: service=api-$seriesIndex</li>
+<li>Series count: 4</li>
+<li>Start value: 1</li>
+<li>
+<p>Min: 1, Max: 4</p>
+<p>이 설정은 <code>$seriesIndex</code>를 사용하여 <code>api-0</code>, <code>api-1</code> 등 고유한 서비스 레이블을 할당합니다.</p>
+</li>
+</ul>
+<p><a href="https://grafana.com/media/docs/alerting/example-dynamic-thresholds-latency-series-v2.png">그림: TestData 데이터 소스가 서로 다른 API 서비스의 지연 시간을 시뮬레이션하기 위해 4개의 시계열을 반환함.</a></p>
+</li>
+<li>
+<p>정적 데이터로 서비스별 임계값을 정의합니다.</p>
+<p>새 쿼리(<code>$B</code>)를 추가하고 데이터 소스로 <strong>TestData</strong>를 선택합니다.</p>
+<p><strong>Scenario</strong>에서 <strong>CSV Content</strong>를 선택하고 다음 CSV를 붙여 넣습니다.</p>
+<div class="language-text highlight"><pre><span></span><code> service,value
+ api-0,1.5
+ api-1,1.5
+ api-2,3
+ api-3,5
+</code></pre></div>
+<p><code>service</code> 열은 <code>$A</code>의 레이블과 일치해야 합니다.</p>
+<p><code>value</code> 열은 경보 비교에 사용되는 숫자 값입니다.</p>
+<p>CSV 형식 요구 사항에 대한 자세한 내용은 <a href="table-data.html">테이블 데이터 예제</a>를 참고하세요.</p>
+</li>
+<li>
+<p>새 <strong>Reduce</strong> 표현식(<code>$C</code>)을 추가합니다.</p>
+<ul>
+<li>Type: Reduce</li>
+<li>Input: A</li>
+<li>Function: Mean</li>
+<li>Name: C</li>
+</ul>
+<p>이는 <code>api-0</code>, <code>api-1</code> 등 각 서비스의 평균 지연 시간을 계산합니다.</p>
+</li>
+<li>
+<p>새 <strong>Math</strong> 표현식을 추가합니다.</p>
+<ul>
+<li>Type: Math</li>
+<li>Expression: <code>$C &gt; $B</code></li>
+<li>이 표현식을 <strong>경보 조건</strong>으로 설정합니다.</li>
+</ul>
+<p>어떤 서비스든 평균 지연 시간(<code>$C</code>)이 <code>$B</code>의 임계값을 초과하면 발생합니다.</p>
+</li>
+<li>
+<p>경보를 <strong>Preview</strong>합니다.</p>
+<p><a href="https://grafana.com/media/docs/alerting/example-dynamic-thresholds-preview-v3.png">그림: Math 표현식을 사용하여 서로 다른 임계값으로 여러 시계열을 평가하는 경보 미리보기</a></p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>이 <strong><a href="https://play.grafana.org/alerting/grafana/dynamic-thresholds/view?tech=docs&amp;pg=alerting-examples&amp;plcmt=callout-tip&amp;cta=alert-dynamic-thresholds">경보 예제를 Grafana Play에서</a></strong> 살펴볼 수 있습니다.</p>
+<p>예제를 열어 경보 평가 결과, 생성된 경보 인스턴스, 경보 규칙 세부 정보를 확인하세요.</p>
+</div>
+</li>
+</ol>
+<h2 id="dynamic-thresholds-using-a-sql-expression">SQL 표현식을 사용한 동적 임계값<a class="anchor" href="#dynamic-thresholds-using-a-sql-expression" aria-label="이 절의 링크">#</a></h2>
+<p>Math 표현식 대신 <a href="../../visualizations/panels-visualizations/query-transform-data/sql-expressions/index.html">SQL 표현식</a>으로 동적 임계값을 정의할 수 있습니다.</p>
+<p>SQL 표현식을 사용하면 임계값을 위한 두 번째 쿼리가 필요하지 않습니다. SQL 표현식은 각 시계열을 자체 임계값과 비교하고 경보 조건 결과를 반환할 수 있습니다.</p>
+<p>다음 표는 평가를 보여 줍니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th style="text-align: left;">$A: p95 지연 시간 쿼리</th>
+<th style="text-align: left;">$B: 임계값</th>
+<th style="text-align: left;">$B: SQL 결과</th>
+<th style="text-align: left;">상태</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>{service="checkout-api"} 3</code></td>
+<td style="text-align: left;"><code>1.5</code></td>
+<td style="text-align: left;"><code>{service="checkout-api"} 1</code></td>
+<td style="text-align: left;"><strong>Firing</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>{service="auth-api"} 1</code></td>
+<td style="text-align: left;"><code>1.5</code></td>
+<td style="text-align: left;"><code>{service="auth-api"} 0</code></td>
+<td style="text-align: left;"><strong>Normal</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>{service="catalog-api"} 2</code></td>
+<td style="text-align: left;"><code>3</code></td>
+<td style="text-align: left;"><code>{service="catalog-api"} 0</code></td>
+<td style="text-align: left;"><strong>Normal</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>{service="sync-work"} 3</code></td>
+<td style="text-align: left;"><code>5</code></td>
+<td style="text-align: left;"><code>{service="sync-work"} 0</code></td>
+<td style="text-align: left;"><strong>Normal</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>CASE</code> 문을 사용하여 쿼리 안에서 임계값을 정의할 수 있습니다.</p>
+<div class="language-sql highlight"><pre><span></span><code><span class="k">SELECT</span>
+<span class="w">  </span><span class="n">A</span><span class="p">.</span><span class="n">service</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">service</span><span class="p">,</span>
+<span class="w">  </span><span class="k">CASE</span>
+<span class="w">    </span><span class="k">WHEN</span><span class="w"> </span><span class="n">A</span><span class="p">.</span><span class="n">__value__</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="k">CASE</span><span class="w"> </span><span class="n">A</span><span class="p">.</span><span class="n">service</span>
+<span class="w">                     </span><span class="k">WHEN</span><span class="w"> </span><span class="s1">'checkout-api'</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="mi">1</span><span class="p">.</span><span class="mi">5</span>
+<span class="w">                     </span><span class="k">WHEN</span><span class="w"> </span><span class="s1">'auth-api'</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="mi">1</span><span class="p">.</span><span class="mi">5</span>
+<span class="w">                     </span><span class="k">WHEN</span><span class="w"> </span><span class="s1">'catalog-api'</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="mi">3</span>
+<span class="w">                     </span><span class="k">WHEN</span><span class="w"> </span><span class="s1">'sync-work'</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="mi">5</span>
+<span class="w">                     </span><span class="k">ELSE</span><span class="w"> </span><span class="mi">2</span><span class="p">.</span><span class="mi">0</span><span class="w"> </span><span class="c1">-- default threshold</span>
+<span class="w">                   </span><span class="k">END</span>
+<span class="w">    </span><span class="k">THEN</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">ELSE</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">  </span><span class="k">END</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">alert_result</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">A</span>
+</code></pre></div>
+<p>이 예제에서는 다음과 같습니다.</p>
+<ul>
+<li><code>A</code>는 p95 지연 시간 쿼리가 반환한 데이터입니다.</li>
+<li>
+<p>안쪽 <code>CASE</code>는 각 <code>service</code>에 임계값을 할당합니다. Math 표현식과 달리 <code>ELSE</code> 절을 사용하면 나열되지 않은 서비스가 결과에서 제외되는 대신 기본 임계값 <code>2.0</code>을 사용합니다.</p>
+</li>
+<li>
+<p>바깥쪽 <code>CASE</code>는 지연 시간 <code>A.__value__</code>를 임계값과 비교하여 지연 시간이 임계값을 초과하면 <code>1</code>을, 그렇지 않으면 <code>0</code>을 반환합니다.</p>
+</li>
+<li>
+<p><code>service</code> 열은 각 경보 인스턴스의 레이블이 되고 <code>alert_result</code> 열은 <strong>경보 조건</strong>으로 사용되는 숫자 출력입니다.</p>
+<blockquote>
+<p>SQL 표현식의 출력은 <a href="table-data.html">테이블 데이터 형식</a>을 따라야 합니다. 즉, Grafana가 경보 조건을 평가하는 데 사용하는 숫자 열이 하나만 있어야 합니다. 숫자가 아닌 열은 여러 개 반환할 수 있으며 각 열은 경보 인스턴스의 레이블이 됩니다.</p>
+</blockquote>
+<p>SQL 표현식이 <strong>경보 조건</strong>이므로 <code>alert_result</code>가 <code>1</code>이면 발생 중 상태를 설정합니다.</p>
+</li>
+</ul>
+<h3 id="try-it-with-testdata_1">TestData로 사용해 보기<a class="anchor" href="#try-it-with-testdata_1" aria-label="이 절의 링크">#</a></h3>
+<p><a href="../../datasources/testdata/index.html">TestData 데이터 소스</a>를 사용하여 이 예제를 재현할 수 있습니다.</p>
+<ol>
+<li><strong>Connections</strong> 메뉴를 통해 <strong>TestData</strong> 데이터 소스를 추가합니다.</li>
+<li>
+<p>경보 규칙을 만듭니다.</p>
+<p><strong>Alerting</strong> → <strong>Alert rules</strong>로 이동하여 <strong>New alert rule</strong>을 클릭합니다.</p>
+</li>
+<li>
+<p>각 서비스의 지연 시간을 반환하는 쿼리(<code>$A</code>)를 시뮬레이션합니다.</p>
+<p>데이터 소스로 <strong>TestData</strong>를 선택하고 시나리오를 설정합니다. <strong>Scenario</strong>에서 <strong>CSV Content</strong>를 선택하고 다음 CSV를 붙여 넣습니다.</p>
+<div class="language-text highlight"><pre><span></span><code> service, __value__
+ checkout-api, 5
+ auth-api,  1
+ catalog-api, 3
+ sync-work, 8
+ public-api, 3
+</code></pre></div>
+</li>
+<li>
+<p>SQL 표현식(<code>$B</code>)을 추가하여 동적 임계값을 정의합니다.</p>
+<p><strong>Add expression</strong>을 클릭하고 <strong>SQL</strong>을 선택한 다음 다음 쿼리를 붙여 넣습니다.</p>
+<div class="language-sql highlight"><pre><span></span><code><span class="w"> </span><span class="k">SELECT</span>
+<span class="w">   </span><span class="n">A</span><span class="p">.</span><span class="n">service</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">service</span><span class="p">,</span>
+<span class="w">   </span><span class="k">CASE</span>
+<span class="w">     </span><span class="k">WHEN</span><span class="w"> </span><span class="n">A</span><span class="p">.</span><span class="n">__value__</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="k">CASE</span><span class="w"> </span><span class="n">A</span><span class="p">.</span><span class="n">service</span>
+<span class="w">                     </span><span class="k">WHEN</span><span class="w"> </span><span class="s1">'checkout-api'</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="mi">1</span><span class="p">.</span><span class="mi">5</span>
+<span class="w">                     </span><span class="k">WHEN</span><span class="w"> </span><span class="s1">'auth-api'</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="mi">1</span><span class="p">.</span><span class="mi">5</span>
+<span class="w">                     </span><span class="k">WHEN</span><span class="w"> </span><span class="s1">'catalog-api'</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="mi">3</span>
+<span class="w">                     </span><span class="k">WHEN</span><span class="w"> </span><span class="s1">'sync-work'</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="mi">5</span>
+<span class="w">                     </span><span class="k">ELSE</span><span class="w"> </span><span class="mi">2</span><span class="p">.</span><span class="mi">0</span><span class="w"> </span><span class="c1">-- default threshold</span>
+<span class="w">                   </span><span class="k">END</span>
+<span class="w">     </span><span class="k">THEN</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">ELSE</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">   </span><span class="k">END</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">alert_result</span>
+<span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">A</span>
+</code></pre></div>
+</li>
+<li>
+<p>SQL 표현식(<code>$B</code>)을 <strong>경보 조건</strong>으로 설정합니다.</p>
+</li>
+<li>
+<p>경보를 <strong>Preview</strong>합니다.</p>
+<p><a href="https://grafana.com/media/docs/alerting/example-dynamic-thresholds-with-sql-expression-preview.png">그림: SQL 표현식을 사용하여 서로 다른 임계값으로 여러 시계열을 평가하는 경보 미리보기</a></p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>이 <strong><a href="https://play.grafana.org/alerting/grafana/dynamic-thresholds-sql-expression/view?tech=docs&amp;pg=alerting-examples&amp;plcmt=callout-tip&amp;cta=alert-dynamic-thresholds-sql-expression">경보 예제를 Grafana Play에서</a></strong> 살펴볼 수 있습니다.</p>
+<p>예제를 열어 경보 평가 결과, 생성된 경보 인스턴스, 경보 규칙 세부 정보를 확인하세요.</p>
+</div>
+</li>
+</ol>
+<h3 id="join-thresholds-from-another-query">다른 쿼리의 임계값 조인하기<a class="anchor" href="#join-thresholds-from-another-query" aria-label="이 절의 링크">#</a></h3>
+<p>SQL 표현식에 정적 임계값을 정의하는 대신 다른 쿼리에서 임계값을 가져올 수 있습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>service, threshold
+checkout-api, 1.5
+auth-api, 2
+catalog-api, 4
+sync-work, 5
+</code></pre></div>
+<p>두 쿼리를 결합하려면 <code>service</code> 같은 공유 열을 기준으로 두 쿼리 사이에 <code>LEFT JOIN</code>을 사용합니다.</p>
+<div class="language-sql highlight"><pre><span></span><code><span class="k">SELECT</span>
+<span class="w">  </span><span class="n">A</span><span class="p">.</span><span class="n">service</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">service</span><span class="p">,</span>
+<span class="w">  </span><span class="k">CASE</span>
+<span class="w">    </span><span class="k">WHEN</span><span class="w"> </span><span class="n">A</span><span class="p">.</span><span class="n">__value__</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="k">COALESCE</span><span class="p">(</span><span class="n">B</span><span class="p">.</span><span class="n">threshold</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">    </span><span class="k">ELSE</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">  </span><span class="k">END</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">alert_result</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">A</span>
+<span class="k">LEFT</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">B</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">A</span><span class="p">.</span><span class="n">service</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">B</span><span class="p">.</span><span class="n">service</span>
+</code></pre></div>
+<p>이 예제에서는 다음과 같습니다.</p>
+<ul>
+<li><code>A</code>는 p95 지연 시간 쿼리가 반환한 데이터입니다.</li>
+<li><code>B</code>는 임계값 쿼리가 반환한 데이터입니다. <code>service</code> 열과 <code>threshold</code> 열을 포함해야 합니다.</li>
+<li><code>LEFT JOIN</code>은 <code>A</code>의 모든 행을 유지하고 <code>service</code>가 같은 <code>B</code>의 행과 일치시킵니다.</li>
+<li><code>COALESCE(B.threshold, 2)</code>는 <code>B</code>에 서비스의 행이 없을 때 <code>2</code>를 기본 임계값으로 사용합니다. <code>LEFT JOIN</code>과 기본값이 없으면 임계값이 없는 서비스는 결과에서 제외됩니다.</li>
+<li><code>service</code> 열은 각 경보 인스턴스의 레이블이 되고 <code>alert_result</code>는 <strong>경보 조건</strong>으로 사용되는 숫자 출력입니다.</li>
+</ul>
+<h2 id="combine-multiple-conditions">여러 조건 결합하기<a class="anchor" href="#combine-multiple-conditions" aria-label="이 절의 링크">#</a></h2>
+<p>이 예제에서는 <a href="multi-dimensional-alerts.html">다차원 경보</a>를 사용하여 시계열별로 서로 다른 임계값이 있는 단일 경보 규칙을 만드는 방법을 보여 주었습니다.</p>
+<p>이 접근 방식은 신뢰성 목표가 서로 다른 비슷한 구성 요소를 모니터링할 때 잘 확장됩니다. 두 쿼리의 시계열을 맞추면 규칙을 복제하지 않고도 레이블 집합당 하나의 값인 동적 임계값을 적용할 수 있습니다.</p>
+<p>같은 기법을 다른 시나리오에서도 사용하여 지연 시간, 오류율, 트래픽 양 같은 여러 조건을 결합해 더 고급 임계값 로직을 만들 수 있습니다. 예를 들어 트래픽에 따라 조정되는 지연 시간 임계값을 설정하여 부하가 높은 기간에는 더 긴 응답 시간을 허용하는 PromQL 표현식을 정의할 수 있습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>(
+  // Fires when p95 latency &gt; 2s during usual traffic (≤ 1000 req/s)
+  service:latency:p95 &gt; 2 and service:request_rate:rate1m &lt;= 1000
+)
+or
+(
+  // Fires when p95 latency &gt; 4s during high traffic (&gt; 1000 req/s)
+  service:latency:p95 &gt; 4 and service:request_rate:rate1m &gt; 1000
+)
+</code></pre></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://grafana.com/docs/grafana/latest/alerting/examples/dynamic-thresholds/" rel="noopener">https://grafana.com/docs/grafana/latest/alerting/examples/dynamic-thresholds/</a><br>라이선스: AGPL-3.0 (<a href="../../../grafana/LICENSE.txt">전문</a>, <a href="../../../grafana/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#example-overview">예제 개요</a><a class="h2" href="#dynamic-thresholds-using-a-math-expression">Math 표현식을 사용한 동적 임계값</a><a class="h3" href="#try-it-with-testdata">TestData로 사용해 보기</a><a class="h2" href="#dynamic-thresholds-using-a-sql-expression">SQL 표현식을 사용한 동적 임계값</a><a class="h3" href="#try-it-with-testdata_1">TestData로 사용해 보기</a><a class="h3" href="#join-thresholds-from-another-query">다른 쿼리의 임계값 조인하기</a><a class="h2" href="#combine-multiple-conditions">여러 조건 결합하기</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

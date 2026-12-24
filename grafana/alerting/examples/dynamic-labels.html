@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>경보 인스턴스의 동적 레이블 예제 | Grafana 13.4.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="grafana/alerting/examples/dynamic-labels.html" data-col="grafana">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Grafana 13.4.1</span><span class="st ok">완료</span><a href="https://grafana.com/docs/grafana/latest/alerting/examples/dynamic-labels/" rel="noopener">영어 원문</a><a href="../../../markdown/grafana/alerting/examples/dynamic-labels.md">Markdown</a></div>
+<article><div><h1 id="example-of-dynamic-labels-in-alert-instances">경보 인스턴스의 동적 레이블 예제</h1>
+<p>레이블은 경보 구성을 확장하는 데 필수적입니다. 레이블은 경보 라우팅에 사용할 수 있는 <code>severity</code>, <code>team</code>, <code>category</code>, <code>environment</code> 같은 메타데이터를 정의합니다.</p>
+<p><code>severity="critical"</code> 같은 레이블은 경보 규칙 설정에서 정적으로 설정하거나 현재 여유 디스크 공간 같은 쿼리 값에 따라 동적으로 설정할 수 있습니다. 동적 레이블은 <strong>런타임에 레이블 값을 조정</strong>하므로 같은 경보 규칙을 여러 시나리오에서 재사용할 수 있습니다.</p>
+<p>이 예제에서는 쿼리 값에 따라 동적 레이블을 정의하는 방법과 사용할 때 염두에 두어야 할 주요 동작을 보여 줍니다.</p>
+<p>먼저 Grafana 경보가 <a href="../fundamentals/alert-rules/annotation-label.html#labels">레이블</a>을 취급하는 방식을 이해하는 것이 중요합니다.</p>
+<h2 id="alert-instances-are-defined-by-labels">경보 인스턴스는 레이블로 정의됨<a class="anchor" href="#alert-instances-are-defined-by-labels" aria-label="이 절의 링크">#</a></h2>
+<p>각 경보 규칙은 고유한 레이블 조합마다 별도의 경보 인스턴스를 만듭니다.</p>
+<p>이를 <a href="multi-dimensional-alerts.html">다차원 경보</a>라고 합니다. 하나의 규칙에 많은 인스턴스가 있으며 <strong>고유한 레이블 집합마다 하나씩</strong> 있습니다.</p>
+<p>예를 들어 호스트별 CPU 사용량을 쿼리하는 규칙은 여러 시계열(또는 차원)을 반환할 수 있습니다.</p>
+<ul>
+<li><code>{alertname="ServerHighCPU", instance="prod-server-1" }</code></li>
+<li><code>{alertname="ServerHighCPU", instance="prod-server-2" }</code></li>
+<li><code>{alertname="ServerHighCPU", instance="prod-server-3" }</code></li>
+</ul>
+<p>각 고유한 레이블 조합은 자체 평가 상태와 잠재적 알림을 가진 별개의 경보 인스턴스를 정의합니다.</p>
+<p>경보 인스턴스의 전체 레이블 집합에는 다음이 포함될 수 있습니다.</p>
+<ul>
+<li>쿼리 결과의 레이블(예: <code>instance</code>)</li>
+<li>자동 생성된 레이블(예: <code>alertname</code>)</li>
+<li>규칙 설정의 사용자 정의 레이블</li>
+</ul>
+<h2 id="user-defined-labels">사용자 정의 레이블<a class="anchor" href="#user-defined-labels" aria-label="이 절의 링크">#</a></h2>
+<p>앞에서 보았듯이 경보 인스턴스에는 <code>instance</code>나 <code>job</code> 같은 쿼리 결과의 레이블이 자동으로 포함됩니다. 컨텍스트를 더 추가하거나 경보 라우팅을 제어하려면 경보 규칙 설정에서 <em>사용자 정의 레이블</em>을 정의할 수 있습니다.</p>
+<p><a href="https://grafana.com/media/docs/alerting/example-dynamic-labels-edit-labels-v3.png">그림: 경보 규칙 설정의 레이블 편집 UI.</a></p>
+<p>사용자 정의 레이블은 다음 중 하나일 수 있습니다.</p>
+<ul>
+<li>
+<p><strong>고정 레이블</strong>: 모든 경보 인스턴스에서 같은 값을 가집니다. 팀 소유권 같은 공통 메타데이터를 포함하는 데 자주 사용됩니다.</p>
+</li>
+<li>
+<p><strong>템플릿 레이블</strong>: 평가 시점의 쿼리 결과에 따라 값을 계산합니다.</p>
+</li>
+</ul>
+<h2 id="templated-labels">템플릿 레이블<a class="anchor" href="#templated-labels" aria-label="이 절의 링크">#</a></h2>
+<p>템플릿 레이블은 쿼리 결과에 따라 값을 동적으로 평가합니다. 따라서 레이블 값이 경보 인스턴스마다 다를 수 있습니다.</p>
+<p>템플릿 레이블을 사용하여 경보에 추가 컨텍스트를 넣으세요. 구문과 사용 사례에 대해 알아보려면 <a href="../alerting-rules/templates/index.html">어노테이션과 레이블을 템플릿으로 만들기</a>를 참고하세요.</p>
+<p>다음 중 하나를 생성하는 템플릿 레이블을 정의할 수 있습니다.</p>
+<ul>
+<li>경보 인스턴스별 고정 값.</li>
+<li>마지막 쿼리 결과에 따라 바뀌는 경보 인스턴스별 동적 값.</li>
+</ul>
+<h3 id="fixed-values-per-alert-instance">경보 인스턴스별 고정 값<a class="anchor" href="#fixed-values-per-alert-instance" aria-label="이 절의 링크">#</a></h3>
+<p>알려진 레이블 값을 사용하여 기존 레이블에 없는 추가 메타데이터로 경보를 보강할 수 있습니다. 예를 들어 <code>instance</code> 레이블을 배포 환경을 나타내는 <code>env</code> 레이블에 매핑할 수 있습니다.</p>
+<div class="language-go highlight"><pre><span></span><code><span class="p">{{</span><span class="o">-</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nx">eq</span><span class="w"> </span><span class="err">$</span><span class="nx">labels</span><span class="p">.</span><span class="nx">instance</span><span class="w"> </span><span class="s">"prod-server-1"</span><span class="w"> </span><span class="o">-</span><span class="p">}}</span><span class="nx">production</span>
+<span class="p">{{</span><span class="o">-</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nx">eq</span><span class="w"> </span><span class="err">$</span><span class="nx">labels</span><span class="p">.</span><span class="nx">instance</span><span class="w"> </span><span class="s">"stag-server-1"</span><span class="w"> </span><span class="o">-</span><span class="p">}}</span><span class="nx">staging</span>
+<span class="p">{{</span><span class="o">-</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="o">-</span><span class="p">}}</span><span class="nx">development</span>
+<span class="p">{{</span><span class="o">-</span><span class="w"> </span><span class="nx">end</span><span class="w"> </span><span class="o">-</span><span class="p">}}</span>
+</code></pre></div>
+<p>그러면 다음과 같은 경보 인스턴스가 생성됩니다.</p>
+<ul>
+<li><code>{alertname="ServerHighCPU", instance="prod-server-1", env="production"}</code></li>
+<li><code>{alertname="ServerHighCPU", instance="stag-server-1", env="staging"}</code></li>
+</ul>
+<p>이 예제에서 <code>env</code> 레이블은 각 경보 인스턴스에 고정되며 수명 주기 동안 바뀌지 않습니다.</p>
+<h3 id="dynamic-values-per-alert-instance">경보 인스턴스별 동적 값<a class="anchor" href="#dynamic-values-per-alert-instance" aria-label="이 절의 링크">#</a></h3>
+<p>값이 쿼리의 숫자 결과에 따라 달라지는 레이블을 정의하여 미리 정의된 옵션 집합에 매핑할 수 있습니다. 이는 단일 경보 규칙 안에서 <code>severity</code> 수준을 나타내는 데 유용합니다.</p>
+<p>다음과 같이 세 개의 별도 규칙을 정의하는 대신,</p>
+<ul>
+<li><em>CPU ≥ 90</em> → <code>severity=critical</code></li>
+<li><em>CPU ≥ 80</em> → <code>severity=warning</code></li>
+<li><em>CPU ≥ 70</em> → <code>severity=minor</code></li>
+</ul>
+<p>단일 규칙을 정의하고 템플릿을 사용하여 <code>severity</code>를 동적으로 할당할 수 있습니다.</p>
+<div class="language-go highlight"><pre><span></span><code><span class="p">{{</span><span class="cm">/* $values.B.Value refers to the numeric result from query B */</span><span class="p">}}</span>
+<span class="p">{{</span><span class="o">-</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nx">gt</span><span class="w"> </span><span class="err">$</span><span class="nx">values</span><span class="p">.</span><span class="nx">B</span><span class="p">.</span><span class="nx">Value</span><span class="w"> </span><span class="mf">90.0</span><span class="w"> </span><span class="o">-</span><span class="p">}}</span><span class="nx">critical</span>
+<span class="p">{{</span><span class="o">-</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nx">gt</span><span class="w"> </span><span class="err">$</span><span class="nx">values</span><span class="p">.</span><span class="nx">B</span><span class="p">.</span><span class="nx">Value</span><span class="w"> </span><span class="mf">80.0</span><span class="w"> </span><span class="o">-</span><span class="p">}}</span><span class="nx">warning</span>
+<span class="p">{{</span><span class="o">-</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nx">gt</span><span class="w"> </span><span class="err">$</span><span class="nx">values</span><span class="p">.</span><span class="nx">B</span><span class="p">.</span><span class="nx">Value</span><span class="w"> </span><span class="mf">70.0</span><span class="w"> </span><span class="o">-</span><span class="p">}}</span><span class="nx">minor</span>
+<span class="p">{{</span><span class="o">-</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="o">-</span><span class="p">}}</span><span class="nx">none</span>
+<span class="p">{{</span><span class="o">-</span><span class="w"> </span><span class="nx">end</span><span class="w"> </span><span class="o">-</span><span class="p">}}</span>
+</code></pre></div>
+<p>이 패턴을 사용하면 단일 규칙으로 여러 경보 시나리오를 표현하면서도 <code>severity</code> 레이블 값에 따라 라우팅할 수 있습니다.</p>
+<h2 id="example-overview">예제 개요<a class="anchor" href="#example-overview" aria-label="이 절의 링크">#</a></h2>
+<p>앞의 severity 템플릿에서 경보 조건을 <code>$B &gt; 70</code>으로 설정하여 <code>severity=none</code>일 때 발생하지 않게 한 다음 <code>severity</code> 레이블을 사용하여 서로 다른 경보 인스턴스를 서로 다른 수신 지점으로 라우팅할 수 있습니다.</p>
+<p>예를 들어 다음 하위 정책을 사용하여 <code>alertname="ServerHighCPU"</code>와 일치하는 <a href="../fundamentals/notifications/notification-policies.html">알림 정책</a>을 설정합니다.</p>
+<ul>
+<li><code>severity=critical</code> → 인시던트 대응 및 관리 솔루션(IRM)으로 에스컬레이션합니다.</li>
+<li><code>severity=warning</code> → 팀의 Slack 채널로 보냅니다.</li>
+<li><code>severity=minor</code> → 긴급하지 않은 대기열이나 로그 전용 대시보드로 보냅니다.</li>
+</ul>
+<p>결과로 나타나는 경보 흐름은 다음과 같을 수 있습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th style="text-align: left;">시간</th>
+<th style="text-align: left;">$B 쿼리</th>
+<th style="text-align: left;">경보 인스턴스</th>
+<th style="text-align: left;">라우팅 대상</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">t1</td>
+<td style="text-align: left;">65</td>
+<td style="text-align: left;"><code>{alertname="ServerHighCPU", severity="none"}</code></td>
+<td style="text-align: left;"><code>Not firing</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">t2</td>
+<td style="text-align: left;">75</td>
+<td style="text-align: left;"><code>{alertname="ServerHighCPU", severity="minor"}</code></td>
+<td style="text-align: left;">긴급하지 않은 대기열</td>
+</tr>
+<tr>
+<td style="text-align: left;">t3</td>
+<td style="text-align: left;">85</td>
+<td style="text-align: left;"><code>{alertname="ServerHighCPU", severity="warning"}</code></td>
+<td style="text-align: left;">팀 Slack 채널</td>
+</tr>
+<tr>
+<td style="text-align: left;">t4</td>
+<td style="text-align: left;">95</td>
+<td style="text-align: left;"><code>{alertname="ServerHighCPU", severity="critical"}</code></td>
+<td style="text-align: left;">IRM 에스컬레이션 체인</td>
+</tr>
+</tbody>
+</table></div>
+<p>이 경보 구성을 사용하면 다음을 할 수 있습니다.</p>
+<ul>
+<li>여러 심각도 수준에 단일 규칙을 사용합니다.</li>
+<li>레이블 값을 사용하여 경보를 동적으로 라우팅합니다.</li>
+<li>경보 규칙 유지 관리를 단순화하고 중복을 피합니다.</li>
+</ul>
+<p>하지만 레이블 값이 바뀌면 동적 레이블이 예상치 못한 동작을 일으킬 수 있습니다. 다음 절에서 이를 설명합니다.</p>
+<h2 id="caveat-a-label-change-affects-a-distinct-alert-instance">주의: 레이블 변경은 별개의 경보 인스턴스에 영향을 줌<a class="anchor" href="#caveat-a-label-change-affects-a-distinct-alert-instance" aria-label="이 절의 링크">#</a></h2>
+<p>기억하세요. <strong>경보 인스턴스는 레이블로 정의됩니다</strong>.</p>
+<p>평가 사이에 동적 레이블이 바뀌면 이 새 값은 별도의 경보 인스턴스에 영향을 줍니다.</p>
+<p><code>severity</code>가 <code>minor</code>에서 <code>warning</code>으로 바뀌면 다음과 같은 일이 발생합니다.</p>
+<ol>
+<li><code>severity="minor"</code>인 인스턴스가 사라짐 → 누락된 시계열이 됩니다.</li>
+<li><code>severity="warning"</code>인 새 인스턴스가 나타남 → 처음부터 시작합니다.</li>
+<li>데이터 없이 두 번 평가된 뒤 <code>minor</code> 인스턴스가 <strong>해결되고 제거됩니다</strong>.</li>
+</ol>
+<p>다음은 순서의 예입니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th style="text-align: left;">시간</th>
+<th style="text-align: left;">쿼리 값</th>
+<th style="text-align: left;">인스턴스 <code>severity="none"</code></th>
+<th style="text-align: left;">인스턴스 <code>severity="minor"</code></th>
+<th style="text-align: left;">인스턴스 <code>severity="warning"</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">t0</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">t1</td>
+<td style="text-align: left;">75</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">🔴 📩</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">t2</td>
+<td style="text-align: left;">85</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">⚠️ MissingSeries</td>
+<td style="text-align: left;">🔴 📩</td>
+</tr>
+<tr>
+<td style="text-align: left;">t3</td>
+<td style="text-align: left;">85</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">⚠️ MissingSeries</td>
+<td style="text-align: left;">🔴</td>
+</tr>
+<tr>
+<td style="text-align: left;">t4</td>
+<td style="text-align: left;">50</td>
+<td style="text-align: left;">🟢</td>
+<td style="text-align: left;">📩 해결되고 제거됨</td>
+<td style="text-align: left;">⚠️ MissingSeries</td>
+</tr>
+<tr>
+<td style="text-align: left;">t5</td>
+<td style="text-align: left;">50</td>
+<td style="text-align: left;">🟢</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">⚠️ MissingSeries</td>
+</tr>
+<tr>
+<td style="text-align: left;">t6</td>
+<td style="text-align: left;">50</td>
+<td style="text-align: left;">🟢</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">📩 해결되고 제거됨</td>
+</tr>
+</tbody>
+</table></div>
+<p>이 동작에 대한 자세한 내용은 <a href="../fundamentals/alert-rule-evaluation/stale-alert-instances.html">오래된 경보 인스턴스</a>에서 알아보세요.</p>
+<p>이 예제에서 <code>minor</code> 경보와 <code>warning</code> 경보는 같은 근본 문제를 나타낼 가능성이 높지만 Grafana는 이들을 별개의 경보 인스턴스로 취급합니다. 그 결과 이 시나리오에서는 인스턴스마다 하나씩 두 개의 발생 알림과 두 개의 해결 알림이 생성됩니다.</p>
+<p>동적 레이블 값이 자주 바뀌는 경우 이 동작을 염두에 두는 것이 중요합니다.</p>
+<p>짧은 간격으로 여러 알림이 발생하고 해결되어 <strong>노이즈가 많고 혼란스러운 알림</strong>으로 이어질 수 있습니다.</p>
+<h2 id="try-it-with-testdata">TestData로 사용해 보기<a class="anchor" href="#try-it-with-testdata" aria-label="이 절의 링크">#</a></h2>
+<p><a href="../../datasources/testdata/index.html">TestData 데이터 소스</a>를 사용하여 노이즈가 많은 센서를 모니터링하는 것 같은 불안정한 신호를 시뮬레이션해 이 시나리오를 재현할 수 있습니다.</p>
+<p>이 설정은 레이블 플래핑을 재현하고 동적 레이블 값이 경보 인스턴스 동작에 어떤 영향을 주는지 보여 줍니다.</p>
+<ol>
+<li><strong>Connections</strong> 메뉴를 통해 <strong>TestData</strong> 데이터 소스를 추가합니다.</li>
+<li>
+<p>경보 규칙을 만듭니다.</p>
+<p><strong>Alerting</strong> → <strong>Alert rules</strong>로 이동하여 <strong>New alert rule</strong>을 클릭합니다.</p>
+</li>
+<li>
+<p>노이즈가 많은 신호를 반환하는 쿼리(<code>$A</code>)를 시뮬레이션합니다.</p>
+<p>데이터 소스로 <strong>TestData</strong>를 선택하고 시나리오를 설정합니다.</p>
+<ul>
+<li>Scenario: Random Walk</li>
+<li>Series count: 1</li>
+<li>Start value: 51</li>
+<li>Min: 50, Max: 100</li>
+<li>Spread: 100(연속된 데이터 포인트 사이에 큰 변화가 생기게 함)</li>
+</ul>
+</li>
+<li>
+<p>표현식을 추가합니다.</p>
+<ul>
+<li>Type: Reduce</li>
+<li>Input: A</li>
+<li>Function: Last(가장 최근 값을 얻기 위함)</li>
+<li>Name: B</li>
+</ul>
+</li>
+<li>
+<p>경보 조건을 정의합니다.</p>
+<p><code>$B &gt;= 50</code> 같은 임계값을 사용합니다(항상 발생함).</p>
+</li>
+<li>
+<p><strong>Edit Labels</strong>를 클릭하여 동적 레이블을 추가합니다.</p>
+<p>새 레이블 <code>severity</code>를 만들고 값을 다음과 같이 설정합니다.</p>
+<div class="language-go highlight"><pre><span></span><code><span class="p">{{</span><span class="cm">/* $values.B.Value refers to the numeric result from query B */</span><span class="p">}}</span>
+<span class="p">{{</span><span class="o">-</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nx">gt</span><span class="w"> </span><span class="err">$</span><span class="nx">values</span><span class="p">.</span><span class="nx">B</span><span class="p">.</span><span class="nx">Value</span><span class="w"> </span><span class="mf">90.0</span><span class="w"> </span><span class="o">-</span><span class="p">}}</span><span class="nx">P1</span>
+<span class="p">{{</span><span class="o">-</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nx">gt</span><span class="w"> </span><span class="err">$</span><span class="nx">values</span><span class="p">.</span><span class="nx">B</span><span class="p">.</span><span class="nx">Value</span><span class="w"> </span><span class="mf">80.0</span><span class="w"> </span><span class="o">-</span><span class="p">}}</span><span class="nx">P2</span>
+<span class="p">{{</span><span class="o">-</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nx">gt</span><span class="w"> </span><span class="err">$</span><span class="nx">values</span><span class="p">.</span><span class="nx">B</span><span class="p">.</span><span class="nx">Value</span><span class="w"> </span><span class="mf">70.0</span><span class="w"> </span><span class="o">-</span><span class="p">}}</span><span class="nx">P3</span>
+<span class="p">{{</span><span class="o">-</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nx">gt</span><span class="w"> </span><span class="err">$</span><span class="nx">values</span><span class="p">.</span><span class="nx">B</span><span class="p">.</span><span class="nx">Value</span><span class="w"> </span><span class="mf">60.0</span><span class="w"> </span><span class="o">-</span><span class="p">}}</span><span class="nx">P4</span>
+<span class="p">{{</span><span class="o">-</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nx">gt</span><span class="w"> </span><span class="err">$</span><span class="nx">values</span><span class="p">.</span><span class="nx">B</span><span class="p">.</span><span class="nx">Value</span><span class="w"> </span><span class="mf">50.0</span><span class="w"> </span><span class="o">-</span><span class="p">}}</span><span class="nx">P5</span>
+<span class="p">{{</span><span class="o">-</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="o">-</span><span class="p">}}</span><span class="nx">none</span>
+<span class="p">{{</span><span class="o">-</span><span class="w"> </span><span class="nx">end</span><span class="w"> </span><span class="o">-</span><span class="p">}}</span>
+</code></pre></div>
+</li>
+<li>
+<p>평가 동작을 설정합니다.</p>
+<p>이력에서 레이블 플래핑과 경보 인스턴스 전환을 빠르게 관찰하려면 짧은 평가 간격(예: <code>10s</code>)을 설정합니다.</p>
+</li>
+<li>
+<p>경보 라우팅을 미리 보고 레이블 템플릿을 확인합니다.</p>
+<p><strong>Configure notifications</strong>에서 <strong>Advanced options</strong>를 켭니다.<br>
+<strong>Preview routing</strong>을 클릭하고 <code>severity</code> 레이블의 값을 확인합니다.</p>
+<p><a href="https://grafana.com/media/docs/alerting/example-dynamic-labels-preview-label.png">그림: 라우팅을 여러 번 미리 보아 시간이 지남에 따라 레이블 값이 어떻게 바뀌는지 확인합니다.</a></p>
+</li>
+<li>
+<p>경보 상태 변경을 관찰합니다.</p>
+<p><strong>Save rule and exit</strong>를 클릭하고 <a href="../monitor-status/view-alert-state-history.html">경보 이력 보기</a>를 열어 <code>severity</code>의 변화가 서로 다른 경보 인스턴스의 상태에 어떤 영향을 주는지 확인합니다.</p>
+<p><a href="https://grafana.com/media/docs/alerting/example-dynamic-labels-alert-history-page.png">그림: 레이블 값이 변동함에 따라 시간이 지나면서 여러 전환을 볼 수 있습니다.</a></p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>이 <strong><a href="https://play.grafana.org/alerting/grafana/dynamic-label/view?tech=docs&amp;pg=alerting-examples&amp;plcmt=callout-tip&amp;cta=alert-dynamic-labels">경보 예제를 Grafana Play에서</a></strong> 살펴볼 수 있습니다.</p>
+<p>예제를 열어 경보 평가 결과, 생성된 경보 인스턴스, 경보 기록 타임라인, 경보 규칙 세부 정보를 확인하세요.</p>
+</div>
+</li>
+</ol>
+<h2 id="considerations">고려 사항<a class="anchor" href="#considerations" aria-label="이 절의 링크">#</a></h2>
+<p>동적 레이블을 사용하면 단일 경보 규칙을 여러 에스컬레이션 시나리오에서 재사용할 수 있지만 복잡성도 생깁니다. 레이블 값이 노이즈가 많은 메트릭에 의존하고 자주 바뀌면 경보 인스턴스 플래핑과 과도한 알림으로 이어질 수 있습니다.</p>
+<p>이러한 경보는 신뢰성을 유지하기 위해 조정이 필요한 경우가 많으며 지속적으로 검토하는 것이 좋습니다. 이 패턴을 최대한 활용하려면 다음을 고려하세요.</p>
+<ul>
+<li>
+<p><strong>안정성을 위해 평가 설정과 쿼리 조정하기</strong></p>
+<p><a href="../fundamentals/alert-rule-evaluation/index.html">평가 간격과 대기 기간</a>을 늘려 상태 변경의 빈도를 줄입니다. 또한 플래핑을 줄이기 위해 <code>avg_over_time</code> 같은 함수로 메트릭을 평활화하는 것을 고려하세요.</p>
+</li>
+<li>
+<p><strong>더 넓은 임계값 구간 사용하기</strong></p>
+<p>작은 값 변화로 인해 레이블이 전환되지 않도록 레이블 템플릿 로직에 더 넓은 범위를 정의합니다.</p>
+</li>
+<li>
+<p><strong>해결 알림 비활성화하기</strong></p>
+<p>레이블이 자주 바뀌고 경보가 빠르게 해결되는 경우 수신 지점에서 해결 알림을 비활성화하여 알림 수를 줄일 수 있습니다.</p>
+</li>
+<li>
+<p><strong>Missing series evaluations 설정 비활성화하기</strong></p>
+<p><a href="../fundamentals/alert-rule-evaluation/stale-alert-instances.html">Missing series evaluations 설정</a>(기본값: 2)은 인스턴스를 해결하기 전에 데이터가 없는 간격을 몇 번 허용할지 정의합니다. 경보 문제 해결을 복잡하게 만들 수 있으므로 사용 사례에 필요하지 않으면 비활성화하는 것을 고려하세요.</p>
+</li>
+<li>
+<p><strong>관련 경보 간에 컨텍스트 유지하기</strong></p>
+<p>조사하는 동안 관련 경보를 연관시키는 데 도움이 되는 충분한 정보가 경보 메타데이터에 포함되도록 합니다.</p>
+</li>
+<li>
+<p><strong>더 간단한 경우 별도의 경보 규칙과 정적 레이블 사용하기</strong></p>
+<p>경우에 따라 정적 레이블이 있는 별도의 규칙을 정의하는 것이 복잡한 동적 규칙 하나보다 관리하기 쉬울 수 있습니다. 또한 각 특정 사례에 맞게 경보 쿼리를 사용자 지정할 수 있습니다.</p>
+</li>
+</ul>
+<h2 id="learn-more">더 알아보기<a class="anchor" href="#learn-more" aria-label="이 절의 링크">#</a></h2>
+<p>이 예제와 관련된 추가 리소스 목록은 다음과 같습니다.</p>
+<ul>
+<li><a href="multi-dimensional-alerts.html">다차원 경보 예제</a>: Grafana가 고유한 레이블 집합마다 별도의 경보 인스턴스를 만드는 방법을 살펴봅니다.</li>
+<li><a href="../fundamentals/alert-rules/annotation-label.html#labels">레이블</a>: 다양한 레이블 유형과 레이블이 경보 인스턴스를 정의하는 방법을 알아봅니다.</li>
+<li><a href="../alerting-rules/templates/index.html">경보 규칙에서 레이블을 템플릿으로 만들기</a>: 템플릿을 사용하여 쿼리 결과에 따라 레이블 값을 동적으로 설정합니다.</li>
+<li><a href="../fundamentals/alert-rule-evaluation/stale-alert-instances.html">오래된 경보 인스턴스</a>: Grafana가 오래된 경보 인스턴스를 해결하고 제거하는 방법을 이해합니다.</li>
+<li><a href="../guides/missing-data.html">누락된 데이터 처리하기</a>: Grafana가 누락된 시계열과 <code>NoData</code>를 구분하는 방법을 알아봅니다.</li>
+<li><a href="../fundamentals/notifications/notification-policies.html">알림 정책과 라우팅</a>: <code>severity</code>나 <code>team</code> 같은 레이블 값에 따라 경보를 라우팅하도록 여러 알림 정책을 만듭니다.</li>
+<li><a href="https://play.grafana.org/alerting/grafana/dynamic-label/view?tech=docs&amp;pg=alerting-examples&amp;plcmt=learn-more&amp;cta=alert-dynamic-labels">Grafana Play의 동적 레이블 예제</a>: Grafana Play에서 이 예제를 보고 동적 레이블을 사용한 경보 인스턴스와 상태 전환을 살펴봅니다.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://grafana.com/docs/grafana/latest/alerting/examples/dynamic-labels/" rel="noopener">https://grafana.com/docs/grafana/latest/alerting/examples/dynamic-labels/</a><br>라이선스: AGPL-3.0 (<a href="../../../grafana/LICENSE.txt">전문</a>, <a href="../../../grafana/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#alert-instances-are-defined-by-labels">경보 인스턴스는 레이블로 정의됨</a><a class="h2" href="#user-defined-labels">사용자 정의 레이블</a><a class="h2" href="#templated-labels">템플릿 레이블</a><a class="h3" href="#fixed-values-per-alert-instance">경보 인스턴스별 고정 값</a><a class="h3" href="#dynamic-values-per-alert-instance">경보 인스턴스별 동적 값</a><a class="h2" href="#example-overview">예제 개요</a><a class="h2" href="#caveat-a-label-change-affects-a-distinct-alert-instance">주의: 레이블 변경은 별개의 경보 인스턴스에 영향을 줌</a><a class="h2" href="#try-it-with-testdata">TestData로 사용해 보기</a><a class="h2" href="#considerations">고려 사항</a><a class="h2" href="#learn-more">더 알아보기</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

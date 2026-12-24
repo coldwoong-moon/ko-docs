@@ -60,34 +60,203 @@ Python에는 함께 자주 사용되는 로깅 시스템이 두 가지 있습니
 
 아래 `captureWarnings` 메서드의 레퍼런스를 참고하세요.
 
-[`logging.captureWarnings`](https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/logging#transformers.logging.captureWarnings)
+
+### `transformers.logging.captureWarnings` {#transformers.logging.captureWarnings}
+
+```python
+transformers.logging.captureWarnings(capture)
+```
+
+[소스](https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/utils/logging.py#L136)
+
+logging 라이브러리의 `captureWarnings` 메서드를 호출해 `warnings` 라이브러리가 내보내는 경고를 관리할 수 있게 합니다.
+
+이 메서드에 대한 자세한 내용은 다음을 참고하세요. https://docs.python.org/3/library/logging.html#integration-with-the-warnings-module
+
+모든 경고는 `py.warnings` 로거를 통해 기록됩니다.
+
+주의: 이 메서드는 이 로거에 핸들러가 아직 없으면 핸들러도 추가하고, 로거의 로깅 수준을 라이브러리 루트 로거의 로깅 수준으로 업데이트합니다.
+
 
 ## 기본 설정 함수
 
-[`logging.set_verbosity_error`](https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/logging#transformers.logging.set_verbosity_error)
 
-[`logging.set_verbosity_warning`](https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/logging#transformers.logging.set_verbosity_warning)
+### `transformers.logging.set_verbosity_error` {#transformers.logging.set_verbosity_error}
 
-[`logging.set_verbosity_info`](https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/logging#transformers.logging.set_verbosity_info)
+```python
+transformers.logging.set_verbosity_error()
+```
 
-[`logging.set_verbosity_debug`](https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/logging#transformers.logging.set_verbosity_debug)
+[소스](https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/utils/logging.py#L230)
+
+상세 수준을 `ERROR` 수준으로 설정합니다.
+
+
+### `transformers.logging.set_verbosity_warning` {#transformers.logging.set_verbosity_warning}
+
+```python
+transformers.logging.set_verbosity_warning()
+```
+
+[소스](https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/utils/logging.py#L220)
+
+상세 수준을 `WARNING` 수준으로 설정합니다.
+
+
+### `transformers.logging.set_verbosity_info` {#transformers.logging.set_verbosity_info}
+
+```python
+transformers.logging.set_verbosity_info()
+```
+
+[소스](https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/utils/logging.py#L215)
+
+상세 수준을 `INFO` 수준으로 설정합니다.
+
+
+### `transformers.logging.set_verbosity_debug` {#transformers.logging.set_verbosity_debug}
+
+```python
+transformers.logging.set_verbosity_debug()
+```
+
+[소스](https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/utils/logging.py#L225)
+
+상세 수준을 `DEBUG` 수준으로 설정합니다.
+
 
 ## 기타 함수
 
-[`logging.get_verbosity`](https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/logging#transformers.logging.get_verbosity)
 
-[`logging.set_verbosity`](https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/logging#transformers.logging.set_verbosity)
+### `transformers.logging.get_verbosity` {#transformers.logging.get_verbosity}
 
-[`logging.get_logger`](https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/logging#transformers.logging.get_logger)
+```python
+transformers.logging.get_verbosity() -> int
+```
 
-[`logging.enable_default_handler`](https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/logging#transformers.logging.enable_default_handler)
+[소스](https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/utils/logging.py#L173)
 
-[`logging.disable_default_handler`](https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/logging#transformers.logging.disable_default_handler)
+🤗 Transformers 루트 로거의 현재 수준을 int로 반환합니다.
 
-[`logging.enable_explicit_format`](https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/logging#transformers.logging.enable_explicit_format)
+**반환값:** `int`
 
-[`logging.reset_format`](https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/logging#transformers.logging.reset_format)
+로깅 수준.
 
-[`logging.enable_progress_bar`](https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/logging#transformers.logging.enable_progress_bar)
+!!! tip
 
-[`logging.disable_progress_bar`](https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/logging#transformers.logging.disable_progress_bar)
+    🤗 Transformers에는 다음과 같은 로깅 수준이 있습니다.
+
+    - 50: `transformers.logging.CRITICAL` 또는 `transformers.logging.FATAL`
+    - 40: `transformers.logging.ERROR`
+    - 30: `transformers.logging.WARNING` 또는 `transformers.logging.WARN`
+    - 20: `transformers.logging.INFO`
+    - 10: `transformers.logging.DEBUG`
+
+
+### `transformers.logging.set_verbosity` {#transformers.logging.set_verbosity}
+
+```python
+transformers.logging.set_verbosity(verbosity: int) -> None
+```
+
+[소스](https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/utils/logging.py#L196)
+
+🤗 Transformers 루트 로거의 상세 수준을 설정합니다.
+
+**매개변수:**
+
+- **`verbosity`** (`int`):
+
+    로깅 수준입니다. 예를 들어 다음 중 하나입니다.
+
+    - `transformers.logging.CRITICAL` 또는 `transformers.logging.FATAL`
+    - `transformers.logging.ERROR`
+    - `transformers.logging.WARNING` 또는 `transformers.logging.WARN`
+    - `transformers.logging.INFO`
+    - `transformers.logging.DEBUG`
+
+
+### `transformers.logging.get_logger` {#transformers.logging.get_logger}
+
+```python
+transformers.logging.get_logger(name: str | None = None) -> TransformersLogger
+```
+
+[소스](https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/utils/logging.py#L159)
+
+지정한 이름의 로거를 반환합니다.
+
+사용자 정의 transformers 모듈을 작성하는 경우가 아니라면 이 함수에 직접 접근하지 않아야 합니다.
+
+
+### `transformers.logging.enable_default_handler` {#transformers.logging.enable_default_handler}
+
+```python
+transformers.logging.enable_default_handler() -> None
+```
+
+[소스](https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/utils/logging.py#L244)
+
+HuggingFace Transformers 루트 로거의 기본 핸들러를 활성화합니다.
+
+
+### `transformers.logging.disable_default_handler` {#transformers.logging.disable_default_handler}
+
+```python
+transformers.logging.disable_default_handler() -> None
+```
+
+[소스](https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/utils/logging.py#L235)
+
+HuggingFace Transformers 루트 로거의 기본 핸들러를 비활성화합니다.
+
+
+### `transformers.logging.enable_explicit_format` {#transformers.logging.enable_explicit_format}
+
+```python
+transformers.logging.enable_explicit_format() -> None
+```
+
+[소스](https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/utils/logging.py#L290)
+
+모든 HuggingFace Transformers 로거에 명시적 형식을 활성화합니다. 명시적 포매터는 다음과 같습니다.
+
+```
+    [LEVELNAME|FILENAME|LINE NUMBER] TIME >> MESSAGE
+```
+현재 루트 로거에 연결된 모든 핸들러가 이 메서드의 영향을 받습니다.
+
+
+### `transformers.logging.reset_format` {#transformers.logging.reset_format}
+
+```python
+transformers.logging.reset_format() -> None
+```
+
+[소스](https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/utils/logging.py#L305)
+
+HuggingFace Transformers 로거의 형식을 초기화합니다.
+
+현재 루트 로거에 연결된 모든 핸들러가 이 메서드의 영향을 받습니다.
+
+
+### `transformers.logging.enable_progress_bar` {#transformers.logging.enable_progress_bar}
+
+```python
+transformers.logging.enable_progress_bar()
+```
+
+[소스](https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/utils/logging.py#L410)
+
+tqdm 진행률 표시줄을 활성화합니다.
+
+
+### `transformers.logging.disable_progress_bar` {#transformers.logging.disable_progress_bar}
+
+```python
+transformers.logging.disable_progress_bar()
+```
+
+[소스](https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/utils/logging.py#L417)
+
+tqdm 진행률 표시줄을 비활성화합니다.

@@ -16,17 +16,17 @@
 
 ## 사전 준비
 
-- 워크스페이스에서 Insights용으로 설정된 [모델 설정](https://docs.langchain.com/langsmith/model-configurations).
+- 워크스페이스에서 Insights용으로 설정된 [모델 설정](model-configurations.md).
 - 보고서를 생성하는 데 필요한 규칙 생성 [권한](https://docs.langchain.com/langsmith/organization-workspace-operations#projects)과 기존 보고서를 보는 데 필요한 에이전트 환경 보기 권한.
 
 ## 첫 Insights 보고서 생성하기
 
 === "UI"
 
-    1. [에이전트 전환기](https://docs.langchain.com/langsmith/navigate-agents)에서 에이전트를 선택하고 **Tracing**으로 이동해 환경을 선택합니다. 보고서는 에이전트 전체가 아니라 한 환경에 대해 실행됩니다.
+    1. [에이전트 전환기](navigate-agents.md)에서 에이전트를 선택하고 **Tracing**으로 이동해 환경을 선택합니다. 보고서는 에이전트 전체가 아니라 한 환경에 대해 실행됩니다.
     1. 오른쪽 위의 **+ New**를 클릭한 다음 **New Insights Report**를 클릭합니다.
     1. 작업의 이름을 입력합니다.
-    1. 아직 하지 않았다면 워크스페이스 설정에서 Insights용 [모델을 설정](https://docs.langchain.com/langsmith/model-configurations)합니다.
+    1. 아직 하지 않았다면 워크스페이스 설정에서 Insights용 [모델을 설정](model-configurations.md)합니다.
     1. 에이전트에 대해 알고 싶은 내용에 Insights 보고서를 집중시키기 위한 안내 질문에 답한 다음 **Run job**을 클릭합니다.
 
     !!! tip
@@ -150,7 +150,7 @@ Insights는 두 가지 모델을 사용합니다.
 - **사고 모델**: 클러스터링 단계를 수행합니다(성능이 더 좋고 비용이 더 높음).
 - **요약 모델**: 트레이스별 요약을 생성합니다(더 빠르고 비용이 더 낮음).
 
-두 모델 모두 워크스페이스에 설정한 제공자에서 선택합니다. [모델 설정](https://docs.langchain.com/langsmith/model-configurations)에서 특정 모델을 Insights용으로 활성화했다면 개별적으로 선택할 수 있습니다. 개별 모델이 설정되어 있지 않으면 제공자(OpenAI 또는 Anthropic)를 선택하고 Insights가 그 제공자의 기본 모델을 사용합니다.
+두 모델 모두 워크스페이스에 설정한 제공자에서 선택합니다. [모델 설정](model-configurations.md)에서 특정 모델을 Insights용으로 활성화했다면 개별적으로 선택할 수 있습니다. 개별 모델이 설정되어 있지 않으면 제공자(OpenAI 또는 Anthropic)를 선택하고 Insights가 그 제공자의 기본 모델을 사용합니다.
 
 최상의 결과를 얻으려면 두 역할에 같은 제공자의 모델을 사용하세요.
 

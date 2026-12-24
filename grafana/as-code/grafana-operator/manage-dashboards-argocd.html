@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ArgoCD를 사용하는 GitOps로 Grafana 대시보드 관리하기 | Grafana 13.4.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="grafana/as-code/grafana-operator/manage-dashboards-argocd.html" data-col="grafana">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Grafana 13.4.1</span><span class="st ok">완료</span><a href="https://grafana.com/docs/grafana/latest/as-code/grafana-operator/manage-dashboards-argocd/" rel="noopener">영어 원문</a><a href="../../../markdown/grafana/as-code/grafana-operator/manage-dashboards-argocd.md">Markdown</a></div>
+<article><div><h1 id="manage-grafana-dashboards-with-gitops-using-argocd">ArgoCD를 사용하는 GitOps로 Grafana 대시보드 관리하기</h1>
+<p>이 가이드는 ArgoCD로 지속적 배포 파이프라인을 설정하여 Grafana 대시보드를 Git 저장소와 동기화하는 방법을 보여 줍니다. Grafana Operator가 제공하는 Grafana Dashboard 사용자 지정 리소스를 사용하여 대시보드 설정을 선언적으로 관리합니다.</p>
+<h2 id="prerequisites">사전 요구 사항<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<p>시작하기 전에 다음을 갖추었는지 확인하세요.</p>
+<ul>
+<li>기존 Grafana Cloud 스택</li>
+<li>Grafana Operator가 설치된 Kubernetes 클러스터(<a href="https://grafana.com/docs/grafana-cloud/as-code/grafana-operator/#installing-the-grafana-operator">Grafana Operator 설치</a> 참고)</li>
+<li>Kubernetes 클러스터에 설치된 ArgoCD. <a href="https://argo-cd.readthedocs.io/en/stable/getting_started/">ArgoCD 설치 가이드</a>를 참고하세요.</li>
+<li>대시보드 설정을 저장할 Git 저장소</li>
+</ul>
+<h2 id="set-up-your-git-repository">Git 저장소 설정하기<a class="anchor" href="#set-up-your-git-repository" aria-label="이 절의 링크">#</a></h2>
+<p>저장소에 Grafana와 대시보드 설정을 정리할 디렉터리 구조를 생성합니다. 이 튜토리얼에서는 <code>grafana</code>라는 폴더를 생성합니다.</p>
+<h2 id="set-up-the-grafana-operator">Grafana Operator 설정하기<a class="anchor" href="#set-up-the-grafana-operator" aria-label="이 절의 링크">#</a></h2>
+<p>Grafana Operator를 사용하면 Grafana 사용자 지정 리소스(CR)로 Grafana 인스턴스에 인증할 수 있습니다.</p>
+<h3 id="create-the-grafana-api-token-secret">Grafana API 토큰 시크릿 생성하기<a class="anchor" href="#create-the-grafana-api-token-secret" aria-label="이 절의 링크">#</a></h3>
+<p>Grafana API 토큰을 시크릿에 저장합니다. Git 저장소의 <code>grafana</code> 폴더에 <code>grafana-token.yml</code> 파일을 생성합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Secret</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">grafana-cloud-credentials</span>
+<span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="s">'&lt;GRAFANA_OPERATOR_NAMESPACE&gt;'</span>
+<span class="nt">stringData</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">GRAFANA_CLOUD_INSTANCE_TOKEN</span><span class="p">:</span><span class="w"> </span><span class="s">'&lt;GRAFANA_API_KEY&gt;'</span>
+<span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Opaque</span>
+</code></pre></div>
+<p>자리 표시자를 자신의 값으로 바꿉니다.</p>
+<ul>
+<li><em><code>&lt;GRAFANA_API_KEY&gt;</code></em>: Grafana 인스턴스의 API 키입니다. API 키를 생성하려면 <a href="../../administration/service-accounts/migrate-api-keys.html">Grafana API 키 문서</a>를 참고하세요.</li>
+<li><em><code>&lt;GRAFANA_OPERATOR_NAMESPACE&gt;</code></em>: Kubernetes 클러스터에서 <code>grafana-operator</code>가 배포된 네임스페이스입니다.</li>
+</ul>
+<h3 id="configure-the-grafana-custom-resource">Grafana 사용자 지정 리소스 설정하기<a class="anchor" href="#configure-the-grafana-custom-resource" aria-label="이 절의 링크">#</a></h3>
+<p>Grafana Cloud 인스턴스에 대한 연결을 설정합니다. Git 저장소의 <code>grafana</code> 폴더에 <code>grafana-cloud.yml</code> 파일을 생성합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">grafana.integreatly.org/v1beta1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Grafana</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">'&lt;GRAFANA_CLOUD_STACK_NAME&gt;'</span>
+<span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="s">'&lt;GRAFANA_OPERATOR_NAMESPACE&gt;'</span>
+<span class="w">  </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">dashboards</span><span class="p">:</span><span class="w"> </span><span class="s">'&lt;GRAFANA_CLOUD_STACK_NAME&gt;'</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">external</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://&lt;GRAFANA_CLOUD_STACK_NAME&gt;.grafana.net/</span>
+<span class="w">    </span><span class="nt">apiKey</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">grafana-cloud-credentials</span>
+<span class="w">      </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">GRAFANA_CLOUD_INSTANCE_TOKEN</span>
+</code></pre></div>
+<p>자리 표시자를 자신의 값으로 바꿉니다.</p>
+<ul>
+<li><em><code>&lt;GRAFANA_CLOUD_STACK_NAME&gt;</code></em>: Grafana Cloud 스택의 이름입니다.</li>
+<li><em><code>&lt;GRAFANA_OPERATOR_NAMESPACE&gt;</code></em>: Kubernetes 클러스터에서 <code>grafana-operator</code>가 배포된 네임스페이스입니다.</li>
+</ul>
+<h2 id="add-dashboards-to-your-git-repository">Git 저장소에 대시보드 추가하기<a class="anchor" href="#add-dashboards-to-your-git-repository" aria-label="이 절의 링크">#</a></h2>
+<p><code>grafana</code> 디렉터리에 <code>dashboards</code>라는 하위 폴더를 생성합니다.</p>
+<p>이 가이드는 세 개의 별도 대시보드를 생성하는 방법을 보여 줍니다. 모든 대시보드 설정에서 자리 표시자를 자신의 값으로 바꿉니다.</p>
+<ul>
+<li><em><code>&lt;GRAFANA_CLOUD_STACK_NAME&gt;</code></em>: Grafana Cloud 스택의 이름입니다.</li>
+<li><em><code>&lt;GRAFANA_OPERATOR_NAMESPACE&gt;</code></em>: Kubernetes 클러스터에서 <code>grafana-operator</code>가 배포된 네임스페이스입니다.</li>
+</ul>
+<h3 id="create-a-simple-dashboard">간단한 대시보드 생성하기<a class="anchor" href="#create-a-simple-dashboard" aria-label="이 절의 링크">#</a></h3>
+<p><code>dashboards</code> 폴더 아래에 <code>simple-dashboard.yaml</code> 파일을 생성합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">grafana.integreatly.org/v1beta1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">GrafanaDashboard</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">grafanadashboard-sample</span>
+<span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="s">'&lt;GRAFANA_OPERATOR_NAMESPACE&gt;'</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">resyncPeriod</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30s</span>
+<span class="w">  </span><span class="nt">instanceSelector</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">matchLabels</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">dashboards</span><span class="p">:</span><span class="w"> </span><span class="s">'&lt;GRAFANA_CLOUD_STACK_NAME&gt;'</span>
+<span class="w">  </span><span class="nt">json</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">&gt;</span>
+<span class="w">    </span><span class="no">{</span>
+<span class="w">    </span><span class="no">"id": null,</span>
+<span class="w">    </span><span class="no">"title": "Simple Dashboard",</span>
+<span class="w">    </span><span class="no">"tags": [],</span>
+<span class="w">    </span><span class="no">"style": "dark",</span>
+<span class="w">    </span><span class="no">"timezone": "browser",</span>
+<span class="w">    </span><span class="no">"editable": true,</span>
+<span class="w">    </span><span class="no">"hideControls": false,</span>
+<span class="w">    </span><span class="no">"graphTooltip": 1,</span>
+<span class="w">    </span><span class="no">"panels": [],</span>
+<span class="w">    </span><span class="no">"time": {</span>
+<span class="w">        </span><span class="no">"from": "now-6h",</span>
+<span class="w">        </span><span class="no">"to": "now"</span>
+<span class="w">    </span><span class="no">},</span>
+<span class="w">    </span><span class="no">"timepicker": {</span>
+<span class="w">        </span><span class="no">"time_options": [],</span>
+<span class="w">        </span><span class="no">"refresh_intervals": []</span>
+<span class="w">    </span><span class="no">},</span>
+<span class="w">    </span><span class="no">"templating": {</span>
+<span class="w">        </span><span class="no">"list": []</span>
+<span class="w">    </span><span class="no">},</span>
+<span class="w">    </span><span class="no">"annotations": {</span>
+<span class="w">        </span><span class="no">"list": []</span>
+<span class="w">    </span><span class="no">},</span>
+<span class="w">    </span><span class="no">"refresh": "5s",</span>
+<span class="w">    </span><span class="no">"schemaVersion": 17,</span>
+<span class="w">    </span><span class="no">"version": 0,</span>
+<span class="w">    </span><span class="no">"links": []</span>
+<span class="w">    </span><span class="no">}</span>
+</code></pre></div>
+<h3 id="create-a-dashboard-from-configmap">ConfigMap에서 대시보드 생성하기<a class="anchor" href="#create-a-dashboard-from-configmap" aria-label="이 절의 링크">#</a></h3>
+<p><code>dashboards</code> 폴더 아래에 <code>dashboard-from-cm.yaml</code> 파일을 생성합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ConfigMap</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">dashboard-definition</span>
+<span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;GRAFANA_OPERATOR_NAMESPACE&gt;</span>
+<span class="nt">data</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">json</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">&gt;</span>
+<span class="w">    </span><span class="no">{</span>
+<span class="w">    </span><span class="no">"id": null,</span>
+<span class="w">    </span><span class="no">"title": "Simple Dashboard from ConfigMap",</span>
+<span class="w">    </span><span class="no">"tags": [],</span>
+<span class="w">    </span><span class="no">"style": "dark",</span>
+<span class="w">    </span><span class="no">"timezone": "browser",</span>
+<span class="w">    </span><span class="no">"editable": true,</span>
+<span class="w">    </span><span class="no">"hideControls": false,</span>
+<span class="w">    </span><span class="no">"graphTooltip": 1,</span>
+<span class="w">    </span><span class="no">"panels": [],</span>
+<span class="w">    </span><span class="no">"time": {</span>
+<span class="w">        </span><span class="no">"from": "now-6h",</span>
+<span class="w">        </span><span class="no">"to": "now"</span>
+<span class="w">    </span><span class="no">},</span>
+<span class="w">    </span><span class="no">"timepicker": {</span>
+<span class="w">        </span><span class="no">"time_options": [],</span>
+<span class="w">        </span><span class="no">"refresh_intervals": []</span>
+<span class="w">    </span><span class="no">},</span>
+<span class="w">    </span><span class="no">"templating": {</span>
+<span class="w">        </span><span class="no">"list": []</span>
+<span class="w">    </span><span class="no">},</span>
+<span class="w">    </span><span class="no">"annotations": {</span>
+<span class="w">        </span><span class="no">"list": []</span>
+<span class="w">    </span><span class="no">},</span>
+<span class="w">    </span><span class="no">"refresh": "5s",</span>
+<span class="w">    </span><span class="no">"schemaVersion": 17,</span>
+<span class="w">    </span><span class="no">"version": 0,</span>
+<span class="w">    </span><span class="no">"links": []</span>
+<span class="w">    </span><span class="no">}</span>
+<span class="nn">---</span>
+<span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">grafana.integreatly.org/v1beta1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">GrafanaDashboard</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">grafanadashboard-from-configmap</span>
+<span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="s">'&lt;GRAFANA_OPERATOR_NAMESPACE&gt;'</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">instanceSelector</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">matchLabels</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">dashboards</span><span class="p">:</span><span class="w"> </span><span class="s">'&lt;GRAFANA_CLOUD_STACK_NAME&gt;'</span>
+<span class="w">  </span><span class="nt">configMapRef</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">dashboard-definition</span>
+<span class="w">    </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">json</span>
+</code></pre></div>
+<h3 id="create-a-dashboard-from-grafanacom">Grafana.com에서 대시보드 생성하기<a class="anchor" href="#create-a-dashboard-from-grafanacom" aria-label="이 절의 링크">#</a></h3>
+<p><code>dashboards</code> 폴더 아래에 <code>dashboard-from-id.yaml</code> 파일을 생성합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">grafana.integreatly.org/v1beta1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">GrafanaDashboard</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">node-exporter-latest</span>
+<span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="s">'&lt;GRAFANA_OPERATOR_NAMESPACE&gt;'</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">instanceSelector</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">matchLabels</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">dashboards</span><span class="p">:</span><span class="w"> </span><span class="s">'&lt;GRAFANA_CLOUD_STACK_NAME&gt;'</span>
+<span class="w">  </span><span class="nt">grafanaCom</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1860</span>
+</code></pre></div>
+<h2 id="configure-argocd-to-sync-the-git-repository">Git 저장소를 동기화하도록 ArgoCD 설정하기<a class="anchor" href="#configure-argocd-to-sync-the-git-repository" aria-label="이 절의 링크">#</a></h2>
+<p>모든 변경 사항을 Git에 커밋한 후 ArgoCD 사용자 인터페이스에 로그인하거나 CLI를 사용합니다.</p>
+<h3 id="create-an-argocd-application">ArgoCD 애플리케이션 생성하기<a class="anchor" href="#create-an-argocd-application" aria-label="이 절의 링크">#</a></h3>
+<p><strong>UI 사용:</strong></p>
+<ol>
+<li><strong>New App</strong>으로 이동하여 Git 저장소 세부 정보와 <code>grafana</code> 폴더 경로로 양식을 작성합니다.</li>
+<li><strong>Directory Recurse</strong>를 활성화합니다.</li>
+<li>동기화 정책을 <strong>Automatic</strong>으로 설정합니다.</li>
+</ol>
+<p><strong>CLI 사용:</strong></p>
+<p><code>argo-application.yaml</code>이라는 애플리케이션 매니페스트를 준비합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">argoproj.io/v1alpha1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Application</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Grafana</span>
+<span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="s">'&lt;ARGOCD_NAMESPACE&gt;'</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">destination</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">''</span>
+<span class="w">    </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="s">''</span>
+<span class="w">    </span><span class="nt">server</span><span class="p">:</span><span class="w"> </span><span class="s">'https://kubernetes.default.svc'</span>
+<span class="w">  </span><span class="nt">source</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="s">'&lt;PATH_TO_GRAFANA_FOLDER&gt;'</span>
+<span class="w">    </span><span class="nt">repoURL</span><span class="p">:</span><span class="w"> </span><span class="s">'&lt;GIT_REPO_URL&gt;'</span>
+<span class="w">    </span><span class="nt">targetRevision</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">HEAD</span>
+<span class="w">    </span><span class="nt">directory</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">recurse</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">  </span><span class="nt">sources</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span>
+<span class="w">  </span><span class="nt">project</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">default</span>
+<span class="w">  </span><span class="nt">syncPolicy</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">automated</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">prune</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">      </span><span class="nt">selfHeal</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">syncOptions</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">CreateNamespace=true</span>
+<span class="w">    </span><span class="nt">retry</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">limit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="w">    </span><span class="nt">backoff</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">duration</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5s</span>
+<span class="w">      </span><span class="nt">maxDuration</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3m0s</span>
+<span class="w">      </span><span class="nt">factor</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+</code></pre></div>
+<p>자리 표시자를 자신의 값으로 바꿉니다.</p>
+<ul>
+<li><em><code>&lt;GIT_REPO_URL&gt;</code></em>: Git 저장소의 URL입니다.</li>
+<li><em><code>&lt;PATH_TO_GRAFANA_FOLDER&gt;</code></em>: 저장소의 <code>grafana</code> 폴더 경로입니다.</li>
+<li><em><code>&lt;ARGOCD_NAMESPACE&gt;</code></em>: Kubernetes 클러스터에서 ArgoCD가 배포된 네임스페이스입니다.</li>
+</ul>
+<p>ArgoCD에서 애플리케이션을 생성합니다.</p>
+<div class="language-sh highlight"><pre><span></span><code>kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>argo-application.yaml
+</code></pre></div>
+<h2 id="verify-sync-status-in-argocd">ArgoCD에서 동기화 상태 확인하기<a class="anchor" href="#verify-sync-status-in-argocd" aria-label="이 절의 링크">#</a></h2>
+<ol>
+<li>새로 생성한 ArgoCD 애플리케이션을 모니터링하여 대시보드 설정이 성공적으로 동기화되는지 확인합니다.</li>
+<li>ArgoCD 대시보드를 방문하여 동기화 상태를 확인합니다. 성공했다면 Grafana 대시보드가 Git 저장소의 설정에 맞게 최신 상태여야 합니다.</li>
+</ol>
+<h2 id="update-your-dashboards">대시보드 업데이트하기<a class="anchor" href="#update-your-dashboards" aria-label="이 절의 링크">#</a></h2>
+<p>기존 대시보드를 업데이트하는 방법은 다음과 같습니다.</p>
+<ol>
+<li>Git 저장소에서 대시보드 JSON 설정을 변경합니다.</li>
+<li>변경 사항을 커밋하고 푸시합니다.</li>
+<li>ArgoCD가 업데이트를 감지하고 변경 사항을 사용자 지정 리소스에 동기화합니다.</li>
+<li>그러면 Grafana Operator가 변경 사항을 Grafana 인스턴스에 동기화합니다.</li>
+</ol>
+<h3 id="validate-your-dashboard-updates">대시보드 업데이트 검증하기<a class="anchor" href="#validate-your-dashboard-updates" aria-label="이 절의 링크">#</a></h3>
+<p>Grafana 대시보드에 로그인하여 변경 사항이 적용되었는지 확인합니다. 대시보드 업데이트가 Grafana UI에 반영되어 있어야 합니다.</p>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<p>ArgoCD와 Grafana Operator를 사용하여 Grafana 대시보드를 관리하는 GitOps 워크플로를 성공적으로 설정했습니다. 이제 대시보드의 버전이 관리되고 환경 전반에 일관되게 배포할 수 있습니다. 이 방식은 관측 가능성 대시보드를 관리하고 운영을 확장하는 안정적이고 감사 가능한 방법을 제공합니다.</p>
+<p>Grafana Operator로 Grafana를 관리하는 방법을 더 알아보려면 다음을 참고하세요.</p>
+<ul>
+<li><a href="https://grafana.github.io/grafana-operator/docs/">Grafana Operator 문서</a></li>
+<li><a href="../../administration/provisioning/index.html#dashboards">Grafana 대시보드 프로비저닝</a></li>
+<li><a href="https://argo-cd.readthedocs.io/en/stable/user-guide/best_practices/">ArgoCD 모범 사례</a></li>
+</ul>
+<h3 id="additional-considerations">추가 고려 사항<a class="anchor" href="#additional-considerations" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li>ArgoCD로 Grafana Operator의 Helm 차트를 설치하여 GitOps로 구성을 관리할 수 있습니다.</li>
+<li>Grafana 폴더와 기타 리소스에도 비슷한 구성을 따를 수 있습니다.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://grafana.com/docs/grafana/latest/as-code/grafana-operator/manage-dashboards-argocd/" rel="noopener">https://grafana.com/docs/grafana/latest/as-code/grafana-operator/manage-dashboards-argocd/</a><br>라이선스: AGPL-3.0 (<a href="../../../grafana/LICENSE.txt">전문</a>, <a href="../../../grafana/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#prerequisites">사전 요구 사항</a><a class="h2" href="#set-up-your-git-repository">Git 저장소 설정하기</a><a class="h2" href="#set-up-the-grafana-operator">Grafana Operator 설정하기</a><a class="h3" href="#create-the-grafana-api-token-secret">Grafana API 토큰 시크릿 생성하기</a><a class="h3" href="#configure-the-grafana-custom-resource">Grafana 사용자 지정 리소스 설정하기</a><a class="h2" href="#add-dashboards-to-your-git-repository">Git 저장소에 대시보드 추가하기</a><a class="h3" href="#create-a-simple-dashboard">간단한 대시보드 생성하기</a><a class="h3" href="#create-a-dashboard-from-configmap">ConfigMap에서 대시보드 생성하기</a><a class="h3" href="#create-a-dashboard-from-grafanacom">Grafana.com에서 대시보드 생성하기</a><a class="h2" href="#configure-argocd-to-sync-the-git-repository">Git 저장소를 동기화하도록 ArgoCD 설정하기</a><a class="h3" href="#create-an-argocd-application">ArgoCD 애플리케이션 생성하기</a><a class="h2" href="#verify-sync-status-in-argocd">ArgoCD에서 동기화 상태 확인하기</a><a class="h2" href="#update-your-dashboards">대시보드 업데이트하기</a><a class="h3" href="#validate-your-dashboard-updates">대시보드 업데이트 검증하기</a><a class="h2" href="#next-steps">다음 단계</a><a class="h3" href="#additional-considerations">추가 고려 사항</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

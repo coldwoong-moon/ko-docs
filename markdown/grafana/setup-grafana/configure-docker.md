@@ -97,9 +97,9 @@ main 브랜치가 성공적으로 빌드될 때마다 `grafana/grafana:main`과 
 
 ## 기본 경로
 
-Grafana에는 운영 체제나 환경(예: 가상 머신, Docker, Kubernetes 등)과 관계없이 버전 간에 동일하게 유지되는 기본 설정 매개변수가 있습니다. 모든 기본 설정을 보려면 [Grafana 구성하기](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/) 문서를 참고하세요.
+Grafana에는 운영 체제나 환경(예: 가상 머신, Docker, Kubernetes 등)과 관계없이 버전 간에 동일하게 유지되는 기본 설정 매개변수가 있습니다. 모든 기본 설정을 보려면 [Grafana 구성하기](configure-grafana/index.md) 문서를 참고하세요.
 
-Grafana Docker 컨테이너를 시작하면 다음 설정이 기본적으로 지정됩니다. Docker에서 실행할 때는 `conf/grafana.ini` 파일을 편집하여 설정을 변경할 수 없습니다. 대신 [환경 변수](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#override-configuration-with-environment-variables)를 사용하여 설정을 수정할 수 있습니다.
+Grafana Docker 컨테이너를 시작하면 다음 설정이 기본적으로 지정됩니다. Docker에서 실행할 때는 `conf/grafana.ini` 파일을 편집하여 설정을 변경할 수 없습니다. 대신 [환경 변수](configure-grafana/index.md#override-configuration-with-environment-variables)를 사용하여 설정을 수정할 수 있습니다.
 
 | 설정 | 기본값 |
 | --------------------- | ------------------------- |
@@ -198,7 +198,7 @@ docker run -d -p 3000:3000 --name=grafana grafana-custom
 
 ## 로깅
 
-기본적으로 Docker 컨테이너 로그는 Docker 커뮤니티의 일반적인 관행대로 `STDOUT`으로 전달됩니다. `console`, `file`, `syslog` 같은 다른 [로그 모드](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#mode)를 설정하여 이를 변경할 수 있습니다. 공백으로 구분하여 하나 이상의 모드를 사용할 수 있습니다(예: `console file`). 기본적으로 `console`과 `file` 모드가 모두 활성화되어 있습니다.
+기본적으로 Docker 컨테이너 로그는 Docker 커뮤니티의 일반적인 관행대로 `STDOUT`으로 전달됩니다. `console`, `file`, `syslog` 같은 다른 [로그 모드](configure-grafana/index.md#mode)를 설정하여 이를 변경할 수 있습니다. 공백으로 구분하여 하나 이상의 모드를 사용할 수 있습니다(예: `console file`). 기본적으로 `console`과 `file` 모드가 모두 활성화되어 있습니다.
 
 예:
 
@@ -224,7 +224,7 @@ docker run -p 3000:3000 -e "GF_LOG_MODE=console file" grafana/grafana-enterprise
 
 ### AWS CloudWatch용 Docker secrets 자격 증명 설정하기
 
-Grafana에는 [Amazon CloudWatch 데이터 소스](https://grafana.com/docs/grafana/latest/datasources/aws-cloudwatch/)에 대한 내장 지원이 포함되어 있습니다. 데이터 소스를 설정하려면 AWS ID-Key, 시크릿 접근 키, 리전 같은 정보를 제공해야 합니다. 이 정보를 제공하는 방법으로 Docker secrets를 사용할 수 있습니다.
+Grafana에는 [Amazon CloudWatch 데이터 소스](../datasources/aws-cloudwatch/index.md)에 대한 내장 지원이 포함되어 있습니다. 데이터 소스를 설정하려면 AWS ID-Key, 시크릿 접근 키, 리전 같은 정보를 제공해야 합니다. 이 정보를 제공하는 방법으로 Docker secrets를 사용할 수 있습니다.
 
 예:
 
@@ -298,7 +298,7 @@ AWS_default_REGION=us-east-1
 
 기본적으로 Grafana 로그 수준은 `INFO`로 설정되어 있지만 문제를 재현하려는 경우 로그 수준을 `DEBUG` 모드로 높일 수 있습니다.
 
-로깅에 대한 자세한 내용은 [로그](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#log)를 참고하세요.
+로깅에 대한 자세한 내용은 [로그](configure-grafana/index.md#log)를 참고하세요.
 
 ### Docker run(CLI) 명령을 사용하여 로그 수준 높이기
 

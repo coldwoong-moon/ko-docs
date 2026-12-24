@@ -19,9 +19,9 @@ Grafana에서는 경보 규칙을 대시보드 패널에 연결할 수 있습니
 1. 기존 대시보드를 선택한 다음 선택한 대시보드에서 패널을 선택합니다.
 1. 경보 규칙 설정을 완료하고 **Save rule**을 클릭하여 경보 규칙을 시작합니다.
 
-그러면 [패널에서 경보 상태를 볼](https://grafana.com/docs/grafana/latest/alerting/monitor-status/view-alert-state/#view-alert-state-on-panels) 수 있습니다.
+그러면 [패널에서 경보 상태를 볼](../monitor-status/view-alert-state.md#view-alert-state-on-panels) 수 있습니다.
 
-기본적으로 알림 메시지에는 대시보드 패널에 대한 링크가 포함됩니다. 또한 [알림에 패널 스크린샷 표시를 활성화](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/template-notifications/images-in-notifications/)할 수 있습니다.
+기본적으로 알림 메시지에는 대시보드 패널에 대한 링크가 포함됩니다. 또한 [알림에 패널 스크린샷 표시를 활성화](../configure-notifications/template-notifications/images-in-notifications.md)할 수 있습니다.
 
 [그림: 경보 상태와 상태 변화를 표시하는 패널](https://grafana.com/media/docs/alerting/panel-displays-alert-state.png)
 
@@ -37,9 +37,9 @@ Grafana에서는 경보 규칙을 대시보드 패널에 연결할 수 있습니
     - 패널 쿼리를 사용하여 경보 규칙 쿼리를 설정합니다.
 1. 경보 규칙 설정을 완료하고 **Save rule**을 클릭하여 경보 규칙을 시작합니다.
 
-그러면 [패널에서 경보 상태를 볼](https://grafana.com/docs/grafana/latest/alerting/monitor-status/view-alert-state/#view-alert-state-on-panels) 수 있습니다.
+그러면 [패널에서 경보 상태를 볼](../monitor-status/view-alert-state.md#view-alert-state-on-panels) 수 있습니다.
 
-기본적으로 알림 메시지에는 대시보드 패널에 대한 링크가 포함됩니다. 또한 [알림에 패널 스크린샷 표시를 활성화](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/template-notifications/images-in-notifications/)할 수 있습니다.
+기본적으로 알림 메시지에는 대시보드 패널에 대한 링크가 포함됩니다. 또한 [알림에 패널 스크린샷 표시를 활성화](../configure-notifications/template-notifications/images-in-notifications.md)할 수 있습니다.
 
 !!! note
 

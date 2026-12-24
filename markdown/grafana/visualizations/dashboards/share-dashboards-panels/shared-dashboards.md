@@ -10,7 +10,7 @@
 
 대시보드를 변경했다면 공유하기 전에 변경 사항을 저장했는지 확인하세요.
 
-공개 대시보드를 만들려면 Admin이거나, `dashboards.public:write` 권한 또는 `fixed:dashboards.public:write` [RBAC 역할](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/access-control/rbac-fixed-basic-role-definitions/#fixed-role-definitions)이 있어야 합니다.
+공개 대시보드를 만들려면 Admin이거나, `dashboards.public:write` 권한 또는 `fixed:dashboards.public:write` [RBAC 역할](../../../administration/roles-and-permissions/access-control/rbac-fixed-basic-role-definitions/index.md#fixed-role-definitions)이 있어야 합니다.
 
 !!! warning
 
@@ -265,4 +265,4 @@ Grafana 사용자에게 상위 대시보드에 대한 읽기 권한이 있으면
 
 ## 사용자 지정 브랜딩
 
-Grafana Enterprise 고객은 사용자 지정 브랜딩을 사용하여 외부 공유 대시보드 바닥글의 모양을 변경할 수 있습니다. 자세한 내용은 [사용자 지정 브랜딩](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/configure-custom-branding/)을 참고하세요.
+Grafana Enterprise 고객은 사용자 지정 브랜딩을 사용하여 외부 공유 대시보드 바닥글의 모양을 변경할 수 있습니다. 자세한 내용은 [사용자 지정 브랜딩](../../../setup-grafana/configure-grafana/configure-custom-branding/index.md)을 참고하세요.

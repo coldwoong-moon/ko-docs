@@ -51,7 +51,7 @@
     - [Interval](add-template-variables.md#add-an-interval-variable)
     - [Switch](add-template-variables.md#add-a-switch-variable)
 
-대시보드 간 변수를 코드로 프로비저닝하려면 [Terraform을 사용하여 대시보드 간 변수 프로비저닝하기](https://grafana.com/docs/grafana/latest/as-code/terraform/grafana-resources/terraform-cross-dashboard-variables/)를 참고하세요.
+대시보드 간 변수를 코드로 프로비저닝하려면 [Terraform을 사용하여 대시보드 간 변수 프로비저닝하기](../../../as-code/terraform/grafana-resources/terraform-cross-dashboard-variables.md)를 참고하세요.
 
 ## 대시보드에 대시보드 간 변수 추가하기
 

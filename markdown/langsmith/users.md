@@ -8,7 +8,7 @@ LangSmith에서 사용자는 트레이스에서 애플리케이션이 서비스�
 
 !!! note
 
-    이 페이지의 사용자 기능은 [베타](https://docs.langchain.com/langsmith/release-stages)이며 [LangSmith Cloud](https://docs.langchain.com/langsmith/cloud)에서 사용할 수 있습니다. [셀프 호스팅](self-hosted.md) LangSmith나 [BYOC](https://docs.langchain.com/langsmith/byoc) 배포에서는 사용할 수 없으며, 이 경우 `user_id`는 일반 메타데이터로 저장됩니다.
+    이 페이지의 사용자 기능은 [베타](release-stages.md)이며 [LangSmith Cloud](cloud.md)에서 사용할 수 있습니다. [셀프 호스팅](self-hosted.md) LangSmith나 [BYOC](byoc.md) 배포에서는 사용할 수 없으며, 이 경우 `user_id`는 일반 메타데이터로 저장됩니다.
 
 !!! note
 

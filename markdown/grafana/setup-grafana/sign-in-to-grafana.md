@@ -12,7 +12,7 @@
 
 Grafana에 처음 로그인하려면 다음 단계를 따르세요.
 
-1. 웹 브라우저를 열고 [Grafana 설정 파일](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/)에 지정된 루트 URL로 이동합니다.
+1. 웹 브라우저를 열고 [Grafana 설정 파일](configure-grafana/index.md)에 지정된 루트 URL로 이동합니다.
 
     Grafana를 다르게 설정하지 않았다면 기본적으로 `http://localhost:3000`을 사용하도록 설정되어 있습니다.
 

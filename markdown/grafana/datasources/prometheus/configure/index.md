@@ -100,9 +100,9 @@ Prometheus 데이터 소스에는 세 가지 인증 옵션이 있습니다.
 
 ### 경보
 
-- **Manage alerts via Alerting UI** - 기본적으로 켜져 있습니다. 이 데이터 소스에 대해 [Grafana Alerting의 데이터 소스 관리형 규칙](../../../alerting/fundamentals/alert-rules/index.md)을 활성화합니다. `Mimir`의 경우 데이터 소스 관리형 규칙과 경보를 관리할 수 있게 합니다. `Prometheus`의 경우 데이터 소스 관리형으로 표시되는 기존 규칙과 경보를 보는 것만 지원합니다. `grafana.ini` 설정 파일에서 [`default_manage_alerts_ui_toggle`](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#default_manage_alerts_ui_toggle) 옵션을 설정하여 변경합니다.
+- **Manage alerts via Alerting UI** - 기본적으로 켜져 있습니다. 이 데이터 소스에 대해 [Grafana Alerting의 데이터 소스 관리형 규칙](../../../alerting/fundamentals/alert-rules/index.md)을 활성화합니다. `Mimir`의 경우 데이터 소스 관리형 규칙과 경보를 관리할 수 있게 합니다. `Prometheus`의 경우 데이터 소스 관리형으로 표시되는 기존 규칙과 경보를 보는 것만 지원합니다. `grafana.ini` 설정 파일에서 [`default_manage_alerts_ui_toggle`](../../../setup-grafana/configure-grafana/index.md#default_manage_alerts_ui_toggle) 옵션을 설정하여 변경합니다.
 
-- **Allow as recording rules target** - 기본적으로 켜져 있습니다. 이 데이터 소스를 [Grafana 관리형 기록 규칙](../../../alerting/alerting-rules/create-recording-rules/create-grafana-managed-recording-rules.md)을 쓰는 대상으로 선택할 수 있게 합니다. 활성화하면 기록 규칙을 만들거나 가져올 때 대상 데이터 소스 목록에 이 데이터 소스가 나타납니다. `grafana.ini` 설정 파일에서 [`default_allow_recording_rules_target_alerts_ui_toggle`](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#default_allow_recording_rules_target_alerts_ui_toggle) 옵션을 설정하여 변경합니다.
+- **Allow as recording rules target** - 기본적으로 켜져 있습니다. 이 데이터 소스를 [Grafana 관리형 기록 규칙](../../../alerting/alerting-rules/create-recording-rules/create-grafana-managed-recording-rules.md)을 쓰는 대상으로 선택할 수 있게 합니다. 활성화하면 기록 규칙을 만들거나 가져올 때 대상 데이터 소스 목록에 이 데이터 소스가 나타납니다. `grafana.ini` 설정 파일에서 [`default_allow_recording_rules_target_alerts_ui_toggle`](../../../setup-grafana/configure-grafana/index.md#default_allow_recording_rules_target_alerts_ui_toggle) 옵션을 설정하여 변경합니다.
 
 ### 간격 동작
 
@@ -294,9 +294,9 @@ resource "grafana_data_source" "prometheus_auth" {
 
     핵심 Prometheus 데이터 소스의 Azure AD 인증은 Grafana 13에서 **사용 중단**되었습니다. 이 방법을 사용하는 데이터 소스는 시작 시 전용 [Azure Monitor Managed Service for Prometheus](https://grafana.com/grafana/plugins/grafana-azureprometheus-datasource/) 플러그인으로 자동 마이그레이션됩니다. 마이그레이션에 대한 자세한 내용은 [Azure 인증(사용 중단)](azure-authentication.md)을 참고하세요.
 
-핵심 Prometheus 데이터 소스에서 여전히 Azure AD 인증을 설정해야 하는 경우(예: 이전 Grafana 버전) [Azure Active Directory(AD) 인증 설정하기](https://grafana.com/docs/grafana/latest/datasources/azure-monitor/#configure-azure-active-directory-ad-authentication)를 참고하세요.
+핵심 Prometheus 데이터 소스에서 여전히 Azure AD 인증을 설정해야 하는 경우(예: 이전 Grafana 버전) [Azure Active Directory(AD) 인증 설정하기](../../azure-monitor/index.md#configure-azure-active-directory-ad-authentication)를 참고하세요.
 
-Grafana Enterprise 또는 자체 관리형 OSS에서는 `.ini` 설정 파일을 업데이트합니다. `.ini` 파일의 위치를 찾으려면 [설정 파일 위치](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#configuration-file-location)를 참고하세요.
+Grafana Enterprise 또는 자체 관리형 OSS에서는 `.ini` 설정 파일을 업데이트합니다. `.ini` 파일의 위치를 찾으려면 [설정 파일 위치](../../../setup-grafana/configure-grafana/index.md#configuration-file-location)를 참고하세요.
 
 **[auth]** 섹션에 다음 설정을 추가합니다.
 

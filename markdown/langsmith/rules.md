@@ -17,7 +17,7 @@ LLM 애플리케이션의 프로덕션 로그를 직접 살펴보고 처리할 �
 
 !!! note
 
-    규칙에 보존 연장이 켜져 있으면 자동화 규칙은 일치하는 트레이스를 [확장 데이터 보존](usage-and-billing.md#data-retention-auto-upgrades)으로 업그레이드할 수 있습니다. 이렇게 하면 자동화 기준을 충족하는 트레이스(보통 분석에 가장 가치 있는 트레이스)가 조사를 위해 보존됩니다. [조직 또는 워크스페이스의 보존 제한](https://docs.langchain.com/langsmith/data-purging-compliance#disable-extended-trace-retention)은 저장된 규칙 설정을 바꾸지 않고 이 설정보다 우선합니다. 작업 유형마다 기본값이 다르므로 자세한 내용은 [작업 수준의 보존 설정](#configure-retention-for-rule-actions)을 참고하세요. 전체 보존 모델은 [데이터 보존 자동 업그레이드](usage-and-billing.md#data-retention-auto-upgrades)를 참고하세요.
+    규칙에 보존 연장이 켜져 있으면 자동화 규칙은 일치하는 트레이스를 [확장 데이터 보존](usage-and-billing.md#data-retention-auto-upgrades)으로 업그레이드할 수 있습니다. 이렇게 하면 자동화 기준을 충족하는 트레이스(보통 분석에 가장 가치 있는 트레이스)가 조사를 위해 보존됩니다. [조직 또는 워크스페이스의 보존 제한](data-purging-compliance.md#disable-extended-trace-retention)은 저장된 규칙 설정을 바꾸지 않고 이 설정보다 우선합니다. 작업 유형마다 기본값이 다르므로 자세한 내용은 [작업 수준의 보존 설정](#configure-retention-for-rule-actions)을 참고하세요. 전체 보존 모델은 [데이터 보존 자동 업그레이드](usage-and-billing.md#data-retention-auto-upgrades)를 참고하세요.
 
 ## 자동화 규칙이 실행되는 방식
 
@@ -137,7 +137,7 @@ LLM 애플리케이션의 프로덕션 로그를 직접 살펴보고 처리할 �
 
 스레드 규칙에서 토글을 켜면 일치하는 스레드의 모든 트레이스를 업그레이드합니다. 자세한 내용은 [스레드의 데이터 보존 연장하기](#extend-data-retention-for-a-thread)를 참고하세요.
 
-조직이나 워크스페이스가 [확장 트레이스 보존을 비활성화](https://docs.langchain.com/langsmith/data-purging-compliance#disable-extended-trace-retention)하면 어떤 작업도 트레이스를 업그레이드하지 않으며, 저장된 토글은 그대로 유지됩니다. 제한이 활성화되어 있는 동안에는 UI에서 **Extend Data Retention** 작업이 있는 새 규칙을 만들 수 없습니다.
+조직이나 워크스페이스가 [확장 트레이스 보존을 비활성화](data-purging-compliance.md#disable-extended-trace-retention)하면 어떤 작업도 트레이스를 업그레이드하지 않으며, 저장된 토글은 그대로 유지됩니다. 제한이 활성화되어 있는 동안에는 UI에서 **Extend Data Retention** 작업이 있는 새 규칙을 만들 수 없습니다.
 
 ## 자동화의 로그 보기
 

@@ -18,15 +18,15 @@ Agent Server는 프레임워크에 구애받지 않습니다. 다음으로 만�
 
     LangGraph CLI와 앱 템플릿을 사용해 애플리케이션을 LangSmith에 배포합니다.
 
-- **[Google ADK](https://docs.langchain.com/langsmith/deploy-google-adk)**
+- **[Google ADK](deploy-google-adk.md)**
 
     `deployments-wrap-sdk` 패키지를 사용해 Google Agent Development Kit(ADK) 에이전트를 LangGraph로 배포합니다.
 
-- **[다른 프레임워크](https://docs.langchain.com/langsmith/deploy-other-frameworks)**
+- **[다른 프레임워크](deploy-other-frameworks.md)**
 
     Functional API 또는 `deployments-wrap-sdk`로 Claude Agent SDK, Strands, CrewAI, AutoGen 및 기타 에이전트 프레임워크를 배포합니다.
 
-- **[Deep Agents를 배포하려고 하시나요?](https://docs.langchain.com/langsmith/python/managed-agents-overview)**
+- **[Deep Agents를 배포하려고 하시나요?](managed-agents-overview.md)**
 
     코드 우선 Deep Agents를 배포하기 위한 관리형 런타임인 LangSmith Managed Agents를 사용하세요.
 
@@ -42,7 +42,7 @@ Agent Server는 프레임워크에 구애받지 않습니다. 다음으로 만�
 
     셀프 호스팅 LangSmith와 함께 자체 Kubernetes 클러스터에서 LangSmith Agent Server 컨트롤 플레인과 Agent Server를 실행합니다. Agent Server 호스팅이 활성화된 [Enterprise 플랜](https://www.langchain.com/pricing)이 필요합니다.
 
-- **[하이브리드](https://docs.langchain.com/langsmith/hybrid)**
+- **[하이브리드](hybrid.md)**
 
     LangChain이 관리하는 컨트롤 플레인과, 자체 인프라에 있는 Agent Server 및 그 데이터 플레인으로 구성됩니다. 트레이스는 LangSmith Cloud 또는 셀프 호스팅 LangSmith로 흐릅니다.
 
@@ -53,7 +53,7 @@ Agent Server는 프레임워크에 구애받지 않습니다. 다음으로 만�
 ## 일반적인 구성
 
 - **에이전트를 위한 관리형 호스팅.** [Cloud](deploy-to-cloud-overview.md)의 LangSmith Agent Server입니다. LangChain이 컨트롤 플레인, 데이터 플레인, 데이터베이스를 호스팅합니다. LangSmith Cloud와 함께 사용합니다.
-- **에이전트는 자체 VPC에, 컨트롤 플레인은 관리형으로.** [하이브리드](https://docs.langchain.com/langsmith/hybrid) 방식의 LangSmith Agent Server입니다. LangChain이 컨트롤 플레인을 호스팅하고, 사용자가 Agent Server와 그 데이터 플레인을 호스팅합니다. LangSmith Cloud 또는 셀프 호스팅 LangSmith와 함께 사용합니다.
+- **에이전트는 자체 VPC에, 컨트롤 플레인은 관리형으로.** [하이브리드](hybrid.md) 방식의 LangSmith Agent Server입니다. LangChain이 컨트롤 플레인을 호스팅하고, 사용자가 Agent Server와 그 데이터 플레인을 호스팅합니다. LangSmith Cloud 또는 셀프 호스팅 LangSmith와 함께 사용합니다.
 - **완전한 데이터 레지던시 또는 에어갭 환경.** [셀프 호스팅 Agent Server 호스팅](deploy-with-control-plane.md)입니다. 셀프 호스팅 LangSmith와 함께 자체 인프라에서 컨트롤 플레인과 Agent Server를 호스팅합니다.
 - **에이전트 런타임만, 컨트롤 플레인 없이.** [독립 실행형 Agent Server](deploy-standalone-server.md)입니다. 컨트롤 플레인 없이 Docker나 Kubernetes로 Agent Server 컨테이너를 실행하며, 선택적으로 LangSmith Cloud나 셀프 호스팅으로 트레이스를 보냅니다.
 
@@ -81,7 +81,7 @@ LangSmith Cloud의 Agent Server는 각 Agent Server가 요청하는 컴퓨팅과
 
     배포된 그래프를 로컬에서 컴파일한 그래프처럼 클라이언트 코드에서 호출합니다.
 
-- **[Engine으로 실패 찾고 고치기](https://docs.langchain.com/langsmith/engine)**
+- **[Engine으로 실패 찾고 고치기](engine.md)**
 
     에이전트가 프로덕션에서 실행되면 LangSmith Engine을 사용해 트레이스에서 반복되는 실패를 감지하고, 근본 원인을 진단하고, 해결하세요.
 
@@ -89,6 +89,6 @@ LangSmith Cloud의 Agent Server는 각 Agent Server가 요청하는 컴퓨팅과
 
 채팅 UI가 있는 LangChain.js 에이전트를 출시하세요. Vite 예제는 별도의 Vite + React UI 뒤에서 LangSmith Agent Server로 에이전트를 실행합니다.
 
-- **[풀스택 웹 앱](https://docs.langchain.com/langsmith/deploy-vite-langsmith)**
+- **[풀스택 웹 앱](deploy-vite-langsmith.md)**
 
     LangChain.js 채팅 앱을 출시합니다. LangSmith Agent Server를 Vite + React UI와 결합합니다.

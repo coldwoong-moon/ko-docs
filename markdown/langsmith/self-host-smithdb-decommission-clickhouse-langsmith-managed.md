@@ -4,7 +4,7 @@
 
 LangChain 지원팀과 함께 LangSmith 관리형 ClickHouse 서비스를 해체합니다. 지원팀은 롤백을 위해 서비스를 계속 실행한 다음 삭제합니다.
 
-[LangSmith 관리형 ClickHouse](https://docs.langchain.com/langsmith/langsmith-managed-clickhouse) 서비스는 LangChain이 운영하므로 LangChain 지원팀과 함께 해체합니다. 혼자서는 완료할 수 없습니다. LangChain이 언제 ClickHouse를 비활성화해도 되는지 확인해 주고 롤백 기간에 서비스를 계속 실행합니다. 그 뒤 LangChain이 서비스를 삭제합니다. 클러스터 내부 ClickHouse나 직접 관리하는 외부 ClickHouse는 [ClickHouse 배포 식별하기](https://docs.langchain.com/langsmith/self-host-smithdb-decommission-clickhouse#identify-your-clickhouse-deployment)를 참고하세요.
+[LangSmith 관리형 ClickHouse](langsmith-managed-clickhouse.md) 서비스는 LangChain이 운영하므로 LangChain 지원팀과 함께 해체합니다. 혼자서는 완료할 수 없습니다. LangChain이 언제 ClickHouse를 비활성화해도 되는지 확인해 주고 롤백 기간에 서비스를 계속 실행합니다. 그 뒤 LangChain이 서비스를 삭제합니다. 클러스터 내부 ClickHouse나 직접 관리하는 외부 ClickHouse는 [ClickHouse 배포 식별하기](https://docs.langchain.com/langsmith/self-host-smithdb-decommission-clickhouse#identify-your-clickhouse-deployment)를 참고하세요.
 
 ## 역할 분담
 

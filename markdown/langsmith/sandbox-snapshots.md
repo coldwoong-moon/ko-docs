@@ -30,7 +30,7 @@
 | 셸 및 파일 유틸리티 | Bash, Zsh, tmux, ttyd, ripgrep, fd, jq, bat, tree, zip, unzip, rsync, 일반적인 Linux 유틸리티. |
 | 네트워킹 및 데이터 도구 | curl, wget, OpenSSH 클라이언트와 서버, DNS 및 네트워크 진단, SQLite, PostgreSQL 클라이언트. |
 | 브라우저 자동화 | Chrome for Testing과 `agent-browser`. |
-| 문서 처리 | `python-docx`, `python-pptx`, `defusedxml`이 포함된 `openpyxl`, `anydoc`. [Fleet 문서 의존성](https://docs.langchain.com/langsmith/fleet/computer-use#prepare-a-custom-image-for-fleet)을 참고하세요. |
+| 문서 처리 | `python-docx`, `python-pptx`, `defusedxml`이 포함된 `openpyxl`, `anydoc`. [Fleet 문서 의존성](fleet/computer-use.md#prepare-a-custom-image-for-fleet)을 참고하세요. |
 | LangSmith 도구 | LangSmith CLI와 Custom Apps 개발 서버. |
 
 패키지 버전은 LangSmith 릴리스마다 바뀔 수 있습니다. 설치된 정확한 패키지와 전이 의존성을 감사하려면 [셀프 호스팅 배포에서 기본 스냅샷 파일 시스템 검사하기](#inspect-the-default-snapshot-filesystem-in-self-hosted-deployments)에 설명된 대로 배포된 이미지의 파일 시스템을 검사하세요.
@@ -43,7 +43,7 @@
 
 | 스냅샷 참조 | 사용하는 곳 | 기반과 추가 내용 |
 | --- | --- | --- |
-| `system/default:latest` | 일반 개발과 [Fleet 컴퓨터](https://docs.langchain.com/langsmith/fleet/computer-use) | [기본 도구](#inspect-the-default-tools)가 포함된 Ubuntu 26.04. |
+| `system/default:latest` | 일반 개발과 [Fleet 컴퓨터](fleet/computer-use.md) | [기본 도구](#inspect-the-default-tools)가 포함된 Ubuntu 26.04. |
 | `system/custom-apps:latest` | [사용자 지정 앱](custom-apps.md) | 기본 파일 시스템과 함께, `/workspace/app`에 준비된 앱 스타터와 설치된 의존성. |
 | `system/code-evaluators:latest` | Python 및 JavaScript [코드 평가자](code-evaluator-ui.md) | 기본 파일 시스템과 함께 NumPy, pandas, jsonschema, SciPy, scikit-learn, LangSmith Python 및 JavaScript SDK. |
 | `system/prebuilt-voice-evaluator:latest` | 관리형 [음성 지표 평가](evaluators.md#voice-evaluation) | 기본 파일 시스템과 함께 `/opt/venv`의 NumPy, `ffmpeg`, `ffprobe`, `/opt/langsmith_eval`의 음성 평가 모듈. |
@@ -225,7 +225,7 @@ AWS IAM 역할 인증을 사용하면 만료되는 ECR 인증 토큰을 LangSmit
 
 !!! note
 
-    **BYOC 배포:** AWS IAM 역할 인증은 [BYOC](https://docs.langchain.com/langsmith/byoc) AWS 데이터 플레인에서 추가 설정 없이 동작합니다. 아래 단계를 따르세요. 데이터 플레인이 [자체 IAM 사용](https://docs.langchain.com/langsmith/byoc-byoiam-aws)을 쓴다면 먼저 최신 버전의 [`byoiam` Terraform 모듈](https://github.com/langchain-ai/terraform/tree/main/modules/byoc/aws/byoiam)을 적용하세요. 이 모듈은 워크로드 역할에 ECR 역할을 맡을 권한을 부여합니다.
+    **BYOC 배포:** AWS IAM 역할 인증은 [BYOC](byoc.md) AWS 데이터 플레인에서 추가 설정 없이 동작합니다. 아래 단계를 따르세요. 데이터 플레인이 [자체 IAM 사용](byoc-byoiam-aws.md)을 쓴다면 먼저 최신 버전의 [`byoiam` Terraform 모듈](https://github.com/langchain-ai/terraform/tree/main/modules/byoc/aws/byoiam)을 적용하세요. 이 모듈은 워크로드 역할에 ECR 역할을 맡을 권한을 부여합니다.
 
 ECR 역할을 등록하려면 다음과 같이 합니다.
 

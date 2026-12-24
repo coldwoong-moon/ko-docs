@@ -8,7 +8,7 @@ libpq 파이프라인 모드를 사용하면 애플리케이션이 이전에 보
 
 파이프라인 모드는 또한 일반적으로 클라이언트와 서버 모두에서 더 많은 메모리를 소비합니다. 다만 전송/수신 큐를 신중하고 적극적으로 관리하면 이를 완화할 수 있습니다. 이는 연결이 차단 모드인지 비차단 모드인지와 관계없이 적용됩니다.
 
-libpq의 파이프라인 API는 PostgreSQL 14에서 도입되었지만, 이는 특별한 서버 지원이 필요하지 않은 클라이언트 쪽 기능이며 v3 확장 쿼리 프로토콜을 지원하는 모든 서버에서 동작합니다. 자세한 정보는 [54.2.4절](https://www.postgresql.org/docs/19/protocol-flow.html#PROTOCOL-FLOW-PIPELINING)을 참고하세요.
+libpq의 파이프라인 API는 PostgreSQL 14에서 도입되었지만, 이는 특별한 서버 지원이 필요하지 않은 클라이언트 쪽 기능이며 v3 확장 쿼리 프로토콜을 지원하는 모든 서버에서 동작합니다. 자세한 정보는 [54.2.4절](protocol-flow.md#PROTOCOL-FLOW-PIPELINING)을 참고하세요.
 
 ## 32.5.1. 파이프라인 모드 사용하기 {#LIBPQ-PIPELINE-USING}
 
@@ -97,22 +97,22 @@ libpq는 현재 처리 중인 쿼리에 관한 정보를 애플리케이션에 �
     성공하면 1을 반환합니다. 파이프라인 모드가 아니면 1을 반환하고 아무 동작도 하지 않습니다. 현재 문의 처리가 끝나지 않았거나, 이전에 보낸 모든 쿼리의 결과를 수집하기 위해 `PQgetResult`를 호출하지 않았으면 0을 반환합니다(이 경우 [`PQerrorMessage`](libpq-status.md#LIBPQ-PQERRORMESSAGE)를 사용하여 실패에 관한 자세한 정보를 얻으세요).
 
 <a id="LIBPQ-PQPIPELINESYNC"></a>`PQpipelineSync`
-:   [동기화 메시지](https://www.postgresql.org/docs/19/protocol-flow.html#PROTOCOL-FLOW-EXT-QUERY)를 보내고 전송 버퍼를 플러시하여 파이프라인에 동기화 지점을 표시합니다. 이는 암시적 트랜잭션의 구분자이자 오류 복구 지점 역할을 합니다. [32.5.1.3절](#LIBPQ-PIPELINE-ERRORS)을 참고하세요.
+:   [동기화 메시지](protocol-flow.md#PROTOCOL-FLOW-EXT-QUERY)를 보내고 전송 버퍼를 플러시하여 파이프라인에 동기화 지점을 표시합니다. 이는 암시적 트랜잭션의 구분자이자 오류 복구 지점 역할을 합니다. [32.5.1.3절](#LIBPQ-PIPELINE-ERRORS)을 참고하세요.
 
     ```text
     int PQpipelineSync(PGconn *conn);
     ```
 
-    성공하면 1을 반환합니다. 연결이 파이프라인 모드가 아니거나 [동기화 메시지](https://www.postgresql.org/docs/19/protocol-flow.html#PROTOCOL-FLOW-EXT-QUERY)를 보내지 못하면 0을 반환합니다.
+    성공하면 1을 반환합니다. 연결이 파이프라인 모드가 아니거나 [동기화 메시지](protocol-flow.md#PROTOCOL-FLOW-EXT-QUERY)를 보내지 못하면 0을 반환합니다.
 
 <a id="LIBPQ-PQSENDPIPELINESYNC"></a>`PQsendPipelineSync`
-:   전송 버퍼를 플러시하지 않고 [동기화 메시지](https://www.postgresql.org/docs/19/protocol-flow.html#PROTOCOL-FLOW-EXT-QUERY)를 보내 파이프라인에 동기화 지점을 표시합니다. 이는 암시적 트랜잭션의 구분자이자 오류 복구 지점 역할을 합니다. [32.5.1.3절](#LIBPQ-PIPELINE-ERRORS)을 참고하세요.
+:   전송 버퍼를 플러시하지 않고 [동기화 메시지](protocol-flow.md#PROTOCOL-FLOW-EXT-QUERY)를 보내 파이프라인에 동기화 지점을 표시합니다. 이는 암시적 트랜잭션의 구분자이자 오류 복구 지점 역할을 합니다. [32.5.1.3절](#LIBPQ-PIPELINE-ERRORS)을 참고하세요.
 
     ```text
     int PQsendPipelineSync(PGconn *conn);
     ```
 
-    성공하면 1을 반환합니다. 연결이 파이프라인 모드가 아니거나 [동기화 메시지](https://www.postgresql.org/docs/19/protocol-flow.html#PROTOCOL-FLOW-EXT-QUERY)를 보내지 못하면 0을 반환합니다. 메시지 자체는 서버로 자동으로 플러시되지 않는다는 점에 유의하세요. 필요하면 `PQflush`를 사용하세요.
+    성공하면 1을 반환합니다. 연결이 파이프라인 모드가 아니거나 [동기화 메시지](protocol-flow.md#PROTOCOL-FLOW-EXT-QUERY)를 보내지 못하면 0을 반환합니다. 메시지 자체는 서버로 자동으로 플러시되지 않는다는 점에 유의하세요. 필요하면 `PQflush`를 사용하세요.
 
 <a id="LIBPQ-PQSENDFLUSHREQUEST"></a>`PQsendFlushRequest`
 :   서버에 출력 버퍼를 플러시하라는 요청을 보냅니다.

@@ -89,4 +89,4 @@ Windows Active Directory/Kerberos로 인증하는 네 가지 방법은 다음과
 
 자체 MS SQL Server 인스턴스에서 데이터를 가져오려면 이 주제의 4단계 지침을 사용하여 데이터 소스를 추가합니다. Grafana [Explore](../../../visualizations/explore/index.md)에서 모니터링하려는 메트릭을 실험하는 쿼리를 작성합니다.
 
-선별된 쿼리 목록이 준비되면 SQL Server 데이터베이스의 메트릭을 렌더링하는 [대시보드](../../../visualizations/dashboards/index.md)를 만듭니다. 문제 해결, 사용자 권한, 알려진 문제, 쿼리 예제는 [Grafana에서 Microsoft SQL Server 사용하기](https://grafana.com/docs/grafana/latest/datasources/mssql/)를 참고하세요.
+선별된 쿼리 목록이 준비되면 SQL Server 데이터베이스의 메트릭을 렌더링하는 [대시보드](../../../visualizations/dashboards/index.md)를 만듭니다. 문제 해결, 사용자 권한, 알려진 문제, 쿼리 예제는 [Grafana에서 Microsoft SQL Server 사용하기](../../../datasources/mssql/index.md)를 참고하세요.

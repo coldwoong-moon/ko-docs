@@ -33,7 +33,7 @@
 
 !!! warning
 
-    위의 Redis 안내는 플랫폼의 캐시와 큐에 적용되며, 샌드박스가 사용하는 JuiceFS 메타데이터 저장소에는 적용되지 않습니다. JuiceFS Redis는 영속적인 파일 시스템 메타데이터를 보관하므로 객체 스토리지와 함께 영속성과 백업이 필요합니다. [샌드박스 스토리지 보호하기](https://docs.langchain.com/langsmith/self-host-sandbox-operations#protect-sandbox-storage)를 참고하세요.
+    위의 Redis 안내는 플랫폼의 캐시와 큐에 적용되며, 샌드박스가 사용하는 JuiceFS 메타데이터 저장소에는 적용되지 않습니다. JuiceFS Redis는 영속적인 파일 시스템 메타데이터를 보관하므로 객체 스토리지와 함께 영속성과 백업이 필요합니다. [샌드박스 스토리지 보호하기](self-host-sandbox-operations.md#protect-sandbox-storage)를 참고하세요.
 
 ## RPO와 RTO 계획하기
 
@@ -97,7 +97,7 @@ ClickHouse는 대용량 트레이스와 피드백 데이터를 보관하며 보�
 
 복원력 있는 ClickHouse를 갖추는 가장 빠른 방법은 관리형 옵션입니다. [외부 ClickHouse 연결하기](self-host-external-clickhouse.md)를 참고하세요.
 
-- **[LangSmith 관리형 ClickHouse](https://docs.langchain.com/langsmith/langsmith-managed-clickhouse):** LangChain이 백업과 복제를 포함해 ClickHouse 클러스터를 운영합니다. VPC 피어링으로 LangSmith 설치에 연결합니다.
+- **[LangSmith 관리형 ClickHouse](langsmith-managed-clickhouse.md):** LangChain이 백업과 복제를 포함해 ClickHouse 클러스터를 운영합니다. VPC 피어링으로 LangSmith 설치에 연결합니다.
 - **[ClickHouse Cloud](https://clickhouse.cloud/):** 백업, 복제, HA를 기본으로 제공합니다. AWS, GCP, Azure 마켓플레이스에서 사용할 수 있습니다.
 
 ### 자체 관리형 복제 클러스터

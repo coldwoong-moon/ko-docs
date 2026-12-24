@@ -12,7 +12,7 @@ LangGraph CLI를 사용해 GCP의 LangSmith Cloud에 첫 애플리케이션을 �
 
 !!! note
 
-    `langgraph deploy` 명령은 **[베타](https://docs.langchain.com/langsmith/release-stages)** 단계입니다. AWS의 LangSmith Cloud(SaaS)에서 로컬 빌드를 하려면 `langgraph-cli` 0.4.35 이상이 필요합니다.
+    `langgraph deploy` 명령은 **[베타](release-stages.md)** 단계입니다. AWS의 LangSmith Cloud(SaaS)에서 로컬 빌드를 하려면 `langgraph-cli` 0.4.35 이상이 필요합니다.
 
 ## 사전 준비
 
@@ -85,7 +85,7 @@ LangGraph CLI를 사용해 GCP의 LangSmith Cloud에 첫 애플리케이션을 �
 
 === "Bring your own framework"
 
-    Claude Agent SDK, Strands, CrewAI, AutoGen, Google ADK로 작성한 에이전트는 `langgraph.json`에서 그래프를 노출하면 같은 CLI로 배포됩니다. 전체 예제는 [다른 프레임워크 배포하기](https://docs.langchain.com/langsmith/deploy-other-frameworks)를 참고하세요. 프로젝트가 그래프를 내보내면 여기로 돌아와 나머지 단계를 진행하세요.
+    Claude Agent SDK, Strands, CrewAI, AutoGen, Google ADK로 작성한 에이전트는 `langgraph.json`에서 그래프를 노출하면 같은 CLI로 배포됩니다. 전체 예제는 [다른 프레임워크 배포하기](deploy-other-frameworks.md)를 참고하세요. 프로젝트가 그래프를 내보내면 여기로 돌아와 나머지 단계를 진행하세요.
 
 ## 2. API 키 설정하기
 

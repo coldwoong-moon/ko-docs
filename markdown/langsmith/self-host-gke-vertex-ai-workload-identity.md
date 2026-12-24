@@ -9,7 +9,7 @@ GKE Workload Identity Federation을 사용하면 다음 셀프 호스팅 LangSmi
 - [플레이그라운드](prompt-engineering-concepts.md#playground)
 - [Engine chat](https://docs.langchain.com/langsmith/ask-engine)(Helm에서는 `polly`)
 - [Insights](insights.md)
-- [Fleet](https://docs.langchain.com/langsmith/fleet/index)
+- [Fleet](fleet/index.md)
 
 각 워크로드는 자체 Kubernetes 서비스 계정(KSA)을 사용해 Application Default Credentials(ADC)로 Google 서비스 계정(GSA)을 가장(impersonate)합니다.
 
@@ -143,6 +143,6 @@ GKE Workload Identity Federation을 사용하면 다음 셀프 호스팅 LangSmi
 ## 함께 보기
 
 - [모델 제공자](playground-model-providers.md#gemini-enterprise-agent-platform): 플레이그라운드에서 Vertex AI 모델을 선택합니다.
-- [셀프 호스팅 LangSmith에서 Fleet 활성화하기](https://docs.langchain.com/langsmith/enable-self-hosted-fleet): 이 페이지의 Fleet 설정에 필요한 Fleet을 설치합니다.
+- [셀프 호스팅 LangSmith에서 Fleet 활성화하기](enable-self-hosted-fleet.md): 이 페이지의 Fleet 설정에 필요한 Fleet을 설치합니다.
 - [제공자 인증](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#configure-gemini-enterprise-agent-platform): 서비스 계정 키나 워크로드 ID 페더레이션으로 LLM Gateway를 Vertex AI에 인증합니다. GKE 워크로드 ID는 게이트웨이에 적용되지 않습니다.
 - [Engine용 모델 제공자 구성하기](engine-self-hosted-model-providers.md#use-cloud-identity-for-your-model-providers): 자체 Helm 설정을 사용하는 Engine에 워크로드 ID를 설정합니다.

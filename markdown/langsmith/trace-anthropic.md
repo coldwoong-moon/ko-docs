@@ -136,7 +136,7 @@ Python([`wrap_anthropic`](https://reference.langchain.com/python/langsmith/wrapp
 
     래퍼는 OTLP가 아니라 LangSmith SDK를 통해 트레이스를 보내므로 `LANGSMITH_ENDPOINT`를 `/otel` 없이 LangSmith API URL로 설정하세요.
 
-    `LANGSMITH_ENDPOINT`의 기본값은 `https://api.smith.langchain.com`(GCP US)입니다. [BYOC](https://docs.langchain.com/langsmith/byoc)에서는 데이터 플레인 URL로, [셀프 호스팅](self-hosted.md)에서는 인스턴스 URL로, 다른 Cloud 리전에서는 [해당 리전의 API URL](create-account-api-key.md#configure-the-sdk)로 설정하세요.
+    `LANGSMITH_ENDPOINT`의 기본값은 `https://api.smith.langchain.com`(GCP US)입니다. [BYOC](byoc.md)에서는 데이터 플레인 URL로, [셀프 호스팅](self-hosted.md)에서는 인스턴스 URL로, 다른 Cloud 리전에서는 [해당 리전의 API URL](create-account-api-key.md#configure-the-sdk)로 설정하세요.
 
     LangSmith API 키가 여러 워크스페이스에 연결되어 있다면 `LANGSMITH_WORKSPACE_ID` 환경 변수로 사용할 워크스페이스를 지정하세요.
 

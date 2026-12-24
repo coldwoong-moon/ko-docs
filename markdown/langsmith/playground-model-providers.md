@@ -8,7 +8,7 @@ LangSmith 플레이그라운드와 LLM-as-a-judge 평가자에 사용할 모델 
 
 !!! note
 
-    플레이그라운드 요청을 [LLM Gateway](https://docs.langchain.com/langsmith/llm-gateway)를 통해 보내려면 제공자로 **LangSmith Gateway**를 선택하세요. 이 페이지의 제공자들은 워크스페이스 비밀을 사용해 모델 제공자를 직접 호출하므로, 게이트웨이 정책과 [폴백 체인](https://docs.langchain.com/langsmith/llm-gateway-fallbacks#set-fallbacks-for-a-prompt)이 적용되지 않습니다.
+    플레이그라운드 요청을 [LLM Gateway](llm-gateway.md)를 통해 보내려면 제공자로 **LangSmith Gateway**를 선택하세요. 이 페이지의 제공자들은 워크스페이스 비밀을 사용해 모델 제공자를 직접 호출하므로, 게이트웨이 정책과 [폴백 체인](https://docs.langchain.com/langsmith/llm-gateway-fallbacks#set-fallbacks-for-a-prompt)이 적용되지 않습니다.
 
 이 페이지에서 사용할 수 있는 제공자와 구성 옵션의 목록을 확인하세요.
 
@@ -40,7 +40,7 @@ Amazon Bedrock은 세 가지 인증 방법을 지원합니다. 오래 유지되�
 
 !!! note
 
-    **[셀프 호스팅 LangSmith](self-hosted.md) 또는 GCP나 Azure의 [BYOC](https://docs.langchain.com/langsmith/byoc)에서는 사용할 수 없습니다.** 대신 접근 키나 Bedrock API 키를 사용하세요. BYOC AWS 데이터 플레인에서는 아래 단계 대신 [BYOC의 IAM 신뢰 엔터티](#iam-trusted-entity-on-byoc)를 따르세요.
+    **[셀프 호스팅 LangSmith](self-hosted.md) 또는 GCP나 Azure의 [BYOC](byoc.md)에서는 사용할 수 없습니다.** 대신 접근 키나 Bedrock API 키를 사용하세요. BYOC AWS 데이터 플레인에서는 아래 단계 대신 [BYOC의 IAM 신뢰 엔터티](#iam-trusted-entity-on-byoc)를 따르세요.
 
 IAM 신뢰 엔터티 인증에서는 AWS 계정에 IAM 역할을 만들고 LangSmith가 그 역할을 맡도록 허용합니다. LangSmith에는 접근 키가 저장되지 않습니다. 대신 LangSmith는 요청마다 [AWS STS](https://docs.aws.amazon.com/STS/latest/APIReference/welcome.html)를 사용해 역할을 맡습니다.
 
@@ -100,9 +100,9 @@ IAM 신뢰 엔터티 인증에서는 AWS 계정에 IAM 역할을 만들고 LangS
 
 #### BYOC의 IAM 신뢰 엔터티
 
-[BYOC](https://docs.langchain.com/langsmith/byoc) AWS 데이터 플레인에서는 데이터 플레인의 AWS 계정에 있는 두 역할이 사용자의 역할을 맡습니다. LangSmith의 AWS 계정은 맡지 않습니다. 플레이그라운드 역할은 플레이그라운드와 LLM-as-a-judge 평가자에 사용됩니다. 데이터 플레인의 워크로드 역할은 [LLM Gateway](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#use-an-iam-role)에 사용됩니다. 둘 다 `LangSmithBedrock=true` 태그가 있는 역할만, 그리고 외부 ID가 있을 때만 맡을 수 있습니다.
+[BYOC](byoc.md) AWS 데이터 플레인에서는 데이터 플레인의 AWS 계정에 있는 두 역할이 사용자의 역할을 맡습니다. LangSmith의 AWS 계정은 맡지 않습니다. 플레이그라운드 역할은 플레이그라운드와 LLM-as-a-judge 평가자에 사용됩니다. 데이터 플레인의 워크로드 역할은 [LLM Gateway](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#use-an-iam-role)에 사용됩니다. 둘 다 `LangSmithBedrock=true` 태그가 있는 역할만, 그리고 외부 ID가 있을 때만 맡을 수 있습니다.
 
-데이터 플레인이 [자체 IAM 사용](https://docs.langchain.com/langsmith/byoc-byoiam-aws) 방식이라면 [`byoiam` Terraform 모듈](https://github.com/langchain-ai/terraform/tree/main/modules/byoc/aws/byoiam)의 버전 `v0.17.67` 이상으로 만드세요. 이전 버전으로 만든 데이터 플레인이라면 모듈을 `v0.17.67` 이상으로 업그레이드하고 다시 적용하세요. 그런 다음 [LangSmith 지원팀](https://support.langchain.com)에 문의해 데이터 플레인의 IAM 신뢰 엔터티 인증을 켜 달라고 요청하세요.
+데이터 플레인이 [자체 IAM 사용](byoc-byoiam-aws.md) 방식이라면 [`byoiam` Terraform 모듈](https://github.com/langchain-ai/terraform/tree/main/modules/byoc/aws/byoiam)의 버전 `v0.17.67` 이상으로 만드세요. 이전 버전으로 만든 데이터 플레인이라면 모듈을 `v0.17.67` 이상으로 업그레이드하고 다시 적용하세요. 그런 다음 [LangSmith 지원팀](https://support.langchain.com)에 문의해 데이터 플레인의 IAM 신뢰 엔터티 인증을 켜 달라고 요청하세요.
 
 설정하려면 다음과 같이 합니다.
 
@@ -148,7 +148,7 @@ IAM 신뢰 엔터티 인증에서는 AWS 계정에 IAM 역할을 만들고 LangS
 Bedrock API 키는 AWS 자격 증명 대신 bearer 토큰으로 요청을 인증합니다. Bedrock API 키를 구성하려면 다음과 같이 합니다.
 
 1. Amazon Bedrock 콘솔에서 [API 키를 생성합니다](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html).
-2. LangSmith에서 [워크스페이스 비밀 페이지를 열고](https://docs.langchain.com/langsmith/workspace-secrets#open-the-secrets-page) **+ Secret**을 클릭합니다.
+2. LangSmith에서 [워크스페이스 비밀 페이지를 열고](workspace-secrets.md#open-the-secrets-page) **+ Secret**을 클릭합니다.
 3. **Provider**에서 **Amazon Bedrock**을 선택합니다.
 4. **Authentication**에서 **Bearer token**을 선택합니다.
 5. API 키를 `AWS_BEARER_TOKEN_BEDROCK`으로 입력합니다.
@@ -627,9 +627,9 @@ OpenAI는 능력과 가격대가 서로 다른 여러 모델 제품군을 제공
 
 인증은 엔드포인트마다 다릅니다. 일반적인 옵션은 다음과 같습니다.
 
-- **API 키**: [워크스페이스 비밀](https://docs.langchain.com/langsmith/workspace-secrets)로 저장되고 `Authorization: Bearer <key>`로 전달됩니다.
+- **API 키**: [워크스페이스 비밀](workspace-secrets.md)로 저장되고 `Authorization: Bearer <key>`로 전달됩니다.
 - **없음**: 인증이 없는 로컬 엔드포인트용입니다(예: `localhost`의 Ollama).
-- **OAuth2 `client_credentials`**: 모델 구성에 저장됩니다. LangSmith는 요청 시점에 단기 bearer를 발급받고 만료되기 전에 갱신합니다. [OAuth 클라이언트 자격 증명](https://docs.langchain.com/langsmith/model-configurations#oauth-client-credentials)을 참고하세요.
+- **OAuth2 `client_credentials`**: 모델 구성에 저장됩니다. LangSmith는 요청 시점에 단기 bearer를 발급받고 만료되기 전에 갱신합니다. [OAuth 클라이언트 자격 증명](model-configurations.md#oauth-client-credentials)을 참고하세요.
 
 ### 구성
 

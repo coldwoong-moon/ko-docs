@@ -9,7 +9,7 @@
 
     이는 Grafana Labs가 관리하는 기본 Loki 및 Prometheus Grafana Cloud 데이터 소스와 Cloud Alertmanager에 적용되며, 이들은 사용할 수 없고 Grafana가 해당 데이터 소스를 프로비저닝하지도 않습니다. 자체 Mimir, Loki 또는 Alertmanager 데이터 소스를 추가하면 데이터 소스 관리형 경보를 계속 사용할 수 있습니다.
 
-    Cloud 사용자는 가져오기 도구를 사용하여 DMA 규칙을 GMA 규칙으로 가져올 수 있습니다. 방법에 대한 정보는 [데이터 소스 관리형 경보를 Grafana 관리형 경보로 가져오기 문서](https://grafana.com/docs/grafana/latest/alerting/alerting-rules/alerting-migration/)를 참고하세요.
+    Cloud 사용자는 가져오기 도구를 사용하여 DMA 규칙을 GMA 규칙으로 가져올 수 있습니다. 방법에 대한 정보는 [데이터 소스 관리형 경보를 Grafana 관리형 경보로 가져오기 문서](alerting-migration.md)를 참고하세요.
 
 # 데이터 소스 관리형 경보 규칙 설정하기
 
@@ -19,7 +19,7 @@ Grafana 경보에서 다음을 할 수 있습니다.
 
 1. Grafana Mimir와 Grafana Loki 데이터 소스의 데이터 소스 관리형 규칙을 만들고 편집합니다.
 1. [Manage alerts via Alerting UI](../../datasources/prometheus/configure/index.md)가 활성화된 경우 Prometheus 데이터 소스의 규칙을 봅니다. 하지만 Grafana에서 이러한 규칙을 만들거나 편집할 수는 없습니다.
-1. Loki, Mimir, Prometheus의 [데이터 소스 관리형 규칙을 Grafana 관리형 규칙으로 가져옵니다](https://grafana.com/docs/grafana/latest/alerting/alerting-rules/alerting-migration/).
+1. Loki, Mimir, Prometheus의 [데이터 소스 관리형 규칙을 Grafana 관리형 규칙으로 가져옵니다](alerting-migration.md).
 
 !!! note
 
@@ -33,16 +33,16 @@ Grafana 경보에서 다음을 할 수 있습니다.
 
 | <div style="width:200px">기능</div> | <div style="width:200px">Grafana 관리형 경보 규칙</div> | <div style="width:200px">데이터 소스 관리형 경보 규칙 |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| 지원되는 데이터 소스 | [`alerting` 옵션](https://grafana.com/docs/grafana/latest/alerting/set-up/configure-rbac/)을 활성화한 모든 백엔드 데이터 소스 | Mimir와 Loki 데이터 소스의 규칙 만들기만 지원 |
+| 지원되는 데이터 소스 | [`alerting` 옵션](../set-up/configure-rbac/index.md)을 활성화한 모든 백엔드 데이터 소스 | Mimir와 Loki 데이터 소스의 규칙 만들기만 지원 |
 | 데이터 소스 혼합 | 예 | 아니요 |
 | 데이터를 변환하고<wbr /> [경보 조건](../fundamentals/alert-rules/queries-conditions.md#alert-condition)을 설정하는 [표현식](../fundamentals/alert-rules/queries-conditions.md#advanced-options-expressions) 추가 | 예 | 아니요 |
 | [데이터 없음 및 오류 상태](../fundamentals/alert-rule-evaluation/nodata-and-error-states.md) | 예 | 아니요 |
 | [오래된 경보 인스턴스](../fundamentals/alert-rule-evaluation/stale-alert-instances.md) | 예 | 아니요 |
-| [경보 알림의 이미지](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/template-notifications/images-in-notifications/) | 예 | 아니요 |
-| [역할 기반 접근 제어](https://grafana.com/docs/grafana/latest/alerting/set-up/configure-rbac/) | 예 | 아니요 |
-| [경보 상태 이력](https://grafana.com/docs/grafana/latest/alerting/monitor-status/view-alert-state-history/) | 예 | 아니요 |
-| [경보 버전 이력](https://grafana.com/docs/grafana/latest/alerting/monitor-status/view-alert-rules/#view-compare-and-restore-alert-rules-versions) | 예 | 아니요 |
-| [Terraform 프로비저닝](https://grafana.com/docs/grafana/latest/alerting/set-up/provision-alerting-resources/terraform-provisioning/) | 예 | 아니요 |
+| [경보 알림의 이미지](../configure-notifications/template-notifications/images-in-notifications.md) | 예 | 아니요 |
+| [역할 기반 접근 제어](../set-up/configure-rbac/index.md) | 예 | 아니요 |
+| [경보 상태 이력](../monitor-status/view-alert-state-history.md) | 예 | 아니요 |
+| [경보 버전 이력](../monitor-status/view-alert-rules.md#view-compare-and-restore-alert-rules-versions) | 예 | 아니요 |
+| [Terraform 프로비저닝](../set-up/provision-alerting-resources/terraform-provisioning/index.md) | 예 | 아니요 |
 | [기록 규칙](create-recording-rules/index.md) | 예 | 예 |
 | 구성 | 폴더로 접근 구성 및 관리 | 네임스페이스 사용 |
 | 경보 규칙 평가 | 경보 평가가 Grafana에서 수행됨 | 경보 규칙 평가가 데이터 소스에서 수행되며 수평 확장 가능 |
@@ -128,7 +128,7 @@ Mimir 또는 Loki 인스턴스의 경보 규칙은 **Editor** 또는 **Admin** �
 
 [어노테이션](../fundamentals/alert-rules/annotation-label.md#annotations)을 사용하여 경보에 대응하는 데 도움이 되는 정보를 경보 메시지에 추가합니다.
 
-어노테이션은 기본적으로 알림 메시지에 포함되며, 텍스트나 [템플릿](https://grafana.com/docs/grafana/latest/alerting/alerting-rules/templates/)을 사용하여 쿼리의 동적 데이터를 표시할 수 있습니다.
+어노테이션은 기본적으로 알림 메시지에 포함되며, 텍스트나 [템플릿](templates/index.md)을 사용하여 쿼리의 동적 데이터를 표시할 수 있습니다.
 
 Grafana는 여러 선택적 어노테이션을 제공합니다.
 

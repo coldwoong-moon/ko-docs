@@ -159,7 +159,7 @@ URL 형식은 환경에 따라 다릅니다.
 
 ### 스트리밍 문제 해결하기
 
-스트리밍이 작동하지 않으면 문제 해결 안내서의 [스트리밍 문제](https://grafana.com/docs/grafana/latest/datasources/tempo/troubleshooting/#streaming-issues)를 참고하세요.
+스트리밍이 작동하지 않으면 문제 해결 안내서의 [스트리밍 문제](../troubleshooting/index.md#streaming-issues)를 참고하세요.
 
 ## 트레이스를 다른 신호에 연결하기
 

@@ -12,4 +12,4 @@
 | `utc_offset interval`<br>UTC와의 오프셋입니다(양수는 그리니치의 동쪽을 의미함) |
 | `is_dst bool`<br>일광 절약 시간 약어이면 참입니다 |
 
-대부분의 시간대 약어는 UTC로부터의 고정 오프셋을 나타내지만, 역사적으로 값이 달라진 것도 있습니다(자세한 내용은 [B.4절](https://www.postgresql.org/docs/19/datetime-config-files.html) 참고). 그런 경우 이 뷰는 현재의 의미를 보여 줍니다.
+대부분의 시간대 약어는 UTC로부터의 고정 오프셋을 나타내지만, 역사적으로 값이 달라진 것도 있습니다(자세한 내용은 [B.4절](datetime-config-files.md) 참고). 그런 경우 이 뷰는 현재의 의미를 보여 줍니다.

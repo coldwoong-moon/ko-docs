@@ -23,7 +23,7 @@
 - [인사이트 데이터를 사용하여 대시보드 정렬하기](#sort-dashboards-by-using-insights-data)
 - [대시보드에서 사용량 인사이트 데이터 시각화하기](#visualize-usage-insights-data)
 
-이 기능은 Loki로 내보낼 수 있는 상세 로그도 생성합니다. [사용량 인사이트 로그 내보내기](https://grafana.com/docs/grafana/latest/setup-grafana/configure-security/export-logs/)를 참고하세요.
+이 기능은 Loki로 내보낼 수 있는 상세 로그도 생성합니다. [사용량 인사이트 로그 내보내기](../../../setup-grafana/configure-security/export-logs.md)를 참고하세요.
 
 ## 대시보드 및 데이터 소스 인사이트
 
@@ -42,7 +42,7 @@
 
 [그림: Stats 탭](https://grafana.com/static/img/docs/enterprise/dashboard_insights_stats.png)[그림: Users and activity 탭](https://grafana.com/static/img/docs/enterprise/dashboard_insights_users.png)
 
-[대시보드 공유](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#public_dashboards)가 활성화되어 있으면 분석에 **Shared dashboards** 탭도 표시됩니다.
+[대시보드 공유](../../../setup-grafana/configure-grafana/index.md#public_dashboards)가 활성화되어 있으면 분석에 **Shared dashboards** 탭도 표시됩니다.
 
 ### 데이터 소스 인사이트
 
@@ -69,7 +69,7 @@
 
 [그림: 접속 상태 표시기 아이콘](https://grafana.com/static/img/docs/enterprise/presence_indicators.png)
 
-*최근*을 지난 10분이 아닌 다른 값으로 변경하려면 [설정](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/) 파일을 편집합니다.
+*최근*을 지난 10분이 아닌 다른 값으로 변경하려면 [설정](../../../setup-grafana/configure-grafana/index.md) 파일을 편집합니다.
 
 ```ini
 [analytics.views]
@@ -78,7 +78,7 @@
 recent_users_age = 10m
 ```
 
-접속 상태 표시기를 비활성화하려면 [설정](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/) 파일을 다음과 같이 편집합니다.
+접속 상태 표시기를 비활성화하려면 [설정](../../../setup-grafana/configure-grafana/index.md) 파일을 다음과 같이 편집합니다.
 
 ```ini
 [analytics.views]
@@ -108,13 +108,13 @@ Grafana는 이러한 정렬 옵션의 기반이 되는 데이터를 하루에 �
 Grafana는 대시보드의 데이터를 처음 집계하는 시점부터 세기 시작합니다. 첫 번째 집계는 30일 전까지 거슬러 올라가므로 그보다 오래된 활동은 포함되지 않습니다.
 
 현재에 더 가까운 활동을 보려면 **Views 30 days**나 **Errors 30 days**를 사용하거나, 특정 대시보드에서 [대시보드 인사이트](#dashboard-insights)를 열어 오늘의 조회수를 확인합니다.
-모든 대시보드의 당일 세부 정보를 얻으려면 [사용량 인사이트 로그를 내보내고](https://grafana.com/docs/grafana/latest/setup-grafana/configure-security/export-logs/) [내보낸 로그를 시각화](#visualize-usage-insights-data)합니다.
+모든 대시보드의 당일 세부 정보를 얻으려면 [사용량 인사이트 로그를 내보내고](../../../setup-grafana/configure-security/export-logs.md) [내보낸 로그를 시각화](#visualize-usage-insights-data)합니다.
 
 [그림: 대시보드 정렬 옵션 목록 열기](https://grafana.com/media/docs/grafana/dashboards/screenshot-dashboard-sort-9.5.png)
 
 ## 사용량 인사이트 데이터 시각화하기
 
-[사용량 인사이트 로그를 내보내도록](https://grafana.com/docs/grafana/latest/setup-grafana/configure-security/export-logs/) 설치를 설정했다면 이 데이터를 활용하는 데 도움이 되는 대시보드가 두 개 있습니다.
+[사용량 인사이트 로그를 내보내도록](../../../setup-grafana/configure-security/export-logs.md) 설치를 설정했다면 이 데이터를 활용하는 데 도움이 되는 대시보드가 두 개 있습니다.
 
 1. [Usage Insights overview](https://grafana.com/grafana/dashboards/13785)는 사용자 활동을 최상위 관점에서 보여 줍니다.
 1. [Data source details](https://grafana.com/grafana/dashboards/13786) 대시보드는 데이터 소스의 활동과 상태를 보여 줍니다.

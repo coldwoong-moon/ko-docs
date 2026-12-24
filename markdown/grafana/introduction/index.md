@@ -4,7 +4,7 @@
 
 [Grafana 오픈 소스 소프트웨어](https://grafana.com/oss/)를 사용하면 메트릭, 로그, 트레이스가 어디에 저장되어 있든 쿼리하고, 시각화하고, 경보를 설정하고, 탐색할 수 있습니다. Grafana OSS는 시계열 데이터베이스(TSDB) 데이터를 통찰을 주는 그래프와 시각화로 바꾸는 도구를 제공합니다. 또한 Grafana OSS 플러그인 프레임워크를 사용하면 NoSQL/SQL 데이터베이스, Jira나 ServiceNow 같은 티켓 도구, GitLab 같은 CI/CD 도구 등 다른 데이터 소스도 연결할 수 있습니다.
 
-[Grafana를 설치](../setup-grafana/installation/index.md)하고 [Grafana 시작하기](../fundamentals/getting-started/first-dashboards/index.md)의 안내에 따라 첫 번째 대시보드를 설정한 후에는 요구 사항에 따라 선택할 수 있는 옵션이 많습니다. 예를 들어 스마트 홈에 대한 날씨 데이터와 통계를 보려면 [재생 목록](../visualizations/dashboards/create-manage-playlists/index.md)을 만들 수 있습니다. 기업의 관리자로서 여러 팀을 위해 Grafana를 관리하고 있다면 [프로비저닝](../administration/provisioning/index.md)과 [인증](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/)을 설정할 수 있습니다.
+[Grafana를 설치](../setup-grafana/installation/index.md)하고 [Grafana 시작하기](../fundamentals/getting-started/first-dashboards/index.md)의 안내에 따라 첫 번째 대시보드를 설정한 후에는 요구 사항에 따라 선택할 수 있는 옵션이 많습니다. 예를 들어 스마트 홈에 대한 날씨 데이터와 통계를 보려면 [재생 목록](../visualizations/dashboards/create-manage-playlists/index.md)을 만들 수 있습니다. 기업의 관리자로서 여러 팀을 위해 Grafana를 관리하고 있다면 [프로비저닝](../administration/provisioning/index.md)과 [인증](../setup-grafana/configure-access/configure-authentication/index.md)을 설정할 수 있습니다.
 
 다음 절에서는 Grafana 기능을 개괄하고, 더 자세히 알아볼 수 있도록 제품 문서 링크를 제공합니다. 더 많은 안내와 아이디어는 [Grafana 커뮤니티 포럼](https://community.grafana.com/)을 확인하세요.
 
@@ -36,7 +36,7 @@ Grafana에서 그래프 마커로 표시되는 이 기능은 문제가 생겼을
 
 ## Grafana 설정하기
 
-Grafana 관리자라면 [Grafana 설정 옵션](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/)과 [Grafana CLI](../administration/cli.md)를 충분히 익혀 두는 것이 좋습니다.
+Grafana 관리자라면 [Grafana 설정 옵션](../setup-grafana/configure-grafana/index.md)과 [Grafana CLI](../administration/cli.md)를 충분히 익혀 두는 것이 좋습니다.
 
 설정은 설정 파일과 환경 변수를 모두 다룹니다. 기본 포트, 로깅 수준, 이메일 IP 주소, 보안 등을 설정할 수 있습니다.
 
@@ -48,7 +48,7 @@ Grafana 관리자라면 [Grafana 설정 옵션](https://grafana.com/docs/grafana
 
 ## 인증
 
-Grafana는 LDAP, OAuth 등 다양한 인증 방법을 지원하며, 사용자를 조직에 매핑할 수 있게 해 줍니다. 자세한 내용은 [사용자 인증 개요](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/)를 참고하세요.
+Grafana는 LDAP, OAuth 등 다양한 인증 방법을 지원하며, 사용자를 조직에 매핑할 수 있게 해 줍니다. 자세한 내용은 [사용자 인증 개요](../setup-grafana/configure-access/configure-authentication/index.md)를 참고하세요.
 
 Grafana Enterprise에서는 사용자를 팀에 매핑할 수도 있습니다. 회사에 자체 인증 시스템이 있다면 Grafana에서 내부 시스템의 팀을 Grafana의 팀에 매핑할 수 있습니다. 이렇게 하면 각 팀에 지정된 대시보드에 대한 접근 권한을 자동으로 부여할 수 있습니다. 자세한 내용은 [Grafana Enterprise](grafana-enterprise.md)를 참고하세요.
 
@@ -92,7 +92,7 @@ Grafana Alloy에 대한 자세한 내용은 [Grafana Alloy 문서](https://grafa
 
     **어디에서 시작해야 할지 모르겠나요?** 포럼에 새 주제를 여세요! GitHub 이슈나 풀 리퀘스트가 더 적절하다면 유지 관리자와 커뮤니티 구성원이 안내해 줄 것입니다.
 
-자세한 내용은 [Grafana에 기여하기](https://grafana.com/docs/grafana/latest/developer-resources/contribute/)를 참고하세요.
+자세한 내용은 [Grafana에 기여하기](../developer-resources/contribute/index.md)를 참고하세요.
 
 ## 자주 묻는 질문
 

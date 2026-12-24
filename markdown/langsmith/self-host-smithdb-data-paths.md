@@ -66,6 +66,6 @@ SmithDB는 세그먼트를 절대 변경하지 않으므로, 피드백과 삭제
 ## 함께 보기
 
 - [SmithDB 아키텍처](self-host-smithdb-architecture.md)
-- [권장 SmithDB 알림](https://docs.langchain.com/langsmith/self-host-smithdb-alerts)
+- [권장 SmithDB 알림](self-host-smithdb-alerts.md)
 - [흔한 SmithDB 문제 진단하기](self-host-smithdb-common-issues.md)
-- [필수 SmithDB 지표](https://docs.langchain.com/langsmith/self-host-smithdb-metrics)
+- [필수 SmithDB 지표](self-host-smithdb-metrics.md)

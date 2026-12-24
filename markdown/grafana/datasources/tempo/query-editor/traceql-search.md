@@ -107,7 +107,7 @@ Grafana 관리자는 Tempo 데이터 소스 설정을 사용하여 기본 필터
 
 [동영상](https://www.youtube.com/watch?v=xOolCpm2F8c)
 
-**Aggregate by**는 기본적으로 비활성화되어 있습니다. 이 기능을 사용하려면 Grafana에서 [`metricsSummary` 기능 토글을 활성화](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/feature-toggles/)하세요.
+**Aggregate by**는 기본적으로 비활성화되어 있습니다. 이 기능을 사용하려면 Grafana에서 [`metricsSummary` 기능 토글을 활성화](../../../setup-grafana/configure-grafana/feature-toggles/index.md)하세요.
 
 Grafana Tempo 데이터 소스도 [메트릭 요약 API](https://grafana.com/docs/grafana-cloud/observe-and-act/send-data/traces/configure/metrics-summary-api/)가 활성화된 Tempo 데이터베이스를 가리켜야 합니다. Grafana Cloud에서 이 기능을 활성화하려면 Grafana 지원팀에 문의하세요.
 

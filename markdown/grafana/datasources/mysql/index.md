@@ -44,7 +44,7 @@ MySQL 데이터 소스는 다음을 지원합니다.
 - [MySQL 템플릿 변수](template-variables/index.md)
 - [MySQL 어노테이션](annotations/index.md)
 - [MySQL 경보](alerting/index.md)
-- [MySQL 데이터 소스 문제 해결하기](https://grafana.com/docs/grafana/latest/datasources/mysql/troubleshooting/)
+- [MySQL 데이터 소스 문제 해결하기](troubleshooting/index.md)
 
 ## 플러그인 업데이트
 
@@ -52,12 +52,12 @@ Grafana 13.2부터 MySQL 데이터 소스는 Grafana OSS와 Grafana Enterprise�
 
 이 동작을 조정하려면 다음과 같이 합니다.
 
-- **자동 업데이트 끄기:** [설정 파일](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/)에서 `preinstall_auto_update`를 `false`로 설정합니다.
+- **자동 업데이트 끄기:** [설정 파일](../../setup-grafana/configure-grafana/index.md)에서 `preinstall_auto_update`를 `false`로 설정합니다.
 - **수동으로 업데이트하기:** Grafana를 재시작하지 않고 언제든지 **Administration > Plugins** 페이지에서 업데이트합니다.
 
 독립형 플러그인에는 Grafana 12.3.0 이상이 필요합니다. Grafana 13.1 이하에 번들로 포함된 MySQL 데이터 소스는 이전처럼 계속 작동합니다. 이러한 버전은 이 변경의 영향을 받지 않습니다.
 
-Grafana 12.3.x부터 13.1.x까지를 실행하는 사용자는 Grafana 13.2로 업그레이드하기 전에 최신 기능을 원하면 플러그인 카탈로그에서 독립형 플러그인을 설치할 수 있습니다. Grafana 12.3.x부터 13.1.x까지에서 독립형 플러그인을 사용하려면 [설정 파일](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/)에 다음을 추가합니다.
+Grafana 12.3.x부터 13.1.x까지를 실행하는 사용자는 Grafana 13.2로 업그레이드하기 전에 최신 기능을 원하면 플러그인 카탈로그에서 독립형 플러그인을 설치할 수 있습니다. Grafana 12.3.x부터 13.1.x까지에서 독립형 플러그인을 사용하려면 [설정 파일](../../setup-grafana/configure-grafana/index.md)에 다음을 추가합니다.
 
 ```ini
 [plugin.mysql]
@@ -126,4 +126,4 @@ gcx datasources mysql query -d <DATASOURCE_UID> 'SELECT * FROM events WHERE $__t
 ## 관련 데이터 소스
 
 - [PostgreSQL](../postgres/index.md) - PostgreSQL 데이터베이스용입니다.
-- [Microsoft SQL Server](https://grafana.com/docs/grafana/latest/datasources/mssql/) - Microsoft SQL Server 및 Azure SQL 데이터베이스용입니다.
+- [Microsoft SQL Server](../mssql/index.md) - Microsoft SQL Server 및 Azure SQL 데이터베이스용입니다.

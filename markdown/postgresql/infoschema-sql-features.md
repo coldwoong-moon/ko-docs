@@ -2,7 +2,7 @@
 
 # 35.48. `sql_features` {#INFOSCHEMA-SQL-FEATURES}
 
-`sql_features` 테이블에는 SQL 표준에 정의된 형식적 기능 중 PostgreSQL이 지원하는 기능에 관한 정보가 들어 있습니다. 이는 [부록 D](https://www.postgresql.org/docs/19/features.html)에 제시된 것과 같은 정보입니다. 그곳에서 추가 배경 정보도 찾을 수 있습니다.
+`sql_features` 테이블에는 SQL 표준에 정의된 형식적 기능 중 PostgreSQL이 지원하는 기능에 관한 정보가 들어 있습니다. 이는 [부록 D](features.md)에 제시된 것과 같은 정보입니다. 그곳에서 추가 배경 정보도 찾을 수 있습니다.
 
 **표 35.46. `sql_features` 열**
 

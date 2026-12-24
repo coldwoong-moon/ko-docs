@@ -46,7 +46,7 @@ psql은 PostgreSQL의 터미널 기반 프런트엔드입니다. 쿼리를 대�
 
     (`\\`는 구분자 메타 명령입니다.)
 
-    `-c`에 전달된 각 SQL 명령 문자열은 단일 요청으로 서버에 전송됩니다. 이 때문에 문자열에 여러 SQL 명령이 들어 있더라도, 여러 트랜잭션으로 나누는 명시적 `BEGIN`/`COMMIT` 명령이 문자열에 포함되어 있지 않으면 서버는 문자열을 단일 트랜잭션으로 실행합니다. (서버가 다중 쿼리 문자열을 처리하는 방법에 관한 자세한 내용은 [54.2.2.1절](https://www.postgresql.org/docs/19/protocol-flow.html#PROTOCOL-FLOW-MULTI-STATEMENT)을 참고하세요.)
+    `-c`에 전달된 각 SQL 명령 문자열은 단일 요청으로 서버에 전송됩니다. 이 때문에 문자열에 여러 SQL 명령이 들어 있더라도, 여러 트랜잭션으로 나누는 명시적 `BEGIN`/`COMMIT` 명령이 문자열에 포함되어 있지 않으면 서버는 문자열을 단일 트랜잭션으로 실행합니다. (서버가 다중 쿼리 문자열을 처리하는 방법에 관한 자세한 내용은 [54.2.2.1절](protocol-flow.md#PROTOCOL-FLOW-MULTI-STATEMENT)을 참고하세요.)
 
     여러 명령을 하나의 트랜잭션에서 실행하고 싶지 않으면, `-c` 명령을 반복해서 사용하거나 여러 명령을 psql의 표준 입력으로 공급하세요. 위에서 보인 것처럼 echo를 사용하거나 셸 here-document를 사용할 수 있습니다. 예를 들면 다음과 같습니다.
 
@@ -280,7 +280,7 @@ psql 명령의 형식은 백슬래시 바로 뒤에 명령 동사가 오고 그 
 
     이는 `\gx`와 `\gset` 같은 `\g` 이외의 쿼리 실행 명령에서도 작동합니다.
 
-    이 명령은 단순 쿼리 프로토콜을 사용하는 일반적인 psql 작동과 달리 확장 쿼리 프로토콜([54.1.2절](https://www.postgresql.org/docs/19/protocol-overview.html#PROTOCOL-QUERY-CONCEPTS) 참고)을 사용하게 합니다. 따라서 이 명령은 psql에서 확장 쿼리 프로토콜을 테스트하는 데 유용할 수 있습니다. (쿼리에 매개변수가 없고 이 명령이 매개변수를 0개 지정하더라도 확장 쿼리 프로토콜을 사용합니다.) 이 명령은 다음에 실행하는 쿼리에만 영향을 줍니다. 이후의 모든 쿼리는 기본적으로 단순 쿼리 프로토콜을 사용합니다.
+    이 명령은 단순 쿼리 프로토콜을 사용하는 일반적인 psql 작동과 달리 확장 쿼리 프로토콜([54.1.2절](protocol-overview.md#PROTOCOL-QUERY-CONCEPTS) 참고)을 사용하게 합니다. 따라서 이 명령은 psql에서 확장 쿼리 프로토콜을 테스트하는 데 유용할 수 있습니다. (쿼리에 매개변수가 없고 이 명령이 매개변수를 0개 지정하더라도 확장 쿼리 프로토콜을 사용합니다.) 이 명령은 다음에 실행하는 쿼리에만 영향을 줍니다. 이후의 모든 쿼리는 기본적으로 단순 쿼리 프로토콜을 사용합니다.
 
 <a id="APP-PSQL-META-COMMAND-BIND-NAMED"></a>`\bind_named statement_name` [ `parameter` ] ...
 :   `\bind_named`는 첫 번째 매개변수로 기존 준비된 문의 이름을 받는다는 점을 제외하면 `\bind`와 동등합니다. 빈 문자열은 이름 없는 준비된 문을 나타냅니다.
@@ -292,7 +292,7 @@ psql 명령의 형식은 백슬래시 바로 뒤에 명령 동사가 오고 그 
     \bind_named stmt1 'first value' 'second value' \g
     ```
 
-    이 명령은 단순 쿼리 프로토콜을 사용하는 일반적인 psql 작동과 달리 확장 쿼리 프로토콜([54.1.2절](https://www.postgresql.org/docs/19/protocol-overview.html#PROTOCOL-QUERY-CONCEPTS) 참고)을 사용하게 합니다. 따라서 이 명령은 psql에서 확장 쿼리 프로토콜을 테스트하는 데 유용할 수 있습니다.
+    이 명령은 단순 쿼리 프로토콜을 사용하는 일반적인 psql 작동과 달리 확장 쿼리 프로토콜([54.1.2절](protocol-overview.md#PROTOCOL-QUERY-CONCEPTS) 참고)을 사용하게 합니다. 따라서 이 명령은 psql에서 확장 쿼리 프로토콜을 테스트하는 데 유용할 수 있습니다.
 
 <a id="APP-PSQL-META-COMMAND-C-LC"></a>`\c` 또는 `\connect [ -reuse-previous=on|off ] [ dbname [ username ] [ host ] [ port ] | conninfo ]`
 :   PostgreSQL 서버에 대한 새 연결을 맺습니다. 사용할 연결 매개변수는 위치 구문(데이터베이스 이름, 사용자, 호스트, 포트 가운데 하나 이상)이나 [32.1.1절](libpq-connect.md#LIBPQ-CONNSTRING)에 자세히 설명된 `conninfo` 연결 문자열을 사용하여 지정할 수 있습니다. 인수가 주어지지 않으면 이전과 같은 매개변수를 사용하여 새 연결을 맺습니다.
@@ -787,7 +787,7 @@ psql 명령의 형식은 백슬래시 바로 뒤에 명령 동사가 오고 그 
     SELECT $1 \parse stmt1
     ```
 
-    이 명령은 단순 쿼리 프로토콜을 사용하는 일반적인 psql 작동과 달리 확장 쿼리 프로토콜을 사용하게 합니다. 이 명령은 [Parse (F)](https://www.postgresql.org/docs/19/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-PARSE) 메시지를 보내므로 psql에서 확장 쿼리 프로토콜을 테스트하는 데 유용할 수 있습니다. 이 명령은 다음에 실행하는 쿼리에만 영향을 줍니다. 이후의 모든 쿼리는 기본적으로 단순 쿼리 프로토콜을 사용합니다.
+    이 명령은 단순 쿼리 프로토콜을 사용하는 일반적인 psql 작동과 달리 확장 쿼리 프로토콜을 사용하게 합니다. 이 명령은 [Parse (F)](protocol-message-formats.md#PROTOCOL-MESSAGE-FORMATS-PARSE) 메시지를 보내므로 psql에서 확장 쿼리 프로토콜을 테스트하는 데 유용할 수 있습니다. 이 명령은 다음에 실행하는 쿼리에만 영향을 줍니다. 이후의 모든 쿼리는 기본적으로 단순 쿼리 프로토콜을 사용합니다.
 
 <a id="APP-PSQL-META-COMMAND-PASSWORD"></a>`\password [ username ]`
 :   지정한 사용자(기본값은 현재 사용자)의 비밀번호를 변경합니다. 이 명령은 새 비밀번호를 묻고, 암호화하고, `ALTER ROLE` 명령으로 서버에 보냅니다. 이렇게 하면 새 비밀번호가 명령 기록, 서버 로그 등에 평문으로 나타나지 않습니다.
@@ -975,7 +975,7 @@ psql 명령의 형식은 백슬래시 바로 뒤에 명령 동사가 오고 그 
 `\flushrequest`
 `\flush`
 `\getresults [ number_results ]`
-:   이 명령 그룹은 SQL 문의 파이프라이닝을 구현합니다. 파이프라인은 `\startpipeline`으로 시작하고 `\endpipeline`으로 끝나야 합니다. 그 사이에 임의 개수의 `\syncpipeline` 명령이 있을 수 있으며, 이 명령은 진행 중인 파이프라인을 끝내거나 전송 버퍼를 비우지 않고 [동기화 메시지](https://www.postgresql.org/docs/19/protocol-flow.html#PROTOCOL-FLOW-EXT-QUERY)를 보냅니다. 파이프라인 모드에서는 이전 문의 결과를 기다리지 않고 문을 서버로 보냅니다. 자세한 내용은 [32.5절](libpq-pipeline-mode.md)을 참고하세요.
+:   이 명령 그룹은 SQL 문의 파이프라이닝을 구현합니다. 파이프라인은 `\startpipeline`으로 시작하고 `\endpipeline`으로 끝나야 합니다. 그 사이에 임의 개수의 `\syncpipeline` 명령이 있을 수 있으며, 이 명령은 진행 중인 파이프라인을 끝내거나 전송 버퍼를 비우지 않고 [동기화 메시지](protocol-flow.md#PROTOCOL-FLOW-EXT-QUERY)를 보냅니다. 파이프라인 모드에서는 이전 문의 결과를 기다리지 않고 문을 서버로 보냅니다. 자세한 내용은 [32.5절](libpq-pipeline-mode.md)을 참고하세요.
 
     파이프라인이 진행되는 동안 실행되는 모든 쿼리는 확장 쿼리 프로토콜을 사용합니다. 쿼리는 세미콜론으로 끝나면 파이프라인에 추가됩니다. 진행 중인 파이프라인에서 메타 명령 `\bind`, `\bind_named`, `\close_prepared`, `\parse`를 사용할 수 있습니다. 파이프라인이 진행되는 동안 `\sendpipeline`은 현재 쿼리 버퍼를 파이프라인에 추가합니다. `\g`, `\gx`, `\gdesc`와 같은 다른 메타 명령은 파이프라인 모드에서 허용되지 않습니다.
 
@@ -1064,7 +1064,7 @@ psql 명령의 형식은 백슬래시 바로 뒤에 명령 동사가 오고 그 
     SELECT 1\; SELECT 2\; SELECT 3;
     ```
 
-    백슬래시가 없는 세미콜론에 도달했을 때 세 개의 SQL 명령이 단일 요청으로 서버에 전송됩니다. 여러 트랜잭션으로 나누는 명시적 `BEGIN`/`COMMIT` 명령이 문자열에 포함되어 있지 않으면, 서버는 그러한 요청을 단일 트랜잭션으로 실행합니다. (서버가 다중 쿼리 문자열을 처리하는 방법에 관한 자세한 내용은 [54.2.2.1절](https://www.postgresql.org/docs/19/protocol-flow.html#PROTOCOL-FLOW-MULTI-STATEMENT)을 참고하세요.)
+    백슬래시가 없는 세미콜론에 도달했을 때 세 개의 SQL 명령이 단일 요청으로 서버에 전송됩니다. 여러 트랜잭션으로 나누는 명시적 `BEGIN`/`COMMIT` 명령이 문자열에 포함되어 있지 않으면, 서버는 그러한 요청을 단일 트랜잭션으로 실행합니다. (서버가 다중 쿼리 문자열을 처리하는 방법에 관한 자세한 내용은 [54.2.2.1절](protocol-flow.md#PROTOCOL-FLOW-MULTI-STATEMENT)을 참고하세요.)
 
 #### 패턴 {#APP-PSQL-PATTERNS}
 

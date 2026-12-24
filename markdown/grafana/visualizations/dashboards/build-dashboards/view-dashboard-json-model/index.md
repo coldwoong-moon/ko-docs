@@ -14,7 +14,7 @@ Grafana 대시보드는 메타데이터, 패널, 변수, 설정을 저장하는 
 
 !!! note
 
-    [코드형 관측 가능성](https://grafana.com/docs/grafana/latest/as-code/)은 두 버전의 JSON 모델 모두에서 동작하지만 버전 2와 완전히 호환됩니다.
+    [코드형 관측 가능성](../../../../as-code/index.md)은 두 버전의 JSON 모델 모두에서 동작하지만 버전 2와 완전히 호환됩니다.
 
 ## JSON 모델에 접근하고 업데이트하기 {#view-json}
 

@@ -32,7 +32,7 @@
 
 모델 설정을 저장하는 방법은 [프롬프트 설정 구성하기](managing-model-configurations.md)를 참고하세요.
 
-OpenAI 호환 엔드포인트가 OAuth2 게이트웨이 뒤에 있으면 정적 API 키를 워크스페이스 비밀로 배포하는 대신 모델 설정에 OAuth `client_credentials`를 저장하세요. [OAuth 클라이언트 자격 증명](https://docs.langchain.com/langsmith/model-configurations#oauth-client-credentials)을 참고하세요.
+OpenAI 호환 엔드포인트가 OAuth2 게이트웨이 뒤에 있으면 정적 API 키를 워크스페이스 비밀로 배포하는 대신 모델 설정에 OAuth `client_credentials`를 저장하세요. [OAuth 클라이언트 자격 증명](model-configurations.md#oauth-client-credentials)을 참고하세요.
 
 ## Base URL 형식
 

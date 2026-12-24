@@ -124,7 +124,7 @@ aws ec2 describe-availability-zones --query 'AvailabilityZones[].ZoneName' --out
 
 !!! note
 
-    프로덕션 워크로드에서는 외부 [LangChain Managed ClickHouse](https://docs.langchain.com/langsmith/langsmith-managed-clickhouse) 또는 자체 관리형 외부 ClickHouse 클러스터를 프로비저닝할 계획도 세우세요. 클러스터 내 ClickHouse는 개발/POC 용도로만 지원됩니다.
+    프로덕션 워크로드에서는 외부 [LangChain Managed ClickHouse](langsmith-managed-clickhouse.md) 또는 자체 관리형 외부 ClickHouse 클러스터를 프로비저닝할 계획도 세우세요. 클러스터 내 ClickHouse는 개발/POC 용도로만 지원됩니다.
 
 ## 빠른 시작
 

@@ -29,9 +29,9 @@ LangSmith는 각 트레이스를 해당 등급의 보존 기간 동안만 유지
 | BYOC           | 14일<br />(데이터 플레인 기본값) | 400일<br />(데이터 플레인 기본값) | 30, 60, 90, 120, 150, 180, 240, 300, 365, 400일 |
 | 셀프 호스팅    | 14일<br />(Helm 차트 기본값) | 400일<br />(Helm 차트 기본값) | 설정 가능. [TTL과 데이터 보존 활성화하기](self-host-ttl.md)를 참고하세요. |
 
-AWS 또는 Azure BYOC 데이터 플레인에서는 데이터 플레인의 두 기본값을 모두 변경할 수 있습니다. 데이터 플레인 설정을 변경하는 방법은 [AWS](https://docs.langchain.com/langsmith/byoc-operations-aws#ttl-retention)와 [Azure](https://docs.langchain.com/langsmith/byoc-operations-azure#data-plane-settings)를 참고하세요. GCP 데이터 플레인은 14일과 400일을 유지합니다. 워크스페이스에서 선택한 확장 보존 기간은 데이터 플레인 기본값보다 우선합니다.
+AWS 또는 Azure BYOC 데이터 플레인에서는 데이터 플레인의 두 기본값을 모두 변경할 수 있습니다. 데이터 플레인 설정을 변경하는 방법은 [AWS](byoc-operations-aws.md#ttl-retention)와 [Azure](byoc-operations-azure.md#data-plane-settings)를 참고하세요. GCP 데이터 플레인은 14일과 400일을 유지합니다. 워크스페이스에서 선택한 확장 보존 기간은 데이터 플레인 기본값보다 우선합니다.
 
-워크스페이스의 확장 기간을 선택하려면 [확장 보존 정책 사용자 지정하기](https://docs.langchain.com/langsmith/data-purging-compliance#customize-extended-retention-policy)를 참고하세요. 2026년 9월 14일 전에 수집된 Cloud 트레이스는 수집될 때의 보존 기간을 유지합니다.
+워크스페이스의 확장 기간을 선택하려면 [확장 보존 정책 사용자 지정하기](data-purging-compliance.md#customize-extended-retention-policy)를 참고하세요. 2026년 9월 14일 전에 수집된 Cloud 트레이스는 수집될 때의 보존 기간을 유지합니다.
 
 ### 보존 기간이 끝나면 일어나는 일
 
@@ -55,7 +55,7 @@ AWS 또는 Azure BYOC 데이터 플레인에서는 데이터 플레인의 두 �
 
 일부 작업은 기본 등급 트레이스를 확장 등급으로 업그레이드하며, 이때 보존 기간과 비용이 모두 늘어납니다. 어떤 작업이 보존을 연장할지 제어할 수 있습니다.
 
-조직이나 워크스페이스 전체에서 새로운 업그레이드를 차단하려면 [확장 트레이스 보존을 비활성화](https://docs.langchain.com/langsmith/data-purging-compliance#disable-extended-trace-retention)하세요. 피드백과 평가는 보존을 연장하지 않고 계속됩니다.
+조직이나 워크스페이스 전체에서 새로운 업그레이드를 차단하려면 [확장 트레이스 보존을 비활성화](data-purging-compliance.md#disable-extended-trace-retention)하세요. 피드백과 평가는 보존을 연장하지 않고 계속됩니다.
 
 조직과 워크스페이스 모두 확장 보존을 비활성화하지 않은 경우, 보존 동작은 작업에 따라 다릅니다.
 
@@ -107,7 +107,7 @@ LangSmith 청구서에는 두 가지 추적 지표가 표시됩니다.
 
 LangSmith에는 모든 사용자를 위한 서비스 안정성을 보장하도록 설계된 속도 제한이 있습니다.
 
-이 절에서는 요금제 수준의 제한, 사용량 한도, 많이 사용되는 일부 엔드포인트의 제한을 설명합니다. LangSmith Cloud API의 엔드포인트별 제한 전체 목록은 [API 속도 제한](https://docs.langchain.com/langsmith/cloud-rate-limits)을 참고하세요.
+이 절에서는 요금제 수준의 제한, 사용량 한도, 많이 사용되는 일부 엔드포인트의 제한을 설명합니다. LangSmith Cloud API의 엔드포인트별 제한 전체 목록은 [API 속도 제한](cloud-rate-limits.md)을 참고하세요.
 
 다음과 같은 상황에서 속도 제한이나 사용량 한도를 초과하면 LangSmith가 HTTP 상태 코드 429로 응답합니다.
 
@@ -306,4 +306,4 @@ GCP에서 호스팅되는 US 리전에서는 이 엔드포인트에 대한 API �
 ## 관련 콘텐츠
 
 * [지출 한도를 적용](https://docs.langchain.com/langsmith/billing#enforce-spend-limits)하는 방법에 대한 튜토리얼
-* LangSmith Cloud의 엔드포인트별 [API 속도 제한](https://docs.langchain.com/langsmith/cloud-rate-limits)
+* LangSmith Cloud의 엔드포인트별 [API 속도 제한](cloud-rate-limits.md)

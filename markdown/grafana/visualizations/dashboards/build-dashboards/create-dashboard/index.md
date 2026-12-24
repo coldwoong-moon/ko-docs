@@ -7,7 +7,7 @@
 
 **시작하기 전에:**
 
-- 적절한 권한이 있는지 확인합니다. 권한에 대한 자세한 내용은 [사용자와 권한 정보](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/)를 참고하세요.
+- 적절한 권한이 있는지 확인합니다. 권한에 대한 자세한 내용은 [사용자와 권한 정보](../../../../administration/roles-and-permissions/index.md)를 참고하세요.
 - 대상 데이터 소스의 쿼리 언어를 이해합니다.
 
 !!! tip

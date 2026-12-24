@@ -4,11 +4,11 @@
 
 LangSmith 샌드박스에서 실행되는 고급 코드 평가자에서 패키지를 설치하고, 네트워크 요청을 보내고, 워크스페이스 비밀로 인증합니다.
 
-고급 코드 평가자를 사용하면 공개 패키지를 설치하고, 외부 서비스를 호출하고, 암호화된 [워크스페이스 비밀](https://docs.langchain.com/langsmith/workspace-secrets)로 인증하고, 평가마다 더 오래 실행할 수 있습니다. 샌드박스를 사용할 수 있는 환경에서는 LangSmith UI에서 새로 만드는 Python과 JavaScript 코드 평가자가 기본적으로 고급 코드 평가자입니다. 평가마다 최대 120초 동안 격리된 [LangSmith 샌드박스](sandboxes.md)에서 실행됩니다.
+고급 코드 평가자를 사용하면 공개 패키지를 설치하고, 외부 서비스를 호출하고, 암호화된 [워크스페이스 비밀](workspace-secrets.md)로 인증하고, 평가마다 더 오래 실행할 수 있습니다. 샌드박스를 사용할 수 있는 환경에서는 LangSmith UI에서 새로 만드는 Python과 JavaScript 코드 평가자가 기본적으로 고급 코드 평가자입니다. 평가마다 최대 120초 동안 격리된 [LangSmith 샌드박스](sandboxes.md)에서 실행됩니다.
 
 !!! note
 
-    고급 코드 평가자는 [베타](https://docs.langchain.com/langsmith/release-stages#beta) 단계입니다. 베타 기간에는 추가 비용 없이 사용할 수 있습니다.
+    고급 코드 평가자는 [베타](release-stages.md#beta) 단계입니다. 베타 기간에는 추가 비용 없이 사용할 수 있습니다.
 
 BYOC와 셀프 호스팅 배포에서 고급 코드 평가자를 사용하려면 [샌드박스](https://docs.langchain.com/langsmith/enable-self-hosted-sandboxes)가 필요합니다. 고급 기능 없이 만든 기존 평가자는 원래 런타임을 유지하며, 패키지를 설치하거나, 네트워크 요청을 보내거나, 워크스페이스 비밀을 사용하거나, 스레드에 점수를 매길 수 없습니다. 이 기능들을 사용하려면 새 코드 평가자를 만드세요.
 
@@ -102,13 +102,13 @@ def perform_eval(run, example=None):
 
 ### 비밀의 허용된 호스트 구성하기
 
-각 워크스페이스 비밀은 어떤 호스트로, 어떤 헤더에 담아 보낼 수 있는지를 정의합니다. 허용된 호스트를 구성하려면 [`workspaces:manage-secrets` 권한](https://docs.langchain.com/langsmith/workspace-secrets#required-permission)이 필요하며, 워크스페이스 관리자는 기본적으로 이 권한을 가집니다.
+각 워크스페이스 비밀은 어떤 호스트로, 어떤 헤더에 담아 보낼 수 있는지를 정의합니다. 허용된 호스트를 구성하려면 [`workspaces:manage-secrets` 권한](workspace-secrets.md#required-permission)이 필요하며, 워크스페이스 관리자는 기본적으로 이 권한을 가집니다.
 
 `OPENAI_API_KEY`와 `ANTHROPIC_API_KEY`처럼 알려진 제공자의 비밀에는 기본 호스트와 헤더가 있으므로 평가자가 추가 설정 없이 사용할 수 있습니다. 사용자 지정 비밀은 관리자가 호스트를 추가하기 전까지 허용된 호스트가 없으므로 평가자가 선택할 수 없습니다.
 
 허용된 호스트가 있는 사용자 지정 비밀을 추가하려면 다음과 같이 합니다.
 
-1. [워크스페이스 비밀 페이지를 엽니다](https://docs.langchain.com/langsmith/workspace-secrets#open-the-secrets-page). **Allowed hosts** 열에 기존 비밀의 호스트가 표시됩니다.
+1. [워크스페이스 비밀 페이지를 엽니다](workspace-secrets.md#open-the-secrets-page). **Allowed hosts** 열에 기존 비밀의 호스트가 표시됩니다.
 1. **+ Secret**을 클릭하고 **Custom**을 선택합니다.
 1. 비밀의 키와 값을 입력합니다.
 1. 허용된 호스트를 하나 이상 추가합니다. `eval-api.example.com` 같은 정확한 호스트 또는 `*.example.com` 같은 앞쪽 와일드카드를 입력합니다.
@@ -186,7 +186,7 @@ curl -X PATCH "https://api.smith.langchain.com/api/v1/platform/evaluators/$EVALU
 
 ## 결정 모델로 실행에 점수 매기기
 
-고급 코드 평가자는 사용자 지정 로직, 공개 패키지, 네트워크 호출을 하나의 함수에 결합할 수 있습니다. 다음 평가자는 실행의 입력과 출력을 줄인 다음, [LLM Gateway](https://docs.langchain.com/langsmith/llm-gateway)를 통해 [결정 모델](https://docs.langchain.com/langsmith/llm-gateway-decision-models)에 출력이 입력에 답하는지 묻습니다.
+고급 코드 평가자는 사용자 지정 로직, 공개 패키지, 네트워크 호출을 하나의 함수에 결합할 수 있습니다. 다음 평가자는 실행의 입력과 출력을 줄인 다음, [LLM Gateway](llm-gateway.md)를 통해 [결정 모델](llm-gateway-decision-models.md)에 출력이 입력에 답하는지 묻습니다.
 
 LangSmith가 LLM Gateway에 대한 평가자의 호출을 인증하므로 이 평가자에는 워크스페이스 비밀이나 API 키가 필요하지 않습니다. LLM Gateway를 사용할 수 있으면 LangSmith는 샌드박스의 `LANGSMITH_GATEWAY_ENDPOINT` 환경 변수에 게이트웨이 URL을 설정합니다.
 
@@ -292,7 +292,7 @@ def perform_eval(run, example=None):
 
 !!! note
 
-    **Trajectory** 입력은 [LangSmith Cloud](https://docs.langchain.com/langsmith/cloud)에서 사용할 수 있습니다. [셀프 호스팅](self-hosted.md) 설치에는 쿼리를 [SmithDB로 전환한](https://docs.langchain.com/langsmith/self-host-smithdb-install#step-6-switch-queries-to-smithdb) LangSmith v0.17 이상이 필요합니다. 궤적이 다른 스레드 입력과 어떻게 다른지는 [궤적 평가하기](online-evaluations-multi-turn.md#evaluate-trajectories)를 참고하세요.
+    **Trajectory** 입력은 [LangSmith Cloud](cloud.md)에서 사용할 수 있습니다. [셀프 호스팅](self-hosted.md) 설치에는 쿼리를 [SmithDB로 전환한](https://docs.langchain.com/langsmith/self-host-smithdb-install#step-6-switch-queries-to-smithdb) LangSmith v0.17 이상이 필요합니다. 궤적이 다른 스레드 입력과 어떻게 다른지는 [궤적 평가하기](online-evaluations-multi-turn.md#evaluate-trajectories)를 참고하세요.
 
     평가자를 저장한 뒤에는 **Trajectory**와 다른 입력 사이를 전환할 수 없습니다. 변경하려면 새 평가자를 만드세요.
 

@@ -12,7 +12,7 @@
 
     호스트 풀의 크기를 정하고, 오토스케일링을 구성하고, 메모리와 캐시 용량을 계획합니다.
 
-- **[업그레이드와 운영](https://docs.langchain.com/langsmith/self-host-sandbox-operations)**
+- **[업그레이드와 운영](self-host-sandbox-operations.md)**
 
     호스트 드레인, 장애 복구, 프로덕션 모니터링을 이해합니다.
 
@@ -43,7 +43,7 @@
 | 객체 스토리지 | 공유 버킷 또는 컨테이너. 디스크 이미지, 저장된 메모리, 스냅샷의 데이터 블록을 보관합니다. | <span className="sandbox-impact sandbox-impact--pool">풀 전체 중단</span><br />장애가 발생하면 캐시되지 않은 읽기와 업로드가 차단됩니다. 새 호스트가 준비 상태가 되지 못할 수 있습니다.<br /><br /><span className="sandbox-impact sandbox-impact--data">영구 데이터 위험</span><br />데이터 블록이 삭제되면 영향을 받은 디스크와 스냅샷을 백업에서 복구해야 합니다. |
 | 노드 로컬 캐시 | 각 샌드박스 노드. JuiceFS 데이터 블록의 버려도 되는 사본을 보관합니다. | <span className="sandbox-impact sandbox-impact--cache">캐시만 다시 구축</span><br />저장된 데이터는 공유 스토리지에 남습니다. 호스트가 캐시 사본을 다시 가져오며, 캐시가 예열되는 동안 I/O가 느려집니다. |
 
-펜싱, 복구 동작, 스토리지 보호는 [장애 영향 이해하기](https://docs.langchain.com/langsmith/self-host-sandbox-operations#understand-failure-impact)를 참고하세요.
+펜싱, 복구 동작, 스토리지 보호는 [장애 영향 이해하기](self-host-sandbox-operations.md#understand-failure-impact)를 참고하세요.
 
 선출된 호스트 하나가 풀 상태를 관찰하고 [호스트 오토스케일러](self-host-sandbox-scaling.md#understand-the-two-scaling-layers)를 실행합니다. 다른 호스트는 리더가 아닌 상태로 계속 샌드박스를 제공합니다.
 
@@ -108,7 +108,7 @@ JuiceFS는 파일시스템의 메타데이터를 내용과 분리합니다.
 
 !!! warning
 
-    JuiceFS Redis는 LangSmith 캐시 Redis가 아니라 지속 스토리지입니다. 메타데이터가 없으면 객체 스토리지만으로 파일시스템을 재구성할 수 없습니다. 두 저장소를 모두 보호하고, 메타데이터 Redis에는 `noeviction`을 사용하고, 복구를 테스트하세요. [샌드박스 스토리지 보호하기](https://docs.langchain.com/langsmith/self-host-sandbox-operations#protect-sandbox-storage)를 참고하세요.
+    JuiceFS Redis는 LangSmith 캐시 Redis가 아니라 지속 스토리지입니다. 메타데이터가 없으면 객체 스토리지만으로 파일시스템을 재구성할 수 없습니다. 두 저장소를 모두 보호하고, 메타데이터 Redis에는 `noeviction`을 사용하고, 복구를 테스트하세요. [샌드박스 스토리지 보호하기](self-host-sandbox-operations.md#protect-sandbox-storage)를 참고하세요.
 
 ### 일시 중단과 크래시 구분하기
 
@@ -146,5 +146,5 @@ flowchart TB
 
 - [Sandboxes 활성화하기](https://docs.langchain.com/langsmith/enable-self-hosted-sandboxes)
 - [셀프 호스팅 Sandboxes 확장하기](self-host-sandbox-scaling.md)
-- [셀프 호스팅 Sandboxes 운영하기](https://docs.langchain.com/langsmith/self-host-sandbox-operations)
+- [셀프 호스팅 Sandboxes 운영하기](self-host-sandbox-operations.md)
 - [샌드박스 권한](sandbox-permissions.md)

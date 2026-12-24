@@ -17,8 +17,8 @@
 | `relation oid` ([`pg_class`](catalog-pg-class.md).`oid` 참조)<br>잠금의 대상인 릴레이션의 OID입니다. 대상이 릴레이션이나 릴레이션의 일부가 아니면 null입니다 |
 | `page int4`<br>잠금의 대상인 릴레이션 안의 페이지 번호입니다. 대상이 릴레이션 페이지나 튜플이 아니면 null입니다 |
 | `tuple int2`<br>잠금의 대상인 페이지 안의 튜플 번호입니다. 대상이 튜플이 아니면 null입니다 |
-| `virtualxid text`<br>잠금의 대상인 트랜잭션의 가상 ID입니다. 대상이 가상 트랜잭션 ID가 아니면 null입니다. [67장](https://www.postgresql.org/docs/19/transactions.html)을 참고하세요 |
-| `transactionid xid`<br>잠금의 대상인 트랜잭션의 ID입니다. 대상이 트랜잭션 ID가 아니면 null입니다. [67장](https://www.postgresql.org/docs/19/transactions.html) |
+| `virtualxid text`<br>잠금의 대상인 트랜잭션의 가상 ID입니다. 대상이 가상 트랜잭션 ID가 아니면 null입니다. [67장](transactions.md)을 참고하세요 |
+| `transactionid xid`<br>잠금의 대상인 트랜잭션의 ID입니다. 대상이 트랜잭션 ID가 아니면 null입니다. [67장](transactions.md) |
 | `classid oid` ([`pg_class`](catalog-pg-class.md).`oid` 참조)<br>잠금 대상이 들어 있는 시스템 카탈로그의 OID입니다. 대상이 일반 데이터베이스 객체가 아니면 null입니다 |
 | `objid oid` (임의의 OID 열 참조)<br>시스템 카탈로그 안에서 잠금 대상의 OID입니다. 대상이 일반 데이터베이스 객체가 아니면 null입니다 |
 | `objsubid int2`<br>잠금의 대상인 열 번호입니다(`classid`와 `objid`는 테이블 자체를 가리킴). 대상이 다른 일반 데이터베이스 객체이면 0이고, 대상이 일반 데이터베이스 객체가 아니면 null입니다 |

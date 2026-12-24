@@ -240,4 +240,4 @@ MySQL 데이터 소스를 설정한 후 다음을 수행할 수 있습니다.
 - [템플릿 변수를 사용](../template-variables/index.md)하여 재사용할 수 있는 동적 대시보드를 만듭니다.
 - [어노테이션을 추가](../annotations/index.md)하여 그래프에 MySQL 이벤트를 겹쳐 표시합니다.
 - [경보를 설정](../alerting/index.md)하여 MySQL 데이터를 기반으로 경보 규칙을 만듭니다.
-- 데이터 소스에 문제가 발생하면 [문제를 해결](https://grafana.com/docs/grafana/latest/datasources/mysql/troubleshooting/)합니다.
+- 데이터 소스에 문제가 발생하면 [문제를 해결](../troubleshooting/index.md)합니다.

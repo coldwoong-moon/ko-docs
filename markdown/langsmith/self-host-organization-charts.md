@@ -43,4 +43,4 @@ sh run_support_query_pg.sh "postgres://postgres:postgres@localhost:5432/postgres
   --output trace_counts.csv
 ```
 
-지원 쿼리 실행에 대한 자세한 정보는 [PostgreSQL에 지원 쿼리 실행하기](https://docs.langchain.com/langsmith/script-running-pg-support-queries) 가이드를 참고하세요.
+지원 쿼리 실행에 대한 자세한 정보는 [PostgreSQL에 지원 쿼리 실행하기](script-running-pg-support-queries.md) 가이드를 참고하세요.

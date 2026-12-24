@@ -14,7 +14,7 @@ LangSmith Agent Server는 사용자가 정의한 일정에 따라 실행되는 c
 
 매번 같은 입력을 스레드로 보낸다는 점에 유의하세요.
 
-LangSmith Agent Server API는 cron 작업을 만들고 관리하는 여러 엔드포인트를 제공합니다. 자세한 내용은 [API 레퍼런스](https://docs.langchain.com/langsmith/server-api-ref)를 참고하세요.
+LangSmith Agent Server API는 cron 작업을 만들고 관리하는 여러 엔드포인트를 제공합니다. 자세한 내용은 [API 레퍼런스](server-api-ref.md)를 참고하세요.
 
 때로는 사용자 상호작용이 아니라 일정에 따라 그래프를 실행하고 싶을 수 있습니다. 예를 들어 그래프가 팀의 할 일을 정리한 주간 이메일을 작성해 보내게 하려는 경우입니다. LangSmith Agent Server에서는 `Crons` 클라이언트를 사용해 직접 스크립트를 작성하지 않고도 이를 할 수 있습니다. 그래프 작업을 예약하려면 [cron 표현식](https://crontab.cronhub.io/)을 전달해 그래프를 언제 실행할지 클라이언트에 알려야 합니다. `Cron` 작업은 백그라운드에서 실행되며 그래프의 일반 호출을 방해하지 않습니다.
 

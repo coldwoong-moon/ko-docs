@@ -58,7 +58,7 @@ Grafana 패널은 [쿼리](../query-transform-data/index.md)와 [시각화](../v
     - **New alert rule**: 패널 쿼리를 기반으로 [Grafana 관리형 경보를 만들](../../../alerting/alerting-rules/create-grafana-managed-rule.md#create-alerts-from-panels) 수 있는 **Alerting**의 경보 규칙 설정 페이지를 엽니다.
     - **Hide/Show legend**: 패널 범례를 숨기거나 표시합니다.
     - **Get help**: 스냅숏이나 패널 데이터를 Grafana Labs 기술 지원팀에 보냅니다.
-- **Add to notebook**: 새 노트북이나 기존 노트북에 패널의 사본을 추가합니다. 이 옵션은 노트북이 활성화되어 있고 노트북을 편집하거나 만들 권한이 있는 경우에만 사용할 수 있습니다. 자세한 내용은 [대시보드에서 패널 추가하기](https://grafana.com/docs/grafana/latest/visualizations/notebooks/#add-a-panel-from-a-dashboard)를 참고하세요.
+- **Add to notebook**: 새 노트북이나 기존 노트북에 패널의 사본을 추가합니다. 이 옵션은 노트북이 활성화되어 있고 노트북을 편집하거나 만들 권한이 있는 경우에만 사용할 수 있습니다. 자세한 내용은 [대시보드에서 패널 추가하기](../../notebooks/index.md#add-a-panel-from-a-dashboard)를 참고하세요.
 - **Remove**: 편집 모드 전용. 대시보드에서 패널을 제거합니다.
 
 ## 보기 모드 패널 제어

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>50.4. 사용자 정의 HBA 옵션 | PostgreSQL 19.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="postgresql/oauth-validator-hba.html" data-col="postgresql">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>PostgreSQL 19.0</span><span class="st ok">완료</span><a href="https://www.postgresql.org/docs/19/oauth-validator-hba.html" rel="noopener">영어 원문</a><a href="../markdown/postgresql/oauth-validator-hba.md">Markdown</a></div>
+<article><div><h1 id="OAUTH-VALIDATOR-HBA">50.4. 사용자 정의 HBA 옵션</h1>
+<p>미리 로드되는 다른 라이브러리와 마찬가지로, 검증기 모듈은 <code>postgresql.conf</code>에서 사용자가 구성할 수 있도록 <a href="runtime-config-custom.html">사용자 정의 GUC 매개변수</a>를 정의할 수 있습니다. 하지만 전역이 아니라 더 세분화된 수준(예를 들어 특정 발급자나 사용자 그룹)에서 동작을 구성하는 것이 바람직할 수 있습니다.</p>
+<p>PostgreSQL 19부터 검증기 구현은 <code>pg_hba.conf</code> 안에서 사용할 사용자 정의 옵션을 정의할 수 있습니다. 그러면 이 옵션들은 사용자에게 <code>validator.option</code>으로 <a href="auth-oauth.html#AUTH-OAUTH-VALIDATOR-OPTION">제공됩니다</a>. 사용자 정의 옵션을 등록하고 가져오는 API는 아래에서 설명합니다.</p>
+<h2 id="OAUTH-VALIDATOR-HBA-API">50.4.1. 옵션 API<a class="anchor" href="#OAUTH-VALIDATOR-HBA-API" aria-label="이 절의 링크">#</a></h2>
+<p>모듈은 <code>startup_cb</code> 콜백 중에 <code>RegisterOAuthHBAOptions()</code>를 사용하여 사용자 정의 HBA 옵션 이름을 등록합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>/*
+ * Register a list of custom option names for use in pg_hba.conf. For each name
+ * "foo" registered here, that option will be provided as "validator.foo" in
+ * the HBA.
+ *
+ * Valid option names consist of alphanumeric ASCII, underscore (_), and hyphen
+ * (-). Invalid option names will be ignored with a WARNING logged at
+ * connection time.
+ *
+ * This function may only be called during the startup_cb callback. Multiple
+ * calls are permitted, which will append to the existing list of registered
+ * options; options cannot be unregistered.
+ *
+ * Parameters:
+ *
+ * - state: the state pointer passed to the startup_cb callback
+ * - num:   the number of options in the opts array
+ * - opts:  an array of null-terminated option names to register
+ *
+ * The list of option names is copied internally, and the opts array is not
+ * required to remain valid after the call.
+ */
+void RegisterOAuthHBAOptions(ValidatorModuleState *state, int num,
+                             const char *opts[]);
+</code></pre></div>
+<p>각 옵션의 값이 설정되어 있으면 나중에 <code>GetOAuthHBAOption()</code>을 사용하여 가져올 수 있습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>/*
+ * Retrieve the string value of an HBA option which was registered via
+ * RegisterOAuthHBAOptions(). Usable only during validate_cb or shutdown_cb.
+ *
+ * If the user has set the corresponding option in pg_hba.conf, this function
+ * returns that value as a null-terminated string, which must not be modified
+ * or freed. NULL is returned instead if the user has not set this option, if
+ * the option name was not registered, or if this function is incorrectly called
+ * during the startup_cb.
+ *
+ * Parameters:
+ *
+ * - state:   the state pointer passed to the validate_cb/shutdown_cb callback
+ * - optname: the name of the option to retrieve
+ */
+const char *GetOAuthHBAOption(const ValidatorModuleState *state,
+                              const char *optname);
+</code></pre></div>
+<p>사용 예는 <a href="#OAUTH-VALIDATOR-HBA-EXAMPLE-USAGE">50.4.3절</a>을 참고하세요.</p>
+<h2 id="OAUTH-VALIDATOR-HBA-LIMITATIONS">50.4.2. 한계<a class="anchor" href="#OAUTH-VALIDATOR-HBA-LIMITATIONS" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>
+<p>옵션 이름에는 ASCII 영숫자, 밑줄(<code>_</code>), 하이픈(<code>-</code>)만 사용할 수 있습니다.</p>
+</li>
+<li>
+<p>옵션 값은 항상 자유 형식 문자열입니다(숫자, 불리언, 열거형을 지원하는 사용자 정의 GUC와는 다릅니다).</p>
+</li>
+<li>
+<p>구성을 다시 로드하는 동안 서버는 옵션 이름과 값을 확인할 수 없습니다. 대신 <code>pg_hba.conf</code>에 등록되지 않은 옵션이 있으면 연결이 실패합니다. 필요에 따라 옵션 값의 문법을 문서화하고 검증하는 것은 각 모듈의 책임입니다. <sup id="fnref:1"><a class="footnote-ref" href="#fn:1">1</a></sup></p>
+</li>
+</ul>
+<h2 id="OAUTH-VALIDATOR-HBA-EXAMPLE-USAGE">50.4.3. 사용 예<a class="anchor" href="#OAUTH-VALIDATOR-HBA-EXAMPLE-USAGE" aria-label="이 절의 링크">#</a></h2>
+<p>가상의 모듈에서 옵션 <code>foo</code>와 <code>bar</code>는 다음과 같이 등록할 수 있습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>static void
+validator_startup(ValidatorModuleState *state)
+{
+    static const char *opts[] = {
+        "foo",      /* description of access privileges */
+        "bar",      /* magic URL for additional administrator powers */
+    };
+
+    RegisterOAuthHBAOptions(state, lengthof(opts), opts);
+
+    /* ...other setup... */
+}
+</code></pre></div>
+<p>그러면 <code>pg_hba.conf</code>의 다음 샘플 항목에서 이 옵션들을 사용할 수 있습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># TYPE   DATABASE   USER   ADDRESS    METHOD</span>
+hostssl<span class="w">  </span>postgres<span class="w">   </span>admin<span class="w">  </span><span class="m">0</span>.0.0.0/0<span class="w">  </span>oauth<span class="w"> </span><span class="nv">issuer</span><span class="o">=</span>https://admin.example.com<span class="w"> </span><span class="se">\</span>
+<span class="w">                                            </span><span class="nv">scope</span><span class="o">=</span><span class="s2">"pg-admin openid email"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">                                            </span><span class="nv">map</span><span class="o">=</span>oauth-email<span class="w"> </span><span class="se">\</span>
+<span class="w">                                            </span>validator.foo<span class="o">=</span><span class="s2">"admin access"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">                                            </span>validator.bar<span class="o">=</span>https://magic.example.com
+
+hostssl<span class="w">  </span>postgres<span class="w">   </span>all<span class="w">    </span><span class="m">0</span>.0.0.0/0<span class="w">  </span>oauth<span class="w"> </span><span class="nv">issuer</span><span class="o">=</span>https://www.example.com<span class="w"> </span><span class="se">\</span>
+<span class="w">                                            </span><span class="nv">scope</span><span class="o">=</span><span class="s2">"pg-user openid email"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">                                            </span><span class="nv">map</span><span class="o">=</span>oauth-email<span class="w"> </span><span class="se">\</span>
+<span class="w">                                            </span>validator.foo<span class="o">=</span><span class="s2">"user access"</span>
+</code></pre></div>
+<p>모듈은 검증 중에 HBA에서 옵션 설정을 가져올 수 있습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>static bool
+validate_token(const ValidatorModuleState *state,
+               const char *token, const char *role,
+               ValidatorModuleResult *res)
+{
+    const char *foo = GetOAuthHBAOption(state, "foo"); /* "admin access" or "user access" */
+    const char *bar = GetOAuthHBAOption(state, "bar"); /* "https://magic.example.com" or NULL */
+
+    if (bar &amp;&amp; !is_valid_url(bar))
+    {
+        res-&gt;error_detail = psprintf("validator.bar (\"%s\") is not a valid URL.", bar);
+        return false;
+    }
+
+    /* proceed to validate token */
+}
+</code></pre></div>
+<p>여러 검증기를 사용하는 경우 각각의 등록된 옵션 목록은 서로 독립적으로 유지됩니다.</p>
+<div class="language-text highlight"><pre><span></span><code>in postgresql.conf:
+oauth_validator_libraries = 'example_org, my_validator'
+
+in pg_hba.conf:
+# TYPE   DATABASE   USER   ADDRESS    METHOD
+hostssl  postgres   admin  0.0.0.0/0  oauth issuer=https://admin.example.com \
+                                            scope="pg-admin openid email" \
+                                            map=oauth-email \
+                                            validator=my_validator \
+                                            validator.foo="admin access" \
+                                            validator.bar=https://magic.example.com
+
+hostssl  postgres   all    0.0.0.0/0  oauth issuer=https://www.example.org \
+                                            scope="pg-user openid profile" \
+                                            validator=example_org \
+                                            delegate_ident_mapping=1 \
+                                            validator.magic=on \
+                                            validator.more_magic=off
+</code></pre></div>
+<div class="footnote">
+<hr>
+<ol>
+<li id="fn:1">
+<p>모듈이 <code>validate_cb</code> 중에 유효하지 않은 옵션 값을 발견하면, <code>result-&gt;error_detail</code>을 문제에 대한 설명으로 설정하고 <code>false</code>를 반환하여 <a href="oauth-validator-callbacks.html#OAUTH-VALIDATOR-CALLBACK-VALIDATE">내부 오류를 알리는</a> 것이 좋습니다. <a class="footnote-backref" href="#fnref:1" title="Jump back to footnote 1 in the text">↩</a></p>
+</li>
+</ol>
+</div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://www.postgresql.org/docs/19/oauth-validator-hba.html" rel="noopener">https://www.postgresql.org/docs/19/oauth-validator-hba.html</a><br>라이선스: PostgreSQL License (<a href="../postgresql/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#OAUTH-VALIDATOR-HBA-API">50.4.1. 옵션 API</a><a class="h2" href="#OAUTH-VALIDATOR-HBA-LIMITATIONS">50.4.2. 한계</a><a class="h2" href="#OAUTH-VALIDATOR-HBA-EXAMPLE-USAGE">50.4.3. 사용 예</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

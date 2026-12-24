@@ -19,7 +19,7 @@ pgrowlocks(text) returns setof record
 | 이름 | 타입 | 설명 |
 | --- | --- | --- |
 | `locked_row` | `tid` | 잠긴 행의 튜플 ID(TID)입니다 |
-| `locker` | `xid` | 잠금 보유자의 트랜잭션 ID, 또는 다중 트랜잭션인 경우 multixact ID입니다. [67.1절](https://www.postgresql.org/docs/19/transaction-id.html)을 참고하세요 |
+| `locker` | `xid` | 잠금 보유자의 트랜잭션 ID, 또는 다중 트랜잭션인 경우 multixact ID입니다. [67.1절](transaction-id.md)을 참고하세요 |
 | `multi` | `boolean` | 잠금 보유자가 다중 트랜잭션이면 true입니다 |
 | `xids` | `xid[]` | 잠금 보유자들의 트랜잭션 ID입니다(다중 트랜잭션이면 둘 이상) |
 | `modes` | `text[]` | 잠금 보유자들의 잠금 모드(다중 트랜잭션이면 둘 이상)로, `For Key Share`, `For Share`, `For No Key Update`, `No Key Update`, `For Update`, `Update`의 배열입니다. |

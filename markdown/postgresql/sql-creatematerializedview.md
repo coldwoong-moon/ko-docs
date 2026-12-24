@@ -36,7 +36,7 @@ CREATE MATERIALIZED VIEW [ IF NOT EXISTS ] table_name
 :   새 구체화된 뷰의 열 이름입니다. 열 이름을 제공하지 않으면 쿼리의 출력 열 이름에서 가져옵니다.
 
 `USING method`
-:   이 선택적 절은 새 구체화된 뷰의 내용을 저장하는 데 사용할 테이블 접근 메서드를 지정합니다. 이 메서드는 `TABLE` 유형의 접근 메서드여야 합니다. 자세한 정보는 [62장](https://www.postgresql.org/docs/19/tableam.html)을 참고하세요. 이 옵션을 지정하지 않으면 새 구체화된 뷰에 기본 테이블 접근 메서드가 선택됩니다. 자세한 정보는 [default_table_access_method](runtime-config-client.md#GUC-DEFAULT-TABLE-ACCESS-METHOD)를 참고하세요.
+:   이 선택적 절은 새 구체화된 뷰의 내용을 저장하는 데 사용할 테이블 접근 메서드를 지정합니다. 이 메서드는 `TABLE` 유형의 접근 메서드여야 합니다. 자세한 정보는 [62장](tableam.md)을 참고하세요. 이 옵션을 지정하지 않으면 새 구체화된 뷰에 기본 테이블 접근 메서드가 선택됩니다. 자세한 정보는 [default_table_access_method](runtime-config-client.md#GUC-DEFAULT-TABLE-ACCESS-METHOD)를 참고하세요.
 
 `WITH ( storage_parameter [= value] [, ... ] )`
 :   이 절은 새 구체화된 뷰의 선택적 저장소 매개변수를 지정합니다. 자세한 정보는 [CREATE TABLE](sql-createtable.md) 문서의 [저장소 매개변수](sql-createtable.md#SQL-CREATETABLE-STORAGE-PARAMETERS)를 참고하세요. `CREATE TABLE`에 지원되는 모든 매개변수는 `CREATE MATERIALIZED VIEW`에도 지원됩니다. 자세한 정보는 [CREATE TABLE](sql-createtable.md)을 참고하세요.

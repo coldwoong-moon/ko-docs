@@ -2,7 +2,7 @@
 
 # 스트리밍 API
 
-[LangGraph SDK](https://docs.langchain.com/langsmith/langgraph-python-sdk)를 사용하면 각 단계 뒤의 전체 상태 스냅샷부터 토큰 단위 LLM 출력까지 여러 모드로 [LangSmith Agent Server API](https://docs.langchain.com/langsmith/server-api-ref)의 출력을 스트리밍할 수 있습니다. 스레드 스트리밍은 재개도 지원합니다. 연결이 끊기면 마지막 이벤트 ID로 다시 연결해 중단된 지점부터 이어받을 수 있습니다.
+[LangGraph SDK](https://docs.langchain.com/langsmith/langgraph-python-sdk)를 사용하면 각 단계 뒤의 전체 상태 스냅샷부터 토큰 단위 LLM 출력까지 여러 모드로 [LangSmith Agent Server API](server-api-ref.md)의 출력을 스트리밍할 수 있습니다. 스레드 스트리밍은 재개도 지원합니다. 연결이 끊기면 마지막 이벤트 ID로 다시 연결해 중단된 지점부터 이어받을 수 있습니다.
 
 Agent Server, LangGraph, LangChain을 업그레이드한 뒤 스트림이 다르게 보이면 [스트리밍 동작 변경](streaming-behavior-changes.md)을 참고하세요.
 
@@ -766,4 +766,4 @@ LangSmith에서는 활성 [백그라운드 실행](background-run.md)에 참여�
 
 ## API 레퍼런스
 
-API 사용법과 구현은 [API 레퍼런스](https://docs.langchain.com/langsmith/server-api-ref)를 참고하세요.
+API 사용법과 구현은 [API 레퍼런스](server-api-ref.md)를 참고하세요.

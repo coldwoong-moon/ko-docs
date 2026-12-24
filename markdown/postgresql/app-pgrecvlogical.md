@@ -78,7 +78,7 @@ pg_recvlogical은 SIGHUP 신호를 받으면 현재 출력 파일을 닫고 `--f
 
 `-I lsn`
 `--startpos=lsn`
-:   `--start` 모드에서 지정한 LSN부터 복제를 시작합니다. 이 옵션의 효과에 관한 자세한 내용은 [47장](logicaldecoding.md)과 [54.4절](https://www.postgresql.org/docs/19/protocol-replication.html)의 문서를 참고하세요. 다른 모드에서는 무시됩니다.
+:   `--start` 모드에서 지정한 LSN부터 복제를 시작합니다. 이 옵션의 효과에 관한 자세한 내용은 [47장](logicaldecoding.md)과 [54.4절](protocol-replication.md)의 문서를 참고하세요. 다른 모드에서는 무시됩니다.
 
 `--if-not-exists`
 :   `--create-slot`을 지정했고 지정한 이름의 슬롯이 이미 존재할 때 오류를 내지 않습니다.

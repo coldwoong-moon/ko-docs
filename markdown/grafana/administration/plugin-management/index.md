@@ -28,7 +28,7 @@ Grafana는 세 가지 유형의 플러그인을 지원합니다.
 
 ## 플러그인 카탈로그에 접근하기
 
-Grafana 안에서 플러그인을 설치하고 관리할 수 있습니다. 플러그인 카탈로그에 접근하고 사용하려면 Grafana 서버 관리자 또는 조직 관리자 역할이 있어야 합니다. Grafana 역할과 권한에 대한 자세한 내용은 [역할과 권한](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/)을 참고하세요.
+Grafana 안에서 플러그인을 설치하고 관리할 수 있습니다. 플러그인 카탈로그에 접근하고 사용하려면 Grafana 서버 관리자 또는 조직 관리자 역할이 있어야 합니다. Grafana 역할과 권한에 대한 자세한 내용은 [역할과 권한](../roles-and-permissions/index.md)을 참고하세요.
 
 앱 플러그인에는 다음 접근 규칙이 적용됩니다.
 

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Google ADK 에이전트 배포하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/deploy-google-adk.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/deploy-google-adk" rel="noopener">영어 원문</a><a href="../markdown/langsmith/deploy-google-adk.md">Markdown</a></div>
+<article><div><h1 id="deploy-google-adk-agents">Google ADK 에이전트 배포하기</h1>
+<p>deployments-wrap-sdk 패키지로 Google Agent Development Kit(ADK) 에이전트를 LangSmith Agent Server에 배포합니다.</p>
+<p>이 가이드는 <a href="https://pypi.org/project/deployments-wrap-sdk/"><code>deployments-wrap-sdk</code></a> 패키지를 사용해 <a href="https://github.com/google/adk-python">Google Agent Development Kit(ADK)</a> 에이전트를 <a href="agent-server.html">LangSmith Agent Server</a>에 배포하는 방법을 보여 줍니다.</p>
+<p><code>deployments-wrap-sdk</code>는 구성된 ADK <code>Runner</code>를 LangGraph 호환 그래프로 바꾸는 얇은 래퍼를 제공하므로, <a href="https://docs.langchain.com/oss/python/langgraph/functional-api">Functional API</a> 연결 코드를 직접 작성하지 않고도 ADK 에이전트를 배포할 수 있습니다. 래퍼는 다음을 수행합니다.</p>
+<ul>
+<li>ADK 세션을 Agent Server의 <a href="agent-server.html#persistence">체크포인트 영속성</a>에 연결하므로 세션 상태가 재시작 후에도 유지되고 실행 간에 이어집니다.</li>
+<li>ADK 토큰 이벤트를 LangGraph의 스트리밍 파이프라인으로 전달하므로 부분 토큰이 <a href="streaming.html"><code>stream_mode="messages"</code></a>와 <a href="studio.html">LangSmith Studio</a>에 나타납니다.</li>
+<li><code>LANGSMITH_TRACING</code>이 설정되어 있으면 ADK에 대한 <a href="trace-with-google-adk.html">LangSmith 추적</a>을 자동으로 활성화합니다.</li>
+</ul>
+<h2 id="prerequisites">사전 준비 사항<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>Python 3.11 이상</li>
+<li>로컬 개발과 배포를 위한 <a href="cli.html">LangGraph CLI</a></li>
+<li>LangSmith API 키. <a href="create-account-api-key.html">계정과 API 키 만들기</a>를 참고하세요.</li>
+<li>Gemini 모델을 사용한다면 Google AI API 키. <a href="https://aistudio.google.com/api-keys">Google AI Studio</a>를 참고하세요.</li>
+</ul>
+<h2 id="installation">설치<a class="anchor" href="#installation" aria-label="이 절의 링크">#</a></h2>
+<p><code>google-adk</code> 추가 옵션과 함께 패키지를 설치합니다. 이 옵션은 <code>google-adk</code>와 래퍼에 필요한 다른 의존성을 가져옵니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"deployments-wrap-sdk[google-adk]"</span>
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>PyPI 배포 이름은 <code>deployments-wrap-sdk</code>이지만 Python 임포트 경로는 <code>saf_sdk</code>입니다. 둘 다 같은 패키지를 가리킵니다.</p>
+</div>
+<h2 id="quickstart">빠른 시작<a class="anchor" href="#quickstart" aria-label="이 절의 링크">#</a></h2>
+<p>이 최소 예제는 입력을 그대로 응답으로 반환하는 에이전트를 만들며 모델 API 키가 필요하지 않습니다. 에이전트가 LLM 호출을 건너뛰므로 실제 모델을 연결하기 전에 배포가 올바르게 동작하는지 확인할 수 있습니다.</p>
+<p><code>agent.py</code>를 만듭니다.</p>
+<div class="language-python highlight"><span class="filename">agent.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">google.adk.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">Agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">google.adk.models.llm_response</span><span class="w"> </span><span class="kn">import</span> <span class="n">LlmResponse</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">google.adk.runners</span><span class="w"> </span><span class="kn">import</span> <span class="n">Runner</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">google.genai.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Content</span><span class="p">,</span> <span class="n">Part</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">saf_sdk.adk</span><span class="w"> </span><span class="kn">import</span> <span class="n">LangsmithSessionService</span><span class="p">,</span> <span class="n">wrap</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">echo_callback</span><span class="p">(</span><span class="n">callback_context</span><span class="p">,</span> <span class="n">llm_request</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return the user's message instead of calling a real model."""</span>
+    <span class="n">user_text</span> <span class="o">=</span> <span class="s2">""</span>
+    <span class="k">if</span> <span class="n">callback_context</span><span class="o">.</span><span class="n">user_content</span> <span class="ow">and</span> <span class="n">callback_context</span><span class="o">.</span><span class="n">user_content</span><span class="o">.</span><span class="n">parts</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">callback_context</span><span class="o">.</span><span class="n">user_content</span><span class="o">.</span><span class="n">parts</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">part</span><span class="o">.</span><span class="n">text</span><span class="p">:</span>
+                <span class="n">user_text</span> <span class="o">+=</span> <span class="n">part</span><span class="o">.</span><span class="n">text</span>
+    <span class="k">return</span> <span class="n">LlmResponse</span><span class="p">(</span>
+        <span class="n">content</span><span class="o">=</span><span class="n">Content</span><span class="p">(</span><span class="n">role</span><span class="o">=</span><span class="s2">"model"</span><span class="p">,</span> <span class="n">parts</span><span class="o">=</span><span class="p">[</span><span class="n">Part</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="sa">f</span><span class="s2">"echo: </span><span class="si">{</span><span class="n">user_text</span><span class="si">}</span><span class="s2">"</span><span class="p">)])</span>
+    <span class="p">)</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">wrap</span><span class="p">(</span>
+    <span class="n">Runner</span><span class="p">(</span>
+        <span class="n">agent</span><span class="o">=</span><span class="n">Agent</span><span class="p">(</span>
+            <span class="n">name</span><span class="o">=</span><span class="s2">"echo_agent"</span><span class="p">,</span>
+            <span class="n">model</span><span class="o">=</span><span class="s2">"gemini-4-hydrogen"</span><span class="p">,</span>
+            <span class="n">instruction</span><span class="o">=</span><span class="s2">"Echo the user message."</span><span class="p">,</span>
+            <span class="n">before_model_callback</span><span class="o">=</span><span class="n">echo_callback</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">app_name</span><span class="o">=</span><span class="s2">"adk_echo"</span><span class="p">,</span>
+        <span class="n">session_service</span><span class="o">=</span><span class="n">LangsmithSessionService</span><span class="p">(),</span>
+    <span class="p">)</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>두 가지가 꼭 필요합니다.</p>
+<ol>
+<li>러너의 <code>session_service</code>로 <strong><code>LangsmithSessionService()</code>를 전달합니다</strong>. 빠뜨리면 <code>wrap()</code>에서 <code>TypeError</code>가 발생합니다. Agent Server가 체크포인터를 통해 ADK 세션 상태를 로드하고 저장하려면 이 훅이 필요합니다.</li>
+<li>모듈 수준 변수로 <strong>래핑된 <code>agent</code>를 내보냅니다</strong>. Agent Server는 그래프를 제공할 때 이 심벌을 임포트합니다.</li>
+</ol>
+<p>실제 에이전트에서는 <code>before_model_callback</code>을 빼고 모델을 직접 구성하세요. 예를 들어 <code>GOOGLE_API_KEY</code>를 설정하고 <code>model="gemini-4-hydrogen"</code>으로 Gemini를 사용하거나, ADK의 LiteLLM 어댑터(<code>google.adk.models.lite_llm.LiteLlm</code>, <code>google-adk[extensions]</code>로 제공)를 통해 Claude나 OpenAI를 사용합니다.</p>
+<h2 id="capabilities-and-limitations">기능과 제한 사항<a class="anchor" href="#capabilities-and-limitations" aria-label="이 절의 링크">#</a></h2>
+<p><code>wrap()</code>은 ADK 런타임의 정해진 일부를 Agent Server에 연결합니다. 일부 ADK 기능은 그대로 전달되고 일부는 의도적으로 지원하지 않으므로, 기존 ADK 에이전트를 옮기기 전에 아래 경계를 검토하세요.</p>
+<h3 id="supported">지원됨<a class="anchor" href="#supported" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li><strong>에이전트 기본 요소</strong>: <code>sub_agents</code> 매개변수를 통한 중첩된 하위 에이전트 위임을 포함해 <code>Agent</code>, <code>SequentialAgent</code>, <code>ParallelAgent</code>.</li>
+<li><strong>도구</strong>: Python 함수 도구와 <code>LongRunningFunctionTool</code>.</li>
+<li><strong>모델</strong>: Gemini 모델을 직접 사용하고, ADK의 LiteLLM 어댑터(<code>google.adk.models.lite_llm.LiteLlm</code>, <code>google-adk[extensions]</code>로 제공)가 지원하는 모든 모델을 사용합니다. 배포에 제공자의 API 키를 설정하세요.</li>
+<li><strong>토큰 스트리밍</strong>: ADK 부분 이벤트가 LangGraph의 비동기 콜백 관리자를 통해 전달되므로, <code>stream_mode="messages"</code>를 사용하는 클라이언트와 Studio 채팅 보기에 토큰 청크가 도달합니다.</li>
+<li><strong>구조화된 출력</strong>: <code>output_schema</code>와 <code>output_key</code>로 구성한 에이전트는 <code>messages</code>에 더해 타입이 지정된 값을 그래프의 응답에 노출합니다.</li>
+<li><strong>세션 영속성</strong>: <code>LangsmithSessionService</code>는 ADK 세션 상태를 배포의 체크포인트 저장소에 저장합니다. 상태는 재시작 후에도 유지되며 같은 스레드의 다음 턴마다 로드됩니다.</li>
+<li><strong>추적</strong>: <code>LANGSMITH_TRACING=true</code>이면 래퍼가 <code>configure_google_adk()</code>를 자동으로 호출합니다(<a href="#enable-tracing">추적 활성화하기</a> 참고).</li>
+<li><strong>인증</strong>: Agent Server <a href="auth.html">인증</a>이 활성화되어 있으면 인증된 사용자 ID가 ADK의 <code>user_id</code>가 됩니다. 그렇지 않으면 사용자 ID는 <code>"anonymous"</code>입니다.</li>
+</ul>
+<h3 id="not-supported">지원되지 않음<a class="anchor" href="#not-supported" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li><strong>멀티모달 입력</strong>: 래퍼는 <code>messages[-1].content</code>만 하나의 텍스트 파트로 전달합니다. 들어오는 이미지, 파일, 오디오, 인라인 바이너리 블록은 ADK 러너에 전달되지 않습니다.</li>
+<li><strong>턴당 여러 개의 새 메시지</strong>: <code>messages</code>의 마지막 항목만 새 사용자 메시지로 취급합니다. 대화 기록은 LangGraph 메시지 목록이 아니라 ADK 세션 상태에서 재구성됩니다.</li>
+<li><strong>양방향 / 라이브 스트리밍</strong>: 래퍼는 <code>RunConfig(streaming_mode=StreamingMode.SSE)</code>를 하드코딩합니다. ADK의 <code>Runner.run_live()</code>와 오디오나 음성 에이전트에 쓰는 양방향 스트리밍 모드는 호출되지 않으므로, 라이브 오디오 에이전트와 음성 에이전트는 <code>wrap()</code>으로 배포할 수 없습니다.</li>
+<li><strong>텍스트가 아닌 출력 파트</strong>: ADK 이벤트에서 <code>part.text</code> 값만 수집합니다. 에이전트가 만든 인라인 이미지, 오디오, 파일은 그래프의 <code>messages</code> 출력에 나타나지 않습니다.</li>
+<li><strong>메시지로서의 중간 이벤트</strong>: 응답은 이어 붙인 텍스트를 담은 하나의 <code>AIMessage</code>로 내보내집니다. 도구 호출, 도구 결과, 중간 하위 에이전트 턴은 그래프의 <code>messages</code> 필드에 별도 항목으로 노출되지 않습니다. 대신 <a href="observability.html">LangSmith 트레이스</a>에서 살펴보세요.</li>
+<li><strong>다른 ADK 세션 서비스</strong>: <code>runner.session_service</code>는 <code>LangsmithSessionService</code>여야 합니다. 세션 상태는 LangGraph 체크포인트에 보관되므로 ADK의 <code>InMemorySessionService</code>, <code>DatabaseSessionService</code>, <code>VertexAiSessionService</code>는 <code>TypeError</code>와 함께 거부됩니다.</li>
+<li><strong>네이티브 LangGraph 인터럽트</strong>: 래퍼는 LangGraph의 <code>interrupt</code>나 <code>Command(resume=...)</code> 메커니즘을 노출하지 않습니다. <code>LongRunningFunctionTool</code>로 만든 휴먼 인 더 루프 흐름은 ADK 자체 패턴을 따릅니다. 도구가 <code>pending_approval</code> 같은 상태를 반환하고, 에이전트가 응답하고, 후속 턴에서 대기 중인 호출을 해결합니다.</li>
+</ul>
+<h2 id="project-layout">프로젝트 구조<a class="anchor" href="#project-layout" aria-label="이 절의 링크">#</a></h2>
+<p>배포할 수 있는 프로젝트에는 세 개의 파일이 필요합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>my-adk-agent/
+├── agent.py              # exports the wrapped agent
+├── langgraph.json        # Agent Server config
+└── pyproject.toml        # Python dependencies
+</code></pre></div>
+<p><a href="application-structure.html#configuration-file-concepts"><code>langgraph.json</code></a>은 Agent Server가 내보낸 심벌을 가리키게 합니다.</p>
+<div class="language-json highlight"><span class="filename">langgraph.json</span><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"$schema"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://langgra.ph/schema.json"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"dependencies"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"."</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"graphs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"adk_echo"</span><span class="p">:</span><span class="w"> </span><span class="s2">"./agent.py:agent"</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="s2">".env"</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><code>pyproject.toml</code>은 의존성을 선언합니다.</p>
+<div class="language-toml highlight"><span class="filename">pyproject.toml</span><pre><span></span><code><span class="k">[project]</span>
+<span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"my-adk-agent"</span>
+<span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.0.1"</span>
+<span class="n">requires-python</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"&gt;=3.11"</span>
+<span class="n">dependencies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="s2">"deployments-wrap-sdk[google-adk]&gt;=0.0.1"</span><span class="p">,</span>
+<span class="p">]</span>
+</code></pre></div>
+<h2 id="install-dependencies">의존성 설치하기<a class="anchor" href="#install-dependencies" aria-label="이 절의 링크">#</a></h2>
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.
+</code></pre></div>
+<h2 id="run-locally">로컬에서 실행하기<a class="anchor" href="#run-locally" aria-label="이 절의 링크">#</a></h2>
+<p><code>langgraph dev</code>는 <code>langgraph.json</code>에 설정된 <code>.env</code> 파일을 로드하지만, 로컬 실행은 배포와 달리 에이전트 환경에 바인딩되지 않습니다. 로컬 트레이스가 에이전트의 Local 환경으로 가도록 셸에서 <a href="log-traces-to-agent.html">에이전트 주소 지정</a> 변수를 내보내세요. <code>LANGSMITH_AGENT_ID</code>와 <code>LANGSMITH_AGENT_ENVIRONMENT</code>는 <code>.env</code>에 넣지 마세요. <code>langgraph deploy</code>가 그 파일을 업로드하며, 이 변수들은 배포의 에이전트 환경과 <a href="log-traces-to-agent.html#remove-conflicting-destination-settings">충돌</a>하기 때문입니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">LANGSMITH_AGENT_ID</span><span class="o">=</span>&lt;your-agent-id&gt;
+<span class="nb">export</span><span class="w"> </span><span class="nv">LANGSMITH_AGENT_ENVIRONMENT</span><span class="o">=</span><span class="nb">local</span>
+</code></pre></div>
+<p>에이전트 변수가 없으면 로컬 트레이스는 에이전트에 도달하지 않습니다.</p>
+<p><a href="cli.html">LangGraph CLI</a>로 로컬 Agent Server를 시작합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>langgraph<span class="w"> </span>dev
+</code></pre></div>
+<p>이 명령은 <code>http://127.0.0.1:2024</code>에서 에이전트를 제공하고, 에이전트와 채팅할 수 있도록 <a href="studio.html">LangSmith Studio</a>를 엽니다. <code>curl</code>로 요청을 직접 보냅니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># Create a thread</span>
+<span class="nv">THREAD</span><span class="o">=</span><span class="k">$(</span>curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://127.0.0.1:2024/threads<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"import sys, json; print(json.load(sys.stdin)['thread_id'])"</span><span class="k">)</span>
+
+<span class="c1"># Run the agent and wait for the final response</span>
+curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s2">"http://127.0.0.1:2024/threads/</span><span class="nv">$THREAD</span><span class="s2">/runs/wait"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{</span>
+<span class="s1">    "assistant_id": "adk_echo",</span>
+<span class="s1">    "input": {"messages": [{"type": "human", "content": "Hello"}]}</span>
+<span class="s1">  }'</span>
+</code></pre></div>
+<h2 id="deploy-to-langsmith">LangSmith에 배포하기<a class="anchor" href="#deploy-to-langsmith" aria-label="이 절의 링크">#</a></h2>
+<p>에이전트가 로컬에서 실행되면 <code>langgraph deploy</code>로 LangSmith에 배포합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>langgraph<span class="w"> </span>deploy<span class="w"> </span>--name<span class="w"> </span>my-adk-agent
+</code></pre></div>
+<p>환경 구성, 배포 유형, 리비전 관리는 <a href="deploy-to-cloud.html">클라우드에 배포하기</a>를 참고하세요. 셀프 호스팅 설정은 <a href="self-hosted.html">셀프 호스팅 배포</a>를 참고하세요.</p>
+<h2 id="enable-tracing">추적 활성화하기<a class="anchor" href="#enable-tracing" aria-label="이 절의 링크">#</a></h2>
+<p>LangSmith 추적이 활성화되어 있으면 <code>wrap()</code>이 <code>langsmith.integrations.google_adk.configure_google_adk()</code>를 자동으로 호출하므로, 배포에 환경 변수만 설정하면 됩니다.</p>
+<div class="language-bash highlight"><span class="filename">.env</span><pre><span></span><code><span class="nv">LANGSMITH_API_KEY</span><span class="o">=</span>your-langsmith-api-key
+<span class="nv">LANGSMITH_TRACING</span><span class="o">=</span><span class="nb">true</span>
+<span class="nv">GOOGLE_API_KEY</span><span class="o">=</span>your-google-api-key
+</code></pre></div>
+<p>LangSmith는 모든 배포를 <a href="deploy-to-agent-environment.html">바인딩된 에이전트 환경</a>으로 추적하므로 추적 대상을 직접 설정하지 않습니다.</p>
+<p><a href="observability.html">트레이스</a>는 <a href="https://smith.langchain.com">LangSmith UI</a>에서 에이전트 호출, 도구 호출, LLM 상호 작용을 보여 줍니다. 기반이 되는 추적 통합에 대한 자세한 내용은 <a href="trace-with-google-adk.html">Google ADK 애플리케이션 추적하기</a>를 참고하세요.</p>
+<h2 id="api-reference">API 레퍼런스<a class="anchor" href="#api-reference" aria-label="이 절의 링크">#</a></h2>
+<h3 id="wraprunner"><code>wrap(runner)</code><a class="anchor" href="#wraprunner" aria-label="이 절의 링크">#</a></h3>
+<p>구성된 <code>google.adk.runners.Runner</code>를 래핑하고, 모듈에서 내보내 Agent Server가 제공할 수 있는 LangGraph <code>Pregel</code> 그래프를 반환합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>인수</th>
+<th>타입</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>runner</code></td>
+<td><code>google.adk.runners.Runner</code></td>
+<td>구성된 ADK Runner입니다. <code>session_service</code>는 <strong>반드시</strong> <code>LangsmithSessionService</code>여야 합니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>반환값:</strong> 이름이 <code>runner.app_name</code>인 <code>Pregel</code> 그래프.</p>
+<p><strong>예외:</strong> <code>runner.session_service</code>가 <code>LangsmithSessionService</code>가 아니면 <code>TypeError</code>.</p>
+<p><code>runner.agent</code>가 <code>output_key</code>를 정의하면 <code>messages</code>에 더해 그 키의 값도 그래프의 출력에 노출됩니다. ADK 구조화된 출력 에이전트(<code>output_schema=...</code>, <code>output_key=...</code>)가 Studio와 <code>/runs/wait</code> 응답에서 동작하는 것은 이 덕분입니다.</p>
+<h3 id="langsmithsessionservice"><code>LangsmithSessionService</code><a class="anchor" href="#langsmithsessionservice" aria-label="이 절의 링크">#</a></h3>
+<p>Agent Server의 체크포인트 저장소를 기반으로 한 <code>google.adk.sessions.BaseSessionService</code> 구현입니다. 래퍼가 세션 수명 주기를 자동으로 관리합니다. 스레드의 첫 턴에서 세션을 만들고, 이후 턴에서 체크포인트로부터 로드하고, 실행이 끝나면 업데이트된 세션을 다시 씁니다.</p>
+<p><code>Runner</code>마다 새 인스턴스를 사용하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">session_service</span> <span class="o">=</span> <span class="n">LangsmithSessionService</span><span class="p">()</span>
+</code></pre></div>
+<p>메서드를 직접 호출할 필요는 없습니다. <code>wrap()</code>이 ADK의 일반적인 세션 수명 주기를 통해 메서드를 호출합니다.</p>
+<h3 id="adkinput"><code>ADKInput</code><a class="anchor" href="#adkinput" aria-label="이 절의 링크">#</a></h3>
+<p>래핑된 에이전트의 기본 입력 스키마입니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>필드</th>
+<th>타입</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>messages</code></td>
+<td><code>list[AnyMessage]</code></td>
+<td>(필수) 대화 메시지입니다. 래퍼는 <code>messages[-1].content</code>를 새 사용자 메시지로 ADK 러너에 보냅니다.</td>
+</tr>
+<tr>
+<td><code>state_delta</code></td>
+<td><code>dict[str, Any] | None</code></td>
+<td>(선택 사항) 이 턴에서 ADK 세션 상태를 변경하도록 <code>runner.run_async(state_delta=...)</code>에 그대로 전달됩니다.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="adkoutput"><code>ADKOutput</code><a class="anchor" href="#adkoutput" aria-label="이 절의 링크">#</a></h3>
+<p>래핑된 에이전트의 기본 출력 스키마입니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>필드</th>
+<th>타입</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>messages</code></td>
+<td><code>list[AnyMessage]</code></td>
+<td>에이전트의 응답 메시지로, LangGraph의 <code>add_messages</code> 리듀서를 통해 스레드에 추가됩니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>messages</code>를 일반 <code>dict</code>가 아니라 타입이 지정된 필드로 노출하기 때문에 Studio가 그래프를 채팅 호환으로 감지하고 채팅 모드 전환을 활성화할 수 있습니다.</p>
+<h2 id="how-it-works">작동 방식<a class="anchor" href="#how-it-works" aria-label="이 절의 링크">#</a></h2>
+<p>실행이 도착하면 다음과 같이 진행됩니다.</p>
+<ol>
+<li>래핑된 그래프가 실행 구성에서 <code>thread_id</code>를 읽어 ADK <code>session_id</code>로 사용합니다. <a href="auth.html">인증</a>이 활성화되어 있으면 인증된 사용자의 ID가 ADK <code>user_id</code>가 되고, 그렇지 않으면 사용자 ID는 <code>"anonymous"</code>입니다.</li>
+<li>래퍼가 LangGraph 체크포인트에서 이전 세션(있는 경우)을 <code>LangsmithSessionService</code>로 로드한 다음 러너에 최신 메시지를 처리하도록 요청합니다.</li>
+<li>러너가 ADK 이벤트를 내보냅니다. 래퍼는 부분 토큰 이벤트를 LangGraph의 비동기 콜백 관리자를 통해 전달해 <code>stream_mode="messages"</code>로 스트리밍되게 하고, 응답 메시지에 쓸 최종 텍스트를 수집합니다.</li>
+<li>실행이 끝나면 래퍼가 ADK 세션을 직렬화해 <code>entrypoint.final(save=...)</code>로 체크포인트에 저장합니다. 같은 스레드의 다음 실행은 그 상태에서 이어집니다.</li>
+</ol>
+<p>따라서 ADK 자체의 세션과 상태 의미 체계는 처음부터 끝까지 유지되면서, 배포는 내구성 있는 실행, 스트리밍, 다중 스레드 영속성, 추적이라는 표준 Agent Server 기능을 얻습니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/deploy-google-adk" rel="noopener">https://docs.langchain.com/langsmith/deploy-google-adk</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#prerequisites">사전 준비 사항</a><a class="h2" href="#installation">설치</a><a class="h2" href="#quickstart">빠른 시작</a><a class="h2" href="#capabilities-and-limitations">기능과 제한 사항</a><a class="h3" href="#supported">지원됨</a><a class="h3" href="#not-supported">지원되지 않음</a><a class="h2" href="#project-layout">프로젝트 구조</a><a class="h2" href="#install-dependencies">의존성 설치하기</a><a class="h2" href="#run-locally">로컬에서 실행하기</a><a class="h2" href="#deploy-to-langsmith">LangSmith에 배포하기</a><a class="h2" href="#enable-tracing">추적 활성화하기</a><a class="h2" href="#api-reference">API 레퍼런스</a><a class="h3" href="#wraprunner">wrap(runner)</a><a class="h3" href="#langsmithsessionservice">LangsmithSessionService</a><a class="h3" href="#adkinput">ADKInput</a><a class="h3" href="#adkoutput">ADKOutput</a><a class="h2" href="#how-it-works">작동 방식</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

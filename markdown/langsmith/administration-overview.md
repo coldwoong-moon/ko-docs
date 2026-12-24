@@ -43,7 +43,7 @@ flowchart TD
 
 조직은 모든 워크스페이스에 적용되는 공유 설정을 정의하는, LangSmith 내 사용자의 논리적 묶음입니다. 이 설정은 워크스페이스 안의 에이전트와 리소스가 아니라 조직 전체의 사안을 관장합니다. 일반적인 조직 수준 설정에는 사용자 관리, 싱글 사인온(SSO), OAuth 제공자 설정, 사용자 지정 역할 만들기, 청구, 사용량 추적이 있습니다.
 
-일반적으로 회사마다 조직이 하나 있습니다. 조직은 여러 워크스페이스를 가질 수 있습니다. 설정에 대한 자세한 내용은 [조직 설정하기](https://docs.langchain.com/langsmith/set-up-hierarchy#set-up-an-organization)를 참고하세요.
+일반적으로 회사마다 조직이 하나 있습니다. 조직은 여러 워크스페이스를 가질 수 있습니다. 설정에 대한 자세한 내용은 [조직 설정하기](set-up-hierarchy.md#set-up-an-organization)를 참고하세요.
 
 처음 로그인하면 개인 조직이 자동으로 만들어집니다. 다른 사람과 협업하려면 별도의 조직을 만들고 팀원을 초대할 수 있습니다. 개인 조직과 공유 조직 사이에는 몇 가지 중요한 차이가 있습니다.
 
@@ -61,19 +61,19 @@ flowchart TD
 
 워크스페이스는 조직 안에서 사용자, 에이전트, [리소스](#resources)를 논리적으로 묶은 것입니다. 워크스페이스는 흔히 사업부를 격리하는 데 사용되므로 각 사업부의 에이전트와 리소스가 다른 사업부와 분리됩니다.
 
-워크스페이스는 리소스와 접근 제어의 신뢰 경계를 나눕니다. 사용자에게는 워크스페이스 수준에서 권한이 부여되며, 이 권한이 데이터셋, 주석 대기열, 프롬프트를 포함한 그 워크스페이스의 리소스에 대한 접근을 결정합니다. 워크스페이스를 설정하려면 [워크스페이스 설정하기](https://docs.langchain.com/langsmith/set-up-hierarchy#set-up-a-workspace)를 참고하세요. 권한에 대한 자세한 내용은 [워크스페이스 역할](#workspace-roles)을 참고하세요.
+워크스페이스는 리소스와 접근 제어의 신뢰 경계를 나눕니다. 사용자에게는 워크스페이스 수준에서 권한이 부여되며, 이 권한이 데이터셋, 주석 대기열, 프롬프트를 포함한 그 워크스페이스의 리소스에 대한 접근을 결정합니다. 워크스페이스를 설정하려면 [워크스페이스 설정하기](set-up-hierarchy.md#set-up-a-workspace)를 참고하세요. 권한에 대한 자세한 내용은 [워크스페이스 역할](#workspace-roles)을 참고하세요.
 
 !!! tip
 
     조직 안의 팀마다 별도의 워크스페이스를 만드세요. 리소스를 더 세분화해 정리하려면 워크스페이스 안에서 [에이전트](#agents)별로 묶을 수 있습니다.
 
-    팀의 격리 요구 사항에 따른 다양한 워크스페이스 구성 모델에 대한 지침은 [워크로드 격리](https://docs.langchain.com/langsmith/workload-isolation)를 참고하세요.
+    팀의 격리 요구 사항에 따른 다양한 워크스페이스 구성 모델에 대한 지침은 [워크로드 격리](workload-isolation.md)를 참고하세요.
 
 ### 에이전트
 
 [에이전트](agent-registry.md#agent)는 워크스페이스보다 한 단계 아래에 있는, 워크스페이스 내 리소스의 논리적 묶음입니다. 이 묶음은 현재 컨텍스트에 있는 에이전트와 연결된 리소스만 표시해 UI를 정돈된 상태로 유지합니다. 에이전트의 트레이스는 고정된 네 가지 중에서 고른 [환경](agent-environments.md)으로 다시 나뉩니다.
 
-위쪽 막대의 에이전트 전환기에서 에이전트를 선택하거나 **All agents**를 선택합니다. 자세한 내용은 [에이전트 탐색하기](https://docs.langchain.com/langsmith/navigate-agents)를 참고하세요.
+위쪽 막대의 에이전트 전환기에서 에이전트를 선택하거나 **All agents**를 선택합니다. 자세한 내용은 [에이전트 탐색하기](navigate-agents.md)를 참고하세요.
 
 LangSmith는 에이전트의 환경을 통해 트레이스를 에이전트에 연결하고, 예약된 `Agent` [리소스 태그](#resource-tags) 키로 데이터셋, 프롬프트, 주석 대기열, 배포를 에이전트에 연결합니다.
 
@@ -99,7 +99,7 @@ LangSmith는 에이전트의 환경을 통해 트레이스를 에이전트에 �
 | 비밀, 피드백 설정, 모델, 규칙, 공유 URL을 포함한 설정 | 워크스페이스 |
 | 사용자 관리: 워크스페이스에 사용자 초대 | 워크스페이스 |
 | RBAC: 워크스페이스 역할 배정 | 워크스페이스 |
-| [데이터 보존](https://docs.langchain.com/langsmith/data-purging-compliance) | 조직, 워크스페이스 또는 환경 |
+| [데이터 보존](data-purging-compliance.md) | 조직, 워크스페이스 또는 환경 |
 | 사용량 한도 | 조직 또는 워크스페이스 |
 | 플랜과 요금, 크레딧 부여, 청구서 | 조직 |
 | 사용자 관리: 조직에 사용자 초대 | 조직\* |
@@ -248,7 +248,7 @@ Enterprise 플랜에서 [사용자 지정 조직 역할](rbac.md#custom-roles)�
 
     전체 조직에서 PAT 생성을 비활성화하는 방법은 [보안 설정](https://docs.langchain.com/langsmith/manage-organization-by-api#security-settings)을 참고하세요.
 
-조직과 워크스페이스 설정에 대한 자세한 내용은 [조직 설정 안내](https://docs.langchain.com/langsmith/set-up-hierarchy#organization-roles)를 참고하세요.
+조직과 워크스페이스 설정에 대한 자세한 내용은 [조직 설정 안내](set-up-hierarchy.md#organization-roles)를 참고하세요.
 
 역할별 조직 수준 권한:
 
@@ -291,7 +291,7 @@ Enterprise 플랜에서 워크스페이스 역할은 사용자가 워크스페�
 
 !!! tip
 
-    여러 워크스페이스에서 팀에 역할을 한 번에 부여하려면 [사용자 그룹](https://docs.langchain.com/langsmith/user-groups)을 만드세요.
+    여러 워크스페이스에서 팀에 역할을 한 번에 부여하려면 [사용자 그룹](user-groups.md)을 만드세요.
 
 ## 사용량과 청구
 
@@ -299,4 +299,4 @@ Enterprise 플랜에서 워크스페이스 역할은 사용자가 워크스페�
 
 ## 함께 보기
 
-* **[릴리스 정책](https://docs.langchain.com/langsmith/release-versions)**: 셀프 호스팅 릴리스 채널, 주기, 버전 번호 체계를 알아보세요.
+* **[릴리스 정책](release-versions.md)**: 셀프 호스팅 릴리스 채널, 주기, 버전 번호 체계를 알아보세요.

@@ -8,13 +8,13 @@ Grafana는 HTTP API 엔드포인트에 대한 Jaeger 또는 OpenTelemetry Protoc
 모든 HTTP 엔드포인트(어노테이션, 대시보드, 태그 등)는 균일하게 로깅됩니다.
 트레이스 ID가 전파되면 'HTTP /datasources/proxy/:id/\*' 작업으로 보고됩니다.
 
-Grafana에서 사용할 수 있는 트레이싱 옵션에 대한 참조는 [설정의 OpenTelemetry 섹션](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#tracingopentelemetry)을 참고하세요.
+Grafana에서 사용할 수 있는 트레이싱 옵션에 대한 참조는 [설정의 OpenTelemetry 섹션](configure-grafana/index.md#tracingopentelemetry)을 참고하세요.
 
 ## Grafana 내부 메트릭 보기
 
 Grafana는 자신에 대한 일부 메트릭을 내부적으로 수집합니다. Grafana는 메트릭을 Graphite로 푸시하거나 Prometheus가 스크레이프할 수 있도록 노출하는 것을 지원합니다.
 
-Grafana 메트릭과 관련된 설정 옵션에 대한 자세한 내용은 [설정](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/)의 [metrics](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#metrics)와 [metrics.graphite](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#metricsgraphite)를 참고하세요.
+Grafana 메트릭과 관련된 설정 옵션에 대한 자세한 내용은 [설정](configure-grafana/index.md)의 [metrics](configure-grafana/index.md#metrics)와 [metrics.graphite](configure-grafana/index.md#metricsgraphite)를 참고하세요.
 
 ### 사용할 수 있는 메트릭
 

@@ -6,7 +6,7 @@
 
 !!! note
 
-    이러한 설정은 [grafana.ini 설정 파일](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#configuration-file-location)에서 사용할 수 있습니다. 설정 파일의 변경 사항을 적용하려면 Grafana 서버를 다시 시작합니다.
+    이러한 설정은 [grafana.ini 설정 파일](../../configure-grafana/index.md#configuration-file-location)에서 사용할 수 있습니다. 설정 파일의 변경 사항을 적용하려면 Grafana 서버를 다시 시작합니다.
 
 ## 쿠키에 대한 추가 보안
 

@@ -6,11 +6,11 @@ Grafana에는 설정 파일을 사용하는 활성 프로비저닝 시스템이 
 
 !!! note
 
-    코드형 인프라, Git Sync, 온프레미스 파일 프로비저닝 같은 고급 코드형 옵션은 [코드형 워크플로로 Grafana 배포, 설정, 프로비저닝하기](https://grafana.com/docs/grafana/latest/as-code/)를 참고하세요.
+    코드형 인프라, Git Sync, 온프레미스 파일 프로비저닝 같은 고급 코드형 옵션은 [코드형 워크플로로 Grafana 배포, 설정, 프로비저닝하기](../../as-code/index.md)를 참고하세요.
 
 ## 설정 파일
 
-`grafana.ini`에서 설정할 수 있는 항목에 대한 자세한 내용은 [설정](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/)을 참고하세요.
+`grafana.ini`에서 설정할 수 있는 항목에 대한 자세한 내용은 [설정](../../setup-grafana/configure-grafana/index.md)을 참고하세요.
 
 ### 설정 파일 위치
 
@@ -70,7 +70,7 @@ datasources:
 
 ## 데이터 소스
 
-[`provisioning/datasources`](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#provisioning) 디렉터리에 YAML 설정 파일을 추가하여 Grafana의 데이터 소스를 관리할 수 있습니다.
+[`provisioning/datasources`](../../setup-grafana/configure-grafana/index.md#provisioning) 디렉터리에 YAML 설정 파일을 추가하여 Grafana의 데이터 소스를 관리할 수 있습니다.
 각 설정 파일에는 시작 중에 추가하거나 업데이트할 데이터 소스 목록이 `datasources` 키 아래에 포함됩니다.
 데이터 소스가 이미 존재하면 Grafana는 프로비저닝된 설정 파일과 일치하도록 다시 설정합니다.
 
@@ -89,7 +89,7 @@ Grafana는 설정 파일에 지정된 것과 버전 번호가 같거나 더 낮�
 
 ### 데이터 소스 설정 파일 예제
 
-이 예제는 [Graphite 데이터 소스](https://grafana.com/docs/grafana/latest/datasources/graphite/)를 프로비저닝합니다.
+이 예제는 [Graphite 데이터 소스](../../datasources/graphite/index.md)를 프로비저닝합니다.
 
 ```yaml
 # Configuration file version
@@ -242,7 +242,7 @@ datasources:
 
 #### 보안 JSON 데이터
 
-보안 JSON 데이터는 [시크릿 키](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#secret_key)로 암호화된 설정의 맵입니다.
+보안 JSON 데이터는 [시크릿 키](../../setup-grafana/configure-grafana/index.md#secret_key)로 암호화된 설정의 맵입니다.
 암호화는 Grafana 사용자에게 JSON 데이터를 숨깁니다.
 데이터 소스 HTTP 요청의 TLS 인증서와 비밀번호를 저장하려면 보안 JSON 데이터를 사용해야 합니다.
 이러한 설정은 모두 선택 사항입니다.
@@ -284,7 +284,7 @@ datasources:
 
 ## 플러그인
 
-[`provisioning/plugins`](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#provisioning) 디렉터리에 하나 이상의 YAML 설정 파일을 추가하여 Grafana의 플러그인 애플리케이션을 관리할 수 있습니다.
+[`provisioning/plugins`](../../setup-grafana/configure-grafana/index.md#provisioning) 디렉터리에 하나 이상의 YAML 설정 파일을 추가하여 Grafana의 플러그인 애플리케이션을 관리할 수 있습니다.
 각 설정 파일에는 Grafana가 시작 중에 설정하는 `apps` 목록이 포함됩니다.
 Grafana는 파일의 설정을 사용하도록 각 앱을 설정합니다.
 
@@ -319,7 +319,7 @@ apps:
 
 ## 대시보드
 
-[`provisioning/dashboards`](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#dashboards) 디렉터리에 하나 이상의 YAML 설정 파일을 추가하여 Grafana의 대시보드를 관리할 수 있습니다.
+[`provisioning/dashboards`](../../setup-grafana/configure-grafana/index.md#dashboards) 디렉터리에 하나 이상의 YAML 설정 파일을 추가하여 Grafana의 대시보드를 관리할 수 있습니다.
 각 설정 파일에는 Grafana가 로컬 파일 시스템에서 대시보드를 로드하는 데 사용하는 `providers` 목록이 포함됩니다.
 
 ### 대시보드 설정 파일 예제
@@ -441,7 +441,7 @@ Grafana UI에서 프로비저닝된 대시보드를 변경할 수 있지만 변�
 프로비저닝된 대시보드의 변경 사항을 저장하려고 하면 Grafana가 *Cannot save provisioned dashboard* 대화 상자를 표시합니다.
 
 Grafana는 이 옵션을 각 프로비저닝된 리소스에 `grafana.app/managerAllowsEdits` 어노테이션으로 저장합니다.
-다른 코드형 도구가 편집을 처리하는 방법과 비교하려면 [관리되는 리소스 다루기](https://grafana.com/docs/grafana/latest/as-code/resources/manage-resources/)를 참고하세요.
+다른 코드형 도구가 편집을 처리하는 방법과 비교하려면 [관리되는 리소스 다루기](../../as-code/resources/manage-resources.md)를 참고하세요.
 
 Grafana는 대시보드의 JSON 정의를 내보내는 옵션을 제공합니다.
 대시보드 JSON 정의를 내보내려면 다음 단계를 따르세요.
@@ -517,7 +517,7 @@ Grafana는 UI에 `server`와 `application` 폴더를 만듭니다.
 
 ## 경보
 
-Grafana 경보 프로비저닝에 대한 정보는 [Grafana 경보 리소스 프로비저닝하기](https://grafana.com/docs/grafana/latest/alerting/set-up/provision-alerting-resources/)를 참고하세요.
+Grafana 경보 프로비저닝에 대한 정보는 [Grafana 경보 리소스 프로비저닝하기](../../alerting/set-up/provision-alerting-resources/index.md)를 참고하세요.
 
 ### 지원되는 설정
 
@@ -735,8 +735,8 @@ Grafana는 데이터베이스에서 보안 설정을 암호화합니다.
 
 Grafana Enterprise는 다음을 지원합니다.
 
-- [Grafana로 역할 기반 접근 제어 프로비저닝하기](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/access-control/rbac-grafana-provisioning/)
-- [Terraform으로 역할 기반 접근 제어 프로비저닝하기](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/access-control/rbac-terraform-provisioning/)
+- [Grafana로 역할 기반 접근 제어 프로비저닝하기](../roles-and-permissions/access-control/rbac-grafana-provisioning/index.md)
+- [Terraform으로 역할 기반 접근 제어 프로비저닝하기](../roles-and-permissions/access-control/rbac-terraform-provisioning/index.md)
 
 ## 구성 관리 도구
 

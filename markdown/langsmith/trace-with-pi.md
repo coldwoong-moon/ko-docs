@@ -101,7 +101,7 @@ export LANGSMITH_PI_METADATA='{"team":"infra","environment":"local"}'
 
 ## 복제 대상
 
-`replicas`를 사용해 트레이스를 여러 LangSmith 대상으로 동시에 보낼 수 있습니다. 개인 워크스페이스와 공유 팀 워크스페이스 양쪽으로, 또는 [클라우드](https://docs.langchain.com/langsmith/cloud)와 함께 [셀프 호스팅 LangSmith](self-hosted.md) 인스턴스로 트레이스를 전달할 때 유용합니다.
+`replicas`를 사용해 트레이스를 여러 LangSmith 대상으로 동시에 보낼 수 있습니다. 개인 워크스페이스와 공유 팀 워크스페이스 양쪽으로, 또는 [클라우드](cloud.md)와 함께 [셀프 호스팅 LangSmith](self-hosted.md) 인스턴스로 트레이스를 전달할 때 유용합니다.
 
 ```json
 {

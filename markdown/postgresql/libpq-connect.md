@@ -523,7 +523,7 @@ postgresql://%2Fvar%2Flib%2Fpostgresql/dbname
 :   전송한 데이터가 확인 응답을 받지 못한 채로 있을 수 있는 시간을 밀리초 단위로 제어하며, 이 시간이 지나면 연결이 강제로 닫힙니다. 0이면 시스템 기본값을 사용합니다. 이 매개변수는 Unix 도메인 소켓을 통한 연결에서는 무시됩니다. `TCP_USER_TIMEOUT`을 사용할 수 있는 시스템에서만 지원되며, 다른 시스템에서는 효과가 없습니다.
 
 <a id="LIBPQ-CONNECT-REPLICATION"></a>`replication`
-:   이 옵션은 연결이 일반 프로토콜 대신 복제 프로토콜을 사용해야 하는지를 결정합니다. 이는 PostgreSQL 복제 연결과 pg_basebackup 같은 도구가 내부적으로 사용하는 것이지만, 서드파티 애플리케이션도 사용할 수 있습니다. 복제 프로토콜에 관한 설명은 [54.4절](https://www.postgresql.org/docs/19/protocol-replication.html)을 참고하세요.
+:   이 옵션은 연결이 일반 프로토콜 대신 복제 프로토콜을 사용해야 하는지를 결정합니다. 이는 PostgreSQL 복제 연결과 pg_basebackup 같은 도구가 내부적으로 사용하는 것이지만, 서드파티 애플리케이션도 사용할 수 있습니다. 복제 프로토콜에 관한 설명은 [54.4절](protocol-replication.md)을 참고하세요.
 
     대소문자를 구분하지 않는 다음 값이 지원됩니다.
 

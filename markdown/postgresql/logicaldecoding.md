@@ -8,7 +8,7 @@ PostgreSQL은 SQL을 통해 수행된 수정을 외부 소비자에게 스트리
 
 변경이 스트리밍되는 형식은 사용하는 출력 플러그인이 결정합니다. PostgreSQL 배포판에는 예제 플러그인이 제공됩니다. 코어 코드를 수정하지 않고도 추가 플러그인을 작성하여 사용할 수 있는 형식의 선택지를 확장할 수 있습니다. 모든 출력 플러그인은 `INSERT`가 생성한 각 개별 새 행과 `UPDATE`가 만든 새 행 버전에 접근할 수 있습니다. `UPDATE`와 `DELETE`에 대한 이전 행 버전을 사용할 수 있는지는 구성된 복제본 식별자에 따라 다릅니다([`REPLICA IDENTITY`](sql-altertable.md#SQL-ALTERTABLE-REPLICA-IDENTITY) 참고).
 
-변경은 스트리밍 복제 프로토콜을 사용하거나([54.4절](https://www.postgresql.org/docs/19/protocol-replication.html) 및 [47.3절](logicaldecoding-walsender.md) 참고), SQL을 통해 함수를 호출하여([47.4절](logicaldecoding-sql.md) 참고) 소비할 수 있습니다. 코어 코드를 수정하지 않고 복제 슬롯의 출력을 소비하는 추가 방법을 작성할 수도 있습니다([47.8절](logicaldecoding-writer.md) 참고).
+변경은 스트리밍 복제 프로토콜을 사용하거나([54.4절](protocol-replication.md) 및 [47.3절](logicaldecoding-walsender.md) 참고), SQL을 통해 함수를 호출하여([47.4절](logicaldecoding-sql.md) 참고) 소비할 수 있습니다. 코어 코드를 수정하지 않고 복제 슬롯의 출력을 소비하는 추가 방법을 작성할 수도 있습니다([47.8절](logicaldecoding-writer.md) 참고).
 
 **목차**
 

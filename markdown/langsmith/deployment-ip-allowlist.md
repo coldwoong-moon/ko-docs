@@ -6,11 +6,11 @@ LangSmith Cloud의 Agent Server에 접근할 수 있는 IP 주소와 CIDR 범위
 
 인바운드 IP 허용 목록은 Agent Server에 접근할 수 있는 IP 주소와 CIDR 범위를 제한합니다. 다른 모든 주소의 요청은 Agent Server 앞단의 게이트웨이에서 `403 Forbidden`을 받으며 Agent Server에 도달하지 못합니다.
 
-인바운드 IP 허용 목록은 LangSmith Cloud의 GCP US, GCP EU, GCP APAC [리전](https://docs.langchain.com/langsmith/cloud-regions)에서만 사용할 수 있습니다.
+인바운드 IP 허용 목록은 LangSmith Cloud의 GCP US, GCP EU, GCP APAC [리전](cloud-regions.md)에서만 사용할 수 있습니다.
 
 !!! note
 
-    전체 LangSmith 조직에 접근할 수 있는 주소를 제한하려면 [IP 허용 목록으로 접근 제한하기](https://docs.langchain.com/langsmith/ip-allowlist)를 참고하세요. 자체 방화벽에서 허용할, LangSmith Cloud 자체가 사용하는 주소는 [LangSmith Cloud IP 주소](https://docs.langchain.com/langsmith/cloud-ip-allowlist)를 참고하세요.
+    전체 LangSmith 조직에 접근할 수 있는 주소를 제한하려면 [IP 허용 목록으로 접근 제한하기](ip-allowlist.md)를 참고하세요. 자체 방화벽에서 허용할, LangSmith Cloud 자체가 사용하는 주소는 [LangSmith Cloud IP 주소](cloud-ip-allowlist.md)를 참고하세요.
 
 ## 허용 목록의 적용 대상
 
@@ -25,7 +25,7 @@ LangSmith Cloud의 Agent Server에 접근할 수 있는 IP 주소와 CIDR 범위
 ## 사전 준비
 
 - 허용 목록을 변경하려면 `workspaces:security-policy:manage` 권한과 `deployments:update` 권한이 필요합니다. [워크스페이스 관리자](rbac.md#workspace-admin) 역할에는 둘 다 포함되어 있습니다. 권한이 없는 멤버는 허용 목록을 볼 수 있지만 편집할 수 없습니다.
-- Agent Server는 LangSmith Cloud의 GCP [리전](https://docs.langchain.com/langsmith/cloud-regions#region-urls)인 GCP US, GCP EU, GCP APAC 중 하나에서 실행되어야 합니다. AWS US 리전과 Azure US 리전의 Agent Server는 인바운드 IP 허용 목록을 지원하지 않습니다. 셀프 호스팅, 하이브리드, BYOC Agent Server도 지원하지 않습니다.
+- Agent Server는 LangSmith Cloud의 GCP [리전](cloud-regions.md#region-urls)인 GCP US, GCP EU, GCP APAC 중 하나에서 실행되어야 합니다. AWS US 리전과 Azure US 리전의 Agent Server는 인바운드 IP 허용 목록을 지원하지 않습니다. 셀프 호스팅, 하이브리드, BYOC Agent Server도 지원하지 않습니다.
 - 조직에서 인바운드 IP 허용 목록이 활성화되어 있어야 합니다. **Agent Server Settings**에 **Network Access**가 나타나지 않으면 [LangChain 지원팀에 문의](https://support.langchain.com)해 조직에서 사용할 수 있는지 확인하세요.
 
 ## 허용 목록 설정하기
@@ -78,6 +78,6 @@ GCP EU 리전과 GCP APAC 리전에서는 [컨트롤 플레인 API 레퍼런스]
 ## 함께 보기
 
 - [Agent Server 관리하기](manage-agent-server.md)
-- [IP 허용 목록으로 LangSmith 조직에 대한 접근 제한하기](https://docs.langchain.com/langsmith/ip-allowlist)
-- [LangSmith Cloud IP 주소](https://docs.langchain.com/langsmith/cloud-ip-allowlist)
+- [IP 허용 목록으로 LangSmith 조직에 대한 접근 제한하기](ip-allowlist.md)
+- [LangSmith Cloud IP 주소](cloud-ip-allowlist.md)
 - [Agent Server 이그레스 IP 주소](cloud-platform-features.md#allowlist-ip-addresses)

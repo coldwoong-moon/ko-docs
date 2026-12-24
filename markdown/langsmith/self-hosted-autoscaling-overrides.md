@@ -8,7 +8,7 @@
 
 !!! note
 
-    자동 확장 재정의는 [LangSmith Cloud](https://docs.langchain.com/langsmith/cloud), [Hybrid](https://docs.langchain.com/langsmith/hybrid), [BYOC](https://docs.langchain.com/langsmith/byoc)에서 사용할 수 없습니다.
+    자동 확장 재정의는 [LangSmith Cloud](cloud.md), [Hybrid](hybrid.md), [BYOC](byoc.md)에서 사용할 수 없습니다.
 
     이 설정은 자동 확장 동작을 변경하지 않고 CPU와 메모리 크기 상한을 높이는 `uncappedResourcesEnabled`와 별개입니다.
 

@@ -19,7 +19,7 @@
 
 !!! warning
 
-    **`https://beacon.langchain.com`으로의 이그레스는 필수입니다.** 고정 IP 주소는 [LangChain SaaS로의 수신](https://docs.langchain.com/langsmith/cloud-ip-allowlist#ingress-into-langchain-saas)을 참고하세요.
+    **`https://beacon.langchain.com`으로의 이그레스는 필수입니다.** 고정 IP 주소는 [LangChain SaaS로의 수신](cloud-ip-allowlist.md#ingress-into-langchain-saas)을 참고하세요.
 
 !!! note
 
@@ -37,8 +37,8 @@
 
 - **라이선스 확인**: 시작할 때와 그 이후 주기적으로 LangSmith 라이선스 키를 검증합니다.
 - **구독/사용량 보고**: 주문서의 사용 권한에 따라 청구를 위한 플랫폼 사용량 메트릭을 보고합니다.
-- **사용량 그래프 조회**: 사용자가 [사용량 그래프](https://docs.langchain.com/langsmith/view-usage#usage-graph)를 열 때 월별 청구 대상 사용량을 가져옵니다. 인스턴스로 반환되는 데이터는 [사용량 그래프](#usage-graph)를 참고하세요.
-- **계약 사용량 조회**: 사용자가 [계약 사용량](https://docs.langchain.com/langsmith/view-usage#contract-usage) 페이지를 열 때 계약의 약정과 사용량을 가져옵니다. 인스턴스로 반환되는 데이터는 [계약 사용량](#contract-usage)을 참고하세요.
+- **사용량 그래프 조회**: 사용자가 [사용량 그래프](view-usage.md#usage-graph)를 열 때 월별 청구 대상 사용량을 가져옵니다. 인스턴스로 반환되는 데이터는 [사용량 그래프](#usage-graph)를 참고하세요.
+- **계약 사용량 조회**: 사용자가 [계약 사용량](view-usage.md#contract-usage) 페이지를 열 때 계약의 약정과 사용량을 가져옵니다. 인스턴스로 반환되는 데이터는 [계약 사용량](#contract-usage)을 참고하세요.
 
 ### 수집하는 정보
 
@@ -106,7 +106,7 @@
 
 #### 사용량 그래프
 
-온라인 라이선스가 있는 인스턴스에서 [사용량 그래프](https://docs.langchain.com/langsmith/view-usage#usage-graph)는 이 엔드포인트에서 월별 청구 대상 사용량을 읽습니다. LangSmith는 사용자가 사용량 그래프를 열 때마다 이를 호출하며 응답을 캐시하지 않습니다.
+온라인 라이선스가 있는 인스턴스에서 [사용량 그래프](view-usage.md#usage-graph)는 이 엔드포인트에서 월별 청구 대상 사용량을 읽습니다. LangSmith는 사용자가 사용량 그래프를 열 때마다 이를 호출하며 응답을 캐시하지 않습니다.
 
 **엔드포인트:** `POST beacon.langchain.com/v1/beacon/usage`
 
@@ -139,7 +139,7 @@
 
 #### 계약 사용량
 
-`ingest-traces` 응답은 수집만 확인합니다. LangChain은 모든 인스턴스가 라이선스 키로 보고하는 사용량을 계약 조건과 결합합니다. [계약 사용량](https://docs.langchain.com/langsmith/view-usage#contract-usage) 페이지는 별도의 엔드포인트에서 결합된 정보를 다시 읽으므로 같은 라이선스 키를 사용하는 모든 인스턴스가 같은 계약 데이터를 표시합니다.
+`ingest-traces` 응답은 수집만 확인합니다. LangChain은 모든 인스턴스가 라이선스 키로 보고하는 사용량을 계약 조건과 결합합니다. [계약 사용량](view-usage.md#contract-usage) 페이지는 별도의 엔드포인트에서 결합된 정보를 다시 읽으므로 같은 라이선스 키를 사용하는 모든 인스턴스가 같은 계약 데이터를 표시합니다.
 
 LangSmith는 사용자가 계약 사용량 페이지를 열 때만 이 엔드포인트를 호출합니다. 기본적으로 인스턴스는 응답을 Redis에 캐시합니다. 캐시된 데이터가 5분이 지나면 다음 페이지 조회에서 그 데이터를 표시하고 백그라운드에서 새로 고칩니다. 캐시된 데이터는 한 시간 뒤 만료됩니다. 오프라인(에어갭) 라이선스는 이 엔드포인트를 호출할 수 없으므로 오프라인 모드에서는 계약 사용량 페이지에 데이터가 없습니다.
 
@@ -189,7 +189,7 @@ LangChain 지원팀은 이러한 신호를 사용해 설치의 문제를 해결�
 
 LangChain의 수집기는 라이선스를 사용해 조직을 식별하고 **수신한 후** 데이터를 필터링합니다.
 
-- **메트릭:** 수집기는 [나열된 메트릭과 어트리뷰트](https://docs.langchain.com/langsmith/self-host-telemetry-metrics)만 보관합니다. 예를 들어 요청 경로는 수집기가 버리더라도 고객 환경을 벗어날 수 있습니다.
+- **메트릭:** 수집기는 [나열된 메트릭과 어트리뷰트](self-host-telemetry-metrics.md)만 보관합니다. 예를 들어 요청 경로는 수집기가 버리더라도 고객 환경을 벗어날 수 있습니다.
 - **트레이스:** 수집기는 느리거나 실패한 요청을 포함해 LangSmith 내부 작업의 트레이스를 샘플링합니다. 운영 트레이스는 LangSmith가 요청을 처리하는 방식을 설명하며, 애플리케이션 LLM 트레이스의 프롬프트와 완성은 설명하지 않습니다.
 - **로그:** 기본적으로 수집기는 오류를 포함해 경고 수준 이상의 로그를 보관합니다.
 
@@ -449,7 +449,7 @@ LangSmith v0.18 Python 백엔드는 HTTPS로 바이너리 Protobuf를 보냅니�
 
     모든 메트릭은 **집계된 수치**일 뿐입니다. 메트릭에는 개별 리소스 데이터나 식별자가 포함되지 않습니다. 보안 연락처 이메일 주소와 연결된 식별자는 익명이 아닙니다.
 
-phone-home과 사용량 보고가 활성화되어 있으면 연락처 보고도 기본적으로 활성화됩니다. 오프라인 인스턴스는 이 스냅샷을 보내지 않습니다. 주소를 업데이트하려면 [보안 연락처 관리하기](https://docs.langchain.com/langsmith/set-up-hierarchy#manage-security-contacts)를 참고하세요.
+phone-home과 사용량 보고가 활성화되어 있으면 연락처 보고도 기본적으로 활성화됩니다. 오프라인 인스턴스는 이 스냅샷을 보내지 않습니다. 주소를 업데이트하려면 [보안 연락처 관리하기](set-up-hierarchy.md#manage-security-contacts)를 참고하세요.
 
 ### 페이로드 예
 

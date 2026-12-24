@@ -20,7 +20,7 @@ SQL/JSON을 사용하면 트랜잭션 지원과 함께 일반 SQL 데이터와 �
 
 -   SQL/JSON 쿼리 함수와 SQL/JSON 경로 언어 표현식을 사용하여 JSON 데이터 쿼리하기.
 
-SQL/JSON 표준에 관해 더 알아보려면 [[sqltr-19075-6]](https://www.postgresql.org/docs/19/biblio.html#SQLTR-19075-6)을 참고하세요. PostgreSQL이 지원하는 JSON 타입에 관한 자세한 내용은 [8.14절](datatype-json.md)을 참고하세요.
+SQL/JSON 표준에 관해 더 알아보려면 [[sqltr-19075-6]](biblio.md#SQLTR-19075-6)을 참고하세요. PostgreSQL이 지원하는 JSON 타입에 관한 자세한 내용은 [8.14절](datatype-json.md)을 참고하세요.
 
 ## 9.17.1. JSON 데이터 처리 및 생성 {#FUNCTIONS-JSON-PROCESSING}
 

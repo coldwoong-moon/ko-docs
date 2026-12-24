@@ -34,7 +34,7 @@ Datadog과 Grafana는 API 상태, 수집, 자동화를 위한 아홉 개의 차�
 
 === "Grafana"
 
-    1. [Prometheus 스크레이프 구성](https://docs.langchain.com/langsmith/export-backend#metrics)을 사용합니다. `namespace`, `service`, `pod` 레이블과 지연 시간 히스토그램 버킷을 유지하세요.
+    1. [Prometheus 스크레이프 구성](export-backend.md#metrics)을 사용합니다. `namespace`, `service`, `pod` 레이블과 지연 시간 히스토그램 버킷을 유지하세요.
     2. Grafana에서 **Dashboards** > **New** > **Import**를 선택하고 Instance vitals Grafana JSON을 업로드한 다음 **Import**를 선택합니다.
     3. 한 설치에 대한 **Prometheus** 데이터 소스와 **Namespace**를 선택합니다. 그 데이터 소스에서 여러 클러스터가 같은 네임스페이스를 공유한다면 값을 비교하기 전에 각 쿼리에 클러스터 필터를 추가하세요.
     4. **Backend service**를 포트 `1984`의 백엔드에 대한 정확한 Kubernetes Service 이름으로 설정합니다. 기본값은 `langsmith-backend`입니다.
@@ -44,7 +44,7 @@ Datadog과 Grafana는 API 상태, 수집, 자동화를 위한 아홉 개의 차�
 | 영역 | 확인할 내용 |
 | --- | --- |
 | API | 초당 응답 수, 초당 HTTP 5xx 응답 수, p95 요청 지연 시간을 같은 기간으로 비교합니다. |
-| 수집 | 대기 중인 작업 수를 가장 오래된 대기 작업의 경과 시간과 비교합니다. 경과 시간은 재시도할 때 초기화되므로 [재시도를 기다리는 작업](https://docs.langchain.com/langsmith/self-host-smithdb-metrics#langsmith_asynq_ingestion_queue_retry)도 확인하세요. |
+| 수집 | 대기 중인 작업 수를 가장 오래된 대기 작업의 경과 시간과 비교합니다. 경과 시간은 재시도할 때 초기화되므로 [재시도를 기다리는 작업](self-host-smithdb-metrics.md#langsmith_asynq_ingestion_queue_retry)도 확인하세요. |
 | 자동화 | 대기 중인 작업과 실행 중인 작업을 비교합니다. 예약된 작업은 나중에 실행됩니다. 백로그가 계속 늘어나면 [자동화 규칙 지표](self-host-run-rules-metrics.md)를 확인하세요. |
 
 각 복제본은 같은 큐 깊이를 보고합니다. 대시보드는 값을 더하지 않고 복제본 전체의 최댓값을 사용합니다.
@@ -76,7 +76,7 @@ Datadog과 Grafana는 API 상태, 수집, 자동화를 위한 아홉 개의 차�
 
 [SmithDB 관측 가능성 구성하기](self-host-smithdb-observability.md)를 따르세요. `components/smithdb/` 아래의 `datadog-values.yaml` 또는 `prometheus-values.yaml`을 Helm 값에 병합하세요. 이 예시는 수집 큐와 플랫폼 백엔드의 수집 지표도 수집합니다. 같은 대상을 두 번 스크레이프하지 마세요.
 
-Grafana는 원래의 Prometheus 이름을 사용합니다. Datadog은 SmithDB 지표에 `smithdb.` 접두사를, 오류 로그에 `service:smithdb*`를 기대합니다. 차트를 해석하는 방법은 [필수 SmithDB 지표](https://docs.langchain.com/langsmith/self-host-smithdb-metrics)를 참고하세요.
+Grafana는 원래의 Prometheus 이름을 사용합니다. Datadog은 SmithDB 지표에 `smithdb.` 접두사를, 오류 로그에 `service:smithdb*`를 기대합니다. 차트를 해석하는 방법은 [필수 SmithDB 지표](self-host-smithdb-metrics.md)를 참고하세요.
 
 ??? note "Datadog에서 다른 SmithDB 접두사 사용하기"
 
@@ -115,7 +115,7 @@ Grafana는 원래의 Prometheus 이름을 사용합니다. Datadog은 SmithDB �
 ??? note "JuiceFS, API 또는 버킷 지표 추가하기"
 
     - **JuiceFS**: 마운트 리스너는 기본적으로 루프백을 사용합니다. 스크레이프하기 전에 포트 `9567`에 대한 비공개 접근을 확인하세요. Datadog에서는 호스트 전용 파일 대신 `datadog-juicefs-values.yaml`을 사용하세요. Prometheus에서는 호스트 작업과 함께 `juicefs-scrape.yaml`을 추가하세요.
-    - **API(Datadog 전용)**: [서비스 트레이스를 내보내고](https://docs.langchain.com/langsmith/export-backend#traces), `api_service`와 `env`를 하나씩 선택하고, `trace.http.request` 지표 이름을 확인하세요. APM 오류와 HTTP 5xx 응답은 서로 다른 이벤트를 측정합니다.
+    - **API(Datadog 전용)**: [서비스 트레이스를 내보내고](export-backend.md#traces), `api_service`와 `env`를 하나씩 선택하고, `trace.http.request` 지표 이름을 확인하세요. APM 오류와 HTTP 5xx 응답은 서로 다른 이벤트를 측정합니다.
     - **버킷 스토리지(Datadog 전용)**: AWS 또는 GCP 통합을 활성화하고 `s3_bucket` 또는 `gcs_bucket`으로 JuiceFS 버킷을 선택하세요. 논리적 파일시스템 크기는 물리적 버킷 사용량과 다를 수 있습니다.
 
 ??? note "Datadog Sandboxes 탭 미리 보기"

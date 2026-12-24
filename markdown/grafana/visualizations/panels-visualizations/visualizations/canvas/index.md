@@ -18,7 +18,7 @@ Grafana 13.3부터 캔버스 시각화는 기본적으로 코어 플러그인이
 
 Grafana에 독립형 플러그인이 번들로 포함되어 있으므로 설치할 필요가 없습니다. slim Docker 이미지를 사용하는 경우 먼저 **Administration > Plugins and data > Plugins**에서 플러그인을 설치하세요.
 
-Grafana 13.3 이상의 13.x 릴리스에서는 코어 플러그인으로 되돌릴 수 있습니다. 그렇게 하려면 [설정 파일](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/)에 다음을 추가하고 Grafana를 다시 시작하세요.
+Grafana 13.3 이상의 13.x 릴리스에서는 코어 플러그인으로 되돌릴 수 있습니다. 그렇게 하려면 [설정 파일](../../../../setup-grafana/configure-grafana/index.md)에 다음을 추가하고 Grafana를 다시 시작하세요.
 
 ```ini
 [plugin.canvas]

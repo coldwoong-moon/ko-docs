@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>데이터 소스 관리형 규칙을 Grafana 관리형 규칙으로 가져오기 | Grafana 13.4.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="grafana/alerting/alerting-rules/alerting-migration.html" data-col="grafana">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Grafana 13.4.1</span><span class="st ok">완료</span><a href="https://grafana.com/docs/grafana/latest/alerting/alerting-rules/alerting-migration/" rel="noopener">영어 원문</a><a href="../../../markdown/grafana/alerting/alerting-rules/alerting-migration.md">Markdown</a></div>
+<article><div><h1 id="import-data-source-managed-rules-to-grafana-managed-rules">데이터 소스 관리형 규칙을 Grafana 관리형 규칙으로 가져오기</h1>
+<p>Mimir, Loki, Prometheus 같은 데이터 소스의 기존 경보 규칙을 Grafana 관리형 경보 규칙으로 변환할 수 있습니다. 이렇게 하면 Grafana 경보를 사용하여 이러한 규칙을 운영하고 관리할 수 있습니다.</p>
+<p>이 안내서에서는 데이터 소스 관리형 규칙을 가져오는 두 가지 방법을 설명합니다.</p>
+<ul>
+<li>
+<p><a href="#import-rules-with-grafana-alerting">Grafana 경보 사용자 인터페이스</a>를 사용하여 연결된 데이터 소스나 Prometheus 규칙 YAML 파일에서 규칙을 가져옵니다.</p>
+</li>
+<li>
+<p><code>mimirtool</code>과 <code>cortextool</code> 같은 <a href="#import-rules-with-command-line-tools">명령줄 도구</a>를 사용하여 YAML 파일에서 규칙을 가져옵니다.</p>
+</li>
+</ul>
+<p>규칙 가져오기는 안전한 작업입니다. 원래 데이터 소스 관리형 규칙은 원래 위치에 그대로 유지됩니다. 가져오는 동안 규칙은 설정과 동작을 유지하면서 Grafana 관리형 규칙으로 변환됩니다.</p>
+<p>워크플로에 가장 적합한 방법을 선택하세요. 모든 경보 규칙을 마이그레이션하기 전에 가져오기 과정을 테스트하고 검증하는 것이 모범 사례입니다.</p>
+<h2 id="import-your-notification-configuration-first">알림 설정 먼저 가져오기<a class="anchor" href="#import-your-notification-configuration-first" aria-label="이 절의 링크">#</a></h2>
+<p>규칙은 알림이 누군가에게 도달해야만 문제를 알려 줍니다. Grafana 관리형 규칙은 데이터 소스 관리형 규칙이 사용하던 Alertmanager가 아니라 Grafana Alertmanager를 통해 라우팅되므로, 가져온 규칙은 Grafana에 이미 있는 수신 지점과 알림 정책을 통해 알림을 보냅니다.</p>
+<p>규칙을 가져오기 전에 <a href="../configure-notifications/import-alertmanager-configuration.html">Alertmanager 설정을 가져오는 것</a>을 고려하세요. Grafana는 설정을 있는 그대로 가져와 Prometheus 또는 Mimir Alertmanager와 같은 방식으로 실행합니다. 그런 다음 가져온 정책 트리를 통해 가져온 규칙을 라우팅할 수 있습니다.</p>
+<h2 id="how-it-works">작동 방식<a class="anchor" href="#how-it-works" aria-label="이 절의 링크">#</a></h2>
+<p>어떤 가져오기 방법을 사용하든 데이터 소스 관리형 규칙은 Grafana 관리형 규칙으로 다른 폴더에 복사됩니다.</p>
+<p>원래 데이터 소스 관리형 규칙은 원래 위치에 그대로 유지됩니다.</p>
+<p>복사된 규칙은 동등한 Grafana 관리형 기능을 사용하여 동작을 유지하면서 Grafana 관리형 규칙으로 변환됩니다. 변환 중에 다음 설정이 적용됩니다.</p>
+<ul>
+<li>
+<p><strong>고유한 UID</strong></p>
+<p>새로 만든 규칙에는 고유한 UID가 할당됩니다.
+UID가 자동 생성되지 않게 하려면 <code>__grafana_alert_rule_uid__</code> 레이블을 사용하여 지정할 수 있습니다.
+Grafana는 이 레이블을 UID를 설정하는 데만 사용하며 가져온 규칙의 레이블에는 추가하지 않습니다.</p>
+</li>
+<li>
+<p><strong>쿼리 오프셋</strong></p>
+<p>각 규칙에 쿼리 오프셋이 적용됩니다. 예를 들어 <code>1m</code> 오프셋은 쿼리의 시간 범위를 <code>To: now-1m</code>으로 조정합니다.</p>
+<p>규칙 쿼리 오프셋은 규칙 그룹 설정의 <code>query_offset</code> 값에서 가져옵니다. 비어 있으면 기본적으로 <code>1m</code>인 <a href="../../setup-grafana/configure-grafana/index.html#rule_query_offset"><code>rule_query_offset</code> 설정</a>을 기본값으로 사용합니다.</p>
+</li>
+<li>
+<p><strong>규칙 쿼리 변환</strong></p>
+<p>경보 규칙의 경우 Prometheus의 데이터 없음 동작을 유지하기 위해 <code>prometheus_math</code> 및 <code>threshold</code> 표현식을 추가하여 <code>query</code>가 데이터를 반환하지 않을 때 경보가 <strong>Normal</strong> 상태로 유지되게 합니다.</p>
+</li>
+<li>
+<p><strong>Missing series evaluations to resolve</strong></p>
+<p>Prometheus의 경보 제거 동작을 재현하기 위해 <a href="../fundamentals/alert-rule-evaluation/stale-alert-instances.html#configure-missing-series-evaluations-to-resolve">Missing series evaluations to resolve</a> 설정이 <code>1</code>로 설정됩니다.</p>
+</li>
+<li>
+<p><strong>규칙 그룹 레이블</strong></p>
+<p>규칙 그룹 수준에서 정의된 레이블은 그룹 안의 가져온 각 규칙에 레이블로 추가됩니다.</p>
+</li>
+<li>
+<p><strong>순차 평가</strong></p>
+<p>가져온 규칙은 Prometheus 동작과 마찬가지로 각 규칙 그룹 안에서 순차적으로 평가됩니다. 이는 평가 순서가 강제되지 않는 네이티브 Grafana 관리형 경보 규칙과 다릅니다. 자세한 내용은 <a href="../fundamentals/alert-rule-evaluation/index.html">평가 전략</a>을 참고하세요.</p>
+</li>
+<li>
+<p><strong>기능 호환성</strong></p>
+<p>규칙 그룹 <code>limit</code> 옵션과 경보 규칙 템플릿 안의 <code>query</code> 함수는 현재 Grafana 관리형 규칙에서 지원되지 않습니다. <code>limit</code> 옵션이 있으면 가져오기가 실패합니다. 하지만 템플릿에 <code>query</code>가 있는 규칙은 가져옵니다.</p>
+</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>레이블 <code>__grafana_origin</code>이 있는 규칙은 규칙 가져오기에 포함되지 않습니다. 이러한 규칙은 일반적으로 <strong>Kubernetes Monitoring</strong>, <strong>Synthetic Monitoring</strong>, 기타 <strong>Grafana 플러그인</strong> 같은 앱이 만듭니다.</p>
+</div>
+<h2 id="import-rules-with-grafana-alerting">Grafana 경보로 규칙 가져오기<a class="anchor" href="#import-rules-with-grafana-alerting" aria-label="이 절의 링크">#</a></h2>
+<p>Grafana 경보 사용자 인터페이스를 사용하여 다음 소스에서 규칙을 가져올 수 있습니다.</p>
+<ul>
+<li>ruler API가 활성화된 연결된 Mimir 및 Loki 데이터 소스</li>
+<li>Prometheus YAML 규칙 파일</li>
+</ul>
+<p>이 방법으로 가져온 규칙은 사용자 인터페이스에서 편집할 수 있습니다. 일반 Grafana 관리형 규칙과 마찬가지로 나중에 프로비저닝용으로 내보낼 수 있습니다.</p>
+<h4 id="before-you-begin">시작하기 전에<a class="anchor" href="#before-you-begin" aria-label="이 절의 링크">#</a></h4>
+<p>Grafana 경보를 사용하여 규칙을 마이그레이션하려면 다음 <a href="../../administration/roles-and-permissions/access-control/index.html">RBAC 권한</a>이 필요합니다.</p>
+<ul>
+<li><strong>Alerting</strong>: <code>Rules Writer</code>, <code>Set provisioning status</code>.</li>
+<li><strong>Datasources</strong>: <code>Reader</code>.</li>
+<li>
+<p><strong>Folders</strong>: <code>Creator</code>.</p>
+<p>폴더 권한은 선택 사항이며 대상 네임스페이스용 새 폴더를 만들려는 경우에만 필요합니다. 계정에 네임스페이스를 볼 권한이 없으면 도구가 새 네임스페이스를 만듭니다.</p>
+</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>alertingMigrationWizardUI</code> 기능 토글이 활성화되면 가져오기 마법사가 <strong>Import to Grafana-managed rules</strong> 페이지를 대체합니다. 마법사로 규칙을 가져오려면 <strong>Alerting</strong> &gt; <strong>Alert rules</strong>로 이동하여 <strong>More</strong> &gt; <strong>Import alert rules</strong>를 클릭합니다. 그러면 Grafana 경보 설정의 <strong>Import</strong> 탭에 있는 마법사의 <strong>Rules</strong> 단계가 열리며, 이 탭에는 조직 관리자 역할이 필요합니다. 자세한 정보는 <a href="../configure-notifications/import-alertmanager-configuration.html#import-with-the-grafana-alerting-user-interface">Grafana 경보 사용자 인터페이스로 가져오기</a>를 참고하세요.</p>
+</div>
+<p>데이터 소스 관리형 경보 규칙을 Grafana 관리형 경보로 변환하려면 다음과 같이 합니다.</p>
+<ol>
+<li>
+<p><strong>Alerting &gt; Alert rules</strong>로 이동합니다.</p>
+</li>
+<li>
+<p>데이터 소스 관리형 경보 규칙 섹션으로 이동하여 <strong>Import to Grafana-managed rules</strong>를 클릭합니다.</p>
+</li>
+<li>
+<p>규칙을 가져올 <strong>Import source</strong>를 선택합니다.</p>
+<ul>
+<li>ruler API가 활성화된 연결된 Mimir 또는 Loki 데이터 소스에서 규칙을 가져오려면 <strong>Existing data source-managed rules</strong>를 선택합니다.</li>
+<li>Prometheus YAML 규칙 파일을 업로드하여 규칙을 가져오려면 <strong>Prometheus YAML file</strong>을 선택합니다.</li>
+</ul>
+</li>
+<li>
+<p><strong>Data source</strong> 드롭다운에서 가져온 경보 규칙이 쿼리할 데이터 소스를 선택합니다.</p>
+</li>
+<li>
+<p>(선택 사항) Additional settings에서 대상 폴더를 선택하거나 규칙을 가져올 새 폴더를 지정합니다.</p>
+<p>기존 폴더로 규칙을 가져오는 경우 기존 경보 규칙이 덮어쓰일 수 있으므로 기존 경보 규칙이 있는 폴더를 선택하지 마세요.</p>
+</li>
+<li>
+<p>(선택 사항) Namespace나 Group을 선택하여 가져올 규칙을 결정합니다.</p>
+</li>
+<li>
+<p>(선택 사항) <strong>Pause imported alerting rules</strong>를 켭니다.</p>
+<p>일시 중지하면 경보 규칙 평가가 중지되고 새로 만든 Grafana 관리형 경보 규칙의 경보 인스턴스가 만들어지지 않습니다.</p>
+</li>
+<li>
+<p>(선택 사항) <strong>Pause imported recording rules</strong>를 켭니다.</p>
+<p>일시 중지하면 새로 만든 Grafana 관리형 경보 규칙의 경보 규칙 평가 동작이 중지됩니다.</p>
+</li>
+<li>
+<p>(선택 사항) <strong>Recording rules</strong> 섹션의 <strong>Target data source</strong>에서 가져온 기록 규칙이 메트릭을 쓸 데이터 소스를 선택할 수 있습니다. 기본값은 <strong>Data source</strong> 드롭다운에서 선택한 데이터 소스입니다.</p>
+</li>
+<li>
+<p><strong>Import</strong>를 클릭합니다.</p>
+<p>미리보기에 가져올 규칙이 표시됩니다. 대상 폴더에 가져온 폴더와 이름이 같은 폴더가 있으면 이를 알리는 경고가 표시됩니다. 경고를 살펴보면 덮어쓰일 수 있는 폴더 목록을 볼 수 있습니다.</p>
+<p><strong>Yes, import</strong>를 클릭하여 규칙을 가져옵니다.</p>
+</li>
+</ol>
+<h2 id="import-rules-with-command-line-tools">명령줄 도구로 규칙 가져오기<a class="anchor" href="#import-rules-with-command-line-tools" aria-label="이 절의 링크">#</a></h2>
+<p>명령줄 도구를 사용하여 데이터 소스 관리형 규칙을 Grafana 관리형 규칙으로 가져올 수도 있습니다. Mimir 및 Prometheus 규칙에는 <code>mimirtool</code>을, Loki 규칙에는 <code>cortextool</code>을 사용합니다.</p>
+<p>두 도구 모두 규칙 그룹을 가져오는 <code>rules</code> 명령을 제공합니다. 예를 들면 다음과 같습니다.</p>
+<ul>
+<li><code>rules load</code>는 파일에서 규칙 그룹을 가져올 수 있습니다.</li>
+<li><code>rules sync</code>는 규칙 파일을 읽고 기존 Grafana 관리형 규칙과 비교한 차이점만 적용할 수 있습니다. 이는 자동화 워크플로와 파이프라인에 유용합니다.</li>
+</ul>
+<p>기본적으로 API나 명령줄 도구로 가져온 규칙은 <strong>Provisioned</strong> 상태이며 사용자 인터페이스에서 편집할 수 없습니다. 편집할 수 있게 하려면 <a href="#x-disable-provenance">X-Disable-Provenance</a> 헤더를 활성화하세요.</p>
+<h4 id="before-you-begin_1">시작하기 전에<a class="anchor" href="#before-you-begin_1" aria-label="이 절의 링크">#</a></h4>
+<p><a href="https://grafana.com/docs/mimir/latest/manage/tools/mimirtool/"><code>mimirtool</code></a> 또는 <a href="https://github.com/grafana/cortex-tools"><code>cortextool</code></a>(버전 <code>0.11.3</code> 이상)이 설치되어 있어야 합니다.</p>
+<p>다음 <a href="../../administration/roles-and-permissions/access-control/index.html">RBAC 권한</a>이 있는 서비스 계정이 필요합니다.</p>
+<ul>
+<li><strong>Alerting</strong>: <code>Rules Reader</code>, <code>Rules Writer</code>, <code>Set provisioning status</code>.</li>
+<li><strong>Datasources</strong>: <code>Reader</code>.</li>
+<li><strong>Folders</strong>: <code>Creator</code>, <code>Reader</code>, <code>Writer</code>.</li>
+</ul>
+<p>서비스 계정의 서비스 계정 토큰이 필요합니다. 자세한 내용은 <a href="../../administration/service-accounts/index.html">서비스 계정과 서비스 계정 토큰</a>을 참고하세요.</p>
+<h3 id="mimirtool">mimirtool<a class="anchor" href="#mimirtool" aria-label="이 절의 링크">#</a></h3>
+<p>규칙을 변환하여 Grafana 인스턴스로 가져오려면 <code>mimirtool rules load</code> 명령을 사용할 수 있습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nv">MIMIR_ADDRESS</span><span class="o">=</span>&lt;GRAFANA_BASE_URL&gt;/api/convert/<span class="w"> </span><span class="se">\</span>
+<span class="nv">MIMIR_AUTH_TOKEN</span><span class="o">=</span>&lt;SERVICE_ACCOUNT_TOKEN&gt;<span class="w"> </span><span class="se">\</span>
+<span class="nv">MIMIR_TENANT_ID</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
+mimirtool<span class="w"> </span>rules<span class="w"> </span>load<span class="w"> </span>rule_file.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--extra-headers<span class="w"> </span><span class="s2">"X-Grafana-Alerting-Datasource-UID=&lt;DATASOURCE_UID_QUERY_TARGET&gt;"</span>
+</code></pre></div>
+<p>이 명령은 <code>rule_file.yaml</code>에 정의된 Prometheus 경보 규칙을 Grafana 관리형 경보 규칙으로 가져옵니다. 다음 사항을 알아 두는 것이 중요합니다.</p>
+<ol>
+<li><code>&lt;GRAFANA_BASE_URL&gt;/api/convert/</code> 엔드포인트를 사용할 때 <code>mimirtool</code>은 Mimir 인스턴스가 아니라 Grafana와 상호 작용합니다. 이 경우 <code>MIMIR_TENANT_ID</code>는 항상 <code>1</code>로 설정해야 합니다.</li>
+<li><a href="#x-grafana-alerting-datasource-uid"><code>X-Grafana-Alerting-Datasource-UID</code> 헤더</a>는 가져온 경보 규칙이 쿼리할 데이터 소스를 설정합니다. 여러 <code>--extra-headers</code> 플래그를 사용하여 다른 <a href="#optional-headers">선택적 헤더</a>를 포함할 수 있습니다.</li>
+</ol>
+<p>마찬가지로 <code>rules sync</code> 명령은 Grafana 관리형 경보 규칙을 가져오고 업데이트할 수 있습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nv">MIMIR_ADDRESS</span><span class="o">=</span>&lt;GRAFANA_BASE_URL&gt;/api/convert/<span class="w"> </span><span class="se">\</span>
+<span class="nv">MIMIR_AUTH_TOKEN</span><span class="o">=</span>&lt;SERVICE_ACCOUNT_TOKEN&gt;<span class="w"> </span><span class="se">\</span>
+<span class="nv">MIMIR_TENANT_ID</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
+mimirtool<span class="w"> </span>rules<span class="w"> </span>sync<span class="w"> </span>rule_file.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--extra-headers<span class="w"> </span><span class="s2">"X-Grafana-Alerting-Datasource-UID=&lt;DATASOURCE_UID_QUERY_TARGET&gt;"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--concurrency<span class="w"> </span><span class="m">1</span>
+</code></pre></div>
+<p>기본값인 <code>8</code>은 API 오류를 일으킬 수 있으므로 <code>--concurrency</code> 플래그를 <code>1</code>로 설정해야 합니다.</p>
+<p>이 <code>sync</code> 명령은 파일에서 규칙을 읽고 인스턴스의 기존 Grafana 관리형 규칙과 비교한 다음, 필요에 따라 규칙을 만들고, 업데이트하고, 삭제하여 차이점만 적용합니다.</p>
+<div class="language-output highlight"><pre><span></span><code><span class="go">## Sync Summary: 0 Groups Created, 1 Groups Updated, 0 Groups Deleted</span>
+</code></pre></div>
+<p>다른 Mimirtool 명령과 옵션에 대한 자세한 정보는 <a href="https://grafana.com/docs/mimir/latest/manage/tools/mimirtool/#rules">Mimirtool 문서</a>와 <a href="https://grafana.com/docs/mimir/latest/references/http-api/#ruler-rules:~:text=config/v1/rules-,Get%20rule%20groups%20by%20namespace,DELETE%20%3Cprometheus%2Dhttp%2Dprefix%3E/config/v1/rules/%7Bnamespace%7D,-Delete%20tenant%20configuration">Mimir HTTP Rule API 문서</a>를 참고하세요.</p>
+<h3 id="cortextool">cortextool<a class="anchor" href="#cortextool" aria-label="이 절의 링크">#</a></h3>
+<p>Loki 경보 규칙의 경우 <code>--backend=loki</code> 플래그와 함께 <a href="https://github.com/grafana/cortex-tools"><code>cortextool</code></a>(버전 <code>0.11.3</code> 이상)을 사용합니다. 예를 들면 다음과 같습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nv">CORTEX_ADDRESS</span><span class="o">=</span>&lt;GRAFANA_BASE_URL&gt;/api/convert/<span class="w"> </span><span class="se">\</span>
+<span class="nv">CORTEX_AUTH_TOKEN</span><span class="o">=</span>&lt;SERVICE_ACCOUNT_TOKEN&gt;<span class="w"> </span><span class="se">\</span>
+<span class="nv">CORTEX_TENANT_ID</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
+cortextool<span class="w"> </span>rules<span class="w"> </span>load<span class="w"> </span>loki_rules.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--extra-headers<span class="w"> </span><span class="s2">"X-Grafana-Alerting-Datasource-UID=&lt;LOKI_DATASOURCE_UID_QUERY_TARGET&gt;"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--backend<span class="o">=</span>loki
+</code></pre></div>
+<h3 id="optional-headers">선택적 헤더<a class="anchor" href="#optional-headers" aria-label="이 절의 링크">#</a></h3>
+<p>더 세밀한 가져오기 제어를 위한 추가 설정 헤더는 다음과 같습니다.</p>
+<h4 id="x-disable-provenance"><code>X-Disable-Provenance</code><a class="anchor" href="#x-disable-provenance" aria-label="이 절의 링크">#</a></h4>
+<p>이 헤더를 <code>true</code>로 설정하면 다음과 같습니다.</p>
+<ul>
+<li>가져온 규칙이 프로비저닝된 것으로 표시되지 않습니다.</li>
+<li>그러면 Grafana UI에서 편집할 수 있습니다.</li>
+<li><a href="#compatible-endpoints"><code>/api/convert</code> 엔드포인트</a>의 <code>GET</code> 및 <code>DELETE</code> 작업에서 제외됩니다.</li>
+</ul>
+<p><code>rules sync</code> 명령은 <code>GET</code> 및 <code>DELETE</code> 작업에 의존하여 기존 규칙을 감지하고 업데이트하므로 이 명령을 사용할 때는 이 헤더를 활성화하지 마세요.</p>
+<h4 id="x-grafana-alerting-alert-rules-paused"><code>X-Grafana-Alerting-Alert-Rules-Paused</code><a class="anchor" href="#x-grafana-alerting-alert-rules-paused" aria-label="이 절의 링크">#</a></h4>
+<p>경보 규칙을 일시 중지된 상태로 가져오려면 <code>true</code>로 설정합니다.</p>
+<h4 id="x-grafana-alerting-exec-err-state"><code>X-Grafana-Alerting-Exec-Err-State</code><a class="anchor" href="#x-grafana-alerting-exec-err-state" aria-label="이 절의 링크">#</a></h4>
+<p>가져온 경보 규칙의 오류 상태로 <code>OK</code>, <code>Alerting</code>, <code>Error</code>, <code>KeepLast</code> 중 하나입니다. 값은 대소문자를 구분하며 요청의 모든 경보 규칙에 적용됩니다. 설정하지 않으면 규칙은 <code>OK</code>를 사용합니다. 기록 규칙은 이를 무시합니다.</p>
+<p><code>KeepLast</code>를 사용하면 평가 오류가 발생해도 발생 중인 경보는 계속 발생 상태로 유지됩니다. 대기 중인 경보는 Pending 상태를 유지하며, 쿼리가 계속 실패하더라도 <code>for</code> 기간이 지나면 발생합니다. 다른 값으로 그룹을 다시 가져오면 규칙의 오류 상태가 업데이트되고 경보 상태가 한 번 초기화됩니다.</p>
+<h4 id="x-grafana-alerting-recording-rules-paused"><code>X-Grafana-Alerting-Recording-Rules-Paused</code><a class="anchor" href="#x-grafana-alerting-recording-rules-paused" aria-label="이 절의 링크">#</a></h4>
+<p>기록 규칙을 일시 중지된 상태로 가져오려면 <code>true</code>로 설정합니다.</p>
+<h4 id="x-grafana-alerting-datasource-uid"><code>X-Grafana-Alerting-Datasource-UID</code><a class="anchor" href="#x-grafana-alerting-datasource-uid" aria-label="이 절의 링크">#</a></h4>
+<p>경보 규칙 쿼리에 사용할 데이터 소스의 UID입니다.</p>
+<p>헤더에 지정하지 않으면 Grafana는 <code>unified_alerting.prometheus_conversion.default_datasource_uid</code>에 설정된 기본값을 사용합니다. 헤더와 설정 옵션을 모두 제공하지 않으면 요청이 실패합니다.</p>
+<h4 id="x-grafana-alerting-target-datasource-uid"><code>X-Grafana-Alerting-Target-Datasource-UID</code><a class="anchor" href="#x-grafana-alerting-target-datasource-uid" aria-label="이 절의 링크">#</a></h4>
+<p>기록 규칙의 대상 데이터 소스 UID입니다. 지정하지 않으면 <code>X-Grafana-Alerting-Datasource-UID</code>의 값이 사용됩니다.</p>
+<h4 id="x-grafana-alerting-folder-uid"><code>X-Grafana-Alerting-Folder-UID</code><a class="anchor" href="#x-grafana-alerting-folder-uid" aria-label="이 절의 링크">#</a></h4>
+<p>가져온 규칙의 대상 폴더 UID를 입력합니다.</p>
+<h4 id="x-grafana-alerting-notification-settings"><code>X-Grafana-Alerting-Notification-Settings</code><a class="anchor" href="#x-grafana-alerting-notification-settings" aria-label="이 절의 링크">#</a></h4>
+<p>경보 규칙의 수신 지점을 설정할 수 있는 JSON으로 인코딩된 <a href="#alertrulenotificationsettings-object"><code>AlertRuleNotificationSettings</code> 객체</a>입니다.</p>
+<details class="note">
+<summary>AlertRuleNotificationSettings 객체</summary>
+<h5 id="alertrulenotificationsettings-object">AlertRuleNotificationSettings 객체<a class="anchor" href="#alertrulenotificationsettings-object" aria-label="이 절의 링크">#</a></h5>
+<p><code>X-Grafana-Alerting-Notification-Settings</code>를 설정할 때 헤더 값은 다음 키가 있는 JSON으로 인코딩된 객체여야 합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>필드</th>
+<th>유형</th>
+<th>필수</th>
+<th>예</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>receiver</code></td>
+<td><code>string</code></td>
+<td>예</td>
+<td><code>"grafana-default"</code></td>
+<td>경보가 라우팅되는 수신 지점(수신기)의 이름입니다. 가져오기 전에 Grafana에 있어야 합니다.</td>
+</tr>
+<tr>
+<td><code>group_by</code></td>
+<td><code>[]string</code></td>
+<td>아니요</td>
+<td><code>["alertname","grafana_folder","cluster"]</code></td>
+<td>Alertmanager가 경보를 단일 알림으로 집계하는 데 사용하는 레이블 집합입니다.</td>
+</tr>
+<tr>
+<td><code>group_wait</code></td>
+<td><code>duration</code></td>
+<td>아니요</td>
+<td><code>"30s"</code></td>
+<td>Alertmanager가 새 그룹의 첫 번째 알림을 보내기 전에 기다리는 시간입니다.</td>
+</tr>
+<tr>
+<td><code>group_interval</code></td>
+<td><code>duration</code></td>
+<td>아니요</td>
+<td><code>"5m"</code></td>
+<td>기존 그룹의 다음 알림에 새 경보를 추가하기 전에 기다리는 시간입니다.</td>
+</tr>
+<tr>
+<td><code>repeat_interval</code></td>
+<td><code>duration</code></td>
+<td>아니요</td>
+<td><code>"4h"</code></td>
+<td>이전에 보낸 알림을 반복하기 전의 최소 시간입니다. <code>group_interval</code>보다 작으면 안 됩니다.</td>
+</tr>
+<tr>
+<td><code>mute_time_intervals</code></td>
+<td><code>[]string</code></td>
+<td>아니요</td>
+<td><code>["maintenance"]</code></td>
+<td>해당 기간 동안 경보를 사일런스하는 하나 이상의 음소거 시간 간격 이름입니다.</td>
+</tr>
+<tr>
+<td><code>active_time_intervals</code></td>
+<td><code>[]string</code></td>
+<td>아니요</td>
+<td><code>["maintenance"]</code></td>
+<td>활성 시간 간격 이름의 목록입니다. 현재 시간이 그중 하나와 일치하지 않으면 경보가 억제됩니다.</td>
+</tr>
+</tbody>
+</table></div>
+</details>
+<h3 id="compatible-endpoints">호환 엔드포인트<a class="anchor" href="#compatible-endpoints" aria-label="이 절의 링크">#</a></h3>
+<p>이 절에 나열된 API 엔드포인트는 Grafana에서 지원되며 앞에서 보았듯이 <code>mimirtool</code>과 <code>cortextool</code>이 사용합니다. 이 엔드포인트는 <a href="https://grafana.com/docs/mimir/latest/references/http-api/">Mimir HTTP API</a>와 호환됩니다.</p>
+<p>이 엔드포인트에서 "네임스페이스"는 Grafana의 폴더 제목에 해당합니다.</p>
+<p><code>POST</code> 엔드포인트를 사용하여 데이터 소스 관리형 경보 규칙을 가져올 수 있습니다. 이 엔드포인트는 YAML과 JSON 형식의 요청을 모두 받습니다. 미디어 유형을 지정하지 않으면 YAML로 간주합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>엔드포인트</th>
+<th>메서드</th>
+<th>요약</th>
+<th>Mimir의 해당 항목</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST</td>
+<td><code>/convert/prometheus/config/v1/rules</code></td>
+<td>여러 네임스페이스에 걸쳐 <a href="#create-or-update-multiple-rule-groups">여러 규칙 그룹을 만들거나 업데이트</a>합니다. <a href="#x-grafana-alerting-datasource-uid"><code>X-Grafana-Alerting-Datasource-UID</code></a>가 필요합니다.</td>
+<td>없음</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/convert/prometheus/config/v1/rules/:namespaceTitle</code></td>
+<td>네임스페이스에서 단일 규칙 그룹을 만들거나 업데이트합니다. <a href="#x-grafana-alerting-datasource-uid"><code>X-Grafana-Alerting-Datasource-UID</code></a>가 필요합니다.</td>
+<td><a href="https://grafana.com/docs/mimir/latest/references/http-api/#set-rule-group">Set rule group</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>GET</code> 및 <code>DELETE</code> 엔드포인트는 프로비저닝되고 가져온 경보 규칙에서만 동작합니다. 모든 <code>GET</code> 엔드포인트는 <code>Accept</code> 헤더에 따라 JSON과 YAML 응답 형식을 모두 지원합니다. JSON 응답에는 <code>application/json</code>을, YAML 응답에는 <code>application/yaml</code>을 사용하세요. <code>Accept</code> 헤더를 지정하지 않으면 YAML이 기본 형식입니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>엔드포인트</th>
+<th>메서드</th>
+<th>요약</th>
+<th>Mimir의 해당 항목</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/convert/prometheus/config/v1/rules</code></td>
+<td>모든 네임스페이스에서 가져온 모든 규칙 그룹을 조회합니다.</td>
+<td><a href="https://grafana.com/docs/mimir/latest/references/http-api/#list-rule-groups">List rule groups</a></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/convert/prometheus/config/v1/rules/:namespaceTitle</code></td>
+<td>특정 네임스페이스에서 가져온 규칙 그룹을 조회합니다.</td>
+<td><a href="https://grafana.com/docs/mimir/latest/references/http-api/#get-rule-groups-by-namespace">Get rule groups by namespace</a></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/convert/prometheus/config/v1/rules/:namespaceTitle/:group</code></td>
+<td>특정 네임스페이스에서 가져온 규칙 그룹을 조회합니다.</td>
+<td><a href="https://grafana.com/docs/mimir/latest/references/http-api/#get-rule-group">Get rule group</a></td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/convert/prometheus/config/v1/rules/:namespaceTitle</code></td>
+<td>네임스페이스에서 가져온 모든 경보 규칙을 삭제합니다.</td>
+<td><a href="https://grafana.com/docs/mimir/latest/references/http-api/#delete-namespace">Delete namespace</a></td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/convert/prometheus/config/v1/rules/:namespaceTitle/:group</code></td>
+<td>가져온 특정 규칙 그룹을 삭제합니다.</td>
+<td><a href="https://grafana.com/docs/mimir/latest/references/http-api/#delete-rule-group">Delete rule group</a></td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="create-or-update-multiple-rule-groups">여러 규칙 그룹 만들기 또는 업데이트하기<a class="anchor" href="#create-or-update-multiple-rule-groups" aria-label="이 절의 링크">#</a></h4>
+<div class="language-text highlight"><pre><span></span><code>POST /convert/prometheus/config/v1/rules
+</code></pre></div>
+<p>여러 네임스페이스에 걸쳐 여러 규칙 그룹을 만들거나 업데이트합니다. 이 엔드포인트는 네임스페이스 제목을 규칙 그룹 배열에 매핑한 맵이 담긴 요청을 예상하며 성공하면 <code>202</code>를 반환합니다.</p>
+<p>이 엔드포인트에는 Mimir의 해당 항목이 없으며 대량 작업을 위한 Grafana 전용 엔드포인트입니다.</p>
+<h5 id="example-request-body">예제 요청 본문<a class="anchor" href="#example-request-body" aria-label="이 절의 링크">#</a></h5>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">namespace1</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">MyGroupName1</span>
+<span class="w">    </span><span class="nt">rules</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">alert</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">MyAlertName1</span>
+<span class="w">        </span><span class="nt">expr</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">up == 0</span>
+<span class="w">        </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">severity</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">warning</span>
+<span class="nt">namespace2</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">MyGroupName2</span>
+<span class="w">    </span><span class="nt">rules</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">alert</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">MyAlertName2</span>
+<span class="w">        </span><span class="nt">expr</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rate(http_requests_total[5m]) &gt; 0.1</span>
+<span class="w">        </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">severity</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">critical</span>
+</code></pre></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://grafana.com/docs/grafana/latest/alerting/alerting-rules/alerting-migration/" rel="noopener">https://grafana.com/docs/grafana/latest/alerting/alerting-rules/alerting-migration/</a><br>라이선스: AGPL-3.0 (<a href="../../../grafana/LICENSE.txt">전문</a>, <a href="../../../grafana/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#import-your-notification-configuration-first">알림 설정 먼저 가져오기</a><a class="h2" href="#how-it-works">작동 방식</a><a class="h2" href="#import-rules-with-grafana-alerting">Grafana 경보로 규칙 가져오기</a><a class="h2" href="#import-rules-with-command-line-tools">명령줄 도구로 규칙 가져오기</a><a class="h3" href="#mimirtool">mimirtool</a><a class="h3" href="#cortextool">cortextool</a><a class="h3" href="#optional-headers">선택적 헤더</a><a class="h3" href="#compatible-endpoints">호환 엔드포인트</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

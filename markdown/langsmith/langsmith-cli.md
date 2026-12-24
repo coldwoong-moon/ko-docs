@@ -87,7 +87,7 @@ langsmith self-update
 
 !!! note
 
-    [SmithDB](https://docs.langchain.com/langsmith/smithdb-sdk-migration) 기반 배포에 쿼리하려면 LangSmith CLI `v0.2.44` 이상이 필요합니다.
+    [SmithDB](smithdb-sdk-migration.md) 기반 배포에 쿼리하려면 LangSmith CLI `v0.2.44` 이상이 필요합니다.
 
 ## 인증
 
@@ -542,7 +542,7 @@ LangSmith Cloud와 [연속 Insights를 실행하는](self-host-insights-chat.md#
 
 - **`name`**과 **`summary_prompt`**: 필수입니다. [요약 프롬프트](insights-batch-reports.md#summary-prompt)는 Mustache 템플릿이며 `{{run.inputs}}`, `{{run.outputs}}`, `{{run.error}}`, `{{run.feedback}}`, `{{all_thread_messages}}` 중 하나 이상을 참조해야 합니다. CLI는 자동 모드를 지원하지 않으므로 Insights가 무엇을 찾아야 하는지 이 프롬프트에 명시하세요.
 - **`last_n_hours`** 또는 **`start_time`**과 **`end_time`**: 트레이스를 샘플링할 시간 범위입니다. 두 형식 중 하나만 사용하세요.
-- **`model`**: `openai`(기본값) 또는 `anthropic`입니다. 특정 모델을 고르려면 **`cluster_model`**과 **`summary_model`**을 함께 설정하고, 각각 `openai`, `anthropic` 또는 [모델 설정](https://docs.langchain.com/langsmith/model-configurations) UUID로 지정하세요. 표시 이름은 받지 않습니다.
+- **`model`**: `openai`(기본값) 또는 `anthropic`입니다. 특정 모델을 고르려면 **`cluster_model`**과 **`summary_model`**을 함께 설정하고, 각각 `openai`, `anthropic` 또는 [모델 설정](model-configurations.md) UUID로 지정하세요. 표시 이름은 받지 않습니다.
 - **`schedule_cron`**: 반복 배치 보고서를 위한 cron 표현식입니다. 첫 작업은 즉시 시작되고 이후 작업은 일정을 따릅니다. 일회성 보고서라면 생략하세요. 연속 Insights에서는 예약 작업이 실행되지 않습니다.
 
 파일은 `filter`, `sample`, `hierarchy`, `partitions`, `attribute_schemas`, `description`도 받습니다. 알 수 없는 필드가 있으면 오류가 발생합니다.

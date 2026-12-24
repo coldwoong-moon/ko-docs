@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>에이전트 액세스 토큰 검증하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/agent-access-tokens.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/agent-access-tokens" rel="noopener">영어 원문</a><a href="../markdown/langsmith/agent-access-tokens.md">Markdown</a></div>
+<article><div><h1 id="verify-agent-access-tokens">에이전트 액세스 토큰 검증하기</h1>
+<p>LangSmith 에이전트 액세스 토큰의 서명과 클레임을 검사하고, 앱 전용 토큰과 위임 토큰을 구별합니다.</p>
+<p>에이전트 액세스 토큰은 LangSmith에서 실행되는 에이전트에 LangSmith가 발급하는 수명이 짧은 JSON Web Token(JWT)입니다. 모든 토큰은 에이전트를 나타내며, 위임 토큰은 에이전트가 대신해 동작하는 사용자도 나타냅니다. 토큰은 LangSmith가 발급한 뒤 최대 5분 후에 만료됩니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>LangSmith는 아직 위임 토큰을 발급하지 않습니다. 발급이 시작되기 전까지 모든 토큰은 <a href="#tell-app-only-and-delegated-tokens-apart">앱 전용</a>입니다. 위임 토큰이 시작되어도 검사가 계속 동작하도록 지금부터 두 형태를 모두 허용하세요.</p>
+</div>
+<p>에이전트 액세스 토큰을 검사하거나 <a href="audit-logs-siem.html#find-agent-access-token-requests">감사 로그 이벤트</a>에서 클레임을 읽을 때 이 페이지를 사용하세요.</p>
+<h2 id="get-the-signing-keys">서명 키 가져오기<a class="anchor" href="#get-the-signing-keys" aria-label="이 절의 링크">#</a></h2>
+<p>LangSmith는 <code>&lt;LANGSMITH_ENDPOINT&gt;/v1/agent-auth/.well-known/openid-configuration</code>에 디스커버리 문서를 게시합니다. <code>&lt;LANGSMITH_ENDPOINT&gt;</code>를 해당 <a href="cloud-regions.html#region-urls">리전</a>의 API URL로 바꾸세요. 이 문서는 GCP US, EU, APAC 리전에서 사용할 수 있습니다.</p>
+<p>문서에서 두 값을 읽으세요.</p>
+<ul>
+<li><code>issuer</code>: 모든 토큰의 <code>iss</code> 값.</li>
+<li><code>jwks_uri</code>: JSON Web Key Set(JWKS) 형식의 공개 서명 키 URL.</li>
+</ul>
+<p>키 집합의 사본을 보관하세요. 토큰에 사본에 없는 키 ID(<code>kid</code>)가 있으면 키 집합을 다시 가져오세요.</p>
+<h2 id="check-each-token">각 토큰 검사하기<a class="anchor" href="#check-each-token" aria-label="이 절의 링크">#</a></h2>
+<p>모든 검사를 통과한 토큰만 허용하세요.</p>
+<ol>
+<li>헤더 <code>alg</code>가 <code>RS256</code>이고 헤더 <code>typ</code>가 <code>at+jwt</code>입니다.</li>
+<li>헤더에 <code>jku</code>, <code>jwk</code>, <code>x5u</code> 매개변수가 없습니다. 키는 <code>kid</code>를 기준으로 보관 중인 키 집합 사본에서 가져옵니다.</li>
+<li>서명이 해당 키에 대해 유효합니다.</li>
+<li><code>iss</code>가 디스커버리 문서의 <code>issuer</code>와 같습니다.</li>
+<li><code>aud</code>에 정확히 하나의 값이 있고, 그 값이 해당 서비스의 대상(audience)입니다.</li>
+<li><code>iat</code>와 <code>exp</code>가 있습니다. <code>exp</code>는 미래이며 <code>iat</code>로부터 최대 5분 뒤입니다. <code>iat</code>는 미래가 아니며, 토큰에 <code>nbf</code>가 있으면 이 값도 미래가 아닙니다. 시계 오차는 최대 1분까지 허용합니다.</li>
+<li><code>jti</code>와 <code>ls_proof</code>가 있습니다.</li>
+<li><code>ls_ver</code>가 <code>"1"</code>입니다.</li>
+<li>클레임이 <a href="#tell-app-only-and-delegated-tokens-apart">앱 전용 토큰과 위임 토큰 구별하기</a>의 두 형태 중 하나와 일치합니다.</li>
+<li><a href="#compare-parsed-values">파싱한 값 비교하기</a>에 설명된 대로 토큰의 ID가 서로 일치합니다.</li>
+</ol>
+<p>LangSmith는 AWS, Azure, Google Cloud용 에이전트 토큰 같은 다른 토큰에도 같은 키로 서명합니다. 그러한 토큰의 <code>typ</code> 값은 절대 <code>at+jwt</code>가 아니므로 <code>typ</code> 검사에서 거부됩니다.</p>
+<h2 id="tell-app-only-and-delegated-tokens-apart">앱 전용 토큰과 위임 토큰 구별하기<a class="anchor" href="#tell-app-only-and-delegated-tokens-apart" aria-label="이 절의 링크">#</a></h2>
+<p><code>client_id</code>는 항상 <a href="agent-environments.html">에이전트 환경</a>을 <code>agent:&lt;agent_uuid&gt;:env:&lt;environment&gt;</code> 형식으로 나타내며, 환경은 소문자입니다. 다른 신원 클레임은 <code>ls_mode</code>가 나타내는 토큰의 형태에 따라 달라집니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>클레임</th>
+<th>앱 전용 토큰</th>
+<th>위임 토큰</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ls_mode</code></td>
+<td><code>fixed_agent_identity</code></td>
+<td><code>delegated</code></td>
+</tr>
+<tr>
+<td><code>sub</code></td>
+<td><code>client_id</code>와 같음</td>
+<td><code>user:&lt;ls_user_id&gt;</code></td>
+</tr>
+<tr>
+<td><code>act</code></td>
+<td>없음</td>
+<td><code>sub</code>가 <code>client_id</code>와 같은 객체</td>
+</tr>
+<tr>
+<td><code>ls_user_id</code></td>
+<td>선택 사항. 실행이 속한 사용자.</td>
+<td>필수. 에이전트가 대신해 동작하는 사용자.</td>
+</tr>
+<tr>
+<td><code>ls_user_proof</code></td>
+<td>없음</td>
+<td>필수. LangSmith가 사용자를 확인한 방법.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>ls_mode</code>가 다른 값이거나 클레임이 해당 열과 일치하지 않는 토큰은 거부하세요.</p>
+<p>토큰을 읽을 때는 다음을 따르세요.</p>
+<ul>
+<li><strong>에이전트</strong>: 에이전트는 <code>client_id</code>에서, 워크스페이스는 <code>ls_workspace_id</code>에서 읽으세요. 위임 토큰에서는 사용자가 들어 있는 <code>sub</code>에서 에이전트를 읽지 마세요.</li>
+<li><strong>사용자</strong>: <code>ls_mode</code>가 <code>delegated</code>이고 <code>act</code>가 있는 위임 토큰에서만 에이전트가 사용자를 대신해 동작하는 것으로 취급하세요. 사용자는 <code>sub</code>에서 <code>user:</code> 뒤의 ID이며, <code>ls_user_id</code>와 일치합니다.</li>
+<li><strong>앱 전용 토큰의 사용자</strong>: <code>ls_user_id</code>는 실행이 속한 사용자를 나타냅니다. 이 토큰에는 <code>ls_user_proof</code>가 없으므로 이 사용자가 에이전트에게 자신을 대신해 동작하도록 허용했음을 증명하지 않습니다.</li>
+</ul>
+<p>AWS, Azure, Google Cloud용 에이전트 토큰은 절대 사용자를 대신해 동작하지 않습니다. <code>sub</code>가 항상 에이전트 환경을 나타내므로 <code>sub</code>를 기준으로 하는 신뢰 정책은 계속 동작합니다.</p>
+<h2 id="compare-parsed-values">파싱한 값 비교하기<a class="anchor" href="#compare-parsed-values" aria-label="이 절의 링크">#</a></h2>
+<p>LangSmith와 같은 방식으로 ID를 비교하세요. UUID 클레임을 파싱한 다음, 파싱한 값으로 예상 텍스트를 만듭니다.</p>
+<ul>
+<li><strong>사용자</strong>: <code>ls_user_id</code>를 UUID로 파싱합니다. 위임 토큰에서 <code>sub</code>는 <code>user:</code> 뒤에 그 UUID를 하이픈이 있는 소문자인 표준 형식으로 붙인 값과 같습니다.</li>
+<li><strong>에이전트</strong>: <code>ls_agent_uuid</code>를 UUID로 파싱합니다. <code>client_id</code>는 <code>agent:&lt;uuid&gt;:env:&lt;env&gt;</code>와 같으며, UUID는 표준 형식이고 <code>ls_env</code> 값은 소문자입니다.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/agent-access-tokens" rel="noopener">https://docs.langchain.com/langsmith/agent-access-tokens</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#get-the-signing-keys">서명 키 가져오기</a><a class="h2" href="#check-each-token">각 토큰 검사하기</a><a class="h2" href="#tell-app-only-and-delegated-tokens-apart">앱 전용 토큰과 위임 토큰 구별하기</a><a class="h2" href="#compare-parsed-values">파싱한 값 비교하기</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

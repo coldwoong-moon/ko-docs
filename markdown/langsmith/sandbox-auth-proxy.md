@@ -203,9 +203,9 @@ curl -X POST "$LANGSMITH_ENDPOINT/v2/sandboxes/boxes" \
 
 ### 워크스페이스 비밀을 보내는 위치 제한하기
 
-LangSmith Cloud에서 [워크스페이스 비밀](https://docs.langchain.com/langsmith/workspace-secrets)을 참조하는 활성화된 헤더 규칙은 HTTPS 요청에만 비밀을 주입합니다. 일반 HTTP 요청은 비밀을 받지 않습니다. 모든 `match_hosts` 항목은 비밀의 허용된 호스트에 포함되어야 합니다. 이 확인은 샌드박스의 네트워크 접근 제어를 대신하지 않습니다.
+LangSmith Cloud에서 [워크스페이스 비밀](workspace-secrets.md)을 참조하는 활성화된 헤더 규칙은 HTTPS 요청에만 비밀을 주입합니다. 일반 HTTP 요청은 비밀을 받지 않습니다. 모든 `match_hosts` 항목은 비밀의 허용된 호스트에 포함되어야 합니다. 이 확인은 샌드박스의 네트워크 접근 제어를 대신하지 않습니다.
 
-`OPENAI_API_KEY` 같은 알려진 제공자 비밀에는 기본 제공되는 허용된 호스트가 있습니다. 사용자 지정 비밀의 경우 워크스페이스 관리자에게 [비밀을 편집](https://docs.langchain.com/langsmith/workspace-secrets#edit-or-delete-a-secret)해 **Allowed hosts**에 대상을 추가해 달라고 요청하세요. 기존 규칙의 호스트는 이미 기록되어 있을 수 있습니다. 와일드카드보다 정확한 호스트 이름을 우선 사용하세요.
+`OPENAI_API_KEY` 같은 알려진 제공자 비밀에는 기본 제공되는 허용된 호스트가 있습니다. 사용자 지정 비밀의 경우 워크스페이스 관리자에게 [비밀을 편집](workspace-secrets.md#edit-or-delete-a-secret)해 **Allowed hosts**에 대상을 추가해 달라고 요청하세요. 기존 규칙의 호스트는 이미 기록되어 있을 수 있습니다. 와일드카드보다 정확한 호스트 이름을 우선 사용하세요.
 
 LangSmith는 샌드박스가 시작될 때를 포함해 구성을 적용할 때 활성화된 규칙을 확인합니다. 활성화된 규칙의 비밀에 허용된 호스트가 없거나, 규칙이 허용 목록 밖의 호스트를 지정하면 `422`를 반환할 수 있습니다. 오류 메시지에는 `rule "<rule-name>": workspace secret '<secret-name>' has no allowed hosts`처럼 규칙 이름과 비밀 이름이 포함되며 비밀 값은 포함되지 않습니다. `match_hosts`를 수정하거나 워크스페이스 관리자에게 비밀의 허용된 호스트를 업데이트해 달라고 요청한 다음 다시 시도하세요.
 

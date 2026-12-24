@@ -8,7 +8,7 @@
 
 ![어시스턴트 버전](../../langsmith/img/assistants.png.webp)
 
-Agent Server API는 어시스턴트와 그 버전을 만들고 관리하는 여러 엔드포인트를 제공합니다. 자세한 내용은 [API 레퍼런스](https://docs.langchain.com/langsmith/server-api-ref)를 참고하세요.
+Agent Server API는 어시스턴트와 그 버전을 만들고 관리하는 여러 엔드포인트를 제공합니다. 자세한 내용은 [API 레퍼런스](server-api-ref.md)를 참고하세요.
 
 !!! info
 
@@ -53,7 +53,7 @@ Agent Server API는 어시스턴트와 그 버전을 만들고 관리하는 여�
 
 설정은 오픈 소스 LangGraph 라이브러리에서도 사용할 수 있지만, 어시스턴트는 배포된 그래프와 밀접하게 결합되어 있으므로 LangSmith Agent Server에만 있습니다. 배포하면 Agent Server가 그래프의 기본 설정을 사용해 각 그래프의 기본 어시스턴트를 자동으로 만듭니다.
 
-실제로 어시스턴트는 특정 설정을 가진 그래프의 *인스턴스*일 뿐입니다. 따라서 여러 어시스턴트가 같은 그래프를 참조하면서 서로 다른 설정(예: 프롬프트, 모델, 도구)을 가질 수 있습니다. LangSmith Agent Server API는 어시스턴트를 만들고 관리하는 여러 엔드포인트를 제공합니다. 어시스턴트를 만드는 방법에 대한 자세한 내용은 [API 레퍼런스](https://docs.langchain.com/langsmith/server-api-ref)와 [이 안내](configuration-cloud.md)를 참고하세요.
+실제로 어시스턴트는 특정 설정을 가진 그래프의 *인스턴스*일 뿐입니다. 따라서 여러 어시스턴트가 같은 그래프를 참조하면서 서로 다른 설정(예: 프롬프트, 모델, 도구)을 가질 수 있습니다. LangSmith Agent Server API는 어시스턴트를 만들고 관리하는 여러 엔드포인트를 제공합니다. 어시스턴트를 만드는 방법에 대한 자세한 내용은 [API 레퍼런스](server-api-ref.md)와 [이 안내](configuration-cloud.md)를 참고하세요.
 
 ### 사용 사례
 

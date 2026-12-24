@@ -2,7 +2,7 @@
 
 # IV부. 클라이언트 인터페이스 {#CLIENT-INTERFACES}
 
-이 부에서는 PostgreSQL과 함께 배포되는 클라이언트 프로그래밍 인터페이스를 설명합니다. 각 장은 독립적으로 읽을 수 있습니다. 별도로 배포되는 클라이언트 프로그램용 외부 프로그래밍 인터페이스도 많이 있습니다. 이들에는 자체 문서가 들어 있습니다([부록 H](https://www.postgresql.org/docs/19/external-projects.html)에 더 인기 있는 것 몇 가지가 나열되어 있습니다). 이 부의 독자는 SQL을 사용하여 데이터베이스를 조작하고 쿼리하는 것([II부](sql.md) 참고)과, 물론 선택한 프로그래밍 언어에 익숙해야 합니다.
+이 부에서는 PostgreSQL과 함께 배포되는 클라이언트 프로그래밍 인터페이스를 설명합니다. 각 장은 독립적으로 읽을 수 있습니다. 별도로 배포되는 클라이언트 프로그램용 외부 프로그래밍 인터페이스도 많이 있습니다. 이들에는 자체 문서가 들어 있습니다([부록 H](external-projects.md)에 더 인기 있는 것 몇 가지가 나열되어 있습니다). 이 부의 독자는 SQL을 사용하여 데이터베이스를 조작하고 쿼리하는 것([II부](sql.md) 참고)과, 물론 선택한 프로그래밍 언어에 익숙해야 합니다.
 
 **목차**
 
@@ -40,9 +40,9 @@
     -   [34.1. 개념](ecpg-concept.md)
     -   [34.2. 데이터베이스 접속 관리](ecpg-connect.md)
     -   [34.3. SQL 명령 실행하기](ecpg-commands.md)
-    -   [34.4. 호스트 변수 사용하기](https://www.postgresql.org/docs/19/ecpg-variables.html)
+    -   [34.4. 호스트 변수 사용하기](ecpg-variables.md)
     -   [34.5. 동적 SQL](ecpg-dynamic.md)
-    -   [34.6. pgtypes 라이브러리](https://www.postgresql.org/docs/19/ecpg-pgtypes.html)
+    -   [34.6. pgtypes 라이브러리](ecpg-pgtypes.md)
     -   [34.7. 디스크립터 영역 사용하기](ecpg-descriptors.md)
     -   [34.8. 오류 처리](ecpg-errors.md)
     -   [34.9. 전처리기 지시문](ecpg-preproc.md)
@@ -51,7 +51,7 @@
     -   [34.12. 대형 객체](ecpg-lo.md)
     -   [34.13. C++ 애플리케이션](ecpg-cpp.md)
     -   [34.14. 내장 SQL 명령](ecpg-sql-commands.md)
-    -   [34.15. Informix 호환 모드](https://www.postgresql.org/docs/19/ecpg-informix-compat.html)
+    -   [34.15. Informix 호환 모드](ecpg-informix-compat.md)
     -   [34.16. Oracle 호환 모드](ecpg-oracle-compat.md)
     -   [34.17. 내부 구조](ecpg-develop.md)
 -   [35장. 정보 스키마](information-schema.md)

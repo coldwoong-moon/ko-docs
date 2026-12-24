@@ -92,13 +92,13 @@ default_datasource_uid = my-uid
 
     같은 그룹 안의 모든 규칙은 같은 시간 간격에 걸쳐 동시에 평가됩니다. 그룹의 모든 기록 규칙은 같은 평가 시간을 사용하므로 같은 그룹의 모든 쿼리는 항상 서로 맞춰집니다.
 
-    다른 기록 규칙이나 경보 규칙이 이 규칙의 결과에 의존하면 API나 Terraform을 통해 명시적인 평가 순서를 정의할 수 있습니다. 방법은 [규칙 시퀀스 설정하기](https://grafana.com/docs/grafana/latest/alerting/alerting-rules/rule-sequences/)를 참고하세요.
+    다른 기록 규칙이나 경보 규칙이 이 규칙의 결과에 의존하면 API나 Terraform을 통해 명시적인 평가 순서를 정의할 수 있습니다. 방법은 [규칙 시퀀스 설정하기](../rule-sequences.md)를 참고하세요.
 
 1. 기록 규칙을 만들기 전이나 후에 필요한 경우 **Pause evaluation**을 사용할 수 있습니다.
 
 ### 고급 설정
 
-[min_interval](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#min_interval)은 규칙 평가 사이에 적용할 최소 간격을 설정합니다. 기본값은 스케줄러 간격과 같은 10s입니다. 규칙이 이 값보다 작거나 스케줄러 간격(10s)의 배수가 아니면 조정됩니다. 값이 클수록 시간이 지남에 따라 예약되는 평가가 적어지므로 리소스 관리에 도움이 될 수 있습니다.
+[min_interval](../../../setup-grafana/configure-grafana/index.md#min_interval)은 규칙 평가 사이에 적용할 최소 간격을 설정합니다. 기본값은 스케줄러 간격과 같은 10s입니다. 규칙이 이 값보다 작거나 스케줄러 간격(10s)의 배수가 아니면 조정됩니다. 값이 클수록 시간이 지남에 따라 예약되는 평가가 적어지므로 리소스 관리에 도움이 될 수 있습니다.
 
 이 설정은 각 개별 규칙 빈도보다 우선합니다. 규칙 빈도가 이 값보다 낮으면 이 값이 적용됩니다.
 

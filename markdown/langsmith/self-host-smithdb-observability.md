@@ -68,13 +68,13 @@ SmithDB 구성 요소는 애플리케이션 지표를 제공하며 로그와 트
 
 이것은 Prometheus 방식의 어노테이션입니다. Datadog처럼 자체 검색 형식이 있는 제공자에서는 같은 포트와 경로에 해당 형식을 적용해야 합니다.
 
-어떤 지표를 살펴보고 어떻게 읽어야 하는지는 [필수 SmithDB 지표](https://docs.langchain.com/langsmith/self-host-smithdb-metrics)를 참고하세요.
+어떤 지표를 살펴보고 어떻게 읽어야 하는지는 [필수 SmithDB 지표](self-host-smithdb-metrics.md)를 참고하세요.
 
 ### 히스토그램과 내보내기 세트
 
 히스토그램은 버킷과 함께 수집하세요. 버킷이 없으면 p95 쿼리 지연 시간 같은 백분위수를 계산할 수 없습니다.
 
-Helm 차트는 각 SmithDB 구성 요소가 `critical` 지표 세트를 내보내도록 설정합니다. 이 세트에는 [권장 알림](https://docs.langchain.com/langsmith/self-host-smithdb-alerts)이 사용하는 모든 SmithDB 지표가 포함됩니다. 모든 지표를 내보내려면 `smithdb.commonEnv`나 한 구성 요소의 `extraEnv`에 `SMITHDB_<COMPONENT>__METRICS__MODE=all`을 설정하세요. 같은 변수를 두 곳에 모두 설정하면 차트가 렌더링에 실패하므로 그렇게 하지 마세요.
+Helm 차트는 각 SmithDB 구성 요소가 `critical` 지표 세트를 내보내도록 설정합니다. 이 세트에는 [권장 알림](self-host-smithdb-alerts.md)이 사용하는 모든 SmithDB 지표가 포함됩니다. 모든 지표를 내보내려면 `smithdb.commonEnv`나 한 구성 요소의 `extraEnv`에 `SMITHDB_<COMPONENT>__METRICS__MODE=all`을 설정하세요. 같은 변수를 두 곳에 모두 설정하면 차트가 렌더링에 실패하므로 그렇게 하지 마세요.
 
 ### LangSmith 수집 지표
 
@@ -85,7 +85,7 @@ LangSmith 수집 파이프라인은 모든 실행을 SmithDB로 보내며, Smith
 | 플랫폼 백엔드 | `1986` | `langsmith_asynq_ingestion_queue_pending`, `langsmith_asynq_ingestion_queue_retry`, `langsmith_asynq_queue_latency_seconds` |
 | 수집 큐 | `1989` | `langsmith_ingestion_e2e_latency_seconds`, `langsmith_ingestion_api_to_worker_latency_seconds`, `langsmith_ingestion_worker_to_store_latency_seconds`, `langsmith_ingest_task_failures_total` |
 
-두 서비스 모두 `/metrics`에서 이 지표를 제공합니다. 다른 LangSmith 서비스는 [LangSmith 텔레메트리 내보내기](https://docs.langchain.com/langsmith/export-backend)를 참고하세요.
+두 서비스 모두 `/metrics`에서 이 지표를 제공합니다. 다른 LangSmith 서비스는 [LangSmith 텔레메트리 내보내기](export-backend.md)를 참고하세요.
 
 [대시보드 수집 예시](self-host-observability-dashboards.md#smithdb)는 이 지표를 모두 수집하지는 않습니다. 빠진 지표를 수집 구성에 추가하세요.
 
@@ -95,7 +95,7 @@ PostgreSQL 메타스토어, Redis, Kubernetes, 클라우드 서비스는 기존 
 
 ## 로그와 트레이스
 
-SmithDB는 [LangSmith 텔레메트리를 관측 가능성 백엔드로 내보내기](https://docs.langchain.com/langsmith/export-backend)에 설명된 차트 수준 OpenTelemetry 추적 구성을 사용하지만 한 가지 차이가 있습니다. SmithDB는 OTLP gRPC로만 내보냅니다. `config.observability.tracing.exporter`를 `grpc`로 설정하세요. `http`로 설정하면 SmithDB 내보내기는 비활성화된 채로 남고 SmithDB 로그는 콘솔에만 출력됩니다. 차트는 SmithDB 파드와 컨테이너 이름을 OpenTelemetry 리소스 속성으로 자동 추가합니다.
+SmithDB는 [LangSmith 텔레메트리를 관측 가능성 백엔드로 내보내기](export-backend.md)에 설명된 차트 수준 OpenTelemetry 추적 구성을 사용하지만 한 가지 차이가 있습니다. SmithDB는 OTLP gRPC로만 내보냅니다. `config.observability.tracing.exporter`를 `grpc`로 설정하세요. `http`로 설정하면 SmithDB 내보내기는 비활성화된 채로 남고 SmithDB 로그는 콘솔에만 출력됩니다. 차트는 SmithDB 파드와 컨테이너 이름을 OpenTelemetry 리소스 속성으로 자동 추가합니다.
 
 SmithDB 로그 필터링을 사용자 지정하려면 `smithdb.commonEnv`로 모든 SmithDB 워크로드에 `RUST_LOG`를 설정하세요.
 
@@ -106,11 +106,11 @@ smithdb:
       value: "warn,smithdb_query=debug,vortex=warn"
 ```
 
-LangSmith 네임스페이스에서 수집기에 접근할 수 있는지 확인하고, 차트를 적용한 다음, 텔레메트리가 도착하는지 확인하세요. 설정 방법은 [수집기 구성하기](https://docs.langchain.com/langsmith/export-backend#configure-your-collector)를 참고하세요.
+LangSmith 네임스페이스에서 수집기에 접근할 수 있는지 확인하고, 차트를 적용한 다음, 텔레메트리가 도착하는지 확인하세요. 설정 방법은 [수집기 구성하기](export-backend.md#configure-your-collector)를 참고하세요.
 
 ## 함께 보기
 
-- [권장 SmithDB 알림](https://docs.langchain.com/langsmith/self-host-smithdb-alerts)
-- [필수 SmithDB 지표](https://docs.langchain.com/langsmith/self-host-smithdb-metrics)
+- [권장 SmithDB 알림](self-host-smithdb-alerts.md)
+- [필수 SmithDB 지표](self-host-smithdb-metrics.md)
 - [Datadog 또는 Grafana로 셀프 호스팅 LangSmith 모니터링하기](self-host-observability-dashboards.md)
-- [LangSmith 텔레메트리를 관측 가능성 백엔드로 내보내기](https://docs.langchain.com/langsmith/export-backend)
+- [LangSmith 텔레메트리를 관측 가능성 백엔드로 내보내기](export-backend.md)

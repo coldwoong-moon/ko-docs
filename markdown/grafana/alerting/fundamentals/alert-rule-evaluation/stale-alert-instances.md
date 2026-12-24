@@ -35,7 +35,7 @@
 
 !!! tip
 
-    **No Data** 및 **오래된** 경보 시나리오를 처리하는 일반적인 예제와 실용적인 지침은 [누락된 데이터 처리하기](https://grafana.com/docs/grafana/latest/alerting/guides/missing-data/)를 참고하세요.
+    **No Data** 및 **오래된** 경보 시나리오를 처리하는 일반적인 예제와 실용적인 지침은 [누락된 데이터 처리하기](../../guides/missing-data.md)를 참고하세요.
 
 ## Missing series evaluations to resolve 설정하기 {#configure-missing-series-evaluations-to-resolve}
 

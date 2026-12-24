@@ -16,7 +16,7 @@ CREATE [ OR REPLACE ] [ TRUSTED ] [ PROCEDURAL ] LANGUAGE name
 
 `CREATE LANGUAGE`는 PostgreSQL 데이터베이스에 새 절차적 언어를 등록합니다. 그 후에는 이 새 언어로 함수와 프로시저를 정의할 수 있습니다.
 
-`CREATE LANGUAGE`는 사실상 언어 이름을, 그 언어로 작성된 함수를 실행하는 역할을 하는 핸들러 함수와 연관시킵니다. 언어 핸들러에 관한 자세한 정보는 [57장](https://www.postgresql.org/docs/19/plhandler.html)을 참고하세요.
+`CREATE LANGUAGE`는 사실상 언어 이름을, 그 언어로 작성된 함수를 실행하는 역할을 하는 핸들러 함수와 연관시킵니다. 언어 핸들러에 관한 자세한 정보는 [57장](plhandler.md)을 참고하세요.
 
 `CREATE OR REPLACE LANGUAGE`는 새 언어를 만들거나 기존 정의를 대체합니다. 언어가 이미 존재하면 그 매개변수가 명령에 따라 갱신되지만, 언어의 소유권과 권한 설정은 변경되지 않으며 그 언어로 작성된 기존 함수는 모두 여전히 유효하다고 가정합니다.
 

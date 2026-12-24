@@ -4,7 +4,7 @@
 
 JIT 컴파일은 주로 오래 실행되고 CPU에 의해 제한되는 쿼리에 이롭습니다. 이런 쿼리는 분석 쿼리인 경우가 많습니다. 짧은 쿼리에서는 JIT 컴파일을 수행하는 추가 오버헤드가 절약할 수 있는 시간보다 큰 경우가 많습니다.
 
-JIT 컴파일을 사용할지 결정하기 위해 쿼리의 총 추정 비용([69장](https://www.postgresql.org/docs/19/planner-stats-details.html)과 [19.7.2절](runtime-config-query.md#RUNTIME-CONFIG-QUERY-CONSTANTS) 참고)을 사용합니다. 쿼리의 추정 비용을 [jit_above_cost](runtime-config-query.md#GUC-JIT-ABOVE-COST) 설정과 비교합니다. 비용이 더 높으면 JIT 컴파일을 수행합니다. 그런 다음 두 가지 결정이 더 필요합니다. 첫째, 추정 비용이 [jit_inline_above_cost](runtime-config-query.md#GUC-JIT-INLINE-ABOVE-COST) 설정보다 크면 쿼리에 사용된 짧은 함수와 연산자를 인라인합니다. 둘째, 추정 비용이 [jit_optimize_above_cost](runtime-config-query.md#GUC-JIT-OPTIMIZE-ABOVE-COST) 설정보다 크면 생성된 코드를 개선하기 위해 비용이 많이 드는 최적화를 적용합니다. 이 옵션은 각각 JIT 컴파일 오버헤드를 늘리지만 쿼리 실행 시간을 상당히 줄일 수 있습니다.
+JIT 컴파일을 사용할지 결정하기 위해 쿼리의 총 추정 비용([69장](planner-stats-details.md)과 [19.7.2절](runtime-config-query.md#RUNTIME-CONFIG-QUERY-CONSTANTS) 참고)을 사용합니다. 쿼리의 추정 비용을 [jit_above_cost](runtime-config-query.md#GUC-JIT-ABOVE-COST) 설정과 비교합니다. 비용이 더 높으면 JIT 컴파일을 수행합니다. 그런 다음 두 가지 결정이 더 필요합니다. 첫째, 추정 비용이 [jit_inline_above_cost](runtime-config-query.md#GUC-JIT-INLINE-ABOVE-COST) 설정보다 크면 쿼리에 사용된 짧은 함수와 연산자를 인라인합니다. 둘째, 추정 비용이 [jit_optimize_above_cost](runtime-config-query.md#GUC-JIT-OPTIMIZE-ABOVE-COST) 설정보다 크면 생성된 코드를 개선하기 위해 비용이 많이 드는 최적화를 적용합니다. 이 옵션은 각각 JIT 컴파일 오버헤드를 늘리지만 쿼리 실행 시간을 상당히 줄일 수 있습니다.
 
 비용에 기반한 이 결정은 실행 시점이 아니라 플랜 시점에 이루어집니다. 즉 준비된 문을 사용하고 일반 플랜([PREPARE](sql-prepare.md) 참고)을 사용할 때는, 실행 시점의 설정이 아니라 준비 시점에 적용되던 구성 매개변수의 값이 결정을 제어합니다.
 

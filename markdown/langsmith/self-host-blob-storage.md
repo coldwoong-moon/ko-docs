@@ -4,7 +4,7 @@
 
 LangSmith는 실행 입력, 출력, 오류, 매니페스트, 추가 데이터, 이벤트, 첨부 파일을 Blob 스토리지에 저장합니다. LangSmith v0.18부터 Blob 스토리지는 필수이며, 셀프 호스팅 API와 큐 워커는 Blob 스토리지 없이 시작되지 않습니다.
 
-자체 스토리지를 구성하지 않으면 LangSmith Helm 차트는 S3 호환 객체 저장소인 [RustFS](https://rustfs.com)를 클러스터에 배포해 사용합니다. RustFS는 영구 볼륨 하나를 사용하는 단일 파드로 실행되므로 복제 기능이 없고 용량은 해당 볼륨의 크기입니다. 프로덕션에서는 Amazon S3, Google Cloud Storage, Azure Blob Storage 같은 자체 Blob 스토리지를 사용하세요. [LangSmith 관리형 ClickHouse](https://docs.langchain.com/langsmith/langsmith-managed-clickhouse)를 사용할 때 민감한 실행 데이터를 직접 제어하는 스토리지에 보관하는 효과도 있습니다.
+자체 스토리지를 구성하지 않으면 LangSmith Helm 차트는 S3 호환 객체 저장소인 [RustFS](https://rustfs.com)를 클러스터에 배포해 사용합니다. RustFS는 영구 볼륨 하나를 사용하는 단일 파드로 실행되므로 복제 기능이 없고 용량은 해당 볼륨의 크기입니다. 프로덕션에서는 Amazon S3, Google Cloud Storage, Azure Blob Storage 같은 자체 Blob 스토리지를 사용하세요. [LangSmith 관리형 ClickHouse](langsmith-managed-clickhouse.md)를 사용할 때 민감한 실행 데이터를 직접 제어하는 스토리지에 보관하는 효과도 있습니다.
 
 !!! tip
 
@@ -301,7 +301,7 @@ LangSmith에서 [TTL](self-host-ttl.md) 기능을 사용한다면 Blob 스토리
 
 ### 사용자 지정 보존 접두사
 
-[워크스페이스 수준 연장 보존](https://docs.langchain.com/langsmith/data-purging-compliance#customize-extended-retention-policy)이나 [프로젝트별 연장 보존](https://docs.langchain.com/langsmith/data-purging-compliance#project-level-extended-retention-for-self-hosted)을 사용하면 LangSmith는 `ttl_XXd/` 형식의 접두사에 Blob 데이터를 씁니다. 여기서 `XX`는 해당 워크스페이스나 프로젝트에 구성된 일수입니다. 예를 들어 워크스페이스가 90일 연장 보존으로 구성되어 있으면 그 워크스페이스의 Blob 데이터는 `ttl_90d/` 접두사에 기록됩니다.
+[워크스페이스 수준 연장 보존](data-purging-compliance.md#customize-extended-retention-policy)이나 [프로젝트별 연장 보존](data-purging-compliance.md#project-level-extended-retention-for-self-hosted)을 사용하면 LangSmith는 `ttl_XXd/` 형식의 접두사에 Blob 데이터를 씁니다. 여기서 `XX`는 해당 워크스페이스나 프로젝트에 구성된 일수입니다. 예를 들어 워크스페이스가 90일 연장 보존으로 구성되어 있으면 그 워크스페이스의 Blob 데이터는 `ttl_90d/` 접두사에 기록됩니다.
 
 워크스페이스와 프로젝트 전반에 구성된 **각** 사용자 지정 보존 기간마다 수명 주기 규칙을 만들어야 합니다. [사용자가 선택할 수 있는 기간](self-host-ttl.md#choose-the-extended-retention-periods-users-can-pick)을 설정한다면 사용자가 선택하기 전에 목록의 각 값에 대한 규칙을 만드세요. 일반적인 예는 다음과 같습니다.
 

@@ -5,7 +5,7 @@
 **Dashboards** 페이지에서는 다음과 같은 대시보드 관리 작업을 수행할 수 있습니다.
 
 - 대시보드 폴더 [찾아보기](#browse-dashboards)와 [만들기](#create-a-dashboard-folder)
-- [팀 폴더로 작업하기](https://grafana.com/docs/grafana/latest/administration/team-management/team-folders/)
+- [팀 폴더로 작업하기](../../../administration/team-management/team-folders/index.md)
 - [폴더 권한 관리하기](#folder-permissions)
 - [대시보드에 생성형 AI 기능 추가하기](#set-up-generative-ai-features-for-dashboards)
 
@@ -19,7 +19,7 @@
 - 폴더 사이에서 대시보드를 이동합니다.
 - 여러 대시보드와 폴더를 삭제합니다.
 - 폴더로 이동합니다.
-- 폴더 권한을 관리합니다. 자세한 내용은 [대시보드 권한](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/#dashboard-permissions)을 참고하세요.
+- 폴더 권한을 관리합니다. 자세한 내용은 [대시보드 권한](../../../administration/roles-and-permissions/index.md#dashboard-permissions)을 참고하세요.
 
 이 페이지에는 접근 권한이 있는 모든 대시보드가 폴더별로 그룹화되어 나열됩니다. 폴더가 없는 대시보드는 폴더와 함께 최상위 수준에 표시됩니다.
 
@@ -33,13 +33,13 @@
 
 폴더를 소유한 팀에 속해 있으면 **Dashboards** 페이지의 상단 근처에 **My team folders** 섹션이 표시됩니다.
 
-자세한 내용은 [팀 폴더 관리하기](https://grafana.com/docs/grafana/latest/administration/team-management/team-folders/)를 참고하세요.
+자세한 내용은 [팀 폴더 관리하기](../../../administration/team-management/team-folders/index.md)를 참고하세요.
 
 ## 대시보드 폴더 만들기
 
 폴더는 대시보드를 정리하고 그룹화하는 데 도움이 되며, 대시보드가 많거나 여러 팀이 같은 Grafana 인스턴스를 사용할 때 유용합니다.
 
-> **시작하기 전에:** 루트 수준 폴더를 만들 권한이 있는지, 또는 하위 폴더를 만들려면 상위 폴더에 대한 Edit 또는 Admin 접근 권한이 있는지 확인하세요. 대시보드 권한에 대한 자세한 내용은 [대시보드 권한](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/#dashboard-permissions)을 참고하세요.
+> **시작하기 전에:** 루트 수준 폴더를 만들 권한이 있는지, 또는 하위 폴더를 만들려면 상위 폴더에 대한 Edit 또는 Admin 접근 권한이 있는지 확인하세요. 대시보드 권한에 대한 자세한 내용은 [대시보드 권한](../../../administration/roles-and-permissions/index.md#dashboard-permissions)을 참고하세요.
 
 **대시보드 폴더를 만들려면 다음을 수행합니다.**
 
@@ -81,7 +81,7 @@
 
 변경 사항은 자동으로 저장됩니다.
 
-대시보드 권한에 대한 자세한 내용은 [대시보드 권한](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/#dashboard-permissions)을 참고하세요.
+대시보드 권한에 대한 자세한 내용은 [대시보드 권한](../../../administration/roles-and-permissions/index.md#dashboard-permissions)을 참고하세요.
 
 ## 대시보드와 폴더 삭제
 

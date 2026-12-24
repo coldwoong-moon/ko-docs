@@ -2,7 +2,7 @@
 
 # 조직에 사용자를 추가하거나 제거하기
 
-서버 관리자는 조직에 사용자를 추가하고 제거할 수 있습니다. 조직 관리자로서 이 작업을 수행하려면 [조직의 사용자 관리하기](https://grafana.com/docs/grafana/latest/administration/user-management/manage-org-users/)를 참고하세요.
+서버 관리자는 조직에 사용자를 추가하고 제거할 수 있습니다. 조직 관리자로서 이 작업을 수행하려면 [조직의 사용자 관리하기](../../manage-org-users/index.md)를 참고하세요.
 
 ## 조직에 사용자 추가하기
 
@@ -24,7 +24,7 @@
 1. Organizations 섹션에서 **Add user to organization**을 클릭합니다.
 1. 조직과 역할을 선택합니다.
 
-    사용자 권한에 대한 자세한 내용은 [조직 역할](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/#organization-roles)을 참고하세요.
+    사용자 권한에 대한 자세한 내용은 [조직 역할](../../../roles-and-permissions/index.md#organization-roles)을 참고하세요.
 
 1. **Add to organization**을 클릭합니다.
 
@@ -32,7 +32,7 @@
 
 !!! note
 
-    [조직 관리자](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/#organization-roles) 권한이 있고 [서버 관리자](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/#grafana-server-administrators) 권한은 *없는* 경우에도 [조직에 참여하도록 사용자를 초대](https://grafana.com/docs/grafana/latest/administration/user-management/manage-org-users/#invite-a-user-to-join-an-organization)할 수 있습니다.
+    [조직 관리자](../../../roles-and-permissions/index.md#organization-roles) 권한이 있고 [서버 관리자](../../../roles-and-permissions/index.md#grafana-server-administrators) 권한은 *없는* 경우에도 [조직에 참여하도록 사용자를 초대](../../manage-org-users/index.md#invite-a-user-to-join-an-organization)할 수 있습니다.
 
 ## 조직에서 사용자 제거하기
 
@@ -50,4 +50,4 @@
 1. Organization 섹션에서 사용자를 제거할 조직 옆의 **Remove from organization**을 클릭합니다.
 1. **Confirm removal**을 클릭합니다.
 
-> **참고:** [조직 관리자](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/#organization-roles) 권한이 있고 [서버 관리자](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/#grafana-server-administrators) 권한은 *없는* 경우에도 조직 설정의 Users 섹션에서 [조직의 사용자를 제거](https://grafana.com/docs/grafana/latest/administration/user-management/manage-org-users/#remove-a-user-from-an-organization)할 수 있습니다.
+> **참고:** [조직 관리자](../../../roles-and-permissions/index.md#organization-roles) 권한이 있고 [서버 관리자](../../../roles-and-permissions/index.md#grafana-server-administrators) 권한은 *없는* 경우에도 조직 설정의 Users 섹션에서 [조직의 사용자를 제거](../../manage-org-users/index.md#remove-a-user-from-an-organization)할 수 있습니다.

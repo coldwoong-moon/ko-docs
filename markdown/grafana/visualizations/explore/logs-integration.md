@@ -5,10 +5,10 @@
 Explore는 로깅과 로그 분석을 위한 강력한 도구입니다. 다음을 포함한 다양한 데이터 소스의 로그를 조사할 수 있습니다.
 
 - [Loki](../../datasources/loki/index.md)
-- [Elasticsearch](https://grafana.com/docs/grafana/latest/datasources/elasticsearch/)
-- [Cloudwatch](https://grafana.com/docs/grafana/latest/datasources/aws-cloudwatch/)
-- [InfluxDB](https://grafana.com/docs/grafana/latest/datasources/influxdb/)
-- [Azure Monitor](https://grafana.com/docs/grafana/latest/datasources/azure-monitor/)
+- [Elasticsearch](../../datasources/elasticsearch/index.md)
+- [Cloudwatch](../../datasources/aws-cloudwatch/index.md)
+- [InfluxDB](../../datasources/influxdb/index.md)
+- [Azure Monitor](../../datasources/azure-monitor/index.md)
 - [ClickHouse](https://github.com/grafana/clickhouse-datasource)
 
 Explore를 사용하면 로그를 분석하고 근본 원인을 식별하여 인시던트를 효율적으로 모니터링하고, 문제를 해결하고, 대응할 수 있습니다. 또한 로그를 메트릭, 트레이스, 프로파일 같은 다른 텔레메트리 신호와 나란히 보면서 연관 짓는 데 도움이 됩니다.
@@ -170,7 +170,7 @@ Explore 보기의 분할 화면에서 로그 항목의 컨텍스트 쿼리를 �
 
 ### 로그 줄 링크 복사하기
 
-Grafana에서 로그 줄에 링크를 만들면 특정 로그 항목으로 빠르게 이동하여 상세하고 정확하게 분석할 수 있습니다. **Copy shortlink**를 클릭하면 절대 시간 범위 안의 정확한 로그 항목에 직접 접근할 수 있는 [짧은 URL](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/short_url/)이 생성되고 복사됩니다. 링크를 열면 Grafana가 해당 로그 줄로 자동으로 스크롤하고 파란색으로 강조 표시하므로 관련 정보를 쉽게 식별하고 집중할 수 있습니다.
+Grafana에서 로그 줄에 링크를 만들면 특정 로그 항목으로 빠르게 이동하여 상세하고 정확하게 분석할 수 있습니다. **Copy shortlink**를 클릭하면 절대 시간 범위 안의 정확한 로그 항목에 직접 접근할 수 있는 [짧은 URL](../../developer-resources/api-reference/http-api/api-legacy/short_url.md)이 생성되고 복사됩니다. 링크를 열면 Grafana가 해당 로그 줄로 자동으로 스크롤하고 파란색으로 강조 표시하므로 관련 정보를 쉽게 식별하고 집중할 수 있습니다.
 
 !!! note
 

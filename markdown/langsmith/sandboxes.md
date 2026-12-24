@@ -12,7 +12,7 @@ LangSmith 관리형 샌드박스를 사용해 격리된 환경에서 안전하�
 
 ## 제공 범위
 
-샌드박스는 모든 [LangSmith Cloud 리전](https://docs.langchain.com/langsmith/cloud-regions), [BYOC](https://docs.langchain.com/langsmith/byoc), [셀프 호스팅](https://docs.langchain.com/langsmith/enable-self-hosted-sandboxes) 배포에서 정식으로 제공됩니다. BYOC에서는 BYOC 워크스페이스에 속한 API 키를 사용하세요.
+샌드박스는 모든 [LangSmith Cloud 리전](cloud-regions.md), [BYOC](byoc.md), [셀프 호스팅](https://docs.langchain.com/langsmith/enable-self-hosted-sandboxes) 배포에서 정식으로 제공됩니다. BYOC에서는 BYOC 워크스페이스에 속한 API 키를 사용하세요.
 
 셀프 호스팅 인프라 모델, 확장, 업그레이드는 [셀프 호스팅 샌드박스 아키텍처](self-host-sandbox-architecture.md)를 참고하세요.
 

@@ -210,7 +210,7 @@ Grafana는 보통 `grafana` Linux 그룹으로 실행되며, Grafana 서버 프�
 
 ## Grafana HTTPS를 설정하고 Grafana 다시 시작하기
 
-이 섹션에서는 만든 인증서를 포함하도록 `grafana.ini` 파일을 편집합니다. 이 파일을 찾을 수 있는 위치나 각 키의 의미를 확인하는 데 도움이 필요하면 [설정 파일 위치](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#configuration-file-location)를 참고하세요.
+이 섹션에서는 만든 인증서를 포함하도록 `grafana.ini` 파일을 편집합니다. 이 파일을 찾을 수 있는 위치나 각 키의 의미를 확인하는 데 도움이 필요하면 [설정 파일 위치](configure-grafana/index.md#configuration-file-location)를 참고하세요.
 
 Grafana HTTPS를 설정하고 Grafana를 다시 시작하려면 다음 단계를 완료합니다.
 

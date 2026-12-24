@@ -10,7 +10,7 @@ LangSmith SDK를 사용해 피드백 설정과 [주석 대기열](evaluation-con
 
 !!! note
 
-    반복되는 문제에 대해 [LangSmith Engine](https://docs.langchain.com/langsmith/engine)이 제안하는 자유 형식의 인수 기준을 검토하려면 [어서션 사용하기](assertions.md)를 참고하세요.
+    반복되는 문제에 대해 [LangSmith Engine](engine.md)이 제안하는 자유 형식의 인수 기준을 검토하려면 [어서션 사용하기](assertions.md)를 참고하세요.
 
 ## 피드백 계층
 
@@ -311,7 +311,7 @@ SDK로 이 ID들을 확인합니다.
 - **`run_id`**: [세부 정보 보기](view-traces.md#details-view)에서 실행을 열고 실행 이름 옆의 **ID** 배지를 클릭해 실행 ID를 복사합니다.
 - **`thread_id`**: 에이전트를 선택하고 **Tracing**으로 이동해 환경을 선택한 다음 **Threads** 탭을 엽니다. **Thread ID** 열의 값을 복사합니다.
 
-추가한 실행 항목의 트레이스 보존을 연장하려면 `extend_trace_retention=True`를 전달합니다. 조직이나 워크스페이스에서 [확장 트레이스 보존을 비활성화](https://docs.langchain.com/langsmith/data-purging-compliance#disable-extended-trace-retention)했다면 보존을 연장하지 않고 항목이 추가됩니다. 응답은 추가된 항목마다 하나의 요소가 있는 `items` 배열을 담은 봉투(envelope)입니다.
+추가한 실행 항목의 트레이스 보존을 연장하려면 `extend_trace_retention=True`를 전달합니다. 조직이나 워크스페이스에서 [확장 트레이스 보존을 비활성화](data-purging-compliance.md#disable-extended-trace-retention)했다면 보존을 연장하지 않고 항목이 추가됩니다. 응답은 추가된 항목마다 하나의 요소가 있는 `items` 배열을 담은 봉투(envelope)입니다.
 
 !!! note
 

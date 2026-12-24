@@ -99,9 +99,9 @@ datasources:
 
 마이그레이션된 데이터 소스를 핵심 Prometheus 유형으로 되돌려야 하는 경우 다음과 같이 합니다.
 
-1. Grafana 설정의 기능 토글에서 `prometheusTypeMigration`을 `false`로 설정합니다. 자세한 내용은 [기능 토글 관리하기](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/feature-toggles/#manage-feature-toggles)를 참고하세요.
+1. Grafana 설정의 기능 토글에서 `prometheusTypeMigration`을 `false`로 설정합니다. 자세한 내용은 [기능 토글 관리하기](../../../setup-grafana/configure-grafana/feature-toggles/index.md#manage-feature-toggles)를 참고하세요.
 1. Grafana를 재시작합니다.
-1. 데이터 소스 API에 대한 `read` 및 `write` 권한이 있는 베어러 토큰을 얻습니다. 자세한 내용은 [데이터 소스 API](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/data_source/)를 참고하세요.
+1. 데이터 소스 API에 대한 `read` 및 `write` 권한이 있는 베어러 토큰을 얻습니다. 자세한 내용은 [데이터 소스 API](../../../developer-resources/api-reference/http-api/api-legacy/data_source.md)를 참고하세요.
 1. Grafana URL과 베어러 토큰을 제공하여 다음 롤백 스크립트를 실행합니다.
 
 ```sh

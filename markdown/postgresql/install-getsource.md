@@ -10,4 +10,4 @@ tar xf postgresql-version.tar.bz2
 
 그러면 현재 디렉터리 아래에 PostgreSQL 소스가 담긴 `postgresql-version` 디렉터리가 만들어집니다. 나머지 설치 절차를 위해 그 디렉터리로 이동하세요.
 
-또는 Git 버전 관리 시스템을 사용할 수도 있습니다. 자세한 내용은 [I.1절](https://www.postgresql.org/docs/19/git.html)을 참고하세요.
+또는 Git 버전 관리 시스템을 사용할 수도 있습니다. 자세한 내용은 [I.1절](git.md)을 참고하세요.

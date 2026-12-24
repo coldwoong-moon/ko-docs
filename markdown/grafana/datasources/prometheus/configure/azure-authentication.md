@@ -58,7 +58,7 @@ App Registration 인증의 경우:
 | **Application (client) ID** | 앱 등록 클라이언트 ID | `87654321-4321-4321-4321-210987654321` |
 | **Client secret**           | 앱 등록 시크릿    | `your-client-secret`                   |
 
-Grafana의 Entra ID 인증에 대해 더 알아보려면 [Entra ID OAuth 인증 설정하기](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/entraid/#configure-azure-adentra-id-oauth-authentication)를 참고하세요.
+Grafana의 Entra ID 인증에 대해 더 알아보려면 [Entra ID OAuth 인증 설정하기](../../../setup-grafana/configure-access/configure-authentication/entraid/index.md#configure-azure-adentra-id-oauth-authentication)를 참고하세요.
 
 4. **Prometheus server URL**을 Azure Monitor 작업 영역 엔드포인트로 설정합니다.
 
@@ -114,7 +114,7 @@ datasources:
 
 **자체 관리형 Grafana의 해결 방법:**
 
-1. `.ini` 설정 파일의 `[azure]` 섹션에서 인증 방법에 필요한 옵션을 설정합니다. 각 옵션에 대한 전체 설명은 [`[azure]` 설정 레퍼런스](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#azure)를 참고하세요.
+1. `.ini` 설정 파일의 `[azure]` 섹션에서 인증 방법에 필요한 옵션을 설정합니다. 각 옵션에 대한 전체 설명은 [`[azure]` 설정 레퍼런스](../../../setup-grafana/configure-grafana/index.md#azure)를 참고하세요.
     - **Managed Identity:** `managed_identity_enabled = true`를 설정합니다. 사용자 할당 ID의 경우 `managed_identity_client_id`도 해당 ID의 클라이언트 ID로 설정합니다. 시스템 할당 ID의 경우 비워 둡니다.
     - **Workload Identity:** `workload_identity_enabled = true`를 설정합니다.
     - **Current User:** `user_identity_enabled = true`를 설정합니다.
@@ -137,9 +137,9 @@ datasources:
 
 마이그레이션된 데이터 소스를 핵심 Prometheus 유형으로 되돌려야 하는 경우 다음과 같이 합니다.
 
-1. Grafana 설정의 기능 토글에서 `prometheusTypeMigration`을 `false`로 설정합니다. 자세한 내용은 [기능 토글 관리하기](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/feature-toggles/#manage-feature-toggles)를 참고하세요.
+1. Grafana 설정의 기능 토글에서 `prometheusTypeMigration`을 `false`로 설정합니다. 자세한 내용은 [기능 토글 관리하기](../../../setup-grafana/configure-grafana/feature-toggles/index.md#manage-feature-toggles)를 참고하세요.
 1. Grafana를 재시작합니다.
-1. 데이터 소스 API에 대한 `read` 및 `write` 권한이 있는 베어러 토큰을 얻습니다. 자세한 내용은 [데이터 소스 API](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/data_source/)를 참고하세요.
+1. 데이터 소스 API에 대한 `read` 및 `write` 권한이 있는 베어러 토큰을 얻습니다. 자세한 내용은 [데이터 소스 API](../../../developer-resources/api-reference/http-api/api-legacy/data_source.md)를 참고하세요.
 1. Grafana URL과 베어러 토큰을 제공하여 다음 롤백 스크립트를 실행합니다.
 
 ```sh

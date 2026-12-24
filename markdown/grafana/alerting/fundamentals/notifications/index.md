@@ -65,7 +65,7 @@ Grafana 경보는 팀과 함께 초기 경보 시스템을 개선해 나가면�
 
 예를 들어 조치 가능한 경보 정보를 제공하고 여러 알림에 재사용할 수 있는 공유 [템플릿](../templates.md)으로 알림을 사용자 지정할 수 있습니다.
 
-또한 [사일런스](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/create-silence/)와 [음소거 시간](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/mute-timings/)을 사용하여 경보 평가를 중단하지 않고 알림을 일시 중지하거나 억제할 수 있습니다.
+또한 [사일런스](../../configure-notifications/create-silence.md)와 [음소거 시간](../../configure-notifications/mute-timings.md)을 사용하여 경보 평가를 중단하지 않고 알림을 일시 중지하거나 억제할 수 있습니다.
 
 ## 아키텍처
 
@@ -76,4 +76,4 @@ Grafana 경보는 확장성과 성능을 위해 두 가지 주요 구성 요소�
 
 [그림: 경보 생성기와 Alertmanager 아키텍처 다이어그램](https://grafana.com/media/docs/alerting/alerting-alertmanager-architecture.png)
 
-Grafana에는 Prometheus Alertmanager를 확장하여 경보 알림을 관리하고 전달하는 사용자 지정 Alertmanager가 포함되어 있습니다. [다른 Alertmanager와 함께 동작하도록 Grafana 경보를 설정](https://grafana.com/docs/grafana/latest/alerting/set-up/configure-alertmanager/)할 수도 있습니다.
+Grafana에는 Prometheus Alertmanager를 확장하여 경보 알림을 관리하고 전달하는 사용자 지정 Alertmanager가 포함되어 있습니다. [다른 Alertmanager와 함께 동작하도록 Grafana 경보를 설정](../../set-up/configure-alertmanager/index.md)할 수도 있습니다.

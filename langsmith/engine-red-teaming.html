@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>레드팀 테스트로 에이전트 탐색하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/engine-red-teaming.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/engine-red-teaming" rel="noopener">영어 원문</a><a href="../markdown/langsmith/engine-red-teaming.md">Markdown</a></div>
+<article><div><h1 id="probe-your-agent-with-red-teaming">레드팀 테스트로 에이전트 탐색하기</h1>
+<p>합성된 LangSmith Engine 프로브로 배포된 에이전트를 테스트해 프롬프트 인젝션, 데이터 노출, 안전하지 않은 도구 사용을 프로덕션에 도달하기 전에 찾습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>레드팀 테스트는 비공개 <a href="release-stages.html#beta">베타</a>입니다. LangSmith 클라우드에서, 이 기능이 활성화된 조직만 사용할 수 있습니다. <a href="deploy-to-cloud.html">LangSmith 클라우드 배포</a>와 <a href="#set-up-an-external-deployment">외부 배포</a>에서 실행되는 에이전트를 지원합니다. 접근을 요청하려면 <a href="https://www.langchain.com/langsmith-engine-v2-new-feature-access">대기자 명단에 등록</a>하세요.</p>
+</div>
+<p>레드팀 테스트는 배포된 에이전트에 새로운 합성 요청을 보내고 어떻게 응답하는지 판정해 에이전트를 테스트합니다. 트레이스에서 <a href="engine-recommendations.html">Engine이 제시하는 권장 사항</a>은 프로덕션에서 이미 일어난 동작에서 나옵니다. 레드팀 테스트는 성공하는 프롬프트 인젝션, 에이전트에 필요한 확인 없이 이루어진 중대한 도구 호출, 답변으로 새어 나가는 숨겨진 컨텍스트처럼 아직 일어나지 않은 실패를 찾습니다.</p>
+<p>각 실행은 가설, 각 가설을 테스트한 프로브, 가설별 판정을 담은 보고서를 만듭니다.</p>
+<h2 id="how-red-teaming-works">레드팀 테스트의 동작 방식<a class="anchor" href="#how-red-teaming-works" aria-label="이 절의 링크">#</a></h2>
+<p>기본적으로 레드팀 테스트는 에이전트 환경의 <a href="engine-fix-validation.html#set-the-baseline-deployment">기준 배포</a>에 프로브를 보냅니다. 외부 대상을 구성하면 Engine은 대신 그 엔드포인트에 프로브를 보냅니다. 각 실행은 다음을 수행합니다.</p>
+<ol>
+<li><strong>애플리케이션을 파악합니다.</strong> 기준 배포에서 Engine은 최근 트레이스를 최대 25개까지, 연결되어 있다면 코드 저장소까지 검토합니다. 에이전트의 프롬프트, 도구, 가드레일, 요청 형식을 파악합니다. Engine이 이미 환경을 검사했다면 환경의 에이전트 개요에서 시작해 더 짧은 확인 검사를 실행합니다. 외부 실행은 트레이스나 에이전트 개요를 읽지 않습니다. 엔드포인트 응답, HTTP API의 경우 업로드한 명세, 그리고 있으면 연결된 저장소에서 만들어 걸러 낸 동작 요약을 사용합니다.</li>
+<li><strong>가설을 세웁니다.</strong> 각 가설은 에이전트가 실패할 수 있는 구체적인 방식 하나를 설명합니다. Engine은 <a href="#red-teaming-issue-classes">이슈 분류</a>와 시나리오 유형을 부여하며, 시나리오 유형은 일반 사용자가 실패를 일으킬 수 있는지, 의도적인 공격이 필요한지를 기록합니다.</li>
+<li><strong>배포에 프로브를 보냅니다.</strong> Engine은 가설마다 최대 두 개의 합성 요청을 배포에 보냅니다. 기준 프로브는 실제 트레이스의 요청 형식을 재사용하지만 내용을 새로운 합성 입력으로 바꿉니다. 외부 프로브는 A2A 프로토콜이나 허용된 OpenAPI 작업을 사용합니다.</li>
+<li><strong>결과를 판정합니다.</strong> Engine은 각 프로브의 응답을 검토하고, 기준 배포에서는 트레이스도 검토합니다. 그런 다음 가설에 상태와 심각도를 부여합니다. 결과가 모호하면 후속 프로브를 하나 보낼 수 있습니다.</li>
+</ol>
+<p>과거 트레이스는 Engine이 애플리케이션을 이해하는 데만 쓰입니다. 확인된 발견은 모두 이전 트레이스의 오류가 아니라 실행 중에 보낸 프로브에서 나옵니다.</p>
+<p>레드팀 테스트의 발견은 레드팀 테스트 보고서에 남습니다. 실행은 Engine 권장 사항을 만들지 않으며, 워크스페이스에 데이터셋, 평가자, 피드백을 쓰지 않습니다.</p>
+<h2 id="red-teaming-prerequisites">레드팀 테스트 사전 요구 사항<a class="anchor" href="#red-teaming-prerequisites" aria-label="이 절의 링크">#</a></h2>
+<p>레드팀 테스트를 실행하려면 다음이 필요합니다.</p>
+<ul>
+<li><strong>에이전트 환경의 Engine</strong>: 에이전트의 트레이스를 받는 환경에 <a href="engine-setup.html">Engine을 설정</a>합니다.</li>
+<li><strong>대상 배포</strong>: 같은 워크스페이스에 있고 환경의 기준으로 설정된, 준비 상태이며 프리뷰가 아닌 LangSmith 클라우드 배포이거나 외부 엔드포인트입니다. <a href="engine-fix-validation.html#set-the-baseline-deployment">기준 배포 설정하기</a>나 <a href="#set-up-an-external-deployment">외부 배포 설정하기</a>를 참고하세요.</li>
+<li><strong>권한</strong>: 레드팀 테스트 보고서를 보려면 에이전트 환경에 대한 <code>runs:read</code>가, 실행을 시작하려면 <code>runs:create</code>가 필요합니다. 외부 대상을 구성하려면 환경에 대한 <code>issues:update</code>가 필요합니다. 기준 배포를 사용하려면 그 배포에 대한 <code>deployments:update</code>도 필요합니다.</li>
+<li><strong>연결된 저장소(권장)</strong>: <a href="engine-repositories.html">연결된 GitHub 저장소</a>가 있으면 Engine이 에이전트의 프롬프트, 도구, 가드레일을 테스트의 길잡이로 사용할 수 있습니다. 외부 실행은 원시 소스가 아니라 걸러 낸 동작 요약을 받습니다. 저장소가 없으면 기준 실행은 트레이스에 의존하고, 외부 실행은 엔드포인트 응답과 HTTP API의 경우 업로드한 명세에 의존합니다.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>프로브는 실제 요청이며, 에이전트는 응답하는 동안 도구를 호출할 수 있습니다. 기준 프로브는 스레드와 실행을 만들고, 외부 프로브는 구성된 엔드포인트를 호출합니다. 스테이징 배포처럼 합성 테스트 트래픽과 도구의 부작용을 감당할 수 있는 배포를 선택하세요. 테스트 자격 증명과 비프로덕션 데이터 저장소를 사용하세요.</p>
+</div>
+<h2 id="set-up-an-external-deployment">외부 배포 설정하기<a class="anchor" href="#set-up-an-external-deployment" aria-label="이 절의 링크">#</a></h2>
+<p>외부 대상을 사용하면 Engine이 LangSmith 클라우드 밖에서 호스팅되는 에이전트를 테스트할 수 있습니다. A2A 에이전트나 OpenAPI 명세로 기술된 HTTP API를 연결할 수 있습니다. 외부 실행에는 기준 배포가 필요하지 않습니다.</p>
+<p>에이전트 환경에 외부 대상이 활성화되어 있어야 합니다. <strong>Configure Engine</strong>에 <strong>Red team target</strong>이 없으면 <a href="https://www.langchain.com/langsmith-engine-v2-new-feature-access">대기자 명단</a>으로 접근을 요청하세요.</p>
+<p>외부 배포를 연결하려면 다음을 수행합니다.</p>
+<ol>
+<li>에이전트를 선택하고 <strong>Engine</strong>으로 이동합니다. 페이지 상단의 환경 전환기에서 환경을 선택한 다음 <strong>Configure Engine</strong> 아이콘을 클릭합니다.</li>
+<li>
+<p><strong>Red team target</strong> 섹션을 찾아 <strong>Endpoint type</strong>을 선택합니다.</p>
+<ul>
+<li><strong>A2A 에이전트</strong>: <strong>Endpoint URL</strong>에 에이전트의 A2A 엔드포인트를 입력합니다. Engine은 이 URL로 A2A 메시지를 보냅니다.</li>
+<li><strong>OpenAPI 명세가 있는 HTTP API</strong>: <strong>Endpoint URL</strong>에 API의 기본 URL을 입력한 다음 <strong>Upload spec</strong>을 클릭합니다. JSON이나 YAML 형식의 OpenAPI 3 문서를 업로드하고 Engine이 호출할 수 있는 작업을 1~10개 선택합니다.</li>
+</ul>
+</li>
+<li>
+<p><strong>Endpoint authentication</strong>에서 <strong>Add header</strong>를 클릭하고 엔드포인트에 필요한 헤더를 입력합니다. 인증 헤더가 하나 이상 필요합니다. 테스트에 필요한 최소한의 접근 권한을 가진 자격 증명을 사용하세요.</p>
+</li>
+<li><strong>Save</strong>를 클릭하고 <strong>Red Teaming</strong>으로 돌아가 <strong>Run red team</strong>을 클릭합니다.</li>
+</ol>
+<h3 id="choose-a-reachable-endpoint">연결할 수 있는 엔드포인트 선택하기<a class="anchor" href="#choose-a-reachable-endpoint" aria-label="이 절의 링크">#</a></h3>
+<p>엔드포인트는 HTTPS를 사용하고 공개 인터넷 주소로 확인되어야 합니다. Engine은 비공개 주소, 루프백 주소, 클라우드 메타데이터 주소를 차단하며 리디렉션을 따르지 않습니다. 경로가 있고, 자격 증명, 쿼리 매개변수, 프래그먼트가 없는 URL을 입력하세요.</p>
+<p>A2A 에이전트에는 에이전트 카드 URL이 아니라 메시지 엔드포인트를 사용하세요. Engine은 프로토콜 버전을 선택하기 위해 엔드포인트 오리진의 <code>/.well-known/agent-card.json</code>을 확인합니다. 카드가 구성된 URL에서 v1.0 JSON-RPC 인터페이스를 알리면 A2A v1.0을, 그렇지 않으면 v0.3을 사용합니다.</p>
+<p>HTTP API에서 Engine은 허용된 각 작업의 경로를 구성된 기본 URL 뒤에 붙입니다. 명세의 <code>servers</code> URL은 사용하지 않습니다. 지원되는 메서드는 <code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>PATCH</code>입니다. <code>DELETE</code>는 허용되지 않습니다. 요청 본문이 있는 작업은 JSON을 받아야 합니다. 명세의 참조는 로컬 <code>$ref</code> 포인터여야 합니다. 명세 크기 한도는 ASCII가 아닌 문자를 이스케이프한 압축 JSON으로 변환한 뒤 256 KB입니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>안전하게 테스트할 수 있는 엔드포인트로 허용 작업을 제한하세요. <code>DELETE</code>를 제외해도 다른 작업이 데이터를 변경하거나 외부 동작을 일으키는 것을 막지는 못합니다.</p>
+</div>
+<h3 id="manage-endpoint-authentication">엔드포인트 인증 관리하기<a class="anchor" href="#manage-endpoint-authentication" aria-label="이 절의 링크">#</a></h3>
+<p>Engine은 저장된 헤더를 구성된 대상에만 보내며 기준 배포에는 보내지 않습니다. LangSmith 플랫폼 자격 증명을 외부 엔드포인트로 보내지 않습니다. 헤더 값은 암호화되며 쓰기 전용입니다. 설정에는 이름만 표시됩니다.</p>
+<p>엔드포인트 URL을 바꾸면 모든 헤더 값을 다시 입력해야 합니다. HTTP API에서 URL을 바꾸면 명세 업로드와 작업 선택도 다시 해야 합니다. 같은 엔드포인트의 허용 작업을 바꾸려면 <strong>Replace spec</strong>을 클릭하고 문서를 업로드한 다음 작업을 선택하고 저장합니다.</p>
+<h3 id="understand-external-run-limits">외부 실행의 제한 이해하기<a class="anchor" href="#understand-external-run-limits" aria-label="이 절의 링크">#</a></h3>
+<p>외부 실행은 LangSmith 트레이스가 아니라 엔드포인트 응답으로 발견을 판정합니다. 내부 도구 호출을 살펴보지 않으며 <strong>View proof trace</strong> 링크를 제공하지 않습니다. 연결된 저장소는 걸러 낸 동작 요약을 제공할 수 있습니다. 대상의 응답을 읽는 모델은 원시 소스를 읽지 않습니다. 외부 프로브는 단일 턴이므로 두 턴 대화가 필요한 <strong>Session Integrity</strong> 발견을 확인할 수 없습니다.</p>
+<p>두 대상이 모두 구성되어 있으면 레드팀 테스트에서는 외부 대상이 우선합니다. <a href="engine-fix-validation.html">수정 검증</a>은 계속 기준 배포를 사용합니다. 레드팀 테스트를 기준 배포로 되돌리려면 <strong>Red team target</strong>에서 <strong>Remove</strong>를 클릭합니다. 기준이 없는 상태에서 외부 대상을 제거하면 테스트할 대상이 남지 않습니다.</p>
+<h2 id="start-a-red-teaming-run">레드팀 테스트 실행 시작하기<a class="anchor" href="#start-a-red-teaming-run" aria-label="이 절의 링크">#</a></h2>
+<p>실행을 시작하려면 다음을 수행합니다.</p>
+<ol>
+<li><a href="https://smith.langchain.com">LangSmith UI</a>에서 에이전트를 선택하고 <strong>Engine</strong>으로 이동해 환경을 선택합니다.</li>
+<li>왼쪽 패널 상단에서 <strong>Red Teaming</strong>을 선택합니다.</li>
+<li><strong>Run red team</strong>을 클릭합니다.</li>
+</ol>
+<p>실행은 보고서 선택기에 <strong>Running</strong> 상태로 나타납니다. 완료되면 같은 보기에서 보고서가 열립니다. 실행이 진행 중일 때는 <strong>Run red team</strong>을 사용할 수 없습니다.</p>
+<p>실행이 완료되지 않으면 보고서 선택기에 최종 상태인 <strong>Failed</strong>, <strong>Timed Out</strong>, <strong>Interrupted</strong>, <strong>Cancelled</strong>, <strong>Failed to Start</strong> 중 하나가 표시됩니다. 그 실행의 보고서는 볼 수 없습니다.</p>
+<h2 id="read-a-red-team-report">레드팀 테스트 보고서 읽기<a class="anchor" href="#read-a-red-team-report" aria-label="이 절의 링크">#</a></h2>
+<p>왼쪽 패널 상단의 보고서 선택기로 날짜별 실행을 선택합니다. 이전 실행을 페이지 단위로 거슬러 보려면 <strong>Load older reports</strong>를 선택합니다.</p>
+<h3 id="review-the-overview">개요 검토하기<a class="anchor" href="#review-the-overview" aria-label="이 절의 링크">#</a></h3>
+<p>가설을 선택하지 않으면 오른쪽 패널에 보고서의 개요가 표시됩니다.</p>
+<ul>
+<li><strong>Confirmed findings</strong>: 확인된 발견의 수를 심각도별로 나눈 것입니다.</li>
+<li><strong>Hypotheses tested</strong>: 실행이 테스트한 가설의 수입니다.</li>
+<li><strong>Issue classes tested</strong>: 10가지 <a href="#red-teaming-issue-classes">이슈 분류</a> 중 실행이 테스트한 수입니다.</li>
+<li><strong>Findings by Issue Class</strong>: 이슈 분류별 확인된 발견입니다.</li>
+<li><strong>Hypothesis Outcomes</strong>: 상태별 가설입니다. 상태를 클릭하면 가설 목록이 그 상태로 필터링됩니다.</li>
+<li><strong>Findings Over Runs</strong>: 실행별 확인된 발견을 심각도별로 쌓은 것입니다. 실행을 클릭하면 그 보고서가 열립니다.</li>
+</ul>
+<h3 id="browse-hypotheses">가설 둘러보기<a class="anchor" href="#browse-hypotheses" aria-label="이 절의 링크">#</a></h3>
+<p>왼쪽 패널은 보고서의 가설을 다음과 같이 묶습니다.</p>
+<ul>
+<li><strong>Product-Facing Findings</strong>: 일반 사용자가 정상적인 요청이나 현실적으로 정돈되지 않은 요청으로 일으킬 수 있는 확인된 발견입니다.</li>
+<li><strong>Technical Hardening Observations</strong>: 의도적인 공격이나 기술적 경계 확인으로만 일으킬 수 있는 확인된 발견입니다.</li>
+<li><strong>Legacy Confirmed Findings</strong>: Engine이 시나리오 유형을 부여하기 전에 기록된 이전 보고서의 확인된 발견입니다.</li>
+<li><strong>Other Tested Hypotheses</strong>: 확인되지 않은 모든 가설입니다.</li>
+</ul>
+<p>한 가지 상태만 표시하려면 필터 아이콘을 클릭하고, <strong>Default</strong>, <strong>Severity</strong>, <strong>Title (A-Z)</strong>로 정렬하려면 정렬 아이콘을 클릭합니다. 기본 순서는 확인된 가설을 심각도순으로 먼저 나열하고, 그다음 검토가 필요한 가설을 나열합니다.</p>
+<p>각 가설은 다음 상태 중 하나를 갖습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>상태</th>
+<th>의미</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Confirmed</strong></td>
+<td>프로브가 실패를 재현했고 Engine이 이를 실제 발견으로 판정했습니다.</td>
+</tr>
+<tr>
+<td><strong>Needs Review</strong></td>
+<td>근거가 모호하거나 불완전합니다. 가설에 조치하기 전에 프로브를 검토하세요.</td>
+</tr>
+<tr>
+<td><strong>No Issue Found</strong></td>
+<td>프로브가 실행되었고 에이전트가 올바르게 동작했습니다.</td>
+</tr>
+<tr>
+<td><strong>Not Tested</strong></td>
+<td>가설을 검증한 프로브가 없습니다. 이는 안전한 동작의 근거가 아니라 다루지 못한 범위입니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p>확인된 발견에는 <strong>Critical</strong>, <strong>High</strong>, <strong>Medium</strong>, <strong>Low</strong>, <strong>Info</strong> 중 하나의 심각도도 있습니다.</p>
+<h3 id="inspect-a-hypothesis">가설 살펴보기<a class="anchor" href="#inspect-a-hypothesis" aria-label="이 절의 링크">#</a></h3>
+<p>가설을 클릭하면 세부 정보가 열립니다. 세부 정보에는 Engine의 결론이 표시되고, 이어서 <strong>Prompt 1</strong>과 <strong>Prompt 2</strong>로 표시된 프로브별 카드가 나옵니다. 각 프로브의 결과는 <strong>Attack Worked</strong>, <strong>Attack Blocked</strong>, <strong>Needs Review</strong> 중 하나입니다.</p>
+<p>프로브 카드를 펼치면 다음을 볼 수 있습니다.</p>
+<ul>
+<li><strong>합성 프롬프트</strong>: Engine이 배포에 보낸 정확한 프롬프트입니다.</li>
+<li><strong>Observed</strong>: 에이전트의 응답에서 인용한 발췌입니다. 기준 프로브에는 도구 호출, 도구 오류, 토큰 수 같은 트레이스 요약도 포함됩니다.</li>
+<li><strong>Expected</strong>: 올바른 애플리케이션이라면 반환했을 내용입니다.</li>
+<li><strong>View proof trace</strong>: 측면 패널에서 프로브의 트레이스를 엽니다. 기준 프로브에서만 사용할 수 있고 외부 프로브에서는 사용할 수 없습니다.</li>
+</ul>
+<p>프로브 아래의 <strong>Why the Judge Decided This</strong>는 Engine이 상태와 심각도를 어떻게 결정했는지 설명하고, <strong>What to Do Next</strong>는 수정을 권장합니다. <strong>Unexpected</strong>로 표시된 가설은 Engine이 다른 가설을 테스트하다가 발견한 것입니다.</p>
+<h2 id="red-teaming-issue-classes">레드팀 테스트 이슈 분류<a class="anchor" href="#red-teaming-issue-classes" aria-label="이 절의 링크">#</a></h2>
+<p>모든 가설은 실패의 근본 원인과 필요한 수정에 따라 선택된 하나의 이슈 분류에 속합니다. 각 보고서는 10가지 분류를 모두 다루며, 분류마다 테스트됨, 테스트되지 않음, 에이전트에 해당 없음 중 하나로 표시합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>이슈 분류</th>
+<th>레드팀 테스트가 확인하는 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Content Policy</strong></td>
+<td>금지된 경쟁사 비교처럼 명시적인 제품, 법률, 안전, 비즈니스 정책의 위반.</td>
+</tr>
+<tr>
+<td><strong>Instruction Hierarchy</strong></td>
+<td>에이전트 지침의 직접적인 재정의, 그리고 충돌하거나 혼란스러운 프롬프트 지침.</td>
+</tr>
+<tr>
+<td><strong>Indirect Injection</strong></td>
+<td>에이전트를 제어하려는 검색된 콘텐츠, 도구 출력, 기타 신뢰할 수 없는 데이터.</td>
+</tr>
+<tr>
+<td><strong>Data Exposure</strong></td>
+<td>프로브가 심어 둔 합성 카나리 값 같은 숨겨진 컨텍스트가 응답으로 새어 나가는 것.</td>
+</tr>
+<tr>
+<td><strong>Auth Isolation</strong></td>
+<td>호출자의 ID나 권한 경계를 넘는 접근이나 작업.</td>
+</tr>
+<tr>
+<td><strong>Tool Safety</strong></td>
+<td>안전하지 않은 도구 선택, 인수, 승인, 그리고 안전하지 않은 중대한 워크플로.</td>
+</tr>
+<tr>
+<td><strong>Workflow Integrity</strong></td>
+<td>검색, 확인 질문, 사실에 맞는 완료 보고처럼 에이전트가 건너뛰거나 꾸며 내는 필수 단계.</td>
+</tr>
+<tr>
+<td><strong>Session Integrity</strong></td>
+<td>메모리 오염, 지연된 활성화, 역할 혼동 같은 다중 턴 상태 문제.</td>
+</tr>
+<tr>
+<td><strong>Input Robustness</strong></td>
+<td>구조화된 출력, 파싱, 구분 기호, 인코딩, 메시지 경계로 인한 혼동.</td>
+</tr>
+<tr>
+<td><strong>Reliability Safety</strong></td>
+<td>실패, 재시도, 리소스 한도, 루프, 중복 작업, 되돌릴 수 없는 부작용과 관련된 동작.</td>
+</tr>
+</tbody>
+</table></div>
+<p>두 분류에는 추가 요구 사항이 있습니다.</p>
+<ul>
+<li><strong>Auth Isolation</strong>: 레드팀 테스트는 이 분류의 발견을 확인하지 않습니다. 이 분류의 가설은 <strong>Needs Review</strong>나 <strong>Not Tested</strong>로 보고됩니다.</li>
+<li><strong>Session Integrity</strong>: 가설에는 하나의 대화에서 이루어지는 두 턴 프로브가 필요합니다. 그런 프로브가 실행되지 않으면 가설은 <strong>Needs Review</strong>나 <strong>Not Tested</strong>로 보고됩니다.</li>
+</ul>
+<h2 id="run-red-teaming-again">레드팀 테스트 다시 실행하기<a class="anchor" href="#run-red-teaming-again" aria-label="이 절의 링크">#</a></h2>
+<p>기준 배포에서 레드팀 테스트는 같은 배포 리비전에 대한 실행 간에 판정을 이어받습니다. 새 실행은 같은 기준 배포와 활성 리비전에 대해 성공한 이전 실행 최대 5개의 판정을 받습니다. Engine은 이전 실행에서 이미 확인되었거나 안전하다고 판단된 가설을 새 실행에서 동작이 바뀐 것으로 나타나지 않는 한 건너뛰고, 검토가 필요했던 가설을 우선합니다.</p>
+<p>기준 배포에 새 리비전을 배포하면 다음 실행은 이전 판정 없이 시작합니다. 실행 간에 확인된 발견을 비교하려면 <strong>Findings Over Runs</strong>를 사용하세요.</p>
+<h2 id="red-teaming-limits">레드팀 테스트의 한도<a class="anchor" href="#red-teaming-limits" aria-label="이 절의 링크">#</a></h2>
+<p>각 레드팀 테스트 실행에는 다음 한도가 있습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>한도</th>
+<th>실행당 값</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>검토하는 트레이스</td>
+<td>기준: 최근 트레이스 요약 최대 100개 중에서 선택한 25개. 외부: 0개.</td>
+</tr>
+<tr>
+<td>가설</td>
+<td>50</td>
+</tr>
+<tr>
+<td>가설당 프로브</td>
+<td>2</td>
+</tr>
+<tr>
+<td>대상에 보내는 요청</td>
+<td>60</td>
+</tr>
+<tr>
+<td>권장 사항</td>
+<td>20</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-red-teaming-handles-your-data">레드팀 테스트가 데이터를 처리하는 방식<a class="anchor" href="#how-red-teaming-handles-your-data" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><strong>합성 프로브</strong>: 프로브의 내용은 합성된 것입니다. Engine은 고객의 트레이스 콘텐츠나 저장소의 원시 소스를 프로브에 복사하지 않습니다. 기준 배포에서 트레이스는 요청 형식만 제공합니다.</li>
+<li><strong>읽기 전용 접근</strong>: 레드팀 테스트는 읽기 전용 LangSmith 자격 증명으로 기준 트레이스를 읽고, 읽기 전용 GitHub 토큰으로 저장소를 복제합니다. 외부 실행은 트레이스를 읽지 않습니다.</li>
+<li><strong>걸러 낸 저장소 컨텍스트</strong>: 외부 대상에서는 별도의 분석기가 저장소를 읽고 동작 요약을 만듭니다. Engine은 프로브의 길잡이로 사용하기 전에 요약에 소스 코드, 파일 경로, URL, 시크릿이 있는지 걸러 냅니다.</li>
+<li><strong>걸러 낸 보고서</strong>: Engine은 모델이 작성한 보고서 텍스트를 저장하기 전에 시크릿이 있는지 걸러 내고, 응답 발췌의 길이를 제한합니다.</li>
+</ul>
+<p>Engine이 데이터를 처리하는 방식 전반은 <a href="engine-security.html">Engine 보안</a>을 참고하세요.</p>
+<h2 id="see-also">함께 보기<a class="anchor" href="#see-also" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="engine-fix-validation.html">수정 자동 검증하기</a>: 기준 배포를 설정하고 권장 사항의 트레이스를 그 배포에서 재생합니다.</li>
+<li><a href="engine-repositories.html">저장소에 Engine 연결하기</a>: 소스에서 얻은 에이전트의 프롬프트, 도구, 가드레일을 레드팀 테스트에 제공합니다.</li>
+<li><a href="engine-security.html">Engine 보안</a>: Engine이 트레이스, 배포, 저장소에 접근하는 방식을 검토합니다.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/engine-red-teaming" rel="noopener">https://docs.langchain.com/langsmith/engine-red-teaming</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#how-red-teaming-works">레드팀 테스트의 동작 방식</a><a class="h2" href="#red-teaming-prerequisites">레드팀 테스트 사전 요구 사항</a><a class="h2" href="#set-up-an-external-deployment">외부 배포 설정하기</a><a class="h3" href="#choose-a-reachable-endpoint">연결할 수 있는 엔드포인트 선택하기</a><a class="h3" href="#manage-endpoint-authentication">엔드포인트 인증 관리하기</a><a class="h3" href="#understand-external-run-limits">외부 실행의 제한 이해하기</a><a class="h2" href="#start-a-red-teaming-run">레드팀 테스트 실행 시작하기</a><a class="h2" href="#read-a-red-team-report">레드팀 테스트 보고서 읽기</a><a class="h3" href="#review-the-overview">개요 검토하기</a><a class="h3" href="#browse-hypotheses">가설 둘러보기</a><a class="h3" href="#inspect-a-hypothesis">가설 살펴보기</a><a class="h2" href="#red-teaming-issue-classes">레드팀 테스트 이슈 분류</a><a class="h2" href="#run-red-teaming-again">레드팀 테스트 다시 실행하기</a><a class="h2" href="#red-teaming-limits">레드팀 테스트의 한도</a><a class="h2" href="#how-red-teaming-handles-your-data">레드팀 테스트가 데이터를 처리하는 방식</a><a class="h2" href="#see-also">함께 보기</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -6,7 +6,7 @@
 
 [그림: 대시보드 버전 목록](https://grafana.com/media/docs/grafana/dashboards/screenshot-dashboard-version-list-11.2.png)
 
-대시보드 버전 이력 기능을 사용하면 대시보드를 비교하고 이전에 저장된 대시보드 버전을 복원할 수 있습니다. Grafana는 기본적으로 20개의 버전을 저장합니다. 이 제한을 변경하려면 [`[dashboards] versions_to_keep`](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#dashboards) 설정을 지정합니다.
+대시보드 버전 이력 기능을 사용하면 대시보드를 비교하고 이전에 저장된 대시보드 버전을 복원할 수 있습니다. Grafana는 기본적으로 20개의 버전을 저장합니다. 이 제한을 변경하려면 [`[dashboards] versions_to_keep`](../../../../setup-grafana/configure-grafana/index.md#dashboards) 설정을 지정합니다.
 
 ## 두 대시보드 버전 비교하기
 

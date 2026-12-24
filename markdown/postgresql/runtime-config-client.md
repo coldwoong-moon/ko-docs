@@ -185,7 +185,7 @@
 :   타임스탬프를 표시하고 해석하기 위한 시간대를 설정합니다. 내장 기본값은 `GMT`이지만 일반적으로 `postgresql.conf`에서 재정의됩니다. initdb가 시스템 환경에 해당하는 설정을 그곳에 넣습니다. 자세한 내용은 [8.5.3절](datatype-datetime.md#DATATYPE-TIMEZONES)을 참고하세요.
 
 <a id="GUC-TIMEZONE-ABBREVIATIONS"></a>`timezone_abbreviations` (`string`)
-:   (현재 `TimeZone` 설정이 정의하는 약어 외에) 날짜/시간 입력에서 서버가 받아들일 추가 시간대 약어의 모음을 설정합니다. 기본값은 `'Default'`이며, 세계 대부분의 지역에서 작동하는 모음입니다. `'Australia'`와 `'India'`도 있으며, 특정 설치를 위해 다른 모음을 정의할 수 있습니다. 자세한 내용은 [B.4절](https://www.postgresql.org/docs/19/datetime-config-files.html)을 참고하세요.
+:   (현재 `TimeZone` 설정이 정의하는 약어 외에) 날짜/시간 입력에서 서버가 받아들일 추가 시간대 약어의 모음을 설정합니다. 기본값은 `'Default'`이며, 세계 대부분의 지역에서 작동하는 모음입니다. `'Australia'`와 `'India'`도 있으며, 특정 설치를 위해 다른 모음을 정의할 수 있습니다. 자세한 내용은 [B.4절](datetime-config-files.md)을 참고하세요.
 
 <a id="GUC-EXTRA-FLOAT-DIGITS"></a>`extra_float_digits` (`integer`)
 :   이 매개변수는 `float4`, `float8`, 기하 데이터 타입을 포함한 부동 소수점 값의 텍스트 출력에 사용하는 자릿수를 조정합니다.

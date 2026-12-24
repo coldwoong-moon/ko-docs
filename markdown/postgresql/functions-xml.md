@@ -142,7 +142,7 @@ SELECT xmlelement(NAME foo, xmlattributes('xyz' AS bar),
  <foo bar="xyz"><abc/><!--test--><xyz/></foo>
 ```
 
-다른 타입의 내용은 유효한 XML 문자 데이터로 형식화됩니다. 이는 특히 문자 &lt;, >, &가 엔티티로 변환됨을 의미합니다. 바이너리 데이터(데이터 타입 `bytea`)는 구성 매개변수 [xmlbinary](runtime-config-client.md#GUC-XMLBINARY)의 설정에 따라 base64나 hex 인코딩으로 표현됩니다. 개별 데이터 타입에 대한 구체적인 동작은 [D.3.1.3절](https://www.postgresql.org/docs/19/xml-limits-conformance.html#FUNCTIONS-XML-LIMITS-CASTS)에서 다루는 것처럼 PostgreSQL 매핑을 SQL:2006 이후에 지정된 것과 맞추기 위해 발전할 것으로 예상됩니다.
+다른 타입의 내용은 유효한 XML 문자 데이터로 형식화됩니다. 이는 특히 문자 &lt;, >, &가 엔티티로 변환됨을 의미합니다. 바이너리 데이터(데이터 타입 `bytea`)는 구성 매개변수 [xmlbinary](runtime-config-client.md#GUC-XMLBINARY)의 설정에 따라 base64나 hex 인코딩으로 표현됩니다. 개별 데이터 타입에 대한 구체적인 동작은 [D.3.1.3절](xml-limits-conformance.md#FUNCTIONS-XML-LIMITS-CASTS)에서 다루는 것처럼 PostgreSQL 매핑을 SQL:2006 이후에 지정된 것과 맞추기 위해 발전할 것으로 예상됩니다.
 
 ### 9.16.1.5. `xmlforest` {#FUNCTIONS-PRODUCING-XML-XMLFOREST}
 
@@ -292,9 +292,9 @@ SELECT xmlexists('//town[text() = ''Toronto'']' PASSING BY VALUE '<towns><town>T
 (1 row)
 ```
 
-[D.3.2절](https://www.postgresql.org/docs/19/xml-limits-conformance.html#FUNCTIONS-XML-LIMITS-POSTGRESQL)에서 다루는 것처럼 PostgreSQL은 `BY REF`와 `BY VALUE` 절을 받아들이지만 무시합니다.
+[D.3.2절](xml-limits-conformance.md#FUNCTIONS-XML-LIMITS-POSTGRESQL)에서 다루는 것처럼 PostgreSQL은 `BY REF`와 `BY VALUE` 절을 받아들이지만 무시합니다.
 
-SQL 표준에서 `xmlexists` 함수는 XML Query 언어로 된 표현식을 평가하지만, [D.3.1절](https://www.postgresql.org/docs/19/xml-limits-conformance.html#FUNCTIONS-XML-LIMITS-XPATH1)에서 다루는 것처럼 PostgreSQL은 XPath 1.0 표현식만 허용합니다.
+SQL 표준에서 `xmlexists` 함수는 XML Query 언어로 된 표현식을 평가하지만, [D.3.1절](xml-limits-conformance.md#FUNCTIONS-XML-LIMITS-XPATH1)에서 다루는 것처럼 PostgreSQL은 XPath 1.0 표현식만 허용합니다.
 
 ### 9.16.2.4. `xml_is_well_formed` {#XML-IS-WELL-FORMED}
 
@@ -422,9 +422,9 @@ XMLTABLE (
 
 필수인 `row_expression` 인수는 XML 값 `document_expression`을 컨텍스트 항목으로 전달하여 평가하고 XML 노드의 집합을 얻는 (`text`로 주어진) XPath 1.0 표현식입니다. `xmltable`은 이 노드들을 출력 행으로 변환합니다. `document_expression`이 null이거나, `row_expression`이 빈 노드 집합이나 노드 집합이 아닌 값을 생성하면 행이 생성되지 않습니다.
 
-`document_expression`은 `row_expression`의 컨텍스트 항목을 제공합니다. 올바른 형식의 XML 문서여야 하며 조각이나 포리스트는 받아들이지 않습니다. [D.3.2절](https://www.postgresql.org/docs/19/xml-limits-conformance.html#FUNCTIONS-XML-LIMITS-POSTGRESQL)에서 다루는 것처럼 `BY REF`와 `BY VALUE` 절은 받아들이지만 무시됩니다.
+`document_expression`은 `row_expression`의 컨텍스트 항목을 제공합니다. 올바른 형식의 XML 문서여야 하며 조각이나 포리스트는 받아들이지 않습니다. [D.3.2절](xml-limits-conformance.md#FUNCTIONS-XML-LIMITS-POSTGRESQL)에서 다루는 것처럼 `BY REF`와 `BY VALUE` 절은 받아들이지만 무시됩니다.
 
-SQL 표준에서 `xmltable` 함수는 XML Query 언어로 된 표현식을 평가하지만, [D.3.1절](https://www.postgresql.org/docs/19/xml-limits-conformance.html#FUNCTIONS-XML-LIMITS-XPATH1)에서 다루는 것처럼 PostgreSQL은 XPath 1.0 표현식만 허용합니다.
+SQL 표준에서 `xmltable` 함수는 XML Query 언어로 된 표현식을 평가하지만, [D.3.1절](xml-limits-conformance.md#FUNCTIONS-XML-LIMITS-XPATH1)에서 다루는 것처럼 PostgreSQL은 XPath 1.0 표현식만 허용합니다.
 
 필수인 `COLUMNS` 절은 출력 테이블에 생성할 열을 지정합니다. 형식은 위의 구문 요약을 참고하세요. 각 열에는 이름이 필요하며 데이터 타입도 필요합니다(`FOR ORDINALITY`를 지정한 경우는 제외하며, 이때는 `integer` 타입이 암시됩니다). 경로, 기본값, null 허용 여부 절은 선택 사항입니다.
 
@@ -432,7 +432,7 @@ SQL 표준에서 `xmltable` 함수는 XML Query 언어로 된 표현식을 평�
 
 !!! note "Note"
 
-    XPath 1.0은 노드 집합에 있는 노드의 순서를 지정하지 않으므로, 결과의 특정 순서에 의존하는 코드는 구현에 의존하게 됩니다. 자세한 내용은 [D.3.1.2절](https://www.postgresql.org/docs/19/xml-limits-conformance.html#XML-XPATH-1-SPECIFICS)에서 찾을 수 있습니다.
+    XPath 1.0은 노드 집합에 있는 노드의 순서를 지정하지 않으므로, 결과의 특정 순서에 의존하는 코드는 구현에 의존하게 됩니다. 자세한 내용은 [D.3.1.2절](xml-limits-conformance.md#XML-XPATH-1-SPECIFICS)에서 찾을 수 있습니다.
 
 열의 `column_expression`은 `row_expression` 결과의 현재 노드를 컨텍스트 항목으로 하여 각 행에 대해 평가하고 열의 값을 찾는 XPath 1.0 표현식입니다. `column_expression`을 주지 않으면 열 이름이 암시적 경로로 사용됩니다.
 
@@ -444,7 +444,7 @@ SQL 표준에서 `xmltable` 함수는 XML Query 언어로 된 표현식을 평�
 
 XML 요소의 문자열 값은 그 요소와 하위 요소에 들어 있는 모든 텍스트 노드를 문서 순서로 연결한 것입니다. 하위 텍스트 노드가 없는 요소의 문자열 값은 (`NULL`이 아니라) 빈 문자열입니다. 모든 `xsi:nil` 속성은 무시됩니다. 텍스트가 아닌 두 요소 사이에 있는 공백만으로 된 `text()` 노드는 보존되고, `text()` 노드의 앞쪽 공백은 합쳐지지 않는다는 점에 유의하세요. 다른 XML 노드 유형과 XML이 아닌 값의 문자열 값을 정의하는 규칙은 XPath 1.0 `string` 함수를 참고할 수 있습니다.
 
-[D.3.1.3절](https://www.postgresql.org/docs/19/xml-limits-conformance.html#FUNCTIONS-XML-LIMITS-CASTS)에서 다루는 것처럼 여기에 제시한 변환 규칙은 SQL 표준의 규칙과 정확히 같지는 않습니다.
+[D.3.1.3절](xml-limits-conformance.md#FUNCTIONS-XML-LIMITS-CASTS)에서 다루는 것처럼 여기에 제시한 변환 규칙은 SQL 표준의 규칙과 정확히 같지는 않습니다.
 
 주어진 행에 대해 경로 표현식이 빈 노드 집합을 반환하면(보통 일치하지 않을 때), `default_expression`을 지정하지 않은 한 열은 `NULL`로 설정됩니다. 지정했다면 그 표현식을 평가한 결과 값을 사용합니다.
 

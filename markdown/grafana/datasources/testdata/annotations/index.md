@@ -39,7 +39,7 @@ Annotations 시나리오는 그 자체로는 눈에 보이는 시리즈를 반�
 
 Grafana는 첫 번째 쿼리의 시리즈를 그리고 그 위에 어노테이션 마커를 겹쳐 표시합니다. Annotations 시나리오만 단독으로 실행하면 쿼리가 어노테이션 이벤트를 반환하지만 패널에는 눈에 보이는 시리즈가 표시되지 않습니다.
 
-모든 TestData 시나리오에 대한 참조는 [TestData 쿼리 편집기](https://grafana.com/docs/grafana/latest/datasources/testdata/query-editor/)를 참고하세요.
+모든 TestData 시나리오에 대한 참조는 [TestData 쿼리 편집기](../query-editor/index.md)를 참고하세요.
 
 ## 예제: 시계열 패널에 어노테이션 겹쳐 표시하기
 

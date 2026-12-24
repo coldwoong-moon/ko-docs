@@ -6,7 +6,7 @@
 
 !!! note
 
-    이 안내에서는 ADK의 표준 실행 경로(텍스트 에이전트, 도구, 멀티 에이전트 워크플로)를 다룹니다. ADK의 `Runner.run_live` 스트리밍 루프를 사용하는 **Gemini Live** 음성 에이전트를 추적하려면 [Gemini Live 에이전트 추적하기](https://docs.langchain.com/langsmith/trace-gemini-live)를 참고하세요.
+    이 안내에서는 ADK의 표준 실행 경로(텍스트 에이전트, 도구, 멀티 에이전트 워크플로)를 다룹니다. ADK의 `Runner.run_live` 스트리밍 루프를 사용하는 **Gemini Live** 음성 에이전트를 추적하려면 [Gemini Live 에이전트 추적하기](trace-gemini-live.md)를 참고하세요.
 
 !!! note
 

@@ -14,12 +14,12 @@ LangSmith에서 [에이전트](agent-registry.md#agent)를 만들면 식별자�
 
 | 방법 | 하는 일 | 식별자 | 만들 때의 환경 |
 | --- | --- | --- | --- |
-| [Studio의 LangSmith Managed Agents](https://docs.langchain.com/langsmith/build-an-agent) | 에이전트를 설명하면 [Engine](https://docs.langchain.com/langsmith/ask-engine)이 LangSmith 안에서 만듭니다 | 자동 생성 | 프로덕션만 |
+| [Studio의 LangSmith Managed Agents](build-an-agent.md) | 에이전트를 설명하면 [Engine](https://docs.langchain.com/langsmith/ask-engine)이 LangSmith 안에서 만듭니다 | 자동 생성 | 프로덕션만 |
 | [UI](#name-an-agent-traced-from-outside-langsmith) | LangSmith에 이름과 ID를 입력해 에이전트 레코드를 만듭니다 | 직접 설정 | 네 가지 모두 |
 | [SDK 또는 API](#create-an-agent-programmatically) | SDK 호출이나 API 요청으로 에이전트 레코드를 만듭니다 | 직접 설정 | 네 가지 모두 |
-| [배포](https://docs.langchain.com/langsmith/deploy-to-agent-environment) | 에이전트 코드를 LangSmith에 배포합니다 | 전달한 에이전트 ID 또는 배포 이름에서 파생 | 네 가지 모두 |
+| [배포](deploy-to-agent-environment.md) | 에이전트 코드를 LangSmith에 배포합니다 | 전달한 에이전트 ID 또는 배포 이름에서 파생 | 네 가지 모두 |
 
-모든 에이전트가 [배포](deploy-overview.md)를 가질 수 있는 것은 아닙니다. 에이전트 코드를 배포하면 처음부터 배포가 있는 에이전트가 만들어집니다. SDK나 API 또는 [**Connect an agent**](#name-an-agent-traced-from-outside-langsmith) 대화 상자로 만든 에이전트는 처음에는 배포가 없지만 나중에 [배포할](https://docs.langchain.com/langsmith/deploy-to-agent-environment) 수 있습니다. Studio에서 만든 에이전트는 Studio 런타임에서 실행되므로 배포를 가질 수 없습니다. 배포된 에이전트의 Agent Server와 환경을 살펴보려면 Overview 머리글에서 **Agent Server**를 선택하세요.
+모든 에이전트가 [배포](deploy-overview.md)를 가질 수 있는 것은 아닙니다. 에이전트 코드를 배포하면 처음부터 배포가 있는 에이전트가 만들어집니다. SDK나 API 또는 [**Connect an agent**](#name-an-agent-traced-from-outside-langsmith) 대화 상자로 만든 에이전트는 처음에는 배포가 없지만 나중에 [배포할](deploy-to-agent-environment.md) 수 있습니다. Studio에서 만든 에이전트는 Studio 런타임에서 실행되므로 배포를 가질 수 없습니다. 배포된 에이전트의 Agent Server와 환경을 살펴보려면 Overview 머리글에서 **Agent Server**를 선택하세요.
 
 Studio에서 만든 에이전트는 다른 환경으로 트레이스가 처음 전송될 때 그 환경을 얻습니다. 네 가지 환경이 무엇인지는 [에이전트 환경](agent-environments.md#environment-names)을 참고하세요.
 
@@ -43,7 +43,7 @@ LangSmith가 이러한 흐름으로 에이전트를 만들거나 배포하면 �
 
 메뉴에는 두 가지 옵션이 있습니다.
 
-- **Build new agent**: [Studio](https://docs.langchain.com/langsmith/build-an-agent)를 엽니다. 여기에서 에이전트를 설명하면 [Engine](https://docs.langchain.com/langsmith/ask-engine)이 LangSmith 안에서 만듭니다.
+- **Build new agent**: [Studio](build-an-agent.md)를 엽니다. 여기에서 에이전트를 설명하면 [Engine](https://docs.langchain.com/langsmith/ask-engine)이 LangSmith 안에서 만듭니다.
 - **Connect an existing agent**: LangSmith 외부에서 추적되는 에이전트의 이름을 지정하는 **Connect an agent** 대화 상자를 엽니다. 다음 절을 참고하세요.
 
 ## LangSmith 외부에서 추적되는 에이전트의 이름 지정하기
@@ -156,7 +156,7 @@ export LANGSMITH_PROJECT="<environment-tracer-session-name>"
 
 - [에이전트 레지스트리](agent-registry.md)
 - [에이전트 환경](agent-environments.md)
-- [Studio 시작하기](https://docs.langchain.com/langsmith/build-an-agent)
-- [로컬에서 시작하기](https://docs.langchain.com/langsmith/python/managed-agents-quickstart)
-- [에이전트 환경에 배포하기](https://docs.langchain.com/langsmith/deploy-to-agent-environment)
+- [Studio 시작하기](build-an-agent.md)
+- [로컬에서 시작하기](managed-agents-quickstart.md)
+- [에이전트 환경에 배포하기](deploy-to-agent-environment.md)
 - [에이전트에 트레이스 기록하기](log-traces-to-agent.md)

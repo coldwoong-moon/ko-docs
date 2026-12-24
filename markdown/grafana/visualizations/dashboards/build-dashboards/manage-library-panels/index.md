@@ -8,7 +8,7 @@
 
 ## 역할 기반 접근 제어
 
-[역할 기반 접근 제어(RBAC)](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/access-control/)를 사용하여 라이브러리 패널의 권한을 제어할 수 있습니다. RBAC는 대시보드, 보고서, 관리 설정 같은 Grafana 리소스를 보고 수정하는 접근 권한을 부여, 변경, 취소하는 표준화된 방법을 제공합니다.
+[역할 기반 접근 제어(RBAC)](../../../../administration/roles-and-permissions/access-control/index.md)를 사용하여 라이브러리 패널의 권한을 제어할 수 있습니다. RBAC는 대시보드, 보고서, 관리 설정 같은 Grafana 리소스를 보고 수정하는 접근 권한을 부여, 변경, 취소하는 표준화된 방법을 제공합니다.
 
 ## 라이브러리 패널 만들기
 

@@ -161,9 +161,9 @@ PostgreSQL은 데이터베이스 세션들이 스냅숏을 동기화할 수 있�
 
 ## 9.29.6. 복제 관리 함수 {#FUNCTIONS-REPLICATION}
 
-[표 9.102](#FUNCTIONS-REPLICATION-TABLE)에 나온 함수는 복제 기능을 제어하고 상호 작용하기 위한 것입니다. 기반이 되는 기능에 관한 정보는 [26.2.5절](warm-standby.md#STREAMING-REPLICATION), [26.2.6절](warm-standby.md#STREAMING-REPLICATION-SLOTS), [48장](https://www.postgresql.org/docs/19/replication-origins.html)을 참고하세요. 복제 원본 함수는 기본적으로 슈퍼유저만 사용할 수 있지만 `GRANT` 명령을 사용하여 다른 사용자에게 허용할 수 있습니다. 복제 슬롯 함수의 사용은 슈퍼유저와 `REPLICATION` 권한이 있는 사용자로 제한됩니다.
+[표 9.102](#FUNCTIONS-REPLICATION-TABLE)에 나온 함수는 복제 기능을 제어하고 상호 작용하기 위한 것입니다. 기반이 되는 기능에 관한 정보는 [26.2.5절](warm-standby.md#STREAMING-REPLICATION), [26.2.6절](warm-standby.md#STREAMING-REPLICATION-SLOTS), [48장](replication-origins.md)을 참고하세요. 복제 원본 함수는 기본적으로 슈퍼유저만 사용할 수 있지만 `GRANT` 명령을 사용하여 다른 사용자에게 허용할 수 있습니다. 복제 슬롯 함수의 사용은 슈퍼유저와 `REPLICATION` 권한이 있는 사용자로 제한됩니다.
 
-이 함수들 가운데 다수는 복제 프로토콜에 동등한 명령이 있습니다. [54.4절](https://www.postgresql.org/docs/19/protocol-replication.html)을 참고하세요.
+이 함수들 가운데 다수는 복제 프로토콜에 동등한 명령이 있습니다. [54.4절](protocol-replication.md)을 참고하세요.
 
 [9.29.3절](#FUNCTIONS-ADMIN-BACKUP), [9.29.4절](#FUNCTIONS-RECOVERY-CONTROL), [9.29.5절](#FUNCTIONS-SNAPSHOT-SYNCHRONIZATION)에서 설명하는 함수도 복제와 관련이 있습니다.
 
@@ -171,7 +171,7 @@ PostgreSQL은 데이터베이스 세션들이 스냅숏을 동기화할 수 있�
 
 | 함수<br>설명 |
 | --- |
-| `pg_create_physical_replication_slot ( slot_name name [, immediately_reserve boolean, temporary boolean ] )` → `record ( slot_name name, lsn pg_lsn )`<br>이름이 `slot_name`인 새 물리 복제 슬롯을 만듭니다. 이름은 `pg_conflict_detection`일 수 없습니다. 충돌 감지 슬롯용으로 예약되어 있기 때문입니다. 선택적인 두 번째 매개변수가 `true`이면 이 복제 슬롯의 LSN을 즉시 예약하도록 지정합니다. 그러지 않으면 스트리밍 복제 클라이언트가 처음 연결할 때 LSN이 예약됩니다. 물리 슬롯에서 변경 사항을 스트리밍하는 것은 스트리밍 복제 프로토콜로만 가능합니다. [54.4절](https://www.postgresql.org/docs/19/protocol-replication.html)을 참고하세요. 선택적인 세 번째 매개변수 `temporary`를 참으로 설정하면 슬롯을 디스크에 영구적으로 저장하지 않고 현재 세션에서만 사용하도록 지정합니다. 임시 슬롯은 오류가 발생해도 해제됩니다. 이 함수는 복제 프로토콜 명령 `CREATE_REPLICATION_SLOT ... PHYSICAL`에 해당합니다. |
+| `pg_create_physical_replication_slot ( slot_name name [, immediately_reserve boolean, temporary boolean ] )` → `record ( slot_name name, lsn pg_lsn )`<br>이름이 `slot_name`인 새 물리 복제 슬롯을 만듭니다. 이름은 `pg_conflict_detection`일 수 없습니다. 충돌 감지 슬롯용으로 예약되어 있기 때문입니다. 선택적인 두 번째 매개변수가 `true`이면 이 복제 슬롯의 LSN을 즉시 예약하도록 지정합니다. 그러지 않으면 스트리밍 복제 클라이언트가 처음 연결할 때 LSN이 예약됩니다. 물리 슬롯에서 변경 사항을 스트리밍하는 것은 스트리밍 복제 프로토콜로만 가능합니다. [54.4절](protocol-replication.md)을 참고하세요. 선택적인 세 번째 매개변수 `temporary`를 참으로 설정하면 슬롯을 디스크에 영구적으로 저장하지 않고 현재 세션에서만 사용하도록 지정합니다. 임시 슬롯은 오류가 발생해도 해제됩니다. 이 함수는 복제 프로토콜 명령 `CREATE_REPLICATION_SLOT ... PHYSICAL`에 해당합니다. |
 | `pg_drop_replication_slot ( slot_name name )` → `void`<br>이름이 `slot_name`인 물리 또는 논리 복제 슬롯을 삭제합니다. 복제 프로토콜 명령 `DROP_REPLICATION_SLOT`과 같습니다. |
 | <a id="PG-CREATE-LOGICAL-REPLICATION-SLOT"></a><br>`pg_create_logical_replication_slot ( slot_name name, plugin name [, temporary boolean, twophase boolean, failover boolean ] )` → `record ( slot_name name, lsn pg_lsn )`<br>출력 플러그인 `plugin`을 사용하여 이름이 `slot_name`인 새 논리(디코딩) 복제 슬롯을 만듭니다. 이름은 `pg_conflict_detection`일 수 없습니다. 충돌 감지 슬롯용으로 예약되어 있기 때문입니다. 선택적인 세 번째 매개변수 `temporary`를 참으로 설정하면 슬롯을 디스크에 영구적으로 저장하지 않고 현재 세션에서만 사용하도록 지정합니다. 임시 슬롯은 오류가 발생해도 해제됩니다. 선택적인 네 번째 매개변수 `twophase`를 참으로 설정하면 이 슬롯에 준비된 트랜잭션의 디코딩을 활성화하도록 지정합니다. 선택적인 다섯 번째 매개변수 `failover`를 참으로 설정하면 장애 조치 후 논리 복제를 재개할 수 있도록 이 슬롯을 대기 서버에 동기화할 수 있게 지정합니다. 이 함수 호출은 복제 프로토콜 명령 `CREATE_REPLICATION_SLOT ... LOGICAL`과 효과가 같습니다. |
 | `pg_copy_physical_replication_slot ( src_slot_name name, dst_slot_name name [, temporary boolean ] )` → `record ( slot_name name, lsn pg_lsn )`<br>이름이 `src_slot_name`인 기존 물리 복제 슬롯을 이름이 `dst_slot_name`인 물리 복제 슬롯으로 복사합니다. 새 슬롯 이름은 `pg_conflict_detection`일 수 없습니다. 충돌 감지용으로 예약되어 있기 때문입니다. 복사된 물리 슬롯은 원본 슬롯과 같은 LSN부터 WAL을 예약하기 시작합니다. `temporary`는 선택 사항입니다. `temporary`를 생략하면 원본 슬롯과 같은 값을 사용합니다. 무효화된 슬롯은 복사할 수 없습니다. |

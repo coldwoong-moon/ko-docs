@@ -70,6 +70,6 @@
 
 ### LangSmith 통합
 
-각 배포는 트레이스를 [에이전트 환경](agent-environments.md)으로 보냅니다. [에이전트 환경에 배포](https://docs.langchain.com/langsmith/deploy-to-agent-environment)하지 않으면 LangSmith가 배포 이름에서 파생된 ID로 배포용 에이전트를 만듭니다. 배포를 만들 때 `LANGCHAIN_TRACING`과 `LANGSMITH_API_KEY`/`LANGCHAIN_API_KEY` 환경 변수는 지정할 필요가 없습니다. 컨트롤 플레인이 자동으로 설정합니다.
+각 배포는 트레이스를 [에이전트 환경](agent-environments.md)으로 보냅니다. [에이전트 환경에 배포](deploy-to-agent-environment.md)하지 않으면 LangSmith가 배포 이름에서 파생된 ID로 배포용 에이전트를 만듭니다. 배포를 만들 때 `LANGCHAIN_TRACING`과 `LANGSMITH_API_KEY`/`LANGCHAIN_API_KEY` 환경 변수는 지정할 필요가 없습니다. 컨트롤 플레인이 자동으로 설정합니다.
 
 배포를 삭제해도 그 에이전트 환경과 트레이스는 삭제되지 않습니다.

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>61.3. PostgreSQL의 유전적 쿼리 최적화(GEQO) | PostgreSQL 19.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="postgresql/geqo-pg-intro.html" data-col="postgresql">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>PostgreSQL 19.0</span><span class="st ok">완료</span><a href="https://www.postgresql.org/docs/19/geqo-pg-intro.html" rel="noopener">영어 원문</a><a href="../markdown/postgresql/geqo-pg-intro.md">Markdown</a></div>
+<article><div><h1 id="GEQO-PG-INTRO">61.3. PostgreSQL의 유전적 쿼리 최적화(GEQO)</h1>
+<p>GEQO 모듈은 쿼리 최적화 문제를 잘 알려진 외판원 문제(TSP)인 것처럼 다룹니다. 가능한 쿼리 플랜은 정수 문자열로 인코딩됩니다. 각 문자열은 쿼리의 한 릴레이션에서 다음 릴레이션으로 이어지는 조인 순서를 나타냅니다. 예를 들어 다음 조인 트리는</p>
+<div class="language-text highlight"><pre><span></span><code>   /\
+  /\ 2
+ /\ 3
+4  1
+</code></pre></div>
+<p>정수 문자열 '4-1-3-2'로 인코딩됩니다. 이는 먼저 릴레이션 '4'와 '1'을 조인하고, 다음으로 '3', 그다음으로 '2'를 조인한다는 의미이며, 여기서 1, 2, 3, 4는 PostgreSQL 최적화기 안의 릴레이션 ID입니다.</p>
+<p>PostgreSQL의 GEQO 구현이 갖는 구체적인 특성은 다음과 같습니다.</p>
+<ul>
+<li>
+<p><em>정상 상태(steady state)</em> GA(세대 전체를 교체하는 것이 아니라 집단에서 적합도가 가장 낮은 개체를 교체합니다)를 사용하면 개선된 쿼리 플랜으로 빠르게 수렴할 수 있습니다. 이는 합리적인 시간 안에 쿼리를 처리하는 데 필수적입니다.</p>
+</li>
+<li>
+<p><em>간선 재조합 교차(edge recombination crossover)</em>를 사용합니다. 이는 GA를 사용하여 TSP를 풀 때 간선 손실을 낮게 유지하는 데 특히 적합합니다.</p>
+</li>
+<li>
+<p>유전 연산자로서의 돌연변이는 사용 중단되었으므로, 유효한 TSP 순회를 생성하기 위한 복구 메커니즘이 필요하지 않습니다.</p>
+</li>
+</ul>
+<p>GEQO 모듈의 일부는 D. Whitley의 Genitor 알고리즘을 바탕으로 수정한 것입니다.</p>
+<p>GEQO 모듈은 PostgreSQL 쿼리 최적화기가 완전하지 않은 탐색을 통해 대규모 조인 쿼리를 효과적으로 지원할 수 있게 합니다.</p>
+<h2 id="GEQO-PG-INTRO-GEN-POSSIBLE-PLANS">61.3.1. GEQO로 가능한 플랜 생성하기<a class="anchor" href="#GEQO-PG-INTRO-GEN-POSSIBLE-PLANS" aria-label="이 절의 링크">#</a></h2>
+<p>GEQO 계획 과정은 표준 플래너 코드를 사용하여 개별 릴레이션을 스캔하는 플랜을 생성합니다. 그런 다음 유전적 접근 방식을 사용하여 조인 플랜을 개발합니다. 위에서 보았듯이 각 후보 조인 플랜은 기본 릴레이션을 조인하는 순서로 표현됩니다. 초기 단계에서 GEQO 코드는 단순히 가능한 조인 순서 몇 개를 무작위로 생성합니다. 고려하는 각 조인 순서에 대해 표준 플래너 코드를 호출하여 그 조인 순서로 쿼리를 수행하는 비용을 추정합니다. (조인 순서의 각 단계에서 가능한 세 가지 조인 전략을 모두 고려하며, 처음에 결정한 모든 릴레이션 스캔 플랜을 사용할 수 있습니다. 추정 비용은 이러한 가능성 중 가장 저렴한 것입니다.) 추정 비용이 낮은 조인 순서는 비용이 높은 순서보다 "더 적합한" 것으로 간주합니다. 유전 알고리즘은 적합도가 가장 낮은 후보들을 버립니다. 그런 다음 더 적합한 후보들의 유전자를 결합하여, 즉 비용이 낮은 것으로 알려진 조인 순서에서 무작위로 선택한 부분들을 사용하여 고려할 새 순서를 만드는 방식으로 새 후보를 생성합니다. 이 과정은 미리 설정된 수의 조인 순서를 고려할 때까지 반복됩니다. 그런 다음 탐색 중 어느 시점에서든 발견된 최선의 순서를 사용하여 완성된 플랜을 생성합니다.</p>
+<p>이 과정은 초기 집단 선택과 이후 최선의 후보에 대한 "돌연변이" 모두에서 무작위 선택이 이루어지므로 본질적으로 비결정적입니다. 선택된 플랜이 뜻밖에 바뀌는 것을 피하기 위해, GEQO 알고리즘은 실행될 때마다 현재 <a href="runtime-config-query.html#GUC-GEQO-SEED">geqo_seed</a> 매개변수 설정으로 난수 생성기를 다시 시작합니다. <code>geqo_seed</code>와 다른 GEQO 매개변수를 고정해 두는 한, 주어진 쿼리(그리고 통계와 같은 다른 플래너 입력)에 대해 같은 플랜이 생성됩니다. 다른 탐색 경로를 실험하려면 <code>geqo_seed</code>를 변경해 보세요.</p>
+<h2 id="GEQO-FUTURE">61.3.2. PostgreSQL GEQO의 향후 구현 과제<a class="anchor" href="#GEQO-FUTURE" aria-label="이 절의 링크">#</a></h2>
+<p>유전 알고리즘 매개변수 설정을 개선하려면 아직 작업이 필요합니다. <code>src/backend/optimizer/geqo/geqo_main.c</code> 파일의 <code>gimme_pool_size</code>와 <code>gimme_number_generations</code> 루틴에서, 상충하는 두 가지 요구를 충족하는 매개변수 설정의 절충점을 찾아야 합니다.</p>
+<ul>
+<li>
+<p>쿼리 플랜의 최적성</p>
+</li>
+<li>
+<p>계산 시간</p>
+</li>
+</ul>
+<p>현재 구현에서는 표준 플래너의 조인 선택 및 비용 추정 코드를 처음부터 실행하여 각 후보 조인 순서의 적합도를 추정합니다. 서로 다른 후보가 비슷한 조인 하위 순서를 사용하는 만큼 많은 작업이 반복됩니다. 하위 조인의 비용 추정값을 유지하면 이 과정을 훨씬 빠르게 할 수 있습니다. 문제는 그 상태를 유지하는 데 불합리하게 많은 메모리를 쓰지 않도록 하는 것입니다.</p>
+<p>더 근본적인 수준에서는, TSP용으로 설계된 GA 알고리즘으로 쿼리 최적화를 푸는 것이 적절한지 분명하지 않습니다. TSP의 경우 임의의 부분 문자열(부분 순회)과 관련된 비용은 순회의 나머지 부분과 독립적이지만, 쿼리 최적화에서는 확실히 그렇지 않습니다. 따라서 간선 재조합 교차가 가장 효과적인 돌연변이 절차인지는 의문의 여지가 있습니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://www.postgresql.org/docs/19/geqo-pg-intro.html" rel="noopener">https://www.postgresql.org/docs/19/geqo-pg-intro.html</a><br>라이선스: PostgreSQL License (<a href="../postgresql/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#GEQO-PG-INTRO-GEN-POSSIBLE-PLANS">61.3.1. GEQO로 가능한 플랜 생성하기</a><a class="h2" href="#GEQO-FUTURE">61.3.2. PostgreSQL GEQO의 향후 구현 과제</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

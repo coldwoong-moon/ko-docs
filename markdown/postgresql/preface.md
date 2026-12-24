@@ -18,7 +18,7 @@ PostgreSQL에 관한 방대한 정보를 다루기 쉽도록 이 책은 여러 �
 
 -   [VI부](reference.md)에는 SQL 명령과 클라이언트 및 서버 프로그램에 관한 레퍼런스 정보가 있습니다. 이 부는 명령이나 프로그램별로 정렬된 구조화된 정보로 다른 부를 보완합니다.
 
--   [VII부](https://www.postgresql.org/docs/19/internals.html)에는 PostgreSQL 개발자에게 유용할 수 있는 여러 가지 정보가 있습니다.
+-   [VII부](internals.md)에는 PostgreSQL 개발자에게 유용할 수 있는 여러 가지 정보가 있습니다.
 
 **목차**
 

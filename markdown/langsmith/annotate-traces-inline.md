@@ -6,7 +6,7 @@ LangSmith에서는 애플리케이션 안에서 트레이스에 직접 피드백
 트레이스에는 인라인으로 주석을 달거나, 실행을 하나씩 자세히 살펴보고 피드백을 기록할 수 있는 주석 대기열로 트레이스를 보내 주석을 달 수 있습니다.
 피드백 태그는 [워크스페이스](administration-overview.md#workspaces)와 연결됩니다.
 
-대신 [LangSmith Engine](https://docs.langchain.com/langsmith/engine)에 트레이스 검토를 요청하려면 트레이스 보기에서 **Flag for Engine**을 클릭하세요. 자세한 내용은 [Engine에 트레이스 표시하기](https://docs.langchain.com/langsmith/engine-recommendations#flag-a-trace-for-engine)를 참고하세요.
+대신 [LangSmith Engine](engine.md)에 트레이스 검토를 요청하려면 트레이스 보기에서 **Flag for Engine**을 클릭하세요. 자세한 내용은 [Engine에 트레이스 표시하기](engine-recommendations.md#flag-a-trace-for-engine)를 참고하세요.
 
 !!! note
 

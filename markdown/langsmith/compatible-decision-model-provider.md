@@ -9,7 +9,7 @@ OpenRouter나 셀프 호스팅 모델처럼 OpenAI Decisions API 또는 TypeSafe
 - **OpenAI-Decisions 호환 엔드포인트**: 서버가 제공하는 모든 모델 이름으로 [OpenAI Decisions API](https://developers.openai.com/api/docs/guides/decisions)를 구현하는 모든 서버를 호출합니다.
 - **TypeSafe 호환 엔드포인트**: [TypeSafe System One API](https://docs.typesafe.ai)를 구현하는 모든 서버를 호출합니다.
 
-호환 엔드포인트는 [결정 모델 평가자](decision-model-evaluator.md)에서 사용할 수 있습니다. LLM Gateway에서 [사용자 지정 모델 설정](https://docs.langchain.com/langsmith/llm-gateway-model-configurations)으로 TypeSafe 호환 엔드포인트를 호출할 수도 있습니다. OpenAI의 `gpt-6-luna`나 TypeSafe의 Jev를 직접 사용할 때는 호환 엔드포인트가 필요하지 않습니다. OpenAI API를 구현하는 채팅 모델은 [OpenAI 호환 모델 제공자/프록시에 연결하기](custom-openai-compliant-model.md)를 참고하세요.
+호환 엔드포인트는 [결정 모델 평가자](decision-model-evaluator.md)에서 사용할 수 있습니다. LLM Gateway에서 [사용자 지정 모델 설정](llm-gateway-model-configurations.md)으로 TypeSafe 호환 엔드포인트를 호출할 수도 있습니다. OpenAI의 `gpt-6-luna`나 TypeSafe의 Jev를 직접 사용할 때는 호환 엔드포인트가 필요하지 않습니다. OpenAI API를 구현하는 채팅 모델은 [OpenAI 호환 모델 제공자/프록시에 연결하기](custom-openai-compliant-model.md)를 참고하세요.
 
 ## 설정
 
@@ -28,11 +28,11 @@ OpenRouter나 셀프 호스팅 모델처럼 OpenAI Decisions API 또는 TypeSafe
 
 ## 평가자에서 엔드포인트 사용하기
 
-호환 엔드포인트는 평가자에 직접 설정합니다. TypeSafe 호환 엔드포인트는 [모델 설정](https://docs.langchain.com/langsmith/model-configurations)으로 저장해 다른 평가자에서 재사용할 수도 있습니다. OpenAI-Decisions 호환 엔드포인트는 모델 설정으로 저장할 수 없으므로 **Save as preset**이 표시되지 않습니다.
+호환 엔드포인트는 평가자에 직접 설정합니다. TypeSafe 호환 엔드포인트는 [모델 설정](model-configurations.md)으로 저장해 다른 평가자에서 재사용할 수도 있습니다. OpenAI-Decisions 호환 엔드포인트는 모델 설정으로 저장할 수 없으므로 **Save as preset**이 표시되지 않습니다.
 
 평가자에서 호환 엔드포인트를 사용하려면 다음을 수행합니다.
 
-1. 서버의 API 키를 워크스페이스 비밀로 추가합니다. [워크스페이스 비밀 페이지를 열고](https://docs.langchain.com/langsmith/workspace-secrets#open-the-secrets-page) **+ Secret**을 클릭한 다음, **Custom**을 선택해 직접 비밀 이름을 입력합니다. 기본 이름을 사용하려면 대신 **OpenAI** 또는 **TypeSafe**를 선택합니다.
+1. 서버의 API 키를 워크스페이스 비밀로 추가합니다. [워크스페이스 비밀 페이지를 열고](workspace-secrets.md#open-the-secrets-page) **+ Secret**을 클릭한 다음, **Custom**을 선택해 직접 비밀 이름을 입력합니다. 기본 이름을 사용하려면 대신 **OpenAI** 또는 **TypeSafe**를 선택합니다.
 1. 평가자의 **Prompt & Model** 아래에서 **Model Configuration**을 엽니다.
 1. **Provider**에서 **OpenAI Decisions Compatible Endpoint** 또는 **TypeSafe Compatible Endpoint**를 선택합니다. 둘 다 **Other** 아래에 있습니다.
 1. **Model**, **API Key Name**, **Base URL**을 입력합니다.
@@ -67,5 +67,5 @@ LangSmith가 Base URL에 `/v1/systemone`을 덧붙이므로 포함하지 마세�
 ## 함께 보기
 
 - [결정 모델 평가자 정의하기](decision-model-evaluator.md): 결정 모델을 사용하는 평가자를 설정합니다.
-- [LLM Gateway의 결정 모델](https://docs.langchain.com/langsmith/llm-gateway-decision-models): 자체 애플리케이션에서 LLM Gateway를 통해 결정 모델을 호출합니다.
-- [모델 설정](https://docs.langchain.com/langsmith/model-configurations): 워크스페이스에 저장된 모델 설정을 관리합니다.
+- [LLM Gateway의 결정 모델](llm-gateway-decision-models.md): 자체 애플리케이션에서 LLM Gateway를 통해 결정 모델을 호출합니다.
+- [모델 설정](model-configurations.md): 워크스페이스에 저장된 모델 설정을 관리합니다.

@@ -25,7 +25,7 @@ Insights는 에이전트의 트레이스를 지속적으로 카테고리와 하�
 
 ## 사전 준비
 
-- Insights용 모델 접근 권한: Insights가 사용하는 각 모델 제공자의 API 키가 워크스페이스에 저장되어 있어야 합니다. 키를 확인하거나 추가하려면 인사이트를 만들 때 **Configure**를 클릭하거나 기존 인사이트에서 **Edit**을 클릭한 다음, [모델 선택하기](#select-models) 절에서 **API keys**를 클릭합니다. 워크스페이스 전체의 모델 설정은 [모델 설정](https://docs.langchain.com/langsmith/model-configurations)을 참고하세요.
+- Insights용 모델 접근 권한: Insights가 사용하는 각 모델 제공자의 API 키가 워크스페이스에 저장되어 있어야 합니다. 키를 확인하거나 추가하려면 인사이트를 만들 때 **Configure**를 클릭하거나 기존 인사이트에서 **Edit**을 클릭한 다음, [모델 선택하기](#select-models) 절에서 **API keys**를 클릭합니다. 워크스페이스 전체의 모델 설정은 [모델 설정](model-configurations.md)을 참고하세요.
 - 에이전트 환경을 볼 수 있는 [권한](https://docs.langchain.com/langsmith/organization-workspace-operations#projects). 접근 정책이 환경에서 볼 수 있는 트레이스를 제한하면 Insights는 그 환경의 인사이트를 표시하지 않습니다.
 - 인사이트를 만들고 카테고리를 새로 고치는 `rules:create` 권한, 편집하는 `rules:update` 권한, 삭제하는 `rules:delete` 권한.
 
@@ -35,7 +35,7 @@ Insights는 에이전트의 트레이스를 지속적으로 카테고리와 하�
 
     인사이트를 만들려면 다음과 같이 합니다.
 
-    1. [에이전트 전환기](https://docs.langchain.com/langsmith/navigate-agents)에서 에이전트를 선택하고 왼쪽 메뉴에서 **Insights**를 클릭합니다.
+    1. [에이전트 전환기](navigate-agents.md)에서 에이전트를 선택하고 왼쪽 메뉴에서 **Insights**를 클릭합니다.
     1. Insights에 이미 인사이트가 나열되어 있으면 **New insight**를 클릭합니다.
     1. **What do you want to know about your users?** 아래에 질문을 입력합니다. 예: "What do users ask for most?"
     1. (선택 사항) 첫 빌드 전에 설정을 바꾸려면 **Configure**를 클릭합니다. [인사이트 설정하기](#configure-an-insight)를 참고하세요.
@@ -154,7 +154,7 @@ Insights는 두 가지 모델을 사용합니다.
 
 워크스페이스의 기본 Insights 모델을 사용하려면 **Recommended**를, 각 모델을 직접 고르려면 **Custom**을 선택합니다.
 
-기본값을 보려면 **Settings** > **Workspace** > **Models** > **Feature Access**로 이동합니다. **Insights (Summarization)** 행과 **Insights (Thinking)** 행을 찾으세요. 행에 기본 모델이 없으면 Insights는 그 행에서 사용할 수 있는 첫 번째 모델을 사용합니다. 사용할 수 있는 모델이 없으면 Insights는 OpenAI 모델을 사용하며, 이 경우 워크스페이스에 OpenAI API 키가 필요합니다. 자세한 내용은 [Feature Access](https://docs.langchain.com/langsmith/model-configurations#feature-access)를 참고하세요.
+기본값을 보려면 **Settings** > **Workspace** > **Models** > **Feature Access**로 이동합니다. **Insights (Summarization)** 행과 **Insights (Thinking)** 행을 찾으세요. 행에 기본 모델이 없으면 Insights는 그 행에서 사용할 수 있는 첫 번째 모델을 사용합니다. 사용할 수 있는 모델이 없으면 Insights는 OpenAI 모델을 사용하며, 이 경우 워크스페이스에 OpenAI API 키가 필요합니다. 자세한 내용은 [Feature Access](model-configurations.md#feature-access)를 참고하세요.
 
 **API keys**를 클릭해 워크스페이스에 각 모델 제공자의 키가 있는지 확인하세요.
 
@@ -230,6 +230,6 @@ Insights는 분석하는 대화마다 모델을 호출하므로 비용은 다음
 
 - [셀프 호스팅 LangSmith에서 배치 Insights 보고서 생성하기](insights-batch-reports.md)
 - [LangSmith CLI로 인사이트 관리하기](langsmith-cli.md#manage-insights)
-- [Engine과 Insights의 차이](https://docs.langchain.com/langsmith/engine#how-engine-differs-from-insights)
-- [모델 접근 설정하기](https://docs.langchain.com/langsmith/model-configurations)
+- [Engine과 Insights의 차이](engine.md#how-engine-differs-from-insights)
+- [모델 접근 설정하기](model-configurations.md)
 - [스레드 수준 온라인 평가자 설정하기](online-evaluations-multi-turn.md)

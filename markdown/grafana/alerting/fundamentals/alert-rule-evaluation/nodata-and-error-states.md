@@ -15,13 +15,13 @@ Grafana 경보는 경보 규칙을 평가할 때의 일반적인 시나리오를
 
 !!! tip
 
-    **Error**, **No Data**, **오래된** 경보 시나리오를 처리하는 일반적인 예제와 실용적인 지침은 [연결 오류 처리하기](https://grafana.com/docs/grafana/latest/alerting/guides/connectivity-errors/)와 [누락된 데이터 처리하기](https://grafana.com/docs/grafana/latest/alerting/guides/missing-data/) 가이드를 참고하세요.
+    **Error**, **No Data**, **오래된** 경보 시나리오를 처리하는 일반적인 예제와 실용적인 지침은 [연결 오류 처리하기](../../guides/connectivity-errors.md)와 [누락된 데이터 처리하기](../../guides/missing-data.md) 가이드를 참고하세요.
 
 ## `Error` 상태 {#error-state}
 
 **Error** 상태는 경보 규칙이 하나 이상의 쿼리를 성공적으로 평가하지 못할 때 트리거됩니다.
 
-이는 평가 타임아웃(기본값: `30s`)이나 데이터 소스를 쿼리할 때의 반복된 실패(기본값: `3`)로 인해 발생할 수 있습니다. [`evaluation_timeout`](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#evaluation_timeout)과 [`max_attempts`](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#max_attempts) 옵션이 이러한 설정을 제어합니다.
+이는 평가 타임아웃(기본값: `30s`)이나 데이터 소스를 쿼리할 때의 반복된 실패(기본값: `3`)로 인해 발생할 수 있습니다. [`evaluation_timeout`](../../../setup-grafana/configure-grafana/index.md#evaluation_timeout)과 [`max_attempts`](../../../setup-grafana/configure-grafana/index.md#max_attempts) 옵션이 이러한 설정을 제어합니다.
 
 **Error** 상태는 [대기 기간](index.md#pending-period)을 따릅니다. 경보 인스턴스는 `Normal → Pending → Error`로 전환됩니다. **Pending** 상태를 건너뛰고 즉시 **Error**로 들어가려면 대기 기간을 `0`으로 설정합니다.
 
@@ -114,11 +114,11 @@ Grafana 경보는 경보 규칙을 평가할 때의 일반적인 시나리오를
 
 1. **Error** 경보로 인한 여러 알림을 줄이려면 `alertname=DatasourceError`로 관련된 모든 경보를 처리하는 [알림 정책](../notifications/notification-policies.md)을 정의하고, `datasource_uid` 레이블을 사용하여 같은 데이터 소스의 오류를 필터링하고 그룹화합니다.
 
-1. [평가 타임아웃](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#evaluation_timeout)(기본값: `30s`)이나 [재시도 메커니즘(`max_attempts`)](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#max_attempts) 설정을 변경합니다. 모든 경보 규칙의 성능에 영향을 줄 수 있고 타임아웃이 너무 길면 평가가 누락될 수 있으므로 최후의 수단으로 사용해야 합니다. Grafana Cloud의 경우 [Cloud Portal](https://grafana.com/docs/grafana-cloud/account-management/support/#grafana-cloud-support-options)에서 지원 티켓을 여세요.
+1. [평가 타임아웃](../../../setup-grafana/configure-grafana/index.md#evaluation_timeout)(기본값: `30s`)이나 [재시도 메커니즘(`max_attempts`)](../../../setup-grafana/configure-grafana/index.md#max_attempts) 설정을 변경합니다. 모든 경보 규칙의 성능에 영향을 줄 수 있고 타임아웃이 너무 길면 평가가 누락될 수 있으므로 최후의 수단으로 사용해야 합니다. Grafana Cloud의 경우 [Cloud Portal](https://grafana.com/docs/grafana-cloud/account-management/support/#grafana-cloud-support-options)에서 지원 티켓을 여세요.
 
     !!! tip
 
-        **Error**, **No Data**, **오래된** 경보 시나리오를 처리하는 일반적인 예제와 실용적인 지침은 [연결 오류 처리하기](https://grafana.com/docs/grafana/latest/alerting/guides/connectivity-errors/)와 [누락된 데이터 처리하기](https://grafana.com/docs/grafana/latest/alerting/guides/missing-data/) 가이드를 참고하세요.
+        **Error**, **No Data**, **오래된** 경보 시나리오를 처리하는 일반적인 예제와 실용적인 지침은 [연결 오류 처리하기](../../guides/connectivity-errors.md)와 [누락된 데이터 처리하기](../../guides/missing-data.md) 가이드를 참고하세요.
 
 ## 문제 해결을 위한 `grafana_state_reason` {#grafana_state_reason-for-troubleshooting}
 

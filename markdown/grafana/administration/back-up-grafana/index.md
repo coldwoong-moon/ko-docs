@@ -13,7 +13,7 @@ Grafana 설정 파일은 다음 디렉터리에 있습니다.
 - 기본 설정: `$WORKING_DIR/defaults.ini`(이 파일은 변경하지 마세요)
 - 사용자 지정 설정: `$WORKING_DIR/custom.ini`
 
-설정 파일의 위치에 대한 자세한 내용은 [설정 파일 위치](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#configuration-file-location)를 참고하세요.
+설정 파일의 위치에 대한 자세한 내용은 [설정 파일 위치](../../setup-grafana/configure-grafana/index.md#configuration-file-location)를 참고하세요.
 
 !!! note
 

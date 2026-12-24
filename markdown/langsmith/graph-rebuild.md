@@ -65,7 +65,7 @@ agent = graph_workflow.compile()
 
 !!! note
 
-    `ServerRuntime`은 [베타](https://docs.langchain.com/langsmith/release-stages) 단계이며 이후 릴리스에서 바뀔 수 있습니다.
+    `ServerRuntime`은 [베타](release-stages.md) 단계이며 이후 릴리스에서 바뀔 수 있습니다.
 
 #### 단순 팩토리
 

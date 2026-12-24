@@ -18,7 +18,7 @@ LLM 대신 직접 작성한 Python 또는 JavaScript 코드로 스레드에 점�
 
 !!! note
 
-    온라인 평가자는 기본적으로 트레이스 보존을 연장합니다. 에이전트 환경이 기본 보존을 사용한다면 [개별 평가자에 대해 제외](evaluators.md#manage-evaluator-trace-retention)할 수 있습니다. 다른 작업이 여전히 해당 트레이스를 연장할 수 있습니다. [조직이나 워크스페이스에 대해 확장 보존이 비활성화](https://docs.langchain.com/langsmith/data-purging-compliance#disable-extended-trace-retention)되어 있으면, 저장된 환경 기본값과 관계없이 새로운 보존 업그레이드 없이 평가가 계속됩니다.
+    온라인 평가자는 기본적으로 트레이스 보존을 연장합니다. 에이전트 환경이 기본 보존을 사용한다면 [개별 평가자에 대해 제외](evaluators.md#manage-evaluator-trace-retention)할 수 있습니다. 다른 작업이 여전히 해당 트레이스를 연장할 수 있습니다. [조직이나 워크스페이스에 대해 확장 보존이 비활성화](data-purging-compliance.md#disable-extended-trace-retention)되어 있으면, 저장된 환경 기본값과 관계없이 새로운 보존 업그레이드 없이 평가가 계속됩니다.
 
 ## 동작 방식
 
@@ -124,9 +124,9 @@ LLM 대신 직접 작성한 Python 또는 JavaScript 코드로 스레드에 점�
 
 !!! note
 
-    [LangSmith Cloud](https://docs.langchain.com/langsmith/cloud)에서 `trajectory` 변수는 GCP US, GCP EU, GCP APAC, AWS US 리전에서 사용할 수 있습니다.
+    [LangSmith Cloud](cloud.md)에서 `trajectory` 변수는 GCP US, GCP EU, GCP APAC, AWS US 리전에서 사용할 수 있습니다.
 
-    [BYOC](https://docs.langchain.com/langsmith/byoc)에서 `trajectory` 변수는 SmithDB에 트레이스를 저장하고 쿼리하는 데이터 플레인에서 사용할 수 있습니다.
+    [BYOC](byoc.md)에서 `trajectory` 변수는 SmithDB에 트레이스를 저장하고 쿼리하는 데이터 플레인에서 사용할 수 있습니다.
 
     [셀프 호스팅](self-hosted.md) 설치에서는 [쿼리를 SmithDB로 전환](https://docs.langchain.com/langsmith/self-host-smithdb-install#step-6-switch-queries-to-smithdb)한 뒤 LangSmith v0.17 이상에서 `trajectory` 변수를 지원합니다. [SmithDB 기능 제공 현황](self-host-smithdb-features.md)을 참고하세요.
 

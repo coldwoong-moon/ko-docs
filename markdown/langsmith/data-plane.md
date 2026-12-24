@@ -63,7 +63,7 @@ LangSmith Cloud에서 [Dedicated 배포](cloud-platform-features.md#scaling)는 
 
 !!! info
 
-    [Cloud](https://docs.langchain.com/langsmith/cloud)(외부에서 관리하는 MongoDB 인스턴스 사용)와 [독립 실행형](deploy-standalone-server.md) 배포에서 사용할 수 있습니다.
+    [Cloud](cloud.md)(외부에서 관리하는 MongoDB 인스턴스 사용)와 [독립 실행형](deploy-standalone-server.md) 배포에서 사용할 수 있습니다.
 
 체크포인트 저장을 위한 대체 백엔드로 MongoDB를 사용할 수 있습니다. 구성하면 MongoDB는 체크포인트 데이터만 처리하며, 다른 모든 서버 리소스에는 여전히 PostgreSQL이 필요합니다.
 

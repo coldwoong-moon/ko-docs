@@ -66,12 +66,12 @@ Grafana v13.2부터 Tempo 데이터 소스는 Grafana OSS와 Enterprise에 모�
 
 이 동작을 조정하려면 다음과 같이 합니다.
 
-- **자동 업데이트 끄기:** [설정 파일](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/)에서 `preinstall_auto_update`를 `false`로 설정합니다.
+- **자동 업데이트 끄기:** [설정 파일](../../setup-grafana/configure-grafana/index.md)에서 `preinstall_auto_update`를 `false`로 설정합니다.
 - **수동으로 업데이트하기:** Grafana를 재시작하지 않고 언제든지 **Administration > Plugins** 페이지에서 업데이트합니다.
 
 독립형 플러그인에는 Grafana 12.3.0 이상이 필요합니다. Grafana 13.1 이하에 번들로 포함된 Tempo 데이터 소스는 이전처럼 계속 작동합니다. 이러한 버전은 외부화의 영향을 받지 않습니다.
 
-Grafana 12.3.x부터 13.1.x까지를 실행하는 사용자는 Grafana 13.2로 업그레이드하기 전에 최신 기능을 원하는 경우 플러그인 카탈로그에서 독립형 플러그인을 설치할 수 있습니다. 이러한 버전에서 독립형 플러그인을 사용하려면 [설정 파일](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/)에 다음을 추가합니다.
+Grafana 12.3.x부터 13.1.x까지를 실행하는 사용자는 Grafana 13.2로 업그레이드하기 전에 최신 기능을 원하는 경우 플러그인 카탈로그에서 독립형 플러그인을 설치할 수 있습니다. 이러한 버전에서 독립형 플러그인을 사용하려면 [설정 파일](../../setup-grafana/configure-grafana/index.md)에 다음을 추가합니다.
 
 ```ini
 [plugin.tempo]
@@ -119,10 +119,10 @@ gcx datasources tempo metrics -d <DATASOURCE_UID> '{ } | rate()' --since 1h
 - [트레이스 모범 사례](https://grafana.com/docs/tempo/latest/set-up-for-tracing/instrument-send/best-practices/): 효과적인 트레이싱 데이터를 위해 스팬, 어트리뷰트, 트레이스 구조를 계획하는 지침.
 - [TraceQL 쿼리 예제](query-editor/traceql-query-examples.md)
 - [TraceQL 쿼리 언어 참조](https://grafana.com/docs/tempo/latest/traceql/)
-    Tempo 데이터 소스에 문제가 발생하면 [Tempo 데이터 소스 문제 해결하기](https://grafana.com/docs/grafana/latest/datasources/tempo/troubleshooting/)를 참고하세요.
+    Tempo 데이터 소스에 문제가 발생하면 [Tempo 데이터 소스 문제 해결하기](troubleshooting/index.md)를 참고하세요.
 
 - [Tempo 설정하기](configure-tempo-data-source/index.md)
 - [트레이싱 데이터 쿼리하기](query-editor/index.md)
 - [서비스 그래프와 서비스 그래프 보기](service-graph.md)
 - [스팬 필터](span-filters.md)
-- [문제 해결](https://grafana.com/docs/grafana/latest/datasources/tempo/troubleshooting/)
+- [문제 해결](troubleshooting/index.md)

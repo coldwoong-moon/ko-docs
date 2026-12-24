@@ -10,7 +10,7 @@
 
 LangSmith는 두 가지 대기열 방식을 지원합니다.
 
-- [**단일 실행 주석 대기열**](#single-run-annotation-queues)은 실행이나 스레드 중 하나인 대기열 항목을 한 번에 하나씩 표시하고, 검토자가 설정된 루브릭 피드백을 제출하게 합니다. [LangSmith Engine이 오프라인 예제로 제안한](https://docs.langchain.com/langsmith/engine-recommendations#add-offline-examples) **실행** 항목의 경우, 단일 실행 대기열은 오프라인 평가용으로 저장하기 전에 검토할 [어서션](assertions.md)도 표시합니다.
+- [**단일 실행 주석 대기열**](#single-run-annotation-queues)은 실행이나 스레드 중 하나인 대기열 항목을 한 번에 하나씩 표시하고, 검토자가 설정된 루브릭 피드백을 제출하게 합니다. [LangSmith Engine이 오프라인 예제로 제안한](engine-recommendations.md#add-offline-examples) **실행** 항목의 경우, 단일 실행 대기열은 오프라인 평가용으로 저장하기 전에 검토할 [어서션](assertions.md)도 표시합니다.
 - [**쌍별 주석 대기열(PAQ)**](#pairwise-annotation-queues)은 두 실행을 나란히 표시하므로, 검토자가 정의된 루브릭 항목을 기준으로 어느 출력이 더 나은지(또는 동등한지) 빠르게 결정할 수 있습니다.
 
 !!! tip
@@ -229,7 +229,7 @@ LangSmith는 두 가지 대기열 방식을 지원합니다.
 
 대기열에 실행이나 스레드를 직접 추가해도 트레이스 보존은 바뀌지 않습니다. 다른 작업이 연장하지 않는 한 각 트레이스는 프로젝트에 설정된 보존을 유지합니다.
 
-자동화 규칙은 다르게 동작합니다. **Add to Annotation Queue** 작업에서는 **Extend Data Retention** 토글이 [기본적으로 켜져 있습니다](rules.md#configure-retention-for-rule-actions). 실행 규칙은 일치하는 각 실행이 포함된 전체 트레이스를 업그레이드하고, 스레드 규칙은 일치하는 스레드의 모든 트레이스를 업그레이드합니다. 조직이나 워크스페이스가 [확장 트레이스 보존을 비활성화](https://docs.langchain.com/langsmith/data-purging-compliance#disable-extended-trace-retention)하면 규칙은 트레이스를 업그레이드하지 않고 항목만 대기열에 추가합니다. 전체 보존 모델은 [데이터 보존 자동 업그레이드](usage-and-billing.md#data-retention-auto-upgrades)를 참고하세요.
+자동화 규칙은 다르게 동작합니다. **Add to Annotation Queue** 작업에서는 **Extend Data Retention** 토글이 [기본적으로 켜져 있습니다](rules.md#configure-retention-for-rule-actions). 실행 규칙은 일치하는 각 실행이 포함된 전체 트레이스를 업그레이드하고, 스레드 규칙은 일치하는 스레드의 모든 트레이스를 업그레이드합니다. 조직이나 워크스페이스가 [확장 트레이스 보존을 비활성화](data-purging-compliance.md#disable-extended-trace-retention)하면 규칙은 트레이스를 업그레이드하지 않고 항목만 대기열에 추가합니다. 전체 보존 모델은 [데이터 보존 자동 업그레이드](usage-and-billing.md#data-retention-auto-upgrades)를 참고하세요.
 
 ### 단일 실행 대기열 검토하기
 
@@ -245,7 +245,7 @@ LangSmith는 두 가지 대기열 방식을 지원합니다.
 
         하위 실행은 궤적 대신 입력과 출력을 표시합니다. [SmithDB를 쿼리](self-host-smithdb-features.md)하지 않는 셀프 호스팅 설치처럼 궤적을 사용할 수 없는 실행도 마찬가지입니다. 이 보기는 각 중간 도구 호출을 한 행으로 접고, 출력 아래에 참조 출력과 첨부 파일을 나열합니다.
 
-        루브릭의 [**Feedback**](observability-concepts.md#feedback) 항목을 작성하거나 항목을 검토됨으로 표시하세요. 대기열에 [공유 검토자 메모](#collaborator-settings)가 켜져 있다면 **Reviewer Note**를 클릭해 메모를 추가하고 다른 검토자의 메모를 읽으세요. 데이터셋을 만들려면 **Add to Dataset**을 클릭해 실행을 예제로 저장하세요. [LangSmith Engine이 오프라인 예제로 제안한](https://docs.langchain.com/langsmith/engine-recommendations#add-offline-examples) 실행의 경우 검토 측면 패널에 제안된 [**어서션**](assertions.md)도 표시됩니다. 예제의 예상 출력으로 저장하기 전에 검토하고 편집하세요. 실행에 어서션이 생기면 가운데 창에는 실행의 입력이 표시되고 어서션이 참조 출력으로 표시됩니다.
+        루브릭의 [**Feedback**](observability-concepts.md#feedback) 항목을 작성하거나 항목을 검토됨으로 표시하세요. 대기열에 [공유 검토자 메모](#collaborator-settings)가 켜져 있다면 **Reviewer Note**를 클릭해 메모를 추가하고 다른 검토자의 메모를 읽으세요. 데이터셋을 만들려면 **Add to Dataset**을 클릭해 실행을 예제로 저장하세요. [LangSmith Engine이 오프라인 예제로 제안한](engine-recommendations.md#add-offline-examples) 실행의 경우 검토 측면 패널에 제안된 [**어서션**](assertions.md)도 표시됩니다. 예제의 예상 출력으로 저장하기 전에 검토하고 편집하세요. 실행에 어서션이 생기면 가운데 창에는 실행의 입력이 표시되고 어서션이 참조 출력으로 표시됩니다.
 
         두 보기 모두 읽기 전용입니다. 데이터셋에 추가하기 전에 실행의 입력과 출력을 편집하려면 대기열에서 [**Classic Trace View**](#data-formatting)를 켜세요.
 

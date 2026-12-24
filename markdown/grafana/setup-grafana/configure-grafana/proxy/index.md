@@ -31,6 +31,6 @@ Grafana는 보안 SOCKS5 프록시를 통한 데이터 소스 연결 프록시�
 
 1. 데이터 소스를 설정하고 프록시를 통해 데이터 소스 연결을 보내도록 구성합니다.
 
-    프록시를 통해 연결을 보내도록 데이터 소스를 설정하려면 데이터 소스 json에 `enableSecureSocksProxy=true`를 지정해야 합니다. [API](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/data_source/)에서 지정하거나 [파일 기반 프로비저닝](../../../administration/provisioning/index.md#data-sources)을 사용할 수 있습니다.
+    프록시를 통해 연결을 보내도록 데이터 소스를 설정하려면 데이터 소스 json에 `enableSecureSocksProxy=true`를 지정해야 합니다. [API](../../../developer-resources/api-reference/http-api/api-legacy/data_source.md)에서 지정하거나 [파일 기반 프로비저닝](../../../administration/provisioning/index.md#data-sources)을 사용할 수 있습니다.
 
     또한 SOCKS5 인증을 사용하는 경우 데이터 소스의 `jsonData` 필드에 `secureSocksProxyUsername`을, `secureJsonData` 필드에 `secureSocksProxyPassword`를 추가하여 SOCKS5 사용자 이름과 비밀번호를 설정할 수 있습니다.

@@ -14,7 +14,7 @@ v0.18로 업그레이드하면 기존 추적 프로젝트가 에이전트와 환
 
 !!! tip
 
-    [Mission Control](https://docs.langchain.com/langsmith/self-hosted-mission-control)로 LangSmith를 설치하고 릴리스를 Helm으로 넘기지 않았거나, 기존 설치를 대상으로 [배포 권한](https://docs.langchain.com/langsmith/self-hosted-mission-control#turn-on-deploy-permissions)을 켠 [관리 모드](https://docs.langchain.com/langsmith/self-hosted-mission-control#manage-existing-langsmith)로 Mission Control을 실행한다면, 대신 콘솔의 **License & upgrades** 페이지에서 업그레이드하세요. 이 페이지는 한 번에 릴리스 계열 하나씩 업그레이드하고 단계 사이에 LangSmith가 정상인지 확인합니다. [LangSmith 업그레이드 및 라이선스 변경하기](https://docs.langchain.com/langsmith/self-hosted-mission-control#upgrade-langsmith-and-change-its-license)를 참고하세요.
+    [Mission Control](self-hosted-mission-control.md)로 LangSmith를 설치하고 릴리스를 Helm으로 넘기지 않았거나, 기존 설치를 대상으로 [배포 권한](self-hosted-mission-control.md#turn-on-deploy-permissions)을 켠 [관리 모드](self-hosted-mission-control.md#manage-existing-langsmith)로 Mission Control을 실행한다면, 대신 콘솔의 **License & upgrades** 페이지에서 업그레이드하세요. 이 페이지는 한 번에 릴리스 계열 하나씩 업그레이드하고 단계 사이에 LangSmith가 정상인지 확인합니다. [LangSmith 업그레이드 및 라이선스 변경하기](self-hosted-mission-control.md#upgrade-langsmith-and-change-its-license)를 참고하세요.
 
 저장소를 추가하지 않았다면 다음 명령을 실행해 추가하세요.
 
@@ -122,7 +122,7 @@ langsmith-queue-d58cb64f7-87d68          1/1     Running     0          15h
 Sandboxes가 [별도의 클러스터](https://docs.langchain.com/langsmith/self-host-sandbox-separate-cluster)에서 실행되면 업그레이드마다 두 개의 Helm 릴리스, 즉 LangSmith 클러스터의 `langsmith`와 샌드박스 클러스터의 `langsmith-sandbox`가 관련됩니다. 둘 다 같은 LangSmith 릴리스로 유지하세요.
 
 - **순서**: `langsmith`를 먼저 업그레이드한 다음 며칠 안에 `langsmith-sandbox`를 업그레이드하세요. 런타임 업그레이드가 롤아웃되는 동안을 제외하고는 샌드박스 호스트를 컨트롤 플레인보다 새로운 릴리스로 실행하지 마세요. 어떤 버전의 릴리스 노트가 다른 순서를 제시하면 그 순서를 따르세요. 런타임이 72시간 넘게 뒤처지거나 30분 넘게 앞서 실행되면 LangSmith가 [UI에서 경고](https://docs.langchain.com/langsmith/self-host-sandbox-separate-cluster#watch-for-a-release-mismatch)합니다.
-- **버전**: appVersion이 `langsmith` 차트의 appVersion과 같은 `langsmith-sandbox` 차트 중 최신 버전을 사용하세요. 두 차트는 appVersion으로 짝을 이루며 차트 버전으로는 짝을 이루지 않습니다. [릴리스 정책](https://docs.langchain.com/langsmith/release-versions#pair-the-sandbox-runtime-chart)을 참고하세요.
+- **버전**: appVersion이 `langsmith` 차트의 appVersion과 같은 `langsmith-sandbox` 차트 중 최신 버전을 사용하세요. 두 차트는 appVersion으로 짝을 이루며 차트 버전으로는 짝을 이루지 않습니다. [릴리스 정책](release-versions.md#pair-the-sandbox-runtime-chart)을 참고하세요.
 - **고정**: 두 릴리스를 모두 정확한 차트 버전으로 고정하세요. 버전 범위는 절대 사용하지 마세요.
 
 `langsmith` 릴리스와 일치하는 런타임 차트 버전을 찾으려면 다음과 같이 하세요.
@@ -134,7 +134,7 @@ helm search repo langchain/langsmith-sandbox --versions --devel -o json \
   | jq -r --arg a "$APP" '[.[] | select(.name == "langchain/langsmith-sandbox" and .app_version == $a)][0].version // error("no langsmith-sandbox chart for appVersion \($a)")'
 ```
 
-호스트를 업그레이드할 때마다 호스트가 하나씩 다시 시작되며, 다시 시작할 때마다 해당 호스트에서 실행 중인 Sandboxes가 일시 중단됩니다. [롤링 업그레이드 이해하기](https://docs.langchain.com/langsmith/self-host-sandbox-operations#understand-a-rolling-upgrade)를 참고하세요.
+호스트를 업그레이드할 때마다 호스트가 하나씩 다시 시작되며, 다시 시작할 때마다 해당 호스트에서 실행 중인 Sandboxes가 일시 중단됩니다. [롤링 업그레이드 이해하기](self-host-sandbox-operations.md#understand-a-rolling-upgrade)를 참고하세요.
 
 ### Helm CLI로 업그레이드하기
 
@@ -217,7 +217,7 @@ helm upgrade langsmith-sandbox langchain/langsmith-sandbox \
 
 차트 v17에서 v18로 업그레이드하면 기존 추적 프로젝트가 에이전트와 환경으로 이전됩니다. 업그레이드하기 전에 [LangSmith v0.18에서 달라지는 점](self-host-agent-migration.md)을 읽으세요.
 
-- **역할 결정 순서**: v0.18에서는 사용자가 같은 범위에서 서로 다른 사용자 지정 역할을 부여하는 여러 그룹에 속할 때 [SCIM](https://docs.langchain.com/langsmith/user-management#set-up-scim-for-your-organization)과 [SSO Groups Sync](https://docs.langchain.com/langsmith/user-management#sso-groups-sync-alternative)가 사용자 지정 역할을 선택하는 방식이 바뀝니다. v0.18 이전에는 SCIM이 가장 최근에 만든 그룹을 사용했고, SSO Groups Sync는 토큰 클레임의 그룹 순서를 사용했습니다. v0.18부터는 둘 다 역할 표시 이름의 알파벳순(A–Z)을 사용하며, 같으면 가장 낮은 역할 ID를 사용합니다. 업그레이드한 뒤에는 여러 사용자 지정 역할 그룹에 속한 사용자의 역할 할당이 다음 SCIM 동기화나 SSO 로그인 때 바뀔 수 있습니다. 업그레이드하기 전에 이러한 사용자에게 할당된 사용자 지정 역할 그룹을 검토하세요. 전체 우선순위 표는 [역할 우선순위](https://docs.langchain.com/langsmith/user-management#role-precedence)를 참고하세요.
+- **역할 결정 순서**: v0.18에서는 사용자가 같은 범위에서 서로 다른 사용자 지정 역할을 부여하는 여러 그룹에 속할 때 [SCIM](user-management.md#set-up-scim-for-your-organization)과 [SSO Groups Sync](user-management.md#sso-groups-sync-alternative)가 사용자 지정 역할을 선택하는 방식이 바뀝니다. v0.18 이전에는 SCIM이 가장 최근에 만든 그룹을 사용했고, SSO Groups Sync는 토큰 클레임의 그룹 순서를 사용했습니다. v0.18부터는 둘 다 역할 표시 이름의 알파벳순(A–Z)을 사용하며, 같으면 가장 낮은 역할 ID를 사용합니다. 업그레이드한 뒤에는 여러 사용자 지정 역할 그룹에 속한 사용자의 역할 할당이 다음 SCIM 동기화나 SSO 로그인 때 바뀔 수 있습니다. 업그레이드하기 전에 이러한 사용자에게 할당된 사용자 지정 역할 그룹을 검토하세요. 전체 우선순위 표는 [역할 우선순위](user-management.md#role-precedence)를 참고하세요.
 
 ## v16에서 v17로 업그레이드하기 {#upgrade-from-v16-to-v17}
 

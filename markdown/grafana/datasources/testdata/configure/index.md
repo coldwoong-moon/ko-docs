@@ -73,7 +73,7 @@ resource "grafana_data_source" "testdata" {
 
 TestData 데이터 소스를 설정한 후 다음을 수행할 수 있습니다.
 
-- 사용할 수 있는 33개 시나리오로 [쿼리를 작성](https://grafana.com/docs/grafana/latest/datasources/testdata/query-editor/)하여 시뮬레이션된 데이터를 생성합니다.
+- 사용할 수 있는 33개 시나리오로 [쿼리를 작성](../query-editor/index.md)하여 시뮬레이션된 데이터를 생성합니다.
 - [템플릿 변수를 사용](../template-variables/index.md)하여 재사용할 수 있는 동적 대시보드를 만듭니다.
 - [경보를 설정](../alerting/index.md)하여 시뮬레이션된 데이터로 경보 규칙의 프로토타입을 만들고 테스트합니다.
 - 데이터 소스에 문제가 발생하면 [문제를 해결](../troubleshooting/index.md)합니다.

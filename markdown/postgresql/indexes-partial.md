@@ -127,4 +127,4 @@ CREATE INDEX mytable_cat_data ON mytable (category, data);
 
 테이블이 정말로 단일 인덱스가 나쁜 생각일 만큼 크다면, 대신 파티셔닝 사용을 검토해야 합니다([5.13절](ddl-partitioning.md) 참고). 그 메커니즘에서는 시스템이 테이블과 인덱스가 겹치지 않는다는 것을 이해하므로 훨씬 더 나은 성능을 얻을 수 있습니다.
 
-부분 인덱스에 관한 자세한 정보는 [[ston89b]](https://www.postgresql.org/docs/19/biblio.html#STON89B), [[olson93]](https://www.postgresql.org/docs/19/biblio.html#OLSON93), [[seshadri95]](https://www.postgresql.org/docs/19/biblio.html#SESHADRI95)에서 찾을 수 있습니다.
+부분 인덱스에 관한 자세한 정보는 [[ston89b]](biblio.md#STON89B), [[olson93]](biblio.md#OLSON93), [[seshadri95]](biblio.md#SESHADRI95)에서 찾을 수 있습니다.

@@ -8,7 +8,7 @@
 
     셀프 호스팅 LangSmith는 LangChain의 가장 크고 보안에 가장 민감한 고객을 위해 설계된 Enterprise 요금제의 추가 기능입니다. 자세한 내용은 [요금](https://www.langchain.com/pricing)을 참고하세요. 자체 환경에서 LangSmith를 시험해 볼 라이선스 키가 필요하면 [영업팀에 문의](https://www.langchain.com/contact-sales)하세요.
 
-셀프 호스팅 LangSmith는 트레이스 데이터와 운영 데이터가 자체 환경에 머물도록 LangSmith 플랫폼을 자체 인프라에서 실행합니다. LangChain이 제공하는 것과 사용자가 책임지는 것은 [셀프 호스팅 공동 책임 모델](self-hosted-shared-responsibility.md)을 참고하세요. 기본 설치에는 [관측 가능성](observability.md), [평가](evaluation.md), [프롬프트 엔지니어링](prompt-context-hub.md#prompts), [Insights](insights.md), [Engine chat](https://docs.langchain.com/langsmith/ask-engine)이 포함됩니다. 사용 사례에 필요하면 [Sandboxes](sandboxes.md), [Engine 추천과 수정](https://docs.langchain.com/langsmith/engine), [Fleet](https://docs.langchain.com/langsmith/fleet/index), [LLM Gateway](https://docs.langchain.com/langsmith/llm-gateway), [Agent Server 호스팅](deploy-to-self-hosted-overview.md)을 추가할 수 있습니다.
+셀프 호스팅 LangSmith는 트레이스 데이터와 운영 데이터가 자체 환경에 머물도록 LangSmith 플랫폼을 자체 인프라에서 실행합니다. LangChain이 제공하는 것과 사용자가 책임지는 것은 [셀프 호스팅 공동 책임 모델](self-hosted-shared-responsibility.md)을 참고하세요. 기본 설치에는 [관측 가능성](observability.md), [평가](evaluation.md), [프롬프트 엔지니어링](prompt-context-hub.md#prompts), [Insights](insights.md), [Engine chat](https://docs.langchain.com/langsmith/ask-engine)이 포함됩니다. 사용 사례에 필요하면 [Sandboxes](sandboxes.md), [Engine 추천과 수정](engine.md), [Fleet](fleet/index.md), [LLM Gateway](llm-gateway.md), [Agent Server 호스팅](deploy-to-self-hosted-overview.md)을 추가할 수 있습니다.
 
 ## 기능
 
@@ -18,10 +18,10 @@
 | [Insights](insights.md)와 [Engine chat](https://docs.langchain.com/langsmith/ask-engine)(이전 이름은 LangSmith Chat과 Polly) | Helm 차트 버전 0.15.1 이상에서 기본으로 활성화됨 | 기능마다 암호화 키 하나와 모델 접근 권한. [Insights와 Engine chat 구성하기](self-host-insights-chat.md)를 참고하세요. |
 | [Sandboxes](https://docs.langchain.com/langsmith/enable-self-hosted-sandboxes) | 선택 사항 | EKS, GKE 또는 AKS의 KVM 지원 노드와 JuiceFS 스토리지. |
 | [Engine 추천과 수정](engine-self-hosted.md) | 선택 사항 | Sandboxes, Engine 사용 권한이 있는 라이선스, Helm 차트 버전 0.16.0 이상. 에어갭 설치에는 Helm 차트 버전 0.17.0 이상이 필요합니다. |
-| [Fleet](https://docs.langchain.com/langsmith/enable-self-hosted-fleet) | 선택 사항 | 클러스터의 Fleet 서비스. Agent Server 호스팅은 필요하지 않습니다. |
+| [Fleet](enable-self-hosted-fleet.md) | 선택 사항 | 클러스터의 Fleet 서비스. Agent Server 호스팅은 필요하지 않습니다. |
 | [LLM Gateway](llm-gateway-self-hosted.md) | 선택 사항(베타) | Helm 차트 버전 0.17.1 이상. `agent-gateway` 서비스가 PostgreSQL, Redis, 다른 LangSmith 파드에 접근할 수 있어야 합니다. |
 | [Agent Server 호스팅](enable-self-hosted-agent-server.md) | 선택 사항 | KEDA, 인그레스, 그리고 컨트롤 플레인과 데이터 플레인. 컨트롤 플레인 없이 Agent Server를 실행하려면 [독립형 서버](deploy-standalone-server.md)를 참고하세요. |
-| [LangSmith Managed Agents](https://docs.langchain.com/langsmith/python/managed-agents-deploy#select-a-self-hosted-instance) | LangSmith v0.18 이상에서 선택 사항 | Agent Server 호스팅과 에이전트 이미지용 컨테이너 레지스트리. 연결, 샌드박스, 일정, Slack 앱에는 해당 서비스도 활성화해야 합니다. LangSmith Managed Agents CLI와 SDK v0.11 이상을 사용하세요. |
+| [LangSmith Managed Agents](managed-agents-deploy.md#select-a-self-hosted-instance) | LangSmith v0.18 이상에서 선택 사항 | Agent Server 호스팅과 에이전트 이미지용 컨테이너 레지스트리. 연결, 샌드박스, 일정, Slack 앱에는 해당 서비스도 활성화해야 합니다. LangSmith Managed Agents CLI와 SDK v0.11 이상을 사용하세요. |
 
 <a id="langsmith"></a>
 
@@ -76,7 +76,7 @@ LangSmith UI에 접속하고 API 요청을 보내려면 [LangSmith 프런트엔�
 
     시작하기 전에 [셀프 호스팅 의존성의 최소 버전](self-host-dependency-versions.md)을 검토하세요. 클러스터, 데이터 저장소, Helm 릴리스를 함께 프로비저닝하려면 Helm 전용 가이드 대신 [Terraform으로 배포하기](self-host-terraform.md)를 사용하세요.
 
-    Helm 값을 직접 편집하는 대신 안내형 콘솔로 설치하려면 [Mission Control](https://docs.langchain.com/langsmith/self-hosted-mission-control#install-langsmith-with-the-guided-install)을 사용하세요. 안내형 설치에는 자체 버전 요구 사항과 스토리지 요구 사항이 있으므로 시작하기 전에 확인하세요.
+    Helm 값을 직접 편집하는 대신 안내형 콘솔로 설치하려면 [Mission Control](self-hosted-mission-control.md#install-langsmith-with-the-guided-install)을 사용하세요. 안내형 설치에는 자체 버전 요구 사항과 스토리지 요구 사항이 있으므로 시작하기 전에 확인하세요.
 
 2. **(선택 사항) 기능 추가하기**
 

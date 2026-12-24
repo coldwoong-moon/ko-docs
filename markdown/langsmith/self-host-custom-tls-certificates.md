@@ -19,7 +19,7 @@
 
 1. 데이터베이스와 외부 서비스의 TLS에 필요한 모든 CA가 들어 있는 파일을 만듭니다. 배포가 프록시 없이 `beacon.langchain.com`과 직접 통신한다면 신뢰할 수 있는 공용 CA를 반드시 포함하세요. 이 파일에서 모든 인증서는 사이에 빈 줄을 두고 이어 붙여야 합니다.
 
-    공용 루트를 포함해 데이터베이스의 인증서 체인이 이어지는 모든 루트를 포함하세요. 이 번들을 마운트하면 데이터베이스 마이그레이션 작업은 시스템 CA 저장소가 아니라 이 파일만 신뢰하므로, 공용 루트가 빠지면 애플리케이션이 계속 실행되더라도 업그레이드가 실패합니다. [LangSmith 관리형 ClickHouse](https://docs.langchain.com/langsmith/langsmith-managed-clickhouse#tls-certificates)를 사용한다면 ISRG Root X1을 추가하세요.
+    공용 루트를 포함해 데이터베이스의 인증서 체인이 이어지는 모든 루트를 포함하세요. 이 번들을 마운트하면 데이터베이스 마이그레이션 작업은 시스템 CA 저장소가 아니라 이 파일만 신뢰하므로, 공용 루트가 빠지면 애플리케이션이 계속 실행되더라도 업그레이드가 실패합니다. [LangSmith 관리형 ClickHouse](langsmith-managed-clickhouse.md#tls-certificates)를 사용한다면 ISRG Root X1을 추가하세요.
 
     ```
     -----BEGIN CERTIFICATE-----

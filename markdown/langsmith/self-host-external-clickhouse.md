@@ -8,7 +8,7 @@ LangSmith는 ClickHouse를 트레이스와 피드백의 기본 데이터 저장�
 
 하지만 관리와 확장을 더 쉽게 하기 위해 외부 ClickHouse 데이터베이스를 사용하도록 LangSmith를 구성할 수 있습니다. 외부 ClickHouse 데이터베이스를 구성하면 데이터베이스의 백업, 확장, 기타 운영 작업을 관리할 수 있습니다. ClickHouse는 아직 Azure, AWS, Google Cloud의 네이티브 서비스가 아니지만, 다음과 같은 방법으로 외부 ClickHouse 데이터베이스와 함께 LangSmith를 실행할 수 있습니다.
 
-* [LangSmith 관리형 ClickHouse](https://docs.langchain.com/langsmith/langsmith-managed-clickhouse)
+* [LangSmith 관리형 ClickHouse](langsmith-managed-clickhouse.md)
 
 * 직접 또는 클라우드 제공자의 마켓플레이스를 통해 [ClickHouse Cloud](https://clickhouse.cloud/) 프로비저닝하기:
 
@@ -86,7 +86,7 @@ HA를 위해 다중 노드 ClickHouse 클러스터를 사용하려면 추가 필
 
     LangSmith가 관리하는 ClickHouse 설치는 자동으로 클러스터를 구성하고 컴퓨팅과 스토리지를 분리하는 SharedMerge 엔진을 사용합니다.
 
-자세한 내용은 [관리형 ClickHouse](https://docs.langchain.com/langsmith/langsmith-managed-clickhouse) 페이지를 참고하세요.
+자세한 내용은 [관리형 ClickHouse](langsmith-managed-clickhouse.md) 페이지를 참고하세요.
 
 ## 매개변수
 
@@ -151,7 +151,7 @@ ClickHouse 연결에 TLS를 활성화하려면 다음과 같이 하세요.
 
     ClickHouse 서버가 내부 또는 비공개 CA를 사용할 때만 사용자 지정 CA를 마운트하세요. 공개적으로 신뢰받는 CA에는 이 구성이 필요하지 않습니다.
 
-    `config.customCa`를 설정하면 그 번들이 ClickHouse 마이그레이션 작업의 유일한 신뢰 저장소가 됩니다. 이 작업은 `SSL_CERT_FILE`을 읽고 시스템 CA 저장소를 무시하는 `curl`로 ClickHouse를 확인합니다. 백엔드 파드는 둘 다 신뢰하는 Python을 사용합니다. 따라서 번들에 루트가 하나라도 빠지면 애플리케이션은 동작하지만 모든 업그레이드가 추가 설명 없이 `Timeout reached. ClickHouse is not ready.`로 실패할 수 있습니다. 내부 루트뿐 아니라 ClickHouse 서버의 인증서 체인이 이어지는 모든 루트를 포함하세요. LangSmith 관리형 ClickHouse에서는 ISRG Root X1이 여기에 해당합니다([TLS 인증서](https://docs.langchain.com/langsmith/langsmith-managed-clickhouse#tls-certificates) 참고).
+    `config.customCa`를 설정하면 그 번들이 ClickHouse 마이그레이션 작업의 유일한 신뢰 저장소가 됩니다. 이 작업은 `SSL_CERT_FILE`을 읽고 시스템 CA 저장소를 무시하는 `curl`로 ClickHouse를 확인합니다. 백엔드 파드는 둘 다 신뢰하는 Python을 사용합니다. 따라서 번들에 루트가 하나라도 빠지면 애플리케이션은 동작하지만 모든 업그레이드가 추가 설명 없이 `Timeout reached. ClickHouse is not ready.`로 실패할 수 있습니다. 내부 루트뿐 아니라 ClickHouse 서버의 인증서 체인이 이어지는 모든 루트를 포함하세요. LangSmith 관리형 ClickHouse에서는 ISRG Root X1이 여기에 해당합니다([TLS 인증서](langsmith-managed-clickhouse.md#tls-certificates) 참고).
 
 === "Helm (server TLS)"
 

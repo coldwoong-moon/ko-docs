@@ -18,7 +18,7 @@
 
 처음 두 경우에는 새 어노테이션을 만들고, 마지막 경우에는 데이터 소스의 기존 어노테이션을 쿼리합니다. 내장 어노테이션 쿼리도 이를 지원합니다.
 
-이 페이지에서는 첫 번째와 세 번째 옵션을 설명합니다. HTTP API 사용에 대한 내용은 [어노테이션 API](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/annotations/)를 참고하세요.
+이 페이지에서는 첫 번째와 세 번째 옵션을 설명합니다. HTTP API 사용에 대한 내용은 [어노테이션 API](../../../../developer-resources/api-reference/http-api/api-legacy/annotations.md)를 참고하세요.
 
 어노테이션은 다음 시각화 유형에서 지원됩니다.
 
@@ -184,7 +184,7 @@ Grafana는 모든 대시보드에 있는 [내장 어노테이션 쿼리](#built-
 
     Loki, Mimir, Tempo 또는 Pyroscope 데이터 소스를 사용하는 쿼리를 선택하면 **Saved queries** 대화 상자에 **Drilldown** 버튼이 표시됩니다.
     버튼을 클릭하면 쿼리의 맥락을 유지하면서 관련 Drilldown 앱이 열립니다.
-    이러한 앱에 대한 자세한 내용은 [Drilldown 문서](https://grafana.com/docs/grafana/latest/visualizations/simplified-exploration/)에서 알아보세요.
+    이러한 앱에 대한 자세한 내용은 [Drilldown 문서](../../../simplified-exploration/index.md)에서 알아보세요.
 
 #### 역할, 권한, RBAC
 
@@ -218,7 +218,7 @@ Grafana는 쿼리를 대시보드에 삽입하기 전에 선택 사항을 쿼리
 #### 저장된 쿼리를 코드로 관리하기
 
 Grafana Terraform 프로바이더로 저장된 쿼리를 코드로 관리할 수 있으며, 이를 통해 쿼리 라이브러리의 버전을 관리하고 여러 인스턴스에서 일관되게 유지할 수 있습니다.
-자세한 내용은 [Terraform을 사용하여 저장된 쿼리 관리하기](https://grafana.com/docs/grafana/latest/as-code/terraform/grafana-resources/manage-saved-queries/)를 참고하세요.
+자세한 내용은 [Terraform을 사용하여 저장된 쿼리 관리하기](../../../../as-code/terraform/grafana-resources/manage-saved-queries.md)를 참고하세요.
 
 #### 알려진 제한 사항
 

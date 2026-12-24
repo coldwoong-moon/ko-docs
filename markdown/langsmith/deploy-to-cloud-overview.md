@@ -4,7 +4,7 @@
 
 AWS, Azure, GCP에서 LangChain이 관리하는 Cloud 인프라에 LangSmith 에이전트를 배포합니다.
 
-[LangSmith Cloud](https://docs.langchain.com/langsmith/cloud)는 **에이전트 배포를 위한 관리형 플랫폼**입니다. LangChain이 AWS, Azure, GCP에서 [컨트롤 플레인](control-plane.md), [데이터 플레인](data-plane.md), [Agent Server](agent-server.md) 런타임, 지원 데이터베이스를 호스팅하고 운영합니다. 연결된 GitHub 저장소에 코드를 푸시하거나 `langgraph deploy` CLI를 실행하면 플랫폼이 빌드, 프로비저닝, 스케일링, 지속적인 운영을 처리합니다. 배포에는 [두 가지 유형](cloud-platform-features.md#deployment-types)이 있습니다.
+[LangSmith Cloud](cloud.md)는 **에이전트 배포를 위한 관리형 플랫폼**입니다. LangChain이 AWS, Azure, GCP에서 [컨트롤 플레인](control-plane.md), [데이터 플레인](data-plane.md), [Agent Server](agent-server.md) 런타임, 지원 데이터베이스를 호스팅하고 운영합니다. 연결된 GitHub 저장소에 코드를 푸시하거나 `langgraph deploy` CLI를 실행하면 플랫폼이 빌드, 프로비저닝, 스케일링, 지속적인 운영을 처리합니다. 배포에는 [두 가지 유형](cloud-platform-features.md#deployment-types)이 있습니다.
 
 - **Serverless**: 유휴 상태일 때 0으로 축소됩니다. 백그라운드 에이전트, 테스트, 지연 시간을 허용할 수 있는 프로덕션 워크로드에 적합합니다.
 - **Dedicated**: 계속 켜져 있으며 여러 레플리카로 오토스케일링됩니다. 지연 시간에 민감한 프로덕션 워크로드에 적합합니다.
@@ -25,7 +25,7 @@ AWS, Azure, GCP에서 LangChain이 관리하는 Cloud 인프라에 LangSmith 에
 
     몇 분 만에 첫 LangGraph 애플리케이션을 Cloud에 배포합니다.
 
-Agent Server를 직접 구축하지 않고 코드 우선 Deep Agent를 배포하려면, [베타](https://docs.langchain.com/langsmith/release-stages) 단계의 관리형 런타임을 제공하는 [LangSmith Managed Agents](https://docs.langchain.com/langsmith/python/managed-agents-overview)를 사용할 수 있습니다.
+Agent Server를 직접 구축하지 않고 코드 우선 Deep Agent를 배포하려면, [베타](release-stages.md) 단계의 관리형 런타임을 제공하는 [LangSmith Managed Agents](managed-agents-overview.md)를 사용할 수 있습니다.
 
 ## 다음 단계
 

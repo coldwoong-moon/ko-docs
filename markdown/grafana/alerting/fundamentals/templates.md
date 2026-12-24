@@ -64,7 +64,7 @@ CPU usage for Instance 1 has exceeded 80% (81.2345) for the last 5 minutes.
 
 경보에 대응하는 데 의미 있는 정보를 제공하는 어노테이션을 구현하세요. 어노테이션은 Grafana 경보 세부 정보 보기에 표시되며 기본적으로 알림에 포함됩니다.
 
-어노테이션을 템플릿으로 만드는 방법에 대한 자세한 내용은 [어노테이션과 레이블을 템플릿으로 만들기](https://grafana.com/docs/grafana/latest/alerting/alerting-rules/templates/)를 참고하세요.
+어노테이션을 템플릿으로 만드는 방법에 대한 자세한 내용은 [어노테이션과 레이블을 템플릿으로 만들기](../alerting-rules/templates/index.md)를 참고하세요.
 
 ## 레이블을 템플릿으로 만들기 {#template-labels}
 
@@ -87,11 +87,11 @@ development
 {{- end -}}
 ```
 
-레이블을 템플릿으로 만드는 방법에 대한 자세한 내용은 [어노테이션과 레이블을 템플릿으로 만들기](https://grafana.com/docs/grafana/latest/alerting/alerting-rules/templates/)를 참고하세요.
+레이블을 템플릿으로 만드는 방법에 대한 자세한 내용은 [어노테이션과 레이블을 템플릿으로 만들기](../alerting-rules/templates/index.md)를 참고하세요.
 
 ## 알림을 템플릿으로 만들기 {#template-notifications}
 
-[알림 템플릿](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/template-notifications/)을 사용하면 이메일 제목이나 Slack 메시지 본문 같은 알림의 내용을 사용자 지정할 수 있습니다.
+[알림 템플릿](../configure-notifications/template-notifications/index.md)을 사용하면 이메일 제목이나 Slack 메시지 본문 같은 알림의 내용을 사용자 지정할 수 있습니다.
 
 알림 템플릿은 다음과 같은 점에서 어노테이션과 레이블을 템플릿으로 만드는 것과 다릅니다.
 
@@ -99,7 +99,7 @@ development
 - 지정하지 않으면 수신 지점은 관련 경보 정보가 포함된 기본 템플릿을 사용합니다.
 - 같은 템플릿을 여러 수신 지점에서 공유할 수 있어 유지 관리가 쉽고 일관성을 보장합니다.
 - 알림 템플릿은 개별 경보에 추가 정보를 더하는 데 사용해서는 안 됩니다. 그러한 목적에는 어노테이션을 사용하세요.
-- 어노테이션/레이블 템플릿과 알림 템플릿은 같은 템플릿 언어를 사용하지만 사용할 수 있는 변수와 함수가 다릅니다. 자세한 내용은 [알림 템플릿 레퍼런스](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/template-notifications/reference/)와 [어노테이션/레이블 템플릿 레퍼런스](https://grafana.com/docs/grafana/latest/alerting/alerting-rules/templates/)를 참고하세요.
+- 어노테이션/레이블 템플릿과 알림 템플릿은 같은 템플릿 언어를 사용하지만 사용할 수 있는 변수와 함수가 다릅니다. 자세한 내용은 [알림 템플릿 레퍼런스](../configure-notifications/template-notifications/reference.md)와 [어노테이션/레이블 템플릿 레퍼런스](../alerting-rules/templates/index.md)를 참고하세요.
 
 다음은 알림 그룹의 발생 중인 모든 경보와 해결된 모든 경보를 요약하는 알림 템플릿의 예입니다.
 
@@ -132,4 +132,4 @@ development
 - The web server web1 has been responding to 5% of HTTP requests with 5xx errors for the last 5 minutes.
 ```
 
-자세한 내용은 [알림을 템플릿으로 만들기](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/template-notifications/)를 참고하세요.
+자세한 내용은 [알림을 템플릿으로 만들기](../configure-notifications/template-notifications/index.md)를 참고하세요.

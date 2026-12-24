@@ -56,14 +56,14 @@ LangChain은 [셀프 호스팅 LangSmith](self-hosted.md)를 위한 프로덕션
 | 계층 | PostgreSQL | Redis | ClickHouse | 사용 사례 |
 |---|---|---|---|---|
 | `dev` | 클러스터 내부 | 클러스터 내부 | 클러스터 내부 | 데모, 평가, 단기 POC |
-| `production` | 클라우드 관리형(RDS, Cloud SQL, Azure Database for PostgreSQL) | 클라우드 관리형(ElastiCache, Memorystore, Azure Managed Redis) | [LangChain Managed ClickHouse](https://docs.langchain.com/langsmith/langsmith-managed-clickhouse) | 지속적이고 확장 가능한 프로덕션 |
+| `production` | 클라우드 관리형(RDS, Cloud SQL, Azure Database for PostgreSQL) | 클라우드 관리형(ElastiCache, Memorystore, Azure Managed Redis) | [LangChain Managed ClickHouse](langsmith-managed-clickhouse.md) | 지속적이고 확장 가능한 프로덕션 |
 | `production-large` | 클라우드 관리형, 더 큰 인스턴스 클래스 | 클라우드 관리형, 더 큰 인스턴스 클래스 | LangChain Managed ClickHouse | 처리량이 많은 프로덕션 |
 
 AWS와 Azure에서는 `terraform.tfvars.example`, `terraform.tfvars.minimum`, `terraform.tfvars.dev`, `terraform.tfvars.production` 템플릿 중 하나로 시작하세요. GCP에서는 `terraform.tfvars.example`이나 `terraform.tfvars.minimum`으로 시작하세요. 템플릿은 이 계층들과 일대일로 대응하지 않습니다. 모든 템플릿이 ClickHouse를 클러스터 안에 두며, dev 템플릿은 관리형 PostgreSQL과 Redis를 사용합니다. 템플릿을 복사한 뒤 원하는 계층에 맞게 세 개의 `*_source` 값과 `sizing_profile`을 설정하세요.
 
 !!! warning
 
-    클러스터 내부 ClickHouse는 프로덕션이 아니라 개발과 POC에 사용하세요. 프로덕션 배포에서는 반드시 [LangChain Managed ClickHouse](https://docs.langchain.com/langsmith/langsmith-managed-clickhouse)나 직접 관리하는 외부 ClickHouse 클러스터를 사용해야 합니다. 트레이스 페이로드를 ClickHouse에 두어서는 안 되므로 Blob 스토리지는 항상 필요합니다.
+    클러스터 내부 ClickHouse는 프로덕션이 아니라 개발과 POC에 사용하세요. 프로덕션 배포에서는 반드시 [LangChain Managed ClickHouse](langsmith-managed-clickhouse.md)나 직접 관리하는 외부 ClickHouse 클러스터를 사용해야 합니다. 트레이스 페이로드를 ClickHouse에 두어서는 안 되므로 Blob 스토리지는 항상 필요합니다.
 
 ## 모듈이 프로비저닝하는 것
 
@@ -82,7 +82,7 @@ AWS와 Azure에서는 `terraform.tfvars.example`, `terraform.tfvars.minimum`, `t
 - **[Fleet](https://docs.langchain.com/langsmith/fleet)**(`enable_fleet`): 독립형 서비스로 배포되는 에이전트 제작 제품으로, 이전 이름은 Agent Builder입니다.
 - **Insights**(`enable_insights`): ClickHouse 기반 분석.
 - **[Engine chat](https://docs.langchain.com/langsmith/ask-engine)**(`enable_polly`, 이전 이름은 LangSmith Chat과 Polly): 대화형 트레이스 조사, 평가, 프롬프트 지원.
-- **[LLM Gateway](https://docs.langchain.com/langsmith/llm-gateway)**(`enable_llm_gateway`): 조직이 구성한 여러 제공자의 모델을 하나의 LangSmith API 키로 사용하는 기능으로, 베타입니다. `enable_gateway_pii_redaction`은 PII 가리기를 추가합니다.
+- **[LLM Gateway](llm-gateway.md)**(`enable_llm_gateway`): 조직이 구성한 여러 제공자의 모델을 하나의 LangSmith API 키로 사용하는 기능으로, 베타입니다. `enable_gateway_pii_redaction`은 PII 가리기를 추가합니다.
 - **[OIDC를 사용한 SSO](self-host-sso.md)**(`enable_sso_oidc`): 기본 인증 대신 표준 OIDC 제공자로 로그인합니다. 이 플래그는 기본 인증을 비활성화하므로, 기본 인증으로 조직 관리자로서 로그인한 뒤에만 활성화하세요.
 
 !!! note

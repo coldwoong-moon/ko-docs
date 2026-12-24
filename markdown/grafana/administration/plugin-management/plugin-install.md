@@ -31,7 +31,7 @@ Grafana CLI를 사용하면 명령줄 도구로 Grafana 플러그인을 설치, 
 unzip my-plugin-0.2.0.zip -d YOUR_PLUGIN_DIR/my-plugin
 ```
 
-플러그인 디렉터리의 경로는 설정 파일에 정의되어 있습니다. 자세한 내용은 [설정](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#plugins)을 참고하세요.
+플러그인 디렉터리의 경로는 설정 파일에 정의되어 있습니다. 자세한 내용은 [설정](../../setup-grafana/configure-grafana/index.md#plugins)을 참고하세요.
 
 ## Grafana 설정을 사용하여 플러그인 설치하기
 
@@ -39,7 +39,7 @@ unzip my-plugin-0.2.0.zip -d YOUR_PLUGIN_DIR/my-plugin
 
     이 기능에는 Grafana 11.5.0 이상이 필요합니다.
 
-Grafana 설정 파일의 `plugins.preinstall` 섹션에 플러그인 ID를 추가하여 플러그인을 설치할 수 있습니다. 이렇게 하면 플러그인이 실수로 제거되지 않으며 자동으로 업데이트될 수 있습니다. 자세한 내용은 [설정](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#preinstall)을 참고하세요.
+Grafana 설정 파일의 `plugins.preinstall` 섹션에 플러그인 ID를 추가하여 플러그인을 설치할 수 있습니다. 이렇게 하면 플러그인이 실수로 제거되지 않으며 자동으로 업데이트될 수 있습니다. 자세한 내용은 [설정](../../setup-grafana/configure-grafana/index.md#preinstall)을 참고하세요.
 
 ## 에어 갭 환경에서 플러그인 설치하기
 

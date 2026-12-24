@@ -28,9 +28,9 @@ Explore 사용을 시작하려면 다음 동영상을 시청하세요.
 
 ## 시작하기 전에
 
-Explore에 접근하려면 `editor` 또는 `administrator` 기본 역할이나 `data sources explore` 역할이 있어야 합니다. 각 역할이 접근할 수 있는 항목에 대한 자세한 내용은 [역할과 권한](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/)을 참고하세요.
+Explore에 접근하려면 `editor` 또는 `administrator` 기본 역할이나 `data sources explore` 역할이 있어야 합니다. 각 역할이 접근할 수 있는 항목에 대한 자세한 내용은 [역할과 권한](../../administration/roles-and-permissions/index.md)을 참고하세요.
 
-역할 기반 권한으로 Explore를 관리하는 방법을 이해하려면 Grafana Enterprise의 [역할 기반 접근 제어(RBAC)](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/access-control/)를 참고하세요.
+역할 기반 권한으로 Explore를 관리하는 방법을 이해하려면 Grafana Enterprise의 [역할 기반 접근 제어(RBAC)](../../administration/roles-and-permissions/access-control/index.md)를 참고하세요.
 
 ## Explore 요소
 
@@ -52,7 +52,7 @@ Explore는 도구 모음, 개요, 쿼리 편집기, 여러 쿼리를 추가하�
 
 - **Data source picker** - 드롭다운 메뉴에서 데이터 소스를 선택하거나 절대 시간을 사용합니다.
 - **Split** - 클릭하여 시각화를 나란히 비교합니다. 자세한 내용은 [분할 및 비교](#split-and-compare)를 참고하세요.
-- **Add** - 클릭하여 탐색 내용을 대시보드나 노트북에 추가합니다. 이를 사용하여 인시던트 선언, 예측 만들기, 이상값 감지, 조사 실행도 할 수 있습니다. 탐색 내용을 노트북에 추가하는 방법에 대한 자세한 내용은 [Explore에서 쿼리 추가하기](https://grafana.com/docs/grafana/latest/visualizations/notebooks/#add-a-query-from-explore)를 참고하세요.
+- **Add** - 클릭하여 탐색 내용을 대시보드나 노트북에 추가합니다. 이를 사용하여 인시던트 선언, 예측 만들기, 이상값 감지, 조사 실행도 할 수 있습니다. 탐색 내용을 노트북에 추가하는 방법에 대한 자세한 내용은 [Explore에서 쿼리 추가하기](../notebooks/index.md#add-a-query-from-explore)를 참고하세요.
 - **Time picker** - 시간 선택기에서 시간 범위를 선택합니다. 절대 시간 범위를 입력할 수도 있습니다. 자세한 내용은 [시간 선택기](#time-picker)를 참고하세요.
 - **Run query** - 클릭하여 쿼리를 실행합니다.
 

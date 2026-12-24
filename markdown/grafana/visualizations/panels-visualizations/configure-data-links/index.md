@@ -67,7 +67,7 @@
 
     이러한 변수는 6.4에서 변경되었으므로 이전 버전의 Grafana를 사용한다면 버전 선택기를 사용하여 이전 버전의 Grafana 문서를 선택하세요.
 
-Azure Monitor, [CloudWatch](https://grafana.com/docs/grafana/latest/datasources/aws-cloudwatch/query-editor/#deep-link-grafana-panels-to-the-cloudwatch-console-1), [Google Cloud Monitoring](https://grafana.com/docs/grafana/latest/datasources/google-cloud-monitoring/query-editor/#deep-link-from-grafana-panels-to-the-google-cloud-console-metrics-explorer)에는 *딥 링크*라는 미리 설정된 데이터 링크가 있습니다.
+Azure Monitor, [CloudWatch](../../../datasources/aws-cloudwatch/query-editor/index.md#deep-link-grafana-panels-to-the-cloudwatch-console-1), [Google Cloud Monitoring](../../../datasources/google-cloud-monitoring/query-editor/index.md#deep-link-from-grafana-panels-to-the-google-cloud-console-metrics-explorer)에는 *딥 링크*라는 미리 설정된 데이터 링크가 있습니다.
 
 데이터 링크나 액션 URL에 템플릿 변수를 사용할 수도 있습니다. 자세한 내용은 [템플릿과 변수](../../dashboards/variables/index.md)를 참고하세요.
 

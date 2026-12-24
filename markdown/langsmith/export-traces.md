@@ -17,7 +17,7 @@
 
 !!! note
 
-    `runs.query`는 사용 중단된 `list_runs` / `listRuns`와 `read_run` / `readRun`을 대체합니다. LangSmith Cloud는 2027년 2월 15일에, 셀프 호스팅 LangSmith는 v0.19에서 이들을 제거합니다. 새 메서드에는 `langsmith>=0.10.15`(Python) 또는 `langsmith>=0.8.9`(TypeScript)가 필요하고, 셀프 호스팅 LangSmith에서는 v0.16 이상이 필요합니다. 전체 변경 목록은 [마이그레이션 안내](https://docs.langchain.com/langsmith/smithdb-sdk-migration-query-runs)를 참고하세요.
+    `runs.query`는 사용 중단된 `list_runs` / `listRuns`와 `read_run` / `readRun`을 대체합니다. LangSmith Cloud는 2027년 2월 15일에, 셀프 호스팅 LangSmith는 v0.19에서 이들을 제거합니다. 새 메서드에는 `langsmith>=0.10.15`(Python) 또는 `langsmith>=0.8.9`(TypeScript)가 필요하고, 셀프 호스팅 LangSmith에서는 v0.16 이상이 필요합니다. 전체 변경 목록은 [마이그레이션 안내](smithdb-sdk-migration-query-runs.md)를 참고하세요.
 
 !!! note
 
@@ -126,7 +126,7 @@
 
 ### ID로 단일 실행 가져오기
 
-ID로 단일 실행을 가져오려면 `runs.retrieve` 메서드를 사용합니다. 이 메서드에는 실행이 속한 에이전트 환경의 `project_id`가 필요합니다. 공개 공유 링크의 실행에는 대신 [공개 실행 메서드](https://docs.langchain.com/langsmith/smithdb-sdk-migration-feedback)를 사용하세요.
+ID로 단일 실행을 가져오려면 `runs.retrieve` 메서드를 사용합니다. 이 메서드에는 실행이 속한 에이전트 환경의 `project_id`가 필요합니다. 공개 공유 링크의 실행에는 대신 [공개 실행 메서드](smithdb-sdk-migration-feedback.md)를 사용하세요.
 
 === "Python"
 

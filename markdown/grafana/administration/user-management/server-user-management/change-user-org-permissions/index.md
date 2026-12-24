@@ -2,7 +2,7 @@
 
 # 사용자의 조직 권한 변경하기
 
-조직 리소스에 대한 사용자의 접근 권한을 강화하거나 제한하려면 조직 권한을 업데이트하세요. 조직 권한에 대한 자세한 내용은 [조직 역할](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/#organization-roles)을 참고하세요.
+조직 리소스에 대한 사용자의 접근 권한을 강화하거나 제한하려면 조직 권한을 업데이트하세요. 조직 권한에 대한 자세한 내용은 [조직 역할](../../../roles-and-permissions/index.md#organization-roles)을 참고하세요.
 
 ## 시작하기 전에
 

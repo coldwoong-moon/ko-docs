@@ -26,7 +26,7 @@ Grafana **Explore**의 TraceQL 쿼리 편집기를 사용하면 트레이스 ID�
 
 이 기능은 Grafana 10(이상)과 Grafana Cloud에서 자동으로 사용할 수 있습니다.
 
-자체 호스팅 Grafana 9.3.2 이하에서 TraceQL 쿼리 편집기를 사용하려면 [`traceqlEditor` 기능 토글을 활성화](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/feature-toggles/)해야 합니다.
+자체 호스팅 Grafana 9.3.2 이하에서 TraceQL 쿼리 편집기를 사용하려면 [`traceqlEditor` 기능 토글을 활성화](../../../setup-grafana/configure-grafana/feature-toggles/index.md)해야 합니다.
 
 ### 스트리밍과 gRPC
 

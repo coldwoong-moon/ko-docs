@@ -4,7 +4,7 @@
 
 LangSmith 컨트롤 플레인 없이 Docker, Docker Compose 또는 Kubernetes를 사용해 독립형 Agent Server를 배포합니다.
 
-이 가이드는 [컨트롤 플레인](control-plane.md) 없이 독립형 [Agent Server](agent-server.md)를 직접 배포하는 방법을 보여 줍니다. 서버를 독립적으로 배포하면서도 [관측 가능성](observability.md)과 [평가](evaluation.md)를 위해 LangSmith([셀프 호스팅](self-hosted.md) 또는 [클라우드](https://docs.langchain.com/langsmith/cloud))로 트레이스를 보낼 수 있습니다. 독립형 서버는 프로덕션에서 사용할 수 있으며 에이전트를 실행하는 가장 가벼운 방법입니다.
+이 가이드는 [컨트롤 플레인](control-plane.md) 없이 독립형 [Agent Server](agent-server.md)를 직접 배포하는 방법을 보여 줍니다. 서버를 독립적으로 배포하면서도 [관측 가능성](observability.md)과 [평가](evaluation.md)를 위해 LangSmith([셀프 호스팅](self-hosted.md) 또는 [클라우드](cloud.md))로 트레이스를 보낼 수 있습니다. 독립형 서버는 프로덕션에서 사용할 수 있으며 에이전트를 실행하는 가장 가벼운 방법입니다.
 
 ## 개요
 

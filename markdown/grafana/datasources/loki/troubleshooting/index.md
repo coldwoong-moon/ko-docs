@@ -150,7 +150,7 @@
 
     프로비저닝되었거나 자동 프로비저닝된 Loki 데이터 소스에서는 LBAC을 활성화할 수 없습니다. LBAC 데이터 소스의 프로비저닝은 지원되지 않습니다.
 
-LBAC을 사용하려면 새 Loki 데이터 소스를 직접 만들고, Cloud Access Policy(CAP) 토큰을 비밀번호로 사용하는 기본 인증으로 설정합니다. 프로비저닝된 데이터 소스와 같은 Loki 엔드포인트를 가리키게 한 다음, 새 데이터 소스의 **Permissions** 탭에서 LBAC 규칙을 정의합니다. 전체 절차는 [Loki용 데이터 소스 LBAC 설정하기](https://grafana.com/docs/grafana/latest/administration/data-source-management/teamlbac/configure-teamlbac-for-loki/)를 참고하세요.
+LBAC을 사용하려면 새 Loki 데이터 소스를 직접 만들고, Cloud Access Policy(CAP) 토큰을 비밀번호로 사용하는 기본 인증으로 설정합니다. 프로비저닝된 데이터 소스와 같은 Loki 엔드포인트를 가리키게 한 다음, 새 데이터 소스의 **Permissions** 탭에서 LBAC 규칙을 정의합니다. 전체 절차는 [Loki용 데이터 소스 LBAC 설정하기](../../../administration/data-source-management/teamlbac/configure-teamlbac-for-loki/index.md)를 참고하세요.
 
 ### 팀이 여전히 모든 로그를 쿼리할 수 있음
 
@@ -158,7 +158,7 @@ LBAC을 사용하려면 새 Loki 데이터 소스를 직접 만들고, Cloud Acc
 - Grafana 권한은 누적됩니다. Viewer 같은 사용자의 기본 역할이 팀 범위 규칙과 별개로 데이터 소스에 대한 접근 권한을 부여할 수 있습니다. 의도한 팀만 LBAC 데이터 소스에 대한 **Query** 권한을 갖도록 필요하지 않은 역할 및 팀 권한을 제거합니다.
 - 데이터 소스가 사용하는 Cloud Access Policy에서 레이블 선택기를 모두 제거합니다. CAP 레이블 선택기는 LBAC 규칙을 재정의합니다.
 
-자세한 내용과 제한 사항은 [데이터 소스용 LBAC](https://grafana.com/docs/grafana/latest/administration/data-source-management/teamlbac/)을 참고하세요.
+자세한 내용과 제한 사항은 [데이터 소스용 LBAC](../../../administration/data-source-management/teamlbac/index.md)을 참고하세요.
 
 ## 디버그 로깅 활성화하기
 

@@ -17,7 +17,7 @@
 
 ## 모델 설정
 
-[모델 설정](https://docs.langchain.com/langsmith/model-configurations)은 프롬프트가 실행될 때의 매개변수를 정의합니다. 플레이그라운드에 저장한 설정은 워크스페이스 전체의 플레이그라운드와 평가자에서 사용할 수 있습니다. 관리자는 이를 다른 [워크스페이스 설정](https://docs.langchain.com/langsmith/model-configurations#workspace-scoped-model-configurations)과 함께 관리하며, [Feature Access](https://docs.langchain.com/langsmith/model-configurations#configure-feature-access)에서 다른 기능에도 활성화할 수 있습니다. 특정 설정에 대한 자세한 내용은 모델 제공자의 문서(예: [Anthropic](https://platform.claude.com/docs/en/api/messages) 또는 [OpenAI](https://platform.openai.com/docs/api-reference/responses/create))를 참고하세요.
+[모델 설정](model-configurations.md)은 프롬프트가 실행될 때의 매개변수를 정의합니다. 플레이그라운드에 저장한 설정은 워크스페이스 전체의 플레이그라운드와 평가자에서 사용할 수 있습니다. 관리자는 이를 다른 [워크스페이스 설정](model-configurations.md#workspace-scoped-model-configurations)과 함께 관리하며, [Feature Access](model-configurations.md#configure-feature-access)에서 다른 기능에도 활성화할 수 있습니다. 특정 설정에 대한 자세한 내용은 모델 제공자의 문서(예: [Anthropic](https://platform.claude.com/docs/en/api/messages) 또는 [OpenAI](https://platform.openai.com/docs/api-reference/responses/create))를 참고하세요.
 
 ### 저장된 설정 만들기
 
@@ -29,7 +29,7 @@
 
 !!! note
 
-    OAuth 클라이언트 자격 증명 필드는 설정이 프리셋으로 저장된 뒤에만 이 팝오버에 표시됩니다. 일회성 설정에 OAuth를 연결하려면 먼저 프리셋으로 저장하세요([OAuth 클라이언트 자격 증명](https://docs.langchain.com/langsmith/model-configurations#oauth-client-credentials) 참고).
+    OAuth 클라이언트 자격 증명 필드는 설정이 프리셋으로 저장된 뒤에만 이 팝오버에 표시됩니다. 일회성 설정에 OAuth를 연결하려면 먼저 프리셋으로 저장하세요([OAuth 클라이언트 자격 증명](model-configurations.md#oauth-client-credentials) 참고).
 
 ### 설정 편집하기
 

@@ -4,7 +4,7 @@
 
 대시보드 및 폴더 권한을 사용하면 뷰어에게 대시보드 변경 사항을 편집하고 저장할 수 있는 권한을 부여하거나, 편집자의 대시보드 수정 권한을 제한할 수 있습니다.
 
-대시보드 권한에 대한 자세한 내용은 [대시보드 권한](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/#dashboard-permissions)을 참고하세요.
+대시보드 권한에 대한 자세한 내용은 [대시보드 권한](../../roles-and-permissions/index.md#dashboard-permissions)을 참고하세요.
 
 ## 폴더 권한 부여하기
 
@@ -13,7 +13,7 @@
 ### 시작하기 전에
 
 - 조직 관리자 권한이 있는지 확인합니다.
-- 수정하려는 대시보드 폴더 권한과 접근 권한을 부여할 사용자, 서비스 계정 또는 팀을 파악합니다. 대시보드 권한에 대한 자세한 내용은 [대시보드 권한](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/#dashboard-permissions)을 참고하세요.
+- 수정하려는 대시보드 폴더 권한과 접근 권한을 부여할 사용자, 서비스 계정 또는 팀을 파악합니다. 대시보드 권한에 대한 자세한 내용은 [대시보드 권한](../../roles-and-permissions/index.md#dashboard-permissions)을 참고하세요.
 
 **대시보드 폴더 권한을 부여하는 방법**:
 
@@ -55,7 +55,7 @@
 
 # 대시보드 권한 편집하기
 
-대시보드에 대한 사용자의 접근을 확대하거나 제한하려는 경우 대시보드 권한을 편집하세요. 대시보드 권한에 대한 자세한 내용은 [대시보드 권한](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/#dashboard-permissions)을 참고하세요.
+대시보드에 대한 사용자의 접근을 확대하거나 제한하려는 경우 대시보드 권한을 편집하세요. 대시보드 권한에 대한 자세한 내용은 [대시보드 권한](../../roles-and-permissions/index.md#dashboard-permissions)을 참고하세요.
 
 ### 시작하기 전에
 
@@ -125,4 +125,4 @@ Grafana는 대시보드 같은 리소스에 접근할 때 해당 사용자가 �
 
 결과: user1이 이 폴더를 포함하는 폴더에 대한 권한을 가지고 있으므로 User1은 이 폴더에 대한 편집자 권한을 가집니다.
 
-> RBAC 권한을 사용하여 대시보드, 폴더, 관리 기능 및 기타 리소스에 대한 접근을 제한하는 방법을 이해하려면 Grafana Enterprise의 [역할 기반 접근 제어](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/access-control/)를 참고하세요.
+> RBAC 권한을 사용하여 대시보드, 폴더, 관리 기능 및 기타 리소스에 대한 접근을 제한하는 방법을 이해하려면 Grafana Enterprise의 [역할 기반 접근 제어](../../roles-and-permissions/access-control/index.md)를 참고하세요.

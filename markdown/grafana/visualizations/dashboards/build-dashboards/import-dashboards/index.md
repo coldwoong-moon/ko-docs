@@ -2,7 +2,7 @@
 
 # 대시보드 가져오기
 
-UI 또는 [HTTP API](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/)를 사용하여 미리 설정된 대시보드를 Grafana 인스턴스나 Cloud 스택으로 가져올 수 있습니다.
+UI 또는 [HTTP API](../../../../developer-resources/api-reference/http-api/index.md)를 사용하여 미리 설정된 대시보드를 Grafana 인스턴스나 Cloud 스택으로 가져올 수 있습니다.
 
 ## 대시보드 가져오기
 

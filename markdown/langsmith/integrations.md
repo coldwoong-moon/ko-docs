@@ -31,7 +31,7 @@
 - [Google ADK](trace-with-google-adk.md)
 - [LangChain](trace-with-langchain.md)
 - [LangGraph](trace-with-langgraph.md)
-- [Mastra](https://docs.langchain.com/langsmith/trace-with-mastra)
+- [Mastra](trace-with-mastra.md)
 - [MCP](trace-with-mcp.md)
 - [Microsoft Agent Framework](trace-with-microsoft-agent-framework.md)
 - [OpenAI Agents](trace-with-openai-agents-sdk.md)
@@ -43,8 +43,8 @@
 
 ## 음성 AI 프레임워크
 
-- [OpenAI Realtime](https://docs.langchain.com/langsmith/trace-openai-realtime)
-- [Gemini Live](https://docs.langchain.com/langsmith/trace-gemini-live)
+- [OpenAI Realtime](trace-openai-realtime.md)
+- [Gemini Live](trace-gemini-live.md)
 - [Livekit](trace-with-livekit.md)
 - [Pipecat](trace-with-pipecat.md)
 

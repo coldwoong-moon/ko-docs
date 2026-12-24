@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>O11y-1 Flash로 관측 가능성 워크플로 실행하기 | Grafana 13.4.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="grafana/ai-tools/o11y-1-flash.html" data-col="grafana">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Grafana 13.4.1</span><span class="st ok">완료</span><a href="https://grafana.com/docs/grafana/latest/ai-tools/o11y-1-flash/" rel="noopener">영어 원문</a><a href="../../markdown/grafana/ai-tools/o11y-1-flash.md">Markdown</a></div>
+<article><div><h1 id="run-observability-workflows-with-o11y-1-flash">O11y-1 Flash로 관측 가능성 워크플로 실행하기</h1>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>O11y-1 Flash는 현재 <a href="https://grafana.com/docs/release-life-cycle/">비공개 미리 보기</a> 상태입니다.</p>
+</div>
+<p>O11y-1 Flash는 관측 가능성 에이전트가 어디서 시작해야 하는지, 즉 어떤 서비스가 중요한지, 어떤 신호가 있는지, 그 신호를 어떻게 사용하는지 파악하도록 돕는 270억 매개변수의 오픈 웨이트 모델입니다. 데이터 소스를 찾고, 대시보드를 만들고 편집하고, 텔레메트리를 쿼리하고, 여러 신호에 걸쳐 인시던트를 조사하고, 결과를 해석하고, 도구 오류에서 복구합니다. 사용자가 모델을 직접 서빙하고 <a href="https://grafana.com/docs/grafana/latest/ai-tools/mcp/">오픈 소스 Grafana MCP 서버</a>를 통해 Grafana에 연결합니다.</p>
+<p>O11y-1 Flash는 도구 호출, 결과, 작업 단계, 시각적 증거를 포함한 관측 가능성 에이전트 궤적으로 학습한 Qwen3.8-27B의 LoRA 미세 조정 모델입니다. Apache 2.0 라이선스로 공개되었습니다.</p>
+<p>O11y-1 Flash는 연구 개발용으로 설계되었습니다. Grafana Cloud와 BYOC(bring-your-own-cloud) 배포는 이번 릴리스에 포함되지 않습니다. Grafana Assistant는 이 모델을 사용하지 않습니다.</p>
+<h2 id="before-you-begin">시작하기 전에<a class="anchor" href="#before-you-begin" aria-label="이 절의 링크">#</a></h2>
+<p>다음이 필요합니다.</p>
+<ul>
+<li>27B 매개변수 모델을 서빙할 수 있는 하드웨어. BF16 체크포인트는 약 51GB이며, FP8 빌드를 사용하면 약 29GB로 줄어듭니다.</li>
+<li><a href="https://docs.vllm.ai/">vLLM</a> 0.33.0 이상.</li>
+<li><a href="https://grafana.com/docs/grafana/latest/ai-tools/mcp/">오픈 소스 Grafana MCP 서버</a>와 MCP 호환 에이전트 런타임.</li>
+<li>워크플로에 필요한 권한으로 범위를 제한한 서비스 계정 토큰이 있는 Grafana 인스턴스(Grafana 9.0 이상).</li>
+</ul>
+<h2 id="get-the-model">모델 받기<a class="anchor" href="#get-the-model" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://huggingface.co/grafanalabs/o11y-1-flash">Hugging Face의 O11y-1 Flash 모델 카드</a>에서 BF16 체크포인트를 다운로드합니다. 모델 카드에는 전체 학습 세부 정보, 벤치마크 결과, 그리고 동등한 품질로 25~28% 더 빠르게 실행되는 FP8 서빙 변형이 있습니다.</p>
+<h2 id="serve-the-model">모델 서빙하기<a class="anchor" href="#serve-the-model" aria-label="이 절의 링크">#</a></h2>
+<p>추론 파서와 도구 호출 파서를 활성화하여 vLLM을 시작합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>vllm<span class="w"> </span>serve<span class="w"> </span>grafanalabs/o11y-1-flash<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--reasoning-parser<span class="w"> </span>qwen3<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--enable-auto-tool-choice<span class="w"> </span>--tool-call-parser<span class="w"> </span>qwen3_xml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--speculative-config<span class="w"> </span><span class="s1">'{"method": "qwen3_next_mtp", "num_speculative_tokens": 3}'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--max-model-len<span class="w"> </span><span class="m">262144</span><span class="w"> </span>--enable-prefix-caching
+</code></pre></div>
+<p>파서 플래그는 추론과 도구 호출을 원시 응답 텍스트 대신 vLLM의 구조화된 API 필드로 전달합니다. 기본 샘플링은 모델의 <code>generation_config.json</code>을 사용합니다. temperature 1.0, <code>top_p</code> 0.95, <code>top_k</code> 20입니다.</p>
+<p>O11y-1 Flash는 기본적으로 중간 수준의 추론 강도로 사고 모드를 사용합니다. 사고 제어, 멀티모달 요청 형식, 프레임워크 호환성은 <a href="https://huggingface.co/Qwen/Qwen3.8-27B">Qwen3.8-27B 모델 카드</a>를 참고하세요.</p>
+<h2 id="connect-to-grafana">Grafana에 연결하기<a class="anchor" href="#connect-to-grafana" aria-label="이 절의 링크">#</a></h2>
+<p>Grafana MCP 서버가 Grafana 인스턴스를 가리키게 합니다. <code>uv</code>가 설치되어 있다면 최소 클라이언트 설정은 다음과 같습니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"mcpServers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"grafana"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"uvx"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"mcp-grafana"</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"GRAFANA_URL"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://your-grafana-instance"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"GRAFANA_SERVICE_ACCOUNT_TOKEN"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;service-account-token&gt;"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>이렇게 하면 MCP 서버가 시작됩니다. 에이전트 런타임도 O11y-1 Flash를 모델로 사용하도록 설정해야 합니다. 설치, 사용 가능한 도구, 설정 옵션은 <a href="https://grafana.com/docs/grafana/latest/ai-tools/mcp/">Grafana MCP 서버 문서</a>를 참고하세요.</p>
+<p>범위를 좁게 제한한 서비스 계정 토큰을 사용하세요. 워크플로에 필요한 권한만 부여하세요. 대시보드 쓰기, 인시던트 업데이트, 기타 변경 작업은 주변 시스템에서 승인하고 검토해야 합니다.</p>
+<h2 id="understand-the-limits">한계 이해하기<a class="anchor" href="#understand-the-limits" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>O11y-1 Flash는 잘못된 쿼리를 생성하거나, 텔레메트리를 잘못 해석하거나, 근거 없는 결론을 내릴 수 있습니다. 출력을 검증하세요.</li>
+<li>도구 호출과 프로덕션을 변경하는 작업은 모델 외부에서 승인해야 합니다.</li>
+<li>이 모델은 모든 Grafana 제품, 데이터 소스, 쿼리 언어, 배포 설정을 다루지는 않습니다.</li>
+<li>Qwen3.8-27B와 미세 조정에 사용한 궤적의 한계를 그대로 이어받습니다.</li>
+<li>Grafana Cloud와 BYOC 배포는 이번 릴리스에서 지원되지 않습니다.</li>
+</ul>
+<h2 id="license">라이선스<a class="anchor" href="#license" aria-label="이 절의 링크">#</a></h2>
+<p>O11y-1 Flash는 <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>에 따라 배포됩니다. 이 모델은 <a href="https://huggingface.co/Qwen/Qwen3.8-27B">Qwen3.8-27B</a>의 미세 조정 모델입니다. 전체 라이선스 텍스트와 저작자 표시는 <a href="https://huggingface.co/grafanalabs/o11y-1-flash">모델 카드</a>를 참고하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://grafana.com/docs/grafana/latest/ai-tools/o11y-1-flash/" rel="noopener">https://grafana.com/docs/grafana/latest/ai-tools/o11y-1-flash/</a><br>라이선스: AGPL-3.0 (<a href="../../grafana/LICENSE.txt">전문</a>, <a href="../../grafana/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#before-you-begin">시작하기 전에</a><a class="h2" href="#get-the-model">모델 받기</a><a class="h2" href="#serve-the-model">모델 서빙하기</a><a class="h2" href="#connect-to-grafana">Grafana에 연결하기</a><a class="h2" href="#understand-the-limits">한계 이해하기</a><a class="h2" href="#license">라이선스</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -2,7 +2,7 @@
 
 # 경보 규칙 상태와 상태 점검
 
-각 경보 규칙은 하나 이상의 경보 인스턴스를 생성할 수 있습니다. [다차원 경보 예제](https://grafana.com/docs/grafana/latest/alerting/examples/multi-dimensional-alerts/)에 표시된 것처럼 시리즈나 차원마다 경보 인스턴스가 하나씩 생성됩니다.
+각 경보 규칙은 하나 이상의 경보 인스턴스를 생성할 수 있습니다. [다차원 경보 예제](../../examples/multi-dimensional-alerts.md)에 표시된 것처럼 시리즈나 차원마다 경보 인스턴스가 하나씩 생성됩니다.
 
 같은 경보 규칙의 각 경보 인스턴스는 서로 다른 타깃을 나타내며 서로 다른 상태일 수 있습니다. 예를 들어 한 경보 인스턴스는 **Normal**이고 다른 인스턴스는 **Alerting**일 수 있습니다.
 

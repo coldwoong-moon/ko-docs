@@ -95,7 +95,7 @@ ORDER BY time
 
 ## 어노테이션과 레이블 템플릿 지정하기
 
-[템플릿 어노테이션과 레이블](https://grafana.com/docs/grafana/latest/alerting/alerting-rules/templates/)을 사용하여 경보 알림과 레이블에 쿼리 결과나 메타데이터를 포함할 수 있습니다.
+[템플릿 어노테이션과 레이블](../../../alerting/alerting-rules/templates/index.md)을 사용하여 경보 알림과 레이블에 쿼리 결과나 메타데이터를 포함할 수 있습니다.
 
 ## 모범 사례
 

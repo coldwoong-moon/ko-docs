@@ -523,7 +523,7 @@ JS의 경우 `npx @langchain/langgraph-cli <command>`를 사용합니다(전역�
 
     !!! note
 
-        이 명령은 [베타](https://docs.langchain.com/langsmith/release-stages) 상태이며 활발히 개발되고 있습니다. 업데이트와 개선이 자주 있을 수 있습니다. AWS의 LangSmith Cloud(SaaS)에서 로컬 빌드를 사용하려면 `langgraph-cli` 0.4.35 이상이 필요합니다.
+        이 명령은 [베타](release-stages.md) 상태이며 활발히 개발되고 있습니다. 업데이트와 개선이 자주 있을 수 있습니다. AWS의 LangSmith Cloud(SaaS)에서 로컬 빌드를 사용하려면 `langgraph-cli` 0.4.35 이상이 필요합니다.
 
     LangGraph 이미지를 빌드해 [LangSmith Agent Server](agent-server.md)에 직접 배포합니다. 이 명령은 Docker 이미지를 로컬에서 빌드하고, 관리형 레지스트리에 푸시하고, Agent Server를 만들거나 업데이트하는 일을 모두 한 번에 수행합니다. Docker가 설치되어 있지 않으면 원격 빌드를 시작합니다.
 
@@ -551,7 +551,7 @@ JS의 경우 `npx @langchain/langgraph-cli <command>`를 사용합니다(전역�
     | `--api-key TEXT`         |                      | API 키. `LANGGRAPH_HOST_API_KEY`, `LANGSMITH_API_KEY`, `LANGCHAIN_API_KEY` 환경 변수나 `.env` 파일로도 설정할 수 있습니다. |
     | `--name TEXT`            | 현재 디렉터리 이름 | Agent Server 이름. `LANGSMITH_DEPLOYMENT_NAME` 환경 변수나 `.env` 파일로도 설정할 수 있습니다. |
     | `--agent-server-id TEXT`   |                      | 업데이트할 기존 Agent Server의 ID. 생략하면 `--name`으로 Agent Server를 찾거나 만듭니다. |
-    | `--agent-id TEXT`        |                      | 배포할 에이전트의 식별자. `--agent-environment`가 필요하며 `--name`이나 `--agent-server-id`와 함께 사용할 수 없습니다. `LANGSMITH_AGENT_ID`로도 설정할 수 있습니다. [에이전트 환경에 배포하기](https://docs.langchain.com/langsmith/deploy-to-agent-environment)를 참고하세요. `langgraph-cli>=0.4.32`에서 사용할 수 있습니다. |
+    | `--agent-id TEXT`        |                      | 배포할 에이전트의 식별자. `--agent-environment`가 필요하며 `--name`이나 `--agent-server-id`와 함께 사용할 수 없습니다. `LANGSMITH_AGENT_ID`로도 설정할 수 있습니다. [에이전트 환경에 배포하기](deploy-to-agent-environment.md)를 참고하세요. `langgraph-cli>=0.4.32`에서 사용할 수 있습니다. |
     | `--agent-environment TEXT` |                    | Agent Server가 보고하는 환경: `development`, `staging`, `production`. `--agent-id`가 필요합니다. `LANGSMITH_AGENT_ENVIRONMENT`로도 설정할 수 있습니다. `langgraph-cli>=0.4.32`에서 사용할 수 있습니다. |
     | `--agent-server-type TEXT` | `serverless`         | Cloud에서 새 Agent Server를 만들 때의 Agent Server 유형. 항상 켜져 있는 용량이 필요하면 `dedicated`를 전달합니다. 레거시 `dev`와 `prod`도 받습니다. |
     | `--remote / --no-remote` |                      | 원격 빌드 또는 로컬 빌드를 강제합니다. 기본적으로 로컬에서 Docker를 사용할 수 없으면 원격으로 빌드합니다. |

@@ -24,7 +24,7 @@ MCP 클라이언트가 LangSmith가 실행되는 위치의 Remote MCP 엔드포�
 
 ### BYOC
 
-`https://<data_plane_url>/api/mcp`. 여기서 `<data_plane_url>`은 [BYOC](https://docs.langchain.com/langsmith/byoc) 데이터 플레인의 URL입니다.
+`https://<data_plane_url>/api/mcp`. 여기서 `<data_plane_url>`은 [BYOC](byoc.md) 데이터 플레인의 URL입니다.
 
 ### 셀프 호스팅
 
@@ -55,7 +55,7 @@ Remote MCP는 두 가지 인증 방법을 지원합니다. 대화형 MCP 클라�
 
 !!! warning
 
-    [BYOC](https://docs.langchain.com/langsmith/byoc)에서는 API 키가 LangSmith 워크스페이스에 할당되어 있어야 합니다.
+    [BYOC](byoc.md)에서는 API 키가 LangSmith 워크스페이스에 할당되어 있어야 합니다.
 
 !!! note
 

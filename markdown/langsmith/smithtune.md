@@ -6,7 +6,7 @@ Smithtune을 사용해 LangSmith 대화로 모델을 파인튜닝하고 LangSmit
 
 !!! note
 
-    Smithtune은 [베타](https://docs.langchain.com/langsmith/release-stages) 단계입니다.
+    Smithtune은 [베타](release-stages.md) 단계입니다.
 
 Smithtune은 LangSmith에 기록된 [궤적](observability-concepts.md#trajectories)으로 모델을 파인튜닝하는 명령줄 도구입니다. [Fireworks](https://fireworks.ai/) 또는 [Baseten](https://www.baseten.co/)으로 모델을 학습시키고, LangSmith [실험](evaluation-concepts.md#experiment)에서 기본 모델과 튜닝된 모델을 비교합니다. 선택적으로 튜닝된 모델을 애플리케이션용 엔드포인트로 배포할 수 있습니다.
 

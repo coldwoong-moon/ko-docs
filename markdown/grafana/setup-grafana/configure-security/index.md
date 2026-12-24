@@ -8,7 +8,7 @@ Grafana 서버나 그 로컬 네트워크 안에서 Grafana가 아닌 웹 서비
 
 ## 데이터 소스 URL의 IP 주소/호스트 이름 제한하기
 
-특정 IP 주소나 호스트 이름만 데이터 소스 URL로 사용되고 Grafana 데이터 소스 프록시를 통해 프록시되도록 Grafana를 설정할 수 있습니다. 사용 방법은 [data_source_proxy_whitelist](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#data_source_proxy_whitelist)를 참고하세요.
+특정 IP 주소나 호스트 이름만 데이터 소스 URL로 사용되고 Grafana 데이터 소스 프록시를 통해 프록시되도록 Grafana를 설정할 수 있습니다. 사용 방법은 [data_source_proxy_whitelist](../configure-grafana/index.md#data_source_proxy_whitelist)를 참고하세요.
 
 ## 요청 보안
 

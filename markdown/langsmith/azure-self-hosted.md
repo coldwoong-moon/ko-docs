@@ -195,7 +195,7 @@ ClickHouse는 분석 워크로드(트레이스와 피드백)에 사용됩니다.
 
 ## 관측 가능성과 모니터링
 
-Azure 서비스로 모니터링할 수 있도록 LangSmith 인스턴스가 [텔레메트리 데이터를 내보내게](https://docs.langchain.com/langsmith/export-backend) 구성하세요.
+Azure 서비스로 모니터링할 수 있도록 LangSmith 인스턴스가 [텔레메트리 데이터를 내보내게](export-backend.md) 구성하세요.
 
 ### Azure Monitor
 

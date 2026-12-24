@@ -4,11 +4,11 @@
 
 데이터 리전, 고정 IP 주소, 페이로드 제한, 배포 유형 등 LangSmith Agent Server의 Cloud 전용 플랫폼 기능입니다.
 
-이 페이지에서는 [Cloud](https://docs.langchain.com/langsmith/cloud) 배포에만 적용되는 플랫폼 기능을 설명합니다. 셀프 호스팅에서 이에 해당하는 기능은 [셀프 호스팅으로 배포하기](deploy-to-self-hosted-overview.md)를 참고하세요.
+이 페이지에서는 [Cloud](cloud.md) 배포에만 적용되는 플랫폼 기능을 설명합니다. 셀프 호스팅에서 이에 해당하는 기능은 [셀프 호스팅으로 배포하기](deploy-to-self-hosted-overview.md)를 참고하세요.
 
 ## 데이터 리전
 
-배포는 모든 [LangSmith Cloud 리전](https://docs.langchain.com/langsmith/cloud-regions)에서 만들 수 있습니다.
+배포는 모든 [LangSmith Cloud 리전](cloud-regions.md)에서 만들 수 있습니다.
 
 배포의 데이터 리전은 배포를 만든 LangSmith 조직의 데이터 리전에 따라 정해집니다. 배포와 배포의 기반 데이터베이스는 데이터 리전 간에 마이그레이션할 수 없습니다.
 
@@ -22,9 +22,9 @@
 
 !!! note
 
-    다른 LangSmith 서비스는 [별도의 IP 목록](https://docs.langchain.com/langsmith/cloud-ip-allowlist#egress-from-langchain-saas)에서 외부로 나갑니다.
+    다른 LangSmith 서비스는 [별도의 IP 목록](cloud-ip-allowlist.md#egress-from-langchain-saas)에서 외부로 나갑니다.
 
-자동으로 업데이트하려면 <a href="/langsmith/egress-ip-addresses.json" target="_blank" rel="noopener noreferrer">송신 IP 인벤토리(JSON)</a>를 사용하세요. `service: langsmith-deployment`, 사용 중인 클라우드, 데이터 리전으로 필터링합니다. 일치하는 모든 `cidr`을 허용 목록에 추가하세요. 필드 정의와 업데이트 안내는 [송신 IP 인벤토리](https://docs.langchain.com/langsmith/cloud-ip-allowlist#egress-ip-inventory)를 참고하세요.
+자동으로 업데이트하려면 <a href="/langsmith/egress-ip-addresses.json" target="_blank" rel="noopener noreferrer">송신 IP 인벤토리(JSON)</a>를 사용하세요. `service: langsmith-deployment`, 사용 중인 클라우드, 데이터 리전으로 필터링합니다. 일치하는 모든 `cidr`을 허용 목록에 추가하세요. 필드 정의와 업데이트 안내는 [송신 IP 인벤토리](cloud-ip-allowlist.md#egress-ip-inventory)를 참고하세요.
 
 | GCP US | GCP EU | GCP APAC | AWS US |
 | --- | --- | --- | --- |
@@ -78,7 +78,7 @@ Cloud 배포로 보내는 모든 요청의 최대 페이로드 크기는 25 MB�
 !!! warning
 
     **변경할 수 없는 배포 유형**
-    LangSmith는 배포를 만든 뒤 유형을 변경하는 것을 지원하지 않습니다. 다른 유형으로 옮기려면 새 배포를 만들고 [Agent Server API](https://docs.langchain.com/langsmith/server-api-ref)로 이전 배포의 데이터를 복사하거나, [지원팀](https://support.langchain.com)에 문의해 마이그레이션 도움을 받으세요. 배포의 [크기](#sizes)는 여전히 변경할 수 있습니다.
+    LangSmith는 배포를 만든 뒤 유형을 변경하는 것을 지원하지 않습니다. 다른 유형으로 옮기려면 새 배포를 만들고 [Agent Server API](server-api-ref.md)로 이전 배포의 데이터를 복사하거나, [지원팀](https://support.langchain.com)에 문의해 마이그레이션 도움을 받으세요. 배포의 [크기](#sizes)는 여전히 변경할 수 있습니다.
 
 Agent Server는 두 배포 유형 모두에서 내결함성을 갖추고 있습니다. Redis나 Postgres의 일시적인 중단에서 자동으로 복구하고 실패한 백그라운드 실행을 재시도합니다.
 
@@ -96,7 +96,7 @@ Serverless 배포는 공유 PostgreSQL 데이터베이스에 체크포인트를 
 
 !!! note
 
-    0으로 축소하는 기능은 [베타](https://docs.langchain.com/langsmith/release-stages) 단계이며, 처음에는 사용량 기반 요금제의 배포에서만 사용할 수 있습니다. 요금과 전환 일정은 [청구 관리하기](https://docs.langchain.com/langsmith/billing)를 참고하세요.
+    0으로 축소하는 기능은 [베타](release-stages.md) 단계이며, 처음에는 사용량 기반 요금제의 배포에서만 사용할 수 있습니다. 요금과 전환 일정은 [청구 관리하기](https://docs.langchain.com/langsmith/billing)를 참고하세요.
 
 ### Dedicated
 

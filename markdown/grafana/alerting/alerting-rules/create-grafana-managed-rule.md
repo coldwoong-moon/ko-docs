@@ -9,7 +9,7 @@
 
     이는 Grafana Labs가 관리하는 기본 Loki 및 Prometheus Grafana Cloud 데이터 소스와 Cloud Alertmanager에 적용되며, 이들은 사용할 수 없고 Grafana가 해당 데이터 소스를 프로비저닝하지도 않습니다. 자체 Mimir, Loki 또는 Alertmanager 데이터 소스를 추가하면 데이터 소스 관리형 경보를 계속 사용할 수 있습니다.
 
-    Cloud 사용자는 가져오기 도구를 사용하여 DMA 규칙을 GMA 규칙으로 가져올 수 있습니다. 방법에 대한 정보는 [데이터 소스 관리형 경보를 Grafana 관리형 경보로 가져오기 문서](https://grafana.com/docs/grafana/latest/alerting/alerting-rules/alerting-migration/)를 참고하세요.
+    Cloud 사용자는 가져오기 도구를 사용하여 DMA 규칙을 GMA 규칙으로 가져올 수 있습니다. 방법에 대한 정보는 [데이터 소스 관리형 경보를 Grafana 관리형 경보로 가져오기 문서](alerting-migration.md)를 참고하세요.
 
 # Grafana 관리형 경보 규칙 설정하기
 
@@ -21,7 +21,7 @@ Grafana 관리형 경보 규칙을 만들거나 편집하려면 아래 방법을
 
 !!! tip
 
-    주요 경보 기능에 대한 빠른 시작 튜토리얼은 [Grafana 경보 시작하기 튜토리얼](https://grafana.com/docs/grafana/latest/alerting/examples/tutorials/)을 참고하세요.
+    주요 경보 기능에 대한 빠른 시작 튜토리얼은 [Grafana 경보 시작하기 튜토리얼](../examples/tutorials.md)을 참고하세요.
 
 ## 시작하기 전에
 
@@ -50,7 +50,7 @@ Grafana Cloud에서 만들 수 있는 Grafana 관리형 경보 규칙 수는 Gra
 
 UI에서 만든 경보 리소스를 삭제하면 더 이상 가져올 수 없습니다.
 
-경보 규칙을 백업하고 관리하려면 설정 파일, Terraform, Alerting API 또는 `gcx` 같은 옵션을 사용하여 [경보 리소스를 프로비저닝](https://grafana.com/docs/grafana/latest/alerting/set-up/provision-alerting-resources/)할 수 있습니다.
+경보 규칙을 백업하고 관리하려면 설정 파일, Terraform, Alerting API 또는 `gcx` 같은 옵션을 사용하여 [경보 리소스를 프로비저닝](../set-up/provision-alerting-resources/index.md)할 수 있습니다.
 
 ### Default와 Advanced 옵션 비교 {#default-versus-advanced-options}
 
@@ -163,7 +163,7 @@ Grafana 인스턴스에서 [Default와 Advanced 옵션 비교](#default-versus-a
 
     경보를 조정하는 동안 불필요한 경보를 방지하기 위해 경보 규칙 평가를 일시 중지할 수 있습니다.
     일시 중지하면 경보 규칙 평가가 중지되고 경보 인스턴스가 만들어지지 않습니다.
-    이는 알림 전달은 중지하지만 경보 규칙 평가와 경보 인스턴스 생성은 계속 허용하는 [음소거 시간](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/mute-timings/)과 다릅니다.
+    이는 알림 전달은 중지하지만 경보 규칙 평가와 경보 인스턴스 생성은 계속 허용하는 [음소거 시간](../configure-notifications/mute-timings.md)과 다릅니다.
 
 1. **Configure no data and error handling**에서 두 가지 시나리오에 대한 경보 동작과 경보 상태를 정의할 수 있습니다.
     - 평가가 **No data**를 반환하거나 모든 값이 null인 경우.
@@ -251,7 +251,7 @@ Grafana 인스턴스에서 [Default와 Advanced 옵션 비교](#default-versus-a
 
 [어노테이션](../fundamentals/alert-rules/annotation-label.md#annotations)을 사용하여 경보에 대응하는 데 도움이 되는 정보를 경보 메시지에 추가합니다.
 
-어노테이션은 기본적으로 알림 메시지에 포함되며, 텍스트나 [템플릿](https://grafana.com/docs/grafana/latest/alerting/alerting-rules/templates/)을 사용하여 쿼리의 동적 데이터를 표시할 수 있습니다.
+어노테이션은 기본적으로 알림 메시지에 포함되며, 텍스트나 [템플릿](templates/index.md)을 사용하여 쿼리의 동적 데이터를 표시할 수 있습니다.
 
 Grafana는 여러 선택적 어노테이션을 제공합니다.
 

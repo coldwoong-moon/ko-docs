@@ -2,7 +2,7 @@
 
 # F.5. basic_archive: 예제 WAL 아카이브 모듈 {#BASIC-ARCHIVE}
 
-`basic_archive`는 아카이브 모듈의 예제입니다. 이 모듈은 완료된 WAL 세그먼트 파일을 지정한 디렉터리에 복사합니다. 특별히 유용하지는 않을 수 있지만 자체 아카이브 모듈을 개발하기 위한 출발점이 될 수 있습니다. 아카이브 모듈에 관한 자세한 정보는 [49장](https://www.postgresql.org/docs/19/archive-modules.html)을 참고하세요.
+`basic_archive`는 아카이브 모듈의 예제입니다. 이 모듈은 완료된 WAL 세그먼트 파일을 지정한 디렉터리에 복사합니다. 특별히 유용하지는 않을 수 있지만 자체 아카이브 모듈을 개발하기 위한 출발점이 될 수 있습니다. 아카이브 모듈에 관한 자세한 정보는 [49장](archive-modules.md)을 참고하세요.
 
 이 모듈이 작동하려면 [archive_library](runtime-config-wal.md#GUC-ARCHIVE-LIBRARY)를 통해 로드해야 하며 [archive_mode](runtime-config-wal.md#GUC-ARCHIVE-MODE)를 활성화해야 합니다.
 

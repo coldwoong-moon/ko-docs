@@ -79,7 +79,7 @@ Grafana를 사용하면 조직 내 다른 사용자와, 특정 상황에서는 �
 1. 기본 메뉴에서 **Dashboards**를 클릭합니다.
 1. 공유하려는 대시보드를 클릭합니다.
 1. 오른쪽 위 모서리의 **Share** 드롭다운 목록을 클릭하고 **Schedule a report**를 선택합니다.
-1. [보고서를 설정](https://grafana.com/docs/grafana/latest/visualizations/dashboards/create-reports/#create-a-report)합니다.
+1. [보고서를 설정](../create-reports/index.md#create-a-report)합니다.
 1. 일정 설정에 따라 이 단계에서 표시되는 옵션이 다릅니다. **Schedule send** 또는 **Send now**를 클릭합니다.
 
 보고서를 초안으로 저장할 수도 있습니다.
@@ -94,7 +94,7 @@ Grafana를 사용하면 조직 내 다른 사용자와, 특정 상황에서는 �
 
 !!! note
 
-    snapshots.raintank.io 옵션은 Grafana Cloud에서 기본적으로 비활성화되어 있습니다. [설정 파일](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#external_enabled)을 업데이트하여 이 기능을 활성화할 수 있습니다.
+    snapshots.raintank.io 옵션은 Grafana Cloud에서 기본적으로 비활성화되어 있습니다. [설정 파일](../../../setup-grafana/configure-grafana/index.md#external_enabled)을 업데이트하여 이 기능을 활성화할 수 있습니다.
 
 조직에서 공유한 다른 스냅숏을 보려면 기본 메뉴에서 **Dashboards > Snapshots**로 이동합니다.
 
@@ -329,7 +329,7 @@ HTML 코드의 예는 다음과 같습니다.
 
 !!! note
 
-    snapshots.raintank.io 옵션은 Grafana Cloud에서 기본적으로 비활성화되어 있습니다. [설정 파일](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#external_enabled)을 업데이트하여 이 기능을 활성화할 수 있습니다.
+    snapshots.raintank.io 옵션은 Grafana Cloud에서 기본적으로 비활성화되어 있습니다. [설정 파일](../../../setup-grafana/configure-grafana/index.md#external_enabled)을 업데이트하여 이 기능을 활성화할 수 있습니다.
 
 조직에서 공유한 다른 스냅숏을 보려면 기본 메뉴에서 **Dashboards > Snapshots**로 이동합니다.
 

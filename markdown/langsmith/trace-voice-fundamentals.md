@@ -6,7 +6,7 @@
 
 음성 에이전트의 [추적](observability-concepts.md#traces)은 텍스트 에이전트의 추적과 다릅니다. 대화는 연속적이고 양방향이며 중단될 수 있습니다. 사용자는 에이전트가 말하는 동안 끼어들고, 문장 중간에 주제를 바꾸고, 1초 미만의 응답을 기대합니다. 이러한 시스템을 디버깅하고 평가하려면 트레이스가 대화를 서로 끊긴 텍스트 교환의 나열이 아니라 오디오를 인식하는 하나의 단위로 캡처해야 합니다.
 
-이 페이지는 LangSmith에서 음성 애플리케이션을 추적하는 핵심 규칙을 다룹니다. 사용하는 프레임워크나 모델 제공자([OpenAI Realtime](https://docs.langchain.com/langsmith/trace-openai-realtime), [Gemini Live](https://docs.langchain.com/langsmith/trace-gemini-live), [LiveKit](trace-with-livekit.md), [Pipecat](trace-with-pipecat.md) 또는 자체 구현)와 관계없이 이 패턴을 따르세요.
+이 페이지는 LangSmith에서 음성 애플리케이션을 추적하는 핵심 규칙을 다룹니다. 사용하는 프레임워크나 모델 제공자([OpenAI Realtime](trace-openai-realtime.md), [Gemini Live](trace-gemini-live.md), [LiveKit](trace-with-livekit.md), [Pipecat](trace-with-pipecat.md) 또는 자체 구현)와 관계없이 이 패턴을 따르세요.
 
 !!! note
 
@@ -26,11 +26,11 @@
 
 ### 음성 대 음성(S2S)
 
-음성 대 음성(speech-to-speech) 모델([OpenAI Realtime API](https://docs.langchain.com/langsmith/trace-openai-realtime)나 [Gemini Live](https://docs.langchain.com/langsmith/trace-gemini-live) 등)은 오디오를 네이티브로 처리하고, 일반적으로 웹소켓인 하나의 지속적인 연결로 오디오 답변을 보냅니다. 추적할 STT/LLM/TTS 분해가 없습니다.
+음성 대 음성(speech-to-speech) 모델([OpenAI Realtime API](trace-openai-realtime.md)나 [Gemini Live](trace-gemini-live.md) 등)은 오디오를 네이티브로 처리하고, 일반적으로 웹소켓인 하나의 지속적인 연결로 오디오 답변을 보냅니다. 추적할 STT/LLM/TTS 분해가 없습니다.
 
 대신 모델 서버와 클라이언트는 오디오 청크, 전사 조각, 도구 호출 요청, 턴 경계, 중단, 오류 등의 **이벤트** 스트림을 주고받습니다. 자연스러운 추적 단위는 요청/응답 쌍이 아니라 **이벤트 페이로드**입니다. 기록하는 이벤트마다 스팬 하나가 되며, 그 내용은 전송된 페이로드입니다.
 
-이 페이지의 나머지 부분은 두 아키텍처에 모두 적용되는 규칙을 설명합니다. 이벤트 스트림의 세부 사항은 [OpenAI Realtime](https://docs.langchain.com/langsmith/trace-openai-realtime)과 [Gemini Live](https://docs.langchain.com/langsmith/trace-gemini-live)의 제공자 가이드에서 다룹니다.
+이 페이지의 나머지 부분은 두 아키텍처에 모두 적용되는 규칙을 설명합니다. 이벤트 스트림의 세부 사항은 [OpenAI Realtime](trace-openai-realtime.md)과 [Gemini Live](trace-gemini-live.md)의 제공자 가이드에서 다룹니다.
 
 ## 핵심 규칙
 
@@ -128,11 +128,11 @@ def run_conversation(session_id: str):
 
 ## 다음 단계
 
-- **[OpenAI Realtime 추적하기](https://docs.langchain.com/langsmith/trace-openai-realtime)**
+- **[OpenAI Realtime 추적하기](trace-openai-realtime.md)**
 
     OpenAI Realtime API로 만든 음성 에이전트를 추적합니다.
 
-- **[Gemini Live 추적하기](https://docs.langchain.com/langsmith/trace-gemini-live)**
+- **[Gemini Live 추적하기](trace-gemini-live.md)**
 
     Gemini Live API로 만든 음성 에이전트를 추적합니다.
 

@@ -24,7 +24,7 @@
 :   서버가 지원할 수 있는 최대 복제 슬롯 수([26.2.6절](warm-standby.md#STREAMING-REPLICATION-SLOTS) 참고)를 지정합니다. 기본값은 10입니다. 이 매개변수는 서버를 시작할 때만 설정할 수 있습니다. 현재 있는 복제 슬롯 수보다 낮은 값으로 설정하면 서버가 시작되지 않습니다. 또한 복제 슬롯을 사용하려면 `wal_level`을 `replica` 이상으로 설정해야 합니다.
 
 <a id="GUC-OUTPUT-PLUGIN-LIBRARIES"></a>`output_plugin_libraries` (`string`)
-:   [dynamic_library_path](runtime-config-client.md#GUC-DYNAMIC-LIBRARY-PATH)에 설치된 라이브러리 중에서 복제 클라이언트가 논리적 출력 플러그인으로 사용해도 된다고 신뢰하는 라이브러리를 나열합니다. 다른 라이브러리에 대한 [논리적 디코딩](logicaldecoding-example.md)이나 [복제](https://www.postgresql.org/docs/19/protocol-replication.html) 요청은 모두 거부됩니다. 모든 사용자가 이 제한을 받습니다. 기본값은 `'pgoutput, test_decoding'`이며, 표준 PostgreSQL 배포판에 포함된 두 논리적 출력 플러그인입니다. (이 목록에서 이들을 제거했을 때 시스템의 동작은 [표 19.2](#GUC-OUTPUT-PLUGIN-LIBRARIES-BUILTINS)에 설명되어 있습니다.)
+:   [dynamic_library_path](runtime-config-client.md#GUC-DYNAMIC-LIBRARY-PATH)에 설치된 라이브러리 중에서 복제 클라이언트가 논리적 출력 플러그인으로 사용해도 된다고 신뢰하는 라이브러리를 나열합니다. 다른 라이브러리에 대한 [논리적 디코딩](logicaldecoding-example.md)이나 [복제](protocol-replication.md) 요청은 모두 거부됩니다. 모든 사용자가 이 제한을 받습니다. 기본값은 `'pgoutput, test_decoding'`이며, 표준 PostgreSQL 배포판에 포함된 두 논리적 출력 플러그인입니다. (이 목록에서 이들을 제거했을 때 시스템의 동작은 [표 19.2](#GUC-OUTPUT-PLUGIN-LIBRARIES-BUILTINS)에 설명되어 있습니다.)
 
     형식은 라이브러리 이름을 쉼표로 구분한 목록이며, 각 이름은 [`LOAD`](sql-load.md) 명령에서와 같이 해석됩니다(단, 논리적 디코딩 클라이언트는 대소문자나 경로 구조의 차이 없이 목록의 항목과 *정확히* 일치하는 플러그인 이름을 지정해야 합니다). 항목 사이의 공백은 무시되며, 라이브러리 이름에 공백이나 쉼표를 포함해야 한다면 이름을 큰따옴표로 감싸세요.
 
@@ -64,7 +64,7 @@
 :   체크포인트 시점에 [복제 슬롯](warm-standby.md#STREAMING-REPLICATION-SLOTS)이 `pg_wal` 디렉터리에 유지할 수 있는 WAL 파일의 최대 크기를 지정합니다. `max_slot_wal_keep_size`가 -1(기본값)이면 복제 슬롯은 WAL 파일을 무제한으로 유지할 수 있습니다. 그렇지 않으면 복제 슬롯의 restart_lsn이 현재 LSN보다 지정한 크기를 초과하여 뒤처질 때, 필요한 WAL 파일이 제거되어 그 슬롯을 사용하는 대기 서버가 더 이상 복제를 계속할 수 없게 될 수 있습니다. 복제 슬롯의 WAL 사용 가능 여부는 [pg_replication_slots](view-pg-replication-slots.md)에서 볼 수 있습니다. 단위 없이 값을 지정하면 메가바이트로 간주합니다. 이 매개변수는 `postgresql.conf` 파일이나 서버 명령줄에서만 설정할 수 있습니다.
 
 <a id="GUC-IDLE-REPLICATION-SLOT-TIMEOUT"></a>`idle_replication_slot_timeout` (`integer`)
-:   이 기간보다 오래 비활성 상태([복제 연결](https://www.postgresql.org/docs/19/protocol-replication.html)이 사용하지 않는 상태)로 남아 있는 복제 슬롯을 무효화합니다. 단위 없이 값을 지정하면 초로 간주합니다. 값 0(기본값)은 유휴 시간 초과 무효화 메커니즘을 비활성화합니다. 이 매개변수는 `postgresql.conf` 파일이나 서버 명령줄에서만 설정할 수 있습니다.
+:   이 기간보다 오래 비활성 상태([복제 연결](protocol-replication.md)이 사용하지 않는 상태)로 남아 있는 복제 슬롯을 무효화합니다. 단위 없이 값을 지정하면 초로 간주합니다. 값 0(기본값)은 유휴 시간 초과 무효화 메커니즘을 비활성화합니다. 이 매개변수는 `postgresql.conf` 파일이나 서버 명령줄에서만 설정할 수 있습니다.
 
     유휴 시간 초과로 인한 슬롯 무효화는 체크포인트 중에 일어납니다. 체크포인트는 `checkpoint_timeout` 간격으로 일어나므로, `idle_replication_slot_timeout`을 초과한 시점과 다음 체크포인트에서 슬롯 무효화가 실행되는 시점 사이에 약간의 지연이 있을 수 있습니다. 이런 지연을 피하려면 체크포인트를 강제로 실행하여 비활성 슬롯을 즉시 무효화할 수 있습니다. 슬롯의 비활성 기간은 슬롯의 [pg_replication_slots](view-pg-replication-slots.md).`inactive_since` 값을 사용하여 계산합니다.
 
@@ -212,7 +212,7 @@
 이 설정들은 논리적 복제 구독자의 동작을 제어합니다. 발행자에서 이 값들은 의미가 없습니다. 자세한 내용은 [29.13절](logical-replication-config.md)을 참고하세요.
 
 <a id="GUC-MAX-ACTIVE-REPLICATION-ORIGINS"></a>`max_active_replication_origins` (`integer`)
-:   동시에 추적할 수 있는 복제 오리진([48장](https://www.postgresql.org/docs/19/replication-origins.html) 참고)의 수를 지정하며, 사실상 서버에서 만들 수 있는 논리적 복제 구독의 수를 제한합니다. 현재 추적 중인 복제 오리진의 수([pg_replication_origin_status](view-pg-replication-origin-status.md)에 반영됨)보다 낮은 값으로 설정하면 서버가 시작되지 않습니다. 기본값은 10입니다. 이 매개변수는 서버를 시작할 때만 설정할 수 있습니다. `max_active_replication_origins`는 최소한 구독자에 추가할 구독 수에 테이블 동기화를 위한 여유분을 더한 값으로 설정해야 합니다.
+:   동시에 추적할 수 있는 복제 오리진([48장](replication-origins.md) 참고)의 수를 지정하며, 사실상 서버에서 만들 수 있는 논리적 복제 구독의 수를 제한합니다. 현재 추적 중인 복제 오리진의 수([pg_replication_origin_status](view-pg-replication-origin-status.md)에 반영됨)보다 낮은 값으로 설정하면 서버가 시작되지 않습니다. 기본값은 10입니다. 이 매개변수는 서버를 시작할 때만 설정할 수 있습니다. `max_active_replication_origins`는 최소한 구독자에 추가할 구독 수에 테이블 동기화를 위한 여유분을 더한 값으로 설정해야 합니다.
 
 <a id="GUC-MAX-LOGICAL-REPLICATION-WORKERS"></a>`max_logical_replication_workers` (`integer`)
 :   논리적 복제 워커의 최대 수를 지정합니다. 여기에는 리더 적용 워커, 병렬 적용 워커, 테이블/시퀀스 동기화 워커가 포함됩니다.

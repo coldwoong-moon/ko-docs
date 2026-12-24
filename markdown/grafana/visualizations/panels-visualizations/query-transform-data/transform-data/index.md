@@ -1554,7 +1554,7 @@ reduce 변환기에는 두 가지 모드가 있습니다.
 [Table panel]: ../../visualizations/table/index.md
 [Calculation types]: ../calculation-types/index.md
 [sparkline cell type]: ../../visualizations/table/index.md#sparkline
-[configuration file]: https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#configuration-file-location
+[configuration file]: ../../../../setup-grafana/configure-grafana/index.md#configuration-file-location
 [Time series panel]: ../../visualizations/time-series/index.md
-[feature toggle]: https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#feature_toggles
+[feature toggle]: ../../../../setup-grafana/configure-grafana/index.md#feature_toggles
 [dashboard variable]: ../../../dashboards/variables/index.md

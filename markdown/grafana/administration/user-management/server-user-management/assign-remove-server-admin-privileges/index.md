@@ -2,7 +2,7 @@
 
 # Grafana 서버 관리자 권한 할당 또는 제거하기
 
-Grafana 서버 관리자는 사용자와 조직을 만들고 권한을 관리하는 일을 담당합니다. 서버 관리 역할에 대한 자세한 내용은 [Grafana 서버 관리자](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/#grafana-server-administrators)를 참고하세요.
+Grafana 서버 관리자는 사용자와 조직을 만들고 권한을 관리하는 일을 담당합니다. 서버 관리 역할에 대한 자세한 내용은 [Grafana 서버 관리자](../../../roles-and-permissions/index.md#grafana-server-administrators)를 참고하세요.
 
 !!! note
 
@@ -10,7 +10,7 @@ Grafana 서버 관리자는 사용자와 조직을 만들고 권한을 관리하
 
 ## 시작하기 전에
 
-- [사용자 추가하기](https://grafana.com/docs/grafana/latest/administration/user-management/server-user-management/#add-a-user)
+- [사용자 추가하기](../index.md#add-a-user)
 - Grafana 서버 관리자 권한이 있는지 확인합니다
 
 **Grafana 관리자 권한을 할당하거나 제거하는 방법**:

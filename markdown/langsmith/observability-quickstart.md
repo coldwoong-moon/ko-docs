@@ -112,7 +112,7 @@ LangSmith는 [*트레이스*](observability-concepts.md#traces)를 수집해 에
 
     트레이스를 보내기 전에 LangSmith에서 [에이전트를 만드세요](create-an-agent.md#name-an-agent-traced-from-outside-langsmith). 에이전트를 만들려면 `projects:create` 권한이 필요합니다.
 
-    1. **All agents**를 선택한 상태에서 **+ Agent**를 누르거나, [에이전트 전환기](https://docs.langchain.com/langsmith/navigate-agents)의 검색 상자 옆에 있는 **+** 버튼을 눌러 새 에이전트 메뉴를 엽니다.
+    1. **All agents**를 선택한 상태에서 **+ Agent**를 누르거나, [에이전트 전환기](navigate-agents.md)의 검색 상자 옆에 있는 **+** 버튼을 눌러 새 에이전트 메뉴를 엽니다.
     1. **Connect** > **Connect an existing agent**를 선택합니다.
     1. **Connect an agent** 대화 상자에서 **Agent name**과 **Agent ID**를 입력합니다.
     1. **Agent ID**를 복사하고 환경을 `local`, `development`, `staging`, `production` 중에서 고릅니다.
@@ -145,7 +145,7 @@ LangSmith는 [*트레이스*](observability-concepts.md#traces)를 수집해 에
 
 다음 앱은 두 가지 LangSmith 도구로 추적을 추가합니다.
 
-- **제공자 래퍼**: [OpenAI](trace-openai.md), [Anthropic](trace-anthropic.md) 또는 [Gemini](trace-with-google-gemini.md) 클라이언트를 감싸 모든 LLM 호출이 중첩된 스팬으로 자동 기록되게 합니다. Gemini 래퍼는 [베타](https://docs.langchain.com/langsmith/release-stages)입니다.
+- **제공자 래퍼**: [OpenAI](trace-openai.md), [Anthropic](trace-anthropic.md) 또는 [Gemini](trace-with-google-gemini.md) 클라이언트를 감싸 모든 LLM 호출이 중첩된 스팬으로 자동 기록되게 합니다. Gemini 래퍼는 [베타](release-stages.md)입니다.
 - **traceable 래퍼**: 함수를 감싸 입력, 출력, 중첩된 스팬이 LangSmith에서 하나의 트레이스로 나타나게 합니다. Python에서는 `@traceable`, TypeScript와 Kotlin에서는 `traceable`, Java에서는 `Tracing.traceFunction`을 사용합니다.
 
 `assistant` 함수는 도구(`get_context`)를 호출해 관련 컨텍스트를 가져온 다음 그 컨텍스트를 모델에 전달합니다. 두 함수 모두에 traceable 래퍼를 사용하면 전체 파이프라인이 하나의 트레이스에 담기고, 도구 호출과 LLM 호출이 중첩된 스팬으로 기록됩니다.
@@ -258,7 +258,7 @@ LangSmith는 [*트레이스*](observability-concepts.md#traces)를 수집해 에
 
 ## 4. 트레이스 보기
 
-[LangSmith UI](https://smith.langchain.com)에서 에이전트를 선택하고 **Tracing**으로 이동한 뒤, 설정할 때 지정한 환경을 선택합니다. 자세한 내용은 [에이전트 탐색하기](https://docs.langchain.com/langsmith/navigate-agents)를 참고하세요.
+[LangSmith UI](https://smith.langchain.com)에서 에이전트를 선택하고 **Tracing**으로 이동한 뒤, 설정할 때 지정한 환경을 선택합니다. 자세한 내용은 [에이전트 탐색하기](navigate-agents.md)를 참고하세요.
 
 `assistant` 행을 클릭해 트레이스를 엽니다. **Trajectory** 탭은 모델에 전송된 그대로의 대화를 보여 줍니다. **Details** 탭을 선택하면 `assistant` 함수와 그 안에 중첩된 `get_context` 도구 호출, 모델 호출을 포함한 전체 실행 트리를 볼 수 있습니다.
 

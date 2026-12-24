@@ -30,9 +30,9 @@ Grafana에는 둘 이상의 InfluxDB 데이터 소스를 정의할 수 있습니
 
 1. [데이터 소스를 추가](../../../datasources/index.md#add-a-data-source)하는 일반 지침을 따릅니다.
 1. 쿼리 언어로 InfluxQL과 Flux 중 무엇을 사용할지 결정합니다.
-    - 선택한 쿼리 언어에 맞게 [데이터 소스를 설정](https://grafana.com/docs/grafana/latest/datasources/influxdb/configure/)합니다.
+    - 선택한 쿼리 언어에 맞게 [데이터 소스를 설정](../../../datasources/influxdb/configure/index.md)합니다.
         쿼리 언어마다 고유한 데이터 소스 설정이 있습니다.
-    - 각 언어에 고유한 쿼리 기능은 데이터 소스의 [쿼리 편집기 문서](https://grafana.com/docs/grafana/latest/datasources/influxdb/query-editor/)를 참고하세요.
+    - 각 언어에 고유한 쿼리 기능은 데이터 소스의 [쿼리 편집기 문서](../../../datasources/influxdb/query-editor/index.md)를 참고하세요.
 
 ##### InfluxDB 가이드
 
@@ -99,5 +99,5 @@ Grafana 인스턴스에서 [Explore](../../../visualizations/explore/index.md) �
 
 더 알아볼 수 있는 자료는 다음과 같습니다.
 
-- Grafana 문서: [InfluxDB 데이터 소스](https://grafana.com/docs/grafana/latest/datasources/influxdb/)
+- Grafana 문서: [InfluxDB 데이터 소스](../../../datasources/influxdb/index.md)
 - InfluxDB 문서: [Flux와 InfluxQL 비교](https://docs.influxdata.com/influxdb/v1.8/flux/flux-vs-influxql/)

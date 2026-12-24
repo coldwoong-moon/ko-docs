@@ -15,7 +15,7 @@
 
     `PGresult` 포인터 또는 경우에 따라 널 포인터를 반환합니다. 메모리 부족 상황이나 서버에 명령을 보낼 수 없는 것과 같은 심각한 오류를 제외하면 일반적으로 널이 아닌 포인터가 반환됩니다. [`PQresultStatus`](#LIBPQ-PQRESULTSTATUS) 함수를 호출하여 반환 값에 오류가 있는지 확인해야 합니다(널 포인터 값도 포함되며, 이 경우 `PGRES_FATAL_ERROR`를 반환합니다). 이러한 오류에 관한 자세한 정보를 얻으려면 [`PQerrorMessage`](libpq-status.md#LIBPQ-PQERRORMESSAGE)를 사용하세요.
 
-명령 문자열에는 (세미콜론으로 구분된) 여러 SQL 명령이 들어 있을 수 있습니다. 한 번의 [`PQexec`](#LIBPQ-PQEXEC) 호출로 보낸 여러 쿼리는, 쿼리 문자열에 이를 여러 트랜잭션으로 나누는 명시적인 `BEGIN`/`COMMIT` 명령이 들어 있지 않은 한 단일 트랜잭션에서 처리됩니다. (서버가 다중 쿼리 문자열을 처리하는 방법에 관한 자세한 내용은 [54.2.2.1절](https://www.postgresql.org/docs/19/protocol-flow.html#PROTOCOL-FLOW-MULTI-STATEMENT)을 참고하세요.) 하지만 반환되는 `PGresult` 구조체는 문자열에서 마지막으로 실행된 명령의 결과만 설명한다는 점에 유의하세요. 명령 중 하나가 실패하면 문자열의 처리는 그 명령에서 중지되고, 반환되는 `PGresult`는 오류 상황을 설명합니다.
+명령 문자열에는 (세미콜론으로 구분된) 여러 SQL 명령이 들어 있을 수 있습니다. 한 번의 [`PQexec`](#LIBPQ-PQEXEC) 호출로 보낸 여러 쿼리는, 쿼리 문자열에 이를 여러 트랜잭션으로 나누는 명시적인 `BEGIN`/`COMMIT` 명령이 들어 있지 않은 한 단일 트랜잭션에서 처리됩니다. (서버가 다중 쿼리 문자열을 처리하는 방법에 관한 자세한 내용은 [54.2.2.1절](protocol-flow.md#PROTOCOL-FLOW-MULTI-STATEMENT)을 참고하세요.) 하지만 반환되는 `PGresult` 구조체는 문자열에서 마지막으로 실행된 명령의 결과만 설명한다는 점에 유의하세요. 명령 중 하나가 실패하면 문자열의 처리는 그 명령에서 중지되고, 반환되는 `PGresult`는 오류 상황을 설명합니다.
 
 <a id="LIBPQ-PQEXECPARAMS"></a>`PQexecParams`
 :   서버에 명령을 제출하고 결과를 기다리며, SQL 명령 텍스트와 별도로 매개변수를 전달할 수 있습니다.

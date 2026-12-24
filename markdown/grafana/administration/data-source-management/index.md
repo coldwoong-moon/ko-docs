@@ -8,7 +8,7 @@ Grafana는 시계열 데이터를 위해 데이터 소스라고 하는 다양한
 
 ## 데이터 소스 권한
 
-데이터 소스 권한을 설정하여 특정 사용자가 데이터 소스를 쿼리, 편집 또는 관리하도록 허용하거나 거부할 수 있습니다. 각 데이터 소스의 설정에는 데이터 소스 권한을 특정 사용자, [서비스 계정](https://grafana.com/docs/grafana/latest/administration/service-accounts/), 팀 또는 [기본 역할](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/#organization-users-and-permissions)로 제한할 수 있는 **Permissions** 탭이 있습니다.
+데이터 소스 권한을 설정하여 특정 사용자가 데이터 소스를 쿼리, 편집 또는 관리하도록 허용하거나 거부할 수 있습니다. 각 데이터 소스의 설정에는 데이터 소스 권한을 특정 사용자, [서비스 계정](../service-accounts/index.md), 팀 또는 [기본 역할](../roles-and-permissions/index.md#organization-users-and-permissions)로 제한할 수 있는 **Permissions** 탭이 있습니다.
 
 - `query` 권한은 사용자가 데이터 소스를 쿼리할 수 있게 합니다.
 - `edit` 권한은 사용자가 데이터 소스를 쿼리하고, 데이터 소스의 설정을 편집하고, 데이터 소스를 삭제할 수 있게 합니다.
@@ -26,7 +26,7 @@ Grafana는 시계열 데이터를 위해 데이터 소스라고 하는 다양한
 
 사용자, 서비스 계정, 팀, 기본 역할에 데이터 소스 권한을 할당할 수 있습니다. 이러한 권한은 데이터 소스를 쿼리, 편집 또는 관리하는 접근을 허용합니다.
 
-Permissions 탭의 **Role** 옵션은 기본 역할인 **Viewer**, **Editor**, **Admin**으로 제한됩니다. 사용자 지정 역할과 고정 RBAC 역할은 이 목록에 나타나지 않습니다. 사용자 지정 역할이나 고정 역할을 가진 사용자에게 접근 권한을 부여하려면 사용자, 서비스 계정 또는 팀에 권한을 할당하세요. [역할 기반 접근 제어](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/access-control/)를 통해 `datasources:query`를 부여할 수도 있습니다.
+Permissions 탭의 **Role** 옵션은 기본 역할인 **Viewer**, **Editor**, **Admin**으로 제한됩니다. 사용자 지정 역할과 고정 RBAC 역할은 이 목록에 나타나지 않습니다. 사용자 지정 역할이나 고정 역할을 가진 사용자에게 접근 권한을 부여하려면 사용자, 서비스 계정 또는 팀에 권한을 할당하세요. [역할 기반 접근 제어](../roles-and-permissions/access-control/index.md)를 통해 `datasources:query`를 부여할 수도 있습니다.
 
 1. 왼쪽 메뉴에서 **Connections**를 클릭합니다.
 1. **Data sources**를 클릭합니다.
@@ -61,7 +61,7 @@ Permissions 탭의 **Role** 옵션은 기본 역할인 **Viewer**, **Editor**, *
 
 ## 데이터 소스용 LBAC
 
-데이터 소스용 레이블 기반 접근 제어(LBAC)를 사용하면 팀 구성원 자격에 따라 로그, 메트릭, 트레이스에 대한 접근을 제어할 수 있으므로, 사용자는 자신의 팀이 접근할 수 있는 데이터만 쿼리할 수 있습니다. LBAC는 Loki 및 Prometheus 데이터 소스에서 동작하며, 트레이스 지원은 Grafana Cloud에서 공개 미리 보기로 제공됩니다. 자세한 내용은 [데이터 소스용 레이블 기반 접근 제어(LBAC)](https://grafana.com/docs/grafana/latest/administration/data-source-management/teamlbac/)를 참고하세요.
+데이터 소스용 레이블 기반 접근 제어(LBAC)를 사용하면 팀 구성원 자격에 따라 로그, 메트릭, 트레이스에 대한 접근을 제어할 수 있으므로, 사용자는 자신의 팀이 접근할 수 있는 데이터만 쿼리할 수 있습니다. LBAC는 Loki 및 Prometheus 데이터 소스에서 동작하며, 트레이스 지원은 Grafana Cloud에서 공개 미리 보기로 제공됩니다. 자세한 내용은 [데이터 소스용 레이블 기반 접근 제어(LBAC)](teamlbac/index.md)를 참고하세요.
 
 ## 프로비저닝된 데이터 소스
 
@@ -96,7 +96,7 @@ UI에서 편집할 수 있는 데이터 소스가 필요하면 같은 백엔드�
 
 Grafana에서 쿼리는 Grafana가 표시하거나 변환하는 구조화된 결과인 데이터 프레임에 대한 요청입니다. 리소스는 Amazon Timestream 플러그인이 AWS에 사용 가능한 데이터베이스 목록을 요청하는 것처럼 플러그인이 수행하는 모든 HTTP 요청입니다. 데이터 소스 쿼리와 리소스에 대한 자세한 내용은 [백엔드 플러그인](https://grafana.com/developers/plugin-tools/key-concepts/backend-plugins/)에 대한 개발자 문서를 참고하세요.
 
-캐싱 기능은 대부분의 백엔드 데이터 소스에서 동작합니다. 어떤 데이터 소스가 이를 지원하는지에 대한 자세한 내용은 [쿼리 캐싱과 함께 동작하는 데이터 소스](#data-sources-that-work-with-query-caching)를 참고하세요. Grafana [설정](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/enterprise-configuration/#caching)에서 캐시를 전역으로 활성화하고, 각 데이터 소스에 대해 캐시 기간(TTL, Time to Live)을 개별적으로 설정할 수 있습니다.
+캐싱 기능은 대부분의 백엔드 데이터 소스에서 동작합니다. 어떤 데이터 소스가 이를 지원하는지에 대한 자세한 내용은 [쿼리 캐싱과 함께 동작하는 데이터 소스](#data-sources-that-work-with-query-caching)를 참고하세요. Grafana [설정](../../setup-grafana/configure-grafana/enterprise-configuration/index.md#caching)에서 캐시를 전역으로 활성화하고, 각 데이터 소스에 대해 캐시 기간(TTL, Time to Live)을 개별적으로 설정할 수 있습니다.
 
 !!! note
 
@@ -148,7 +148,7 @@ Grafana는 데이터 소스 인스턴스, 쿼리, 시간 범위의 세 부분으
 
 ### 쿼리 캐싱 활성화 및 설정하기
 
-데이터 소스의 쿼리 캐싱을 활성화하려면 조직 관리자 또는 Grafana 서버 관리자여야 합니다. Grafana 역할과 권한에 대한 자세한 내용은 [사용자와 권한 정보](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/)를 참고하세요.
+데이터 소스의 쿼리 캐싱을 활성화하려면 조직 관리자 또는 Grafana 서버 관리자여야 합니다. Grafana 역할과 권한에 대한 자세한 내용은 [사용자와 권한 정보](../roles-and-permissions/index.md)를 참고하세요.
 
 기본적으로 데이터 소스 쿼리는 캐시되지 않습니다. 단일 데이터 소스의 쿼리 캐싱을 활성화하려면 다음과 같이 합니다.
 
@@ -167,7 +167,7 @@ Grafana는 데이터 소스 인스턴스, 쿼리, 시간 범위의 세 부분으
 
     쿼리 캐싱이 활성화되어 있는데 데이터 소스의 설정에 Cache 탭이 표시되지 않으면 해당 데이터 소스에서는 쿼리 캐싱을 사용할 수 없습니다.
 
-쿼리 캐싱의 전역 설정을 구성하려면 [Grafana Enterprise 설정하기](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/enterprise-configuration/#caching)의 `caching` 섹션을 참고하세요.
+쿼리 캐싱의 전역 설정을 구성하려면 [Grafana Enterprise 설정하기](../../setup-grafana/configure-grafana/enterprise-configuration/index.md#caching)의 `caching` 섹션을 참고하세요.
 
 ### 쿼리 캐싱 비활성화하기
 
@@ -178,7 +178,7 @@ Grafana는 데이터 소스 인스턴스, 쿼리, 시간 범위의 세 부분으
 1. 데이터 소스 목록에서 캐싱을 끄려는 데이터 소스를 클릭합니다.
 1. Cache 탭에서 **Disable**을 클릭합니다.
 
-전체 Grafana 인스턴스의 쿼리 캐싱을 비활성화하려면 [Grafana Enterprise 설정하기](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/enterprise-configuration/#caching)의 `caching` 섹션에서 `enabled` 플래그를 `false`로 설정합니다. 그러면 어떤 데이터 소스에도 Cache 탭이 표시되지 않고 Grafana가 데이터 소스 쿼리 캐싱을 중지합니다.
+전체 Grafana 인스턴스의 쿼리 캐싱을 비활성화하려면 [Grafana Enterprise 설정하기](../../setup-grafana/configure-grafana/enterprise-configuration/index.md#caching)의 `caching` 섹션에서 `enabled` 플래그를 `false`로 설정합니다. 그러면 어떤 데이터 소스에도 Cache 탭이 표시되지 않고 Grafana가 데이터 소스 쿼리 캐싱을 중지합니다.
 
 ### 캐시 지우기
 
@@ -205,7 +205,7 @@ Grafana는 데이터 소스 인스턴스, 쿼리, 시간 범위의 세 부분으
 
 기본적으로 Grafana는 백엔드 데이터 소스 플러그인에서 단일 단항(unary) `QueryData` 응답으로 쿼리 결과를 가져옵니다. 결과 집합이 큰 경우 플러그인은 전송하기 전에 전체 응답을 메모리에 버퍼링해야 하므로 메모리 사용량이 높아지거나 gRPC 메시지 크기 제한 오류가 발생할 수 있습니다.
 
-`datasources.chunkedQueries` [기능 토글](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#feature_toggles)을 활성화하면 대신 `QueryChunkedData`를 호출할 수 있습니다.
+`datasources.chunkedQueries` [기능 토글](../../setup-grafana/configure-grafana/index.md#feature_toggles)을 활성화하면 대신 `QueryChunkedData`를 호출할 수 있습니다.
 
 ```ini
 [feature_toggles]
@@ -224,6 +224,6 @@ datasources.chunkedQueries = true
 
 - [개별 데이터 소스 추가 및 설정하기](../../datasources/index.md)
 - [설정 파일로 데이터 소스 프로비저닝하기](../provisioning/index.md#data-sources)
-- [역할 기반 접근 제어(RBAC)로 접근 제어하기](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/access-control/)
-- [Loki 데이터 소스에 LBAC 설정하기](https://grafana.com/docs/grafana/latest/administration/data-source-management/teamlbac/configure-teamlbac-for-loki/)
-- [Grafana Enterprise에서 전역 캐싱 설정 구성하기](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/enterprise-configuration/#caching)
+- [역할 기반 접근 제어(RBAC)로 접근 제어하기](../roles-and-permissions/access-control/index.md)
+- [Loki 데이터 소스에 LBAC 설정하기](teamlbac/configure-teamlbac-for-loki/index.md)
+- [Grafana Enterprise에서 전역 캐싱 설정 구성하기](../../setup-grafana/configure-grafana/enterprise-configuration/index.md#caching)

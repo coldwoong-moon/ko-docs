@@ -4,7 +4,7 @@
 
 GitHub.com, 데이터 상주를 사용하는 Enterprise Cloud, Enterprise Server에서 LangSmith Engine이 저장소를 읽고 풀 리퀘스트를 열 수 있도록 GitHub App을 등록하고 셀프 호스팅 LangSmith나 BYOC 데이터 플레인을 구성합니다.
 
-[LangSmith Engine](https://docs.langchain.com/langsmith/engine)은 직접 등록한 GitHub App을 통해 저장소를 읽고 풀 리퀘스트를 엽니다. LangSmith 설치 또는 BYOC 데이터 플레인마다 이 설정을 한 번 완료하세요. 그러면 워크스페이스 사용자가 해당 App으로 [저장소를 연결](https://docs.langchain.com/langsmith/engine-repositories#connect-repositories)합니다.
+[LangSmith Engine](engine.md)은 직접 등록한 GitHub App을 통해 저장소를 읽고 풀 리퀘스트를 엽니다. LangSmith 설치 또는 BYOC 데이터 플레인마다 이 설정을 한 번 완료하세요. 그러면 워크스페이스 사용자가 해당 App으로 [저장소를 연결](engine-repositories.md#connect-repositories)합니다.
 
 - **BYOC**: Organization Admin이 LangSmith UI에서 App의 자격 증명을 저장합니다. [BYOC에서 App 구성하기](#configure-the-app-on-byoc)를 참고하세요.
 - **셀프 호스팅**: 운영자가 Helm 값에서 App의 자격 증명을 구성합니다. [셀프 호스팅에서 App 구성하기](#configure-the-app-on-self-hosted)를 참고하세요.
@@ -17,7 +17,7 @@ GitHub.com, 데이터 상주를 사용하는 Enterprise Cloud, Enterprise Server
 
 ## BYOC에서 App 구성하기
 
-[BYOC](https://docs.langchain.com/langsmith/byoc) 데이터 플레인에서는 자체 GitHub App을 등록하고 LangSmith UI에 있는 에이전트의 **Engine** 설정에서 자격 증명을 저장합니다. 환경 변수나 Helm 값은 설정하지 않습니다. 데이터 플레인마다 이 설정을 한 번 완료하세요. 데이터 플레인의 모든 워크스페이스가 App을 공유합니다.
+[BYOC](byoc.md) 데이터 플레인에서는 자체 GitHub App을 등록하고 LangSmith UI에 있는 에이전트의 **Engine** 설정에서 자격 증명을 저장합니다. 환경 변수나 Helm 값은 설정하지 않습니다. 데이터 플레인마다 이 설정을 한 번 완료하세요. 데이터 플레인의 모든 워크스페이스가 App을 공유합니다.
 
 App을 구성하려면 데이터 플레인을 소유한 조직에서 `organization:manage` 권한이 필요합니다. 다른 사용자에게는 **An installation administrator must configure the GitHub App.**이 표시됩니다.
 
@@ -54,7 +54,7 @@ App을 구성하려면 다음과 같이 하세요.
 
 5. **저장소 연결하기**
 
-    [저장소를 연결](https://docs.langchain.com/langsmith/engine-repositories#connect-repositories)하고 [연결을 확인](https://docs.langchain.com/langsmith/engine-repositories#verify-the-connection)하세요. 테스트하는 동안 [웹훅 전달 확인하기](#verify-webhook-delivery)의 설명대로 GitHub가 웹훅을 전달하는지 확인하세요.
+    [저장소를 연결](engine-repositories.md#connect-repositories)하고 [연결을 확인](engine-repositories.md#verify-the-connection)하세요. 테스트하는 동안 [웹훅 전달 확인하기](#verify-webhook-delivery)의 설명대로 GitHub가 웹훅을 전달하는지 확인하세요.
 
 GitHub는 데이터 플레인의 **Webhook URL**로 풀 리퀘스트 웹훅을 보냅니다. GitHub가 이 URL에 연결할 수 없어도 Engine은 코드를 읽고, 수정을 생성하고, 풀 리퀘스트를 열 수 있습니다. 풀 리퀘스트 연결과 병합 후 자동 이슈 완료는 동작하지 않습니다.
 
@@ -376,12 +376,12 @@ LangSmith 서비스와 샌드박스 호스트는 GHES 인증서에 서명한 CA�
 
 ### 웹훅 전달 확인하기
 
-롤아웃 후 [테스트 저장소를 연결하고 연결을 확인](https://docs.langchain.com/langsmith/engine-repositories#verify-the-connection)하세요. 테스트 PR을 만들고 병합하는 동안 App의 웹훅 전달을 확인하세요.
+롤아웃 후 [테스트 저장소를 연결하고 연결을 확인](engine-repositories.md#verify-the-connection)하세요. 테스트 PR을 만들고 병합하는 동안 App의 웹훅 전달을 확인하세요.
 
 1. GitHub App의 설정에서 **Advanced** > **Recent deliveries**를 엽니다.
 2. **pull_request** 전달이 LangSmith에 성공적으로 도달하는지 확인합니다. LangSmith는 유효하게 서명된 전달을 수락하면 HTTP 202를 반환합니다.
 
-웹훅 응답이 성공했다는 것만으로 이벤트가 Engine 이슈와 일치했음이 입증되지는 않습니다. [연결 확인하기](https://docs.langchain.com/langsmith/engine-repositories#verify-the-connection)의 병합 확인을 완료하세요.
+웹훅 응답이 성공했다는 것만으로 이벤트가 Engine 이슈와 일치했음이 입증되지는 않습니다. [연결 확인하기](engine-repositories.md#verify-the-connection)의 병합 확인을 완료하세요.
 
 ### 설정 문제 해결하기
 
@@ -401,7 +401,7 @@ GitHub가 웹훅을 전달할 수 없어도 저장소 읽기, 수정, PR 생성�
 
 외부 코딩 어시스턴트로 만든 PR에서는 PR 설명에 **Copy Fix Context**의 이슈 참조를 유지하세요. Engine은 이 참조로 PR을 이슈에 연결합니다.
 
-조직이나 저장소가 보이지 않으면 [저장소 선택 문제 해결하기](https://docs.langchain.com/langsmith/engine-repositories#troubleshoot-repository-selection)를 참고하세요.
+조직이나 저장소가 보이지 않으면 [저장소 선택 문제 해결하기](engine-repositories.md#troubleshoot-repository-selection)를 참고하세요.
 
 도움을 요청할 때는 LangSmith와 Helm 차트 버전, GitHub 환경과 해당하는 경우 GHES 버전, App 소유 유형, 실패하는 단계를 포함하세요. 개인 키, 클라이언트 시크릿, 웹훅 시크릿, 액세스 토큰은 포함하지 마세요.
 
@@ -417,7 +417,7 @@ App을 교체하려면 새 App을 설치하고 영향을 받는 LangSmith 워크
 
 ## 함께 보기
 
-- [Engine을 저장소에 연결하기](https://docs.langchain.com/langsmith/engine-repositories): GitHub App을 구성한 뒤 저장소를 연결합니다.
+- [Engine을 저장소에 연결하기](engine-repositories.md): GitHub App을 구성한 뒤 저장소를 연결합니다.
 - [셀프 호스팅 LangSmith의 Engine](engine-self-hosted.md): Engine을 설치하고 모델 실행 방식을 선택합니다.
-- [BYOC의 Engine](https://docs.langchain.com/langsmith/engine-byoc): 데이터 플레인에 Engine을 설정합니다.
-- [Engine 보안](https://docs.langchain.com/langsmith/engine-security): Engine이 데이터와 저장소 접근을 처리하는 방식.
+- [BYOC의 Engine](engine-byoc.md): 데이터 플레인에 Engine을 설정합니다.
+- [Engine 보안](engine-security.md): Engine이 데이터와 저장소 접근을 처리하는 방식.

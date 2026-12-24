@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>64.1. 범용 WAL 레코드 | PostgreSQL 19.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="postgresql/generic-wal.html" data-col="postgresql">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>PostgreSQL 19.0</span><span class="st ok">완료</span><a href="https://www.postgresql.org/docs/19/generic-wal.html" rel="noopener">영어 원문</a><a href="../markdown/postgresql/generic-wal.md">Markdown</a></div>
+<article><div><h1 id="GENERIC-WAL">64.1. 범용 WAL 레코드</h1>
+<p>WAL에 기록하는 모든 내장 모듈에는 자체 WAL 레코드 유형이 있지만, 페이지에 대한 변경을 일반적인 방식으로 설명하는 범용 WAL 레코드 유형도 있습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>범용 WAL 레코드는 <a href="logicaldecoding.html">논리 디코딩</a> 중에 무시됩니다. 확장에 논리 디코딩이 필요하면 사용자 정의 WAL 리소스 관리자를 고려하세요.</p>
+</div>
+<p>범용 WAL 레코드를 구성하는 API는 <code>access/generic_xlog.h</code>에 정의되어 있고 <code>access/transam/generic_xlog.c</code>에 구현되어 있습니다.</p>
+<p>범용 WAL 레코드 기능을 사용하여 WAL에 기록되는 데이터 갱신을 수행하려면 다음 단계를 따르세요.</p>
+<ol>
+<li>
+<p><code>state = GenericXLogStart(relation)</code>: 주어진 릴레이션에 대한 범용 WAL 레코드의 구성을 시작합니다.</p>
+</li>
+<li>
+<p><code>page = GenericXLogRegisterBuffer(state, buffer, flags)</code>: 현재 범용 WAL 레코드 안에서 수정할 버퍼를 등록합니다. 이 함수는 버퍼 페이지의 임시 사본에 대한 포인터를 반환하며, 수정은 이 사본에서 해야 합니다. (버퍼의 내용을 직접 수정하지 마세요.) 세 번째 인수는 작업에 적용할 플래그의 비트 마스크입니다. 현재 이러한 플래그는 <code>GENERIC_XLOG_FULL_IMAGE</code>뿐이며, 델타 갱신이 아니라 전체 페이지 이미지를 WAL 레코드에 포함해야 함을 나타냅니다. 일반적으로 이 플래그는 페이지가 새것이거나 완전히 다시 작성된 경우에 설정합니다. WAL에 기록되는 동작이 여러 페이지를 수정해야 하면 <code>GenericXLogRegisterBuffer</code>를 반복할 수 있습니다.</p>
+</li>
+<li>
+<p>이전 단계에서 얻은 페이지 이미지에 수정을 적용합니다.</p>
+</li>
+<li>
+<p><code>GenericXLogFinish(state)</code>: 변경을 버퍼에 적용하고 범용 WAL 레코드를 내보냅니다.</p>
+</li>
+</ol>
+<p>위의 어느 단계 사이에서든 <code>GenericXLogAbort(state)</code>를 호출하여 WAL 레코드 구성을 취소할 수 있습니다. 그러면 페이지 이미지 사본에 대한 모든 변경이 버려집니다.</p>
+<p>범용 WAL 레코드 기능을 사용할 때는 다음 사항에 유의하세요.</p>
+<ul>
+<li>
+<p>버퍼를 직접 수정하는 것은 허용되지 않습니다! 모든 수정은 <code>GenericXLogRegisterBuffer()</code>에서 얻은 사본에서 해야 합니다. 다시 말해 범용 WAL 레코드를 만드는 코드는 절대로 직접 <code>BufferGetPage()</code>를 호출해서는 안 됩니다. 하지만 적절한 시점에 버퍼를 고정/고정 해제하고 잠금/잠금 해제하는 것은 여전히 호출자의 책임입니다. <code>GenericXLogRegisterBuffer()</code> 이전부터 <code>GenericXLogFinish()</code> 이후까지 각 대상 버퍼에 대해 배타적 잠금을 유지해야 합니다.</p>
+</li>
+<li>
+<p>버퍼 등록(2단계)과 페이지 이미지 수정(3단계)은 자유롭게 섞을 수 있습니다. 즉, 두 단계를 어떤 순서로든 반복할 수 있습니다. 재생 중에 버퍼에 대한 잠금을 얻을 순서와 같은 순서로 버퍼를 등록해야 한다는 점을 기억하세요.</p>
+</li>
+<li>
+<p>범용 WAL 레코드에 등록할 수 있는 버퍼의 최대 수는 <code>MAX_GENERIC_XLOG_PAGES</code>입니다. 이 제한을 초과하면 오류가 발생합니다.</p>
+</li>
+<li>
+<p>범용 WAL은 수정할 페이지가 표준 레이아웃을 가지고 있으며, 특히 <code>pd_lower</code>와 <code>pd_upper</code> 사이에 쓸모 있는 데이터가 없다고 가정합니다.</p>
+</li>
+<li>
+<p>버퍼 페이지의 사본을 수정하는 것이므로 <code>GenericXLogStart()</code>는 임계 구역을 시작하지 않습니다. 따라서 <code>GenericXLogStart()</code>와 <code>GenericXLogFinish()</code> 사이에서 메모리 할당, 오류 발생 등을 안전하게 할 수 있습니다. 실제 임계 구역은 <code>GenericXLogFinish()</code> 안에만 있습니다. 오류로 종료하는 동안 <code>GenericXLogAbort()</code>를 호출하는 것에 대해서도 걱정할 필요가 없습니다.</p>
+</li>
+<li>
+<p><code>GenericXLogFinish()</code>가 버퍼를 더티로 표시하고 LSN을 설정하는 일을 처리합니다. 이를 명시적으로 할 필요는 없습니다.</p>
+</li>
+<li>
+<p>로그를 남기지 않는 릴레이션의 경우 실제 WAL 레코드가 출력되지 않는다는 점을 제외하면 모든 것이 똑같이 작동합니다. 따라서 일반적으로 로그를 남기지 않는 릴레이션에 대한 명시적인 검사를 할 필요가 없습니다.</p>
+</li>
+<li>
+<p>범용 WAL 재실행(redo) 함수는 버퍼가 등록된 순서와 같은 순서로 버퍼에 대한 배타적 잠금을 얻습니다. 모든 변경을 재실행한 뒤 같은 순서로 잠금을 해제합니다.</p>
+</li>
+<li>
+<p>등록된 버퍼에 <code>GENERIC_XLOG_FULL_IMAGE</code>를 지정하지 않으면, 범용 WAL 레코드에는 이전 페이지 이미지와 새 페이지 이미지 사이의 델타가 들어갑니다. 이 델타는 바이트 단위 비교를 기반으로 합니다. 이는 페이지 안에서 데이터를 옮기는 경우에는 그다지 압축적이지 않으며, 향후 개선될 수 있습니다.</p>
+</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://www.postgresql.org/docs/19/generic-wal.html" rel="noopener">https://www.postgresql.org/docs/19/generic-wal.html</a><br>라이선스: PostgreSQL License (<a href="../postgresql/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><div class="toc"></div></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

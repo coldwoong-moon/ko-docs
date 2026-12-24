@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM 인증 프록시 설정하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/llm-auth-proxy-self-hosted.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/llm-auth-proxy-self-hosted" rel="noopener">영어 원문</a><a href="../markdown/langsmith/llm-auth-proxy-self-hosted.md">Markdown</a></div>
+<article><div><h1 id="set-up-the-llm-auth-proxy">LLM 인증 프록시 설정하기</h1>
+<p>LangSmith가 서명한 JWT를 검증하고 LLM 요청을 업스트림 제공자나 게이트웨이로 라우팅하는 Envoy 기반 인증 프록시를 배포합니다.</p>
+<p>LLM 인증 프록시를 사용하면 LangSmith에서 이루어지는 모든 모델 호출에 조직 자체의 인증 흐름을 적용할 수 있습니다. 따라서 제공자 자격 증명이 최종 사용자에게 노출되지 않고, 모든 요청을 특정 행위자까지 추적할 수 있습니다.</p>
+<p>LLM 인증 프록시는 <a href="https://www.envoyproxy.io/">Envoy</a> 기반 구성 요소로, 사용자 환경에서 실행되며 LangSmith와 업스트림 LLM 제공자 또는 게이트웨이(OpenAI, Anthropic, LiteLLM 같은 내부 LLM 게이트웨이 등) 사이에 위치합니다. LangSmith는 수명이 짧은 JWT(JSON Web Token)로 모든 요청에 서명합니다. 프록시는 JWT를 검증하고, 선택적으로 제공자 자격 증명을 주입하거나 요청 및 응답 본문을 변환한 다음, 요청을 업스트림으로 전달합니다. <a href="cloud.html">SaaS</a>와 <a href="self-hosted.html">셀프 호스팅</a> LangSmith 고객 모두 사용할 수 있습니다.</p>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>LLM 인증 프록시에는 LangSmith Enterprise 요금제가 필요합니다. 자세한 내용은 <a href="https://www.langchain.com/pricing">요금</a>을 참고하거나 <a href="https://www.langchain.com/contact-sales">영업팀에 문의</a>하세요.</p>
+</div>
+<p>다음이 필요할 때 LLM 인증 프록시를 사용하세요.</p>
+<ul>
+<li><a href="custom-endpoint.html#use-the-model-in-the-playground">플레이그라운드</a>나 <a href="evaluation.html">LLM 판정자 평가</a> 요청을 자체 제공자 게이트웨이에 인증합니다.</li>
+<li>제공자별 API 키나 인증 헤더를 최종 사용자에게 노출하지 않고 주입합니다.</li>
+<li>요청이나 응답 본문을 변환합니다(예: OpenAI 형식과 사용자 지정 게이트웨이 형식 간의 변환).</li>
+</ul>
+<p>특히 OAuth2 <code>client_credentials</code>의 경우, <a href="model-configurations.html#oauth-client-credentials">모델 구성의 OAuth 클라이언트 자격 증명</a>이 인증 프록시를 구축하지 않고도 워크스페이스 관리자가 설정할 수 있는 구성별 셀프서비스 대안입니다. 라우팅은 구성 수준에서 상호 배타적이므로, OAuth가 활성화된 구성은 인증 프록시를 거치지 않습니다.</p>
+<h2 id="how-it-works">작동 방식<a class="anchor" href="#how-it-works" aria-label="이 절의 링크">#</a></h2>
+<p>LangSmith의 각 요청은 프록시에서 다음 단계를 거칩니다.</p>
+<ol>
+<li>JWT를 검증합니다(서명, 발급자, 대상).</li>
+<li><a href="https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/security/ext_authz_filter"><code>ext_authz</code></a> 서비스를 호출합니다. 이 서비스는 검증된 JWT를 받아 헤더로 주입할 제공자 자격 증명을 반환합니다.</li>
+<li>선택적으로 <a href="https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/ext_proc_filter"><code>ext_proc</code></a> 변환기를 호출합니다. 변환기는 요청과 응답 본문을 다시 쓸 수 있습니다(예: OpenAI 형식과 사용자 지정 게이트웨이 형식 간의 변환).</li>
+<li>사용자 지정 헤더(정적 또는 동적)와 함께 요청을 업스트림 제공자로 전달합니다.</li>
+</ol>
+<p><code>ext_authz</code> 서비스와 변환기는 모두 고객이 배포하는 구성 요소이며 사용자 환경에서 프록시와 함께 실행됩니다. <a href="#when-to-use-ext_proc-vs-ext_authz">사용 사례에 따라</a> 둘 중 하나 또는 둘 다 활성화할 수 있습니다.</p>
+<p><img alt="LangSmith가 셀프 호스팅 인증 프록시에 서명된 JWT를 발급하고, 프록시가 JWT를 검증하고 고객이 정의한 인증을 적용한 뒤 요청을 업스트림 모델 제공자로 전달하는 과정을 보여 주는 아키텍처 다이어그램." src="img/llm-auth-proxy-architecture-light.png.webp" loading="lazy"></p>
+<h2 id="prerequisites">사전 준비 사항<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>LangSmith Enterprise 요금제(SaaS 또는 버전 0.13.33 이상의 셀프 호스팅)</li>
+<li>Helm 3이 있는 Kubernetes 클러스터</li>
+<li>Envoy v1.37 이상(Helm 차트의 기본값은 <code>envoyproxy/envoy:v1.37-latest</code>)</li>
+<li>업스트림 LLM 제공자 또는 게이트웨이의 URL(프록시가 요청을 전달할 대상)</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>인증 프록시는 현재 <a href="prompt-engineering-concepts.html">플레이그라운드</a>, <a href="evaluation.html">평가</a>, <a href="https://docs.langchain.com/langsmith/fleet">Fleet</a>, <a href="https://docs.langchain.com/langsmith/ask-engine">Engine 채팅</a>, <a href="insights.html">Insights</a> 기능을 지원합니다.
+플레이그라운드와 평가는 v0.13.33 이상에서 사용할 수 있습니다. Engine 채팅과 Insights는 v0.13.39 이상에서 사용할 수 있습니다.</p>
+</div>
+<h2 id="1-configure-jwt-signing-self-hosted-langsmith-only">1. JWT 서명 구성하기(셀프 호스팅 LangSmith만 해당)<a class="anchor" href="#1-configure-jwt-signing-self-hosted-langsmith-only" aria-label="이 절의 링크">#</a></h2>
+<p>LangSmith SaaS에서는 이 단계를 건너뛰세요. JWT 서명이 이미 구성되어 있습니다.</p>
+<p><a href="kubernetes.html#configure-a-signing-jwks">서명 JWKS 구성하기</a>를 따라 공유 Ed25519 키를 생성하고 LangSmith Helm 차트에 제공하세요. 개인 키는 각 요청에 서명하고, 인증 프록시는 LangSmith에서 공개 키만 가져옵니다.</p>
+<p>LangSmith <code>values.yaml</code>에 LLM 인증 프록시 토큰의 발급자를 설정하세요.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">config</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">llmAuthProxyIssuer</span><span class="p">:</span><span class="w"> </span><span class="s">"langsmith"</span>
+</code></pre></div>
+<p><code>config.llmAuthProxyIssuer</code>는 서명된 JWT의 <code>iss</code> 클레임을 설정합니다. SaaS 기본값과 맞추려면 <code>langsmith</code>를, 설치를 구분하려면 <code>langsmith:self-hosted:&lt;short_identifier&gt;</code> 같은 사용자 지정 식별자를 사용하세요. 이 값은 <a href="#4-install-the-auth-proxy-helm-chart">4단계</a>의 인증 프록시 차트에 있는 <code>jwtIssuer</code>와 일치해야 합니다.</p>
+<h2 id="2-enable-llm-auth-proxy-for-your-organization">2. 조직에서 LLM 인증 프록시 활성화하기<a class="anchor" href="#2-enable-llm-auth-proxy-for-your-organization" aria-label="이 절의 링크">#</a></h2>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">Self-hosted</label><label for="__tabbed_1_2">SaaS</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><strong>옵션 A:</strong> 특정 조직에서 활성화하기</p>
+<p>LangSmith UI에서 <strong>Settings</strong> 페이지로 이동해 왼쪽 위의 <strong>Organizations</strong> 옆에 있는 조직 ID를 복사하세요.</p>
+<p>LangSmith PostgreSQL 데이터베이스에서 다음을 실행하세요.</p>
+<div class="language-sql highlight"><pre><span></span><code><span class="k">UPDATE</span><span class="w"> </span><span class="n">organizations</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">config</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s1">'{"can_use_llm_auth_proxy": true}'</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'&lt;organization_id&gt;'</span><span class="p">;</span>
+</code></pre></div>
+<p><strong>옵션 B:</strong> 설치의 모든 조직에서 활성화하기</p>
+<p><a href="https://github.com/langchain-ai/helm/blob/main/charts/langsmith/values.yaml">LangSmith <code>values.yaml</code></a>의 <code>commonEnv</code>에 다음을 추가하세요.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">commonEnv</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DEFAULT_ORG_FEATURE_CAN_USE_LLM_AUTH_PROXY</span>
+<span class="w">    </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>이 설정은 Personal 조직에는 효과가 없습니다.</p>
+</div>
+</div>
+<div class="tabbed-block">
+<p>조직에서 LLM 인증 프록시를 활성화하려면 <a href="https://support.langchain.com">지원 포털</a>을 통해 기술 지원팀에 문의하세요.</p>
+</div>
+</div>
+</div>
+<h2 id="3-configure-organization-settings-in-langsmith">3. LangSmith에서 조직 설정 구성하기<a class="anchor" href="#3-configure-organization-settings-in-langsmith" aria-label="이 절의 링크">#</a></h2>
+<p>LangSmith UI에서 <strong>Settings</strong> &gt; <strong>General</strong>로 이동해 다음을 구성하세요.</p>
+<ol>
+<li><strong>JWT audience:</strong> 프록시가 검증할 <code>aud</code> 클레임 값(예: <code>example-audience</code>). <a href="#4-install-the-auth-proxy-helm-chart">4단계</a>의 인증 프록시 차트에 있는 <code>jwtAudiences</code>와 일치해야 합니다.</li>
+<li><strong>Enable LLM auth proxy:</strong> 조직에서 켭니다.</li>
+<li>
+<p><strong>Allowed URLs:</strong> LangSmith가 JWT를 보낼 호스트를 제어합니다. 의도하지 않은 호스트로 자격 증명이 전달되는 것을 막습니다. 세 가지 옵션 중 하나를 선택하세요.</p>
+<ul>
+<li><strong>Allow all</strong>(기본값): 모든 업스트림 URL로의 JWT 전달을 허용합니다. 제한이 없는 것과 같습니다.</li>
+<li><strong>Block all:</strong> 모든 URL로의 JWT 전달을 차단합니다.</li>
+<li><strong>Custom:</strong> <code>llm-proxy.example.com</code>이나 <code>*.example.com</code>처럼 LangSmith가 JWT를 보낼 수 있는 호스트 이름을 나열합니다. <code>*.</code> 패턴은 해당 도메인과 모든 하위 도메인에 일치합니다. 스킴, 포트, 경로 없이 호스트 이름만 입력하세요. <code>https://llm-proxy.example.com:10000</code> 같은 항목은 아무것과도 일치하지 않습니다. 빈 문자열과 단독 <code>*</code>는 허용되지 않습니다. LLM 인증 프록시 토글이 꺼져 있으면 이 컨트롤은 비활성화됩니다.</li>
+</ul>
+<p><img alt="Enable LLM auth proxy 확인란, JWT audience 필드, Allow all이 선택된 Allowed URLs 라디오 버튼을 보여 주는 LangSmith의 LLM Auth Proxy 설정." src="img/llm-auth-proxy-settings-light.png.webp" loading="lazy"></p>
+</li>
+</ol>
+<h2 id="4-install-the-auth-proxy-helm-chart">4. 인증 프록시 Helm 차트 설치하기<a class="anchor" href="#4-install-the-auth-proxy-helm-chart" aria-label="이 절의 링크">#</a></h2>
+<p>LangChain Helm 저장소를 추가하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>helm<span class="w"> </span>repo<span class="w"> </span>add<span class="w"> </span>langchain<span class="w"> </span>https://langchain-ai.github.io/helm/
+helm<span class="w"> </span>repo<span class="w"> </span>update
+</code></pre></div>
+<p>업스트림 URL과 JWT 검증 설정이 담긴 <code>values.yaml</code>을 만드세요. JWKS 구성에는 두 가지 옵션이 있습니다.</p>
+<ul>
+<li><strong><code>jwksUri</code>(권장):</strong> LangSmith 인스턴스의 <code>/.well-known/jwks.json</code> 엔드포인트를 가리킵니다. Envoy가 공개 키를 자동으로 가져와 캐시하므로 키를 매끄럽게 순환할 수 있습니다.</li>
+<li><strong><code>jwksJson</code>(인라인):</strong> JWKS JSON을 <code>values.yaml</code>에 직접 붙여 넣습니다. 테스트하거나, 인증 프록시에서 LangSmith로의 아웃바운드 네트워크 접근이 없는 에어갭 환경에서 사용하세요. 키를 순환하려면 차트를 업데이트해야 합니다. 공개 키 구성 요소만 포함하고 <code>d</code> 필드(개인 키)는 생략하세요.</li>
+</ul>
+<p>둘 다 설정하면 <code>jwksUri</code>가 우선합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">authProxy</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">upstream</span><span class="p">:</span><span class="w"> </span><span class="s">"https://gateway.example.com"</span>
+<span class="w">  </span><span class="nt">jwtIssuer</span><span class="p">:</span><span class="w"> </span><span class="s">"langsmith"</span><span class="w"> </span><span class="c1"># must match config.llmAuthProxyIssuer in LangSmith values.yaml</span>
+<span class="w">  </span><span class="nt">jwtAudiences</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"example-audience"</span><span class="w"> </span><span class="c1"># must match the org setting in LangSmith</span>
+
+<span class="w">  </span><span class="c1"># Option A: remote JWKS (recommended for production)</span>
+<span class="w">  </span><span class="c1"># Envoy fetches and caches public keys from LangSmith's /.well-known/jwks.json.</span>
+<span class="w">  </span><span class="nt">jwksUri</span><span class="p">:</span><span class="w"> </span><span class="s">"https://langsmith.example.com/.well-known/jwks.json"</span><span class="w">       </span><span class="c1"># self-hosted</span>
+<span class="w">  </span><span class="c1"># jwksUri: "https://api.smith.langchain.com/.well-known/jwks.json"   # SaaS</span>
+<span class="w">  </span><span class="nt">jwksCacheDurationSeconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">300</span>
+
+<span class="w">  </span><span class="c1"># Option B: inline JWKS (testing or air-gapped environments only)</span>
+<span class="w">  </span><span class="c1"># Omit the "d" field (private key); include public key components only.</span>
+<span class="w">  </span><span class="c1"># jwksJson: '{"keys": [{"kty": "OKP", "crv": "Ed25519", "x": "&lt;base64url-public-key&gt;", "use": "sig", "alg": "EdDSA"}]}'</span>
+</code></pre></div>
+<p>차트를 설치하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>helm<span class="w"> </span>install<span class="w"> </span>langsmith-auth-proxy<span class="w"> </span>langchain/langsmith-auth-proxy<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--namespace<span class="w"> </span>&lt;your-namespace&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-f<span class="w"> </span>values.yaml
+</code></pre></div>
+<h2 id="write-an-ext_authz-service"><code>ext_authz</code> 서비스 작성하기<a class="anchor" href="#write-an-ext_authz-service" aria-label="이 절의 링크">#</a></h2>
+<p>JWT의 신원을 기준으로 제공자 API 키를 주입하는 경우처럼 인가 헤더를 추가, 제거, 편집해야 할 때 <code>ext_authz</code>를 사용하세요. 서비스는 검증된 JWT와 선택적으로 요청 본문을 받아 업스트림에 주입할 헤더를 반환합니다. 이는 Envoy의 <a href="https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/ext_authz_filter">HTTP <code>ext_authz</code> 필터</a>를 사용합니다(gRPC가 아님).</p>
+<p><code>values.yaml</code>에서 활성화하세요.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">authProxy</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">extAuthz</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">serviceUrl</span><span class="p">:</span><span class="w"> </span><span class="s">"http://my-auth-service:8080"</span>
+<span class="w">    </span><span class="nt">timeout</span><span class="p">:</span><span class="w"> </span><span class="s">"10s"</span>
+</code></pre></div>
+<h3 id="how-it-works_1">동작 방식<a class="anchor" href="#how-it-works_1" aria-label="이 절의 링크">#</a></h3>
+<p>각 요청을 전달하기 전에 Envoy는 원래 요청과 같은 HTTP 메서드로 <code>&lt;serviceUrl&gt;/check&lt;original_path&gt;</code>에서 서비스를 호출합니다. 서비스는 <code>x-langsmith-llm-auth</code> 헤더로 검증된 JWT를 받습니다.</p>
+<p>서비스는 일반 HTTP 응답을 반환합니다.</p>
+<ul>
+<li><strong><code>2xx</code>:</strong> 요청을 허용합니다. <code>allowedUpstreamHeaders</code> 패턴(기본값: <code>authorization</code> 및 <code>x-*</code>)과 일치하는 헤더가 업스트림 요청에 주입됩니다. 전달하기 전에 JWT를 제거하려면 응답에 <code>x-envoy-auth-headers-to-remove: x-langsmith-llm-auth</code>를 포함하세요.</li>
+<li><strong><code>2xx</code> 이외:</strong> 요청을 거부합니다. 상태 코드와, <code>allowedClientHeaders</code> 패턴(기본값: <code>www-authenticate</code> 및 <code>x-*</code>)과 일치하는 헤더가 클라이언트에 반환됩니다.</li>
+</ul>
+<h3 id="deployment-options">배포 옵션<a class="anchor" href="#deployment-options" aria-label="이 절의 링크">#</a></h3>
+<p><code>ext_authz</code> 서비스는 두 가지 방식으로 실행할 수 있습니다.</p>
+<ul>
+<li><strong>사이드카:</strong> 프록시와 같은 파드에서 서비스를 실행합니다. <code>values.yaml</code>의 <code>authProxy.deployment.sidecars</code> 아래에 컨테이너를, <code>authProxy.deployment.volumes</code> 아래에 필요한 볼륨을 추가하세요. <code>localhost</code> URL을 사용하세요. 예를 들면 <code>http://localhost:10002</code>입니다.</li>
+<li><strong>별도 배포:</strong> 서비스를 독립적으로 배포하고 <code>extAuthz.serviceUrl</code>이 이를 가리키게 합니다. <code>http://my-auth-service.my-namespace.svc.cluster.local:8080</code> 같은 클러스터 내부 DNS 이름을 사용하거나, 서비스에 자체 인그레스가 있으면 외부 HTTPS URL을 사용하세요.</li>
+</ul>
+<h3 id="sample-deployment">배포 예시<a class="anchor" href="#sample-deployment" aria-label="이 절의 링크">#</a></h3>
+<p>아래 예제는 OAuth2 클라이언트 자격 증명 토큰 교환을 수행하는 최소한의 Python <code>ext_authz</code> 서비스입니다. 요청마다 새 액세스 토큰이 담긴 캐시된 <code>Authorization</code> 헤더를 반환하며, 토큰이 만료되기 전에 구성된 토큰 엔드포인트에서 갱신합니다. 전체 예제는 차트 저장소의 <a href="https://github.com/langchain-ai/helm/tree/main/charts/langsmith-auth-proxy/e2e/oauth">e2e/oauth/</a>를 참고하세요.</p>
+<details class="note">
+<summary>ext-authz-oauth.py</summary>
+<div class="language-python highlight"><pre><span></span><code><span class="sd">"""ext_authz service that performs an OAuth2 client-credentials token exchange.</span>
+
+<span class="sd">Runs as a sidecar (or standalone service) alongside the main auth-proxy component.</span>
+<span class="sd">On each ext_authz check request it returns a cached OAuth access token,</span>
+<span class="sd">refreshing it from the configured token endpoint when expired.</span>
+
+<span class="sd">Environment variables:</span>
+<span class="sd">  OAUTH_TOKEN_URL    – Token endpoint (e.g. https://login.example.com/oauth/token)</span>
+<span class="sd">  OAUTH_CLIENT_ID    – Client ID for the credentials grant</span>
+<span class="sd">  OAUTH_CLIENT_SECRET– Client secret for the credentials grant</span>
+<span class="sd">  OAUTH_SCOPE        – (optional) Space-separated scopes to request</span>
+<span class="sd">  LISTEN_PORT        – (optional) Port to listen on, default 10002</span>
+<span class="sd">"""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">http.server</span><span class="w"> </span><span class="kn">import</span> <span class="n">HTTPServer</span><span class="p">,</span> <span class="n">BaseHTTPRequestHandler</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">threading</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">urllib.request</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">urllib.parse</span>
+
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="c1"># Configuration</span>
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="n">TOKEN_URL</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OAUTH_TOKEN_URL"</span><span class="p">]</span>
+<span class="n">CLIENT_ID</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OAUTH_CLIENT_ID"</span><span class="p">]</span>
+<span class="n">CLIENT_SECRET</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OAUTH_CLIENT_SECRET"</span><span class="p">]</span>
+<span class="n">SCOPE</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"OAUTH_SCOPE"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+<span class="n">LISTEN_PORT</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"LISTEN_PORT"</span><span class="p">,</span> <span class="s2">"10002"</span><span class="p">))</span>
+
+<span class="c1"># Refresh the token this many seconds before it actually expires.</span>
+<span class="n">EXPIRY_BUFFER_SECONDS</span> <span class="o">=</span> <span class="mi">30</span>
+
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="c1"># Token cache (thread-safe)</span>
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="n">_lock</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Lock</span><span class="p">()</span>
+<span class="n">_cached_token</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="n">_token_expiry</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span>  <span class="c1"># epoch seconds</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_fetch_token</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Perform a client_credentials grant and return (access_token, expiry_epoch)."""</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">urllib</span><span class="o">.</span><span class="n">parse</span><span class="o">.</span><span class="n">urlencode</span><span class="p">({</span>
+        <span class="s2">"grant_type"</span><span class="p">:</span> <span class="s2">"client_credentials"</span><span class="p">,</span>
+        <span class="s2">"client_id"</span><span class="p">:</span> <span class="n">CLIENT_ID</span><span class="p">,</span>
+        <span class="s2">"client_secret"</span><span class="p">:</span> <span class="n">CLIENT_SECRET</span><span class="p">,</span>
+        <span class="o">**</span><span class="p">({</span><span class="s2">"scope"</span><span class="p">:</span> <span class="n">SCOPE</span><span class="p">}</span> <span class="k">if</span> <span class="n">SCOPE</span> <span class="k">else</span> <span class="p">{}),</span>
+    <span class="p">})</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span>
+
+    <span class="n">req</span> <span class="o">=</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">Request</span><span class="p">(</span>
+        <span class="n">TOKEN_URL</span><span class="p">,</span>
+        <span class="n">data</span><span class="o">=</span><span class="n">data</span><span class="p">,</span>
+        <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">"Content-Type"</span><span class="p">:</span> <span class="s2">"application/x-www-form-urlencoded"</span><span class="p">},</span>
+        <span class="n">method</span><span class="o">=</span><span class="s2">"POST"</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">with</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">urlopen</span><span class="p">(</span><span class="n">req</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span> <span class="k">as</span> <span class="n">resp</span><span class="p">:</span>
+        <span class="n">body</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">resp</span><span class="o">.</span><span class="n">read</span><span class="p">())</span>
+
+    <span class="n">access_token</span> <span class="o">=</span> <span class="n">body</span><span class="p">[</span><span class="s2">"access_token"</span><span class="p">]</span>
+    <span class="n">expires_in</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"expires_in"</span><span class="p">,</span> <span class="mi">3600</span><span class="p">))</span>
+    <span class="n">expiry</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">+</span> <span class="n">expires_in</span> <span class="o">-</span> <span class="n">EXPIRY_BUFFER_SECONDS</span>
+    <span class="k">return</span> <span class="n">access_token</span><span class="p">,</span> <span class="n">expiry</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">get_token</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return a valid access token, refreshing if necessary."""</span>
+    <span class="k">global</span> <span class="n">_cached_token</span><span class="p">,</span> <span class="n">_token_expiry</span>
+    <span class="k">with</span> <span class="n">_lock</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">_cached_token</span> <span class="ow">and</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">&lt;</span> <span class="n">_token_expiry</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">_cached_token</span>
+    <span class="c1"># Fetch outside the lock so other requests aren't blocked on I/O.</span>
+    <span class="n">token</span><span class="p">,</span> <span class="n">expiry</span> <span class="o">=</span> <span class="n">_fetch_token</span><span class="p">()</span>
+    <span class="k">with</span> <span class="n">_lock</span><span class="p">:</span>
+        <span class="n">_cached_token</span> <span class="o">=</span> <span class="n">token</span>
+        <span class="n">_token_expiry</span> <span class="o">=</span> <span class="n">expiry</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Refreshed OAuth token (expires in </span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">expiry</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">())</span><span class="si">}</span><span class="s2">s)"</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">token</span>
+
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="c1"># ext_authz HTTP handler</span>
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Handler</span><span class="p">(</span><span class="n">BaseHTTPRequestHandler</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">do_any</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">token</span> <span class="o">=</span> <span class="n">get_token</span><span class="p">()</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"OAuth token fetch failed: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">send_response</span><span class="p">(</span><span class="mi">500</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">send_header</span><span class="p">(</span><span class="s2">"Content-Type"</span><span class="p">,</span> <span class="s2">"text/plain"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">end_headers</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">wfile</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">b</span><span class="s2">"OAuth token exchange failed"</span><span class="p">)</span>
+            <span class="k">return</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">send_response</span><span class="p">(</span><span class="mi">200</span><span class="p">)</span>
+        <span class="c1"># Replace the header name as needed - this header will be forwarded to the upstream LLM provider / gateway.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">send_header</span><span class="p">(</span><span class="s2">"Authorization"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Bearer </span><span class="si">{</span><span class="n">token</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">end_headers</span><span class="p">()</span>
+
+    <span class="c1"># Handle every method Envoy might send for ext_authz checks.</span>
+    <span class="n">do_GET</span> <span class="o">=</span> <span class="n">do_POST</span> <span class="o">=</span> <span class="n">do_PUT</span> <span class="o">=</span> <span class="n">do_DELETE</span> <span class="o">=</span> <span class="n">do_PATCH</span> <span class="o">=</span> <span class="n">do_HEAD</span> <span class="o">=</span> <span class="n">do_OPTIONS</span> <span class="o">=</span> <span class="n">do_any</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">log_message</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">format</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
+        <span class="c1"># Quieter logs — only print errors.</span>
+        <span class="k">pass</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">server</span> <span class="o">=</span> <span class="n">HTTPServer</span><span class="p">((</span><span class="s2">"0.0.0.0"</span><span class="p">,</span> <span class="n">LISTEN_PORT</span><span class="p">),</span> <span class="n">Handler</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"ext-authz-oauth listening on :</span><span class="si">{</span><span class="n">LISTEN_PORT</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  token_url=</span><span class="si">{</span><span class="n">TOKEN_URL</span><span class="si">}</span><span class="s2"> client_id=&lt;redacted&gt;"</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">server</span><span class="o">.</span><span class="n">serve_forever</span><span class="p">()</span>
+</code></pre></div>
+</details>
+<p><code>extAuthz</code> 매개변수의 전체 목록은 <a href="https://github.com/langchain-ai/helm/tree/main/charts/langsmith-auth-proxy#readme">Helm 차트 README</a>를 참고하세요.</p>
+<h2 id="write-an-ext_proc-transformer"><code>ext_proc</code> 변환기 작성하기<a class="anchor" href="#write-an-ext_proc-transformer" aria-label="이 절의 링크">#</a></h2>
+<p>OpenAI 형식과 사용자 지정 게이트웨이 형식 간에 변환하거나 요청 페이로드에 필드를 추가로 주입하는 경우처럼 요청이나 응답 본문을 다시 써야 할 때 <code>ext_proc</code>를 사용하세요. 이는 Envoy의 <a href="https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/ext_proc_filter"><code>ext_proc</code> 필터</a>를 사용합니다.</p>
+<p><code>ext_authz</code>(HTTP)와 달리 <code>ext_proc</code>는 양방향 gRPC 스트림을 사용합니다. Envoy는 처리 단계(요청 헤더, 요청 본문, 응답 헤더, 응답 본문)마다 변환기 서비스에 메시지 하나를 보내고, 서비스는 각 단계에 대한 변경 사항으로 응답합니다. 변환기는 <code>envoy.service.ext_proc.v3.ExternalProcessor</code> gRPC 서비스를 구현해야 합니다. Go 구현 예시는 차트 저장소의 <a href="https://github.com/langchain-ai/helm/tree/main/charts/langsmith-auth-proxy/e2e/transformer">e2e/transformer/</a>를 참고하세요.</p>
+<h3 id="when-to-use-ext_proc-vs-ext_authz"><code>ext_proc</code>와 <code>ext_authz</code> 중 선택하기<a class="anchor" href="#when-to-use-ext_proc-vs-ext_authz" aria-label="이 절의 링크">#</a></h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>기능</th>
+<th><code>ext_authz</code></th>
+<th><code>ext_proc</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>요청 헤더 수정</td>
+<td>예</td>
+<td>예</td>
+</tr>
+<tr>
+<td>응답 헤더 수정</td>
+<td>아니요</td>
+<td>예</td>
+</tr>
+<tr>
+<td>요청 본문 수정</td>
+<td>아니요</td>
+<td>예</td>
+</tr>
+<tr>
+<td>응답 본문 수정</td>
+<td>아니요</td>
+<td>예</td>
+</tr>
+<tr>
+<td>프로토콜</td>
+<td>HTTP</td>
+<td>gRPC</td>
+</tr>
+</tbody>
+</table></div>
+<p>API 키처럼 인증 헤더만 주입하면 된다면 <code>ext_authz</code>를 사용하세요. 본문을 다시 써야 한다면 <code>ext_proc</code>를 사용하세요. 둘을 동시에 활성화할 수 있습니다.</p>
+<p><code>values.yaml</code>에서 <code>ext_proc</code>를 활성화하세요.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">authProxy</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">transformer</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">serviceUrl</span><span class="p">:</span><span class="w"> </span><span class="s">"grpc://my-transformer:50051"</span>
+<span class="w">    </span><span class="nt">timeout</span><span class="p">:</span><span class="w"> </span><span class="s">"10s"</span>
+<span class="w">    </span><span class="nt">failureModeAllow</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">    </span><span class="nt">processingMode</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">requestHeaderMode</span><span class="p">:</span><span class="w"> </span><span class="s">"SEND"</span>
+<span class="w">      </span><span class="nt">requestBodyMode</span><span class="p">:</span><span class="w"> </span><span class="s">"BUFFERED"</span>
+<span class="w">      </span><span class="nt">responseHeaderMode</span><span class="p">:</span><span class="w"> </span><span class="s">"SKIP"</span>
+<span class="w">      </span><span class="nt">responseBodyMode</span><span class="p">:</span><span class="w"> </span><span class="s">"NONE"</span>
+</code></pre></div>
+<p>변환기를 사용할 수 없을 때 요청을 통과시키려면 <code>failureModeAllow: true</code>를 설정하세요. 기본값(<code>false</code>)은 요청을 거부합니다.</p>
+<h3 id="processing-modes">처리 모드<a class="anchor" href="#processing-modes" aria-label="이 절의 링크">#</a></h3>
+<p><code>processingMode</code>로 변환기에 보낼 단계를 제어하세요. 사용하지 않는 단계를 비활성화하면 지연 시간이 줄어드므로 필요한 단계만 활성화하세요.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>필드</th>
+<th>옵션</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>requestHeaderMode</code></td>
+<td><code>SEND</code>, <code>SKIP</code>, <code>DEFAULT</code></td>
+<td>요청 헤더를 전달할지 여부.</td>
+</tr>
+<tr>
+<td><code>responseHeaderMode</code></td>
+<td><code>SEND</code>, <code>SKIP</code>, <code>DEFAULT</code></td>
+<td>응답 헤더를 전달할지 여부.</td>
+</tr>
+<tr>
+<td><code>requestBodyMode</code></td>
+<td><code>NONE</code>, <code>BUFFERED</code>, <code>STREAMED</code>, <code>BUFFERED_PARTIAL</code></td>
+<td>요청 본문을 보내는 방식.</td>
+</tr>
+<tr>
+<td><code>responseBodyMode</code></td>
+<td><code>NONE</code>, <code>BUFFERED</code>, <code>STREAMED</code>, <code>BUFFERED_PARTIAL</code></td>
+<td>응답 본문을 보내는 방식.</td>
+</tr>
+<tr>
+<td><code>requestTrailerMode</code></td>
+<td><code>SEND</code>, <code>SKIP</code></td>
+<td>요청 트레일러를 전달할지 여부.</td>
+</tr>
+<tr>
+<td><code>responseTrailerMode</code></td>
+<td><code>SEND</code>, <code>SKIP</code></td>
+<td>응답 트레일러를 전달할지 여부.</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>요청 본문을 다시 쓸 때는 <code>BUFFERED</code>를 사용하세요. 보내기 전에 전체 본문을 버퍼링하며 JSON을 다시 쓰기에 가장 간단합니다.</li>
+<li>스트리밍 LLM 응답 본문을 다시 쓸 때는 <code>STREAMED</code>를 사용하세요. 청크가 도착하는 대로 보내므로 지연 시간은 짧지만 구현이 더 복잡합니다.</li>
+<li>단계를 완전히 건너뛰려면 <code>NONE</code>을 사용하세요.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>본문을 변경할 때 <code>ext_proc</code> 서비스는 <code>HeaderMutation</code>을 통해 <code>content-length</code> 헤더도 새 본문 크기에 맞게 업데이트해야 합니다. Envoy는 <code>content-length</code>가 변경된 본문과 일치하지 않는 응답을 거부합니다.</p>
+</div>
+<h3 id="request-flow">요청 흐름<a class="anchor" href="#request-flow" aria-label="이 절의 링크">#</a></h3>
+<p>헤더 주입과 본문 다시 쓰기를 위해 <code>ext_proc</code>를 활성화한 예시는 다음과 같습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>curl -H "X-LangSmith-LLM-Auth: &lt;JWT&gt;" -d '{"model":"gpt-6.1-sol",...}'
+  -&gt; Envoy(:10000)
+  -&gt; built-in Envoy JWT filter (validate sig, iss, aud)
+  -&gt; `ext_proc` filter -&gt; transformer:50051 (gRPC)
+    &lt;- phase 1: request_headers -&gt; mutate headers (inject Authorization)
+    &lt;- phase 2: request_body   -&gt; mutate body (rewrite JSON) + update content-length
+  -&gt; upstream LLM provider or gateway
+</code></pre></div>
+<h3 id="sample-deployment_1">배포 예시<a class="anchor" href="#sample-deployment_1" aria-label="이 절의 링크">#</a></h3>
+<p>아래 예제는 최소한의 Go 변환기를 Kubernetes Deployment로 배포합니다. 요청 헤더에서 JWT를 읽고, <code>Authorization</code> 헤더를 주입하고, 요청 본문을 OpenAI 형식에서 사용자 지정 형식으로 다시 씁니다.</p>
+<details class="note">
+<summary>transformer-configmap.yaml</summary>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ConfigMap</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">transformer-source</span>
+<span class="nt">data</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">main.go</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">    </span><span class="no">package main</span>
+
+<span class="w">    </span><span class="no">import (</span>
+<span class="w">        </span><span class="no">"encoding/json"</span>
+<span class="w">        </span><span class="no">"fmt"</span>
+<span class="w">        </span><span class="no">"io"</span>
+<span class="w">        </span><span class="no">"log"</span>
+<span class="w">        </span><span class="no">"net"</span>
+<span class="w">        </span><span class="no">"strings"</span>
+
+<span class="w">        </span><span class="no">core "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"</span>
+<span class="w">        </span><span class="no">ext_proc "github.com/envoyproxy/go-control-plane/envoy/service/ext_proc/v3"</span>
+<span class="w">        </span><span class="no">"google.golang.org/grpc"</span>
+<span class="w">    </span><span class="no">)</span>
+
+<span class="w">    </span><span class="no">type server struct {</span>
+<span class="w">        </span><span class="no">ext_proc.UnimplementedExternalProcessorServer</span>
+<span class="w">    </span><span class="no">}</span>
+
+<span class="w">    </span><span class="no">func (s *server) Process(stream ext_proc.ExternalProcessor_ProcessServer) error {</span>
+<span class="w">        </span><span class="no">for {</span>
+<span class="w">            </span><span class="no">req, err := stream.Recv()</span>
+<span class="w">            </span><span class="no">if err == io.EOF {</span>
+<span class="w">                </span><span class="no">return nil</span>
+<span class="w">            </span><span class="no">}</span>
+<span class="w">            </span><span class="no">if err != nil {</span>
+<span class="w">                </span><span class="no">return err</span>
+<span class="w">            </span><span class="no">}</span>
+
+<span class="w">            </span><span class="no">var resp *ext_proc.ProcessingResponse</span>
+<span class="w">            </span><span class="no">switch v := req.Request.(type) {</span>
+<span class="w">            </span><span class="no">case *ext_proc.ProcessingRequest_RequestHeaders:</span>
+<span class="w">                </span><span class="no">resp = handleRequestHeaders(v.RequestHeaders)</span>
+<span class="w">            </span><span class="no">case *ext_proc.ProcessingRequest_RequestBody:</span>
+<span class="w">                </span><span class="no">resp = handleRequestBody(v.RequestBody)</span>
+<span class="w">            </span><span class="no">default:</span>
+<span class="w">                </span><span class="no">resp = &amp;ext_proc.ProcessingResponse{}</span>
+<span class="w">            </span><span class="no">}</span>
+
+<span class="w">            </span><span class="no">if err := stream.Send(resp); err != nil {</span>
+<span class="w">                </span><span class="no">return err</span>
+<span class="w">            </span><span class="no">}</span>
+<span class="w">        </span><span class="no">}</span>
+<span class="w">    </span><span class="no">}</span>
+
+<span class="w">    </span><span class="no">func handleRequestHeaders(headers *ext_proc.HttpHeaders) *ext_proc.ProcessingResponse {</span>
+<span class="w">        </span><span class="no">var jwtValue string</span>
+<span class="w">        </span><span class="no">for _, h := range headers.Headers.Headers {</span>
+<span class="w">            </span><span class="no">if strings.EqualFold(h.Key, "x-langsmith-llm-auth") {</span>
+<span class="w">                </span><span class="no">if len(h.RawValue) &gt; 0 {</span>
+<span class="w">                    </span><span class="no">jwtValue = string(h.RawValue)</span>
+<span class="w">                </span><span class="no">} else {</span>
+<span class="w">                    </span><span class="no">jwtValue = h.Value</span>
+<span class="w">                </span><span class="no">}</span>
+<span class="w">                </span><span class="no">break</span>
+<span class="w">            </span><span class="no">}</span>
+<span class="w">        </span><span class="no">}</span>
+
+<span class="w">        </span><span class="no">resp := &amp;ext_proc.ProcessingResponse{</span>
+<span class="w">            </span><span class="no">Response: &amp;ext_proc.ProcessingResponse_RequestHeaders{</span>
+<span class="w">                </span><span class="no">RequestHeaders: &amp;ext_proc.HeadersResponse{},</span>
+<span class="w">            </span><span class="no">},</span>
+<span class="w">        </span><span class="no">}</span>
+
+<span class="w">        </span><span class="no">if jwtValue != "" {</span>
+<span class="w">            </span><span class="no">// TODO: Replace with your auth logic, e.g. exchange JWT for a</span>
+<span class="w">            </span><span class="no">// provider-specific token, call a secrets manager, etc.</span>
+<span class="w">            </span><span class="no">providerKey := "Bearer your-provider-key"</span>
+
+<span class="w">            </span><span class="no">headerResp := resp.GetRequestHeaders()</span>
+<span class="w">            </span><span class="no">headerResp.Response = &amp;ext_proc.CommonResponse{</span>
+<span class="w">                </span><span class="no">HeaderMutation: &amp;ext_proc.HeaderMutation{</span>
+<span class="w">                    </span><span class="no">SetHeaders: []*core.HeaderValueOption{</span>
+<span class="w">                        </span><span class="no">{</span>
+<span class="w">                            </span><span class="no">Header: &amp;core.HeaderValue{</span>
+<span class="w">                                </span><span class="no">Key:      "Authorization",</span>
+<span class="w">                                </span><span class="no">RawValue: []byte(providerKey),</span>
+<span class="w">                            </span><span class="no">},</span>
+<span class="w">                        </span><span class="no">},</span>
+<span class="w">                    </span><span class="no">},</span>
+<span class="w">                </span><span class="no">},</span>
+<span class="w">            </span><span class="no">}</span>
+<span class="w">        </span><span class="no">}</span>
+<span class="w">        </span><span class="no">return resp</span>
+<span class="w">    </span><span class="no">}</span>
+
+<span class="w">    </span><span class="no">func handleRequestBody(body *ext_proc.HttpBody) *ext_proc.ProcessingResponse {</span>
+<span class="w">        </span><span class="no">resp := &amp;ext_proc.ProcessingResponse{</span>
+<span class="w">            </span><span class="no">Response: &amp;ext_proc.ProcessingResponse_RequestBody{</span>
+<span class="w">                </span><span class="no">RequestBody: &amp;ext_proc.BodyResponse{},</span>
+<span class="w">            </span><span class="no">},</span>
+<span class="w">        </span><span class="no">}</span>
+
+<span class="w">        </span><span class="no">var original map[string]interface{}</span>
+<span class="w">        </span><span class="no">if err := json.Unmarshal(body.Body, &amp;original); err != nil {</span>
+<span class="w">            </span><span class="no">log.Printf("Body parse failed, passing through: %v", err)</span>
+<span class="w">            </span><span class="no">return resp</span>
+<span class="w">        </span><span class="no">}</span>
+
+<span class="w">        </span><span class="no">// TODO: Replace with your transformation logic.</span>
+<span class="w">        </span><span class="no">// This example wraps the OpenAI-format body in a custom envelope.</span>
+<span class="w">        </span><span class="no">transformed := map[string]interface{}{</span>
+<span class="w">            </span><span class="no">"custom_model":    original["model"],</span>
+<span class="w">            </span><span class="no">"custom_messages": original["messages"],</span>
+<span class="w">            </span><span class="no">"metadata":        map[string]string{"source": "langsmith"},</span>
+<span class="w">        </span><span class="no">}</span>
+
+<span class="w">        </span><span class="no">newBody, err := json.Marshal(transformed)</span>
+<span class="w">        </span><span class="no">if err != nil {</span>
+<span class="w">            </span><span class="no">log.Printf("Body marshal failed, passing through: %v", err)</span>
+<span class="w">            </span><span class="no">return resp</span>
+<span class="w">        </span><span class="no">}</span>
+
+<span class="w">        </span><span class="no">// IMPORTANT: update content-length to match the new body size.</span>
+<span class="w">        </span><span class="no">bodyResp := resp.GetRequestBody()</span>
+<span class="w">        </span><span class="no">bodyResp.Response = &amp;ext_proc.CommonResponse{</span>
+<span class="w">            </span><span class="no">Status: ext_proc.CommonResponse_CONTINUE_AND_REPLACE,</span>
+<span class="w">            </span><span class="no">HeaderMutation: &amp;ext_proc.HeaderMutation{</span>
+<span class="w">                </span><span class="no">SetHeaders: []*core.HeaderValueOption{</span>
+<span class="w">                    </span><span class="no">{</span>
+<span class="w">                        </span><span class="no">Header: &amp;core.HeaderValue{</span>
+<span class="w">                            </span><span class="no">Key:      "content-length",</span>
+<span class="w">                            </span><span class="no">RawValue: []byte(fmt.Sprintf("%d", len(newBody))),</span>
+<span class="w">                        </span><span class="no">},</span>
+<span class="w">                    </span><span class="no">},</span>
+<span class="w">                </span><span class="no">},</span>
+<span class="w">            </span><span class="no">},</span>
+<span class="w">            </span><span class="no">BodyMutation: &amp;ext_proc.BodyMutation{</span>
+<span class="w">                </span><span class="no">Mutation: &amp;ext_proc.BodyMutation_Body{</span>
+<span class="w">                    </span><span class="no">Body: newBody,</span>
+<span class="w">                </span><span class="no">},</span>
+<span class="w">            </span><span class="no">},</span>
+<span class="w">        </span><span class="no">}</span>
+<span class="w">        </span><span class="no">return resp</span>
+<span class="w">    </span><span class="no">}</span>
+
+<span class="w">    </span><span class="no">func main() {</span>
+<span class="w">        </span><span class="no">lis, err := net.Listen("tcp", ":50051")</span>
+<span class="w">        </span><span class="no">if err != nil {</span>
+<span class="w">            </span><span class="no">log.Fatalf("failed to listen: %v", err)</span>
+<span class="w">        </span><span class="no">}</span>
+<span class="w">        </span><span class="no">s := grpc.NewServer()</span>
+<span class="w">        </span><span class="no">ext_proc.RegisterExternalProcessorServer(s, &amp;server{})</span>
+<span class="w">        </span><span class="no">log.Println("transformer listening on :50051")</span>
+<span class="w">        </span><span class="no">if err := s.Serve(lis); err != nil {</span>
+<span class="w">            </span><span class="no">log.Fatalf("failed to serve: %v", err)</span>
+<span class="w">        </span><span class="no">}</span>
+<span class="w">    </span><span class="no">}</span>
+<span class="w">  </span><span class="nt">go.mod</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">    </span><span class="no">module transformer</span>
+
+<span class="w">    </span><span class="no">go 1.23</span>
+
+<span class="w">    </span><span class="no">require (</span>
+<span class="w">        </span><span class="no">github.com/envoyproxy/go-control-plane/envoy v1.32.4</span>
+<span class="w">        </span><span class="no">google.golang.org/grpc v1.72.1</span>
+<span class="w">    </span><span class="no">)</span>
+</code></pre></div>
+</details>
+<details class="note">
+<summary>transformer-deployment.yaml</summary>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">apps/v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Deployment</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">transformer</span>
+<span class="w">  </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">app</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">transformer</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">replicas</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="w">  </span><span class="nt">selector</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">matchLabels</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">app</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">transformer</span>
+<span class="w">  </span><span class="nt">template</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">metadata</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">app</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">transformer</span>
+<span class="w">    </span><span class="nt">spec</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">initContainers</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">build</span>
+<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">golang:1.23</span>
+<span class="w">          </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"sh"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"-c"</span><span class="p p-Indicator">]</span>
+<span class="w">          </span><span class="nt">args</span><span class="p">:</span>
+<span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">              </span><span class="no">cp /src/main.go /src/go.mod /build/ &amp;&amp;</span>
+<span class="w">              </span><span class="no">cd /build &amp;&amp;</span>
+<span class="w">              </span><span class="no">go mod tidy &amp;&amp;</span>
+<span class="w">              </span><span class="no">CGO_ENABLED=0 go build -o /build/transformer ./main.go</span>
+<span class="w">          </span><span class="nt">volumeMounts</span><span class="p">:</span>
+<span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">source</span>
+<span class="w">              </span><span class="nt">mountPath</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/src</span>
+<span class="w">              </span><span class="nt">readOnly</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">binary</span>
+<span class="w">              </span><span class="nt">mountPath</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/build</span>
+<span class="w">      </span><span class="nt">containers</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">transformer</span>
+<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gcr.io/distroless/static-debian12:nonroot</span>
+<span class="w">          </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"/app/transformer"</span><span class="p p-Indicator">]</span>
+<span class="w">          </span><span class="nt">ports</span><span class="p">:</span>
+<span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">containerPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">50051</span>
+<span class="w">          </span><span class="nt">volumeMounts</span><span class="p">:</span>
+<span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">binary</span>
+<span class="w">              </span><span class="nt">mountPath</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/app</span>
+<span class="w">              </span><span class="nt">readOnly</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">      </span><span class="nt">volumes</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">source</span>
+<span class="w">          </span><span class="nt">configMap</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">transformer-source</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">binary</span>
+<span class="w">          </span><span class="nt">emptyDir</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{}</span>
+<span class="nn">---</span>
+<span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Service</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">transformer</span>
+<span class="w">  </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">app</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">transformer</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">selector</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">app</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">transformer</span>
+<span class="w">  </span><span class="nt">ports</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">50051</span>
+<span class="w">      </span><span class="nt">targetPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">50051</span>
+<span class="w">      </span><span class="nt">protocol</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">TCP</span>
+</code></pre></div>
+</details>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>프로덕션에서는 초기화 컨테이너에서 컴파일하지 말고 컨테이너 이미지를 미리 빌드하세요. 다단계 빌드 예시는 <a href="https://github.com/langchain-ai/helm/tree/main/charts/langsmith-auth-proxy">Helm 차트 저장소</a>의 <code>e2e/transformer/Dockerfile</code>을 참고하세요.</p>
+</div>
+<h2 id="additional-configuration">추가 구성<a class="anchor" href="#additional-configuration" aria-label="이 절의 링크">#</a></h2>
+<h3 id="http-proxy">HTTP 프록시<a class="anchor" href="#http-proxy" aria-label="이 절의 링크">#</a></h3>
+<p>Envoy는 <code>HTTP_PROXY</code>, <code>HTTPS_PROXY</code>, <code>NO_PROXY</code> 환경 변수를 따르지 않습니다. HTTP 프록시를 명시적으로 구성하세요.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">authProxy</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">httpProxy</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="s">"proxy.example.com"</span>
+<span class="w">    </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3128</span>
+<span class="w">    </span><span class="nt">noProxy</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"internal.corp"</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">".internal.corp"</span>
+</code></pre></div>
+<h3 id="deploy-without-a-public-ingress">공개 인그레스 없이 배포하기<a class="anchor" href="#deploy-without-a-public-ingress" aria-label="이 절의 링크">#</a></h3>
+<p>인증 프록시에 공개 인그레스가 없고 내부 Kubernetes 네트워킹을 통해서만 접근할 수 있다면, 프라이빗 IP 주소로의 아웃바운드 요청을 허용하도록 LangSmith 서비스를 구성해야 합니다. 이 설정이 없으면 내장 SSRF 보호가 프라이빗 IP로의 요청을 차단합니다.</p>
+<p><a href="https://github.com/langchain-ai/helm/blob/main/charts/langsmith/values.yaml">LangSmith <code>values.yaml</code></a>에 다음 환경 변수를 추가하세요.</p>
+<ul>
+<li><strong><code>SSRF_ALLOW_K8S_INTERNAL</code></strong>: LLM 호출을 수행하는 모든 서비스에 필요합니다. <code>commonEnv</code>를 지원하는 서비스에는 <code>commonEnv</code>에, 지원하지 않는 서비스에는 각 서비스의 <code>extraEnv</code>에 추가하세요.</li>
+<li><strong><code>SSRF_ALLOW_PRIVATE_IPS_PLAYGROUND</code></strong>: <code>playground</code> 서비스에만 필요합니다. <code>playground.deployment.extraEnv</code>에 추가하세요.</li>
+</ul>
+<div class="language-yaml highlight"><pre><span></span><code><span class="c1"># Allow all LLM-calling services to reach the auth proxy on private IPs</span>
+<span class="nt">commonEnv</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SSRF_ALLOW_K8S_INTERNAL</span>
+<span class="w">    </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+
+<span class="c1"># Allow the playground service to reach the auth proxy on private IPs</span>
+<span class="nt">playground</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">extraEnv</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SSRF_ALLOW_K8S_INTERNAL</span>
+<span class="w">        </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SSRF_ALLOW_PRIVATE_IPS_PLAYGROUND</span>
+<span class="w">        </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+</code></pre></div>
+<p>배포에서 <code>commonEnv</code>가 필요한 모든 서비스에 적용되지 않는다면, LLM 호출을 수행하는 각 서비스의 <code>extraEnv</code>로 <code>SSRF_ALLOW_K8S_INTERNAL</code>을 개별 설정하세요.</p>
+<h3 id="other-options">기타 옵션<a class="anchor" href="#other-options" aria-label="이 절의 링크">#</a></h3>
+<p>인그레스, 오토스케일링, 리소스 제한, 그 밖의 구성 옵션은 <a href="https://github.com/langchain-ai/helm/tree/main/charts/langsmith-auth-proxy#readme">Helm 차트 README</a>를 참고하세요.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>프로덕션 안정성을 위해 <code>authProxy.autoscaling.hpa.minReplicas</code>를 <code>3</code> 이상으로 설정하세요.</p>
+</div>
+<h2 id="full-configuration-example">전체 구성 예시<a class="anchor" href="#full-configuration-example" aria-label="이 절의 링크">#</a></h2>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">authProxy</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">upstream</span><span class="p">:</span><span class="w"> </span><span class="s">"https://gateway.example.com"</span><span class="w">   </span><span class="c1"># your LLM gateway or provider</span>
+<span class="w">  </span><span class="nt">jwtIssuer</span><span class="p">:</span><span class="w"> </span><span class="s">"langsmith"</span><span class="w">                    </span><span class="c1"># must match config.llmAuthProxyIssuer on LangSmith</span>
+<span class="w">  </span><span class="nt">jwtAudiences</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"example-audience"</span><span class="w">                    </span><span class="c1"># must match org setting in LangSmith</span>
+
+<span class="w">  </span><span class="c1"># Option A: remote JWKS (recommended for production)</span>
+<span class="w">  </span><span class="c1"># Envoy fetches and caches public keys from LangSmith's /.well-known/jwks.json endpoint.</span>
+<span class="w">  </span><span class="nt">jwksUri</span><span class="p">:</span><span class="w"> </span><span class="s">"https://langsmith.example.com/.well-known/jwks.json"</span><span class="w">   </span><span class="c1"># self-hosted</span>
+<span class="w">  </span><span class="c1"># jwksUri: "https://api.smith.langchain.com/.well-known/jwks.json"  # SaaS</span>
+<span class="w">  </span><span class="nt">jwksCacheDurationSeconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">300</span><span class="w">             </span><span class="c1"># how long Envoy caches the JWKS (default 5 min)</span>
+
+<span class="w">  </span><span class="c1"># Option B: inline JWKS (testing or air-gapped environments only)</span>
+<span class="w">  </span><span class="c1"># jwksJson: '{"keys": [...]}'</span>
+
+<span class="w">  </span><span class="c1"># ext_authz: header-only auth logic (include only if needed)</span>
+<span class="w">  </span><span class="c1"># Use this to inject, remove, or modify authorization headers.</span>
+<span class="w">  </span><span class="c1"># Your service receives an HTTP request at /check with the validated JWT</span>
+<span class="w">  </span><span class="c1"># in the x-langsmith-llm-auth header and responds with headers to inject upstream.</span>
+<span class="w">  </span><span class="nt">extAuthz</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">serviceUrl</span><span class="p">:</span><span class="w"> </span><span class="s">"http://localhost:10002"</span><span class="w">    </span><span class="c1"># sidecar URL</span>
+<span class="w">    </span><span class="c1"># serviceUrl: "http://ext-authz.&lt;namespace&gt;.svc.cluster.local:10002"  # separate deployment</span>
+<span class="w">    </span><span class="nt">sendBody</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">                         </span><span class="c1"># set true to include request body</span>
+
+<span class="w">  </span><span class="c1"># transformer: request/response body transformation (include only if needed)</span>
+<span class="w">  </span><span class="c1"># Use this when you need to rewrite request or response bodies (e.g. OpenAI -&gt; custom format).</span>
+<span class="w">  </span><span class="c1"># Can be enabled alongside ext_authz.</span>
+<span class="w">  </span><span class="nt">transformer</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">serviceUrl</span><span class="p">:</span><span class="w"> </span><span class="s">"grpc://transformer.&lt;namespace&gt;.svc.cluster.local:50051"</span>
+<span class="w">    </span><span class="nt">timeout</span><span class="p">:</span><span class="w"> </span><span class="s">"10s"</span>
+<span class="w">    </span><span class="nt">failureModeAllow</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">                 </span><span class="c1"># reject if transformer is unavailable</span>
+<span class="w">    </span><span class="nt">processingMode</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">requestHeaderMode</span><span class="p">:</span><span class="w"> </span><span class="s">"SEND"</span><span class="w">             </span><span class="c1"># forward request headers (read JWT, inject auth)</span>
+<span class="w">      </span><span class="nt">responseHeaderMode</span><span class="p">:</span><span class="w"> </span><span class="s">"SKIP"</span><span class="w">            </span><span class="c1"># skip response headers</span>
+<span class="w">      </span><span class="nt">requestBodyMode</span><span class="p">:</span><span class="w"> </span><span class="s">"BUFFERED"</span><span class="w">           </span><span class="c1"># buffer full body for JSON rewriting</span>
+<span class="w">      </span><span class="nt">responseBodyMode</span><span class="p">:</span><span class="w"> </span><span class="s">"NONE"</span><span class="w">              </span><span class="c1"># skip response body</span>
+<span class="w">      </span><span class="nt">requestTrailerMode</span><span class="p">:</span><span class="w"> </span><span class="s">"SKIP"</span>
+<span class="w">      </span><span class="nt">responseTrailerMode</span><span class="p">:</span><span class="w"> </span><span class="s">"SKIP"</span>
+</code></pre></div>
+<h2 id="jwt-claims-reference">JWT 클레임 레퍼런스<a class="anchor" href="#jwt-claims-reference" aria-label="이 절의 링크">#</a></h2>
+<p>LangSmith는 <strong>Ed25519(EdDSA)</strong>를 사용해 JWT에 서명합니다. 공개 키는 <code>/.well-known/jwks.json</code>에서 제공되며 프록시가 자동으로 가져옵니다. 인증 프록시는 이 공개 키로 서명을 검증합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>클레임</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>iat</code>, <code>exp</code>, <code>jti</code>, <code>nbf</code></td>
+<td>표준 JWT 클레임(발급 시각, 만료, JWT ID, 유효 시작 시각)</td>
+</tr>
+<tr>
+<td><code>iss</code></td>
+<td>발급자. SaaS는 <code>langsmith</code>, 셀프 호스팅은 <code>config.llmAuthProxyIssuer</code>로 설정</td>
+</tr>
+<tr>
+<td><code>aud</code></td>
+<td>대상. LangSmith 조직 설정의 JWT audience와 일치</td>
+</tr>
+<tr>
+<td><code>sub</code></td>
+<td>행위자 식별자(사용자 ID, 평가자 ID, 어시스턴트 ID, API 키 ID)</td>
+</tr>
+<tr>
+<td><code>actor_type</code></td>
+<td>다음 중 하나: <code>user</code>, <code>evaluator</code>, <code>agent-builder</code>, <code>insights</code>, <code>polly</code>, <code>api_key:pat</code>(개인 액세스 토큰), <code>api_key:service</code>(서비스 계정 키)</td>
+</tr>
+<tr>
+<td><code>workspace_id</code></td>
+<td>워크스페이스 ID</td>
+</tr>
+<tr>
+<td><code>workspace_name</code></td>
+<td>워크스페이스 이름</td>
+</tr>
+<tr>
+<td><code>organization_id</code></td>
+<td>조직 ID</td>
+</tr>
+<tr>
+<td><code>organization_name</code></td>
+<td>조직 이름</td>
+</tr>
+<tr>
+<td><code>request_id</code></td>
+<td>요청 상관관계 ID</td>
+</tr>
+<tr>
+<td><code>ls_user_id</code></td>
+<td>LangSmith 사용자 ID(요청에 연결된 사용자가 있으면 항상 존재)</td>
+</tr>
+</tbody>
+</table></div>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>최종 사용자를 식별하려면 <code>ls_user_id</code>를 사용하세요. 에이전트 실행에서 <code>sub</code>는 어시스턴트의 ID이고 <code>actor_type</code>은 <code>agent-builder</code>이므로 둘 다 사람을 식별하지 못합니다.</p>
+</div>
+<p>JWT는 <code>x-langsmith-llm-auth</code> 요청 헤더로 <code>ext_authz</code> 또는 변환기 서비스에 전달됩니다.</p>
+<h2 id="faq">자주 묻는 질문<a class="anchor" href="#faq" aria-label="이 절의 링크">#</a></h2>
+<details class="note">
+<summary>인증 프록시가 회사 프록시를 지원하나요?</summary>
+<p>예. <code>values.yaml</code>의 <code>httpProxy</code> 섹션으로 HTTP 프록시를 구성하세요. 자세한 내용은 <a href="#http-proxy">HTTP 프록시</a>를 참고하세요.</p>
+</details>
+<details class="note">
+<summary>인증 프록시가 사용자 지정 인증서를 지원하나요?</summary>
+<p>예. 사용자 지정 CA 인증서는 <code>customCa</code>로, 상호 TLS는 <code>mtls</code>로 지원합니다.</p>
+</details>
+<details class="note">
+<summary>하나의 인증 프록시가 여러 업스트림 LLM 게이트웨이로 라우팅할 수 있나요?</summary>
+<p>아니요. 인증 프록시에는 <code>upstream</code> 필드가 하나만 있습니다.</p>
+</details>
+<details class="note">
+<summary>인증 프록시가 여러 조직을 지원할 수 있나요?</summary>
+<p>예. 여러 조직이 LangSmith의 모델 구성을 통해 같은 인증 프록시 인스턴스를 가리킬 수 있습니다.</p>
+</details>
+<details class="note">
+<summary>LangSmith에서 인증 프록시로의 연결에 HTTPS 대신 HTTP를 사용할 수 있나요?</summary>
+<p>예. 단, 셀프 호스팅에서만 가능하며, 일반적으로는 통신이 HTTPS를 사용하도록 인증 프록시를 전용 인그레스 뒤에 두는 것을 권장합니다. HTTP를 허용하려면 <a href="https://github.com/langchain-ai/helm/blob/main/charts/langsmith/values.yaml">LangSmith <code>values.yaml</code></a>의 <code>commonEnv</code>와 <code>playground.deployment.extraEnv</code>에 <code>LLM_AUTH_PROXY_ACCEPT_HTTP</code>를 추가하세요.
+<a href="self-host-insights-chat.html">Engine 채팅과 Insights</a>에서 인증 프록시로의 HTTP 트래픽을 활성화하려면 각각의 <code>extraEnv</code> 섹션인 <code>config.polly.agent.extraEnv</code>(Engine 채팅용, 이전 이름은 Polly)와 <code>config.insights.agent.extraEnv</code>에 이 환경 변수를 설정하세요.</p>
+</details>
+<details class="note">
+<summary>인증 프록시가 공개 인그레스 없이 작동하나요?</summary>
+<p>예. 인증 프록시에 내부 Kubernetes 네트워킹을 통해서만 접근할 수 있다면(공개 인그레스 없음), LLM 호출을 수행하는 모든 서비스에 <code>SSRF_ALLOW_K8S_INTERNAL</code>을 추가하고, <code>playground</code> 서비스에는 <code>SSRF_ALLOW_K8S_INTERNAL</code>과 <code>SSRF_ALLOW_PRIVATE_IPS_PLAYGROUND</code>를 모두 추가하세요. 구성 세부 사항은 <a href="#deploy-without-a-public-ingress">공개 인그레스 없이 배포하기</a>를 참고하세요.</p>
+</details>
+<details class="note">
+<summary>LLM 인증 프록시와 모델 구성의 OAuth 클라이언트 자격 증명은 각각 언제 사용해야 하나요?</summary>
+<p>인증에 OAuth2 <code>client_credentials</code>를 넘어서는 사용자 지정 로직이 필요할 때 LLM 인증 프록시를 사용하세요. LangSmith JWT를 제공자별 토큰으로 교환하거나, GCP 또는 AWS ID를 주입하거나, 요청 및 응답 본문을 다시 쓰는 경우가 그 예입니다. 각 워크스페이스나 팀이 사용자 지정 게이트웨이에 대한 자체 OAuth2 <code>client_credentials</code>를 셀프서비스로 제어해야 할 때는 <a href="model-configurations.html#oauth-client-credentials">모델 구성의 OAuth 클라이언트 자격 증명</a>을 사용하세요. 둘은 같은 조직 안에서 함께 사용할 수 있으며, 라우팅은 구성별로 이루어집니다.</p>
+</details>
+<h2 id="helm-chart-reference">Helm 차트 레퍼런스<a class="anchor" href="#helm-chart-reference" aria-label="이 절의 링크">#</a></h2>
+<p>구성할 수 있는 값의 전체 목록은 <a href="https://github.com/langchain-ai/helm/tree/main/charts/langsmith-auth-proxy">Helm 차트 README</a>를 참고하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/llm-auth-proxy-self-hosted" rel="noopener">https://docs.langchain.com/langsmith/llm-auth-proxy-self-hosted</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#how-it-works">작동 방식</a><a class="h2" href="#prerequisites">사전 준비 사항</a><a class="h2" href="#1-configure-jwt-signing-self-hosted-langsmith-only">1. JWT 서명 구성하기(셀프 호스팅 LangSmith만 해당)</a><a class="h2" href="#2-enable-llm-auth-proxy-for-your-organization">2. 조직에서 LLM 인증 프록시 활성화하기</a><a class="h2" href="#3-configure-organization-settings-in-langsmith">3. LangSmith에서 조직 설정 구성하기</a><a class="h2" href="#4-install-the-auth-proxy-helm-chart">4. 인증 프록시 Helm 차트 설치하기</a><a class="h2" href="#write-an-ext_authz-service">ext_authz 서비스 작성하기</a><a class="h3" href="#how-it-works_1">동작 방식</a><a class="h3" href="#deployment-options">배포 옵션</a><a class="h3" href="#sample-deployment">배포 예시</a><a class="h2" href="#write-an-ext_proc-transformer">ext_proc 변환기 작성하기</a><a class="h3" href="#when-to-use-ext_proc-vs-ext_authz">ext_proc와 ext_authz 중 선택하기</a><a class="h3" href="#processing-modes">처리 모드</a><a class="h3" href="#request-flow">요청 흐름</a><a class="h3" href="#sample-deployment_1">배포 예시</a><a class="h2" href="#additional-configuration">추가 구성</a><a class="h3" href="#http-proxy">HTTP 프록시</a><a class="h3" href="#deploy-without-a-public-ingress">공개 인그레스 없이 배포하기</a><a class="h3" href="#other-options">기타 옵션</a><a class="h2" href="#full-configuration-example">전체 구성 예시</a><a class="h2" href="#jwt-claims-reference">JWT 클레임 레퍼런스</a><a class="h2" href="#faq">자주 묻는 질문</a><a class="h2" href="#helm-chart-reference">Helm 차트 레퍼런스</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

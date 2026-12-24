@@ -40,7 +40,7 @@ helm upgrade -i langsmith langchain/langsmith --values langsmith_config.yaml --v
 
 ## 모델 접근 구성하기 {#configure-model-access}
 
-Insights와 Engine chat은 LangSmith Cloud LSU가 아니라 자체 [제공자 자격 증명과 모델 구성](https://docs.langchain.com/langsmith/model-configurations)으로 모델을 호출합니다. GKE에서 키 없이 Vertex AI를 사용하려면 [GKE 워크로드 ID 구성하기](self-host-gke-vertex-ai-workload-identity.md)를 참고하세요.
+Insights와 Engine chat은 LangSmith Cloud LSU가 아니라 자체 [제공자 자격 증명과 모델 구성](model-configurations.md)으로 모델을 호출합니다. GKE에서 키 없이 Vertex AI를 사용하려면 [GKE 워크로드 ID 구성하기](self-host-gke-vertex-ai-workload-identity.md)를 참고하세요.
 
 <a id="disable-insights-or-chat"></a>
 
@@ -81,5 +81,5 @@ Insights를 비활성화해도 `engine.enabled`가 `true`이면 Engine이 비활
 ## 함께 보기
 
 - [Kubernetes에 LangSmith 셀프 호스팅하기](kubernetes.md)
-- [모델 접근 구성하기](https://docs.langchain.com/langsmith/model-configurations)
+- [모델 접근 구성하기](model-configurations.md)
 - [셀프 호스팅 추가 기능 구성하기](https://docs.langchain.com/langsmith/self-host-additional-features)

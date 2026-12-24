@@ -29,7 +29,7 @@
 
 한 조직의 구성원은 다른 조직에 할당된 대시보드를 볼 수 없습니다. 하지만 한 사용자가 여러 조직에 속할 수 있습니다.
 
-조직을 만드는 것은 Grafana 서버 관리자의 책임입니다. Grafana 서버 관리자 역할에 대한 자세한 내용은 [Grafana 서버 관리자](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/#grafana-server-administrators)를 참고하세요.
+조직을 만드는 것은 Grafana 서버 관리자의 책임입니다. Grafana 서버 관리자 역할에 대한 자세한 내용은 [Grafana 서버 관리자](../roles-and-permissions/index.md#grafana-server-administrators)를 참고하세요.
 
 ## 조직 목록 보기
 
@@ -63,7 +63,7 @@
 
 1. Preferences 섹션에서 홈 대시보드, 시간대, 한 주의 시작을 선택합니다.
 
-    환경설정에 대한 자세한 내용은 [환경설정](https://grafana.com/docs/grafana/latest/administration/organization-preferences/)을 참고하세요.
+    환경설정에 대한 자세한 내용은 [환경설정](../organization-preferences/index.md)을 참고하세요.
 
 조직에 사용자를 추가하는 방법에 대한 자세한 내용은 [조직에 사용자 추가하기](../user-management/server-user-management/add-remove-user-to-org/index.md)를 참고하세요.
 

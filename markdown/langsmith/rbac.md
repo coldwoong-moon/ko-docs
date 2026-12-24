@@ -11,7 +11,7 @@ LangSmith 조직 및 워크스페이스 역할, 각 역할이 부여하는 권�
 - 전체 조직에 적용되는 하나의 [조직 역할](#organization-roles).
 - 속한 워크스페이스마다 하나의 [워크스페이스 역할](#workspace-roles).
 
-사용자는 [사용자 그룹](https://docs.langchain.com/langsmith/user-groups)을 통해 워크스페이스 역할을 추가로 받을 수도 있습니다. 그러면 사용자는 해당 워크스페이스에서 할당된 역할의 권한과 각 사용자 그룹 역할의 권한을 모두 갖습니다.
+사용자는 [사용자 그룹](user-groups.md)을 통해 워크스페이스 역할을 추가로 받을 수도 있습니다. 그러면 사용자는 해당 워크스페이스에서 할당된 역할의 권한과 각 사용자 그룹 역할의 권한을 모두 갖습니다.
 
 할당할 수 있는 역할은 [요금제](https://langchain.com/pricing)에 따라 다릅니다.
 
@@ -21,7 +21,7 @@ LangSmith 조직 및 워크스페이스 역할, 각 역할이 부여하는 권�
 
 !!! note
 
-    RBAC를 설정하고 역할을 할당하려면 [사용자 관리 안내](https://docs.langchain.com/langsmith/user-management#set-up-access-control)를 참고하세요. ID 제공자가 [SCIM 그룹](https://docs.langchain.com/langsmith/user-management#set-up-scim-for-your-organization)이나 [SSO Groups Sync](https://docs.langchain.com/langsmith/user-management#sso-groups-sync-alternative)를 통해 역할을 자동으로 할당할 수도 있습니다. 각 작업에 필요한 권한은 [조직 및 워크스페이스 작업 레퍼런스](https://docs.langchain.com/langsmith/organization-workspace-operations)를 참고하세요.
+    RBAC를 설정하고 역할을 할당하려면 [사용자 관리 안내](user-management.md#set-up-access-control)를 참고하세요. ID 제공자가 [SCIM 그룹](user-management.md#set-up-scim-for-your-organization)이나 [SSO Groups Sync](user-management.md#sso-groups-sync-alternative)를 통해 역할을 자동으로 할당할 수도 있습니다. 각 작업에 필요한 권한은 [조직 및 워크스페이스 작업 레퍼런스](https://docs.langchain.com/langsmith/organization-workspace-operations)를 참고하세요.
 
 ## 조직 역할
 
@@ -71,8 +71,8 @@ Organization Admin 역할에는 모든 조직 설정, 사용자, 청구, 워크�
 
 **주요 기능**:
 
-- [조직 설정](https://docs.langchain.com/langsmith/set-up-hierarchy#set-up-an-organization)과 브랜딩을 관리합니다.
-- [SSO와 인증 방법](https://docs.langchain.com/langsmith/user-management#set-up-saml-sso-for-your-organization)을 설정합니다.
+- [조직 설정](set-up-hierarchy.md#set-up-an-organization)과 브랜딩을 관리합니다.
+- [SSO와 인증 방법](user-management.md#set-up-saml-sso-for-your-organization)을 설정합니다.
 - [청구](https://docs.langchain.com/langsmith/billing)와 구독 요금제를 관리합니다.
 - 워크스페이스를 만들고 삭제합니다.
 - 조직 구성원을 초대하고 제거합니다.
@@ -102,7 +102,7 @@ Organization Operator 역할에는 워크스페이스와 사용자 관리를 포
 
 **주요 기능**:
 
-- [워크스페이스](https://docs.langchain.com/langsmith/set-up-hierarchy#set-up-a-workspace)를 만들고 관리합니다.
+- [워크스페이스](set-up-hierarchy.md#set-up-a-workspace)를 만들고 관리합니다.
 - Organization Admin을 제외한 모든 역할로 조직 구성원을 초대합니다.
 - Organization User, Viewer, Operator를 수정하고 제거합니다.
 - 모든 구성원의 개인 액세스 토큰을 보고, 비활성화하고, 재활성화하고, 삭제합니다.
@@ -190,7 +190,7 @@ Organization Restricted 역할은 조직 전체 읽기 권한 없이 할당된 �
 
 - `organization:read`가 포함되지 않으므로 조직 구성원이나 서비스 키를 나열할 수 없습니다.
 
-Organization Restricted는 구성원 초대, [SCIM 그룹](https://docs.langchain.com/langsmith/user-management#group-naming-convention), [SSO Groups Sync](https://docs.langchain.com/langsmith/user-management#sso-groups-sync-alternative) 그룹 일치를 통해 할당합니다. [JIT 프로비저닝의 기본 조직 역할](https://docs.langchain.com/langsmith/jit-invite-sso#configure-default-sso-settings)로 설정할 수도 있습니다.
+Organization Restricted는 구성원 초대, [SCIM 그룹](user-management.md#group-naming-convention), [SSO Groups Sync](user-management.md#sso-groups-sync-alternative) 그룹 일치를 통해 할당합니다. [JIT 프로비저닝의 기본 조직 역할](jit-invite-sso.md#configure-default-sso-settings)로 설정할 수도 있습니다.
 
 워크스페이스 범위의 [서비스 키](administration-overview.md#service-keys)에도 이 역할을 지정할 수 있습니다. **Specific Workspaces**로 범위를 지정한 서비스 키를 만들거나 편집할 때 Organization Viewer(기본값) 또는 Organization Restricted를 선택하세요. 이 선택은 서비스 키를 만들거나 편집할 수 있는 사람을 바꾸지 않습니다.
 
@@ -241,7 +241,7 @@ Workspace Viewer 역할에는 워크스페이스의 모든 리소스에 대한 �
 
 ### Fleet 역할
 
-Fleet 역할은 Workspace Editor나 Workspace Admin 역할의 더 넓은 권한 없이 [Fleet](https://docs.langchain.com/langsmith/fleet/index)에 대한 접근 권한을 부여합니다. 각 역할에는 이 표에서 바로 위에 있는 역할의 권한이 포함됩니다.
+Fleet 역할은 Workspace Editor나 Workspace Admin 역할의 더 넓은 권한 없이 [Fleet](fleet/index.md)에 대한 접근 권한을 부여합니다. 각 역할에는 이 표에서 바로 위에 있는 역할의 권한이 포함됩니다.
 
 | 역할 | 권한 |
 |------|-------------|
@@ -249,27 +249,27 @@ Fleet 역할은 Workspace Editor나 Workspace Admin 역할의 더 넓은 권한 
 | Fleet Builder | Fleet User 권한에 `fleet-agents:create`, `fleet-agents:update`, `fleet-agents:delete`, `fleet-skills:create`, `fleet-skills:update`, `fleet-skills:delete`가 추가됩니다. |
 | Fleet Admin | Fleet Builder 권한에 다음이 추가됩니다.<br/>• Fleet 관리: `fleet:read-admin-config`, `fleet:write-admin-config`, `workspaces:fleet-feedback:read-all`<br/>• MCP 서버와 통합: `mcp-servers:create`, `mcp-servers:update`, `mcp-servers:delete`, `workspaces:integrations:manage`<br/>• 배포, 샌드박스, 스냅숏: `deployments:create`, `deployments:update`, `deployments:delete`, `sandboxes:read`, `snapshots:create`, `snapshots:delete`<br/>• 트레이스: `projects:read`, `runs:read`<br/>• 워크스페이스 관리: `workspaces:manage`, `workspaces:manage-secrets` |
 
-Fleet Admin에는 `workspaces:manage`가 포함되며, 이 권한은 Fleet 외부의 워크스페이스 설정도 포괄합니다. `workspaces:manage-members`는 포함되지 않습니다. 각 Fleet 권한이 허용하는 내용은 [Fleet 접근과 감독](https://docs.langchain.com/langsmith/fleet/access-and-oversight#configure-a-fleet-role)을 참고하세요.
+Fleet Admin에는 `workspaces:manage`가 포함되며, 이 권한은 Fleet 외부의 워크스페이스 설정도 포괄합니다. `workspaces:manage-members`는 포함되지 않습니다. 각 Fleet 권한이 허용하는 내용은 [Fleet 접근과 감독](fleet/access-and-oversight.md#configure-a-fleet-role)을 참고하세요.
 
 ### Workspace Member Only
 
-Workspace Member Only 역할은 아무 권한도 부여하지 않고 사용자를 워크스페이스의 구성원으로 만듭니다. 해당 워크스페이스에서 사용자의 접근 권한은 [사용자 그룹](https://docs.langchain.com/langsmith/user-groups)의 역할에서 나옵니다.
+Workspace Member Only 역할은 아무 권한도 부여하지 않고 사용자를 워크스페이스의 구성원으로 만듭니다. 해당 워크스페이스에서 사용자의 접근 권한은 [사용자 그룹](user-groups.md)의 역할에서 나옵니다.
 
 ### LangSmith가 만드는 키의 역할
 
-다음 워크스페이스 역할은 배포, [Engine](https://docs.langchain.com/langsmith/engine), 태스크셋 실행 같은 자체 기능을 위해 LangSmith가 만드는 API 키에 속합니다. LangSmith UI에서 이 역할의 설명은 `(System)`으로 시작합니다.
+다음 워크스페이스 역할은 배포, [Engine](engine.md), 태스크셋 실행 같은 자체 기능을 위해 LangSmith가 만드는 API 키에 속합니다. LangSmith UI에서 이 역할의 설명은 `(System)`으로 시작합니다.
 
 | 역할 | 용도 | 권한 |
 |------|----------|-------------|
 | Deployment Runtime | LangSmith가 배포의 런타임을 위해 만드는 키 | Workspace Editor 권한에서 `simulations:create`, `tasksets:run`, `workspaces:tracing-keys:create`를 제외하고 `gateway:invoke`, `sandboxes:exec`, `snapshots:update`, `functions:update`, `agent-auth-credentials:use`를 추가 |
-| Gateway Invoker | LangSmith가 [LLM Gateway](https://docs.langchain.com/langsmith/llm-gateway)를 호출하기 위해 만드는 키 | `gateway:invoke`, `workspaces:read` |
+| Gateway Invoker | LangSmith가 [LLM Gateway](llm-gateway.md)를 호출하기 위해 만드는 키 | `gateway:invoke`, `workspaces:read` |
 | Taskset Agent | 태스크셋 시도의 Agent Server에 대한 트레이스를 기록하는 키 | `projects:create`, `projects:read`, `runs:create`, `prompts:read`, `workspaces:read` |
 | Issues Agent | Engine이 트레이스를 분석하고 이슈를 기록하기 위해 만드는 단기 키 | 트레이스, 피드백, 이슈, 프롬프트, 규칙, 차트, 모델 가격에 대한 읽기 권한과 `issues:create`, `issues:update`, `gateway:invoke` |
 | Issues Agent (Replica) | Engine용 단기 키 | Issues Agent 권한에서 `gateway:invoke` 제외 |
 | Issues Agent Data Tenant Reader | Engine용 단기 키 | 트레이스, 피드백, 이슈, 프롬프트, 규칙, 차트, 모델 가격에 대한 읽기 전용 권한 |
 | Issues Agent Trace Writer | Engine 자체의 트레이스를 기록하는 단기 키 | `projects:read`, `workspaces:read`, `runs:create`, `feedback:create`, `feedback:update`, `agent-auth-connections:read` |
 
-이 역할을 사용자에게 할당하지 마세요. Gateway Invoker는 LLM Gateway만 호출하는 서비스 키에 할당할 수 있습니다. 자세한 내용은 [LLM 게이트웨이 호출 권한 부여하기](https://docs.langchain.com/langsmith/llm-gateway-authentication#grant-permission-to-call-the-gateway)를 참고하세요.
+이 역할을 사용자에게 할당하지 마세요. Gateway Invoker는 LLM Gateway만 호출하는 서비스 키에 할당할 수 있습니다. 자세한 내용은 [LLM 게이트웨이 호출 권한 부여하기](llm-gateway-authentication.md#grant-permission-to-call-the-gateway)를 참고하세요.
 
 ## 사용자 지정 역할
 
@@ -299,7 +299,7 @@ Workspace Member Only 역할은 아무 권한도 부여하지 않고 사용자�
 
 조직 역할의 경우 양식에서 `organization:read-metadata`가 필수이며 `organization:read`가 미리 선택되어 있습니다. 접근 범위를 더 좁히려면 `organization:read`를 제거할 수 있습니다. 새 사용자 지정 조직 역할은 [제한된](#restrict-roles) 상태로 시작합니다.
 
-역할을 만든 뒤 해당하는 범위에서 [사용자에게 할당](https://docs.langchain.com/langsmith/user-management#assign-a-role-to-a-user)합니다. 사용자 지정 조직 역할은 [Full Organization 서비스 키](create-account-api-key.md)에도 할당할 수 있습니다. 워크스페이스 범위의 서비스 키는 여전히 Organization Viewer나 Organization Restricted를 조직 역할로 사용합니다.
+역할을 만든 뒤 해당하는 범위에서 [사용자에게 할당](user-management.md#assign-a-role-to-a-user)합니다. 사용자 지정 조직 역할은 [Full Organization 서비스 키](create-account-api-key.md)에도 할당할 수 있습니다. 워크스페이스 범위의 서비스 키는 여전히 Organization Viewer나 Organization Restricted를 조직 역할로 사용합니다.
 
 각 작업에 필요한 권한에 대한 자세한 내용은 [조직 및 워크스페이스 작업 레퍼런스](https://docs.langchain.com/langsmith/organization-workspace-operations)를 참고하세요.
 
@@ -355,7 +355,7 @@ Workspace Member Only 역할은 아무 권한도 부여하지 않고 사용자�
 다음과 같은 독립적인 권한과 복합 요구 사항을 염두에 두세요.
 
 - **워크스페이스 구성원**: 구성원을 추가, 제거, 업데이트하려면 `workspaces:manage-members`를 부여합니다. `workspaces:manage`도, 제한된 역할을 할당할 수 있는 권한도 이를 대신하지 않습니다.
-- **모델 설정**: [OAuth 클라이언트 자격 증명](https://docs.langchain.com/langsmith/model-configurations#oauth-client-credentials)을 포함한 워크스페이스 범위의 [모델 설정](https://docs.langchain.com/langsmith/model-configurations)을 만들고, 편집하고, 삭제하고, 그 설정을 사용할 수 있는 기능을 변경하려면 `workspaces:manage-model-configs`를 부여합니다. 조직 범위 설정의 기능별 사용 가능 여부를 변경하려면 `organization:manage-model-configs`도 필요합니다. 기능 기본 모델에는 설정 관리 권한이 필요합니다. 워크스페이스 모델과 제공자 제한에는 보안 정책 권한이 필요합니다. UI에서 현재 기본값을 비활성화하려면 이를 지울 권한도 필요합니다.
+- **모델 설정**: [OAuth 클라이언트 자격 증명](model-configurations.md#oauth-client-credentials)을 포함한 워크스페이스 범위의 [모델 설정](model-configurations.md)을 만들고, 편집하고, 삭제하고, 그 설정을 사용할 수 있는 기능을 변경하려면 `workspaces:manage-model-configs`를 부여합니다. 조직 범위 설정의 기능별 사용 가능 여부를 변경하려면 `organization:manage-model-configs`도 필요합니다. 기능 기본 모델에는 설정 관리 권한이 필요합니다. 워크스페이스 모델과 제공자 제한에는 보안 정책 권한이 필요합니다. UI에서 현재 기본값을 비활성화하려면 이를 지울 권한도 필요합니다.
 - **워크스페이스 API 키**: 워크스페이스 범위의 서비스 키를 만들거나 삭제하려면 `workspaces:manage-keys`를 부여합니다. 호출자에게는 대상 워크스페이스 모두에서 선택한 역할을 할당할 권한도 있어야 합니다. 제한된 역할에는 `workspaces:access-control:assign-restricted`, `workspaces:manage` 또는 조직 접근 제어 권한이 필요합니다. 이 권한이 없으면 제한되지 않은 역할만 할당할 수 있습니다. 이 권한이 없는 상태에서 단일 워크스페이스 키의 역할을 생략하면 키에는 자신의 역할이 기본으로 지정되며, 그 역할은 제한되지 않은 것이어야 합니다. 대상 워크스페이스 중 하나라도 이 권한이 없으면 다중 워크스페이스 키에는 역할을 명시해야 합니다. 모든 대상 워크스페이스에 이 권한이 있으면, 생략한 역할의 기본값은 Workspace Admin이고 읽기 전용 키의 경우 Workspace Viewer입니다. 조직 전체 서비스 키에는 조직 역할에 대한 추가 요구 사항이 있습니다. [역할 제한 규칙](#restrict-roles)을 참고하세요.
 - **워크스페이스 비밀**: `workspaces:manage-secrets`를 명시적으로 부여합니다. 자격 증명 관리 권한도 `workspaces:manage`도 이를 대신하지 않습니다.
 - **사용자 그룹**: 관련된 조직 또는 워크스페이스 `user-groups:*` 권한을 명시적으로 부여합니다. 넓은 관리 권한에는 포함되지 않습니다.
@@ -397,7 +397,7 @@ Organization Admin과 Organization Operator는 항상 제한됩니다. 이 제�
 ## 함께 보기
 
 - [조직 및 워크스페이스 작업 레퍼런스](https://docs.langchain.com/langsmith/organization-workspace-operations)
-- [사용자 관리](https://docs.langchain.com/langsmith/user-management)
-- [사용자 그룹](https://docs.langchain.com/langsmith/user-groups)
+- [사용자 관리](user-management.md)
+- [사용자 그룹](user-groups.md)
 - [어트리뷰트 기반 접근 제어](https://docs.langchain.com/langsmith/abac)
 - [관리 개요](administration-overview.md)

@@ -9,7 +9,7 @@
 트레이스에서 프로파일로의 연결을 설정하려면 다음이 필요합니다.
 
 - Grafana에 설정된 [Tempo 데이터 소스](index.md)
-- Grafana에 설정된 [Grafana Pyroscope 데이터 소스](https://grafana.com/docs/grafana/latest/datasources/pyroscope/)
+- Grafana에 설정된 [Grafana Pyroscope 데이터 소스](../../pyroscope/index.md)
 - 스팬에 `pyroscope.profile.id` 어트리뷰트가 포함되도록 [OpenTelemetry 스팬 프로파일링 브리지](https://grafana.com/docs/pyroscope/latest/configure-client/trace-span-profiles/)로 계측된 애플리케이션
 - Grafana의 Editor 또는 Admin 권한
 
@@ -36,7 +36,7 @@ Trace to profiles를 사용하면 트레이스와 프로파일을 연결하는 �
 
 Trace to profiles를 사용하려면 다음이 필요합니다.
 
-- Pyroscope 인스턴스에 연결된 [Grafana Pyroscope 데이터 소스](https://grafana.com/docs/grafana/latest/datasources/pyroscope/).
+- Pyroscope 인스턴스에 연결된 [Grafana Pyroscope 데이터 소스](../../pyroscope/index.md).
 - 이 페이지에 설명된 Trace to profiles 설정이 지정된 Tempo 데이터 소스.
 - 다음 세 가지 모두로 계측된 애플리케이션:
     1. **프로파일링**: 프로파일링 데이터를 Pyroscope로 보내는 Pyroscope SDK 또는 Grafana Alloy. 설정 안내는 [프로파일을 보내도록 클라이언트 설정하기](https://grafana.com/docs/pyroscope/latest/configure-client/)를 참고하세요.
@@ -111,7 +111,7 @@ Pyroscope 데이터 소스를 설정했는데 프로파일 데이터를 사용�
 
 ## 문제 해결
 
-트레이스에서 프로파일로 가는 링크가 나타나지 않거나 플레임 그래프가 비어 있으면 문제 해결 안내서의 [트레이스에서 로그/메트릭/프로파일로 연결 문제](https://grafana.com/docs/grafana/latest/datasources/tempo/troubleshooting/#trace-to-logsmetricsprofiles-issues)를 참고하세요. 추가 진단 단계는 Pyroscope 문서의 [트레이스에서 프로파일로의 연결 문제 해결하기](https://grafana.com/docs/pyroscope/latest/configure-client/trace-span-profiles/)를 참고하세요.
+트레이스에서 프로파일로 가는 링크가 나타나지 않거나 플레임 그래프가 비어 있으면 문제 해결 안내서의 [트레이스에서 로그/메트릭/프로파일로 연결 문제](../troubleshooting/index.md#trace-to-logsmetricsprofiles-issues)를 참고하세요. 추가 진단 단계는 Pyroscope 문서의 [트레이스에서 프로파일로의 연결 문제 해결하기](https://grafana.com/docs/pyroscope/latest/configure-client/trace-span-profiles/)를 참고하세요.
 
 설정 필드가 회색으로 표시되어 있으면 데이터 소스가 프로비저닝된 것입니다. YAML로 설정을 업데이트하는 방법은 [프로비저닝](#provisioning) 섹션을 참고하세요.
 

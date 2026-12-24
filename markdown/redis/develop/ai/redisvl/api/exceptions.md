@@ -33,7 +33,7 @@ Exception
 | [RedisModuleVersionError](#redismoduleversionerror) | 연결된 Redis 또는 Redis Search 버전이 `svs-vamana` 벡터 필드처럼<br/>요청한 기능을 지원하지 않습니다. | `create()` |
 | [RedisVLError](#redisvlerror) | 더 구체적인 오류에 해당하지 않는 이유로 로드 작업이 실패합니다.<br/>위에 있는 모든 것의 기본 클래스이기도 합니다. | `load()` |
 
-위의 모든 내용은 [`SearchIndex`](https://redis.io/docs/latest/develop/ai/redisvl/api/searchindex/#searchindex)와 [`AsyncSearchIndex`](https://redis.io/docs/latest/develop/ai/redisvl/api/searchindex/#asyncsearchindex)에 똑같이 적용됩니다.
+위의 모든 내용은 [`SearchIndex`](searchindex.md#searchindex)와 [`AsyncSearchIndex`](searchindex.md#asyncsearchindex)에 똑같이 적용됩니다.
 
 ## 오류 처리하기
 
@@ -111,7 +111,7 @@ except RedisSearchError as e:
 
 Redis Search는 없는 인덱스를 별개의 타입이 아니라 일반 오류 응답으로 보고하며, 문구는 버전마다 바뀌었습니다. 이전 릴리스는 `Unknown index name`, Redis 8.6 이하는 `<name>: no such index`라고 하고, Redis 8.8은 `SEARCH_INDEX_NOT_FOUND Index not found: <name>`을 도입했습니다. 메시지를 비교하면 코드가 이러한 문구 중 하나에 묶이게 됩니다.
 
-[`exists()`](https://redis.io/docs/latest/develop/ai/redisvl/api/searchindex/#exists)는 메시지를 읽지 않고 이를 구분하며, 이것이 [`info()`](https://redis.io/docs/latest/develop/ai/redisvl/api/searchindex/)의 오류를 잡는 것보다 이 메서드를 선호하는 이유입니다. redis-py는 일반 오류 응답에 대해 단순한 `ResponseError`를 발생시키고, `NoPermissionError`, `BusyLoadingError`, `ClusterDownError`처럼 확인 자체가 실패했음을 의미하는 응답에 대해서는 더 구체적인 예외를 발생시킵니다. 연결 실패는 `ResponseError`가 아예 아닙니다. 예외는 스크립트나 함수가 실행되는 동안 보내는 `BUSY`와, 토폴로지가 아직 초기화되지 않은 클러스터에서 Redis Search가 보내는 `ERRCLUSTER`입니다. redis-py는 둘 다 코드가 메시지 앞에 오는 단순한 `ResponseError`로 남겨 둡니다. Redis Search가 전혀 로드되지 않은 서버는 대신 `unknown command`로 응답하며, 이 문구는 앞에 오는 코드가 아니므로 별도로 확인합니다. `exists()`는 이 중 어느 것도 아닌 단순한 `ResponseError`에 대해서만 `False`를 반환하고 그 밖의 모든 것을 다시 발생시키므로, 권한, 연결, 바쁜 서버, 클러스터 시작, 모듈 누락 실패가 없는 인덱스로 보고되는 일은 없습니다.
+[`exists()`](searchindex.md#exists)는 메시지를 읽지 않고 이를 구분하며, 이것이 [`info()`](searchindex.md)의 오류를 잡는 것보다 이 메서드를 선호하는 이유입니다. redis-py는 일반 오류 응답에 대해 단순한 `ResponseError`를 발생시키고, `NoPermissionError`, `BusyLoadingError`, `ClusterDownError`처럼 확인 자체가 실패했음을 의미하는 응답에 대해서는 더 구체적인 예외를 발생시킵니다. 연결 실패는 `ResponseError`가 아예 아닙니다. 예외는 스크립트나 함수가 실행되는 동안 보내는 `BUSY`와, 토폴로지가 아직 초기화되지 않은 클러스터에서 Redis Search가 보내는 `ERRCLUSTER`입니다. redis-py는 둘 다 코드가 메시지 앞에 오는 단순한 `ResponseError`로 남겨 둡니다. Redis Search가 전혀 로드되지 않은 서버는 대신 `unknown command`로 응답하며, 이 문구는 앞에 오는 코드가 아니므로 별도로 확인합니다. `exists()`는 이 중 어느 것도 아닌 단순한 `ResponseError`에 대해서만 `False`를 반환하고 그 밖의 모든 것을 다시 발생시키므로, 권한, 연결, 바쁜 서버, 클러스터 시작, 모듈 누락 실패가 없는 인덱스로 보고되는 일은 없습니다.
 
 ```python
 # Prefer this

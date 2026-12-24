@@ -42,7 +42,7 @@ Grafana에는 다음과 같은 최소 시스템 리소스가 필요합니다.
 Grafana의 리소스 요구량을 가장 직접적으로 좌우하는 요소는 네 가지입니다.
 
 - **동시 사용자:** 쿼리를 실행하거나 패널을 새로 고치게 하는 활성 동시 브라우저 세션입니다. CPU와 메모리 부하의 주된 원인입니다. Grafana를 열어 두었지만 대시보드를 적극적으로 보지 않는 사용자는 해당 대시보드에 자동 새로 고침이 활성화되어 있지 않은 한 부하를 거의 일으키지 않습니다.
-- **경보 규칙:** 경보 스케줄러에 가해지는 백그라운드 평가 부하입니다. 평가 간격이 짧은 규칙이 많으면 사용자 활동과 관계없이 CPU가 포화될 수 있습니다. Grafana OSS에서 경보 엔진은 UI 및 데이터 소스 프록시와 같은 프로세스에서 실행되므로 경보로 인한 CPU 포화는 대시보드 쿼리 성능과 직접 경쟁합니다. 이것이 Large 규모에서 경보 평가를 전용 인스턴스로 격리하는 것이 중요한 이유입니다. 자세한 내용은 [성능 고려 사항과 제한 사항](https://grafana.com/docs/grafana/latest/alerting/set-up/performance-limitations/)을 참고하세요.
+- **경보 규칙:** 경보 스케줄러에 가해지는 백그라운드 평가 부하입니다. 평가 간격이 짧은 규칙이 많으면 사용자 활동과 관계없이 CPU가 포화될 수 있습니다. Grafana OSS에서 경보 엔진은 UI 및 데이터 소스 프록시와 같은 프로세스에서 실행되므로 경보로 인한 CPU 포화는 대시보드 쿼리 성능과 직접 경쟁합니다. 이것이 Large 규모에서 경보 평가를 전용 인스턴스로 격리하는 것이 중요한 이유입니다. 자세한 내용은 [성능 고려 사항과 제한 사항](../../alerting/set-up/performance-limitations/index.md)을 참고하세요.
 - **데이터 소스:** 프록시된 데이터 소스 연결의 수도 중요하지만 유형이 더 중요합니다. MySQL, PostgreSQL, Microsoft SQL Server 같은 대부분의 SQL 소스처럼 Grafana 백엔드 데이터 소스 프록시를 사용하는 플러그인은 서버에서 쿼리마다 열린 연결을 유지합니다. Prometheus나 Graphite 같은 풀 기반 메트릭 소스는 더 효율적으로 쿼리되며 Grafana 프로세스에 가하는 부하가 적습니다. 특정 공개 API나 Infinity 소스 같은 일부 플러그인은 쿼리를 브라우저에서 직접 실행하며 플러그인 설정과 인증 요구 사항에 따라 서버 측 부하를 일으키지 않을 수 있습니다. 많이 쿼리되는 프록시된 SQL 데이터 소스가 다섯 개인 배포는 Prometheus 소스가 스무 개인 배포보다 더 많은 리소스가 필요할 수 있습니다.
 - **대시보드와 패널:** 패널 수와 새로 고침 간격이 함께 쿼리 처리량을 결정합니다. 패널 30개를 10초마다 새로 고치는 대시보드는 1분마다 새로 고치는 같은 대시보드보다 약 여섯 배의 쿼리 부하를 생성합니다. 패널이 많고 새로 고침 간격이 짧은 대시보드는 단순한 대시보드 수가 나타내는 것보다 한 등급 높게 취급해야 합니다. Grafana Enterprise에는 쿼리 캐싱이 포함되어 있어 많은 사용자가 같은 대시보드를 동시에 볼 때 이 배수를 크게 줄이고 배포를 한 등급 낮출 수 있습니다.
 
@@ -92,7 +92,7 @@ Medium 배포는 공유 팀 환경과 부서 단위 관측 가능성 플랫폼�
 
 **이미지 렌더링:** 이미지 렌더러를 별도의 프로세스나 컨테이너로 실행합니다. 각 렌더러 작업자는 약 1 GB의 메모리를 사용하므로 그에 맞게 렌더러 호스트의 크기를 정하세요. [이미지 렌더링 설정하기](https://grafana.com/docs/grafana/latest/setup-grafana/image-rendering/)를 참고하세요.
 
-**고가용성:** Grafana 인스턴스를 두 개 이상 실행하는 경우 요청 사이에 사용자가 로그아웃되지 않도록 Redis 세션 저장소를 설정하거나 부하 분산기에서 고정 세션을 활성화하세요. [고가용성을 위해 Grafana 설정하기](https://grafana.com/docs/grafana/latest/setup-grafana/set-up-for-high-availability/)를 참고하세요.
+**고가용성:** Grafana 인스턴스를 두 개 이상 실행하는 경우 요청 사이에 사용자가 로그아웃되지 않도록 Redis 세션 저장소를 설정하거나 부하 분산기에서 고정 세션을 활성화하세요. [고가용성을 위해 Grafana 설정하기](../set-up-for-high-availability.md)를 참고하세요.
 
 #### Large
 
@@ -110,9 +110,9 @@ Large 배포는 조직 전체 플랫폼과 트래픽이 많은 프로덕션 환�
 
 **이미지 렌더링:** Grafana 인스턴스와 격리된, 여러 작업자가 있는 전용 렌더러 집합을 실행합니다. 각 렌더러 작업자는 약 1 GB의 메모리를 사용합니다. [이미지 렌더링 설정하기](https://grafana.com/docs/grafana/latest/setup-grafana/image-rendering/)를 참고하세요.
 
-**경보 평가:** 경보 규칙이 1,000개를 넘거나 평가 간격이 1분 미만으로 짧으면 경보 평가가 CPU를 포화시켜 같은 인스턴스의 대시보드 쿼리 성능을 저하시킬 수 있습니다. 이를 방지하려면 경보 평가를 [원격 평가 모드](../../alerting/index.md)의 전용 Grafana 인스턴스 하나 이상으로 격리하세요. [성능 고려 사항과 제한 사항](https://grafana.com/docs/grafana/latest/alerting/set-up/performance-limitations/)을 참고하세요.
+**경보 평가:** 경보 규칙이 1,000개를 넘거나 평가 간격이 1분 미만으로 짧으면 경보 평가가 CPU를 포화시켜 같은 인스턴스의 대시보드 쿼리 성능을 저하시킬 수 있습니다. 이를 방지하려면 경보 평가를 [원격 평가 모드](../../alerting/index.md)의 전용 Grafana 인스턴스 하나 이상으로 격리하세요. [성능 고려 사항과 제한 사항](../../alerting/set-up/performance-limitations/index.md)을 참고하세요.
 
-**고가용성:** 고정 세션이나 공유 Redis 세션 저장소가 필요합니다. [고가용성을 위해 Grafana 설정하기](https://grafana.com/docs/grafana/latest/setup-grafana/set-up-for-high-availability/)를 참고하세요.
+**고가용성:** 고정 세션이나 공유 Redis 세션 저장소가 필요합니다. [고가용성을 위해 Grafana 설정하기](../set-up-for-high-availability.md)를 참고하세요.
 
 **데이터 소스 지연 시간:** Grafana 인스턴스와 데이터 소스 사이의 네트워크 홉을 최소화하세요. 이 규모에서는 데이터베이스와 데이터 소스로의 지연 시간이 짧은 연결이 중요합니다.
 
@@ -132,7 +132,7 @@ Grafana는 다음 데이터베이스를 지원합니다.
 
 !!! caution
 
-    SQLite는 프로덕션 환경에 권장되지 않습니다. 로컬 개발과 소규모 평가 인스턴스에는 적합하지만 프로덕션 워크로드에 맞게 확장되지 않습니다. [고가용성](https://grafana.com/docs/grafana/latest/setup-grafana/set-up-for-high-availability/)을 원하면 MySQL이나 PostgreSQL 데이터베이스를 사용해야 합니다. `grafana.ini` 파일 안에서 데이터베이스 설정 매개변수를 정의하는 방법에 대한 정보는 [[database]](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#database)를 참고하세요.
+    SQLite는 프로덕션 환경에 권장되지 않습니다. 로컬 개발과 소규모 평가 인스턴스에는 적합하지만 프로덕션 워크로드에 맞게 확장되지 않습니다. [고가용성](../set-up-for-high-availability.md)을 원하면 MySQL이나 PostgreSQL 데이터베이스를 사용해야 합니다. `grafana.ini` 파일 안에서 데이터베이스 설정 매개변수를 정의하는 방법에 대한 정보는 [[database]](../configure-grafana/index.md#database)를 참고하세요.
 
 Grafana는 Grafana 버전이 출시되는 시점에 해당 프로젝트가 공식적으로 지원하는 데이터베이스 버전을 지원합니다. Grafana 버전의 지원이 종료되면 Grafana Labs는 해당 데이터베이스 버전에 대한 지원도 중단할 수 있습니다. 각 프로젝트의 지원 정책은 위의 링크를 참고하세요.
 

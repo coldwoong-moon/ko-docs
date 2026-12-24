@@ -54,5 +54,5 @@ LangSmith는 각 선택을 태그의 키 아래에 별도의 피드백 항목으
 
 ## 함께 보기
 
-- [어서션 사용하기](assertions.md): [LangSmith Engine](https://docs.langchain.com/langsmith/engine)이 반복되는 문제에 대해 제안하는 자유 형식 인수 기준을 검토합니다.
+- [어서션 사용하기](assertions.md): [LangSmith Engine](engine.md)이 반복되는 문제에 대해 제안하는 자유 형식 인수 기준을 검토합니다.
 - [주석 대기열 사용하기](annotation-queues.md): 검토 루브릭에서 피드백 태그를 사용합니다.

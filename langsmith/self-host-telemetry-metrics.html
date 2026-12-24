@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>운영 텔레메트리 지표 레퍼런스 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/self-host-telemetry-metrics.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/self-host-telemetry-metrics" rel="noopener">영어 원문</a><a href="../markdown/langsmith/self-host-telemetry-metrics.md">Markdown</a></div>
+<article><div><h1 id="operational-telemetry-metrics-reference">운영 텔레메트리 지표 레퍼런스</h1>
+<p>LangChain이 셀프 호스팅 LangSmith에서 어떤 운영 지표를 보관하는지, 그 지표가 무엇을 보여 주는지, 내보내기를 어떻게 제어하는지 살펴봅니다.</p>
+<p>셀프 호스팅 LangSmith는 OpenTelemetry Protocol(OTLP)을 사용해 HTTPS로 1분에 한 번 <code>https://beacon.langchain.com</code>에 운영 지표를 보냅니다. 온라인 설치는 기본적으로 지표를 보냅니다. 오프라인 설치는 보내지 않습니다.</p>
+<p><strong>환경 밖으로 무엇이 나가나요?</strong> 지표에는 개수, 크기, 지속 시간, 상태 값과 데이터베이스 이름 같은 속성이 포함됩니다. 프롬프트, 완성 결과, 트레이스 내용, 데이터베이스 레코드는 포함되지 않습니다. <a href="self-host-egress.html#operational-metrics">아웃바운드 페이로드 예시</a>를 참고하세요.</p>
+<p><strong>LangChain은 무엇을 보관하나요?</strong> 이 레퍼런스는 아웃바운드 페이로드 전체가 아니라 수집기가 보관하는 지표와 <a href="#attributes">속성</a>을 나열합니다. 예를 들어 인스턴스가 요청 <code>path</code>를 보낼 수 있지만 수집기는 수신한 뒤 이를 제거합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>셀프 호스팅 LangSmith v0.19는 릴리스 후보로 제공됩니다. v0.18을 실행한다면 인스턴스는 설치 ID, 설치 이름, <strong>도입 버전</strong> 열에 v0.19로 표시된 지표를 보내지 않습니다.</p>
+</div>
+<h2 id="how-metrics-are-collected">지표가 수집되는 방식<a class="anchor" href="#how-metrics-are-collected" aria-label="이 절의 링크">#</a></h2>
+<p>LangSmith 서비스는 요청과 작업을 처리하면서 지표를 기록합니다. <code>queue</code> 디플로이먼트는 1분마다 데이터 저장소 지표를 수집합니다. LangChain 지원팀과 함께 문제의 범위를 좁힐 때 이 신호를 사용하세요.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>증상</th>
+<th>비교할 신호</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>느린 수집</td>
+<td><a href="#queues">큐</a>에서 대기 작업 및 재시도를 사용 중인 워커 슬롯 및 전체 워커 슬롯과 비교합니다.</td>
+</tr>
+<tr>
+<td>느린 쿼리</td>
+<td><a href="#langsmith-services">LangSmith 요청 지연 시간</a>을 <a href="#smithdb">SmithDB</a>의 승인 대기 및 거부와 비교합니다.</td>
+</tr>
+<tr>
+<td>데이터베이스 병목</td>
+<td><a href="#postgresql">PostgreSQL</a> 연결, 잠금, I/O 시간을 확인합니다.</td>
+</tr>
+<tr>
+<td>메모리 압박</td>
+<td><a href="#redis">Redis</a> 키 제거를 메모리 사용량과 비교하거나, <a href="#smithdb">SmithDB</a> 파드 메모리를 제한과 비교해 확인합니다.</td>
+</tr>
+<tr>
+<td>스토리지 압박</td>
+<td><a href="#clickhouse">ClickHouse</a>의 남은 디스크 공간이나 <a href="#smithdb">SmithDB</a> 컴팩션 백로그를 확인합니다.</td>
+</tr>
+<tr>
+<td>멈춘 마이그레이션</td>
+<td><a href="#smithdb-migration">SmithDB 마이그레이션</a>에서 완료된 작업과 마이그레이션된 행을 비교합니다.</td>
+</tr>
+<tr>
+<td>실패하거나 지연된 평가</td>
+<td><a href="#automation-rules">자동화 규칙</a>의 결과와 선택 지연 시간을 확인합니다.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="monitor-your-instance-locally">인스턴스를 로컬에서 모니터링하기<a class="anchor" href="#monitor-your-instance-locally" aria-label="이 절의 링크">#</a></h2>
+<p>인스턴스 관리자는 <strong>Settings</strong> &gt; <strong>Infrastructure</strong> &gt; <strong>Instance</strong>를 확인하고 지원 번들을 다운로드할 수 있습니다. <a href="self-host-instance-health.html">내장 상태 차트</a>는 설치 안에 남아 있는 데이터를 사용합니다.</p>
+<p>알림과 과거 추세를 보려면 서비스 엔드포인트에서 <a href="export-backend.html#metrics">Prometheus 지표</a>를 수집하거나 <a href="self-host-observability-dashboards.html">Datadog 및 Grafana 대시보드</a>를 사용하세요. 로컬 이름은 다를 수 있습니다. 예를 들어 로컬의 <code>langsmith_asynq_ingestion_worker_slots</code> 게이지는 이 레퍼런스의 <code>self_hosted_langsmith_asynq_ingestion_worker_slots</code>에 해당합니다.</p>
+<h2 id="frequently-asked-questions">자주 묻는 질문<a class="anchor" href="#frequently-asked-questions" aria-label="이 절의 링크">#</a></h2>
+<p><strong>청구를 막지 않고 지표를 끄려면 어떻게 하나요?</strong></p>
+<p>Helm 값에서 <code>config.telemetry.metrics</code>를 <code>false</code>로 설정하거나 <a href="self-host-egress.html#disable-metrics-for-one-datastore">한 데이터 저장소의 지표를 비활성화</a>하세요. 로그와 트레이스에는 별도의 설정이 있습니다. Beacon 호스트 전체를 차단하면 온라인 설치에 <a href="self-host-egress.html#billing-telemetry">필요한 라이선스 및 청구 요청</a>도 차단됩니다.</p>
+<p><strong>지표가 없으면 0이라는 뜻인가요?</strong></p>
+<p>아닙니다. 0은 서비스가 값을 보고했다는 뜻입니다. 지표가 없으면 LangSmith 버전, 활성화된 서비스, 데이터베이스 설정을 확인하세요. 예를 들어 16 이전의 PostgreSQL 버전에는 <code>pg_stat_io</code>가 없습니다.</p>
+<p><strong>LangSmith가 관리형 데이터베이스에서 지표를 수집할 수 있나요?</strong></p>
+<p>LangSmith는 구성된 PostgreSQL 데이터베이스와 큐용 Redis 인스턴스에 쿼리합니다. 데이터베이스 역할과 제공자가 허용하는 명령에 따라 LangSmith가 수집할 수 있는 지표가 결정됩니다.</p>
+<p><strong>수집 여부를 어떻게 확인하나요?</strong></p>
+<p>LangSmith v0.19 이상에서는 <code>queue</code> 로그에서 <code>Metrics scrape failed</code>를 검색해 데이터 저장소 수집 오류를 찾으세요. 스크레이프에 성공했다고 해서 Beacon으로의 전달이 확인되는 것은 아닙니다. 지원팀에 문의할 때는 영향을 받은 구성 요소, 시간 범위, LangSmith 버전을 포함하세요.</p>
+<h2 id="attributes">속성<a class="anchor" href="#attributes" aria-label="이 절의 링크">#</a></h2>
+<p>수집기는 다음 리소스 속성을 사용해 설치를 식별합니다.</p>
+<ul>
+<li><strong><code>env</code>와 <code>self_hosted.env</code></strong>: 수집기는 원래 <code>env</code>(기본값 <code>ls_self_hosted</code>)를 <code>self_hosted.env</code>로 복사하고 <code>env</code>를 <code>self_hosted</code>로 설정합니다.</li>
+<li><strong><code>customer.id</code>와 <code>customer.name</code></strong>: 수집기는 라이선스에서 이 값을 가져옵니다. LangSmith v0.18 이하는 아웃바운드 페이로드에도 이를 포함할 수 있습니다.</li>
+<li><strong><code>installation.id</code>와 <code>installation.name</code></strong>: LangSmith v0.19 이상은 설치 ID를 보내며, <code>config.installationName</code>을 설정하면 설치 이름도 보냅니다.</li>
+</ul>
+<p>수집기는 다음 데이터 포인트 속성만 보관합니다.</p>
+<p><code>app_name</code>, <code>cmd</code>, <code>collector</code>, <code>component</code>, <code>dbname</code>, <code>error_type</code>, <code>fault</code>, <code>file_type</code>, <code>job_kind</code>, <code>kind</code>, <code>level</code>, <code>maxmemory_policy</code>, <code>method</code>, <code>mode</code>, <code>name</code>, <code>op</code>, <code>outcome</code>, <code>pointer_type</code>, <code>quantile</code>, <code>queue_name</code>, <code>reason</code>, <code>redis_mode</code>, <code>redis_version</code>, <code>replica</code>, <code>resource_name</code>, <code>resource_type</code>, <code>result</code>, <code>role</code>, <code>rule_owner</code>, <code>source</code>, <code>state</code>, <code>status</code>, <code>status_code</code>, <code>store_type</code>, <code>unit_kind</code>, <code>value</code>, <code>version</code>, <code>wait_event_type</code>, <code>workload_kind</code>.</p>
+<h2 id="metrics">지표<a class="anchor" href="#metrics" aria-label="이 절의 링크">#</a></h2>
+<p>보안 검토를 위해 <a href="https://docs.langchain.com/langsmith/self-host-telemetry-metrics.json" target="_blank" rel="noopener noreferrer">구성 요소별 지표 목록(JSON)</a>을 다운로드하세요.</p>
+<p><strong>게이지</strong>는 현재 값을 보고하고, <strong>카운터</strong>는 증가분을 추적하고, <strong>히스토그램</strong>은 분포를 보여 줍니다. <strong>도입 버전</strong>은 알려진 경우 최소 LangSmith 버전을 나타냅니다. 열이 비어 있거나 없다고 해서 모든 버전이 해당 지표를 내보낸다는 뜻은 아닙니다.</p>
+<h3 id="langsmith-services">LangSmith 서비스<a class="anchor" href="#langsmith-services" aria-label="이 절의 링크">#</a></h3>
+<p>LangSmith API와 수집 서비스의 HTTP 트래픽, 연결 풀, 수집 개수입니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>지표</th>
+<th>유형</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>self_hosted_langsmith_app_info</code></td>
+<td>게이지</td>
+<td>서비스 정보. LangSmith 서비스마다 시계열 하나.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_http_exceptions_total</code></td>
+<td>카운터</td>
+<td>요청을 처리하는 동안 발생한 예외의 총수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_http_requests_latency_seconds</code></td>
+<td>히스토그램</td>
+<td>초 단위 요청 처리 시간의 히스토그램.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_http_requests_size_bytes</code></td>
+<td>히스토그램</td>
+<td>바이트 단위 요청 크기.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_http_requests_total</code></td>
+<td>카운터</td>
+<td>HTTP 요청의 총수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_http_responses_total</code></td>
+<td>카운터</td>
+<td>상태 코드별 HTTP 응답의 총수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_http_requests_in_progress</code></td>
+<td>게이지</td>
+<td>현재 처리 중인 요청.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_pg_pool_idle</code></td>
+<td>게이지</td>
+<td>서비스의 PostgreSQL 연결 풀에 있는 유휴 연결.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_pg_pool_used</code></td>
+<td>게이지</td>
+<td>서비스의 PostgreSQL 연결 풀에서 사용 중인 연결.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_runs_batch_count</code></td>
+<td>히스토그램</td>
+<td>수집 배치당 처리된 실행.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_upserted_feedbacks</code></td>
+<td>카운터</td>
+<td>업서트된 피드백의 총수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_upserted_runs</code></td>
+<td>카운터</td>
+<td>업서트된 실행의 총수.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="queues">큐<a class="anchor" href="#queues" aria-label="이 절의 링크">#</a></h3>
+<p>LangSmith 워커가 소비하는 Redis 기반 큐의 깊이입니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>지표</th>
+<th>유형</th>
+<th>도입 버전</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>self_hosted_langsmith_asynq_ingestion_queue_pending</code></td>
+<td>게이지</td>
+<td></td>
+<td>실행 수집 큐에서 대기(pending) 상태인 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_asynq_ingestion_queue_active</code></td>
+<td>게이지</td>
+<td></td>
+<td>실행 수집 큐에서 활성(active) 상태인 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_asynq_ingestion_queue_scheduled</code></td>
+<td>게이지</td>
+<td></td>
+<td>실행 수집 큐에서 예약(scheduled) 상태인 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_asynq_ingestion_queue_retry</code></td>
+<td>게이지</td>
+<td></td>
+<td>실행 수집 큐에서 재시도(retry) 상태인 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_asynq_ingestion_queue_archived</code></td>
+<td>게이지</td>
+<td></td>
+<td>실행 수집 큐에서 보관(archived) 상태인 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_asynq_ingestion_worker_slots</code></td>
+<td>게이지</td>
+<td>v0.19</td>
+<td>실행 수집 큐를 처리하는 활성 워커의 작업 슬롯.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_asynq_ingestion_worker_slots_busy</code></td>
+<td>게이지</td>
+<td>v0.19</td>
+<td>실행 수집 큐를 처리하는 워커에서 사용 중인 작업 슬롯.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_asynq_adhoc_queue_pending</code></td>
+<td>게이지</td>
+<td></td>
+<td>백그라운드 작업 큐에서 대기(pending) 상태인 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_asynq_adhoc_queue_active</code></td>
+<td>게이지</td>
+<td></td>
+<td>백그라운드 작업 큐에서 활성(active) 상태인 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_asynq_adhoc_queue_scheduled</code></td>
+<td>게이지</td>
+<td></td>
+<td>백그라운드 작업 큐에서 예약(scheduled) 상태인 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_asynq_adhoc_queue_retry</code></td>
+<td>게이지</td>
+<td></td>
+<td>백그라운드 작업 큐에서 재시도(retry) 상태인 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_asynq_github_outcomes_queue_pending</code></td>
+<td>게이지</td>
+<td></td>
+<td>GitHub 결과 큐에서 대기(pending) 상태인 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_asynq_github_outcomes_queue_active</code></td>
+<td>게이지</td>
+<td></td>
+<td>GitHub 결과 큐에서 활성(active) 상태인 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_asynq_github_outcomes_queue_scheduled</code></td>
+<td>게이지</td>
+<td></td>
+<td>GitHub 결과 큐에서 예약(scheduled) 상태인 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_asynq_github_outcomes_queue_retry</code></td>
+<td>게이지</td>
+<td></td>
+<td>GitHub 결과 큐에서 재시도(retry) 상태인 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_asynq_taskset_queue_pending</code></td>
+<td>게이지</td>
+<td></td>
+<td>작업 집합 큐에서 대기(pending) 상태인 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_asynq_taskset_queue_active</code></td>
+<td>게이지</td>
+<td></td>
+<td>작업 집합 큐에서 활성(active) 상태인 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_asynq_taskset_queue_scheduled</code></td>
+<td>게이지</td>
+<td></td>
+<td>작업 집합 큐에서 예약(scheduled) 상태인 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_asynq_taskset_queue_retry</code></td>
+<td>게이지</td>
+<td></td>
+<td>작업 집합 큐에서 재시도(retry) 상태인 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_saq_queue_active</code></td>
+<td>게이지</td>
+<td></td>
+<td>각 Python 워커 큐의 활성 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_saq_queue_scheduled</code></td>
+<td>게이지</td>
+<td></td>
+<td>각 Python 워커 큐의 예약된 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_saq_queue_queued</code></td>
+<td>게이지</td>
+<td></td>
+<td>각 Python 워커 큐의 대기열에 있는 작업.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="automation-rules">자동화 규칙<a class="anchor" href="#automation-rules" aria-label="이 절의 링크">#</a></h3>
+<p><a href="rules.html">자동화 규칙</a>과 온라인 평가자의 상태입니다. 각 지표가 측정하는 내용과 읽는 방법은 <a href="self-host-run-rules-metrics.html">필수 자동화 규칙 지표</a>를 참고하세요.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>지표</th>
+<th>유형</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>self_hosted_langsmith_run_rules_apply_run_rule_results_total</code></td>
+<td>카운터</td>
+<td>결과, 오류 유형, 책임 소재(fault)별 자동화 규칙 시도.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_run_rules_apply_run_rule_duration_seconds</code></td>
+<td>히스토그램</td>
+<td>작업 시작부터 결과까지, 자동화 규칙 시도 한 번의 시간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_run_rules_window_lag_seconds</code></td>
+<td>히스토그램</td>
+<td>규칙 기간의 끝부터 실시간 시도 시작까지의 시간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_run_rules_run_pickup_latency_seconds</code></td>
+<td>히스토그램</td>
+<td>실행, 스레드, 궤적이 적격 상태가 된 때부터 규칙이 이를 선택할 때까지의 시간. 스레드와 궤적의 경우 프로젝트의 유휴 기간은 제외됩니다.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_run_rules_bookmark_write_failures_total</code></td>
+<td>카운터</td>
+<td>건너뛴 규칙 북마크의 Redis 쓰기 실패.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_run_rules_applier_runs_processed_total</code></td>
+<td>카운터</td>
+<td>규칙 적용기에 전달된 실행, 스레드, 궤적.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_run_rules_applier_results_total</code></td>
+<td>카운터</td>
+<td>배치 결과별 규칙 적용기 실행.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_run_rules_applier_duration_seconds</code></td>
+<td>히스토그램</td>
+<td>배치 결과별 규칙 적용기 실행 한 번의 시간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_run_rules_applier_run_outcomes_total</code></td>
+<td>카운터</td>
+<td>실행, 스레드, 궤적별 규칙 적용기 실행의 결과.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_run_rules_code_evaluator_feedback_truncated_total</code></td>
+<td>카운터</td>
+<td>피드백 가져오기가 행 제한에 도달한 코드 평가자 규칙 적용.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_run_rules_code_evaluator_result_failures_total</code></td>
+<td>카운터</td>
+<td>결과 상태별, 성공하지 못한 코드 평가자 결과.</td>
+</tr>
+<tr>
+<td><code>self_hosted_langsmith_run_rules_code_evaluator_missing_at_dispatch_total</code></td>
+<td>카운터</td>
+<td>코드 없이 디스패치에 도달한 코드 평가자 규칙.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="smithdb">SmithDB<a class="anchor" href="#smithdb" aria-label="이 절의 링크">#</a></h3>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>SmithDB와 SmithDB 마이그레이션 지표에는 LangSmith v0.18(Helm 차트 버전 0.18.0) 이상이 필요합니다. 이전 버전은 이를 보내지 않습니다.</p>
+</div>
+<p><code>smithdb.enabled</code>가 <code>true</code>이면 LangSmith가 각 SmithDB 구성 요소에서 지표를 수집합니다. 로컬 모니터링은 <a href="self-host-smithdb-metrics.html">SmithDB 지표</a>를 참고하세요.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>지표</th>
+<th>유형</th>
+<th>도입 버전</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>self_hosted_smithdb_up</code></td>
+<td>게이지</td>
+<td>v0.18</td>
+<td>SmithDB 서비스 지표 스크레이프의 가용성 상태.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_last_scrape_duration_seconds</code></td>
+<td>게이지</td>
+<td>v0.18</td>
+<td>마지막 SmithDB 서비스 스크레이프의 지속 시간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_last_scrape_error</code></td>
+<td>게이지</td>
+<td>v0.18</td>
+<td>마지막 SmithDB 서비스 스크레이프의 오류 상태.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_instance_up</code></td>
+<td>게이지</td>
+<td>v0.18</td>
+<td>SmithDB 구성 요소의 가용성 상태.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_sys_jemalloc_resident_bytes</code></td>
+<td>게이지</td>
+<td>v0.18</td>
+<td>물리적으로 상주하는 jemalloc 페이지의 바이트.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_semaphore_permits_in_use</code></td>
+<td>게이지</td>
+<td>v0.18</td>
+<td>현재 사용 중인 SmithDB 세마포어 허가.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_semaphore_max_permits</code></td>
+<td>게이지</td>
+<td>v0.18</td>
+<td>SmithDB 세마포어에 구성된 최대 허가.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_ingest_flush_count</code></td>
+<td>카운터</td>
+<td>v0.18</td>
+<td>레벨과 상태별 수집 플러시 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_ingest_flush_reason</code></td>
+<td>카운터</td>
+<td>v0.18</td>
+<td>레벨별 수집 플러시 이유 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_ingest_pending_segment_entry_count</code></td>
+<td>게이지</td>
+<td>v0.18</td>
+<td>아직 플러시되지 않은 대기 중인 수집 세그먼트 항목.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_metrics_ingest_pending_bytes</code></td>
+<td>게이지</td>
+<td>v0.18</td>
+<td>승인을 기다리거나, 버퍼링되었거나, 플러시 중인 디코딩된 지표 바이트.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_query_admission_queue_length</code></td>
+<td>게이지</td>
+<td>v0.18</td>
+<td>승인을 기다리는 쿼리.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_query_admission_queue_rejections</code></td>
+<td>카운터</td>
+<td>v0.18</td>
+<td>승인 큐가 거부한 쿼리.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_compaction_queue_job_count</code></td>
+<td>게이지</td>
+<td>v0.18</td>
+<td>종류와 상태별 컴팩션 큐 작업 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_compaction_queue_oldest_pending_created_at_seconds</code></td>
+<td>게이지</td>
+<td>v0.18</td>
+<td>가장 오래된 대기 컴팩션 작업이 큐에 들어간 Unix 시간. 대기 중인 작업이 없으면 0.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_compaction_queue_jobs_skipped_capacity</code></td>
+<td>카운터</td>
+<td>v0.18</td>
+<td>용량 때문에 건너뛴 컴팩션 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_compaction_jobs_scheduled</code></td>
+<td>카운터</td>
+<td>v0.18</td>
+<td>종류별로 예약된 컴팩션 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_compaction_jobs_executed</code></td>
+<td>카운터</td>
+<td>v0.18</td>
+<td>종류와 상태별로 실행된 컴팩션 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_compaction_job_completion</code></td>
+<td>카운터</td>
+<td>v0.18</td>
+<td>종류와 상태별로 완료된 컴팩션 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_compaction_worker_capacity_used</code></td>
+<td>게이지</td>
+<td>v0.18</td>
+<td>작업 종류별 컴팩션 워커의 진행 중 용량.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_compaction_worker_capacity_limit</code></td>
+<td>게이지</td>
+<td>v0.18</td>
+<td>컴팩션 워커에 구성된 용량 제한(바이트).</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_compaction_worker_running_tasks</code></td>
+<td>게이지</td>
+<td>v0.18</td>
+<td>작업 종류별 컴팩션 워커의 실행 중인 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_tt_queue_segment_count</code></td>
+<td>게이지</td>
+<td>v0.19</td>
+<td>트레이스 트리 LSM 큐에서 기다리는 세그먼트.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_tt_queue_total_size_bytes</code></td>
+<td>게이지</td>
+<td>v0.19</td>
+<td>트레이스 트리 LSM 큐에서 기다리는 바이트.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_ss_queue_segment_count</code></td>
+<td>게이지</td>
+<td>v0.19</td>
+<td>세션 통계 LSM 큐에서 기다리는 세그먼트.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_ss_queue_total_size_bytes</code></td>
+<td>게이지</td>
+<td>v0.19</td>
+<td>세션 통계 LSM 큐에서 기다리는 바이트.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_tr_queue_segment_count</code></td>
+<td>게이지</td>
+<td>v0.19</td>
+<td>트레이스 LSM 큐에서 기다리는 세그먼트.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_tr_queue_total_size_bytes</code></td>
+<td>게이지</td>
+<td>v0.19</td>
+<td>트레이스 LSM 큐에서 기다리는 바이트.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_run_queue_segment_count</code></td>
+<td>게이지</td>
+<td>v0.19</td>
+<td>실행 LSM 큐에서 기다리는 세그먼트.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_run_queue_total_size_bytes</code></td>
+<td>게이지</td>
+<td>v0.19</td>
+<td>실행 LSM 큐에서 기다리는 바이트.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_pod_memory_resident_max_bytes</code></td>
+<td>게이지</td>
+<td>v0.19</td>
+<td>구성 요소에서 가장 가득 찬 SmithDB 파드의 상주 메모리(바이트).</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_pod_memory_limit_bytes</code></td>
+<td>게이지</td>
+<td>v0.19</td>
+<td>구성 요소의 SmithDB 파드 중 가장 큰 메모리 제한(바이트).</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_node_memory_max_bytes</code></td>
+<td>게이지</td>
+<td>v0.19</td>
+<td>구성 요소의 SmithDB 파드 메모리 제한 합계(바이트).</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_server_request_duration_distribution</code></td>
+<td>히스토그램</td>
+<td>v0.19</td>
+<td>상태별로, SmithDB가 요청에 응답하는 데 걸리는 시간의 분포.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_object_store_op_duration_distribution</code></td>
+<td>히스토그램</td>
+<td>v0.19</td>
+<td>SmithDB 객체 스토리지 작업 시간의 분포.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_ingest_batch_latency_distribution</code></td>
+<td>히스토그램</td>
+<td>v0.19</td>
+<td>수집 배치를 받은 때부터 플러시할 때까지의 시간 분포.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_ingest_flush_duration_distribution</code></td>
+<td>히스토그램</td>
+<td>v0.19</td>
+<td>SmithDB 수집이 플러시하는 데 걸리는 시간의 분포.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_compaction_job_latency_distribution</code></td>
+<td>히스토그램</td>
+<td>v0.19</td>
+<td>SmithDB 컴팩션 작업에 걸리는 시간의 분포.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_query_max_mem_used_distribution</code></td>
+<td>히스토그램</td>
+<td>v0.19</td>
+<td>SmithDB 쿼리가 사용하는 최대 메모리의 분포.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_object_store_ops</code></td>
+<td>카운터</td>
+<td>v0.18</td>
+<td>저장소 유형, 작업, 결과별 객체 저장소 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_object_store_op_duration_seconds</code></td>
+<td>카운터</td>
+<td>v0.18</td>
+<td>저장소 유형, 작업, 결과별 객체 저장소 작업의 총 시간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_ingest_batches</code></td>
+<td>카운터</td>
+<td>v0.18</td>
+<td>처리된 수집 배치.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_ingest_batch_latency_seconds</code></td>
+<td>카운터</td>
+<td>v0.18</td>
+<td>수집 배치를 받은 때부터 플러시가 완료될 때까지의 총 시간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_ingest_flush_tasks</code></td>
+<td>카운터</td>
+<td>v0.18</td>
+<td>레벨별로 시간이 측정된 수집 플러시 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_ingest_flush_duration_seconds</code></td>
+<td>카운터</td>
+<td>v0.18</td>
+<td>레벨별 수집 플러시의 총 시간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_ingest_rows_flushed</code></td>
+<td>카운터</td>
+<td>v0.18</td>
+<td>레벨과 상태별로 플러시된 수집 행.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_metrics_ingest_requests</code></td>
+<td>카운터</td>
+<td>v0.18</td>
+<td>상태별 지표 수집 요청.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_metrics_ingest_request_duration_seconds</code></td>
+<td>카운터</td>
+<td>v0.18</td>
+<td>상태별로, 큐에 넣은 때부터 플러시가 완료될 때까지 지표 수집 요청의 총 시간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_metrics_ingest_flushes</code></td>
+<td>카운터</td>
+<td>v0.18</td>
+<td>상태별 지표 수집 플러시.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_metrics_ingest_flush_duration_seconds</code></td>
+<td>카운터</td>
+<td>v0.18</td>
+<td>상태별 지표 수집 플러시의 총 시간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_metrics_ingest_rows_flushed</code></td>
+<td>카운터</td>
+<td>v0.18</td>
+<td>상태별로 플러시된 지표 수집 행.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_query_admission_waits</code></td>
+<td>카운터</td>
+<td>v0.18</td>
+<td>승인을 기다린 쿼리.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_query_admission_queue_duration_seconds</code></td>
+<td>카운터</td>
+<td>v0.18</td>
+<td>쿼리가 승인을 기다린 총 시간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_compaction_job_latency_seconds</code></td>
+<td>카운터</td>
+<td>v0.18</td>
+<td>종류와 상태별로, 생성부터 완료까지 컴팩션 작업의 총 시간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_server_requests</code></td>
+<td>카운터</td>
+<td>v0.18</td>
+<td>상태별 SmithDB 서버 요청.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_server_request_duration_seconds</code></td>
+<td>카운터</td>
+<td>v0.18</td>
+<td>상태별 SmithDB 서버 요청의 총 시간.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="smithdb-migration">SmithDB 마이그레이션<a class="anchor" href="#smithdb-migration" aria-label="이 절의 링크">#</a></h3>
+<p>LangSmith는 <code>smithdb.langsmith.migration.enabled</code>가 <code>true</code>인 동안 마이그레이션 지표를 수집합니다. BYOC 데이터 플레인으로 마이그레이션하는 경우가 아니라면 <code>smithdb.enabled</code>도 필요합니다. 실행 중인 마이그레이션 파드가 없으면 <code>self_hosted_smithdb_migration_pod_up</code>(값은 <code>0</code>), <code>self_hosted_smithdb_migration_last_scrape_duration_seconds</code>, <code>self_hosted_smithdb_migration_last_scrape_error</code>만 전송됩니다. 다른 마이그레이션 지표는 마이그레이션 파드가 실행 중인 동안에만 전송됩니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>지표</th>
+<th>유형</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>self_hosted_smithdb_migration_last_scrape_duration_seconds</code></td>
+<td>게이지</td>
+<td>마지막 SmithDB 마이그레이션 스크레이프의 지속 시간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_migration_last_scrape_error</code></td>
+<td>게이지</td>
+<td>마지막 SmithDB 마이그레이션 스크레이프의 오류 상태.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_migration_pod_up</code></td>
+<td>게이지</td>
+<td>SmithDB 마이그레이션 파드의 가용성 상태.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_migration_jobs</code></td>
+<td>게이지</td>
+<td>종류와 상태별 SmithDB 마이그레이션 잡(job).</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_migration_tasks</code></td>
+<td>게이지</td>
+<td>종류와 상태별 SmithDB 마이그레이션 작업(task).</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_migration_run_tasks_completed</code></td>
+<td>카운터</td>
+<td>완료된 SmithDB 실행 마이그레이션 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_migration_run_task_planned_rows_migrated</code></td>
+<td>카운터</td>
+<td>완료된 SmithDB 실행 마이그레이션 작업의 계획된 행.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_migration_sys_jemalloc_resident_bytes</code></td>
+<td>게이지</td>
+<td>마이그레이션 파드에서 물리적으로 상주하는 jemalloc 페이지의 바이트.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_migration_sys_jemalloc_allocated_bytes</code></td>
+<td>게이지</td>
+<td>마이그레이션 파드에서 jemalloc이 할당한 바이트.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_migration_sys_jemalloc_active_bytes</code></td>
+<td>게이지</td>
+<td>마이그레이션 파드의 활성 jemalloc 페이지 바이트.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_migration_object_store_ops</code></td>
+<td>카운터</td>
+<td>저장소 유형, 작업, 결과별 마이그레이션 객체 저장소 작업.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_migration_object_store_transfer_bytes</code></td>
+<td>카운터</td>
+<td>저장소 유형, 작업, 결과별로 전송된 마이그레이션 객체 저장소 바이트.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_migration_vortex_files_written</code></td>
+<td>카운터</td>
+<td>파일 유형별로 마이그레이션이 쓴 Vortex 파일.</td>
+</tr>
+<tr>
+<td><code>self_hosted_smithdb_migration_vortex_file_bytes_written</code></td>
+<td>카운터</td>
+<td>파일 유형별로 마이그레이션이 쓴 Vortex 파일 바이트.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="postgresql">PostgreSQL<a class="anchor" href="#postgresql" aria-label="이 절의 링크">#</a></h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>지표</th>
+<th>유형</th>
+<th>도입 버전</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>self_hosted_pg_up</code></td>
+<td>게이지</td>
+<td></td>
+<td>PostgreSQL 인스턴스의 가용성 상태.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_last_scrape_duration_seconds</code></td>
+<td>게이지</td>
+<td></td>
+<td>마지막 스크레이프 작업의 지속 시간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_last_scrape_error</code></td>
+<td>게이지</td>
+<td></td>
+<td>마지막 스크레이프의 오류 상태.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_scrape_collector_success</code></td>
+<td>게이지</td>
+<td></td>
+<td>수집기 스크레이프의 성공 여부.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_static</code></td>
+<td>게이지</td>
+<td></td>
+<td>postgres가 보고한 버전 문자열.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_settings_max_connections</code></td>
+<td>게이지</td>
+<td></td>
+<td>구성된 최대 연결 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_stat_activity_count</code></td>
+<td>게이지</td>
+<td></td>
+<td>이 상태에 있는 연결 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_stat_database_blks_hit</code></td>
+<td>카운터</td>
+<td></td>
+<td>버퍼 캐시 적중 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_stat_database_blks_read</code></td>
+<td>카운터</td>
+<td></td>
+<td>읽은 디스크 블록 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_wal_size_bytes</code></td>
+<td>게이지</td>
+<td></td>
+<td>WAL 세그먼트의 크기. 데이터베이스 역할에 <code>pg_ls_waldir()</code>에 대한 <code>EXECUTE</code> 권한이 필요합니다.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_database_connection_limit</code></td>
+<td>게이지</td>
+<td></td>
+<td>데이터베이스에 설정된 연결 제한.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_database_size_bytes</code></td>
+<td>게이지</td>
+<td></td>
+<td>데이터베이스가 사용하는 디스크 공간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_stat_database_deadlocks</code></td>
+<td>카운터</td>
+<td></td>
+<td>감지된 교착 상태 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_locks_count</code></td>
+<td>게이지</td>
+<td></td>
+<td>잠금 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_stat_database_xact_commit</code></td>
+<td>카운터</td>
+<td></td>
+<td>커밋된 트랜잭션 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_stat_database_xact_rollback</code></td>
+<td>카운터</td>
+<td></td>
+<td>롤백된 트랜잭션 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_stat_database_conflicts</code></td>
+<td>카운터</td>
+<td></td>
+<td>데이터베이스 충돌 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_settings_track_io_timing</code></td>
+<td>게이지</td>
+<td>v0.19</td>
+<td><code>track_io_timing</code>이 켜져 있는지 여부. 꺼져 있으면 I/O 시간 지표는 0입니다.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_stat_database_temp_files</code></td>
+<td>카운터</td>
+<td>v0.19</td>
+<td>쿼리가 만든 임시 파일 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_stat_database_temp_bytes</code></td>
+<td>카운터</td>
+<td>v0.19</td>
+<td>쿼리가 임시 파일에 쓴 바이트.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_stat_database_blk_read_time_seconds</code></td>
+<td>카운터</td>
+<td>v0.19</td>
+<td>데이터 파일 블록을 읽는 데 걸린 시간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_stat_database_blk_write_time_seconds</code></td>
+<td>카운터</td>
+<td>v0.19</td>
+<td>데이터 파일 블록을 쓰는 데 걸린 시간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_stat_io_reads</code></td>
+<td>카운터</td>
+<td>v0.19</td>
+<td>서버 전체의 읽기 작업. PostgreSQL 16 이상이 필요합니다.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_stat_io_writes</code></td>
+<td>카운터</td>
+<td>v0.19</td>
+<td>서버 전체의 쓰기 작업. PostgreSQL 16 이상이 필요합니다.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_stat_io_extends</code></td>
+<td>카운터</td>
+<td>v0.19</td>
+<td>서버 전체의 릴레이션 확장 작업. PostgreSQL 16 이상이 필요합니다.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_stat_io_read_time_seconds</code></td>
+<td>카운터</td>
+<td>v0.19</td>
+<td>읽기 작업에 걸린 시간. PostgreSQL 16 이상이 필요합니다.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_stat_io_write_time_seconds</code></td>
+<td>카운터</td>
+<td>v0.19</td>
+<td>쓰기 작업에 걸린 시간. PostgreSQL 16 이상이 필요합니다.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_stat_wal_bytes</code></td>
+<td>카운터</td>
+<td>v0.19</td>
+<td>생성된 WAL 바이트. PostgreSQL 14 이상이 필요합니다.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_oldest_transaction_age_seconds</code></td>
+<td>게이지</td>
+<td>v0.19</td>
+<td>가장 오래된 열린 트랜잭션의 나이.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_idle_in_transaction_max_age_seconds</code></td>
+<td>게이지</td>
+<td>v0.19</td>
+<td>연결이 트랜잭션 안에서 유휴 상태였던 가장 긴 시간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_active_sessions</code></td>
+<td>게이지</td>
+<td>v0.19</td>
+<td>대기 이벤트 유형별 활성 세션. <code>CPU</code>는 대기 이벤트 없이 실행 중이라는 뜻입니다.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_xid_age</code></td>
+<td>게이지</td>
+<td>v0.19</td>
+<td>서버의 모든 데이터베이스에서 가장 높은 고정(frozen) 트랜잭션 ID 나이.</td>
+</tr>
+<tr>
+<td><code>self_hosted_pg_replication_lag_seconds</code></td>
+<td>게이지</td>
+<td>v0.19</td>
+<td>대기 서버의 복제 재생 지연, 또는 기본 서버에서 보고된 가장 큰 복제본 지연. 기본 서버는 데이터베이스 역할이 연결된 복제본에서 null이 아닌 재생 지연을 읽을 수 있을 때만 이 지표를 보냅니다. 슈퍼유저와, <code>pg_monitor</code>를 포함해 <code>pg_read_all_stats</code> 권한이 있는 역할은 모든 복제 세션의 재생 지연을 읽을 수 있습니다.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="redis">Redis<a class="anchor" href="#redis" aria-label="이 절의 링크">#</a></h3>
+<p>LangSmith는 큐용 Redis 인스턴스에서 다음 지표를 수집합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>지표</th>
+<th>유형</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>self_hosted_redis_up</code></td>
+<td>게이지</td>
+<td>Redis 인스턴스의 가용성 상태.</td>
+</tr>
+<tr>
+<td><code>self_hosted_redis_last_scrape_duration_seconds</code></td>
+<td>게이지</td>
+<td>마지막 스크레이프 작업의 지속 시간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_redis_last_ping_duration_seconds</code></td>
+<td>게이지</td>
+<td>마지막 Redis 핑의 지속 시간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_redis_last_scrape_error</code></td>
+<td>게이지</td>
+<td>마지막 스크레이프의 오류 상태.</td>
+</tr>
+<tr>
+<td><code>self_hosted_redis_keyspace_hits_total</code></td>
+<td>카운터</td>
+<td>키스페이스 적중의 총수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_redis_keyspace_misses_total</code></td>
+<td>카운터</td>
+<td>키스페이스 미적중의 총수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_redis_evicted_keys_total</code></td>
+<td>카운터</td>
+<td>제거된 키의 총수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_redis_evicted_clients_total</code></td>
+<td>카운터</td>
+<td>퇴출된 클라이언트의 총수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_redis_errors_total</code></td>
+<td>카운터</td>
+<td>발생한 오류의 총수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_redis_commands_failed_calls_total</code></td>
+<td>카운터</td>
+<td>실패한 명령 호출의 총수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_redis_commands_rejected_calls_total</code></td>
+<td>카운터</td>
+<td>거부된 명령 호출의 총수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_redis_uptime_in_seconds</code></td>
+<td>게이지</td>
+<td>Redis 서버 가동 시간(초).</td>
+</tr>
+<tr>
+<td><code>self_hosted_redis_commands_processed_total</code></td>
+<td>카운터</td>
+<td>처리된 명령의 총수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_redis_instance_info</code></td>
+<td>게이지</td>
+<td>Redis 인스턴스 정보.</td>
+</tr>
+<tr>
+<td><code>self_hosted_redis_blocked_clients</code></td>
+<td>게이지</td>
+<td>작업에서 차단된 클라이언트 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_redis_connected_clients</code></td>
+<td>게이지</td>
+<td>현재 연결된 클라이언트 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_redis_max_clients</code></td>
+<td>게이지</td>
+<td>허용되는 최대 클라이언트 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_redis_db_keys</code></td>
+<td>게이지</td>
+<td>데이터베이스의 키 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_redis_memory_used_bytes</code></td>
+<td>게이지</td>
+<td>현재 메모리 사용량(바이트).</td>
+</tr>
+<tr>
+<td><code>self_hosted_redis_memory_used_rss_bytes</code></td>
+<td>게이지</td>
+<td>RSS 메모리 사용량(바이트).</td>
+</tr>
+<tr>
+<td><code>self_hosted_redis_memory_max_bytes</code></td>
+<td>게이지</td>
+<td>최대 메모리 사용량(바이트).</td>
+</tr>
+<tr>
+<td><code>self_hosted_redis_cpu_sys_seconds_total</code></td>
+<td>카운터</td>
+<td>Redis가 사용한 총 시스템 CPU 시간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_redis_cpu_user_seconds_total</code></td>
+<td>카운터</td>
+<td>Redis가 사용한 총 사용자 CPU 시간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_redis_cpu_sys_main_thread_seconds_total</code></td>
+<td>카운터</td>
+<td>메인 스레드가 사용한 시스템 CPU 시간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_redis_cpu_user_main_thread_seconds_total</code></td>
+<td>카운터</td>
+<td>메인 스레드가 사용한 사용자 CPU 시간.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="clickhouse">ClickHouse<a class="anchor" href="#clickhouse" aria-label="이 절의 링크">#</a></h3>
+<p>LangSmith는 <code>clickhouse.enabled</code>가 <code>true</code>일 때 다음 지표를 수집합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>지표</th>
+<th>유형</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>self_hosted_clickhouse_up</code></td>
+<td>게이지</td>
+<td>ClickHouse 인스턴스의 가용성 상태.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouse_last_scrape_duration_seconds</code></td>
+<td>게이지</td>
+<td>마지막 스크레이프 작업의 지속 시간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouse_last_scrape_error</code></td>
+<td>게이지</td>
+<td>마지막 스크레이프의 오류 상태.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseasyncmetrics_uptime</code></td>
+<td>게이지</td>
+<td>ClickHouse 서버 가동 시간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhousemetrics_versioninteger</code></td>
+<td>게이지</td>
+<td>정수로 나타낸 ClickHouse 버전.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseasyncmetrics_numberoftables</code></td>
+<td>게이지</td>
+<td>테이블의 총수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseprofileevents_query</code></td>
+<td>카운터</td>
+<td>실행된 쿼리의 총수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseprofileevents_selectquery</code></td>
+<td>카운터</td>
+<td>SELECT 쿼리 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseprofileevents_insertquery</code></td>
+<td>카운터</td>
+<td>INSERT 쿼리 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseprofileevents_failedselectquery</code></td>
+<td>카운터</td>
+<td>실패한 SELECT 쿼리 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseprofileevents_failedinsertquery</code></td>
+<td>카운터</td>
+<td>실패한 INSERT 쿼리 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseprofileevents_failedquery</code></td>
+<td>카운터</td>
+<td>실패한 쿼리의 총수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhousemetrics_tcpconnection</code></td>
+<td>게이지</td>
+<td>활성 TCP 연결 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhousemetrics_httpconnection</code></td>
+<td>게이지</td>
+<td>활성 HTTP 연결 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseprofileevents_insertedrows</code></td>
+<td>카운터</td>
+<td>삽입된 행의 총수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseprofileevents_insertedbytes</code></td>
+<td>카운터</td>
+<td>삽입된 총 바이트.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseprofileevents_rejectedinserts</code></td>
+<td>카운터</td>
+<td>거부된 삽입 작업 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseprofileevents_delayedinserts</code></td>
+<td>카운터</td>
+<td>지연된 삽입 작업 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseprofileevents_readbufferfromfiledescriptorreadfailed</code></td>
+<td>카운터</td>
+<td>실패한 파일 디스크립터 읽기.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhousemetrics_diskspacereservedformerge</code></td>
+<td>게이지</td>
+<td>병합 작업을 위해 예약된 디스크 공간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseprofileevents_merge</code></td>
+<td>카운터</td>
+<td>병합 작업 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseprofileevents_mergedrows</code></td>
+<td>카운터</td>
+<td>병합된 행 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseprofileevents_mergeduncompressedbytes</code></td>
+<td>카운터</td>
+<td>병합된 비압축 바이트.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseprofileevents_mergeexecutemilliseconds</code></td>
+<td>카운터</td>
+<td>병합 실행에 걸린 시간.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseprofileevents_querymemorylimitexceeded</code></td>
+<td>카운터</td>
+<td>메모리 제한을 초과한 쿼리.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseprofileevents_querytimemicroseconds</code></td>
+<td>카운터</td>
+<td>총 쿼리 실행 시간(마이크로초).</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseprofileevents_insertquerytimemicroseconds</code></td>
+<td>카운터</td>
+<td>INSERT 쿼리 실행 시간(마이크로초).</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseprofileevents_selectquerytimemicroseconds</code></td>
+<td>카운터</td>
+<td>SELECT 쿼리 실행 시간(마이크로초).</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseprofileevents_selectedparts</code></td>
+<td>카운터</td>
+<td>선택된 데이터 파트 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseprofileevents_selectedbytes</code></td>
+<td>카운터</td>
+<td>선택된 바이트 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhousemetrics_partstemporary</code></td>
+<td>게이지</td>
+<td>임시 데이터 파트 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhousemetrics_partsoutdated</code></td>
+<td>게이지</td>
+<td>오래된 데이터 파트 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhousemetrics_partsactive</code></td>
+<td>게이지</td>
+<td>활성 데이터 파트 수.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhousemetrics_memorytracking</code></td>
+<td>게이지</td>
+<td>ClickHouse 서버가 할당한 메모리(바이트).</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseasyncmetrics_maxpartcountforpartition</code></td>
+<td>게이지</td>
+<td>한 파티션의 활성 파트 수 중 가장 큰 값. 이 값이 커지면 ClickHouse가 삽입을 스로틀링하다가 거부합니다.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseasyncmetrics_disktotal_default</code></td>
+<td>게이지</td>
+<td>기본 디스크의 전체 크기(바이트).</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseasyncmetrics_diskused_default</code></td>
+<td>게이지</td>
+<td>기본 디스크에서 사용된 공간(바이트).</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseasyncmetrics_diskavailable_default</code></td>
+<td>게이지</td>
+<td>기본 디스크에서 사용 가능한 공간(바이트).</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseasyncmetrics_cgroupmemoryused</code></td>
+<td>게이지</td>
+<td>ClickHouse 컨테이너의 cgroup이 사용하는 메모리(바이트).</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseasyncmetrics_cgroupmemorytotal</code></td>
+<td>게이지</td>
+<td>ClickHouse 컨테이너 cgroup의 메모리 제한(바이트).</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseasyncmetrics_osmemorytotal</code></td>
+<td>게이지</td>
+<td>호스트의 전체 메모리(바이트).</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseasyncmetrics_replicasmaxqueuesize</code></td>
+<td>게이지</td>
+<td>복제된 테이블 중 가장 큰 복제 큐.</td>
+</tr>
+<tr>
+<td><code>self_hosted_clickhouseasyncmetrics_replicasmaxabsolutedelay</code></td>
+<td>게이지</td>
+<td>복제된 테이블 중 가장 큰 복제 지연(초).</td>
+</tr>
+</tbody>
+</table></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/self-host-telemetry-metrics" rel="noopener">https://docs.langchain.com/langsmith/self-host-telemetry-metrics</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#how-metrics-are-collected">지표가 수집되는 방식</a><a class="h2" href="#monitor-your-instance-locally">인스턴스를 로컬에서 모니터링하기</a><a class="h2" href="#frequently-asked-questions">자주 묻는 질문</a><a class="h2" href="#attributes">속성</a><a class="h2" href="#metrics">지표</a><a class="h3" href="#langsmith-services">LangSmith 서비스</a><a class="h3" href="#queues">큐</a><a class="h3" href="#automation-rules">자동화 규칙</a><a class="h3" href="#smithdb">SmithDB</a><a class="h3" href="#smithdb-migration">SmithDB 마이그레이션</a><a class="h3" href="#postgresql">PostgreSQL</a><a class="h3" href="#redis">Redis</a><a class="h3" href="#clickhouse">ClickHouse</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

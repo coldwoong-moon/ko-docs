@@ -6,7 +6,7 @@
 
 -   SQL의 [`DECLARE`](sql-declare.md) 문을 통해
 
--   [54.2.3절](https://www.postgresql.org/docs/19/protocol-flow.html#PROTOCOL-FLOW-EXT-QUERY)에 설명된 대로 프런트엔드/백엔드 프로토콜의 Bind 메시지를 통해
+-   [54.2.3절](protocol-flow.md#PROTOCOL-FLOW-EXT-QUERY)에 설명된 대로 프런트엔드/백엔드 프로토콜의 Bind 메시지를 통해
 
 -   [45.1절](spi-interface.md)에 설명된 대로 서버 프로그래밍 인터페이스(SPI)를 통해
 

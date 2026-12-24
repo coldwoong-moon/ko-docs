@@ -53,4 +53,4 @@
 
 이 뷰에는 삽입하거나 이 뷰에서 삭제할 수 없지만 업데이트할 수는 있습니다. `pg_settings`의 행에 적용한 `UPDATE`는 그 이름의 매개변수에 대해 `SET` 명령을 실행하는 것과 같습니다. 변경은 현재 세션에서 사용하는 값에만 영향을 줍니다. 나중에 중단되는 트랜잭션 안에서 `UPDATE`를 실행하면, 트랜잭션이 롤백될 때 `UPDATE` 명령의 효과가 사라집니다. 둘러싼 트랜잭션이 커밋되면, 다른 `UPDATE`나 `SET`으로 재정의하지 않는 한 그 효과는 세션이 끝날 때까지 유지됩니다.
 
-이 뷰는 [사용자 정의 옵션](runtime-config-custom.md)을 정의하는 확장 모듈이 쿼리를 실행하는 백엔드 프로세스에 (예를 들어 [shared_preload_libraries](runtime-config-client.md#GUC-SHARED-PRELOAD-LIBRARIES)에 언급되거나, 확장의 C 함수 호출 또는 [`LOAD`](sql-load.md) 명령을 통해) 로드되지 않았으면 그 옵션을 표시하지 않습니다. 예를 들어 [아카이브 모듈](https://www.postgresql.org/docs/19/archive-modules.html)은 보통 일반 세션이 아니라 아카이버 프로세스만 로드하므로, 쿼리를 실행하는 백엔드 프로세스에 로드하기 위한 특별한 조치를 취하지 않는 한 이 뷰는 그런 모듈이 정의한 사용자 정의 옵션을 표시하지 않습니다.
+이 뷰는 [사용자 정의 옵션](runtime-config-custom.md)을 정의하는 확장 모듈이 쿼리를 실행하는 백엔드 프로세스에 (예를 들어 [shared_preload_libraries](runtime-config-client.md#GUC-SHARED-PRELOAD-LIBRARIES)에 언급되거나, 확장의 C 함수 호출 또는 [`LOAD`](sql-load.md) 명령을 통해) 로드되지 않았으면 그 옵션을 표시하지 않습니다. 예를 들어 [아카이브 모듈](archive-modules.md)은 보통 일반 세션이 아니라 아카이버 프로세스만 로드하므로, 쿼리를 실행하는 백엔드 프로세스에 로드하기 위한 특별한 조치를 취하지 않는 한 이 뷰는 그런 모듈이 정의한 사용자 정의 옵션을 표시하지 않습니다.

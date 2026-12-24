@@ -6,11 +6,11 @@ Helm 차트를 사용해 셀프 호스팅 LangSmith 설치에서 agent-gateway �
 
 !!! note
 
-    LLM Gateway는 [베타](https://docs.langchain.com/langsmith/release-stages)입니다.
+    LLM Gateway는 [베타](release-stages.md)입니다.
 
 LLM Gateway(`agent-gateway` 서비스)는 에이전트와 코딩 에이전트의 모델 호출을 업스트림 LLM 제공자로 프록시합니다. 게이트웨이는 조직 전체부터 단일 API 키까지의 범위에서 정책을 적용합니다. LangSmith 배포의 모델 호출을 게이트웨이로 라우팅할 수도 있습니다.
 
-이 가이드는 Helm 차트를 사용해 셀프 호스팅 Kubernetes 설치에서 이를 활성화합니다. SaaS에서 이에 해당하는 것은 [LLM Gateway](https://docs.langchain.com/langsmith/llm-gateway)를 참고하세요.
+이 가이드는 Helm 차트를 사용해 셀프 호스팅 Kubernetes 설치에서 이를 활성화합니다. SaaS에서 이에 해당하는 것은 [LLM Gateway](llm-gateway.md)를 참고하세요.
 
 !!! note
 
@@ -18,7 +18,7 @@ LLM Gateway(`agent-gateway` 서비스)는 에이전트와 코딩 에이전트의
 
 !!! info
 
-    LLM Gateway [**Usage** 탭](https://docs.langchain.com/langsmith/llm-gateway-monitoring#track-llm-spend)은 SmithDB에서 사용할 수 있지만 ClickHouse에서는 사용할 수 없습니다.
+    LLM Gateway [**Usage** 탭](llm-gateway-monitoring.md#track-llm-spend)은 SmithDB에서 사용할 수 있지만 ClickHouse에서는 사용할 수 없습니다.
 
 ## 게이트웨이 활성화하기
 
@@ -110,11 +110,11 @@ agentGateway:
 
 ## 첫 호출하기
 
-이 내용은 [클라우드 첫 요청 가이드](https://docs.langchain.com/langsmith/llm-gateway-first-request)와 같으며 기본 URL만 셀프 호스팅에 맞게 바꾼 것입니다. 계속하기 전에 위의 단계(게이트웨이 배포, Ingress 실행)를 완료하세요.
+이 내용은 [클라우드 첫 요청 가이드](llm-gateway-first-request.md)와 같으며 기본 URL만 셀프 호스팅에 맞게 바꾼 것입니다. 계속하기 전에 위의 단계(게이트웨이 배포, Ingress 실행)를 완료하세요.
 
 !!! info
 
-    첫 호출을 하기 전에, 제공자를 호출하는 워크스페이스마다 [제공자 키를 추가](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#add-a-provider-key)하거나 [워크로드 ID 페더레이션](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#use-workload-identity-federation)을 설정하고, 사용자에게 `gateway:invoke`와 `workspaces:read` [권한](https://docs.langchain.com/langsmith/llm-gateway-authentication#grant-permission-to-call-the-gateway)이 있는 역할을 부여하고, [워크스페이스 범위 API 키를 배포](https://docs.langchain.com/langsmith/llm-gateway-authentication#use-a-workspace-scoped-key)하세요. 셀프 호스팅 LangSmith에서는 내장 Workspace Editor 역할에 `gateway:invoke`가 포함되지 않으므로, Workspace Editor에게 두 권한이 모두 있는 사용자 지정 역할을 할당하세요. [LLM Gateway 설정하기](https://docs.langchain.com/langsmith/llm-gateway-admin-setup)를 참고하세요.
+    첫 호출을 하기 전에, 제공자를 호출하는 워크스페이스마다 [제공자 키를 추가](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#add-a-provider-key)하거나 [워크로드 ID 페더레이션](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#use-workload-identity-federation)을 설정하고, 사용자에게 `gateway:invoke`와 `workspaces:read` [권한](llm-gateway-authentication.md#grant-permission-to-call-the-gateway)이 있는 역할을 부여하고, [워크스페이스 범위 API 키를 배포](llm-gateway-authentication.md#use-a-workspace-scoped-key)하세요. 셀프 호스팅 LangSmith에서는 내장 Workspace Editor 역할에 `gateway:invoke`가 포함되지 않으므로, Workspace Editor에게 두 권한이 모두 있는 사용자 지정 역할을 할당하세요. [LLM Gateway 설정하기](llm-gateway-admin-setup.md)를 참고하세요.
 
 1. **환경 변수 설정하기**
 
@@ -133,7 +133,7 @@ agentGateway:
 
 2. **호출하기**
 
-    아래 예시는 `Authorization` 헤더로 API 키를 보냅니다. 허용되는 다른 헤더는 [키 보내기](https://docs.langchain.com/langsmith/llm-gateway-authentication#send-the-key)를 참고하세요.
+    아래 예시는 `Authorization` 헤더로 API 키를 보냅니다. 허용되는 다른 헤더는 [키 보내기](llm-gateway-authentication.md#send-the-key)를 참고하세요.
 
     === "cURL"
 
@@ -185,7 +185,7 @@ agentGateway:
 
 3. **트레이스 보기**
 
-    LangSmith UI에서 API 키에 연결된 워크스페이스의 `gateway`라는 추적 프로젝트로 이동하세요. 게이트웨이로 라우팅된 모든 호출이 지연 시간, 토큰 사용량, 모델 정보와 함께 나타납니다. 입력과 출력은 [데이터 정책](https://docs.langchain.com/langsmith/llm-gateway-data-policy#store-trace-content)에서 **Store trace content**를 켰을 때만 나타납니다.
+    LangSmith UI에서 API 키에 연결된 워크스페이스의 `gateway`라는 추적 프로젝트로 이동하세요. 게이트웨이로 라우팅된 모든 호출이 지연 시간, 토큰 사용량, 모델 정보와 함께 나타납니다. 입력과 출력은 [데이터 정책](llm-gateway-data-policy.md#store-trace-content)에서 **Store trace content**를 켰을 때만 나타납니다.
 
 4. **지출 정책 설정하기(선택 사항)**
 
@@ -201,7 +201,7 @@ agentGateway:
 
 - **업그레이드 직후 게이트웨이 파드가 `CrashLoopBackOff` 상태가 됨**: `kubectl logs deploy/langsmith-agent-gateway`를 확인하세요.
 - **모델 호출이 `agent-gateway`에 대한 연결 거부나 타임아웃으로 실패함**: 게이트웨이 파드가 `Running`인지, 클러스터의 NetworkPolicy가 LangSmith 네임스페이스의 파드 간 포트 `8083`을 차단하지 않는지 확인하세요.
-- **요청이 `401`, `403`, `424`를 반환함**: 게이트웨이에는 접근할 수 있으며, 문제는 API 키나 저장된 제공자 키에 있습니다. [인증 오류 해결하기](https://docs.langchain.com/langsmith/llm-gateway-authentication#fix-authentication-errors)와 [제공자 자격 증명 오류 해결하기](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#fix-provider-credential-errors)를 참고하세요.
+- **요청이 `401`, `403`, `424`를 반환함**: 게이트웨이에는 접근할 수 있으며, 문제는 API 키나 저장된 제공자 키에 있습니다. [인증 오류 해결하기](llm-gateway-authentication.md#fix-authentication-errors)와 [제공자 자격 증명 오류 해결하기](https://docs.langchain.com/langsmith/llm-gateway-provider-authentication#fix-provider-credential-errors)를 참고하세요.
 
 ## 보안 참고 사항
 
@@ -211,6 +211,6 @@ agentGateway:
 
 ## 다음 단계
 
-- [LLM Gateway 설정하기](https://docs.langchain.com/langsmith/llm-gateway-admin-setup): 조직의 제공자를 연결하고, 사용자에게 게이트웨이 접근 권한을 부여하고, 정책을 구성합니다.
-- [LLM Gateway 작동 방식](https://docs.langchain.com/langsmith/llm-gateway-how-it-works): 셀프 호스팅 기본 URL을 포함해 게이트웨이를 통과하는 요청을 따라갑니다.
-- [LLM Gateway에 인증하기](https://docs.langchain.com/langsmith/llm-gateway-authentication): 호출자가 사용할 API 키를 고르고 보냅니다.
+- [LLM Gateway 설정하기](llm-gateway-admin-setup.md): 조직의 제공자를 연결하고, 사용자에게 게이트웨이 접근 권한을 부여하고, 정책을 구성합니다.
+- [LLM Gateway 작동 방식](llm-gateway-how-it-works.md): 셀프 호스팅 기본 URL을 포함해 게이트웨이를 통과하는 요청을 따라갑니다.
+- [LLM Gateway에 인증하기](llm-gateway-authentication.md): 호출자가 사용할 API 키를 고르고 보냅니다.

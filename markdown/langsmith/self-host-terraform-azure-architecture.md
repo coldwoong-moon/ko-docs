@@ -99,7 +99,7 @@ ls-vnet-<name_prefix>
 
 Terraform은 `enable_smithdb = true`이면 `subnet-postgres`를, `create_bastion = true`이면 `subnet-bastion`을, `ingress_controller = "agic"`이면 `subnet-agic`도 만듭니다. 배스천과 AGIC 서브넷은 Terraform이 만드는 VNet에만 만들어집니다. `create_vnet = false`이면 `bastion_subnet_id`와 `agic_subnet_id`를 제공하세요. 네트워크 보안 그룹은 `enable_subnet_nsgs = true`일 때만 서브넷에 연결됩니다.
 
-AKS 노드에는 공인 IP가 없습니다. 기본적으로 AKS 관리형 로드 밸런서의 아웃바운드 공인 IP를 통해 이그레스합니다. 자체 방화벽이나 NAT 게이트웨이를 통해 이그레스를 보내려면 AKS 서브넷을 제공하고 `aks_outbound_type`을 설정하세요([네트워킹 변수](https://docs.langchain.com/langsmith/self-host-terraform-azure-variables#networking) 참고). 모듈 README의 "Egress through your network" 절에는 이그레스 경로가 허용해야 하는 대상이 나열되어 있습니다. `aks_authorized_ip_ranges`로 제한하거나 `aks_private_cluster_enabled`로 비공개로 설정하지 않으면 AKS API 서버에 공개적으로 접근할 수 있습니다. Postgres와 Redis에는 공개 엔드포인트가 없으며, 둘 다 프라이빗 DNS 확인을 통해 VNet 안에서만 접근할 수 있습니다. Terraform은 배포 리소스 그룹에 프라이빗 DNS 영역을 만들고 VNet에 연결합니다. 허브 앤 스포크 네트워크에서는 `postgres_private_dns_zone_id`, `storage_private_dns_zone_id`, `keyvault_private_dns_zone_id`로 중앙 영역을 제공하면 영역 소유자가 이를 연결합니다.
+AKS 노드에는 공인 IP가 없습니다. 기본적으로 AKS 관리형 로드 밸런서의 아웃바운드 공인 IP를 통해 이그레스합니다. 자체 방화벽이나 NAT 게이트웨이를 통해 이그레스를 보내려면 AKS 서브넷을 제공하고 `aks_outbound_type`을 설정하세요([네트워킹 변수](self-host-terraform-azure-variables.md#networking) 참고). 모듈 README의 "Egress through your network" 절에는 이그레스 경로가 허용해야 하는 대상이 나열되어 있습니다. `aks_authorized_ip_ranges`로 제한하거나 `aks_private_cluster_enabled`로 비공개로 설정하지 않으면 AKS API 서버에 공개적으로 접근할 수 있습니다. Postgres와 Redis에는 공개 엔드포인트가 없으며, 둘 다 프라이빗 DNS 확인을 통해 VNet 안에서만 접근할 수 있습니다. Terraform은 배포 리소스 그룹에 프라이빗 DNS 영역을 만들고 VNet에 연결합니다. 허브 앤 스포크 네트워크에서는 `postgres_private_dns_zone_id`, `storage_private_dns_zone_id`, `keyvault_private_dns_zone_id`로 중앙 영역을 제공하면 영역 소유자가 이를 연결합니다.
 
 ## 애플리케이션 핵심 서비스
 
@@ -116,7 +116,7 @@ AKS 노드에는 공인 IP가 없습니다. 기본적으로 AKS 관리형 로드
 
 !!! warning
 
-    클러스터 내 ClickHouse는 개발/POC 전용입니다(단일 파드, 복제 없음, 백업 없음). 프로덕션에서는 [LangChain Managed ClickHouse](https://docs.langchain.com/langsmith/langsmith-managed-clickhouse) 또는 자체 관리형 외부 클러스터를 사용하세요.
+    클러스터 내 ClickHouse는 개발/POC 전용입니다(단일 파드, 복제 없음, 백업 없음). 프로덕션에서는 [LangChain Managed ClickHouse](langsmith-managed-clickhouse.md) 또는 자체 관리형 외부 클러스터를 사용하세요.
 
 !!! note
 
@@ -337,7 +337,7 @@ Azure 공인 IP DNS 레이블(`dns_label`)은 `none`을 제외한 모든 컨트�
 
 !!! note
 
-    ClickHouse(클러스터 내인 경우)는 프로필에 따라 1~4 CPU와 2~16 GB RAM을 요청합니다. [LangChain Managed ClickHouse](https://docs.langchain.com/langsmith/langsmith-managed-clickhouse)를 사용하면 `large` 풀은 Agent Server 오퍼레이터가 생성하는 에이전트 파드에만 필요합니다.
+    ClickHouse(클러스터 내인 경우)는 프로필에 따라 1~4 CPU와 2~16 GB RAM을 요청합니다. [LangChain Managed ClickHouse](langsmith-managed-clickhouse.md)를 사용하면 `large` 풀은 Agent Server 오퍼레이터가 생성하는 에이전트 파드에만 필요합니다.
 
 ## 선택적 모듈
 

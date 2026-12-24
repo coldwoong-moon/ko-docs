@@ -182,7 +182,7 @@ LangSmith로 배포하려면 다음이 필요합니다.
 
 이 예제에서 노드 함수(Python의 `my_app_node`와 JavaScript의 `myAppNode`)에는 어떤 프레임워크나 라이브러리의 호출이든 넣을 수 있습니다. LangGraph 구조는 단지 배포 인터페이스와 오케스트레이션 계층을 제공합니다.
 
-전체 예제는 [Google ADK](https://docs.langchain.com/langsmith/deploy-google-adk)와 [Claude Agent SDK, Strands, CrewAI, AutoGen](https://docs.langchain.com/langsmith/deploy-other-frameworks)의 배포 안내를 참고하세요. LangSmith는 에이전트 SDK를 LangSmith Agent Server에서 실행하도록 감싸는 확장 가능한 패키지인 [`deployments-wrap-sdk`](https://pypi.org/project/deployments-wrap-sdk/)를 통해 Google ADK 지원을 추가했습니다.
+전체 예제는 [Google ADK](deploy-google-adk.md)와 [Claude Agent SDK, Strands, CrewAI, AutoGen](deploy-other-frameworks.md)의 배포 안내를 참고하세요. LangSmith는 에이전트 SDK를 LangSmith Agent Server에서 실행하도록 감싸는 확장 가능한 패키지인 [`deployments-wrap-sdk`](https://pypi.org/project/deployments-wrap-sdk/)를 통해 Google ADK 지원을 추가했습니다.
 
 ## 환경 변수
 

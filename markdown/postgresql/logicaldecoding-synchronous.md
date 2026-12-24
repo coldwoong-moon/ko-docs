@@ -4,7 +4,7 @@
 
 ## 47.9.1. 개요 {#LOGICALDECODING-SYNCHRONOUS-OVERVIEW}
 
-논리적 디코딩을 사용하여 [스트리밍 복제](warm-standby.md#STREAMING-REPLICATION)의 동기식 복제와 같은 사용자 인터페이스를 가진 [동기식 복제](warm-standby.md#SYNCHRONOUS-REPLICATION) 솔루션을 만들 수 있습니다. 이를 위해서는 스트리밍 복제 인터페이스([47.3절](logicaldecoding-walsender.md) 참고)를 사용하여 데이터를 스트리밍해야 합니다. 클라이언트는 스트리밍 복제 클라이언트와 마찬가지로 `Standby status update (F)`([54.4절](https://www.postgresql.org/docs/19/protocol-replication.html) 참고) 메시지를 보내야 합니다.
+논리적 디코딩을 사용하여 [스트리밍 복제](warm-standby.md#STREAMING-REPLICATION)의 동기식 복제와 같은 사용자 인터페이스를 가진 [동기식 복제](warm-standby.md#SYNCHRONOUS-REPLICATION) 솔루션을 만들 수 있습니다. 이를 위해서는 스트리밍 복제 인터페이스([47.3절](logicaldecoding-walsender.md) 참고)를 사용하여 데이터를 스트리밍해야 합니다. 클라이언트는 스트리밍 복제 클라이언트와 마찬가지로 `Standby status update (F)`([54.4절](protocol-replication.md) 참고) 메시지를 보내야 합니다.
 
 !!! note "Note"
 

@@ -70,8 +70,65 @@ class Trainer:
 
 ## 메서드
 
-[`utils.import_utils.define_import_structure`](https://huggingface.co/docs/transformers/v5.27.1/en/internal/import_utils#transformers.utils.import_utils.define_import_structure)
 
-[`utils.import_utils.requires`](https://huggingface.co/docs/transformers/v5.27.1/en/internal/import_utils#transformers.utils.import_utils.requires)
+### `transformers.utils.import_utils.define_import_structure` {#transformers.utils.import_utils.define_import_structure}
 
-[`utils.import_utils.requires_backends`](https://huggingface.co/docs/transformers/v5.27.1/en/internal/import_utils#transformers.utils.import_utils.requires_backends)
+```python
+transformers.utils.import_utils.define_import_structure(
+    module_path: str,
+    prefix: str | None = None,
+) -> IMPORT_STRUCTURE_T
+```
+
+[소스](https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/utils/import_utils.py#L3519)
+
+이 메서드는 module_path를 입력으로 받아 _LazyModule이 처리할 수 있는 임포트 구조를 만듭니다.
+
+다음은 src.transformers.models 수준에서 출력되는 임포트 구조의 예입니다.
+
+{ frozenset({'tokenizers'}): { 'albert.tokenization_albert_fast': {'AlbertTokenizer'} }, frozenset(): { 'albert.configuration_albert': {'AlbertConfig'}, 'align.processing_align': {'AlignProcessor'}, 'align.configuration_align': {'AlignConfig', 'AlignTextConfig', 'AlignVisionConfig'}, 'altclip.configuration_altclip': {'AltCLIPConfig', 'AltCLIPTextConfig', 'AltCLIPVisionConfig'}, 'altclip.processing_altclip': {'AltCLIPProcessor'} } }
+
+임포트 구조는 frozenset을 키로, 문자열에서 객체 집합으로의 딕셔너리를 값으로 하여 정의한 딕셔너리입니다.
+
+`prefix`가 None이 아니면 반환되는 딕셔너리의 모든 키에 그 접두사를 추가합니다.
+
+
+### `transformers.utils.import_utils.requires` {#transformers.utils.import_utils.requires}
+
+```python
+transformers.utils.import_utils.requires(*, backends=())
+```
+
+[소스](https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/utils/import_utils.py#L3095)
+
+이 데코레이터는 두 가지를 가능하게 합니다.
+
+- 객체에 `__backends` 튜플을 붙여, 객체를 인스턴스화하지 않고도 올바르게 실행하는 데 필요한 백엔드가 무엇인지 알 수 있게 합니다.
+- '@requires' 문자열은 객체를 동적으로 임포트하는 데 사용됩니다.
+
+
+### `transformers.utils.import_utils.requires_backends` {#transformers.utils.import_utils.requires_backends}
+
+```python
+transformers.utils.import_utils.requires_backends(obj, backends)
+```
+
+[소스](https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/utils/import_utils.py#L2515)
+
+지정한 백엔드를 사용할 수 없는 경우 자동으로 예외를 발생시키는 메서드입니다. 필요한 의존성이 설치되어 있는지 확인하기 위해 클래스 초기화 중에 자주 사용합니다.
+
+```py
+requires_backends(self, ["torch"])
+```
+
+백엔드는 `transformers.utils.import_utils`에 정의된 `BACKEND_MAPPING`에 정의되어 있어야 합니다.
+
+**매개변수:**
+
+- **`obj`**:
+
+    확인할 객체입니다.
+
+- **`backends`**:
+
+    확인할 백엔드의 리스트 또는 튜플입니다.

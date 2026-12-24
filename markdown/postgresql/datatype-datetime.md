@@ -2,7 +2,7 @@
 
 # 8.5. 날짜/시간 타입 {#DATATYPE-DATETIME}
 
-PostgreSQL은 [표 8.9](#DATATYPE-DATETIME-TABLE)에 나온 SQL 날짜 및 시간 타입 전체를 지원합니다. 이 데이터 타입에 사용할 수 있는 연산은 [9.9절](functions-datetime.md)에 설명되어 있습니다. 날짜는 그레고리력이 도입되기 전의 연도에도 그레고리력에 따라 계산합니다(자세한 정보는 [B.6절](https://www.postgresql.org/docs/19/datetime-units-history.html) 참고).
+PostgreSQL은 [표 8.9](#DATATYPE-DATETIME-TABLE)에 나온 SQL 날짜 및 시간 타입 전체를 지원합니다. 이 데이터 타입에 사용할 수 있는 연산은 [9.9절](functions-datetime.md)에 설명되어 있습니다. 날짜는 그레고리력이 도입되기 전의 연도에도 그레고리력에 따라 계산합니다(자세한 정보는 [B.6절](datetime-units-history.md) 참고).
 
 <a id="DATATYPE-DATETIME-TABLE"></a>**표 8.9. 날짜/시간 타입**
 
@@ -47,7 +47,7 @@ MINUTE TO SECOND
 
 날짜와 시간 입력은 ISO 8601, SQL 호환, 전통적인 POSTGRES 등을 포함하여 거의 모든 합리적인 형식으로 받아들입니다. (PostgreSQL은 ISO 8601에서 선택 사항인 부호 있는 연도를 지원하지 않습니다.) 일부 형식에서는 날짜 입력의 일, 월, 년 순서가 모호하므로 이 필드들의 예상되는 순서를 지정할 수 있습니다. [DateStyle](runtime-config-client.md#GUC-DATESTYLE) 매개변수를 `MDY`로 설정하면 월-일-년으로, `DMY`로 설정하면 일-월-년으로, `YMD`로 설정하면 년-월-일로 해석합니다.
 
-PostgreSQL은 날짜/시간 입력을 SQL 표준이 요구하는 것보다 유연하게 처리합니다. 날짜/시간 입력의 정확한 구문 분석 규칙과 월, 요일, 시간대를 포함하여 인식되는 텍스트 필드는 [부록 B](https://www.postgresql.org/docs/19/datetime-appendix.html)를 참고하세요.
+PostgreSQL은 날짜/시간 입력을 SQL 표준이 요구하는 것보다 유연하게 처리합니다. 날짜/시간 입력의 정확한 구문 분석 규칙과 월, 요일, 시간대를 포함하여 인식되는 텍스트 필드는 [부록 B](datetime-appendix.md)를 참고하세요.
 
 모든 날짜나 시간 리터럴 입력은 텍스트 문자열처럼 작은따옴표로 묶어야 한다는 점을 기억하세요. 자세한 정보는 [4.1.2.7절](sql-syntax-lexical.md#SQL-SYNTAX-CONSTANTS-GENERIC)을 참고하세요. SQL은 다음 구문을 요구합니다.
 
@@ -247,7 +247,7 @@ PostgreSQL에서는 세 가지 형식으로 시간대를 지정할 수 있습니
 
 -   시간대 약어. 예를 들면 `PST`입니다. 이런 지정은 UTC에서의 특정 오프셋만 정의하며, 일광 절약 전환 규칙의 집합까지 의미할 수 있는 전체 시간대 이름과 대조됩니다. 인식되는 약어는 `pg_timezone_abbrevs` 뷰([53.35절](view-pg-timezone-abbrevs.md) 참고)에 나열되어 있습니다. 구성 매개변수 [TimeZone](runtime-config-client.md#GUC-TIMEZONE)이나 [log_timezone](runtime-config-logging.md#GUC-LOG-TIMEZONE)을 시간대 약어로 설정할 수는 없지만, 날짜/시간 입력 값과 `AT TIME ZONE` 연산자에서는 약어를 사용할 수 있습니다.
 
--   시간대 이름과 약어 외에도 PostgreSQL은 [B.5절](https://www.postgresql.org/docs/19/datetime-posix-timezone-specs.html)에서 설명하는 POSIX 스타일 시간대 지정을 받아들입니다. 이 방법은 보통 이름이 있는 시간대를 사용하는 것보다 좋지 않지만, 적절한 IANA 시간대 항목이 없는 경우 필요할 수 있습니다.
+-   시간대 이름과 약어 외에도 PostgreSQL은 [B.5절](datetime-posix-timezone-specs.md)에서 설명하는 POSIX 스타일 시간대 지정을 받아들입니다. 이 방법은 보통 이름이 있는 시간대를 사용하는 것보다 좋지 않지만, 적절한 IANA 시간대 항목이 없는 경우 필요할 수 있습니다.
 
 요컨대 약어와 전체 이름의 차이는 다음과 같습니다. 약어는 UTC에서의 특정 오프셋을 나타내지만, 많은 전체 이름은 현지의 일광 절약 시간 규칙을 의미하므로 가능한 UTC 오프셋이 두 개입니다. 예를 들어 `2014-06-04 12:00 America/New_York`은 뉴욕 현지 시각의 정오를 나타내며, 이 특정 날짜에는 동부 일광 절약 시간(UTC-4)이었습니다. 따라서 `2014-06-04 12:00 EDT`는 그와 같은 시점을 지정합니다. 하지만 `2014-06-04 12:00 EST`는 그 날짜에 명목상 일광 절약 시간이 시행 중이었는지와 관계없이 동부 표준시(UTC-5)의 정오를 지정합니다.
 
@@ -259,7 +259,7 @@ PostgreSQL에서는 세 가지 형식으로 시간대를 지정할 수 있습니
 
 모든 경우에 시간대 이름과 약어는 대소문자를 구분하지 않고 인식됩니다. (이는 일부 상황에서는 대소문자를 구분하고 다른 상황에서는 구분하지 않았던 PostgreSQL 8.2 이전 버전에서 바뀐 것입니다.)
 
-시간대 이름과 약어는 모두 서버에 고정되어 있지 않습니다. 설치 디렉터리의 `.../share/timezone/`과 `.../share/timezonesets/` 아래에 저장된 구성 파일에서 얻습니다([B.4절](https://www.postgresql.org/docs/19/datetime-config-files.html) 참고).
+시간대 이름과 약어는 모두 서버에 고정되어 있지 않습니다. 설치 디렉터리의 `.../share/timezone/`과 `.../share/timezonesets/` 아래에 저장된 구성 파일에서 얻습니다([B.4절](datetime-config-files.md) 참고).
 
 [TimeZone](runtime-config-client.md#GUC-TIMEZONE) 구성 매개변수는 `postgresql.conf` 파일이나 [19장](runtime-config.md)에서 설명하는 다른 표준 방법으로 설정할 수 있습니다. 이를 설정하는 특별한 방법도 몇 가지 있습니다.
 

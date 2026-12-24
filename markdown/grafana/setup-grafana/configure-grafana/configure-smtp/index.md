@@ -7,7 +7,7 @@ Grafana가 경보 알림, 사용자 초대, 비밀번호 재설정 같은 이메
 ## 시작하기 전에
 
 - SMTP 서버의 호스트, 포트, 자격 증명을 확인합니다.
-- Grafana [설정 파일](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/)을 편집할 수 있는지 확인합니다. 파일의 이름은 일반적으로 `grafana.ini` 또는 `custom.ini`이며 Grafana 설치의 `conf` 디렉터리에 있습니다.
+- Grafana [설정 파일](../index.md)을 편집할 수 있는지 확인합니다. 파일의 이름은 일반적으로 `grafana.ini` 또는 `custom.ini`이며 Grafana 설치의 `conf` 디렉터리에 있습니다.
 
 ## SMTP 구성하기
 
@@ -26,10 +26,10 @@ Grafana가 경보 알림, 사용자 초대, 비밀번호 재설정 같은 이메
 
     !!! tip
 
-        비밀번호를 설정 파일에 두지 않으려면 `GF_SMTP_PASSWORD` 환경 변수로 설정하거나, [변수 확장](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#variable-expansion)을 사용하여 환경 변수(`$__env{SMTP_PASSWORD}`)나 파일(`$__file{/etc/secrets/smtp_password}`)에서 읽습니다. 자세한 내용은 [환경 변수로 설정 재정의하기](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#override-configuration-with-environment-variables)를 참고하세요.
+        비밀번호를 설정 파일에 두지 않으려면 `GF_SMTP_PASSWORD` 환경 변수로 설정하거나, [변수 확장](../index.md#variable-expansion)을 사용하여 환경 변수(`$__env{SMTP_PASSWORD}`)나 파일(`$__file{/etc/secrets/smtp_password}`)에서 읽습니다. 자세한 내용은 [환경 변수로 설정 재정의하기](../index.md#override-configuration-with-environment-variables)를 참고하세요.
 
 1. 변경 사항을 저장하고 Grafana를 다시 시작합니다.
-1. 테스트 이메일을 보냅니다. 예를 들어 [이메일 연락 지점](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/manage-contact-points/integrations/configure-email/)을 만들고 **Test**를 클릭합니다.
+1. 테스트 이메일을 보냅니다. 예를 들어 [이메일 연락 지점](../../../alerting/configure-notifications/manage-contact-points/integrations/configure-email.md)을 만들고 **Test**를 클릭합니다.
 
 ## SMTP 설정 항목
 
@@ -44,6 +44,6 @@ Grafana가 경보 알림, 사용자 초대, 비밀번호 재설정 같은 이메
 | `startTLS_policy` | STARTTLS 동작입니다. `OpportunisticStartTLS`, `MandatoryStartTLS`, `NoStartTLS` 또는 비어 있음입니다. | 비어 있음 |
 | `skip_verify` | SMTP 서버의 TLS 인증서 검증을 건너뛰려면 `true`로 설정합니다. 연결이 중간자 공격에 노출되므로 테스트에만 사용하세요. | `false` |
 
-클라이언트 인증서, EHLO 식별자, 트레이스 전파, 사용자 지정 헤더를 포함한 옵션의 전체 목록은 [SMTP 설정 옵션](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#smtp)을 참고하세요.
+클라이언트 인증서, EHLO 식별자, 트레이스 전파, 사용자 지정 헤더를 포함한 옵션의 전체 목록은 [SMTP 설정 옵션](../index.md#smtp)을 참고하세요.
 
-가입 시 환영 이메일을 활성화하거나 이메일 템플릿과 콘텐츠 유형을 변경하는 등 Grafana가 보내는 이메일을 맞춤 설정하려면 `[emails]` 섹션을 사용합니다. 자세한 내용은 [이메일 설정 옵션](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#emails)을 참고하세요.
+가입 시 환영 이메일을 활성화하거나 이메일 템플릿과 콘텐츠 유형을 변경하는 등 Grafana가 보내는 이메일을 맞춤 설정하려면 `[emails]` 섹션을 사용합니다. 자세한 내용은 [이메일 설정 옵션](../index.md#emails)을 참고하세요.

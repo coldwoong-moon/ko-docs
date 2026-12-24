@@ -2,7 +2,7 @@
 
 # 52.44. `pg_replication_origin` {#CATALOG-PG-REPLICATION-ORIGIN}
 
-`pg_replication_origin` 카탈로그에는 생성된 모든 복제 원점이 들어 있습니다. 복제 원점에 대한 자세한 내용은 [48장](https://www.postgresql.org/docs/19/replication-origins.html)을 참고하세요.
+`pg_replication_origin` 카탈로그에는 생성된 모든 복제 원점이 들어 있습니다. 복제 원점에 대한 자세한 내용은 [48장](replication-origins.md)을 참고하세요.
 
 대부분의 시스템 카탈로그와 달리 `pg_replication_origin`은 클러스터의 모든 데이터베이스가 공유합니다. 데이터베이스마다 하나씩이 아니라 클러스터마다 `pg_replication_origin` 사본이 하나만 있습니다.
 

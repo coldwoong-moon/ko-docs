@@ -21,7 +21,7 @@
 
 - 경보의 전체 레이블 집합은 경보 인스턴스를 고유하게 식별합니다.
 - 경보 UI는 해당 규칙을 평가하는 동안 생성된 모든 경보 인스턴스의 레이블을 표시합니다.
-- [알림 정책](../notifications/notification-policies.md)과 [사일런스](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/create-silence/)는 레이블을 사용하여 경보 인스턴스를 일치시키고 수신 지점으로 라우팅하거나 알림을 중지합니다.
+- [알림 정책](../notifications/notification-policies.md)과 [사일런스](../../configure-notifications/create-silence.md)는 레이블을 사용하여 경보 인스턴스를 일치시키고 수신 지점으로 라우팅하거나 알림을 중지합니다.
 - 수신 지점은 레이블의 정보를 알림 메시지에 포함할 수 있습니다.
 
 ### 레이블 유형
@@ -49,7 +49,7 @@
 - `alertname`: 경보 규칙의 이름입니다.
 - `grafana_folder`: 경보가 포함된 폴더의 제목입니다.
 
-`grafana_` 접두사가 붙은 레이블은 Grafana가 특별한 용도로 예약합니다. [`unified_alerting.reserved_labels`](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#unified_alertingreserved_labels) 옵션을 통해 예약된 레이블을 비활성화할 수 있습니다.
+`grafana_` 접두사가 붙은 레이블은 Grafana가 특별한 용도로 예약합니다. [`unified_alerting.reserved_labels`](../../../setup-grafana/configure-grafana/index.md#unified_alertingreserved_labels) 옵션을 통해 예약된 레이블을 비활성화할 수 있습니다.
 
 !!! note
 
@@ -89,7 +89,7 @@
 - `runbook_url`: 잠재적인 인시던트를 관리하는 운영자를 안내하는 런북 페이지입니다.
 - `__dashboardUid__`와 `__panelId__`: 경보 조사를 쉽게 하기 위해 [경보를 대시보드와 패널에 연결](../../alerting-rules/link-alert-rules-to-panels.md)합니다.
 
-레이블과 달리 어노테이션은 [알림 정책](../notifications/notification-policies.md)이나 [사일런스](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/create-silence/)에 영향을 주지 않습니다. 예를 들어 `team=backend`가 어노테이션에만 있으면 `team=backend`와 일치하는 하위 정책은 경보를 받지 않으며, 대신 [기본 알림 정책](../notifications/notification-policies.md)이 처리합니다.
+레이블과 달리 어노테이션은 [알림 정책](../notifications/notification-policies.md)이나 [사일런스](../../configure-notifications/create-silence.md)에 영향을 주지 않습니다. 예를 들어 `team=backend`가 어노테이션에만 있으면 `team=backend`와 일치하는 하위 정책은 경보를 받지 않으며, 대신 [기본 알림 정책](../notifications/notification-policies.md)이 처리합니다.
 
 `summary` 같은 어노테이션을 편집하여 경보가 트리거된 이유를 설명할 수 있습니다.
 

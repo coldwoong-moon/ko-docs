@@ -54,11 +54,11 @@ LangSmith Observability는 개별 트레이스부터 프로덕션 전체의 성�
 
     대기열이나 인라인 주석을 사용해 출력에 주석을 달고 사용자 피드백을 모읍니다.
 
-- **[Engine으로 실패 찾고 고치기](https://docs.langchain.com/langsmith/engine)**
+- **[Engine으로 실패 찾고 고치기](engine.md)**
 
     LangSmith Engine으로 트레이스에서 반복되는 문제를 자동으로 감지하고, 근본 원인을 진단하고, 해결합니다.
 
-애플리케이션이 [LLM Gateway](https://docs.langchain.com/langsmith/llm-gateway)를 통해 모델을 호출한다면 게이트웨이가 모든 호출을 직접 추적하므로 코드에서 추적을 설정할 필요가 없습니다. 그 트레이스가 어디에 나타나고 무엇을 기록하는지는 [LLM Gateway 트레이스 보기](https://docs.langchain.com/langsmith/llm-gateway-traces)를 참고하세요.
+애플리케이션이 [LLM Gateway](llm-gateway.md)를 통해 모델을 호출한다면 게이트웨이가 모든 호출을 직접 추적하므로 코드에서 추적을 설정할 필요가 없습니다. 그 트레이스가 어디에 나타나고 무엇을 기록하는지는 [LLM Gateway 트레이스 보기](llm-gateway-traces.md)를 참고하세요.
 
 용어와 핵심 개념은 [관측 개념](observability-concepts.md)을 참고하세요. 트레이스 요금, 보존, 한도는 [사용량과 요금](usage-and-billing.md)을 참고하세요.
 

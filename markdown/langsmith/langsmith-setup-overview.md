@@ -29,5 +29,5 @@ LangSmith를 어디에서 실행할지 결정하는 중이라면 [호스팅 옵�
 ## 함께 보기
 
 - 에이전트 개발 수명 주기 전반에서 에이전트를 만들고, 테스트하고, 배포하고, 모니터링하는 [홈](https://docs.langchain.com)
-- 알파, 베타, 정식 출시의 의미를 설명하는 [릴리스 단계](https://docs.langchain.com/langsmith/release-stages)
+- 알파, 베타, 정식 출시의 의미를 설명하는 [릴리스 단계](release-stages.md)
 - 각 플랜에 포함된 내용을 설명하는 [요금제](https://docs.langchain.com/langsmith/pricing-plans)

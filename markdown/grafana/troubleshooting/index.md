@@ -4,7 +4,7 @@
 
 이 페이지에서는 일반적인 Grafana 문제를 해결하는 데 도움이 되는 몇 가지 도구와 조언을 나열합니다.
 
-- [진단 번들 생성하기](https://grafana.com/docs/grafana/latest/troubleshooting/generate-diagnostic-bundle/): 데이터 소스 진단 번들을 생성하여 문제 해결을 위해 Grafana Labs 지원팀에 보냅니다.
+- [진단 번들 생성하기](generate-diagnostic-bundle/index.md): 데이터 소스 진단 번들을 생성하여 문제 해결을 위해 Grafana Labs 지원팀에 보냅니다.
 - [HAR 캡처](har-captures/index.md): 문제 해결을 위해 Grafana Labs 지원팀에 보낼 HAR 캡처를 생성합니다.
 - [Grafana 지원팀에 패널 보내기](send-panel-to-grafana-support/index.md): 문제 해결을 위해 Grafana Labs 지원팀에 패널을 보냅니다.
 
@@ -18,7 +18,7 @@
 
 오류나 문제가 발생하면 Grafana 서버 로그를 확인할 수 있습니다. 로그는 보통 Unix 시스템에서는 `/var/log/grafana/grafana.log`에, 다른 플랫폼과 수동 설치에서는 `<grafana_install_dir>/data/log`에 있습니다.
 
-Grafana 설정 파일에서 로그 수준을 변경하여 더 많은 로그를 활성화할 수 있습니다. 자세한 내용은 [`gcx` Grafana CLI](https://grafana.com/docs/grafana/latest/as-code/observability-as-code/grafana-cli/gcx/)와 [설정의 log 섹션](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#log)을 참고하세요.
+Grafana 설정 파일에서 로그 수준을 변경하여 더 많은 로그를 활성화할 수 있습니다. 자세한 내용은 [`gcx` Grafana CLI](https://grafana.com/docs/grafana/latest/as-code/observability-as-code/grafana-cli/gcx/)와 [설정의 log 섹션](../setup-grafana/configure-grafana/index.md#log)을 참고하세요.
 
 ## 서버 측 이미지를 렌더링할 때 텍스트가 누락됨(RPM 기반 Linux)
 
@@ -34,7 +34,7 @@ sudo yum install urw-fonts
 
 ## 백엔드 성능 문제 해결하기
 
-높은 메모리나 CPU 사용량 같은 백엔드 성능 문제가 발생하면 [Grafana 문제 해결을 위한 프로파일링과 트레이싱 설정하기](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/configure-tracing/)를 참고하세요.
+높은 메모리나 CPU 사용량 같은 백엔드 성능 문제가 발생하면 [Grafana 문제 해결을 위한 프로파일링과 트레이싱 설정하기](../setup-grafana/configure-grafana/configure-tracing/index.md)를 참고하세요.
 
 ## 추가 도움말
 

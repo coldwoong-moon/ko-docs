@@ -376,7 +376,7 @@ AI 검색은 일상 언어로 쓴 설명을 검색으로 바꿉니다. 원하는
 
 !!! note
 
-    AI 검색은 [베타](https://docs.langchain.com/langsmith/release-stages) 상태이며 모든 [LangSmith Cloud](https://docs.langchain.com/langsmith/cloud) SaaS 인스턴스에서 사용할 수 있습니다. 조직 관리자가 활성화하면 **Threads**, **Traces**, **Runs** 선택에서 동작합니다. [AI 검색 활성화하기](#enable-ai-search)를 참고하세요.
+    AI 검색은 [베타](release-stages.md) 상태이며 모든 [LangSmith Cloud](cloud.md) SaaS 인스턴스에서 사용할 수 있습니다. 조직 관리자가 활성화하면 **Threads**, **Traces**, **Runs** 선택에서 동작합니다. [AI 검색 활성화하기](#enable-ai-search)를 참고하세요.
 
 AI로 검색하려면 다음을 수행합니다.
 

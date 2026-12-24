@@ -2,7 +2,7 @@
 
 # 2.1. 소개 {#TUTORIAL-SQL-INTRO}
 
-이 장에서는 SQL을 사용하여 간단한 작업을 수행하는 방법을 개괄적으로 설명합니다. 이 자습서는 소개를 위한 것일 뿐이며 결코 SQL에 관한 완전한 자습서가 아닙니다. [[melt93]](https://www.postgresql.org/docs/19/biblio.html#MELT93)과 [[date97]](https://www.postgresql.org/docs/19/biblio.html#DATE97)를 비롯하여 SQL에 관한 책이 많이 나와 있습니다. 일부 PostgreSQL 언어 기능은 표준에 대한 확장이라는 점을 알아 두어야 합니다.
+이 장에서는 SQL을 사용하여 간단한 작업을 수행하는 방법을 개괄적으로 설명합니다. 이 자습서는 소개를 위한 것일 뿐이며 결코 SQL에 관한 완전한 자습서가 아닙니다. [[melt93]](biblio.md#MELT93)과 [[date97]](biblio.md#DATE97)를 비롯하여 SQL에 관한 책이 많이 나와 있습니다. 일부 PostgreSQL 언어 기능은 표준에 대한 확장이라는 점을 알아 두어야 합니다.
 
 이어지는 예제에서는 앞 장에서 설명한 대로 `mydb`라는 데이터베이스를 생성했고 psql을 시작할 수 있었다고 가정합니다.
 

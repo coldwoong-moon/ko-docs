@@ -37,7 +37,7 @@ EXEC SQL UPDATE foo
 EXEC SQL COMMIT;
 ```
 
-단일 결과 행을 반환하는 `SELECT` 문도 `EXEC SQL`을 직접 사용하여 실행할 수 있습니다. 행이 여러 개인 결과 집합을 다루려면 애플리케이션이 커서를 사용해야 합니다. 아래의 [34.3.2절](#ECPG-CURSORS)을 참고하세요. (특수한 경우로, 애플리케이션은 여러 행을 한꺼번에 배열 호스트 변수로 가져올 수 있습니다. [34.4.4.3.1절](https://www.postgresql.org/docs/19/ecpg-variables.html#ECPG-VARIABLES-ARRAYS)을 참고하세요.)
+단일 결과 행을 반환하는 `SELECT` 문도 `EXEC SQL`을 직접 사용하여 실행할 수 있습니다. 행이 여러 개인 결과 집합을 다루려면 애플리케이션이 커서를 사용해야 합니다. 아래의 [34.3.2절](#ECPG-CURSORS)을 참고하세요. (특수한 경우로, 애플리케이션은 여러 행을 한꺼번에 배열 호스트 변수로 가져올 수 있습니다. [34.4.4.3.1절](ecpg-variables.md#ECPG-VARIABLES-ARRAYS)을 참고하세요.)
 
 단일 행 선택하기:
 
@@ -51,7 +51,7 @@ EXEC SQL SELECT foo INTO :FooBar FROM table1 WHERE ascii = 'doodad';
 EXEC SQL SHOW search_path INTO :var;
 ```
 
-`:something` 형태의 토큰은 *호스트 변수*입니다. 즉 C 프로그램의 변수를 참조합니다. 호스트 변수는 [34.4절](https://www.postgresql.org/docs/19/ecpg-variables.html)에서 설명합니다.
+`:something` 형태의 토큰은 *호스트 변수*입니다. 즉 C 프로그램의 변수를 참조합니다. 호스트 변수는 [34.4절](ecpg-variables.md)에서 설명합니다.
 
 ## 34.3.2. 커서 사용 {#ECPG-CURSORS}
 

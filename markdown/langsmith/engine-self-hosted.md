@@ -10,17 +10,17 @@
 
     [자체 모델 제공자](engine-self-hosted-model-providers.md)에서 Engine을 실행하는 것과 [에어갭 설치](#air-gapped-installations)에는 LangSmith Helm 차트 `0.17.0` 이상이 필요합니다. 이전 차트 버전은 [LangSmith Intelligence](#langsmith-intelligence)에서만 Engine을 실행합니다.
 
-셀프 호스팅 LangSmith에서 [LangSmith Engine](https://docs.langchain.com/langsmith/engine)의 분석과 수정 워크플로는 고객 환경에서 실행됩니다. Engine은 필요한 트레이스 콘텐츠와 코드를 LangSmith Intelligence(LSI) 또는 자체 모델 제공자에서 실행되는 모델로 보냅니다. 설치가 [에어갭](#air-gapped-installations) 상태가 아니면 청구를 위해 LSI에 사용량 메타데이터를 보고합니다.
+셀프 호스팅 LangSmith에서 [LangSmith Engine](engine.md)의 분석과 수정 워크플로는 고객 환경에서 실행됩니다. Engine은 필요한 트레이스 콘텐츠와 코드를 LangSmith Intelligence(LSI) 또는 자체 모델 제공자에서 실행되는 모델로 보냅니다. 설치가 [에어갭](#air-gapped-installations) 상태가 아니면 청구를 위해 LSI에 사용량 메타데이터를 보고합니다.
 
-이 페이지는 [Engine이 모델을 실행하는 방식을 선택](#choose-how-engine-runs-its-models)하는 방법, Engine이 데이터를 처리하는 위치, [Engine을 설치](#install-engine)하는 방법을 다룹니다. 자체 모델 제공자를 구성하려면 [셀프 호스팅의 Engine용 모델 제공자 구성하기](engine-self-hosted-model-providers.md)를 참고하세요. Engine에 소스 코드 접근 권한을 주려면 [GitHub App을 구성](engine-self-hosted-github.md)하거나 [GitLab을 연결](https://docs.langchain.com/langsmith/engine-repositories#connect-gitlab)하세요. 트레이스 분석에서 코드 연결은 선택 사항입니다.
+이 페이지는 [Engine이 모델을 실행하는 방식을 선택](#choose-how-engine-runs-its-models)하는 방법, Engine이 데이터를 처리하는 위치, [Engine을 설치](#install-engine)하는 방법을 다룹니다. 자체 모델 제공자를 구성하려면 [셀프 호스팅의 Engine용 모델 제공자 구성하기](engine-self-hosted-model-providers.md)를 참고하세요. Engine에 소스 코드 접근 권한을 주려면 [GitHub App을 구성](engine-self-hosted-github.md)하거나 [GitLab을 연결](engine-repositories.md#connect-gitlab)하세요. 트레이스 분석에서 코드 연결은 선택 사항입니다.
 
 !!! note
 
-    레드팀 테스트, 자동 이슈 검증, [목표](https://docs.langchain.com/langsmith/engine-goals)는 셀프 호스팅 LangSmith에서 사용할 수 없습니다. 이러한 기능 없이도 이슈를 조사하고, 수정을 생성하고, PR을 열 수 있습니다.
+    레드팀 테스트, 자동 이슈 검증, [목표](engine-goals.md)는 셀프 호스팅 LangSmith에서 사용할 수 없습니다. 이러한 기능 없이도 이슈를 조사하고, 수정을 생성하고, PR을 열 수 있습니다.
 
 <a id="engine-on-byoc"></a>
 
-BYOC 데이터 플레인 설정은 [BYOC의 LangSmith Engine](https://docs.langchain.com/langsmith/engine-byoc)을 참고하세요.
+BYOC 데이터 플레인 설정은 [BYOC의 LangSmith Engine](engine-byoc.md)을 참고하세요.
 
 ## Engine이 모델을 실행하는 방식 선택하기
 
@@ -78,7 +78,7 @@ LSI는 프롬프트나 모델 응답의 내용을 영속화하지 않습니다. 
 
 Engine이 자체 모델 제공자에서 실행되면 LSI는 이 메타데이터만 받습니다. 셀프 호스팅 LangSmith는 Engine의 사용량을 기록하고 라이선스로 인증해 매시간 [`engine.intelligenceBaseUrl`](#langsmith-engine-on-self-hosted)의 엔드포인트에 보고합니다.
 
-LangChain 관리형 추론에서 모델 제공자의 보존 및 학습 관련 약속은 [Engine 보안](https://docs.langchain.com/langsmith/engine-security#model-subprocessors)에 설명되어 있습니다. 자체 제공자를 사용하면 보존 및 학습 정책은 제공자와의 계약에 따라 다릅니다.
+LangChain 관리형 추론에서 모델 제공자의 보존 및 학습 관련 약속은 [Engine 보안](engine-security.md#model-subprocessors)에 설명되어 있습니다. 자체 제공자를 사용하면 보존 및 학습 정책은 제공자와의 계약에 따라 다릅니다.
 
 ## Engine 설치하기
 
@@ -145,7 +145,7 @@ Engine은 실행을 디스패치하고 예약하는 `platform-backend`와 `inges
 
     Engine은 코드 수정을 생성할 때 `pypi.org`, `files.pythonhosted.org`, `registry.npmjs.org`에서 의존성을 설치합니다. 레지스트리 호스트는 구성할 수 없으므로 Engine은 내부 PyPI나 npm 미러를 사용할 수 없으며, 네트워크가 공개 레지스트리를 차단하면 의존성 설치가 실패합니다. 샌드박스는 `proxy.golang.org` 같은 Go 모듈 프록시에 연결할 수 없으므로, Engine은 연결된 코드 저장소에 `vendor/` 디렉터리가 있으면 이를 사용합니다.
 
-    GitHub 연결에는 GitHub 환경에 필요한 [아웃바운드 요청과 인바운드 웹훅](engine-self-hosted-github.md#allow-network-access)도 허용하세요. GitLab은 [셀프 호스팅 네트워크 접근](https://docs.langchain.com/langsmith/engine-repositories#self-hosted-network-access)을 참고하세요. 브라우저에서 LangSmith에 접근할 수 있다고 해서 GitHub의 웹훅이 연결되는 것은 아닙니다.
+    GitHub 연결에는 GitHub 환경에 필요한 [아웃바운드 요청과 인바운드 웹훅](engine-self-hosted-github.md#allow-network-access)도 허용하세요. GitLab은 [셀프 호스팅 네트워크 접근](engine-repositories.md#self-hosted-network-access)을 참고하세요. 브라우저에서 LangSmith에 접근할 수 있다고 해서 GitHub의 웹훅이 연결되는 것은 아닙니다.
 
 5. **Engine의 키 생성하기**
 
@@ -279,9 +279,9 @@ Helm에서 Engine을 활성화하면 기능을 사용할 수 있게 되지만 �
 
 1. [Organization Admin](rbac.md#organization-admin)이 **Settings > Engine**에서 조직에 대해 Engine을 켭니다.
 1. Organization Admin이 **Settings** > **Engine**의 **Engine Model Providers** 섹션에서 [Engine이 모델을 실행하는 방식을 선택](engine-self-hosted-model-providers.md#choose-model-providers)합니다. 제공자를 하나 이상 선택할 때까지 Engine은 실행을 시작하지 않습니다.
-1. Workspace Admin이나 Workspace Editor, 또는 워크스페이스와 환경의 프로젝트에 대해 `issues:read`와 `issues:create`를 부여하는 사용자 지정 [역할](rbac.md)이 있는 사용자가 에이전트 환경에 대해 Engine을 켭니다. 자세한 내용은 [Engine 설정하기](https://docs.langchain.com/langsmith/engine-setup#turn-on-engine-on-self-hosted-langsmith-or-byoc)를 참고하세요.
+1. Workspace Admin이나 Workspace Editor, 또는 워크스페이스와 환경의 프로젝트에 대해 `issues:read`와 `issues:create`를 부여하는 사용자 지정 [역할](rbac.md)이 있는 사용자가 에이전트 환경에 대해 Engine을 켭니다. 자세한 내용은 [Engine 설정하기](engine-setup.md#turn-on-engine-on-self-hosted-langsmith-or-byoc)를 참고하세요.
 
-소스 코드를 읽고 풀 리퀘스트를 열려면 Engine에 GitHub 또는 GitLab 연결도 필요합니다. GitHub에서는 운영자가 [GitHub App을 구성](engine-self-hosted-github.md)한 다음 워크스페이스 사용자가 [저장소를 연결](https://docs.langchain.com/langsmith/engine-repositories#connect-repositories)합니다. GitLab에서는 워크스페이스 관리자가 [GitLab을 연결](https://docs.langchain.com/langsmith/engine-repositories#connect-gitlab)합니다.
+소스 코드를 읽고 풀 리퀘스트를 열려면 Engine에 GitHub 또는 GitLab 연결도 필요합니다. GitHub에서는 운영자가 [GitHub App을 구성](engine-self-hosted-github.md)한 다음 워크스페이스 사용자가 [저장소를 연결](engine-repositories.md#connect-repositories)합니다. GitLab에서는 워크스페이스 관리자가 [GitLab을 연결](engine-repositories.md#connect-gitlab)합니다.
 
 ### Engine 비활성화하기
 
@@ -308,12 +308,12 @@ Engine은 사용량을 고객의 설치에 기록합니다. Organization Admin�
 
 ## 함께 보기
 
-- [LangSmith Engine](https://docs.langchain.com/langsmith/engine)
-- [Engine 설정하기](https://docs.langchain.com/langsmith/engine-setup)
+- [LangSmith Engine](engine.md)
+- [Engine 설정하기](engine-setup.md)
 - [셀프 호스팅의 Engine용 모델 제공자 구성하기](engine-self-hosted-model-providers.md)
 - [셀프 호스팅의 Engine용 GitHub 구성하기](engine-self-hosted-github.md)
-- [Engine을 저장소에 연결하기](https://docs.langchain.com/langsmith/engine-repositories)
-- [Engine 보안](https://docs.langchain.com/langsmith/engine-security)
-- [Engine 알림](https://docs.langchain.com/langsmith/engine-notifications)
+- [Engine을 저장소에 연결하기](engine-repositories.md)
+- [Engine 보안](engine-security.md)
+- [Engine 알림](engine-notifications.md)
 - [셀프 호스팅 및 BYOC LangSmith를 Slack에 연결하기](self-host-slack.md)
 - [추가 LangSmith 기능 활성화하기](https://docs.langchain.com/langsmith/self-host-additional-features)

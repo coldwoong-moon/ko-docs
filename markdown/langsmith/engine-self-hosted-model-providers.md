@@ -8,11 +8,11 @@
 
     셀프 호스팅 LangSmith에서 자체 모델 제공자로 Engine을 실행하려면 LangSmith Helm 차트 `0.17.0` 이상이 필요합니다. 이전 차트 버전은 [LangSmith Intelligence](engine-self-hosted.md#langsmith-intelligence)에서만 Engine을 실행합니다.
 
-셀프 호스팅 LangSmith에서는 Organization Admin이 [LangSmith Engine](https://docs.langchain.com/langsmith/engine)이 모델 호출을 실행할 위치를 LangSmith Intelligence(LSI), 자체 모델 제공자, 또는 둘 다로 선택합니다. 자체 제공자에서 Engine을 실행하면 프롬프트와 응답이 해당 제공자와의 계약에 따라 처리됩니다. 이 페이지는 제공자를 선택하고, 제공자에 인증하고, 사설 네트워크로 제공자나 LSI에 연결하는 방법을 다룹니다. 두 옵션의 비교는 [Engine이 모델을 실행하는 방식 선택하기](engine-self-hosted.md#choose-how-engine-runs-its-models)를 참고하세요. 먼저 [Engine 설치하기](engine-self-hosted.md#install-engine)를 완료하세요.
+셀프 호스팅 LangSmith에서는 Organization Admin이 [LangSmith Engine](engine.md)이 모델 호출을 실행할 위치를 LangSmith Intelligence(LSI), 자체 모델 제공자, 또는 둘 다로 선택합니다. 자체 제공자에서 Engine을 실행하면 프롬프트와 응답이 해당 제공자와의 계약에 따라 처리됩니다. 이 페이지는 제공자를 선택하고, 제공자에 인증하고, 사설 네트워크로 제공자나 LSI에 연결하는 방법을 다룹니다. 두 옵션의 비교는 [Engine이 모델을 실행하는 방식 선택하기](engine-self-hosted.md#choose-how-engine-runs-its-models)를 참고하세요. 먼저 [Engine 설치하기](engine-self-hosted.md#install-engine)를 완료하세요.
 
 !!! info
 
-    [BYOC](https://docs.langchain.com/langsmith/engine-byoc)에서 Engine은 자체 모델 제공자에서만 추론을 실행합니다. LangChain이 구성해 둔 경우 Amazon Bedrock은 데이터 플레인의 클라우드 ID를 사용할 수 있습니다. [클라우드 ID](#use-cloud-identity-for-your-model-providers)와 [비공개 연결](#connect-privately) 섹션은 셀프 호스팅 LangSmith에만 적용됩니다.
+    [BYOC](engine-byoc.md)에서 Engine은 자체 모델 제공자에서만 추론을 실행합니다. LangChain이 구성해 둔 경우 Amazon Bedrock은 데이터 플레인의 클라우드 ID를 사용할 수 있습니다. [클라우드 ID](#use-cloud-identity-for-your-model-providers)와 [비공개 연결](#connect-privately) 섹션은 셀프 호스팅 LangSmith에만 적용됩니다.
 
 ## 자체 모델 제공자 사용하기
 
@@ -221,7 +221,7 @@ Amazon Bedrock, Google Vertex AI, Azure AI Foundry는 LangSmith에 저장된 자
 
     모델 게이트웨이 지원에는 LangSmith Helm 차트 `0.17.31` 이상이 필요합니다.
 
-게이트웨이는 LangSmith를 설치하는 사람이 UI가 아니라 Helm 값에서 구성합니다. 게이트웨이 URL은 사설 주소인 경우가 많으므로, 조직 설정으로 제공하면 모든 Organization Admin이 Engine을 내부 서비스로 향하게 할 수 있기 때문입니다. AWS의 [BYOC](https://docs.langchain.com/langsmith/engine-byoc) 데이터 플레인에서는 LangChain이 게이트웨이를 구성합니다. [BYOC에서 게이트웨이 사용하기](#use-a-gateway-on-byoc)를 참고하세요.
+게이트웨이는 LangSmith를 설치하는 사람이 UI가 아니라 Helm 값에서 구성합니다. 게이트웨이 URL은 사설 주소인 경우가 많으므로, 조직 설정으로 제공하면 모든 Organization Admin이 Engine을 내부 서비스로 향하게 할 수 있기 때문입니다. AWS의 [BYOC](engine-byoc.md) 데이터 플레인에서는 LangChain이 게이트웨이를 구성합니다. [BYOC에서 게이트웨이 사용하기](#use-a-gateway-on-byoc)를 참고하세요.
 
 ### 게이트웨이 요구 사항
 
@@ -298,7 +298,7 @@ Engine은 모델 요청만 보냅니다. API 키 인증을 사용하면 조직, 
 
     === "LLM auth proxy"
 
-        게이트웨이가 [LLM 인증 프록시](https://docs.langchain.com/langsmith/llm-auth-proxy-self-hosted) 뒤에 있다면 Engine은 정적 키 대신 단기 LangSmith 토큰으로 인증할 수 있습니다. [LLM 인증 프록시 사용하기](#use-the-llm-auth-proxy)를 참고하세요.
+        게이트웨이가 [LLM 인증 프록시](llm-auth-proxy-self-hosted.md) 뒤에 있다면 Engine은 정적 키 대신 단기 LangSmith 토큰으로 인증할 수 있습니다. [LLM 인증 프록시 사용하기](#use-the-llm-auth-proxy)를 참고하세요.
 
     새 환경 변수를 반영하도록 Helm 값을 적용하고 두 Engine 워크로드를 다시 시작하세요.
 
@@ -314,7 +314,7 @@ LLM 인증 프록시를 사용하면 Engine은 게이트웨이 키를 보유하�
 
 설정하려면 다음과 같이 하세요.
 
-1. [LLM 인증 프록시 설정하기](https://docs.langchain.com/langsmith/llm-auth-proxy-self-hosted)의 1~4단계를 완료합니다. JWT 서명과 발급자를 구성하고, 조직에서 프록시를 활성화하고, JWT 대상을 설정하고, 게이트웨이를 업스트림으로 하여 인증 프록시 차트를 설치합니다.
+1. [LLM 인증 프록시 설정하기](llm-auth-proxy-self-hosted.md)의 1~4단계를 완료합니다. JWT 서명과 발급자를 구성하고, 조직에서 프록시를 활성화하고, JWT 대상을 설정하고, 게이트웨이를 업스트림으로 하여 인증 프록시 차트를 설치합니다.
 1. 두 Engine 워크로드에서 `ENGINE_GATEWAY_AUTH`를 `llm_auth_proxy`로 설정하고, 기본 URL이 게이트웨이 대신 인증 프록시 서비스를 가리키게 합니다. `ENGINE_GATEWAY_API_KEY_FILE`은 설정하지 마세요. 둘 다 설정되어 있으면 Engine 실행이 실패합니다.
 
     프록시는 각 요청의 경로를 차트의 `authProxy.upstream` URL에 붙이므로, 각 API가 게이트웨이에서 갖는 경로를 유지하세요. 예를 들어 `authProxy.upstream`이 `https://gateway.example.com`으로 설정되어 있고 게이트웨이가 `https://gateway.example.com/anthropic`에서 Anthropic API를 제공한다면, `ENGINE_GATEWAY_ANTHROPIC_BASE_URL`을 프록시 주소 뒤에 `/anthropic`을 붙인 값으로 설정하세요. 차트는 서비스 이름을 `<release>-auth-proxy`로 지정하며 기본적으로 포트 `10000`에서 수신합니다(`authProxy.service.port`).
@@ -343,17 +343,17 @@ LLM 인증 프록시를 사용하면 Engine은 게이트웨이 키를 보유하�
 
 Engine은 로그인한 사용자가 아니라 일정에 따라 실행됩니다. 토큰은 조직과 워크스페이스를 식별하며 `actor_type`은 `api_key:service`로 설정되고, IdP 토큰은 포함되지 않습니다. `ext_authz` 또는 `ext_proc` 서비스가 사용자의 IdP 토큰을 게이트웨이 자격 증명으로 교환한다면, 예를 들어 워크스페이스를 게이트웨이 자격 증명에 매핑하는 방식으로 Engine의 요청을 별도로 처리하세요.
 
-Engine이 조직에서 LLM 인증 프록시가 활성화되어 있지 않다고 보고하거나 조직에 JWT 대상이 없다고 보고하면 [LangSmith에서 조직 설정 구성하기](https://docs.langchain.com/langsmith/llm-auth-proxy-self-hosted#3-configure-organization-settings-in-langsmith)를 완료하세요.
+Engine이 조직에서 LLM 인증 프록시가 활성화되어 있지 않다고 보고하거나 조직에 JWT 대상이 없다고 보고하면 [LangSmith에서 조직 설정 구성하기](llm-auth-proxy-self-hosted.md#3-configure-organization-settings-in-langsmith)를 완료하세요.
 
 ### BYOC에서 게이트웨이 사용하기
 
-AWS의 [BYOC](https://docs.langchain.com/langsmith/engine-byoc) 데이터 플레인에서는 LangChain이 게이트웨이를 구성하므로 Helm 값을 편집하지 않습니다. Azure나 Google Cloud의 BYOC 데이터 플레인에서는 아직 모델 게이트웨이를 사용할 수 없습니다.
+AWS의 [BYOC](engine-byoc.md) 데이터 플레인에서는 LangChain이 게이트웨이를 구성하므로 Helm 값을 편집하지 않습니다. Azure나 Google Cloud의 BYOC 데이터 플레인에서는 아직 모델 게이트웨이를 사용할 수 없습니다.
 
 1. 게이트웨이가 [게이트웨이 요구 사항](#gateway-requirements)을 충족하고 데이터 플레인에서 연결할 수 있는지 확인합니다.
 1. Engine이 게이트웨이에 인증하는 방식을 선택합니다.
 
     - **API 키**: 데이터 플레인을 호스팅하는 AWS 계정과 리전의 AWS Secrets Manager에 게이트웨이 키를 저장합니다. 데이터 플레인은 해당 접두사가 있는 시크릿만 읽을 수 있으므로 시크릿 이름은 `langsmith/`로 시작해야 합니다. 키를 일반 문자열이나 JSON 시크릿의 필드로 저장합니다. 시크릿은 기본 `aws/secretsmanager` 키로 암호화합니다. 대신 자체 KMS 키를 사용한다면 키 정책에서 어떤 역할을 허용해야 하는지 LangChain에 문의하세요.
-    - **LLM 인증 프록시**: 데이터 플레인이 연결할 수 있는 곳에 [LLM 인증 프록시](https://docs.langchain.com/langsmith/llm-auth-proxy-self-hosted)를 설치하고 조직 설정을 완료합니다. 프록시의 `jwksUri`를 `https://<data-plane-host>/api/.well-known/jwks.json`으로 설정합니다. 데이터 플레인은 Engine이 보내는 토큰을 자체 키로 서명하며, 이 URL이 그 키를 게시합니다.
+    - **LLM 인증 프록시**: 데이터 플레인이 연결할 수 있는 곳에 [LLM 인증 프록시](llm-auth-proxy-self-hosted.md)를 설치하고 조직 설정을 완료합니다. 프록시의 `jwksUri`를 `https://<data-plane-host>/api/.well-known/jwks.json`으로 설정합니다. 데이터 플레인은 Engine이 보내는 토큰을 자체 키로 서명하며, 이 URL이 그 키를 게시합니다.
 
 1. 다음 정보와 함께 LangChain에 문의합니다.
 
@@ -470,5 +470,5 @@ LangSmith Intelligence로의 사용량 보고는 별도의 연결입니다. AWS�
 ## 함께 보기
 
 - [셀프 호스팅의 Engine](engine-self-hosted.md): Engine을 설치하고 모델 실행 방식을 선택합니다.
-- [Engine 보안](https://docs.langchain.com/langsmith/engine-security#model-subprocessors): 모델 하위 처리자 제어.
+- [Engine 보안](engine-security.md#model-subprocessors): 모델 하위 처리자 제어.
 - [이그레스 구성하기](self-host-egress.md): 셀프 호스팅 LangSmith의 기타 아웃바운드 트래픽.

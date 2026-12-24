@@ -6,7 +6,7 @@
 
 `xml` 타입은 XML 표준에서 정의하는 형식이 올바른 "문서"뿐만 아니라, XQuery와 XPath 데이터 모델의 더 관대한 ["문서 노드(document node)"](https://www.w3.org/TR/2010/REC-xpath-datamodel-20101214/#DocumentNode)를 참조하여 정의되는 "내용(content)" 조각도 저장할 수 있습니다. 대략 말하면 내용 조각에는 최상위 요소나 문자 노드가 둘 이상 있을 수 있다는 뜻입니다. `xmlvalue IS DOCUMENT` 표현식을 사용하여 특정 `xml` 값이 완전한 문서인지 내용 조각일 뿐인지 평가할 수 있습니다.
 
-`xml` 데이터 타입의 한계와 호환성 참고 사항은 [D.3절](https://www.postgresql.org/docs/19/xml-limits-conformance.html)에 있습니다.
+`xml` 데이터 타입의 한계와 호환성 참고 사항은 [D.3절](xml-limits-conformance.md)에 있습니다.
 
 ## 8.13.1. XML 값 생성 {#DATATYPE-XML-CREATING}
 

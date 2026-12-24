@@ -8,7 +8,7 @@ Claude Code, Codex, Cursor 같은 팀의 코딩 에이전트에서 트레이스�
 
 !!! note
 
-    Coding agent 유형은 [베타](https://docs.langchain.com/langsmith/release-stages)입니다.
+    Coding agent 유형은 [베타](release-stages.md)입니다.
 
 ## 설정하기
 
@@ -41,12 +41,12 @@ Claude Code, Codex, Cursor 같은 팀의 코딩 에이전트에서 트레이스�
 
 ### GitHub 또는 GitLab 연결하기
 
-풀 리퀘스트 추적은 [LangSmith Engine](https://docs.langchain.com/langsmith/engine)과 같은 GitHub 및 GitLab 연결을 사용합니다. 계정을 연결하려면 에이전트의 모든 환경을 업데이트할 권한이 필요합니다. 제공자마다 추가 요구 사항이 있습니다.
+풀 리퀘스트 추적은 [LangSmith Engine](engine.md)과 같은 GitHub 및 GitLab 연결을 사용합니다. 계정을 연결하려면 에이전트의 모든 환경을 업데이트할 권한이 필요합니다. 제공자마다 추가 요구 사항이 있습니다.
 
 - **GitHub**: GitHub App을 처음 설치하려면 저장소에 설치할 권한이 필요하며, GitHub 조직에서 관리자 승인을 요구할 수 있습니다. 이미 저장소를 Engine에 연결했다면 그 설치가 연결 대화 상자에 나타나며, GitHub를 다시 인가하지 않고 연결할 수 있습니다.
 - **GitLab**: 워크스페이스 관리자가 워크스페이스 설정에서 계정을 연결합니다.
 
-자세한 내용은 [Engine에 저장소 연결하기](https://docs.langchain.com/langsmith/engine-repositories)를 참고하세요.
+자세한 내용은 [Engine에 저장소 연결하기](engine-repositories.md)를 참고하세요.
 
 BYOC와 셀프 호스팅 LangSmith에서 GitHub 연결은 LangSmith가 소유한 App이 아니라 관리자가 설치용으로 등록한 Engine GitHub App을 사용합니다. 코딩 에이전트에 GitHub를 연결하기 전에 그 App을 설정하세요. [셀프 호스팅 및 BYOC에서 Engine용 GitHub 설정하기](engine-self-hosted-github.md)를 참고하세요.
 

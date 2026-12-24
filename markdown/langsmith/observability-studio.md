@@ -157,7 +157,7 @@ Studio에서는 미리 정의된 LangSmith [데이터셋](evaluation-concepts.md
 
 !!! note
 
-    Studio 실험은 다른 실험과 같은 [데이터 보존](usage-and-billing.md#data-retention) 규칙을 따릅니다. 즉, 실행은 기본적으로 확장 보존으로 만들어집니다. 조직이나 워크스페이스에서 [확장 트레이스 보존을 비활성화](https://docs.langchain.com/langsmith/data-purging-compliance#disable-extended-trace-retention)했다면 실험 실행은 기본 보존을 사용합니다. 자세한 내용은 [보존이 후속 기능에 미치는 영향](usage-and-billing.md#how-retention-affects-downstream-features)을 참고하세요.
+    Studio 실험은 다른 실험과 같은 [데이터 보존](usage-and-billing.md#data-retention) 규칙을 따릅니다. 즉, 실행은 기본적으로 확장 보존으로 만들어집니다. 조직이나 워크스페이스에서 [확장 트레이스 보존을 비활성화](data-purging-compliance.md#disable-extended-trace-retention)했다면 실험 실행은 기본 보존을 사용합니다. 자세한 내용은 [보존이 후속 기능에 미치는 영향](usage-and-billing.md#how-retention-affects-downstream-features)을 참고하세요.
 
 ### 실험 설정
 

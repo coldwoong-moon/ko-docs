@@ -8,11 +8,11 @@
 
 !!! note
 
-    온라인 평가자는 기본적으로 트레이스 보존을 연장합니다. 에이전트 환경이 기본 보존을 사용한다면 [개별 평가자에 대해 제외](evaluators.md#manage-evaluator-trace-retention)할 수 있습니다. 다른 작업이 여전히 해당 트레이스를 연장할 수 있습니다. [조직이나 워크스페이스에 대해 확장 보존이 비활성화](https://docs.langchain.com/langsmith/data-purging-compliance#disable-extended-trace-retention)되어 있으면, 저장된 환경 기본값과 관계없이 새로운 보존 업그레이드 없이 평가가 계속됩니다.
+    온라인 평가자는 기본적으로 트레이스 보존을 연장합니다. 에이전트 환경이 기본 보존을 사용한다면 [개별 평가자에 대해 제외](evaluators.md#manage-evaluator-trace-retention)할 수 있습니다. 다른 작업이 여전히 해당 트레이스를 연장할 수 있습니다. [조직이나 워크스페이스에 대해 확장 보존이 비활성화](data-purging-compliance.md#disable-extended-trace-retention)되어 있으면, 저장된 환경 기본값과 관계없이 새로운 보존 업그레이드 없이 평가가 계속됩니다.
 
 ## 결정 모델
 
-[결정 모델](https://docs.langchain.com/oss/python/langchain/decision-models)은 텍스트에 대한 구조화된 질문에 답하고, 자유 형식 텍스트 대신 확률, 선택한 옵션, 점수 같은 타입이 지정된 답변을 반환합니다. [LLM Gateway의 결정 모델](https://docs.langchain.com/langsmith/llm-gateway-decision-models)을 사용해 LangSmith를 통해 호출하세요. 결정 모델을 심사자로 사용하면 LangSmith는 정의한 각 질문의 답변을 자체 피드백 키로 기록합니다. 출력 스키마를 작성하거나 자유 형식의 추론을 파싱할 필요가 없습니다.
+[결정 모델](https://docs.langchain.com/oss/python/langchain/decision-models)은 텍스트에 대한 구조화된 질문에 답하고, 자유 형식 텍스트 대신 확률, 선택한 옵션, 점수 같은 타입이 지정된 답변을 반환합니다. [LLM Gateway의 결정 모델](llm-gateway-decision-models.md)을 사용해 LangSmith를 통해 호출하세요. 결정 모델을 심사자로 사용하면 LangSmith는 정의한 각 질문의 답변을 자체 피드백 키로 기록합니다. 출력 스키마를 작성하거나 자유 형식의 추론을 파싱할 필요가 없습니다.
 
 ### 지원되는 모델
 
@@ -20,12 +20,12 @@ LangSmith는 에이전트 환경과 데이터셋 모두에서 평가자용 OpenA
 
 | 모델 | 제공자 | 설정 |
 |-------|----------|-------|
-| [`gpt-6-luna`](https://docs.langchain.com/langsmith/llm-gateway-decision-models#use-openai-decision-models) | **OpenAI** | 워크스페이스 시크릿으로 저장된 OpenAI API 키가 필요합니다. 기본값은 `OPENAI_API_KEY`입니다. |
-| [Jev](https://docs.langchain.com/langsmith/llm-gateway-decision-models#use-typesafe-jev) | **TypeSafe** | 워크스페이스 시크릿으로 저장된 TypeSafe API 키가 필요합니다. 기본값은 `TYPESAFE_API_KEY`입니다. |
+| [`gpt-6-luna`](llm-gateway-decision-models.md#use-openai-decision-models) | **OpenAI** | 워크스페이스 시크릿으로 저장된 OpenAI API 키가 필요합니다. 기본값은 `OPENAI_API_KEY`입니다. |
+| [Jev](llm-gateway-decision-models.md#use-typesafe-jev) | **TypeSafe** | 워크스페이스 시크릿으로 저장된 TypeSafe API 키가 필요합니다. 기본값은 `TYPESAFE_API_KEY`입니다. |
 
 !!! note
 
-    결정 모델 평가자는 LangSmith UI나 [LangSmith REST API 또는 SDK](decision-model-evaluator.md#create-the-evaluator-with-the-api)로 만들 수 있습니다. 자신의 애플리케이션에서 LLM Gateway를 통해 결정 모델을 호출하려면 [LLM Gateway의 결정 모델](https://docs.langchain.com/langsmith/llm-gateway-decision-models)을 참고하세요.
+    결정 모델 평가자는 LangSmith UI나 [LangSmith REST API 또는 SDK](decision-model-evaluator.md#create-the-evaluator-with-the-api)로 만들 수 있습니다. 자신의 애플리케이션에서 LLM Gateway를 통해 결정 모델을 호출하려면 [LLM Gateway의 결정 모델](llm-gateway-decision-models.md)을 참고하세요.
 
 ### 질문 유형
 
@@ -60,7 +60,7 @@ LangSmith는 결정 모델 질문에 다음 한도를 적용합니다.
 
 ## 결정 모델 온라인 평가자 추가하기
 
-결정 모델 평가자에는 LangSmith Plus 또는 Enterprise [플랜](https://docs.langchain.com/langsmith/pricing-plans)이 필요합니다. [BYOC](https://docs.langchain.com/langsmith/byoc) 배포에서는 사용할 수 없습니다.
+결정 모델 평가자에는 LangSmith Plus 또는 Enterprise [플랜](https://docs.langchain.com/langsmith/pricing-plans)이 필요합니다. [BYOC](byoc.md) 배포에서는 사용할 수 없습니다.
 
 결정 모델 온라인 평가자를 추가하려면 다음과 같이 합니다.
 
@@ -81,4 +81,4 @@ LangSmith는 결정 모델 질문에 다음 한도를 적용합니다.
 
 - [결정 모델 평가자를 정의하는 방법](decision-model-evaluator.md): 모델, 상태, 질문을 설정합니다.
 - [호환되는 결정 모델 제공자에 연결하기](compatible-decision-model-provider.md): 기본 URL 형식과 엔드포인트 예.
-- [LLM Gateway의 결정 모델](https://docs.langchain.com/langsmith/llm-gateway-decision-models): 자신의 애플리케이션에서 LLM Gateway를 통해 결정 모델을 호출합니다.
+- [LLM Gateway의 결정 모델](llm-gateway-decision-models.md): 자신의 애플리케이션에서 LLM Gateway를 통해 결정 모델을 호출합니다.

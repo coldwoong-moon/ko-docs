@@ -47,7 +47,7 @@
 | **ClickHouse** | LangSmith가 아직 ClickHouse를 얼마나 자주 읽는지, 그리고 ClickHouse를 꺼도 되는지 여부. [ClickHouse 읽기 확인하기](#check-clickhouse-reads)를 참고하세요. |
 | **Data stores** | Redis 명령, 연결, 거부된 연결, 메모리, 제거(eviction), CPU. Postgres 추정 크기와 `max_connections` 대비 연결 비율. |
 
-헤더에는 각 SmithDB 구성 요소의 파드가 몇 개나 실행 중인지도 표시됩니다. 차트의 기반이 되는 SmithDB 지표는 [필수 SmithDB 지표](https://docs.langchain.com/langsmith/self-host-smithdb-metrics)를 참고하세요.
+헤더에는 각 SmithDB 구성 요소의 파드가 몇 개나 실행 중인지도 표시됩니다. 차트의 기반이 되는 SmithDB 지표는 [필수 SmithDB 지표](self-host-smithdb-metrics.md)를 참고하세요.
 
 LangSmith API 차트는 두 스토리지 백엔드 모두에서 동작하므로, [SmithDB로 마이그레이션](self-host-smithdb-migrate.md)하기 전과 후의 수집 및 읽기 지연 시간을 비교할 수 있습니다.
 
@@ -59,7 +59,7 @@ LangSmith API 차트는 두 스토리지 백엔드 모두에서 동작하므로,
 
 | 상태 | 의미 |
 | --- | --- |
-| **ClickHouse queries still on** | LangSmith가 아직 ClickHouse를 쿼리합니다. 먼저 **Deprecated API Usage** 설정 페이지에 나열된 호출자를 [SmithDB 기반 API](https://docs.langchain.com/langsmith/smithdb-sdk-migration)로 마이그레이션하세요. |
+| **ClickHouse queries still on** | LangSmith가 아직 ClickHouse를 쿼리합니다. 먼저 **Deprecated API Usage** 설정 페이지에 나열된 호출자를 [SmithDB 기반 API](smithdb-sdk-migration.md)로 마이그레이션하세요. |
 | **Last read** | 지난 7일 안에 ClickHouse를 읽었습니다. |
 | **Safe to turn off after** | 읽기가 없지만 아직 7일이 지나지 않았습니다. |
 | **Safe to turn off** | 7일 동안 읽기가 없습니다. |

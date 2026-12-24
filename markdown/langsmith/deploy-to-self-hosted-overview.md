@@ -20,7 +20,7 @@ LangSmith는 설정의 복잡도와 컨트롤 플레인 기능 사이의 절충�
 
     [컨트롤 플레인](control-plane.md) UI와 API, [데이터 플레인](data-plane.md) 리스너, 관측 가능성, 평가, 에이전트 배포 관리를 포함하는 완전한 LangSmith 플랫폼입니다. 자체 네트워크 안에서 LangSmith 제품 경험을 원하는 팀에 가장 적합합니다.
 
-- **[하이브리드](https://docs.langchain.com/langsmith/hybrid)**
+- **[하이브리드](hybrid.md)**
 
     LangChain이 호스팅하는 컨트롤 플레인을 사용하고 데이터 플레인(Agent Server와 데이터베이스)은 자체 인프라에 둡니다. 관리형 배포 워크플로를 원하지만 에이전트 워크로드와 고객 데이터는 VPC 안에 있어야 할 때 가장 적합합니다.
 

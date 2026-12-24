@@ -34,7 +34,7 @@ CREATE STATISTICS [ [ IF NOT EXISTS ] statistics_name ]
 :   만들 통계 객체의 이름(선택적으로 스키마로 한정)입니다. 이름을 생략하면 PostgreSQL이 부모 테이블의 이름과 정의된 열 이름 및 표현식을 바탕으로 적절한 이름을 선택합니다.
 
 `statistics_kind`
-:   이 통계 객체에서 계산할 다변량 통계의 종류입니다. 현재 지원되는 종류는 n-distinct 통계를 활성화하는 `ndistinct`, 함수 종속성 통계를 활성화하는 `dependencies`, 최빈값 목록을 활성화하는 `mcv`입니다. 이 절을 생략하면 지원되는 모든 통계 종류가 통계 객체에 포함됩니다. 통계 정의에 단순한 열 참조만이 아니라 복잡한 표현식이나 가상 생성된 열에 대한 참조가 포함되어 있으면 단변량 표현식 통계가 자동으로 만들어집니다. 자세한 정보는 [14.2.2절](planner-stats.md#PLANNER-STATS-EXTENDED)과 [69.2절](https://www.postgresql.org/docs/19/multivariate-statistics-examples.html)을 참고하세요.
+:   이 통계 객체에서 계산할 다변량 통계의 종류입니다. 현재 지원되는 종류는 n-distinct 통계를 활성화하는 `ndistinct`, 함수 종속성 통계를 활성화하는 `dependencies`, 최빈값 목록을 활성화하는 `mcv`입니다. 이 절을 생략하면 지원되는 모든 통계 종류가 통계 객체에 포함됩니다. 통계 정의에 단순한 열 참조만이 아니라 복잡한 표현식이나 가상 생성된 열에 대한 참조가 포함되어 있으면 단변량 표현식 통계가 자동으로 만들어집니다. 자세한 정보는 [14.2.2절](planner-stats.md#PLANNER-STATS-EXTENDED)과 [69.2절](multivariate-statistics-examples.md)을 참고하세요.
 
 `column_name`
 :   계산되는 통계가 다룰 테이블 열의 이름입니다. 단일 가상 생성된 열에 대한 단변량 통계를 만드는 데 사용하거나, 다변량 통계를 만들기 위해 여러 열(가상 또는 비가상)과 표현식의 목록의 일부로 사용할 수 있습니다. 후자의 경우 목록에 있는 각 표현식과 가상 생성된 열마다 별도의 단변량 통계가 자동으로 만들어집니다.

@@ -4,7 +4,7 @@
 
 셀프 호스팅 LangSmith나 BYOC 데이터 플레인에서 Engine과 알림 통지를 위한 자체 Slack 앱을 구성합니다.
 
-LangSmith는 직접 만든 Slack 앱을 통해 [Engine 알림](https://docs.langchain.com/langsmith/engine-notifications)과 [알림 통지](alerts.md)를 Slack으로 보냅니다. 셀프 호스팅 설치 또는 BYOC 데이터 플레인마다 이 설정을 한 번 완료하세요. 그러면 사용자가 앱 자격 증명을 직접 제공하지 않고 해당 앱으로 [Slack 워크스페이스를 연결](#connect-a-slack-workspace)합니다.
+LangSmith는 직접 만든 Slack 앱을 통해 [Engine 알림](engine-notifications.md)과 [알림 통지](alerts.md)를 Slack으로 보냅니다. 셀프 호스팅 설치 또는 BYOC 데이터 플레인마다 이 설정을 한 번 완료하세요. 그러면 사용자가 앱 자격 증명을 직접 제공하지 않고 해당 앱으로 [Slack 워크스페이스를 연결](#connect-a-slack-workspace)합니다.
 
 - **BYOC**: Organization Admin이 LangSmith UI에서 앱의 자격 증명을 저장합니다. [BYOC에서 Slack 앱 만들기](#create-your-slack-app-on-byoc)를 참고하세요.
 - **셀프 호스팅**: 운영자가 배포에서 앱의 자격 증명을 구성합니다. [셀프 호스팅에서 Slack 앱 만들기](#create-your-slack-app-on-self-hosted)를 참고하세요.
@@ -200,7 +200,7 @@ Slack 워크스페이스 연결은 LangSmith 조직에 속하므로 여러 에�
 2. **Slack** 아래에서 **Connect Slack**을 클릭하세요. Engine이나 알림 통지를 구성할 때 채널 선택기에서 연결할 수도 있습니다.
 3. Slack 워크스페이스를 선택하고, 앱이 요청한 권한을 검토하고, **Allow**를 클릭하세요. 필요한 경우 관리자 승인을 완료하세요.
 4. 브라우저가 LangSmith 인스턴스로 돌아오고 워크스페이스가 **Connected**로 표시되는지 확인하세요. 알림 설정에서 해당 워크스페이스와 채널을 선택하세요. 비공개 채널은 먼저 구성한 Slack 앱을 채널에 초대한 다음 선택기를 새로 고치세요. 필요한 경우 LangSmith는 첫 메시지를 전달할 때 선택한 공개 채널에 참여합니다.
-5. 필요한 이벤트 유형과 최소 이슈 심각도로 대상을 저장하세요. [Engine 알림 구성하기](https://docs.langchain.com/langsmith/engine-notifications#notify-a-slack-channel) 또는 [알림 통지 구성하기](alerts.md#step-4-configure-notification-channel)를 참고하세요.
+5. 필요한 이벤트 유형과 최소 이슈 심각도로 대상을 저장하세요. [Engine 알림 구성하기](engine-notifications.md#notify-a-slack-channel) 또는 [알림 통지 구성하기](alerts.md#step-4-configure-notification-channel)를 참고하세요.
 
 ## 전달 확인하기
 
@@ -209,12 +209,12 @@ Slack 워크스페이스 연결은 LangSmith 조직에 속하므로 여러 에�
 Engine 대상을 확인하려면 다음과 같이 하세요.
 
 1. 테스트 에이전트 환경에서 `issue.created`에 대한 Slack 대상을 저장하세요. **Notify when** 아래에서 **Issue created**를 선택하세요. 테스트하는 동안 **Minimum issue severity**를 **All severities**로 설정하세요.
-2. [테스트 환경에서 Engine](https://docs.langchain.com/langsmith/engine-setup#turn-on-engine-on-self-hosted-langsmith-or-byoc)을 활성화하고 새 트레이스를 분석하게 하세요. Engine이 새 이슈를 만들 때까지 기다리세요. Engine이 새 이슈를 찾지 못하면 보낼 `issue.created` 알림이 없습니다.
+2. [테스트 환경에서 Engine](engine-setup.md#turn-on-engine-on-self-hosted-langsmith-or-byoc)을 활성화하고 새 트레이스를 분석하게 하세요. Engine이 새 이슈를 만들 때까지 기다리세요. Engine이 새 이슈를 찾지 못하면 보낼 `issue.created` 알림이 없습니다.
 3. 선택한 채널에 메시지가 도착하고 **View issue**가 셀프 호스팅 인스턴스를 여는지 확인하세요.
 
 새 Engine 이슈를 기다리지 않고 Slack 전달을 확인하려면 테스트 에이전트 환경의 알림 설정에서 Slack 대상을 구성하세요. **Send Test Notification**을 클릭하고 선택한 채널을 확인하세요. [알림 통합 테스트하기](alerts.md#2-test-the-integration)를 참고하세요. 이 방법은 Engine의 이벤트 생성이 아니라 Slack 연결을 확인합니다.
 
-Slack 알림은 배포 외부의 선택한 워크스페이스로 콘텐츠를 보냅니다. Engine 메시지에는 이슈 제목, 설명, 심각도, 에이전트 환경 정보, 링크, 반복 차트가 포함될 수 있습니다. 알림 메시지에는 알림과 워크스페이스 이름, 메트릭 값, 임계값, 링크가 포함됩니다. 해당 콘텐츠에 적합한 접근 권한이 있는 채널을 선택하세요. [Engine 알림 형식](https://docs.langchain.com/langsmith/engine-notifications#notify-a-slack-channel)과 [알림 통지 형식](alerts.md#notification-format)을 참고하세요.
+Slack 알림은 배포 외부의 선택한 워크스페이스로 콘텐츠를 보냅니다. Engine 메시지에는 이슈 제목, 설명, 심각도, 에이전트 환경 정보, 링크, 반복 차트가 포함될 수 있습니다. 알림 메시지에는 알림과 워크스페이스 이름, 메트릭 값, 임계값, 링크가 포함됩니다. 해당 콘텐츠에 적합한 접근 권한이 있는 채널을 선택하세요. [Engine 알림 형식](engine-notifications.md#notify-a-slack-channel)과 [알림 통지 형식](alerts.md#notification-format)을 참고하세요.
 
 ## 연결 문제 해결하기
 
@@ -232,6 +232,6 @@ Slack 알림은 배포 외부의 선택한 워크스페이스로 콘텐츠를 �
 ## 함께 보기
 
 - [셀프 호스팅 LangSmith의 Engine](engine-self-hosted.md)
-- [Engine 알림](https://docs.langchain.com/langsmith/engine-notifications)
+- [Engine 알림](engine-notifications.md)
 - [알림](alerts.md)
 - [이그레스 구성하기](self-host-egress.md)

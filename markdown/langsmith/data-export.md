@@ -26,7 +26,7 @@ LangSmith의 대량 데이터 내보내기를 사용하면 특정 에이전트 �
 
 대상은 LangSmith가 내보낸 데이터를 어디에 쓸지 알려 줍니다. 이 요청을 하기 전에 다음이 필요합니다.
 
-- [LangSmith API 키](create-account-api-key.md)와 [워크스페이스 ID](https://docs.langchain.com/langsmith/set-up-hierarchy#set-up-a-workspace).
+- [LangSmith API 키](create-account-api-key.md)와 [워크스페이스 ID](set-up-hierarchy.md#set-up-a-workspace).
 - LangSmith에 **쓰기 권한**이 부여된 S3 또는 S3 호환 버킷([필요한 권한](data-export-destinations.md#permissions-required) 참고).
 - 버킷 이름, 접두사, 그리고 AWS 리전(AWS S3의 경우) 또는 엔드포인트 URL(GCS, MinIO 또는 기타 S3 호환 제공자의 경우).
 - 버킷의 액세스 키와 비밀 키.
@@ -98,7 +98,7 @@ LangSmith는 내보내기를 만들 때 필터를 확인하고 유효하지 않�
 
     **LangSmith Cloud 한도: 워크스페이스당 시간당 대량 내보내기 생성 250회**
 
-    [LangSmith Cloud](https://docs.langchain.com/langsmith/cloud)에서 각 워크스페이스는 시간당 최대 250개의 대량 내보내기를 만들 수 있습니다. 이 한도에는 일회성 내보내기와 [예약된 대량 내보내기](#schedule-recurring-exports)가 생성한 내보내기가 모두 포함되므로, 활성 일정이 많은 워크스페이스는 시간당 한도의 일부를 자동으로 사용합니다.
+    [LangSmith Cloud](cloud.md)에서 각 워크스페이스는 시간당 최대 250개의 대량 내보내기를 만들 수 있습니다. 이 한도에는 일회성 내보내기와 [예약된 대량 내보내기](#schedule-recurring-exports)가 생성한 내보내기가 모두 포함되므로, 활성 일정이 많은 워크스페이스는 시간당 한도의 일부를 자동으로 사용합니다.
 
     워크스페이스가 한도에 도달하면 이전 생성 요청이 60분 이동 구간을 벗어날 때까지 새 생성 요청은 429로 거부됩니다. 한도를 높이려면 [support.langchain.com](https://support.langchain.com)을 통해 지원팀에 문의하세요.
 
@@ -133,7 +133,7 @@ LangSmith는 실행 시점에 실험 세션 집합을 확인하므로, 작업을
 
     **Cloud 한도: 내보내기당 실험 250개**
 
-    [LangSmith Cloud](https://docs.langchain.com/langsmith/cloud)에서 각 `all_experiments` 내보내기에는 최대 250개의 실험이 포함됩니다. 더 내보내려면 다음과 같이 하세요.
+    [LangSmith Cloud](cloud.md)에서 각 `all_experiments` 내보내기에는 최대 250개의 실험이 포함됩니다. 더 내보내려면 다음과 같이 하세요.
 
     - 완료된 `all_experiments` 내보내기를 쿼리해 어떤 실험이 포함되었는지 확인한 다음, 나머지 실험은 `session_id`를 사용해 표준 대량 내보내기를 만듭니다.
     - 또는 [support.langchain.com](https://support.langchain.com)을 통해 지원팀에 문의해 워크스페이스의 한도 상향을 요청합니다.
@@ -174,7 +174,7 @@ curl --request POST \
 
     **LangSmith Cloud 한도: 워크스페이스당 예약 대량 내보내기 200개**
 
-    [LangSmith Cloud](https://docs.langchain.com/langsmith/cloud)에서 각 워크스페이스는 활성 **예약**(반복) 대량 내보내기를 동시에 최대 200개까지 가질 수 있습니다. 즉, `interval_hours` 값으로 설정된 내보내기를 말합니다. 이 한도는 실행 횟수가 아니라 **일정**의 수를 제한합니다. 지금까지 수천 번의 내보내기 실행을 만든 일정도 하나로 계산됩니다.
+    [LangSmith Cloud](cloud.md)에서 각 워크스페이스는 활성 **예약**(반복) 대량 내보내기를 동시에 최대 200개까지 가질 수 있습니다. 즉, `interval_hours` 값으로 설정된 내보내기를 말합니다. 이 한도는 실행 횟수가 아니라 **일정**의 수를 제한합니다. 지금까지 수천 번의 내보내기 실행을 만든 일정도 하나로 계산됩니다.
 
     일회성(반복되지 않는) 대량 내보내기에는 이 한도가 적용되지 않습니다.
 

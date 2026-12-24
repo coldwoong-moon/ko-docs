@@ -2,7 +2,7 @@
 
 # 29.10. 아키텍처 {#LOGICAL-REPLICATION-ARCHITECTURE}
 
-논리적 복제는 물리적 스트리밍 복제와 비슷한 아키텍처로 구축되어 있습니다([26.2.5절](warm-standby.md#STREAMING-REPLICATION) 참고). `walsender`와 `apply` 프로세스로 구현됩니다. walsender 프로세스는 WAL의 논리적 디코딩([47장](logicaldecoding.md)에서 설명)을 시작하고 표준 논리적 디코딩 출력 플러그인([pgoutput](logicaldecoding-output-plugin.md#LOGICALDECODING-PGOUTPUT))을 로드합니다. 플러그인은 WAL에서 읽은 변경을 논리적 복제 프로토콜([54.5절](https://www.postgresql.org/docs/19/protocol-logical-replication.html) 참고)로 변환하고 발행 지정에 따라 데이터를 걸러 냅니다. 그런 다음 스트리밍 복제 프로토콜을 사용하여 데이터를 적용 워커로 계속 전송하며, 적용 워커는 데이터를 로컬 테이블에 매핑하고 개별 변경을 받는 대로 올바른 트랜잭션 순서로 적용합니다.
+논리적 복제는 물리적 스트리밍 복제와 비슷한 아키텍처로 구축되어 있습니다([26.2.5절](warm-standby.md#STREAMING-REPLICATION) 참고). `walsender`와 `apply` 프로세스로 구현됩니다. walsender 프로세스는 WAL의 논리적 디코딩([47장](logicaldecoding.md)에서 설명)을 시작하고 표준 논리적 디코딩 출력 플러그인([pgoutput](logicaldecoding-output-plugin.md#LOGICALDECODING-PGOUTPUT))을 로드합니다. 플러그인은 WAL에서 읽은 변경을 논리적 복제 프로토콜([54.5절](protocol-logical-replication.md) 참고)로 변환하고 발행 지정에 따라 데이터를 걸러 냅니다. 그런 다음 스트리밍 복제 프로토콜을 사용하여 데이터를 적용 워커로 계속 전송하며, 적용 워커는 데이터를 로컬 테이블에 매핑하고 개별 변경을 받는 대로 올바른 트랜잭션 순서로 적용합니다.
 
 구독자 데이터베이스의 적용 프로세스는 항상 [`session_replication_role`](runtime-config-client.md#GUC-SESSION-REPLICATION-ROLE)이 `replica`로 설정된 상태로 실행됩니다. 즉 기본적으로 구독자에서는 트리거와 규칙이 실행되지 않습니다. 사용자는 [`ALTER TABLE`](sql-altertable.md) 명령과 `ENABLE TRIGGER` 및 `ENABLE RULE` 절을 사용하여 테이블에서 트리거와 규칙을 활성화하도록 선택할 수 있습니다.
 

@@ -269,8 +269,8 @@
     | `%c` | 세션 ID: 아래 참고 | 아니요 |
     | `%l` | 각 세션 또는 프로세스의 로그 줄 번호(1부터 시작) | 아니요 |
     | `%s` | 프로세스 시작 타임스탬프 | 아니요 |
-    | `%v` | 가상 트랜잭션 ID(procNumber/localXID). [67.1절](https://www.postgresql.org/docs/19/transaction-id.html) 참고 | 아니요 |
-    | `%x` | 트랜잭션 ID(할당되지 않았으면 0). [67.1절](https://www.postgresql.org/docs/19/transaction-id.html) 참고 | 아니요 |
+    | `%v` | 가상 트랜잭션 ID(procNumber/localXID). [67.1절](transaction-id.md) 참고 | 아니요 |
+    | `%x` | 트랜잭션 ID(할당되지 않았으면 0). [67.1절](transaction-id.md) 참고 | 아니요 |
     | `%q` | 출력을 만들지 않지만, 세션이 아닌 프로세스에 문자열의 이 지점에서 멈추라고 알립니다. 세션 프로세스에서는 무시됩니다 | 아니요 |
     | `%Q` | 현재 쿼리의 쿼리 식별자. 쿼리 식별자는 기본적으로 계산되지 않으므로, [compute_query_id](runtime-config-statistics.md#GUC-COMPUTE-QUERY-ID) 매개변수를 활성화하거나 쿼리 식별자를 계산하는 서드파티 모듈을 구성하지 않으면 이 필드는 0입니다. | 예 |
     | `%%` | 리터럴 `%` | 아니요 |
@@ -338,7 +338,7 @@
         로그에 남은 문장은 민감한 데이터를 드러낼 수 있으며 평문 비밀번호가 들어 있을 수도 있습니다.
 
 <a id="GUC-LOG-REPLICATION-COMMANDS"></a>`log_replication_commands` (`boolean`)
-:   각 복제 명령과 `walsender` 프로세스의 복제 슬롯 획득/해제를 서버 로그에 남깁니다. 복제 명령에 대한 자세한 내용은 [54.4절](https://www.postgresql.org/docs/19/protocol-replication.html)을 참고하세요. 기본값은 `off`입니다. 슈퍼유저와 적절한 `SET` 권한이 있는 사용자만 이 설정을 변경할 수 있습니다.
+:   각 복제 명령과 `walsender` 프로세스의 복제 슬롯 획득/해제를 서버 로그에 남깁니다. 복제 명령에 대한 자세한 내용은 [54.4절](protocol-replication.md)을 참고하세요. 기본값은 `off`입니다. 슈퍼유저와 적절한 `SET` 권한이 있는 사용자만 이 설정을 변경할 수 있습니다.
 
 <a id="GUC-LOG-TEMP-FILES"></a>`log_temp_files` (`integer`)
 :   임시 파일의 이름과 크기를 로그에 남길지 제어합니다. 임시 파일은 정렬, 해시, 임시 쿼리 결과를 위해 만들어질 수 있습니다. 이 설정으로 활성화하면 각 임시 파일이 삭제될 때 파일 크기를 바이트로 지정한 로그 항목이 나옵니다. 값 0은 모든 임시 파일 정보를 로그에 남기고, 양수 값은 크기가 지정한 데이터 양 이상인 파일만 로그에 남깁니다. 단위 없이 값을 지정하면 킬로바이트로 간주합니다. 기본 설정은 -1이며 이런 로깅을 비활성화합니다. 슈퍼유저와 적절한 `SET` 권한이 있는 사용자만 이 설정을 변경할 수 있습니다.

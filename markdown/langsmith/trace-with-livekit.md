@@ -4,7 +4,7 @@
 
 !!! note
 
-    이 통합은 [베타](https://docs.langchain.com/langsmith/release-stages)이므로 API가 변경될 수 있습니다.
+    이 통합은 [베타](release-stages.md)이므로 API가 변경될 수 있습니다.
 
 LangSmith LiveKit 통합을 사용해 트랜스크립트와 오디오 녹음을 포함한 [LiveKit Agents](https://docs.livekit.io/agents/) 음성 에이전트를 추적합니다. 상위 수준의 규칙은 [음성 추적 기초](trace-voice-fundamentals.md)를 참고하세요.
 

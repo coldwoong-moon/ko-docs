@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alertmanager 설정을 Grafana 관리형 알림으로 가져오기 | Grafana 13.4.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="grafana/alerting/configure-notifications/import-alertmanager-configuration.html" data-col="grafana">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Grafana 13.4.1</span><span class="st ok">완료</span><a href="https://grafana.com/docs/grafana/latest/alerting/configure-notifications/import-alertmanager-configuration/" rel="noopener">영어 원문</a><a href="../../../markdown/grafana/alerting/configure-notifications/import-alertmanager-configuration.md">Markdown</a></div>
+<article><div><h1 id="import-alertmanager-configuration-to-grafana-managed-notifications">Alertmanager 설정을 Grafana 관리형 알림으로 가져오기</h1>
+<p>기존 Prometheus 또는 Mimir Alertmanager 설정을 Grafana 경보로 가져올 수 있습니다. Grafana는 가져온 수신기를 Mimir Alertmanager v0 통합으로 실행하고, 설정을 수신 지점, 알림 정책 트리, 알림 템플릿, 시간 간격, 억제 규칙 같은 Grafana 알림 리소스로 표시합니다. 알림 설정은 Grafana에서 운영합니다.</p>
+<p>가져오기는 안전한 작업입니다. 소스 Alertmanager는 설정을 유지하며 Grafana는 소스에 다시 쓰지 않습니다.</p>
+<p>가져오기는 두 단계로 진행됩니다.</p>
+<ul>
+<li><strong>스테이징(Stage)</strong>: Grafana는 가져온 설정을 자체 단위로 유지하고 런타임에 Grafana 리소스와 결합합니다.</li>
+<li><strong>승격(Promote)</strong>: Grafana는 가져온 설정을 Grafana 설정에 영구적으로 병합합니다. 가져온 모든 리소스는 편집 가능한 일반 Grafana 리소스가 되며, 더 이상 한 번의 작업으로 가져오기를 되돌릴 수 없습니다.</li>
+</ul>
+<p>Grafana는 스테이징된 설정을 별도로 유지하므로 리소스별로 처리하는 대신 한꺼번에 되돌리거나 다시 가져올 수 있습니다. 해당 리소스는 읽기 전용이며 어떤 Grafana 리소스도 참조할 수 없습니다. 가져온 정책 트리는 예외로, 경보 규칙이 이름으로 라우팅할 수 있습니다. 규칙이 라우팅하기 전까지 기존 알림은 변경되지 않습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>가져오기 API는 기본적으로 비활성화된 <code>alertingImportAlertmanagerAPI</code> <a href="../../setup-grafana/configure-grafana/feature-toggles/index.html">기능 토글</a>로 제어됩니다. 사용자 인터페이스는 <a href="https://grafana.com/docs/release-life-cycle/#public-preview">공개 프리뷰</a> 상태이며 역시 기본적으로 비활성화된 <code>alertingMigrationWizardUI</code>로 제어됩니다. Grafana Cloud에서 사용자 인터페이스를 활성화하려면 Support에 문의하세요.</p>
+</div>
+<h2 id="before-you-begin">시작하기 전에<a class="anchor" href="#before-you-begin" aria-label="이 절의 링크">#</a></h2>
+<p>Alertmanager 설정을 가져오기 전에 다음이 있는지 확인하세요.</p>
+<ul>
+<li><strong>Grafana가 읽을 수 있는 소스</strong>: 템플릿 파일이 있는 설정 YAML 파일 또는 설정된 Mimir Alertmanager 데이터 소스입니다. Prometheus Alertmanager 데이터 소스는 지원되지 않습니다.</li>
+<li><strong>권한</strong>: 가져오기를 만들고, 읽고, 업데이트하고, 삭제하려면 해당하는 범위가 지정된 Alertmanager 가져오기 권한이 필요합니다. 가져오기를 승격하려면 가져오기에 대한 읽기 및 삭제 권한, 수신 지점과 알림 정책 트리에 대한 만들기 권한, 설정에 있는 알림 템플릿, 시간 간격, 억제 규칙에 대한 쓰기 권한이 필요합니다. Admin 역할에는 기본적으로 이러한 권한이 있습니다. 자세한 내용은 <a href="../../administration/roles-and-permissions/access-control/index.html">RBAC 권한</a>을 참고하세요.</li>
+</ul>
+<p>모든 Alertmanager 설정을 그대로 가져올 수 있는 것은 아닙니다. 시작하기 전에 <a href="#limitations">제한 사항</a>을 참고하세요.</p>
+<h2 id="how-it-works">작동 방식<a class="anchor" href="#how-it-works" aria-label="이 절의 링크">#</a></h2>
+<p>Grafana는 <a href="#limitations">지원되는 버전</a>의 설정을 있는 그대로 가져와 소스 Alertmanager와 같은 방식으로 평가합니다. Grafana가 수신기를 네이티브 Grafana 통합으로 다시 작성하지 않고 Mimir 호환 통합으로 실행하므로, 수신기는 Alertmanager 필드를 유지하고 같은 로직과 메시지 형식으로 알림을 보냅니다.</p>
+<p>Mimir 호환 통합은 <a href="template-notifications/images-in-notifications.html">알림의 이미지</a>처럼 네이티브 Grafana 통합이 추가로 제공하는 기능을 제공하지 않습니다. 이러한 기능을 사용하려면 가져오기를 승격한 다음 수신 지점을 Grafana 수신 지점으로 다시 구성하세요.</p>
+<h3 id="what-gets-imported">가져오는 항목<a class="anchor" href="#what-gets-imported" aria-label="이 절의 링크">#</a></h3>
+<p>Grafana는 수신기, 라우팅 트리, 템플릿 파일, 시간 간격, 억제 규칙 등 설정의 모든 필드를 가져옵니다. <a href="#name-conflicts">이름 충돌</a>에서 설명하는 이름 변경을 제외하고 필드는 이름과 값을 유지합니다. <code>time_intervals</code>와 사용 중단된 <code>mute_time_intervals</code>는 모두 시간 간격이 됩니다.</p>
+<p><code>global</code> 섹션은 자체 위치가 없는 유일한 부분입니다. Grafana는 설정을 파싱할 때 그 값을 해당 값에 의존하는 각 통합의 설정으로 해석하므로 전역으로 설정한 기본값이 계속 적용됩니다.</p>
+<h3 id="routing">라우팅<a class="anchor" href="#routing" aria-label="이 절의 링크">#</a></h3>
+<p>Grafana는 가져온 라우팅 트리를 기본 알림 정책 및 다른 이름이 지정된 정책 트리와 함께 자체 이름이 지정된 정책 트리로 추가합니다. 경보 규칙이 이름으로 라우팅할 때만 경보가 이 트리에 도달합니다. 그러면 가져온 트리 안의 매처가 소스 Alertmanager에서와 같은 방식으로 해당 경보를 라우팅합니다. 두 개 이상의 정책 트리를 제공하는 방법에 대한 자세한 내용은 <a href="create-notification-policy.html#manage-multiple-notification-policy-trees">여러 알림 정책 관리하기</a>를 참고하세요.</p>
+<p>가져온 루트 라우트에 <code>group_wait</code>, <code>group_interval</code> 또는 <code>repeat_interval</code>이 설정되어 있지 않으면 Grafana는 <a href="create-notification-policy.html#edit-the-default-notification-policy">기본 알림 타이밍 값</a>을 사용합니다.</p>
+<p>가져올 때 트리 이름을 선택합니다. 이 이름은 가져오기의 식별자이기도 하므로 <code>mimir-prod</code>처럼 알아볼 수 있는 이름을 선택하세요. 이름은 <code>default</code>이거나 다른 이름이 지정된 정책 트리와 같을 수 없습니다. 유효한 DNS 하위 도메인 이름이어야 하며 길이가 제한됩니다. 자세한 내용은 <a href="#limitations">제한 사항</a>을 참고하세요.</p>
+<h3 id="name-conflicts">이름 충돌<a class="anchor" href="#name-conflicts" aria-label="이 절의 링크">#</a></h3>
+<p>수신 지점, 시간 간격, 알림 템플릿은 이름으로 식별되며, 가져온 설정이 이미 있는 이름을 재사용할 수 있습니다. Grafana는 실패하거나 덮어쓰는 대신 들어오는 리소스의 이름을 변경합니다.</p>
+<ol>
+<li>Grafana는 이름에 <code>_</code>와 가져오기 식별자를 추가합니다. 예를 들어 <code>default</code>는 <code>default_mimir-prod</code>가 됩니다.</li>
+<li>그 이름도 사용 중이면 Grafana는 숫자를 추가합니다. 예를 들면 <code>default_mimir-prod_01</code>입니다.</li>
+</ol>
+<p>이름이 변경된 리소스에 대한 모든 참조는 가져온 설정 전체에서 업데이트되므로 라우팅은 계속 올바른 수신 지점을 가리킵니다.</p>
+<p>템플릿은 충돌을 다르게 계산합니다. 가져온 템플릿은 같은 이름의 Grafana 관리형 템플릿과는 절대 충돌하지 않으며 다른 가져온 설정의 템플릿과만 충돌합니다. 자세한 내용은 <a href="#limitations">제한 사항</a>을 참고하세요.</p>
+<h3 id="staged-resources-are-read-only">스테이징된 리소스는 읽기 전용<a class="anchor" href="#staged-resources-are-read-only" aria-label="이 절의 링크">#</a></h3>
+<p>가져오기가 스테이징된 동안 해당 리소스는 Grafana 경보 사용자 인터페이스와 알림 API에 <strong>Imported</strong> 상태로 표시되며 개별적으로 편집하거나 삭제할 수 없습니다. 사용 중단된 프로비저닝 API는 예외로, 이 리소스를 전혀 반환하지 않습니다.</p>
+<p>또한 Grafana 리소스에서 가져온 리소스를 참조할 수 없습니다. 예를 들어 Grafana 알림 정책에서 가져온 수신 지점을 선택할 수 없습니다. 가져온 정책 트리는 예외로, 가져오기가 스테이징된 동안 경보 규칙이 이름으로 라우팅할 수 있습니다.</p>
+<p>가져온 리소스를 편집하고 참조할 수 있게 하려면 가져오기를 승격하세요.</p>
+<h3 id="one-import-at-a-time">한 번에 하나의 가져오기<a class="anchor" href="#one-import-at-a-time" aria-label="이 절의 링크">#</a></h3>
+<p>Grafana는 조직당 하나의 가져온 설정을 저장합니다. 다른 설정을 스테이징하기 전에 기존 설정을 승격하거나 되돌리세요. 가져오는 동안 기존 설정을 명시적으로 교체할 수도 있습니다.</p>
+<h2 id="import-with-the-grafana-alerting-user-interface">Grafana 경보 사용자 인터페이스로 가져오기<a class="anchor" href="#import-with-the-grafana-alerting-user-interface" aria-label="이 절의 링크">#</a></h2>
+<p>Grafana 경보 사용자 인터페이스는 하나의 흐름에서 알림 설정과 규칙을 가져옵니다. <code>alertingMigrationWizardUI</code> <a href="../../setup-grafana/configure-grafana/feature-toggles/index.html">기능 토글</a>이 필요합니다. 알림 설정을 가져오려면 <code>alertingImportAlertmanagerAPI</code> 기능 토글도 필요합니다. 이 토글이 없으면 알림 설정 단계를 사용할 수 없으며 규칙만 가져올 수 있습니다.</p>
+<p>가져오기 마법사는 Grafana 경보 설정의 <strong>Import</strong> 탭에 있으며 조직 관리자 역할이 필요합니다.</p>
+<ol>
+<li><strong>Alerting</strong> &gt; <strong>Settings</strong>로 이동합니다.</li>
+<li><strong>Import</strong> 탭을 클릭합니다.</li>
+<li><strong>Import notification configuration</strong> 단계에서 <strong>Import source</strong>를 선택합니다.<ul>
+<li><strong>YAML file</strong>은 설정 파일을 업로드합니다. 선택적으로 설정이 참조하는 템플릿 파일을 업로드합니다. 각 파일은 파일 이름을 딴 템플릿으로 가져옵니다.</li>
+<li><strong>Data source</strong>는 설정된 Alertmanager 데이터 소스에서 설정을 읽습니다.</li>
+</ul>
+</li>
+<li>
+<p><strong>Policy tree name</strong>을 입력합니다.</p>
+<p>양식을 작성하는 동안 Grafana가 설정의 유효성을 검사하고 충돌을 보고합니다. 양식에는 가져오기 전에 Grafana가 이름을 변경하는 리소스가 나열됩니다.</p>
+</li>
+<li>
+<p><strong>Continue</strong>를 클릭합니다. <strong>Rules</strong> 단계에서 <a href="../alerting-rules/alerting-migration.html">규칙 가져오기</a>를 설정하거나 <strong>Skip</strong>을 클릭합니다.</p>
+</li>
+<li>요약을 검토한 다음 <strong>Start import</strong>를 클릭합니다.</li>
+</ol>
+<p>설정이 이미 스테이징된 경우 <strong>Import notification configuration</strong> 단계에는 가져오기 양식 대신 해당 설정이 표시됩니다. 다른 설정을 가져오기 전에 <a href="#review-promote-or-revert-a-staged-configuration">승격하거나 되돌리거나</a>, <strong>Continue</strong>를 클릭하여 규칙만 가져오세요.</p>
+<h2 id="auto-sync-an-alertmanager-configuration">Alertmanager 설정 자동 동기화하기<a class="anchor" href="#auto-sync-an-alertmanager-configuration" aria-label="이 절의 링크">#</a></h2>
+<p>자동 동기화는 스테이징된 알림 설정을 Mimir 또는 Cortex Alertmanager 데이터 소스와 함께 최신 상태로 유지합니다. Grafana는 주기적으로 소스 설정을 읽고 소스에 다시 쓰지 않으면서 스테이징된 리소스에 변경 사항을 적용합니다. 자동 동기화는 경보 규칙을 가져오거나 동기화하지 않습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>alerting.syncExternalAlertmanager</code> 기능 토글은 기본적으로 비활성화되어 있으며 활성화하면 Grafana를 재시작해야 합니다. <strong>Settings</strong> &gt; <strong>Import</strong>에 접근하려면 <code>alertingMigrationWizardUI</code>와 <code>alertingImportAlertmanagerAPI</code>도 활성화하세요.</p>
+</div>
+<h3 id="enable-auto-sync">자동 동기화 활성화하기<a class="anchor" href="#enable-auto-sync" aria-label="이 절의 링크">#</a></h3>
+<p>시작하기 전에 Mimir 또는 Cortex Alertmanager 데이터 소스를 설정하세요. 자동 동기화는 이러한 데이터 소스만 지원합니다. 식별자가 다른 스테이징된 설정이 이미 있으면 먼저 승격하거나 되돌리세요.</p>
+<p>범위가 <code>configs:uid:default</code>인 다음 권한이 필요합니다.</p>
+<ul>
+<li>설정과 동기화 상태를 읽기 위한 <code>notifications.alerting.grafana.app/configs:get</code>.</li>
+<li>자동 동기화를 활성화하거나 비활성화하기 위한 <code>notifications.alerting.grafana.app/configs:update</code>.</li>
+</ul>
+<p>조직 관리자에게는 기본적으로 이러한 권한이 있습니다. <a href="../../administration/roles-and-permissions/access-control/index.html">RBAC</a>를 통해 부여할 수도 있습니다.</p>
+<ol>
+<li><strong>Alerting</strong> &gt; <strong>Settings</strong>로 이동합니다.</li>
+<li><strong>Import</strong> 탭을 클릭합니다.</li>
+<li><strong>Import notification configuration</strong> 단계에서 <strong>Import source</strong>로 <strong>Data source</strong>를 선택한 다음 Alertmanager 데이터 소스를 선택합니다.</li>
+<li><strong>Auto-sync</strong>를 선택합니다.</li>
+<li><strong>Continue</strong>를 클릭합니다. 규칙 가져오기를 설정하거나 <strong>Skip</strong>을 클릭합니다.</li>
+<li>요약을 검토한 다음 <strong>Enable auto-sync</strong>를 클릭합니다.</li>
+</ol>
+<p>Grafana는 가져오기와 가져오기가 만드는 알림 정책 트리의 이름을 데이터 소스에 따라 지정합니다. 예를 들어 <strong>Mimir Prod</strong>라는 데이터 소스의 경우 <code>mimir-prod</code>입니다. Grafana는 이름을 40자로 자릅니다. 정책 트리가 이미 그 이름을 사용하거나 이름이 기본 정책용으로 예약된 경우 동기화는 <code>identifier_taken</code>으로 실패하고 아무것도 가져오지 않습니다. 데이터 소스나 정책 트리의 이름을 변경하세요. 그러면 다음 동기화가 계속됩니다. 나중에 데이터 소스의 이름을 변경해도 이 이름은 바뀌지 않습니다. 이 이름 지정 방식 이전에 동기화를 시작한 설정은 대신 데이터 소스 UID를 사용합니다. 가져온 리소스는 스테이징된 동안 읽기 전용으로 유지됩니다. 가져온 정책 트리를 통해 알림을 보내려면 Grafana 관리형 경보 규칙을 해당 트리로 라우팅하세요.</p>
+<p>자동 동기화를 활성화하면 <strong>Import notification configuration</strong> 단계에 데이터 소스, 동기화 상태, 마지막 동기화 시도의 오류가 동기화가 스테이징한 리소스와 함께 하나의 카드에 표시됩니다. Grafana가 업데이트를 가져오거나 검증할 수 없으면 마지막으로 성공한 동기화의 설정을 유지합니다.</p>
+<p>자동 동기화가 활성화된 동안에는 다른 데이터 소스를 선택할 수 없습니다. 다른 데이터 소스에서 동기화하려면 자동 동기화를 비활성화하고, 스테이징된 설정을 승격하거나 되돌린 다음, 새 데이터 소스를 선택하세요.</p>
+<h3 id="stop-auto-sync-or-promote-the-configuration">자동 동기화 중지 또는 설정 승격하기<a class="anchor" href="#stop-auto-sync-or-promote-the-configuration" aria-label="이 절의 링크">#</a></h3>
+<p>자동 동기화가 설정된 동안에는 다른 알림 설정을 수동으로 가져올 수 없으며, 사용자 인터페이스는 동기화로 관리되는 설정의 <strong>Revert</strong>를 숨깁니다. 규칙은 계속 가져올 수 있습니다. <strong>Import notification configuration</strong> 단계에는 동기화된 설정과 동기화 상태가 표시됩니다. <strong>Continue</strong>를 클릭하여 규칙 가져오기로 이동하세요.</p>
+<p>동기화를 중지하려면 스테이징된 설정에서 <strong>Disable sync</strong>를 클릭하고 확인합니다. 동기화를 비활성화해도 스테이징된 설정은 삭제되지 않습니다. 그런 다음 <a href="#review-promote-or-revert-a-staged-configuration">검토하거나, 승격하거나, 되돌릴</a> 수 있습니다.</p>
+<p><a href="#promote-a-staged-configuration">동기화로 관리되는 설정을 승격</a>하면 해당 데이터 소스로부터의 동기화가 중지됩니다.</p>
+<p>스테이징된 설정에 <strong>Managed by operator</strong>가 표시되면 사용자 인터페이스를 통해 설정을 변경할 수 없습니다. Grafana Cloud에서 자동 동기화를 변경하거나 비활성화하려면 Support에 문의하세요.</p>
+<h2 id="import-with-the-api">API로 가져오기<a class="anchor" href="#import-with-the-api" aria-label="이 절의 링크">#</a></h2>
+<p>Alertmanager 가져오기 엔드포인트는 <a href="https://grafana.com/docs/mimir/latest/references/http-api/#alertmanager">Mimir Alertmanager HTTP API</a>와 호환되므로 <code>mimirtool</code>이나 일반 HTTP 요청을 사용할 수 있습니다.</p>
+<p>이 엔드포인트에서 가져오기는 식별자로 지정되며, 식별자는 <code>X-Grafana-Alerting-Config-Identifier</code> 헤더로 설정하고 기본값은 <code>imported</code>입니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>메서드</th>
+<th>엔드포인트</th>
+<th>요약</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST</td>
+<td><code>/api/convert/api/v1/alerts</code></td>
+<td>Alertmanager 설정을 가져오고 선택적으로 같은 요청에서 승격합니다.</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/convert/api/v1/alerts</code></td>
+<td>스테이징된 설정을 조회합니다. 시크릿은 마스킹됩니다.</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/convert/api/v1/alerts</code></td>
+<td>스테이징된 설정을 삭제합니다. Grafana 설정은 영향을 받지 않습니다.</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/convert/api/v1/alerts/{Identifier}/promote</code></td>
+<td>스테이징된 설정을 Grafana 설정으로 승격합니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>POST</code> 엔드포인트는 YAML과 JSON을 받습니다. 미디어 유형을 지정하지 않으면 YAML로 간주합니다. 요청 본문은 Mimir Alertmanager 설정 API와 같은 형태입니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">template_files</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">default.tmpl</span><span class="p">:</span><span class="w"> </span><span class="s">'{{</span><span class="nv"> </span><span class="s">define</span><span class="nv"> </span><span class="s">"custom"</span><span class="nv"> </span><span class="s">}}Custom</span><span class="nv"> </span><span class="s">message{{</span><span class="nv"> </span><span class="s">end</span><span class="nv"> </span><span class="s">}}'</span>
+<span class="nt">alertmanager_config</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">  </span><span class="no">route:</span>
+<span class="w">    </span><span class="no">receiver: webhook</span>
+<span class="w">  </span><span class="no">receivers:</span>
+<span class="w">    </span><span class="no">- name: webhook</span>
+<span class="w">      </span><span class="no">webhook_configs:</span>
+<span class="w">        </span><span class="no">- url: 'https://example.com/webhook'</span>
+</code></pre></div>
+<h3 id="configuration-validation-errors">설정 유효성 검사 오류<a class="anchor" href="#configuration-validation-errors" aria-label="이 절의 링크">#</a></h3>
+<p>Grafana는 제출된 Alertmanager 설정을 스테이징하거나 승격하기 전에 유효성을 검사합니다. 유효성 검사는 엄격합니다.</p>
+<ul>
+<li>Grafana는 알 수 없는 필드가 포함된 설정에서 해당 필드를 무시하지 않고 설정을 거부합니다. 단일 오류 응답이 여러 개의 알 수 없는 필드를 보고할 수 있습니다.</li>
+<li>Grafana는 지원되지 않는 통합 유형을 거부합니다. 오류 응답은 <code>*_configs</code> 필드처럼 지원되지 않는 통합 설정 필드를 식별합니다.</li>
+<li>오류 응답은 문제가 되는 필드나 통합 유형을 식별하며, 사용할 수 있는 경우 YAML 줄 번호를 포함합니다.</li>
+</ul>
+<p>예를 들어 다음 설정에는 알 수 없는 이메일 필드와 지원되지 않는 통합 유형이 포함되어 있습니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">route</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">receiver</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">email</span>
+<span class="nt">receivers</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">email</span>
+<span class="w">    </span><span class="nt">email_configs</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">to</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">alerts@example.com</span>
+<span class="w">        </span><span class="nt">typo_field</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">value</span>
+<span class="w">    </span><span class="nt">foo_configs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{}]</span>
+</code></pre></div>
+<p>오류 메시지는 두 문제를 모두 보고합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>yaml: unmarshal errors:
+  line 7: field typo_field not found in type config.plain
+  line 8: field foo_configs not found in type config.plain
+</code></pre></div>
+<p>Alertmanager는 설정을 파싱하는 동안 의미 유효성 검사도 수행합니다. 따라서 알 수 없는 필드에 대한 오류보다 의미 유효성 검사 오류가 먼저 나타날 수 있습니다. 보고된 오류를 수정하고 설정을 다시 제출하여 남은 오류를 찾으세요.</p>
+<p>유효성 검사가 실패하면 Grafana는 제출된 설정을 스테이징하거나 승격하지 않습니다. 기존의 스테이징된 설정과 활성 설정은 변경되지 않습니다. 지원되는 필드와 통합 유형을 사용하는 유효한 설정은 이전과 같이 계속 가져옵니다.</p>
+<p>가져오기가 성공하면 병합 결과를 반환합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"success"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"stats"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"added_route"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mimir-prod"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"added_receivers"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"webhook"</span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"added_templates"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"default.tmpl"</span><span class="p">]</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="configure-auto-sync-and-read-its-status">자동 동기화를 설정하고 상태 읽기<a class="anchor" href="#configure-auto-sync-and-read-its-status" aria-label="이 절의 링크">#</a></h3>
+<p>자동 동기화는 전용 알림 설정 API를 사용합니다. <a href="#enable-auto-sync">자동 동기화 권한</a>이 있는 자격 증명을 사용하세요.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>이 API를 사용하기 전에 <code>alerting.syncExternalAlertmanager</code> 기능 토글을 활성화하세요. 사용 가능 여부와 재시작 요구 사항은 <a href="#auto-sync-an-alertmanager-configuration">Alertmanager 설정 자동 동기화하기</a>를 참고하세요.</p>
+</div>
+<p>이 설정은 <code>default</code>라는 조직별 리소스입니다. Grafana가 자동으로 만듭니다.</p>
+<p><code>GET /apis/notifications.alerting.grafana.app/v0alpha1/namespaces/{namespace}/configs/default</code>로 설정과 상태를 읽습니다.</p>
+<div class="language-sh highlight"><pre><span></span><code>curl<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer &lt;SERVICE_ACCOUNT_TOKEN&gt;"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s2">"&lt;GRAFANA_BASE_URL&gt;/apis/notifications.alerting.grafana.app/v0alpha1/namespaces/&lt;NAMESPACE&gt;/configs/default"</span>
+</code></pre></div>
+<p>이 예제에서 다음 자리 표시자를 바꾸세요.</p>
+<ul>
+<li><code>&lt;GRAFANA_BASE_URL&gt;</code>: Grafana 인스턴스의 기본 URL입니다.</li>
+<li><code>&lt;SERVICE_ACCOUNT_TOKEN&gt;</code>: 필요한 설정 권한이 있는 서비스 계정 토큰입니다.</li>
+<li><code>&lt;NAMESPACE&gt;</code>: Grafana 조직의 API 네임스페이스입니다.</li>
+<li><code>&lt;DATASOURCE_UID&gt;</code>: 동기화할 Mimir 또는 Cortex Alertmanager 데이터 소스의 UID입니다.</li>
+</ul>
+<p><code>PATCH /apis/notifications.alerting.grafana.app/v0alpha1/namespaces/{namespace}/configs/default</code>로 자동 동기화를 활성화합니다. JSON 패치로 <code>spec.externalAlertmanagerSync.datasourceUid</code>를 설정합니다.</p>
+<div class="language-sh highlight"><pre><span></span><code>curl<span class="w"> </span>-X<span class="w"> </span>PATCH<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer &lt;SERVICE_ACCOUNT_TOKEN&gt;"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json-patch+json"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s2">"&lt;GRAFANA_BASE_URL&gt;/apis/notifications.alerting.grafana.app/v0alpha1/namespaces/&lt;NAMESPACE&gt;/configs/default"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data<span class="w"> </span><span class="s1">'[{"op":"add","path":"/spec/externalAlertmanagerSync","value":{"datasourceUid":"&lt;DATASOURCE_UID&gt;"}}]'</span>
+</code></pre></div>
+<p>패치가 성공하면 설정이 저장되지만 첫 번째 동기화가 완료되었다는 의미는 아닙니다. 리소스를 다시 읽어 다음 상태 필드를 살펴보세요.</p>
+<ul>
+<li><code>status.externalAlertmanagerSync.datasourceUid</code>: 마지막 동기화 시도에 사용된 데이터 소스 UID입니다.</li>
+<li><code>status.externalAlertmanagerSync.origin</code>: 소스가 API를 통해 설정되었는지 또는 운영자가 관리하는지를 나타냅니다. Grafana Cloud에서 운영자가 관리하는 소스를 변경하거나 비활성화하려면 Support에 문의하세요.</li>
+<li><code>status.conditions</code>: <code>type</code>이 <code>ExternalAlertmanagerSynced</code>로 설정된 조건을 찾습니다. <code>status</code>는 동기화가 성공하면 <code>True</code>, 시도가 실패하면 <code>False</code>, 동기화가 설정되지 않은 경우 <code>Unknown</code>입니다. 자세한 내용은 <code>reason</code>과 <code>message</code>를 읽으세요. <code>MergeCommitted</code> 이유는 설정이 승격되었고 동기화가 중지되었음을 의미합니다.</li>
+</ul>
+<p>상태 업데이트는 비동기적이며 설정 변경보다 늦을 수 있습니다.</p>
+<p>API로 설정한 동기화를 비활성화하려면 같은 PATCH 엔드포인트로 설정을 지웁니다.</p>
+<div class="language-sh highlight"><pre><span></span><code>curl<span class="w"> </span>-X<span class="w"> </span>PATCH<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer &lt;SERVICE_ACCOUNT_TOKEN&gt;"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json-patch+json"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s2">"&lt;GRAFANA_BASE_URL&gt;/apis/notifications.alerting.grafana.app/v0alpha1/namespaces/&lt;NAMESPACE&gt;/configs/default"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data<span class="w"> </span><span class="s1">'[{"op":"add","path":"/spec/externalAlertmanagerSync","value":{}}]'</span>
+</code></pre></div>
+<p>설정을 지우면 이후의 동기화가 중지되지만 스테이징된 알림 리소스는 삭제되지 않습니다. 운영자가 관리하는 소스는 재정의하지 않습니다. 상태를 다시 읽어 동기화가 더 이상 설정되어 있지 않은지 확인하세요. <code>default</code> 설정 리소스를 삭제하거나 상태를 쓰지 마세요. Grafana가 수명 주기와 상태를 모두 관리합니다.</p>
+<h3 id="optional-headers">선택적 헤더<a class="anchor" href="#optional-headers" aria-label="이 절의 링크">#</a></h3>
+<p>더 세밀하게 가져오기를 제어하려면 다음 헤더를 사용하세요.</p>
+<h4 id="x-grafana-alerting-config-identifier"><code>X-Grafana-Alerting-Config-Identifier</code><a class="anchor" href="#x-grafana-alerting-config-identifier" aria-label="이 절의 링크">#</a></h4>
+<p>가져오기의 식별자이며, 가져오기가 만드는 알림 정책 트리의 이름이기도 합니다. 소문자 영숫자, <code>-</code>, <code>.</code>만 사용하는 최대 40자의 유효한 DNS 하위 도메인 이름이어야 합니다. 기본값은 <code>imported</code>입니다.</p>
+<h4 id="x-grafana-alerting-dry-run"><code>X-Grafana-Alerting-Dry-Run</code><a class="anchor" href="#x-grafana-alerting-dry-run" aria-label="이 절의 링크">#</a></h4>
+<p>아무것도 저장하지 않고 설정의 유효성을 검사하고 병합 결과를 보고하려면 <code>true</code>로 설정합니다. 가져오기 전에 이름 변경을 미리 보는 데 사용하세요.</p>
+<h4 id="x-grafana-alerting-promote"><code>X-Grafana-Alerting-Promote</code><a class="anchor" href="#x-grafana-alerting-promote" aria-label="이 절의 링크">#</a></h4>
+<p>설정을 스테이징하는 대신 같은 요청에서 승격하려면 <code>true</code>로 설정합니다. <code>X-Grafana-Alerting-Dry-Run</code>과 결합하면 승격이 실제 설정에 무엇을 병합하는지 미리 볼 수 있습니다.</p>
+<h4 id="x-grafana-alerting-config-force-replace"><code>X-Grafana-Alerting-Config-Force-Replace</code><a class="anchor" href="#x-grafana-alerting-config-force-replace" aria-label="이 절의 링크">#</a></h4>
+<p>식별자가 다른 기존 스테이징된 설정을 교체하려면 <code>true</code>로 설정합니다. 이 헤더가 없으면 두 번째 설정을 가져올 때 실패합니다.</p>
+<h3 id="mimirtool"><code>mimirtool</code><a class="anchor" href="#mimirtool" aria-label="이 절의 링크">#</a></h3>
+<p><code>mimirtool alertmanager load</code>를 사용하여 설정과 템플릿 파일을 가져옵니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nv">MIMIR_ADDRESS</span><span class="o">=</span>&lt;GRAFANA_BASE_URL&gt;/api/convert/<span class="w"> </span><span class="se">\</span>
+<span class="nv">MIMIR_AUTH_TOKEN</span><span class="o">=</span>&lt;SERVICE_ACCOUNT_TOKEN&gt;<span class="w"> </span><span class="se">\</span>
+<span class="nv">MIMIR_TENANT_ID</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
+mimirtool<span class="w"> </span>alertmanager<span class="w"> </span>load<span class="w"> </span>alertmanager.yaml<span class="w"> </span>default.tmpl<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--extra-headers<span class="w"> </span><span class="s2">"X-Grafana-Alerting-Config-Identifier=mimir-prod"</span>
+</code></pre></div>
+<p>다음 자리 표시자를 바꾸세요.</p>
+<ul>
+<li><code>&lt;GRAFANA_BASE_URL&gt;</code>: Grafana 인스턴스의 기본 URL입니다.</li>
+<li><code>&lt;SERVICE_ACCOUNT_TOKEN&gt;</code>: 알림 리소스를 가져올 권한이 있는 서비스 계정 토큰입니다.</li>
+</ul>
+<p>주소가 <code>&lt;GRAFANA_BASE_URL&gt;/api/convert/</code>를 가리키면 <code>mimirtool</code>은 Mimir 인스턴스가 아니라 Grafana와 통신하므로 <code>MIMIR_TENANT_ID</code>는 항상 <code>1</code>이어야 합니다.</p>
+<p><code>mimirtool alertmanager get</code>과 <code>mimirtool alertmanager delete</code>는 같은 방식으로 스테이징된 설정을 읽고 제거합니다.</p>
+<h3 id="promote-a-staged-configuration">스테이징된 설정 승격하기<a class="anchor" href="#promote-a-staged-configuration" aria-label="이 절의 링크">#</a></h3>
+<p>이미 스테이징된 설정을 승격하려면 식별자와 함께 승격 엔드포인트를 호출합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer &lt;SERVICE_ACCOUNT_TOKEN&gt;"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>&lt;GRAFANA_BASE_URL&gt;/api/convert/api/v1/alerts/mimir-prod/promote
+</code></pre></div>
+<p>승격한 뒤에는 스테이징된 설정이 더 이상 존재하지 않습니다. 해당 리소스는 Grafana 설정의 일부입니다. 일반 알림 API와 사용자 인터페이스를 통해 편집할 수 있습니다.</p>
+<h2 id="review-promote-or-revert-a-staged-configuration">스테이징된 설정 검토, 승격 또는 되돌리기<a class="anchor" href="#review-promote-or-revert-a-staged-configuration" aria-label="이 절의 링크">#</a></h2>
+<p>스테이징된 설정은 Grafana 경보 설정에서 관리합니다.</p>
+<ol>
+<li><strong>Alerting</strong> &gt; <strong>Settings</strong>로 이동합니다.</li>
+<li><strong>Import</strong> 탭을 클릭합니다.</li>
+</ol>
+<p><strong>Import notification configuration</strong> 단계의 <strong>Staged configuration</strong> 섹션에는 가져오기에 포함된 수신 지점, 알림 정책, 템플릿, 시간 간격, 억제 규칙이 나열되며, 승격하기 전에 살펴볼 수 있도록 각 리소스에 대한 링크가 제공됩니다.</p>
+<p>가져오기와 가져오기가 추가한 모든 것을 폐기하려면 <strong>Revert</strong>를 클릭합니다. Grafana 설정은 영향을 받지 않습니다. <a href="#auto-sync-an-alertmanager-configuration">자동 동기화</a>로 관리되는 설정의 경우 되돌리기 전에 자동 동기화를 비활성화하세요. 자동 동기화가 활성화된 동안 사용자 인터페이스는 <strong>Revert</strong>를 숨깁니다. API를 통해 스테이징된 설정을 삭제해도 자동 동기화는 비활성화되지 않습니다. 소스 설정이 변경되거나 Grafana가 재시작되면 Grafana가 설정을 다시 가져올 수 있습니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>되돌리면 가져온 알림 정책 트리가 삭제됩니다. 해당 트리로 라우팅하는 경보 규칙은 대상을 잃으며 그 경보는 기본 알림 정책의 루트로 대체됩니다. 되돌리기 전에 이러한 규칙이 다른 곳을 가리키도록 업데이트하세요.</p>
+</div>
+<h2 id="limitations">제한 사항<a class="anchor" href="#limitations" aria-label="이 절의 링크">#</a></h2>
+<p>Alertmanager 설정을 가져올 때 다음을 고려하세요.</p>
+<ul>
+<li><strong>Mimir 버전</strong>: Grafana는 Grafana Mimir 3.0.x까지의 알림 설정 가져오기를 지원합니다. 이후 Mimir 버전에서는 가져온 수신기가 지원하지 않는 통합과 필드를 사용할 수 있습니다.</li>
+<li><strong>Prometheus Alertmanager 버전</strong>: Grafana는 Prometheus Alertmanager v0.27까지의 알림 설정 가져오기를 지원합니다. 이후 버전에는 가져온 수신기가 지원하지 않는 통합과 필드가 추가되었습니다.</li>
+<li><strong>지원되지 않는 수신기 필드</strong>: 모든 <code>*_file</code> 및 <code>*_ref</code> 변형을 포함하여 다른 곳에서 값을 읽는 통합 필드는 Grafana에 해당하는 항목이 없습니다. Grafana는 이러한 필드가 포함된 설정을 거부하므로 아무것도 가져오지 않습니다. 대신 일치하는 필드에 값을 인라인으로 제공하고 <code>_file</code> 또는 <code>_ref</code> 변형을 제거하세요.</li>
+<li><strong>데이터 소스 지원</strong>: Grafana는 Mimir Alertmanager 데이터 소스에서 설정을 읽습니다. 업스트림 Prometheus Alertmanager는 설정 API를 노출하지 않으므로 해당 데이터 소스는 지원되지 않습니다. 대신 설정 YAML 파일을 가져오세요.</li>
+<li><strong>전역 설정</strong>: 가져오기를 승격한 뒤에는 <code>global</code> 섹션이 더 이상 자체 섹션으로 존재하지 않습니다. Grafana가 그 값을 해당 값에 의존하는 각 통합 설정으로 해석했으므로, 승격된 수신 지점에는 <code>global</code>에 대한 참조가 아니라 해석된 값이 들어 있습니다.</li>
+<li><strong>정책 트리 이름</strong>: 가져오기 식별자이기도 한 가져온 정책 트리의 이름은 소문자 영숫자, <code>-</code>, <code>.</code>만 사용하는 최대 40자의 유효한 DNS 하위 도메인 이름이어야 합니다.</li>
+<li><strong>한 번에 하나의 스테이징된 설정</strong>: Grafana는 조직당 하나의 스테이징된 설정을 저장합니다. 다른 설정을 스테이징하기 전에 기존 설정을 승격하거나 되돌리세요. 가져오는 동안 기존 설정을 명시적으로 교체할 수도 있습니다.</li>
+<li><strong>가져오기 간의 템플릿 이름 충돌</strong>: Grafana는 충돌하는 템플릿 파일의 이름을 변경하지만 해당 파일 안에 정의된 템플릿은 하나의 네임스페이스를 공유합니다. 이전 가져오기가 <code>X</code>를 렌더링하는 <code>default.email</code>이라는 템플릿을 정의하고, 새 가져오기가 다른 이름의 파일에서 <code>Y</code>를 렌더링하는 <code>default.email</code>을 다시 정의한다고 가정해 보겠습니다. 어떤 정의가 우선하는지는 결정적이지 않으며 해당 템플릿을 사용하는 모든 수신 지점이 우선한 정의를 사용합니다. 그 결과 이전 가져오기의 수신 지점이 잘못된 내용을 보내기 시작할 수 있습니다. 두 번째 설정을 가져오기 전에 파일 이름뿐만 아니라 정의한 템플릿의 이름도 확인하세요.</li>
+<li><strong>사용 중단된 프로비저닝 API</strong>: 스테이징된 설정은 사용 중단된 프로비저닝 API에 표시되지 않으며, 이 API는 해당 설정의 수신 지점, 템플릿, 시간 간격을 반환하지 않습니다. 대신 Grafana 경보 알림 API(<code>notifications.alerting.grafana.app</code>)를 사용하세요.</li>
+<li><strong>억제 규칙</strong>: 가져온 억제 규칙은 API를 통해서만 지원됩니다. 이를 만들거나 편집하는 사용자 인터페이스는 없습니다. 자세한 내용은 <a href="inhibition-rules.html">억제 규칙 설정하기</a>를 참고하세요.</li>
+</ul>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<p>알림 설정을 가져온 뒤에는 다음을 수행하세요.</p>
+<ul>
+<li><a href="../alerting-rules/alerting-migration.html">데이터 소스 관리형 경보 규칙을 가져오고</a> 가져온 정책 트리를 통해 라우팅합니다.</li>
+<li>가져온 <a href="manage-contact-points/index.html">수신 지점</a>, <a href="create-notification-policy.html">알림 정책</a>, <a href="template-notifications/index.html">템플릿</a>, <a href="mute-timings.html">시간 간격</a>을 검토합니다.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://grafana.com/docs/grafana/latest/alerting/configure-notifications/import-alertmanager-configuration/" rel="noopener">https://grafana.com/docs/grafana/latest/alerting/configure-notifications/import-alertmanager-configuration/</a><br>라이선스: AGPL-3.0 (<a href="../../../grafana/LICENSE.txt">전문</a>, <a href="../../../grafana/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#before-you-begin">시작하기 전에</a><a class="h2" href="#how-it-works">작동 방식</a><a class="h3" href="#what-gets-imported">가져오는 항목</a><a class="h3" href="#routing">라우팅</a><a class="h3" href="#name-conflicts">이름 충돌</a><a class="h3" href="#staged-resources-are-read-only">스테이징된 리소스는 읽기 전용</a><a class="h3" href="#one-import-at-a-time">한 번에 하나의 가져오기</a><a class="h2" href="#import-with-the-grafana-alerting-user-interface">Grafana 경보 사용자 인터페이스로 가져오기</a><a class="h2" href="#auto-sync-an-alertmanager-configuration">Alertmanager 설정 자동 동기화하기</a><a class="h3" href="#enable-auto-sync">자동 동기화 활성화하기</a><a class="h3" href="#stop-auto-sync-or-promote-the-configuration">자동 동기화 중지 또는 설정 승격하기</a><a class="h2" href="#import-with-the-api">API로 가져오기</a><a class="h3" href="#configuration-validation-errors">설정 유효성 검사 오류</a><a class="h3" href="#configure-auto-sync-and-read-its-status">자동 동기화를 설정하고 상태 읽기</a><a class="h3" href="#optional-headers">선택적 헤더</a><a class="h3" href="#mimirtool">mimirtool</a><a class="h3" href="#promote-a-staged-configuration">스테이징된 설정 승격하기</a><a class="h2" href="#review-promote-or-revert-a-staged-configuration">스테이징된 설정 검토, 승격 또는 되돌리기</a><a class="h2" href="#limitations">제한 사항</a><a class="h2" href="#next-steps">다음 단계</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

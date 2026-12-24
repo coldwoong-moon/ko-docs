@@ -6,7 +6,7 @@
 
 각 [셀프 호스팅 Agent Server 배포](deploy-to-self-hosted-overview.md)는 Kubernetes `ServiceAccount`와 Secrets Store CSI `SecretProviderClass`를 정의할 수 있습니다. 이러한 리소스는 배포에 자체 클라우드 ID를 부여하고 클라우드 시크릿을 파일로 마운트합니다. 오퍼레이터가 배포의 네임스페이스에 리소스를 만듭니다.
 
-이 기능에는 번들 오퍼레이터가 포함된 전체 셀프 호스팅 LangSmith 설치가 필요합니다. LangSmith Cloud, 독립형 Agent Server, 원격 리스너의 배포에서는 사용할 수 없습니다. BYOC는 [배포별 ID와 SecretProviderClass 추가하기](https://docs.langchain.com/langsmith/byoc-namespaces-identities#add-per-deployment-identities-and-secretproviderclasses)를 참고하세요.
+이 기능에는 번들 오퍼레이터가 포함된 전체 셀프 호스팅 LangSmith 설치가 필요합니다. LangSmith Cloud, 독립형 Agent Server, 원격 리스너의 배포에서는 사용할 수 없습니다. BYOC는 [배포별 ID와 SecretProviderClass 추가하기](byoc-namespaces-identities.md#add-per-deployment-identities-and-secretproviderclasses)를 참고하세요.
 
 !!! note
 

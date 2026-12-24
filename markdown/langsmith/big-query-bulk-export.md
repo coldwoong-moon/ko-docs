@@ -80,7 +80,7 @@ gcloud storage hmac create \
 
 LangSmith에서 GCS 버킷을 가리키는 대상을 만듭니다. GCS S3 호환 API를 사용하려면 `endpoint_url`을 `https://storage.googleapis.com`으로 설정하세요.
 
-[LangSmith API 키](create-account-api-key.md)와 [워크스페이스 ID](https://docs.langchain.com/langsmith/set-up-hierarchy#set-up-a-workspace)가 필요합니다.
+[LangSmith API 키](create-account-api-key.md)와 [워크스페이스 ID](set-up-hierarchy.md#set-up-a-workspace)가 필요합니다.
 
 ```bash
 curl --request POST \

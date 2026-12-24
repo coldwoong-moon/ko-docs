@@ -4,7 +4,7 @@
 
 Agent Server, LangGraph CLI, Studio, SDK, RemoteGraph, 컨트롤 플레인, 데이터 플레인 구성 요소를 개괄합니다.
 
-[LangSmith Agent Server](agent-server.md)와 그 호스팅 인프라에는 다음 구성 요소가 포함됩니다. 이 도구와 서비스는 [Cloud](https://docs.langchain.com/langsmith/cloud)에서든 자체 [셀프 호스팅](self-hosted.md) 인프라에서든 그래프(에이전트 애플리케이션 포함)를 만들고, 배포하고, 관리하는 완전한 솔루션을 함께 제공합니다.
+[LangSmith Agent Server](agent-server.md)와 그 호스팅 인프라에는 다음 구성 요소가 포함됩니다. 이 도구와 서비스는 [Cloud](cloud.md)에서든 자체 [셀프 호스팅](self-hosted.md) 인프라에서든 그래프(에이전트 애플리케이션 포함)를 만들고, 배포하고, 관리하는 완전한 솔루션을 함께 제공합니다.
 
 ```mermaid
 flowchart

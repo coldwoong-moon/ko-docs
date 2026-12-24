@@ -97,7 +97,7 @@ LangSmith는 요구 사항에 따라 여러 컴퓨팅 옵션을 지원합니다.
 
 - IaC([Terraform](https://www.terraform.io/) / [Deployment Manager](https://cloud.google.com/deployment-manager))로 배포를 자동화합니다.
 - 구성과 민감한 데이터에 [Secret Manager](https://cloud.google.com/secret-manager)를 사용합니다.
-- LangSmith 인스턴스가 [텔레메트리 데이터를 내보내도록](https://docs.langchain.com/langsmith/export-backend) 구성하고 [Cloud Logging](https://cloud.google.com/logging)으로 지속적으로 모니터링합니다.
+- LangSmith 인스턴스가 [텔레메트리 데이터를 내보내도록](export-backend.md) 구성하고 [Cloud Logging](https://cloud.google.com/logging)으로 지속적으로 모니터링합니다.
 - [Agent Server](agent-server.md)를 관리하는 권장 방법은 Agent Server 이미지를 빌드해 [Artifact Registry](https://cloud.google.com/artifact-registry)에 푸시하는 CI 프로세스를 만드는 것입니다. PR이 병합되어 스테이징이나 프로덕션에 새 리비전을 배포하기 전에 풀 리퀘스트용 테스트 배포를 만드세요.
 
 ### 보안

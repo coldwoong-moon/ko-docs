@@ -25,7 +25,7 @@ Agent Server는 또한 출력을 클라이언트로 [스트리밍](streaming.md)
 !!! tip
 
     **API 레퍼런스**<br></br>
-    어시스턴트, 스레드, 실행, cron, 저장소, A2A, MCP, 시스템 작업의 엔드포인트와 데이터 모델은 [Agent Server API 레퍼런스](https://docs.langchain.com/langsmith/server-api-ref)를 참고하세요.
+    어시스턴트, 스레드, 실행, cron, 저장소, A2A, MCP, 시스템 작업의 엔드포인트와 데이터 모델은 [Agent Server API 레퍼런스](server-api-ref.md)를 참고하세요.
 
 ## 애플리케이션 구조
 
@@ -43,7 +43,7 @@ Agent Server로 그래프를 배포하면 [어시스턴트](assistants.md)의 "�
 
 그래프는 보통 [에이전트](https://docs.langchain.com/oss/python/langgraph/workflows-agents)를 구현하지만 꼭 그래야 하는 것은 아닙니다. 예를 들어 그래프는 애플리케이션 제어 흐름에 영향을 줄 수 없고 주고받는 대화만 지원하는 간단한 챗봇을 구현할 수도 있습니다. 실제로 애플리케이션이 복잡해질수록 그래프는 함께 동작하는 [여러 에이전트](https://docs.langchain.com/oss/python/langchain/multi-agent)를 사용하는 더 복잡한 흐름을 구현하는 경우가 많습니다.
 
-그래프를 반드시 LangGraph로 작성할 필요는 없습니다. 다른 프레임워크로 만든 에이전트를 배포하려면 LangGraph Functional API나 `deployments-wrap-sdk` 패키지로 감싸세요. 예제는 [Google ADK 에이전트 배포하기](https://docs.langchain.com/langsmith/deploy-google-adk)와, Strands, Claude Agent SDK, CrewAI, AutoGen을 다루는 [다른 프레임워크 배포하기](https://docs.langchain.com/langsmith/deploy-other-frameworks)를 참고하세요.
+그래프를 반드시 LangGraph로 작성할 필요는 없습니다. 다른 프레임워크로 만든 에이전트를 배포하려면 LangGraph Functional API나 `deployments-wrap-sdk` 패키지로 감싸세요. 예제는 [Google ADK 에이전트 배포하기](deploy-google-adk.md)와, Strands, Claude Agent SDK, CrewAI, AutoGen을 다루는 [다른 프레임워크 배포하기](deploy-other-frameworks.md)를 참고하세요.
 
 #### 그래프 불러오기와 컴파일
 
@@ -66,7 +66,7 @@ Agent Server는 세 가지 유형의 데이터를 유지하며, 모두 기본적
 - **체크포인트(단기 메모리)**: 각 단계에서 기록되는 그래프 실행 상태의 스냅샷입니다. 체크포인트는 실행에 내구성을 부여합니다. 워커가 중단되면 처음부터가 아니라 마지막 체크포인트부터 실행을 재개할 수 있습니다. 내구성 모드는 체크포인트 빈도를 제어합니다. `async`(기본값)는 각 단계 뒤에 기록하고, `exit`는 최종 상태만 저장합니다. LangSmith는 기본적으로 이를 PostgreSQL에 저장하지만 [MongoDB](https://www.mongodb.com/)나 사용자 지정 구현으로 바꿀 수 있습니다. 자세한 내용은 [체크포인터 백엔드 설정하기](configure-checkpointer.md)를 참고하세요.
 - **저장소(장기 메모리)**: 스레드 사이에 유지되는 메모리로, 에이전트가 별개의 대화 사이에서 정보를 유지할 수 있게 합니다. 기본적으로 PostgreSQL에 저장되지만 사용자 지정 구현으로 대체할 수 있습니다. 자세한 내용은 [사용자 지정 저장소 추가하기](custom-store.md)를 참고하세요.
 
-[LangSmith Cloud](cloud-platform-features.md#database-provisioning)와 [셀프 호스팅 컨트롤 플레인](deploy-with-control-plane.md)에서는 컨트롤 플레인이 각 Agent Server의 PostgreSQL 데이터베이스를 만듭니다. 셀프 호스팅 구성에서는 대신 [자체 PostgreSQL 인스턴스를 사용](https://docs.langchain.com/langsmith/self-hosted-platform-features#custom-postgresql)할 수 있습니다. [하이브리드](https://docs.langchain.com/langsmith/hybrid) 구성에 있는 것을 포함해 [독립 실행형 Agent Server](deploy-standalone-server.md)에는 컨트롤 플레인이 없으므로, 데이터베이스를 직접 제공하고 연결 문자열을 `DATABASE_URI`로 전달합니다.
+[LangSmith Cloud](cloud-platform-features.md#database-provisioning)와 [셀프 호스팅 컨트롤 플레인](deploy-with-control-plane.md)에서는 컨트롤 플레인이 각 Agent Server의 PostgreSQL 데이터베이스를 만듭니다. 셀프 호스팅 구성에서는 대신 [자체 PostgreSQL 인스턴스를 사용](https://docs.langchain.com/langsmith/self-hosted-platform-features#custom-postgresql)할 수 있습니다. [하이브리드](hybrid.md) 구성에 있는 것을 포함해 [독립 실행형 Agent Server](deploy-standalone-server.md)에는 컨트롤 플레인이 없으므로, 데이터베이스를 직접 제공하고 연결 문자열을 `DATABASE_URI`로 전달합니다.
 
 오래된 스레드, 체크포인트, 저장소 항목을 만료시키려면 [TTL을 추가](configure-ttl.md)하세요. 정확한 키가 아니라 의미로 저장소를 검색하려면 [시맨틱 검색을 추가](semantic-search.md)하세요.
 

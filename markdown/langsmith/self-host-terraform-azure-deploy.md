@@ -78,7 +78,7 @@ brew install Azure/kubelogin/kubelogin
 kubelogin --version
 ```
 
-`aks_private_cluster_enabled = true`이면 API 서버의 프라이빗 엔드포인트로 가는 네트워크 경로가 있고 DNS가 프라이빗 영역을 확인할 수 있는 호스트(클러스터 VNet이나 피어링된 네트워크의 점프 호스트 등)에서 Terraform과 `make` 타깃을 실행하세요. `keyvault_private_endpoint_enabled = true`이면 `make apply`, `make seed-secrets`, `make k8s-secrets`에 볼트의 프라이빗 엔드포인트를 확인할 수 있는 호스트가 필요합니다. [Key Vault 변수](https://docs.langchain.com/langsmith/self-host-terraform-azure-variables#key-vault)를 참고하세요.
+`aks_private_cluster_enabled = true`이면 API 서버의 프라이빗 엔드포인트로 가는 네트워크 경로가 있고 DNS가 프라이빗 영역을 확인할 수 있는 호스트(클러스터 VNet이나 피어링된 네트워크의 점프 호스트 등)에서 Terraform과 `make` 타깃을 실행하세요. `keyvault_private_endpoint_enabled = true`이면 `make apply`, `make seed-secrets`, `make k8s-secrets`에 볼트의 프라이빗 엔드포인트를 확인할 수 있는 호스트가 필요합니다. [Key Vault 변수](self-host-terraform-azure-variables.md#key-vault)를 참고하세요.
 
 ### 필요한 Azure RBAC
 
@@ -228,9 +228,9 @@ sizing_profile = "production"   # minimum | dev | production | production-large
 
 !!! warning
 
-    클러스터 내 ClickHouse는 복제나 백업이 없는 단일 파드로 실행되며 개발/POC 전용입니다. 프로덕션에서는 [LangChain Managed ClickHouse](https://docs.langchain.com/langsmith/langsmith-managed-clickhouse)를 사용하세요.
+    클러스터 내 ClickHouse는 복제나 백업이 없는 단일 파드로 실행되며 개발/POC 전용입니다. 프로덕션에서는 [LangChain Managed ClickHouse](langsmith-managed-clickhouse.md)를 사용하세요.
 
-모든 변수는 [Azure 변수 레퍼런스](https://docs.langchain.com/langsmith/self-host-terraform-azure-variables)를 참고하세요.
+모든 변수는 [Azure 변수 레퍼런스](self-host-terraform-azure-variables.md)를 참고하세요.
 
 ### 시크릿 부트스트랩하기
 
@@ -632,7 +632,7 @@ make deploy
 
 ### LLM Gateway
 
-`enable_llm_gateway = true`는 하나의 LangSmith API 키로 조직이 구성한 여러 제공자의 모델을 호출할 수 있게 하는 [LLM Gateway](https://docs.langchain.com/langsmith/llm-gateway)를 배포합니다. LLM Gateway는 베타이며 차트 0.17이 필요합니다.
+`enable_llm_gateway = true`는 하나의 LangSmith API 키로 조직이 구성한 여러 제공자의 모델을 호출할 수 있게 하는 [LLM Gateway](llm-gateway.md)를 배포합니다. LLM Gateway는 베타이며 차트 0.17이 필요합니다.
 
 ```hcl
 # infra/terraform.tfvars
@@ -652,7 +652,7 @@ make deploy
 | OpenAI Chat Completions와 Responses | `https://<hostname>/gateway/v1` |
 | Anthropic Messages | `https://<hostname>/gateway` |
 
-이 플래그는 설치의 모든 조직에서 게이트웨이를 켜므로 별도의 활성화 단계가 없습니다. 배포 후 제공자 키를 추가하고 접근을 부여하세요. 자세한 내용은 [LLM Gateway 설정하기](https://docs.langchain.com/langsmith/llm-gateway-admin-setup)를 참고하세요.
+이 플래그는 설치의 모든 조직에서 게이트웨이를 켜므로 별도의 활성화 단계가 없습니다. 배포 후 제공자 키를 추가하고 접근을 부여하세요. 자세한 내용은 [LLM Gateway 설정하기](llm-gateway-admin-setup.md)를 참고하세요.
 
 - **Workload Identity**: Terraform은 플래그 설정 여부와 관계없이 `<release>-agent-gateway`와 `<release>-presidio-analyzer` ServiceAccount를 페더레이션하므로, `v0.17.*` 태그로 적용한 클러스터에는 `make apply`가 필요 없습니다. 이전 태그로 마지막으로 적용한 클러스터에서는 먼저 `make apply`를 한 번 실행하세요.
 - **타임아웃**: 모델 호출은 최대 900초 동안 실행될 수 있습니다. `ingress_controller`가 `nginx` 또는 `agic`이면 `make deploy`가 `/gateway/`에 900초 타임아웃의 자체 Ingress를 제공하고 `make uninstall`이 이를 제거합니다. Istio는 기본적으로 요청 타임아웃을 설정하지 않습니다. `envoy-gateway` 또는 `none`이면 `make init-values`가 경고를 출력하며, 해당 컨트롤러의 타임아웃을 직접 늘려야 합니다.
@@ -784,7 +784,7 @@ kubectl -n langsmith create secret generic <secret-name> --from-file=ca.crt=ca-b
 
 ## 다음 단계
 
-- [Azure 변수](https://docs.langchain.com/langsmith/self-host-terraform-azure-variables)와 [빠른 참조](self-host-terraform-azure-quick-reference.md)를 참고하세요.
+- [Azure 변수](self-host-terraform-azure-variables.md)와 [빠른 참조](self-host-terraform-azure-quick-reference.md)를 참고하세요.
 - 모듈 구조, 트래픽 흐름, Workload Identity는 [Azure 아키텍처](self-host-terraform-azure-architecture.md)를 검토하세요.
-- 문제가 생기면 [Azure 문제 해결 안내](https://docs.langchain.com/langsmith/self-host-terraform-azure-troubleshooting)를 확인하세요.
+- 문제가 생기면 [Azure 문제 해결 안내](self-host-terraform-azure-troubleshooting.md)를 확인하세요.
 - [Agent Server 호스팅](enable-self-hosted-agent-server.md)으로 UI에서 에이전트 배포를 활성화하세요.

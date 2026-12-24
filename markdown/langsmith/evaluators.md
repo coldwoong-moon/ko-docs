@@ -10,7 +10,7 @@ LangSmith의 [평가자](evaluation-concepts.md#evaluators)는 [워크스페이�
 
 !!! tip
 
-    평가자 점수는 [LangSmith Engine](https://docs.langchain.com/langsmith/engine)에 우선순위가 높은 신호입니다. Engine은 분석할 대상을 고를 때 점수가 낮은 트레이스를 가져오므로, 환경에 평가자를 연결하면 Engine이 그곳에서 찾는 문제가 더 정확해집니다.
+    평가자 점수는 [LangSmith Engine](engine.md)에 우선순위가 높은 신호입니다. Engine은 분석할 대상을 고를 때 점수가 낮은 트레이스를 가져오므로, 환경에 평가자를 연결하면 Engine이 그곳에서 찾는 문제가 더 정확해집니다.
 
 ## 평가자 보기
 
@@ -214,9 +214,9 @@ Voice 템플릿은 음성과 오디오 상호작용의 품질을 평가합니다
 
 온라인 평가자가 트레이스를 채점하면 트레이스에 피드백을 붙입니다. 이때 평가자의 보존 설정에 따라 트레이스가 [확장 보존](usage-and-billing.md#data-retention-auto-upgrades)으로 자동 업그레이드될 수 있습니다. [에이전트 환경](agent-environments.md)에 온라인 평가자를 설정할 때 이 업그레이드를 사용하지 않도록 선택해 채점된 트레이스를 기본 보존에 머물게 할 수 있습니다.
 
-[조직이나 워크스페이스에서 확장 보존이 비활성화되어](https://docs.langchain.com/langsmith/data-purging-compliance#disable-extended-trace-retention) 있으면 평가는 여전히 실행되지만 트레이스 보존은 연장되지 않습니다. 이 제한은 평가자 기본 설정을 바꾸지 않고 저장된 확장 환경 기본값보다 우선합니다.
+[조직이나 워크스페이스에서 확장 보존이 비활성화되어](data-purging-compliance.md#disable-extended-trace-retention) 있으면 평가는 여전히 실행되지만 트레이스 보존은 연장되지 않습니다. 이 제한은 평가자 기본 설정을 바꾸지 않고 저장된 확장 환경 기본값보다 우선합니다.
 
-그 밖의 경우 이 제어는 환경의 [기본 보존](https://docs.langchain.com/langsmith/billing#change-default-retention-for-an-environment)이 [기본 등급](usage-and-billing.md#retention-periods)일 때만 사용할 수 있습니다. 환경의 기본값이 확장 보존이면([환경 또는 워크스페이스 수준에서 설정](https://docs.langchain.com/langsmith/data-purging-compliance#data-retention)) 평가자가 채점한 트레이스는 그 기본값을 따르며 이 옵션은 잠깁니다.
+그 밖의 경우 이 제어는 환경의 [기본 보존](https://docs.langchain.com/langsmith/billing#change-default-retention-for-an-environment)이 [기본 등급](usage-and-billing.md#retention-periods)일 때만 사용할 수 있습니다. 환경의 기본값이 확장 보존이면([환경 또는 워크스페이스 수준에서 설정](data-purging-compliance.md#data-retention)) 평가자가 채점한 트레이스는 그 기본값을 따르며 이 옵션은 잠깁니다.
 
 채점된 트레이스의 보존을 연장하지 않으려면 다음과 같이 합니다.
 

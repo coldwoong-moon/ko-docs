@@ -96,7 +96,7 @@ platformBackend:
 
 시작하기 전에 다음이 필요합니다.
 
-- [SCIM bearer 토큰](https://docs.langchain.com/langsmith/user-management#step-3-generate-scim-bearer-token). SCIM API에는 [PKCE](#migrate-from-pkce-to-client-secret)가 아니라 클라이언트 시크릿을 사용하는 OAuth가 필요합니다. ID 제공자에서 SCIM을 연결할 필요는 없습니다.
+- [SCIM bearer 토큰](user-management.md#step-3-generate-scim-bearer-token). SCIM API에는 [PKCE](#migrate-from-pkce-to-client-secret)가 아니라 클라이언트 시크릿을 사용하는 OAuth가 필요합니다. ID 제공자에서 SCIM을 연결할 필요는 없습니다.
 - 새 ID 제공자의 각 구성원 `sub`. 새 발급자에 [`ISSUER_SUB_CLAIM_OVERRIDES`](#override-sub-claim)가 적용된다면 대신 그 클레임을 사용하세요. 예를 들어 Microsoft Entra ID는 기본적으로 `oid`를 사용합니다.
 
 구성원은 여전히 조직에 속해 있어야 합니다. 전환한 뒤, 구성원이 새 ID 제공자로 로그인하기 전에 업데이트하세요. 업데이트하고 나면 구성원은 더 이상 이전 ID 제공자로 로그인할 수 없습니다. 새 ID 제공자가 구성원의 이메일도 변경한다면, 업데이트 전에 로그인할 경우 별도의 계정이 만들어지며 업데이트로는 이를 바로잡을 수 없습니다.
@@ -263,7 +263,7 @@ PKCE 없이 [OAuth2.0과 OIDC](https://developers.google.com/identity/openid-con
 
 * IdP 시작 SSO
 * SP 시작 SSO
-* Just-In-Time 프로비저닝([SSO 조직에서 사용자 접근 관리하기](https://docs.langchain.com/langsmith/jit-invite-sso) 참고)
+* Just-In-Time 프로비저닝([SSO 조직에서 사용자 접근 관리하기](jit-invite-sso.md) 참고)
 
 #### 구성 단계
 
@@ -274,7 +274,7 @@ PKCE 없이 [OAuth2.0과 OIDC](https://developers.google.com/identity/openid-con
 
 !!! info
 
-    SCIM 설정에 대한 자세한 내용은 [조직의 SCIM 설정하기](https://docs.langchain.com/langsmith/user-management#set-up-scim-for-your-organization)를 참고하세요.
+    SCIM 설정에 대한 자세한 내용은 [조직의 SCIM 설정하기](user-management.md#set-up-scim-for-your-organization)를 참고하세요.
 
 !!! note
 
@@ -291,7 +291,7 @@ PKCE 없이 [OAuth2.0과 OIDC](https://developers.google.com/identity/openid-con
     * 설치가 하위 도메인이나 경로 접두사로 구성되어 있으면 URL에 포함하세요. 예: `langsmith.yourdomain.com/prefix/api/v1`.
 
 1. `AuthHost`는 비워 둡니다.
-1. (선택 사항, [SCIM](https://docs.langchain.com/langsmith/user-management#set-up-scim-for-your-organization)도 사용할 계획인 경우) `LangSmithUrl`을 입력합니다. 위의 `<langsmith_url>` 부분입니다. 예: `langsmith.yourdomain.com`.
+1. (선택 사항, [SCIM](user-management.md#set-up-scim-for-your-organization)도 사용할 계획인 경우) `LangSmithUrl`을 입력합니다. 위의 `<langsmith_url>` 부분입니다. 예: `langsmith.yourdomain.com`.
 1. Application Visibility에서 확인란을 선택하지 않은 상태로 둡니다.
 1. Next를 선택합니다.
 1. `OpenID Connect`를 선택합니다.
@@ -319,7 +319,7 @@ config:
 
 !!! info
 
-    SCIM 설정에 대한 자세한 내용은 [조직의 SCIM 설정하기](https://docs.langchain.com/langsmith/user-management#set-up-scim-for-your-organization)를 참고하세요.
+    SCIM 설정에 대한 자세한 내용은 [조직의 SCIM 설정하기](user-management.md#set-up-scim-for-your-organization)를 참고하세요.
 
 **사용자 지정 앱 통합 사용**
 
@@ -419,13 +419,13 @@ ISSUER_SUB_CLAIM_OVERRIDES='{"https://login.microsoftonline.com/": "oid", "https
 
     셀프 호스팅의 SSO 그룹 동기화에는 LangSmith 차트 버전 **0.15.0-rc.3**(애플리케이션 버전 **0.15.2rc1**) 이상이 필요합니다.
 
-[SSO 그룹 동기화](https://docs.langchain.com/langsmith/user-management#sso-groups-sync-alternative)를 사용하면 LangSmith가 [SCIM](https://docs.langchain.com/langsmith/user-management#set-up-scim-for-your-organization)보다 간단한 대안으로 OIDC 토큰의 그룹 멤버십 클레임에서 조직과 워크스페이스 역할을 할당할 수 있습니다. 셀프 호스팅에서는 LangSmith가 그룹을 읽을 수 있도록 먼저 IdP가 OIDC ID 토큰에 그룹을 포함하게 구성해야 합니다. 토큰의 그룹으로 [동기화된 사용자 그룹](https://docs.langchain.com/langsmith/user-groups#sync-user-group-members-from-your-identity-provider)의 멤버십을 설정할 수도 있습니다.
+[SSO 그룹 동기화](user-management.md#sso-groups-sync-alternative)를 사용하면 LangSmith가 [SCIM](user-management.md#set-up-scim-for-your-organization)보다 간단한 대안으로 OIDC 토큰의 그룹 멤버십 클레임에서 조직과 워크스페이스 역할을 할당할 수 있습니다. 셀프 호스팅에서는 LangSmith가 그룹을 읽을 수 있도록 먼저 IdP가 OIDC ID 토큰에 그룹을 포함하게 구성해야 합니다. 토큰의 그룹으로 [동기화된 사용자 그룹](user-groups.md#sync-user-group-members-from-your-identity-provider)의 멤버십을 설정할 수도 있습니다.
 
 **IdP 측 구성(제공자마다 다름):**
 
 1. IdP 애플리케이션이 OIDC ID 토큰에 그룹 멤버십 클레임을 내보내도록 구성합니다. 원본 어트리뷰트와 결과 클레임 이름은 IdP마다 다릅니다. 흔한 예로 `groups`, `roles`, 사용자 지정 클레임 이름이 있습니다. LangSmith는 원본 어트리뷰트를 규정하지 않습니다.
 1. IdP에 따라 클레임을 받으려면 `oauthScopes`에 추가 스코프(보통 `groups`)를 추가해야 할 수 있습니다. 필요한 스코프와 토큰에 그룹 멤버십을 포함하는 데 필요한 추가 구성은 IdP 문서를 확인하세요.
-1. 그룹 이름은 [SCIM 이름 지정 규칙](https://docs.langchain.com/langsmith/user-management#group-naming-convention)을 따라야 합니다(예: `LS:Organization Admin`, `LS:Organization User:prod:Editor`). 구분자는 [`scim_group_name_separator`](https://docs.langchain.com/langsmith/user-management#configure-custom-separator)를 통해 SCIM과 공유됩니다.
+1. 그룹 이름은 [SCIM 이름 지정 규칙](user-management.md#group-naming-convention)을 따라야 합니다(예: `LS:Organization Admin`, `LS:Organization User:prod:Editor`). 구분자는 [`scim_group_name_separator`](user-management.md#configure-custom-separator)를 통해 SCIM과 공유됩니다.
 
 **Helm 구성:**
 
@@ -520,7 +520,7 @@ config:
 
 #### SSO 그룹 동기화용 Microsoft Entra ID 그룹 만들기
 
-SSO 그룹 동기화로 역할을 할당하려면 [그룹 이름 지정 규칙](https://docs.langchain.com/langsmith/user-management#group-naming-convention)을 따르세요. 예를 들어 `LS:Organization Admins`나 `LS:Organization User:Production:Editor`를 사용합니다. LangSmith는 그룹 이름의 역할과 워크스페이스 이름을 대소문자 구분 없이 대조합니다. 이는 IdP 그룹 이름을 대소문자까지 구분해 대조하는 LangSmith 사용자 그룹의 멤버십 동기화와 다릅니다.
+SSO 그룹 동기화로 역할을 할당하려면 [그룹 이름 지정 규칙](user-management.md#group-naming-convention)을 따르세요. 예를 들어 `LS:Organization Admins`나 `LS:Organization User:Production:Editor`를 사용합니다. LangSmith는 그룹 이름의 역할과 워크스페이스 이름을 대소문자 구분 없이 대조합니다. 이는 IdP 그룹 이름을 대소문자까지 구분해 대조하는 LangSmith 사용자 그룹의 멤버십 동기화와 다릅니다.
 
 Microsoft Entra ID에서 그룹을 만들려면 다음과 같이 하세요.
 

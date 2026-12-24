@@ -103,7 +103,7 @@ TraceQL을 사용하여 같은 데이터를 프로그래밍 방식으로 쿼리�
 
 ## 문제 해결
 
-Service Graph에 데이터가 표시되지 않거나, 테이블이 비어 있거나, 높은 카디널리티 경고가 표시되면 문제 해결 안내서의 [서비스 그래프 문제](https://grafana.com/docs/grafana/latest/datasources/tempo/troubleshooting/#service-graph-issues)를 참고하세요.
+Service Graph에 데이터가 표시되지 않거나, 테이블이 비어 있거나, 높은 카디널리티 경고가 표시되면 문제 해결 안내서의 [서비스 그래프 문제](troubleshooting/index.md#service-graph-issues)를 참고하세요.
 
 ## 다음 단계
 

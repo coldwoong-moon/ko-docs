@@ -14,7 +14,7 @@
 
 !!! note
 
-    결정 모델 평가자를 사용하려면 LangSmith Plus 또는 Enterprise [플랜](https://docs.langchain.com/langsmith/pricing-plans)이 필요합니다. [BYOC](https://docs.langchain.com/langsmith/byoc) 배포에서는 사용할 수 없습니다.
+    결정 모델 평가자를 사용하려면 LangSmith Plus 또는 Enterprise [플랜](https://docs.langchain.com/langsmith/pricing-plans)이 필요합니다. [BYOC](byoc.md) 배포에서는 사용할 수 없습니다.
 
 ## 1단계. 평가자 만들기
 
@@ -22,12 +22,12 @@
 
 결정 모델 평가자를 만들려면 다음과 같이 합니다.
 
-1. 결정 모델 제공자의 API 키를 추가합니다. [워크스페이스 비밀 페이지를 열고](https://docs.langchain.com/langsmith/workspace-secrets#open-the-secrets-page) **+ Secret**을 클릭합니다.
+1. 결정 모델 제공자의 API 키를 추가합니다. [워크스페이스 비밀 페이지를 열고](workspace-secrets.md#open-the-secrets-page) **+ Secret**을 클릭합니다.
 
     - OpenAI의 경우 **OpenAI**를 선택하고 OpenAI API 키를 붙여 넣습니다. LangSmith는 이를 워크스페이스 비밀 `OPENAI_API_KEY`로 저장합니다.
     - TypeSafe의 경우 **TypeSafe**를 선택하고 TypeSafe 계정의 키를 붙여 넣습니다. LangSmith는 이를 워크스페이스 비밀 `TYPESAFE_API_KEY`로 저장합니다.
 
-    키를 다른 이름으로 저장하려면 **Custom**을 선택하고 원하는 비밀 이름을 입력합니다. 자세한 내용은 [비밀 추가하기](https://docs.langchain.com/langsmith/workspace-secrets#add-a-secret)를 참고하세요.
+    키를 다른 이름으로 저장하려면 **Custom**을 선택하고 원하는 비밀 이름을 입력합니다. 자세한 내용은 [비밀 추가하기](workspace-secrets.md#add-a-secret)를 참고하세요.
 
 1. LangSmith UI에서 **Datasets & Experiments**에 있는 데이터셋의 **Evaluators** 탭 또는 **Tracing** 페이지에 있는 에이전트 환경의 **Online Evaluators** 탭을 열고 **+ Evaluator**를 클릭합니다.
 1. **Configure Evaluator** 패널의 **Create from scratch**에서 **Decision Model Evaluator**를 선택합니다.
@@ -153,4 +153,4 @@ curl -X POST 'https://api.smith.langchain.com/api/v1/runs/rules/decision-models'
 
 - [결정 모델](online-evaluations-decision-models.md#decision-models): 지원되는 모델, 질문 유형, 피드백 키.
 - [호환되는 결정 모델 제공자에 연결하기](compatible-decision-model-provider.md): 기본 URL 형식과 엔드포인트 예제.
-- [LLM Gateway의 결정 모델](https://docs.langchain.com/langsmith/llm-gateway-decision-models): 자신의 애플리케이션에서 LLM Gateway를 통해 결정 모델을 호출합니다.
+- [LLM Gateway의 결정 모델](llm-gateway-decision-models.md): 자신의 애플리케이션에서 LLM Gateway를 통해 결정 모델을 호출합니다.

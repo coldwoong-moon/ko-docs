@@ -221,4 +221,4 @@ Grafana를 다시 시작하려면 다음과 같이 합니다.
 Grafana 서버가 실행되면 다음 단계를 진행해 보세요.
 
 - 첫 번째 대시보드를 만드는 방법을 배우려면 [시작하기](../fundamentals/getting-started/index.md)를 참고하세요.
-- 환경을 사용자 지정하는 방법을 배우려면 [설정](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/)을 참고하세요.
+- 환경을 사용자 지정하는 방법을 배우려면 [설정](configure-grafana/index.md)을 참고하세요.

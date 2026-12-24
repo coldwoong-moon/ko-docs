@@ -38,6 +38,6 @@
 
     LangSmith 플랫폼 기능의 전체 REST API 레퍼런스입니다.
 
-- **[배포 API](https://docs.langchain.com/langsmith/server-api-ref)**
+- **[배포 API](server-api-ref.md)**
 
     셀프 호스팅 및 하이브리드 LangSmith 배포의 API 레퍼런스입니다.

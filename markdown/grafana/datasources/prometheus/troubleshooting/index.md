@@ -35,7 +35,7 @@
 1. Grafana와 Prometheus 사이의 네트워크 지연 시간을 확인합니다.
 1. Prometheus에 과부하가 걸리거나 성능 문제가 없는지 확인합니다.
 1. 데이터 소스 설정의 **Interval behavior** 아래에서 **Query timeout** 설정을 늘립니다.
-1. 서버 수준 타임아웃 설정은 [Grafana 서버 타임아웃 설정](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#timeout)을 확인합니다.
+1. 서버 수준 타임아웃 설정은 [Grafana 서버 타임아웃 설정](../../../setup-grafana/configure-grafana/index.md#timeout)을 확인합니다.
 1. 쿼리의 시간 범위나 복잡성을 줄입니다.
 1. 네트워크 장치(로드 밸런서, 프록시)가 연결을 타임아웃시키는지 확인합니다.
 

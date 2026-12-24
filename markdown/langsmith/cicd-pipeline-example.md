@@ -311,7 +311,7 @@ docker push my-agent:latest
 
 - **[LangGraph SDK](https://docs.langchain.com/langsmith/langgraph-python-sdk)**: 프로그래밍 방식의 통합에 LangGraph SDK를 사용합니다.
 - **[RemoteGraph](use-remote-graph.md)**: 원격 그래프 연결에 RemoteGraph를 사용해 연결합니다(다른 그래프에서 자신의 그래프 사용).
-- **[REST API](https://docs.langchain.com/langsmith/server-api-ref)**: 배포된 에이전트와 HTTP 기반으로 상호작용합니다.
+- **[REST API](server-api-ref.md)**: 배포된 에이전트와 HTTP 기반으로 상호작용합니다.
 - **[Studio](studio.md)**: 테스트와 디버깅을 위한 시각적 인터페이스에 접근합니다.
 
 ### 환경 구성

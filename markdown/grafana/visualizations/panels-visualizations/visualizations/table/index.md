@@ -412,7 +412,7 @@ Pill 셀 유형에는 다음 데이터 형식이 지원됩니다.
 
 이 셀 유형에서는 셀 내용에 따라 셀 크기가 동적으로 조정되도록 하는 **Dynamic height** 스위치를 전환할 수 있습니다. 동적 높이를 활성화하면 테이블 가상화가 비활성화되므로, 동적 높이를 사용하는 경우 큰 테이블에서 성능 문제를 피하기 위해 **Pagination**도 켜는 것을 강력히 권장합니다.
 
-기본적으로 렌더링된 HTML은 정제(sanitize)됩니다. 정제되지 않은 HTML은 Grafana 인스턴스에서 [`disable_sanitize_html`](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#disable_sanitize_html) 옵션이 true로 설정된 경우에만 이 셀에 렌더링할 수 있습니다.
+기본적으로 렌더링된 HTML은 정제(sanitize)됩니다. 정제되지 않은 HTML은 Grafana 인스턴스에서 [`disable_sanitize_html`](../../../../setup-grafana/configure-grafana/index.md#disable_sanitize_html) 옵션이 true로 설정된 경우에만 이 셀에 렌더링할 수 있습니다.
 
 **Tooltip from field** 스위치를 켜면 다른 필드(또는 열)의 값을 툴팁에 사용합니다. 자세한 내용은 [Tooltip from field](#tooltip-from-field)를 참고하세요.
 

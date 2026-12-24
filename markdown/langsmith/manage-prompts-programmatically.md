@@ -254,7 +254,7 @@ LangChain Hub에서 공개 프롬프트를 가져오려면 프롬프트 작성�
 
 ## LLM Gateway와 함께 사용하기
 
-워크스페이스가 [LLM Gateway](https://docs.langchain.com/langsmith/llm-gateway)를 사용한다면, 프롬프트를 가져와 호출하기 전에 환경 변수를 설정해 프롬프트의 모델 호출을 게이트웨이로 라우팅할 수 있습니다. 그 밖의 코드 변경은 필요하지 않습니다.
+워크스페이스가 [LLM Gateway](llm-gateway.md)를 사용한다면, 프롬프트를 가져와 호출하기 전에 환경 변수를 설정해 프롬프트의 모델 호출을 게이트웨이로 라우팅할 수 있습니다. 그 밖의 코드 변경은 필요하지 않습니다.
 
 ```bash
 export LANGSMITH_GATEWAY="true"
@@ -268,7 +268,7 @@ export LANGSMITH_GATEWAY="https://eu.gateway.smith.langchain.com"
 
 !!! note
 
-    게이트웨이 호출에 기본 `LANGSMITH_API_KEY`와 다른 API 키를 사용해야 한다면 `LANGSMITH_GATEWAY_API_KEY`를 설정해 재정의하세요. `gateway:invoke` 권한이 있는 워크스페이스 범위 키여야 합니다. 키 유형과 권한은 [LLM Gateway에 인증하기](https://docs.langchain.com/langsmith/llm-gateway-authentication)를 참고하세요.
+    게이트웨이 호출에 기본 `LANGSMITH_API_KEY`와 다른 API 키를 사용해야 한다면 `LANGSMITH_GATEWAY_API_KEY`를 설정해 재정의하세요. `gateway:invoke` 권한이 있는 워크스페이스 범위 키여야 합니다. 키 유형과 권한은 [LLM Gateway에 인증하기](llm-gateway-authentication.md)를 참고하세요.
 
 환경 변수를 설정한 뒤에는 평소처럼 모델이 포함된 프롬프트를 가져와 호출합니다.
 

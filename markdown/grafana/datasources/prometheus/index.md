@@ -34,7 +34,7 @@ Prometheus 데이터 소스를 설정한 후에는 다음을 할 수 있습니�
 - [Metrics Drilldown](https://grafana.com/docs/grafana/latest/explore/simplified-exploration/metrics/)을 사용하여 PromQL을 작성하지 않고 Prometheus 메트릭을 둘러보고 탐색합니다.
 - [Explore](../../visualizations/explore/index.md)를 사용하여 대시보드를 만들지 않고 데이터를 쿼리합니다.
 - [변환](../../visualizations/panels-visualizations/query-transform-data/transform-data/index.md)을 추가하여 쿼리 결과를 조작합니다.
-- 미리 집계된 데이터를 위한 [기록된 쿼리](https://grafana.com/docs/grafana/latest/administration/recorded-queries/)를 만듭니다.
+- 미리 집계된 데이터를 위한 [기록된 쿼리](../../administration/recorded-queries/index.md)를 만듭니다.
 - [저장된 쿼리](../../visualizations/panels-visualizations/query-transform-data/index.md#saved-queries)로 대시보드, Explore, 어노테이션에서 PromQL 쿼리를 저장하고 재사용합니다(Grafana Enterprise와 Grafana Cloud에서 사용 가능).
 - 다양한 [시각화](../../visualizations/panels-visualizations/visualizations/index.md)를 만듭니다.
 
@@ -59,12 +59,12 @@ Grafana에는 여전히 Prometheus 데이터 소스가 기본으로 제공됩니
 
 이 동작을 조정하려면 다음과 같이 합니다.
 
-- **자동 업데이트 끄기:** [설정 파일](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/)에서 `preinstall_auto_update`를 `false`로 설정합니다.
+- **자동 업데이트 끄기:** [설정 파일](../../setup-grafana/configure-grafana/index.md)에서 `preinstall_auto_update`를 `false`로 설정합니다.
 - **수동으로 업데이트하기:** Grafana를 재시작하지 않고 언제든지 **Administration > Plugins** 페이지에서 업데이트합니다.
 
 독립형 플러그인에는 Grafana 12.3.0 이상이 필요합니다. Grafana 13.1 이하에 번들로 제공된 Prometheus 데이터 소스는 이전과 같이 계속 동작하며, 해당 버전은 이 변경의 영향을 받지 않습니다.
 
-Grafana 12.3.x부터 13.1.x까지를 실행하는 사용자는 Grafana 13.2로 업그레이드하기 전에 최신 기능을 원하면 플러그인 카탈로그에서 독립형 플러그인을 설치할 수 있습니다. Grafana 12.3.x부터 13.1.x까지에서 독립형 플러그인을 사용하려면 [설정 파일](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/)에 다음을 추가합니다.
+Grafana 12.3.x부터 13.1.x까지를 실행하는 사용자는 Grafana 13.2로 업그레이드하기 전에 최신 기능을 원하면 플러그인 카탈로그에서 독립형 플러그인을 설치할 수 있습니다. Grafana 12.3.x부터 13.1.x까지에서 독립형 플러그인을 사용하려면 [설정 파일](../../setup-grafana/configure-grafana/index.md)에 다음을 추가합니다.
 
 ```ini
 [plugin.prometheus]

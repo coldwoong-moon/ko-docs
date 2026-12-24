@@ -39,7 +39,7 @@ export LANGSMITH_API_KEY="<LANGSMITH_API_KEY>"
 export LANGSMITH_ENDPOINT="<LANGSMITH_ENDPOINT>"
 ```
 
-`LANGSMITH_ENDPOINT`의 기본값은 `https://api.smith.langchain.com`(GCP US)입니다. [BYOC](https://docs.langchain.com/langsmith/byoc)에서는 데이터 플레인 URL로, [셀프 호스팅](self-hosted.md)에서는 인스턴스 URL로, 다른 Cloud 리전에서는 [해당 리전의 API URL](create-account-api-key.md#configure-the-sdk)로 설정하세요.
+`LANGSMITH_ENDPOINT`의 기본값은 `https://api.smith.langchain.com`(GCP US)입니다. [BYOC](byoc.md)에서는 데이터 플레인 URL로, [셀프 호스팅](self-hosted.md)에서는 인스턴스 URL로, 다른 Cloud 리전에서는 [해당 리전의 API URL](create-account-api-key.md#configure-the-sdk)로 설정하세요.
 
 API 키를 설정하지 않으면 클라이언트는 `langsmith auth login`이 만드는 프로필을 사용합니다.
 
@@ -283,7 +283,7 @@ LangSmith Cloud에서 링크는 파일의 사본을 제공합니다. 업데이�
 
 !!! note
 
-    LangSmith Cloud에서 `arm64` 샌드박스는 AWS US 리전(`aws.api.smith.langchain.com`)에서만 사용할 수 있습니다. 다른 모든 클라우드 리전은 `amd64` 샌드박스만 실행하고 `arm64` 요청을 거부하며, [BYOC](https://docs.langchain.com/langsmith/byoc) 데이터 플레인도 마찬가지입니다. 셀프 호스팅 배포에서 사용할 수 있는 아키텍처는 운영하는 샌드박스 호스트에 따라 다릅니다.
+    LangSmith Cloud에서 `arm64` 샌드박스는 AWS US 리전(`aws.api.smith.langchain.com`)에서만 사용할 수 있습니다. 다른 모든 클라우드 리전은 `amd64` 샌드박스만 실행하고 `arm64` 요청을 거부하며, [BYOC](byoc.md) 데이터 플레인도 마찬가지입니다. 셀프 호스팅 배포에서 사용할 수 있는 아키텍처는 운영하는 샌드박스 호스트에 따라 다릅니다.
 
     `architecture`에는 Python `langsmith` 버전 0.16.9 이상, TypeScript `langsmith` 버전 0.14.6 이상, Go `github.com/langchain-ai/langsmith-go` v0.35.1 이상 또는 Java `com.langchain.smith:langsmith-java` 버전 0.1.0-beta.31 이상이 필요합니다.
 

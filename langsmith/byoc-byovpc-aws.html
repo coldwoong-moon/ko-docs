@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AWS에서 자체 VPC 사용하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/byoc-byovpc-aws.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/byoc-byovpc-aws" rel="noopener">영어 원문</a><a href="../markdown/langsmith/byoc-byovpc-aws.md">Markdown</a></div>
+<article><div><h1 id="bring-your-own-vpc-on-aws">AWS에서 자체 VPC 사용하기</h1>
+<p>LangSmith BYOC용 고객 관리형 VPC를 만들고, 권한이 축소된 IAM 역할을 구성하고, VPC ID와 서브넷 ID를 제공합니다.</p>
+<p>자체 VPC 사용(BYOVPC)은 직접 만들고 관리하는 기존 VPC에 LangSmith BYOC 데이터 플레인을 배포합니다. 네트워크 구성은 고객이 제어하고, EKS 클러스터, 데이터베이스, 스토리지, 기타 워크로드 리소스는 LangChain이 프로비저닝하고 운영합니다. LangChain이 프로비저닝하는 VPC를 사용하려면 표준 <a href="byoc-onboarding-aws.html">BYOC 온보딩 가이드</a>를 따르세요.</p>
+<p>고객이 소유하는 항목은 다음과 같습니다.</p>
+<ul>
+<li>VPC</li>
+<li>서브넷</li>
+<li>라우팅</li>
+<li>게이트웨이</li>
+<li>VPC 엔드포인트</li>
+<li>흐름 로그</li>
+<li>이그레스 제어</li>
+</ul>
+<p>LangChain은 워크로드 보안 그룹, 데이터 플레인의 EKS API에 접근하기 위한 PrivateLink 엔드포인트 서비스, 그리고 VPC 안의 다른 LangSmith 인프라(데이터베이스 등)를 관리하는 데 필요한 권한을 유지합니다.</p>
+<h2 id="before-you-begin">시작하기 전에<a class="anchor" href="#before-you-begin" aria-label="이 절의 링크">#</a></h2>
+<p><a href="byoc-onboarding-aws.html#before-you-start">BYOC 사전 요구 사항</a>을 완료하고 조직에 BYOC를 활성화합니다. VPC는 다음 조건으로 만듭니다.</p>
+<ul>
+<li>교차 계정 IAM 역할과 같은 AWS 계정에 만들고,</li>
+<li>데이터 플레인을 배포할 리전에 만듭니다.</li>
+</ul>
+<h2 id="meet-the-network-requirements">네트워크 요구 사항 충족하기<a class="anchor" href="#meet-the-network-requirements" aria-label="이 절의 링크">#</a></h2>
+<p>LangSmith는 참조 모듈로 만든 VPC를 포함해 VPC를 제공받으면 다음 요구 사항을 확인합니다.</p>
+<h3 id="configure-the-vpc-and-subnets">VPC와 서브넷 구성하기<a class="anchor" href="#configure-the-vpc-and-subnets" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li><strong>소유권과 리전</strong>: VPC와 제공하는 모든 서브넷은 IAM 역할이 있는 AWS 계정에 속하고, 요청한 리전에 있으며, <code>available</code> 상태여야 합니다.</li>
+<li><strong>VPC 구성</strong>: 기본 인스턴스 테넌시와 <code>/16</code>부터 <code>/18</code>까지의 기본 RFC 1918 IPv4 CIDR을 사용합니다. DNS 지원과 DNS 호스트 이름을 모두 활성화합니다.</li>
+<li><strong>가용 영역</strong>: 표준 리전 가용 영역 2개 또는 3개 각각에 애플리케이션 서브넷과 데이터베이스 서브넷을 정확히 하나씩 제공합니다. 공개 서브넷을 제공한다면 같은 영역마다 하나씩 제공합니다.</li>
+<li><strong>서브넷 범위</strong>: 모든 서브넷은 VPC의 기본 CIDR 안에 있는 비공개 IPv4 CIDR을 가져야 합니다. 제공하는 서브넷의 CIDR은 서로 겹치면 안 됩니다.</li>
+<li><strong>서브넷 ID와 태그</strong>: 각 서브넷 ID는 모든 계층에서 고유해야 합니다.</li>
+</ul>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>서브넷 계층</th>
+<th>최소 서브넷 크기</th>
+<th>서브넷당 사용 가능한 최소 IPv4 주소 수</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>비공개 애플리케이션</td>
+<td><code>/20</code> 이상</td>
+<td>256</td>
+</tr>
+<tr>
+<td>비공개 데이터베이스</td>
+<td><code>/26</code> 이상</td>
+<td>16</td>
+</tr>
+<tr>
+<td>공개(제공하는 경우)</td>
+<td><code>/26</code> 이상</td>
+<td>16</td>
+</tr>
+</tbody>
+</table></div>
+<p>서브넷이 클수록 접두사 길이는 짧습니다. 서브넷 크기와 사용 가능한 주소 수가 모두 요구 사항을 충족해야 합니다.</p>
+<h3 id="configure-routes">경로 구성하기<a class="anchor" href="#configure-routes" aria-label="이 절의 링크">#</a></h3>
+<p>VPC에는 기본 라우팅 테이블이 있어야 합니다. 검증에는 각 서브넷의 명시적 라우팅 테이블 연결을 사용하고, 명시적 연결이 없으면 기본 라우팅 테이블을 사용합니다.</p>
+<ul>
+<li><strong>비공개 애플리케이션 서브넷</strong>: 각 서브넷에는 NAT 게이트웨이나 전송 게이트웨이처럼 고객이 관리하는 이그레스로 가는 활성 IPv4 기본 경로(<code>0.0.0.0/0</code>)가 있어야 합니다. 인터넷 게이트웨이로 직접 가는 경로는 이 요구 사항을 충족하지 않습니다.</li>
+<li><strong>공개 서브넷</strong>: 제공하는 각 공개 서브넷에는 VPC에 연결된 인터넷 게이트웨이로 가는 활성 IPv4 기본 경로가 있어야 합니다.</li>
+<li><strong>데이터베이스 서브넷</strong>: 참조 모듈은 기본 이그레스 경로 없이 이 서브넷을 격리된 상태로 둡니다.</li>
+</ul>
+<h3 id="configure-network-acls">네트워크 ACL 구성하기<a class="anchor" href="#configure-network-acls" aria-label="이 절의 링크">#</a></h3>
+<p>제공하는 각 서브넷에는 아래 트래픽을 허용하는 네트워크 ACL이 연결되어 있어야 합니다. 검증은 거부 규칙을 포함해 규칙을 우선순위 순서로 평가합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>서브넷 계층</th>
+<th>방향</th>
+<th>프로토콜과 포트</th>
+<th>소스 또는 대상</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>제공하는 모든 서브넷</td>
+<td>인바운드와 아웃바운드</td>
+<td>TCP와 UDP, 포트 1–65535</td>
+<td>VPC 기본 CIDR</td>
+</tr>
+<tr>
+<td>비공개 애플리케이션</td>
+<td>아웃바운드</td>
+<td>TCP 443</td>
+<td><code>0.0.0.0/0</code></td>
+</tr>
+<tr>
+<td>비공개 애플리케이션</td>
+<td>인바운드</td>
+<td>반환 트래픽용 TCP 1024–65535</td>
+<td><code>0.0.0.0/0</code></td>
+</tr>
+<tr>
+<td>공개</td>
+<td>인바운드</td>
+<td>TCP 443</td>
+<td><code>0.0.0.0/0</code></td>
+</tr>
+<tr>
+<td>공개</td>
+<td>아웃바운드</td>
+<td>반환 트래픽용 TCP 1024–65535</td>
+<td><code>0.0.0.0/0</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>이것은 네트워크 ACL 요구 사항입니다. 워크로드 보안 그룹과 고객의 이그레스 제어도 어떤 연결이 성공하는지를 결정합니다.</p>
+<h2 id="create-the-vpc-with-terraform">Terraform으로 VPC 만들기<a class="anchor" href="#create-the-vpc-with-terraform" aria-label="이 절의 링크">#</a></h2>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>Terraform 모듈 사용은 선택 사항입니다. 자체 도구로 VPC를 만들고 <a href="#meet-the-network-requirements">네트워크 요구 사항</a>을 충족하기 위한 참고 자료로 모듈을 사용할 수 있습니다.</p>
+</div>
+<p><a href="https://github.com/langchain-ai/terraform/tree/main/modules/byoc/aws/byovpc"><code>byovpc</code> Terraform 모듈</a>은 LangSmith 데이터 플레인 요구 사항에 맞는 네트워크를 만듭니다. 이 모듈로 VPC를 만들거나, 기존 VPC를 <a href="#meet-the-network-requirements">네트워크 요구 사항</a>에 맞게 구성하세요.</p>
+<p>VPC를 만들려면 다음을 수행합니다.</p>
+<ol>
+<li>대상 계정과 <a href="byoc.html#regions-and-cloud-providers">지원되는 리전</a>에 맞게 AWS 프로바이더를 구성합니다.</li>
+<li>Terraform 구성에 모듈을 추가합니다. 피어링할 계획이 있는 네트워크와 겹치지 않는 비공개 CIDR 범위를 선택합니다.</li>
+<li>Terraform을 초기화하고 계획을 검토한 다음 계정에 적용합니다.</li>
+</ol>
+<p>다음 구성은 모듈의 기본 서브넷 배치를 사용하고 AWS 서비스 엔드포인트, 컨트롤 플레인 PrivateLink, 흐름 로그를 활성화합니다.</p>
+<div class="language-hcl highlight"><pre><span></span><code><span class="kr">provider</span><span class="w"> </span><span class="nv">"aws"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">region</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"us-west-2"</span>
+<span class="p">}</span>
+
+<span class="kr">module</span><span class="w"> </span><span class="nv">"langsmith_byovpc"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"github.com/langchain-ai/terraform//modules/byoc/aws/byovpc?ref=main"</span>
+
+<span class="w">  </span><span class="na">name</span><span class="w">           </span><span class="o">=</span><span class="w"> </span><span class="s2">"langsmith-production"</span>
+<span class="w">  </span><span class="na">vpc_cidr_block</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"10.0.0.0/16"</span>
+
+<span class="w">  </span><span class="na">enable_vpc_endpoints</span><span class="w">             </span><span class="o">=</span><span class="w"> </span><span class="no">true</span>
+<span class="w">  </span><span class="na">enable_control_plane_privatelink</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">true</span>
+<span class="w">  </span><span class="na">enable_vpc_flow_logs</span><span class="w">             </span><span class="o">=</span><span class="w"> </span><span class="no">true</span>
+<span class="p">}</span>
+
+<span class="kr">output</span><span class="w"> </span><span class="nv">"langsmith_network_config"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">module.langsmith_byovpc.langsmith_network_config</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><code>langsmith_network_config</code> 출력에는 데이터 플레인을 만들 때 제공할 VPC ID와 서브넷 ID가 들어 있습니다.</p>
+<h3 id="configure-connectivity">연결 구성하기<a class="anchor" href="#configure-connectivity" aria-label="이 절의 링크">#</a></h3>
+<p>VPC 모듈에서는 다음을 구성할 수 있습니다.</p>
+<ul>
+<li>AWS 서비스 엔드포인트.</li>
+<li>컨트롤 플레인 PrivateLink와 비공개 DNS.</li>
+<li>VPC 흐름 로그.</li>
+<li>인터넷 연결 로드 밸런서를 위한 공개 서브넷.</li>
+<li>NAT 게이트웨이와 인터넷 게이트웨이, 또는 고객이 관리하는 중앙 집중식 이그레스.</li>
+</ul>
+<p>구성 옵션과 요구 사항은 <a href="https://github.com/langchain-ai/terraform/tree/main/modules/byoc/aws/byovpc"><code>byovpc</code> Terraform 모듈</a>을 참고하세요.</p>
+<h2 id="create-the-reduced-permission-iam-role">권한이 축소된 IAM 역할 만들기<a class="anchor" href="#create-the-reduced-permission-iam-role" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://github.com/langchain-ai/terraform/tree/main/modules/byoc/aws/langsmith-byoc-role"><code>langsmith-byoc-role</code> Terraform 모듈</a>은 LangChain이 데이터 플레인을 관리하기 위해 맡는(assume) 교차 계정 역할을 만듭니다.</p>
+<p>역할을 만들려면 다음을 수행합니다.</p>
+<ol>
+<li><strong>Settings &gt; Data Planes</strong>에서 <strong>Data Planes</strong> 헤더 옆의 버튼으로 외부 ID를 복사합니다. 이를 <code>external_id</code>로 전달합니다. 역할의 신뢰 정책은 <code>ExternalId</code> 조건에 이 값을 사용해야 합니다.</li>
+<li><code>allow_vpc_creation_permissions = false</code>를 설정하고 <code>vpc_ids</code> 입력에 VPC ID를 제공합니다.</li>
+<li>인터넷 연결 로드 밸런서가 필요하면 <code>allow_public_ingress = true</code>를 설정합니다. 필요하지 않으면 비활성화된 상태로 둡니다.</li>
+<li>역할 모듈을 검토하고 적용한 다음, 데이터 플레인을 만들 때 쓰도록 <code>crossplane_role_arn</code> 출력을 보관합니다.</li>
+</ol>
+<p>VPC 생성 권한을 비활성화하면 역할은 기본 VPC, 서브넷, 인터넷 게이트웨이와 NAT 게이트웨이, 탄력적 IP, 라우팅 테이블과 경로, 고객 측 VPC 엔드포인트, VPC 흐름 로그를 만들거나 관리할 수 없습니다. 태그가 지정된 보안 그룹, VPC 엔드포인트 서비스, Karpenter에 필요한 권한을 포함한 워크로드 네트워킹 권한은 유지합니다. 보안 그룹 생성은 <code>vpc_ids</code>에 있는 VPC ID로 제한됩니다.</p>
+<h2 id="supply-the-vpc-and-subnet-ids">VPC ID와 서브넷 ID 제공하기<a class="anchor" href="#supply-the-vpc-and-subnet-ids" aria-label="이 절의 링크">#</a></h2>
+<p>데이터 플레인을 만들 때 <a href="byoc-onboarding-aws.html">온보딩</a>의 이름, AWS 리전, IAM 역할 ARN과 함께 다음 네트워크 값을 제공합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>값</th>
+<th>Terraform 모듈 출력</th>
+<th>데이터 플레인 생성 필드</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>VPC ID</td>
+<td><code>vpc_id</code></td>
+<td><code>byovpc_id</code></td>
+</tr>
+<tr>
+<td>비공개 애플리케이션 서브넷 ID</td>
+<td><code>private_app_subnet_ids</code></td>
+<td><code>byovpc_private_app_subnet_ids</code></td>
+</tr>
+<tr>
+<td>비공개 데이터베이스 서브넷 ID</td>
+<td><code>private_db_subnet_ids</code></td>
+<td><code>byovpc_private_db_subnet_ids</code></td>
+</tr>
+<tr>
+<td>공개 서브넷 ID(공개 로드 밸런서에 필요)</td>
+<td><code>public_subnet_ids</code></td>
+<td><code>byovpc_public_subnet_ids</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>LangSmith는 프로비저닝 전에 네트워크를 검증합니다. 보고된 네트워크 오류나 IAM 권한 오류를 고친 다음 요청을 다시 제출하세요. 검증은 AWS 구성을 확인합니다. 사용자 지정 라우팅, DNS, 엔드포인트 정책, 이그레스 필터를 거치는 연결이 실제로 동작하게 하는 책임은 고객에게 있습니다.</p>
+<p>생성한 뒤에는 <a href="byoc-onboarding-aws.html">프로비저닝과 비공개 연결(4단계)</a>을 계속 진행하세요.</p>
+<h2 id="maintain-the-network">네트워크 유지 관리하기<a class="anchor" href="#maintain-the-network" aria-label="이 절의 링크">#</a></h2>
+<p>데이터 플레인의 전체 수명 동안 고객 관리형 네트워크를 사용할 수 있는 상태로 유지하세요. 경로, 게이트웨이, 엔드포인트, DNS, 네트워크 ACL, 흐름 로그의 변경은 고객이 관리합니다.</p>
+<p>VPC, 가용 영역, 비공개 서브넷 구성은 생성한 뒤에 바꿀 수 없습니다. 데이터 플레인을 LangChain 관리형 VPC와 BYOVPC 사이에서 전환할 수 없습니다.</p>
+<p>데이터 플레인을 삭제하면 LangChain이 관리하는 리소스가 제거됩니다. VPC와 다른 고객 관리형 네트워크 리소스는 고객의 통제 아래 남으며, 데이터 플레인이 프로비저닝 해제된 뒤 따로 정리해야 합니다.</p>
+<h2 id="see-also">함께 보기<a class="anchor" href="#see-also" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="byoc-onboarding-aws.html">BYOC 온보딩</a></li>
+<li><a href="byoc-architecture-aws.html">BYOC 아키텍처</a></li>
+<li><a href="byoc-shared-responsibility.html">BYOC 공동 책임 모델</a></li>
+<li><a href="byoc-faq.html">BYOC FAQ</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/byoc-byovpc-aws" rel="noopener">https://docs.langchain.com/langsmith/byoc-byovpc-aws</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#before-you-begin">시작하기 전에</a><a class="h2" href="#meet-the-network-requirements">네트워크 요구 사항 충족하기</a><a class="h3" href="#configure-the-vpc-and-subnets">VPC와 서브넷 구성하기</a><a class="h3" href="#configure-routes">경로 구성하기</a><a class="h3" href="#configure-network-acls">네트워크 ACL 구성하기</a><a class="h2" href="#create-the-vpc-with-terraform">Terraform으로 VPC 만들기</a><a class="h3" href="#configure-connectivity">연결 구성하기</a><a class="h2" href="#create-the-reduced-permission-iam-role">권한이 축소된 IAM 역할 만들기</a><a class="h2" href="#supply-the-vpc-and-subnet-ids">VPC ID와 서브넷 ID 제공하기</a><a class="h2" href="#maintain-the-network">네트워크 유지 관리하기</a><a class="h2" href="#see-also">함께 보기</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

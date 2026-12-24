@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>54.2. 메시지 흐름 | PostgreSQL 19.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="postgresql/protocol-flow.html" data-col="postgresql">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>PostgreSQL 19.0</span><span class="st ok">완료</span><a href="https://www.postgresql.org/docs/19/protocol-flow.html" rel="noopener">영어 원문</a><a href="../markdown/postgresql/protocol-flow.md">Markdown</a></div>
+<article><div><h1 id="PROTOCOL-FLOW">54.2. 메시지 흐름</h1>
+<p>이 절에서는 메시지 흐름과 각 메시지 타입의 의미를 설명합니다. (각 메시지의 정확한 표현에 대한 자세한 내용은 <a href="protocol-message-formats.html">54.7절</a>에 있습니다.) 연결의 상태에 따라 시작, 쿼리, 함수 호출, <code>COPY</code>, 종료라는 여러 하위 프로토콜이 있습니다. 또한 시작 단계 이후 언제든지 발생할 수 있는 비동기 작업(알림 응답과 명령 취소 포함)을 위한 특별한 규정도 있습니다.</p>
+<h2 id="PROTOCOL-FLOW-START-UP">54.2.1. 시작<a class="anchor" href="#PROTOCOL-FLOW-START-UP" aria-label="이 절의 링크">#</a></h2>
+<p>세션을 시작하기 위해 프런트엔드는 서버에 연결을 열고 시작 메시지를 보냅니다. 이 메시지에는 사용자의 이름과 사용자가 연결하려는 데이터베이스의 이름이 들어 있으며, 사용할 프로토콜 버전도 식별합니다. (선택적으로 시작 메시지는 프로토콜 확장을 요청하고 런타임 매개변수에 대한 추가 설정을 포함할 수 있습니다.) 그런 다음 서버는 이 정보와 자신의 구성 파일(<code>pg_hba.conf</code> 등)의 내용을 사용하여, 연결을 잠정적으로 받아들일 수 있는지와 어떤 추가 인증이 필요한지(필요하다면) 판단합니다.</p>
+<p>그런 다음 서버는 적절한 인증 요청 메시지를 보내며, 프런트엔드는 이에 대해 적절한 인증 응답 메시지(비밀번호 등)로 응답해야 합니다. GSSAPI, SSPI, SASL을 제외한 모든 인증 방법에서는 최대 한 번의 요청과 한 번의 응답이 있습니다. 어떤 방법에서는 프런트엔드의 응답이 전혀 필요하지 않으므로 인증 요청도 발생하지 않습니다. GSSAPI, SSPI, SASL에서는 인증을 완료하기 위해 패킷을 여러 번 교환해야 할 수 있습니다.</p>
+<p>인증 주기는 서버가 연결 시도를 거부하거나(ErrorResponse) AuthenticationOk를 보내면 끝납니다.</p>
+<p>이 단계에서 서버가 보낼 수 있는 메시지는 다음과 같습니다.</p>
+<dl>
+<dt>ErrorResponse</dt>
+<dd>연결 시도가 거부되었습니다. 그런 다음 서버는 즉시 연결을 닫습니다.</dd>
+<dt>AuthenticationOk</dt>
+<dd>인증 교환이 성공적으로 완료되었습니다.</dd>
+<dt>AuthenticationKerberosV5</dt>
+<dd>이제 프런트엔드는 서버와의 Kerberos V5 인증 대화(여기서는 설명하지 않으며, Kerberos 명세의 일부)에 참여해야 합니다. 성공하면 서버는 AuthenticationOk로 응답하고, 그렇지 않으면 ErrorResponse로 응답합니다. 이것은 더 이상 지원되지 않습니다.</dd>
+<dt>AuthenticationCleartextPassword</dt>
+<dd>이제 프런트엔드는 평문 형태의 비밀번호가 들어 있는 PasswordMessage를 보내야 합니다. 비밀번호가 올바르면 서버는 AuthenticationOk로 응답하고, 그렇지 않으면 ErrorResponse로 응답합니다.</dd>
+<dt>AuthenticationMD5Password</dt>
+<dd>
+<p>이제 프런트엔드는 (사용자 이름과 함께) 비밀번호를 MD5로 암호화한 다음, AuthenticationMD5Password 메시지에 지정된 4바이트 임의 솔트를 사용하여 다시 암호화한 값이 들어 있는 PasswordMessage를 보내야 합니다. 비밀번호가 올바르면 서버는 AuthenticationOk로 응답하고, 그렇지 않으면 ErrorResponse로 응답합니다. 실제 PasswordMessage는 SQL에서 <code>concat('md5', md5(concat(md5(concat(password, username)), random-salt)))</code>로 계산할 수 있습니다. (<code>md5()</code> 함수는 결과를 16진수 문자열로 반환한다는 점을 명심하세요.)</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>MD5로 암호화된 비밀번호 지원은 더 이상 사용되지 않으며(deprecated) 향후 PostgreSQL 릴리스에서 제거될 예정입니다. 다른 비밀번호 타입으로 이전하는 방법에 대한 자세한 내용은 <a href="auth-password.html">20.5절</a>을 참고하세요.</p>
+</div>
+</dd>
+<dt>AuthenticationGSS</dt>
+<dd>이제 프런트엔드는 GSSAPI 협상을 시작해야 합니다. 프런트엔드는 이에 대한 응답으로 GSSAPI 데이터 스트림의 첫 부분이 담긴 GSSResponse 메시지를 보냅니다. 추가 메시지가 필요하면 서버는 AuthenticationGSSContinue로 응답합니다.</dd>
+<dt>AuthenticationSSPI</dt>
+<dd>이제 프런트엔드는 SSPI 협상을 시작해야 합니다. 프런트엔드는 이에 대한 응답으로 SSPI 데이터 스트림의 첫 부분이 담긴 GSSResponse를 보냅니다. 추가 메시지가 필요하면 서버는 AuthenticationGSSContinue로 응답합니다.</dd>
+<dt>AuthenticationGSSContinue</dt>
+<dd>이 메시지에는 GSSAPI 또는 SSPI 협상의 이전 단계(AuthenticationGSS, AuthenticationSSPI 또는 이전 AuthenticationGSSContinue)에 대한 응답 데이터가 들어 있습니다. 이 메시지의 GSSAPI 또는 SSPI 데이터가 인증을 완료하는 데 더 많은 데이터가 필요하다고 나타내면, 프런트엔드는 그 데이터를 또 다른 GSSResponse 메시지로 보내야 합니다. 이 메시지로 GSSAPI 또는 SSPI 인증이 완료되면, 서버는 다음으로 인증 성공을 나타내는 AuthenticationOk 또는 실패를 나타내는 ErrorResponse를 보냅니다.</dd>
+<dt>AuthenticationSASL</dt>
+<dd>이제 프런트엔드는 메시지에 나열된 SASL 메커니즘 중 하나를 사용하여 SASL 협상을 시작해야 합니다. 프런트엔드는 이에 대한 응답으로 선택한 메커니즘의 이름과 SASL 데이터 스트림의 첫 부분이 담긴 SASLInitialResponse를 보냅니다. 추가 메시지가 필요하면 서버는 AuthenticationSASLContinue로 응답합니다. 자세한 내용은 <a href="sasl-authentication.html">54.3절</a>을 참고하세요.</dd>
+<dt>AuthenticationSASLContinue</dt>
+<dd>이 메시지에는 SASL 협상의 이전 단계(AuthenticationSASL 또는 이전 AuthenticationSASLContinue)의 챌린지 데이터가 들어 있습니다. 프런트엔드는 SASLResponse 메시지로 응답해야 합니다.</dd>
+<dt>AuthenticationSASLFinal</dt>
+<dd>클라이언트를 위한 메커니즘별 추가 데이터와 함께 SASL 인증이 완료되었습니다. 서버는 다음으로 인증 성공을 나타내는 AuthenticationOk 또는 실패를 나타내는 ErrorResponse를 보냅니다. 이 메시지는 SASL 메커니즘이 완료 시 서버에서 클라이언트로 보낼 추가 데이터를 규정한 경우에만 전송됩니다.</dd>
+<dt>NegotiateProtocolVersion</dt>
+<dd>
+<p>서버가 클라이언트가 요청한 마이너 프로토콜 버전은 지원하지 않지만 그보다 이전 버전의 프로토콜은 지원합니다. 이 메시지는 지원되는 가장 높은 마이너 버전을 나타냅니다. 이 메시지는 클라이언트가 시작 패킷에서 지원되지 않는 프로토콜 옵션(즉 <code>_pq_.</code>로 시작하는 것)을 요청한 경우에도 전송됩니다.</p>
+<p>이 메시지 이후에는 서버가 나타낸 버전을 사용하여 인증이 계속됩니다. 클라이언트가 그 이전 버전을 지원하지 않으면 즉시 연결을 닫아야 합니다. 서버가 이 메시지를 보내지 않으면, 서버는 클라이언트가 요청한 프로토콜 버전과 모든 프로토콜 옵션을 지원하는 것입니다.</p>
+</dd>
+</dl>
+<p>프런트엔드가 서버가 요청한 인증 방법을 지원하지 않으면 즉시 연결을 닫아야 합니다.</p>
+<p>AuthenticationOk를 받은 뒤 프런트엔드는 서버의 추가 메시지를 기다려야 합니다. 이 단계에서는 백엔드 프로세스가 시작되고 있으며, 프런트엔드는 지켜보는 입장일 뿐입니다. 아직 시작 시도가 실패하거나(ErrorResponse) 서버가 요청된 마이너 프로토콜 버전의 지원을 거절할(NegotiateProtocolVersion) 수 있지만, 정상적인 경우 백엔드는 몇 개의 ParameterStatus 메시지와 BackendKeyData를 보내고, 마지막으로 ReadyForQuery를 보냅니다.</p>
+<p>이 단계에서 백엔드는 시작 메시지에 주어진 추가 런타임 매개변수 설정을 적용하려고 시도합니다. 성공하면 이 값들은 세션 기본값이 됩니다. 오류가 발생하면 ErrorResponse를 보내고 종료합니다.</p>
+<p>이 단계에서 백엔드가 보낼 수 있는 메시지는 다음과 같습니다.</p>
+<dl>
+<dt>BackendKeyData</dt>
+<dd>
+<p>이 메시지는 프런트엔드가 나중에 취소 요청을 보내려면 저장해 두어야 하는 비밀 키 데이터를 제공합니다. 프런트엔드는 이 메시지에 응답하지 말고 ReadyForQuery 메시지를 계속 기다려야 합니다.</p>
+<p>PostgreSQL 서버는 항상 이 메시지를 보내지만, 쿼리 취소를 지원하지 않는 일부 서드 파티 백엔드 프로토콜 구현은 이 메시지를 보내지 않는 것으로 알려져 있습니다.</p>
+</dd>
+<dt>ParameterStatus</dt>
+<dd>이 메시지는 <a href="runtime-config-client.html#GUC-CLIENT-ENCODING">client_encoding</a>이나 <a href="runtime-config-client.html#GUC-DATESTYLE">DateStyle</a> 같은 백엔드 매개변수의 현재(초기) 설정을 프런트엔드에 알립니다. 프런트엔드는 이 메시지를 무시하거나, 나중에 사용하기 위해 설정을 기록할 수 있습니다. 자세한 내용은 <a href="#PROTOCOL-ASYNC">54.2.7절</a>을 참고하세요. 프런트엔드는 이 메시지에 응답하지 말고 ReadyForQuery 메시지를 계속 기다려야 합니다.</dd>
+<dt>ReadyForQuery</dt>
+<dd>시작이 완료되었습니다. 이제 프런트엔드가 명령을 보낼 수 있습니다.</dd>
+<dt>ErrorResponse</dt>
+<dd>시작에 실패했습니다. 이 메시지를 보낸 뒤 연결이 닫힙니다.</dd>
+<dt>NoticeResponse</dt>
+<dd>경고 메시지가 발행되었습니다. 프런트엔드는 메시지를 표시하되 ReadyForQuery 또는 ErrorResponse를 계속 기다려야 합니다.</dd>
+</dl>
+<p>ReadyForQuery 메시지는 백엔드가 각 명령 주기 뒤에 보내는 것과 같은 메시지입니다. 프런트엔드의 코딩상 필요에 따라, ReadyForQuery를 명령 주기의 시작으로 보거나, ReadyForQuery를 시작 단계와 이후 각 명령 주기의 끝으로 보는 것이 모두 타당합니다.</p>
+<h2 id="PROTOCOL-FLOW-SIMPLE-QUERY">54.2.2. 단순 쿼리<a class="anchor" href="#PROTOCOL-FLOW-SIMPLE-QUERY" aria-label="이 절의 링크">#</a></h2>
+<p>단순 쿼리 주기는 프런트엔드가 백엔드에 Query 메시지를 보내면서 시작됩니다. 이 메시지에는 텍스트 문자열로 표현된 하나 이상의 SQL 명령이 들어 있습니다. 그러면 백엔드는 쿼리 명령 문자열의 내용에 따라 하나 이상의 응답 메시지를 보내고, 마지막으로 ReadyForQuery 응답 메시지를 보냅니다. ReadyForQuery는 프런트엔드가 안전하게 새 명령을 보낼 수 있음을 알립니다. (프런트엔드가 다른 명령을 보내기 전에 실제로 ReadyForQuery를 기다릴 필요는 없지만, 그렇게 하면 앞선 명령이 실패하고 이미 보낸 이후 명령이 성공했을 때 어떤 일이 일어나는지 파악할 책임을 프런트엔드가 져야 합니다.)</p>
+<p>백엔드가 보낼 수 있는 응답 메시지는 다음과 같습니다.</p>
+<dl>
+<dt>CommandComplete</dt>
+<dd>SQL 명령이 정상적으로 완료되었습니다.</dd>
+<dt>CopyInResponse</dt>
+<dd>백엔드가 프런트엔드에서 테이블로 데이터를 복사할 준비가 되었습니다. <a href="#PROTOCOL-COPY">54.2.6절</a>을 참고하세요.</dd>
+<dt>CopyOutResponse</dt>
+<dd>백엔드가 테이블에서 프런트엔드로 데이터를 복사할 준비가 되었습니다. <a href="#PROTOCOL-COPY">54.2.6절</a>을 참고하세요.</dd>
+<dt>RowDescription</dt>
+<dd><code>SELECT</code>, <code>FETCH</code> 등의 쿼리에 대한 응답으로 행이 곧 반환될 것임을 나타냅니다. 이 메시지의 내용은 행의 열 레이아웃을 설명합니다. 그 뒤에는 프런트엔드로 반환되는 각 행에 대한 DataRow 메시지가 이어집니다.</dd>
+<dt>DataRow</dt>
+<dd><code>SELECT</code>, <code>FETCH</code> 등의 쿼리가 반환한 행 집합 중 하나입니다.</dd>
+<dt>EmptyQueryResponse</dt>
+<dd>빈 쿼리 문자열이 인식되었습니다.</dd>
+<dt>ErrorResponse</dt>
+<dd>오류가 발생했습니다.</dd>
+<dt>ReadyForQuery</dt>
+<dd>쿼리 문자열의 처리가 완료되었습니다. 쿼리 문자열에 여러 SQL 명령이 들어 있을 수 있으므로 이를 나타내기 위해 별도의 메시지가 전송됩니다. (CommandComplete는 전체 문자열이 아니라 SQL 명령 하나의 처리가 끝났음을 표시합니다.) ReadyForQuery는 처리가 성공적으로 끝나든 오류로 끝나든 항상 전송됩니다.</dd>
+<dt>NoticeResponse</dt>
+<dd>쿼리와 관련하여 경고 메시지가 발행되었습니다. 알림은 다른 응답에 추가되는 것입니다. 즉 백엔드는 명령을 계속 처리합니다.</dd>
+</dl>
+<p><code>SELECT</code> 쿼리(또는 <code>EXPLAIN</code>이나 <code>SHOW</code>처럼 행 집합을 반환하는 다른 쿼리)에 대한 응답은 보통 RowDescription, 0개 이상의 DataRow 메시지, CommandComplete 순으로 구성됩니다. 프런트엔드로 또는 프런트엔드에서 수행하는 <code>COPY</code>는 <a href="#PROTOCOL-COPY">54.2.6절</a>에 설명된 특수 프로토콜을 사용합니다. 다른 모든 쿼리 유형은 보통 CommandComplete 메시지만 생성합니다.</p>
+<p>쿼리 문자열에는 (세미콜론으로 구분된) 여러 쿼리가 들어 있을 수 있으므로, 백엔드가 쿼리 문자열의 처리를 끝내기 전에 이러한 응답 시퀀스가 여러 개 있을 수 있습니다. ReadyForQuery는 전체 문자열이 처리되고 백엔드가 새 쿼리 문자열을 받을 준비가 되었을 때 전송됩니다.</p>
+<p>완전히 비어 있는(공백 외에는 내용이 없는) 쿼리 문자열을 받으면, 응답은 EmptyQueryResponse와 그 뒤에 오는 ReadyForQuery입니다.</p>
+<p>오류가 발생하면 ErrorResponse가 전송되고 이어서 ReadyForQuery가 전송됩니다. ErrorResponse가 발생하면 (쿼리 문자열에 쿼리가 더 남아 있더라도) 쿼리 문자열의 이후 처리는 모두 중단됩니다. 이것은 개별 쿼리가 생성하는 메시지 시퀀스의 중간에 발생할 수도 있다는 점에 유의하세요.</p>
+<p>단순 Query 모드에서 가져온 값의 형식은 항상 text입니다. 단, 주어진 명령이 <code>BINARY</code> 옵션으로 선언된 커서에서 수행하는 <code>FETCH</code>인 경우는 예외이며, 이때 가져온 값은 binary 형식입니다. RowDescription 메시지에 주어진 형식 코드가 어떤 형식이 사용되고 있는지 알려 줍니다.</p>
+<p>프런트엔드는 다른 어떤 타입의 메시지를 예상하고 있든 ErrorResponse 메시지와 NoticeResponse 메시지를 받을 준비가 되어 있어야 합니다. 외부 이벤트 때문에 백엔드가 생성할 수 있는 메시지에 대해서는 <a href="#PROTOCOL-ASYNC">54.2.7절</a>도 참고하세요.</p>
+<p>메시지의 정확한 순서에 대한 가정을 코드에 고정해 두기보다는, 의미가 있을 수 있는 시점이면 언제든 어떤 메시지 타입이라도 받아들이는 상태 기계 방식으로 프런트엔드를 작성하는 것이 권장되는 관행입니다.</p>
+<h3 id="PROTOCOL-FLOW-MULTI-STATEMENT">54.2.2.1. 단순 쿼리의 여러 문<a class="anchor" href="#PROTOCOL-FLOW-MULTI-STATEMENT" aria-label="이 절의 링크">#</a></h3>
+<p>단순 Query 메시지에 (세미콜론으로 구분된) SQL 문이 둘 이상 들어 있으면, 다른 동작을 강제하는 명시적 트랜잭션 제어 명령이 포함되어 있지 않은 한 그 문들은 단일 트랜잭션으로 실행됩니다. 예를 들어 메시지에 다음이 들어 있으면</p>
+<div class="language-sql highlight"><pre><span></span><code><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">mytable</span><span class="w"> </span><span class="k">VALUES</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="mi">1</span><span class="o">/</span><span class="mi">0</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">mytable</span><span class="w"> </span><span class="k">VALUES</span><span class="p">(</span><span class="mi">2</span><span class="p">);</span>
+</code></pre></div>
+<p><code>SELECT</code>의 0으로 나누기 실패 때문에 첫 번째 <code>INSERT</code>가 강제로 롤백됩니다. 더 나아가 메시지의 실행은 첫 번째 오류에서 중단되므로, 두 번째 <code>INSERT</code>는 아예 시도되지 않습니다.</p>
+<p>그 대신 메시지에 다음이 들어 있으면</p>
+<div class="language-sql highlight"><pre><span></span><code><span class="k">BEGIN</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">mytable</span><span class="w"> </span><span class="k">VALUES</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="k">COMMIT</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">mytable</span><span class="w"> </span><span class="k">VALUES</span><span class="p">(</span><span class="mi">2</span><span class="p">);</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="mi">1</span><span class="o">/</span><span class="mi">0</span><span class="p">;</span>
+</code></pre></div>
+<p>첫 번째 <code>INSERT</code>는 명시적 <code>COMMIT</code> 명령으로 커밋됩니다. 두 번째 <code>INSERT</code>와 <code>SELECT</code>는 여전히 단일 트랜잭션으로 취급되므로, 0으로 나누기 실패는 두 번째 <code>INSERT</code>를 롤백하지만 첫 번째는 롤백하지 않습니다.</p>
+<p>이 동작은 여러 문이 들어 있는 Query 메시지의 문들을, 실행될 명시적 트랜잭션 블록이 없는 한 <em>암시적 트랜잭션 블록</em>에서 실행하는 방식으로 구현됩니다. 암시적 트랜잭션 블록과 일반 트랜잭션 블록의 주된 차이는, 암시적 블록은 Query 메시지의 끝에서 자동으로 닫힌다는 것입니다. 오류가 없었으면 암시적 커밋으로, 오류가 있었으면 암시적 롤백으로 닫힙니다. 이것은 (트랜잭션 블록 안에 있지 않을 때) 단독으로 실행된 문에서 일어나는 암시적 커밋이나 롤백과 비슷합니다.</p>
+<p>이전 메시지의 <code>BEGIN</code>으로 인해 세션이 이미 트랜잭션 블록 안에 있으면, 메시지에 문이 하나 들어 있든 여러 개 들어 있든 Query 메시지는 단순히 그 트랜잭션 블록을 이어 갑니다. 하지만 Query 메시지에 기존 트랜잭션 블록을 닫는 <code>COMMIT</code>이나 <code>ROLLBACK</code>이 들어 있으면, 그 뒤의 문들은 암시적 트랜잭션 블록에서 실행됩니다. 반대로 여러 문이 들어 있는 Query 메시지에 <code>BEGIN</code>이 나타나면 일반 트랜잭션 블록이 시작되며, 이 블록은 이 Query 메시지에 나타나든 이후 메시지에 나타나든 명시적 <code>COMMIT</code>이나 <code>ROLLBACK</code>으로만 종료됩니다. 암시적 트랜잭션 블록으로 실행된 문들 뒤에 <code>BEGIN</code>이 오면, 그 문들은 즉시 커밋되지 않습니다. 사실상 새로운 일반 트랜잭션 블록에 소급하여 포함됩니다.</p>
+<p>암시적 트랜잭션 블록에 나타나는 <code>COMMIT</code>이나 <code>ROLLBACK</code>은 평소처럼 실행되어 암시적 블록을 닫습니다. 하지만 이전에 <code>BEGIN</code>이 없는 <code>COMMIT</code>이나 <code>ROLLBACK</code>은 실수일 수 있으므로 경고가 발행됩니다. 그 뒤에 문이 더 있으면 그 문들을 위해 새로운 암시적 트랜잭션 블록이 시작됩니다.</p>
+<p>세이브포인트는 오류가 발생하면 블록을 자동으로 닫는 동작과 충돌하므로, 암시적 트랜잭션 블록에서 허용되지 않습니다.</p>
+<p>트랜잭션 제어 명령이 있는지와 관계없이 Query 메시지의 실행은 첫 번째 오류에서 멈춘다는 점을 기억하세요. 따라서 예를 들어 단일 Query 메시지에 다음이 주어지면</p>
+<div class="language-sql highlight"><pre><span></span><code><span class="k">BEGIN</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="mi">1</span><span class="o">/</span><span class="mi">0</span><span class="p">;</span>
+<span class="k">ROLLBACK</span><span class="p">;</span>
+</code></pre></div>
+<p>0으로 나누기 오류 뒤의 <code>ROLLBACK</code>에 도달하지 못하므로 세션은 실패한 일반 트랜잭션 블록 안에 남게 됩니다. 세션을 사용할 수 있는 상태로 복원하려면 또 다른 <code>ROLLBACK</code>이 필요합니다.</p>
+<p>주목할 만한 또 다른 동작은, 쿼리 문자열의 어느 부분이든 실행하기 전에 전체 쿼리 문자열에 대해 초기 어휘 분석과 구문 분석을 수행한다는 것입니다. 따라서 뒤쪽 문의 단순한 오류(철자가 틀린 키워드 등)가 모든 문의 실행을 막을 수 있습니다. 암시적 트랜잭션 블록으로 수행될 때는 어차피 모든 문이 롤백되므로, 이것은 보통 사용자에게 보이지 않습니다. 하지만 여러 문이 들어 있는 Query 안에서 여러 트랜잭션을 수행하려고 할 때는 드러날 수 있습니다. 예를 들어 오타 때문에 앞의 예가 다음과 같이 되었다면</p>
+<div class="language-sql highlight"><pre><span></span><code><span class="k">BEGIN</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">mytable</span><span class="w"> </span><span class="k">VALUES</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="k">COMMIT</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">mytable</span><span class="w"> </span><span class="k">VALUES</span><span class="p">(</span><span class="mi">2</span><span class="p">);</span>
+<span class="n">SELCT</span><span class="w"> </span><span class="mi">1</span><span class="o">/</span><span class="mi">0</span><span class="p">;</span>
+</code></pre></div>
+<p>어떤 문도 실행되지 않으며, 그 결과 첫 번째 <code>INSERT</code>가 커밋되지 않는다는 눈에 보이는 차이가 생깁니다. 철자가 틀린 테이블 이름이나 열 이름처럼 의미 분석 이후에 감지되는 오류에는 이러한 효과가 없습니다.</p>
+<p>마지막으로, Query 메시지 안의 모든 문은 같은 <code>statement_timestamp()</code> 값을 보게 된다는 점에 유의하세요. 이 타임스탬프는 Query 메시지를 받았을 때만 갱신되기 때문입니다. 그 결과 쿼리 문자열이 이전에 시작된 트랜잭션을 끝내고 새 트랜잭션을 시작하는 경우를 제외하면, 모든 문이 같은 <code>transaction_timestamp()</code> 값도 보게 됩니다.</p>
+<h2 id="PROTOCOL-FLOW-EXT-QUERY">54.2.3. 확장 쿼리<a class="anchor" href="#PROTOCOL-FLOW-EXT-QUERY" aria-label="이 절의 링크">#</a></h2>
+<p>확장 쿼리 프로토콜은 위에서 설명한 단순 쿼리 프로토콜을 여러 단계로 나눕니다. 준비 단계의 결과를 여러 번 재사용하여 효율을 높일 수 있습니다. 또한 데이터 값을 쿼리 문자열에 직접 삽입하는 대신 별도의 매개변수로 제공할 수 있는 등 추가 기능을 사용할 수 있습니다.</p>
+<p>확장 프로토콜에서 프런트엔드는 먼저 Parse 메시지를 보냅니다. 이 메시지에는 텍스트 쿼리 문자열, 선택적으로 매개변수 자리 표시자의 데이터 타입에 대한 정보, 대상 준비된 문 객체의 이름(빈 문자열은 이름 없는 준비된 문을 선택)이 들어 있습니다. 응답은 ParseComplete 또는 ErrorResponse입니다. 매개변수 데이터 타입은 OID로 지정할 수 있습니다. 지정하지 않으면 파서는 타입이 없는 리터럴 문자열 상수에 대해 하는 것과 같은 방식으로 데이터 타입을 추론하려고 시도합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>매개변수 데이터 타입을 0으로 설정하거나, 매개변수 타입 OID 배열을 쿼리 문자열에서 사용된 매개변수 기호(<code>$n</code>)의 수보다 짧게 만들어 매개변수 데이터 타입을 지정하지 않은 채로 둘 수 있습니다. 또 다른 특수한 경우로, 매개변수의 타입을 <code>void</code>(즉 <code>void</code> 의사 타입의 OID)로 지정할 수 있습니다. 이것은 실제로는 OUT 매개변수인 함수 매개변수에 매개변수 기호를 사용할 수 있게 하기 위한 것입니다. 보통은 <code>void</code> 매개변수를 사용할 수 있는 컨텍스트가 없지만, 그러한 매개변수 기호가 함수의 매개변수 목록에 나타나면 사실상 무시됩니다. 예를 들어 <code>$3</code>과 <code>$4</code>가 <code>void</code> 타입으로 지정되어 있으면, <code>foo($1,$2,$3,$4)</code> 같은 함수 호출은 IN 인수 두 개와 OUT 인수 두 개가 있는 함수와 일치할 수 있습니다.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>Parse 메시지에 들어 있는 쿼리 문자열에는 SQL 문이 둘 이상 포함될 수 없으며, 그렇지 않으면 구문 오류가 보고됩니다. 이 제한은 단순 쿼리 프로토콜에는 없지만 확장 프로토콜에는 있습니다. 준비된 문이나 포털에 여러 명령이 들어 있을 수 있게 하면 프로토콜이 지나치게 복잡해지기 때문입니다.</p>
+</div>
+<p>이름 있는 준비된 문 객체는 성공적으로 생성되면 명시적으로 제거하지 않는 한 현재 세션이 끝날 때까지 유지됩니다. 이름 없는 준비된 문은 이름 없는 문을 대상으로 지정하는 다음 Parse 문이 실행될 때까지만 유지됩니다. (단순 Query 메시지도 이름 없는 문을 제거한다는 점에 유의하세요.) 이름 있는 준비된 문은 다른 Parse 메시지로 다시 정의하기 전에 명시적으로 닫아야 하지만, 이름 없는 문에는 그럴 필요가 없습니다. 이름 있는 준비된 문은 SQL 명령 수준에서 <code>PREPARE</code>와 <code>EXECUTE</code>를 사용하여 생성하고 접근할 수도 있습니다.</p>
+<p>준비된 문이 존재하면 Bind 메시지를 사용하여 실행할 준비를 할 수 있습니다. Bind 메시지는 원본 준비된 문의 이름(빈 문자열은 이름 없는 준비된 문을 나타냄), 대상 포털의 이름(빈 문자열은 이름 없는 포털을 나타냄), 준비된 문에 있는 매개변수 자리 표시자에 사용할 값을 제공합니다. 제공된 매개변수 집합은 준비된 문에 필요한 매개변수와 일치해야 합니다. (Parse 메시지에서 <code>void</code> 매개변수를 선언했다면 Bind 메시지에서는 그 매개변수에 NULL 값을 전달하세요.) Bind는 쿼리가 반환하는 데이터에 사용할 형식도 지정합니다. 형식은 전체에 대해 지정하거나 열별로 지정할 수 있습니다. 응답은 BindComplete 또는 ErrorResponse입니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>text 출력과 binary 출력 사이의 선택은 관련된 SQL 명령과 관계없이 Bind에 주어진 형식 코드로 결정됩니다. 확장 쿼리 프로토콜을 사용할 때 커서 선언의 <code>BINARY</code> 어트리뷰트는 관련이 없습니다.</p>
+</div>
+<p>쿼리 계획은 일반적으로 Bind 메시지가 처리될 때 수행됩니다. 준비된 문에 매개변수가 없거나 준비된 문이 반복해서 실행되면, 서버는 생성된 계획을 저장해 두고 같은 준비된 문에 대한 이후 Bind 메시지에서 재사용할 수 있습니다. 하지만 제공된 특정 매개변수 값에 의존하는 계획보다 효율이 크게 떨어지지 않는 일반 계획을 생성할 수 있다고 판단하는 경우에만 그렇게 합니다. 이것은 프로토콜의 관점에서는 투명하게 일어납니다.</p>
+<p>이름 있는 포털 객체는 성공적으로 생성되면 명시적으로 제거하지 않는 한 현재 트랜잭션이 끝날 때까지 유지됩니다. 이름 없는 포털은 트랜잭션이 끝날 때, 또는 이름 없는 포털을 대상으로 지정하는 다음 Bind 문이 실행되는 즉시 제거됩니다. (단순 Query 메시지도 이름 없는 포털을 제거한다는 점에 유의하세요.) 이름 있는 포털은 다른 Bind 메시지로 다시 정의하기 전에 명시적으로 닫아야 하지만, 이름 없는 포털에는 그럴 필요가 없습니다. 이름 있는 포털은 SQL 명령 수준에서 <code>DECLARE CURSOR</code>와 <code>FETCH</code>를 사용하여 생성하고 접근할 수도 있습니다.</p>
+<p>포털이 존재하면 Execute 메시지를 사용하여 실행할 수 있습니다. Execute 메시지는 포털 이름(빈 문자열은 이름 없는 포털을 나타냄)과 최대 결과 행 수(0은 "모든 행 가져오기"를 의미)를 지정합니다. 결과 행 수는 행 집합을 반환하는 명령이 들어 있는 포털에만 의미가 있습니다. 다른 경우에는 명령이 항상 완료될 때까지 실행되고 행 수는 무시됩니다. Execute에 대한 가능한 응답은, Execute가 ReadyForQuery나 RowDescription을 전송하게 하지 않는다는 점을 제외하면 단순 쿼리 프로토콜로 실행한 쿼리에 대해 위에서 설명한 것과 같습니다.</p>
+<p>Execute가 (0이 아닌 결과 행 수에 도달하여) 포털의 실행을 완료하기 전에 종료되면 PortalSuspended 메시지를 보냅니다. 이 메시지가 나타나면 프런트엔드는 작업을 완료하기 위해 같은 포털에 대해 또 다른 Execute를 보내야 한다는 것을 알 수 있습니다. 원본 SQL 명령의 완료를 나타내는 CommandComplete 메시지는 포털의 실행이 완료될 때까지 전송되지 않습니다. 따라서 Execute 단계는 항상 CommandComplete, EmptyQueryResponse(포털이 빈 쿼리 문자열에서 생성된 경우), ErrorResponse, PortalSuspended 중 정확히 하나의 메시지가 나타나면서 종료됩니다.</p>
+<p>일련의 확장 쿼리 메시지가 완료될 때마다 프런트엔드는 Sync 메시지를 보내야 합니다. 매개변수가 없는 이 메시지는 백엔드가 <code>BEGIN</code>/<code>COMMIT</code> 트랜잭션 블록 안에 있지 않으면 현재 트랜잭션을 닫게 합니다("닫는다"는 것은 오류가 없으면 커밋하고, 오류가 있으면 롤백한다는 뜻입니다). 그런 다음 ReadyForQuery 응답이 전송됩니다. Sync의 목적은 오류 복구를 위한 재동기화 지점을 제공하는 것입니다. 확장 쿼리 메시지를 처리하는 동안 오류가 감지되면, 백엔드는 ErrorResponse를 보낸 다음 Sync에 도달할 때까지 메시지를 읽어서 버리고, 그 후 ReadyForQuery를 보내고 정상적인 메시지 처리로 돌아갑니다. (단, Sync를 처리하는 <em>동안</em> 오류가 감지되면 건너뛰기가 일어나지 않는다는 점에 유의하세요. 이렇게 하여 각 Sync마다 ReadyForQuery가 하나만 전송되도록 보장합니다.)</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>Sync는 <code>BEGIN</code>으로 연 트랜잭션 블록을 닫지 않습니다. ReadyForQuery 메시지에는 트랜잭션 상태 정보가 포함되어 있으므로 이 상황을 감지할 수 있습니다.</p>
+</div>
+<p>이러한 기본적인 필수 작업 외에, 확장 쿼리 프로토콜에서 사용할 수 있는 선택적 작업이 몇 가지 있습니다.</p>
+<p>Describe 메시지(포털 변형)는 기존 포털의 이름(또는 이름 없는 포털을 나타내는 빈 문자열)을 지정합니다. 응답은 포털을 실행할 때 반환될 행을 설명하는 RowDescription 메시지입니다. 포털에 행을 반환하는 쿼리가 들어 있지 않으면 NoData 메시지이고, 그런 포털이 없으면 ErrorResponse입니다.</p>
+<p>Describe 메시지(문 변형)는 기존 준비된 문의 이름(또는 이름 없는 준비된 문을 나타내는 빈 문자열)을 지정합니다. 응답은 문에 필요한 매개변수를 설명하는 ParameterDescription 메시지와, 그 뒤에 오는 문이 최종적으로 실행될 때 반환될 행을 설명하는 RowDescription 메시지(또는 문이 행을 반환하지 않으면 NoData 메시지)입니다. 그런 준비된 문이 없으면 ErrorResponse가 전송됩니다. 아직 Bind가 실행되지 않았으므로 반환되는 열에 사용할 형식을 백엔드가 아직 알지 못한다는 점에 유의하세요. 이 경우 RowDescription 메시지의 형식 코드 필드는 0이 됩니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>대부분의 시나리오에서 프런트엔드는 돌려받을 결과를 해석하는 방법을 확실히 알 수 있도록, Execute를 보내기 전에 Describe의 두 변형 중 하나를 보내야 합니다.</p>
+</div>
+<p>Close 메시지는 기존의 준비된 문이나 포털을 닫고 리소스를 해제합니다. 존재하지 않는 문 이름이나 포털 이름에 대해 Close를 보내는 것은 오류가 아닙니다. 응답은 보통 CloseComplete이지만, 리소스를 해제하는 동안 문제가 생기면 ErrorResponse일 수 있습니다. 준비된 문을 닫으면 그 문에서 만들어진 열려 있는 포털도 모두 암시적으로 닫힌다는 점에 유의하세요.</p>
+<p>Flush 메시지는 특정한 출력을 생성하게 하지 않지만, 백엔드가 출력 버퍼에 대기 중인 데이터를 모두 전달하도록 강제합니다. 프런트엔드가 더 많은 명령을 보내기 전에 어떤 명령의 결과를 확인하려면, Sync를 제외한 모든 확장 쿼리 명령 뒤에 Flush를 보내야 합니다. Flush가 없으면 네트워크 오버헤드를 최소화하기 위해, 백엔드가 반환하는 메시지가 가능한 한 적은 수의 패킷으로 합쳐집니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>단순 Query 메시지는 이름 없는 준비된 문과 포털 객체를 매개변수 없이 사용하는 Parse, Bind, 포털 Describe, Execute, Close, Sync의 연속과 대략 같습니다. 한 가지 차이점은 쿼리 문자열에 여러 SQL 문을 받아들이고, 각 문에 대해 bind/describe/execute 시퀀스를 자동으로 차례차례 수행한다는 것입니다. 또 다른 차이점은 ParseComplete, BindComplete, CloseComplete, NoData 메시지를 반환하지 않는다는 것입니다.</p>
+</div>
+<h2 id="PROTOCOL-FLOW-PIPELINING">54.2.4. 파이프라이닝<a class="anchor" href="#PROTOCOL-FLOW-PIPELINING" aria-label="이 절의 링크">#</a></h2>
+<p>확장 쿼리 프로토콜을 사용하면 <em>파이프라이닝</em>을 할 수 있습니다. 파이프라이닝은 앞선 쿼리가 완료되기를 기다리지 않고 일련의 쿼리를 보내는 것을 의미합니다. 이렇게 하면 주어진 일련의 작업을 완료하는 데 필요한 네트워크 왕복 횟수가 줄어듭니다. 하지만 단계 중 하나가 실패하면 이후 쿼리는 이미 서버로 전송 중일 것이므로, 사용자는 그때 필요한 동작을 신중하게 고려해야 합니다.</p>
+<p>이를 처리하는 한 가지 방법은 전체 쿼리 시리즈를 단일 트랜잭션으로 만드는 것, 즉 <code>BEGIN</code> ... <code>COMMIT</code>으로 감싸는 것입니다. 하지만 일부 명령을 다른 명령과 독립적으로 커밋하고 싶다면 이 방법은 도움이 되지 않습니다.</p>
+<p>확장 쿼리 프로토콜은 이 문제를 관리하는 또 다른 방법을 제공합니다. 서로 의존하는 단계 사이에서 Sync 메시지를 보내지 않는 것입니다. 오류가 발생하면 백엔드는 Sync를 찾을 때까지 명령 메시지를 건너뛰므로, 클라이언트가 <code>BEGIN</code>과 <code>COMMIT</code>으로 명시적으로 관리하지 않아도 앞선 명령이 실패했을 때 파이프라인의 이후 명령을 자동으로 건너뛸 수 있습니다. 파이프라인에서 독립적으로 커밋할 수 있는 구간은 Sync 메시지로 구분할 수 있습니다.</p>
+<p>클라이언트가 명시적 <code>BEGIN</code>을 보내지 않았다면 암시적 트랜잭션 블록이 시작되고, 각 Sync는 보통 앞선 단계가 성공했으면 암시적 <code>COMMIT</code>을, 실패했으면 암시적 <code>ROLLBACK</code>을 일으킵니다. 이 암시적 트랜잭션 블록은 첫 번째 명령이 sync 없이 끝날 때에만 서버가 감지합니다. 트랜잭션 블록 안에서 실행할 수 없는 DDL 명령(<code>CREATE DATABASE</code> 등)이 몇 가지 있습니다. 이 중 하나를 파이프라인에서 실행하면 Sync 뒤의 첫 명령이 아닌 한 실패합니다. 또한 성공하면 데이터베이스 일관성을 유지하기 위해 즉시 커밋을 강제합니다. 따라서 이러한 명령 바로 뒤에 오는 Sync는 ReadyForQuery로 응답하는 것 외에는 아무 효과가 없습니다.</p>
+<p>이 방법을 사용할 때 파이프라인의 완료는 ReadyForQuery 메시지의 수를 세어, 그 수가 보낸 Sync의 수에 도달하기를 기다리는 방식으로 판단해야 합니다. 일부 명령은 건너뛰어져 완료 메시지를 생성하지 않을 수 있으므로, 명령 완료 응답의 수를 세는 것은 신뢰할 수 없습니다.</p>
+<h2 id="PROTOCOL-FLOW-FUNCTION-CALL">54.2.5. 함수 호출<a class="anchor" href="#PROTOCOL-FLOW-FUNCTION-CALL" aria-label="이 절의 링크">#</a></h2>
+<p>함수 호출 하위 프로토콜을 사용하면 클라이언트가 데이터베이스의 <code>pg_proc</code> 시스템 카탈로그에 존재하는 함수의 직접 호출을 요청할 수 있습니다. 클라이언트에는 그 함수에 대한 실행 권한이 있어야 합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>함수 호출 하위 프로토콜은 레거시 기능이므로 새 코드에서는 피하는 것이 좋을 것입니다. <code>SELECT function($1, ...)</code>을 수행하는 준비된 문을 설정하면 비슷한 결과를 얻을 수 있습니다. 그러면 함수 호출 주기를 Bind/Execute로 대체할 수 있습니다.</p>
+</div>
+<p>함수 호출 주기는 프런트엔드가 백엔드에 FunctionCall 메시지를 보내면서 시작됩니다. 그러면 백엔드는 함수 호출의 결과에 따라 하나 이상의 응답 메시지를 보내고, 마지막으로 ReadyForQuery 응답 메시지를 보냅니다. ReadyForQuery는 프런트엔드가 안전하게 새 쿼리나 함수 호출을 보낼 수 있음을 알립니다.</p>
+<p>백엔드가 보낼 수 있는 응답 메시지는 다음과 같습니다.</p>
+<dl>
+<dt>ErrorResponse</dt>
+<dd>오류가 발생했습니다.</dd>
+<dt>FunctionCallResponse</dt>
+<dd>함수 호출이 완료되었으며 메시지에 주어진 결과를 반환했습니다. (함수 호출 프로토콜은 단일 스칼라 결과만 처리할 수 있으며, 행 타입이나 결과 집합은 처리할 수 없다는 점에 유의하세요.)</dd>
+<dt>ReadyForQuery</dt>
+<dd>함수 호출의 처리가 완료되었습니다. ReadyForQuery는 처리가 성공적으로 끝나든 오류로 끝나든 항상 전송됩니다.</dd>
+<dt>NoticeResponse</dt>
+<dd>함수 호출과 관련하여 경고 메시지가 발행되었습니다. 알림은 다른 응답에 추가되는 것입니다. 즉 백엔드는 명령을 계속 처리합니다.</dd>
+</dl>
+<h2 id="PROTOCOL-COPY">54.2.6. COPY 작업<a class="anchor" href="#PROTOCOL-COPY" aria-label="이 절의 링크">#</a></h2>
+<p><code>COPY</code> 명령을 사용하면 서버로 또는 서버에서 대량의 데이터를 고속으로 전송할 수 있습니다. copy-in 작업과 copy-out 작업은 각각 연결을 별개의 하위 프로토콜로 전환하며, 이 하위 프로토콜은 작업이 완료될 때까지 지속됩니다.</p>
+<p>copy-in 모드(서버로의 데이터 전송)는 백엔드가 <code>COPY FROM STDIN</code> SQL 문을 실행할 때 시작됩니다. 백엔드는 프런트엔드에 CopyInResponse 메시지를 보냅니다. 그러면 프런트엔드는 0개 이상의 CopyData 메시지를 보내 입력 데이터 스트림을 구성해야 합니다. (메시지 경계는 행 경계와 아무 관련이 없어도 되지만, 행 경계에 맞추는 것이 합리적인 선택인 경우가 많습니다.) 프런트엔드는 (성공적인 종료를 허용하는) CopyDone 메시지나 (<code>COPY</code> SQL 문이 오류로 실패하게 하는) CopyFail 메시지를 보내 copy-in 모드를 종료할 수 있습니다. 그러면 백엔드는 <code>COPY</code>가 시작되기 전에 있던 명령 처리 모드로 돌아가는데, 이는 단순 쿼리 프로토콜이거나 확장 쿼리 프로토콜입니다. 다음으로 백엔드는 (성공하면) CommandComplete 또는 (성공하지 못하면) ErrorResponse를 보냅니다.</p>
+<p>copy-in 모드 중에 백엔드가 오류를 감지하면(CopyFail 메시지를 받은 경우 포함) 백엔드는 ErrorResponse 메시지를 보냅니다. <code>COPY</code> 명령이 확장 쿼리 메시지로 실행되었으면, 이제 백엔드는 Sync 메시지를 받을 때까지 프런트엔드 메시지를 버리고, 그런 다음 ReadyForQuery를 보내고 정상 처리로 돌아갑니다. <code>COPY</code> 명령이 단순 Query 메시지로 실행되었으면 그 메시지의 나머지는 버려지고 ReadyForQuery가 전송됩니다. 어느 경우든 이후 프런트엔드가 보내는 CopyData, CopyDone, CopyFail 메시지는 그냥 버려집니다.</p>
+<p>백엔드는 copy-in 모드 중에 받은 Flush 메시지와 Sync 메시지를 무시합니다. 그 외의 비복사 메시지 타입을 받으면 오류로 간주되며, 위에서 설명한 대로 copy-in 상태가 중단됩니다. (Flush와 Sync에 대한 예외는, 실행할 명령이 <code>COPY FROM STDIN</code>인지 확인하지 않고 Execute 메시지 뒤에 항상 Flush나 Sync를 보내는 클라이언트 라이브러리의 편의를 위한 것입니다.)</p>
+<p>copy-out 모드(서버로부터의 데이터 전송)는 백엔드가 <code>COPY TO STDOUT</code> SQL 문을 실행할 때 시작됩니다. 백엔드는 프런트엔드에 CopyOutResponse 메시지를 보내고, 이어서 0개 이상의 CopyData 메시지(항상 행마다 하나)를 보낸 다음, CopyDone을 보냅니다. 그러면 백엔드는 <code>COPY</code>가 시작되기 전에 있던 명령 처리 모드로 돌아가고 CommandComplete를 보냅니다. 프런트엔드는 (연결을 닫거나 Cancel 요청을 보내는 것 외에는) 전송을 중단할 수 없지만, 원하지 않는 CopyData 메시지와 CopyDone 메시지를 버릴 수는 있습니다.</p>
+<p>copy-out 모드 중에 백엔드가 오류를 감지하면 백엔드는 ErrorResponse 메시지를 보내고 정상 처리로 돌아갑니다. 프런트엔드는 ErrorResponse를 받으면 copy-out 모드가 종료된 것으로 취급해야 합니다.</p>
+<p>CopyData 메시지 사이에 NoticeResponse 메시지와 ParameterStatus 메시지가 끼어들 수 있습니다. 프런트엔드는 이러한 경우를 처리해야 하며, 다른 비동기 메시지 타입에도 대비해야 합니다(<a href="#PROTOCOL-ASYNC">54.2.7절</a> 참고). 그 외에는 CopyData나 CopyDone이 아닌 모든 메시지 타입을 copy-out 모드를 종료하는 것으로 취급할 수 있습니다.</p>
+<p>copy-both라는 또 다른 복사 관련 모드가 있으며, 이 모드에서는 서버로 <em>그리고</em> 서버에서 대량의 데이터를 고속으로 전송할 수 있습니다. copy-both 모드는 walsender 모드의 백엔드가 <code>START_REPLICATION</code> 문을 실행할 때 시작됩니다. 백엔드는 프런트엔드에 CopyBothResponse 메시지를 보냅니다. 그러면 백엔드와 프런트엔드 모두 어느 한쪽이 CopyDone 메시지를 보낼 때까지 CopyData 메시지를 보낼 수 있습니다. 클라이언트가 CopyDone 메시지를 보낸 뒤에는 연결이 copy-both 모드에서 copy-out 모드로 바뀌며, 클라이언트는 더 이상 CopyData 메시지를 보낼 수 없습니다. 마찬가지로 서버가 CopyDone 메시지를 보내면 연결은 copy-in 모드로 바뀌며, 서버는 더 이상 CopyData 메시지를 보낼 수 없습니다. 양쪽 모두 CopyDone 메시지를 보낸 뒤에는 복사 모드가 종료되고 백엔드는 명령 처리 모드로 돌아갑니다. copy-both 모드 중에 백엔드가 오류를 감지하면, 백엔드는 ErrorResponse 메시지를 보내고, Sync 메시지를 받을 때까지 프런트엔드 메시지를 버린 다음, ReadyForQuery를 보내고 정상 처리로 돌아갑니다. 프런트엔드는 ErrorResponse를 받으면 양방향의 복사가 모두 종료된 것으로 취급해야 합니다. 이 경우 CopyDone을 보내서는 안 됩니다. copy-both 모드에서 전송되는 하위 프로토콜에 대한 자세한 정보는 <a href="protocol-replication.html">54.4절</a>을 참고하세요.</p>
+<p>CopyInResponse, CopyOutResponse, CopyBothResponse 메시지에는 행마다 있는 열의 수와 각 열에 사용되는 형식 코드를 프런트엔드에 알려 주는 필드가 포함됩니다. (현재 구현에서는 주어진 <code>COPY</code> 작업의 모든 열이 같은 형식을 사용하지만, 메시지 설계는 이를 가정하지 않습니다.)</p>
+<h2 id="PROTOCOL-ASYNC">54.2.7. 비동기 작업<a class="anchor" href="#PROTOCOL-ASYNC" aria-label="이 절의 링크">#</a></h2>
+<p>백엔드가 프런트엔드의 명령 스트림에 의해 직접 유발되지 않은 메시지를 보내는 경우가 몇 가지 있습니다. 프런트엔드는 쿼리를 수행하고 있지 않을 때라도 언제든지 이러한 메시지를 처리할 준비가 되어 있어야 합니다. 최소한 쿼리 응답을 읽기 시작하기 전에 이러한 경우를 확인해야 합니다.</p>
+<p>외부 활동 때문에 NoticeResponse 메시지가 생성될 수 있습니다. 예를 들어 데이터베이스 관리자가 "빠른" 데이터베이스 종료를 명령하면, 백엔드는 연결을 닫기 전에 이 사실을 나타내는 NoticeResponse를 보냅니다. 따라서 프런트엔드는 연결이 명목상 유휴 상태일 때도 항상 NoticeResponse 메시지를 받아서 표시할 준비가 되어 있어야 합니다.</p>
+<p>ParameterStatus 메시지는 프런트엔드가 알아야 한다고 백엔드가 판단하는 매개변수 중 어느 것이든 활성 값이 변경될 때마다 생성됩니다. 가장 흔하게는 프런트엔드가 실행한 <code>SET</code> SQL 명령에 대한 응답으로 발생하며, 이 경우는 사실상 동기적입니다. 하지만 관리자가 구성 파일을 변경한 다음 서버에 SIGHUP 시그널을 보냈기 때문에 매개변수 상태가 변경될 수도 있습니다. 또한 <code>SET</code> 명령이 롤백되면 현재 유효한 값을 보고하기 위해 적절한 ParameterStatus 메시지가 생성됩니다.</p>
+<p>현재 ParameterStatus가 생성되는 매개변수의 집합은 고정되어 있습니다. 다음과 같습니다.</p>
+<ul>
+<li><code>application_name</code></li>
+<li><code>client_encoding</code></li>
+<li><code>DateStyle</code></li>
+<li><code>default_transaction_read_only</code></li>
+<li><code>in_hot_standby</code></li>
+<li><code>integer_datetimes</code></li>
+<li><code>IntervalStyle</code></li>
+<li><code>is_superuser</code></li>
+<li><code>scram_iterations</code></li>
+<li><code>search_path</code></li>
+<li><code>server_encoding</code></li>
+<li><code>server_version</code></li>
+<li><code>session_authorization</code></li>
+<li><code>standard_conforming_strings</code></li>
+<li><code>TimeZone</code></li>
+</ul>
+<p>(<code>default_transaction_read_only</code>와 <code>in_hot_standby</code>는 14 이전 릴리스에서 보고되지 않았고, <code>scram_iterations</code>는 16 이전 릴리스에서 보고되지 않았으며, <code>search_path</code>는 18 이전 릴리스에서 보고되지 않았습니다.) <code>server_version</code>, <code>server_encoding</code>, <code>integer_datetimes</code>는 시작 이후 변경할 수 없는 의사 매개변수라는 점에 유의하세요. 이 집합은 앞으로 바뀔 수 있으며, 구성 가능하게 될 수도 있습니다. 따라서 프런트엔드는 이해하지 못하거나 관심이 없는 매개변수에 대한 ParameterStatus를 그냥 무시해야 합니다.</p>
+<p>프런트엔드가 <code>LISTEN</code> 명령을 실행하면, 백엔드는 같은 채널 이름에 대해 <code>NOTIFY</code> 명령이 실행될 때마다 NotificationResponse 메시지(NoticeResponse와 혼동하지 마세요!)를 보냅니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>현재 NotificationResponse는 트랜잭션 밖에서만 전송될 수 있으므로 명령 응답 시리즈의 중간에 발생하지는 않지만, ReadyForQuery 바로 전에 발생할 수는 있습니다. 하지만 이를 가정하여 프런트엔드 로직을 설계하는 것은 현명하지 않습니다. 프로토콜의 어느 시점에서든 NotificationResponse를 받을 수 있게 하는 것이 좋은 관행입니다.</p>
+</div>
+<h2 id="PROTOCOL-FLOW-CANCELING-REQUESTS">54.2.8. 진행 중인 요청 취소하기<a class="anchor" href="#PROTOCOL-FLOW-CANCELING-REQUESTS" aria-label="이 절의 링크">#</a></h2>
+<p>쿼리를 처리하는 동안 프런트엔드가 쿼리의 취소를 요청할 수 있습니다. 구현 효율 때문에 취소 요청은 백엔드와 열려 있는 연결로 직접 보내지 않습니다. 쿼리를 처리하는 동안 백엔드가 프런트엔드의 새 입력을 끊임없이 확인하게 하고 싶지 않기 때문입니다. 취소 요청은 비교적 드물 것이므로, 정상적인 경우에 불이익이 없도록 취소 요청을 약간 번거롭게 만들었습니다.</p>
+<p>취소 요청을 보내기 위해 프런트엔드는 서버에 새 연결을 열고, 새 연결에서 일반적으로 보내는 StartupMessage 메시지 대신 CancelRequest 메시지를 보냅니다. 서버는 이 요청을 처리한 다음 연결을 닫습니다. 보안상의 이유로 취소 요청 메시지에는 직접 응답하지 않습니다.</p>
+<p>CancelRequest 메시지는 연결 시작 중에 프런트엔드에 전달된 것과 같은 키 데이터(PID와 비밀 키)를 담고 있지 않으면 무시됩니다. 요청이 현재 실행 중인 백엔드의 PID 및 비밀 키와 일치하면 현재 쿼리의 처리가 중단됩니다. (기존 구현에서는 쿼리를 처리하고 있는 백엔드 프로세스에 특수한 시그널을 보내 이를 수행합니다.)</p>
+<p>취소 시그널은 효과가 있을 수도 있고 없을 수도 있습니다. 예를 들어 백엔드가 쿼리 처리를 끝낸 뒤에 도착하면 아무 효과가 없습니다. 취소가 효과를 발휘하면 현재 명령이 오류 메시지와 함께 조기에 종료됩니다.</p>
+<p>이 모든 것의 결론은, 보안과 효율이라는 두 가지 이유로 프런트엔드가 취소 요청이 성공했는지 직접 알 방법이 없다는 것입니다. 프런트엔드는 백엔드가 쿼리에 응답하기를 계속 기다려야 합니다. 취소를 보내는 것은 단지 현재 쿼리가 곧 끝날 가능성과, 성공하는 대신 오류 메시지와 함께 실패할 가능성을 높일 뿐입니다.</p>
+<p>취소 요청은 일반적인 프런트엔드/백엔드 통신 링크가 아니라 서버에 대한 새 연결로 전송되므로, 취소될 쿼리를 보낸 프런트엔드뿐 아니라 어떤 프로세스든 취소 요청을 보낼 수 있습니다. 이것은 다중 프로세스 애플리케이션을 만들 때 추가적인 유연성을 제공할 수 있습니다. 동시에 권한 없는 사람이 쿼리를 취소하려고 시도할 수 있다는 점에서 보안 위험도 생깁니다. 이 보안 위험은 취소 요청에 동적으로 생성된 비밀 키를 제공하도록 요구하여 해결합니다.</p>
+<h2 id="PROTOCOL-FLOW-TERMINATION">54.2.9. 종료<a class="anchor" href="#PROTOCOL-FLOW-TERMINATION" aria-label="이 절의 링크">#</a></h2>
+<p>정상적이고 깔끔한 종료 절차는 프런트엔드가 Terminate 메시지를 보내고 즉시 연결을 닫는 것입니다. 이 메시지를 받으면 백엔드는 연결을 닫고 종료합니다.</p>
+<p>드물게(관리자가 명령한 데이터베이스 종료 등) 프런트엔드의 요청 없이 백엔드가 연결을 끊을 수 있습니다. 그러한 경우 백엔드는 연결을 닫기 전에 연결을 끊는 이유를 알리는 오류 메시지나 알림 메시지를 보내려고 시도합니다.</p>
+<p>그 밖의 종료 시나리오는 어느 한쪽의 코어 덤프, 통신 링크 끊김, 메시지 경계 동기화 상실 등 여러 가지 실패 상황에서 발생합니다. 프런트엔드나 백엔드가 예기치 않게 연결이 닫힌 것을 발견하면 정리 작업을 하고 종료해야 합니다. 프런트엔드는 스스로 종료하고 싶지 않으면 서버에 다시 접속하여 새 백엔드를 시작할 수도 있습니다. 인식할 수 없는 메시지 타입을 받은 경우에도 연결을 닫는 것이 좋습니다. 이는 아마도 메시지 경계 동기화가 상실되었음을 나타내기 때문입니다.</p>
+<p>정상 종료든 비정상 종료든 열려 있는 트랜잭션은 커밋되지 않고 롤백됩니다. 하지만 <code>SELECT</code>가 아닌 쿼리가 처리되는 동안 프런트엔드가 연결을 끊으면, 백엔드는 아마도 연결이 끊긴 것을 알아차리기 전에 쿼리를 끝낼 것이라는 점에 유의해야 합니다. 쿼리가 트랜잭션 블록(<code>BEGIN</code> ... <code>COMMIT</code> 시퀀스) 밖에 있으면, 연결이 끊긴 것을 인식하기 전에 그 결과가 커밋될 수 있습니다.</p>
+<h2 id="PROTOCOL-FLOW-SSL">54.2.10. SSL 세션 암호화<a class="anchor" href="#PROTOCOL-FLOW-SSL" aria-label="이 절의 링크">#</a></h2>
+<p>PostgreSQL이 SSL을 지원하도록 빌드되었으면 프런트엔드/백엔드 통신을 SSL로 암호화할 수 있습니다. 이것은 공격자가 세션 트래픽을 캡처할 수 있는 환경에서 통신 보안을 제공합니다. SSL로 PostgreSQL 세션을 암호화하는 방법에 대한 자세한 내용은 <a href="ssl-tcp.html">18.9절</a>을 참고하세요.</p>
+<p>SSL로 암호화된 연결을 시작하기 위해 프런트엔드는 먼저 StartupMessage 대신 SSLRequest 메시지를 보냅니다. 그러면 서버는 SSL을 수행할 의사가 있는지 없는지를 각각 나타내는 <code>S</code> 또는 <code>N</code>이 들어 있는 1바이트로 응답합니다. 프런트엔드는 응답에 만족하지 않으면 이 시점에서 연결을 닫을 수 있습니다. <code>S</code> 이후에 계속하려면 서버와 SSL 시작 핸드셰이크(여기서는 설명하지 않으며, SSL 명세의 일부)를 수행합니다. 성공하면 일반적인 StartupMessage를 보내며 계속합니다. 이 경우 StartupMessage와 이후의 모든 데이터는 SSL로 암호화됩니다. <code>N</code> 이후에 계속하려면 일반적인 StartupMessage를 보내고 암호화 없이 진행합니다. (또는 <code>N</code> 응답 뒤에 GSSENCRequest 메시지를 보내 SSL 대신 GSSAPI 암호화를 시도하는 것도 허용됩니다.)</p>
+<p>프런트엔드는 SSLRequest에 대해 서버가 ErrorMessage로 응답하는 경우도 처리할 준비가 되어 있어야 합니다. 서버가 인증되지 않은 상태이므로 프런트엔드는 이 오류 메시지를 사용자나 애플리케이션에 표시해서는 안 됩니다(<a href="https://www.postgresql.org/support/security/CVE-2024-10977/">CVE-2024-10977</a>). 이 경우 연결을 닫아야 하지만, 프런트엔드는 새 연결을 열고 SSL을 요청하지 않은 채 진행하는 것을 선택할 수 있습니다.</p>
+<p>SSL 암호화를 수행할 수 있을 때 서버는 단일 <code>S</code> 바이트만 보낸 다음 프런트엔드가 SSL 핸드셰이크를 시작하기를 기다릴 것으로 예상됩니다. 이 시점에서 읽을 수 있는 추가 바이트가 있으면, 중간자가 버퍼 채우기 공격(<a href="https://www.postgresql.org/support/security/CVE-2021-23222/">CVE-2021-23222</a>)을 시도하고 있을 가능성이 큽니다. 프런트엔드는 소켓을 SSL 라이브러리에 넘기기 전에 소켓에서 정확히 1바이트만 읽도록 작성하거나, 추가 바이트를 읽었음을 발견하면 프로토콜 위반으로 취급하도록 작성해야 합니다.</p>
+<p>마찬가지로 서버는 클라이언트가 SSL 요청에 대한 서버의 1바이트 응답을 받을 때까지 SSL 협상을 시작하지 않을 것으로 예상합니다. 클라이언트가 서버 응답을 받기를 기다리지 않고 즉시 SSL 협상을 시작하면 연결 지연 시간을 왕복 한 번만큼 줄일 수 있습니다. 하지만 그 대가로 서버가 SSL 요청에 부정적인 응답을 보내는 경우를 처리할 수 없게 됩니다. 그 경우 서버는 GSSAPI나 암호화되지 않은 연결로 계속하거나 프로토콜 오류를 내는 대신 그냥 연결을 끊습니다.</p>
+<p>최초의 SSLRequest는 CancelRequest 메시지를 보내기 위해 여는 연결에서도 사용할 수 있습니다.</p>
+<p>SSL 암호화를 시작하는 두 번째 대안도 있습니다. 서버는 이전에 SSLRequest 패킷 없이 즉시 SSL 협상을 시작하는 연결을 인식합니다. SSL 연결이 수립되면 서버는 일반적인 시작 요청 패킷을 기대하며, 암호화된 채널에서 협상을 계속합니다. 이 경우 다른 암호화 요청은 거부됩니다. 이 방법은 사용 가능한 최선의 연결 암호화를 협상하거나 암호화되지 않은 연결을 처리할 수 없으므로, 범용 도구에는 권장되지 않습니다. 하지만 서버와 클라이언트를 함께 제어하는 환경에서는 유용합니다. 그 경우 왕복 한 번의 지연 시간을 피할 수 있고, 표준 SSL 연결에 의존하는 네트워크 도구를 사용할 수 있습니다. 이 방식으로 SSL 연결을 사용할 때 클라이언트는 프로토콜 혼동 공격을 막기 위해 <a href="https://tools.ietf.org/html/rfc7301">RFC 7301</a>에 정의된 ALPN 확장을 사용해야 합니다. PostgreSQL 프로토콜은 <a href="https://www.iana.org/assignments/tls-extensiontype-values/tls-extensiontype-values.xhtml#alpn-protocol-ids">IANA TLS ALPN Protocol IDs</a> 레지스트리에 등록된 대로 "postgresql"입니다.</p>
+<p>프로토콜 자체는 서버가 SSL 암호화를 강제하는 방법을 제공하지 않지만, 관리자는 인증 검사의 부산물로 암호화되지 않은 세션을 거부하도록 서버를 구성할 수 있습니다.</p>
+<h2 id="PROTOCOL-FLOW-GSSAPI">54.2.11. GSSAPI 세션 암호화<a class="anchor" href="#PROTOCOL-FLOW-GSSAPI" aria-label="이 절의 링크">#</a></h2>
+<p>PostgreSQL이 GSSAPI를 지원하도록 빌드되었으면 프런트엔드/백엔드 통신을 GSSAPI로 암호화할 수 있습니다. 이것은 공격자가 세션 트래픽을 캡처할 수 있는 환경에서 통신 보안을 제공합니다. GSSAPI로 PostgreSQL 세션을 암호화하는 방법에 대한 자세한 내용은 <a href="gssapi-enc.html">18.10절</a>을 참고하세요.</p>
+<p>GSSAPI로 암호화된 연결을 시작하기 위해 프런트엔드는 먼저 StartupMessage 대신 GSSENCRequest 메시지를 보냅니다. 그러면 서버는 GSSAPI 암호화를 수행할 의사가 있는지 없는지를 각각 나타내는 <code>G</code> 또는 <code>N</code>이 들어 있는 1바이트로 응답합니다. 프런트엔드는 응답에 만족하지 않으면 이 시점에서 연결을 닫을 수 있습니다. <code>G</code> 이후에 계속하려면 <a href="https://datatracker.ietf.org/doc/html/rfc2744">RFC 2744</a>에서 다루는 GSSAPI C 바인딩이나 이에 상응하는 것을 사용하여 GSSAPI 초기화를 수행합니다. 즉 <code>gss_init_sec_context()</code>를 반복문에서 호출하여 그 결과를 서버에 보내되, 처음에는 빈 입력으로 시작하고 그다음에는 서버에서 온 각 결과를 입력으로 사용하며, 더 이상 출력을 반환하지 않을 때까지 계속합니다. <code>gss_init_sec_context()</code>의 결과를 서버에 보낼 때는 메시지의 길이를 네트워크 바이트 순서로 된 4바이트 정수로 앞에 붙입니다. <code>N</code> 이후에 계속하려면 일반적인 StartupMessage를 보내고 암호화 없이 진행합니다. (또는 <code>N</code> 응답 뒤에 SSLRequest 메시지를 보내 GSSAPI 대신 SSL 암호화를 시도하는 것도 허용됩니다.)</p>
+<p>프런트엔드는 GSSENCRequest에 대해 서버가 ErrorMessage로 응답하는 경우도 처리할 준비가 되어 있어야 합니다. 서버가 인증되지 않은 상태이므로 프런트엔드는 이 오류 메시지를 사용자나 애플리케이션에 표시해서는 안 됩니다(<a href="https://www.postgresql.org/support/security/CVE-2024-10977/">CVE-2024-10977</a>). 이 경우 연결을 닫아야 하지만, 프런트엔드는 새 연결을 열고 GSSAPI 암호화를 요청하지 않은 채 진행하는 것을 선택할 수 있습니다.</p>
+<p>GSSAPI 암호화를 수행할 수 있을 때 서버는 단일 <code>G</code> 바이트만 보낸 다음 프런트엔드가 GSSAPI 핸드셰이크를 시작하기를 기다릴 것으로 예상됩니다. 이 시점에서 읽을 수 있는 추가 바이트가 있으면, 중간자가 버퍼 채우기 공격(<a href="https://www.postgresql.org/support/security/CVE-2021-23222/">CVE-2021-23222</a>)을 시도하고 있을 가능성이 큽니다. 프런트엔드는 소켓을 GSSAPI 라이브러리에 넘기기 전에 소켓에서 정확히 1바이트만 읽도록 작성하거나, 추가 바이트를 읽었음을 발견하면 프로토콜 위반으로 취급하도록 작성해야 합니다.</p>
+<p>최초의 GSSENCRequest는 CancelRequest 메시지를 보내기 위해 여는 연결에서도 사용할 수 있습니다.</p>
+<p>GSSAPI 암호화가 성공적으로 수립되면 <code>gss_wrap()</code>을 사용하여 일반적인 StartupMessage와 이후의 모든 데이터를 암호화하고, <code>gss_wrap()</code> 결과의 길이를 네트워크 바이트 순서로 된 4바이트 정수로 실제 암호화된 페이로드 앞에 붙입니다. 서버는 클라이언트에서 온 암호화된 패킷이 16kB보다 작은 경우에만 받아들인다는 점에 유의하세요. 클라이언트는 <code>gss_wrap_size_limit()</code>를 사용하여 이 제한에 들어맞는 암호화되지 않은 메시지의 크기를 알아내야 하며, 더 큰 메시지는 여러 번의 <code>gss_wrap()</code> 호출로 나누어야 합니다. 일반적인 세그먼트는 암호화되지 않은 데이터 8kB이며, 그 결과 암호화된 패킷은 8kB보다 약간 크지만 최대치인 16kB에는 충분히 들어갑니다. 서버는 16kB보다 큰 암호화된 패킷을 클라이언트에 보내지 않을 것으로 기대할 수 있습니다.</p>
+<p>프로토콜 자체는 서버가 GSSAPI 암호화를 강제하는 방법을 제공하지 않지만, 관리자는 인증 검사의 부산물로 암호화되지 않은 세션을 거부하도록 서버를 구성할 수 있습니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://www.postgresql.org/docs/19/protocol-flow.html" rel="noopener">https://www.postgresql.org/docs/19/protocol-flow.html</a><br>라이선스: PostgreSQL License (<a href="../postgresql/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#PROTOCOL-FLOW-START-UP">54.2.1. 시작</a><a class="h2" href="#PROTOCOL-FLOW-SIMPLE-QUERY">54.2.2. 단순 쿼리</a><a class="h3" href="#PROTOCOL-FLOW-MULTI-STATEMENT">54.2.2.1. 단순 쿼리의 여러 문</a><a class="h2" href="#PROTOCOL-FLOW-EXT-QUERY">54.2.3. 확장 쿼리</a><a class="h2" href="#PROTOCOL-FLOW-PIPELINING">54.2.4. 파이프라이닝</a><a class="h2" href="#PROTOCOL-FLOW-FUNCTION-CALL">54.2.5. 함수 호출</a><a class="h2" href="#PROTOCOL-COPY">54.2.6. COPY 작업</a><a class="h2" href="#PROTOCOL-ASYNC">54.2.7. 비동기 작업</a><a class="h2" href="#PROTOCOL-FLOW-CANCELING-REQUESTS">54.2.8. 진행 중인 요청 취소하기</a><a class="h2" href="#PROTOCOL-FLOW-TERMINATION">54.2.9. 종료</a><a class="h2" href="#PROTOCOL-FLOW-SSL">54.2.10. SSL 세션 암호화</a><a class="h2" href="#PROTOCOL-FLOW-GSSAPI">54.2.11. GSSAPI 세션 암호화</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

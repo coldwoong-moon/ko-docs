@@ -100,7 +100,7 @@ Agent Server를 만들면 인프라가 [비동기로 프로비저닝됩니다](c
 
 !!! note
 
-    각 Agent Server는 [에이전트 환경](agent-environments.md)으로 트레이스를 보냅니다. [에이전트 환경에 배포](https://docs.langchain.com/langsmith/deploy-to-agent-environment)하지 않으면 LangSmith가 Agent Server를 위한 에이전트를 만들며, ID는 Agent Server의 이름에서 도출됩니다. 추적 환경 변수는 컨트롤 플레인이 자동으로 설정합니다.
+    각 Agent Server는 [에이전트 환경](agent-environments.md)으로 트레이스를 보냅니다. [에이전트 환경에 배포](deploy-to-agent-environment.md)하지 않으면 LangSmith가 Agent Server를 위한 에이전트를 만들며, ID는 Agent Server의 이름에서 도출됩니다. 추적 환경 변수는 컨트롤 플레인이 자동으로 설정합니다.
 
 ## Agent Server 업데이트하기 {#update-deployment}
 
@@ -137,7 +137,7 @@ LangSmith UI에서 시작합니다.
 
     - **Helm 값**: `config.apiKeySalt`가 설정되어 있는지 확인한 다음 `config.langsmithLicenseKey`를 업데이트하고 `helm upgrade`를 실행합니다.
     - **기존 Kubernetes Secret**: `config.existingSecretName`이 지정하는 Secret에서 `api_key_salt`를 변경하지 않고 `langsmith_license_key`를 업데이트한 다음, 이를 읽는 LangSmith 워크로드를 다시 시작합니다. [설치에 기존 시크릿 사용하기](self-host-using-an-existing-secret.md#replace-the-license-key)를 참고하세요.
-    - **Mission Control**: **License & upgrades** 페이지에서 키를 업데이트합니다. [LangSmith 업그레이드와 라이선스 변경하기](https://docs.langchain.com/langsmith/self-hosted-mission-control#upgrade-langsmith-and-change-its-license)를 참고하세요.
+    - **Mission Control**: **License & upgrades** 페이지에서 키를 업데이트합니다. [LangSmith 업그레이드와 라이선스 변경하기](self-hosted-mission-control.md#upgrade-langsmith-and-change-its-license)를 참고하세요.
 
 1. 컨트롤 플레인 파드의 롤아웃이 끝날 때까지 기다립니다.
 1. [Agent Server 업데이트하기](#deploy-with-control-plane)의 단계에 따라 기존 Agent Server마다 새 리비전을 만듭니다. 애플리케이션 코드가 변경되지 않았다면 트래픽을 처리 중인 리비전의 이미지와 설정을 유지하세요. **+ New Revision** 양식은 최신 리비전이 실패했더라도 그 리비전에서 시작합니다. 이 경우 기본값을 그대로 사용하지 말고 트래픽을 처리 중인 리비전의 이미지를 입력하세요.

@@ -31,7 +31,7 @@ LangSmith의 Details 보기에서 트레이스를 공개로 공유하고 서버 
 
 !!! note
 
-    트레이스의 서버 로그 보기는 [Cloud SaaS](https://docs.langchain.com/langsmith/cloud)와 [완전 셀프 호스팅](self-hosted.md) 배포 옵션에서만 동작합니다.
+    트레이스의 서버 로그 보기는 [Cloud SaaS](cloud.md)와 [완전 셀프 호스팅](self-hosted.md) 배포 옵션에서만 동작합니다.
 
 LangSmith의 실행이 생성한 트레이스를 볼 때 Details 보기에서 관련 서버 로그에 직접 접근할 수 있습니다.
 
@@ -76,4 +76,4 @@ Details 보기에서 이동하면 **Filters** 상자에 방금 본 트레이스�
 - `trace_ids`: 삭제할 트레이스 ID의 리스트입니다.
 - `metadata`: 주어진 메타데이터 키-값 쌍과 일치하는 모든 실행을 삭제합니다.
 
-코드 예제, 요청당 트레이스 1000개 한도, 삭제 일정, 메타데이터 일치 동작을 포함한 전체 API 사용법은 [규정 준수를 위한 데이터 제거](https://docs.langchain.com/langsmith/data-purging-compliance#trace-deletes)를 참고하세요.
+코드 예제, 요청당 트레이스 1000개 한도, 삭제 일정, 메타데이터 일치 동작을 포함한 전체 API 사용법은 [규정 준수를 위한 데이터 제거](data-purging-compliance.md#trace-deletes)를 참고하세요.

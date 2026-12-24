@@ -2,7 +2,7 @@
 
 # 사용자 지정 라우트를 추가하는 방법
 
-LangSmith Agent Server에 에이전트를 배포하면 서버는 실행과 스레드 만들기, 장기 메모리 저장소와의 상호작용, 구성 가능한 어시스턴트 관리, 그 밖의 핵심 기능을 위한 라우트를 자동으로 노출합니다([모든 기본 API 엔드포인트 보기](https://docs.langchain.com/langsmith/server-api-ref)).
+LangSmith Agent Server에 에이전트를 배포하면 서버는 실행과 스레드 만들기, 장기 메모리 저장소와의 상호작용, 구성 가능한 어시스턴트 관리, 그 밖의 핵심 기능을 위한 라우트를 자동으로 노출합니다([모든 기본 API 엔드포인트 보기](server-api-ref.md)).
 
 직접 만든 앱 객체를 제공하고 그 경로를 `langgraph.json`에 전달하면 사용자 지정 라우트를 추가할 수 있습니다(예: Python의 [`Starlette`](https://starlette.dev/applications/) 앱이나 TypeScript의 [`Hono`](https://hono.dev/) 앱).
 

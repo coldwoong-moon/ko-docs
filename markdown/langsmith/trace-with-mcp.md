@@ -265,7 +265,7 @@ def get_weather(city: str) -> str:
 SDK 통합은 직접 실행하는 서버와 클라이언트를 추적합니다. 타사 MCP 서버에 대한 에이전트의 호출을 추적하려면 대신 다음 중 하나를 사용하세요.
 
 - **[LangSmith CLI 프록시](langsmith-cli.md#trace-an-mcp-server)**: 로컬 또는 원격 MCP 서버 앞에서 `langsmith mcp proxy`를 실행합니다. 코드를 변경할 필요가 없습니다.
-- **[Tool Gateway](https://docs.langchain.com/langsmith/tool-gateway-traces)**: Tool Gateway를 통해 MCP 서버를 호출하는 에이전트는 호출마다 트레이스를 얻습니다. 이 트레이스는 메타데이터만 기록하며 도구 인수나 결과는 기록하지 않습니다.
+- **[Tool Gateway](tool-gateway-traces.md)**: Tool Gateway를 통해 MCP 서버를 호출하는 에이전트는 호출마다 트레이스를 얻습니다. 이 트레이스는 메타데이터만 기록하며 도구 인수나 결과는 기록하지 않습니다.
 
 ## 함께 보기
 

@@ -70,7 +70,7 @@ WHERE tablename = 'road';
 
 `ANALYZE`가 `pg_statistic`에 저장하는 정보의 양, 특히 각 열의 `most_common_vals`와 `histogram_bounds` 배열에 있는 항목의 최대 수는, `ALTER TABLE SET STATISTICS` 명령을 사용하여 열별로 설정하거나 [default_statistics_target](runtime-config-query.md#GUC-DEFAULT-STATISTICS-TARGET) 구성 변수를 설정하여 전역으로 설정할 수 있습니다. 기본 한도는 현재 100개 항목입니다. 한도를 높이면 특히 데이터 분포가 불규칙한 열에 대해 플래너가 더 정확하게 추정할 수 있지만, 대신 `pg_statistic`에서 더 많은 공간을 소비하고 추정치를 계산하는 데 시간이 약간 더 걸립니다. 반대로 데이터 분포가 단순한 열에는 더 낮은 한도로 충분할 수 있습니다.
 
-플래너의 통계 사용에 관한 자세한 내용은 [69장](https://www.postgresql.org/docs/19/planner-stats-details.html)에서 찾을 수 있습니다.
+플래너의 통계 사용에 관한 자세한 내용은 [69장](planner-stats-details.md)에서 찾을 수 있습니다.
 
 ## 14.2.2. 확장 통계 {#PLANNER-STATS-EXTENDED}
 

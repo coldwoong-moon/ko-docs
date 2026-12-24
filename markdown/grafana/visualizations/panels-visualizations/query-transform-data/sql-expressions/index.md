@@ -269,7 +269,7 @@ error_count,service,region
 
 ### 쿼리 제한
 
-Grafana는 SQL 표현식에 다음 제한을 적용합니다. 관리자는 Grafana 설정의 `[expressions]` 섹션에서 이를 설정할 수 있습니다. 자세한 내용은 [Grafana 설정하기](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#expressions)를 참고하세요.
+Grafana는 SQL 표현식에 다음 제한을 적용합니다. 관리자는 Grafana 설정의 `[expressions]` 섹션에서 이를 설정할 수 있습니다. 자세한 내용은 [Grafana 설정하기](../../../../setup-grafana/configure-grafana/index.md#expressions)를 참고하세요.
 
 - **입력 셀**: 참조된 모든 쿼리에 걸친 전체 셀 수, 즉 행에 열을 곱한 값은 `sql_expression_cell_limit`를 초과할 수 없습니다. 기본값은 `100000`입니다. 입력이 이 제한을 초과하면 쿼리가 실패합니다.
 - **출력 셀**: 반환되는 셀 수는 `sql_expression_output_cell_limit`를 초과할 수 없습니다. 기본값은 `100000`입니다. 출력이 이 제한을 초과하면 Grafana는 결과를 잘라 내고 경고를 반환합니다.
@@ -363,13 +363,13 @@ FULL OUTER JOIN (
 
 ## Grafana Assistant 통합
 
-[Grafana Assistant](https://grafana.com/docs/grafana/latest/administration/assistant/)는 SQL 표현식 작업 흐름에 AI 기반 지원을 제공합니다. Assistant는 SQL 표현식을 알고 있으므로 올바른 MySQL 방언 구문, 테이블 참조, 열 규칙을 사용하여 쿼리를 설명하고 구문 오류를 수정하고 개선 사항을 제안할 수 있습니다.
+[Grafana Assistant](../../../../administration/assistant/index.md)는 SQL 표현식 작업 흐름에 AI 기반 지원을 제공합니다. Assistant는 SQL 표현식을 알고 있으므로 올바른 MySQL 방언 구문, 테이블 참조, 열 규칙을 사용하여 쿼리를 설명하고 구문 오류를 수정하고 개선 사항을 제안할 수 있습니다.
 
 자연어를 사용하여 Assistant에 패널을 만들도록 요청할 수도 있습니다. 여러 쿼리의 데이터를 결합하거나 연관시키도록 요청하면 Assistant는 조인 변환보다 SQL 표현식을 우선하며 SQL 표현식을 패널에 직접 작성합니다.
 
 !!! note
 
-    Grafana Assistant는 Grafana Cloud에서 정식으로 제공되며 Grafana OSS와 Grafana Enterprise에서는 공개 미리 보기로 제공됩니다. Grafana Enterprise(버전 13.1 이상)에는 Assistant가 미리 설치되어 있으므로 Grafana Cloud 계정을 연결하기만 하면 사용할 수 있습니다. Grafana OSS에서는 플러그인 카탈로그에서 Assistant 앱을 설치하고 Grafana Cloud 스택에 연결하세요. 자세한 내용은 [Grafana Assistant 문서](https://grafana.com/docs/grafana/latest/administration/assistant/)를 참고하세요.
+    Grafana Assistant는 Grafana Cloud에서 정식으로 제공되며 Grafana OSS와 Grafana Enterprise에서는 공개 미리 보기로 제공됩니다. Grafana Enterprise(버전 13.1 이상)에는 Assistant가 미리 설치되어 있으므로 Grafana Cloud 계정을 연결하기만 하면 사용할 수 있습니다. Grafana OSS에서는 플러그인 카탈로그에서 Assistant 앱을 설치하고 Grafana Cloud 스택에 연결하세요. 자세한 내용은 [Grafana Assistant 문서](../../../../administration/assistant/index.md)를 참고하세요.
 
 인스턴스에서 Grafana Assistant를 사용할 수 있으면 SQL 표현식 편집기의 **Run query** 버튼 오른쪽에 Assistant 버튼이 표시됩니다. 버튼을 사용하면 SQL 쿼리, 쿼리 오류, 스키마 열 메타데이터가 이미 컨텍스트로 포함된 상태로 Assistant가 사이드바에 열리므로 데이터의 실제 필드 이름과 유형을 참조할 수 있습니다. 거기에서 후속 질문, 대화 기록, Assistant의 내장 도구 사용을 포함한 전체 Assistant 환경을 이용할 수 있습니다.
 

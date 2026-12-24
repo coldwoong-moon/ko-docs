@@ -124,7 +124,7 @@ PostgreSQL은 다른 서버 프로세스가 현재 실행 중인 정확한 명�
 | `wait_event_type text`<br>백엔드가 기다리고 있는 이벤트가 있으면 그 유형이고, 그렇지 않으면 NULL입니다. [표 27.4](#WAIT-EVENT-TABLE)를 참고하세요. |
 | `wait_event text`<br>백엔드가 현재 기다리고 있으면 대기 이벤트 이름이고, 그렇지 않으면 NULL입니다. [표 27.5](#WAIT-EVENT-ACTIVITY-TABLE)부터 [표 27.13](#WAIT-EVENT-TIMEOUT-TABLE)까지 참고하세요. |
 | `state text`<br>이 백엔드의 현재 전체 상태입니다. 가능한 값은 다음과 같습니다.<br>• `starting`: 백엔드가 초기 시작 중입니다. 이 단계에서 클라이언트 인증이 수행됩니다.<br>• `active`: 백엔드가 쿼리를 실행하고 있습니다.<br>• `idle`: 백엔드가 새 클라이언트 명령을 기다리고 있습니다.<br>• `idle in transaction`: 백엔드가 트랜잭션 안에 있지만 현재 쿼리를 실행하고 있지 않습니다.<br>• `idle in transaction (aborted)`: 트랜잭션의 문장 중 하나가 오류를 일으켰다는 점을 제외하면 `idle in transaction`과 비슷한 상태입니다.<br>• `fastpath function call`: 백엔드가 빠른 경로 함수를 실행하고 있습니다.<br>• `disabled`: 이 백엔드에서 [track_activities](runtime-config-statistics.md#GUC-TRACK-ACTIVITIES)가 비활성화되어 있으면 이 상태가 보고됩니다. |
-| `backend_xid xid`<br>이 백엔드의 최상위 트랜잭션 식별자입니다(있는 경우). [67.1절](https://www.postgresql.org/docs/19/transaction-id.html)을 참고하세요. |
+| `backend_xid xid`<br>이 백엔드의 최상위 트랜잭션 식별자입니다(있는 경우). [67.1절](transaction-id.md)을 참고하세요. |
 | `backend_xmin xid`<br>현재 백엔드의 `xmin` 지평선입니다. |
 | `query_id bigint`<br>이 백엔드의 가장 최근 쿼리의 식별자입니다. `state`가 `active`이면 이 필드는 현재 실행 중인 쿼리의 식별자를 보여 줍니다. 다른 모든 상태에서는 마지막으로 실행된 쿼리의 식별자를 보여 줍니다. 쿼리 식별자는 기본적으로 계산되지 않으므로, [compute_query_id](runtime-config-statistics.md#GUC-COMPUTE-QUERY-ID) 매개변수가 활성화되어 있거나 쿼리 식별자를 계산하는 서드파티 모듈이 구성되어 있지 않으면 이 필드는 null입니다. |
 | `query text`<br>이 백엔드의 가장 최근 쿼리의 텍스트입니다. `state`가 `active`이면 이 필드는 현재 실행 중인 쿼리를 보여 줍니다. 다른 모든 상태에서는 마지막으로 실행된 쿼리를 보여 줍니다. 기본적으로 쿼리 텍스트는 1024바이트에서 잘립니다. 이 값은 매개변수 [track_activity_query_size](runtime-config-statistics.md#GUC-TRACK-ACTIVITY-QUERY-SIZE)로 변경할 수 있습니다. |
@@ -371,7 +371,7 @@ PostgreSQL은 다른 서버 프로세스가 현재 실행 중인 정확한 명�
 | `transactionid` | 트랜잭션이 끝나기를 기다리는 중입니다. |
 | `tuple` | 튜플에 대한 잠금을 획득하려고 기다리는 중입니다. |
 | `userlock` | 사용자 잠금을 획득하려고 기다리는 중입니다. |
-| `virtualxid` | 가상 트랜잭션 ID 잠금을 획득하려고 기다리는 중입니다. [67.1절](https://www.postgresql.org/docs/19/transaction-id.html)을 참고하세요. |
+| `virtualxid` | 가상 트랜잭션 ID 잠금을 획득하려고 기다리는 중입니다. [67.1절](transaction-id.md)을 참고하세요. |
 
 <a id="WAIT-EVENT-LWLOCK-TABLE"></a>**표 27.12. `Lwlock` 유형의 대기 이벤트**
 

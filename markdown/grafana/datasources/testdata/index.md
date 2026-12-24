@@ -18,7 +18,7 @@
 다음 페이지는 TestData 데이터 소스를 설정하고 사용하는 데 도움이 됩니다.
 
 - [TestData 데이터 소스 설정하기](configure/index.md): 설정 및 프로비저닝 지침.
-- [TestData 쿼리 편집기](https://grafana.com/docs/grafana/latest/datasources/testdata/query-editor/): 사용할 수 있는 33개 시나리오와 옵션 전체에 대한 참조.
+- [TestData 쿼리 편집기](query-editor/index.md): 사용할 수 있는 33개 시나리오와 옵션 전체에 대한 참조.
 - [TestData 경보](alerting/index.md): 시뮬레이션된 데이터로 경보 규칙의 프로토타입을 만들고 테스트하기.
 - [TestData 템플릿 변수](template-variables/index.md): 대시보드 변수와 함께 TestData 사용하기.
 - [TestData 어노테이션](annotations/index.md): 시뮬레이션된 어노테이션 이벤트 생성하기.

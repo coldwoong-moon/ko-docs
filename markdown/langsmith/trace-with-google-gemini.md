@@ -6,7 +6,7 @@
 
 !!! note
 
-    LangSmith Gemini 래퍼는 **[베타](https://docs.langchain.com/langsmith/release-stages)**입니다. 향후 릴리스에서 API가 변경될 수 있습니다.
+    LangSmith Gemini 래퍼는 **[베타](release-stages.md)**입니다. 향후 릴리스에서 API가 변경될 수 있습니다.
 
 !!! note
 

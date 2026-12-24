@@ -2,7 +2,7 @@
 
 # 53.21. `pg_replication_origin_status` {#VIEW-PG-REPLICATION-ORIGIN-STATUS}
 
-`pg_replication_origin_status` 뷰에는 특정 오리진에 대한 재생이 얼마나 진행되었는지에 관한 정보가 들어 있습니다. 복제 오리진에 관한 자세한 내용은 [48장](https://www.postgresql.org/docs/19/replication-origins.html)을 참고하세요.
+`pg_replication_origin_status` 뷰에는 특정 오리진에 대한 재생이 얼마나 진행되었는지에 관한 정보가 들어 있습니다. 복제 오리진에 관한 자세한 내용은 [48장](replication-origins.md)을 참고하세요.
 
 **표 53.21. `pg_replication_origin_status` 열**
 

@@ -15,7 +15,7 @@ stale-while-revalidate 캐시 API와 키-값 캐시 API를 사용해 에이전�
 
 !!! note
 
-    `swr`에는 Agent Server 런타임 **v0.7.79** 이상이 필요하며 현재 **[베타](https://docs.langchain.com/langsmith/release-stages)** 상태입니다.
+    `swr`에는 Agent Server 런타임 **v0.7.79** 이상이 필요하며 현재 **[베타](release-stages.md)** 상태입니다.
     `cache_get`과 `cache_set`에는 **v0.7.29** 이상이 필요합니다.
 
 ## 빠른 시작

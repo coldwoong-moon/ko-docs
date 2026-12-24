@@ -407,7 +407,7 @@ and referential_action in a FOREIGN KEY/REFERENCES constraint is:
     이는 현재 외래 키와 `CHECK` 제약 조건에서만 지원됩니다.
 
 <a id="SQL-CREATETABLE-METHOD"></a>`USING method`
-:   이 선택적 절은 새 테이블의 내용을 저장하는 데 사용할 테이블 접근 메서드를 지정합니다. 이 메서드는 `TABLE` 타입의 접근 메서드여야 합니다. 자세한 정보는 [62장](https://www.postgresql.org/docs/19/tableam.html)을 참고하세요. 이 옵션을 지정하지 않으면 새 테이블에 기본 테이블 접근 메서드가 선택됩니다. 자세한 정보는 [default_table_access_method](runtime-config-client.md#GUC-DEFAULT-TABLE-ACCESS-METHOD)를 참고하세요.
+:   이 선택적 절은 새 테이블의 내용을 저장하는 데 사용할 테이블 접근 메서드를 지정합니다. 이 메서드는 `TABLE` 타입의 접근 메서드여야 합니다. 자세한 정보는 [62장](tableam.md)을 참고하세요. 이 옵션을 지정하지 않으면 새 테이블에 기본 테이블 접근 메서드가 선택됩니다. 자세한 정보는 [default_table_access_method](runtime-config-client.md#GUC-DEFAULT-TABLE-ACCESS-METHOD)를 참고하세요.
 
     파티션을 만들 때 테이블 접근 메서드는 파티션된 테이블에 설정된 접근 메서드가 있으면 그것입니다.
 

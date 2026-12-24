@@ -24,7 +24,7 @@ LangSmith 계정과 API 키를 만든 다음 팀에 맞는 요금제를 비교�
 
     플랜을 비교하고 팀에 맞는 등급을 선택합니다.
 
-- **[Enterprise](https://docs.langchain.com/langsmith/enterprise)**
+- **[Enterprise](enterprise.md)**
 
     Enterprise 기능, 지원, 온보딩을 알아봅니다.
 

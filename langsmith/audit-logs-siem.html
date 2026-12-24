@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>감사 로그를 SIEM으로 전달하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/audit-logs-siem.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/audit-logs-siem" rel="noopener">영어 원문</a><a href="../markdown/langsmith/audit-logs-siem.md">Markdown</a></div>
+<article><div><h1 id="forward-audit-logs-to-a-siem">감사 로그를 SIEM으로 전달하기</h1>
+<p>일정에 따라 LangSmith 감사 로그 이벤트를 가져와 SIEM으로 보냅니다. Splunk를 사용한 실제 예시를 포함합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>감사 로그는 <a href="https://docs.langchain.com/langsmith/pricing-plans"><strong>Enterprise</strong> 플랜</a>에서 사용할 수 있습니다.</p>
+</div>
+<p>Organization Admin과 Organization Operator는 LangSmith <a href="https://docs.langchain.com/langsmith/audit-logs">감사 로그</a>를 보안 정보 및 이벤트 관리(SIEM) 시스템으로 전달할 수 있습니다. 예약된 스크립트가 <a href="https://docs.langchain.com/langsmith/audit-logs#query-audit-logs-via-api">감사 로그 API</a>에서 이벤트를 가져와 SIEM의 수집 엔드포인트로 게시합니다. 그러면 보안 팀이 에이전트 액세스 토큰 요청 같은 LangSmith 활동을 다른 시스템의 로그와 함께 검색할 수 있습니다.</p>
+<p>이 페이지에서는 Splunk를 예시로 사용합니다. HTTP로 JSON 이벤트를 받는 모든 SIEM에 같은 접근 방식을 적용할 수 있습니다.</p>
+<h2 id="prerequisites">사전 준비 사항<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://docs.langchain.com/langsmith/audit-logs#prerequisites">감사 로그 사전 요구 사항</a>을 충족하세요. <a href="self-hosted.html">셀프 호스팅</a> 인스턴스에서는 먼저 <a href="https://docs.langchain.com/langsmith/audit-logs#enable-audit-logs-for-self-hosted-deployments">감사 로그를 활성화</a>하세요. 또한 다음이 필요합니다.</p>
+<ul>
+<li>Organization Admin 또는 Organization Operator 역할이 있는 <a href="create-account-api-key.html">개인 액세스 토큰 또는 서비스 키</a>.</li>
+<li>조직 ID.</li>
+<li>SIEM의 HTTP 엔드포인트와 토큰.</li>
+<li>예시 스크립트를 실행하기 위한 Python 3.10 이상.</li>
+</ul>
+<h2 id="pull-events-on-a-schedule">일정에 따라 이벤트 가져오기<a class="anchor" href="#pull-events-on-a-schedule" aria-label="이 절의 링크">#</a></h2>
+<p>LangSmith는 감사 로그를 다른 시스템으로 푸시하지 않습니다. 대신 일정에 따라 실행하는 스크립트가 새로운 시간 창의 이벤트를 가져옵니다. 이벤트는 <a href="https://schema.ocsf.io/1.7.0/classes/api_activity">OCSF API Activity</a> 스키마를 따르며, 전체 LangSmith 레코드는 <code>unmapped.original_audit_log</code> 아래에 있습니다.</p>
+<p>스크립트를 작성할 때는 다음을 따르세요.</p>
+<ul>
+<li><strong>시간 창에 지연을 두기</strong>: LangSmith는 감사 이벤트를 배치로 기록하므로 이벤트가 요청 후 약 1분 뒤에 나타날 수 있습니다. 각 시간 창은 현재 시각보다 2분 전에 끝내세요.</li>
+<li><strong>시간 창을 연속으로 유지하기</strong>: 일정과 시간 창에 같은 길이를 사용하세요. 예를 들어 5분 시간 창으로 5분마다 실행합니다.</li>
+<li><strong>커서 따라가기</strong>: 각 응답은 최대 100개의 이벤트를 반환합니다. 응답에 커서가 없을 때까지 반환된 <code>cursor</code>를 전달하여 다음 페이지를 가져오세요.</li>
+<li><strong><code>metadata.uid</code>로 중복 제거하기</strong>: <code>start_time</code>과 <code>end_time</code>은 모두 경계를 포함하므로 시간 창 경계의 이벤트가 두 시간 창에 나타날 수 있습니다. <code>metadata.uid</code>는 이벤트마다 고유합니다.</li>
+<li><strong>실패한 시간 창 재시도하기</strong>: 실패한 실행은 해당 시간 창을 건너뜁니다. <a href="https://docs.aws.amazon.com/lambda/latest/dg/with-eventbridge-scheduler.html">EventBridge Scheduler를 사용하는 AWS Lambda</a>처럼 데드 레터 큐가 있는 스케줄러는 재시도할 시간 창을 기록합니다.</li>
+</ul>
+<p><a href="#forward-events-to-splunk">Splunk 예시</a>는 재시도를 제외한 모든 항목을 따릅니다. 각 검색에서 <code>dedup metadata.uid</code>로 중복을 제거합니다. 다른 SIEM으로 이벤트를 보내려면 <code>send_to_splunk</code> 함수를 바꾸세요.</p>
+<h2 id="find-agent-access-token-requests">에이전트 액세스 토큰 요청 찾기<a class="anchor" href="#find-agent-access-token-requests" aria-label="이 절의 링크">#</a></h2>
+<p>에이전트 액세스 토큰은 배포된 에이전트를 다른 서비스에 식별시키는 단기 토큰입니다. LangSmith는 토큰을 발급할 때마다 <code>mint_agent_access_token</code> 작업으로 이벤트를 기록합니다.</p>
+<ul>
+<li>이벤트는 에이전트의 조직과 워크스페이스에 속합니다. 여기에는 LangSmith가 대신 토큰을 요청하는 <a href="fleet/index.html">Fleet</a> 에이전트도 포함됩니다.</li>
+<li>실패한 요청은 이벤트를 기록하지 않습니다. 단, 에이전트 환경이 비활성화되어 LangSmith가 거부한 요청은 예외입니다. 이 거부는 토큰의 세부 정보 없이 실패한 이벤트로 기록됩니다.</li>
+<li>토큰 자체는 기록되지 않습니다.</li>
+</ul>
+<p>토큰의 세부 정보는 <code>unmapped.original_audit_log.enrichments.agent_access_token</code> 아래에 있습니다. 각 필드는 토큰에서 대응하는 클레임의 이름을 사용합니다. 이벤트를 토큰과 일치시키려면 토큰의 <code>jti</code> 또는 <code>sub</code>를 사용하세요. 토큰 자체를 확인하려면 <a href="agent-access-tokens.html">에이전트 액세스 토큰 검증하기</a>를 참고하세요.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>LangSmith는 아직 <a href="agent-access-tokens.html#tell-app-only-and-delegated-tokens-apart">위임된 토큰</a>을 발급하지 않습니다. 발급하기 전까지는 <code>user:&lt;ls_user_id&gt;</code> 형식의 <code>sub</code>를 가진 이벤트가 없으며, 위임된 토큰을 검색해도 결과가 없습니다.</p>
+</div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>필드</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sub</code></td>
+<td>토큰의 주체로, <code>agent:&lt;agent_uuid&gt;:env:&lt;environment&gt;</code> 형식의 에이전트 환경입니다. <a href="agent-access-tokens.html#tell-app-only-and-delegated-tokens-apart">위임된 토큰</a>에서는 <code>user:&lt;ls_user_id&gt;</code> 형식의 사용자입니다.</td>
+</tr>
+<tr>
+<td><code>ls_agent_id</code></td>
+<td>에이전트의 ID입니다.</td>
+</tr>
+<tr>
+<td><code>ls_agent_uuid</code></td>
+<td>에이전트의 UUID입니다.</td>
+</tr>
+<tr>
+<td><code>ls_env</code></td>
+<td>에이전트 환경입니다(예: <code>PRODUCTION</code>).</td>
+</tr>
+<tr>
+<td><code>ls_deployment_id</code></td>
+<td>토큰을 요청한 배포입니다.</td>
+</tr>
+<tr>
+<td><code>ls_proof</code></td>
+<td>배포가 자신의 신원을 증명한 방식입니다(예: <code>deployment_key</code>, <code>pod_token</code>, <code>sandbox_callback</code>).</td>
+</tr>
+<tr>
+<td><code>ls_user_id</code></td>
+<td>실행에 연결된 사용자입니다(있는 경우). <code>sub</code>가 <code>user:&lt;ls_user_id&gt;</code>일 때만 위임된 토큰입니다.</td>
+</tr>
+<tr>
+<td><code>ls_trigger</code></td>
+<td>크론 작업처럼 실행을 시작한 항목으로, <code>kind</code>와 <code>id</code>로 표시됩니다. 트리거된 실행에만 있습니다.</td>
+</tr>
+<tr>
+<td><code>aud</code></td>
+<td>대상(audience), 즉 토큰을 사용할 서비스입니다.</td>
+</tr>
+<tr>
+<td><code>jti</code></td>
+<td>토큰의 고유 ID입니다.</td>
+</tr>
+<tr>
+<td><code>exp</code></td>
+<td>토큰의 만료 시각으로, RFC 3339 형식입니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p>이벤트의 행위자는 <code>ls_proof</code>에 표시되는, 배포가 신원을 증명한 방식에 따라 달라집니다.</p>
+<ul>
+<li><strong><code>deployment_key</code></strong>: <code>actor.user.credential_uid</code>가 키의 ID입니다.</li>
+<li><strong><code>sandbox_callback</code></strong>: 샌드박스가 사용자를 위해 토큰을 요청했으며 <code>unmapped.original_audit_log.ls_user_id</code>가 해당 사용자입니다.</li>
+<li><strong><code>pod_token</code></strong>: 두 필드가 모두 비어 있습니다. 파드 토큰을 사용하는 자체 배포와 Fleet 에이전트처럼 LangSmith가 대신 실행하는 에이전트에 해당합니다.</li>
+</ul>
+<p><code>resources</code>에는 에이전트의 UUID와 배포 ID가 나열됩니다. <a href="https://docs.langchain.com/langsmith/smith-api/audit-logs/get-audit-logs">API</a>로 한 에이전트의 토큰을 찾으려면 에이전트의 UUID를 <code>resource_ids</code>로 전달하세요.</p>
+<p>AWS, Azure, Google Cloud용 토큰도 이벤트를 기록합니다. 이를 클라우드 제공자의 로그와 일치시키려면 <code>sub</code>, <code>aud</code>, 시간을 사용하세요.</p>
+<h2 id="forward-events-to-splunk">Splunk로 이벤트 전달하기<a class="anchor" href="#forward-events-to-splunk" aria-label="이 절의 링크">#</a></h2>
+<p>이 예시는 Splunk <a href="https://help.splunk.com/en/splunk-enterprise/get-started/get-data-in/10.6/get-data-with-http-event-collector/set-up-and-use-http-event-collector-in-splunk-web">HTTP Event Collector</a>(HEC)로 이벤트를 보낸 다음 에이전트 액세스 토큰 요청을 검색합니다.</p>
+<h3 id="create-an-hec-token">HEC 토큰 만들기<a class="anchor" href="#create-an-hec-token" aria-label="이 절의 링크">#</a></h3>
+<p><a href="https://help.splunk.com/en/splunk-enterprise/get-started/get-data-in/10.6/get-data-with-http-event-collector/set-up-and-use-http-event-collector-in-splunk-web">Splunk Web에서 HEC 설정하기</a>에 대한 Splunk의 가이드에 따라 Splunk에서 HEC 토큰을 만듭니다. 토큰에 <code>langsmith-audit-logs</code>처럼 알아보기 쉬운 이름을 지정하고, 토큰이 기록하는 인덱스를 확인해 두세요. 이 페이지의 검색은 <code>main</code>을 사용합니다. 전달 스크립트에 사용할 토큰 값을 복사하세요.</p>
+<p>Splunk Enterprise에서 이벤트 엔드포인트는 <code>https://&lt;splunk-host&gt;:8088/services/collector/event</code>이며, <code>8088</code>은 기본 HEC 포트입니다.</p>
+<h3 id="run-the-forwarder">전달 스크립트 실행하기<a class="anchor" href="#run-the-forwarder" aria-label="이 절의 링크">#</a></h3>
+<p>다음 스크립트를 <code>splunk_forwarder.py</code>로 저장합니다. 실행할 때마다 한 시간 창의 이벤트를 읽어 단일 요청으로 HEC에 게시합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="sd">"""Forward LangSmith audit log events to the Splunk HTTP Event Collector."""</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">argparse</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">urllib.parse</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">urllib.request</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timedelta</span><span class="p">,</span> <span class="n">timezone</span>
+
+<span class="n">LANGSMITH_URL</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"LANGSMITH_API_URL"</span><span class="p">,</span> <span class="s2">"https://api.smith.langchain.com"</span><span class="p">)</span>
+<span class="n">LANGSMITH_HEADERS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"X-API-Key"</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"LANGSMITH_API_KEY"</span><span class="p">],</span>
+    <span class="s2">"X-Organization-Id"</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"LANGSMITH_ORG_ID"</span><span class="p">],</span>
+<span class="p">}</span>
+<span class="n">HEC_URL</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"SPLUNK_HEC_URL"</span><span class="p">]</span>
+<span class="n">HEC_HEADERS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"Authorization"</span><span class="p">:</span> <span class="s2">"Splunk "</span> <span class="o">+</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"SPLUNK_HEC_TOKEN"</span><span class="p">]}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">audit_events</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">):</span>
+    <span class="n">cursor</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="n">query</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"start_time"</span><span class="p">:</span> <span class="n">start</span><span class="o">.</span><span class="n">isoformat</span><span class="p">(),</span> <span class="s2">"end_time"</span><span class="p">:</span> <span class="n">end</span><span class="o">.</span><span class="n">isoformat</span><span class="p">(),</span> <span class="s2">"limit"</span><span class="p">:</span> <span class="mi">100</span><span class="p">}</span>
+        <span class="k">if</span> <span class="n">cursor</span><span class="p">:</span>
+            <span class="n">query</span><span class="p">[</span><span class="s2">"cursor"</span><span class="p">]</span> <span class="o">=</span> <span class="n">cursor</span>
+        <span class="n">url</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">LANGSMITH_URL</span><span class="si">}</span><span class="s2">/api/v1/audit-logs?</span><span class="si">{</span><span class="n">urllib</span><span class="o">.</span><span class="n">parse</span><span class="o">.</span><span class="n">urlencode</span><span class="p">(</span><span class="n">query</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+        <span class="n">page</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">urlopen</span><span class="p">(</span><span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">Request</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="n">LANGSMITH_HEADERS</span><span class="p">)))</span>
+        <span class="k">yield from</span> <span class="n">page</span><span class="p">[</span><span class="s2">"items"</span><span class="p">]</span>
+        <span class="n">cursor</span> <span class="o">=</span> <span class="n">page</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"cursor"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">cursor</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">page</span><span class="p">[</span><span class="s2">"items"</span><span class="p">]:</span>
+            <span class="k">return</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">send_to_splunk</span><span class="p">(</span><span class="n">events</span><span class="p">):</span>
+    <span class="n">body</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+        <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span><span class="s2">"time"</span><span class="p">:</span> <span class="n">event</span><span class="p">[</span><span class="s2">"time"</span><span class="p">],</span> <span class="s2">"source"</span><span class="p">:</span> <span class="s2">"langsmith:audit_logs"</span><span class="p">,</span> <span class="s2">"sourcetype"</span><span class="p">:</span> <span class="s2">"_json"</span><span class="p">,</span> <span class="s2">"event"</span><span class="p">:</span> <span class="n">event</span><span class="p">})</span>
+        <span class="k">for</span> <span class="n">event</span> <span class="ow">in</span> <span class="n">events</span>
+    <span class="p">)</span>
+    <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">urlopen</span><span class="p">(</span><span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">Request</span><span class="p">(</span><span class="n">HEC_URL</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="n">body</span><span class="o">.</span><span class="n">encode</span><span class="p">(),</span> <span class="n">headers</span><span class="o">=</span><span class="n">HEC_HEADERS</span><span class="p">))</span>
+
+<span class="n">parser</span> <span class="o">=</span> <span class="n">argparse</span><span class="o">.</span><span class="n">ArgumentParser</span><span class="p">()</span>
+<span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"--minutes"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+<span class="n">args</span> <span class="o">=</span> <span class="n">parser</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
+
+<span class="c1"># Events can take about a minute to appear, so read a window that ended 2 minutes ago.</span>
+<span class="n">end</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">second</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">microsecond</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">-</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">minutes</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">start</span> <span class="o">=</span> <span class="n">end</span> <span class="o">-</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">minutes</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">minutes</span><span class="p">)</span>
+<span class="n">events</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">audit_events</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">))</span>
+<span class="k">if</span> <span class="n">events</span><span class="p">:</span>
+    <span class="n">send_to_splunk</span><span class="p">(</span><span class="n">events</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"sent </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">events</span><span class="p">)</span><span class="si">}</span><span class="s2"> events from </span><span class="si">{</span><span class="n">start</span><span class="si">:</span><span class="s2">%H:%M</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="n">end</span><span class="si">:</span><span class="s2">%H:%M</span><span class="si">}</span><span class="s2"> UTC"</span><span class="p">)</span>
+</code></pre></div>
+<p>네 개의 환경 변수를 설정한 다음 스크립트를 실행합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">LANGSMITH_API_KEY</span><span class="o">=</span>&lt;api-key&gt;
+<span class="nb">export</span><span class="w"> </span><span class="nv">LANGSMITH_ORG_ID</span><span class="o">=</span>&lt;organization-id&gt;
+<span class="nb">export</span><span class="w"> </span><span class="nv">SPLUNK_HEC_URL</span><span class="o">=</span>https://&lt;splunk-host&gt;:8088/services/collector/event
+<span class="nb">export</span><span class="w"> </span><span class="nv">SPLUNK_HEC_TOKEN</span><span class="o">=</span>&lt;hec-token&gt;
+python3<span class="w"> </span>splunk_forwarder.py<span class="w"> </span>--minutes<span class="w"> </span><span class="m">5</span>
+</code></pre></div>
+<p><code>LANGSMITH_API_URL</code>의 기본값은 GCP US API URL입니다. 다른 리전에서는 <a href="cloud-regions.html#region-urls">리전 URL</a>에서 해당 리전의 API URL로 설정하세요. 셀프 호스팅 인스턴스에서는 <code>/api/v1</code> 없이 인스턴스의 기본 URL로 설정하세요.</p>
+<p>5분마다 스크립트를 실행하려면 크론 항목을 추가합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>*/5<span class="w"> </span>*<span class="w"> </span>*<span class="w"> </span>*<span class="w"> </span>*<span class="w"> </span>python3<span class="w"> </span>/path/to/splunk_forwarder.py<span class="w"> </span>--minutes<span class="w"> </span><span class="m">5</span>
+</code></pre></div>
+<p>크론은 셸 프로필을 로드하지 않으므로 crontab이나 래퍼 스크립트에서 환경 변수를 설정하세요.</p>
+<h3 id="search-for-agent-access-token-requests">에이전트 액세스 토큰 요청 검색하기<a class="anchor" href="#search-for-agent-access-token-requests" aria-label="이 절의 링크">#</a></h3>
+<p>각 검색은 중복 이벤트를 제거하고 토큰의 긴 필드 경로를 <code>token.*</code>로 줄이는 것으로 시작합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>index=main source="langsmith:audit_logs" api.operation=mint_agent_access_token
+| dedup metadata.uid
+| rename unmapped.original_audit_log.enrichments.agent_access_token.* as token.*
+</code></pre></div>
+<p>그런 다음 아래 중 하나를 추가합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>찾을 대상</th>
+<th>추가할 내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>한 에이전트의 모든 토큰</td>
+<td><code>| search token.ls_agent_id="&lt;agent-id&gt;" | table _time token.ls_env token.ls_proof token.aud token.jti</code></td>
+</tr>
+<tr>
+<td>환경과 증명 방식별 토큰 요청</td>
+<td><code>| stats count by token.ls_env token.ls_proof</code></td>
+</tr>
+<tr>
+<td>하나의 토큰</td>
+<td><code>| search token.jti="&lt;jti&gt;"</code></td>
+</tr>
+<tr>
+<td>한 사용자를 지정한 토큰</td>
+<td><code>| search token.ls_user_id="&lt;user-id&gt;"</code></td>
+</tr>
+<tr>
+<td>한 사용자의 위임된 토큰</td>
+<td><code>| search token.sub="user:&lt;user-id&gt;"</code></td>
+</tr>
+<tr>
+<td>클라우드 제공자 토큰</td>
+<td><code>| search token.aud IN ("sts.amazonaws.com/langsmith-agents", "api://AzureADTokenExchange/langsmith-agents", "https://iam.googleapis.com/langsmith-agents") | table _time token.sub token.aud token.exp</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="see-also">함께 보기<a class="anchor" href="#see-also" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="https://docs.langchain.com/langsmith/audit-logs">감사 로그</a></li>
+<li><a href="https://schema.ocsf.io/1.7.0/classes/api_activity">OCSF API Activity 클래스</a></li>
+<li><a href="https://help.splunk.com/en/splunk-enterprise/get-started/get-data-in/10.6/get-data-with-http-event-collector/set-up-and-use-http-event-collector-in-splunk-web">Splunk Web에서 HTTP Event Collector 설정 및 사용하기</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/audit-logs-siem" rel="noopener">https://docs.langchain.com/langsmith/audit-logs-siem</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#prerequisites">사전 준비 사항</a><a class="h2" href="#pull-events-on-a-schedule">일정에 따라 이벤트 가져오기</a><a class="h2" href="#find-agent-access-token-requests">에이전트 액세스 토큰 요청 찾기</a><a class="h2" href="#forward-events-to-splunk">Splunk로 이벤트 전달하기</a><a class="h3" href="#create-an-hec-token">HEC 토큰 만들기</a><a class="h3" href="#run-the-forwarder">전달 스크립트 실행하기</a><a class="h3" href="#search-for-agent-access-token-requests">에이전트 액세스 토큰 요청 검색하기</a><a class="h2" href="#see-also">함께 보기</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

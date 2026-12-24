@@ -364,7 +364,7 @@ langgraph up --recreate
 docker ps
 ```
 
-[Cloud 배포](https://docs.langchain.com/langsmith/cloud)는 로컬 Docker를 사용하지 않습니다.
+[Cloud 배포](cloud.md)는 로컬 Docker를 사용하지 않습니다.
 
 **해결 방법**: Docker를 설치하거나, 로컬 테스트에 `langgraph dev`를 사용합니다.
 
@@ -403,7 +403,7 @@ VPN 연결, 방화벽 규칙, 회사 프록시 설정이 로컬 Docker 네트워
 
 **LangSmith의 호스팅 옵션을 선택합니다.**
 
-- [**Cloud**](https://docs.langchain.com/langsmith/cloud): 가장 빠른 설정, 완전 관리형(권장).
+- [**Cloud**](cloud.md): 가장 빠른 설정, 완전 관리형(권장).
 - [**셀프 호스팅**](self-hosted.md): 자체 인프라에서 완전한 제어.
 
 자세한 내용은 [플랫폼 설정 비교](platform-setup.md)를 참고하세요.
@@ -416,7 +416,7 @@ VPN 연결, 방화벽 규칙, 회사 프록시 설정이 로컬 Docker 네트워
 **기능을 살펴봅니다.**
 
 - **[Studio](studio.md)**: Studio UI로 애플리케이션을 시각화하고, 상호작용하고, 디버깅합니다. [Studio 빠른 시작](quick-start-studio.md)을 사용해 보세요.
-- **API 레퍼런스**: [LangSmith Agent Server API](https://docs.langchain.com/langsmith/server-api-ref), [Python SDK](https://docs.langchain.com/langsmith/langgraph-python-sdk), [JS/TS SDK](https://docs.langchain.com/langsmith/langgraph-js-ts-sdk)
+- **API 레퍼런스**: [LangSmith Agent Server API](server-api-ref.md), [Python SDK](https://docs.langchain.com/langsmith/langgraph-python-sdk), [JS/TS SDK](https://docs.langchain.com/langsmith/langgraph-js-ts-sdk)
 
 ## 관련 자료
 

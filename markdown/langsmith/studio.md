@@ -25,7 +25,7 @@ Studio의 주요 기능은 다음과 같습니다.
 * [장기 메모리](https://docs.langchain.com/oss/python/concepts/memory) 관리하기
 * [시간 여행](https://docs.langchain.com/oss/python/langgraph/use-time-travel)으로 에이전트 상태 디버깅하기
 * 클릭 한 번으로 LangSmith Cloud에 배포하기.
-* 설명만으로 [노코드 에이전트 만들기](https://docs.langchain.com/langsmith/build-an-agent)
+* 설명만으로 [노코드 에이전트 만들기](build-an-agent.md)
 
 ```mermaid
 flowchart
@@ -55,7 +55,7 @@ Studio는 두 가지 모드를 지원합니다.
 
 ## 노코드 에이전트 만들기
 
-Studio는 노코드 에이전트도 만듭니다. 원하는 에이전트를 설명하면 [Engine](https://docs.langchain.com/langsmith/ask-engine)이 이름, 설명, 지침의 초안을 작성한 다음 연결, 채널, 일정을 제안합니다. 설정을 검토하고 저장한 다음, 에이전트와 채팅하면서 같은 보기에서 트레이스를 확인하세요. 자세한 내용은 [LangSmith Studio로 에이전트 만들기](https://docs.langchain.com/langsmith/build-an-agent)를 참고하세요.
+Studio는 노코드 에이전트도 만듭니다. 원하는 에이전트를 설명하면 [Engine](https://docs.langchain.com/langsmith/ask-engine)이 이름, 설명, 지침의 초안을 작성한 다음 연결, 채널, 일정을 제안합니다. 설정을 검토하고 저장한 다음, 에이전트와 채팅하면서 같은 보기에서 트레이스를 확인하세요. 자세한 내용은 [LangSmith Studio로 에이전트 만들기](build-an-agent.md)를 참고하세요.
 
 ## Studio에서 배포하기
 

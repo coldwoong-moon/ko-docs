@@ -20,7 +20,7 @@
 
 새 호스트 파드에는 다른 호스트 파드가 없는 적격 노드가 필요합니다. 그런 노드가 없으면 노드 오토스케일러가 용량을 추가할 때까지 `Pending` 상태로 남습니다. 호환되는 레이블, 테인트, 인스턴스 요구 사항을 포함해, KVM을 지원하는 전용 노드 풀에 맞게 노드 오토스케일러를 구성하세요.
 
-정상적인 축소 중에 호스트 오토스케일러는 안정화 기간 동안 최근의 최고 목표를 유지합니다. 그런 다음 기간마다 호스트를 최대 하나씩 제거합니다. 파드 삭제 비용은 부하가 적은 호스트를 먼저 제거하게 합니다. 실행 중인 호스트를 제거하면 [샌드박스가 드레인](https://docs.langchain.com/langsmith/self-host-sandbox-operations#follow-a-host-drain)되며, 이는 중단이 전혀 없는 작업이 아닙니다.
+정상적인 축소 중에 호스트 오토스케일러는 안정화 기간 동안 최근의 최고 목표를 유지합니다. 그런 다음 기간마다 호스트를 최대 하나씩 제거합니다. 파드 삭제 비용은 부하가 적은 호스트를 먼저 제거하게 합니다. 실행 중인 호스트를 제거하면 [샌드박스가 드레인](self-host-sandbox-operations.md#follow-a-host-drain)되며, 이는 중단이 전혀 없는 작업이 아닙니다.
 
 ## 호스트 목표 계산하기
 
@@ -102,7 +102,7 @@ desired hosts = ceil(committed vCPU / (host vCPU × target fraction)) + headroom
 다음 제약에 따라 노드를 고르세요.
 
 - **가상화**: 지원되는 Linux 노드 구성에서 `/dev/kvm`을 노출합니다.
-- **CPU 호환성**: 풀 전체에서 CPU 모델을 일관되게 유지합니다. [머신 변경 계획하기](https://docs.langchain.com/langsmith/self-host-sandbox-operations#plan-machine-changes)를 참고하세요.
+- **CPU 호환성**: 풀 전체에서 CPU 모델을 일관되게 유지합니다. [머신 변경 계획하기](self-host-sandbox-operations.md#plan-machine-changes)를 참고하세요.
 - **메모리**: 요청된 게스트 메모리뿐 아니라 호스트와 파일시스템 오버헤드를 위한 용량도 남겨 둡니다.
 - **로컬 스토리지**: 작업 집합을 위한 캐시 공간을 제공하고 디스크 압박을 모니터링합니다.
 - **장애 영향**: 호스트 하나를 잃거나 드레인해도 견딜 수 있도록 충분한 호스트와 예비 용량을 유지합니다.
@@ -114,5 +114,5 @@ desired hosts = ceil(committed vCPU / (host vCPU × target fraction)) + headroom
 ## 함께 보기
 
 - [Sandbox 아키텍처와 수명 주기](self-host-sandbox-architecture.md)
-- [Sandboxes 업그레이드와 운영](https://docs.langchain.com/langsmith/self-host-sandbox-operations)
+- [Sandboxes 업그레이드와 운영](self-host-sandbox-operations.md)
 - [셀프 호스팅 리소스 사용량 구성하기](self-host-usage.md)

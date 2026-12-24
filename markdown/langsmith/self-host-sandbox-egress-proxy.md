@@ -80,7 +80,7 @@
 
 4. **변경 적용하기**
 
-    Helm 릴리스를 업그레이드하세요. 이 설정을 변경하면 `sandbox-host` Deployment가 롤아웃되므로 각 호스트는 다시 시작하기 전에 실행 중인 샌드박스를 드레이닝합니다. [롤링 업그레이드 이해하기](https://docs.langchain.com/langsmith/self-host-sandbox-operations#understand-a-rolling-upgrade)를 참고하세요.
+    Helm 릴리스를 업그레이드하세요. 이 설정을 변경하면 `sandbox-host` Deployment가 롤아웃되므로 각 호스트는 다시 시작하기 전에 실행 중인 샌드박스를 드레이닝합니다. [롤링 업그레이드 이해하기](self-host-sandbox-operations.md#understand-a-rolling-upgrade)를 참고하세요.
 
 5. **이그레스 확인하기**
 
@@ -129,5 +129,5 @@
 
 - [샌드박스 인증 프록시](sandbox-auth-proxy.md)
 - [Sandbox 아키텍처](self-host-sandbox-architecture.md)
-- [업그레이드와 운영](https://docs.langchain.com/langsmith/self-host-sandbox-operations)
+- [업그레이드와 운영](self-host-sandbox-operations.md)
 - [사용자 지정 TLS 인증서 구성하기](self-host-custom-tls-certificates.md)

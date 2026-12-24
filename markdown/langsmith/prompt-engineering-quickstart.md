@@ -27,7 +27,7 @@ UI 또는 SDK 워크플로 탭을 선택하세요.
     1. **Settings**를 엽니다. 조직에 워크스페이스가 있으면 사이드바 위쪽에서 **Workspace**를 선택하고 비밀이 필요한 워크스페이스를 고릅니다. **Configuration** 아래에서 **Secrets**를 선택합니다.
     1. **+ Secret**을 클릭합니다. **Provider**에서 모델 제공자를 선택하고 API 키를 입력한 다음 **Save**를 클릭합니다.
 
-    셀프 호스팅 LangSmith를 사용하거나, 제공자가 목록에 없거나, 비밀을 추가할 수 없다면 [워크스페이스 비밀](https://docs.langchain.com/langsmith/workspace-secrets)을 참고하세요.
+    셀프 호스팅 LangSmith를 사용하거나, 제공자가 목록에 없거나, 비밀을 추가할 수 없다면 [워크스페이스 비밀](workspace-secrets.md)을 참고하세요.
 
     ## 2. 프롬프트 만들기
 

@@ -210,7 +210,59 @@ with model_addition_debugger_context(
 
 모델 디버거에 `do_prune_layers=False`를 전달하면 모든 레이어가 `json`으로 출력됩니다. 그렇지 않으면 첫 번째와 마지막 레이어만 표시됩니다. 일부 레이어(보통 크로스 어텐션)가 N개의 레이어 뒤에만 나타날 때 유용합니다.
 
-[`model_addition_debugger_context`](https://huggingface.co/docs/transformers/v5.27.1/en/internal/model_debugging_utils#transformers.model_addition_debugger_context)
+
+#### `transformers.model_addition_debugger_context` {#transformers.model_addition_debugger_context}
+
+```python
+transformers.model_addition_debugger_context(
+    model,
+    debug_path: str | None = None,
+    do_prune_layers: bool = True,
+    use_repr: bool = True,
+)
+```
+
+[소스](https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/model_debugging_utils.py#L393)
+
+#### 모델 추가 디버거 - 모델을 추가하는 사람을 위한 컨텍스트 관리자
+
+이 컨텍스트 관리자는 모델을 추가하는 사람을 위한 고급 사용자용 도구입니다.
+
+모델 순방향 계산 안의 모든 forward 호출을 추적하고 각 입력과 출력의 일부를 중첩된 JSON 파일에 기록합니다. `use_repr=True`(기본값)이면 JSON 파일은 텐서를 `repr()`로 변환한 버전을 문자열 리스트로 기록합니다. `use_repr=False`이면 전체 텐서를 별도의 SafeTensors 파일에 저장하고 JSON 파일에는 그 파일의 상대 경로를 기록합니다.
+
+참고로 이 컨텍스트 관리자는 `torch.no_grad()`를 강제합니다.
+
+#### 사용법
+
+디버깅할 모델에 컨텍스트 관리자를 추가합니다.
+
+```python
+import torch
+
+from PIL import Image
+from transformers import LlavaProcessor, LlavaForConditionalGeneration, model_addition_debugger_context
+
+torch.random.manual_seed(673)
+
+# load pretrained model and processor
+model_id = "llava-hf/llava-1.5-7b-hf"
+processor = LlavaProcessor.from_pretrained(model_id)
+model = LlavaForConditionalGeneration.from_pretrained(model_id)
+
+# create random image input
+random_image = Image.fromarray(torch.randint(0, 256, (224, 224, 3), dtype=torch.uint8).numpy())
+
+# prompt
+prompt = "<image>Describe this image."
+
+# process inputs
+inputs = processor(text=prompt, images=random_image, return_tensors="pt")
+
+# call forward method (not .generate!)
+with model_addition_debugger_context(model, debug_path="Your_debug_path", do_prune_layers=False):
+    output = model.forward(**inputs)
+```
+
 
 ## 건너뛴 테스트 분석기
 

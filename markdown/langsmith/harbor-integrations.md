@@ -41,7 +41,7 @@ export LANGSMITH_API_KEY="<LANGSMITH_API_KEY>"
 export LANGSMITH_ENDPOINT="<LANGSMITH_ENDPOINT>"
 ```
 
-`LANGSMITH_ENDPOINT`의 기본값은 `https://api.smith.langchain.com`(GCP US)입니다. [BYOC](https://docs.langchain.com/langsmith/byoc)에서는 데이터 플레인 URL로, [셀프 호스팅](self-hosted.md)에서는 인스턴스 URL로, 다른 Cloud 리전에서는 [해당 리전의 API URL](create-account-api-key.md#configure-the-sdk)로 설정하세요.
+`LANGSMITH_ENDPOINT`의 기본값은 `https://api.smith.langchain.com`(GCP US)입니다. [BYOC](byoc.md)에서는 데이터 플레인 URL로, [셀프 호스팅](self-hosted.md)에서는 인스턴스 URL로, 다른 Cloud 리전에서는 [해당 리전의 API URL](create-account-api-key.md#configure-the-sdk)로 설정하세요.
 
 또는 키를 내보내는 대신 [LangSmith SDK 프로필](profile-configuration.md)을 선택합니다.
 
@@ -295,7 +295,7 @@ harbor run -d "<org/name>" \
 
 ## 함께 보기
 
-- [LangSmith Managed Agents 평가하기](https://docs.langchain.com/langsmith/python/managed-agents-evals)
+- [LangSmith Managed Agents 평가하기](managed-agents-evals.md)
 - [Deep Agents 문서](https://docs.langchain.com/oss/python/deepagents/overview)
 - [Datasets & Experiments](manage-datasets.md)
 - [실험 분석하기](analyze-an-experiment.md)

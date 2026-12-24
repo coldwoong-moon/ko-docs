@@ -44,7 +44,7 @@ WARN[05-26|12:00:00] Some plugin scanning errors were found   errors="plugin '<p
 
     Grafana Cloud에서는 서명되지 않은 플러그인이 지원되지 않습니다.
 
-Grafana 인스턴스에서 서명되지 않은 플러그인을 실행하지 않는 것을 강력히 권장합니다. 하지만 위험을 알고 있으면서도 서명되지 않은 플러그인을 로드하려면 [설정](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#allow_loading_unsigned_plugins)을 참고하세요.
+Grafana 인스턴스에서 서명되지 않은 플러그인을 실행하지 않는 것을 강력히 권장합니다. 하지만 위험을 알고 있으면서도 서명되지 않은 플러그인을 로드하려면 [설정](../../setup-grafana/configure-grafana/index.md#allow_loading_unsigned_plugins)을 참고하세요.
 
 서명되지 않은 플러그인의 로드를 허용했다면 Grafana는 서버 로그에 경고 메시지를 기록합니다.
 

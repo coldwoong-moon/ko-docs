@@ -6,13 +6,13 @@
 
 !!! note
 
-    **셀프 호스팅 [Enterprise](https://docs.langchain.com/langsmith/pricing-plans) 고객:** UI에서 워크스페이스 수준의 확장 데이터 보존을 구성할 수 있습니다. 환경 변수를 변경할 필요가 없습니다. [확장 보존 정책 사용자 지정하기](https://docs.langchain.com/langsmith/data-purging-compliance#customize-extended-retention-policy)를 참고하세요. 이 페이지의 시스템 전체 TTL 구성도 계속 지원됩니다.
+    **셀프 호스팅 [Enterprise](https://docs.langchain.com/langsmith/pricing-plans) 고객:** UI에서 워크스페이스 수준의 확장 데이터 보존을 구성할 수 있습니다. 환경 변수를 변경할 필요가 없습니다. [확장 보존 정책 사용자 지정하기](data-purging-compliance.md#customize-extended-retention-policy)를 참고하세요. 이 페이지의 시스템 전체 TTL 구성도 계속 지원됩니다.
 
 ## TTL 구성 우선순위 {#ttl-configuration-precedence}
 
 LangSmith는 트레이스를 얼마나 오래 보관할지 두 단계로 결정합니다. 먼저 트레이스가 속한 보존 등급을 정하고, 다음으로 그 등급에 적용할 기간을 정합니다.
 
-[워크스페이스 보존 제한](https://docs.langchain.com/langsmith/data-purging-compliance#disable-extended-trace-retention)은 새 트레이스의 등급 지정을 재정의하고 새로운 업그레이드를 차단합니다. 활성화되면 프로젝트에 저장된 기본값이 `longlived`여도 새 트레이스는 `shortlived`를 사용합니다. 보존 기간이나 기존 트레이스의 만료 날짜는 바뀌지 않습니다.
+[워크스페이스 보존 제한](data-purging-compliance.md#disable-extended-trace-retention)은 새 트레이스의 등급 지정을 재정의하고 새로운 업그레이드를 차단합니다. 활성화되면 프로젝트에 저장된 기본값이 `longlived`여도 새 트레이스는 `shortlived`를 사용합니다. 보존 기간이나 기존 트레이스의 만료 날짜는 바뀌지 않습니다.
 
 워크스페이스가 확장 보존을 허용하면 LangSmith는 다음 순서로 등급을 지정합니다. 위에 있을수록 우선순위가 높습니다.
 
@@ -24,7 +24,7 @@ LangSmith는 트레이스를 얼마나 오래 보관할지 두 단계로 결정�
 
 그런 다음 LangSmith는 지정된 등급의 보존 기간을 결정합니다.
 
-- **`longlived`**: 프로젝트 확장 보존 기간(설정한 경우, [셀프 호스팅용 프로젝트 수준 확장 보존](https://docs.langchain.com/langsmith/data-purging-compliance#project-level-extended-retention-for-self-hosted) 참고), 없으면 워크스페이스 확장 보존 기간(UI에서 설정한 경우), 그것도 없으면 [Helm 구성](#requirements)의 `longlived` 값입니다. UI에서 Base로 설정한 프로젝트에는 자체 기간이 없습니다. 따라서 API로 프로젝트에 기간을 설정하지 않았다면 업그레이드된 트레이스는 워크스페이스 기간을 사용합니다.
+- **`longlived`**: 프로젝트 확장 보존 기간(설정한 경우, [셀프 호스팅용 프로젝트 수준 확장 보존](data-purging-compliance.md#project-level-extended-retention-for-self-hosted) 참고), 없으면 워크스페이스 확장 보존 기간(UI에서 설정한 경우), 그것도 없으면 [Helm 구성](#requirements)의 `longlived` 값입니다. UI에서 Base로 설정한 프로젝트에는 자체 기간이 없습니다. 따라서 API로 프로젝트에 기간을 설정하지 않았다면 업그레이드된 트레이스는 워크스페이스 기간을 사용합니다.
 - **`shortlived`**: [Helm 구성](#requirements)의 `shortlived` 값입니다.
 
 Helm 차트의 기본값은 `shortlived`가 14일, `longlived`가 400일입니다.
@@ -35,7 +35,7 @@ Helm이나 환경 변수 설정으로 보존을 구성하세요.
 
 - **활성화 여부**: 자동 데이터 보존을 활성화하거나 비활성화합니다. 활성화하면 UI에서 기본 조직 및 프로젝트 TTL 등급을 설정하세요([데이터 보존 가이드](usage-and-billing.md#data-retention) 참고).
 - **보존 기간**: `shortlived`와 `longlived` 트레이스의 시스템 전체 보존 기간을 설정합니다. 설정한 뒤에는 프로젝트 수준에서 보존을 관리하거나 새 프로젝트의 조직 전체 기본값을 설정하세요.
-- **프로젝트별 확장 보존**: v0.18.0부터 사용할 수 있으며 기본으로 비활성화되어 있습니다. 활성화하려면 `config.ttl.perProjectRetention.enabled: true`를 설정하세요. `config.ttl.enabled`도 `true`일 때만 적용됩니다. ClickHouse 설치와 SmithDB 설치 모두에서 동작합니다. SmithDB 설치에서는 같은 플래그가 프로젝트 기간을 SmithDB에 동기화하는 작업도 켭니다. [셀프 호스팅용 프로젝트 수준 확장 보존](https://docs.langchain.com/langsmith/data-purging-compliance#project-level-extended-retention-for-self-hosted)을 참고하세요.
+- **프로젝트별 확장 보존**: v0.18.0부터 사용할 수 있으며 기본으로 비활성화되어 있습니다. 활성화하려면 `config.ttl.perProjectRetention.enabled: true`를 설정하세요. `config.ttl.enabled`도 `true`일 때만 적용됩니다. ClickHouse 설치와 SmithDB 설치 모두에서 동작합니다. SmithDB 설치에서는 같은 플래그가 프로젝트 기간을 SmithDB에 동기화하는 작업도 켭니다. [셀프 호스팅용 프로젝트 수준 확장 보존](data-purging-compliance.md#project-level-extended-retention-for-self-hosted)을 참고하세요.
 - **확장 보존 기간**(선택 사항): 사용자가 확장 보존에 선택할 수 있는 기간을 일 단위로 설정합니다. [사용자가 고를 수 있는 확장 보존 기간 정하기](#choose-the-extended-retention-periods-users-can-pick)를 참고하세요.
 
 ```yaml title="Helm"

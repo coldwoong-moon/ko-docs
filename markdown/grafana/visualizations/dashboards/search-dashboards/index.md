@@ -56,13 +56,13 @@
 
 **시작하기 전에:**
 
-- RBAC이 있는 Grafana Enterprise를 실행 중이라면 [서비스 계정](https://grafana.com/docs/grafana/latest/administration/service-accounts/)을 활성화합니다.
+- RBAC이 있는 Grafana Enterprise를 실행 중이라면 [서비스 계정](../../../administration/service-accounts/index.md)을 활성화합니다.
 
 **panelTitleSearch 기능 토글을 활성화하려면 다음을 수행합니다.**
 
-1. Grafana [설정 파일](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#configuration-file-location)을 엽니다.
+1. Grafana [설정 파일](../../../setup-grafana/configure-grafana/index.md#configuration-file-location)을 엽니다.
 
-1. [feature_toggles](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#feature_toggles) 섹션을 찾습니다.
+1. [feature_toggles](../../../setup-grafana/configure-grafana/index.md#feature_toggles) 섹션을 찾습니다.
 
 1. `feature_toggles` 섹션에 다음 매개변수를 추가합니다.
 

@@ -278,7 +278,7 @@ PostgreSQL 전용 옵션을 지정하려면 옵션 이름 앞에 `-D`를 붙여�
 
 ### 17.4.3.5. 문서 {#MESON-OPTIONS-DOCS}
 
-문서를 빌드하는 데 필요한 도구는 [J.2절](https://www.postgresql.org/docs/19/docguide-toolsets.html)을 참고하세요.
+문서를 빌드하는 데 필요한 도구는 [J.2절](docguide-toolsets.md)을 참고하세요.
 
 <a id="CONFIGURE-DOCS-MESON"></a>`-Ddocs={ auto | enabled | disabled }`
 :   HTML과 man 형식의 문서를 빌드하도록 활성화합니다. 기본값은 auto입니다.

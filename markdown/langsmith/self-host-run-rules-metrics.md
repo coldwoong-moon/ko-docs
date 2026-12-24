@@ -6,9 +6,9 @@
 
 `queue` 배포는 [자동화 규칙](rules.md)을 실행합니다. Prometheus 엔드포인트를 활성화하려면 Helm 값 `queue.deployment.extraEnv`에서 `SAQ_METRICS_PORT`를 `9090` 같은 양의 포트 번호로 설정하세요. 기본값은 `0`이며 엔드포인트를 비활성화합니다. Helm 차트는 `queue`용 Service를 만들지 않으므로, 수집기가 `queue` 파드의 해당 포트에서 `/metrics`를 직접 스크레이프하도록 구성하세요.
 
-백엔드 API는 세 가지 큐 깊이 게이지를 자체 `/metrics`에서 제공합니다. 백엔드 엔드포인트와 일반 내보내기 구성은 [LangSmith 텔레메트리를 관측 가능성 백엔드로 내보내기](https://docs.langchain.com/langsmith/export-backend)를 참고하세요.
+백엔드 API는 세 가지 큐 깊이 게이지를 자체 `/metrics`에서 제공합니다. 백엔드 엔드포인트와 일반 내보내기 구성은 [LangSmith 텔레메트리를 관측 가능성 백엔드로 내보내기](export-backend.md)를 참고하세요.
 
-이름은 `/metrics`에 나타나는 그대로입니다. 수집기가 네임스페이스나 접두사를 추가한다면 그에 맞게 조정하세요. [텔레메트리 메트릭 목록](https://docs.langchain.com/langsmith/self-host-telemetry-metrics)은 같은 메트릭을 `self_hosted_` 접두사와 함께 보여 주며, 이는 인스턴스가 LangChain으로 내보내는 이름입니다.
+이름은 `/metrics`에 나타나는 그대로입니다. 수집기가 네임스페이스나 접두사를 추가한다면 그에 맞게 조정하세요. [텔레메트리 메트릭 목록](self-host-telemetry-metrics.md)은 같은 메트릭을 `self_hosted_` 접두사와 함께 보여 주며, 이는 인스턴스가 LangChain으로 내보내는 이름입니다.
 
 탭으로 구성된 Datadog 및 Grafana 대시보드와 수집 요구 사항은 [Datadog 또는 Grafana로 셀프 호스팅 LangSmith 모니터링하기](self-host-observability-dashboards.md)를 참고하세요.
 

@@ -10,7 +10,7 @@ Grafana OSS와 Grafana Cloud에서 사용자와 권한을 관리하는 방법을
 
 다음 주제에서는 권한을 사용하여 데이터 소스, 대시보드, 사용자, 팀에 대한 사용자 접근을 제어하는 방법을 설명합니다.
 
-- [서버 사용자 관리](https://grafana.com/docs/grafana/latest/administration/user-management/server-user-management/)
+- [서버 사용자 관리](server-user-management/index.md)
 - [사용자 환경설정 관리하기](user-preferences/index.md)
-- [조직의 사용자 관리하기](https://grafana.com/docs/grafana/latest/administration/user-management/manage-org-users/)
+- [조직의 사용자 관리하기](manage-org-users/index.md)
 - [대시보드 권한 관리하기](manage-dashboard-permissions/index.md)

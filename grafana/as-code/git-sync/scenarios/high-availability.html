@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>고가용성 환경을 위한 Git Sync | Grafana 13.4.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/code.css"></head>
+<body data-up="../../../../" data-key="grafana/as-code/git-sync/scenarios/high-availability.html" data-col="grafana">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Grafana 13.4.1</span><span class="st ok">완료</span><a href="https://grafana.com/docs/grafana/latest/as-code/git-sync/scenarios/high-availability/" rel="noopener">영어 원문</a><a href="../../../../markdown/grafana/as-code/git-sync/scenarios/high-availability.md">Markdown</a></div>
+<article><div><h1 id="git-sync-for-high-availability-environments">고가용성 환경을 위한 Git Sync</h1>
+<p>같은 Git 위치와 동기화되는 여러 Grafana 인스턴스를 실행하여 인스턴스에 장애가 발생하거나 유지 관리 중일 때도 대시보드를 계속 사용할 수 있게 합니다. 이 가이드에서는 두 가지 고가용성 시나리오를 다룹니다.</p>
+<ul>
+<li><a href="#primary-replica-scenario">기본-복제본 시나리오</a>: 하나의 활성 인스턴스가 트래픽을 처리하고, 장애가 발생하면 대기 복제본이 넘겨받습니다.</li>
+<li><a href="#load-balancer-scenario">로드 밸런서 시나리오</a>: 여러 활성 인스턴스가 로드 밸런서 뒤에서 트래픽을 분담합니다.</li>
+</ul>
+<p>시작하기 전에 다음을 갖추었는지 확인하세요.</p>
+<ul>
+<li><a href="../usage-limits.html#compatible-git-providers">호환되는 Git 제공업체</a>에 호스팅된 Git 저장소</li>
+<li><a href="../git-sync-setup/set-up-before.html">Git Sync 설정 사전 요구 사항</a>을 충족하는 두 개 이상의 Grafana 인스턴스</li>
+<li>Grafana 인스턴스 앞에 있는 리버스 프록시 또는 로드 밸런서</li>
+</ul>
+<h2 id="primary-replica-scenario">기본-복제본 시나리오<a class="anchor" href="#primary-replica-scenario" aria-label="이 절의 링크">#</a></h2>
+<p>같은 Git 위치와 동기화되는 기본 Grafana 인스턴스 하나와 하나 이상의 복제본을 사용하여, 기본 인스턴스에 장애가 발생하면 복제본이 넘겨받을 수 있게 합니다.</p>
+<h3 id="use-it-for">용도<a class="anchor" href="#use-it-for" aria-label="이 절의 링크">#</a></h3>
+<p>다음과 같은 상황에서 이 시나리오를 사용하세요.</p>
+<ul>
+<li><strong>서비스 연속성</strong>: 기본 인스턴스에 장애가 발생하면 복제본이 자동으로 넘겨받아야 하는 경우입니다.</li>
+<li><strong>고가용성</strong>: 조직에서 대시보드 가용성 보장을 요구하는 경우입니다.</li>
+<li><strong>최소 HA 구성</strong>: 활성-활성 구성의 복잡성 없이 고가용성을 원하는 경우입니다.</li>
+<li><strong>유지 관리 기간</strong>: 다른 인스턴스가 트래픽을 처리하는 동안 업데이트를 수행하는 경우입니다.</li>
+<li><strong>비즈니스 연속성</strong>: 대시보드 접근에 다운타임을 허용할 수 없는 경우입니다.</li>
+</ul>
+<h3 id="architecture">아키텍처<a class="anchor" href="#architecture" aria-label="이 절의 링크">#</a></h3>
+<p>이 시나리오에서는 리버스 프록시가 트래픽을 기본 인스턴스로 라우팅하고 복제본으로 장애 조치합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>┌─────────────────────────────────────────────┐
+│ GitHub Repository                           │
+│ Repository: your-org/grafana-manifests      │
+│ Branch: main                                │
+│                                             │
+│ grafana-manifests/                          │
+│ └── shared/                                 │
+│     ├── dashboard-metrics.json              │
+│     ├── dashboard-alerts.json               │
+│     └── dashboard-logs.json                 │
+└─────────────────────────────────────────────┘
+          ↕                           ↕
+   Git Sync (shared/)          Git Sync (shared/)
+          ↕                           ↕
+┌────────────────────┐      ┌────────────────────┐
+│ Primary Grafana    │      │ Replica Grafana    │
+│ (Active)           │      │ (Standby)          │
+│                    │      │                    │
+│ Repository:        │      │ Repository:        │
+│ - path: shared/    │      │ - path: shared/    │
+└────────────────────┘      └────────────────────┘
+          │                           │
+          └─────────────┬─────────────┘
+                        ↓
+             ┌────────────────────┐
+             │ Reverse Proxy      │
+             │ (Failover)         │
+             └────────────────────┘
+</code></pre></div>
+<h3 id="repository-structure">저장소 구조<a class="anchor" href="#repository-structure" aria-label="이 절의 링크">#</a></h3>
+<p>다음 예제는 대시보드가 Git과 두 인스턴스에서 어떻게 나타나는지 보여 줍니다.</p>
+<p><strong>Git:</strong></p>
+<div class="language-text highlight"><pre><span></span><code>your-org/grafana-manifests
+└── shared/
+    ├── dashboard-metrics.json
+    ├── dashboard-alerts.json
+    └── dashboard-logs.json
+</code></pre></div>
+<p><strong>Grafana Dashboards 보기(두 인스턴스 모두):</strong></p>
+<div class="language-text highlight"><pre><span></span><code>Dashboards
+└── 📁 grafana-manifests/
+    ├── Metrics Dashboard
+    ├── Alerts Dashboard
+    └── Logs Dashboard
+</code></pre></div>
+<ul>
+<li>기본 인스턴스와 복제본 인스턴스는 동일한 폴더 구조를 표시합니다.</li>
+<li>두 인스턴스 모두 같은 <code>shared/</code> 경로에서 동기화합니다.</li>
+<li>리버스 프록시는 트래픽을 기본(활성) 인스턴스로 라우팅합니다.</li>
+<li>기본 인스턴스에 장애가 발생하면 프록시가 자동으로 복제본(대기)으로 장애 조치합니다.</li>
+<li>어떤 인스턴스가 트래픽을 처리하든 사용자는 같은 대시보드를 봅니다.</li>
+</ul>
+<h3 id="configuration-parameters">설정 매개변수<a class="anchor" href="#configuration-parameters" aria-label="이 절의 링크">#</a></h3>
+<p>기본 인스턴스와 복제본 인스턴스 모두 동일한 매개변수를 사용합니다.</p>
+<p><strong>기본 인스턴스:</strong></p>
+<ul>
+<li><strong>Repository</strong>: <code>your-org/grafana-manifests</code></li>
+<li><strong>Branch</strong>: <code>main</code></li>
+<li><strong>Path</strong>: <code>shared/</code></li>
+</ul>
+<p><strong>복제본 인스턴스:</strong></p>
+<ul>
+<li><strong>Repository</strong>: <code>your-org/grafana-manifests</code></li>
+<li><strong>Branch</strong>: <code>main</code></li>
+<li><strong>Path</strong>: <code>shared/</code></li>
+</ul>
+<h3 id="how-it-works">작동 방식<a class="anchor" href="#how-it-works" aria-label="이 절의 링크">#</a></h3>
+<p>기본 인스턴스가 트래픽을 처리하는 동안 Git이 복제본을 최신 상태로 유지합니다.</p>
+<ol>
+<li>두 인스턴스가 Git을 통해 동기화된 상태를 유지합니다.</li>
+<li>리버스 프록시가 트래픽을 기본 인스턴스로 라우팅합니다.</li>
+<li>사용자가 기본 인스턴스에서 편집하면 Git Sync가 변경 사항을 커밋합니다.</li>
+<li>두 인스턴스가 최신 변경 사항을 가져오므로 복제본이 동기화된 상태로 유지됩니다.</li>
+<li>기본 인스턴스에 장애가 발생하면 프록시가 복제본으로 장애 조치합니다.</li>
+</ol>
+<h3 id="primary-failure-considerations">기본 인스턴스 장애 시 고려 사항<a class="anchor" href="#primary-failure-considerations" aria-label="이 절의 링크">#</a></h3>
+<p>기본 인스턴스에 장애가 발생할 경우를 대비하여 다음을 계획하세요.</p>
+<ul>
+<li><strong>상태 확인</strong>: 기본 인스턴스에 장애가 발생하면 프록시가 감지할 수 있도록 상태 확인과 모니터링을 설정하세요.</li>
+<li><strong>동기화 빈도</strong>: 복제본이 넘겨받을 때 데이터 손실을 최소화하려면 지속적으로 동기화하세요.</li>
+<li><strong>기본 인스턴스로 복귀</strong>: 기본 인스턴스가 복구된 후 트래픽을 자동으로 되돌릴지 수동으로 되돌릴지 결정하세요.</li>
+</ul>
+<h2 id="load-balancer-scenario">로드 밸런서 시나리오<a class="anchor" href="#load-balancer-scenario" aria-label="이 절의 링크">#</a></h2>
+<p>로드 밸런서 뒤에서 여러 활성 Grafana 인스턴스를 실행합니다. 모든 인스턴스는 같은 Git 위치에서 동기화합니다.</p>
+<h3 id="use-it-for_1">용도<a class="anchor" href="#use-it-for_1" aria-label="이 절의 링크">#</a></h3>
+<p>다음과 같은 상황에서 이 시나리오를 사용하세요.</p>
+<ul>
+<li><strong>높은 트래픽</strong>: 배포 환경에서 상당한 사용자 부하를 처리해야 하는 경우입니다.</li>
+<li><strong>부하 분산</strong>: 사용자 요청을 여러 인스턴스에 분산하려는 경우입니다.</li>
+<li><strong>최대 가용성</strong>: 유지 관리나 장애 중에도 서비스 연속성이 필요한 경우입니다.</li>
+<li><strong>확장성</strong>: 부하가 증가함에 따라 인스턴스를 추가하려는 경우입니다.</li>
+<li><strong>성능</strong>: 부하가 큰 상황에서 사용자에게 빠른 응답 시간이 필요한 경우입니다.</li>
+</ul>
+<h3 id="architecture_1">아키텍처<a class="anchor" href="#architecture_1" aria-label="이 절의 링크">#</a></h3>
+<p>이 시나리오에서는 로드 밸런서가 모든 활성 인스턴스에 트래픽을 분산합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>┌─────────────────────────────────────────────┐
+│ GitHub Repository                           │
+│ Repository: your-org/grafana-manifests      │
+│ Branch: main                                │
+│                                             │
+│ grafana-manifests/                          │
+│ └── shared/                                 │
+│     ├── dashboard-metrics.json              │
+│     ├── dashboard-alerts.json               │
+│     └── dashboard-logs.json                 │
+└─────────────────────────────────────────────┘
+          ↕                           ↕
+   Git Sync (shared/)          Git Sync (shared/)
+          ↕                           ↕
+┌────────────────────┐      ┌────────────────────┐
+│ Grafana Instance 1 │      │ Grafana Instance 2 │
+│ (Active)           │      │ (Active)           │
+│                    │      │                    │
+│ Repository:        │      │ Repository:        │
+│ - path: shared/    │      │ - path: shared/    │
+└────────────────────┘      └────────────────────┘
+          │                           │
+          └─────────────┬─────────────┘
+                        ↓
+             ┌────────────────────┐
+             │ Load Balancer      │
+             │ (Round Robin)      │
+             └────────────────────┘
+</code></pre></div>
+<h3 id="repository-structure_1">저장소 구조<a class="anchor" href="#repository-structure_1" aria-label="이 절의 링크">#</a></h3>
+<p>다음 예제는 대시보드가 Git과 모든 인스턴스에서 어떻게 나타나는지 보여 줍니다.</p>
+<p><strong>Git:</strong></p>
+<div class="language-text highlight"><pre><span></span><code>your-org/grafana-manifests
+└── shared/
+    ├── dashboard-metrics.json
+    ├── dashboard-alerts.json
+    └── dashboard-logs.json
+</code></pre></div>
+<p><strong>Grafana Dashboards 보기(모든 인스턴스):</strong></p>
+<div class="language-text highlight"><pre><span></span><code>Dashboards
+└── 📁 grafana-manifests/
+    ├── Metrics Dashboard
+    ├── Alerts Dashboard
+    └── Logs Dashboard
+</code></pre></div>
+<ul>
+<li>모든 인스턴스는 동일한 폴더 구조를 표시합니다.</li>
+<li>모든 인스턴스가 같은 <code>shared/</code> 경로에서 동기화합니다.</li>
+<li>로드 밸런서는 모든 활성 인스턴스에 요청을 분산합니다.</li>
+<li>어떤 인스턴스든 읽기 요청을 처리할 수 있습니다.</li>
+<li>어떤 인스턴스든 대시보드 수정을 받을 수 있습니다.</li>
+<li>변경 사항은 Git을 통해 모든 인스턴스로 전파됩니다.</li>
+</ul>
+<h3 id="configuration-parameters_1">설정 매개변수<a class="anchor" href="#configuration-parameters_1" aria-label="이 절의 링크">#</a></h3>
+<p>모든 인스턴스는 동일한 매개변수를 사용합니다.</p>
+<p><strong>인스턴스 1:</strong></p>
+<ul>
+<li><strong>Repository</strong>: <code>your-org/grafana-manifests</code></li>
+<li><strong>Branch</strong>: <code>main</code></li>
+<li><strong>Path</strong>: <code>shared/</code></li>
+</ul>
+<p><strong>인스턴스 2:</strong></p>
+<ul>
+<li><strong>Repository</strong>: <code>your-org/grafana-manifests</code></li>
+<li><strong>Branch</strong>: <code>main</code></li>
+<li><strong>Path</strong>: <code>shared/</code></li>
+</ul>
+<h3 id="how-it-works_1">작동 방식<a class="anchor" href="#how-it-works_1" aria-label="이 절의 링크">#</a></h3>
+<p>모든 인스턴스가 트래픽을 처리하고 변경 사항을 받으며, Git이 일관성을 유지합니다.</p>
+<ol>
+<li>모든 인스턴스가 Git을 통해 동기화된 상태를 유지합니다.</li>
+<li>로드 밸런서가 들어오는 트래픽을 모든 활성 인스턴스에 분산합니다.</li>
+<li>사용자는 어떤 인스턴스에서든 대시보드를 볼 수 있습니다.</li>
+<li>사용자가 어떤 인스턴스에서든 대시보드를 수정하면 Git Sync가 변경 사항을 커밋합니다.</li>
+<li>다른 모든 인스턴스는 다음 동기화 주기 중에, 또는 웹훅을 설정한 경우 즉시 업데이트된 대시보드를 가져옵니다.</li>
+<li>한 인스턴스에 장애가 발생하면 로드 밸런서가 해당 인스턴스로의 트래픽 라우팅을 중지하고 나머지 인스턴스가 계속 처리합니다.</li>
+</ol>
+<h3 id="important-considerations">중요한 고려 사항<a class="anchor" href="#important-considerations" aria-label="이 절의 링크">#</a></h3>
+<p>이 시나리오를 실행할 때 다음 사항에 유의하세요.</p>
+<ul>
+<li><strong>최종 일관성</strong>: 동기화 간격으로 인해 인스턴스의 대시보드 버전이 잠시 다를 수 있습니다.</li>
+<li><strong>동시 편집</strong>: 여러 사용자가 서로 다른 인스턴스에서 같은 대시보드를 편집하면 충돌이 발생할 수 있습니다.</li>
+<li><strong>데이터베이스 공유</strong>: 사용자 세션, 환경설정, 주석을 위해 인스턴스는 같은 백엔드 데이터베이스를 공유해야 합니다.</li>
+<li><strong>상태 비저장 설계</strong>: 로드 밸런싱 효과를 극대화하려면 가능한 한 상태 비저장으로 작동하도록 설계하세요.</li>
+</ul>
+<h2 id="learn-more">더 알아보기<a class="anchor" href="#learn-more" aria-label="이 절의 링크">#</a></h2>
+<p>자세한 내용은 다음 문서를 참고하세요.</p>
+<ul>
+<li><a href="multi-region.html">리전 복제를 사용하는 Git Sync</a></li>
+<li><a href="../key-concepts.html">Git Sync 핵심 개념</a></li>
+<li><a href="../git-sync-setup/set-up-extend.html">즉시 가져오기 및 대시보드 미리 보기</a></li>
+<li><a href="../../../setup-grafana/set-up-for-high-availability.html">고가용성을 위한 Grafana 설정하기</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://grafana.com/docs/grafana/latest/as-code/git-sync/scenarios/high-availability/" rel="noopener">https://grafana.com/docs/grafana/latest/as-code/git-sync/scenarios/high-availability/</a><br>라이선스: AGPL-3.0 (<a href="../../../../grafana/LICENSE.txt">전문</a>, <a href="../../../../grafana/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#primary-replica-scenario">기본-복제본 시나리오</a><a class="h3" href="#use-it-for">용도</a><a class="h3" href="#architecture">아키텍처</a><a class="h3" href="#repository-structure">저장소 구조</a><a class="h3" href="#configuration-parameters">설정 매개변수</a><a class="h3" href="#how-it-works">작동 방식</a><a class="h3" href="#primary-failure-considerations">기본 인스턴스 장애 시 고려 사항</a><a class="h2" href="#load-balancer-scenario">로드 밸런서 시나리오</a><a class="h3" href="#use-it-for_1">용도</a><a class="h3" href="#architecture_1">아키텍처</a><a class="h3" href="#repository-structure_1">저장소 구조</a><a class="h3" href="#configuration-parameters_1">설정 매개변수</a><a class="h3" href="#how-it-works_1">작동 방식</a><a class="h3" href="#important-considerations">중요한 고려 사항</a><a class="h2" href="#learn-more">더 알아보기</a></nav></div>
+<script src="../../../../assets/app.js"></script><script src="../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

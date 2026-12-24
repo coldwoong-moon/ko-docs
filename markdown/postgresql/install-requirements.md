@@ -66,6 +66,6 @@ PostgreSQL을 빌드하려면 다음 소프트웨어 패키지가 필요합니�
 
 -   Zstandard 방법으로 데이터를 압축하는 기능을 지원하려면 Zstandard가 필요합니다. [wal_compression](runtime-config-wal.md#GUC-WAL-COMPRESSION)을 참고하세요. 필요한 최소 버전은 1.4.0입니다.
 
--   PostgreSQL 문서를 빌드하기 위한 요구 사항은 따로 있습니다. [J.2절](https://www.postgresql.org/docs/19/docguide-toolsets.html)을 참고하세요.
+-   PostgreSQL 문서를 빌드하기 위한 요구 사항은 따로 있습니다. [J.2절](docguide-toolsets.md)을 참고하세요.
 
 GNU 패키지를 구해야 한다면 가까운 GNU 미러 사이트(목록은 [https://www.gnu.org/prep/ftp](https://www.gnu.org/prep/ftp) 참고)나 [ftp://ftp.gnu.org/gnu/](ftp://ftp.gnu.org/gnu/)에서 찾을 수 있습니다.

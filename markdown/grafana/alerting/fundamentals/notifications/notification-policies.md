@@ -18,7 +18,7 @@
 
 ??? note "레이블 일치의 동작 방식"
 
-    [레이블](../alert-rules/annotation-label.md)과 레이블 매처를 사용하여 경보 규칙을 [알림 정책](#) 및 [사일런스](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/create-silence/)와 연결합니다. 이를 통해 경보 인스턴스를 관리하고, 어떤 정책이 처리할지 지정하고, 어떤 경보를 사일런스 처리할지 유연하게 지정할 수 있습니다.
+    [레이블](../alert-rules/annotation-label.md)과 레이블 매처를 사용하여 경보 규칙을 [알림 정책](#) 및 [사일런스](../../configure-notifications/create-silence.md)와 연결합니다. 이를 통해 경보 인스턴스를 관리하고, 어떤 정책이 처리할지 지정하고, 어떤 경보를 사일런스 처리할지 유연하게 지정할 수 있습니다.
 
     레이블 매처는 **레이블**, **값**, **연산자**라는 3개의 개별 부분으로 구성됩니다.
 
@@ -39,7 +39,7 @@
 
         여러 레이블 매처를 사용하면 AND 논리 연산자로 결합됩니다. 즉 규칙을 정책에 연결하려면 모든 매처가 일치해야 합니다.
 
-    기본적으로 Grafana는 모든 경보 라우팅에 단일 알림 정책 트리를 사용합니다. [여러 알림 정책 트리](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/create-notification-policy/#manage-multiple-notification-policy-trees)를 만들어 라우팅 로직을 독립적으로 관리되는 별도의 트리로 나눌 수도 있습니다.
+    기본적으로 Grafana는 모든 경보 라우팅에 단일 알림 정책 트리를 사용합니다. [여러 알림 정책 트리](../../configure-notifications/create-notification-policy.md#manage-multiple-notification-policy-trees)를 만들어 라우팅 로직을 독립적으로 관리되는 별도의 트리로 나눌 수도 있습니다.
 
     **레이블 일치 예제**
 

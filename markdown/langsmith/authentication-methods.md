@@ -8,12 +8,12 @@ LangSmith는 쉽게 가입하고 로그인할 수 있도록 여러 인증 방법
 
 ## Cloud
 
-LangSmith Cloud는 다음 로그인 방법을 지원합니다. [BYOC](https://docs.langchain.com/langsmith/byoc) 조직은 LangSmith Cloud 컨트롤 플레인을 통해 로그인하므로 이 방법이 BYOC 조직에도 적용됩니다.
+LangSmith Cloud는 다음 로그인 방법을 지원합니다. [BYOC](byoc.md) 조직은 LangSmith Cloud 컨트롤 플레인을 통해 로그인하므로 이 방법이 BYOC 조직에도 적용됩니다.
 
 - **이메일과 비밀번호**: 사용자가 이메일 주소와 비밀번호로 LangSmith에 가입하고 로그인합니다.
 - **소셜 제공자**: 사용자가 GitHub 또는 Google 자격 증명으로 로그인합니다.
-- **SAML SSO**: Enterprise 고객은 [SAML SSO](https://docs.langchain.com/langsmith/user-management#set-up-saml-sso-for-your-organization)와 [SCIM](https://docs.langchain.com/langsmith/user-management#set-up-scim-for-your-organization)을 설정할 수 있습니다. 자세히 알아보려면 [데모를 신청](https://www.langchain.com/contact-sales)하세요.
-- **OIDC SSO**: Enterprise 고객은 자체 OpenID Connect ID 제공자로 로그인하도록 [OIDC SSO](https://docs.langchain.com/langsmith/user-management#set-up-oidc-sso-for-your-organization)를 요청할 수 있습니다. 활성화하려면 [지원팀에 문의](https://support.langchain.com)하세요.
+- **SAML SSO**: Enterprise 고객은 [SAML SSO](user-management.md#set-up-saml-sso-for-your-organization)와 [SCIM](user-management.md#set-up-scim-for-your-organization)을 설정할 수 있습니다. 자세히 알아보려면 [데모를 신청](https://www.langchain.com/contact-sales)하세요.
+- **OIDC SSO**: Enterprise 고객은 자체 OpenID Connect ID 제공자로 로그인하도록 [OIDC SSO](user-management.md#set-up-oidc-sso-for-your-organization)를 요청할 수 있습니다. 활성화하려면 [지원팀에 문의](https://support.langchain.com)하세요.
 
 ## 셀프 호스팅
 
@@ -37,8 +37,8 @@ LangSmith Cloud는 다음 로그인 방법을 지원합니다. [BYOC](https://do
 
 ## 함께 보기
 
-- [사용자 관리](https://docs.langchain.com/langsmith/user-management): LangSmith Cloud에서 접근 제어, SAML 또는 OIDC SSO, SCIM을 설정합니다.
-- [SSO 조직의 사용자 접근 관리하기](https://docs.langchain.com/langsmith/jit-invite-sso): SSO 사용자의 JIT 프로비저닝과 초대를 제어합니다.
+- [사용자 관리](user-management.md): LangSmith Cloud에서 접근 제어, SAML 또는 OIDC SSO, SCIM을 설정합니다.
+- [SSO 조직의 사용자 접근 관리하기](jit-invite-sso.md): SSO 사용자의 JIT 프로비저닝과 초대를 제어합니다.
 - [OAuth2.0과 OIDC로 SSO 설정하기](self-host-sso.md): 셀프 호스팅 설치에 SSO를 설정합니다.
 - [이메일과 비밀번호를 사용한 기본 인증](self-host-basic-auth.md): 셀프 호스팅 설치에 기본 인증을 설정합니다.
-- [Bring Your Own Cloud(BYOC)](https://docs.langchain.com/langsmith/byoc): 어떤 데이터가 LangSmith 컨트롤 플레인에 남고 어떤 데이터가 데이터 플레인에 남는지 알아봅니다.
+- [Bring Your Own Cloud(BYOC)](byoc.md): 어떤 데이터가 LangSmith 컨트롤 플레인에 남고 어떤 데이터가 데이터 플레인에 남는지 알아봅니다.

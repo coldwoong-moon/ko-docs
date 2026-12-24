@@ -8,7 +8,7 @@ Model Context Protocol(MCP) 서버를 사용해 언어 모델이 LangSmith에서
 
     **사용 중단됨. 대신 [LangSmith Remote MCP](langsmith-remote-mcp.md)를 사용하세요.**
 
-    LangSmith는 LangSmith Cloud, [BYOC](https://docs.langchain.com/langsmith/byoc) 데이터 플레인, [셀프 호스팅 LangSmith](self-hosted.md) v0.16 이상에서 OAuth로 인증하는 원격 MCP 서버를 호스팅합니다.
+    LangSmith는 LangSmith Cloud, [BYOC](byoc.md) 데이터 플레인, [셀프 호스팅 LangSmith](self-hosted.md) v0.16 이상에서 OAuth로 인증하는 원격 MCP 서버를 호스팅합니다.
 
     Cloud 엔드포인트:
 
@@ -20,7 +20,7 @@ Model Context Protocol(MCP) 서버를 사용해 언어 모델이 LangSmith에서
     | AWS US | `https://aws.api.smith.langchain.com/mcp` |
     | Azure US | `https://azure.api.smith.langchain.com/mcp` |
 
-    BYOC 엔드포인트: `https://<data_plane_url>/api/mcp`. 여기서 `<data_plane_url>`은 [BYOC](https://docs.langchain.com/langsmith/byoc) 데이터 플레인의 URL입니다.
+    BYOC 엔드포인트: `https://<data_plane_url>/api/mcp`. 여기서 `<data_plane_url>`은 [BYOC](byoc.md) 데이터 플레인의 URL입니다.
 
     셀프 호스팅 엔드포인트: `https://<your-langsmith-host>/api/mcp`.
 
@@ -44,7 +44,7 @@ LangSmith MCP Server는 [LangSmith](https://smith.langchain.com)와 통합되는
     **코드나 Fleet에서 서버 사용하기**
 
     - Python 애플리케이션에서 (이 서버를 포함한) 원격 MCP 서버에 연결해 사용하려면 [MCP(Model Context Protocol)](https://docs.langchain.com/oss/python/langchain/mcp)를 참고하세요.
-    - Fleet에서 이 서버에 연결해 사용하려면 [원격 MCP 서버](https://docs.langchain.com/langsmith/fleet/remote-mcp-servers)를 참고하세요.
+    - Fleet에서 이 서버에 연결해 사용하려면 [원격 MCP 서버](fleet/remote-mcp-servers.md)를 참고하세요.
 
 ## 빠른 시작(호스팅)
 
@@ -213,7 +213,7 @@ Docker와 HTTP-streamable에 대한 전체 내용은 [LangSmith MCP Server 저�
 
 ## 배포 개요
 
-[LangSmith Cloud](https://docs.langchain.com/langsmith/cloud)(`smith.langchain.com`, `eu.smith.langchain.com`, `apac.smith.langchain.com`, `aws.smith.langchain.com`)에 연결하려면 **호스팅된** MCP 서버를 사용하세요. Cloud나 [셀프 호스팅 LangSmith](self-hosted.md)에 연결하려면 서버를 [로컬에서](#installation-run-locally) 실행하고 `LANGSMITH_ENDPOINT`를 설정합니다. 셀프 호스팅 배포에서는 VPC 안에서 [Docker 이미지](#docker-deployment-http-streamable)로 서버를 실행할 수도 있습니다.
+[LangSmith Cloud](cloud.md)(`smith.langchain.com`, `eu.smith.langchain.com`, `apac.smith.langchain.com`, `aws.smith.langchain.com`)에 연결하려면 **호스팅된** MCP 서버를 사용하세요. Cloud나 [셀프 호스팅 LangSmith](self-hosted.md)에 연결하려면 서버를 [로컬에서](#installation-run-locally) 실행하고 `LANGSMITH_ENDPOINT`를 설정합니다. 셀프 호스팅 배포에서는 VPC 안에서 [Docker 이미지](#docker-deployment-http-streamable)로 서버를 실행할 수도 있습니다.
 
 ```mermaid
 flowchart LR

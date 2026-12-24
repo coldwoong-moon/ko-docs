@@ -44,13 +44,13 @@ OAuth에는 다음 구성 옵션이 지원됩니다.
         libpq의 OAuth 클라이언트는 서버의 발급자 설정이 검색 문서에 제공된 발급자 식별자와 정확히 일치하도록 요구하며, 이는 다시 클라이언트의 [oauth_issuer](libpq-connect.md#LIBPQ-CONNECT-OAUTH-ISSUER) 설정과 일치해야 합니다. 대소문자나 형식의 차이는 허용되지 않습니다.
 
 `scope`
-:   서버가 클라이언트를 인가하고 사용자를 인증하는 데 필요한 OAuth 스코프를 공백으로 구분한 목록입니다. 적절한 값은 인가 서버와 사용하는 OAuth 검증 모듈에 따라 결정됩니다(검증기에 대한 자세한 내용은 [50장](https://www.postgresql.org/docs/19/oauth-validators.html)을 참고하세요). 이 매개변수는 필수입니다.
+:   서버가 클라이언트를 인가하고 사용자를 인증하는 데 필요한 OAuth 스코프를 공백으로 구분한 목록입니다. 적절한 값은 인가 서버와 사용하는 OAuth 검증 모듈에 따라 결정됩니다(검증기에 대한 자세한 내용은 [50장](oauth-validators.md)을 참고하세요). 이 매개변수는 필수입니다.
 
 `validator`
 :   베어러 토큰을 검증하는 데 사용할 라이브러리입니다. 지정하는 경우 이름은 [oauth_validator_libraries](runtime-config-connection.md#GUC-OAUTH-VALIDATOR-LIBRARIES)에 나열된 라이브러리 중 하나와 정확히 일치해야 합니다. 이 매개변수는 `oauth_validator_libraries`에 라이브러리가 둘 이상 있지 않으면 선택 사항이며, 둘 이상 있으면 필수입니다.
 
 `validator.option`<a id="AUTH-OAUTH-VALIDATOR-OPTION"></a>
-:   검증기 모듈은 `oauth` HBA 항목에 대한 추가 구성 옵션을 [정의](https://www.postgresql.org/docs/19/oauth-validator-hba.html)할 수 있습니다. 이 검증기별 옵션은 `validator.*` "네임스페이스"를 통해 접근할 수 있습니다. 예를 들어 모듈은 `validator.foo`와 `validator.bar` 옵션을 등록하고 이들이 인증에 미치는 효과를 정의할 수 있습니다.
+:   검증기 모듈은 `oauth` HBA 항목에 대한 추가 구성 옵션을 [정의](oauth-validator-hba.md)할 수 있습니다. 이 검증기별 옵션은 `validator.*` "네임스페이스"를 통해 접근할 수 있습니다. 예를 들어 모듈은 `validator.foo`와 `validator.bar` 옵션을 등록하고 이들이 인증에 미치는 효과를 정의할 수 있습니다.
 
     각 `option`의 이름, 구문, 동작은 PostgreSQL이 결정하지 않습니다. 사용 중인 검증기 모듈의 문서를 참고하세요.
 
@@ -80,4 +80,4 @@ OAuth에는 다음 구성 옵션이 지원됩니다.
 
     !!! warning "Warning"
 
-        `delegate_ident_mapping`은 인증 시스템 설계에 추가적인 유연성을 제공하지만, OAuth 검증기를 신중하게 구현해야 합니다. 검증기는 모든 검증기에 요구되는 [표준 검사](https://www.postgresql.org/docs/19/oauth-validators.html) 외에, 제공된 토큰이 충분한 최종 사용자 권한을 지니고 있는지 판단해야 합니다. 주의해서 사용하세요.
+        `delegate_ident_mapping`은 인증 시스템 설계에 추가적인 유연성을 제공하지만, OAuth 검증기를 신중하게 구현해야 합니다. 검증기는 모든 검증기에 요구되는 [표준 검사](oauth-validators.md) 외에, 제공된 토큰이 충분한 최종 사용자 권한을 지니고 있는지 판단해야 합니다. 주의해서 사용하세요.

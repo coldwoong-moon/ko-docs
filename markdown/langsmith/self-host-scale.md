@@ -561,7 +561,7 @@ commonEnv:
 
 이 구성은 [SmithDB](https://docs.langchain.com/langsmith/self-host-smithdb)를 유일한 트레이스 저장소로 사용합니다. 새 설치에서는 [ClickHouse 없이](https://docs.langchain.com/langsmith/self-host-smithdb-install#install-without-clickhouse) 설정하세요(`clickhouse.enabled: false`). 기존 설치에서는 ClickHouse를 비활성화하지 마세요. 비활성화하면 데이터를 잃습니다. SmithDB를 ClickHouse와 함께 실행한 다음 쿼리를 SmithDB로 전환하는 [SmithDB와 함께 LangSmith 설치하기](https://docs.langchain.com/langsmith/self-host-smithdb-install)로 SmithDB로 이전하고, 필요하면 [ClickHouse 기록을 마이그레이션](self-host-smithdb-migrate.md)하세요. 이후 ClickHouse를 폐기하는 것은 별도의 절차이므로 먼저 [지원 포털](https://support.langchain.com/)을 통해 LangChain에 문의하세요. SmithDB의 크기는 [확장을 위한 SmithDB 구성하기](self-host-smithdb-scale.md#baseline-tiers)의 Large 계층으로 정하세요. Redis는 샤드가 4개인 외부 [Redis 클러스터](self-host-external-redis.md#redis-cluster)로 실행하고, [수집 큐를 4개의 파티션으로 나누세요](#partition-the-ingestion-queue).
 
-아래 복제본 수를 최솟값으로 간주하세요. 이 예제는 `redisRunsExpirySeconds`를 `7200`(2시간, 차트 기본값은 6시간)으로 설정합니다. 값이 짧을수록 Redis에 필요한 메모리가 줄지만, 단일 실행이 지속될 수 있는 시간도 제한됩니다. [큐 지연 시간](https://docs.langchain.com/langsmith/self-host-smithdb-metrics#langsmith_asynq_queue_latency_seconds)을 모니터링하고 이 값에 도달하기 훨씬 전에 알림을 보내도록 하세요.
+아래 복제본 수를 최솟값으로 간주하세요. 이 예제는 `redisRunsExpirySeconds`를 `7200`(2시간, 차트 기본값은 6시간)으로 설정합니다. 값이 짧을수록 Redis에 필요한 메모리가 줄지만, 단일 실행이 지속될 수 있는 시간도 제한됩니다. [큐 지연 시간](self-host-smithdb-metrics.md#langsmith_asynq_queue_latency_seconds)을 모니터링하고 이 값에 도달하기 훨씬 전에 알림을 보내도록 하세요.
 
 다음과 같은 구성을 사용하세요.
 

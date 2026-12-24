@@ -207,7 +207,7 @@ pgbench는 다음 명령줄 벤치마킹 인수를 받습니다.
 
     `prepared` 모드에서는 pgbench가 두 번째 쿼리 반복부터 구문 분석 결과를 재사용하므로 다른 모드보다 더 빠르게 실행됩니다.
 
-    기본값은 단순 쿼리 프로토콜입니다. (자세한 정보는 [54장](https://www.postgresql.org/docs/19/protocol.html)을 참고하세요.)
+    기본값은 단순 쿼리 프로토콜입니다. (자세한 정보는 [54장](protocol.md)을 참고하세요.)
 
 <a id="PGBENCH-OPTION-NO-VACUUM-RUN"></a>`-n`
 `--no-vacuum`
@@ -481,7 +481,7 @@ pgbench는 (위에서 설명한) 기본 트랜잭션 스크립트를 파일에�
 <a id="PGBENCH-METACOMMAND-PIPELINE"></a>`\startpipeline`
 `\syncpipeline`
 `\endpipeline`
-:   이 명령 그룹은 SQL 문의 파이프라이닝을 구현합니다. 파이프라인은 `\startpipeline`으로 시작하고 `\endpipeline`으로 끝나야 합니다. 그 사이에는 `\syncpipeline` 명령이 몇 개든 있을 수 있으며, 이 명령은 진행 중인 파이프라인을 끝내거나 전송 버퍼를 비우지 않고 [동기화 메시지](https://www.postgresql.org/docs/19/protocol-flow.html#PROTOCOL-FLOW-EXT-QUERY)를 보냅니다. 파이프라인 모드에서는 이전 문의 결과를 기다리지 않고 문을 서버로 전송합니다. 자세한 내용은 [32.5절](libpq-pipeline-mode.md)을 참고하세요. 파이프라인 모드를 사용하려면 확장 쿼리 프로토콜을 사용해야 합니다.
+:   이 명령 그룹은 SQL 문의 파이프라이닝을 구현합니다. 파이프라인은 `\startpipeline`으로 시작하고 `\endpipeline`으로 끝나야 합니다. 그 사이에는 `\syncpipeline` 명령이 몇 개든 있을 수 있으며, 이 명령은 진행 중인 파이프라인을 끝내거나 전송 버퍼를 비우지 않고 [동기화 메시지](protocol-flow.md#PROTOCOL-FLOW-EXT-QUERY)를 보냅니다. 파이프라인 모드에서는 이전 문의 결과를 기다리지 않고 문을 서버로 전송합니다. 자세한 내용은 [32.5절](libpq-pipeline-mode.md)을 참고하세요. 파이프라인 모드를 사용하려면 확장 쿼리 프로토콜을 사용해야 합니다.
 
 ### 내장 연산자 {#PGBENCH-BUILTIN-OPERATORS}
 
@@ -893,7 +893,7 @@ pgbench를 실행할 때 세 가지 주요 유형의 오류가 있습니다.
 
 ### 테이블 접근 방법
 
-pgbench 테이블의 [테이블 접근 방법](https://www.postgresql.org/docs/19/tableam.html)을 지정할 수 있습니다. 환경 변수 `PGOPTIONS`는 명령줄을 통해 PostgreSQL에 전달되는 데이터베이스 구성 옵션을 지정합니다([19.1.4절](config-setting.md#CONFIG-SETTING-SHELL) 참고). 예를 들어 pgbench가 만드는 테이블에 대한 `wuzza`라는 가상의 기본 테이블 접근 방법은 다음과 같이 지정할 수 있습니다.
+pgbench 테이블의 [테이블 접근 방법](tableam.md)을 지정할 수 있습니다. 환경 변수 `PGOPTIONS`는 명령줄을 통해 PostgreSQL에 전달되는 데이터베이스 구성 옵션을 지정합니다([19.1.4절](config-setting.md#CONFIG-SETTING-SHELL) 참고). 예를 들어 pgbench가 만드는 테이블에 대한 `wuzza`라는 가상의 기본 테이블 접근 방법은 다음과 같이 지정할 수 있습니다.
 
 ```text
 PGOPTIONS='-c default_table_access_method=wuzza'

@@ -4,7 +4,7 @@
 
 A2A 프로토콜을 사용해 LangSmith의 분산 추적과 함께 에이전트 간 통신을 구현합니다.
 
-[Agent2Agent(A2A)](https://a2a-protocol.org/latest/)는 대화형 AI 에이전트 간 통신을 위한 Google의 프로토콜입니다. [LangSmith는 A2A 지원을 구현](https://docs.langchain.com/langsmith/server-api-ref)하므로, 에이전트가 표준화된 프로토콜로 다른 A2A 호환 에이전트와 통신할 수 있습니다.
+[Agent2Agent(A2A)](https://a2a-protocol.org/latest/)는 대화형 AI 에이전트 간 통신을 위한 Google의 프로토콜입니다. [LangSmith는 A2A 지원을 구현](server-api-ref.md)하므로, 에이전트가 표준화된 프로토콜로 다른 A2A 호환 에이전트와 통신할 수 있습니다.
 
 A2A 엔드포인트는 [Agent Server](agent-server.md)의 `/a2a/{assistant_id}`에서 사용할 수 있습니다.
 

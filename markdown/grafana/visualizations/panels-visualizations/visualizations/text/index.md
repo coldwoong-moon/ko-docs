@@ -60,7 +60,7 @@
 
 | 옵션 | 설명 |
 | ------ | ----------- |
-| Mode | 포함된 콘텐츠가 표시되는 방식을 결정합니다. 다음 중에서 선택합니다.<ul><li>**Markdown** - 콘텐츠를 [마크다운](https://en.wikipedia.org/wiki/Markdown)으로 서식 지정합니다.</li><li>**HTML** - 콘텐츠를 [새니타이즈된](https://github.com/grafana/grafana/blob/main/packages/grafana-data/src/text/sanitize.ts) HTML로 렌더링합니다. 출력을 더 직접적으로 제어해야 하면 HTML을 직접 입력할 수 있게 해 주는 [disable_sanitize_html](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#disable_sanitize_html) 플래그를 설정할 수 있습니다.</li><li>**Code** - 읽기 전용 코드 편집기 안에 콘텐츠를 렌더링합니다. 콘텐츠의 [변수](../../../dashboards/variables/variable-syntax.md)는 확장되어 표시됩니다.</li></ul><p>iframe과 다른 웹사이트를 포함할 수 있게 하려면 배포 방식에 따라 Grafana `config.ini`나 환경 변수에서 `allow_embedding = true`를 설정해야 합니다.</p> |
+| Mode | 포함된 콘텐츠가 표시되는 방식을 결정합니다. 다음 중에서 선택합니다.<ul><li>**Markdown** - 콘텐츠를 [마크다운](https://en.wikipedia.org/wiki/Markdown)으로 서식 지정합니다.</li><li>**HTML** - 콘텐츠를 [새니타이즈된](https://github.com/grafana/grafana/blob/main/packages/grafana-data/src/text/sanitize.ts) HTML로 렌더링합니다. 출력을 더 직접적으로 제어해야 하면 HTML을 직접 입력할 수 있게 해 주는 [disable_sanitize_html](../../../../setup-grafana/configure-grafana/index.md#disable_sanitize_html) 플래그를 설정할 수 있습니다.</li><li>**Code** - 읽기 전용 코드 편집기 안에 콘텐츠를 렌더링합니다. 콘텐츠의 [변수](../../../dashboards/variables/variable-syntax.md)는 확장되어 표시됩니다.</li></ul><p>iframe과 다른 웹사이트를 포함할 수 있게 하려면 배포 방식에 따라 Grafana `config.ini`나 환경 변수에서 `allow_embedding = true`를 설정해야 합니다.</p> |
 | Content | 표시할 텍스트를 입력합니다. 콘텐츠는 **Mode**에 따라 Markdown, HTML, 코드를 지원합니다. 대시보드 변수는 콘텐츠에서 보간됩니다. |
 | Language | 텍스트 모드로 **Code**를 선택한 경우 포함된 텍스트에 구문 강조를 적용할 적절한 언어를 선택합니다. JSON, YAML, XML, TypeScript, SQL, Go, Markdown, HTML, Plain text 중에서 선택합니다. 기본값은 Plain text입니다. |
 | Show line numbers | 텍스트 모드로 **Code**를 선택한 경우 패널 미리 보기에 줄 번호를 표시합니다. |

@@ -106,7 +106,7 @@
 
 **Generate examples**에서 다음을 수행합니다.
 
-1. 창 오른쪽 위의 **API Key**를 클릭해 OpenAI API 키를 [워크스페이스 비밀](https://docs.langchain.com/langsmith/workspace-secrets)으로 설정합니다. 워크스페이스에 이미 OpenAI API 키가 설정되어 있으면 이 단계를 건너뛸 수 있습니다.
+1. 창 오른쪽 위의 **API Key**를 클릭해 OpenAI API 키를 [워크스페이스 비밀](workspace-secrets.md)으로 설정합니다. 워크스페이스에 이미 OpenAI API 키가 설정되어 있으면 이 단계를 건너뛸 수 있습니다.
 1. <abbr title="작업 수행 방법을 모델에 안내하는 몇 개의 샘플 입력–출력 쌍입니다.">퓨샷 예제</abbr> 선택: 참조 예제를 **Automatic** 또는 **Manual**로 전환합니다. 데이터셋에서 예제를 직접 선택하거나 자동 선택 옵션을 사용할 수 있습니다.
 1. 생성할 합성 예제의 개수를 입력합니다.
 1. **Generate**를 클릭합니다.

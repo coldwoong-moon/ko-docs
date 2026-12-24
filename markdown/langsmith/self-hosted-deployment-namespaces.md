@@ -13,7 +13,7 @@ Helm 차트, UI, 컨트롤 플레인 API를 사용해 셀프 호스팅 LangSmith
 | 호스팅 옵션 | 지원 |
 | :--- | :--- |
 | [독립형 셀프 호스팅](deploy-to-self-hosted-overview.md) | 원격 리스너 없이 지원됩니다. 아래의 Helm 단계를 따르세요. |
-| [BYOC](https://docs.langchain.com/langsmith/byoc) | 원격 리스너가 없는 데이터 플레인에서 지원됩니다. LangChain 팀에 허용 네임스페이스 구성을 요청하세요. 아래의 Helm 단계는 적용되지 않습니다. |
+| [BYOC](byoc.md) | 원격 리스너가 없는 데이터 플레인에서 지원됩니다. LangChain 팀에 허용 네임스페이스 구성을 요청하세요. 아래의 Helm 단계는 적용되지 않습니다. |
 | LangSmith Cloud | 지원되지 않습니다. |
 
 원격 리스너에 할당된 배포(`source_config.listener_id`)와 scale-to-zero 배포는 배포 네임스페이스를 지원하지 않습니다.
@@ -144,7 +144,7 @@ Helm 차트와 `host-backend`는 다음 제약 조건을 적용합니다. 차트
 
 ### 컨트롤 플레인 API 사용하기
 
-독립형 셀프 호스팅 설치에서는 `https://<host>/api-host`를 컨트롤 플레인 API 기본 URL로 사용하세요. BYOC에서는 같은 `/api-host` 접두사와 함께 [데이터 플레인 엔드포인트](https://docs.langchain.com/langsmith/byoc-usage#route-api-requests)를 사용하세요. 모든 요청에 `X-Api-Key`와 `X-Tenant-Id` 헤더를 포함하세요.
+독립형 셀프 호스팅 설치에서는 `https://<host>/api-host`를 컨트롤 플레인 API 기본 URL로 사용하세요. BYOC에서는 같은 `/api-host` 접두사와 함께 [데이터 플레인 엔드포인트](byoc-usage.md#route-api-requests)를 사용하세요. 모든 요청에 `X-Api-Key`와 `X-Tenant-Id` 헤더를 포함하세요.
 
 #### 허용된 네임스페이스 나열하기
 

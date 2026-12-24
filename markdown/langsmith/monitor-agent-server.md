@@ -81,7 +81,7 @@ Agent Server 지표를 보려면 다음과 같이 합니다.
 
 !!! note
 
-    알림은 LangSmith Cloud의 GCP US, GCP EU, GCP APAC [리전](https://docs.langchain.com/langsmith/cloud-regions)에 있는 Agent Server에서 사용할 수 있습니다.
+    알림은 LangSmith Cloud의 GCP US, GCP EU, GCP APAC [리전](cloud-regions.md)에 있는 Agent Server에서 사용할 수 있습니다.
 
 알림을 설정하려면 다음과 같이 합니다.
 

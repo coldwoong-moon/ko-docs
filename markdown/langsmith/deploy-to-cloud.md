@@ -44,7 +44,7 @@ LangSmith UI나 LangGraph CLI에서 LangSmith Cloud에 Agent Server를 만듭니
 
     !!! note
 
-        `langgraph deploy` 명령은 [베타](https://docs.langchain.com/langsmith/release-stages) 단계입니다. 로컬 빌드에는 Docker가 필요합니다. Apple 실리콘에서 로컬 빌드를 하려면 `linux/amd64`용으로 크로스 컴파일하기 위해 Docker Buildx도 필요합니다. Docker를 사용할 수 없으면 CLI가 LangSmith Cloud에서 원격 빌드를 트리거합니다.
+        `langgraph deploy` 명령은 [베타](release-stages.md) 단계입니다. 로컬 빌드에는 Docker가 필요합니다. Apple 실리콘에서 로컬 빌드를 하려면 `linux/amd64`용으로 크로스 컴파일하기 위해 Docker Buildx도 필요합니다. Docker를 사용할 수 없으면 CLI가 LangSmith Cloud에서 원격 빌드를 트리거합니다.
 
     Agent Server를 만들려면 다음과 같이 합니다.
 

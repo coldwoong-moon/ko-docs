@@ -34,4 +34,4 @@
 
 각 수신 지점 통합은 보낼 알림 메시지도 정의할 수 있으며, 미리 정의된 메시지, 사용자 지정 메시지 또는 알림 템플릿을 사용할 수 있습니다.
 
-지원되는 통합의 전체 목록과 수신 지점에 대한 자세한 내용은 [수신 지점 설정하기](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/manage-contact-points/)를 참고하세요.
+지원되는 통합의 전체 목록과 수신 지점에 대한 자세한 내용은 [수신 지점 설정하기](../../configure-notifications/manage-contact-points/index.md)를 참고하세요.

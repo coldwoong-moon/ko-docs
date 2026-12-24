@@ -357,7 +357,7 @@ Kubernetes 애플리케이션 로그 접근에 대한 자세한 내용은 [파�
 
 ### 로그 수준 높이기
 
-기본적으로 Grafana 로그 수준은 `info`로 설정되어 있지만 문제를 진단하고 해결하는 데 필요한 정보를 가져오기 위해 `debug` 모드로 높일 수 있습니다. Grafana 로그 수준에 대한 자세한 내용은 [로그 설정하기](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#log)를 참고하세요.
+기본적으로 Grafana 로그 수준은 `info`로 설정되어 있지만 문제를 진단하고 해결하는 데 필요한 정보를 가져오기 위해 `debug` 모드로 높일 수 있습니다. Grafana 로그 수준에 대한 자세한 내용은 [로그 설정하기](../../configure-grafana/index.md#log)를 참고하세요.
 
 로그 수준을 `debug` 모드로 높이려면 다음 단계를 따르세요.
 

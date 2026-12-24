@@ -5,10 +5,10 @@
 Explore를 사용하여 트레이싱 데이터 소스의 트레이스를 쿼리하고 시각화할 수 있습니다. 지원되는 데이터 소스는 다음과 같습니다.
 
 - [Tempo](../../datasources/tempo/index.md)
-- [Jaeger](https://grafana.com/docs/grafana/latest/datasources/jaeger/)
-- [Zipkin](https://grafana.com/docs/grafana/latest/datasources/zipkin/)
+- [Jaeger](../../datasources/jaeger/index.md)
+- [Zipkin](../../datasources/zipkin/index.md)
 - [X-Ray](https://grafana.com/grafana/plugins/grafana-x-ray-datasource)
-- [Azure Monitor](https://grafana.com/docs/grafana/latest/datasources/azure-monitor/)
+- [Azure Monitor](../../datasources/azure-monitor/index.md)
 - [ClickHouse](https://github.com/grafana/clickhouse-datasource)
 - [New Relic](https://grafana.com/docs/plugins/grafana-newrelic-datasource/latest/)
 - [Infinity](https://grafana.com/docs/plugins/yesoreyeram-infinity-datasource/latest/)

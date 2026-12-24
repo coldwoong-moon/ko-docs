@@ -588,4 +588,4 @@ Redis로 개발하는 방법을 더 알아보려면 다음 자료를 참고하�
 
 - [모든 클라이언트 라이브러리 살펴보기](../clients/index.md)
 - [Redis 제품 개요](https://redis.io/docs/latest/operate/)
-- [Redis로 개발하기](https://redis.io/docs/latest/develop/)
+- [Redis로 개발하기](../index.md)

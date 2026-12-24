@@ -227,7 +227,7 @@ redis-server와 redis-benchmark 프로세스 모두 특정 물리적 코어에 �
 - 테스트는 파이프라이닝 없이 실행했습니다.
 - 사용한 페이로드 크기는 256바이트입니다.
 - 벤치마크 클라이언트가 병목이 되지 않도록 각 redis-benchmark 프로세스에 2개의 스레드를 사용했습니다.
-- 문자열, 해시, 세트, 정렬된 세트 데이터 타입을 벤치마크했습니다.
+- 문자열, 해시, 세트, 정렬 집합 데이터 타입을 벤치마크했습니다.
 
 아래에 데이터 타입별로 나누어 얻은 결과를 제시합니다.
 
@@ -237,7 +237,7 @@ redis-server와 redis-benchmark 프로세스 모두 특정 물리적 코어에 �
 
 ![버전별 세트 성능](../../../../../../../redis/img/operate_oss_and_stack_management_optimization_benchmarks_performance-sets.png.webp)
 
-![버전별 정렬된 세트 성능](../../../../../../../redis/img/operate_oss_and_stack_management_optimization_benchmarks_performance-sorted-sets.png.webp)
+![버전별 정렬 집합 성능](../../../../../../../redis/img/operate_oss_and_stack_management_optimization_benchmarks_performance-sorted-sets.png.webp)
 
 ## 기타 Redis 벤치마킹 도구
 

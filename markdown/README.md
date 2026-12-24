@@ -4,14 +4,14 @@
 | - | - | - | - | - | - | - |
 | Python | Python | 3.15.3 | 완료 (문서 415개) | PSF-2.0 / 0BSD(코드 예제) | https://docs.python.org/3.15/ |  |
 | 개발 도구 | uv | 0.14.0 | 완료 (문서 84개) | MIT 또는 Apache-2.0 | https://docs.astral.sh/uv/ |  |
-| 개발 도구 | pip | 26.3.1 | 미완료 (완료 70, 부분 번역 0, 미번역 1) | MIT | https://pip.pypa.io/en/stable/ |  |
+| 개발 도구 | pip | 26.3.1 | 완료 (문서 71개) | MIT | https://pip.pypa.io/en/stable/ |  |
 | 개발 도구 | Ruff | 0.17.8 | 완료 (문서 1001개) | MIT | https://docs.astral.sh/ruff/ |  |
-| 개발 도구 | mypy | 2.5.0 | 미완료 (완료 36, 부분 번역 0, 미번역 1) | MIT | https://mypy.readthedocs.io/en/stable/ |  |
+| 개발 도구 | mypy | 2.5.0 | 완료 (문서 37개) | MIT | https://mypy.readthedocs.io/en/stable/ |  |
 | 개발 도구 | Git (Pro Git) | 2판 | 완료 (문서 121개) | CC BY-NC-SA 3.0 | https://git-scm.com/book/en/v2 |  |
 | 개발 도구 | Git 레퍼런스 | 2.98.0 | 완료 (문서 211개) | GPL-2.0 | https://git-scm.com/docs/ |  |
 | 데이터 검증과 설정 | Pydantic | 2.14.4 | 완료 (문서 92개) | MIT | https://docs.pydantic.dev/2.14/ |  |
 | 데이터 검증과 설정 | Pydantic Settings | 2.16.4 | 완료 (문서 1개) | MIT | https://docs.pydantic.dev/2.14/concepts/pydantic_settings/ |  |
-| 데이터 검증과 설정 | python-dotenv | 1.2.4 | 미완료 (완료 3, 부분 번역 0, 미번역 2) | BSD-3-Clause | https://saurabh-kumar.com/python-dotenv/ |  |
+| 데이터 검증과 설정 | python-dotenv | 1.2.4 | 미완료 (완료 4, 부분 번역 0, 미번역 1) | BSD-3-Clause | https://saurabh-kumar.com/python-dotenv/ |  |
 | HTTP와 비동기 | HTTPX | 0.29.0 | 완료 (문서 23개) | BSD-3-Clause | https://www.python-httpx.org/ |  |
 | HTTP와 비동기 | Requests | 2.34.2 | 완료 (문서 15개) | Apache-2.0 | https://requests.readthedocs.io/en/latest/ |  |
 | HTTP와 비동기 | AnyIO | 4.16.0 | 완료 (문서 23개) | MIT | https://anyio.readthedocs.io/en/stable/ |  |
@@ -27,13 +27,13 @@
 | 검색과 그래프 | BM25 (rank_bm25) | 0.2.2 | 완료 (문서 1개) | Apache-2.0 | https://github.com/dorianbrown/rank_bm25 |  |
 | 검색과 그래프 | NetworkX | 3.7 | 완료 (문서 468개) | BSD-3-Clause | https://networkx.org/documentation/stable/ |  |
 | 데이터베이스 | PostgreSQL | 19.0 | 미완료 (완료 1154, 부분 번역 0, 미번역 1) | PostgreSQL License | https://www.postgresql.org/docs/current/ |  |
-| 데이터베이스 | pgvector | 1.0.0 | 미완료 (완료 1, 부분 번역 0, 미번역 1) | PostgreSQL License | https://github.com/pgvector/pgvector |  |
+| 데이터베이스 | pgvector | 1.0.0 | 완료 (문서 2개) | PostgreSQL License | https://github.com/pgvector/pgvector |  |
 | 데이터베이스 | Psycopg | 3.3.11 | 완료 (문서 39개) | LGPL-3.0 | https://www.psycopg.org/psycopg3/docs/ |  |
 | 데이터베이스 | SQLAlchemy | 2.1.10 | 완료 (문서 155개) | MIT | https://docs.sqlalchemy.org/en/21/ |  |
 | 데이터베이스 | Alembic | 1.20.1 | 완료 (문서 22개) | MIT | https://alembic.sqlalchemy.org/en/latest/ |  |
-| 데이터베이스 | Redis | - | 미완료 (완료 406, 부분 번역 0, 미번역 7) | CC BY-NC-SA 4.0 | https://redis.io/docs/latest/ | 비영리 조건으로만 번역과 재배포 가능 |
+| 데이터베이스 | Redis | - | 미완료 (완료 409, 부분 번역 0, 미번역 4) | CC BY-NC-SA 4.0 | https://redis.io/docs/latest/ | 비영리 조건으로만 번역과 재배포 가능 |
 | 데이터베이스 | Neo4j | Cypher 25, 드라이버 6.0 | 미완료 (완료 56, 부분 번역 0, 미번역 163) | 문서별: CC BY-NC-SA 4.0, CC BY-SA 4.0 | https://neo4j.com/docs/ | 시작하기 문서는 비영리 조건. Cypher 매뉴얼은 라이선스 표기가 엇갈리고 운영 매뉴얼은 라이선스 미확인이라 원문 링크만 제공 |
-| 웹 프레임워크 | FastAPI | 0.168.4 | 미완료 (완료 147, 부분 번역 0, 미번역 7) | MIT | https://fastapi.tiangolo.com/ |  |
+| 웹 프레임워크 | FastAPI | 0.168.4 | 미완료 (완료 153, 부분 번역 0, 미번역 1) | MIT | https://fastapi.tiangolo.com/ |  |
 | 웹 프레임워크 | Starlette | 1.11.2 | 완료 (문서 24개) | BSD-3-Clause | https://starlette.dev/ |  |
 | 웹 프레임워크 | Uvicorn | 0.58.0 | 완료 (문서 14개) | BSD-3-Clause | https://uvicorn.dev/ |  |
 | 웹 프레임워크 | OpenAPI | 3.2.1 | 완료 (문서 1개) | Apache-2.0 | https://spec.openapis.org/oas/latest.html |  |

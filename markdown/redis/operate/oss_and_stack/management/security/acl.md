@@ -329,7 +329,7 @@ myuser는 [`GET`](https://redis.io/docs/latest/commands/get/)과 [`SET`](https:/
 - <a id="scripting"></a>**scripting** - 스크립팅과 관련된 명령.
 - <a id="search"></a>**search** - 검색과 관련된 모든 명령. 인덱스를 만들 때 정의된 키 접두사의 상위 집합에 접근할 수 있는 ACL 사용자만 인덱스를 만들거나, 수정하거나, 읽을 수 있습니다. 예를 들어 키 ACL 패턴 `h:*`가 있는 사용자는 접두사가 `h:*`나 `h:p*`인 키로 인덱스를 만들 수 있지만, 접두사가 `h*`, `k:*` 또는 `k*`인 키로는 만들 수 없습니다. 이러한 접두사에는 사용자가 접근할 수 없는 키가 포함될 수 있기 때문입니다. <sup>[1](#cmd-note-1)</sup>
 - <a id="set"></a>**set** - 데이터 타입: 집합과 관련된 모든 명령.
-- <a id="sortedset"></a>**sortedset** - 데이터 타입: 정렬된 집합과 관련된 모든 명령.
+- <a id="sortedset"></a>**sortedset** - 데이터 타입: 정렬 집합과 관련된 모든 명령.
 - <a id="slow"></a>**slow** - `fast`가 아닌 모든 명령.
 - <a id="stream"></a>**stream** - 데이터 타입: 스트림과 관련된 모든 명령.
 - <a id="string"></a>**string** - 데이터 타입: 문자열과 관련된 모든 명령.

@@ -563,7 +563,7 @@ int RedisModule_SetExpire(RedisModuleKey *key, mstime_t expire);
 
 ## 값의 길이 얻기
 
-열린 키에 연결된 값의 길이를 가져오는 단일 함수가 있습니다. 반환되는 길이는 값에 따라 다르며, 문자열의 경우 문자열 길이이고, 집계 데이터 타입의 경우 요소의 수(리스트, 세트, 정렬된 세트, 해시에 있는 요소의 수)입니다.
+열린 키에 연결된 값의 길이를 가져오는 단일 함수가 있습니다. 반환되는 길이는 값에 따라 다르며, 문자열의 경우 문자열 길이이고, 집계 데이터 타입의 경우 요소의 수(리스트, 세트, 정렬 집합, 해시에 있는 요소의 수)입니다.
 
 ```
 size_t len = RedisModule_ValueLength(key);
@@ -626,7 +626,7 @@ REDISMODULE_LIST_TAIL
 
 작업이 진행 중입니다.
 
-## 정렬된 세트 타입 API
+## 정렬 집합 타입 API
 
 문서가 없습니다. 다음 함수에 대해서는 `module.c` 안의 상단 주석을 참고하세요.
 
@@ -635,7 +635,7 @@ REDISMODULE_LIST_TAIL
 - `RedisModule_ZsetScore`
 - `RedisModule_ZsetRem`
 
-그리고 정렬된 세트 반복자의 경우 다음과 같습니다.
+그리고 정렬 집합 반복자의 경우 다음과 같습니다.
 
 - `RedisModule_ZsetRangeStop`
 - `RedisModule_ZsetFirstInScoreRange`

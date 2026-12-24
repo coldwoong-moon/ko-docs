@@ -11,7 +11,7 @@ Redis로 일반적인 사용 사례를 구현하는 방법을 알아봅니다.
 - [속도 제한](https://redis.io/docs/latest/develop/use-cases/rate-limiter/): Redis로 토큰 버킷 속도 제한을 구현합니다.
 - [세션 저장소](https://redis.io/docs/latest/develop/use-cases/session-store/): TTL 기반 만료를 사용하여 Redis에 웹 세션을 저장합니다.
 - [시계열 대시보드](https://redis.io/docs/latest/develop/use-cases/time-series-dashboard/): Redis 시계열 데이터로 계속 갱신되는 센서 그래프 데모를 만듭니다.
-- [리더보드](https://redis.io/docs/latest/develop/use-cases/leaderboard/): 정렬된 집합과 사용자 메타데이터로 순위가 매겨진 리더보드를 만듭니다.
+- [리더보드](https://redis.io/docs/latest/develop/use-cases/leaderboard/): 정렬 집합과 사용자 메타데이터로 순위가 매겨진 리더보드를 만듭니다.
 - [캐시 어사이드](https://redis.io/docs/latest/develop/use-cases/cache-aside/): TTL로 오래된 정도를 제한하면서 데이터베이스 읽기를 Redis에 캐시합니다.
 - [작업 큐](https://redis.io/docs/latest/develop/use-cases/job-queue/): 최소 한 번 전달과 가시성 타임아웃 회수를 갖춘 안정적인 백그라운드 작업 큐를 실행합니다.
 - [프리페치 캐시](https://redis.io/docs/latest/develop/use-cases/prefetch-cache/): 모든 읽기가 캐시 적중이 되도록 참조 데이터를 Redis에 미리 로드하고, CDC 동기화 워커로 최신 상태를 유지합니다.

@@ -44,4 +44,4 @@ Raspberry Pi 1 모델 B:
 - 테스트 3: 테스트 1과 같지만 AOF 활성화, fsync 1초: 1,820 ops/sec
 - 테스트 4: 테스트 3과 같지만 AOF 재작성이 진행 중: 1,000 ops/sec
 
-위 벤치마크는 단순한 [`SET`](https://redis.io/docs/latest/commands/set/)/[`GET`](https://redis.io/docs/latest/commands/get/) 작업에 대한 것입니다. (선형 시간에 실행되지 않는) Redis의 모든 빠른 작업에서 성능은 비슷합니다. 하지만 정렬된 세트는 약간 더 느린 수치를 보일 수 있습니다.
+위 벤치마크는 단순한 [`SET`](https://redis.io/docs/latest/commands/set/)/[`GET`](https://redis.io/docs/latest/commands/get/) 작업에 대한 것입니다. (선형 시간에 실행되지 않는) Redis의 모든 빠른 작업에서 성능은 비슷합니다. 하지만 정렬 집합는 약간 더 느린 수치를 보일 수 있습니다.

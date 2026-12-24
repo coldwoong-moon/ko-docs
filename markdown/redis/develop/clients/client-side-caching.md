@@ -63,9 +63,9 @@ Redis의 서버 지원 클라이언트 측 캐싱
 
 - [`GET`](https://redis.io/docs/latest/commands/get/)이 가져온 전체 문자열이 캐시에 추가됩니다. [`SUBSTR`](https://redis.io/docs/latest/commands/substr/)이 가져온 같은 문자열의 일부는 처음에 서버에서 계산된 다음 원래 문자열과 별도로 캐시됩니다.
 - 문자열에 [`GETBIT`](https://redis.io/docs/latest/commands/getbit/)이나 [`BITFIELD`](https://redis.io/docs/latest/commands/bitfield/)를 사용하면 반환된 값이 원래 문자열과 별도로 캐시됩니다.
-- 키로 접근하는 복합 데이터 타입([해시](../data-types/hashes.md), [JSON](../data-types/json/index.md), [세트](../data-types/sets.md), [정렬된 세트](../data-types/sorted-sets.md))의 경우, 전체 객체는 개별 필드와 별도로 캐시됩니다.
+- 키로 접근하는 복합 데이터 타입([해시](../data-types/hashes.md), [JSON](../data-types/json/index.md), [세트](../data-types/sets.md), [정렬 집합](../data-types/sorted-sets.md))의 경우, 전체 객체는 개별 필드와 별도로 캐시됩니다.
     따라서 `JSON.GET mykey $`와 `JSON.GET mykey $.myfield`의 결과는 캐시에 별도의 항목을 만듭니다.
-- [리스트](../data-types/lists.md), [스트림](../data-types/streams/index.md), [정렬된 세트](../data-types/sorted-sets.md)의 범위는 해당 범위가 속한 객체와 별도로 캐시됩니다. 마찬가지로 [`SINTER`](https://redis.io/docs/latest/commands/sinter/)와 [`SDIFF`](https://redis.io/docs/latest/commands/sdiff/)가 반환한 부분 집합도 별도의 캐시 항목을 만듭니다.
+- [리스트](../data-types/lists.md), [스트림](../data-types/streams/index.md), [정렬 집합](../data-types/sorted-sets.md)의 범위는 해당 범위가 속한 객체와 별도로 캐시됩니다. 마찬가지로 [`SINTER`](https://redis.io/docs/latest/commands/sinter/)와 [`SDIFF`](https://redis.io/docs/latest/commands/sdiff/)가 반환한 부분 집합도 별도의 캐시 항목을 만듭니다.
 - [`MGET`](https://redis.io/docs/latest/commands/mget/) 같은 다중 키 읽기 명령의 경우 키의 순서가 중요합니다. 예를 들어 서버는 지정한 순서대로 값을 반환하므로 `MGET name:1 name:2`는 `MGET name:2 name:1`과 별도로 캐시됩니다.
 - 데이터 타입에서 계산한 불리언 값이나 숫자 값(예: [`SISMEMBER`](https://redis.io/docs/latest/commands/sismember/)와 [`LLEN`](https://redis.io/docs/latest/commands/llen/))은 해당 값이 참조하는 객체와 별도로 캐시됩니다.
 

@@ -9,7 +9,7 @@ Redis for VS Code는 Microsoft Visual Studio Code 안에서 Redis 데이터베�
 - [해시](../../data-types/hashes.md)
 - [리스트](../../data-types/lists.md)
 - [집합](../../data-types/sets.md)
-- [정렬된 집합](../../data-types/sorted-sets.md)
+- [정렬 집합](../../data-types/sorted-sets.md)
 - [문자열](../../data-types/strings/index.md)
 - [JSON](../../data-types/json/index.md)
 
@@ -63,7 +63,7 @@ VS Code 메뉴에서 Redis 마크(필기체 **R**)를 클릭하여 Redis 데이�
 - CLI 열기. 자세한 내용은 아래의 [CLI 도구](#cli)를 참고하세요.
 - 오름차순 또는 내림차순으로 키 정렬.
 - 키 이름이나 패턴, 키 타입으로 키 필터링.
-- 해시, 리스트, 집합, 정렬된 집합, 문자열, JSON 등 타입별로 새 키 추가.
+- 해시, 리스트, 집합, 정렬 집합, 문자열, JSON 등 타입별로 새 키 추가.
 
 ## 키 보기
 
@@ -103,7 +103,7 @@ Redis for VS Code는 사용할 수 있는 한 가지 설정인 **Delimiter to se
 
 ![새로 고침을 클릭하기 전과 후의 키 편집기. 업데이트된 값을 서버에서 로드함](../../../../../redis/img/dev_connect_vscode_vscode-recycle-before-after.png.webp)
 
-문자열, 해시, 리스트, 집합, 정렬된 집합에 대해 확장은 다양한 값 포매터를 지원합니다(아래 이미지에서 빨간색으로 강조 표시됨). 다음과 같습니다.
+문자열, 해시, 리스트, 집합, 정렬 집합에 대해 확장은 다양한 값 포매터를 지원합니다(아래 이미지에서 빨간색으로 강조 표시됨). 다음과 같습니다.
 
 - Unicode
 - ASCII

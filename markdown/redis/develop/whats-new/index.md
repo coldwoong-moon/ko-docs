@@ -59,7 +59,7 @@ Develop 섹션의 주요 업데이트에 대한 개략적인 설명
     - [해시](../data-types/hashes.md)
     - [리스트](../data-types/lists.md)
     - [집합](../data-types/sets.md)
-    - [정렬된 집합](../data-types/sorted-sets.md)
+    - [정렬 집합](../data-types/sorted-sets.md)
     - [비트맵](../data-types/strings/bitmaps.md)
     - [지리 공간](../data-types/geospatial.md)
     - [JSON](../data-types/json/index.md)
@@ -340,7 +340,7 @@ Develop 섹션의 주요 업데이트에 대한 개략적인 설명
 
 ### 문서 구조와 탐색
 
-- 개선된 사이드바 구조로 [Develop 섹션 탐색](https://redis.io/docs/latest/develop/) 재구성
+- 개선된 사이드바 구조로 [Develop 섹션 탐색](../index.md) 재구성
 - [프로그래밍 기능 섹션](../programmability/index.md)을 Develop 영역으로 이동
 - [패턴 폴더](https://redis.io/docs/latest/develop/clients/patterns/)를 클라이언트 섹션으로 이동
 - Develop 영역에 [명령 사용하기 섹션](../using-commands/index.md) 추가

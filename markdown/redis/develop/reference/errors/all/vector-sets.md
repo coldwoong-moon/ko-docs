@@ -4,7 +4,7 @@
 
 Redis 8.10에서 벡터 집합 명령이 반환하는 모든 오류 메시지
 
-`VADD`와 `VSIM` 같은 [벡터 집합](../../../data-types/vector-sets/index.md) 명령의 오류 메시지입니다. 벡터 집합 명령은 `WRONGTYPE`처럼 [Redis 서버](https://redis.io/docs/latest/develop/reference/errors/all/redis/)의 일반 오류도 반환할 수 있습니다.
+`VADD`와 `VSIM` 같은 [벡터 집합](../../../data-types/vector-sets/index.md) 명령의 오류 메시지입니다. 벡터 집합 명령은 `WRONGTYPE`처럼 [Redis 서버](redis.md)의 일반 오류도 반환할 수 있습니다.
 
 ## ERR
 

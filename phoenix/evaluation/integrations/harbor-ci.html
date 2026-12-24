@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Harbor로 CI에서 에이전트 평가하기 | Arize Phoenix 23.3.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="phoenix/evaluation/integrations/harbor-ci.html" data-col="phoenix">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Arize Phoenix 23.3.0</span><span class="st ok">완료</span><a href="https://arize.com/docs/phoenix/evaluation/integrations/harbor-ci" rel="noopener">영어 원문</a><a href="../../../markdown/phoenix/evaluation/integrations/harbor-ci.md">Markdown</a></div>
+<article><div><h1 id="evaluate-agents-in-ci-with-harbor">Harbor로 CI에서 에이전트 평가하기</h1>
+<p>풀 리퀘스트마다 태스크당 k번 시도로 Harbor 태스크를 실행하고, 모든 시도를 Phoenix에 기록하고, pass@1이나 pass@k로 CI를 실패시킵니다.</p>
+<p><a href="https://harborframework.com/">Harbor</a>는 새 샌드박스에서 태스크에 대해 에이전트를 실행하고, 검증기는 에이전트가 남긴 결과를 채점합니다. Phoenix 플러그인은 각 에이전트 설정을 실험으로 기록하며, 모든 시도마다 실행과 트레이스가 하나씩 있습니다. 게이트 스크립트는 pass@1이나 pass@k가 임계값 아래로 떨어지면 CI 작업을 실패시킵니다.</p>
+<p>Python 테스트 사례는 <a href="pytest.html">pytest</a>를 참고하세요. TypeScript는 <a href="vitest-jest.html">Vitest와 Jest</a>를 참고하세요. 여러 방식을 비교하려면 <a href="overview.html">CI에서 평가하기</a>를 참고하세요. 모든 플러그인 설정은 <a href="../../integrations/evaluation-integrations/harbor.html">Harbor로 실험 실행하기</a>를 참고하세요.</p>
+<h2 id="requirements">요구 사항<a class="anchor" href="#requirements" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>Python 3.12~3.14</li>
+<li><code>harbor</code> 추가 기능이 포함된 <code>arize-phoenix-client</code>. Harbor 0.21.0 이상을 설치합니다</li>
+<li>Phoenix 서버 15.0 이상</li>
+<li>Harbor를 실행하는 머신의 Docker 또는 클라우드 샌드박스 제공자</li>
+</ul>
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"arize-phoenix-client[harbor]"</span>
+</code></pre></div>
+<h2 id="write-a-task">태스크 작성하기<a class="anchor" href="#write-a-task" aria-label="이 절의 링크">#</a></h2>
+<p>태스크는 디렉터리입니다. 한 스위트의 태스크를 <code>agent-tasks/</code> 같은 하나의 디렉터리에 넣으세요. 플러그인은 그 이름을 따서 Phoenix 데이터셋의 이름을 지정합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>agent-tasks/
+└── fix-migration/
+    ├── task.toml           # timeouts and resources
+    ├── instruction.md      # what the agent must do
+    ├── environment/
+    │   └── Dockerfile      # the sandbox the agent starts in
+    ├── solution/
+    │   └── solve.sh        # a reference solution, used by the oracle agent
+    └── tests/
+        └── test.sh         # the verifier
+</code></pre></div>
+<p>검증기는 에이전트가 멈춘 뒤 샌드박스에서 실행됩니다. 테스트가 통과하면 <code>/logs/verifier/reward.txt</code>에 <code>1</code>을, 실패하면 <code>0</code>을 씁니다. 이 예제는 <code>Dockerfile</code>이 pytest를 설치한다고 가정합니다.</p>
+<div class="language-bash highlight"><span class="filename">agent-tasks/fix-migration/tests/test.sh</span><pre><span></span><code><span class="ch">#!/bin/bash</span>
+<span class="k">if</span><span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>/tests/test_migration.py<span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="m">1</span><span class="w"> </span>&gt;<span class="w"> </span>/logs/verifier/reward.txt
+<span class="k">else</span>
+<span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="m">0</span><span class="w"> </span>&gt;<span class="w"> </span>/logs/verifier/reward.txt
+<span class="k">fi</span>
+</code></pre></div>
+<p>pass@k를 위해 <code>reward</code>를 이진으로 유지하세요. 더 많은 점수를 기록하려면 대신 <code>/logs/verifier/reward.json</code>을 쓰세요(예: <code>{"reward": 1, "migration_applied": 1}</code>). 각 키는 Phoenix에서 평가가 되며, 게이트는 <code>reward</code>만 읽습니다. 태스크 형식은 <a href="https://harborframework.com/docs/">Harbor 문서</a>를 참고하세요.</p>
+<p>태스크를 신뢰하기 전에 결과를 아는 두 경우로 검증기를 확인하세요. <code>oracle</code> 에이전트는 <code>solution/</code>을 실행하며 <code>reward=1</code>을 받아야 합니다. <code>nop</code> 에이전트는 아무것도 하지 않으며 <code>reward=0</code>을 받아야 합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>harbor<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span>agent-tasks<span class="w"> </span>-a<span class="w"> </span>oracle<span class="w"> </span>--plugin<span class="w"> </span>arize-phoenix<span class="w"> </span>--yes
+harbor<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span>agent-tasks<span class="w"> </span>-a<span class="w"> </span>nop<span class="w"> </span>--plugin<span class="w"> </span>arize-phoenix<span class="w"> </span>--yes
+</code></pre></div>
+<h2 id="run-the-tasks">태스크 실행하기<a class="anchor" href="#run-the-tasks" aria-label="이 절의 링크">#</a></h2>
+<p>작업 설정을 파일에 넣습니다. 이 작업은 <code>agent-tasks/</code>의 모든 태스크에 두 에이전트를 각각 3번씩 시도합니다.</p>
+<div class="language-yaml highlight"><span class="filename">harbor-job.yaml</span><pre><span></span><code><span class="nt">n_attempts</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
+<span class="nt">n_concurrent_trials</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
+<span class="nt">datasets</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">agent-tasks</span>
+<span class="nt">agents</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">claude-code</span>
+<span class="w">    </span><span class="nt">model_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">anthropic/claude-sonnet-4-5</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">codex</span>
+<span class="w">    </span><span class="nt">model_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">openai/gpt-5-mini</span>
+</code></pre></div>
+<p>Phoenix 대상과 에이전트의 모델 제공자 API 키를 설정합니다. 그런 다음 Phoenix 플러그인으로 작업을 실행합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">PHOENIX_COLLECTOR_ENDPOINT</span><span class="o">=</span>http://localhost:6006
+<span class="nb">export</span><span class="w"> </span><span class="nv">PHOENIX_API_KEY</span><span class="o">=</span>&lt;your-api-key&gt;
+<span class="nb">export</span><span class="w"> </span><span class="nv">ANTHROPIC_API_KEY</span><span class="o">=</span>&lt;your-anthropic-key&gt;
+<span class="nb">export</span><span class="w"> </span><span class="nv">OPENAI_API_KEY</span><span class="o">=</span>&lt;your-openai-key&gt;
+harbor<span class="w"> </span>run<span class="w"> </span>-c<span class="w"> </span>harbor-job.yaml<span class="w"> </span>--job-name<span class="w"> </span>local-check<span class="w"> </span>--plugin<span class="w"> </span>arize-phoenix<span class="w"> </span>--yes
+</code></pre></div>
+<p>Harbor는 작업을 <code>jobs/local-check/</code>에 씁니다. Phoenix에는 에이전트마다 실험이 하나씩 생기고, 각 태스크는 3번 반복됩니다. 새 <code>--job-name</code>은 새 작업을 시작합니다. 이름이 같은 작업이 있으면 Harbor가 그 작업을 재개합니다.</p>
+<p>태스크가 4개이면 작업은 에이전트마다 12번 시도합니다. 타임아웃은 보상 0을 받으며, Phoenix는 오류와 <code>infra_ok=0</code>도 기록합니다. pass@1과 pass@k가 이 시도를 채점하는 방식은 <a href="overview.html#test-agents-with-harbor">CI에서 평가하기</a>를 참고하세요.</p>
+<h2 id="gate-on-pass1-and-passk">pass@1과 pass@k에 게이트 두기<a class="anchor" href="#gate-on-pass1-and-passk" aria-label="이 절의 링크">#</a></h2>
+<p><code>harbor run</code>은 시도가 테스트에 실패해도 코드 0으로 종료되므로 CI 작업에 게이트가 필요합니다. 이 스크립트는 Harbor가 작업 디렉터리에 저장하는 시도 결과를 읽습니다. 각 에이전트 설정의 pass@1과 pass@k를 계산하며, 여기서 k는 태스크당 시도 횟수입니다. 값이 임계값보다 낮으면 코드 1로 종료됩니다.</p>
+<div class="language-python highlight"><span class="filename">scripts/check_harbor_job.py</span><pre><span></span><code><span class="sd">"""Fail the CI job when a Harbor job misses its pass@1 or pass@k threshold."""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">argparse</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">defaultdict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="n">parser</span> <span class="o">=</span> <span class="n">argparse</span><span class="o">.</span><span class="n">ArgumentParser</span><span class="p">()</span>
+<span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"job_dir"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="n">Path</span><span class="p">)</span>
+<span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"--min-pass-at-1"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
+<span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"--min-pass-at-k"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
+<span class="n">args</span> <span class="o">=</span> <span class="n">parser</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
+
+<span class="c1"># For each agent configuration and task: 1 for each trial with reward 1, otherwise 0.</span>
+<span class="n">outcomes</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">list</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">result_path</span> <span class="ow">in</span> <span class="n">args</span><span class="o">.</span><span class="n">job_dir</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">"*/result.json"</span><span class="p">):</span>
+    <span class="n">trial</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">result_path</span><span class="o">.</span><span class="n">read_text</span><span class="p">())</span>
+    <span class="n">agent</span> <span class="o">=</span> <span class="n">trial</span><span class="p">[</span><span class="s2">"agent_info"</span><span class="p">]</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"model_info"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span>
+    <span class="n">rewards</span> <span class="o">=</span> <span class="p">(</span><span class="n">trial</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"verifier_result"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"rewards"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+    <span class="n">outcomes</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">agent</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s2">"</span><span class="p">][</span><span class="n">trial</span><span class="p">[</span><span class="s2">"task_name"</span><span class="p">]]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">rewards</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"reward"</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">))</span>
+
+<span class="k">if</span> <span class="ow">not</span> <span class="n">outcomes</span><span class="p">:</span>
+    <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="sa">f</span><span class="s2">"No trial results in </span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">job_dir</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">failed</span> <span class="o">=</span> <span class="kc">False</span>
+<span class="k">for</span> <span class="n">agent_config</span><span class="p">,</span> <span class="n">tasks</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">outcomes</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
+    <span class="n">num_trials</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">trials</span><span class="p">)</span> <span class="k">for</span> <span class="n">trials</span> <span class="ow">in</span> <span class="n">tasks</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+    <span class="n">k</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">trials</span><span class="p">)</span> <span class="k">for</span> <span class="n">trials</span> <span class="ow">in</span> <span class="n">tasks</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+    <span class="n">pass_at_1</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">trials</span><span class="p">)</span> <span class="k">for</span> <span class="n">trials</span> <span class="ow">in</span> <span class="n">tasks</span><span class="o">.</span><span class="n">values</span><span class="p">())</span> <span class="o">/</span> <span class="n">num_trials</span>
+    <span class="n">pass_at_k</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">any</span><span class="p">(</span><span class="n">trials</span><span class="p">)</span> <span class="k">for</span> <span class="n">trials</span> <span class="ow">in</span> <span class="n">tasks</span><span class="o">.</span><span class="n">values</span><span class="p">())</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">tasks</span><span class="p">)</span>
+    <span class="n">passed</span> <span class="o">=</span> <span class="n">pass_at_1</span> <span class="o">&gt;=</span> <span class="n">args</span><span class="o">.</span><span class="n">min_pass_at_1</span> <span class="ow">and</span> <span class="n">pass_at_k</span> <span class="o">&gt;=</span> <span class="n">args</span><span class="o">.</span><span class="n">min_pass_at_k</span>
+    <span class="n">failed</span> <span class="o">|=</span> <span class="ow">not</span> <span class="n">passed</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'PASS'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">passed</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">'FAIL'</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">agent_config</span><span class="si">}</span><span class="s2">: pass@1 </span><span class="si">{</span><span class="n">pass_at_1</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">, pass@</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">pass_at_k</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span> <span class="k">if</span> <span class="n">failed</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-bash highlight"><pre><span></span><code>python<span class="w"> </span>scripts/check_harbor_job.py<span class="w"> </span>jobs/local-check<span class="w"> </span>--min-pass-at-1<span class="w"> </span><span class="m">0</span>.6<span class="w"> </span>--min-pass-at-k<span class="w"> </span><span class="m">0</span>.75
+</code></pre></div>
+<p>다이어그램에 있는 작업의 출력은 다음과 같습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>PASS claude-code claude-sonnet-4-5: pass@1 0.67, pass@3 0.75
+FAIL codex gpt-5-mini: pass@1 0.50, pass@3 1.00
+</code></pre></div>
+<p>실패의 비용을 바탕으로 임계값을 선택하세요. 에이전트가 계속 통과해야 하는 태스크에는 높은 pass@1 임계값을 사용하세요. 아직 개선 중인 더 어려운 태스크에는 pass@k를 사용하거나 임계값을 두지 마세요. Harbor의 자체 작업 요약은 검증기가 이진 보상 키를 정확히 하나만 쓸 때에만 Pass@k 열을 표시합니다. 이 스크립트는 검증기가 더 많은 키를 쓸 때에도 동작합니다.</p>
+<h2 id="run-in-ci">CI에서 실행하기<a class="anchor" href="#run-in-ci" aria-label="이 절의 링크">#</a></h2>
+<p>GitHub에서 호스팅하는 Ubuntu 러너에는 Docker가 있으므로 Harbor가 러너에서 샌드박스를 빌드할 수 있습니다. Phoenix 엔드포인트, Phoenix API 키, 모델 제공자 키를 <a href="https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions">저장소 비밀</a>로 저장하세요.</p>
+<div class="language-yaml highlight"><span class="filename">.github/workflows/agent-evals.yml</span><pre><span></span><code><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">agent-evals</span>
+<span class="nt">on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pull_request</span>
+
+<span class="nt">jobs</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">harbor</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">runs-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ubuntu-latest</span>
+<span class="w">    </span><span class="nt">env</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">HARBOR_JOB</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ci-${{ github.run_id }}-${{ github.run_attempt }}</span>
+<span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v4</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/setup-python@v5</span>
+<span class="w">        </span><span class="nt">with</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">python-version</span><span class="p">:</span><span class="w"> </span><span class="s">"3.12"</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pip install "arize-phoenix-client[harbor]"</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">harbor run -c harbor-job.yaml --job-name "$HARBOR_JOB" --plugin arize-phoenix --yes</span>
+<span class="w">        </span><span class="nt">env</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">PHOENIX_COLLECTOR_ENDPOINT</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ secrets.PHOENIX_COLLECTOR_ENDPOINT }}</span>
+<span class="w">          </span><span class="nt">PHOENIX_API_KEY</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ secrets.PHOENIX_API_KEY }}</span>
+<span class="w">          </span><span class="nt">ANTHROPIC_API_KEY</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ secrets.ANTHROPIC_API_KEY }}</span>
+<span class="w">          </span><span class="nt">OPENAI_API_KEY</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ secrets.OPENAI_API_KEY }}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">python scripts/check_harbor_job.py "jobs/$HARBOR_JOB" --min-pass-at-1 0.6 --min-pass-at-k 0.75</span>
+</code></pre></div>
+<p>작업 이름에 워크플로 실행 ID가 포함되므로 각 CI 실행은 새 Harbor 작업이자 Phoenix의 새 실험 집합입니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>플러그인을 사용하면 Phoenix 기록이 Harbor 작업의 일부가 됩니다. 작업을 시작할 때 Phoenix에 연결할 수 없으면 어떤 시도도 실행되기 전에 작업이 중지되고 CI 작업이 실패합니다. 러너가 엔드포인트에 접근할 수 있어야 합니다. 러너에서 <code>localhost</code>는 러너 자신입니다.</p>
+</div>
+<h2 id="results-in-phoenix">Phoenix의 결과<a class="anchor" href="#results-in-phoenix" aria-label="이 절의 링크">#</a></h2>
+<p><strong>Datasets &amp; Experiments</strong>를 열고 <code>agent-tasks</code> 데이터셋, <strong>Experiments</strong> 탭을 차례로 엽니다. 각 CI 실행은 에이전트 설정마다 실험을 하나씩 추가합니다. 기본 실험 이름은 <code>{job.name} · {agent.name} · {agent.model}</code>입니다.</p>
+<ul>
+<li>보상이 0 또는 1이면 실험의 평균 <code>reward</code>가 pass@1입니다.</li>
+<li>각 태스크에 3번의 반복이 표시되므로 어떤 시도가 실패했는지 볼 수 있습니다.</li>
+<li><code>infra_ok=0</code>은 타임아웃이나 샌드박스 실패 같은 오류가 있는 시도를 표시합니다. 보상을 읽기 전에 먼저 읽으세요.</li>
+<li>각 실행은 트레이스로 연결됩니다. 트레이스를 열어 보상으로 이어진 모델 호출과 도구 호출을 확인하세요.</li>
+</ul>
+<p>두 커밋을 비교하려면 두 CI 실행의 실험을 선택하세요. 플러그인이 Harbor 객체를 Phoenix 기록에 매핑하는 방식은 <a href="../../integrations/evaluation-integrations/harbor.html#how-harbor-data-maps-to-phoenix">Harbor 데이터가 Phoenix에 매핑되는 방식</a>을 참고하세요.</p>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="../../integrations/evaluation-integrations/harbor.html">Harbor로 실험 실행하기</a>: 플러그인 설정, 트레이스 모드, 점수 세부 정보를 다룹니다.</li>
+<li><a href="https://arize.com/docs/phoenix/learn/harbor-agent-tests">Harbor로 샌드박스에서 실행 가능한 에이전트 테스트하기</a>: 실제 구매 태스크를 사용하는 단계별 학습입니다.</li>
+<li><a href="pytest.html">pytest로 CI에서 평가하기</a>: Python 테스트 사례를 실험으로 기록합니다.</li>
+<li><a href="vitest-jest.html">Vitest와 Jest로 CI에서 평가하기</a>: TypeScript 테스트 사례를 실험으로 기록합니다.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://arize.com/docs/phoenix/evaluation/integrations/harbor-ci" rel="noopener">https://arize.com/docs/phoenix/evaluation/integrations/harbor-ci</a><br>라이선스: Elastic License 2.0 (<a href="../../../phoenix/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#requirements">요구 사항</a><a class="h2" href="#write-a-task">태스크 작성하기</a><a class="h2" href="#run-the-tasks">태스크 실행하기</a><a class="h2" href="#gate-on-pass1-and-passk">pass@1과 pass@k에 게이트 두기</a><a class="h2" href="#run-in-ci">CI에서 실행하기</a><a class="h2" href="#results-in-phoenix">Phoenix의 결과</a><a class="h2" href="#next-steps">다음 단계</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

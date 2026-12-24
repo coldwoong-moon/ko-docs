@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>프롬프트 반복 개선하기 | Ragas 0.4.4 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="ragas/howtos/applications/iterate_prompt.html" data-col="ragas">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Ragas 0.4.4</span><span class="st ok">완료</span><a href="https://docs.ragas.io/en/stable/howtos/applications/iterate_prompt/" rel="noopener">영어 원문</a><a href="../../../markdown/ragas/howtos/applications/iterate_prompt.md">Markdown</a></div>
+<article><div><h1 id="how-to-evaluate-your-prompt-and-improve-it">프롬프트를 평가하고 개선하는 방법</h1>
+<p>이 안내서에서는 Ragas를 사용해 프롬프트를 평가하고 반복적으로 개선하는 방법을 알아봅니다.</p>
+<h2 id="what-youll-accomplish">달성할 내용<a class="anchor" href="#what-youll-accomplish" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>평가의 오류 분석을 바탕으로 프롬프트를 반복 개선하기</li>
+<li>프롬프트 중에서 선택하기 위한 명확한 결정 기준 수립하기</li>
+<li>데이터셋을 위한 재사용 가능한 평가 파이프라인 만들기</li>
+<li>Ragas를 활용해 평가 파이프라인을 만드는 방법 배우기</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">전체 코드</p>
+<ul>
+<li>데이터셋과 스크립트는 저장소의 <code>examples/iterate_prompt/</code> 아래에 있습니다</li>
+<li>전체 코드는 <a href="https://github.com/vibrantlabsai/ragas/tree/main/examples/iterate_prompt">GitHub</a>에서 볼 수 있습니다</li>
+</ul>
+</div>
+<h2 id="task-definition">작업 정의<a class="anchor" href="#task-definition" aria-label="이 절의 링크">#</a></h2>
+<p>여기서는 고객 지원 티켓 분류 작업을 다룹니다.</p>
+<ul>
+<li>레이블(다중 레이블): <code>Billing</code>, <code>Account</code>, <code>ProductIssue</code>, <code>HowTo</code>, <code>Feature</code>, <code>RefundCancel</code></li>
+<li>우선순위(정확히 하나): <code>P0</code>, <code>P1</code>, <code>P2</code></li>
+</ul>
+<h2 id="dataset">데이터셋<a class="anchor" href="#dataset" aria-label="이 절의 링크">#</a></h2>
+<p>사용 사례를 위해 합성 데이터셋을 만들었습니다. 각 행에는 <code>id, text, labels, priority</code>가 있습니다. 데이터셋의 예제 행은 다음과 같습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>id</th>
+<th>text</th>
+<th>labels</th>
+<th>priority</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Upgraded to Plus… bank shows two charges the same day; want the duplicate reversed.</td>
+<td>Billing;RefundCancel</td>
+<td>P1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>SSO via Okta succeeds then bounces back to /login; colleagues can sign in; state mismatch; blocked from boards.</td>
+<td>Account;ProductIssue</td>
+<td>P0</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Need to export a board to PDF with comments and page numbers for audit; deadline next week.</td>
+<td>HowTo</td>
+<td>P2</td>
+</tr>
+</tbody>
+</table></div>
+<p>사용 사례에 맞게 데이터셋을 사용자 지정하려면 <code>datasets/</code> 디렉터리를 만들고 직접 준비한 CSV 파일을 추가하세요. 다른 백엔드에 연결할 수도 있습니다. 자세한 내용은 <a href="../../concepts/components/eval_dataset.html">핵심 개념 - 평가 데이터셋</a>을 참고하세요.</p>
+<p>데이터셋을 만들 때는 애플리케이션에서 실제 데이터를 샘플링하는 것이 더 좋습니다. 그럴 수 없다면 LLM을 사용해 합성 데이터를 생성할 수 있습니다. 더 정확하고 복잡한 데이터를 생성할 수 있는 gpt-5 high-reasoning 같은 추론 모델을 사용하는 것이 좋습니다. 사용하는 데이터는 반드시 직접 검토하고 확인하세요.</p>
+<h2 id="evaluate-your-prompt-on-a-dataset">데이터셋으로 프롬프트 평가하기<a class="anchor" href="#evaluate-your-prompt-on-a-dataset" aria-label="이 절의 링크">#</a></h2>
+<h3 id="prompt-runner">프롬프트 실행기<a class="anchor" href="#prompt-runner" aria-label="이 절의 링크">#</a></h3>
+<p>먼저 한 사례에 프롬프트를 실행해 모든 것이 동작하는지 테스트합니다.</p>
+<details class="example">
+<summary>전체 프롬프트 v1 보기</summary>
+<div class="language-text highlight"><pre><span></span><code>You categorize a short customer support ticket into (a) one or more labels and (b) a single priority.
+
+Allowed labels (multi-label):
+- Billing: charges, taxes (GST/VAT), invoices, plans, credits.
+- Account: login/SSO, password reset, identity/email/account merges.
+- ProductIssue: malfunction (crash, error code, won't load, data loss, loops, outages).
+- HowTo: usage questions ("where/how do I…", "where to find…").
+- Feature: new capability or improvement request.
+- RefundCancel: cancel/terminate and/or refund requests.
+- AbuseSpam: insults/profanity/spam (not mild frustration).
+
+Priority (exactly one):
+- P0 (High): blocked from core action or money/data at risk.
+- P1 (Normal): degraded/needs timely help, not fully blocked.
+- P2 (Low): minor/info/how-to/feature.
+
+Return exactly in JSON:
+{"labels":[&lt;labels&gt;], "priority":"P0"|"P1"|"P2"}
+</code></pre></div>
+</details>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>examples/iterate_prompt
+<span class="nb">export</span><span class="w"> </span><span class="nv">OPENAI_API_KEY</span><span class="o">=</span>your_openai_api_key
+uv<span class="w"> </span>run<span class="w"> </span>run_prompt.py
+</code></pre></div>
+<p>이 명령은 샘플 사례에 프롬프트를 실행하고 결과를 출력합니다.</p>
+<details class="example">
+<summary>샘플 출력</summary>
+<div class="language-text highlight"><pre><span></span><code>$ uv run run_prompt.py                      
+
+Test ticket:
+"SSO via Okta succeeds then bounces me back to /login with no session. Colleagues can sign in. I tried clearing cookies; same result. Error in devtools: state mismatch. I'm blocked from our boards."
+
+Response:
+{"labels":["Account","ProductIssue"], "priority":"P0"}
+</code></pre></div>
+</details>
+<h3 id="metrics-for-scoring">채점을 위한 지표<a class="anchor" href="#metrics-for-scoring" aria-label="이 절의 링크">#</a></h3>
+<p>일반적으로 복잡한 지표보다 단순한 지표를 사용하는 것이 더 좋습니다. 사용 사례와 관련된 지표를 사용해야 합니다. 지표에 대한 자세한 내용은 <a href="../../concepts/metrics/index.html">핵심 개념 - 지표</a>에서 확인할 수 있습니다. 여기서는 두 이산 지표 <code>labels_exact_match</code>와 <code>priority_accuracy</code>를 사용합니다. 둘을 분리해 두면 서로 다른 실패 유형을 분석하고 수정하는 데 도움이 됩니다.</p>
+<ul>
+<li><code>priority_accuracy</code>: 예측한 우선순위가 기대 우선순위와 일치하는지 확인합니다. 긴급도를 올바르게 분류하는 데 중요합니다.</li>
+<li><code>labels_exact_match</code>: 예측한 레이블의 집합이 기대 레이블과 정확히 일치하는지 확인합니다. 태그를 너무 많이 또는 너무 적게 붙이는 것을 피하는 데 중요하며, 사례에 레이블을 붙이는 시스템의 정확도를 측정하는 데 도움이 됩니다.</li>
+</ul>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># examples/iterate_prompt/evals.py</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.metrics.discrete</span><span class="w"> </span><span class="kn">import</span> <span class="n">discrete_metric</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.metrics.result</span><span class="w"> </span><span class="kn">import</span> <span class="n">MetricResult</span>
+
+
+<span class="nd">@discrete_metric</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"labels_exact_match"</span><span class="p">,</span> <span class="n">allowed_values</span><span class="o">=</span><span class="p">[</span><span class="s2">"correct"</span><span class="p">,</span> <span class="s2">"incorrect"</span><span class="p">])</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">labels_exact_match</span><span class="p">(</span><span class="n">prediction</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">expected_labels</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">predicted</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">prediction</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"labels"</span><span class="p">,</span> <span class="p">[]))</span>
+        <span class="n">expected</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">expected_labels</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">";"</span><span class="p">))</span> <span class="k">if</span> <span class="n">expected_labels</span> <span class="k">else</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">MetricResult</span><span class="p">(</span>
+            <span class="n">value</span><span class="o">=</span><span class="s2">"correct"</span> <span class="k">if</span> <span class="n">predicted</span> <span class="o">==</span> <span class="n">expected</span> <span class="k">else</span> <span class="s2">"incorrect"</span><span class="p">,</span>
+            <span class="n">reason</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Expected=</span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">expected</span><span class="p">)</span><span class="si">}</span><span class="s2">; Got=</span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">predicted</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">MetricResult</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="s2">"incorrect"</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Parse error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+
+<span class="nd">@discrete_metric</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"priority_accuracy"</span><span class="p">,</span> <span class="n">allowed_values</span><span class="o">=</span><span class="p">[</span><span class="s2">"correct"</span><span class="p">,</span> <span class="s2">"incorrect"</span><span class="p">])</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">priority_accuracy</span><span class="p">(</span><span class="n">prediction</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">expected_priority</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">predicted</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">prediction</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"priority"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">MetricResult</span><span class="p">(</span>
+            <span class="n">value</span><span class="o">=</span><span class="s2">"correct"</span> <span class="k">if</span> <span class="n">predicted</span> <span class="o">==</span> <span class="n">expected_priority</span> <span class="k">else</span> <span class="s2">"incorrect"</span><span class="p">,</span>
+            <span class="n">reason</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Expected=</span><span class="si">{</span><span class="n">expected_priority</span><span class="si">}</span><span class="s2">; Got=</span><span class="si">{</span><span class="n">predicted</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">MetricResult</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="s2">"incorrect"</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Parse error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<h3 id="the-experiment-function">실험 함수<a class="anchor" href="#the-experiment-function" aria-label="이 절의 링크">#</a></h3>
+<p>실험 함수는 데이터셋에 프롬프트를 실행하는 데 사용합니다. 실험에 대한 자세한 내용은 <a href="../../concepts/experimentation.html">핵심 개념 - 실험</a>에서 확인할 수 있습니다.</p>
+<p>서로 다른 프롬프트로 실험을 실행할 수 있도록 <code>prompt_file</code>을 매개변수로 전달하는 점에 주목하세요. 모델, temperature 같은 다른 매개변수를 실험 함수에 전달해 여러 구성으로 실험할 수도 있습니다. 실험할 때는 한 번에 매개변수 하나만 변경하는 것이 좋습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># examples/iterate_prompt/evals.py</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span><span class="o">,</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas</span><span class="w"> </span><span class="kn">import</span> <span class="n">experiment</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">run_prompt</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_prompt</span>
+
+
+<span class="nd">@experiment</span><span class="p">()</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">support_triage_experiment</span><span class="p">(</span><span class="n">row</span><span class="p">,</span> <span class="n">prompt_file</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">experiment_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">to_thread</span><span class="p">(</span><span class="n">run_prompt</span><span class="p">,</span> <span class="n">row</span><span class="p">[</span><span class="s2">"text"</span><span class="p">],</span> <span class="n">prompt_file</span><span class="o">=</span><span class="n">prompt_file</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">parsed</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">response</span><span class="p">)</span>
+        <span class="n">predicted_labels</span> <span class="o">=</span> <span class="s2">";"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parsed</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"labels"</span><span class="p">,</span> <span class="p">[]))</span> <span class="ow">or</span> <span class="s2">""</span>
+        <span class="n">predicted_priority</span> <span class="o">=</span> <span class="n">parsed</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"priority"</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+        <span class="n">predicted_labels</span><span class="p">,</span> <span class="n">predicted_priority</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="kc">None</span>
+
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"id"</span><span class="p">:</span> <span class="n">row</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span>
+        <span class="s2">"text"</span><span class="p">:</span> <span class="n">row</span><span class="p">[</span><span class="s2">"text"</span><span class="p">],</span>
+        <span class="s2">"response"</span><span class="p">:</span> <span class="n">response</span><span class="p">,</span>
+        <span class="s2">"experiment_name"</span><span class="p">:</span> <span class="n">experiment_name</span><span class="p">,</span>
+        <span class="s2">"expected_labels"</span><span class="p">:</span> <span class="n">row</span><span class="p">[</span><span class="s2">"labels"</span><span class="p">],</span>
+        <span class="s2">"predicted_labels"</span><span class="p">:</span> <span class="n">predicted_labels</span><span class="p">,</span>
+        <span class="s2">"expected_priority"</span><span class="p">:</span> <span class="n">row</span><span class="p">[</span><span class="s2">"priority"</span><span class="p">],</span>
+        <span class="s2">"predicted_priority"</span><span class="p">:</span> <span class="n">predicted_priority</span><span class="p">,</span>
+        <span class="s2">"labels_score"</span><span class="p">:</span> <span class="n">labels_exact_match</span><span class="o">.</span><span class="n">score</span><span class="p">(</span>
+            <span class="n">prediction</span><span class="o">=</span><span class="n">response</span><span class="p">,</span> <span class="n">expected_labels</span><span class="o">=</span><span class="n">row</span><span class="p">[</span><span class="s2">"labels"</span><span class="p">]</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+        <span class="s2">"priority_score"</span><span class="p">:</span> <span class="n">priority_accuracy</span><span class="o">.</span><span class="n">score</span><span class="p">(</span>
+            <span class="n">prediction</span><span class="o">=</span><span class="n">response</span><span class="p">,</span> <span class="n">expected_priority</span><span class="o">=</span><span class="n">row</span><span class="p">[</span><span class="s2">"priority"</span><span class="p">]</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+    <span class="p">}</span>
+</code></pre></div>
+<h3 id="dataset-loader-csv">데이터셋 로더(CSV)<a class="anchor" href="#dataset-loader-csv" aria-label="이 절의 링크">#</a></h3>
+<p>데이터셋 로더는 데이터셋을 Ragas 데이터셋 객체로 불러오는 데 사용합니다. 데이터셋에 대한 자세한 내용은 <a href="../../concepts/components/eval_dataset.html">핵심 개념 - 평가 데이터셋</a>에서 확인할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># examples/iterate_prompt/evals.py</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">load_dataset</span><span class="p">():</span>
+    <span class="n">current_dir</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="vm">__file__</span><span class="p">))</span>
+    <span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">current_dir</span><span class="p">,</span> <span class="s2">"datasets"</span><span class="p">,</span> <span class="s2">"support_triage.csv"</span><span class="p">))</span>
+    <span class="n">dataset</span> <span class="o">=</span> <span class="n">Dataset</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"support_triage"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"local/csv"</span><span class="p">,</span> <span class="n">root_dir</span><span class="o">=</span><span class="s2">"."</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">df</span><span class="o">.</span><span class="n">iterrows</span><span class="p">():</span>
+        <span class="n">dataset</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="p">{</span>
+                <span class="s2">"id"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]),</span>
+                <span class="s2">"text"</span><span class="p">:</span> <span class="n">row</span><span class="p">[</span><span class="s2">"text"</span><span class="p">],</span>
+                <span class="s2">"labels"</span><span class="p">:</span> <span class="n">row</span><span class="p">[</span><span class="s2">"labels"</span><span class="p">],</span>
+                <span class="s2">"priority"</span><span class="p">:</span> <span class="n">row</span><span class="p">[</span><span class="s2">"priority"</span><span class="p">],</span>
+            <span class="p">}</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">dataset</span>
+</code></pre></div>
+<h3 id="run-the-experiment-using-current-prompt">현재 프롬프트로 실험 실행하기<a class="anchor" href="#run-the-experiment-using-current-prompt" aria-label="이 절의 링크">#</a></h3>
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>evals.py<span class="w"> </span>run<span class="w"> </span>--prompt_file<span class="w"> </span>promptv1.txt
+</code></pre></div>
+<p>이 명령은 주어진 프롬프트를 데이터셋에 실행하고 결과를 <code>experiments/</code> 디렉터리에 저장합니다.</p>
+<details class="example">
+<summary>샘플 출력</summary>
+<div class="language-text highlight"><pre><span></span><code>$ uv run evals.py run --prompt_file promptv1.txt        
+
+Loading dataset...
+Dataset loaded with 20 samples
+Running evaluation with prompt file: promptv1.txt
+Running experiment: 100%|██████████████████████████████████████████████████████████████████| 20/20 [00:11&lt;00:00,  1.79it/s]
+✅ promptv1: 20 cases evaluated
+Results saved to: experiments/20250826-041332-promptv1.csv
+promptv1 Labels Accuracy: 80.00%
+promptv1 Priority Accuracy: 75.00%
+</code></pre></div>
+</details>
+<h2 id="improve-the-prompt">프롬프트 개선하기<a class="anchor" href="#improve-the-prompt" aria-label="이 절의 링크">#</a></h2>
+<h3 id="analyze-errors-from-the-result">결과의 오류 분석하기<a class="anchor" href="#analyze-errors-from-the-result" aria-label="이 절의 링크">#</a></h3>
+<p>선호하는 스프레드시트 편집기에서 <code>experiments/{timestamp}-promptv1.csv</code>를 열고 결과를 분석합니다. labels_score나 priority_score가 잘못된 사례를 찾으세요.</p>
+<p>promptv1 실험에서 몇 가지 오류 패턴을 식별할 수 있습니다.</p>
+<h4 id="priority-errors-over-prioritization-p1-p0">우선순위 오류: 과도한 우선순위 부여(P1 → P0)<a class="anchor" href="#priority-errors-over-prioritization-p1-p0" aria-label="이 절의 링크">#</a></h4>
+<p>모델은 P1이어야 할 청구 관련 문제에 일관되게 P0(가장 높은 우선순위)을 부여합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>사례</th>
+<th>문제</th>
+<th>기대값</th>
+<th>실제값</th>
+<th>패턴</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ID 19</td>
+<td>워크스페이스 일시 중지 후 자동 청구</td>
+<td>P1</td>
+<td>P0</td>
+<td>청구 분쟁을 긴급으로 처리</td>
+</tr>
+<tr>
+<td>ID 1</td>
+<td>같은 날 중복 청구</td>
+<td>P1</td>
+<td>P0</td>
+<td>청구 분쟁을 긴급으로 처리</td>
+</tr>
+<tr>
+<td>ID 5</td>
+<td>환불 요청이 포함된 취소</td>
+<td>P1</td>
+<td>P0</td>
+<td>일상적인 취소를 긴급으로 처리</td>
+</tr>
+<tr>
+<td>ID 13</td>
+<td>취소에 대한 후속 문의</td>
+<td>P1</td>
+<td>P0</td>
+<td>후속 문의를 긴급으로 처리</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>패턴</strong>: 대부분은 일상적인 업무(P1)인데도 모델은 모든 청구/환불/취소를 긴급(P0)으로 처리합니다.</p>
+<h4 id="label-errors-over-labeling-and-confusion">레이블 오류: 과도한 레이블링과 혼동<a class="anchor" href="#label-errors-over-labeling-and-confusion" aria-label="이 절의 링크">#</a></h4>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>사례</th>
+<th>문제</th>
+<th>기대값</th>
+<th>실제값</th>
+<th>패턴</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ID 9</td>
+<td>미국 사용자의 GST 세금 질문</td>
+<td><code>Billing;HowTo</code></td>
+<td><code>Billing;Account</code></td>
+<td>정보를 묻는 질문을 계정 작업과 혼동</td>
+</tr>
+<tr>
+<td>ID 10</td>
+<td>계정 소유권 이전</td>
+<td><code>Account</code></td>
+<td><code>Account;Billing</code></td>
+<td>돈/요금제가 언급되면 Billing을 추가</td>
+</tr>
+<tr>
+<td>ID 20</td>
+<td>API 속도 제한 질문</td>
+<td><code>ProductIssue;HowTo</code></td>
+<td><code>ProductIssue;Billing;HowTo</code></td>
+<td>요금제가 언급되면 Billing을 추가</td>
+</tr>
+<tr>
+<td>ID 16</td>
+<td>오프라인 모드 기능 요청</td>
+<td><code>Feature</code></td>
+<td><code>Feature;HowTo</code></td>
+<td>기능 요청에 HowTo를 추가</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>식별된 패턴</strong>:</p>
+<ol>
+<li><strong>Billing의 과도한 레이블링</strong>: 주로 청구와 관련된 것이 아닌데도 "Billing"을 추가합니다</li>
+<li><strong>HowTo와 Account의 혼동</strong>: 정보를 묻는 질문을 계정 관리 작업으로 잘못 분류합니다</li>
+<li><strong>HowTo의 과도한 레이블링</strong>: 사용자가 "어떻게"라고 묻지만 실제로는 "이것을 만들어 줄 수 있나요"를 뜻하는 기능 요청에 "HowTo"를 추가합니다</li>
+</ol>
+<h3 id="improve-the-prompt_1">프롬프트 개선하기<a class="anchor" href="#improve-the-prompt_1" aria-label="이 절의 링크">#</a></h3>
+<p>오류 분석을 바탕으로 대상을 정해 개선한 <code>promptv2_fewshot.txt</code>를 만듭니다. LLM을 사용해 프롬프트를 생성하거나 직접 편집할 수 있습니다. 여기서는 오류 패턴과 원래 프롬프트를 LLM에 전달해 퓨샷 예시가 있는 수정된 프롬프트를 생성했습니다.</p>
+<h4 id="key-additions-in-promptv2_fewshot">promptv2_fewshot의 주요 추가 사항:<a class="anchor" href="#key-additions-in-promptv2_fewshot" aria-label="이 절의 링크">#</a></h4>
+<p><strong>1. 비즈니스 영향에 초점을 맞춘 향상된 우선순위 지침:</strong>
+</p><div class="language-text highlight"><pre><span></span><code>- P0: Blocked from core functionality OR money/data at risk OR business operations halted
+- P1: Degraded experience OR needs timely help BUT has workarounds OR not fully blocked  
+- P2: Minor issues OR information requests OR feature requests OR non-urgent how-to
+</code></pre></div>
+<p><strong>2. 과도한 태깅을 막기 위한 보수적인 다중 레이블링 규칙:</strong>
+</p><div class="language-text highlight"><pre><span></span><code>## Multi-label Guidelines
+Use single label for PRIMARY issue unless both aspects are equally important:
+- Billing + RefundCancel: Always co-label. Cancellation/refund requests must include Billing.  
+- Account + ProductIssue: For auth/login malfunctions (loops, "invalid_token", state mismatch, bounce-backs)
+- Avoid adding Billing to account-only administration unless there is an explicit billing operation
+
+Avoid over-tagging: Focus on which department should handle this ticket first.
+</code></pre></div>
+<p><strong>3. 구체적인 시나리오가 있는 상세한 우선순위 지침:</strong>
+</p><div class="language-text highlight"><pre><span></span><code>## Priority Guidelines  
+- Ignore emotional tone - focus on business impact and available workarounds
+- Billing disputes/adjustments (refunds, duplicate charges, incorrect taxes/pricing) = P1 unless causing an operational block
+- Login workarounds: If Incognito/another account works, prefer P1; if cannot access at all, P0
+- Core business functions failing (webhooks, API, sync) = P0
+</code></pre></div>
+<p><strong>4. 추론이 포함된 포괄적인 예시:</strong>
+올바른 분류를 보여 주기 위해, 명시적인 추론과 함께 여러 시나리오를 다루는 예시 7개를 추가했습니다.</p>
+<div class="language-md highlight"><pre><span></span><code><span class="gu">## Examples with Reasoning</span>
+
+Input: "My colleague left and I need to change the team lead role to my email address."
+Output: {"labels":["Account"], "priority":"P1"}
+Reasoning: Administrative role change; avoid adding Billing unless a concrete billing action is requested.
+
+Input: "Dashboard crashes when I click reports tab, but works fine in mobile app."
+Output: {"labels":["ProductIssue"], "priority":"P1"}
+Reasoning: Malfunction exists but workaround available (mobile app works); single label since primary issue is product malfunction.
+</code></pre></div>
+<div class="admonition tip">
+<p class="admonition-title">데이터셋의 예시를 프롬프트에 직접 추가하지 마세요. 데이터셋에 과적합되어 다른 사례에서 프롬프트가 실패할 수 있습니다.</p>
+</div>
+<h3 id="evaluate-new-prompt">새 프롬프트 평가하기<a class="anchor" href="#evaluate-new-prompt" aria-label="이 절의 링크">#</a></h3>
+<p>개선 사항이 담긴 <code>promptv2_fewshot.txt</code>를 만든 다음 새 프롬프트로 실험을 실행합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>evals.py<span class="w"> </span>run<span class="w"> </span>--prompt_file<span class="w"> </span>promptv2_fewshot.txt
+</code></pre></div>
+<p>이 명령은 같은 데이터셋에서 개선된 프롬프트를 평가하고 결과를 타임스탬프가 붙은 새 파일에 저장합니다.</p>
+<details class="example">
+<summary>샘플 출력</summary>
+<div class="language-text highlight"><pre><span></span><code>$ uv run evals.py run --prompt_file promptv2_fewshot.txt
+
+Loading dataset...
+Dataset loaded with 20 samples
+Running evaluation with prompt file: promptv2_fewshot.txt
+Running experiment: 100%|██████████████████████████████████████████████████████████████| 20/20 [00:11&lt;00:00,  1.75it/s]
+✅ promptv2_fewshot: 20 cases evaluated
+Results saved to: experiments/20250826-231414-promptv2_fewshot.csv
+promptv2_fewshot Labels Accuracy: 90.00%
+promptv2_fewshot Priority Accuracy: 95.00%
+</code></pre></div>
+</details>
+<p>실험은 첫 실행과 같은 구조의 새 CSV 파일을 <code>experiments/</code> 디렉터리에 만들므로 직접 비교할 수 있습니다.</p>
+<h3 id="analyze-and-compare-results">결과를 분석하고 비교하기<a class="anchor" href="#analyze-and-compare-results" aria-label="이 절의 링크">#</a></h3>
+<p>쉽게 비교할 수 있도록 여러 CSV를 받아 결합하는 간단한 유틸리티 함수를 만들어 두었습니다.</p>
+<p></p><div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>evals.py<span class="w"> </span>compare<span class="w"> </span>--inputs<span class="w"> </span>experiments/20250826-041332-promptv1.csv<span class="w"> </span>experiments/20250826-231414-promptv2_fewshot.csv<span class="w"> </span>
+</code></pre></div>
+이 명령은 각 실험의 정확도를 출력하고 결합된 CSV 파일을 <code>experiments/</code> 디렉터리에 저장합니다.
+<details class="샘플 출력">
+<summary>샘플</summary>
+<div class="language-bash highlight"><pre><span></span><code>$<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>evals.py<span class="w"> </span>compare<span class="w"> </span>--inputs<span class="w"> </span>experiments/20250826-041332-promptv1.csv<span class="w"> </span>experiments/20250826-231414-promptv2_fewshot.csv<span class="w"> </span>
+
+promptv1<span class="w"> </span>Labels<span class="w"> </span>Accuracy:<span class="w"> </span><span class="m">80</span>.00%
+promptv1<span class="w"> </span>Priority<span class="w"> </span>Accuracy:<span class="w"> </span><span class="m">75</span>.00%
+promptv2_fewshot<span class="w"> </span>Labels<span class="w"> </span>Accuracy:<span class="w"> </span><span class="m">90</span>.00%
+promptv2_fewshot<span class="w"> </span>Priority<span class="w"> </span>Accuracy:<span class="w"> </span><span class="m">95</span>.00%
+Combined<span class="w"> </span>comparison<span class="w"> </span>saved<span class="w"> </span>to:<span class="w"> </span>experiments/20250826-231545-comparison.csv
+</code></pre></div>
+</details>
+<p>여기서 promptv2_fewshot이 레이블과 우선순위 모두의 정확도를 높인 것을 볼 수 있습니다. 그러나 일부 사례는 여전히 실패하는 것도 볼 수 있습니다. 오류를 분석해 프롬프트를 더 개선할 수 있습니다.</p>
+<p>개선이 정체되거나 정확도가 비즈니스 요구 사항을 충족하면 반복을 멈추세요.</p>
+<div class="admonition tip">
+<p class="admonition-title">프롬프트 개선만으로 정확도를 높이는 데 한계에 부딪히면 더 나은 모델로 실험해 볼 수 있습니다.</p>
+</div>
+<h2 id="apply-this-loop-to-your-use-case">이 루프를 자신의 사용 사례에 적용하기<a class="anchor" href="#apply-this-loop-to-your-use-case" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>사용 사례를 위한 데이터셋, 지표, 실험을 만듭니다</li>
+<li>평가를 실행하고 오류를 분석합니다</li>
+<li>오류 분석을 바탕으로 프롬프트를 개선합니다</li>
+<li>평가를 다시 실행하고 결과를 비교합니다</li>
+<li>개선이 정체되거나 정확도가 비즈니스 요구 사항을 충족하면 멈춥니다</li>
+</ul>
+<p>데이터셋과 평가 루프를 설정해 두면 모델 등 더 많은 매개변수를 테스트하는 데까지 확장할 수 있습니다.</p>
+<p>Ragas 프레임워크가 조율, 병렬 실행, 결과 집계를 자동으로 처리하므로, 평가하고 사용 사례에 집중할 수 있습니다!</p>
+<div class="admonition tip">
+<p class="admonition-title">고급: LLM 심사자 정렬하기</p>
+<p>평가에 LLM 기반 지표를 사용한다면 신뢰할 수 있는 평가를 보장하기 위해 먼저 심사자를 인간 전문가의 판단에 맞게 정렬하는 것을 고려하세요. <a href="align-llm-as-judge.html">심사자로서의 LLM을 정렬하는 방법</a>을 참고하세요.</p>
+</div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.ragas.io/en/stable/howtos/applications/iterate_prompt/" rel="noopener">https://docs.ragas.io/en/stable/howtos/applications/iterate_prompt/</a><br>라이선스: Apache-2.0 (<a href="../../../ragas/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#what-youll-accomplish">달성할 내용</a><a class="h2" href="#task-definition">작업 정의</a><a class="h2" href="#dataset">데이터셋</a><a class="h2" href="#evaluate-your-prompt-on-a-dataset">데이터셋으로 프롬프트 평가하기</a><a class="h3" href="#prompt-runner">프롬프트 실행기</a><a class="h3" href="#metrics-for-scoring">채점을 위한 지표</a><a class="h3" href="#the-experiment-function">실험 함수</a><a class="h3" href="#dataset-loader-csv">데이터셋 로더(CSV)</a><a class="h3" href="#run-the-experiment-using-current-prompt">현재 프롬프트로 실험 실행하기</a><a class="h2" href="#improve-the-prompt">프롬프트 개선하기</a><a class="h3" href="#analyze-errors-from-the-result">결과의 오류 분석하기</a><a class="h3" href="#improve-the-prompt_1">프롬프트 개선하기</a><a class="h3" href="#evaluate-new-prompt">새 프롬프트 평가하기</a><a class="h3" href="#analyze-and-compare-results">결과를 분석하고 비교하기</a><a class="h2" href="#apply-this-loop-to-your-use-case">이 루프를 자신의 사용 사례에 적용하기</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

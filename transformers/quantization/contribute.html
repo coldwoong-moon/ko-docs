@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>기여하기 | Transformers 5.27.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="transformers/quantization/contribute.html" data-col="transformers">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Transformers 5.27.1</span><span class="st ok">완료</span><a href="https://huggingface.co/docs/transformers/v5.27.1/en/quantization/contribute" rel="noopener">영어 원문</a><a href="../../markdown/transformers/quantization/contribute.md">Markdown</a></div>
+<article><div><h1 id="contribute">기여하기</h1>
+<p>Transformers는 QLoRA, GPTQ, LLM.int8, AWQ 같은 많은 양자화 방법을 지원합니다. 하지만 아직 통합되지 않은 양자화 방식이 훨씬 더 많습니다. 이런 양자화 방법을 Transformers에 더 쉽게 추가하고 사용하려면 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/quantization#transformers.quantizers.base.HfQuantizer"><code>HfQuantizer</code></a> 클래스를 사용하세요. <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/quantization#transformers.quantizers.base.HfQuantizer"><code>HfQuantizer</code></a>는 모든 PyTorch 모듈에 적용하는 것이 아니라 양자화 방법을 추가하기 위한 내부 헬퍼 클래스로 설계되었습니다.</p>
+<p>이 가이드에서는 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/quantization#transformers.quantizers.base.HfQuantizer"><code>HfQuantizer</code></a>로 새 양자화 방법을 통합하는 방법을 보여 줍니다.</p>
+<h2 id="requirements">요구 사항<a class="anchor" href="#requirements" aria-label="이 절의 링크">#</a></h2>
+<p>새 양자화 방법을 Transformers에 통합하기 전에 그 방법이 다음 요구 사항을 충족하는지 확인하세요. PyTorch 모듈로 실행할 수 있는 양자화 방법만 지원합니다.</p>
+<ul>
+<li>양자화 방법을 pip로 설치할 수 있는 Python 패키지로 사용할 수 있어야 합니다(소스에서만 패키지를 설치할 수 있어도 괜찮습니다). 미리 컴파일된 커널이 pip 패키지에 포함되어 있으면 이상적입니다.</li>
+<li>방법을 널리 쓰이는 하드웨어(CPU, GPU 등)에서 실행할 수 있어야 합니다.</li>
+<li>
+<p>방법이 <a href="https://pytorch.org/docs/stable/generated/torch.nn.Module.html">nn.Module</a>로 감싸져 있어야 하며(<code>Linear8bitLt</code>, <code>Linear4bit</code>), 양자화된 선형 레이어는 다음과 같이 정의되어야 합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Linear4bit</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">...</span><span class="p">):</span>
+        <span class="o">...</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">my_4bit_kernel</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">weight</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">bias</span><span class="p">)</span>
+</code></pre></div>
+<p>이렇게 하면 <a href="https://pytorch.org/docs/stable/generated/torch.nn.Linear.html">nn.Linear</a> 인스턴스를 대상 클래스로 대체해 Transformers 모델을 쉽게 양자화할 수 있습니다.</p>
+</li>
+<li>
+<p>양자화 방법을 직렬화할 수 있어야 합니다. 양자화된 가중치를 로컬에 저장하거나 Hub에 푸시할 수 있습니다.</p>
+</li>
+<li>양자화 커널/프리미티브가 들어 있는 패키지가 안정적이어야 합니다(호환성을 깨는 변경이 잦지 않아야 함).</li>
+</ul>
+<p>일부 양자화 방법(AWQ)은 데이터 보정을 통해 모델을 "미리 양자화"해야 할 수 있습니다. 이 경우 Transformers에서는 추론만 지원하고, 모델 양자화 자체는 ML 커뮤니티가 유지 관리하는 서드파티 라이브러리에 맡기는 것을 선호합니다.</p>
+<h2 id="create-new-hfquantizer-class">새 HFQuantizer 클래스 만들기<a class="anchor" href="#create-new-hfquantizer-class" aria-label="이 절의 링크">#</a></h2>
+<ol>
+<li>
+<p>가장 좋은 출발점은 세분화된 FP8 같은 다른 양자화 방법을 살펴보는 것입니다. <a href="https://github.com/huggingface/transformers/blob/main/src/transformers/utils/quantization_config.py">설정 파일</a>, <a href="https://github.com/huggingface/transformers/blob/main/src/transformers/integrations/finegrained_fp8.py">통합 파일</a>, <a href="https://github.com/huggingface/transformers/blob/main/src/transformers/quantizers/quantizer_finegrained_fp8.py">양자화기 파일</a>까지 모두 세 개의 파일을 업데이트하거나 만들어야 합니다.</p>
+</li>
+<li>
+<p><a href="https://github.com/huggingface/transformers/blob/abbffc4525566a48a9733639797c812301218b83/src/transformers/utils/quantization_config.py">src/transformers/utils/quantization_config.py</a> 안에 새 양자화 설정 클래스를 만듭니다. Transformers의 <a href="https://github.com/huggingface/transformers/blob/abbffc4525566a48a9733639797c812301218b83/src/transformers/__init__.py">src/transformers/__init__.py</a> 파일 안에 있는 <a href="https://github.com/huggingface/transformers/blob/abbffc4525566a48a9733639797c812301218b83/src/transformers/__init__.py#L1088">_import_structure</a>에 새 양자화 설정을 추가합니다.</p>
+</li>
+<li>
+<p><a href="https://github.com/huggingface/transformers/tree/abbffc4525566a48a9733639797c812301218b83/src/transformers/quantizers">src/transformers/quantizers/</a> 안에 <code>quantizer_your_method.py</code>라는 새 파일을 만들고 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/quantization#transformers.quantizers.base.HfQuantizer"><code>HfQuantizer</code></a>를 상속하게 합니다. <a href="https://github.com/huggingface/transformers/blob/abbffc4525566a48a9733639797c812301218b83/src/transformers/quantizers/auto.py">src/transformers/quantizers/auto.py</a>의 양자화 자동 매핑에 새 양자화기와 양자화 설정을 반드시 추가하세요.</p>
+</li>
+<li>
+<p>양자화 방법에 맞게 다음 클래스 어트리뷰트와 프로퍼티 메서드를 정의합니다.</p>
+<ul>
+<li><code>requires_calibration</code>: 양자화 방법에 데이터 보정 과정이 필요한지 여부입니다. <code>True</code>로 설정하면 (양자화된 가중치를 사용한) 추론만 지원할 수 있고, 추론과 양자화를 함께 지원할 수는 없습니다.</li>
+<li><code>is_serializable</code>: 방법을 직렬화할 수 있는지 결정하는 프로퍼티 메서드입니다.</li>
+<li><code>is_trainable</code>: 양자화 방법 위에서 (PEFT 방식을 사용하거나 사용하지 않고) 모델을 파인튜닝할 수 있는지 결정하는 프로퍼티 메서드입니다.</li>
+</ul>
+</li>
+<li>
+<p><code>validate_environment</code>와 <code>update_dtype</code> 메서드를 작성합니다. 이 메서드는 사용자가 올바른 구성을 사용하는지 확인하기 위해 양자화된 모델을 만들기 전에 호출됩니다. 구현 예는 다른 양자화기를 참고하세요.</p>
+</li>
+<li>
+<p><code>_process_model_before_weight_loading</code> 메서드를 작성합니다. Transformers에서 양자화된 모델은 가중치를 불러오기 전에 먼저 <code>"meta"</code> 디바이스에서 초기화됩니다. 따라서 <code>_process_model_before_weight_loading</code> 메서드는 모델의 뼈대를 조작해 일부 모듈(<a href="https://pytorch.org/docs/stable/generated/torch.nn.Linear.html">nn.Linear</a>)을 대상 모듈(양자화 모듈)로 대체하는 일을 맡습니다.</p>
+</li>
+</ol>
+<p><a href="https://github.com/huggingface/transformers/tree/abbffc4525566a48a9733639797c812301218b83/src/transformers/integrations">transformers/src/integrations/</a>에 새 파일을 만들고 해당 폴더의 <code>__init__.py</code> 파일에서 관련 메서드를 노출해, 모듈을 대체하는 로직이나 다른 유틸리티 메서드를 정의할 수 있습니다.</p>
+<ol>
+<li>
+<p>즉석 양자화를 지원하는 방법이라면 양자화기 클래스에 <code>get_quantize_ops</code> 메서드를 추가합니다. transformers에서는 각 텐서를 실체화하고 여러 연산을 순서대로 적용합니다. 이 경우 양자화 연산은 마지막에 수행됩니다. <code>ConversionOps</code>의 서브클래스인 <code>XXXQuantize</code>를 만들고 <code>convert</code> 메서드를 추가해야 합니다. <code>convert</code> 메서드에서는 가중치를 양자화하고 양자화된 매개변수의 딕셔너리를 반환해야 합니다.</p>
+</li>
+<li>
+<p>미리 양자화된 가중치 불러오기를 지원하는 방법이라면 양자화기 클래스에 <code>get_weight_conversions</code> 메서드를 추가합니다. transformers에서는 여러 텐서를 모아 연산을 적용할 수 있습니다. 이는 양자화된 텐서를 다시 만들기 위해 체크포인트의 텐서를 다시 묶어야 할 때 특히 유용합니다.</p>
+</li>
+<li>
+<p>필요하면 <code>_process_model_after_weight_loading</code> 메서드를 작성합니다. 이 메서드를 사용하면 가중치를 불러온 후 모델을 조작해야 하는 추가 기능을 구현할 수 있습니다.</p>
+</li>
+<li>
+<p>모든 것을 문서화하세요! <code>docs/source/en/quantization</code> 아래에 새 파일을 추가해 양자화 방법을 반드시 문서화하세요.</p>
+</li>
+<li>
+<p><code>docker/transformers-quantization-latest-gpu</code> 안의 나이틀리 Dockerfile에 패키지를 추가한 다음 <code>tests/quantization/xxx</code>에 새 테스트 파일을 추가해 테스트를 추가해야 합니다. 어떻게 구현되어 있는지 기존 양자화 방법을 자유롭게 살펴보세요.</p>
+</li>
+</ol>
+<h2 id="files-overview">파일 개요<a class="anchor" href="#files-overview" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>파일</th>
+<th>목적</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>utils/quantization_config.py</code></td>
+<td><code>QuantizationConfigMixin</code>을 상속하는 <code>YourMethodConfig</code> 정의</td>
+</tr>
+<tr>
+<td><code>quantizers/quantizer_your_method.py</code></td>
+<td><code>HfQuantizer</code>를 상속하는 <code>YourMethodHfQuantizer</code> 구현</td>
+</tr>
+<tr>
+<td><code>integrations/your_method.py</code></td>
+<td><code>ConversionOps</code> 서브클래스와 헬퍼 함수 구현</td>
+</tr>
+<tr>
+<td><code>quantizers/auto.py</code></td>
+<td><code>AUTO_QUANTIZER_MAPPING</code>과 <code>AUTO_QUANTIZATION_CONFIG_MAPPING</code>에 양자화기와 설정 등록</td>
+</tr>
+<tr>
+<td><code>docs/source/en/quantization/your_method.md</code></td>
+<td>사용자를 위한 사용법 문서화</td>
+</tr>
+<tr>
+<td><code>tests/quantization/your_method/</code></td>
+<td>통합 테스트 추가</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="understanding-get_quantize_ops-vs-get_weight_conversions"><code>get_quantize_ops</code>와 <code>get_weight_conversions</code> 이해하기<a class="anchor" href="#understanding-get_quantize_ops-vs-get_weight_conversions" aria-label="이 절의 링크">#</a></h2>
+<p>이 두 메서드는 가중치를 불러오는 서로 다른 시나리오를 처리합니다. 각각을 언제 사용하는지 이해하는 것이 중요합니다.</p>
+<h3 id="get_quantize_ops-quantize-on-the-fly"><code>get_quantize_ops</code>: 즉석에서 양자화하기<a class="anchor" href="#get_quantize_ops-quantize-on-the-fly" aria-label="이 절의 링크">#</a></h3>
+<p><strong>양자화되지 않은 체크포인트</strong>(예: float16/bfloat16 가중치)를 불러오면서 양자화할 때 사용합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>Checkpoint: model.safetensors (float16 weights for example)
+     ↓
+get_quantize_ops → YourQuantize.convert()
+     ↓
+Result: Quantized weights in memory
+</code></pre></div>
+<p><code>convert</code> 메서드는 한 번에 텐서 하나를 받아 양자화하고, 양자화된 매개변수의 딕셔너리를 반환할 수 있습니다. 예를 들면 다음과 같습니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">YourQuantize</span><span class="p">(</span><span class="n">ConversionOps</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">convert</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">input_dict</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">full_layer_name</span><span class="p">,</span> <span class="n">missing_keys</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="c1"># input_dict = {"layer.weight": &lt;float16 tensor&gt;}</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">input_dict</span><span class="o">.</span><span class="n">values</span><span class="p">())[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">module</span><span class="p">,</span> <span class="n">tensor_name</span> <span class="o">=</span> <span class="n">get_module_from_name</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">full_layer_name</span><span class="p">)</span>
+
+        <span class="c1"># Quantize and assign</span>
+        <span class="n">quantized</span><span class="p">,</span> <span class="n">scale</span><span class="p">,</span> <span class="n">zero_point</span> <span class="o">=</span> <span class="n">your_quantize_fn</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">{</span><span class="n">full_layer_name</span><span class="p">:</span> <span class="n">quantized</span><span class="p">,</span> <span class="n">full_layer_name</span> <span class="o">+</span> <span class="s2">".scale"</span><span class="p">:</span> <span class="n">scale</span><span class="p">,</span> <span class="n">full_layer_name</span> <span class="o">+</span> <span class="s2">".zero_point"</span><span class="p">:</span> <span class="n">zero_point</span><span class="p">}</span>
+</code></pre></div>
+<h3 id="get_weight_conversions-load-pre-quantized-checkpoints"><code>get_weight_conversions</code>: 미리 양자화된 체크포인트 불러오기<a class="anchor" href="#get_weight_conversions-load-pre-quantized-checkpoints" aria-label="이 절의 링크">#</a></h3>
+<p>양자화된 가중치가 여러 개의 개별 구성 요소(데이터, 스케일, 영점 등)로 저장되어 있고, 불러오는 동안 이를 텐서 하나로 결합해야 하는 <strong>미리 양자화된 체크포인트</strong>를 불러올 때 사용합니다. 모든 양자화 방법에 이 재구성 단계가 필요한 것은 아닙니다. 예를 들어 FP8 같은 일부 방법은 가중치와 스케일을 결합하지 않고 그대로 불러옵니다. torchao 같은 다른 방법은 저장된 여러 구성 요소에서 양자화된 텐서를 다시 조립해야 합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>Checkpoint: model.safetensors (quantized components)
+  - layer._weight_qdata
+  - layer._weight_scale
+  - layer._weight_zero_point
+     ↓
+get_weight_conversions → WeightConverter + YourDeserialize.convert()
+     ↓
+Result: Reconstructed quantized tensor → layer.weight
+</code></pre></div>
+<p><code>WeightConverter</code>는 <code>source_patterns</code>를 바탕으로 관련 텐서를 모은 다음 <code>convert</code> 메서드에 전달합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_weight_conversions</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">pre_quantized</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[</span>
+            <span class="n">WeightConverter</span><span class="p">(</span>
+                <span class="n">source_patterns</span><span class="o">=</span><span class="p">[</span><span class="s2">"_weight_qdata"</span><span class="p">,</span> <span class="s2">"_weight_scale"</span><span class="p">,</span> <span class="s2">"_weight_zero_point"</span><span class="p">],</span>
+                <span class="n">target_patterns</span><span class="o">=</span><span class="s2">"weight"</span><span class="p">,</span>
+                <span class="n">operations</span><span class="o">=</span><span class="p">[</span><span class="n">YourDeserialize</span><span class="p">(</span><span class="bp">self</span><span class="p">)],</span>
+            <span class="p">),</span>
+        <span class="p">]</span>
+    <span class="k">return</span> <span class="p">[]</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">YourDeserialize</span><span class="p">(</span><span class="n">ConversionOps</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">convert</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">input_dict</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">full_layer_name</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="c1"># input_dict contains all collected tensors</span>
+        <span class="c1"># Reconstruct the quantized tensor from components</span>
+        <span class="n">reconstructed_tensor</span> <span class="o">=</span> <span class="n">reconstruct_from_components</span><span class="p">(</span><span class="n">input_dict</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">{</span><span class="n">full_layer_name</span><span class="p">:</span> <span class="n">reconstructed_tensor</span><span class="p">}</span>
+</code></pre></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://huggingface.co/docs/transformers/v5.27.1/en/quantization/contribute" rel="noopener">https://huggingface.co/docs/transformers/v5.27.1/en/quantization/contribute</a><br>라이선스: Apache-2.0 (<a href="../../transformers/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#requirements">요구 사항</a><a class="h2" href="#create-new-hfquantizer-class">새 HFQuantizer 클래스 만들기</a><a class="h2" href="#files-overview">파일 개요</a><a class="h2" href="#understanding-get_quantize_ops-vs-get_weight_conversions">get_quantize_ops와 get_weight_conversions 이해하기</a><a class="h3" href="#get_quantize_ops-quantize-on-the-fly">get_quantize_ops: 즉석에서 양자화하기</a><a class="h3" href="#get_weight_conversions-load-pre-quantized-checkpoints">get_weight_conversions: 미리 양자화된 체크포인트 불러오기</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

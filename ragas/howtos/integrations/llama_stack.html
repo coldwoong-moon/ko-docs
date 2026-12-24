@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LlamaStack | Ragas 0.4.4 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="ragas/howtos/integrations/llama_stack.html" data-col="ragas">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Ragas 0.4.4</span><span class="st ok">완료</span><a href="https://docs.ragas.io/en/stable/howtos/integrations/llama_stack/" rel="noopener">영어 원문</a><a href="../../../markdown/ragas/howtos/integrations/llama_stack.md">Markdown</a></div>
+<article><div><h1 id="evaluating-llamastack-web-search-groundedness-with-llama-4">Llama 4로 LlamaStack 웹 검색의 근거성 평가하기</h1>
+<p>이 튜토리얼에서는 LlamaStack의 웹 검색 에이전트가 생성한 응답의 근거성을 측정합니다. <a href="https://llama-stack.readthedocs.io/en/latest/">LlamaStack</a>은 meta가 유지 관리하는 오픈 소스 프레임워크로, 대규모 언어 모델 기반 애플리케이션의 개발과 배포를 간소화합니다. 평가는 Ragas 지표를 사용하고 Meta Llama 4 Maverick을 심사자로 사용해 수행합니다.</p>
+<h2 id="setup-and-running-a-llamastack-server">LlamaStack 서버 설정과 실행<a class="anchor" href="#setup-and-running-a-llamastack-server" aria-label="이 절의 링크">#</a></h2>
+<p>이 명령은 together 추론 공급자를 사용하는 LlamaStack 서버에 필요한 모든 의존성을 설치합니다.</p>
+<p>conda에서 사용하는 명령:
+</p><div class="language-shell highlight"><pre><span></span><code>!pip<span class="w"> </span>install<span class="w"> </span>ragas<span class="w"> </span>langchain-together<span class="w"> </span>uv<span class="w"> </span>
+!uv<span class="w"> </span>run<span class="w"> </span>--with<span class="w"> </span>llama-stack<span class="w"> </span>llama<span class="w"> </span>stack<span class="w"> </span>build<span class="w"> </span>--template<span class="w"> </span>together<span class="w"> </span>--image-type<span class="w"> </span>conda
+</code></pre></div>
+<p>venv에서 사용하는 명령:
+</p><div class="language-shell highlight"><pre><span></span><code>!pip<span class="w"> </span>install<span class="w"> </span>ragas<span class="w"> </span>langchain-together<span class="w"> </span>uv<span class="w"> </span>
+!uv<span class="w"> </span>run<span class="w"> </span>--with<span class="w"> </span>llama-stack<span class="w"> </span>llama<span class="w"> </span>stack<span class="w"> </span>build<span class="w"> </span>--template<span class="w"> </span>together<span class="w"> </span>--image-type<span class="w"> </span>venv
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">run_llama_stack_server_background</span><span class="p">():</span>
+    <span class="n">log_file</span> <span class="o">=</span> <span class="nb">open</span><span class="p">(</span><span class="s2">"llama_stack_server.log"</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">)</span>
+    <span class="n">process</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">Popen</span><span class="p">(</span>
+        <span class="s2">"uv run --with llama-stack llama stack run together --image-type venv"</span><span class="p">,</span>
+        <span class="n">shell</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">stdout</span><span class="o">=</span><span class="n">log_file</span><span class="p">,</span>
+        <span class="n">stderr</span><span class="o">=</span><span class="n">log_file</span><span class="p">,</span>
+        <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Starting LlamaStack server with PID: </span><span class="si">{</span><span class="n">process</span><span class="o">.</span><span class="n">pid</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">process</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">wait_for_server_to_start</span><span class="p">():</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">requests.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="ne">ConnectionError</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+
+    <span class="n">url</span> <span class="o">=</span> <span class="s2">"http://0.0.0.0:8321/v1/health"</span>
+    <span class="n">max_retries</span> <span class="o">=</span> <span class="mi">30</span>
+    <span class="n">retry_interval</span> <span class="o">=</span> <span class="mi">1</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Waiting for server to start"</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">max_retries</span><span class="p">):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">response</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">response</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">200</span><span class="p">:</span>
+                <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Server is ready!"</span><span class="p">)</span>
+                <span class="k">return</span> <span class="kc">True</span>
+        <span class="k">except</span> <span class="ne">ConnectionError</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">"."</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">retry_interval</span><span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Server failed to start after"</span><span class="p">,</span> <span class="n">max_retries</span> <span class="o">*</span> <span class="n">retry_interval</span><span class="p">,</span> <span class="s2">"seconds"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="kc">False</span>
+
+
+<span class="c1"># use this helper if needed to kill the server</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">kill_llama_stack_server</span><span class="p">():</span>
+    <span class="c1"># Kill any existing llama stack server processes</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">system</span><span class="p">(</span>
+        <span class="s2">"ps aux | grep -v grep | grep llama_stack.distribution.server.server | awk '{print $2}' | xargs kill -9"</span>
+    <span class="p">)</span>
+</code></pre></div>
+<h2 id="starting-the-llamastack-server">LlamaStack 서버 시작하기<a class="anchor" href="#starting-the-llamastack-server" aria-label="이 절의 링크">#</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span class="n">server_process</span> <span class="o">=</span> <span class="n">run_llama_stack_server_background</span><span class="p">()</span>
+<span class="k">assert</span> <span class="n">wait_for_server_to_start</span><span class="p">()</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Starting LlamaStack server with PID: 95508
+Waiting for server to start....
+Server is ready!
+</code></pre></div>
+<h2 id="building-a-search-agent">검색 에이전트 만들기<a class="anchor" href="#building-a-search-agent" aria-label="이 절의 링크">#</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">llama_stack_client</span><span class="w"> </span><span class="kn">import</span> <span class="n">LlamaStackClient</span><span class="p">,</span> <span class="n">Agent</span><span class="p">,</span> <span class="n">AgentEventLogger</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">LlamaStackClient</span><span class="p">(</span>
+    <span class="n">base_url</span><span class="o">=</span><span class="s2">"http://0.0.0.0:8321"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">Agent</span><span class="p">(</span>
+    <span class="n">client</span><span class="p">,</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"meta-llama/Llama-3.1-8B-Instruct"</span><span class="p">,</span>
+    <span class="n">instructions</span><span class="o">=</span><span class="s2">"You are a helpful assistant. Use web search tool to answer the questions."</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="s2">"builtin::websearch"</span><span class="p">],</span>
+<span class="p">)</span>
+<span class="n">user_prompts</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"In which major did Demis Hassabis complete his undergraduate degree? Search the web for the answer."</span><span class="p">,</span>
+    <span class="s2">"Ilya Sutskever is one of the key figures in AI. From which institution did he earn his PhD in machine learning? Search the web for the answer."</span><span class="p">,</span>
+    <span class="s2">"Sam Altman, widely known for his role at OpenAI, was born in which American city? Search the web for the answer."</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="n">session_id</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">create_session</span><span class="p">(</span><span class="s2">"test-session"</span><span class="p">)</span>
+
+
+<span class="k">for</span> <span class="n">prompt</span> <span class="ow">in</span> <span class="n">user_prompts</span><span class="p">:</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">create_turn</span><span class="p">(</span>
+        <span class="n">messages</span><span class="o">=</span><span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+                <span class="s2">"content"</span><span class="p">:</span> <span class="n">prompt</span><span class="p">,</span>
+            <span class="p">}</span>
+        <span class="p">],</span>
+        <span class="n">session_id</span><span class="o">=</span><span class="n">session_id</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">for</span> <span class="n">log</span> <span class="ow">in</span> <span class="n">AgentEventLogger</span><span class="p">()</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">response</span><span class="p">):</span>
+        <span class="n">log</span><span class="o">.</span><span class="n">print</span><span class="p">()</span>
+</code></pre></div>
+<p>이제 에이전트의 실행 단계를 더 깊이 살펴보고 에이전트가 얼마나 잘 동작하는지 확인해 보겠습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">session_response</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">agents</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">retrieve</span><span class="p">(</span>
+    <span class="n">session_id</span><span class="o">=</span><span class="n">session_id</span><span class="p">,</span>
+    <span class="n">agent_id</span><span class="o">=</span><span class="n">agent</span><span class="o">.</span><span class="n">agent_id</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<h2 id="evaluate-agent-responses">에이전트 응답 평가하기<a class="anchor" href="#evaluate-agent-responses" aria-label="이 절의 링크">#</a></h2>
+<p>LlamaStack 웹 검색 에이전트가 생성한 응답의 근거성을 측정하려고 합니다. 이를 위해서는 <a href="../../concepts/components/eval_dataset.html">EvaluationDataset</a>과 근거 있는 응답을 평가할 지표가 필요합니다. Ragas는 검색과 생성의 다양한 측면을 측정하는 데 사용할 수 있는, 바로 쓸 수 있는 폭넓은 지표를 제공합니다.</p>
+<p>응답의 근거성을 측정하기 위해 다음을 사용합니다.</p>
+<ol>
+<li><a href="../../concepts/metrics/available_metrics/faithfulness.html">충실성(Faithfulness)</a></li>
+<li><a href="../../concepts/metrics/available_metrics/nvidia_metrics.html#response-groundedness">응답 근거성(Response Groundedness)</a></li>
+</ol>
+<h3 id="constructing-a-ragas-evaluationdataset">Ragas EvaluationDataset 구성하기<a class="anchor" href="#constructing-a-ragas-evaluationdataset" aria-label="이 절의 링크">#</a></h3>
+<p>Ragas로 평가하기 위해 <code>EvaluationDataset</code>을 만듭니다</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+
+
+<span class="c1"># This function extracts the search results for the trace of each query</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">extract_retrieved_contexts</span><span class="p">(</span><span class="n">turn_object</span><span class="p">):</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">turn_object</span><span class="o">.</span><span class="n">steps</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">step</span><span class="o">.</span><span class="n">step_type</span> <span class="o">==</span> <span class="s2">"tool_execution"</span><span class="p">:</span>
+            <span class="n">tool_responses</span> <span class="o">=</span> <span class="n">step</span><span class="o">.</span><span class="n">tool_responses</span>
+            <span class="k">for</span> <span class="n">response</span> <span class="ow">in</span> <span class="n">tool_responses</span><span class="p">:</span>
+                <span class="n">content</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">content</span>
+                <span class="k">if</span> <span class="n">content</span><span class="p">:</span>
+                    <span class="k">try</span><span class="p">:</span>
+                        <span class="n">parsed_result</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
+                        <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">parsed_result</span><span class="p">)</span>
+                    <span class="k">except</span> <span class="n">json</span><span class="o">.</span><span class="n">JSONDecodeError</span><span class="p">:</span>
+                        <span class="nb">print</span><span class="p">(</span><span class="s2">"Warning: Unable to parse tool response content as JSON."</span><span class="p">)</span>
+                        <span class="k">continue</span>
+
+    <span class="n">retrieved_context</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">results</span><span class="p">:</span>
+        <span class="n">top_content_list</span> <span class="o">=</span> <span class="p">[</span><span class="n">item</span><span class="p">[</span><span class="s2">"content"</span><span class="p">]</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">result</span><span class="p">[</span><span class="s2">"top_k"</span><span class="p">]]</span>
+        <span class="n">retrieved_context</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">top_content_list</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">retrieved_context</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ragas.dataset_schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">EvaluationDataset</span>
+
+<span class="n">samples</span> <span class="o">=</span> <span class="p">[]</span>
+
+<span class="n">references</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"Demis Hassabis completed his undergraduate degree in Computer Science."</span><span class="p">,</span>
+    <span class="s2">"Ilya Sutskever earned his PhD from the University of Toronto."</span><span class="p">,</span>
+    <span class="s2">"Sam Altman was born in Chicago, Illinois."</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">turn</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">session_response</span><span class="o">.</span><span class="n">turns</span><span class="p">):</span>
+    <span class="n">samples</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+        <span class="p">{</span>
+            <span class="s2">"user_input"</span><span class="p">:</span> <span class="n">turn</span><span class="o">.</span><span class="n">input_messages</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">content</span><span class="p">,</span>
+            <span class="s2">"response"</span><span class="p">:</span> <span class="n">turn</span><span class="o">.</span><span class="n">output_message</span><span class="o">.</span><span class="n">content</span><span class="p">,</span>
+            <span class="s2">"reference"</span><span class="p">:</span> <span class="n">references</span><span class="p">[</span><span class="n">i</span><span class="p">],</span>
+            <span class="s2">"retrieved_contexts"</span><span class="p">:</span> <span class="n">extract_retrieved_contexts</span><span class="p">(</span><span class="n">turn</span><span class="p">),</span>
+        <span class="p">}</span>
+    <span class="p">)</span>
+
+<span class="n">ragas_eval_dataset</span> <span class="o">=</span> <span class="n">EvaluationDataset</span><span class="o">.</span><span class="n">from_list</span><span class="p">(</span><span class="n">samples</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="n">ragas_eval_dataset</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+</code></pre></div>
+<!-- output -->
+<div><div class="tw"><table border="1"><thead><tr style="text-align: right;"><th></th><th>user_input</th><th>retrieved_contexts</th><th>response</th><th>reference</th></tr></thead><tbody><tr><th>0</th><td>In which major did Demis Hassabis complete his...</td><td>[Demis Hassabis holds a Bachelor's degree in C...</td><td>Demis Hassabis completed his undergraduate deg...</td><td>Demis Hassabis completed his undergraduate deg...</td></tr><tr><th>1</th><td>Ilya Sutskever is one of the key figures in AI...</td><td>[Jump to content Main menu Search Donate Creat...</td><td>Ilya Sutskever earned his PhD in machine learn...</td><td>Ilya Sutskever earned his PhD from the Univers...</td></tr><tr><th>2</th><td>Sam Altman, widely known for his role at OpenA...</td><td>[Sam Altman | Biography, OpenAI, Microsoft, &amp; ...</td><td>Sam Altman was born in Chicago, Illinois, USA.</td><td>Sam Altman was born in Chicago, Illinois.</td></tr></tbody></table></div></div>
+
+<h3 id="setting-the-ragas-metrics">Ragas 지표 설정하기<a class="anchor" href="#setting-the-ragas-metrics" aria-label="이 절의 링크">#</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ragas.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnswerAccuracy</span><span class="p">,</span> <span class="n">Faithfulness</span><span class="p">,</span> <span class="n">ResponseGroundedness</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_together</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatTogether</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.llms</span><span class="w"> </span><span class="kn">import</span> <span class="n">LangchainLLMWrapper</span>
+
+<span class="n">llm</span> <span class="o">=</span> <span class="n">ChatTogether</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">evaluator_llm</span> <span class="o">=</span> <span class="n">LangchainLLMWrapper</span><span class="p">(</span><span class="n">llm</span><span class="p">)</span>
+
+<span class="n">ragas_metrics</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">AnswerAccuracy</span><span class="p">(</span><span class="n">llm</span><span class="o">=</span><span class="n">evaluator_llm</span><span class="p">),</span>
+    <span class="n">Faithfulness</span><span class="p">(</span><span class="n">llm</span><span class="o">=</span><span class="n">evaluator_llm</span><span class="p">),</span>
+    <span class="n">ResponseGroundedness</span><span class="p">(</span><span class="n">llm</span><span class="o">=</span><span class="n">evaluator_llm</span><span class="p">),</span>
+<span class="p">]</span>
+</code></pre></div>
+<h2 id="evaluation">평가<a class="anchor" href="#evaluation" aria-label="이 절의 링크">#</a></h2>
+<p>마지막으로 평가를 실행해 보겠습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ragas</span><span class="w"> </span><span class="kn">import</span> <span class="n">evaluate</span>
+
+<span class="n">results</span> <span class="o">=</span> <span class="n">evaluate</span><span class="p">(</span><span class="n">dataset</span><span class="o">=</span><span class="n">ragas_eval_dataset</span><span class="p">,</span> <span class="n">metrics</span><span class="o">=</span><span class="n">ragas_metrics</span><span class="p">)</span>
+<span class="n">results</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Evaluating: 100%|██████████| 9/9 [00:04&lt;00:00,  2.03it/s]
+</code></pre></div>
+<!-- output -->
+<div><div class="tw"><table border="1"><thead><tr style="text-align: right;"><th></th><th>user_input</th><th>retrieved_contexts</th><th>response</th><th>reference</th><th>nv_accuracy</th><th>faithfulness</th><th>nv_response_groundedness</th></tr></thead><tbody><tr><th>0</th><td>In which major did Demis Hassabis complete his...</td><td>[Demis Hassabis holds a Bachelor's degree in C...</td><td>Demis Hassabis completed his undergraduate deg...</td><td>Demis Hassabis completed his undergraduate deg...</td><td>1.0</td><td>1.0</td><td>1.00</td></tr><tr><th>1</th><td>Ilya Sutskever is one of the key figures in AI...</td><td>[Jump to content Main menu Search Donate Creat...</td><td>Ilya Sutskever earned his PhD in machine learn...</td><td>Ilya Sutskever earned his PhD from the Univers...</td><td>1.0</td><td>0.5</td><td>0.75</td></tr><tr><th>2</th><td>Sam Altman, widely known for his role at OpenA...</td><td>[Sam Altman | Biography, OpenAI, Microsoft, &amp; ...</td><td>Sam Altman was born in Chicago, Illinois, USA.</td><td>Sam Altman was born in Chicago, Illinois.</td><td>1.0</td><td>1.0</td><td>1.00</td></tr></tbody></table></div></div>
+
+<div class="language-python highlight"><pre><span></span><code><span class="n">kill_llama_stack_server</span><span class="p">()</span>
+</code></pre></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.ragas.io/en/stable/howtos/integrations/llama_stack/" rel="noopener">https://docs.ragas.io/en/stable/howtos/integrations/llama_stack/</a><br>라이선스: Apache-2.0 (<a href="../../../ragas/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#setup-and-running-a-llamastack-server">LlamaStack 서버 설정과 실행</a><a class="h2" href="#starting-the-llamastack-server">LlamaStack 서버 시작하기</a><a class="h2" href="#building-a-search-agent">검색 에이전트 만들기</a><a class="h2" href="#evaluate-agent-responses">에이전트 응답 평가하기</a><a class="h3" href="#constructing-a-ragas-evaluationdataset">Ragas EvaluationDataset 구성하기</a><a class="h3" href="#setting-the-ragas-metrics">Ragas 지표 설정하기</a><a class="h2" href="#evaluation">평가</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

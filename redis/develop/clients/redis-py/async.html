@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>redis-py를 사용한 비동기 작업 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/code.css"></head>
+<body data-up="../../../../" data-key="redis/develop/clients/redis-py/async.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/clients/redis-py/async/" rel="noopener">영어 원문</a><a href="../../../../markdown/redis/develop/clients/redis-py/async.md">Markdown</a></div>
+<article><div><h1 id="asynchronous-operations-with-redis-py">redis-py를 사용한 비동기 작업</h1>
+<p>asyncio와 함께 redis-py를 사용하여 논블로킹 방식으로 Redis에 접근하기</p>
+<p><code>redis-py</code>는 <a href="https://redis.readthedocs.io/en/stable/examples/asyncio_examples.html"><code>redis.asyncio</code></a> 네임스페이스에서 asyncio 호환 API를 제공합니다. 이 API는 동기 클라이언트 API를 그대로 반영하므로 대부분의 코드 패턴을 바로 옮길 수 있습니다. 명령을 호출하는 대신 <code>await</code>하면 됩니다.</p>
+<p>I/O 바운드 워크로드, 비동기 웹 프레임워크(<a href="https://redis.io/docs/latest/integrate/fastapi/">FastAPI</a>, <a href="https://www.starlette.dev/">Starlette</a>, <a href="https://docs.aiohttp.org/en/stable/">aiohttp</a>, <a href="https://sanic.dev/en/">Sanic</a> 등)와의 통합, 또는 단일 프로세스에서 많은 Redis 작업을 동시에 실행해야 하는 경우에는 비동기 클라이언트를 사용하세요. 간단한 스크립트, CPU 바운드 작업, 기존 이벤트 루프가 없는 코드베이스에는 일반적으로 동기 클라이언트가 더 나은 선택입니다.</p>
+<p>이 섹션의 다른 페이지에 있는 예제는 동기 클라이언트를 사용하지만, 아래의 <a href="#translating-sync-examples">동기 예제 변환하기</a>에 있는 규칙을 따르면 모든 예제를 비동기로 변환할 수 있습니다.</p>
+<h2 id="basic-connection">기본 연결<a class="anchor" href="#basic-connection" aria-label="이 절의 링크">#</a></h2>
+<p><code>redis.asyncio</code>에서 비동기 클라이언트를 가져오고 각 명령을 <code>await</code>하세요.
+생성은 동기로 이루어지며 연결을 열지 않습니다. 풀은 명령을 처음 실행할 때 지연 방식으로 연결을 설정합니다. 작업이 끝나면 <code>aclose()</code>를 호출하여 기반 소켓을 해제하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">redis.asyncio</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">redis</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">basic_example</span><span class="p">():</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">redis</span><span class="o">.</span><span class="n">Redis</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s1">'localhost'</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">6379</span><span class="p">,</span> <span class="n">decode_responses</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">await</span> <span class="n">r</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s1">'foo'</span><span class="p">,</span> <span class="s1">'bar'</span><span class="p">)</span>
+    <span class="n">value</span> <span class="o">=</span> <span class="k">await</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'foo'</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="c1"># bar</span>
+    <span class="k">await</span> <span class="n">r</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">basic_example</span><span class="p">())</span>
+</code></pre></div>
+<p>기초: 비동기 클라이언트로 Redis에 연결하고 기본 SET/GET 실행하기</p>
+<p>권장 패턴은 클라이언트를 비동기 컨텍스트 관리자로 사용하는 것입니다. 이렇게 하면 예외가 발생하더라도 <code>aclose()</code>가 실행됩니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">context_example</span><span class="p">():</span>
+    <span class="k">async</span> <span class="k">with</span> <span class="n">redis</span><span class="o">.</span><span class="n">Redis</span><span class="p">(</span>
+        <span class="n">host</span><span class="o">=</span><span class="s1">'localhost'</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">6379</span><span class="p">,</span> <span class="n">decode_responses</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span> <span class="k">as</span> <span class="n">r</span><span class="p">:</span>
+        <span class="k">await</span> <span class="n">r</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s1">'foo'</span><span class="p">,</span> <span class="s1">'bar'</span><span class="p">)</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="k">await</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'foo'</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+        <span class="c1"># bar</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">context_example</span><span class="p">())</span>
+</code></pre></div>
+<p>기초: 자동 정리를 위해 비동기 클라이언트를 컨텍스트 관리자로 사용하기</p>
+<h2 id="connection-pools">연결 풀<a class="anchor" href="#connection-pools" aria-label="이 절의 링크">#</a></h2>
+<p>프로덕션 환경에서는 연결을 개별적으로 열고 닫는 대신 연결 풀로 연결을 관리해야 합니다.
+작동 방식에 대한 자세한 내용은 <a href="https://redis.io/docs/latest/develop/clients/pools-and-muxing/">연결 풀과 멀티플렉싱</a>을 참고하세요.</p>
+<p><code>Redis</code> 클라이언트 인스턴스는 이미 내부적으로 자체 연결 풀을 만들어 관리합니다. 따라서 오래 실행되는 비동기 애플리케이션에서 권장하는 패턴은 시작할 때 클라이언트를 하나 만들고, 요청과 태스크 간에 공유하고, 종료할 때 닫는 것입니다. 요청마다 새 <code>Redis()</code>를 만들지 마세요. 그러면 풀링의 의미가 없어지고 호출할 때마다 연결 비용을 치르게 됩니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">shared_client_example</span><span class="p">():</span>
+    <span class="c1"># Create one client at startup. It owns its own internal pool,</span>
+    <span class="c1"># which is sized by max_connections.</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">redis</span><span class="o">.</span><span class="n">Redis</span><span class="p">(</span>
+        <span class="n">host</span><span class="o">=</span><span class="s1">'localhost'</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">6379</span><span class="p">,</span> <span class="n">decode_responses</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">max_connections</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="c1"># Share `r` across every request and task for the app's lifetime.</span>
+        <span class="k">await</span> <span class="n">r</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s1">'foo'</span><span class="p">,</span> <span class="s1">'bar'</span><span class="p">)</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="k">await</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'foo'</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+        <span class="c1"># bar</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="c1"># Close the client at shutdown to release pooled connections.</span>
+        <span class="k">await</span> <span class="n">r</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">shared_client_example</span><span class="p">())</span>
+</code></pre></div>
+<p>기초: 단일 비동기 클라이언트를 만들어 앱 전체에서 공유하기</p>
+<p><code>max_connections</code>를 프로세스에서 예상되는 최대 동시 Redis 작업 수에 맞게 조정하세요. 풀이 고갈되었을 때 오류를 발생시키는 대신 블로킹하려면 <code>BlockingConnectionPool</code>로 클라이언트를 생성하세요.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>여러 <code>Redis(connection_pool=...)</code> 인스턴스 간에 단일 <code>ConnectionPool</code>을 공유하지 마세요. 이러한 클라이언트 중 하나를 닫으면 공유 풀도 닫히므로, 이를 사용하는 다른 모든 클라이언트의 연결이 조용히 무효화됩니다. 대신 <code>Redis</code> 클라이언트 객체를 공유하세요.</p>
+</div>
+<h2 id="awaiting-commands">명령 await하기<a class="anchor" href="#awaiting-commands" aria-label="이 절의 링크">#</a></h2>
+<p>비동기 클라이언트의 모든 명령 메서드는 코루틴을 반환하므로 각 호출을 <code>await</code>해야 합니다. <code>await</code>를 잊으면 결과 대신 코루틴 객체가 반환되며, 이는 가장 흔히 저지르는 비동기 실수이므로 주의하세요.</p>
+<p>각 명령은 코루틴이므로 <code>asyncio.gather()</code>를 사용하여 여러 명령을 동시에 실행할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">gather_example</span><span class="p">():</span>
+    <span class="k">async</span> <span class="k">with</span> <span class="n">redis</span><span class="o">.</span><span class="n">Redis</span><span class="p">(</span>
+        <span class="n">host</span><span class="o">=</span><span class="s1">'localhost'</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">6379</span><span class="p">,</span> <span class="n">decode_responses</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span> <span class="k">as</span> <span class="n">r</span><span class="p">:</span>
+        <span class="k">await</span> <span class="n">r</span><span class="o">.</span><span class="n">mset</span><span class="p">({</span><span class="s1">'a'</span><span class="p">:</span> <span class="s1">'1'</span><span class="p">,</span> <span class="s1">'b'</span><span class="p">:</span> <span class="s1">'2'</span><span class="p">,</span> <span class="s1">'c'</span><span class="p">:</span> <span class="s1">'3'</span><span class="p">})</span>
+        <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">gather</span><span class="p">(</span>
+            <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'a'</span><span class="p">),</span>
+            <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'b'</span><span class="p">),</span>
+            <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'c'</span><span class="p">),</span>
+        <span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span><span class="p">)</span>
+        <span class="c1"># 1 2 3</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">gather_example</span><span class="p">())</span>
+</code></pre></div>
+<p>asyncio.gather로 여러 Redis 명령을 동시에 실행하기</p>
+<p>진행 중인 각 명령은 실행되는 동안 풀의 연결을 하나씩 사용하므로, <code>max_connections</code>의 크기를 최대 동시성에 맞게 설정하세요. (대신 <code>single_connection_client=True</code>로 클라이언트를 인스턴스화하면 모든 명령이 단일 연결을 통해 순차적으로 처리됩니다.)</p>
+<h2 id="pipelines-and-transactions">파이프라인과 트랜잭션<a class="anchor" href="#pipelines-and-transactions" aria-label="이 절의 링크">#</a></h2>
+<p>파이프라인과 트랜잭션은 동기 클라이언트에서와 같은 방식으로 작동합니다(개념적 배경은 <a href="transpipe.html">파이프라인과 트랜잭션</a> 참고). 유일한 차이점은 <code>async with</code> 블록 안에서 파이프라인을 만들고 <code>await pipe.execute()</code>를 사용한다는 것입니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">pipeline_example</span><span class="p">():</span>
+    <span class="k">async</span> <span class="k">with</span> <span class="n">redis</span><span class="o">.</span><span class="n">Redis</span><span class="p">(</span>
+        <span class="n">host</span><span class="o">=</span><span class="s1">'localhost'</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">6379</span><span class="p">,</span> <span class="n">decode_responses</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span> <span class="k">as</span> <span class="n">r</span><span class="p">:</span>
+        <span class="k">async</span> <span class="k">with</span> <span class="n">r</span><span class="o">.</span><span class="n">pipeline</span><span class="p">(</span><span class="n">transaction</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">pipe</span><span class="p">:</span>
+            <span class="n">pipe</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s1">'a'</span><span class="p">,</span> <span class="s1">'1'</span><span class="p">)</span>
+            <span class="n">pipe</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s1">'b'</span><span class="p">,</span> <span class="s1">'2'</span><span class="p">)</span>
+            <span class="n">pipe</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'a'</span><span class="p">)</span>
+            <span class="n">pipe</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'b'</span><span class="p">)</span>
+            <span class="n">results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">pipe</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">results</span><span class="p">)</span>
+            <span class="c1"># [True, True, '1', '2']</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">pipeline_example</span><span class="p">())</span>
+</code></pre></div>
+<p>기초: 비동기 파이프라인에서 명령 실행하기</p>
+<p>낙관적 잠금을 위한 <code>WATCH</code>/<code>MULTI</code>/<code>EXEC</code>에도 비동기 형식이 있습니다.
+<code>watch()</code>와 <code>execute()</code>는 코루틴이지만, <code>multi()</code>는 내부 파이프라인 상태만 전환하므로 동기 방식으로 유지됩니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">redis.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">WatchError</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">watch_example</span><span class="p">():</span>
+    <span class="k">async</span> <span class="k">with</span> <span class="n">redis</span><span class="o">.</span><span class="n">Redis</span><span class="p">(</span>
+        <span class="n">host</span><span class="o">=</span><span class="s1">'localhost'</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">6379</span><span class="p">,</span> <span class="n">decode_responses</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span> <span class="k">as</span> <span class="n">r</span><span class="p">:</span>
+        <span class="k">await</span> <span class="n">r</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s1">'counter'</span><span class="p">,</span> <span class="s1">'0'</span><span class="p">)</span>
+        <span class="k">async</span> <span class="k">with</span> <span class="n">r</span><span class="o">.</span><span class="n">pipeline</span><span class="p">(</span><span class="n">transaction</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">pipe</span><span class="p">:</span>
+            <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="k">await</span> <span class="n">pipe</span><span class="o">.</span><span class="n">watch</span><span class="p">(</span><span class="s1">'counter'</span><span class="p">)</span>
+                    <span class="n">current</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="k">await</span> <span class="n">pipe</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'counter'</span><span class="p">))</span>
+                    <span class="n">pipe</span><span class="o">.</span><span class="n">multi</span><span class="p">()</span>
+                    <span class="n">pipe</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s1">'counter'</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">current</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
+                    <span class="k">await</span> <span class="n">pipe</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
+                    <span class="k">break</span>
+                <span class="k">except</span> <span class="n">WatchError</span><span class="p">:</span>
+                    <span class="k">continue</span>
+        <span class="nb">print</span><span class="p">(</span><span class="k">await</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'counter'</span><span class="p">))</span>
+        <span class="c1"># 1</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">watch_example</span><span class="p">())</span>
+</code></pre></div>
+<p>비동기 파이프라인과 WATCH를 사용한 낙관적 잠금</p>
+<h2 id="pubsub">Pub/Sub<a class="anchor" href="#pubsub" aria-label="이 절의 링크">#</a></h2>
+<p>비동기 pub/sub 객체는 동기 버전과 같은 형태를 따릅니다. <code>await pubsub.subscribe(...)</code>를 호출하여 채널을 등록한 다음 <code>async for message in pubsub.listen():</code>으로 메시지를 반복 처리하세요. 연결을 해제하려면 <code>PubSub</code> 객체를 비동기 컨텍스트 관리자로 사용하거나(<code>async with r.pubsub() as pubsub:</code>) <code>await pubsub.aclose()</code>를 명시적으로 호출하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">pubsub_example</span><span class="p">():</span>
+    <span class="k">async</span> <span class="k">with</span> <span class="n">redis</span><span class="o">.</span><span class="n">Redis</span><span class="p">(</span>
+        <span class="n">host</span><span class="o">=</span><span class="s1">'localhost'</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">6379</span><span class="p">,</span> <span class="n">decode_responses</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span> <span class="k">as</span> <span class="n">r</span><span class="p">:</span>
+        <span class="k">async</span> <span class="k">with</span> <span class="n">r</span><span class="o">.</span><span class="n">pubsub</span><span class="p">()</span> <span class="k">as</span> <span class="n">pubsub</span><span class="p">:</span>
+            <span class="k">await</span> <span class="n">pubsub</span><span class="o">.</span><span class="n">subscribe</span><span class="p">(</span><span class="s1">'channel-1'</span><span class="p">)</span>
+
+            <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">reader</span><span class="p">():</span>
+                <span class="k">async</span> <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">pubsub</span><span class="o">.</span><span class="n">listen</span><span class="p">():</span>
+                    <span class="k">if</span> <span class="n">message</span><span class="p">[</span><span class="s1">'type'</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'message'</span><span class="p">:</span>
+                        <span class="nb">print</span><span class="p">(</span><span class="n">message</span><span class="p">[</span><span class="s1">'data'</span><span class="p">])</span>
+                        <span class="c1"># hello</span>
+                        <span class="k">break</span>
+
+            <span class="n">reader_task</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">create_task</span><span class="p">(</span><span class="n">reader</span><span class="p">())</span>
+            <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.1</span><span class="p">)</span>
+            <span class="k">await</span> <span class="n">r</span><span class="o">.</span><span class="n">publish</span><span class="p">(</span><span class="s1">'channel-1'</span><span class="p">,</span> <span class="s1">'hello'</span><span class="p">)</span>
+            <span class="k">await</span> <span class="n">reader_task</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">pubsub_example</span><span class="p">())</span>
+</code></pre></div>
+<p>비동기 pub/sub API로 구독하고 메시지 받기</p>
+<p>단일 <code>PubSub</code> 객체를 태스크 간에 공유하는 것은 안전하지 않습니다. 메시지를 소비하는 각 태스크에 자체 구독을 할당하세요.</p>
+<h2 id="cluster-connections">클러스터 연결<a class="anchor" href="#cluster-connections" aria-label="이 절의 링크">#</a></h2>
+<p>Redis 클러스터에 비동기로 연결하려면 <code>redis.asyncio.cluster</code>에서 <code>RedisCluster</code>를 가져오세요. API는 동기 클러스터 클라이언트(<a href="connect.html#connect-to-a-redis-cluster">Redis 클러스터에 연결하기</a> 참고)와 일치하며, 각 명령 앞에 <code>await</code>를 붙이면 됩니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">redis.asyncio.cluster</span><span class="w"> </span><span class="kn">import</span> <span class="n">RedisCluster</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">cluster_example</span><span class="p">():</span>
+    <span class="n">rc</span> <span class="o">=</span> <span class="n">RedisCluster</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s1">'localhost'</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">16379</span><span class="p">,</span> <span class="n">decode_responses</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">await</span> <span class="n">rc</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s1">'foo'</span><span class="p">,</span> <span class="s1">'bar'</span><span class="p">)</span>
+    <span class="n">value</span> <span class="o">=</span> <span class="k">await</span> <span class="n">rc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'foo'</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="c1"># bar</span>
+    <span class="k">await</span> <span class="n">rc</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">cluster_example</span><span class="p">())</span>
+</code></pre></div>
+<p>기초: 비동기 클라이언트로 Redis 클러스터에 연결하기</p>
+<h2 id="cleanup-and-lifecycle">정리와 수명 주기<a class="anchor" href="#cleanup-and-lifecycle" aria-label="이 절의 링크">#</a></h2>
+<p>작업이 끝나면 항상 클라이언트와 풀을 닫으세요.</p>
+<ul>
+<li>클라이언트의 수명이 단일 범위에 들어맞으면 항상 <code>async with Redis(...) as r:</code>을 사용하세요.</li>
+<li>수명이 더 긴 클라이언트의 경우 <code>await r.aclose()</code>를 명시적으로 호출하세요. (이전의 <code>close()</code> 메서드는 사용 중단되었습니다.)</li>
+<li>시작/종료 훅이 있는 프레임워크(예: <a href="https://redis.io/docs/latest/integrate/fastapi/">FastAPI</a>의 <code>lifespan</code>)의 경우, 프로세스를 다시 시작할 때 연결이 누수되지 않도록 시작할 때 클라이언트나 풀을 만들고 종료할 때 닫으세요.</li>
+</ul>
+<h2 id="cancellation-and-timeouts">취소와 타임아웃<a class="anchor" href="#cancellation-and-timeouts" aria-label="이 절의 링크">#</a></h2>
+<p>진행 중인 명령은 <code>asyncio.wait_for()</code>(또는 Python 3.11 이상에서는 <code>asyncio.timeout()</code>)로 감싸서 취소할 수 있습니다. 명령이 실행 도중에 취소되면, <code>redis-py</code>는 이후 읽기에서 응답과 요청이 어긋나는 것을 피하기 위해 기반 연결을 끊습니다. 다음 명령은 풀에서 새 연결을 투명하게 가져옵니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">timeout_example</span><span class="p">():</span>
+    <span class="k">async</span> <span class="k">with</span> <span class="n">redis</span><span class="o">.</span><span class="n">Redis</span><span class="p">(</span>
+        <span class="n">host</span><span class="o">=</span><span class="s1">'localhost'</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">6379</span><span class="p">,</span> <span class="n">decode_responses</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span> <span class="k">as</span> <span class="n">r</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="c1"># BLPOP blocks waiting for a value, so the timeout reliably fires.</span>
+            <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">wait_for</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">blpop</span><span class="p">(</span><span class="s1">'empty-queue'</span><span class="p">),</span> <span class="n">timeout</span><span class="o">=</span><span class="mf">0.1</span><span class="p">)</span>
+        <span class="k">except</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">TimeoutError</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s1">'command canceled'</span><span class="p">)</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">timeout_example</span><span class="p">())</span>
+</code></pre></div>
+<p>Redis 명령에 asyncio 타임아웃 적용하기</p>
+<p><code>Redis</code> 클라이언트 인스턴스는 태스크 간에 안전하게 공유할 수 있지만(풀이 동시성을 처리합니다), 파이프라인과 pub/sub 구독처럼 여기서 파생된 상태 저장 객체는 그렇지 않습니다. 각 태스크에 자체 파이프라인이나 <code>PubSub</code>을 할당하세요.</p>
+<h2 id="translating-sync-examples">동기 예제 변환하기<a class="anchor" href="#translating-sync-examples" aria-label="이 절의 링크">#</a></h2>
+<p>이 가이드의 다른 곳에 있는 동기 예제를 비동기 클라이언트에 맞게 조정하려면 다음 규칙을 적용하세요.</p>
+<ul>
+<li><code>import redis</code>를 <code>import redis.asyncio as redis</code>로 바꾸세요.</li>
+<li>예제를 <code>async def</code> 함수로 감싸고 <code>asyncio.run(...)</code>으로 호출하세요.</li>
+<li>모든 명령 호출 앞에 <code>await</code>를 추가하세요. (예외: <code>pipe.set(...)</code>과 같이 버퍼링되는 파이프라인 명령은 await하지 않습니다. <code>pipe.watch(...)</code>, <code>pipe.multi()</code> 전에 실행하는 읽기, <code>pipe.execute()</code>만 await합니다.)</li>
+<li><code>with r.pipeline(...) as pipe:</code>를 <code>async with r.pipeline(...) as pipe:</code>로 바꾸고 <code>await pipe.execute()</code>를 사용하세요.</li>
+<li><code>r.close()</code>를 <code>await r.aclose()</code>로 바꾸거나 <code>async with redis.Redis(...) as r:</code>을 컨텍스트 관리자로 사용하세요.</li>
+</ul>
+<h2 id="more-information">추가 정보<a class="anchor" href="#more-information" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>Read the Docs의 <a href="https://redis.readthedocs.io/en/stable/examples/asyncio_examples.html"><code>redis-py</code> asyncio 예제</a>에서 더 많은 패턴을 다룹니다.</li>
+<li>동기 클라이언트와 비동기 클라이언트 모두에 적용되는 복원력 패턴은 <a href="error-handling.html">오류 처리</a>와 <a href="failover.html">클라이언트 측 지리적 장애 조치</a>를 참고하세요.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/clients/redis-py/async/" rel="noopener">https://redis.io/docs/latest/develop/clients/redis-py/async/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#basic-connection">기본 연결</a><a class="h2" href="#connection-pools">연결 풀</a><a class="h2" href="#awaiting-commands">명령 await하기</a><a class="h2" href="#pipelines-and-transactions">파이프라인과 트랜잭션</a><a class="h2" href="#pubsub">Pub/Sub</a><a class="h2" href="#cluster-connections">클러스터 연결</a><a class="h2" href="#cleanup-and-lifecycle">정리와 수명 주기</a><a class="h2" href="#cancellation-and-timeouts">취소와 타임아웃</a><a class="h2" href="#translating-sync-examples">동기 예제 변환하기</a><a class="h2" href="#more-information">추가 정보</a></nav></div>
+<script src="../../../../assets/app.js"></script><script src="../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>47.10. 논리적 디코딩을 위한 대용량 트랜잭션 스트리밍 | PostgreSQL 19.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="postgresql/logicaldecoding-streaming.html" data-col="postgresql">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>PostgreSQL 19.0</span><span class="st ok">완료</span><a href="https://www.postgresql.org/docs/19/logicaldecoding-streaming.html" rel="noopener">영어 원문</a><a href="../markdown/postgresql/logicaldecoding-streaming.md">Markdown</a></div>
+<article><div><h1 id="LOGICALDECODING-STREAMING">47.10. 논리적 디코딩을 위한 대용량 트랜잭션 스트리밍</h1>
+<p>기본 출력 플러그인 콜백(예: <code>begin_cb</code>, <code>change_cb</code>, <code>commit_cb</code>, <code>message_cb</code>)은 트랜잭션이 실제로 커밋될 때만 호출됩니다. 변경은 여전히 트랜잭션 로그에서 디코딩되지만, 커밋할 때만 출력 플러그인에 전달됩니다(트랜잭션이 중단되면 버려집니다).</p>
+<p>이는 디코딩이 점진적으로 이루어지고 메모리 사용량을 통제하기 위해 디스크로 흘려보낼 수 있더라도, 트랜잭션이 마침내 커밋될 때(더 정확히는 커밋이 트랜잭션 로그에서 디코딩될 때) 디코딩된 모든 변경을 전송해야 한다는 의미입니다. 트랜잭션의 크기와 네트워크 대역폭에 따라 전송 시간이 적용 지연을 크게 늘릴 수 있습니다.</p>
+<p>큰 트랜잭션으로 인한 적용 지연을 줄이기 위해, 출력 플러그인은 진행 중인 트랜잭션의 점진적 스트리밍을 지원하는 추가 콜백을 제공할 수 있습니다. 여러 필수 스트리밍 콜백(<code>stream_start_cb</code>, <code>stream_stop_cb</code>, <code>stream_abort_cb</code>, <code>stream_commit_cb</code>, <code>stream_change_cb</code>)과 두 가지 선택적 콜백(<code>stream_message_cb</code>와 <code>stream_truncate_cb</code>)이 있습니다. 또한 2단계 명령의 스트리밍을 지원하려면 추가 콜백을 제공해야 합니다. (자세한 내용은 <a href="logicaldecoding-two-phase-commits.html">47.11절</a>을 참고하세요.)</p>
+<p>진행 중인 트랜잭션을 스트리밍할 때, 변경(과 메시지)은 <code>stream_start_cb</code>와 <code>stream_stop_cb</code> 콜백으로 구분되는 블록 단위로 스트리밍됩니다. 디코딩된 모든 변경이 전송되면 <code>stream_commit_cb</code> 콜백을 사용하여 트랜잭션을 커밋할 수 있습니다(또는 <code>stream_abort_cb</code> 콜백을 사용하여 중단할 수도 있습니다). 2단계 커밋이 지원되면, <code>stream_prepare_cb</code> 콜백을 사용하여 트랜잭션을 준비하고, <code>commit_prepared_cb</code> 콜백을 사용하여 <code>COMMIT PREPARED</code>를 수행하거나, <code>rollback_prepared_cb</code>를 사용하여 중단할 수 있습니다.</p>
+<p>한 트랜잭션에 대한 스트리밍 콜백 호출 순서의 한 가지 예는 다음과 같을 수 있습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>stream_start_cb(...);   &lt;-- start of first block of changes
+  stream_change_cb(...);
+  stream_change_cb(...);
+  stream_message_cb(...);
+  stream_change_cb(...);
+  ...
+  stream_change_cb(...);
+stream_stop_cb(...);    &lt;-- end of first block of changes
+
+stream_start_cb(...);   &lt;-- start of second block of changes
+  stream_change_cb(...);
+  stream_change_cb(...);
+  stream_change_cb(...);
+  ...
+  stream_message_cb(...);
+  stream_change_cb(...);
+stream_stop_cb(...);    &lt;-- end of second block of changes
+
+
+[a. when using normal commit]
+stream_commit_cb(...);    &lt;-- commit of the streamed transaction
+
+[b. when using two-phase commit]
+stream_prepare_cb(...);   &lt;-- prepare the streamed transaction
+commit_prepared_cb(...);  &lt;-- commit of the prepared transaction
+</code></pre></div>
+<p>물론 실제 콜백 호출 순서는 더 복잡할 수 있습니다. 스트리밍되는 여러 트랜잭션의 블록이 있을 수 있고, 일부 트랜잭션은 중단될 수 있습니다.</p>
+<p>디스크로 흘려보내는 동작과 비슷하게, 스트리밍은 (진행 중인 모든 트랜잭션에 대해) WAL에서 디코딩된 변경의 총량이 <code>logical_decoding_work_mem</code> 설정으로 정의한 한도를 초과할 때 시작됩니다. 그 시점에 (디코딩된 변경에 현재 사용되는 메모리 양을 기준으로) 가장 큰 최상위 트랜잭션이 선택되어 스트리밍됩니다. 하지만 스트리밍이 활성화되어 있더라도 디스크로 흘려보내야 하는 경우가 있습니다. 메모리 임계값을 초과했지만 아직 완전한 튜플을 디코딩하지 못한 경우, 예를 들어 TOAST 테이블 삽입만 디코딩하고 주 테이블 삽입은 디코딩하지 못한 경우가 있기 때문입니다.</p>
+<p>큰 트랜잭션을 스트리밍할 때도 변경은 여전히 커밋 순서대로 적용되므로, 비스트리밍 모드와 같은 보장이 유지됩니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://www.postgresql.org/docs/19/logicaldecoding-streaming.html" rel="noopener">https://www.postgresql.org/docs/19/logicaldecoding-streaming.html</a><br>라이선스: PostgreSQL License (<a href="../postgresql/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><div class="toc"></div></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

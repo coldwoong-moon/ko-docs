@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ATIF 궤적 가져오기 | Arize Phoenix 23.3.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/code.css"></head>
+<body data-up="../../../../" data-key="phoenix/tracing/how-to-tracing/importing-and-exporting-traces/importing-atif-trajectories.html" data-col="phoenix">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Arize Phoenix 23.3.0</span><span class="st ok">완료</span><a href="https://arize.com/docs/phoenix/tracing/how-to-tracing/importing-and-exporting-traces/importing-atif-trajectories" rel="noopener">영어 원문</a><a href="../../../../markdown/phoenix/tracing/how-to-tracing/importing-and-exporting-traces/importing-atif-trajectories.md">Markdown</a></div>
+<article><div><h1 id="import-atif-trajectories">ATIF 궤적 가져오기</h1>
+<p>저장된 ATIF 에이전트 궤적을 Phoenix 트레이스로 변환합니다.</p>
+<p><a href="https://www.harborframework.com/docs/agents/trajectory-format">ATIF(Agent Trajectory Interchange Format)</a>는 에이전트 실행 트레이스를 기록하기 위한 개방형 스키마입니다. <strong>Claude Code</strong>, <strong>OpenHands</strong>, <strong>Gemini CLI</strong>, <strong>Codex</strong> 같은 에이전트 프레임워크는 코딩 에이전트 평가용 벤치마크 하네스인 <a href="https://www.harborframework.com/docs">Harbor</a>를 통해 ATIF를 내보냅니다.</p>
+<p><code>phoenix-client</code> 패키지에는 ATIF v1.0부터 v1.7까지의 궤적 JSON을 OpenTelemetry 호환 스팬 트리로 변환해 Phoenix에 업로드하는 유틸리티가 포함되어 있으므로, Phoenix의 추적 UI로 에이전트 실행을 시각화하고 평가할 수 있습니다. 이 유틸리티는 트레이스만 업로드합니다. Harbor 플러그인은 실험 실행도 기록하고 트레이스에 연결합니다.</p>
+<h3 id="quick-start">빠른 시작<a class="anchor" href="#quick-start" aria-label="이 절의 링크">#</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">phoenix.client</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">phoenix.client.helpers.atif</span><span class="w"> </span><span class="kn">import</span> <span class="n">upload_atif_trajectories_as_spans</span>
+
+<span class="c1"># Load one or more ATIF trajectory dicts</span>
+<span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s2">"trajectory.json"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+    <span class="n">trajectory</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">()</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">upload_atif_trajectories_as_spans</span><span class="p">(</span>
+    <span class="n">client</span><span class="p">,</span> <span class="p">[</span><span class="n">trajectory</span><span class="p">],</span> <span class="n">project_name</span><span class="o">=</span><span class="s2">"my-agent-eval"</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>  <span class="c1"># Counts of spans received and queued</span>
+</code></pre></div>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>Phoenix가 다른 곳에서 실행 중이면 클라이언트를 만들기 전에 <code>PHOENIX_COLLECTOR_ENDPOINT</code>를 설정하세요(인증이 활성화되어 있으면 <code>PHOENIX_API_KEY</code>도 설정). <a href="importing-existing-traces.html#connect-to-phoenix">Phoenix에 연결하기</a>를 참고하세요.</p>
+</div>
+<h3 id="trace-hierarchy">트레이스 계층 구조<a class="anchor" href="#trace-hierarchy" aria-label="이 절의 링크">#</a></h3>
+<p>각 궤적에는 AGENT 루트가 생깁니다. 새로운 에이전트 단계마다 <code>iteration N</code> CHAIN 스팬이 생기고, 그 LLM 스팬과 TOOL 스팬이 하위 스팬이 됩니다.</p>
+<div class="language-text highlight"><pre><span></span><code>assistant                  AGENT
+  iteration 1              CHAIN
+    gpt-4                  LLM
+    search                 TOOL
+  iteration 2              CHAIN
+    gpt-4                  LLM
+</code></pre></div>
+<p>스팬은 ATIF의 에이전트, 모델, 도구 이름을 사용합니다. 컨텍스트 관리 단계는 <code>compaction N</code>을, 그 밖의 운영 시스템 단계는 <code>system event N</code>을 사용합니다. 원래 단계 ID는 <code>metadata.atif.step_id</code>에 남습니다.</p>
+<p>멀티턴 궤적은 루트와 iteration 사이에 <code>turn N</code> AGENT 스팬을 추가합니다. 사용자 메시지는 에이전트 활동이 있은 뒤에만 새 턴을 시작합니다. 사용자 프롬프트, 시스템 프롬프트, <code>is_copied_context: true</code>로 표시된 단계는 실행 스팬을 만들지 않고 컨텍스트에 기여합니다.</p>
+<p><code>llm_call_count: 0</code>인 에이전트 단계는 LLM 스팬을 만들지 않습니다. 그래도 iteration CHAIN과 선언된 모든 TOOL 스팬은 생깁니다.</p>
+<h3 id="batch-uploads-and-subagent-linking">일괄 업로드와 하위 에이전트 연결<a class="anchor" href="#batch-uploads-and-subagent-linking" aria-label="이 절의 링크">#</a></h3>
+<p>에이전트가 하위 에이전트에 작업을 위임하면 ATIF 궤적은 <code>subagent_trajectory_ref</code>로 서로를 참조합니다. 외부의 상위 문서와 하위 문서를 직접 불러와 상위 문서가 하위 문서보다 앞에 오도록 함께 업로드하세요. 변환기는 하위 궤적의 스팬을 상위 궤적의 일치하는 도구 스팬 아래에 자동으로 중첩합니다. 이 도우미는 참조된 파일을 읽거나 URL을 가져오지 않습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s2">"parent_trajectory.json"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+    <span class="n">parent</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+<span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s2">"child_trajectory.json"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+    <span class="n">child</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+
+<span class="c1"># Upload together so cross-references resolve</span>
+<span class="n">upload_atif_trajectories_as_spans</span><span class="p">(</span>
+    <span class="n">client</span><span class="p">,</span> <span class="p">[</span><span class="n">parent</span><span class="p">,</span> <span class="n">child</span><span class="p">],</span> <span class="n">project_name</span><span class="o">=</span><span class="s2">"my-agent-eval"</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>참조의 관찰(observation)이 일치하는 <code>source_call_id</code>를 지정하면 결과 트레이스는 다음과 같습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>orchestrator               AGENT
+  iteration 1              CHAIN
+    gpt-4                  LLM
+    delegate_task          TOOL
+      researcher           AGENT
+        iteration 1        CHAIN
+          gpt-4            LLM
+</code></pre></div>
+<p>일치하는 도구 호출이 없으면 하위 궤적은 참조하는 단계의 CHAIN에 연결되고, 그 단계에 스팬이 없으면 상위 루트에 연결됩니다. ATIF v1.7에 내장된 <code>subagent_trajectories</code>는 자동으로 포함되며 <code>trajectory_id</code>로 확인됩니다.</p>
+<p>변환기는 업로드 전에 중복된 스팬 ID, 확인되지 않은 상위 스팬, 트레이스를 넘나드는 상위 링크, 순환을 거부합니다.</p>
+<h3 id="continuation-merging">연속 궤적 병합<a class="anchor" href="#continuation-merging" aria-label="이 절의 링크">#</a></h3>
+<p>에이전트의 컨텍스트 윈도가 가득 차면 Harbor는 세션을 여러 궤적 파일로 나눕니다. 연속 파일의 <code>session_id</code>는 <code>-cont-N</code>으로 끝납니다. 모든 궤적 파일이 같은 배치에 포함되면 변환기가 연속 파일을 자동으로 감지해 병합하므로, 전체 에이전트 세션이 Phoenix에서 하나의 트레이스로 보입니다. Harbor 플러그인은 로컬의 <code>continued_trajectory_ref</code> 파일을 찾아 자동으로 병합합니다.</p>
+<p>연속 루트는 <code>&lt;agent&gt; (continuation N)</code>이라는 이름을 사용하고 <code>metadata.is_continuation = True</code>를 가집니다. 복사된 기록은 LLM 입력에 기여하지만 중복된 실행 스팬을 만들지 않습니다.</p>
+<h3 id="messages-and-observations">메시지와 관찰<a class="anchor" href="#messages-and-observations" aria-label="이 절의 링크">#</a></h3>
+<p>LLM 입력은 제공자 요청에서 복사한 것이 아니라 ATIF에서 재구성한 것입니다. 모든 LLM 스팬은 <code>metadata.atif.input_source = "reconstructed"</code>를 기록합니다. ATIF 소스 <code>user</code>, <code>system</code>, <code>agent</code>는 메시지 역할 <code>user</code>, <code>system</code>, <code>assistant</code>에 매핑됩니다. 변환기는 제공자 고유의 메시지 형식을 파싱하거나 도구 인수 키를 해석하지 않습니다.</p>
+<p>관찰은 <code>source_call_id</code>가 선언된 호출과 일치할 때만 도구 응답이 됩니다. 그 호출에 대한 여러 결과는 순서를 유지합니다. 일치하는 호출이 없는 피드백은 메시지 역할을 지어내지 않고 <code>after_step_id</code>가 있는 <code>observation</code> 항목으로 <code>input.value</code>에 남습니다. <code>llm.input_messages</code>에는 역할이 알려진 메시지만 나타납니다.</p>
+<p>구조화된 텍스트와 이미지 부분은 직렬화된 메시지와 도구 출력에 남습니다. 변환기는 미디어 바이트를 읽거나 업로드하지 않습니다. ATIF v1.8 오디오 필드는 지원되지 않습니다.</p>
+<h3 id="timing">시간<a class="anchor" href="#timing" aria-label="이 절의 링크">#</a></h3>
+<p>ATIF 단계 타임스탬프는 지속 시간이 아니라 이벤트를 나타냅니다. 단계의 CHAIN은 직전의 새 이벤트부터 자체 타임스탬프까지를 포함합니다. 측정되지 않은 LLM 스팬과 TOOL 스팬은 단계 타임스탬프에 위치한 지속 시간 0의 이벤트입니다. 타임스탬프가 없거나 단조 증가하지 않아도 지속 시간을 지어내지 않습니다.</p>
+<p>Harbor 플러그인은 측정값이 새 LLM 단계와 일치하면 <code>api_request_times_msec</code>에서 측정된 LLM 지속 시간을 추가할 수 있습니다. 일반 도우미는 임의의 지연 시간 필드를 해석하지 않습니다. 도구 호출 배열의 순서가 순차 실행을 뜻하지는 않습니다.</p>
+<h3 id="attribute-mapping">어트리뷰트 매핑<a class="anchor" href="#attribute-mapping" aria-label="이 절의 링크">#</a></h3>
+<p>변환기는 ATIF 필드를 표준 <a href="https://arize.com/docs/phoenix/resources/openinference">OpenInference</a> 어트리뷰트에 매핑합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>ATIF 필드</th>
+<th>OpenInference 어트리뷰트</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>metrics.prompt_tokens</code></td>
+<td><code>llm.token_count.prompt</code></td>
+</tr>
+<tr>
+<td><code>metrics.completion_tokens</code></td>
+<td><code>llm.token_count.completion</code></td>
+</tr>
+<tr>
+<td><code>metrics.cached_tokens</code></td>
+<td><code>llm.token_count.prompt_details.cache_read</code></td>
+</tr>
+<tr>
+<td><code>metrics.cost_usd</code></td>
+<td><code>llm.cost.total</code></td>
+</tr>
+<tr>
+<td><code>agent.model_name</code> / 단계 <code>model_name</code></td>
+<td><code>llm.model_name</code></td>
+</tr>
+<tr>
+<td><code>agent.tool_definitions</code></td>
+<td><code>llm.tools.{i}.tool.json_schema</code></td>
+</tr>
+<tr>
+<td><code>reasoning_content</code></td>
+<td><code>metadata.reasoning_content</code></td>
+</tr>
+<tr>
+<td><code>session_id</code></td>
+<td><code>session.id</code></td>
+</tr>
+<tr>
+<td><code>trajectory_id</code></td>
+<td>루트 스팬 <code>metadata.trajectory_id</code></td>
+</tr>
+<tr>
+<td>단계 메시지</td>
+<td><code>llm.input_messages</code> / <code>llm.output_messages</code></td>
+</tr>
+<tr>
+<td>도구 호출</td>
+<td><code>llm.output_messages.{i}.message.tool_calls</code></td>
+</tr>
+<tr>
+<td>일치하는 <code>source_call_id</code>가 있는 관찰</td>
+<td>도구 스팬 <code>output.value</code></td>
+</tr>
+<tr>
+<td><code>final_metrics</code></td>
+<td>루트 스팬 <code>metadata.final_metrics</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>llm_call_count = 0</code>인 에이전트 단계는 LLM 추론이 아니라 결정적 오케스트레이션을 나타냅니다. Phoenix는 해당 단계에 대한 합성 LLM 스팬을 만들지 않고 관련 TOOL 스팬을 내보냅니다. LLM 스팬만 <code>llm.*</code> 어트리뷰트를 가지며, 루트 수준의 <code>final_metrics</code>는 토큰을 두 번 계산하지 않도록 메타데이터에 남습니다.</p>
+<h3 id="deterministic-ids">결정적 ID<a class="anchor" href="#deterministic-ids" aria-label="이 절의 링크">#</a></h3>
+<p>같은 문서와 상위 관계에 대해 ID는 결정적입니다. 변환기는 세션과 문서의 식별 정보를 사용하며, 문서 ID가 없는 ATIF v1.7 문서에는 콘텐츠 해시를 사용합니다. 가능하면 별개의 문서에 서로 다른 <code>trajectory_id</code> 값을 지정하세요.</p>
+<p>결정적 ID라고 해서 이 도우미의 업로드가 멱등인 것은 아닙니다. Phoenix는 기존 스팬 ID가 포함된 배치를 거부합니다. Harbor 플러그인은 저장된 ID를 조회하고 누락된 스팬만 업로드해 재생을 처리하지만, 독립 실행형 도우미는 그렇지 않습니다.</p>
+<h3 id="known-limitations">알려진 제한 사항<a class="anchor" href="#known-limitations" aria-label="이 절의 링크">#</a></h3>
+<p>각 LLM 스팬은 재구성된 전체 대화 기록을 <code>input.value</code>에, 역할이 알려진 메시지를 <code>llm.input_messages</code>에 포함합니다. 매우 긴 세션(도구 호출이 많은 대략 16턴 이상)에서는 OpenTelemetry 어트리뷰트 크기 제한을 초과해 스팬 데이터가 잘리거나 거부될 수 있습니다. 이는 실시간 계측기의 동작과 같으며 플랫폼 전반의 알려진 제한 사항입니다.</p>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="../../llm-traces/projects.html">프로젝트</a>: 궤적을 트레이스로 봅니다.</li>
+<li><a href="https://arize-phoenix.readthedocs.io/projects/client/api/helpers.html#module-client.helpers.atif">ATIF 도우미 레퍼런스</a>: 변환기의 모든 매개변수를 다룹니다.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://arize.com/docs/phoenix/tracing/how-to-tracing/importing-and-exporting-traces/importing-atif-trajectories" rel="noopener">https://arize.com/docs/phoenix/tracing/how-to-tracing/importing-and-exporting-traces/importing-atif-trajectories</a><br>라이선스: Elastic License 2.0 (<a href="../../../../phoenix/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h3" href="#quick-start">빠른 시작</a><a class="h3" href="#trace-hierarchy">트레이스 계층 구조</a><a class="h3" href="#batch-uploads-and-subagent-linking">일괄 업로드와 하위 에이전트 연결</a><a class="h3" href="#continuation-merging">연속 궤적 병합</a><a class="h3" href="#messages-and-observations">메시지와 관찰</a><a class="h3" href="#timing">시간</a><a class="h3" href="#attribute-mapping">어트리뷰트 매핑</a><a class="h3" href="#deterministic-ids">결정적 ID</a><a class="h3" href="#known-limitations">알려진 제한 사항</a><a class="h2" href="#next-steps">다음 단계</a></nav></div>
+<script src="../../../../assets/app.js"></script><script src="../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

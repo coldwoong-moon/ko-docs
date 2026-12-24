@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RemoteGraph로 배포와 상호작용하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/use-remote-graph.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/use-remote-graph" rel="noopener">영어 원문</a><a href="../markdown/langsmith/use-remote-graph.md">Markdown</a></div>
+<article><div><h1 id="how-to-interact-with-a-deployment-using-remotegraph">RemoteGraph로 배포와 상호작용하는 방법</h1>
+<p><a href="https://reference.langchain.com/python/langgraph/pregel/remote/RemoteGraph"><code>RemoteGraph</code></a>는 <a href="deploy-overview.html">배포</a>를 마치 로컬 그래프처럼 다룰 수 있게 해 주는 클라이언트 측 인터페이스입니다. <a href="https://docs.langchain.com/oss/python/langgraph/graph-api#compiling-your-graph"><code>CompiledGraph</code></a>와 동등한 API를 제공하므로, 개발 환경과 프로덕션 환경에서 같은 메서드(<code>invoke()</code>, <code>stream()</code>, <code>get_state()</code> 등)를 사용할 수 있습니다. 이 페이지에서는 <code>RemoteGraph</code>를 초기화하고 상호작용하는 방법을 설명합니다.</p>
+<p><code>RemoteGraph</code>는 다음과 같은 경우에 유용합니다.</p>
+<ul>
+<li>개발과 배포의 분리: <code>CompiledGraph</code>로 그래프를 로컬에서 만들고 테스트한 뒤 LangSmith에 배포하고, 같은 API 인터페이스로 작업하면서 프로덕션에서 <a href="#initialize-the-graph"><code>RemoteGraph</code>를 사용해</a> 호출합니다.</li>
+<li>스레드 수준 영속성: 스레드 ID를 사용해 여러 호출에 걸쳐 대화의 <a href="#persist-state-at-the-thread-level">상태를 영속화하고 가져옵니다</a>.</li>
+<li>서브그래프 포함: <code>RemoteGraph</code>를 다른 그래프 안에 <a href="#use-as-a-subgraph">서브그래프</a>로 포함해 다중 에이전트 워크플로를 위한 모듈식 그래프를 조합합니다.</li>
+<li>재사용 가능한 워크플로: 배포된 그래프를 노드나 <a href="https://reference.langchain.com/python/langsmith/deployment/remote_graph/#langgraph.pregel.remote.RemoteGraph.as_tool">도구</a>로 사용해 복잡한 로직을 재사용하고 노출합니다.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p><strong>중요: 같은 배포를 호출하지 마세요</strong></p>
+<p><code>RemoteGraph</code>는 다른 배포의 그래프를 호출하도록 설계되었습니다. 교착 상태와 리소스 고갈로 이어질 수 있으므로 <code>RemoteGraph</code>로 자기 자신이나 같은 배포의 다른 그래프를 호출하지 마세요. 대신 같은 배포 안의 그래프에는 로컬 그래프 조합이나 <a href="https://docs.langchain.com/oss/python/langgraph/use-subgraphs">서브그래프</a>를 사용하세요.</p>
+</div>
+<h2 id="prerequisites">사전 준비 사항<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<p><code>RemoteGraph</code>를 시작하기 전에 다음이 있는지 확인하세요.</p>
+<ul>
+<li>그래프를 개발하고 관리하는 <a href="observability.html">LangSmith</a>에 대한 접근 권한.</li>
+<li>원격 상호작용을 위해 배포된 그래프를 호스팅하는, 실행 중인 <a href="agent-server.html">Agent Server</a>.</li>
+</ul>
+<h2 id="initialize-the-graph">그래프 초기화하기<a class="anchor" href="#initialize-the-graph" aria-label="이 절의 링크">#</a></h2>
+<p><code>RemoteGraph</code>를 초기화할 때는 항상 다음을 지정해야 합니다.</p>
+<ul>
+<li><code>name</code>: 상호작용할 그래프의 이름 <strong>또는</strong> 어시스턴트 ID입니다. 그래프 이름을 지정하면 기본 어시스턴트가 사용됩니다. 어시스턴트 ID를 지정하면 그 어시스턴트가 사용됩니다. 그래프 이름은 배포의 <code>langgraph.json</code> 설정 파일에서 사용하는 이름과 같습니다.</li>
+<li><code>api_key</code>: 유효한 <a href="create-account-api-key.html">LangSmith API 키</a>입니다. 환경 변수(<code>LANGSMITH_API_KEY</code>)로 설정하거나 <code>api_key</code> 인수에 직접 전달할 수 있습니다. <code>LangGraphClient</code> / <code>SyncLangGraphClient</code>를 <code>api_key</code> 인수로 초기화했다면 <code>client</code> / <code>sync_client</code> 인수로 API 키를 제공할 수도 있습니다.</li>
+</ul>
+<p>또한 다음 중 하나를 제공해야 합니다.</p>
+<ul>
+<li><a href="#use-a-url"><code>url</code></a>: 상호작용할 배포의 URL입니다. <code>url</code> 인수를 전달하면 제공된 URL, 헤더(제공한 경우), 기본 구성 값(예: 타임아웃)을 사용해 동기 클라이언트와 비동기 클라이언트가 모두 만들어집니다.</li>
+<li><a href="#use-a-client"><code>client</code></a>: 배포와 비동기로 상호작용하기 위한 <code>LangGraphClient</code> 인스턴스입니다(예: <code>.astream()</code>, <code>.ainvoke()</code>, <code>.aget_state()</code>, <code>.aupdate_state()</code> 사용).</li>
+<li><code>sync_client</code>: 배포와 동기로 상호작용하기 위한 <code>SyncLangGraphClient</code> 인스턴스입니다(예: <code>.stream()</code>, <code>.invoke()</code>, <code>.get_state()</code>, <code>.update_state()</code> 사용).</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>client</code>나 <code>sync_client</code>를 <code>url</code> 인수와 함께 전달하면 <code>url</code> 인수보다 우선합니다. <code>client</code> / <code>sync_client</code> / <code>url</code> 인수를 하나도 제공하지 않으면 런타임에 <code>RemoteGraph</code>에서 <code>ValueError</code>가 발생합니다.</p>
+</div>
+<h3 id="use-a-url">URL 사용하기<a class="anchor" href="#use-a-url" aria-label="이 절의 링크">#</a></h3>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:1"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.pregel.remote</span><span class="w"> </span><span class="kn">import</span> <span class="n">RemoteGraph</span>
+
+<span class="n">url</span> <span class="o">=</span> <span class="s2">"&lt;DEPLOYMENT_URL&gt;"</span>
+
+<span class="c1"># Using graph name (uses default assistant)</span>
+<span class="n">graph_name</span> <span class="o">=</span> <span class="s2">"agent"</span>
+<span class="n">remote_graph</span> <span class="o">=</span> <span class="n">RemoteGraph</span><span class="p">(</span><span class="n">graph_name</span><span class="p">,</span> <span class="n">url</span><span class="o">=</span><span class="n">url</span><span class="p">)</span>
+
+<span class="c1"># Using assistant ID</span>
+<span class="n">assistant_id</span> <span class="o">=</span> <span class="s2">"&lt;ASSISTANT_ID&gt;"</span>
+<span class="n">remote_graph</span> <span class="o">=</span> <span class="n">RemoteGraph</span><span class="p">(</span><span class="n">assistant_id</span><span class="p">,</span> <span class="n">url</span><span class="o">=</span><span class="n">url</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h3 id="use-a-client">클라이언트 사용하기<a class="anchor" href="#use-a-client" aria-label="이 절의 링크">#</a></h3>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:1"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_client</span><span class="p">,</span> <span class="n">get_sync_client</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.pregel.remote</span><span class="w"> </span><span class="kn">import</span> <span class="n">RemoteGraph</span>
+
+<span class="n">url</span> <span class="o">=</span> <span class="s2">"&lt;DEPLOYMENT_URL&gt;"</span>
+<span class="n">client</span> <span class="o">=</span> <span class="n">get_client</span><span class="p">(</span><span class="n">url</span><span class="o">=</span><span class="n">url</span><span class="p">)</span>
+<span class="n">sync_client</span> <span class="o">=</span> <span class="n">get_sync_client</span><span class="p">(</span><span class="n">url</span><span class="o">=</span><span class="n">url</span><span class="p">)</span>
+
+<span class="c1"># Using graph name (uses default assistant)</span>
+<span class="n">graph_name</span> <span class="o">=</span> <span class="s2">"agent"</span>
+<span class="n">remote_graph</span> <span class="o">=</span> <span class="n">RemoteGraph</span><span class="p">(</span><span class="n">graph_name</span><span class="p">,</span> <span class="n">client</span><span class="o">=</span><span class="n">client</span><span class="p">,</span> <span class="n">sync_client</span><span class="o">=</span><span class="n">sync_client</span><span class="p">)</span>
+
+<span class="c1"># Using assistant ID</span>
+<span class="n">assistant_id</span> <span class="o">=</span> <span class="s2">"&lt;ASSISTANT_ID&gt;"</span>
+<span class="n">remote_graph</span> <span class="o">=</span> <span class="n">RemoteGraph</span><span class="p">(</span><span class="n">assistant_id</span><span class="p">,</span> <span class="n">client</span><span class="o">=</span><span class="n">client</span><span class="p">,</span> <span class="n">sync_client</span><span class="o">=</span><span class="n">sync_client</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h2 id="invoke-the-graph">그래프 호출하기<a class="anchor" href="#invoke-the-graph" aria-label="이 절의 링크">#</a></h2>
+<p><code>RemoteGraph</code>는 <code>CompiledGraph</code>와 같은 Runnable 인터페이스를 구현하므로 컴파일된 그래프와 같은 방식으로 사용할 수 있습니다. <code>.invoke()</code>, <code>.stream()</code>, <code>.get_state()</code>, <code>.update_state()</code>를 포함한 표준 메서드 전체와 그 비동기 변형을 지원합니다.</p>
+<h3 id="asynchronously">비동기 방식<a class="anchor" href="#asynchronously" aria-label="이 절의 링크">#</a></h3>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>그래프를 비동기로 사용하려면 <code>RemoteGraph</code>를 초기화할 때 <code>url</code> 또는 <code>client</code>를 제공해야 합니다.</p>
+</div>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:1"><input checked id="__tabbed_3_1" name="__tabbed_3" type="radio"><div class="tabbed-labels"><label for="__tabbed_3_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># invoke the graph</span>
+<span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">remote_graph</span><span class="o">.</span><span class="n">ainvoke</span><span class="p">({</span>
+    <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"what's the weather in sf"</span><span class="p">}]</span>
+<span class="p">})</span>
+
+<span class="c1"># stream outputs from the graph</span>
+<span class="k">async</span> <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">remote_graph</span><span class="o">.</span><span class="n">astream</span><span class="p">({</span>
+    <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"what's the weather in la"</span><span class="p">}]</span>
+<span class="p">}):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h3 id="synchronously">동기 방식<a class="anchor" href="#synchronously" aria-label="이 절의 링크">#</a></h3>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>그래프를 동기로 사용하려면 <code>RemoteGraph</code>를 초기화할 때 <code>url</code> 또는 <code>sync_client</code>를 제공해야 합니다.</p>
+</div>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:1"><input checked id="__tabbed_4_1" name="__tabbed_4" type="radio"><div class="tabbed-labels"><label for="__tabbed_4_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># invoke the graph</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">remote_graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span>
+    <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"what's the weather in sf"</span><span class="p">}]</span>
+<span class="p">})</span>
+
+<span class="c1"># stream outputs from the graph</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">remote_graph</span><span class="o">.</span><span class="n">stream</span><span class="p">({</span>
+    <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"what's the weather in la"</span><span class="p">}]</span>
+<span class="p">}):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h2 id="persist-state-at-the-thread-level">스레드 수준에서 상태 영속화하기<a class="anchor" href="#persist-state-at-the-thread-level" aria-label="이 절의 링크">#</a></h2>
+<p>기본적으로 그래프 실행(예: <code>.invoke()</code>나 <code>.stream()</code>으로 한 호출)은 상태 비저장입니다. 즉, 실행 후 중간 체크포인트와 최종 상태가 영속화되지 않습니다.</p>
+<p>휴먼 인 더 루프 워크플로를 지원하는 경우처럼 실행의 출력을 보존하려면 스레드를 만들고 <code>config</code> 인수로 그 ID를 전달하면 됩니다. 일반적인 컴파일된 그래프와 똑같이 동작합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>RemoteGraph</code>는 config에서 <code>recursion_limit</code>, <code>tags</code>, <code>metadata</code>, <code>configurable</code>만 배포로 보내며, <code>configurable</code>의 <code>thread_id</code>를 실행의 스레드로 보냅니다. <code>run_id</code>와 <code>run_name</code>은 버리므로 사용자 지정 실행 ID나 실행 이름을 설정할 수 없습니다. 실행 ID는 Agent Server가 할당합니다.</p>
+</div>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:1"><input checked id="__tabbed_5_1" name="__tabbed_5" type="radio"><div class="tabbed-labels"><label for="__tabbed_5_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_sync_client</span>
+
+<span class="n">url</span> <span class="o">=</span> <span class="s2">"&lt;DEPLOYMENT_URL&gt;"</span>
+<span class="n">graph_name</span> <span class="o">=</span> <span class="s2">"agent"</span>
+<span class="n">sync_client</span> <span class="o">=</span> <span class="n">get_sync_client</span><span class="p">(</span><span class="n">url</span><span class="o">=</span><span class="n">url</span><span class="p">)</span>
+<span class="n">remote_graph</span> <span class="o">=</span> <span class="n">RemoteGraph</span><span class="p">(</span><span class="n">graph_name</span><span class="p">,</span> <span class="n">url</span><span class="o">=</span><span class="n">url</span><span class="p">)</span>
+
+<span class="c1"># create a thread (or use an existing thread instead)</span>
+<span class="n">thread</span> <span class="o">=</span> <span class="n">sync_client</span><span class="o">.</span><span class="n">threads</span><span class="o">.</span><span class="n">create</span><span class="p">()</span>
+
+<span class="c1"># invoke the graph with the thread config</span>
+<span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="n">thread</span><span class="p">[</span><span class="s2">"thread_id"</span><span class="p">]}}</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">remote_graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span>
+    <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"what's the weather in sf"</span><span class="p">}]</span>
+<span class="p">},</span> <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">)</span>
+
+<span class="c1"># verify that the state was persisted to the thread</span>
+<span class="n">thread_state</span> <span class="o">=</span> <span class="n">remote_graph</span><span class="o">.</span><span class="n">get_state</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">thread_state</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h2 id="use-as-a-subgraph">서브그래프로 사용하기<a class="anchor" href="#use-as-a-subgraph" aria-label="이 절의 링크">#</a></h2>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>RemoteGraph</code> 서브그래프 노드가 있는 그래프에 <code>checkpointer</code>를 사용해야 한다면 스레드 ID로 UUID를 사용하세요.</p>
+</div>
+<p>그래프는 여러 <code>RemoteGraph</code> 인스턴스를 <a href="https://docs.langchain.com/oss/python/langgraph/use-subgraphs"><em>서브그래프</em></a> 노드로 호출할 수도 있습니다. 이를 통해 서로 다른 책임을 별도의 그래프로 나눈, 모듈식이고 확장 가능한 워크플로를 만들 수 있습니다.</p>
+<p><code>RemoteGraph</code>는 일반 <code>CompiledGraph</code>와 같은 인터페이스를 제공하므로 다른 그래프 안에서 서브그래프로 직접 사용할 수 있습니다. 예를 들면 다음과 같습니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="6:1"><input checked id="__tabbed_6_1" name="__tabbed_6" type="radio"><div class="tabbed-labels"><label for="__tabbed_6_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_sync_client</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">StateGraph</span><span class="p">,</span> <span class="n">MessagesState</span><span class="p">,</span> <span class="n">START</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedDict</span>
+
+<span class="n">url</span> <span class="o">=</span> <span class="s2">"&lt;DEPLOYMENT_URL&gt;"</span>
+<span class="n">graph_name</span> <span class="o">=</span> <span class="s2">"agent"</span>
+<span class="n">remote_graph</span> <span class="o">=</span> <span class="n">RemoteGraph</span><span class="p">(</span><span class="n">graph_name</span><span class="p">,</span> <span class="n">url</span><span class="o">=</span><span class="n">url</span><span class="p">)</span>
+
+<span class="c1"># define parent graph</span>
+<span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">MessagesState</span><span class="p">)</span>
+<span class="c1"># add remote graph directly as a node</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"child"</span><span class="p">,</span> <span class="n">remote_graph</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"child"</span><span class="p">)</span>
+<span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="c1"># invoke the parent graph</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span>
+    <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"what's the weather in sf"</span><span class="p">}]</span>
+<span class="p">})</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+
+<span class="c1"># stream outputs from both the parent graph and subgraph</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">graph</span><span class="o">.</span><span class="n">stream</span><span class="p">({</span>
+    <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"what's the weather in sf"</span><span class="p">}]</span>
+<span class="p">},</span> <span class="n">subgraphs</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/use-remote-graph" rel="noopener">https://docs.langchain.com/langsmith/use-remote-graph</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#prerequisites">사전 준비 사항</a><a class="h2" href="#initialize-the-graph">그래프 초기화하기</a><a class="h3" href="#use-a-url">URL 사용하기</a><a class="h3" href="#use-a-client">클라이언트 사용하기</a><a class="h2" href="#invoke-the-graph">그래프 호출하기</a><a class="h3" href="#asynchronously">비동기 방식</a><a class="h3" href="#synchronously">동기 방식</a><a class="h2" href="#persist-state-at-the-thread-level">스레드 수준에서 상태 영속화하기</a><a class="h2" href="#use-as-a-subgraph">서브그래프로 사용하기</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

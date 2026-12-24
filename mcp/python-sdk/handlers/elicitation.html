@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>사용자 입력 요청(elicitation) | MCP 2.4.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="mcp/python-sdk/handlers/elicitation.html" data-col="mcp">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>MCP 2.4.1</span><span class="st ok">완료</span><a href="https://py.sdk.modelcontextprotocol.io/handlers/elicitation/" rel="noopener">영어 원문</a><a href="../../../markdown/mcp/python-sdk/handlers/elicitation.md">Markdown</a></div>
+<article><div><h1 id="elicitation">사용자 입력 요청(elicitation)</h1>
+<p>작업을 절반쯤 진행한 도구가 답 하나가 없다고 해서 실패할 필요는 없습니다.</p>
+<p><strong>사용자 입력 요청</strong>을 사용하면 도구가 질문할 수 있습니다. 도구 호출 도중에 사용자가 질문을 받고, 그 답변이 같은 함수 호출로 돌아옵니다.</p>
+<p>모드는 두 가지입니다.</p>
+<ul>
+<li><strong>폼 모드</strong>: 값(확인 여부, 날짜, 수량)이 필요할 때 사용합니다. 필드를 정의하면 클라이언트가 폼을 렌더링합니다.</li>
+<li><strong>URL 모드</strong>: 사용자가 다른 곳(OAuth 동의 화면, 결제 페이지)으로 이동해야 할 때 사용합니다. 사용자가 그곳에서 하는 일은 프로토콜을 전혀 거치지 않습니다.</li>
+</ul>
+<p>질문하는 방법도 두 가지입니다. 먼저 고려할 방법은 <strong>리졸버</strong>입니다. 매개변수에 질문을 붙여 두면 SDK가 대신 질문하며, 클라이언트가 어떤 프로토콜 버전을 쓰든 모든 연결에서 동작합니다. 직접 질문하는 방법인 <code>await ctx.elicit(...)</code> 호출은 <strong>서버</strong>가 <strong>클라이언트</strong>에 보내는 요청입니다. 이 채널은 레거시 연결(사양 버전 2025-11-25 이하)을 사용하는 클라이언트에만 존재합니다. 이 페이지에서는 두 방법을 모두 다룹니다. 리졸버부터 시작하세요.</p>
+<h2 id="ask-with-a-resolver">리졸버로 질문하기<a class="anchor" href="#ask-with-a-resolver" aria-label="이 절의 링크">#</a></h2>
+<p>정말 진행할지, 일치하는 계정 세 개 중 어느 것을 쓸지처럼 도구 전체의 실행을 좌우하는 질문은 도구 본문에서 <strong>리졸버</strong>로 분리할 수 있습니다. 그러면 프레임워크가 대신 질문합니다.</p>
+<p><code>Annotated[T, Resolve(fn)]</code> 어노테이션이 붙은 매개변수는 도구 본문보다 먼저 <code>fn</code>을 실행해 채웁니다. 리졸버는 값을 이미 알고 있으면 바로 반환하고, 그렇지 않으면 <code>Elicit(...)</code>을 반환해 프레임워크가 질문하게 합니다.</p>
+<div class="language-python highlight"><span class="filename">server.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">mcp.server</span><span class="w"> </span><span class="kn">import</span> <span class="n">MCPServer</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mcp.server.mcpserver</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">AcceptedElicitation</span><span class="p">,</span>
+    <span class="n">CancelledElicitation</span><span class="p">,</span>
+    <span class="n">DeclinedElicitation</span><span class="p">,</span>
+    <span class="n">Elicit</span><span class="p">,</span>
+    <span class="n">ElicitationResult</span><span class="p">,</span>
+    <span class="n">Resolve</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">mcp</span> <span class="o">=</span> <span class="n">MCPServer</span><span class="p">(</span><span class="s2">"Files"</span><span class="p">)</span>
+
+<span class="n">_FOLDERS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"/tmp/empty"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"/tmp/project"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"main.py"</span><span class="p">,</span> <span class="s2">"README.md"</span><span class="p">]}</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Confirm</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+    <span class="n">ok</span><span class="p">:</span> <span class="nb">bool</span>
+
+
+<span class="hll"><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">confirm_delete</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Confirm</span> <span class="o">|</span> <span class="n">Elicit</span><span class="p">[</span><span class="n">Confirm</span><span class="p">]:</span>
+</span><span class="hll"><span class="w">    </span><span class="sd">"""Resolver: ask for confirmation only when the folder is not empty."""</span>
+</span><span class="hll">    <span class="n">file_count</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">_FOLDERS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="p">[]))</span>
+</span><span class="hll">    <span class="k">if</span> <span class="n">file_count</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+</span><span class="hll">        <span class="k">return</span> <span class="n">Confirm</span><span class="p">(</span><span class="n">ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># nothing to confirm, no round-trip to the client</span>
+</span><span class="hll">    <span class="k">return</span> <span class="n">Elicit</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2"> has </span><span class="si">{</span><span class="n">file_count</span><span class="si">}</span><span class="s2"> file(s). Delete anyway?"</span><span class="p">,</span> <span class="n">Confirm</span><span class="p">)</span>
+</span><span class="hll">
+</span>
+<span class="nd">@mcp</span><span class="o">.</span><span class="n">tool</span><span class="p">()</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">delete_folder</span><span class="p">(</span>
+    <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+<span class="hll">    <span class="n">confirm</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">ElicitationResult</span><span class="p">[</span><span class="n">Confirm</span><span class="p">],</span> <span class="n">Resolve</span><span class="p">(</span><span class="n">confirm_delete</span><span class="p">)],</span>
+</span><span class="hll"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span class="w">    </span><span class="sd">"""Delete a folder, asking for confirmation when it is not empty."""</span>
+    <span class="k">match</span> <span class="n">confirm</span><span class="p">:</span>
+        <span class="k">case</span> <span class="n">AcceptedElicitation</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">Confirm</span><span class="p">(</span><span class="n">ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)):</span>
+            <span class="n">_FOLDERS</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">return</span> <span class="sa">f</span><span class="s2">"deleted </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">case</span> <span class="n">AcceptedElicitation</span><span class="p">():</span>
+            <span class="k">return</span> <span class="s2">"kept the folder"</span>
+        <span class="k">case</span> <span class="n">DeclinedElicitation</span><span class="p">():</span>
+            <span class="k">return</span> <span class="s2">"declined: folder not deleted"</span>
+        <span class="k">case</span> <span class="n">CancelledElicitation</span><span class="p">():</span>
+            <span class="k">return</span> <span class="s2">"cancelled: folder not deleted"</span>
+</code></pre></div>
+<ul>
+<li><code>confirm_delete</code>는 도구의 <code>path</code> 인자를 이름으로 읽어 폴더 내용을 조회하고, <strong>꼭 필요할 때만 사용자에게 입력을 요청합니다</strong>. 빈 폴더라면 클라이언트와의 왕복 없이 <code>Confirm(ok=True)</code> 값으로 결정됩니다.</li>
+<li><code>delete_folder</code>는 <code>ElicitationResult[Confirm]</code> 어노테이션을 사용하므로 프레임워크가 결과 전체를 주입합니다. 도구는 수락 후 삭제 확정, 수락했지만 유지(<code>ok=False</code>), 거절, 취소까지 모든 경우를 <code>match</code>로 처리합니다.</li>
+<li><code>confirm</code> 매개변수는 도구의 입력 스키마에 나타나지 않습니다. <code>path</code>는 클라이언트가, <code>confirm</code>은 리졸버가 제공합니다.</li>
+</ul>
+<p>도구에서 분기할 필요가 없다면 감싸지 않은 모델(<code>Annotated[Confirm, Resolve(confirm_delete)]</code>)을 어노테이션으로 사용하세요. 사용자가 수락하면 도구가 모델을 받고, 거절하거나 취소하면 호출이 오류와 함께 중단됩니다.</p>
+<p>리졸버는 <strong>모든</strong> 연결에서 동작합니다. 레거시 연결을 사용하는 클라이언트에는 SDK가 질문을 직접 보냅니다. <strong>2026-07-28</strong> 연결에서는 SDK가 호출 결과로 질문을 <strong>반환</strong>하고, 클라이언트가 다음 시도에 답변을 담아 보냅니다. 리졸버는 이 차이를 전혀 알지 못합니다. 내부 동작은 <strong><a href="multi-round-trip.html">다중 왕복 요청</a></strong>에서 다룹니다.</p>
+<p>질문은 리졸버가 할 수 있는 일 중 하나일 뿐입니다. 질문 없이 값을 계산하는 의존성, 의존성의 의존성, 모델이 제공할 수 있는 값과 없는 값 등 전반적인 메커니즘은 <strong><a href="dependencies.html">의존성</a></strong> 페이지에서 다룹니다.</p>
+<h2 id="ask-from-inside-the-tool">도구 안에서 요청하기<a class="anchor" href="#ask-from-inside-the-tool" aria-label="이 절의 링크">#</a></h2>
+<p>도구는 자신의 본문 중간에서 멈추고 물어볼 수도 있습니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p><code>ctx.elicit()</code>과 <code>ctx.elicit_url()</code>은 <em>서버</em>에서 <em>클라이언트</em>로의 요청입니다. 이 채널은
+레거시 연결(명세 버전 <strong>2025-11-25</strong> 이하)의 클라이언트에만 존재합니다. <strong>2026-07-28</strong>
+연결에는 서버가 시작하는 요청이 없으므로 이 호출은 실패합니다. 리졸버는 둘 다에서
+동작합니다. 전체 내용은 <strong><a href="../protocol-versions.html">프로토콜 버전</a></strong>에 있습니다.</p>
+</div>
+<p><code>await ctx.elicit()</code>은 메시지와 Pydantic 모델을 받습니다.</p>
+<div class="language-python highlight"><span class="filename">server.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span><span class="p">,</span> <span class="n">Field</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">mcp.server</span><span class="w"> </span><span class="kn">import</span> <span class="n">MCPServer</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mcp.server.mcpserver</span><span class="w"> </span><span class="kn">import</span> <span class="n">Context</span>
+
+<span class="n">mcp</span> <span class="o">=</span> <span class="n">MCPServer</span><span class="p">(</span><span class="s2">"Bistro"</span><span class="p">)</span>
+
+
+<span class="hll"><span class="k">class</span><span class="w"> </span><span class="nc">AlternativeDate</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+</span><span class="hll">    <span class="n">accept_alternative</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s2">"Try another date?"</span><span class="p">)</span>
+</span><span class="hll">    <span class="n">date</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="s2">"2025-12-26"</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"Alternative date (YYYY-MM-DD)"</span><span class="p">)</span>
+</span>
+
+<span class="nd">@mcp</span><span class="o">.</span><span class="n">tool</span><span class="p">()</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">book_table</span><span class="p">(</span><span class="n">date</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">party_size</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">Context</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Book a table at the bistro."""</span>
+    <span class="k">if</span> <span class="n">date</span> <span class="o">!=</span> <span class="s2">"2025-12-25"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"Booked a table for </span><span class="si">{</span><span class="n">party_size</span><span class="si">}</span><span class="s2"> on </span><span class="si">{</span><span class="n">date</span><span class="si">}</span><span class="s2">."</span>
+
+<span class="hll">    <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">ctx</span><span class="o">.</span><span class="n">elicit</span><span class="p">(</span>
+</span><span class="hll">        <span class="n">message</span><span class="o">=</span><span class="sa">f</span><span class="s2">"No tables for </span><span class="si">{</span><span class="n">party_size</span><span class="si">}</span><span class="s2"> on </span><span class="si">{</span><span class="n">date</span><span class="si">}</span><span class="s2">. Would you like to try another date?"</span><span class="p">,</span>
+</span><span class="hll">        <span class="n">schema</span><span class="o">=</span><span class="n">AlternativeDate</span><span class="p">,</span>
+</span><span class="hll">    <span class="p">)</span>
+</span>    <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">action</span> <span class="o">==</span> <span class="s2">"accept"</span> <span class="ow">and</span> <span class="n">result</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">accept_alternative</span><span class="p">:</span>
+<span class="hll">        <span class="k">return</span> <span class="k">await</span> <span class="n">book_table</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">date</span><span class="p">,</span> <span class="n">party_size</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span>
+</span>    <span class="k">return</span> <span class="s2">"No booking made."</span>
+</code></pre></div>
+<ul>
+<li><strong><code>Context</code></strong> 매개변수가 <code>ctx.elicit</code>을 제공합니다. 어떤 도구든 이를 받을 수 있습니다. 이 객체에 관한 별도의 페이지는 <strong><a href="context.html">Context</a></strong>입니다.</li>
+<li><code>AlternativeDate</code>는 원하는 답변의 <strong>스키마</strong>입니다.</li>
+<li>도구는 <code>async def</code>입니다. 중간에 멈추고 사람을 기다리므로 그래야 합니다.</li>
+<li>다른 날짜에서는 도구가 바로 반환합니다. 필요할 때만 물어봅니다.</li>
+<li>사용자가 수락한 날짜는 <code>book_table</code> 자체를 다시 거칩니다. 답변도 다른 입력과 같습니다. 대안 날짜도 예약이 꽉 찼으면 무턱대고 확정하지 않고 다시 물어봅니다.</li>
+</ul>
+<h3 id="what-the-client-receives">클라이언트가 받는 내용<a class="anchor" href="#what-the-client-receives" aria-label="이 절의 링크">#</a></h3>
+<p>클라이언트는 메시지와 함께 모델에서 생성된 JSON 스키마를 받습니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"properties"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"accept_alternative"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Try another date?"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Accept Alternative"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"boolean"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"date"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"default"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2025-12-26"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Alternative date (YYYY-MM-DD)"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Date"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"accept_alternative"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"AlternativeDate"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"object"</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>이 스키마가 곧 폼입니다. <code>Field(description=...)</code>은 레이블이고, 기본값은 입력을 미리 채우고 필드를 선택 사항으로 만듭니다. <strong><a href="../servers/tools.html">도구</a></strong>에서 도구의 인수에 대해 설명한 것과 같은 Pydantic에서 JSON 스키마로의 변환 방식입니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>사용자 입력 요청 스키마는 도구의 입력 스키마만큼 표현력이 풍부하지 않습니다. 평평한 기본
+타입 필드만 사용할 수 있습니다. <code>str</code>, <code>int</code>, <code>float</code>, <code>bool</code>, 또는 문자열의 <code>Literal</code>이나
+<code>Enum</code>(<code>enum</code>이 됨)입니다. 그 <code>Literal</code>이나 <code>Enum</code>의 <code>list</code>를 사용하면 사용자가 여러 개를
+선택할 수 있습니다(필드당 최대 1,000개 항목. 더 긴 리스트는 <code>ElicitResult</code> 유효성 검사에
+실패함).</p>
+<p>모델 안에 모델을 넣으면 클라이언트에 아무것도 보내기 전에 <code>ctx.elicit</code>에서 예외가 발생합니다. 도구 호출은 <code>Error executing tool &lt;name&gt;</code>으로 실패하고, 이유는 서버 로그에 있습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>TypeError: Elicitation schema field 'address' rendered as {'$ref': '#/$defs/Address'}, which is not a valid PrimitiveSchemaDefinition
+</code></pre></div>
+<p>이는 작업 중인 사람을 방해하는 일입니다. 답변에 중첩이 필요하다면 도구의 인수였어야 합니다.</p>
+</div>
+<h3 id="the-three-answers">세 가지 답변<a class="anchor" href="#the-three-answers" aria-label="이 절의 링크">#</a></h3>
+<p><code>result.action</code>은 사용자가 무엇을 했는지 알려 주며, 정확히 세 가지 가능성이 있습니다.</p>
+<ul>
+<li><code>"accept"</code>: 사용자가 폼을 제출했습니다. <code>result.data</code>는 이미 유효성 검사를 거친 <code>AlternativeDate</code> 인스턴스입니다.</li>
+<li><code>"decline"</code>: 사용자가 거절했습니다.</li>
+<li><code>"cancel"</code>: 사용자가 선택하지 않고 질문을 닫았습니다.</li>
+</ul>
+<p><code>result.data</code>는 <code>"accept"</code>에서만 존재하므로 예제는 <code>result.action</code>을 먼저 확인합니다. 타입 검사기가 순서를 강제합니다. <code>result.action == "accept"</code> 뒤에서 <code>result.data</code>는 <code>AlternativeDate</code>이고, 그 전에는 <code>.data</code>가 아예 없습니다.</p>
+<p>거절은 오류가 아닙니다. 도구는 거절이 무엇을 의미하는지(여기서는 예약하지 않음) 결정하고 모델에 정상적으로 답합니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>답변은 코드가 보기 전에 모델을 기준으로 유효성 검사를 거칩니다. <code>bool</code>에 <code>"maybe"</code>를
+보내는 클라이언트가 예약을 손상시키지 않습니다. <code>ctx.elicit</code>에서 <code>ValueError</code>가 발생하고,
+호출은 실패하며, <code>if</code>는 실행되지 않습니다.</p>
+</div>
+<h2 id="send-the-user-to-a-url">사용자를 URL로 안내하기<a class="anchor" href="#send-the-user-to-a-url" aria-label="이 절의 링크">#</a></h2>
+<p>자격 증명, 카드 번호, OAuth 동의 같은 것은 모델이나 클라이언트를 거쳐서는 안 됩니다. 이런 경우에는 데이터를 요청하는 대신 사용자에게 다른 곳으로 이동해 달라고 요청합니다.</p>
+<div class="language-python highlight"><span class="filename">server.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">mcp.server</span><span class="w"> </span><span class="kn">import</span> <span class="n">MCPServer</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mcp.server.mcpserver</span><span class="w"> </span><span class="kn">import</span> <span class="n">Context</span>
+
+<span class="n">mcp</span> <span class="o">=</span> <span class="n">MCPServer</span><span class="p">(</span><span class="s2">"Bistro"</span><span class="p">)</span>
+
+
+<span class="nd">@mcp</span><span class="o">.</span><span class="n">tool</span><span class="p">()</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">pay_deposit</span><span class="p">(</span><span class="n">booking_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">Context</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Take the deposit that confirms a booking."""</span>
+<span class="hll">    <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">ctx</span><span class="o">.</span><span class="n">elicit_url</span><span class="p">(</span>
+</span><span class="hll">        <span class="n">message</span><span class="o">=</span><span class="s2">"A 20 EUR deposit confirms your booking."</span><span class="p">,</span>
+</span><span class="hll">        <span class="n">url</span><span class="o">=</span><span class="sa">f</span><span class="s2">"https://pay.example.com/deposit/</span><span class="si">{</span><span class="n">booking_id</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span class="hll">        <span class="n">elicitation_id</span><span class="o">=</span><span class="sa">f</span><span class="s2">"deposit-</span><span class="si">{</span><span class="n">booking_id</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span class="hll">    <span class="p">)</span>
+</span>    <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">action</span> <span class="o">==</span> <span class="s2">"accept"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"Complete the payment in your browser."</span>
+    <span class="k">return</span> <span class="s2">"No deposit taken. The booking expires in one hour."</span>
+
+
+<span class="nd">@mcp</span><span class="o">.</span><span class="n">tool</span><span class="p">()</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">confirm_deposit</span><span class="p">(</span><span class="n">booking_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">Context</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Record a payment reported by the payment provider."""</span>
+<span class="hll">    <span class="k">await</span> <span class="n">ctx</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">send_elicit_complete</span><span class="p">(</span><span class="sa">f</span><span class="s2">"deposit-</span><span class="si">{</span><span class="n">booking_id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span>    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Deposit received for booking </span><span class="si">{</span><span class="n">booking_id</span><span class="si">}</span><span class="s2">."</span>
+</code></pre></div>
+<ul>
+<li><code>ctx.elicit_url()</code>은 메시지, 방문할 <strong>URL</strong>, 직접 정한 <code>elicitation_id</code>를 받습니다. 이 식별자는 서버 안에서 해당 사용자 입력 요청을 구분할 수 있는 문자열이면 무엇이든 됩니다.</li>
+<li>결과에는 액션만 담깁니다. <code>"accept"</code>는 사용자가 URL을 여는 데 동의했다는 뜻이지, 그곳에서 할 일을 마쳤다는 뜻이 <strong>아닙니다</strong>.</li>
+<li>결제는 프로토콜 밖, 즉 사용자의 브라우저와 결제 대행사 사이에서 이루어집니다. MCP를 통해 돌아오는 내용은 전혀 없습니다.</li>
+</ul>
+<p>두 번째 도구를 살펴보세요. 프로토콜 밖의 절차가 끝났음을 서버가 알게 되면(웹훅이나 폴링 등을 쓰며, 여기서는 두 번째 도구로 표현했습니다) <code>ctx.session.send_elicit_complete(...)</code>가 같은 <code>elicitation_id</code>를 담아 <code>notifications/elicitation/complete</code>를 보냅니다. 클라이언트는 이 알림을 받고 "결제 대기 중..." 문구를 그만 표시해도 된다는 것을 압니다. 이 알림이 없으면 클라이언트는 추측할 수밖에 없습니다.</p>
+<h2 id="the-client-side">클라이언트 측<a class="anchor" href="#the-client-side" aria-label="이 절의 링크">#</a></h2>
+<p>서버는 질문합니다. 클라이언트는 <code>Client(...)</code>에 <strong><code>elicitation_callback</code></strong>을 전달해 답합니다.</p>
+<div class="language-python highlight"><span class="filename">client.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">mcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mcp.client</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClientRequestContext</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mcp.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">ElicitRequestParams</span><span class="p">,</span> <span class="n">ElicitRequestURLParams</span><span class="p">,</span> <span class="n">ElicitResult</span>
+
+
+<span class="hll"><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">handle_elicitation</span><span class="p">(</span><span class="n">context</span><span class="p">:</span> <span class="n">ClientRequestContext</span><span class="p">,</span> <span class="n">params</span><span class="p">:</span> <span class="n">ElicitRequestParams</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ElicitResult</span><span class="p">:</span>
+</span><span class="hll">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">params</span><span class="p">,</span> <span class="n">ElicitRequestURLParams</span><span class="p">):</span>
+</span>        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Open this link to continue: </span><span class="si">{</span><span class="n">params</span><span class="o">.</span><span class="n">url</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">ElicitResult</span><span class="p">(</span><span class="n">action</span><span class="o">=</span><span class="s2">"accept"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">message</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">ElicitResult</span><span class="p">(</span><span class="n">action</span><span class="o">=</span><span class="s2">"accept"</span><span class="p">,</span> <span class="n">content</span><span class="o">=</span><span class="p">{</span><span class="s2">"accept_alternative"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"date"</span><span class="p">:</span> <span class="s2">"2025-12-27"</span><span class="p">})</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">async</span> <span class="k">with</span> <span class="n">Client</span><span class="p">(</span>
+        <span class="s2">"http://127.0.0.1:8000/mcp"</span><span class="p">,</span>
+        <span class="n">mode</span><span class="o">=</span><span class="s2">"legacy"</span><span class="p">,</span>
+<span class="hll">        <span class="n">elicitation_callback</span><span class="o">=</span><span class="n">handle_elicitation</span><span class="p">,</span>
+</span>    <span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">call_tool</span><span class="p">(</span><span class="s2">"book_table"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"date"</span><span class="p">:</span> <span class="s2">"2025-12-25"</span><span class="p">,</span> <span class="s2">"party_size"</span><span class="p">:</span> <span class="mi">2</span><span class="p">})</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">content</span><span class="p">)</span>
+</code></pre></div>
+<ul>
+<li>콜백 하나로 두 모드를 모두 처리합니다. <code>params</code>는 <code>ElicitRequestFormParams</code>와 <code>ElicitRequestURLParams</code>의 유니온이며, <code>isinstance</code>로 분기합니다.</li>
+<li>URL이라면 사용자에게 <code>params.url</code>을 보여 주고 사용자가 선택한 액션을 반환합니다. <code>content</code>는 절대 넣지 않습니다.</li>
+<li>폼이라면 실제 애플리케이션에서는 <code>params.requested_schema</code>를 렌더링하고 사용자의 입력을 <code>content</code>로 반환합니다. 이 예제는 미리 정해 둔 답변으로 항상 수락하므로 테스트에 딱 맞는 콜백입니다.</li>
+<li>콜백을 전달하는 것은 <strong>지원 기능 선언</strong>이기도 합니다. 서버는 이 선언을 보고 클라이언트에 질문할 수 있다는 것을 압니다. 그 밖에 클라이언트가 서버에 답할 수 있는 항목은 <strong><a href="../client/callbacks.html">클라이언트 콜백</a></strong>에서 다룹니다.</li>
+</ul>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>사용자 입력 요청은 <strong>서버</strong>가 <strong>클라이언트</strong>에 보내는 요청이며, 이런 요청은 기존 핸드셰이크 방식의
+세션에만 존재합니다. 그래서 이 클라이언트는 <code>mode="legacy"</code>를 전달합니다.
+<strong>2026-07-28</strong> 연결에서는 그 대신 도구가 호출 결과로 질문을 <strong>반환</strong>하는 방식으로
+묻습니다. 이 흐름은 <strong><a href="multi-round-trip.html">다중 왕복 요청</a></strong>에서 다룹니다.</p>
+</div>
+<h3 id="try-it">직접 해 보기<a class="anchor" href="#try-it" aria-label="이 절의 링크">#</a></h3>
+<p><code>ctx.elicit</code>을 쓰는 폼 모드 <code>server.py</code>(<code>book_table</code>이 있는 파일)를 Streamable HTTP로 실행하세요(한 줄로 실행하는 방법은 <strong><a href="../run/index.html">서버 실행하기</a></strong>에 있습니다). 그런 다음 클라이언트의 <code>main()</code>을 실행해 <code>book_table</code>에 크리스마스 당일 예약을 요청하세요.</p>
+<p>콜백은 전달받은 질문을 출력합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>No tables for 2 on 2025-12-25. Would you like to try another date?
+</code></pre></div>
+<p>콜백이 <code>{"accept_alternative": True, "date": "2025-12-27"}</code> 값으로 답하면, 그동안 <code>await ctx.elicit(...)</code> 안에서 기다리던 도구가 예약을 마칩니다.</p>
+<div class="language-text highlight"><pre><span></span><code>Booked a table for 2 on 2025-12-27.
+</code></pre></div>
+<p>이번에는 URL 모드 <code>server.py</code>로 바꾸고, 같은 <code>main()</code>이 <code>pay_deposit</code>을 호출하게 하세요. 같은 콜백이 다른 쪽 분기로 들어가 결제 링크를 출력하고, 도구는 <em>"Complete the payment in your browser."</em> 메시지를 반환합니다. 호출 도중에 양방향으로 왕복이 한 번 이루어집니다.</p>
+<div class="admonition check">
+<p class="admonition-title">Check</p>
+<p>이제 <code>Client</code>에서 <code>elicitation_callback=</code> 인자를 제거하고 크리스마스 당일로 <code>book_table</code>을
+다시 호출해 보세요. 호출 전체가 프로토콜 오류로 실패합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>Elicitation not supported
+</code></pre></div>
+<p>콜백을 등록하지 않은 클라이언트는 <code>elicitation</code> 지원 기능을 선언한 적이 없으므로
+질문할 상대가 없습니다. 도구가 받은 것은 <code>"decline"</code>이 아니라 예외입니다. 이 상황을 고려해 설계하세요. 모든
+사용자 입력 요청에는 질문할 수 없는 경우에 대비한 합리적인 대책이 필요합니다.</p>
+</div>
+<h2 id="recap">요약<a class="anchor" href="#recap" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><code>Annotated[T, Resolve(fn)]</code> 어노테이션이 붙은 매개변수는 리졸버가 채우며, 리졸버는 질문해야 할 때 <code>Elicit(...)</code>을 반환합니다. 모든 연결에서 동작합니다.</li>
+<li>스키마는 중첩 없는 Pydantic 모델입니다. 원시 타입 필드만 쓸 수 있고, 답변이 돌아올 때 검증됩니다.</li>
+<li><code>result.action</code>은 <code>"accept"</code>, <code>"decline"</code>, <code>"cancel"</code> 중 하나이며, <code>result.data</code>는 수락했을 때만 존재합니다.</li>
+<li><code>await ctx.elicit(message, schema=Model)</code> 호출은 도구 본문 안에서 질문하고, <code>await ctx.elicit_url(message, url, elicitation_id)</code> 호출은 모델을 거쳐서는 안 되는 모든 일에 사용합니다(프로토콜 밖의 절차가 끝났다는 것은 <code>ctx.session.send_elicit_complete(elicitation_id)</code>로 알립니다). 둘 다 서버가 클라이언트에 보내는 요청이므로 클라이언트가 레거시 연결을 사용해야 합니다.</li>
+<li>클라이언트는 <code>elicitation_callback</code> 하나에서 매개변수 타입에 따라 분기해 답합니다. 콜백 등록이 곧 지원 기능 선언입니다.</li>
+<li>2026-07-28 연결에서는 서버가 질문을 푸시하는 대신 반환하며, 질문은 <strong><a href="multi-round-trip.html">다중 왕복 요청</a></strong>을 통해 같은 콜백으로 전달됩니다.</li>
+</ul>
+<p>이렇게 질문을 반환할 때의 내부 동작(재시도 루프, <code>requestState</code> 보호, 직접 제어하는 방법)은 모두 <strong><a href="multi-round-trip.html">다중 왕복 요청</a></strong>에서 다룹니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://py.sdk.modelcontextprotocol.io/handlers/elicitation/" rel="noopener">https://py.sdk.modelcontextprotocol.io/handlers/elicitation/</a><br>라이선스: 문서 CC BY 4.0, 명세 Apache-2.0, 일부 MIT (<a href="../../../mcp/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#ask-with-a-resolver">리졸버로 질문하기</a><a class="h2" href="#ask-from-inside-the-tool">도구 안에서 요청하기</a><a class="h3" href="#what-the-client-receives">클라이언트가 받는 내용</a><a class="h3" href="#the-three-answers">세 가지 답변</a><a class="h2" href="#send-the-user-to-a-url">사용자를 URL로 안내하기</a><a class="h2" href="#the-client-side">클라이언트 측</a><a class="h3" href="#try-it">직접 해 보기</a><a class="h2" href="#recap">요약</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

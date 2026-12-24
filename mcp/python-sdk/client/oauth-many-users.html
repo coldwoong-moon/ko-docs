@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>다중 사용자를 위한 OAuth | MCP 2.4.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="mcp/python-sdk/client/oauth-many-users.html" data-col="mcp">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>MCP 2.4.1</span><span class="st ok">완료</span><a href="https://py.sdk.modelcontextprotocol.io/client/oauth-many-users/" rel="noopener">영어 원문</a><a href="../../../markdown/mcp/python-sdk/client/oauth-many-users.md">Markdown</a></div>
+<article><div><h1 id="oauth-for-many-users">다중 사용자를 위한 OAuth</h1>
+<p>웹 애플리케이션은 여러 사용자를 대신해 MCP 서버에 연결하며, 사용자마다 토큰이 따로 있습니다.</p>
+<p><strong><code>OAuthApp</code></strong>은 이 토큰을 발급받고 저장하고 갱신합니다. 하나만 만들어 모든 사용자와 모든 MCP 서버에 사용합니다.</p>
+<p>사용자가 한 명인 스크립트나 CLI라면 이 페이지 대신 <strong><a href="oauth.html">OAuth</a></strong>를 참고하세요.</p>
+<h2 id="a-web-application">웹 애플리케이션<a class="anchor" href="#a-web-application" aria-label="이 절의 링크">#</a></h2>
+<p>애플리케이션에는 라우트가 두 개 필요합니다. 이 예제에서 <code>tools</code>는 MCP 서버를 호출하고, 사용자가 먼저 인가해야 하는 경우에는 링크를 반환합니다. <code>callback</code>은 그 후에 사용자의 브라우저가 돌아오는 곳입니다.</p>
+<p>예제에서는 Starlette을 사용하지만 <code>OAuthApp</code>은 웹 프레임워크에 의존하지 않습니다. <code>signed_in</code>은 애플리케이션의 자체 세션으로 바꾸세요.</p>
+<div class="language-python highlight"><span class="filename">app.py</span><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">starlette.applications</span><span class="w"> </span><span class="kn">import</span> <span class="n">Starlette</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">starlette.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">HTTPException</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">starlette.requests</span><span class="w"> </span><span class="kn">import</span> <span class="n">Request</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">starlette.responses</span><span class="w"> </span><span class="kn">import</span> <span class="n">JSONResponse</span><span class="p">,</span> <span class="n">RedirectResponse</span><span class="p">,</span> <span class="n">Response</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">starlette.routing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Route</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">mcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mcp.client.oauth</span><span class="w"> </span><span class="kn">import</span> <span class="n">AuthorizationFailedError</span><span class="p">,</span> <span class="n">AuthorizationRequiredError</span><span class="p">,</span> <span class="n">FileOAuthStore</span><span class="p">,</span> <span class="n">OAuthApp</span>
+
+<span class="n">SERVER_URL</span> <span class="o">=</span> <span class="s2">"https://mcp.example.com/mcp"</span>
+<span class="n">SESSIONS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># Session ID to user ID, filled by your own sign-in.</span>
+
+<span class="hll"><span class="n">oauth</span> <span class="o">=</span> <span class="n">OAuthApp</span><span class="p">(</span>
+</span><span class="hll">    <span class="s2">"Bookshop Assistant"</span><span class="p">,</span>
+</span><span class="hll">    <span class="n">store</span><span class="o">=</span><span class="n">FileOAuthStore</span><span class="p">(</span><span class="s2">"~/.bookshop-web"</span><span class="p">,</span> <span class="n">encryption_key</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"BOOKSHOP_STORE_KEY"</span><span class="p">]),</span>
+</span><span class="hll">    <span class="n">redirect_uri</span><span class="o">=</span><span class="s2">"https://app.example.com/oauth/</span><span class="si">{issuer_hash}</span><span class="s2">/callback"</span><span class="p">,</span>
+</span><span class="hll"><span class="p">)</span>
+</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">signed_in</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+    <span class="n">session_id</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">cookies</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"session"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">session_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">SESSIONS</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="mi">401</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">SESSIONS</span><span class="p">[</span><span class="n">session_id</span><span class="p">],</span> <span class="n">session_id</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">tools</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Response</span><span class="p">:</span>
+    <span class="n">user_id</span><span class="p">,</span> <span class="n">session_id</span> <span class="o">=</span> <span class="n">signed_in</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+<span class="hll">    <span class="n">auth</span> <span class="o">=</span> <span class="n">oauth</span><span class="o">.</span><span class="n">auth</span><span class="p">(</span><span class="n">SERVER_URL</span><span class="p">,</span> <span class="n">user_id</span><span class="o">=</span><span class="n">user_id</span><span class="p">)</span>
+</span>    <span class="k">try</span><span class="p">:</span>
+        <span class="k">async</span> <span class="k">with</span> <span class="n">Client</span><span class="p">(</span><span class="n">SERVER_URL</span><span class="p">,</span> <span class="n">auth</span><span class="o">=</span><span class="n">auth</span><span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
+            <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">list_tools</span><span class="p">()</span>
+<span class="hll">    <span class="k">except</span> <span class="n">AuthorizationRequiredError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+</span><span class="hll">        <span class="n">authorization</span> <span class="o">=</span> <span class="k">await</span> <span class="n">error</span><span class="o">.</span><span class="n">start_authorization</span><span class="p">(</span><span class="n">session_id</span><span class="o">=</span><span class="n">session_id</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="p">{</span><span class="s2">"next"</span><span class="p">:</span> <span class="s2">"/tools"</span><span class="p">})</span>
+</span><span class="hll">        <span class="k">return</span> <span class="n">JSONResponse</span><span class="p">({</span><span class="s2">"authorization_url"</span><span class="p">:</span> <span class="n">authorization</span><span class="o">.</span><span class="n">url</span><span class="p">},</span> <span class="mi">403</span><span class="p">)</span>
+</span>    <span class="k">return</span> <span class="n">JSONResponse</span><span class="p">([</span><span class="n">tool</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">tool</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">tools</span><span class="p">])</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">callback</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Response</span><span class="p">:</span>
+    <span class="n">user_id</span><span class="p">,</span> <span class="n">session_id</span> <span class="o">=</span> <span class="n">signed_in</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+<span class="hll">        <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">oauth</span><span class="o">.</span><span class="n">finish_authorization</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">url</span><span class="p">),</span> <span class="n">user_id</span><span class="o">=</span><span class="n">user_id</span><span class="p">,</span> <span class="n">session_id</span><span class="o">=</span><span class="n">session_id</span><span class="p">)</span>
+</span>    <span class="k">except</span> <span class="n">AuthorizationFailedError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">JSONResponse</span><span class="p">({</span><span class="s2">"error"</span><span class="p">:</span> <span class="n">error</span><span class="o">.</span><span class="n">reason</span><span class="p">},</span> <span class="mi">400</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">RedirectResponse</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s2">"next"</span><span class="p">],</span> <span class="mi">303</span><span class="p">)</span>
+
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">Starlette</span><span class="p">(</span><span class="n">routes</span><span class="o">=</span><span class="p">[</span><span class="n">Route</span><span class="p">(</span><span class="s2">"/tools"</span><span class="p">,</span> <span class="n">tools</span><span class="p">),</span> <span class="n">Route</span><span class="p">(</span><span class="s2">"/oauth/</span><span class="si">{issuer_hash}</span><span class="s2">/callback"</span><span class="p">,</span> <span class="n">callback</span><span class="p">)])</span>
+</code></pre></div>
+<ol>
+<li><code>oauth.auth()</code>는 <strong><code>UserAuth</code></strong>를 반환합니다. 이 객체는 사용자 한 명의 액세스 토큰을 MCP 서버 하나에 보냅니다. 사용자마다 별도의 <code>Client</code>를 사용하세요.</li>
+<li>사용자에게 쓸 수 있는 토큰이 없거나 스코프가 더 필요하면 요청에서 <code>AuthorizationRequiredError</code>가 발생합니다.</li>
+<li><code>error.start_authorization()</code>이 반환하는 객체에는 사용자가 애플리케이션을 승인할 <code>url</code>이 들어 있습니다. 이 URL은 한 번만 쓸 수 있고 30분 후에 만료됩니다. 링크로 보여 주거나 프런트엔드에서 열도록 하세요. <strong>이 URL로 리디렉션하는 응답을 보내지 마세요.</strong> URL을 MCP 서버가 정하므로 라우트가 <a href="https://datatracker.ietf.org/doc/html/rfc9700#section-4.11.1">오픈 리디렉션</a>이 됩니다.</li>
+<li>인가 서버는 <a href="oauth.html#redirect-uris"><code>{issuer_hash}</code></a> 값이 채워진 <code>redirect_uri</code>로 브라우저를 보냅니다. 여기서 <code>finish_authorization()</code>이 토큰을 발급받아 저장합니다.</li>
+</ol>
+<p><code>data</code>는 원하는 JSON 값을 담는 선택적 딕셔너리이며, <code>result.data</code>로 돌려받습니다. 예제에서는 돌아갈 페이지를 기억하는 데 사용합니다.</p>
+<p>사용자가 로그인하는 동안 요청이나 태스크를 계속 실행해 둘 필요는 없습니다. 대기 중인 인가는 <strong>저장소</strong>에 있으므로 저장소를 공유하는 어느 프로세스든 콜백을 처리할 수 있습니다. 모든 프로세스에 같은 <a href="oauth.html#the-encryption-key">암호화 키</a>를 제공하세요.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p><code>user_id</code>와 <code>session_id</code>는 자체 세션에서 가져오고, 절대 URL에서 가져오지 마세요. SDK는 이 값으로
+인가를 마치는 브라우저가 인가를 시작한 브라우저와 같은지 확인합니다.</p>
+</div>
+<p><code>OAuthApp</code>은 <code>BrowserAuth</code>와 동일한 <code>client_metadata_url</code>과 <code>server_settings</code>를 받습니다. <a href="oauth.html#getting-a-client-id">클라이언트 ID 얻기</a>를 참고하고, 그 밖의 예외는 <a href="oauth.html#handling-errors">오류 처리</a>에서 확인하세요.</p>
+<h2 id="connecting-and-disconnecting">연결과 연결 해제<a class="anchor" href="#connecting-and-disconnecting" aria-label="이 절의 링크">#</a></h2>
+<p>설정 페이지에는 보통 MCP 서버마다 버튼이 하나씩 있습니다. <code>oauth.auth()</code>가 반환하는 <code>UserAuth</code>에는 상태를 보여 주고, 연결하고, 연결을 해제하는 메서드가 있습니다.</p>
+<div class="language-python highlight"><span class="filename">settings.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">mcp.client.oauth</span><span class="w"> </span><span class="kn">import</span> <span class="n">UserAuth</span>
+
+<span class="n">BUTTON_LABELS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"not_authorized"</span><span class="p">:</span> <span class="s2">"Connect"</span><span class="p">,</span> <span class="s2">"authorized"</span><span class="p">:</span> <span class="s2">"Disconnect"</span><span class="p">,</span> <span class="s2">"expired"</span><span class="p">:</span> <span class="s2">"Reconnect"</span><span class="p">}</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">button_label</span><span class="p">(</span><span class="n">auth</span><span class="p">:</span> <span class="n">UserAuth</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="hll">    <span class="n">status</span> <span class="o">=</span> <span class="k">await</span> <span class="n">auth</span><span class="o">.</span><span class="n">status</span><span class="p">()</span>
+</span>    <span class="k">return</span> <span class="n">BUTTON_LABELS</span><span class="p">[</span><span class="n">status</span><span class="o">.</span><span class="n">state</span><span class="p">]</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">connect</span><span class="p">(</span><span class="n">auth</span><span class="p">:</span> <span class="n">UserAuth</span><span class="p">,</span> <span class="n">session_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="hll">    <span class="n">authorization</span> <span class="o">=</span> <span class="k">await</span> <span class="n">auth</span><span class="o">.</span><span class="n">start_authorization</span><span class="p">(</span><span class="n">session_id</span><span class="o">=</span><span class="n">session_id</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="p">{</span><span class="s2">"next"</span><span class="p">:</span> <span class="s2">"/settings"</span><span class="p">})</span>
+</span>    <span class="k">return</span> <span class="n">authorization</span><span class="o">.</span><span class="n">url</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">disconnect</span><span class="p">(</span><span class="n">auth</span><span class="p">:</span> <span class="n">UserAuth</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="hll">    <span class="k">await</span> <span class="n">auth</span><span class="o">.</span><span class="n">delete_tokens</span><span class="p">()</span>
+</span></code></pre></div>
+<ul>
+<li><code>status()</code>는 저장소를 읽기만 하므로 갱신에 실패하기 전까지는 토큰이 취소되었는지 알 수 없습니다. <code>"expired"</code>는 토큰을 갱신할 수 없어 사용자가 다시 인가해야 한다는 뜻입니다.</li>
+<li><code>start_authorization()</code>은 요청이 실패할 때까지 기다리지 않고 인가 흐름을 시작합니다. 리디렉션하지 말고 URL을 페이지에 반환하세요. 브라우저는 같은 콜백 라우트로 돌아옵니다.</li>
+<li><code>delete_tokens()</code>는 토큰을 삭제하고 인가 서버에 토큰 취소를 요청합니다.</li>
+</ul>
+<p>요청에 스코프가 더 필요하면 MCP 서버는 필요한 스코프를 <strong>챌린지</strong>에 나열하는데, SDK는 이 챌린지를 저장하지 않습니다. 나중에 다시 연결 버튼으로 해당 스코프를 요청하려면 <code>AuthorizationRequiredError</code>의 <code>challenge</code>(Pydantic 모델)를 애플리케이션 서버에 저장해 두었다가 <code>auth.start_authorization(challenge, session_id=...)</code> 메서드를 호출하세요.</p>
+<p>사용자가 한 MCP 서버에서 계정을 여러 개 쓴다면 <code>oauth.auth(url, user_id=user_id, account="work")</code>처럼 계정마다 레이블을 붙이세요. 토큰은 계정마다 따로 있습니다.</p>
+<h2 id="writing-a-store">저장소 작성하기<a class="anchor" href="#writing-a-store" aria-label="이 절의 링크">#</a></h2>
+<p><code>FileOAuthStore</code>는 한 머신에서 실행되는 프로세스에 사용할 수 있습니다. 머신이 여러 대라면 토큰을 데이터베이스에 보관하세요.</p>
+<p><strong><code>OAuthStore</code></strong>는 문자열을 담는 키-값 저장소입니다. 다음 두 비동기 메서드가 있는 클래스를 작성하고, 인스턴스를 <code>store=</code> 인자로 전달하세요.</p>
+<ul>
+<li><code>get(key)</code> 메서드는 최신 값을 반환하며, 값이 없거나 만료되었으면 <code>None</code>을 반환합니다. 캐시나 복제본에서 읽지 마세요.</li>
+<li><code>compare_and_set(key, expected, value, ttl)</code> 메서드는 <code>get</code>이 반환할 값이 <code>expected</code>일 때만 <code>value</code>를 쓰고, 실제로 썼는지를 반환합니다. <code>value</code>가 <code>None</code>이면 키를 삭제합니다. <code>ttl</code>은 만료까지 남은 시간(초)이며, 만료되지 않는 경우에는 <code>None</code>입니다.</li>
+</ul>
+<p>이 예제는 <code>str(key)</code>를 키로 삼아 SQL 테이블에 값을 보관합니다. <code>fetch_value</code>는 직접 제공합니다. 이 함수는 사용 중인 데이터베이스 라이브러리로 SQL 문 하나를 실행하고 커밋한 뒤, 결과에 담긴 단일 값이나 <code>None</code>을 반환합니다.</p>
+<div class="language-python highlight"><span class="filename">store.py</span><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Awaitable</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Mapping</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">cryptography.fernet</span><span class="w"> </span><span class="kn">import</span> <span class="n">Fernet</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">mcp.client.oauth</span><span class="w"> </span><span class="kn">import</span> <span class="n">StoreKey</span>
+
+<span class="n">SCHEMA</span> <span class="o">=</span> <span class="s2">"CREATE TABLE oauth (key TEXT PRIMARY KEY, value TEXT, expires_at DOUBLE PRECISION)"</span>
+
+<span class="n">ROW</span> <span class="o">=</span> <span class="s2">"key = :key AND expires_at &gt; :now"</span>
+<span class="n">SELECT</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"SELECT value FROM oauth WHERE </span><span class="si">{</span><span class="n">ROW</span><span class="si">}</span><span class="s2">"</span>
+<span class="n">INSERT</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">    INSERT INTO oauth VALUES (:key, :value, :expires_at) ON CONFLICT (key)</span>
+<span class="s2">    DO UPDATE SET value = :value, expires_at = :expires_at WHERE oauth.expires_at &lt;= :now</span>
+<span class="s2">"""</span>
+<span class="n">UPDATE</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"UPDATE oauth SET value = :value, expires_at = :expires_at WHERE </span><span class="si">{</span><span class="n">ROW</span><span class="si">}</span><span class="s2"> AND value = :stored"</span>
+<span class="n">DELETE</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"DELETE FROM oauth WHERE </span><span class="si">{</span><span class="n">ROW</span><span class="si">}</span><span class="s2"> AND value = :stored"</span>
+
+
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SQLStore</span><span class="p">:</span>
+    <span class="n">fetch_value</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]],</span> <span class="n">Awaitable</span><span class="p">[</span><span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]]</span>
+    <span class="n">fernet</span><span class="p">:</span> <span class="n">Fernet</span>
+
+<span class="hll">    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="n">StoreKey</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_decrypt</span><span class="p">(</span><span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_select</span><span class="p">(</span><span class="n">key</span><span class="p">))</span>
+
+<span class="hll">    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">compare_and_set</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="n">StoreKey</span><span class="p">,</span> <span class="n">expected</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">ttl</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span>        <span class="n">stored</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_select</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_decrypt</span><span class="p">(</span><span class="n">stored</span><span class="p">)</span> <span class="o">!=</span> <span class="n">expected</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="k">if</span> <span class="n">stored</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">statement</span> <span class="o">=</span> <span class="n">INSERT</span>
+        <span class="k">elif</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">statement</span> <span class="o">=</span> <span class="n">DELETE</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">statement</span> <span class="o">=</span> <span class="n">UPDATE</span>
+        <span class="n">now</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+        <span class="n">expires_at</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">inf</span> <span class="k">if</span> <span class="n">ttl</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">now</span> <span class="o">+</span> <span class="n">ttl</span>
+        <span class="n">encrypted</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_encrypt</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+        <span class="n">params</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"key"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">key</span><span class="p">),</span> <span class="s2">"stored"</span><span class="p">:</span> <span class="n">stored</span><span class="p">,</span> <span class="s2">"value"</span><span class="p">:</span> <span class="n">encrypted</span><span class="p">,</span> <span class="s2">"now"</span><span class="p">:</span> <span class="n">now</span><span class="p">,</span> <span class="s2">"expires_at"</span><span class="p">:</span> <span class="n">expires_at</span><span class="p">}</span>
+        <span class="k">return</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">fetch_value</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">statement</span><span class="si">}</span><span class="s2"> RETURNING key"</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_select</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="n">StoreKey</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">fetch_value</span><span class="p">(</span><span class="n">SELECT</span><span class="p">,</span> <span class="p">{</span><span class="s2">"key"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">key</span><span class="p">),</span> <span class="s2">"now"</span><span class="p">:</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()})</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_encrypt</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">fernet</span><span class="o">.</span><span class="n">encrypt</span><span class="p">(</span><span class="n">value</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_decrypt</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">stored</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">stored</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">fernet</span><span class="o">.</span><span class="n">decrypt</span><span class="p">(</span><span class="n">stored</span><span class="p">)</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span>
+</code></pre></div>
+<p>한 번에 한 프로세스만 사용자의 토큰을 갱신하도록 비교와 쓰기는 <strong>원자적</strong>으로 수행해야 합니다. 예제는 행을 읽은 뒤로 그 행이 바뀌지 않았을 때만 값을 씁니다.</p>
+<p>값에는 토큰이 들어 있고 SDK는 이 값을 암호화하지 않은 채 저장소에 전달하므로, 예제에서는 값을 암호화합니다. 암호화 키는 <code>Fernet.generate_key()</code>로 한 번만 만들고 모든 프로세스에 같은 키를 제공하세요. 같은 값을 두 번 암호화하면 결과가 서로 다르므로 <code>expected</code>는 복호화한 값과 비교하세요.</p>
+<p>만료된 행은 때때로 삭제하세요.</p>
+<h2 id="servers-you-dont-trust">신뢰할 수 없는 서버<a class="anchor" href="#servers-you-dont-trust" aria-label="이 절의 링크">#</a></h2>
+<p>사용자가 MCP 서버를 직접 추가할 수 있다면 애플리케이션이 어떤 URL로 요청을 보낼지 그 서버가 결정하게 됩니다. 이런 요청은 사설 주소를 차단하는 <strong>이그레스 프록시</strong>를 거쳐 보내세요.</p>
+<div class="language-python highlight"><span class="filename">app.py</span><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">httpx2</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">mcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mcp.client.oauth</span><span class="w"> </span><span class="kn">import</span> <span class="n">FileOAuthStore</span><span class="p">,</span> <span class="n">OAuthApp</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mcp.client.streamable_http</span><span class="w"> </span><span class="kn">import</span> <span class="n">streamable_http_client</span>
+
+<span class="n">PROXY</span> <span class="o">=</span> <span class="s2">"http://egress-proxy:3128"</span>
+<span class="n">TIMEOUT</span> <span class="o">=</span> <span class="n">httpx2</span><span class="o">.</span><span class="n">Timeout</span><span class="p">(</span><span class="mf">30.0</span><span class="p">,</span> <span class="n">read</span><span class="o">=</span><span class="mf">300.0</span><span class="p">)</span>
+
+<span class="n">oauth</span> <span class="o">=</span> <span class="n">OAuthApp</span><span class="p">(</span>
+    <span class="s2">"Bookshop Assistant"</span><span class="p">,</span>
+    <span class="n">store</span><span class="o">=</span><span class="n">FileOAuthStore</span><span class="p">(</span><span class="s2">"~/.bookshop-web"</span><span class="p">,</span> <span class="n">encryption_key</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"BOOKSHOP_STORE_KEY"</span><span class="p">]),</span>
+    <span class="n">redirect_uri</span><span class="o">=</span><span class="s2">"https://app.example.com/oauth/</span><span class="si">{issuer_hash}</span><span class="s2">/callback"</span><span class="p">,</span>
+<span class="hll">    <span class="n">http_client_factory</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">httpx2</span><span class="o">.</span><span class="n">AsyncClient</span><span class="p">(</span><span class="n">proxy</span><span class="o">=</span><span class="n">PROXY</span><span class="p">),</span>
+</span><span class="p">)</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">tool_names</span><span class="p">(</span><span class="n">server_url</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">user_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+    <span class="n">auth</span> <span class="o">=</span> <span class="n">oauth</span><span class="o">.</span><span class="n">auth</span><span class="p">(</span><span class="n">server_url</span><span class="p">,</span> <span class="n">user_id</span><span class="o">=</span><span class="n">user_id</span><span class="p">)</span>
+<span class="hll">    <span class="k">async</span> <span class="k">with</span> <span class="n">httpx2</span><span class="o">.</span><span class="n">AsyncClient</span><span class="p">(</span><span class="n">auth</span><span class="o">=</span><span class="n">auth</span><span class="p">,</span> <span class="n">proxy</span><span class="o">=</span><span class="n">PROXY</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">TIMEOUT</span><span class="p">)</span> <span class="k">as</span> <span class="n">http_client</span><span class="p">:</span>
+</span>        <span class="k">async</span> <span class="k">with</span> <span class="n">Client</span><span class="p">(</span><span class="n">streamable_http_client</span><span class="p">(</span><span class="n">server_url</span><span class="p">,</span> <span class="n">http_client</span><span class="o">=</span><span class="n">http_client</span><span class="p">))</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
+            <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">list_tools</span><span class="p">()</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">tool</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">tool</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">tools</span><span class="p">]</span>
+</code></pre></div>
+<p>두 HTTP 클라이언트 모두에 프록시를 설정하세요. 하나는 <code>OAuthApp</code>이 OAuth 요청에 사용하고, 다른 하나는 트랜스포트가 MCP 요청에 사용합니다.</p>
+<p>프록시는 서버가 어떤 토큰을 요구할 수 있는지는 제한하지 않습니다. 이를 제한하려면 <a href="oauth.html#what-the-mcp-server-chooses">MCP 서버가 정하는 것</a>을 참고하세요.</p>
+<h2 id="recap">요약<a class="anchor" href="#recap" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><code>OAuthApp</code>을 하나 만들고, 사용자와 MCP 서버마다 <code>oauth.auth(url, user_id=...)</code> 메서드를 호출하세요.</li>
+<li><code>AuthorizationRequiredError</code>를 잡고, <code>start_authorization()</code>에서 받은 URL을 사용자에게 링크로 보여 주세요.</li>
+<li>리디렉션 URI에서는 자체 로그인에서 얻은 사용자와 세션으로 <code>finish_authorization()</code>을 호출하세요.</li>
+<li><code>status()</code>는 사용자가 연결되어 있는지 알려 주고, <code>delete_tokens()</code>는 연결을 해제합니다.</li>
+<li>저장소에는 <code>get</code>과 원자적인 <code>compare_and_set</code>, 두 메서드가 필요합니다.</li>
+<li>사용자가 서버를 직접 추가한다면 이그레스 프록시를 사용하세요.</li>
+</ul>
+<p>서버나 클라이언트 기업마다 달라지는 설정은 <strong><a href="oauth-customising.html">OAuth 맞춤 설정</a></strong>에서 확인하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://py.sdk.modelcontextprotocol.io/client/oauth-many-users/" rel="noopener">https://py.sdk.modelcontextprotocol.io/client/oauth-many-users/</a><br>라이선스: 문서 CC BY 4.0, 명세 Apache-2.0, 일부 MIT (<a href="../../../mcp/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#a-web-application">웹 애플리케이션</a><a class="h2" href="#connecting-and-disconnecting">연결과 연결 해제</a><a class="h2" href="#writing-a-store">저장소 작성하기</a><a class="h2" href="#servers-you-dont-trust">신뢰할 수 없는 서버</a><a class="h2" href="#recap">요약</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

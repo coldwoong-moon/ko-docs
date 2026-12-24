@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>나만의 ufunc 작성하기 | NumPy 2.5.5 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="numpy/user/c-info.ufunc-tutorial.html" data-col="numpy">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>NumPy 2.5.5</span><span class="st ok">완료</span><a href="https://numpy.org/doc/stable/user/c-info.ufunc-tutorial.html" rel="noopener">영어 원문</a><a href="../../markdown/numpy/user/c-info.ufunc-tutorial.md">Markdown</a></div>
+<article><div><section id="writing-your-own-ufunc">
+<h1>나만의 ufunc 작성하기</h1>
+<div class="line-block">
+<div class="line">내게는 힘이 있다!</div>
+<div class="line">— <em>He-Man</em></div>
+</div>
+<section id="creating-a-new-universal-function">
+<span id="sec-creating-a-new"></span><h2>새 유니버설 함수 만들기<a class="anchor" href="#creating-a-new-universal-function" aria-label="이 절의 링크">#</a></h2>
+<p id="index-0">이 글을 읽기 전에 <a class="reference external" href="https://docs.python.org/extending/index.html">Extending and Embedding the Python Interpreter</a> 의 1절과 <a class="reference internal" href="c-info.how-to-extend.html"><span class="doc">NumPy를 확장하는 방법</span></a>에 있는 튜토리얼을 읽거나 훑어보면서 Python용 C 확장의 기초에 익숙해지면 도움이 될 수 있습니다.</p>
+<p>umath 모듈은 많은 ufunc을 만드는, 컴퓨터로 생성된 C 모듈입니다. 유니버설 함수를 만드는 방법의 예를 매우 많이 제공합니다. ufunc 메커니즘을 활용하는 자신만의 ufunc을 만드는 것도 어렵지 않습니다. 입력에 대해 요소별로 동작하게 하고 싶은 함수가 있다고 합시다. 새 ufunc을 만들면 다음을 처리하는 함수를 얻게 됩니다.</p>
+<ul class="simple">
+<li><p>브로드캐스팅</p></li>
+<li><p>N차원 루프</p></li>
+<li><p>메모리 사용을 최소화한 자동 타입 변환</p></li>
+<li><p>선택적 출력 배열</p></li>
+</ul>
+<p>자신만의 ufunc을 만드는 것은 어렵지 않습니다. 지원하려는 데이터 타입마다 1차원 루프만 있으면 됩니다. 각 1차원 루프는 특정한 시그니처를 가져야 하며, 고정 크기 데이터 타입의 ufunc만 사용할 수 있습니다. 내장 데이터 타입에 동작하는 새 ufunc을 만드는 데 사용하는 함수 호출은 아래에 나와 있습니다. 사용자 정의 데이터 타입의 ufunc을 등록하는 데에는 다른 메커니즘을 사용합니다.</p>
+<p>다음 몇 개의 절에서는 쉽게 수정해 자신만의 ufunc을 만들 수 있는 예제 코드를 제시합니다. 이 예제들은 통계 모델링에서 흔히 쓰이는 함수인 logit 함수를 점점 더 완전하게 또는 복잡하게 만든 버전입니다. logit은 IEEE 표준(구체적으로 IEEE 754)의 마법 덕분에, 아래에서 만드는 모든 logit 함수가 자동으로 다음 동작을 갖는다는 점에서도 흥미롭습니다.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">logit</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="go">-inf</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">logit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+<span class="go">inf</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">logit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="go">nan</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">logit</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">)</span>
+<span class="go">nan</span>
+</pre></div>
+</div>
+<p>함수 작성자가 inf나 nan을 수동으로 전파할 필요가 없으므로 이는 아주 좋은 점입니다.</p>
+</section>
+<section id="example-non-ufunc-extension">
+<span id="sec-non-numpy-example"></span><h2>ufunc이 아닌 확장 예제<a class="anchor" href="#example-non-ufunc-extension" aria-label="이 절의 링크">#</a></h2>
+<p id="index-1">비교와 독자의 이해를 돕기 위해 numpy를 사용하지 않는 <code class="docutils literal notranslate"><span class="pre">logit</span></code> C 확장의 간단한 구현을 제시합니다.</p>
+<p>이를 위해 세 개의 파일이 필요합니다. 첫 번째는 실제 코드를 담은 C 파일이고, 나머지는 모듈을 만드는 방법을 설명하는 두 개의 프로젝트 파일입니다.</p>
+<blockquote>
+<div><div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="cp">#define PY_SSIZE_T_CLEAN</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;Python.h&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
+
+<span class="cm">/*</span>
+<span class="cm"> * spammodule.c</span>
+<span class="cm"> * This is the C code for a non-numpy Python extension to</span>
+<span class="cm"> * define the logit function, where logit(p) = log(p/(1-p)).</span>
+<span class="cm"> * This function will not work on numpy arrays automatically.</span>
+<span class="cm"> * numpy.vectorize must be called in python to generate</span>
+<span class="cm"> * a numpy-friendly function.</span>
+<span class="cm"> *</span>
+<span class="cm"> * Details explaining the Python-C API can be found under</span>
+<span class="cm"> * 'Extending and Embedding' and 'Python/C API' at</span>
+<span class="cm"> * docs.python.org .</span>
+<span class="cm"> */</span>
+
+
+<span class="cm">/* This declares the logit function */</span>
+<span class="k">static</span><span class="w"> </span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="nf">spam_logit</span><span class="p">(</span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="n">self</span><span class="p">,</span><span class="w"> </span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="n">args</span><span class="p">);</span>
+
+<span class="cm">/*</span>
+<span class="cm"> * This tells Python what methods this module has.</span>
+<span class="cm"> * See the Python-C API for more information.</span>
+<span class="cm"> */</span>
+<span class="k">static</span><span class="w"> </span><span class="n">PyMethodDef</span><span class="w"> </span><span class="n">SpamMethods</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">{</span><span class="s">"logit"</span><span class="p">,</span>
+<span class="w">        </span><span class="n">spam_logit</span><span class="p">,</span>
+<span class="w">        </span><span class="n">METH_VARARGS</span><span class="p">,</span><span class="w"> </span><span class="s">"compute logit"</span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">}</span>
+<span class="p">};</span>
+
+<span class="cm">/*</span>
+<span class="cm"> * This actually defines the logit function for</span>
+<span class="cm"> * input args from Python.</span>
+<span class="cm"> */</span>
+
+<span class="k">static</span><span class="w"> </span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="nf">spam_logit</span><span class="p">(</span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="n">self</span><span class="p">,</span><span class="w"> </span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="n">args</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">p</span><span class="p">;</span>
+
+<span class="w">    </span><span class="cm">/* This parses the Python argument into a double */</span>
+<span class="w">    </span><span class="k">if</span><span class="p">(</span><span class="o">!</span><span class="n">PyArg_ParseTuple</span><span class="p">(</span><span class="n">args</span><span class="p">,</span><span class="w"> </span><span class="s">"d"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">p</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/* THE ACTUAL LOGIT FUNCTION */</span>
+<span class="w">    </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="o">/</span><span class="p">(</span><span class="mi">1</span><span class="o">-</span><span class="n">p</span><span class="p">);</span>
+<span class="w">    </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">log</span><span class="p">(</span><span class="n">p</span><span class="p">);</span>
+
+<span class="w">    </span><span class="cm">/*This builds the answer back into a python object */</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">Py_BuildValue</span><span class="p">(</span><span class="s">"d"</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="cm">/* This initiates the module using the above definitions. */</span>
+<span class="k">static</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">PyModuleDef</span><span class="w"> </span><span class="n">moduledef</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">PyModuleDef_HEAD_INIT</span><span class="p">,</span>
+<span class="w">    </span><span class="s">"spam"</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="mi">-1</span><span class="p">,</span>
+<span class="w">    </span><span class="n">SpamMethods</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span>
+<span class="p">};</span>
+
+<span class="n">PyMODINIT_FUNC</span><span class="w"> </span><span class="nf">PyInit_spam</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="n">m</span><span class="p">;</span>
+<span class="w">    </span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PyModule_Create</span><span class="p">(</span><span class="o">&amp;</span><span class="n">moduledef</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">m</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">m</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+</div></blockquote>
+<p>모듈을 만들려면 Python 패키지를 만들 때와 같이 진행합니다. 빌드 백엔드를 정의하는 <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> 파일을 만들고, 그다음 해당 백엔드에서 코드를 컴파일하는 방법을 설명하는 또 다른 파일을 만듭니다. 백엔드로는 numpy 자체에서도 사용하는 <code class="docutils literal notranslate"><span class="pre">meson-python</span></code>을 권장하지만, 아래에서는 더 오래된 <code class="docutils literal notranslate"><span class="pre">setuptools</span></code>를 사용하는 방법도 보여 줍니다.</p>
+<div class="tabbed-set">
+<input checked id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
+<input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
+<div class="tabbed-labels"><label aria-controls="sd-tab-item-0-content" for="sd-tab-item-0">
+meson</label><label aria-controls="sd-tab-item-1-content" for="sd-tab-item-1">
+setuptools</label></div><div class="tabbed-content"><div class="tabbed-block" id="sd-tab-item-0-content">
+<p>샘플 <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code>과 <code class="docutils literal notranslate"><span class="pre">meson.build</span></code>입니다.</p>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[project]</span>
+<span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"spam"</span>
+<span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.1"</span>
+
+<span class="k">[build-system]</span>
+<span class="n">requires</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"meson-python"</span><span class="p">]</span>
+<span class="n">build-backend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"mesonpy"</span>
+</pre></div>
+</div>
+<div class="highlight-meson notranslate"><div class="highlight"><pre><span></span><span class="nb">project</span><span class="p">(</span><span class="s">'spam'</span><span class="p">,</span><span class="w"> </span><span class="s">'c'</span><span class="p">)</span>
+
+<span class="n">py</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nn">import</span><span class="p">(</span><span class="s">'python'</span><span class="p">).</span><span class="n">find_installation</span><span class="p">()</span>
+
+<span class="n">sources</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">files</span><span class="p">(</span><span class="s">'spammodule.c'</span><span class="p">)</span>
+
+<span class="n">extension_module</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">py</span><span class="p">.</span><span class="n">extension_module</span><span class="p">(</span>
+<span class="w">  </span><span class="s">'spam'</span><span class="p">,</span>
+<span class="w">  </span><span class="n">sources</span><span class="p">,</span>
+<span class="w">  </span><span class="n">install</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="tabbed-block" id="sd-tab-item-1-content">
+<p>샘플 <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code>과 <code class="docutils literal notranslate"><span class="pre">setup.py</span></code>입니다.</p>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[project]</span>
+<span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"spam"</span>
+<span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.1"</span>
+
+<span class="k">[build-system]</span>
+<span class="n">requires</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"setuptools"</span><span class="p">]</span>
+<span class="n">build-backend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"setuptools.build_meta"</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">setuptools</span><span class="w"> </span><span class="kn">import</span> <span class="n">setup</span><span class="p">,</span> <span class="n">Extension</span>
+
+<span class="n">spammodule</span> <span class="o">=</span> <span class="n">Extension</span><span class="p">(</span><span class="s1">'spam'</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="p">[</span><span class="s1">'spammodule.c'</span><span class="p">])</span>
+
+<span class="n">setup</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'spam'</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s1">'1.0'</span><span class="p">,</span>
+      <span class="n">ext_modules</span><span class="o">=</span><span class="p">[</span><span class="n">spammodule</span><span class="p">])</span>
+</pre></div>
+</div>
+</div>
+</div></div>
+<p>위의 둘 중 어느 것으로든 다음과 같이 <code class="docutils literal notranslate"><span class="pre">spam</span></code> 패키지를 빌드하고 설치할 수 있습니다.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>.
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">spam</span></code> 모듈을 python으로 임포트하면 <code class="docutils literal notranslate"><span class="pre">spam.logit</span></code>으로 logit을 호출할 수 있습니다. 위에서 사용한 함수는 numpy 배열에 그대로 적용할 수 없다는 점에 유의하세요. 그렇게 하려면 함수에 <code class="xref py py-func docutils literal notranslate"><span class="pre">numpy.vectorize</span></code>를 호출해야 합니다. 예를 들면 다음과 같습니다:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">spam</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">spam</span><span class="o">.</span><span class="n">logit</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="go">-inf</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">spam</span><span class="o">.</span><span class="n">logit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+<span class="go">inf</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">spam</span><span class="o">.</span><span class="n">logit</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span>
+<span class="go">0.0</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="mi">1</span><span class="p">,</span><span class="mi">10</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">spam</span><span class="o">.</span><span class="n">logit</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+<span class="go">TypeError: only length-1 arrays can be converted to Python scalars</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">f</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vectorize</span><span class="p">(</span><span class="n">spam</span><span class="o">.</span><span class="n">logit</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">f</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+<span class="go">array([       -inf, -2.07944154, -1.25276297, -0.69314718, -0.22314355,</span>
+<span class="go">    0.22314355,  0.69314718,  1.25276297,  2.07944154,         inf])</span>
+</pre></div>
+</div>
+<p>결과로 얻은 LOGIT 함수는 빠르지 않습니다! <code class="docutils literal notranslate"><span class="pre">numpy.vectorize</span></code>는 단순히 <code class="docutils literal notranslate"><span class="pre">spam.logit</span></code>을 루프로 호출합니다. 루프는 C 수준에서 수행되지만 numpy 배열이 계속해서 해석되고 다시 만들어집니다. 이는 비용이 많이 듭니다. 저자가 <code class="docutils literal notranslate"><span class="pre">numpy.vectorize(spam.logit)</span></code>을 아래에서 만드는 logit ufunc과 비교했을 때 logit ufunc이 거의 정확히 4배 빨랐습니다. 물론 함수의 특성에 따라 속도 향상은 이보다 크거나 작을 수 있습니다.</p>
+</section>
+<section id="example-numpy-ufunc-for-one-dtype">
+<span id="sec-numpy-one-loop"></span><h2>하나의 dtype에 대한 NumPy ufunc 예제<a class="anchor" href="#example-numpy-ufunc-for-one-dtype" aria-label="이 절의 링크">#</a></h2>
+<p id="index-2">단순하게 하기 위해 단일 dtype인 <code class="docutils literal notranslate"><span class="pre">'f8'</span></code> <code class="docutils literal notranslate"><span class="pre">double</span></code>에 대한 ufunc을 제시합니다. 앞 절과 마찬가지로 먼저 <code class="docutils literal notranslate"><span class="pre">.c</span></code> 파일을 제시하고, 그다음 ufunc을 담은 <code class="docutils literal notranslate"><span class="pre">npufunc</span></code> 모듈을 만드는 데 사용하는 파일들을 제시합니다.</p>
+<p>코드에서 ufunc의 실제 계산에 해당하는 부분은 <code class="docutils literal notranslate"><span class="pre">/*</span> <span class="pre">BEGIN</span> <span class="pre">main</span> <span class="pre">ufunc</span> <span class="pre">computation</span> <span class="pre">*/</span></code>과 <code class="docutils literal notranslate"><span class="pre">/*</span> <span class="pre">END</span> <span class="pre">main</span> <span class="pre">ufunc</span> <span class="pre">computation</span> <span class="pre">*/</span></code>으로 표시되어 있습니다. 이 두 줄 사이의 코드가 자신만의 ufunc을 만들기 위해 주로 변경해야 하는 부분입니다.</p>
+<blockquote>
+<div><div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="cp">#define PY_SSIZE_T_CLEAN</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;Python.h&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"numpy/ndarraytypes.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"numpy/ufuncobject.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"numpy/npy_3kcompat.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
+
+<span class="cm">/*</span>
+<span class="cm"> * single_type_logit.c</span>
+<span class="cm"> * This is the C code for creating your own</span>
+<span class="cm"> * NumPy ufunc for a logit function.</span>
+<span class="cm"> *</span>
+<span class="cm"> * In this code we only define the ufunc for</span>
+<span class="cm"> * a single dtype. The computations that must</span>
+<span class="cm"> * be replaced to create a ufunc for</span>
+<span class="cm"> * a different function are marked with BEGIN</span>
+<span class="cm"> * and END.</span>
+<span class="cm"> *</span>
+<span class="cm"> * Details explaining the Python-C API can be found under</span>
+<span class="cm"> * 'Extending and Embedding' and 'Python/C API' at</span>
+<span class="cm"> * docs.python.org .</span>
+<span class="cm"> */</span>
+
+<span class="k">static</span><span class="w"> </span><span class="n">PyMethodDef</span><span class="w"> </span><span class="n">LogitMethods</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">{</span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">}</span>
+<span class="p">};</span>
+
+<span class="cm">/* The loop definition must precede the PyMODINIT_FUNC. */</span>
+
+<span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">double_logit</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">args</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">npy_intp</span><span class="w"> </span><span class="o">*</span><span class="n">dimensions</span><span class="p">,</span>
+<span class="w">                         </span><span class="k">const</span><span class="w"> </span><span class="n">npy_intp</span><span class="w"> </span><span class="o">*</span><span class="n">steps</span><span class="p">,</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">data</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">npy_intp</span><span class="w"> </span><span class="n">i</span><span class="p">;</span>
+<span class="w">    </span><span class="n">npy_intp</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dimensions</span><span class="p">[</span><span class="mi">0</span><span class="p">];</span>
+<span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">in</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="o">*</span><span class="n">out</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="p">[</span><span class="mi">1</span><span class="p">];</span>
+<span class="w">    </span><span class="n">npy_intp</span><span class="w"> </span><span class="n">in_step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">steps</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">out_step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">steps</span><span class="p">[</span><span class="mi">1</span><span class="p">];</span>
+
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">tmp</span><span class="p">;</span>
+
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="cm">/* BEGIN main ufunc computation */</span>
+<span class="w">        </span><span class="n">tmp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">*</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">in</span><span class="p">;</span>
+<span class="w">        </span><span class="n">tmp</span><span class="w"> </span><span class="o">/=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">tmp</span><span class="p">;</span>
+<span class="w">        </span><span class="o">*</span><span class="p">((</span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">out</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">log</span><span class="p">(</span><span class="n">tmp</span><span class="p">);</span>
+<span class="w">        </span><span class="cm">/* END main ufunc computation */</span>
+
+<span class="w">        </span><span class="n">in</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">in_step</span><span class="p">;</span>
+<span class="w">        </span><span class="n">out</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">out_step</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="cm">/* This a pointer to the above function */</span>
+<span class="n">PyUFuncGenericFunction</span><span class="w"> </span><span class="n">funcs</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="o">&amp;</span><span class="n">double_logit</span><span class="p">};</span>
+
+<span class="cm">/* These are the input and return dtypes of logit.*/</span>
+<span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">types</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">NPY_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">NPY_DOUBLE</span><span class="p">};</span>
+
+<span class="k">static</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">PyModuleDef</span><span class="w"> </span><span class="n">moduledef</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">PyModuleDef_HEAD_INIT</span><span class="p">,</span>
+<span class="w">    </span><span class="s">"npufunc"</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="mi">-1</span><span class="p">,</span>
+<span class="w">    </span><span class="n">LogitMethods</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span>
+<span class="p">};</span>
+
+<span class="n">PyMODINIT_FUNC</span><span class="w"> </span><span class="nf">PyInit_npufunc</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">logit</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">d</span><span class="p">;</span>
+
+<span class="w">    </span><span class="n">import_array</span><span class="p">();</span>
+<span class="w">    </span><span class="n">import_umath</span><span class="p">();</span>
+
+<span class="w">    </span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PyModule_Create</span><span class="p">(</span><span class="o">&amp;</span><span class="n">moduledef</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">m</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="n">logit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PyUFunc_FromFuncAndData</span><span class="p">(</span><span class="n">funcs</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">types</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">                                    </span><span class="n">PyUFunc_None</span><span class="p">,</span><span class="w"> </span><span class="s">"logit"</span><span class="p">,</span>
+<span class="w">                                    </span><span class="s">"logit_docstring"</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+
+<span class="w">    </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PyModule_GetDict</span><span class="p">(</span><span class="n">m</span><span class="p">);</span>
+
+<span class="w">    </span><span class="n">PyDict_SetItemString</span><span class="p">(</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="s">"logit"</span><span class="p">,</span><span class="w"> </span><span class="n">logit</span><span class="p">);</span>
+<span class="w">    </span><span class="n">Py_DECREF</span><span class="p">(</span><span class="n">logit</span><span class="p">);</span>
+
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">m</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+</div></blockquote>
+<p>모듈을 만드는 데 필요한 파일에서 이전 예제와의 주된 차이는 이제 numpy에 대한 의존성을 선언해야 한다는 것입니다.</p>
+<div class="tabbed-set">
+<input checked id="sd-tab-item-2" name="sd-tab-set-1" type="radio">
+<input id="sd-tab-item-3" name="sd-tab-set-1" type="radio">
+<div class="tabbed-labels"><label aria-controls="sd-tab-item-2-content" for="sd-tab-item-2">
+meson</label><label aria-controls="sd-tab-item-3-content" for="sd-tab-item-3">
+setuptools</label></div><div class="tabbed-content"><div class="tabbed-block" id="sd-tab-item-2-content">
+<p>샘플 <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code>과 <code class="docutils literal notranslate"><span class="pre">meson.build</span></code>입니다.</p>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[project]</span>
+<span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"npufunc"</span>
+<span class="n">dependencies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"numpy"</span><span class="p">]</span>
+<span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.1"</span>
+
+<span class="k">[build-system]</span>
+<span class="n">requires</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"meson-python"</span><span class="p">,</span><span class="w"> </span><span class="s2">"numpy"</span><span class="p">]</span>
+<span class="n">build-backend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"mesonpy"</span>
+</pre></div>
+</div>
+<div class="highlight-meson notranslate"><div class="highlight"><pre><span></span><span class="nb">project</span><span class="p">(</span><span class="s">'npufunc'</span><span class="p">,</span><span class="w"> </span><span class="s">'c'</span><span class="p">)</span>
+
+<span class="n">py</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nn">import</span><span class="p">(</span><span class="s">'python'</span><span class="p">).</span><span class="n">find_installation</span><span class="p">()</span>
+<span class="n">np_dep</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">dependency</span><span class="p">(</span><span class="s">'numpy'</span><span class="p">)</span>
+
+<span class="n">sources</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">files</span><span class="p">(</span><span class="s">'single_type_logit.c'</span><span class="p">)</span>
+
+<span class="n">extension_module</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">py</span><span class="p">.</span><span class="n">extension_module</span><span class="p">(</span>
+<span class="w">  </span><span class="s">'npufunc'</span><span class="p">,</span>
+<span class="w">  </span><span class="n">sources</span><span class="p">,</span>
+<span class="w">  </span><span class="n">dependencies</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="n">np_dep</span><span class="p">],</span>
+<span class="w">  </span><span class="n">install</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="tabbed-block" id="sd-tab-item-3-content">
+<p>샘플 <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code>과 <code class="docutils literal notranslate"><span class="pre">setup.py</span></code>입니다.</p>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[project]</span>
+<span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"npufunc"</span>
+<span class="n">dependencies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"numpy"</span><span class="p">]</span>
+<span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.1"</span>
+
+<span class="k">[build-system]</span>
+<span class="n">requires</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"setuptools"</span><span class="p">,</span><span class="w"> </span><span class="s2">"numpy"</span><span class="p">]</span>
+<span class="n">build-backend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"setuptools.build_meta"</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">setuptools</span><span class="w"> </span><span class="kn">import</span> <span class="n">setup</span><span class="p">,</span> <span class="n">Extension</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_include</span>
+
+<span class="n">npufunc</span> <span class="o">=</span> <span class="n">Extension</span><span class="p">(</span><span class="s1">'npufunc'</span><span class="p">,</span>
+                    <span class="n">sources</span><span class="o">=</span><span class="p">[</span><span class="s1">'single_type_logit.c'</span><span class="p">],</span>
+                    <span class="n">include_dirs</span><span class="o">=</span><span class="p">[</span><span class="n">get_include</span><span class="p">()])</span>
+
+<span class="n">setup</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'npufunc'</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s1">'1.0'</span><span class="p">,</span> <span class="n">ext_modules</span><span class="o">=</span><span class="p">[</span><span class="n">npufunc</span><span class="p">])</span>
+</pre></div>
+</div>
+</div>
+</div></div>
+<p>위의 것을 설치한 뒤에는 다음과 같이 임포트하고 사용할 수 있습니다:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">npufunc</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">npufunc</span><span class="o">.</span><span class="n">logit</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span>
+<span class="go">np.float64(0.0)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">npufunc</span><span class="o">.</span><span class="n">logit</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
+<span class="go">array([       -inf, -1.09861229,  0.        ,  1.09861229,         inf])</span>
+</pre></div>
+</div>
+</section>
+<section id="example-numpy-ufunc-with-multiple-dtypes">
+<span id="sec-numpy-many-loop"></span><h2>여러 dtype을 지원하는 NumPy ufunc 예제<a class="anchor" href="#example-numpy-ufunc-with-multiple-dtypes" aria-label="이 절의 링크">#</a></h2>
+<p id="index-3">이제 위의 예제를 float, double, long double에 대한 내부 루프를 갖춘 완전한 <code class="docutils literal notranslate"><span class="pre">logit</span></code> ufunc으로 확장합니다. 여기서는 소스 파일을 <code class="docutils literal notranslate"><span class="pre">single_type_logit.c</span></code>에서 <code class="docutils literal notranslate"><span class="pre">multi_type_logit.c</span></code>로 바꿔야 한다는 점을 제외하면 위와 같은 빌드 파일을 사용할 수 있습니다.</p>
+<p>코드에서 ufunc의 실제 계산에 해당하는 부분들은 <code class="docutils literal notranslate"><span class="pre">/*</span> <span class="pre">BEGIN</span> <span class="pre">main</span> <span class="pre">ufunc</span> <span class="pre">computation</span> <span class="pre">*/</span></code>과 <code class="docutils literal notranslate"><span class="pre">/*</span> <span class="pre">END</span> <span class="pre">main</span> <span class="pre">ufunc</span> <span class="pre">computation</span> <span class="pre">*/</span></code>으로 표시되어 있습니다. 이 두 줄 사이의 코드가 자신만의 ufunc을 만들기 위해 주로 변경해야 하는 부분입니다.</p>
+<blockquote>
+<div><div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="cp">#define PY_SSIZE_T_CLEAN</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;Python.h&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"numpy/ndarraytypes.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"numpy/ufuncobject.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
+
+<span class="cm">/*</span>
+<span class="cm"> * multi_type_logit.c</span>
+<span class="cm"> * This is the C code for creating your own</span>
+<span class="cm"> * NumPy ufunc for a logit function.</span>
+<span class="cm"> *</span>
+<span class="cm"> * Each function of the form type_logit defines the</span>
+<span class="cm"> * logit function for a different numpy dtype. Each</span>
+<span class="cm"> * of these functions must be modified when you</span>
+<span class="cm"> * create your own ufunc. The computations that must</span>
+<span class="cm"> * be replaced to create a ufunc for</span>
+<span class="cm"> * a different function are marked with BEGIN</span>
+<span class="cm"> * and END.</span>
+<span class="cm"> *</span>
+<span class="cm"> * Details explaining the Python-C API can be found under</span>
+<span class="cm"> * 'Extending and Embedding' and 'Python/C API' at</span>
+<span class="cm"> * docs.python.org .</span>
+<span class="cm"> *</span>
+<span class="cm"> */</span>
+
+<span class="k">static</span><span class="w"> </span><span class="n">PyMethodDef</span><span class="w"> </span><span class="n">LogitMethods</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">{</span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">}</span>
+<span class="p">};</span>
+
+<span class="cm">/* The loop definitions must precede the PyMODINIT_FUNC. */</span>
+
+<span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">long_double_logit</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">args</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">npy_intp</span><span class="w"> </span><span class="o">*</span><span class="n">dimensions</span><span class="p">,</span>
+<span class="w">                              </span><span class="k">const</span><span class="w"> </span><span class="n">npy_intp</span><span class="w"> </span><span class="o">*</span><span class="n">steps</span><span class="p">,</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">data</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">npy_intp</span><span class="w"> </span><span class="n">i</span><span class="p">;</span>
+<span class="w">    </span><span class="n">npy_intp</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dimensions</span><span class="p">[</span><span class="mi">0</span><span class="p">];</span>
+<span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">in</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="o">*</span><span class="n">out</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="p">[</span><span class="mi">1</span><span class="p">];</span>
+<span class="w">    </span><span class="n">npy_intp</span><span class="w"> </span><span class="n">in_step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">steps</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">out_step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">steps</span><span class="p">[</span><span class="mi">1</span><span class="p">];</span>
+
+<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">tmp</span><span class="p">;</span>
+
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="cm">/* BEGIN main ufunc computation */</span>
+<span class="w">        </span><span class="n">tmp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">*</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">in</span><span class="p">;</span>
+<span class="w">        </span><span class="n">tmp</span><span class="w"> </span><span class="o">/=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">tmp</span><span class="p">;</span>
+<span class="w">        </span><span class="o">*</span><span class="p">((</span><span class="kt">long</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">out</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">logl</span><span class="p">(</span><span class="n">tmp</span><span class="p">);</span>
+<span class="w">        </span><span class="cm">/* END main ufunc computation */</span>
+
+<span class="w">        </span><span class="n">in</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">in_step</span><span class="p">;</span>
+<span class="w">        </span><span class="n">out</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">out_step</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">double_logit</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">args</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">npy_intp</span><span class="w"> </span><span class="o">*</span><span class="n">dimensions</span><span class="p">,</span>
+<span class="w">                         </span><span class="k">const</span><span class="w"> </span><span class="n">npy_intp</span><span class="w"> </span><span class="o">*</span><span class="n">steps</span><span class="p">,</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">data</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">npy_intp</span><span class="w"> </span><span class="n">i</span><span class="p">;</span>
+<span class="w">    </span><span class="n">npy_intp</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dimensions</span><span class="p">[</span><span class="mi">0</span><span class="p">];</span>
+<span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">in</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="o">*</span><span class="n">out</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="p">[</span><span class="mi">1</span><span class="p">];</span>
+<span class="w">    </span><span class="n">npy_intp</span><span class="w"> </span><span class="n">in_step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">steps</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">out_step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">steps</span><span class="p">[</span><span class="mi">1</span><span class="p">];</span>
+
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">tmp</span><span class="p">;</span>
+
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="cm">/* BEGIN main ufunc computation */</span>
+<span class="w">        </span><span class="n">tmp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">*</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">in</span><span class="p">;</span>
+<span class="w">        </span><span class="n">tmp</span><span class="w"> </span><span class="o">/=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">tmp</span><span class="p">;</span>
+<span class="w">        </span><span class="o">*</span><span class="p">((</span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">out</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">log</span><span class="p">(</span><span class="n">tmp</span><span class="p">);</span>
+<span class="w">        </span><span class="cm">/* END main ufunc computation */</span>
+
+<span class="w">        </span><span class="n">in</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">in_step</span><span class="p">;</span>
+<span class="w">        </span><span class="n">out</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">out_step</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">float_logit</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">args</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">npy_intp</span><span class="w"> </span><span class="o">*</span><span class="n">dimensions</span><span class="p">,</span>
+<span class="w">                       </span><span class="k">const</span><span class="w"> </span><span class="n">npy_intp</span><span class="w"> </span><span class="o">*</span><span class="n">steps</span><span class="p">,</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">data</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">npy_intp</span><span class="w"> </span><span class="n">i</span><span class="p">;</span>
+<span class="w">    </span><span class="n">npy_intp</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dimensions</span><span class="p">[</span><span class="mi">0</span><span class="p">];</span>
+<span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">in</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="o">*</span><span class="n">out</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="p">[</span><span class="mi">1</span><span class="p">];</span>
+<span class="w">    </span><span class="n">npy_intp</span><span class="w"> </span><span class="n">in_step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">steps</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">out_step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">steps</span><span class="p">[</span><span class="mi">1</span><span class="p">];</span>
+
+<span class="w">    </span><span class="kt">float</span><span class="w"> </span><span class="n">tmp</span><span class="p">;</span>
+
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="cm">/* BEGIN main ufunc computation */</span>
+<span class="w">        </span><span class="n">tmp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">*</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">in</span><span class="p">;</span>
+<span class="w">        </span><span class="n">tmp</span><span class="w"> </span><span class="o">/=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">tmp</span><span class="p">;</span>
+<span class="w">        </span><span class="o">*</span><span class="p">((</span><span class="kt">float</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">out</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">logf</span><span class="p">(</span><span class="n">tmp</span><span class="p">);</span>
+<span class="w">        </span><span class="cm">/* END main ufunc computation */</span>
+
+<span class="w">        </span><span class="n">in</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">in_step</span><span class="p">;</span>
+<span class="w">        </span><span class="n">out</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">out_step</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+
+
+<span class="cm">/*This gives pointers to the above functions*/</span>
+<span class="n">PyUFuncGenericFunction</span><span class="w"> </span><span class="n">funcs</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="o">&amp;</span><span class="n">float_logit</span><span class="p">,</span>
+<span class="w">                                   </span><span class="o">&amp;</span><span class="n">double_logit</span><span class="p">,</span>
+<span class="w">                                   </span><span class="o">&amp;</span><span class="n">long_double_logit</span><span class="p">};</span>
+
+<span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">types</span><span class="p">[</span><span class="mi">6</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">NPY_FLOAT</span><span class="p">,</span><span class="w"> </span><span class="n">NPY_FLOAT</span><span class="p">,</span>
+<span class="w">                              </span><span class="n">NPY_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">NPY_DOUBLE</span><span class="p">,</span>
+<span class="w">                              </span><span class="n">NPY_LONGDOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">NPY_LONGDOUBLE</span><span class="p">};</span>
+
+<span class="k">static</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">PyModuleDef</span><span class="w"> </span><span class="n">moduledef</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">PyModuleDef_HEAD_INIT</span><span class="p">,</span>
+<span class="w">    </span><span class="s">"npufunc"</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="mi">-1</span><span class="p">,</span>
+<span class="w">    </span><span class="n">LogitMethods</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span>
+<span class="p">};</span>
+
+<span class="n">PyMODINIT_FUNC</span><span class="w"> </span><span class="nf">PyInit_npufunc</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">logit</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">d</span><span class="p">;</span>
+
+<span class="w">    </span><span class="n">import_array</span><span class="p">();</span>
+<span class="w">    </span><span class="n">import_umath</span><span class="p">();</span>
+
+<span class="w">    </span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PyModule_Create</span><span class="p">(</span><span class="o">&amp;</span><span class="n">moduledef</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">m</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="n">logit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PyUFunc_FromFuncAndData</span><span class="p">(</span><span class="n">funcs</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">types</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">                                    </span><span class="n">PyUFunc_None</span><span class="p">,</span><span class="w"> </span><span class="s">"logit"</span><span class="p">,</span>
+<span class="w">                                    </span><span class="s">"logit_docstring"</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+
+<span class="w">    </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PyModule_GetDict</span><span class="p">(</span><span class="n">m</span><span class="p">);</span>
+
+<span class="w">    </span><span class="n">PyDict_SetItemString</span><span class="p">(</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="s">"logit"</span><span class="p">,</span><span class="w"> </span><span class="n">logit</span><span class="p">);</span>
+<span class="w">    </span><span class="n">Py_DECREF</span><span class="p">(</span><span class="n">logit</span><span class="p">);</span>
+
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">m</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+</div></blockquote>
+<p>위의 것을 설치한 뒤에는 다음과 같이 임포트하고 사용할 수 있습니다.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">npufunc</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">npufunc</span><span class="o">.</span><span class="n">logit</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span>
+<span class="go">np.float64(0.0)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">npufunc</span><span class="o">.</span><span class="n">logit</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
+<span class="go">&lt;python-input-4&gt;:1: RuntimeWarning: divide by zero encountered in logit</span>
+<span class="go">array([      -inf, -1.0986123,  0.       ,  1.0986123,        inf],</span>
+<span class="go">      dtype=float32)</span>
+</pre></div>
+</div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>사용자 정의 ufunc에서 <code class="docutils literal notranslate"><span class="pre">float16</span></code>(반정밀도)을 지원하는 것은 비표준 C 표현과 변환 요구 사항 때문에 더 복잡합니다. 위 코드는 <code class="docutils literal notranslate"><span class="pre">float16</span></code> 입력을 처리할 수 있지만 <code class="docutils literal notranslate"><span class="pre">float32</span></code>로 변환하여 처리합니다. 그러면 결과도 <code class="docutils literal notranslate"><span class="pre">float32</span></code>가 되지만, <code class="docutils literal notranslate"><span class="pre">npufunc.logit(a,</span> <span class="pre">out=np.empty_like(a))</span></code>처럼 적절한 출력을 전달하여 다시 <code class="docutils literal notranslate"><span class="pre">float16</span></code>으로 변환할 수 있습니다. 실제 <code class="docutils literal notranslate"><span class="pre">float16</span></code> 루프의 예는 numpy 소스 코드를 참고하세요.</p>
+</div>
+</section>
+<section id="example-numpy-ufunc-with-multiple-arguments-return-values">
+<span id="sec-numpy-many-arg"></span><h2>여러 인수/반환값을 가진 NumPy ufunc 예제<a class="anchor" href="#example-numpy-ufunc-with-multiple-arguments-return-values" aria-label="이 절의 링크">#</a></h2>
+<p>여러 인수를 가진 ufunc을 만드는 것은 어렵지 않습니다. 여기서는 logit ufunc의 코드를 수정하여 <code class="docutils literal notranslate"><span class="pre">(A</span> <span class="pre">*</span> <span class="pre">B,</span> <span class="pre">logit(A</span> <span class="pre">*</span> <span class="pre">B))</span></code>를 계산합니다. 단순하게 하기 위해 double에 대한 루프만 만듭니다.</p>
+<p>모듈을 만드는 데 필요한 파일은 소스 파일 이름이 <code class="docutils literal notranslate"><span class="pre">multi_arg_logit.c</span></code>로 바뀌는 것 외에는 이전과 같으므로, 이번에도 C 코드만 제시합니다.</p>
+<p>C 파일은 아래와 같습니다. 생성되는 ufunc은 두 인수 <code class="docutils literal notranslate"><span class="pre">A</span></code>와 <code class="docutils literal notranslate"><span class="pre">B</span></code>를 받습니다. 첫 번째 요소가 <code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">*</span> <span class="pre">B</span></code>이고 두 번째 요소가 <code class="docutils literal notranslate"><span class="pre">logit(A</span> <span class="pre">*</span> <span class="pre">B)</span></code>인 튜플을 반환합니다. 브로드캐스팅과 그 밖의 모든 ufunc 특성을 자동으로 지원한다는 점에 주목하세요.</p>
+<blockquote>
+<div><div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="cp">#define PY_SSIZE_T_CLEAN</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;Python.h&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"numpy/ndarraytypes.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"numpy/ufuncobject.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
+
+<span class="cm">/*</span>
+<span class="cm"> * multi_arg_logit.c</span>
+<span class="cm"> * This is the C code for creating your own</span>
+<span class="cm"> * NumPy ufunc for a multiple argument, multiple</span>
+<span class="cm"> * return value ufunc. The places where the</span>
+<span class="cm"> * ufunc computation is carried out are marked</span>
+<span class="cm"> * with comments.</span>
+<span class="cm"> *</span>
+<span class="cm"> * Details explaining the Python-C API can be found under</span>
+<span class="cm"> * 'Extending and Embedding' and 'Python/C API' at</span>
+<span class="cm"> * docs.python.org.</span>
+<span class="cm"> */</span>
+
+<span class="k">static</span><span class="w"> </span><span class="n">PyMethodDef</span><span class="w"> </span><span class="n">LogitMethods</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">{</span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">}</span>
+<span class="p">};</span>
+
+<span class="cm">/* The loop definition must precede the PyMODINIT_FUNC. */</span>
+
+<span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">double_logitprod</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">args</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">npy_intp</span><span class="w"> </span><span class="o">*</span><span class="n">dimensions</span><span class="p">,</span>
+<span class="w">                             </span><span class="k">const</span><span class="w"> </span><span class="n">npy_intp</span><span class="w"> </span><span class="o">*</span><span class="n">steps</span><span class="p">,</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">data</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">npy_intp</span><span class="w"> </span><span class="n">i</span><span class="p">;</span>
+<span class="w">    </span><span class="n">npy_intp</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dimensions</span><span class="p">[</span><span class="mi">0</span><span class="p">];</span>
+<span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">in1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="o">*</span><span class="n">in2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="p">[</span><span class="mi">1</span><span class="p">];</span>
+<span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">out1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span><span class="w"> </span><span class="o">*</span><span class="n">out2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="p">[</span><span class="mi">3</span><span class="p">];</span>
+<span class="w">    </span><span class="n">npy_intp</span><span class="w"> </span><span class="n">in1_step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">steps</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">in2_step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">steps</span><span class="p">[</span><span class="mi">1</span><span class="p">];</span>
+<span class="w">    </span><span class="n">npy_intp</span><span class="w"> </span><span class="n">out1_step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">steps</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span><span class="w"> </span><span class="n">out2_step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">steps</span><span class="p">[</span><span class="mi">3</span><span class="p">];</span>
+
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">tmp</span><span class="p">;</span>
+
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="cm">/* BEGIN main ufunc computation */</span>
+<span class="w">        </span><span class="n">tmp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">*</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">in1</span><span class="p">;</span>
+<span class="w">        </span><span class="n">tmp</span><span class="w"> </span><span class="o">*=</span><span class="w"> </span><span class="o">*</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">in2</span><span class="p">;</span>
+<span class="w">        </span><span class="o">*</span><span class="p">((</span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">out1</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tmp</span><span class="p">;</span>
+<span class="w">        </span><span class="o">*</span><span class="p">((</span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">out2</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">log</span><span class="p">(</span><span class="n">tmp</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">tmp</span><span class="p">));</span>
+<span class="w">        </span><span class="cm">/* END main ufunc computation */</span>
+
+<span class="w">        </span><span class="n">in1</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">in1_step</span><span class="p">;</span>
+<span class="w">        </span><span class="n">in2</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">in2_step</span><span class="p">;</span>
+<span class="w">        </span><span class="n">out1</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">out1_step</span><span class="p">;</span>
+<span class="w">        </span><span class="n">out2</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">out2_step</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="cm">/*This a pointer to the above function*/</span>
+<span class="n">PyUFuncGenericFunction</span><span class="w"> </span><span class="n">funcs</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="o">&amp;</span><span class="n">double_logitprod</span><span class="p">};</span>
+
+<span class="cm">/* These are the input and return dtypes of logit.*/</span>
+
+<span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">types</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">NPY_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">NPY_DOUBLE</span><span class="p">,</span>
+<span class="w">                              </span><span class="n">NPY_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">NPY_DOUBLE</span><span class="p">};</span>
+
+<span class="k">static</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">PyModuleDef</span><span class="w"> </span><span class="n">moduledef</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">PyModuleDef_HEAD_INIT</span><span class="p">,</span>
+<span class="w">    </span><span class="s">"npufunc"</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="mi">-1</span><span class="p">,</span>
+<span class="w">    </span><span class="n">LogitMethods</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span>
+<span class="p">};</span>
+
+<span class="n">PyMODINIT_FUNC</span><span class="w"> </span><span class="nf">PyInit_npufunc</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">logit</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">d</span><span class="p">;</span>
+
+<span class="w">    </span><span class="n">import_array</span><span class="p">();</span>
+<span class="w">    </span><span class="n">import_umath</span><span class="p">();</span>
+
+<span class="w">    </span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PyModule_Create</span><span class="p">(</span><span class="o">&amp;</span><span class="n">moduledef</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">m</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="n">logit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PyUFunc_FromFuncAndData</span><span class="p">(</span><span class="n">funcs</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">types</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+<span class="w">                                    </span><span class="n">PyUFunc_None</span><span class="p">,</span><span class="w"> </span><span class="s">"logit"</span><span class="p">,</span>
+<span class="w">                                    </span><span class="s">"logit_docstring"</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+
+<span class="w">    </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PyModule_GetDict</span><span class="p">(</span><span class="n">m</span><span class="p">);</span>
+
+<span class="w">    </span><span class="n">PyDict_SetItemString</span><span class="p">(</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="s">"logit"</span><span class="p">,</span><span class="w"> </span><span class="n">logit</span><span class="p">);</span>
+<span class="w">    </span><span class="n">Py_DECREF</span><span class="p">(</span><span class="n">logit</span><span class="p">);</span>
+
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">m</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+</div></blockquote>
+</section>
+<section id="example-numpy-ufunc-with-structured-array-dtype-arguments">
+<span id="sec-numpy-struct-dtype"></span><h2>구조화된 배열 dtype 인수를 받는 NumPy ufunc 예제<a class="anchor" href="#example-numpy-ufunc-with-structured-array-dtype-arguments" aria-label="이 절의 링크">#</a></h2>
+<p>이 예제는 구조화된 배열 dtype에 대한 ufunc을 만드는 방법을 보여 줍니다. 예제로 dtype이 <code class="docutils literal notranslate"><span class="pre">'u8,u8,u8'</span></code>인 두 배열을 더하는 간단한 ufunc을 제시합니다. <a class="reference external" href="https://numpy.org/doc/2.5/reference/c-api/ufunc.html#c.PyUFunc_FromFuncAndData" title="(numpyref에서)"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyUFunc_FromFuncAndData</span></code></a> 호출로는 사용자 정의 dtype과 구조화된 배열 dtype에 대한 ufunc을 등록할 수 없으므로 과정이 다른 예제와 조금 다릅니다. ufunc 설정을 마치려면 <a class="reference external" href="https://numpy.org/doc/2.5/reference/c-api/ufunc.html#c.PyUFunc_RegisterLoopForDescr" title="(numpyref에서)"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyUFunc_RegisterLoopForDescr</span></code></a>도 호출해야 합니다.</p>
+<p>모듈을 만드는 데 필요한 파일은 소스 파일이 이제 <code class="docutils literal notranslate"><span class="pre">add_triplet.c</span></code>라는 점을 제외하면 이번에도 이전과 정확히 같으므로, C 코드만 제시합니다.</p>
+<blockquote>
+<div><div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="cp">#define PY_SSIZE_T_CLEAN</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;Python.h&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"numpy/ndarraytypes.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"numpy/ufuncobject.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"numpy/npy_3kcompat.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
+
+<span class="cm">/*</span>
+<span class="cm"> * add_triplet.c</span>
+<span class="cm"> * This is the C code for creating your own</span>
+<span class="cm"> * NumPy ufunc for a structured array dtype.</span>
+<span class="cm"> *</span>
+<span class="cm"> * Details explaining the Python-C API can be found under</span>
+<span class="cm"> * 'Extending and Embedding' and 'Python/C API' at</span>
+<span class="cm"> * docs.python.org.</span>
+<span class="cm"> */</span>
+
+<span class="k">static</span><span class="w"> </span><span class="n">PyMethodDef</span><span class="w"> </span><span class="n">StructUfuncTestMethods</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">{</span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">}</span>
+<span class="p">};</span>
+
+<span class="cm">/* The loop definition must precede the PyMODINIT_FUNC. */</span>
+
+<span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">add_uint64_triplet</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">args</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">npy_intp</span><span class="w"> </span><span class="o">*</span><span class="n">dimensions</span><span class="p">,</span>
+<span class="w">                               </span><span class="k">const</span><span class="w"> </span><span class="n">npy_intp</span><span class="w"> </span><span class="o">*</span><span class="n">steps</span><span class="p">,</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">data</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">npy_intp</span><span class="w"> </span><span class="n">i</span><span class="p">;</span>
+<span class="w">    </span><span class="n">npy_intp</span><span class="w"> </span><span class="n">is1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">steps</span><span class="p">[</span><span class="mi">0</span><span class="p">];</span>
+<span class="w">    </span><span class="n">npy_intp</span><span class="w"> </span><span class="n">is2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">steps</span><span class="p">[</span><span class="mi">1</span><span class="p">];</span>
+<span class="w">    </span><span class="n">npy_intp</span><span class="w"> </span><span class="n">os</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">steps</span><span class="p">[</span><span class="mi">2</span><span class="p">];</span>
+<span class="w">    </span><span class="n">npy_intp</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dimensions</span><span class="p">[</span><span class="mi">0</span><span class="p">];</span>
+<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="o">*</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">z</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">i1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="p">[</span><span class="mi">0</span><span class="p">];</span>
+<span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">i2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="p">[</span><span class="mi">1</span><span class="p">];</span>
+<span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">op</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="p">[</span><span class="mi">2</span><span class="p">];</span>
+
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">        </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">uint64_t</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">i1</span><span class="p">;</span>
+<span class="w">        </span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">uint64_t</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">i2</span><span class="p">;</span>
+<span class="w">        </span><span class="n">z</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">uint64_t</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">op</span><span class="p">;</span>
+
+<span class="w">        </span><span class="n">z</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">y</span><span class="p">[</span><span class="mi">0</span><span class="p">];</span>
+<span class="w">        </span><span class="n">z</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">y</span><span class="p">[</span><span class="mi">1</span><span class="p">];</span>
+<span class="w">        </span><span class="n">z</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">y</span><span class="p">[</span><span class="mi">2</span><span class="p">];</span>
+
+<span class="w">        </span><span class="n">i1</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">is1</span><span class="p">;</span>
+<span class="w">        </span><span class="n">i2</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">is2</span><span class="p">;</span>
+<span class="w">        </span><span class="n">op</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">os</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="k">static</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">PyModuleDef</span><span class="w"> </span><span class="n">moduledef</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">PyModuleDef_HEAD_INIT</span><span class="p">,</span>
+<span class="w">    </span><span class="s">"npufunc"</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="mi">-1</span><span class="p">,</span>
+<span class="w">    </span><span class="n">StructUfuncTestMethods</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="nb">NULL</span>
+<span class="p">};</span>
+
+<span class="n">PyMODINIT_FUNC</span><span class="w"> </span><span class="nf">PyInit_npufunc</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">add_triplet</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">d</span><span class="p">;</span>
+<span class="w">    </span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="n">dtype_dict</span><span class="p">;</span>
+<span class="w">    </span><span class="n">PyArray_Descr</span><span class="w"> </span><span class="o">*</span><span class="n">dtype</span><span class="p">;</span>
+<span class="w">    </span><span class="n">PyArray_Descr</span><span class="w"> </span><span class="o">*</span><span class="n">dtypes</span><span class="p">[</span><span class="mi">3</span><span class="p">];</span>
+
+<span class="w">    </span><span class="n">import_array</span><span class="p">();</span>
+<span class="w">    </span><span class="n">import_umath</span><span class="p">();</span>
+
+<span class="w">    </span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PyModule_Create</span><span class="p">(</span><span class="o">&amp;</span><span class="n">moduledef</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">m</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/* Create a new ufunc object */</span>
+<span class="w">    </span><span class="n">add_triplet</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PyUFunc_FromFuncAndData</span><span class="p">(</span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">                                          </span><span class="n">PyUFunc_None</span><span class="p">,</span><span class="w"> </span><span class="s">"add_triplet"</span><span class="p">,</span>
+<span class="w">                                          </span><span class="s">"add_triplet_docstring"</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+
+<span class="w">    </span><span class="n">dtype_dict</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Py_BuildValue</span><span class="p">(</span><span class="s">"[(s, s), (s, s), (s, s)]"</span><span class="p">,</span>
+<span class="w">                               </span><span class="s">"f0"</span><span class="p">,</span><span class="w"> </span><span class="s">"u8"</span><span class="p">,</span><span class="w"> </span><span class="s">"f1"</span><span class="p">,</span><span class="w"> </span><span class="s">"u8"</span><span class="p">,</span><span class="w"> </span><span class="s">"f2"</span><span class="p">,</span><span class="w"> </span><span class="s">"u8"</span><span class="p">);</span>
+<span class="w">    </span><span class="n">PyArray_DescrConverter</span><span class="p">(</span><span class="n">dtype_dict</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">dtype</span><span class="p">);</span>
+<span class="w">    </span><span class="n">Py_DECREF</span><span class="p">(</span><span class="n">dtype_dict</span><span class="p">);</span>
+
+<span class="w">    </span><span class="n">dtypes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dtype</span><span class="p">;</span>
+<span class="w">    </span><span class="n">dtypes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dtype</span><span class="p">;</span>
+<span class="w">    </span><span class="n">dtypes</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dtype</span><span class="p">;</span>
+
+<span class="w">    </span><span class="cm">/* Register ufunc for structured dtype */</span>
+<span class="w">    </span><span class="n">PyUFunc_RegisterLoopForDescr</span><span class="p">((</span><span class="n">PyUFuncObject</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">add_triplet</span><span class="p">,</span>
+<span class="w">                                 </span><span class="n">dtype</span><span class="p">,</span>
+<span class="w">                                 </span><span class="o">&amp;</span><span class="n">add_uint64_triplet</span><span class="p">,</span>
+<span class="w">                                 </span><span class="n">dtypes</span><span class="p">,</span>
+<span class="w">                                 </span><span class="nb">NULL</span><span class="p">);</span>
+
+<span class="w">    </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PyModule_GetDict</span><span class="p">(</span><span class="n">m</span><span class="p">);</span>
+
+<span class="w">    </span><span class="n">PyDict_SetItemString</span><span class="p">(</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="s">"add_triplet"</span><span class="p">,</span><span class="w"> </span><span class="n">add_triplet</span><span class="p">);</span>
+<span class="w">    </span><span class="n">Py_DECREF</span><span class="p">(</span><span class="n">add_triplet</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">m</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+</div></blockquote>
+<p>사용 예시:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">npufunc</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">)],</span> <span class="s2">"u8,u8,u8"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">npufunc</span><span class="o">.</span><span class="n">add_triplet</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">a</span><span class="p">)</span>
+<span class="go">array([(2,  4,  6), (8, 10, 12)],</span>
+<span class="go">      dtype=[('f0', '&lt;u8'), ('f1', '&lt;u8'), ('f2', '&lt;u8')])</span>
+</pre></div>
+</div>
+</section>
+</section>
+</div></article>
+<div id="pn"></div><footer>원문: <a href="https://numpy.org/doc/stable/user/c-info.ufunc-tutorial.html" rel="noopener">https://numpy.org/doc/stable/user/c-info.ufunc-tutorial.html</a><br>라이선스: BSD-3-Clause (<a href="../../numpy/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#creating-a-new-universal-function">새 유니버설 함수 만들기</a><a class="h2" href="#example-non-ufunc-extension">ufunc이 아닌 확장 예제</a><a class="h2" href="#example-numpy-ufunc-for-one-dtype">하나의 dtype에 대한 NumPy ufunc 예제</a><a class="h2" href="#example-numpy-ufunc-with-multiple-dtypes">여러 dtype을 지원하는 NumPy ufunc 예제</a><a class="h2" href="#example-numpy-ufunc-with-multiple-arguments-return-values">여러 인수/반환값을 가진 NumPy ufunc 예제</a><a class="h2" href="#example-numpy-ufunc-with-structured-array-dtype-arguments">구조화된 배열 dtype 인수를 받는 NumPy ufunc 예제</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

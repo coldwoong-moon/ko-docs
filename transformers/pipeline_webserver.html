@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>웹 서버 추론 | Transformers 5.27.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="transformers/pipeline_webserver.html" data-col="transformers">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Transformers 5.27.1</span><span class="st ok">완료</span><a href="https://huggingface.co/docs/transformers/v5.27.1/en/pipeline_webserver" rel="noopener">영어 원문</a><a href="../markdown/transformers/pipeline_webserver.md">Markdown</a></div>
+<article><div><h1 id="web-server-inference">웹 서버 추론</h1>
+<p>웹 서버는 요청을 기다리다가 들어오는 대로 처리하는 시스템입니다. (<a href="pipeline_tutorial.html#large-datasets">데이터세트를 순회하는</a> 방법과 비슷하게) 이터레이터를 사용해 들어오는 각 요청을 처리할 수 있으므로, <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/pipelines#transformers.Pipeline"><code>Pipeline</code></a>을 웹 서버의 추론 엔진으로 사용할 수 있습니다.</p>
+<p>하지만 웹 서버와 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/pipelines#transformers.Pipeline"><code>Pipeline</code></a>은 근본적으로 다르므로, 둘을 함께 사용하는 설계에는 고유한 점이 있습니다. 웹 서버는 여러 요청을 동시에 처리하기 위해 다중화되어 있습니다(멀티스레드, 비동기 등). 반면 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/pipelines#transformers.Pipeline"><code>Pipeline</code></a>과 그 기반 모델은 메모리를 많이 사용하므로 병렬 처리를 위해 설계되지 않았습니다. 실행 중이거나 계산 집약적인 작업을 할 때는 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/pipelines#transformers.Pipeline"><code>Pipeline</code></a>에 사용 가능한 모든 자원을 제공하는 것이 가장 좋습니다.</p>
+<p>이 가이드에서는 요청을 받고 보내는 가벼운 부하는 웹 서버가 처리하고, <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/pipelines#transformers.Pipeline"><code>Pipeline</code></a>을 실행하는 무거운 부하는 단일 스레드가 처리하게 해 이 차이를 해결하는 방법을 보여 줍니다.</p>
+<h2 id="create-a-server">서버 만들기<a class="anchor" href="#create-a-server" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://starlette.dev/">Starlette</a>은 웹 서버를 만들기 위한 가벼운 프레임워크입니다. 원하는 다른 프레임워크를 사용할 수 있지만 아래 코드를 일부 바꿔야 할 수 있습니다.</p>
+<p>시작하기 전에 Starlette과 <a href="https://uvicorn.dev/">uvicorn</a>이 설치되어 있는지 확인하세요.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="err">!</span><span class="n">pip</span> <span class="n">install</span> <span class="n">starlette</span> <span class="n">uvicorn</span>
+</code></pre></div>
+<p>이제 <code>server.py</code> 파일에 간단한 웹 서버를 만들 수 있습니다. 핵심은 불필요한 사본이 메모리를 차지하지 않도록 모델을 <strong>한 번만</strong> 불러오는 것입니다.</p>
+<p>마스킹된 토큰 <code>[MASK]</code>를 채우는 파이프라인을 만듭니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">starlette.applications</span><span class="w"> </span><span class="kn">import</span> <span class="n">Starlette</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">starlette.responses</span><span class="w"> </span><span class="kn">import</span> <span class="n">JSONResponse</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">starlette.routing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Route</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">pipeline</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">asynccontextmanager</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">homepage</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+    <span class="n">payload</span> <span class="o">=</span> <span class="k">await</span> <span class="n">request</span><span class="o">.</span><span class="n">body</span><span class="p">()</span>
+    <span class="n">string</span> <span class="o">=</span> <span class="n">payload</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">)</span>
+    <span class="n">response_q</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">Queue</span><span class="p">()</span>
+    <span class="k">await</span> <span class="n">request</span><span class="o">.</span><span class="n">app</span><span class="o">.</span><span class="n">model_queue</span><span class="o">.</span><span class="n">put</span><span class="p">((</span><span class="n">string</span><span class="p">,</span> <span class="n">response_q</span><span class="p">))</span>
+    <span class="n">output</span> <span class="o">=</span> <span class="k">await</span> <span class="n">response_q</span><span class="o">.</span><span class="n">get</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">JSONResponse</span><span class="p">(</span><span class="n">output</span><span class="p">)</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">server_loop</span><span class="p">(</span><span class="n">q</span><span class="p">):</span>
+    <span class="n">pipe</span> <span class="o">=</span> <span class="n">pipeline</span><span class="p">(</span><span class="n">task</span><span class="o">=</span><span class="s2">"fill-mask"</span><span class="p">,</span><span class="n">model</span><span class="o">=</span><span class="s2">"google-bert/bert-base-uncased"</span><span class="p">)</span>
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="p">(</span><span class="n">string</span><span class="p">,</span> <span class="n">response_q</span><span class="p">)</span> <span class="o">=</span> <span class="k">await</span> <span class="n">q</span><span class="o">.</span><span class="n">get</span><span class="p">()</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">pipe</span><span class="p">(</span><span class="n">string</span><span class="p">)</span>
+        <span class="k">await</span> <span class="n">response_q</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
+
+<span class="nd">@asynccontextmanager</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">lifespan</span><span class="p">(</span><span class="n">app</span><span class="p">):</span>
+    <span class="n">q</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">Queue</span><span class="p">()</span>
+    <span class="n">app</span><span class="o">.</span><span class="n">model_queue</span> <span class="o">=</span> <span class="n">q</span>
+    <span class="n">task</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">create_task</span><span class="p">(</span><span class="n">server_loop</span><span class="p">(</span><span class="n">q</span><span class="p">))</span>
+    <span class="k">yield</span>
+    <span class="n">task</span><span class="o">.</span><span class="n">cancel</span><span class="p">()</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">Starlette</span><span class="p">(</span>
+    <span class="n">routes</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">Route</span><span class="p">(</span><span class="s2">"/"</span><span class="p">,</span> <span class="n">homepage</span><span class="p">,</span> <span class="n">methods</span><span class="o">=</span><span class="p">[</span><span class="s2">"POST"</span><span class="p">]),</span>
+    <span class="p">],</span>
+    <span class="n">lifespan</span><span class="o">=</span><span class="n">lifespan</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>다음 명령으로 서버를 시작합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>uvicorn<span class="w"> </span>server:app
+</code></pre></div>
+<p>POST 요청으로 서버에 쿼리합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>-d<span class="w"> </span><span class="s2">"Paris is the [MASK] of France."</span><span class="w"> </span>http://localhost:8000/
+</code></pre></div>
+<p>아래와 같은 출력이 반환되어야 합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="o">[{</span><span class="s1">'score'</span>:<span class="w"> </span><span class="m">0</span>.9969332218170166,
+<span class="w">  </span><span class="s1">'token'</span>:<span class="w"> </span><span class="m">3007</span>,
+<span class="w">  </span><span class="s1">'token_str'</span>:<span class="w"> </span><span class="s1">'capital'</span>,
+<span class="w">  </span><span class="s1">'sequence'</span>:<span class="w"> </span><span class="s1">'paris is the capital of france.'</span><span class="o">}</span>,
+<span class="w"> </span><span class="o">{</span><span class="s1">'score'</span>:<span class="w"> </span><span class="m">0</span>.0005914849461987615,
+<span class="w">  </span><span class="s1">'token'</span>:<span class="w"> </span><span class="m">2540</span>,
+<span class="w">  </span><span class="s1">'token_str'</span>:<span class="w"> </span><span class="s1">'heart'</span>,
+<span class="w">  </span><span class="s1">'sequence'</span>:<span class="w"> </span><span class="s1">'paris is the heart of france.'</span><span class="o">}</span>,
+<span class="w"> </span><span class="o">{</span><span class="s1">'score'</span>:<span class="w"> </span><span class="m">0</span>.00043787318281829357,
+<span class="w">  </span><span class="s1">'token'</span>:<span class="w"> </span><span class="m">2415</span>,
+<span class="w">  </span><span class="s1">'token_str'</span>:<span class="w"> </span><span class="s1">'center'</span>,
+<span class="w">  </span><span class="s1">'sequence'</span>:<span class="w"> </span><span class="s1">'paris is the center of france.'</span><span class="o">}</span>,
+<span class="w"> </span><span class="o">{</span><span class="s1">'score'</span>:<span class="w"> </span><span class="m">0</span>.0003378340043127537,
+<span class="w">  </span><span class="s1">'token'</span>:<span class="w"> </span><span class="m">2803</span>,
+<span class="w">  </span><span class="s1">'token_str'</span>:<span class="w"> </span><span class="s1">'centre'</span>,
+<span class="w">  </span><span class="s1">'sequence'</span>:<span class="w"> </span><span class="s1">'paris is the centre of france.'</span><span class="o">}</span>,
+<span class="w"> </span><span class="o">{</span><span class="s1">'score'</span>:<span class="w"> </span><span class="m">0</span>.00026995912776328623,
+<span class="w">  </span><span class="s1">'token'</span>:<span class="w"> </span><span class="m">2103</span>,
+<span class="w">  </span><span class="s1">'token_str'</span>:<span class="w"> </span><span class="s1">'city'</span>,
+<span class="w">  </span><span class="s1">'sequence'</span>:<span class="w"> </span><span class="s1">'paris is the city of france.'</span><span class="o">}]</span>
+</code></pre></div>
+<h2 id="queuing-requests">요청을 큐에 넣기<a class="anchor" href="#queuing-requests" aria-label="이 절의 링크">#</a></h2>
+<p>서버의 큐 메커니즘은 동적 배치 같은 흥미로운 애플리케이션에 사용할 수 있습니다. 동적 배치는 먼저 여러 요청을 모은 다음 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/pipelines#transformers.Pipeline"><code>Pipeline</code></a>으로 처리합니다.</p>
+<p>아래 예제는 성능보다 가독성을 위해 의사 코드로 작성되었습니다. 특히 다음과 같은 점을 알 수 있습니다.</p>
+<ol>
+<li>배치 크기 제한이 없습니다.</li>
+<li>
+<p>큐에서 가져올 때마다 시간 제한이 초기화되므로, 요청을 처리하기 전에 <code>timeout</code> 값보다 훨씬 오래 기다릴 수 있습니다. 첫 번째 추론 요청도 그만큼 지연됩니다. 웹 서버는 큐가 비어 있어도 항상 1ms를 기다리는데, 그 시간에 추론을 시작할 수 있으므로 비효율적입니다. 하지만 배치 처리가 사용 사례에 필수적이라면 합리적일 수 있습니다.</p>
+<p>아래와 같이 가져올 때마다 초기화하는 대신 1ms 마감 시한을 하나만 두는 편이 더 낫습니다.</p>
+</li>
+</ol>
+<div class="language-py highlight"><pre><span></span><code><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">server_loop</span><span class="p">(</span><span class="n">q</span><span class="p">):</span>
+    <span class="n">pipe</span> <span class="o">=</span> <span class="n">pipeline</span><span class="p">(</span><span class="n">task</span><span class="o">=</span><span class="s2">"fill-mask"</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="s2">"google-bert/bert-base-uncased"</span><span class="p">)</span>
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="p">(</span><span class="n">string</span><span class="p">,</span> <span class="n">rq</span><span class="p">)</span> <span class="o">=</span> <span class="k">await</span> <span class="n">q</span><span class="o">.</span><span class="n">get</span><span class="p">()</span>
+        <span class="n">strings</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">queues</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">strings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">string</span><span class="p">)</span>
+        <span class="n">queues</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">rq</span><span class="p">)</span>
+        <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="p">(</span><span class="n">string</span><span class="p">,</span> <span class="n">rq</span><span class="p">)</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">wait_for</span><span class="p">(</span><span class="n">q</span><span class="o">.</span><span class="n">get</span><span class="p">(),</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+            <span class="k">except</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">exceptions</span><span class="o">.</span><span class="n">TimeoutError</span><span class="p">:</span>
+                <span class="k">break</span>
+            <span class="n">strings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">string</span><span class="p">)</span>
+            <span class="n">queues</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">rq</span><span class="p">)</span>
+        <span class="n">outs</span> <span class="o">=</span> <span class="n">pipe</span><span class="p">(</span><span class="n">strings</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">strings</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">rq</span><span class="p">,</span> <span class="n">out</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">queues</span><span class="p">,</span> <span class="n">outs</span><span class="p">):</span>
+            <span class="k">await</span> <span class="n">rq</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="error-checking">오류 확인하기<a class="anchor" href="#error-checking" aria-label="이 절의 링크">#</a></h2>
+<p>프로덕션에서는 많은 것이 잘못될 수 있습니다. 메모리나 저장 공간이 부족하거나, 모델을 불러오지 못하거나, 모델 설정이나 쿼리가 잘못되는 등 다양한 문제가 생길 수 있습니다.</p>
+<p><code>try...except</code> 문을 추가하면 디버깅을 위해 이런 오류를 사용자에게 반환하는 데 도움이 됩니다. 공개하면 안 되는 정보가 있다면 보안 위험이 될 수 있다는 점에 유의하세요.</p>
+<h2 id="circuit-breaking">회로 차단<a class="anchor" href="#circuit-breaking" aria-label="이 절의 링크">#</a></h2>
+<p>서버에 과부하가 걸리면 사용자를 무한정 기다리게 하는 대신 503이나 504 오류를 반환하세요.</p>
+<p>큐가 하나뿐이므로 이런 오류 유형을 구현하기는 비교적 간단합니다. 큐 크기를 확인해 부하로 서버에 장애가 생기기 전에 언제부터 오류를 반환할지 결정하세요.</p>
+<h2 id="block-the-main-thread">메인 스레드 블로킹<a class="anchor" href="#block-the-main-thread" aria-label="이 절의 링크">#</a></h2>
+<p>PyTorch는 비동기를 인식하지 않으므로 계산이 메인 스레드의 실행을 막습니다.</p>
+<p>따라서 PyTorch를 별도의 스레드나 프로세스에서 실행하는 것이 좋습니다. 단일 요청의 추론이 특히 길면(1초 초과) 더욱 중요합니다. 추론 중에 들어온 모든 쿼리가 오류를 받는 데만도 1초를 기다려야 하기 때문입니다.</p>
+<h2 id="dynamic-batching">동적 배치<a class="anchor" href="#dynamic-batching" aria-label="이 절의 링크">#</a></h2>
+<p>동적 배치는 알맞은 환경에서 사용하면 매우 효과적일 수 있지만, 한 번에 요청을 1개만 전달한다면 필요하지 않습니다(자세한 내용은 <a href="pipeline_tutorial.html#batch-inference">배치 추론</a> 참고).</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://huggingface.co/docs/transformers/v5.27.1/en/pipeline_webserver" rel="noopener">https://huggingface.co/docs/transformers/v5.27.1/en/pipeline_webserver</a><br>라이선스: Apache-2.0 (<a href="../transformers/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#create-a-server">서버 만들기</a><a class="h2" href="#queuing-requests">요청을 큐에 넣기</a><a class="h2" href="#error-checking">오류 확인하기</a><a class="h2" href="#circuit-breaking">회로 차단</a><a class="h2" href="#block-the-main-thread">메인 스레드 블로킹</a><a class="h2" href="#dynamic-batching">동적 배치</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>재현 가능한 빌드 | Docker, Docker Compose Engine 29.10.2, Compose 5.6.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="docker/build/building/reproducible-builds.html" data-col="docker">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Docker, Docker Compose Engine 29.10.2, Compose 5.6.0</span><span class="st ok">완료</span><a href="https://docs.docker.com/build/building/reproducible-builds/" rel="noopener">영어 원문</a><a href="../../../markdown/docker/build/building/reproducible-builds.md">Markdown</a></div>
+<article><div><h1 id="reproducible-builds">재현 가능한 빌드</h1>
+<p>이미지를 재현하려면 입력과 빌드 출력이 일관되어야 합니다. <a href="best-practices.html#pin-base-image-versions">베이스 이미지를 다이제스트에 고정</a>하고, 고정된 의존성 버전을 사용하고, 빌드 명령이 결정적인 출력을 만들게 하세요. BuildKit은 원격 내려받기를 고정하고 타임스탬프를 정규화할 수도 있습니다.</p>
+<h2 id="pin-an-http-download-to-a-registry-blob">HTTP 내려받기를 레지스트리 blob에 고정하기<a class="anchor" href="#pin-an-http-download-to-a-registry-blob" aria-label="이 절의 링크">#</a></h2>
+<p>소스 정책은 HTTP 내려받기를 컨테이너 레지스트리에 저장된 단일 blob으로 대체할 수 있습니다. blob의 다이제스트와 함께 <code>docker-image+blob://</code> 식별자를 사용합니다. BuildKit은 그 blob을 이미지 레이어로 추출하지 않고 파일로 내려받습니다.</p>
+<p>예를 들어 아카이브를 레지스트리에 업로드한 뒤 이 규칙을 사용하면, 기존 Dockerfile의 HTTP <code>ADD</code> 지시어를 유지하면서 보관된 복사본을 가져올 수 있습니다. 정책을 <code>policy.json</code>으로 저장합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"rules"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"action"</span><span class="p">:</span><span class="w"> </span><span class="s2">"CONVERT"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"selector"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"identifier"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://example.com/source.tar.gz"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"updates"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"identifier"</span><span class="p">:</span><span class="w"> </span><span class="s2">"docker-image+blob://registry.example.com/archive/source@sha256:&lt;BLOB_DIGEST&gt;"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"attrs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"http.filename"</span><span class="p">:</span><span class="w"> </span><span class="s2">"source.tar.gz"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><code>&lt;BLOB_DIGEST&gt;</code>를 이미지 매니페스트 다이제스트가 아니라 업로드한 파일의 blob 다이제스트로 바꾸세요. blob은 레지스트리 저장소에 이미 있어야 합니다.</p>
+<p>빌드에 정책을 적용합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span><span class="nv">EXPERIMENTAL_BUILDKIT_SOURCE_POLICY</span><span class="o">=</span>./policy.json<span class="w"> </span>docker<span class="w"> </span>buildx<span class="w"> </span>build<span class="w"> </span>.
+</code></pre></div>
+<h2 id="set-build-timestamps">빌드 타임스탬프 설정하기<a class="anchor" href="#set-build-timestamps" aria-label="이 절의 링크">#</a></h2>
+<p><code>SOURCE_DATE_EPOCH</code> 빌드 인수는 이미지 메타데이터와, <code>local</code> 익스포터와 <code>tar</code> 익스포터로 내보낸 파일의 타임스탬프를 설정합니다. Unix 타임스탬프를 초 단위로 전달합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>build<span class="w"> </span>--build-arg<span class="w"> </span><span class="nv">SOURCE_DATE_EPOCH</span><span class="o">=</span><span class="m">1704067200</span><span class="w"> </span>.
+</code></pre></div>
+<p>이미지 레이어 안의 파일 타임스탬프도 정규화하려면 <a href="../exporters/image-registry.html"><code>rewrite-timestamp</code> 익스포터 옵션</a>을 설정합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>build<span class="w"> </span>--build-arg<span class="w"> </span><span class="nv">SOURCE_DATE_EPOCH</span><span class="o">=</span><span class="m">1704067200</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--output<span class="w"> </span><span class="nv">type</span><span class="o">=</span>image,name<span class="o">=</span>&lt;registry&gt;/&lt;image&gt;,push<span class="o">=</span>true,rewrite-timestamp<span class="o">=</span><span class="nb">true</span><span class="w"> </span>.
+</code></pre></div>
+<h3 id="define-a-default-in-the-dockerfile">Dockerfile에서 기본값 정의하기<a class="anchor" href="#define-a-default-in-the-dockerfile" aria-label="이 절의 링크">#</a></h3>
+<p>첫 번째 <code>FROM</code> 지시어 앞에서 <code>SOURCE_DATE_EPOCH</code>를 전역 인수로 정의할 수 있습니다.</p>
+<div class="language-dockerfile highlight"><pre><span></span><code><span class="c"># syntax=docker/dockerfile:1</span>
+<span class="k">ARG</span><span class="w"> </span><span class="nv">SOURCE_DATE_EPOCH</span><span class="o">=</span><span class="m">1704067200</span>
+<span class="k">FROM</span><span class="w"> </span><span class="s">alpine</span>
+</code></pre></div>
+<p>호출자가 명시적으로 제공한 값은 Dockerfile의 기본값보다 우선합니다.</p>
+<h3 id="derive-the-timestamp-from-the-build-context">빌드 컨텍스트에서 타임스탬프 도출하기<a class="anchor" href="#derive-the-timestamp-from-the-build-context" aria-label="이 절의 링크">#</a></h3>
+<p>기본 빌드 컨텍스트에서 타임스탬프를 도출하려면 <code>SOURCE_DATE_EPOCH=context</code>를 설정합니다.</p>
+<ul>
+<li>Git 컨텍스트는 커밋 타임스탬프를 사용합니다.</li>
+<li>HTTP 컨텍스트는 <code>Last-Modified</code> 헤더를 사용합니다. 이 헤더가 없는 아카이브의 경우 BuildKit은 가장 최신 아카이브 항목의 수정 시간을 사용합니다.</li>
+<li>로컬 컨텍스트는 로컬 디렉터리로 전달된 체크아웃된 Git 저장소를 포함해 <code>SOURCE_DATE_EPOCH</code>를 설정하지 않은 상태로 둡니다.</li>
+</ul>
+<p><code>--build-arg SOURCE_DATE_EPOCH=context</code>를 전달하거나 첫 번째 <code>FROM</code> 지시어 앞에서 <code>ARG SOURCE_DATE_EPOCH=context</code>를 정의합니다. 로컬 컨텍스트에는 대신 숫자 타임스탬프를 전달하세요.</p>
+<p>CI 예제는 <a href="../ci/github-actions/reproducible-builds.html">GitHub Actions로 재현 가능한 빌드 만들기</a>를 참고하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.docker.com/build/building/reproducible-builds/" rel="noopener">https://docs.docker.com/build/building/reproducible-builds/</a><br>라이선스: Apache-2.0 (<a href="../../../docker/LICENSE.txt">전문</a>, <a href="../../../docker/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#pin-an-http-download-to-a-registry-blob">HTTP 내려받기를 레지스트리 blob에 고정하기</a><a class="h2" href="#set-build-timestamps">빌드 타임스탬프 설정하기</a><a class="h3" href="#define-a-default-in-the-dockerfile">Dockerfile에서 기본값 정의하기</a><a class="h3" href="#derive-the-timestamp-from-the-build-context">빌드 컨텍스트에서 타임스탬프 도출하기</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

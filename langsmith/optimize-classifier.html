@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>분류기 최적화하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/optimize-classifier.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/optimize-classifier" rel="noopener">영어 원문</a><a href="../markdown/langsmith/optimize-classifier.md">Markdown</a></div>
+<article><div><h1 id="optimize-a-classifier">분류기 최적화하기</h1>
+<p>이 튜토리얼에서는 사용자 피드백을 바탕으로 분류기를 최적화하는 방법을 보여 줍니다. 분류기는 원하는 출력을 수집하기가 대체로 매우 간단해서 사용자 피드백을 바탕으로 퓨샷 예제를 쉽게 만들 수 있으므로 최적화하기 좋은 대상입니다. 이 예제에서 바로 그 작업을 합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>트레이스를 보내기 전에 한 번 <a href="create-an-agent.html">에이전트를 만드세요</a>. <a href="log-traces-to-agent.html">에이전트 주소 지정</a>으로 식별자와 환경을 선택합니다. 통합에 <code>project_name</code>이 필요하면 선택한 환경의 <a href="create-an-agent.html#use-an-environment-project"><code>tracer_session_name</code></a>을 사용하세요.</p>
+</div>
+<h2 id="the-objective">목표<a class="anchor" href="#the-objective" aria-label="이 절의 링크">#</a></h2>
+<p>이 예제에서는 제목을 바탕으로 GitHub 이슈를 분류하는 봇을 만듭니다. 이 봇은 제목을 받아 여러 클래스 중 하나로 분류합니다. 그런 다음 사용자 피드백을 수집하기 시작하고 이를 사용해 분류기의 동작을 다듬습니다.</p>
+<h2 id="getting-started">시작하기<a class="anchor" href="#getting-started" aria-label="이 절의 링크">#</a></h2>
+<p>분류기 에이전트를 등록한 다음 식별자와 환경을 설정합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"LANGSMITH_AGENT_ID"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"&lt;your-agent-id&gt;"</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"LANGSMITH_AGENT_ENVIRONMENT"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"local"</span>
+</code></pre></div>
+<p>그런 다음 초기 에이전트를 만들 수 있습니다. GitHub 이슈 제목을 받아 레이블을 지정하려고 시도하는 아주 간단한 함수입니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">openai</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">traceable</span><span class="p">,</span> <span class="n">Client</span>
+<span class="n">client</span> <span class="o">=</span> <span class="n">openai</span><span class="o">.</span><span class="n">Client</span><span class="p">()</span>
+
+<span class="n">available_topics</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"bug"</span><span class="p">,</span>
+    <span class="s2">"improvement"</span><span class="p">,</span>
+    <span class="s2">"new_feature"</span><span class="p">,</span>
+    <span class="s2">"documentation"</span><span class="p">,</span>
+    <span class="s2">"integration"</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="n">prompt_template</span> <span class="o">=</span> <span class="s2">"""Classify the type of the issue as one of </span><span class="si">{topics}</span><span class="s2">.</span>
+<span class="s2">Issue: </span><span class="si">{text}</span><span class="s2">"""</span>
+
+<span class="nd">@traceable</span><span class="p">(</span>
+    <span class="n">run_type</span><span class="o">=</span><span class="s2">"chain"</span><span class="p">,</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"Classifier"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">topic_classifier</span><span class="p">(</span>
+    <span class="n">topic</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">client</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+        <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+        <span class="n">temperature</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+        <span class="n">messages</span><span class="o">=</span><span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+                <span class="s2">"content"</span><span class="p">:</span> <span class="n">prompt_template</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+                    <span class="n">topics</span><span class="o">=</span><span class="s1">','</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">available_topics</span><span class="p">),</span>
+                    <span class="n">text</span><span class="o">=</span><span class="n">topic</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="p">}</span>
+        <span class="p">],</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">choices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">content</span>
+</code></pre></div>
+<p>이제 에이전트와 상호작용할 수 있습니다. 상호작용할 때 LangSmith 실행 ID를 미리 생성해 이 함수에 전달합니다. 나중에 피드백을 첨부할 수 있도록 하기 위한 것입니다.</p>
+<p>에이전트를 호출하는 방법은 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">uuid7</span>
+
+<span class="n">run_id</span> <span class="o">=</span> <span class="n">uuid7</span><span class="p">()</span>
+<span class="n">topic_classifier</span><span class="p">(</span>
+    <span class="s2">"fix bug in LCEL"</span><span class="p">,</span>
+    <span class="n">langsmith_extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"run_id"</span><span class="p">:</span> <span class="n">run_id</span><span class="p">})</span>
+</code></pre></div>
+<p>이후에 피드백을 첨부하는 방법은 다음과 같습니다. 두 가지 형태로 피드백을 수집할 수 있습니다.</p>
+<p>첫째, "긍정적" 피드백을 수집할 수 있습니다. 모델이 맞힌 예제를 위한 것입니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">agent_address</span>
+
+<span class="n">ls_client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">()</span>
+<span class="n">run_id</span> <span class="o">=</span> <span class="n">uuid7</span><span class="p">()</span>
+<span class="n">topic_classifier</span><span class="p">(</span>
+    <span class="s2">"fix bug in LCEL"</span><span class="p">,</span>
+    <span class="n">langsmith_extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"run_id"</span><span class="p">:</span> <span class="n">run_id</span><span class="p">})</span>
+<span class="c1"># Resolve the session_id for the agent environment</span>
+<span class="n">address</span> <span class="o">=</span> <span class="n">agent_address</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"LANGSMITH_AGENT_ID"</span><span class="p">],</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"LANGSMITH_AGENT_ENVIRONMENT"</span><span class="p">])</span>
+<span class="n">resolved</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">ls_client</span><span class="o">.</span><span class="n">sessions</span><span class="o">.</span><span class="n">resolve</span><span class="p">(</span><span class="o">**</span><span class="n">address</span><span class="p">))</span>
+<span class="n">session_id</span> <span class="o">=</span> <span class="n">resolved</span><span class="o">.</span><span class="n">session_id</span>
+<span class="n">ls_client</span><span class="o">.</span><span class="n">create_feedback</span><span class="p">(</span>
+    <span class="n">run_id</span><span class="p">,</span>
+    <span class="n">key</span><span class="o">=</span><span class="s2">"user-score"</span><span class="p">,</span>
+    <span class="n">score</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+    <span class="n">session_id</span><span class="o">=</span><span class="n">session_id</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>다음으로 생성 결과의 "교정"에 해당하는 피드백을 수집하는 데 집중할 수 있습니다. 이 예제에서 모델은 이를 버그로 분류하지만 실제로는 문서로 분류되기를 원합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">agent_address</span>
+
+<span class="n">ls_client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">()</span>
+<span class="n">run_id</span> <span class="o">=</span> <span class="n">uuid7</span><span class="p">()</span>
+<span class="n">topic_classifier</span><span class="p">(</span>
+    <span class="s2">"fix bug in documentation"</span><span class="p">,</span>
+    <span class="n">langsmith_extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"run_id"</span><span class="p">:</span> <span class="n">run_id</span><span class="p">})</span>
+<span class="n">address</span> <span class="o">=</span> <span class="n">agent_address</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"LANGSMITH_AGENT_ID"</span><span class="p">],</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"LANGSMITH_AGENT_ENVIRONMENT"</span><span class="p">])</span>
+<span class="n">resolved</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">ls_client</span><span class="o">.</span><span class="n">sessions</span><span class="o">.</span><span class="n">resolve</span><span class="p">(</span><span class="o">**</span><span class="n">address</span><span class="p">))</span>
+<span class="n">session_id</span> <span class="o">=</span> <span class="n">resolved</span><span class="o">.</span><span class="n">session_id</span>
+<span class="n">ls_client</span><span class="o">.</span><span class="n">create_feedback</span><span class="p">(</span>
+    <span class="n">run_id</span><span class="p">,</span>
+    <span class="n">key</span><span class="o">=</span><span class="s2">"correction"</span><span class="p">,</span>
+    <span class="n">correction</span><span class="o">=</span><span class="s2">"documentation"</span><span class="p">,</span>
+    <span class="n">session_id</span><span class="o">=</span><span class="n">session_id</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="set-up-automations">자동화 설정하기<a class="anchor" href="#set-up-automations" aria-label="이 절의 링크">#</a></h2>
+<p>이제 어떤 형태로든 피드백이 있는 예제를 데이터셋으로 옮기는 자동화를 설정할 수 있습니다. 긍정적 피드백용과 부정적 피드백용으로 두 개의 자동화를 설정합니다.</p>
+<p>첫 번째는 긍정적 피드백이 있는 모든 실행을 가져와 데이터셋에 자동으로 추가합니다. 긍정적 피드백이 있는 실행은 이후 반복에서 좋은 예제로 사용할 수 있다는 논리입니다. 이 데이터를 추가할 <code>classifier-github-issues</code>라는 데이터셋을 만들어 보겠습니다.</p>
+<p><img alt="최적화 부정" src="img/class-optimization-neg.png.webp" loading="lazy"></p>
+<p>두 번째는 교정이 있는 모든 실행을 가져와 웹훅을 사용해 데이터셋에 추가합니다. 이 웹훅을 만들 때 "Use Corrections" 옵션을 선택합니다. 이 옵션을 사용하면 실행에서 데이터셋을 만들 때 실행의 출력을 데이터 포인트의 정답 출력으로 사용하는 대신 교정을 사용합니다.</p>
+<p><img alt="최적화 긍정" src="img/class-optimization-pos.png.webp" loading="lazy"></p>
+<p><a id="update-the-application"></a></p>
+<h2 id="update-the-agent">에이전트 업데이트하기<a class="anchor" href="#update-the-agent" aria-label="이 절의 링크">#</a></h2>
+<p>이제 실행을 보내고 있는 데이터셋을 가져오도록 코드를 업데이트할 수 있습니다. 데이터셋을 가져온 뒤에는 예제가 담긴 문자열을 만들 수 있습니다. 그러면 이 문자열을 프롬프트의 일부로 넣을 수 있습니다!</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1">### NEW CODE ###</span>
+<span class="c1"># Initialize the LangSmith Client so we can use to get the dataset</span>
+<span class="n">ls_client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">()</span>
+
+<span class="c1"># Create a function that will take in a list of examples and format them into a string</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">create_example_string</span><span class="p">(</span><span class="n">examples</span><span class="p">):</span>
+    <span class="n">final_strings</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">examples</span><span class="p">:</span>
+        <span class="n">final_strings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Input: </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">inputs</span><span class="p">[</span><span class="s1">'topic'</span><span class="p">]</span><span class="si">}</span><span class="se">\n</span><span class="s2">&gt; </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">outputs</span><span class="p">[</span><span class="s1">'output'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">final_strings</span><span class="p">)</span>
+<span class="c1">### NEW CODE ###</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">openai</span><span class="o">.</span><span class="n">Client</span><span class="p">()</span>
+
+<span class="n">available_topics</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"bug"</span><span class="p">,</span>
+    <span class="s2">"improvement"</span><span class="p">,</span>
+    <span class="s2">"new_feature"</span><span class="p">,</span>
+    <span class="s2">"documentation"</span><span class="p">,</span>
+    <span class="s2">"integration"</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="n">prompt_template</span> <span class="o">=</span> <span class="s2">"""Classify the type of the issue as one of </span><span class="si">{topics}</span><span class="s2">.</span>
+
+<span class="s2">Here are some examples:</span>
+<span class="si">{examples}</span>
+
+<span class="s2">Begin!</span>
+<span class="s2">Issue: </span><span class="si">{text}</span>
+<span class="s2">&gt;"""</span>
+
+<span class="nd">@traceable</span><span class="p">(</span>
+    <span class="n">run_type</span><span class="o">=</span><span class="s2">"chain"</span><span class="p">,</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"Classifier"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">topic_classifier</span><span class="p">(</span>
+    <span class="n">topic</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+    <span class="c1"># We can now pull down the examples from the dataset</span>
+    <span class="c1"># We do this inside the function so it always get the most up-to-date examples,</span>
+    <span class="c1"># But this can be done outside and cached for speed if desired</span>
+    <span class="n">examples</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">ls_client</span><span class="o">.</span><span class="n">list_examples</span><span class="p">(</span><span class="n">dataset_name</span><span class="o">=</span><span class="s2">"classifier-github-issues"</span><span class="p">))</span>  <span class="c1"># &lt;- New Code</span>
+    <span class="n">example_string</span> <span class="o">=</span> <span class="n">create_example_string</span><span class="p">(</span><span class="n">examples</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">client</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+        <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+        <span class="n">temperature</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+        <span class="n">messages</span><span class="o">=</span><span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+                <span class="s2">"content"</span><span class="p">:</span> <span class="n">prompt_template</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+                    <span class="n">topics</span><span class="o">=</span><span class="s1">','</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">available_topics</span><span class="p">),</span>
+                    <span class="n">text</span><span class="o">=</span><span class="n">topic</span><span class="p">,</span>
+                    <span class="n">examples</span><span class="o">=</span><span class="n">example_string</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="p">}</span>
+        <span class="p">],</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">choices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">content</span>
+</code></pre></div>
+<p>이제 이전과 비슷한 입력으로 에이전트를 실행하면, 문서와 관련된 것은 (버그라 하더라도) <code>documentation</code>으로 분류해야 한다는 점을 올바르게 학습한 것을 볼 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">agent_address</span>
+
+<span class="n">ls_client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">()</span>
+<span class="n">run_id</span> <span class="o">=</span> <span class="n">uuid7</span><span class="p">()</span>
+<span class="n">topic_classifier</span><span class="p">(</span>
+    <span class="s2">"address bug in documentation"</span><span class="p">,</span>
+    <span class="n">langsmith_extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"run_id"</span><span class="p">:</span> <span class="n">run_id</span><span class="p">})</span>
+</code></pre></div>
+<h2 id="semantic-search-over-examples">예제에 대한 시맨틱 검색<a class="anchor" href="#semantic-search-over-examples" aria-label="이 절의 링크">#</a></h2>
+<p>한 가지 더 할 수 있는 일은 의미적으로 가장 비슷한 예제만 사용하는 것입니다. 예제가 많이 쌓이기 시작할 때 유용합니다.</p>
+<p>이를 위해 먼저 가장 비슷한 예제 <code>k</code>개를 찾는 예제를 정의할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">find_similar</span><span class="p">(</span><span class="n">examples</span><span class="p">,</span> <span class="n">topic</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">5</span><span class="p">):</span>
+    <span class="n">inputs</span> <span class="o">=</span> <span class="p">[</span><span class="n">e</span><span class="o">.</span><span class="n">inputs</span><span class="p">[</span><span class="s1">'topic'</span><span class="p">]</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">examples</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="n">topic</span><span class="p">]</span>
+    <span class="n">vectors</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">embeddings</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="nb">input</span><span class="o">=</span><span class="n">inputs</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="s2">"text-embedding-3-small"</span><span class="p">)</span>
+    <span class="n">vectors</span> <span class="o">=</span> <span class="p">[</span><span class="n">e</span><span class="o">.</span><span class="n">embedding</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">vectors</span><span class="o">.</span><span class="n">data</span><span class="p">]</span>
+    <span class="n">vectors</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">vectors</span><span class="p">)</span>
+    <span class="n">args</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="o">-</span><span class="n">vectors</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">vectors</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])[:</span><span class="o">-</span><span class="mi">1</span><span class="p">])[:</span><span class="mi">5</span><span class="p">]</span>
+    <span class="n">examples</span> <span class="o">=</span> <span class="p">[</span><span class="n">examples</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">args</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">examples</span>
+</code></pre></div>
+<p>그런 다음 에이전트에서 이를 사용할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">agent_address</span>
+
+<span class="n">ls_client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">()</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">create_example_string</span><span class="p">(</span><span class="n">examples</span><span class="p">):</span>
+    <span class="n">final_strings</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">examples</span><span class="p">:</span>
+        <span class="n">final_strings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Input: </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">inputs</span><span class="p">[</span><span class="s1">'topic'</span><span class="p">]</span><span class="si">}</span><span class="se">\n</span><span class="s2">&gt; </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">outputs</span><span class="p">[</span><span class="s1">'output'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">final_strings</span><span class="p">)</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">openai</span><span class="o">.</span><span class="n">Client</span><span class="p">()</span>
+
+<span class="n">available_topics</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"bug"</span><span class="p">,</span>
+    <span class="s2">"improvement"</span><span class="p">,</span>
+    <span class="s2">"new_feature"</span><span class="p">,</span>
+    <span class="s2">"documentation"</span><span class="p">,</span>
+    <span class="s2">"integration"</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="n">prompt_template</span> <span class="o">=</span> <span class="s2">"""Classify the type of the issue as one of </span><span class="si">{topics}</span><span class="s2">.</span>
+
+<span class="s2">Here are some examples:</span>
+<span class="si">{examples}</span>
+
+<span class="s2">Begin!</span>
+<span class="s2">Issue: </span><span class="si">{text}</span>
+<span class="s2">&gt;"""</span>
+
+<span class="nd">@traceable</span><span class="p">(</span>
+    <span class="n">run_type</span><span class="o">=</span><span class="s2">"chain"</span><span class="p">,</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"Classifier"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">topic_classifier</span><span class="p">(</span>
+    <span class="n">topic</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+    <span class="n">examples</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">ls_client</span><span class="o">.</span><span class="n">list_examples</span><span class="p">(</span><span class="n">dataset_name</span><span class="o">=</span><span class="s2">"classifier-github-issues"</span><span class="p">))</span>
+    <span class="n">examples</span> <span class="o">=</span> <span class="n">find_similar</span><span class="p">(</span><span class="n">examples</span><span class="p">,</span> <span class="n">topic</span><span class="p">)</span>
+    <span class="n">example_string</span> <span class="o">=</span> <span class="n">create_example_string</span><span class="p">(</span><span class="n">examples</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">client</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+        <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+        <span class="n">temperature</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+        <span class="n">messages</span><span class="o">=</span><span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+                <span class="s2">"content"</span><span class="p">:</span> <span class="n">prompt_template</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+                    <span class="n">topics</span><span class="o">=</span><span class="s1">','</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">available_topics</span><span class="p">),</span>
+                    <span class="n">text</span><span class="o">=</span><span class="n">topic</span><span class="p">,</span>
+                    <span class="n">examples</span><span class="o">=</span><span class="n">example_string</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="p">}</span>
+        <span class="p">],</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">choices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">content</span>
+</code></pre></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/optimize-classifier" rel="noopener">https://docs.langchain.com/langsmith/optimize-classifier</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#the-objective">목표</a><a class="h2" href="#getting-started">시작하기</a><a class="h2" href="#set-up-automations">자동화 설정하기</a><a class="h2" href="#update-the-agent">에이전트 업데이트하기</a><a class="h2" href="#semantic-search-over-examples">예제에 대한 시맨틱 검색</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

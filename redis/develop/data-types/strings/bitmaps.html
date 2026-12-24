@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Redis 비트맵 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/code.css"></head>
+<body data-up="../../../../" data-key="redis/develop/data-types/strings/bitmaps.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/data-types/strings/bitmaps/" rel="noopener">영어 원문</a><a href="../../../../markdown/redis/develop/data-types/strings/bitmaps.md">Markdown</a></div>
+<article><div><h1 id="redis-bitmaps">Redis 비트맵</h1>
+<p>Redis 비트맵 소개</p>
+<details class="note">
+<summary>비트맵/비트필드 명령 요약(명령 8개)</summary>
+<p><a href="https://redis.io/docs/latest/commands/?group=bitmap">레퍼런스 보기</a></p>
+<ul>
+<li><a href="https://redis.io/docs/latest/commands/bitcount/"><code>BITCOUNT</code></a> (v2.6.0): 문자열에서 설정된 비트의 수를 셉니다(population counting).</li>
+<li><a href="https://redis.io/docs/latest/commands/bitfield/"><code>BITFIELD</code></a> (v3.2.0): 문자열에 임의의 비트필드 정수 연산을 수행합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/bitfield_ro/"><code>BITFIELD_RO</code></a> (v6.0.0): 문자열에 임의의 읽기 전용 비트필드 정수 연산을 수행합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/bitop/"><code>BITOP</code></a> (v2.6.0): 여러 문자열에 비트 연산을 수행하고 결과를 저장합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/bitpos/"><code>BITPOS</code></a> (v2.8.7): 문자열에서 처음으로 설정된(1) 비트나 해제된(0) 비트를 찾습니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/bitrangeintarray/"><code>BITRANGEINTARRAY</code></a> (v8.12.0): 비트맵의 범위에서 설정된 비트나 해제된 비트의 오프셋을 반환합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/getbit/"><code>GETBIT</code></a> (v2.2.0): 오프셋으로 비트 값을 반환합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/setbit/"><code>SETBIT</code></a> (v2.2.0): 문자열 값의 오프셋에 있는 비트를 설정하거나 해제합니다. 키가 없으면 만듭니다.</li>
+</ul>
+</details>
+<p>Redis 8.12부터 Redis는 두 가지 표현으로 비트맵을 저장할 수 있습니다.</p>
+<ul>
+<li>기본적으로 비트맵은 비트 벡터처럼 취급되는 문자열에 정의된 비트 지향 연산의 집합입니다.</li>
+<li>활성화하면 Redis는 대신 <code>bitmap-roaring</code> 압축 인코딩을 사용하는 별개의 네이티브 <code>bitmap</code> 타입으로 비트맵을 저장할 수 있습니다.</li>
+</ul>
+<p>두 표현 모두 기존 비트 지향 명령을 지원합니다. 네이티브 비트맵은 설정된 비트의 오프셋을 정수 배열로 가져오는 것도 지원합니다. 기본 512MB <code>proto-max-bulk-len</code>을 사용하면 최대 2^32개의 서로 다른 비트를 주소로 지정할 수 있습니다.
+네이티브 비트맵은 문자열이 아니므로 일반 문자열 명령이 작동하지 않습니다. 네이티브 표현을 활성화하기 전에 <a href="#roaring-compressed-bitmaps">Roaring 압축 비트맵</a>을 참고하세요.</p>
+<p>하나 이상의 비트맵에 비트 연산을 수행할 수 있습니다.
+비트맵 사용 사례의 몇 가지 예는 다음과 같습니다.</p>
+<ul>
+<li>집합의 멤버가 정수 0-N에 해당하는 경우의 효율적인 집합 표현.</li>
+<li>각 비트가 특정 권한을 나타내는 객체 권한. 파일 시스템이 권한을 저장하는 방식과 비슷합니다.</li>
+</ul>
+<h2 id="example">예제<a class="anchor" href="#example" aria-label="이 절의 링크">#</a></h2>
+<p>시골길을 달리는 사이클 선수 1000명이 있고, 자전거에 0-999로 번호가 매겨진 센서가 있다고 가정해 보겠습니다.
+선수의 상태를 확인하기 위해 주어진 센서가 한 시간 안에 추적 서버에 핑을 보냈는지 빠르게 확인하려고 합니다.</p>
+<p>키가 현재 시간을 참조하는 비트맵을 사용하여 이 시나리오를 나타낼 수 있습니다.</p>
+<ul>
+<li>선수 123이 2024년 1월 1일 00:00 시간대에 서버에 핑을 보냅니다. 그런 다음 선수 123이 서버에 핑을 보냈는지 확인할 수 있습니다. 선수 456이 같은 시간대에 서버에 핑을 보냈는지도 확인할 수 있습니다.</li>
+</ul>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">redis-cli</label><label for="__tabbed_1_2">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-text highlight"><pre><span></span><code>&gt; SETBIT pings:2024-01-01-00:00 123 1
+(integer) 0
+&gt; GETBIT pings:2024-01-01-00:00 123
+1
+&gt; GETBIT pings:2024-01-01-00:00 456
+0
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="n">res1</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">setbit</span><span class="p">(</span><span class="s2">"pings:2024-01-01-00:00"</span><span class="p">,</span> <span class="mi">123</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res1</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 0</span>
+
+<span class="n">res2</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">getbit</span><span class="p">(</span><span class="s2">"pings:2024-01-01-00:00"</span><span class="p">,</span> <span class="mi">123</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res2</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 1</span>
+
+<span class="n">res3</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">getbit</span><span class="p">(</span><span class="s2">"pings:2024-01-01-00:00"</span><span class="p">,</span> <span class="mi">456</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res3</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 0</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>기초: SETBIT과 GETBIT을 사용하여 개별 비트를 설정하고 가져와 이진 상태 추적하기</p>
+<h2 id="bit-operations">비트 연산<a class="anchor" href="#bit-operations" aria-label="이 절의 링크">#</a></h2>
+<p>비트 연산은 두 그룹으로 나뉩니다. 비트를 1 또는 0으로 설정하거나 값을 가져오는 것과 같은 상수 시간 단일 비트 연산과, 주어진 비트 범위에서 설정된 비트 수를 세는 것(예: 모집단 계수)과 같은 비트 그룹에 대한 연산입니다.</p>
+<p>비트맵의 가장 큰 장점 중 하나는 정보를 저장할 때 공간을 극도로 절약하는 경우가 많다는 것입니다. 예를 들어 서로 다른 사용자를 증가하는 사용자 ID로 나타내는 시스템에서는, 단 512MB의 메모리를 사용하여 40억 명의 사용자에 대한 단일 비트 정보(예: 사용자가 뉴스레터를 받고 싶어 하는지 여부)를 기억할 수 있습니다.</p>
+<p><a href="https://redis.io/docs/latest/commands/setbit/"><code>SETBIT</code></a> 명령은 첫 번째 인수로 비트 번호를, 두 번째 인수로 비트에 설정할 값인 1 또는 0을 받습니다. 주소로 지정한 비트가 현재 문자열 길이를 벗어나면 명령이 문자열을 자동으로 확장합니다.</p>
+<p><a href="https://redis.io/docs/latest/commands/getbit/"><code>GETBIT</code></a>은 지정된 인덱스에 있는 비트의 값을 반환하기만 합니다.
+범위를 벗어난 비트(대상 키에 저장된 문자열의 길이를 벗어난 비트를 주소로 지정하는 경우)는 항상 0으로 간주합니다.</p>
+<p>비트 그룹에 작동하는 명령은 세 가지입니다.</p>
+<ol>
+<li><a href="https://redis.io/docs/latest/commands/bitop/"><code>BITOP</code></a>은 서로 다른 문자열 사이에 비트 연산을 수행합니다. 제공되는 연산자는 <code>AND</code>, <code>OR</code>, <code>XOR</code>, <code>NOT</code>, <code>DIFF</code>, <code>DIFF1</code>, <code>ANDOR</code>, <code>ONE</code>입니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/bitcount/"><code>BITCOUNT</code></a>는 모집단 계수를 수행하여 1로 설정된 비트의 수를 보고합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/bitpos/"><code>BITPOS</code></a>는 지정된 값 0 또는 1을 가진 첫 번째 비트를 찾습니다.</li>
+</ol>
+<p><a href="https://redis.io/docs/latest/commands/bitpos/"><code>BITPOS</code></a>와 <a href="https://redis.io/docs/latest/commands/bitcount/"><code>BITCOUNT</code></a>는 모두 문자열 전체 길이에 대해 실행하는 대신 문자열의 바이트 범위로 작동할 수 있습니다. 비트맵에 설정된 비트의 수를 간단하게 확인할 수 있습니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><input id="__tabbed_2_2" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">redis-cli</label><label for="__tabbed_2_2">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-text highlight"><pre><span></span><code>&gt; BITCOUNT pings:2024-01-01-00:00
+(integer) 1
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="n">res4</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">bitcount</span><span class="p">(</span><span class="s2">"pings:2024-01-01-00:00"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res4</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 1</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>비트 세기: 모집단 수를 구해야 할 때 BITCOUNT를 사용하여 비트맵에 설정된 비트 수 세기</p>
+<p>예를 들어 웹 사이트 사용자의 가장 긴 연속 일일 방문 기록을 알고 싶다고 가정해 보겠습니다. 웹 사이트를 공개한 날인 0부터 날짜를 세기 시작하고, 사용자가 웹 사이트를 방문할 때마다 <a href="https://redis.io/docs/latest/commands/setbit/"><code>SETBIT</code></a>으로 비트를 설정합니다. 비트 인덱스로는 현재 unix 시간에서 초기 오프셋을 뺀 다음 하루의 초 수(일반적으로 3600*24)로 나누면 됩니다.</p>
+<p>이렇게 하면 각 사용자에 대해 매일의 방문 정보가 들어 있는 작은 문자열을 갖게 됩니다. <a href="https://redis.io/docs/latest/commands/bitcount/"><code>BITCOUNT</code></a>를 사용하면 주어진 사용자가 웹 사이트를 방문한 일수를 쉽게 구할 수 있고, <a href="https://redis.io/docs/latest/commands/bitpos/"><code>BITPOS</code></a>를 몇 번 호출하거나 클라이언트 쪽에서 비트맵을 가져와 분석하기만 하면 가장 긴 연속 기록을 쉽게 계산할 수 있습니다.</p>
+<h3 id="bitwise-operations">비트 연산<a class="anchor" href="#bitwise-operations" aria-label="이 절의 링크">#</a></h3>
+<p><a href="https://redis.io/docs/latest/commands/bitop/"><code>BITOP</code></a> 명령은 둘 이상의 원본 키에 비트 연산을 수행하고 결과를 대상 키에 저장합니다.</p>
+<p>아래 예제에서는 세 개의 키 <code>A</code>(비트 패턴 <code>11011000</code>), <code>B</code>(<code>00011001</code>), <code>C</code>(<code>01101100</code>)를 사용하여 사용 가능한 연산을 보여 줍니다.</p>
+<p><img alt="Bitop 설정" src="../../../img/dev_bitmap_BitopSetup.svg" loading="lazy"></p>
+<p>비트에 왼쪽에서 오른쪽으로 0부터 번호를 매기면, 다음 <code>SETBIT</code> 명령으로 이러한 비트맵을 만들 수 있습니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked id="__tabbed_3_1" name="__tabbed_3" type="radio"><input id="__tabbed_3_2" name="__tabbed_3" type="radio"><div class="tabbed-labels"><label for="__tabbed_3_1">redis-cli</label><label for="__tabbed_3_2">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-text highlight"><pre><span></span><code>&gt; SETBIT A 0 1
+(integer) 0
+&gt; SETBIT A 1 1
+(integer) 0
+&gt; SETBIT A 3 1
+(integer) 0
+&gt; SETBIT A 4 1
+(integer) 0
+&gt; GET A
+"\xd8"
+# Hex value: 0xd8 = 0b11011000
+
+&gt; SETBIT B 3 1
+(integer) 0
+&gt; SETBIT B 4 1
+(integer) 0
+&gt; SETBIT B 7 1
+(integer) 0
+&gt; GET B
+"\x19"
+# Hex value: 0x19 = 0b00011001
+
+&gt; SETBIT C 1 1
+(integer) 0
+&gt; SETBIT C 2 1
+(integer) 0
+&gt; SETBIT C 4 1
+(integer) 0
+&gt; SETBIT C 5 1
+(integer) 0
+&gt; GET C
+"l"
+# ASCII "l" = hex 0x6c = 0b01101100
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="n">r</span><span class="o">.</span><span class="n">setbit</span><span class="p">(</span><span class="s2">"A"</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">r</span><span class="o">.</span><span class="n">setbit</span><span class="p">(</span><span class="s2">"A"</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">r</span><span class="o">.</span><span class="n">setbit</span><span class="p">(</span><span class="s2">"A"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">r</span><span class="o">.</span><span class="n">setbit</span><span class="p">(</span><span class="s2">"A"</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+
+<span class="n">res5</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"A"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">{:08b}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">res5</span><span class="p">,</span> <span class="s2">"big"</span><span class="p">)))</span>
+<span class="c1"># &gt;&gt;&gt; 11011000</span>
+
+<span class="n">r</span><span class="o">.</span><span class="n">setbit</span><span class="p">(</span><span class="s2">"B"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">r</span><span class="o">.</span><span class="n">setbit</span><span class="p">(</span><span class="s2">"B"</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">r</span><span class="o">.</span><span class="n">setbit</span><span class="p">(</span><span class="s2">"B"</span><span class="p">,</span> <span class="mi">7</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+
+<span class="n">res6</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"B"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">{:08b}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">res6</span><span class="p">,</span> <span class="s2">"big"</span><span class="p">)))</span>
+<span class="c1"># &gt;&gt;&gt; 00011001</span>
+
+<span class="n">r</span><span class="o">.</span><span class="n">setbit</span><span class="p">(</span><span class="s2">"C"</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">r</span><span class="o">.</span><span class="n">setbit</span><span class="p">(</span><span class="s2">"C"</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">r</span><span class="o">.</span><span class="n">setbit</span><span class="p">(</span><span class="s2">"C"</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">r</span><span class="o">.</span><span class="n">setbit</span><span class="p">(</span><span class="s2">"C"</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+
+<span class="n">res7</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"C"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">{:08b}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">res7</span><span class="p">,</span> <span class="s2">"big"</span><span class="p">)))</span>
+<span class="c1"># &gt;&gt;&gt; 01101100</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>비트 연산을 위한 설정: SETBIT을 사용하여 비트 연산을 시연하기 위한 여러 비트맵 만들기</p>
+<h4 id="and"><code>AND</code><a class="anchor" href="#and" aria-label="이 절의 링크">#</a></h4>
+<p>모든 원본 키에서 비트가 설정된 경우에만 대상 키의 비트를 1로 설정합니다.</p>
+<p><img alt="Bitop AND" src="../../../img/dev_bitmap_BitopAnd.svg" loading="lazy"></p>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked id="__tabbed_4_1" name="__tabbed_4" type="radio"><input id="__tabbed_4_2" name="__tabbed_4" type="radio"><div class="tabbed-labels"><label for="__tabbed_4_1">redis-cli</label><label for="__tabbed_4_2">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-text highlight"><pre><span></span><code>&gt; BITOP AND R A B C
+(integer) 1
+&gt; GET R
+"\b"
+# ASCII "\b" (backspace) = hex 0x08 = 0b00001000
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="n">r</span><span class="o">.</span><span class="n">bitop</span><span class="p">(</span><span class="s2">"AND"</span><span class="p">,</span> <span class="s2">"R"</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">,</span> <span class="s2">"B"</span><span class="p">,</span> <span class="s2">"C"</span><span class="p">)</span>
+<span class="n">res8</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"R"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">{:08b}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">res8</span><span class="p">,</span> <span class="s2">"big"</span><span class="p">)))</span>
+<span class="c1"># &gt;&gt;&gt; 00001000</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>AND 연산: 여러 집합에서 공통 비트를 찾아야 할 때 BITOP AND를 사용하여 모든 원본 비트맵에 설정된 비트 찾기</p>
+<h4 id="or"><code>OR</code><a class="anchor" href="#or" aria-label="이 절의 링크">#</a></h4>
+<p>원본 키 중 하나 이상에서 비트가 설정되어 있으면 대상 키의 비트를 1로 설정합니다.</p>
+<p><img alt="Bitop OR" src="../../../img/dev_bitmap_BitopOr.svg" loading="lazy"></p>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:2"><input checked id="__tabbed_5_1" name="__tabbed_5" type="radio"><input id="__tabbed_5_2" name="__tabbed_5" type="radio"><div class="tabbed-labels"><label for="__tabbed_5_1">redis-cli</label><label for="__tabbed_5_2">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-text highlight"><pre><span></span><code>&gt; BITOP OR R A B C
+(integer) 1
+&gt; GET R
+"\xfd"
+# Hex value: 0xfd = 0b11111101
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="n">r</span><span class="o">.</span><span class="n">bitop</span><span class="p">(</span><span class="s2">"OR"</span><span class="p">,</span> <span class="s2">"R"</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">,</span> <span class="s2">"B"</span><span class="p">,</span> <span class="s2">"C"</span><span class="p">)</span>
+<span class="n">res9</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"R"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">{:08b}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">res9</span><span class="p">,</span> <span class="s2">"big"</span><span class="p">)))</span>
+<span class="c1"># &gt;&gt;&gt; 11111101</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>OR 연산: 여러 집합을 결합해야 할 때 BITOP OR를 사용하여 하나 이상의 원본 비트맵에 설정된 비트 찾기</p>
+<h4 id="xor"><code>XOR</code><a class="anchor" href="#xor" aria-label="이 절의 링크">#</a></h4>
+<p>원본 키가 두 개인 경우, 두 키에서 비트의 값이 다르면 대상 키의 비트를 1로 설정합니다. 원본 키가 세 개 이상인 경우, 처음 두 키를 XOR한 결과를 다음 키와 XOR하는 식으로 계속합니다.</p>
+<p><img alt="Bitop XOR" src="../../../img/dev_bitmap_BitopXor.svg" loading="lazy"></p>
+<div class="tabbed-set tabbed-alternate" data-tabs="6:2"><input checked id="__tabbed_6_1" name="__tabbed_6" type="radio"><input id="__tabbed_6_2" name="__tabbed_6" type="radio"><div class="tabbed-labels"><label for="__tabbed_6_1">redis-cli</label><label for="__tabbed_6_2">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-text highlight"><pre><span></span><code>&gt; BITOP XOR R A B
+(integer) 1
+&gt; GET R
+"\xc1"
+# Hex value: 0xc1 = 0b11000001
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="n">r</span><span class="o">.</span><span class="n">bitop</span><span class="p">(</span><span class="s2">"XOR"</span><span class="p">,</span> <span class="s2">"R"</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">,</span> <span class="s2">"B"</span><span class="p">)</span>
+<span class="n">res10</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"R"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">{:08b}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">res10</span><span class="p">,</span> <span class="s2">"big"</span><span class="p">)))</span>
+<span class="c1"># &gt;&gt;&gt; 11000001</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>XOR 연산: 차이점을 식별해야 할 때 BITOP XOR를 사용하여 비트맵 간에 다른 비트 찾기</p>
+<h4 id="not"><code>NOT</code><a class="anchor" href="#not" aria-label="이 절의 링크">#</a></h4>
+<p>원본 키에서 비트가 설정되어 있지 않으면 대상 키의 비트를 1로 설정합니다(유일한 단항 연산자입니다).</p>
+<p><img alt="Bitop NOT" src="../../../img/dev_bitmap_BitopNot.svg" loading="lazy"></p>
+<div class="tabbed-set tabbed-alternate" data-tabs="7:2"><input checked id="__tabbed_7_1" name="__tabbed_7" type="radio"><input id="__tabbed_7_2" name="__tabbed_7" type="radio"><div class="tabbed-labels"><label for="__tabbed_7_1">redis-cli</label><label for="__tabbed_7_2">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-text highlight"><pre><span></span><code>&gt; BITOP NOT R A
+(integer) 1
+&gt; GET R
+"'"
+# ASCII "'" (single quote) = hex 0x27 = 0b00100111
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="n">r</span><span class="o">.</span><span class="n">bitop</span><span class="p">(</span><span class="s2">"NOT"</span><span class="p">,</span> <span class="s2">"R"</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">)</span>
+<span class="n">res11</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"R"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">{:08b}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">res11</span><span class="p">,</span> <span class="s2">"big"</span><span class="p">)))</span>
+<span class="c1"># &gt;&gt;&gt; 00100111</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>NOT 연산: 집합을 부정해야 할 때 BITOP NOT을 사용하여 비트맵의 모든 비트 반전하기</p>
+<h4 id="diff"><code>DIFF</code><a class="anchor" href="#diff" aria-label="이 절의 링크">#</a></h4>
+<p>첫 번째 원본 키에는 비트가 설정되어 있지만 다른 원본 키에는 전혀 설정되어 있지 않으면 대상 키의 비트를 1로 설정합니다.</p>
+<p><img alt="Bitop DIFF" src="../../../img/dev_bitmap_BitopDiff.svg" loading="lazy"></p>
+<div class="tabbed-set tabbed-alternate" data-tabs="8:2"><input checked id="__tabbed_8_1" name="__tabbed_8" type="radio"><input id="__tabbed_8_2" name="__tabbed_8" type="radio"><div class="tabbed-labels"><label for="__tabbed_8_1">redis-cli</label><label for="__tabbed_8_2">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-text highlight"><pre><span></span><code>&gt; BITOP DIFF R A B C
+(integer) 1
+&gt; GET R
+"\x80"
+# Hex value: 0x80 = 0b10000000
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="n">r</span><span class="o">.</span><span class="n">bitop</span><span class="p">(</span><span class="s2">"DIFF"</span><span class="p">,</span> <span class="s2">"R"</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">,</span> <span class="s2">"B"</span><span class="p">,</span> <span class="s2">"C"</span><span class="p">)</span>
+<span class="n">res12</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"R"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">{:08b}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">res12</span><span class="p">,</span> <span class="s2">"big"</span><span class="p">)))</span>
+<span class="c1"># &gt;&gt;&gt; 10000000</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>DIFF 연산: 집합의 차집합이 필요할 때 BITOP DIFF를 사용하여 첫 번째 비트맵에는 설정되어 있지만 다른 비트맵에는 설정되지 않은 비트 찾기</p>
+<h4 id="diff1"><code>DIFF1</code><a class="anchor" href="#diff1" aria-label="이 절의 링크">#</a></h4>
+<p>첫 번째 원본 키에는 비트가 설정되어 있지 않지만 다른 원본 키 중 하나 이상에 설정되어 있으면 대상 키의 비트를 1로 설정합니다.</p>
+<p><img alt="Bitop DIFF1" src="../../../img/dev_bitmap_BitopDiff1.svg" loading="lazy"></p>
+<div class="tabbed-set tabbed-alternate" data-tabs="9:2"><input checked id="__tabbed_9_1" name="__tabbed_9" type="radio"><input id="__tabbed_9_2" name="__tabbed_9" type="radio"><div class="tabbed-labels"><label for="__tabbed_9_1">redis-cli</label><label for="__tabbed_9_2">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-text highlight"><pre><span></span><code>&gt; BITOP DIFF1 R A B C
+(integer) 1
+&gt; GET R
+"%"
+# ASCII "%" (percent) = hex 0x25 = 0b00100101
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="n">r</span><span class="o">.</span><span class="n">bitop</span><span class="p">(</span><span class="s2">"DIFF1"</span><span class="p">,</span> <span class="s2">"R"</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">,</span> <span class="s2">"B"</span><span class="p">,</span> <span class="s2">"C"</span><span class="p">)</span>
+<span class="n">res13</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"R"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">{:08b}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">res13</span><span class="p">,</span> <span class="s2">"big"</span><span class="p">)))</span>
+<span class="c1"># &gt;&gt;&gt; 00100101</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>DIFF1 연산: 역차집합이 필요할 때 BITOP DIFF1을 사용하여 첫 번째 비트맵에는 없지만 다른 비트맵 중 하나 이상에 있는 비트 찾기</p>
+<h4 id="andor"><code>ANDOR</code><a class="anchor" href="#andor" aria-label="이 절의 링크">#</a></h4>
+<p>첫 번째 원본 키에 비트가 설정되어 있고 다른 원본 키 중 하나 이상에도 설정되어 있으면 대상 키의 비트를 1로 설정합니다.</p>
+<p><img alt="Bitop ANDOR" src="../../../img/dev_bitmap_BitopAndOr.svg" loading="lazy"></p>
+<div class="tabbed-set tabbed-alternate" data-tabs="10:2"><input checked id="__tabbed_10_1" name="__tabbed_10" type="radio"><input id="__tabbed_10_2" name="__tabbed_10" type="radio"><div class="tabbed-labels"><label for="__tabbed_10_1">redis-cli</label><label for="__tabbed_10_2">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-text highlight"><pre><span></span><code>&gt; BITOP ANDOR R A B C
+(integer) 1
+&gt; GET R
+"X"
+# ASCII "X" = hex 0x58 = 0b01011000
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="n">r</span><span class="o">.</span><span class="n">bitop</span><span class="p">(</span><span class="s2">"ANDOR"</span><span class="p">,</span> <span class="s2">"R"</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">,</span> <span class="s2">"B"</span><span class="p">,</span> <span class="s2">"C"</span><span class="p">)</span>
+<span class="n">res14</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"R"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">{:08b}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">res14</span><span class="p">,</span> <span class="s2">"big"</span><span class="p">)))</span>
+<span class="c1"># &gt;&gt;&gt; 01011000</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>ANDOR 연산: 합집합과의 교집합이 필요할 때 BITOP ANDOR를 사용하여 첫 번째 비트맵과 다른 비트맵 중 하나 이상에 있는 비트 찾기</p>
+<h4 id="one"><code>ONE</code><a class="anchor" href="#one" aria-label="이 절의 링크">#</a></h4>
+<p>원본 키 중 정확히 하나에만 비트가 설정되어 있으면 대상 키의 비트를 1로 설정합니다.</p>
+<p><img alt="Bitop ONE" src="../../../img/dev_bitmap_BitopOne.svg" loading="lazy"></p>
+<div class="tabbed-set tabbed-alternate" data-tabs="11:2"><input checked id="__tabbed_11_1" name="__tabbed_11" type="radio"><input id="__tabbed_11_2" name="__tabbed_11" type="radio"><div class="tabbed-labels"><label for="__tabbed_11_1">redis-cli</label><label for="__tabbed_11_2">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-text highlight"><pre><span></span><code>&gt; BITOP ONE R A B C
+(integer) 1
+&gt; GET R
+"\xa5"
+# Hex value: 0xa5 = 0b10100101
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="n">r</span><span class="o">.</span><span class="n">bitop</span><span class="p">(</span><span class="s2">"ONE"</span><span class="p">,</span> <span class="s2">"R"</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">,</span> <span class="s2">"B"</span><span class="p">,</span> <span class="s2">"C"</span><span class="p">)</span>
+<span class="n">res15</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"R"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">{:08b}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">res15</span><span class="p">,</span> <span class="s2">"big"</span><span class="p">)))</span>
+<span class="c1"># &gt;&gt;&gt; 10100101</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>ONE 연산: 배타적 멤버십이 필요할 때 BITOP ONE을 사용하여 정확히 하나의 비트맵에만 설정된 비트 찾기</p>
+<h2 id="roaring-compressed-bitmaps">Roaring 압축 비트맵<a class="anchor" href="#roaring-compressed-bitmaps" aria-label="이 절의 링크">#</a></h2>
+<p>문자열 기반 비트맵은 주소로 지정된 가장 높은 비트까지 바이트를 할당합니다. 이는 밀집된 비트맵에는 효율적이지만, 넓은 범위에 적은 수의 설정된 비트가 퍼져 있으면 문자열의 대부분이 0으로 채워질 수 있습니다.</p>
+<p>네이티브 Roaring 비트맵은 같은 논리적 바이트 길이와 비트맵 명령 동작을 유지하면서 설정된 비트의 위치를 압축된 컨테이너에 저장합니다. 이는 큰 정수 ID 공간에 대한 멤버십 인덱스나 이벤트 인덱스 같은 희소 비트맵의 메모리 사용을 줄일 수 있습니다. 설정된 비트가 길게 이어지는 경우에도 잘 압축될 수 있습니다. 압축된 컨테이너에는 자체 메타데이터가 있으므로, 작은 비트맵과 불규칙하게 밀집된 비트맵은 문자열과 같거나 더 많은 메모리를 사용할 수 있습니다. 워크로드에 Roaring 비트맵을 활성화하기 전에 대표적인 데이터로 <a href="https://redis.io/docs/latest/commands/memory-usage/"><code>MEMORY USAGE</code></a>와 명령 지연 시간을 비교하세요.</p>
+<h3 id="enable-roaring-bitmap-creation">Roaring 비트맵 생성 활성화하기<a class="anchor" href="#enable-roaring-bitmap-creation" aria-label="이 절의 링크">#</a></h3>
+<p><code>bitmap-default-roaring</code> 구성 매개변수는 기본적으로 <code>no</code>입니다. Redis 구성 파일에서 <code>yes</code>로 설정하거나, 실행 중에 <a href="https://redis.io/docs/latest/commands/config-set/"><code>CONFIG SET</code></a>으로 활성화하세요.</p>
+<div class="language-text highlight"><pre><span></span><code>&gt; CONFIG SET bitmap-default-roaring yes
+OK
+&gt; SETBIT events:2026-07 1000000 1
+(integer) 0
+&gt; TYPE events:2026-07
+bitmap
+&gt; OBJECT ENCODING events:2026-07
+"bitmap-roaring"
+&gt; BITCOUNT events:2026-07
+(integer) 1
+&gt; GET events:2026-07
+(error) WRONGTYPE Operation against a key holding the wrong kind of value
+</code></pre></div>
+<p>구성을 변경해도 기존 키가 즉시 변환되지는 않습니다.</p>
+<ul>
+<li><code>bitmap-default-roaring no</code>를 사용하면 <a href="https://redis.io/docs/latest/commands/setbit/"><code>SETBIT</code></a>과 <a href="https://redis.io/docs/latest/commands/bitfield/"><code>BITFIELD</code></a>의 쓰기 형식은 문자열 기반 비트맵을 만듭니다. 기존 네이티브 비트맵은 네이티브로 유지되며 계속 비트맵 명령을 받습니다.</li>
+<li><code>bitmap-default-roaring yes</code>를 사용하면 이러한 명령은 없는 키를 네이티브 비트맵으로 만듭니다. 기존 문자열에 쓰면 쓰기를 적용하기 전에 전체 문자열을 네이티브 비트맵으로 변환합니다. 변환할 때 비트, 논리적 길이, 만료 시간, 키 메타데이터가 유지됩니다.</li>
+<li>읽기 전용 비트맵 명령은 문자열의 저장된 표현을 변경하지 않습니다. 이 설정과 관계없이 <a href="https://redis.io/docs/latest/commands/set/"><code>SET</code></a>도 계속 문자열을 만듭니다.</li>
+<li>설정이 <code>yes</code>이면 <a href="https://redis.io/docs/latest/commands/bitop/"><code>BITOP</code></a>은 비어 있지 않은 결과를 네이티브 대상으로 저장합니다. 설정이 <code>no</code>이면 원본 중 하나 이상이 네이티브인 경우 대상이 네이티브가 되고, 원본이 문자열뿐인 연산은 문자열 대상을 생성합니다.</li>
+</ul>
+<p>네이티브 비트맵의 내용을 유지하면서 다시 문자열로 변환하는 명령은 없습니다. <code>SET</code>은 다른 모든 Redis 타입을 대체할 수 있는 것처럼 네이티브 비트맵을 새 문자열 값으로 대체할 수 있습니다.</p>
+<h3 id="command-and-type-compatibility">명령과 타입의 호환성<a class="anchor" href="#command-and-type-compatibility" aria-label="이 절의 링크">#</a></h3>
+<p><a href="https://redis.io/docs/latest/commands/setbit/"><code>SETBIT</code></a>,
+<a href="https://redis.io/docs/latest/commands/getbit/"><code>GETBIT</code></a>,
+<a href="https://redis.io/docs/latest/commands/bitcount/"><code>BITCOUNT</code></a>,
+<a href="https://redis.io/docs/latest/commands/bitpos/"><code>BITPOS</code></a>,
+<a href="https://redis.io/docs/latest/commands/bitop/"><code>BITOP</code></a>,
+<a href="https://redis.io/docs/latest/commands/bitfield/"><code>BITFIELD</code></a>,
+<a href="https://redis.io/docs/latest/commands/bitfield_ro/"><code>BITFIELD_RO</code></a>는 두 표현 모두에서 작동하며 기존 응답 및 범위 의미 체계를 유지합니다. 현재 논리적 끝을 넘어선 위치에 0 비트를 설정하면 어느 표현이든 확장되고, 이전 끝과 새 끝 사이의 비트는 0으로 읽힙니다. 이 목록의 읽기 전용 명령은 <code>bitmap-default-roaring</code>과 관계없이 문자열과 네이티브 비트맵을 받습니다.</p>
+<p><a href="https://redis.io/docs/latest/commands/bitrangeintarray/"><code>BITRANGEINTARRAY</code></a>도 어느 설정에서든 두 표현을 모두 읽습니다. 문자열을 변환하지 않고 직접 읽으며 바이트, 타입, 만료 시간을 변경하지 않습니다.</p>
+<p>표현은 의도적으로 클라이언트에 보이도록 되어 있습니다.</p>
+<ul>
+<li><a href="https://redis.io/docs/latest/commands/type/"><code>TYPE</code></a>은 문자열 기반 비트맵에 대해 <code>string</code>을, 네이티브 비트맵에 대해 <code>bitmap</code>을 반환합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/object-encoding/"><code>OBJECT ENCODING</code></a>은 네이티브 비트맵에 대해 <code>bitmap-roaring</code>을 반환합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/get/"><code>GET</code></a>, <a href="https://redis.io/docs/latest/commands/strlen/"><code>STRLEN</code></a>, <a href="https://redis.io/docs/latest/commands/getrange/"><code>GETRANGE</code></a>, <a href="https://redis.io/docs/latest/commands/append/"><code>APPEND</code></a>와 같은 일반 문자열 명령은 네이티브 비트맵에 대해 잘못된 타입 오류를 반환합니다. 문자열 명령으로 비트맵 바이트를 읽거나 수정하는 애플리케이션은 기본 문자열 표현을 계속 사용해야 합니다.</li>
+</ul>
+<p>두 표현 모두 <code>proto-max-bulk-len</code>에 따라 허용되는 비트 오프셋을 제한합니다. 이 제한이 더 높았을 때 만들거나 로드한 기존 비트맵은 논리적 길이가 더 길 수 있습니다. <a href="https://redis.io/docs/latest/commands/bitop/"><code>BITOP</code></a>은 이러한 원본의 전체 논리적 길이에 작동합니다. 특히 <code>BITOP NOT</code>은 해당 길이의 밀집된 결과를 할당할 수 있으므로, 제한을 낮추기 전에 메모리 비용을 고려하세요.</p>
+<h3 id="retrieve-matching-bit-offsets">일치하는 비트 오프셋 가져오기<a class="anchor" href="#retrieve-matching-bit-offsets" aria-label="이 절의 링크">#</a></h3>
+<p><a href="https://redis.io/docs/latest/commands/bitrangeintarray/"><code>BITRANGEINTARRAY</code></a>는 설정된 비트의 오프셋을 오름차순으로 반환하거나, <code>ZEROS</code>를 사용하면 해제된 비트의 오프셋을 반환합니다.
+<code>BITRANGEINTARRAY key start end [BYTE|BIT] [LIMIT count] [ZEROS]</code>.
+key, start, end는 필수입니다. 범위는 <code>BITCOUNT</code>를 따릅니다. 기본적으로 바이트 오프셋이고, <code>BIT</code>을 사용하면 비트 오프셋이며, 음수 인덱스는 끝에서부터 셉니다.
+반환되는 오프셋은 항상 비트 오프셋입니다.</p>
+<div class="language-text highlight"><pre><span></span><code>&gt; CONFIG SET bitmap-default-roaring yes
+OK
+&gt; SETBIT members 1 1
+(integer) 0
+&gt; SETBIT members 7 1
+(integer) 0
+&gt; SETBIT members 9 1
+(integer) 0
+&gt; SETBIT members 30 1
+(integer) 0
+&gt; BITRANGEINTARRAY members 0 -1
+1) (integer) 1
+2) (integer) 7
+3) (integer) 9
+4) (integer) 30
+&gt; BITRANGEINTARRAY members 28 31 BIT ZEROS
+1) (integer) 28
+2) (integer) 29
+3) (integer) 31
+&gt; BITRANGEINTARRAY members 0 -1 BIT LIMIT 2
+1) (integer) 1
+2) (integer) 7
+&gt; BITRANGEINTARRAY members 8 -1 BIT LIMIT 2
+1) (integer) 9
+2) (integer) 30
+&gt; BITRANGEINTARRAY members 0 -1 BYTE LIMIT 1
+1) (integer) 1
+2) (integer) 7
+&gt; BITRANGEINTARRAY members 1 -1 BYTE LIMIT 1
+1) (integer) 9
+</code></pre></div>
+<p>오프셋 가져오기: 개수만이 아니라 비트의 위치가 필요할 때 BITRANGEINTARRAY를 사용하여 범위 안의 설정된 비트나 해제된 비트의 오프셋을 나열하고 LIMIT으로 페이지 단위로 처리하기</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>C# 예제는 <code>StackExchange.Redis</code> v3.5.0 이상의 <code>StringBitPositions</code>를 사용하며, <code>NRedisStack</code> v1.9.0 이상이 이를 설치합니다. 이 메서드는 실험적(진단 <code>SER011</code>)이며 변경될 수 있습니다. <code>ZEROS</code>처럼 해제된 비트를 나열하려면 <code>bit</code> 인수에 <code>false</code>를 전달하세요.</p>
+</div>
+<p>설정된 비트와 해제된 비트의 열거는 모두 값의 논리적 길이 안에서 이루어집니다.
+없는 키, 빈 값, 빈 범위는 빈 배열을 반환합니다.
+문자열과 네이티브 비트맵은 <code>bitmap-default-roaring</code>의 어느 설정에서든 작동하며, 다른 타입은 <code>WRONGTYPE</code>을 반환합니다.</p>
+<p>페이지 전체에서 같은 끝, 단위, <code>ZEROS</code> 설정을 유지하세요.
+페이지를 나누는 경우 <code>BIT LIMIT count</code>는 최대 <code>count</code>개의 오프셋을 반환합니다. 마지막으로 반환된 오프셋 + 1에서 다시 시작하세요. <code>BYTE LIMIT count</code>는 <code>count</code>번째 일치 항목이 들어 있는 바이트를 끝까지 처리하므로 최대 7개의 오프셋을 더 반환할 수 있습니다. floor(마지막 오프셋 / 8) + 1에서 다시 시작하세요. <code>LIMIT 0</code>은 빈 배열을 반환하며, 음수 개수는 오류입니다. 페이지에 <code>count</code>개보다 적은 결과가 있으면 중지하세요. 가득 찬 페이지 뒤에 마지막 빈 페이지가 이어질 수 있습니다.</p>
+<p>개별 호출은 스냅샷을 공유하지 않으므로, 쓰기로 인해 나머지 일치 항목이 변경될 수 있습니다.
+문자열은 변환 없이 요청된 범위에서 제자리에서 스캔합니다.
+<code>LIMIT</code>은 페이지가 완성되면 스캔을 중지합니다. 응답 크기는 오프셋 수에 따라 커지며, 클라이언트 출력 버퍼 제한은 여전히 적용됩니다.</p>
+<p>범위와 페이지 나누기에 대한 자세한 내용은 <a href="https://redis.io/docs/latest/commands/bitrangeintarray/">명령 레퍼런스</a>를, 벤치마크 방법론과 redis-roaring과의 과거 비교는 <a href="bitmap-intarray-benchmarks.html">정수 배열 명령 벤치마크</a>를 참고하세요.</p>
+<h3 id="persistence-and-replication">영속성과 복제<a class="anchor" href="#persistence-and-replication" aria-label="이 절의 링크">#</a></h3>
+<p>RDB 스냅샷, <a href="https://redis.io/docs/latest/commands/dump/"><code>DUMP</code></a>와 <a href="https://redis.io/docs/latest/commands/restore/"><code>RESTORE</code></a>, AOF 재작성, 복제는 네이티브 비트맵 타입을 유지합니다. <code>bitmap-default-roaring</code>이 <code>yes</code>여서 쓰기가 네이티브 비트맵을 만들거나 변환하면, Redis는 표현 전환을 명시적으로 전파하므로 복제본의 로컬 설정이 다르더라도 같은 타입이 생성됩니다.</p>
+<p><code>SETBIT</code>과 쓰기 <code>BITFIELD</code> 작업의 경우, Redis는 비트맵 명령 앞에 표현 전환을 <a href="https://redis.io/docs/latest/commands/bitconvert/"><code>BITCONVERT</code></a>로 기록합니다. <code>BITOP</code>의 경우 Redis는 <code>bitmap-default-roaring</code>으로 선택된 네이티브 결과를 유지하기 위해 <a href="https://redis.io/docs/latest/commands/bitroarop/"><code>BITROAROP</code></a>을 사용합니다.
+이러한 명령은 내부 복제와 AOF 로드용으로 예약되어 있습니다. 일반 클라이언트는 이를 호출하거나 <code>COMMAND</code> 내부 검사를 통해 발견할 수 없으며, 직접 호출하면 <code>ERR unknown command</code>를 반환합니다. 애플리케이션은 공개 비트맵 명령과 <code>bitmap-default-roaring</code>을 사용하여 네이티브 비트맵을 만들고 수정해야 합니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>프라이머리에서 Roaring 비트맵 생성을 활성화하기 전에, 모든 복제본과 해당 RDB, DUMP 페이로드 또는 AOF를 로드할 모든 Redis 서버를 업그레이드하세요. 이전 버전은 네이티브 비트맵 영속성 형식을 이해하지 못합니다.</p>
+</div>
+<h2 id="split-bitmaps-into-multiple-keys">비트맵을 여러 키로 나누기<a class="anchor" href="#split-bitmaps-into-multiple-keys" aria-label="이 절의 링크">#</a></h2>
+<p>비트맵은 여러 키로 나누기가 간단합니다. 예를 들어 데이터세트를 샤딩하기 위해서, 그리고 일반적으로 거대한 키로 작업하는 것을 피하는 편이 좋기 때문입니다. 모든 비트를 한 키에 설정하는 대신 비트맵을 여러 키로 나누는 간단한 전략은, 키당 M비트를 저장하고 <code>bit-number/M</code>으로 키 이름을, <code>bit-number MOD M</code>으로 키 안에서 주소로 지정할 N번째 비트를 얻는 것입니다.</p>
+<h2 id="performance">성능<a class="anchor" href="#performance" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://redis.io/docs/latest/commands/setbit/"><code>SETBIT</code></a>과 <a href="https://redis.io/docs/latest/commands/getbit/"><code>GETBIT</code></a>은 O(1)입니다.
+<a href="https://redis.io/docs/latest/commands/bitop/"><code>BITOP</code></a>은 O(n)이며, 여기서 <em>n</em>은 가장 긴 원본 비트맵의 논리적 길이입니다.
+Roaring 비트맵의 경우 실제 CPU 및 메모리 비용은 설정된 비트의 분포와 그 결과로 생기는 압축된 컨테이너에도 달려 있습니다. 특히 <code>BITOP NOT</code>은 희소 비트맵을 밀집된 결과로 바꿀 수 있습니다. 표현을 선택할 때는 대표적인 데이터와 작업으로 벤치마크하세요.</p>
+<h2 id="learn-more">더 알아보기<a class="anchor" href="#learn-more" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="https://www.youtube.com/watch?v=oj8LdJQjhJo">Redis Bitmaps Explained</a>에서는 온라인 게임의 맵 탐험에 비트맵을 사용하는 방법을 알려 줍니다.</li>
+<li><a href="https://university.redis.com/courses/ru101/">Redis University의 RU101</a>에서는 Redis 비트맵을 자세히 다룹니다.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/data-types/strings/bitmaps/" rel="noopener">https://redis.io/docs/latest/develop/data-types/strings/bitmaps/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#example">예제</a><a class="h2" href="#bit-operations">비트 연산</a><a class="h3" href="#bitwise-operations">비트 연산</a><a class="h2" href="#roaring-compressed-bitmaps">Roaring 압축 비트맵</a><a class="h3" href="#enable-roaring-bitmap-creation">Roaring 비트맵 생성 활성화하기</a><a class="h3" href="#command-and-type-compatibility">명령과 타입의 호환성</a><a class="h3" href="#retrieve-matching-bit-offsets">일치하는 비트 오프셋 가져오기</a><a class="h3" href="#persistence-and-replication">영속성과 복제</a><a class="h2" href="#split-bitmaps-into-multiple-keys">비트맵을 여러 키로 나누기</a><a class="h2" href="#performance">성능</a><a class="h2" href="#learn-more">더 알아보기</a></nav></div>
+<script src="../../../../assets/app.js"></script><script src="../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

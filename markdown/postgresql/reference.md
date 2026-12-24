@@ -1,0 +1,233 @@
+<!-- 원문: https://www.postgresql.org/docs/19/reference.html | PostgreSQL 19.0 | 라이선스: PostgreSQL License | 번역 상태: 완료 -->
+
+# VI부. 레퍼런스 {#REFERENCE}
+
+이 레퍼런스의 항목은 각 주제에 관한 권위 있고 완전하며 형식적인 요약을 적당한 길이로 제공하기 위한 것입니다. 서술, 튜토리얼, 예제 형식으로 된 PostgreSQL 사용에 관한 자세한 정보는 이 책의 다른 부분에서 찾을 수 있습니다. 각 레퍼런스 페이지에 나열된 상호 참조를 참고하세요.
+
+레퍼런스 항목은 전통적인 "man" 페이지로도 제공됩니다.
+
+**목차**
+
+-   [I. SQL 명령](sql-commands.md)
+    -   [ABORT](sql-abort.md): 현재 트랜잭션을 중단합니다
+    -   [ALTER AGGREGATE](sql-alteraggregate.md): 집계 함수의 정의를 변경합니다
+    -   [ALTER COLLATION](sql-altercollation.md): 콜레이션의 정의를 변경합니다
+    -   [ALTER CONVERSION](sql-alterconversion.md): 변환의 정의를 변경합니다
+    -   [ALTER DATABASE](sql-alterdatabase.md): 데이터베이스를 변경합니다
+    -   [ALTER DEFAULT PRIVILEGES](sql-alterdefaultprivileges.md): 기본 접근 권한을 정의합니다
+    -   [ALTER DOMAIN](sql-alterdomain.md): 도메인의 정의를 변경합니다
+    -   [ALTER EVENT TRIGGER](sql-altereventtrigger.md): 이벤트 트리거의 정의를 변경합니다
+    -   [ALTER EXTENSION](sql-alterextension.md): 확장의 정의를 변경합니다
+    -   [ALTER FOREIGN DATA WRAPPER](sql-alterforeigndatawrapper.md): 외부 데이터 래퍼의 정의를 변경합니다
+    -   [ALTER FOREIGN TABLE](sql-alterforeigntable.md): 외부 테이블의 정의를 변경합니다
+    -   [ALTER FUNCTION](sql-alterfunction.md): 함수의 정의를 변경합니다
+    -   [ALTER GROUP](sql-altergroup.md): 역할 이름이나 멤버십을 변경합니다
+    -   [ALTER INDEX](sql-alterindex.md): 인덱스의 정의를 변경합니다
+    -   [ALTER LANGUAGE](sql-alterlanguage.md): 절차적 언어의 정의를 변경합니다
+    -   [ALTER LARGE OBJECT](sql-alterlargeobject.md): 대형 객체의 정의를 변경합니다
+    -   [ALTER MATERIALIZED VIEW](sql-altermaterializedview.md): 구체화된 뷰의 정의를 변경합니다
+    -   [ALTER OPERATOR](sql-alteroperator.md): 연산자의 정의를 변경합니다
+    -   [ALTER OPERATOR CLASS](sql-alteropclass.md): 연산자 클래스의 정의를 변경합니다
+    -   [ALTER OPERATOR FAMILY](sql-alteropfamily.md): 연산자 패밀리의 정의를 변경합니다
+    -   [ALTER POLICY](sql-alterpolicy.md): 행 수준 보안 정책의 정의를 변경합니다
+    -   [ALTER PROCEDURE](sql-alterprocedure.md): 프로시저의 정의를 변경합니다
+    -   [ALTER PUBLICATION](sql-alterpublication.md): 발행물의 정의를 변경합니다
+    -   [ALTER ROLE](sql-alterrole.md): 데이터베이스 역할을 변경합니다
+    -   [ALTER ROUTINE](sql-alterroutine.md): 루틴의 정의를 변경합니다
+    -   [ALTER RULE](sql-alterrule.md): 규칙의 정의를 변경합니다
+    -   [ALTER SCHEMA](sql-alterschema.md): 스키마의 정의를 변경합니다
+    -   [ALTER SEQUENCE](sql-altersequence.md): 시퀀스 생성기의 정의를 변경합니다
+    -   [ALTER SERVER](sql-alterserver.md): 외부 서버의 정의를 변경합니다
+    -   [ALTER STATISTICS](sql-alterstatistics.md): 확장 통계 객체의 정의를 변경합니다
+    -   [ALTER SUBSCRIPTION](sql-altersubscription.md): 구독의 정의를 변경합니다
+    -   [ALTER SYSTEM](sql-altersystem.md): 서버 구성 매개변수를 변경합니다
+    -   [ALTER TABLE](sql-altertable.md): 테이블의 정의를 변경합니다
+    -   [ALTER TABLESPACE](sql-altertablespace.md): 테이블스페이스의 정의를 변경합니다
+    -   [ALTER TEXT SEARCH CONFIGURATION](sql-altertsconfig.md): 텍스트 검색 구성의 정의를 변경합니다
+    -   [ALTER TEXT SEARCH DICTIONARY](sql-altertsdictionary.md): 텍스트 검색 사전의 정의를 변경합니다
+    -   [ALTER TEXT SEARCH PARSER](sql-altertsparser.md): 텍스트 검색 파서의 정의를 변경합니다
+    -   [ALTER TEXT SEARCH TEMPLATE](sql-altertstemplate.md): 텍스트 검색 템플릿의 정의를 변경합니다
+    -   [ALTER TRIGGER](sql-altertrigger.md): 트리거의 정의를 변경합니다
+    -   [ALTER TYPE](sql-altertype.md): 타입의 정의를 변경합니다
+    -   [ALTER USER](sql-alteruser.md): 데이터베이스 역할을 변경합니다
+    -   [ALTER USER MAPPING](sql-alterusermapping.md): 사용자 매핑의 정의를 변경합니다
+    -   [ALTER VIEW](sql-alterview.md): 뷰의 정의를 변경합니다
+    -   [ANALYZE](sql-analyze.md): 데이터베이스에 관한 통계를 수집합니다
+    -   [BEGIN](sql-begin.md): 트랜잭션 블록을 시작합니다
+    -   [CALL](sql-call.md): 프로시저를 호출합니다
+    -   [CHECKPOINT](sql-checkpoint.md): 미리 쓰기 로그 체크포인트를 강제합니다
+    -   [CLOSE](sql-close.md): 커서를 닫습니다
+    -   [CLUSTER](sql-cluster.md): 인덱스에 따라 테이블을 클러스터링합니다
+    -   [COMMENT](sql-comment.md): 객체의 주석을 정의하거나 변경합니다
+    -   [COMMIT](sql-commit.md): 현재 트랜잭션을 커밋합니다
+    -   [COMMIT PREPARED](sql-commit-prepared.md): 이전에 2단계 커밋을 위해 준비된 트랜잭션을 커밋합니다
+    -   [COPY](sql-copy.md): 파일과 테이블 사이에서 데이터를 복사합니다
+    -   [CREATE ACCESS METHOD](sql-create-access-method.md): 새 접근 메서드를 정의합니다
+    -   [CREATE AGGREGATE](sql-createaggregate.md): 새 집계 함수를 정의합니다
+    -   [CREATE CAST](sql-createcast.md): 새 캐스트를 정의합니다
+    -   [CREATE COLLATION](sql-createcollation.md): 새 콜레이션을 정의합니다
+    -   [CREATE CONVERSION](sql-createconversion.md): 새 인코딩 변환을 정의합니다
+    -   [CREATE DATABASE](sql-createdatabase.md): 새 데이터베이스를 만듭니다
+    -   [CREATE DOMAIN](sql-createdomain.md): 새 도메인을 정의합니다
+    -   [CREATE EVENT TRIGGER](sql-createeventtrigger.md): 새 이벤트 트리거를 정의합니다
+    -   [CREATE EXTENSION](sql-createextension.md): 확장을 설치합니다
+    -   [CREATE FOREIGN DATA WRAPPER](sql-createforeigndatawrapper.md): 새 외부 데이터 래퍼를 정의합니다
+    -   [CREATE FOREIGN TABLE](sql-createforeigntable.md): 새 외부 테이블을 정의합니다
+    -   [CREATE FUNCTION](sql-createfunction.md): 새 함수를 정의합니다
+    -   [CREATE GROUP](sql-creategroup.md): 새 데이터베이스 역할을 정의합니다
+    -   [CREATE INDEX](sql-createindex.md): 새 인덱스를 정의합니다
+    -   [CREATE LANGUAGE](sql-createlanguage.md): 새 절차적 언어를 정의합니다
+    -   [CREATE MATERIALIZED VIEW](sql-creatematerializedview.md): 새 구체화된 뷰를 정의합니다
+    -   [CREATE OPERATOR](sql-createoperator.md): 새 연산자를 정의합니다
+    -   [CREATE OPERATOR CLASS](sql-createopclass.md): 새 연산자 클래스를 정의합니다
+    -   [CREATE OPERATOR FAMILY](sql-createopfamily.md): 새 연산자 패밀리를 정의합니다
+    -   [CREATE POLICY](sql-createpolicy.md): 테이블에 새 행 수준 보안 정책을 정의합니다
+    -   [CREATE PROCEDURE](sql-createprocedure.md): 새 프로시저를 정의합니다
+    -   [CREATE PUBLICATION](sql-createpublication.md): 새 발행물을 정의합니다
+    -   [CREATE ROLE](sql-createrole.md): 새 데이터베이스 역할을 정의합니다
+    -   [CREATE RULE](sql-createrule.md): 새 재작성 규칙을 정의합니다
+    -   [CREATE SCHEMA](sql-createschema.md): 새 스키마를 정의합니다
+    -   [CREATE SEQUENCE](sql-createsequence.md): 새 시퀀스 생성기를 정의합니다
+    -   [CREATE SERVER](sql-createserver.md): 새 외부 서버를 정의합니다
+    -   [CREATE STATISTICS](sql-createstatistics.md): 확장 통계를 정의합니다
+    -   [CREATE SUBSCRIPTION](sql-createsubscription.md): 새 구독을 정의합니다
+    -   [CREATE TABLE](sql-createtable.md): 새 테이블을 정의합니다
+    -   [CREATE TABLE AS](sql-createtableas.md): 쿼리 결과로 새 테이블을 정의합니다
+    -   [CREATE TABLESPACE](sql-createtablespace.md): 새 테이블스페이스를 정의합니다
+    -   [CREATE TEXT SEARCH CONFIGURATION](sql-createtsconfig.md): 새 텍스트 검색 구성을 정의합니다
+    -   [CREATE TEXT SEARCH DICTIONARY](sql-createtsdictionary.md): 새 텍스트 검색 사전을 정의합니다
+    -   [CREATE TEXT SEARCH PARSER](sql-createtsparser.md): 새 텍스트 검색 파서를 정의합니다
+    -   [CREATE TEXT SEARCH TEMPLATE](sql-createtstemplate.md): 새 텍스트 검색 템플릿을 정의합니다
+    -   [CREATE TRANSFORM](sql-createtransform.md): 새 트랜스폼을 정의합니다
+    -   [CREATE TRIGGER](sql-createtrigger.md): 새 트리거를 정의합니다
+    -   [CREATE TYPE](sql-createtype.md): 새 데이터 타입을 정의합니다
+    -   [CREATE USER](sql-createuser.md): 새 데이터베이스 역할을 정의합니다
+    -   [CREATE USER MAPPING](sql-createusermapping.md): 사용자와 외부 서버의 새 매핑을 정의합니다
+    -   [CREATE VIEW](sql-createview.md): 새 뷰를 정의합니다
+    -   [DEALLOCATE](sql-deallocate.md): 준비된 문을 할당 해제합니다
+    -   [DECLARE](sql-declare.md): 커서를 정의합니다
+    -   [DELETE](sql-delete.md): 테이블의 행을 삭제합니다
+    -   [DISCARD](sql-discard.md): 세션 상태를 버립니다
+    -   [DO](sql-do.md): 익명 코드 블록을 실행합니다
+    -   [DROP ACCESS METHOD](sql-drop-access-method.md): 접근 메서드를 제거합니다
+    -   [DROP AGGREGATE](sql-dropaggregate.md): 집계 함수를 제거합니다
+    -   [DROP CAST](sql-dropcast.md): 캐스트를 제거합니다
+    -   [DROP COLLATION](sql-dropcollation.md): 콜레이션을 제거합니다
+    -   [DROP CONVERSION](sql-dropconversion.md): 인코딩 변환을 제거합니다
+    -   [DROP DATABASE](sql-dropdatabase.md): 데이터베이스를 제거합니다
+    -   [DROP DOMAIN](sql-dropdomain.md): 도메인을 제거합니다
+    -   [DROP EVENT TRIGGER](sql-dropeventtrigger.md): 이벤트 트리거를 제거합니다
+    -   [DROP EXTENSION](sql-dropextension.md): 확장을 제거합니다
+    -   [DROP FOREIGN DATA WRAPPER](sql-dropforeigndatawrapper.md): 외부 데이터 래퍼를 제거합니다
+    -   [DROP FOREIGN TABLE](sql-dropforeigntable.md): 외부 테이블을 제거합니다
+    -   [DROP FUNCTION](sql-dropfunction.md): 함수를 제거합니다
+    -   [DROP GROUP](sql-dropgroup.md): 데이터베이스 역할을 제거합니다
+    -   [DROP INDEX](sql-dropindex.md): 인덱스를 제거합니다
+    -   [DROP LANGUAGE](sql-droplanguage.md): 절차적 언어를 제거합니다
+    -   [DROP MATERIALIZED VIEW](sql-dropmaterializedview.md): 구체화된 뷰를 제거합니다
+    -   [DROP OPERATOR](sql-dropoperator.md): 연산자를 제거합니다
+    -   [DROP OPERATOR CLASS](sql-dropopclass.md): 연산자 클래스를 제거합니다
+    -   [DROP OPERATOR FAMILY](sql-dropopfamily.md): 연산자 패밀리를 제거합니다
+    -   [DROP OWNED](sql-drop-owned.md): 데이터베이스 역할이 소유한 데이터베이스 객체를 제거합니다
+    -   [DROP POLICY](sql-droppolicy.md): 테이블에서 행 수준 보안 정책을 제거합니다
+    -   [DROP PROCEDURE](sql-dropprocedure.md): 프로시저를 제거합니다
+    -   [DROP PUBLICATION](sql-droppublication.md): 발행물을 제거합니다
+    -   [DROP ROLE](sql-droprole.md): 데이터베이스 역할을 제거합니다
+    -   [DROP ROUTINE](sql-droproutine.md): 루틴을 제거합니다
+    -   [DROP RULE](sql-droprule.md): 다시 쓰기 규칙을 제거합니다
+    -   [DROP SCHEMA](sql-dropschema.md): 스키마를 제거합니다
+    -   [DROP SEQUENCE](sql-dropsequence.md): 시퀀스를 제거합니다
+    -   [DROP SERVER](sql-dropserver.md): 외부 서버 디스크립터를 제거합니다
+    -   [DROP STATISTICS](sql-dropstatistics.md): 확장 통계를 제거합니다
+    -   [DROP SUBSCRIPTION](sql-dropsubscription.md): 구독을 제거합니다
+    -   [DROP TABLE](sql-droptable.md): 테이블을 제거합니다
+    -   [DROP TABLESPACE](sql-droptablespace.md): 테이블스페이스를 제거합니다
+    -   [DROP TEXT SEARCH CONFIGURATION](sql-droptsconfig.md): 텍스트 검색 구성을 제거합니다
+    -   [DROP TEXT SEARCH DICTIONARY](sql-droptsdictionary.md): 텍스트 검색 사전을 제거합니다
+    -   [DROP TEXT SEARCH PARSER](sql-droptsparser.md): 텍스트 검색 파서를 제거합니다
+    -   [DROP TEXT SEARCH TEMPLATE](sql-droptstemplate.md): 텍스트 검색 템플릿을 제거합니다
+    -   [DROP TRANSFORM](sql-droptransform.md): 변환을 제거합니다
+    -   [DROP TRIGGER](sql-droptrigger.md): 트리거를 제거합니다
+    -   [DROP TYPE](sql-droptype.md): 데이터 타입을 제거합니다
+    -   [DROP USER](sql-dropuser.md): 데이터베이스 역할을 제거합니다
+    -   [DROP USER MAPPING](sql-dropusermapping.md): 외부 서버의 사용자 매핑을 제거합니다
+    -   [DROP VIEW](sql-dropview.md): 뷰를 제거합니다
+    -   [END](sql-end.md): 현재 트랜잭션을 커밋합니다
+    -   [EXECUTE](sql-execute.md): 준비된 문을 실행합니다
+    -   [EXPLAIN](sql-explain.md): 문의 실행 플랜을 보여 줍니다
+    -   [FETCH](sql-fetch.md): 커서를 사용하여 질의에서 행을 가져옵니다
+    -   [GRANT](sql-grant.md): 접근 권한을 정의합니다
+    -   [IMPORT FOREIGN SCHEMA](sql-importforeignschema.md): 외부 서버에서 테이블 정의를 가져옵니다
+    -   [INSERT](sql-insert.md): 테이블에 새 행을 만듭니다
+    -   [LISTEN](sql-listen.md): 알림을 수신 대기합니다
+    -   [LOAD](sql-load.md): 공유 라이브러리 파일을 로드합니다
+    -   [LOCK](sql-lock.md): 테이블을 잠급니다
+    -   [MERGE](sql-merge.md): 테이블의 행을 조건에 따라 삽입, 갱신, 삭제합니다
+    -   [MOVE](sql-move.md): 커서의 위치를 지정합니다
+    -   [NOTIFY](sql-notify.md): 알림을 생성합니다
+    -   [PREPARE](sql-prepare.md): 문의 실행을 준비합니다
+    -   [PREPARE TRANSACTION](sql-prepare-transaction.md): 현재 트랜잭션을 2단계 커밋을 위해 준비합니다
+    -   [REASSIGN OWNED](sql-reassign-owned.md): 데이터베이스 역할이 소유한 데이터베이스 객체의 소유권을 변경합니다
+    -   [REFRESH MATERIALIZED VIEW](sql-refreshmaterializedview.md): 구체화된 뷰의 내용을 바꿉니다
+    -   [REINDEX](sql-reindex.md): 인덱스를 다시 빌드합니다
+    -   [RELEASE SAVEPOINT](sql-release-savepoint.md): 이전에 정의한 세이브포인트를 해제합니다
+    -   [REPACK](sql-repack.md): 디스크 공간을 회수하기 위해 테이블을 다시 씁니다
+    -   [RESET](sql-reset.md): 런타임 매개변수의 값을 기본값으로 복원합니다
+    -   [REVOKE](sql-revoke.md): 접근 권한을 제거합니다
+    -   [ROLLBACK](sql-rollback.md): 현재 트랜잭션을 중단합니다
+    -   [ROLLBACK PREPARED](sql-rollback-prepared.md): 이전에 2단계 커밋을 위해 준비된 트랜잭션을 취소합니다
+    -   [ROLLBACK TO SAVEPOINT](sql-rollback-to.md): 세이브포인트로 롤백합니다
+    -   [SAVEPOINT](sql-savepoint.md): 현재 트랜잭션 안에 새 세이브포인트를 정의합니다
+    -   [SECURITY LABEL](sql-security-label.md): 객체에 적용되는 보안 레이블을 정의하거나 변경합니다
+    -   [SELECT](sql-select.md): 테이블이나 뷰에서 행을 가져옵니다
+    -   [SELECT INTO](sql-selectinto.md): 쿼리 결과로 새 테이블을 정의합니다
+    -   [SET](sql-set.md): 런타임 매개변수를 변경합니다
+    -   [SET CONSTRAINTS](sql-set-constraints.md): 현재 트랜잭션의 제약 조건 검사 시점을 설정합니다
+    -   [SET ROLE](sql-set-role.md): 현재 세션의 현재 사용자 식별자를 설정합니다
+    -   [SET SESSION AUTHORIZATION](sql-set-session-authorization.md): 현재 세션의 세션 사용자 식별자와 현재 사용자 식별자를 설정합니다
+    -   [SET TRANSACTION](sql-set-transaction.md): 현재 트랜잭션의 특성을 설정합니다
+    -   [SHOW](sql-show.md): 런타임 매개변수의 값을 보여 줍니다
+    -   [START TRANSACTION](sql-start-transaction.md): 트랜잭션 블록을 시작합니다
+    -   [TRUNCATE](sql-truncate.md): 테이블이나 테이블 집합을 비웁니다
+    -   [UNLISTEN](sql-unlisten.md): 알림 수신 대기를 중지합니다
+    -   [UPDATE](sql-update.md): 테이블의 행을 갱신합니다
+    -   [VACUUM](sql-vacuum.md): 데이터베이스의 불필요한 데이터를 회수하고 선택적으로 분석합니다
+    -   [VALUES](sql-values.md): 행 집합을 계산합니다
+    -   [WAIT](sql-wait.md): WAL이 목표 LSN에 도달하기를 기다립니다
+-   [II. PostgreSQL 클라이언트 애플리케이션](reference-client.md)
+    -   [clusterdb](app-clusterdb.md): PostgreSQL 데이터베이스를 클러스터링합니다
+    -   [createdb](app-createdb.md): 새 PostgreSQL 데이터베이스를 만듭니다
+    -   [createuser](app-createuser.md): 새 PostgreSQL 사용자 계정을 정의합니다
+    -   [dropdb](app-dropdb.md): PostgreSQL 데이터베이스를 제거합니다
+    -   [dropuser](app-dropuser.md): PostgreSQL 사용자 계정을 제거합니다
+    -   [ecpg](app-ecpg.md): 임베디드 SQL C 전처리기
+    -   [pg_amcheck](app-pgamcheck.md): 하나 이상의 PostgreSQL 데이터베이스에서 손상을 검사합니다
+    -   [pg_basebackup](app-pgbasebackup.md): PostgreSQL 클러스터의 베이스 백업을 만듭니다
+    -   [pgbench](pgbench.md): PostgreSQL에서 벤치마크 테스트를 실행합니다
+    -   [pg_combinebackup](app-pgcombinebackup.md): 증분 백업과 그것이 의존하는 백업에서 전체 백업을 재구성합니다
+    -   [pg_config](app-pgconfig.md): 설치된 PostgreSQL 버전에 관한 정보를 가져옵니다
+    -   [pg_dump](app-pgdump.md): PostgreSQL 데이터베이스를 SQL 스크립트나 다른 형식으로 내보냅니다
+    -   [pg_dumpall](app-pg-dumpall.md): PostgreSQL 데이터베이스 클러스터를 스크립트 파일로 추출합니다
+    -   [pg_isready](app-pg-isready.md): PostgreSQL 서버의 연결 상태를 확인합니다
+    -   [pg_receivewal](app-pgreceivewal.md): PostgreSQL 서버에서 미리 쓰기 로그를 스트리밍합니다
+    -   [pg_recvlogical](app-pgrecvlogical.md): PostgreSQL 논리적 디코딩 스트림을 제어합니다
+    -   [pg_restore](app-pgrestore.md): pg_dump로 만든 아카이브 파일에서 PostgreSQL 데이터베이스를 복원합니다
+    -   [pg_verifybackup](app-pgverifybackup.md): PostgreSQL 클러스터의 베이스 백업의 무결성을 검증합니다
+    -   [psql](app-psql.md): PostgreSQL 대화형 터미널
+    -   [reindexdb](app-reindexdb.md): PostgreSQL 데이터베이스를 재인덱싱합니다
+    -   [vacuumdb](app-vacuumdb.md): PostgreSQL 데이터베이스의 가비지를 수집하고 분석합니다
+-   [III. PostgreSQL 서버 애플리케이션](reference-server.md)
+    -   [initdb](app-initdb.md): 새 PostgreSQL 데이터베이스 클러스터를 만듭니다
+    -   [pg_archivecleanup](pgarchivecleanup.md): PostgreSQL WAL 아카이브 파일을 정리합니다
+    -   [pg_checksums](app-pgchecksums.md): PostgreSQL 데이터베이스 클러스터에서 데이터 체크섬을 활성화, 비활성화, 검사합니다
+    -   [pg_controldata](app-pgcontroldata.md): PostgreSQL 데이터베이스 클러스터의 제어 정보를 표시합니다
+    -   [pg_createsubscriber](app-pgcreatesubscriber.md): 물리적 복제본을 새 논리적 복제본으로 변환합니다
+    -   [pg_ctl](app-pg-ctl.md): PostgreSQL 서버를 초기화, 시작, 중지, 제어합니다
+    -   [pg_resetwal](app-pgresetwal.md): PostgreSQL 데이터베이스 클러스터의 미리 쓰기 로그와 기타 제어 정보를 재설정합니다
+    -   [pg_rewind](app-pgrewind.md): PostgreSQL 데이터 디렉터리를 그 디렉터리에서 갈라져 나온 다른 데이터 디렉터리와 동기화합니다
+    -   [pg_test_fsync](pgtestfsync.md): PostgreSQL에 가장 빠른 `wal_sync_method`를 결정합니다
+    -   [pg_test_timing](pgtesttiming.md): 시간 측정 오버헤드를 측정합니다
+    -   [pg_upgrade](pgupgrade.md): PostgreSQL 서버 인스턴스를 업그레이드합니다
+    -   [pg_waldump](pgwaldump.md): PostgreSQL 데이터베이스 클러스터의 미리 쓰기 로그를 사람이 읽을 수 있는 형태로 표시합니다
+    -   [pg_walsummary](app-pgwalsummary.md): WAL 요약 파일의 내용을 출력합니다
+    -   [postgres](app-postgres.md): PostgreSQL 데이터베이스 서버

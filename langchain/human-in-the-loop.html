@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>휴먼 인 더 루프 | LangChain 1.7.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langchain/human-in-the-loop.html" data-col="langchain">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangChain 1.7.1</span><span class="st ok">완료</span><a href="https://docs.langchain.com/oss/python/langchain/human-in-the-loop" rel="noopener">영어 원문</a><a href="../markdown/langchain/human-in-the-loop.md">Markdown</a></div>
+<article><div><h1 id="human-in-the-loop">휴먼 인 더 루프</h1>
+<p>휴먼 인 더 루프(Human-in-the-Loop, HITL) <a href="middleware/built-in.html#human-in-the-loop">미들웨어</a>를 사용하면 에이전트의 도구 호출에 사람의 감독을 추가할 수 있습니다.
+모델이 파일에 쓰거나 SQL을 실행하는 것처럼 검토가 필요할 수 있는 동작을 제안하면, 미들웨어가 실행을 일시 정지하고 결정을 기다릴 수 있습니다.</p>
+<p>이를 위해 각 도구 호출을 설정 가능한 정책과 대조합니다. 개입이 필요하면 미들웨어가 실행을 멈추는 <a href="https://reference.langchain.com/python/langgraph/types/interrupt">인터럽트</a>를 발생시킵니다. 그래프 상태는 LangGraph의 <a href="https://docs.langchain.com/oss/python/langgraph/persistence">지속성 계층</a>을 사용해 저장되므로 실행을 안전하게 일시 정지하고 나중에 재개할 수 있습니다.</p>
+<p>그다음 무엇이 일어날지는 사람의 결정에 달려 있습니다. 동작을 그대로 승인하거나(<code>approve</code>), 실행 전에 수정하거나(<code>edit</code>), 피드백과 함께 거부하거나(<code>reject</code>), "사용자에게 묻기" 방식의 도구에서는 직접 응답할(<code>respond</code>) 수 있습니다.</p>
+<h2 id="interrupt-decision-types">인터럽트 결정 타입<a class="anchor" href="#interrupt-decision-types" aria-label="이 절의 링크">#</a></h2>
+<p><a href="middleware/built-in.html#human-in-the-loop">미들웨어</a>는 사람이 인터럽트에 응답할 수 있는 네 가지 내장 방법을 정의합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>결정 타입</th>
+<th>설명</th>
+<th>사용 사례 예</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>✅ <code>approve</code></td>
+<td>에이전트가 제안한 원래 인수로 도구를 실행합니다.</td>
+<td>이메일 초안을 작성된 그대로 보내기</td>
+</tr>
+<tr>
+<td>✏️ <code>edit</code></td>
+<td>실행 전에 도구 인수를 수정합니다.</td>
+<td>이메일을 보내기 전에 수신자 변경하기</td>
+</tr>
+<tr>
+<td>❌ <code>reject</code></td>
+<td>이 도구 호출의 실행을 완전히 건너뛰고 거부 피드백을 에이전트에 반환합니다.</td>
+<td>파일 삭제를 거부하고 이유 설명하기</td>
+</tr>
+<tr>
+<td>💬 <code>respond</code></td>
+<td>"사용자에게 묻기" 방식의 도구에서 실행을 건너뛰고 사람의 메시지를 합성된 도구 결과로 직접 반환합니다.</td>
+<td><code>"ask_user"</code> 프롬프트에 직접 답하기</td>
+</tr>
+</tbody>
+</table></div>
+<p>각 도구에서 사용할 수 있는 결정 타입은 <code>interrupt_on</code>에 설정한 정책에 따라 달라집니다.</p>
+<p>여러 도구 호출이 동시에 일시 정지되면 각 동작에 별도의 결정이 필요합니다.</p>
+<p>기본 일괄 모드에서는 인터럽트 요청에 동작이 나타나는 순서대로 결정을 제공하세요. <a href="#pause-once-per-tool-call">호출별 모드</a>에서는 각 도구 호출에 자체 인터럽트가 있고 결정 하나를 받습니다.</p>
+<p>사람이 요청된 동작을 거부할 때는 <code>reject</code>를 사용하세요. <code>respond</code>는 <code>ask_user</code> 프롬프트에 답하는 것처럼 사람이 도구 역할을 할 때만 사용하세요. <code>respond</code>의 메시지는 성공한 도구 결과로 처리되므로, 부수 효과가 있는 도구를 거부하는 데 사용하지 마세요.</p>
+<p><code>reject</code>와 <code>respond</code>에서는 도구가 실행되지 않으므로 미들웨어가 도구 메시지를 직접 만듭니다. 이 메시지에는 <a href="messages.html#notifications">알림 메타데이터</a>가 표시됩니다. <code>source</code>는 <code>hitl_interrupt_decision</code>이고 <code>data</code>에는 <code>decision</code>이 들어 있습니다. <code>approve</code>나 <code>edit</code> 이후의 도구 출력에는 표시가 없습니다.</p>
+<p>프런트엔드에서 이 메시지를 실제 도구 출력과 구별하려면 <code>get_notification_metadata</code>로 메타데이터를 읽으세요.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>이 도구 메시지에 표시를 하려면 <code>langchain&gt;=1.5.2</code>가 필요합니다.</p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>도구 인수를 <strong>수정</strong>할 때는 보수적으로 변경하세요. 원래 인수를 크게 수정하면 모델이 접근 방식을 다시 평가해 도구를 여러 번 실행하거나 예상하지 못한 동작을 할 수 있습니다.</p>
+</div>
+<h2 id="configuring-interrupts">인터럽트 설정하기<a class="anchor" href="#configuring-interrupts" aria-label="이 절의 링크">#</a></h2>
+<p>HITL을 사용하려면 에이전트를 만들 때 에이전트의 <code>middleware</code> 리스트에 <a href="middleware/built-in.html#human-in-the-loop">미들웨어</a>를 추가합니다.</p>
+<p>도구 동작을 각 동작에 허용되는 결정 타입에 매핑해 설정합니다. 도구 호출이 매핑의 동작과 일치하면 미들웨어가 실행을 중단합니다.</p>
+<p>이 예제는 기본 일괄 모드를 사용합니다. 도구 호출마다 한 번씩 일시 정지하려면 <a href="#set-the-interrupt-mode">인터럽트 모드 설정하기</a>를 참고하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="hll"><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">HumanInTheLoopMiddleware</span>
+</span><span class="hll"><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemorySaver</span>
+</span>
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-6.1-sol"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">write_file</span><span class="p">,</span> <span class="n">execute_sql</span><span class="p">,</span> <span class="n">read_data</span><span class="p">],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">HumanInTheLoopMiddleware</span><span class="p">(</span>
+<span class="hll">            <span class="n">interrupt_on</span><span class="o">=</span><span class="p">{</span>
+</span>                <span class="s2">"write_file"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>  <span class="c1"># All decisions (approve, edit, reject, respond) allowed</span>
+                <span class="s2">"execute_sql"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"allowed_decisions"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"approve"</span><span class="p">,</span> <span class="s2">"reject"</span><span class="p">]},</span>  <span class="c1"># No editing allowed</span>
+                <span class="s2">"read_data"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="c1"># Safe operation, no approval needed</span>
+            <span class="p">},</span>
+            <span class="c1"># Prefix for interrupt messages - combined with tool name and args to form the full message</span>
+            <span class="c1"># e.g., "Tool execution pending approval: execute_sql with query='DELETE FROM...'"</span>
+            <span class="c1"># Individual tools can override this by specifying a "description" in their interrupt config</span>
+            <span class="n">description_prefix</span><span class="o">=</span><span class="s2">"Tool execution pending approval"</span><span class="p">,</span>
+        <span class="p">),</span>
+    <span class="p">],</span>
+    <span class="c1"># Human-in-the-loop requires checkpointing to handle interrupts.</span>
+    <span class="c1"># In production, use a persistent checkpointer like AsyncPostgresSaver or MongoDBSaver.</span>
+    <span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">(),</span>
+<span class="hll"><span class="p">)</span>
+</span></code></pre></div>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>인터럽트에 걸쳐 그래프 상태를 유지하려면 체크포인터를 설정해야 합니다.
+프로덕션에서는 <a href="https://reference.langchain.com/python/langgraph/checkpoints/#langgraph.checkpoint.postgres.aio.AsyncPostgresSaver"><code>AsyncPostgresSaver</code></a>나 <a href="https://pypi.org/project/langgraph-checkpoint-mongodb/"><code>MongoDBSaver</code></a> 같은 영속 체크포인터를 사용하세요. 테스트나 프로토타이핑에는 <a href="https://reference.langchain.com/python/langgraph/checkpoints/#langgraph.checkpoint.memory.InMemorySaver"><code>InMemorySaver</code></a>를 사용하세요.</p>
+<p>에이전트를 호출할 때 실행을 대화 스레드와 연결하기 위해 <strong>스레드 ID</strong>가 포함된 <code>config</code>를 전달하세요.
+자세한 내용은 <a href="https://docs.langchain.com/oss/python/langgraph/interrupts">LangGraph 인터럽트 문서</a>를 참고하세요.</p>
+</div>
+<details class="note">
+<summary>설정 옵션</summary>
+<ul>
+<li>
+<p><code>interrupt_on</code>(<code>dict</code>, 필수)</p>
+<p>도구 이름을 승인 설정에 매핑합니다. 값은 <code>True</code>(기본 설정으로 중단), <code>False</code>(자동 승인), <code>InterruptOnConfig</code> 객체일 수 있습니다.</p>
+</li>
+<li>
+<p><code>description_prefix</code>(<code>string</code>, 기본값: <code>Tool execution requires approval</code>)</p>
+<p>동작 요청 설명의 접두사</p>
+</li>
+<li>
+<p><code>interrupt_mode</code>(<code>string</code>, 기본값: <code>batched</code>)</p>
+<p>에이전트가 검토를 위해 일시 정지하는 방식입니다. <code>"batched"</code>는 모델 턴마다 인터럽트 하나를 발생시키며, 순서가 있는 결정 리스트로 답합니다. <code>"per_call"</code>은 통제되는 호출마다 인터럽트 하나를 발생시키며, 인터럽트 ID로 답합니다. <code>"per_call"</code>에는 <code>langchain&gt;=1.4.6</code>이 필요합니다. <a href="#set-the-interrupt-mode">인터럽트 모드 설정하기</a>를 참고하세요.</p>
+</li>
+<li>
+<p><code>edit_notice</code> (<code>string | None</code>)</p>
+<p>검토자가 <code>edit</code> 결정으로 대체한 호출의 결과 앞에 추가되는 텍스트로, 모델이 호출이 바뀌었음을 알 수 있게 합니다. 기본값은 사람 검토자가 호출을 대체했다는 안내입니다. 아무것도 추가하지 않으려면 <code>None</code>을 전달하세요.</p>
+</li>
+</ul>
+<p><strong><code>InterruptOnConfig</code> 옵션:</strong></p>
+<ul>
+<li>
+<p><code>allowed_decisions</code> (<code>list[string]</code>)</p>
+<p>허용되는 결정의 리스트: <code>'approve'</code>, <code>'edit'</code>, <code>'reject'</code>, <code>'respond'</code></p>
+</li>
+<li>
+<p><code>description</code> (<code>string | callable</code>)</p>
+<p>사용자 지정 설명을 위한 정적 문자열이나 콜러블 함수</p>
+</li>
+<li>
+<p><code>when</code> (<code>callable</code>)</p>
+<p><a href="https://reference.langchain.com/python/langgraph.prebuilt/tool_node/ToolCallRequest">ToolCallRequest</a>를 받아 중단하려면 <code>True</code>를, 자동 승인하려면 <code>False</code>를 반환하는 선택적 조건 함수입니다. 호출의 인수에 따라 인터럽트를 통제하는 데 사용하세요. <code>langchain&gt;=1.3.3</code>이 필요합니다.</p>
+</li>
+</ul>
+</details>
+<h2 id="conditional-interrupts">조건부 인터럽트<a class="anchor" href="#conditional-interrupts" aria-label="이 절의 링크">#</a></h2>
+<p>기본적으로 <code>interrupt_on</code>에 나열된 모든 도구 호출은 검토를 위해 일시 정지합니다. 일부 호출만 일시 정지하려면 도구의 <code>InterruptOnConfig</code>에 <code>when</code> 조건 함수를 추가하세요. 조건 함수는 <code>ToolCallRequest</code>를 받아 중단하려면 <code>True</code>를, 자동 승인하려면 <code>False</code>를 반환하므로 도구의 인수에 따라 통제할 수 있습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>조건부 인터럽트에는 <code>langchain&gt;=1.3.3</code>이 필요합니다.</p>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">HumanInTheLoopMiddleware</span><span class="p">,</span> <span class="n">ToolCallRequest</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemorySaver</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">writes_outside_workspace</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">ToolCallRequest</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Pause writes to paths outside the workspace directory."""</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">tool_call</span><span class="p">[</span><span class="s2">"args"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"path"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+    <span class="k">return</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"/workspace/"</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">is_write_query</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">ToolCallRequest</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Pause SQL that isn't a read-only SELECT."""</span>
+    <span class="n">query</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">tool_call</span><span class="p">[</span><span class="s2">"args"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"query"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+    <span class="k">return</span> <span class="ow">not</span> <span class="n">query</span><span class="o">.</span><span class="n">lstrip</span><span class="p">()</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"SELECT"</span><span class="p">)</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-6.1-sol"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">write_file</span><span class="p">,</span> <span class="n">execute_sql</span><span class="p">,</span> <span class="n">read_data</span><span class="p">],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">HumanInTheLoopMiddleware</span><span class="p">(</span>
+            <span class="n">interrupt_on</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"write_file"</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">"allowed_decisions"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"approve"</span><span class="p">,</span> <span class="s2">"edit"</span><span class="p">,</span> <span class="s2">"reject"</span><span class="p">],</span>
+                    <span class="s2">"when"</span><span class="p">:</span> <span class="n">writes_outside_workspace</span><span class="p">,</span>
+                <span class="p">},</span>
+                <span class="s2">"execute_sql"</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">"allowed_decisions"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"approve"</span><span class="p">,</span> <span class="s2">"reject"</span><span class="p">],</span>
+                    <span class="s2">"when"</span><span class="p">:</span> <span class="n">is_write_query</span><span class="p">,</span>
+                <span class="p">},</span>
+            <span class="p">},</span>
+        <span class="p">),</span>
+    <span class="p">],</span>
+    <span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">(),</span>
+<span class="p">)</span>
+</code></pre></div>
+<p><code>when</code> 조건 함수가 <code>False</code>를 반환하면 호출이 중단 없이 실행됩니다. <code>True</code>를 반환하거나 <code>when</code>을 생략하면 호출이 평소처럼 일시 정지합니다. <code>False</code>로 평가되는 호출은 절대 일시 정지하지 않으므로, 검토자는 결정이 필요한 동작만 봅니다.</p>
+<p>조건 함수는 에이전트가 재개될 때 다시 실행되므로 같은 호출에는 같은 결과를 반환해야 합니다. 재개할 때 <code>False</code>를 반환하면 도구가 실행되고 검토자의 답은 <code>reject</code>라 하더라도 무시됩니다. 일괄 모드에서 일부 호출의 결과만 바뀌면 미들웨어가 <code>ValueError</code>를 발생시킵니다.</p>
+<h2 id="set-the-interrupt-mode">인터럽트 모드 설정하기<a class="anchor" href="#set-the-interrupt-mode" aria-label="이 절의 링크">#</a></h2>
+<p>미들웨어는 <code>interrupt_mode</code>로 설정하는 두 가지 모드 중 하나로 일시 정지합니다.</p>
+<ul>
+<li><strong><code>"per_call"</code></strong>: 검토가 필요한 각 도구 호출이 시작될 때 자체 인터럽트를 발생시킵니다. 각 인터럽트에는 받을 수 있는 답의 <a href="https://docs.langchain.com/oss/python/langgraph/interrupts#define-an-interrupt-response-schema"><code>response_schema</code></a>가 담겨 있습니다. 인터럽트 ID를 키로 하는 결정 하나로 답합니다.</li>
+<li><strong><code>"batched"</code></strong>(기본값): 모델 턴마다 하나의 인터럽트가 검토가 필요한 모든 호출을 나열합니다. 같은 순서의 결정 리스트로 답합니다.</li>
+</ul>
+<p>새 에이전트에는 호출별 모드를 사용하세요. LangChain은 다음 메이저 릴리스에서 이를 기본값으로 만들 계획입니다. 두 모드를 나란히 비교한 내용과 호출별 모드가 해결하는 문제는 <a href="concepts/human-in-the-loop.html">휴먼 인 더 루프 개요</a>를 참고하세요.</p>
+<h2 id="pause-once-per-tool-call">도구 호출마다 한 번씩 일시 정지하기<a class="anchor" href="#pause-once-per-tool-call" aria-label="이 절의 링크">#</a></h2>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>호출별 인터럽트에는 <code>langchain&gt;=1.4.6</code>이 필요합니다.</p>
+</div>
+<p>각 도구 호출을 따로 검토하려면 <code>interrupt_mode="per_call"</code>을 설정합니다. 이 에이전트는 <code>write_file</code>과 <code>execute_sql</code>을 통제하고 <code>read_data</code>는 검토 없이 실행하게 합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:8"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><input id="__tabbed_1_3" name="__tabbed_1" type="radio"><input id="__tabbed_1_4" name="__tabbed_1" type="radio"><input id="__tabbed_1_5" name="__tabbed_1" type="radio"><input id="__tabbed_1_6" name="__tabbed_1" type="radio"><input id="__tabbed_1_7" name="__tabbed_1" type="radio"><input id="__tabbed_1_8" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">Google</label><label for="__tabbed_1_2">OpenAI</label><label for="__tabbed_1_3">Anthropic</label><label for="__tabbed_1_4">OpenRouter</label><label for="__tabbed_1_5">Fireworks</label><label for="__tabbed_1_6">Baseten</label><label for="__tabbed_1_7">Ollama</label><label for="__tabbed_1_8">Vercel AI Gateway</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">HumanInTheLoopMiddleware</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemorySaver</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">write_file</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Write content to a file."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Wrote </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">content</span><span class="p">)</span><span class="si">}</span><span class="s2"> characters to </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">execute_sql</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Run a SQL query."""</span>
+    <span class="k">return</span> <span class="s2">"Deleted 42 rows"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_data</span><span class="p">(</span><span class="n">table</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Read rows from a table."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"3 rows from </span><span class="si">{</span><span class="n">table</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"google_genai:gemini-4-hydrogen"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">write_file</span><span class="p">,</span> <span class="n">execute_sql</span><span class="p">,</span> <span class="n">read_data</span><span class="p">],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">HumanInTheLoopMiddleware</span><span class="p">(</span>
+            <span class="n">interrupt_on</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"write_file"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+                <span class="s2">"execute_sql"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"allowed_decisions"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"approve"</span><span class="p">,</span> <span class="s2">"reject"</span><span class="p">]},</span>
+                <span class="s2">"read_data"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="p">},</span>
+            <span class="n">interrupt_mode</span><span class="o">=</span><span class="s2">"per_call"</span><span class="p">,</span>
+        <span class="p">),</span>
+    <span class="p">],</span>
+    <span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">(),</span>
+<span class="hll"><span class="p">)</span>
+</span></code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">HumanInTheLoopMiddleware</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemorySaver</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">write_file</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Write content to a file."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Wrote </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">content</span><span class="p">)</span><span class="si">}</span><span class="s2"> characters to </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">execute_sql</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Run a SQL query."""</span>
+    <span class="k">return</span> <span class="s2">"Deleted 42 rows"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_data</span><span class="p">(</span><span class="n">table</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Read rows from a table."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"3 rows from </span><span class="si">{</span><span class="n">table</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"openai:gpt-6.1-sol"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">write_file</span><span class="p">,</span> <span class="n">execute_sql</span><span class="p">,</span> <span class="n">read_data</span><span class="p">],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">HumanInTheLoopMiddleware</span><span class="p">(</span>
+            <span class="n">interrupt_on</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"write_file"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+                <span class="s2">"execute_sql"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"allowed_decisions"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"approve"</span><span class="p">,</span> <span class="s2">"reject"</span><span class="p">]},</span>
+                <span class="s2">"read_data"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="p">},</span>
+            <span class="n">interrupt_mode</span><span class="o">=</span><span class="s2">"per_call"</span><span class="p">,</span>
+        <span class="p">),</span>
+    <span class="p">],</span>
+    <span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">(),</span>
+<span class="hll"><span class="p">)</span>
+</span></code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">HumanInTheLoopMiddleware</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemorySaver</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">write_file</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Write content to a file."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Wrote </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">content</span><span class="p">)</span><span class="si">}</span><span class="s2"> characters to </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">execute_sql</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Run a SQL query."""</span>
+    <span class="k">return</span> <span class="s2">"Deleted 42 rows"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_data</span><span class="p">(</span><span class="n">table</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Read rows from a table."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"3 rows from </span><span class="si">{</span><span class="n">table</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"anthropic:claude-sonnet-5"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">write_file</span><span class="p">,</span> <span class="n">execute_sql</span><span class="p">,</span> <span class="n">read_data</span><span class="p">],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">HumanInTheLoopMiddleware</span><span class="p">(</span>
+            <span class="n">interrupt_on</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"write_file"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+                <span class="s2">"execute_sql"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"allowed_decisions"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"approve"</span><span class="p">,</span> <span class="s2">"reject"</span><span class="p">]},</span>
+                <span class="s2">"read_data"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="p">},</span>
+            <span class="n">interrupt_mode</span><span class="o">=</span><span class="s2">"per_call"</span><span class="p">,</span>
+        <span class="p">),</span>
+    <span class="p">],</span>
+    <span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">(),</span>
+<span class="hll"><span class="p">)</span>
+</span></code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">HumanInTheLoopMiddleware</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemorySaver</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">write_file</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Write content to a file."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Wrote </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">content</span><span class="p">)</span><span class="si">}</span><span class="s2"> characters to </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">execute_sql</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Run a SQL query."""</span>
+    <span class="k">return</span> <span class="s2">"Deleted 42 rows"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_data</span><span class="p">(</span><span class="n">table</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Read rows from a table."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"3 rows from </span><span class="si">{</span><span class="n">table</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"openrouter:z-ai/glm-5.2"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">write_file</span><span class="p">,</span> <span class="n">execute_sql</span><span class="p">,</span> <span class="n">read_data</span><span class="p">],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">HumanInTheLoopMiddleware</span><span class="p">(</span>
+            <span class="n">interrupt_on</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"write_file"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+                <span class="s2">"execute_sql"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"allowed_decisions"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"approve"</span><span class="p">,</span> <span class="s2">"reject"</span><span class="p">]},</span>
+                <span class="s2">"read_data"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="p">},</span>
+            <span class="n">interrupt_mode</span><span class="o">=</span><span class="s2">"per_call"</span><span class="p">,</span>
+        <span class="p">),</span>
+    <span class="p">],</span>
+    <span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">(),</span>
+<span class="hll"><span class="p">)</span>
+</span></code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">HumanInTheLoopMiddleware</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemorySaver</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">write_file</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Write content to a file."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Wrote </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">content</span><span class="p">)</span><span class="si">}</span><span class="s2"> characters to </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">execute_sql</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Run a SQL query."""</span>
+    <span class="k">return</span> <span class="s2">"Deleted 42 rows"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_data</span><span class="p">(</span><span class="n">table</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Read rows from a table."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"3 rows from </span><span class="si">{</span><span class="n">table</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"fireworks:accounts/fireworks/models/glm-5p2"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">write_file</span><span class="p">,</span> <span class="n">execute_sql</span><span class="p">,</span> <span class="n">read_data</span><span class="p">],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">HumanInTheLoopMiddleware</span><span class="p">(</span>
+            <span class="n">interrupt_on</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"write_file"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+                <span class="s2">"execute_sql"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"allowed_decisions"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"approve"</span><span class="p">,</span> <span class="s2">"reject"</span><span class="p">]},</span>
+                <span class="s2">"read_data"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="p">},</span>
+            <span class="n">interrupt_mode</span><span class="o">=</span><span class="s2">"per_call"</span><span class="p">,</span>
+        <span class="p">),</span>
+    <span class="p">],</span>
+    <span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">(),</span>
+<span class="hll"><span class="p">)</span>
+</span></code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">HumanInTheLoopMiddleware</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemorySaver</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">write_file</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Write content to a file."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Wrote </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">content</span><span class="p">)</span><span class="si">}</span><span class="s2"> characters to </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">execute_sql</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Run a SQL query."""</span>
+    <span class="k">return</span> <span class="s2">"Deleted 42 rows"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_data</span><span class="p">(</span><span class="n">table</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Read rows from a table."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"3 rows from </span><span class="si">{</span><span class="n">table</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"baseten:zai-org/GLM-5.2"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">write_file</span><span class="p">,</span> <span class="n">execute_sql</span><span class="p">,</span> <span class="n">read_data</span><span class="p">],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">HumanInTheLoopMiddleware</span><span class="p">(</span>
+            <span class="n">interrupt_on</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"write_file"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+                <span class="s2">"execute_sql"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"allowed_decisions"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"approve"</span><span class="p">,</span> <span class="s2">"reject"</span><span class="p">]},</span>
+                <span class="s2">"read_data"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="p">},</span>
+            <span class="n">interrupt_mode</span><span class="o">=</span><span class="s2">"per_call"</span><span class="p">,</span>
+        <span class="p">),</span>
+    <span class="p">],</span>
+    <span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">(),</span>
+<span class="hll"><span class="p">)</span>
+</span></code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">HumanInTheLoopMiddleware</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemorySaver</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">write_file</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Write content to a file."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Wrote </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">content</span><span class="p">)</span><span class="si">}</span><span class="s2"> characters to </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">execute_sql</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Run a SQL query."""</span>
+    <span class="k">return</span> <span class="s2">"Deleted 42 rows"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_data</span><span class="p">(</span><span class="n">table</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Read rows from a table."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"3 rows from </span><span class="si">{</span><span class="n">table</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"ollama:north-mini-code-1.0"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">write_file</span><span class="p">,</span> <span class="n">execute_sql</span><span class="p">,</span> <span class="n">read_data</span><span class="p">],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">HumanInTheLoopMiddleware</span><span class="p">(</span>
+            <span class="n">interrupt_on</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"write_file"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+                <span class="s2">"execute_sql"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"allowed_decisions"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"approve"</span><span class="p">,</span> <span class="s2">"reject"</span><span class="p">]},</span>
+                <span class="s2">"read_data"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="p">},</span>
+            <span class="n">interrupt_mode</span><span class="o">=</span><span class="s2">"per_call"</span><span class="p">,</span>
+        <span class="p">),</span>
+    <span class="p">],</span>
+    <span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">(),</span>
+<span class="hll"><span class="p">)</span>
+</span></code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatOpenAI</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">HumanInTheLoopMiddleware</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemorySaver</span>
+
+<span class="n">gateway_model</span> <span class="o">=</span> <span class="n">ChatOpenAI</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"anthropic/claude-sonnet-5"</span><span class="p">,</span>
+    <span class="n">base_url</span><span class="o">=</span><span class="s2">"https://ai-gateway.vercel.sh/v1"</span><span class="p">,</span>
+    <span class="n">api_key</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AI_GATEWAY_API_KEY"</span><span class="p">],</span>
+<span class="p">)</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">write_file</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Write content to a file."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Wrote </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">content</span><span class="p">)</span><span class="si">}</span><span class="s2"> characters to </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">execute_sql</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Run a SQL query."""</span>
+    <span class="k">return</span> <span class="s2">"Deleted 42 rows"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_data</span><span class="p">(</span><span class="n">table</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Read rows from a table."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"3 rows from </span><span class="si">{</span><span class="n">table</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">gateway_model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">write_file</span><span class="p">,</span> <span class="n">execute_sql</span><span class="p">,</span> <span class="n">read_data</span><span class="p">],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">HumanInTheLoopMiddleware</span><span class="p">(</span>
+            <span class="n">interrupt_on</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"write_file"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+                <span class="s2">"execute_sql"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"allowed_decisions"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"approve"</span><span class="p">,</span> <span class="s2">"reject"</span><span class="p">]},</span>
+                <span class="s2">"read_data"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="p">},</span>
+            <span class="n">interrupt_mode</span><span class="o">=</span><span class="s2">"per_call"</span><span class="p">,</span>
+        <span class="p">),</span>
+    <span class="p">],</span>
+    <span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">(),</span>
+<span class="hll"><span class="p">)</span>
+</span></code></pre></div>
+</div>
+</div>
+</div>
+<h3 id="read-the-interrupts">인터럽트 읽기<a class="anchor" href="#read-the-interrupts" aria-label="이 절의 링크">#</a></h3>
+<p>모델이 한 턴에 세 도구를 모두 호출하면 <code>read_data</code>는 바로 실행됩니다. 통제되는 두 호출은 각각 인터럽트를 발생시킵니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="s2">"1"</span><span class="p">}}</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Archive old orders, then delete them."</span><span class="p">}]},</span>
+    <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+    <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="c1"># One interrupt per gated tool call, in no fixed order</span>
+<span class="k">for</span> <span class="n">interrupt</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">interrupts</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">interrupt</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+<span class="c1"># &gt; {'type': 'tool_approval', 'tool_call_id': 'call_write', 'name': 'write_file', 'args': {'path': 'orders_archive.csv', 'content': 'id,total\n1,20\n'}, 'description': "Tool execution requires approval\n\nTool: write_file\nArgs: {'path': 'orders_archive.csv', 'content': 'id,total\\n1,20\\n'}"}</span>
+<span class="c1"># &gt; {'type': 'tool_approval', 'tool_call_id': 'call_sql', 'name': 'execute_sql', 'args': {'query': "DELETE FROM orders WHERE created_at &lt; '2025-01-01'"}, 'description': 'Tool execution requires approval\n\nTool: execute_sql\nArgs: {\'query\': "DELETE FROM orders WHERE created_at &lt; \'2025-01-01\'"}'}</span>
+</code></pre></div>
+<p>각 인터럽트 값에는 <code>type: "tool_approval"</code>이 있으므로 클라이언트가 다른 인터럽트와 구별할 수 있습니다. <code>tool_call_id</code>, <code>name</code>, <code>args</code> 필드는 검토 중인 호출을 식별합니다.</p>
+<h3 id="read-the-response-schema">응답 스키마 읽기<a class="anchor" href="#read-the-response-schema" aria-label="이 절의 링크">#</a></h3>
+<p>각 인터럽트에는 <code>response_schema</code>도 담겨 있습니다. 도구가 허용하는 결정마다 분기가 하나씩 있는 JSON 스키마이며, 결정의 <code>type</code>으로 매칭됩니다. <code>execute_sql</code> 스키마에는 <code>approve</code>와 <code>reject</code> 분기가 있습니다. <code>write_file</code> 스키마에는 네 가지가 모두 있습니다. 결정 하나만 허용하는 도구의 <code>response_schema</code>는 <code>oneOf</code> 없이 그 결정의 스키마만으로 이루어집니다.</p>
+<p>각 탭은 <code>write_file</code> 분기 하나, 그와 일치하는 답, 모델이 받는 <a href="https://reference.langchain.com/python/langchain-core/messages/tool/ToolMessage">ToolMessage</a>를 보여 줍니다. 읽기 쉽도록 아래의 분기는 <code>$ref</code> 정의를 그 자리에 펼치고 <code>title</code>과 <code>description</code> 필드를 생략했습니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:4"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><input id="__tabbed_2_2" name="__tabbed_2" type="radio"><input id="__tabbed_2_3" name="__tabbed_2" type="radio"><input id="__tabbed_2_4" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">approve</label><label for="__tabbed_2_2">edit</label><label for="__tabbed_2_3">reject</label><label for="__tabbed_2_4">respond</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>호출을 제안된 대로 실행합니다.</p>
+<div class="language-json highlight"><span class="filename">Schema branch</span><pre><span></span><code><span class="p">{</span><span class="nt">"properties"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"const"</span><span class="p">:</span><span class="w"> </span><span class="s2">"approve"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">}},</span><span class="w"> </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"type"</span><span class="p">],</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"object"</span><span class="p">}</span>
+</code></pre></div>
+<div class="language-python highlight"><span class="filename">Answer</span><pre><span></span><code><span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"approve"</span><span class="p">}</span>
+</code></pre></div>
+<div class="language-text highlight"><span class="filename">Model receives</span><pre><span></span><code>Wrote 14 characters to orders_archive.csv
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p>새 인수로 호출을 실행합니다. <code>edited_action.name</code>은 <code>write_file</code>로 유지해야 하고, <code>edited_action.args</code>는 <code>write_file</code>의 인수 스키마와 일치해야 합니다. 도구가 선언하지 않은 인수는 모델이 보냈을 때와 마찬가지로 무시됩니다.</p>
+<div class="language-json highlight"><span class="filename">Schema branch</span><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"properties"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"const"</span><span class="p">:</span><span class="w"> </span><span class="s2">"edit"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"edited_action"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"properties"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"const"</span><span class="p">:</span><span class="w"> </span><span class="s2">"write_file"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"properties"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">"path"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">},</span>
+<span class="w">            </span><span class="nt">"content"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">}</span>
+<span class="w">          </span><span class="p">},</span>
+<span class="w">          </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"path"</span><span class="p">,</span><span class="w"> </span><span class="s2">"content"</span><span class="p">],</span>
+<span class="w">          </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"object"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"name"</span><span class="p">,</span><span class="w"> </span><span class="s2">"args"</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"object"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"type"</span><span class="p">,</span><span class="w"> </span><span class="s2">"edited_action"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"object"</span>
+<span class="p">}</span>
+</code></pre></div>
+<div class="language-python highlight"><span class="filename">Answer</span><pre><span></span><code><span class="p">{</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"edit"</span><span class="p">,</span>
+    <span class="s2">"edited_action"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"write_file"</span><span class="p">,</span>
+        <span class="s2">"args"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"path"</span><span class="p">:</span> <span class="s2">"archive/orders_2024.csv"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"id,total</span><span class="se">\n</span><span class="s2">1,20</span><span class="se">\n</span><span class="s2">"</span><span class="p">},</span>
+    <span class="p">},</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>모델은 검토자가 호출을 대체했다는 안내 다음에 도구의 결과를 받습니다. 안내를 변경하려면 미들웨어에 <code>edit_notice</code>를 설정하고, 제거하려면 <code>None</code>을 전달하세요.</p>
+<div class="language-text highlight"><span class="filename">Model receives</span><pre><span></span><code>Note: a human reviewer replaced this tool call before it ran. The call recorded in your message is the one you produced, not the one that executed. This was intentional and authorized. Do not re-issue your original call. Executed instead: write_file with arguments {"path": "archive/orders_2024.csv", "content": "id,total\n1,20\n"}.
+
+Tool response:
+Wrote 14 characters to archive/orders_2024.csv
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p>호출을 건너뜁니다. <code>message</code>는 선택 사항이며 모델에 이유를 알려 줍니다.</p>
+<div class="language-json highlight"><span class="filename">Schema branch</span><pre><span></span><code><span class="p">{</span><span class="nt">"properties"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"const"</span><span class="p">:</span><span class="w"> </span><span class="s2">"reject"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">},</span><span class="w"> </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">}},</span><span class="w"> </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"type"</span><span class="p">],</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"object"</span><span class="p">}</span>
+</code></pre></div>
+<div class="language-python highlight"><span class="filename">Answer</span><pre><span></span><code><span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"reject"</span><span class="p">,</span> <span class="s2">"message"</span><span class="p">:</span> <span class="s2">"Write to the archive/ folder instead."</span><span class="p">}</span>
+</code></pre></div>
+<div class="language-text highlight"><span class="filename">Model receives (error status)</span><pre><span></span><code>User rejected the tool call for `write_file` with reason: Write to the archive/ folder instead.
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p>호출을 건너뛰고 도구 대신 답합니다. <code>message</code>는 필수입니다. 모델은 이를 성공한 도구 결과로 받으므로, 호출을 거부하려면 <code>reject</code>를 사용하세요.</p>
+<div class="language-json highlight"><span class="filename">Schema branch</span><pre><span></span><code><span class="p">{</span><span class="nt">"properties"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"const"</span><span class="p">:</span><span class="w"> </span><span class="s2">"respond"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">},</span><span class="w"> </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">}},</span><span class="w"> </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"type"</span><span class="p">,</span><span class="w"> </span><span class="s2">"message"</span><span class="p">],</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"object"</span><span class="p">}</span>
+</code></pre></div>
+<div class="language-python highlight"><span class="filename">Answer</span><pre><span></span><code><span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"respond"</span><span class="p">,</span> <span class="s2">"message"</span><span class="p">:</span> <span class="s2">"Saved orders_archive.csv to the shared drive myself."</span><span class="p">}</span>
+</code></pre></div>
+<div class="language-text highlight"><span class="filename">Model receives</span><pre><span></span><code>Saved orders_archive.csv to the shared drive myself.
+</code></pre></div>
+</div>
+</div>
+</div>
+<h3 id="resume-each-call-by-id">ID로 각 호출 재개하기<a class="anchor" href="#resume-each-call-by-id" aria-label="이 절의 링크">#</a></h3>
+<p>각 인터럽트에 ID를 키로 하는 결정 하나로 답합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Command</span>
+
+<span class="n">decisions</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="k">for</span> <span class="n">interrupt</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">interrupts</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">interrupt</span><span class="o">.</span><span class="n">value</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"execute_sql"</span><span class="p">:</span>
+        <span class="n">decisions</span><span class="p">[</span><span class="n">interrupt</span><span class="o">.</span><span class="n">id</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"reject"</span><span class="p">,</span>
+            <span class="s2">"message"</span><span class="p">:</span> <span class="s2">"Archive the rows before deleting them."</span><span class="p">,</span>
+        <span class="p">}</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">decisions</span><span class="p">[</span><span class="n">interrupt</span><span class="o">.</span><span class="n">id</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"approve"</span><span class="p">}</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">Command</span><span class="p">(</span><span class="n">resume</span><span class="o">=</span><span class="n">decisions</span><span class="p">),</span> <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">)</span>
+</code></pre></div>
+<p>인터럽트에 한 번에 하나씩 답할 수도 있습니다. 답하지 않은 인터럽트는 대기 상태로 남고, 답을 받으면 그 도구가 실행됩니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>함께 보낸 여러 답 중 하나가 유효하지 않으면, 나머지 도구는 실행될 수 있지만 해당 인터럽트는 여전히 대기 중으로 표시됩니다. 다시 답하면 그 도구가 두 번 실행됩니다. 답을 함께 보내기 전에 <code>response_schema</code>로 확인하거나 한 번에 하나씩 보내세요.</p>
+</div>
+<h3 id="correct-an-invalid-answer">유효하지 않은 답 수정하기<a class="anchor" href="#correct-an-invalid-answer" aria-label="이 절의 링크">#</a></h3>
+<p>LangGraph는 답을 저장하기 전에 각 답을 인터럽트의 <code>response_schema</code>와 대조합니다. 유효하지 않은 답은 <code>ValidationError</code>를 발생시키고 아무것도 저장되지 않으므로, 같은 인터럽트 ID로 수정한 답을 보낼 수 있습니다. 다음 예에서는 수정에 <code>content</code>가 빠져 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">ValidationError</span>
+
+<span class="n">write_file_interrupt</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span>
+    <span class="n">interrupt</span> <span class="k">for</span> <span class="n">interrupt</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">interrupts</span> <span class="k">if</span> <span class="n">interrupt</span><span class="o">.</span><span class="n">value</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"write_file"</span>
+<span class="p">)</span>
+<span class="n">edit</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"edit"</span><span class="p">,</span>
+    <span class="s2">"edited_action"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"write_file"</span><span class="p">,</span> <span class="s2">"args"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"path"</span><span class="p">:</span> <span class="s2">"archive/orders_2024.csv"</span><span class="p">}},</span>
+<span class="p">}</span>
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">Command</span><span class="p">(</span><span class="n">resume</span><span class="o">=</span><span class="p">{</span><span class="n">write_file_interrupt</span><span class="o">.</span><span class="n">id</span><span class="p">:</span> <span class="n">edit</span><span class="p">}),</span> <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">)</span>
+<span class="k">except</span> <span class="n">ValidationError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">problem</span> <span class="ow">in</span> <span class="n">error</span><span class="o">.</span><span class="n">errors</span><span class="p">():</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"."</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">part</span><span class="p">)</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">problem</span><span class="p">[</span><span class="s2">"loc"</span><span class="p">]),</span> <span class="n">problem</span><span class="p">[</span><span class="s2">"msg"</span><span class="p">])</span>
+<span class="c1"># &gt; edit.edited_action.args.content Field required</span>
+
+<span class="c1"># Nothing was saved, so answer the same interrupt again</span>
+<span class="n">edit</span><span class="p">[</span><span class="s2">"edited_action"</span><span class="p">][</span><span class="s2">"args"</span><span class="p">][</span><span class="s2">"content"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"id,total</span><span class="se">\n</span><span class="s2">1,20</span><span class="se">\n</span><span class="s2">"</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="n">Command</span><span class="p">(</span><span class="n">resume</span><span class="o">=</span><span class="p">{</span><span class="n">write_file_interrupt</span><span class="o">.</span><span class="n">id</span><span class="p">:</span> <span class="n">edit</span><span class="p">}),</span> <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>각 오류는 실패한 필드의 이름을 알려 주므로 검토자에게 보여 줄 수 있습니다. 인수가 Pydantic 모델이 아니라 원시 JSON 스키마인 도구에서는 <code>response_schema</code>가 인수를 보여 주지만, LangGraph가 수정 내용을 그와 대조하지는 않습니다.</p>
+<h3 id="order-middleware-for-per-call-review">호출별 검토를 위한 미들웨어 순서 정하기<a class="anchor" href="#order-middleware-for-per-call-review" aria-label="이 절의 링크">#</a></h3>
+<p>호출별 모드에서는 도구 호출이 시작될 때 도구 호출 미들웨어 체인 안에서 검토가 이루어집니다.</p>
+<ul>
+<li><code>HumanInTheLoopMiddleware</code>가 <a href="https://reference.langchain.com/python/langchain/agents/middleware/tool_retry/ToolRetryMiddleware">ToolRetryMiddleware</a>와 <a href="https://reference.langchain.com/python/langchain/agents/middleware/tool_error/ToolErrorMiddleware">ToolErrorMiddleware</a> 같은 도구 재시도 또는 오류 처리 미들웨어를 감싸도록 그 앞에 나열하세요. 그렇지 않으면 재시도된 호출이 검토자에게 다시 묻고, 유효하지 않은 답이 재시도되거나 도구 오류로 모델에 반환됩니다.</li>
+<li>에이전트가 재개되면 <code>HumanInTheLoopMiddleware</code> 앞에 나열된 미들웨어가 일시 정지 지점까지 다시 실행되므로, 핸들러를 호출하기 전에 부수 효과가 있으면 안 됩니다. 도구는 답을 받은 뒤에만 실행됩니다.</li>
+<li><a href="#conditional-interrupts"><code>when</code> 조건 함수</a>는 각 호출이 시작될 때 실행되므로, 받는 <a href="https://reference.langchain.com/python/langgraph.prebuilt/tool_node/ToolCallRequest">ToolCallRequest</a>에 도구가 포함됩니다.</li>
+</ul>
+<h2 id="responding-to-interrupts">인터럽트에 응답하기<a class="anchor" href="#responding-to-interrupts" aria-label="이 절의 링크">#</a></h2>
+<p>에이전트를 호출하면 완료되거나 인터럽트가 발생할 때까지 실행됩니다. 도구 호출이 <code>interrupt_on</code>에 설정한 정책과 일치하면 인터럽트가 발생합니다. <code>version="v2"</code>를 사용하면 결과는 검토가 필요한 동작이 담긴 <code>interrupts</code> 어트리뷰트가 있는 <code>GraphOutput</code>입니다. 그런 다음 이 동작을 검토자에게 보여 주고, 결정이 제공되면 실행을 재개할 수 있습니다.</p>
+<p>이 절의 예제와 아래의 결정 타입은 기본 일괄 모드를 사용합니다. 호출별 모드는 <a href="#pause-once-per-tool-call">도구 호출마다 한 번씩 일시 정지하기</a>를 참고하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Command</span>
+
+<span class="c1"># Human-in-the-loop leverages LangGraph's persistence layer.</span>
+<span class="c1"># You must provide a thread ID to associate the execution with a conversation thread,</span>
+<span class="c1"># so the conversation can be paused and resumed (as is needed for human review).</span>
+<span class="hll"><span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="s2">"some_id"</span><span class="p">}}</span>
+</span><span class="c1"># Run the graph until the interrupt is hit.</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+                <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Delete old records from the database"</span><span class="p">,</span>
+            <span class="p">}</span>
+        <span class="p">]</span>
+    <span class="p">},</span>
+<span class="hll">    <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+</span><span class="hll">    <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+</span><span class="p">)</span>
+
+<span class="c1"># result is a GraphOutput with .value and .interrupts</span>
+<span class="hll"><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">interrupts</span><span class="p">)</span>
+</span><span class="c1"># &gt; (</span>
+<span class="c1"># &gt;    Interrupt(</span>
+<span class="c1"># &gt;       value={</span>
+<span class="c1"># &gt;          'action_requests': [</span>
+<span class="c1"># &gt;             {</span>
+<span class="c1"># &gt;                'name': 'execute_sql',</span>
+<span class="c1"># &gt;                'args': {'query': 'DELETE FROM records WHERE created_at &lt; NOW() - INTERVAL \'30 days\';'},</span>
+<span class="c1"># &gt;                'description': 'Tool execution pending approval\n\nTool: execute_sql\nArgs: {...}'</span>
+<span class="c1"># &gt;             }</span>
+<span class="c1"># &gt;          ],</span>
+<span class="c1"># &gt;          'review_configs': [</span>
+<span class="c1"># &gt;             {</span>
+<span class="c1"># &gt;                'action_name': 'execute_sql',</span>
+<span class="c1"># &gt;                'allowed_decisions': ['approve', 'reject']</span>
+<span class="c1"># &gt;             }</span>
+<span class="c1"># &gt;          ]</span>
+<span class="c1"># &gt;       }</span>
+<span class="c1"># &gt;    ),</span>
+<span class="c1"># &gt; )</span>
+
+<span class="c1"># Resume with approval decision</span>
+<span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="n">Command</span><span class="p">(</span>
+<span class="hll">        <span class="n">resume</span><span class="o">=</span><span class="p">{</span><span class="s2">"decisions"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"approve"</span><span class="p">}]}</span>  <span class="c1"># or "reject" [!code highlight]</span>
+</span><span class="hll">    <span class="p">),</span>
+</span><span class="hll">    <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span> <span class="c1"># Same thread ID to resume the paused conversation</span>
+</span>    <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<h3 id="decision-types">결정 타입<a class="anchor" href="#decision-types" aria-label="이 절의 링크">#</a></h3>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:4"><input checked id="__tabbed_3_1" name="__tabbed_3" type="radio"><input id="__tabbed_3_2" name="__tabbed_3" type="radio"><input id="__tabbed_3_3" name="__tabbed_3" type="radio"><input id="__tabbed_3_4" name="__tabbed_3" type="radio"><div class="tabbed-labels"><label for="__tabbed_3_1">approve</label><label for="__tabbed_3_2">edit</label><label for="__tabbed_3_3">reject</label><label for="__tabbed_3_4">respond</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>도구 호출을 그대로 승인하고 변경 없이 실행하려면 <code>approve</code>를 사용합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="n">Command</span><span class="p">(</span>
+        <span class="c1"># Decisions are provided as a list, one per action under review.</span>
+        <span class="c1"># The order of decisions must match the order of actions</span>
+        <span class="c1"># in the interrupt request.</span>
+        <span class="n">resume</span><span class="o">=</span><span class="p">{</span>
+            <span class="s2">"decisions"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="p">{</span>
+                    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"approve"</span><span class="p">,</span>
+                <span class="p">}</span>
+            <span class="p">]</span>
+        <span class="p">}</span>
+    <span class="p">),</span>
+    <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>  <span class="c1"># Same thread ID to resume the paused conversation</span>
+    <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p>실행 전에 도구 호출을 수정하려면 <code>edit</code>를 사용합니다.
+새 도구 이름과 인수로 수정된 동작을 제공하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="n">Command</span><span class="p">(</span>
+        <span class="c1"># Decisions are provided as a list, one per action under review.</span>
+        <span class="c1"># The order of decisions must match the order of actions</span>
+        <span class="c1"># in the interrupt request.</span>
+        <span class="n">resume</span><span class="o">=</span><span class="p">{</span>
+            <span class="s2">"decisions"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="p">{</span>
+                    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"edit"</span><span class="p">,</span>
+                    <span class="c1"># Edited action with tool name and args</span>
+                    <span class="s2">"edited_action"</span><span class="p">:</span> <span class="p">{</span>
+                        <span class="c1"># Tool name to call.</span>
+                        <span class="c1"># Will usually be the same as the original action.</span>
+                        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"new_tool_name"</span><span class="p">,</span>
+                        <span class="c1"># Arguments to pass to the tool.</span>
+                        <span class="s2">"args"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"key1"</span><span class="p">:</span> <span class="s2">"new_value"</span><span class="p">,</span> <span class="s2">"key2"</span><span class="p">:</span> <span class="s2">"original_value"</span><span class="p">},</span>
+                    <span class="p">}</span>
+                <span class="p">}</span>
+            <span class="p">]</span>
+        <span class="p">}</span>
+    <span class="p">),</span>
+    <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>  <span class="c1"># Same thread ID to resume the paused conversation</span>
+    <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>도구 인수를 <strong>수정</strong>할 때는 보수적으로 변경하세요. 원래 인수를 크게 수정하면 모델이 접근 방식을 다시 평가해 도구를 여러 번 실행하거나 예상하지 못한 동작을 할 수 있습니다.</p>
+</div>
+</div>
+<div class="tabbed-block">
+<p>도구 호출을 거부하고 실행 대신 피드백을 제공하려면 <code>reject</code>를 사용합니다. 도구는 실행되지 않습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="n">Command</span><span class="p">(</span>
+        <span class="c1"># Decisions are provided as a list, one per action under review.</span>
+        <span class="c1"># The order of decisions must match the order of actions</span>
+        <span class="c1"># in the interrupt request.</span>
+        <span class="n">resume</span><span class="o">=</span><span class="p">{</span>
+            <span class="s2">"decisions"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="p">{</span>
+                    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"reject"</span><span class="p">,</span>
+                    <span class="c1"># Optional: explain why the action was rejected</span>
+                    <span class="c1"># and whether the agent should retry a different approach.</span>
+                    <span class="s2">"message"</span><span class="p">:</span> <span class="s2">"User rejected this action. Do not retry this tool call."</span><span class="p">,</span>
+                <span class="p">}</span>
+            <span class="p">]</span>
+        <span class="p">}</span>
+    <span class="p">),</span>
+    <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>  <span class="c1"># Same thread ID to resume the paused conversation</span>
+    <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<p><code>message</code>는 동작이 거부된 이유와 대신 해야 할 일을 에이전트가 이해할 수 있도록 피드백으로 대화에 추가됩니다. <code>message</code>를 생략하면 미들웨어는 도구가 실행되지 않았으며 사용자가 요청하지 않는 한 같은 도구 호출을 재시도하지 말라고 모델에 알리는 기본 거부 메시지를 사용합니다. 부수 효과가 있는 도구에는 에이전트가 동작을 포기해야 하는지, 후속 질문을 해야 하는지, 더 안전한 대안을 시도해야 하는지 분명히 밝히는 도메인별 메시지를 제공하세요.</p>
+</div>
+<div class="tabbed-block">
+<p>사람의 답변이 도구의 실제 구현인 "사용자에게 묻기" 방식의 도구에는 <code>respond</code>를 사용합니다. <code>message</code>의 내용이 도구 결과로 직접 반환되고, 도구 자체는 실행되지 않습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="n">Command</span><span class="p">(</span>
+        <span class="c1"># Decisions are provided as a list, one per action under review.</span>
+        <span class="c1"># The order of decisions must match the order of actions</span>
+        <span class="c1"># in the interrupt request.</span>
+        <span class="n">resume</span><span class="o">=</span><span class="p">{</span>
+            <span class="s2">"decisions"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="p">{</span>
+                    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"respond"</span><span class="p">,</span>
+                    <span class="c1"># The human's reply, returned directly as the tool result</span>
+                    <span class="s2">"message"</span><span class="p">:</span> <span class="s2">"Blue."</span><span class="p">,</span>
+                <span class="p">}</span>
+            <span class="p">]</span>
+        <span class="p">}</span>
+    <span class="p">),</span>
+    <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>  <span class="c1"># Same thread ID to resume the paused conversation</span>
+    <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<p><code>message</code>는 성공한 <code>ToolMessage</code>로 에이전트에 반환됩니다. 설명을 요청하는 <code>ask_user</code> 도구처럼 도구가 의도적으로 사람의 입력을 위한 자리 표시자일 때 <code>respond</code>를 사용하세요. 모델에 도구가 성공적으로 완료되었다고 알리게 되므로, 제안된 동작을 거부하는 데 <code>respond</code>를 사용하지 마세요.</p>
+</div>
+</div>
+</div>
+<hr>
+<h3 id="multiple-decisions">여러 결정<a class="anchor" href="#multiple-decisions" aria-label="이 절의 링크">#</a></h3>
+<p>여러 동작이 검토 중이면 인터럽트에 나타나는 순서대로 각 동작에 대한 결정을 제공합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="p">{</span>
+    <span class="s2">"decisions"</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"approve"</span><span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"edit"</span><span class="p">,</span>
+            <span class="s2">"edited_action"</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"tool_name"</span><span class="p">,</span>
+                <span class="s2">"args"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"param"</span><span class="p">:</span> <span class="s2">"new_value"</span><span class="p">}</span>
+            <span class="p">}</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"reject"</span><span class="p">,</span>
+            <span class="s2">"message"</span><span class="p">:</span> <span class="s2">"This action is not allowed"</span>
+        <span class="p">}</span>
+    <span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="streaming-with-human-in-the-loop">휴먼 인 더 루프와 함께 스트리밍하기<a class="anchor" href="#streaming-with-human-in-the-loop" aria-label="이 절의 링크">#</a></h2>
+<p>에이전트가 실행되고 인터럽트를 처리하는 동안 실시간 업데이트를 받으려면 <code>invoke()</code> 대신 <code>stream()</code>을 사용할 수 있습니다.</p>
+<p>에이전트 진행 상황과 LLM 토큰을 통합된 v2 형식으로 모두 스트리밍하려면 <code>version="v2"</code>와 함께 <code>stream_mode=["updates", "messages"]</code>를 사용하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.messages</span><span class="w"> </span><span class="kn">import</span> <span class="n">AIMessage</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Command</span>
+
+<span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="s2">"some_id"</span><span class="p">}}</span>
+
+<span class="c1"># Stream agent progress and LLM tokens until interrupt</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">agent</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Delete old records from the database"</span><span class="p">}]},</span>
+    <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+<span class="hll">    <span class="n">stream_mode</span><span class="o">=</span><span class="p">[</span><span class="s2">"updates"</span><span class="p">,</span> <span class="s2">"messages"</span><span class="p">],</span>
+</span><span class="hll">    <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+</span><span class="p">):</span>
+<span class="hll">    <span class="k">if</span> <span class="n">chunk</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"messages"</span><span class="p">:</span>
+</span>        <span class="c1"># LLM token</span>
+<span class="hll">        <span class="n">token</span><span class="p">,</span> <span class="n">metadata</span> <span class="o">=</span> <span class="n">chunk</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span>
+</span>        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">token</span><span class="p">,</span> <span class="n">AIMessage</span><span class="p">)</span> <span class="ow">and</span> <span class="n">token</span><span class="o">.</span><span class="n">text</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">token</span><span class="o">.</span><span class="n">text</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="hll">    <span class="k">elif</span> <span class="n">chunk</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"updates"</span><span class="p">:</span>
+</span>        <span class="c1"># Check for interrupt</span>
+<span class="hll">        <span class="k">if</span> <span class="s2">"__interrupt__"</span> <span class="ow">in</span> <span class="n">chunk</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]:</span>
+</span>            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n\n</span><span class="s2">Interrupt: </span><span class="si">{</span><span class="n">chunk</span><span class="p">[</span><span class="s1">'data'</span><span class="p">][</span><span class="s1">'__interrupt__'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># Resume with streaming after human decision</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">agent</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span>
+    <span class="n">Command</span><span class="p">(</span><span class="n">resume</span><span class="o">=</span><span class="p">{</span><span class="s2">"decisions"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"approve"</span><span class="p">}]}),</span>
+    <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+    <span class="n">stream_mode</span><span class="o">=</span><span class="p">[</span><span class="s2">"updates"</span><span class="p">,</span> <span class="s2">"messages"</span><span class="p">],</span>
+<span class="hll">    <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+</span><span class="p">):</span>
+<span class="hll">    <span class="k">if</span> <span class="n">chunk</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"messages"</span><span class="p">:</span>
+</span><span class="hll">        <span class="n">token</span><span class="p">,</span> <span class="n">metadata</span> <span class="o">=</span> <span class="n">chunk</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span>
+</span>        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">token</span><span class="p">,</span> <span class="n">AIMessage</span><span class="p">)</span> <span class="ow">and</span> <span class="n">token</span><span class="o">.</span><span class="n">text</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">token</span><span class="o">.</span><span class="n">text</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+<p><a href="#pause-once-per-tool-call">호출별 모드</a>에서는 통제되는 각 도구 호출이 자체 <code>__interrupt__</code> 업데이트로 도착합니다. 이를 모은 다음 인터럽트 ID를 키로 하는 dict로 재개하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">interrupts</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">agent</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Archive old orders, then delete them."</span><span class="p">}]},</span>
+    <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+    <span class="n">stream_mode</span><span class="o">=</span><span class="p">[</span><span class="s2">"updates"</span><span class="p">,</span> <span class="s2">"messages"</span><span class="p">],</span>
+    <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+<span class="p">):</span>
+    <span class="k">if</span> <span class="n">chunk</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"updates"</span> <span class="ow">and</span> <span class="s2">"__interrupt__"</span> <span class="ow">in</span> <span class="n">chunk</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]:</span>
+        <span class="n">interrupts</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">chunk</span><span class="p">[</span><span class="s2">"data"</span><span class="p">][</span><span class="s2">"__interrupt__"</span><span class="p">])</span>
+
+<span class="n">decisions</span> <span class="o">=</span> <span class="p">{</span><span class="n">interrupt</span><span class="o">.</span><span class="n">id</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"approve"</span><span class="p">}</span> <span class="k">for</span> <span class="n">interrupt</span> <span class="ow">in</span> <span class="n">interrupts</span><span class="p">}</span>
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">agent</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span>
+    <span class="n">Command</span><span class="p">(</span><span class="n">resume</span><span class="o">=</span><span class="n">decisions</span><span class="p">),</span>
+    <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+    <span class="n">stream_mode</span><span class="o">=</span><span class="p">[</span><span class="s2">"updates"</span><span class="p">,</span> <span class="s2">"messages"</span><span class="p">],</span>
+    <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+<span class="p">):</span>
+    <span class="k">if</span> <span class="n">chunk</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"messages"</span><span class="p">:</span>
+        <span class="n">token</span><span class="p">,</span> <span class="n">metadata</span> <span class="o">=</span> <span class="n">chunk</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">token</span><span class="o">.</span><span class="n">text</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">token</span><span class="o">.</span><span class="n">text</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+<p>스트림 모드에 대한 자세한 내용은 <a href="streaming.html">스트리밍</a> 안내서를 참고하세요.</p>
+<h2 id="execution-lifecycle">실행 수명 주기<a class="anchor" href="#execution-lifecycle" aria-label="이 절의 링크">#</a></h2>
+<p>미들웨어는 모델이 응답을 생성한 뒤, 도구 호출이 실행되기 전에 실행되는 <code>after_model</code> 훅을 정의합니다.</p>
+<ol>
+<li>에이전트가 모델을 호출해 응답을 생성합니다.</li>
+<li>미들웨어가 응답에 도구 호출이 있는지 살펴봅니다.</li>
+<li>사람의 입력이 필요한 호출이 있으면 미들웨어가 <code>action_requests</code>와 <code>review_configs</code>가 있는 <a href="https://reference.langchain.com/python/langchain/agents/middleware/human_in_the_loop/HITLRequest">HITLRequest</a>를 만들고 <a href="https://reference.langchain.com/python/langgraph/types/interrupt">interrupt</a>를 호출합니다.</li>
+<li>에이전트가 사람의 결정을 기다립니다.</li>
+<li><code>HITLResponse</code> 결정에 따라 미들웨어는 승인되거나 수정된 호출을 실행하고, 거부된 호출에는 <a href="https://reference.langchain.com/python/langchain-core/messages/tool/ToolMessage">ToolMessage</a>를 합성하고, <code>respond</code> 결정에는 사람의 답변을 <a href="https://reference.langchain.com/python/langchain-core/messages/tool/ToolMessage">ToolMessage</a>로 직접 반환하고, 실행을 재개합니다.</li>
+</ol>
+<p><a href="#pause-once-per-tool-call">호출별 모드</a>에서 <code>after_model</code> 훅은 아무 일도 하지 않습니다. 대신 미들웨어가 통제되는 각 호출이 실행될 때 호출마다 하나의 <a href="https://reference.langchain.com/python/langgraph/types/interrupt">interrupt</a>로 일시 정지하고, 그 호출의 결정이 도착하면 도구를 실행합니다.</p>
+<h2 id="custom-hitl-logic">사용자 지정 HITL 로직<a class="anchor" href="#custom-hitl-logic" aria-label="이 절의 링크">#</a></h2>
+<p>더 특수한 워크플로에는 <a href="https://reference.langchain.com/python/langgraph/types/interrupt">interrupt</a> 프리미티브와 <a href="middleware/overview.html">미들웨어</a> 추상화를 직접 사용해 사용자 지정 HITL 로직을 만들 수 있습니다.</p>
+<p>인터럽트를 에이전트 동작에 통합하는 방법을 이해하려면 위의 <a href="#execution-lifecycle">실행 수명 주기</a>를 살펴보세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/oss/python/langchain/human-in-the-loop" rel="noopener">https://docs.langchain.com/oss/python/langchain/human-in-the-loop</a><br>라이선스: MIT (<a href="../langchain/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#interrupt-decision-types">인터럽트 결정 타입</a><a class="h2" href="#configuring-interrupts">인터럽트 설정하기</a><a class="h2" href="#conditional-interrupts">조건부 인터럽트</a><a class="h2" href="#set-the-interrupt-mode">인터럽트 모드 설정하기</a><a class="h2" href="#pause-once-per-tool-call">도구 호출마다 한 번씩 일시 정지하기</a><a class="h3" href="#read-the-interrupts">인터럽트 읽기</a><a class="h3" href="#read-the-response-schema">응답 스키마 읽기</a><a class="h3" href="#resume-each-call-by-id">ID로 각 호출 재개하기</a><a class="h3" href="#correct-an-invalid-answer">유효하지 않은 답 수정하기</a><a class="h3" href="#order-middleware-for-per-call-review">호출별 검토를 위한 미들웨어 순서 정하기</a><a class="h2" href="#responding-to-interrupts">인터럽트에 응답하기</a><a class="h3" href="#decision-types">결정 타입</a><a class="h3" href="#multiple-decisions">여러 결정</a><a class="h2" href="#streaming-with-human-in-the-loop">휴먼 인 더 루프와 함께 스트리밍하기</a><a class="h2" href="#execution-lifecycle">실행 수명 주기</a><a class="h2" href="#custom-hitl-logic">사용자 지정 HITL 로직</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

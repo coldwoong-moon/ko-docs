@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAG 애플리케이션 추적하기 | DeepEval 4.3.7 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="deepeval/guides/guides-tracing-rag.html" data-col="deepeval">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>DeepEval 4.3.7</span><span class="st ok">완료</span><a href="https://deepeval.com/guides/guides-tracing-rag" rel="noopener">영어 원문</a><a href="../../markdown/deepeval/guides/guides-tracing-rag.md">Markdown</a></div>
+<article><div><h1 id="tracing-rag-applications">RAG 애플리케이션 추적하기</h1>
+<p><strong>LLM 추적</strong> 은 애플리케이션의 전체 실행 그래프를 그려 모든 단계의 입력, 출력, 지연 시간, 토큰 사용량을 모니터링하는 일입니다. 파이프라인의 함수를 <code>deepeval</code>의 <code>@observe</code> 데코레이터로 감싸면, 기반 시스템에 지연 시간을 더하지 않고 애플리케이션 실행의 구조화된 트리를 자동으로 기록합니다. 이 안내서는 단일 턴 및 검색 증강 생성(RAG) 애플리케이션의 추적을 다룹니다.</p>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p><strong>추적(trace)</strong> 은 단일 요청의 전체 수명 주기(사용자 입력에서 최종 출력까지)를 나타내고, <strong>스팬(span)</strong> 은 그 추적 안의 단일 함수 호출(데이터베이스 검색이나 LLM 생성 등)을 나타냅니다. 추적은 부모-자식 계층으로 배열된 여러 스팬으로 구성됩니다.</p>
+</div>
+<p class="mmd"><img src="../../assets/mermaid/dbd786ebe91b.svg" alt="다이어그램" loading="lazy"></p>
+<h2 id="common-pitfalls-in-llm-pipelines">LLM 파이프라인의 흔한 함정<a class="anchor" href="#common-pitfalls-in-llm-pipelines" aria-label="이 절의 링크">#</a></h2>
+<p>LLM 애플리케이션이 나쁜 응답을 만들 때 최종 출력만으로는 <em>왜</em> 실패했는지 거의 알 수 없습니다. 추적이 없으면 애플리케이션이 블랙박스로 동작하여, 중간 단계를 자신 있게 디버깅하거나 평가할 수 없습니다.</p>
+<h3 id="monolithic-functions">모놀리식 함수<a class="anchor" href="#monolithic-functions" aria-label="이 절의 링크">#</a></h3>
+<p>많은 LLM 애플리케이션은 프롬프트 형식 지정, 벡터 검색, LLM 생성이 명확한 경계 없이 순차적으로 일어나는 모놀리식 함수로 만들어집니다. 이 단계들을 한데 묶으면 중간 상태가 사라집니다.</p>
+<ol>
+<li><strong>입력 처리</strong>: 사용자의 원시 쿼리를 검색 쿼리로 변환합니다.</li>
+<li><strong>컨텍스트 검색</strong>: 벡터 저장소에서 외부 지식을 가져옵니다.</li>
+<li><strong>생성</strong>: LLM이 검색된 컨텍스트를 바탕으로 응답을 만듭니다.</li>
+</ol>
+<p>다음은 모놀리식 함수에서 추적이 답하고자 하는 핵심 질문입니다.</p>
+<ul>
+<li><strong>검색기가 올바른 컨텍스트를 가져오나요?</strong> 검색 단계가 관련 없는 문서를 가져오면 LLM은 올바른 답변을 생성할 수 없습니다.</li>
+<li><strong>프롬프트 형식이 올바른가요?</strong> 형식이 잘못된 프롬프트 문자열이나 빠진 변수는 모델을 혼란스럽게 합니다.</li>
+<li><strong>어떤 구성 요소가 지연을 일으키나요?</strong> 느린 응답이 벡터 검색, 외부 API, LLM 생성 자체 중 무엇 때문인지 알아야 합니다.</li>
+</ul>
+<h3 id="silent-failures">조용한 실패<a class="anchor" href="#silent-failures" aria-label="이 절의 링크">#</a></h3>
+<p>복잡한 파이프라인에서는 구성 요소가 명확한 시스템 오류를 발생시키지 않고 실패하거나 최적이 아닌 결과를 반환할 수 있습니다. 애플리케이션은 계속 실행되고 마지막 LLM 호출이 이를 메우려 시도하며, 그 결과 환각이 생기는 경우가 많습니다.</p>
+<ol>
+<li><strong>컨텍스트 잘림</strong>: 검색된 문서가 컨텍스트 윈도를 초과해 조용히 버려집니다.</li>
+<li><strong>빈 검색 결과</strong>: 벡터 데이터베이스가 결과를 하나도 반환하지 않아 LLM이 추측해야 합니다.</li>
+<li><strong>잘못된 형식의 JSON</strong>: LLM이 요청받은 JSON 스키마 대신 문자열을 출력합니다.</li>
+</ol>
+<p>다음은 조용한 실패에 관해 추적이 답하고자 하는 핵심 질문입니다.</p>
+<ul>
+<li><strong>데이터베이스가 기대한 데이터를 반환했나요?</strong> 쿼리가 오류를 발생시키는 대신 빈 리스트나 일반적인 대체 메시지를 반환할 수 있습니다.</li>
+<li><strong>LLM이 인수를 환각했나요?</strong> 모델이 검색된 컨텍스트에 실제로 존재하지 않는 ID나 매개변수를 추측할 수 있습니다.</li>
+</ul>
+<h2 id="setting-up-tracing">추적 설정하기<a class="anchor" href="#setting-up-tracing" aria-label="이 절의 링크">#</a></h2>
+<p>개별 함수를 계측하기 전에 전역 추적 관리자를 구성해야 합니다. 이 일회성 설정 단계에서 추적을 수집하고, 샘플링하고, 내보내는 방식을 정합니다.</p>
+<h3 id="auto-patching-llm-clients">LLM 클라이언트 자동 패치하기<a class="anchor" href="#auto-patching-llm-clients" aria-label="이 절의 링크">#</a></h3>
+<p>추적 관리자의 가장 강력한 기능은 자동 패치입니다. 초기화된 LLM 클라이언트를 구성에 전달하면 <code>deepeval</code>이 <code>chat.completions.create</code>(OpenAI)나 <code>messages.create</code>(Anthropic) 호출을 자동으로 가로챕니다. 직접 계측하지 않아도 모델 이름, 입력 토큰 수, 출력 토큰 수, 원시 메시지가 기록됩니다.</p>
+<div class="language-python highlight"><span class="filename">main.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAI</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.tracing</span><span class="w"> </span><span class="kn">import</span> <span class="n">trace_manager</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">OpenAI</span><span class="p">()</span>
+
+<span class="n">trace_manager</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span>
+    <span class="n">openai_client</span><span class="o">=</span><span class="n">client</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>지원되지 않는 클라이언트에서는 <code>update_llm_span()</code>을 사용해 토큰 수와 모델 이름을 직접 기록하여 비용과 사용량 지표를 남길 수 있습니다.</p>
+</div>
+<h3 id="connecting-to-confident-ai-optional">Confident AI에 연결하기(선택 사항)<a class="anchor" href="#connecting-to-confident-ai-optional" aria-label="이 절의 링크">#</a></h3>
+<p>추적을 Confident AI로 내보내고 비동기 평가를 실행하려면 Confident AI API 키를 제공하세요. 키가 없으면 추적은 로컬에서만 수집됩니다. 터미널에서 <code>deepeval login</code>을 실행해 인증하거나 <code>CONFIDENT_API_KEY</code> 환경 변수를 설정하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">CONFIDENT_API_KEY</span><span class="o">=</span><span class="s2">"your-confident-api-key"</span>
+</code></pre></div>
+<h3 id="configuring-environments-and-sampling">환경과 샘플링 구성하기<a class="anchor" href="#configuring-environments-and-sampling" aria-label="이 절의 링크">#</a></h3>
+<p>트래픽이 많은 운영 환경에서는 모든 요청을 추적할 필요가 없을 수 있습니다. <code>sampling_rate</code> 매개변수(<code>0.0</code>과 <code>1.0</code> 사이의 실수)로 추적의 양을 제어하고, <code>environment</code> 매개변수(<code>"development"</code>, <code>"staging"</code> 또는 <code>"production"</code>)로 태그를 붙일 수 있습니다.</p>
+<div class="language-python highlight"><span class="filename">main.py</span><pre><span></span><code><span class="n">trace_manager</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span>
+    <span class="n">openai_client</span><span class="o">=</span><span class="n">client</span><span class="p">,</span>
+    <span class="n">environment</span><span class="o">=</span><span class="s2">"production"</span><span class="p">,</span>
+    <span class="n">sampling_rate</span><span class="o">=</span><span class="mf">0.1</span> <span class="c1"># Only trace 10% of requests</span>
+<span class="p">)</span>
+</code></pre></div>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>개발과 테스트에서는 디버깅 중에 추적을 놓치지 않도록 항상 <code>sampling_rate</code>를 <code>1.0</code>(기본값)으로 두세요.</p>
+</div>
+<h3 id="masking-sensitive-data">민감한 데이터 마스킹하기<a class="anchor" href="#masking-sensitive-data" aria-label="이 절의 링크">#</a></h3>
+<p>기본적으로 모든 함수 입력과 출력은 그대로 기록됩니다. 애플리케이션이 사용자 이메일, 이름, 금융 데이터 같은 개인 식별 정보(PII)를 처리한다면, 데이터가 직렬화되어 내보내지기 전에 정제하는 마스킹 함수를 제공해야 합니다.</p>
+<div class="language-python highlight"><span class="filename">main.py</span><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">redact_pii</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"@"</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"[EMAIL REDACTED]"</span>
+    <span class="k">return</span> <span class="n">data</span>
+
+<span class="n">trace_manager</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span>
+    <span class="n">mask</span><span class="o">=</span><span class="n">redact_pii</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>마스크 함수는 모든 스팬 입력과 출력이 애플리케이션을 떠나기 전에 적용됩니다. 원시 값을 받아 정제된 버전을 반환해야 합니다.</p>
+<h2 id="instrumenting-your-llm-pipeline">LLM 파이프라인 계측하기<a class="anchor" href="#instrumenting-your-llm-pipeline" aria-label="이 절의 링크">#</a></h2>
+<p><code>deepeval</code> 추적 시스템의 핵심은 <code>@observe</code> 데코레이터입니다. 이 데코레이터를 함수에 적용하면 <code>deepeval</code>이 자동으로 함수 호출을 가로채, 인수를 스팬 <code>input</code>으로 기록하고, 반환 값을 스팬 <code>output</code>으로 기록하고, 정확한 실행 지연 시간을 계산합니다.</p>
+<p>더 중요한 점은 <code>deepeval</code>이 기본적으로 호출 스택을 이해한다는 것입니다. 데코레이터가 붙은 함수가 다른 데코레이터가 붙은 함수를 호출하면, 직접 스레드를 연결하거나 전역 변수를 사용하지 않아도 자동으로 부모-자식 스팬 계층으로 중첩됩니다.</p>
+<p>표준 검색 증강 생성(RAG) 파이프라인을 계측하는 방법은 다음과 같습니다.</p>
+<div class="language-python highlight"><span class="filename">rag_pipeline.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.tracing</span><span class="w"> </span><span class="kn">import</span> <span class="n">observe</span>
+
+<span class="nd">@observe</span><span class="p">(</span><span class="nb">type</span><span class="o">=</span><span class="s2">"retriever"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">retrieve_context</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+    <span class="c1"># Simulated vector database search</span>
+    <span class="k">return</span> <span class="p">[</span><span class="s2">"DeepEval traces parent-child execution automatically."</span><span class="p">]</span>
+
+<span class="nd">@observe</span><span class="p">(</span><span class="nb">type</span><span class="o">=</span><span class="s2">"llm"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">generate_response</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="nb">list</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="c1"># Simulated LLM generation (auto-patched)</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+        <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-4o"</span><span class="p">,</span>
+        <span class="n">messages</span><span class="o">=</span><span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Context: </span><span class="si">{</span><span class="n">context</span><span class="si">}</span><span class="s2"> Query: </span><span class="si">{</span><span class="n">query</span><span class="si">}</span><span class="s2">"</span><span class="p">}]</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">choices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">content</span>
+
+<span class="nd">@observe</span> <span class="c1"># Root span (no type required)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">answer_user_query</span><span class="p">(</span><span class="n">user_query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">context</span> <span class="o">=</span> <span class="n">retrieve_context</span><span class="p">(</span><span class="n">user_query</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">generate_response</span><span class="p">(</span><span class="n">user_query</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+</code></pre></div>
+<p><code>answer_user_query()</code>가 실행되면 <code>deepeval</code>이 루트 추적을 만듭니다. 그 추적 안에서 <code>retriever</code> 스팬이 먼저 실행되고 이어서 <code>llm</code> 스팬이 실행됩니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>항상 <code>type</code> 매개변수(<code>llm</code>, <code>retriever</code>, <code>tool</code> 또는 <code>agent</code>)를 명시적으로 정의하세요. 타입이 지정된 스팬은 구성 요소에 특화된 평가 지표(<code>llm</code> 스팬의 <code>FaithfulnessMetric</code>과 <code>AnswerRelevancyMetric</code>, <code>retriever</code> 스팬의 컨텍스트 지표)를 사용할 수 있게 하고, 추적을 내보낼 때 모델, 토큰 비용, 검색 설정 같은 타입별 필드를 담습니다.</p>
+</div>
+<h2 id="tracking-dynamic-context">동적 컨텍스트 추적하기<a class="anchor" href="#tracking-dynamic-context" aria-label="이 절의 링크">#</a></h2>
+<p><code>@observe</code>는 명시적인 함수 입력과 출력을 처리하지만, 복잡한 애플리케이션은 평가에 중요하면서도 함수가 정식으로 반환하지 않는 내부 변수를 생성하는 경우가 많습니다.</p>
+<p>예를 들어 검색기 함수가 문서를 가져오지만, 환각을 평가하려면 생성 함수에 바로 그 문서가 필요할 수 있습니다. 이런 동적 컨텍스트는 <code>update_current_span()</code>을 사용해 직접 추적해야 합니다.</p>
+<div class="language-python highlight"><span class="filename">rag_pipeline.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.tracing</span><span class="w"> </span><span class="kn">import</span> <span class="n">observe</span><span class="p">,</span> <span class="n">update_current_span</span>
+
+<span class="nd">@observe</span><span class="p">(</span><span class="nb">type</span><span class="o">=</span><span class="s2">"retriever"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">retrieve_context</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="n">vector_store</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+    <span class="n">documents</span> <span class="o">=</span> <span class="p">[</span><span class="n">res</span><span class="o">.</span><span class="n">text</span> <span class="k">for</span> <span class="n">res</span> <span class="ow">in</span> <span class="n">results</span><span class="p">]</span>
+
+    <span class="c1"># Attach the retrieved documents directly to the current span</span>
+    <span class="n">update_current_span</span><span class="p">(</span>
+        <span class="n">retrieval_context</span><span class="o">=</span><span class="n">documents</span><span class="p">,</span>
+        <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"chunk_size"</span><span class="p">:</span> <span class="mi">512</span><span class="p">,</span> <span class="s2">"embedder"</span><span class="p">:</span> <span class="s2">"text-embedding-3-small"</span><span class="p">}</span>
+    <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">documents</span>
+</code></pre></div>
+<p>데코레이터가 붙은 함수 <em>안에서</em> <code>update_current_span()</code>을 호출하면 활성 스팬에 데이터를 직접 주입합니다.</p>
+<h3 id="update_current_span-parameters"><code>update_current_span()</code> 매개변수<a class="anchor" href="#update_current_span-parameters" aria-label="이 절의 링크">#</a></h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>매개변수</th>
+<th>타입</th>
+<th>목적</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>input</code></td>
+<td><code>Any</code></td>
+<td>자동으로 기록된 함수 입력을 재정의</td>
+</tr>
+<tr>
+<td><code>output</code></td>
+<td><code>Any</code></td>
+<td>자동으로 기록된 함수 출력을 재정의</td>
+</tr>
+<tr>
+<td><code>retrieval_context</code></td>
+<td><code>List[str]</code></td>
+<td>벡터 저장소에서 검색된 청크. RAG 지표에 필수</td>
+</tr>
+<tr>
+<td><code>context</code></td>
+<td><code>List[str]</code></td>
+<td>스팬의 정답 컨텍스트</td>
+</tr>
+<tr>
+<td><code>expected_output</code></td>
+<td><code>str</code></td>
+<td>이상적인 출력. 정확성 지표의 정답으로 사용</td>
+</tr>
+<tr>
+<td><code>tools_called</code></td>
+<td><code>List[ToolCall]</code></td>
+<td>이 스팬 동안 LLM이 호출한 도구</td>
+</tr>
+<tr>
+<td><code>expected_tools</code></td>
+<td><code>List[ToolCall]</code></td>
+<td>LLM이 호출<em>했어야 하는</em> 도구. 도구 정확성 지표에 사용</td>
+</tr>
+<tr>
+<td><code>metadata</code></td>
+<td><code>Dict[str, Any]</code></td>
+<td>필터링과 디버깅을 위한 자유 형식 키-값 쌍</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td><code>str</code></td>
+<td>스팬 이름을 재정의(기본값은 함수 이름)</td>
+</tr>
+</tbody>
+</table></div>
+<p>이 매개변수를 사용하면 어떤 추적 안에서든 스팬에 어트리뷰트를 직접 설정할 수 있습니다. 애플리케이션의 특수한 함수 안에서 데이터를 기록하는 데 특히 유용합니다.</p>
+<h3 id="trace-level-metadata">추적 수준 메타데이터<a class="anchor" href="#trace-level-metadata" aria-label="이 절의 링크">#</a></h3>
+<p>활성 스팬만이 아니라 전체 실행 그래프에 메타데이터를 덧붙이려면 <code>update_current_trace()</code>를 사용할 수도 있습니다. 사용자 세션, 애플리케이션 버전, A/B 테스트 플래그를 추적하는 데 매우 유용합니다.</p>
+<div class="language-python highlight"><span class="filename">rag_pipeline.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.tracing</span><span class="w"> </span><span class="kn">import</span> <span class="n">observe</span><span class="p">,</span> <span class="n">update_current_trace</span>
+
+<span class="nd">@observe</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">answer_user_query</span><span class="p">(</span><span class="n">user_query</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">user_plan</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">update_current_trace</span><span class="p">(</span>
+        <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">"rag-v2"</span><span class="p">],</span>
+        <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"user_plan"</span><span class="p">:</span> <span class="n">user_plan</span><span class="p">}</span>
+    <span class="p">)</span>
+    <span class="n">context</span> <span class="o">=</span> <span class="n">retrieve_context</span><span class="p">(</span><span class="n">user_query</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">generate_response</span><span class="p">(</span><span class="n">user_query</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+</code></pre></div>
+<h3 id="update_current_trace-parameters"><code>update_current_trace()</code> 매개변수<a class="anchor" href="#update_current_trace-parameters" aria-label="이 절의 링크">#</a></h3>
+<p><code>update_current_trace()</code> 함수를 사용하면 애플리케이션의 최상위 실행에 적용되는 추적 수준에서 어트리뷰트를 설정할 수 있습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>매개변수</th>
+<th>타입</th>
+<th>목적</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td><code>Optional[str]</code></td>
+<td>추적 이름을 재정의</td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td><code>Optional[List[str]]</code></td>
+<td>추적을 분류하고 필터링하기 위한 태그</td>
+</tr>
+<tr>
+<td><code>metadata</code></td>
+<td><code>Optional[Dict[str, Any]]</code></td>
+<td>디버깅과 필터링을 위한 자유 형식 키-값 쌍</td>
+</tr>
+<tr>
+<td><code>thread_id</code></td>
+<td><code>Optional[str]</code></td>
+<td>관련된 추적(예: 대화 스레드)을 묶기 위한 식별자</td>
+</tr>
+<tr>
+<td><code>input</code></td>
+<td><code>Optional[Any]</code></td>
+<td>추적 입력을 재정의</td>
+</tr>
+<tr>
+<td><code>output</code></td>
+<td><code>Optional[Any]</code></td>
+<td>추적 출력을 재정의</td>
+</tr>
+<tr>
+<td><code>retrieval_context</code></td>
+<td><code>Optional[List[str]]</code></td>
+<td>검색된 청크(RAG 평가 지표에 사용)</td>
+</tr>
+<tr>
+<td><code>context</code></td>
+<td><code>Optional[List[str]]</code></td>
+<td>정답 참조 컨텍스트</td>
+</tr>
+<tr>
+<td><code>expected_output</code></td>
+<td><code>Optional[str]</code></td>
+<td>정확성 평가를 위한 이상적인 출력</td>
+</tr>
+<tr>
+<td><code>tools_called</code></td>
+<td><code>Optional[List[ToolCall]]</code></td>
+<td>실행 중에 실제로 호출된 도구</td>
+</tr>
+<tr>
+<td><code>expected_tools</code></td>
+<td><code>Optional[List[ToolCall]]</code></td>
+<td>호출될 것으로 기대하는 도구(도구 정확성 평가용)</td>
+</tr>
+<tr>
+<td><code>test_case</code></td>
+<td><code>Optional[LLMTestCase]</code></td>
+<td>테스트 케이스에서 여러 필드를 한꺼번에 할당</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="evaluating-your-pipeline-with-traces">추적으로 파이프라인 평가하기<a class="anchor" href="#evaluating-your-pipeline-with-traces" aria-label="이 절의 링크">#</a></h2>
+<p><code>deepeval</code>의 추적을 다른 추적 및 계측 프레임워크와 구분 짓는 것은 추적이 단순한 로그가 아니라는 점입니다. 추적은 연구로 뒷받침되는 실제 평가 지표를 파이프라인의 구성 요소에 직접 실행하기 위한 데이터 원천입니다. 대부분의 추적 도구는 가시성에서 멈춥니다. <code>deepeval</code>은 더 나아가, 실행 그래프가 기록되면 그것을 평가할 수 있습니다.</p>
+<h3 id="component-level-evaluation">구성 요소 수준 평가<a class="anchor" href="#component-level-evaluation" aria-label="이 절의 링크">#</a></h3>
+<p>파이프라인의 최종 출력만 평가하는 대신, <code>deepeval</code> 지표를 특정 스팬에 직접 연결해 구성 요소를 따로 평가할 수 있습니다. 로컬 개발 중에는 인스턴스로 만든 지표를 <code>@observe</code> 데코레이터의 <code>metrics</code> 매개변수에 전달합니다. 함수 실행이 끝나면 <code>deepeval</code>이 스팬 데이터를 가로채 지정한 지표를 로컬에서 즉시 실행하므로 별도의 평가 단계가 필요 없습니다.</p>
+<div class="language-python highlight"><span class="filename">rag_pipeline.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.tracing</span><span class="w"> </span><span class="kn">import</span> <span class="n">observe</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnswerRelevancyMetric</span><span class="p">,</span> <span class="n">FaithfulnessMetric</span>
+
+<span class="n">relevancy_metric</span> <span class="o">=</span> <span class="n">AnswerRelevancyMetric</span><span class="p">(</span><span class="n">threshold</span><span class="o">=</span><span class="mf">0.7</span><span class="p">)</span>
+<span class="n">faithfulness_metric</span> <span class="o">=</span> <span class="n">FaithfulnessMetric</span><span class="p">(</span><span class="n">threshold</span><span class="o">=</span><span class="mf">0.8</span><span class="p">)</span>
+
+<span class="nd">@observe</span><span class="p">(</span><span class="nb">type</span><span class="o">=</span><span class="s2">"llm"</span><span class="p">,</span> <span class="n">metrics</span><span class="o">=</span><span class="p">[</span><span class="n">relevancy_metric</span><span class="p">,</span> <span class="n">faithfulness_metric</span><span class="p">])</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">generate_response</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="nb">list</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+        <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-4o"</span><span class="p">,</span>
+        <span class="n">messages</span><span class="o">=</span><span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Context: </span><span class="si">{</span><span class="n">context</span><span class="si">}</span><span class="s2"> Query: </span><span class="si">{</span><span class="n">query</span><span class="si">}</span><span class="s2">"</span><span class="p">}]</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">choices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">content</span>
+</code></pre></div>
+<p>이제 <code>EvaluationDataset</code>의 <code>evals_iterator</code>를 사용해 함수를 호출하여, 미리 정의한 입력에 대해 구성 요소 평가를 실행하세요</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">EvaluationDataset</span><span class="p">,</span> <span class="n">Golden</span>
+
+<span class="n">dataset</span> <span class="o">=</span> <span class="n">EvaluationDataset</span><span class="p">(</span><span class="n">goldens</span><span class="o">=</span><span class="p">[</span>
+    <span class="n">Golden</span><span class="p">(</span><span class="nb">input</span><span class="o">=</span><span class="s2">"..."</span><span class="p">),</span>
+    <span class="o">...</span>
+<span class="p">])</span>
+
+<span class="k">for</span> <span class="n">golden</span> <span class="ow">in</span> <span class="n">dataset</span><span class="o">.</span><span class="n">evals_iterator</span><span class="p">():</span>
+    <span class="n">generate_response</span><span class="p">(</span><span class="n">golden</span><span class="o">.</span><span class="n">input</span><span class="p">)</span>
+</code></pre></div>
+<p><code>generate_response()</code>가 실행되면 <code>deepeval</code>이 함수의 <code>input</code>(쿼리), <code>output</code>(응답), 스팬에 연결된 <code>retrieval_context</code>를 자동으로 추출해 두 지표에 모두 넣어 줍니다. 지표가 임곗값에 미달하면 코드를 푸시하기도 전에 로컬 추적 출력에 즉시 강조 표시됩니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>metrics</code> 매개변수로 지표를 실행하는 것은 블로킹 작업입니다. 지표가 LLM 심사자를 사용해 로컬에서 스팬을 평가하므로 평가가 완료될 때까지 실행이 멈춥니다. 개발 및 테스트 환경에서만 사용하도록 만들어졌습니다.</p>
+</div>
+<h3 id="end-to-end-evaluation">종단 간 평가<a class="anchor" href="#end-to-end-evaluation" aria-label="이 절의 링크">#</a></h3>
+<p>구성 요소 수준 지표는 개별 스팬을 따로 평가하지만, 사용자의 원래 질문을 고려했을 때 최종 답변이 정확했는지처럼 전체 요청을 처음부터 끝까지 평가해야 할 때도 있습니다. 대신 루트 스팬에 지표를 연결하면 됩니다.</p>
+<div class="language-python highlight"><span class="filename">rag_pipeline.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.tracing</span><span class="w"> </span><span class="kn">import</span> <span class="n">observe</span>
+
+<span class="nd">@observe</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">answer_user_query</span><span class="p">(</span><span class="n">user_query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">context</span> <span class="o">=</span> <span class="n">retrieve_context</span><span class="p">(</span><span class="n">user_query</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">generate_response</span><span class="p">(</span><span class="n">user_query</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+</code></pre></div>
+<p>이제 <code>EvaluationDataset</code>의 <code>evals_iterator</code>를 지표와 함께 사용해 함수를 호출하여 종단 간 평가를 실행하세요</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">EvaluationDataset</span><span class="p">,</span> <span class="n">Golden</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">GEval</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.test_case</span><span class="w"> </span><span class="kn">import</span> <span class="n">SingleTurnParams</span>
+
+<span class="n">correctness_metric</span> <span class="o">=</span> <span class="n">GEval</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"Correctness"</span><span class="p">,</span>
+    <span class="n">criteria</span><span class="o">=</span><span class="s2">"Determine whether the actual output is factually correct based on the expected output."</span><span class="p">,</span>
+    <span class="n">evaluation_params</span><span class="o">=</span><span class="p">[</span><span class="n">SingleTurnParams</span><span class="o">.</span><span class="n">ACTUAL_OUTPUT</span><span class="p">,</span> <span class="n">SingleTurnParams</span><span class="o">.</span><span class="n">EXPECTED_OUTPUT</span><span class="p">],</span>
+    <span class="n">threshold</span><span class="o">=</span><span class="mf">0.7</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">dataset</span> <span class="o">=</span> <span class="n">EvaluationDataset</span><span class="p">(</span><span class="n">goldens</span><span class="o">=</span><span class="p">[</span>
+    <span class="n">Golden</span><span class="p">(</span><span class="nb">input</span><span class="o">=</span><span class="s2">"..."</span><span class="p">),</span>
+    <span class="o">...</span>
+<span class="p">])</span>
+
+<span class="k">for</span> <span class="n">golden</span> <span class="ow">in</span> <span class="n">dataset</span><span class="o">.</span><span class="n">evals_iterator</span><span class="p">(</span><span class="n">metrics</span><span class="o">=</span><span class="p">[</span><span class="n">correctness_metric</span><span class="p">]):</span>
+    <span class="n">generate_response</span><span class="p">(</span><span class="n">golden</span><span class="o">.</span><span class="n">input</span><span class="p">)</span>
+</code></pre></div>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>파이프라인이 <em>어디에서</em> 실패하는지 진단하려면 (<code>retriever</code>와 <code>llm</code> 스팬에) 구성 요소 수준 지표를 사용하세요. 파이프라인이 사용자에게 성공적인지 측정하려면 종단 간 지표를 사용하세요. 둘은 함께 사용할 때 가장 유용합니다.</p>
+</div>
+<h2 id="accessing-raw-traces-locally">로컬에서 원시 추적에 접근하기<a class="anchor" href="#accessing-raw-traces-locally" aria-label="이 절의 링크">#</a></h2>
+<p>Confident AI 없이 <code>deepeval</code>을 사용하더라도 추적은 메모리에 수집되며 일반 Python 딕셔너리로 사용할 수 있습니다. 이를 통해 외부 의존성 없이 추적을 자체 저장소에 기록하거나, 자체 분석 시스템으로 보내거나, 프로그래밍 방식으로 살펴볼 수 있습니다.</p>
+<p>데코레이터가 붙은 함수를 호출한 뒤 <code>trace_manager</code>를 사용해 기록된 모든 추적을 가져오세요.</p>
+<div class="language-python highlight"><span class="filename">rag_pipeline.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.tracing</span><span class="w"> </span><span class="kn">import</span> <span class="n">trace_manager</span>
+
+<span class="c1"># Run your pipeline as normal</span>
+<span class="n">answer_user_query</span><span class="p">(</span><span class="s2">"What are the visa requirements for Japan?"</span><span class="p">)</span>
+
+<span class="c1"># Retrieve all traces captured in this process as dictionaries</span>
+<span class="n">traces</span> <span class="o">=</span> <span class="n">trace_manager</span><span class="o">.</span><span class="n">get_all_traces_dict</span><span class="p">()</span>
+
+<span class="k">for</span> <span class="n">trace</span> <span class="ow">in</span> <span class="n">traces</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">trace</span><span class="p">)</span>
+</code></pre></div>
+<p>반환된 리스트의 각 딕셔너리는 완전한 추적 하나를 나타내며, 중첩된 모든 스팬과 그 입력, 출력, 지연 시간 값, 타입, 그리고 <code>update_current_span()</code>이나 <code>update_current_trace()</code>로 연결한 메타데이터를 포함합니다. 구조는 Confident AI로 보내는 것을 정확히 반영하므로, 자체 데이터 저장소에 인덱싱하거나, 로깅 파이프라인으로 전달하거나, 사용자 지정 대시보드를 만드는 데 사용할 수 있습니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p><code>trace_manager.get_all_traces_dict()</code>는 프로세스가 시작된 뒤 수집된 모든 추적을 반환합니다. 추적을 Confident AI로 보내지 않는 오래 실행되는 서버에서는 메모리를 비우기 위해 주기적으로 <code>trace_manager.clear_traces()</code>를 호출하세요.</p>
+</div>
+<h2 id="framework-integrations">프레임워크 통합<a class="anchor" href="#framework-integrations" aria-label="이 절의 링크">#</a></h2>
+<p>이미 <strong>LlamaIndex</strong> 나 <strong>LangChain</strong> 으로 RAG 파이프라인을 만들고 있다면, deepeval은 설정 코드 몇 줄만으로 검색기 스팬, LLM 스팬, 검색 컨텍스트를 기록하며 애플리케이션을 자동으로 계측하는 네이티브 통합을 제공합니다. <code>@observe</code> 데코레이터를 직접 붙일 필요가 없습니다.</p>
+<!-- -->
+
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">LlamaIndex</label><label for="__tabbed_1_2">LangChain</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>인덱스를 만들기 전에 <code>instrument_llama_index</code>를 한 번 호출하세요. 그러면 deepeval이 LlamaIndex의 내부 이벤트 시스템에 연결되어 모든 LLM 호출과 함께 모든 검색 작업을 자동으로 기록합니다(검색된 노드는 검색기 스팬에 <code>retrieval_context</code>로 저장됩니다).</p>
+<div class="language-python highlight"><span class="filename">main.py</span><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">llama_index.core.instrumentation</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">instrument</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">llama_index.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">VectorStoreIndex</span><span class="p">,</span> <span class="n">SimpleDirectoryReader</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.integrations.llama_index</span><span class="w"> </span><span class="kn">import</span> <span class="n">instrument_llama_index</span>
+
+<span class="c1"># One-line setup: auto-instruments all retrieval and LLM spans</span>
+<span class="n">instrument_llama_index</span><span class="p">(</span><span class="n">instrument</span><span class="o">.</span><span class="n">get_dispatcher</span><span class="p">())</span>
+
+<span class="n">documents</span> <span class="o">=</span> <span class="n">SimpleDirectoryReader</span><span class="p">(</span><span class="s2">"data/"</span><span class="p">)</span><span class="o">.</span><span class="n">load_data</span><span class="p">()</span>
+<span class="n">index</span> <span class="o">=</span> <span class="n">VectorStoreIndex</span><span class="o">.</span><span class="n">from_documents</span><span class="p">(</span><span class="n">documents</span><span class="p">)</span>
+<span class="n">query_engine</span> <span class="o">=</span> <span class="n">index</span><span class="o">.</span><span class="n">as_query_engine</span><span class="p">()</span>
+
+<span class="c1"># Retrieval context is automatically captured in the retriever span</span>
+<span class="n">response</span> <span class="o">=</span> <span class="n">query_engine</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"What are the visa requirements for Japan?"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">response</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p>체인을 호출할 때 <code>config</code>에 <code>CallbackHandler</code> 인스턴스를 전달하세요. deepeval이 검색기의 시작 및 종료 이벤트를 가로채, 쿼리와 검색된 문서가 담긴 <code>RetrieverSpan</code>을 자동으로 만듭니다.</p>
+<div class="language-python highlight"><span class="filename">main.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAIEmbeddings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_community.vectorstores</span><span class="w"> </span><span class="kn">import</span> <span class="n">Chroma</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_core.prompts</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatPromptTemplate</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_core.output_parsers</span><span class="w"> </span><span class="kn">import</span> <span class="n">StrOutputParser</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_core.runnables</span><span class="w"> </span><span class="kn">import</span> <span class="n">RunnablePassthrough</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.integrations.langchain</span><span class="w"> </span><span class="kn">import</span> <span class="n">CallbackHandler</span>
+
+<span class="n">vectorstore</span> <span class="o">=</span> <span class="n">Chroma</span><span class="o">.</span><span class="n">from_texts</span><span class="p">(</span>
+    <span class="p">[</span><span class="s2">"Japan requires a valid passport and tourist visa for many nationalities."</span><span class="p">],</span>
+    <span class="n">OpenAIEmbeddings</span><span class="p">(),</span>
+<span class="p">)</span>
+<span class="n">retriever</span> <span class="o">=</span> <span class="n">vectorstore</span><span class="o">.</span><span class="n">as_retriever</span><span class="p">()</span>
+
+<span class="n">prompt</span> <span class="o">=</span> <span class="n">ChatPromptTemplate</span><span class="o">.</span><span class="n">from_template</span><span class="p">(</span>
+    <span class="s2">"Answer the question based on the following context:</span><span class="se">\n</span><span class="si">{context}</span><span class="se">\n\n</span><span class="s2">Question: </span><span class="si">{question}</span><span class="s2">"</span>
+<span class="p">)</span>
+
+<span class="n">chain</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="p">{</span><span class="s2">"context"</span><span class="p">:</span> <span class="n">retriever</span><span class="p">,</span> <span class="s2">"question"</span><span class="p">:</span> <span class="n">RunnablePassthrough</span><span class="p">()}</span>
+    <span class="o">|</span> <span class="n">prompt</span>
+    <span class="o">|</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"openai:gpt-4o-mini"</span><span class="p">)</span>
+    <span class="o">|</span> <span class="n">StrOutputParser</span><span class="p">()</span>
+<span class="p">)</span>
+
+<span class="c1"># Pass CallbackHandler as config — retriever spans are captured automatically</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">chain</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="s2">"What are the visa requirements for Japan?"</span><span class="p">,</span>
+    <span class="n">config</span><span class="o">=</span><span class="p">{</span><span class="s2">"callbacks"</span><span class="p">:</span> <span class="p">[</span><span class="n">CallbackHandler</span><span class="p">()]},</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<!-- -->
+
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>여기에 나온 통합은 최소한의 추적 예제입니다. 특정 스팬에 평가 지표를 연결하고 구성 요소 수준 평가를 실행하는 것을 포함한 전체 옵션은 <a href="https://deepeval.com/integrations/llamaindex">LlamaIndex 통합 문서</a>와 <a href="https://deepeval.com/integrations/langchain">LangChain 통합 문서</a>를 참고하세요.</p>
+</div>
+<h2 id="catching-failing-traces-in-production">운영 환경에서 실패하는 추적 잡아내기<a class="anchor" href="#catching-failing-traces-in-production" aria-label="이 절의 링크">#</a></h2>
+<p>운영 환경에서는 목표가 로컬 디버깅에서 <strong>실패하는 추적을 잡아내는 것</strong> 으로 바뀝니다. 애플리케이션 실행을 멈추고 최종 사용자에게 지연 시간을 더하는 로컬 LLM 심사자(지표)를 실행할 여유가 없으며, 데이터셋은 실제 사용자가 보내는 모든 쿼리를 다루지 못합니다.</p>
+<p><a href="https://www.confident-ai.com/products/llm-observability">Confident AI</a>는 누군가 평가를 작성하기도 전에 실패하는 운영 추적을 드러내고, 실패 유형별로 묶고, 다음 평가를 위한 골든으로 바꿔 줍니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>추적은 백그라운드 스레드에서 배치로 내보내며, 대기 중인 것은 프로세스가 종료될 때 전송됩니다. 그 시점을 제어하거나 성공했는지 알아야 한다면 종료 지점에서 <code>deepeval.flush_traces()</code>(또는 <code>await deepeval.a_flush_traces()</code>)를 호출하세요. 오래 실행되는 서버(FastAPI, Django)에서는 필요하지 않습니다.</p>
+</div>
+<h3 id="turn-failing-traces-into-goldens">실패하는 추적을 골든으로 바꾸기<a class="anchor" href="#turn-failing-traces-into-goldens" aria-label="이 절의 링크">#</a></h3>
+<p>실패하는 추적을 열어 관련 없는 청크를 반환한 검색기이든, 연결된 <code>retrieval_context</code>를 무시한 생성기이든 어떤 스팬이 고장 났는지 확인하세요. 추적의 입력과 컨텍스트는 이를 골든으로 바꾸는 데 필요한 것이며, 그러면 다음 개발 실행이 운영 환경에서 실패한 쿼리를 테스트합니다.</p>
+<p><a href="https://www.confident-ai.com/docs/llm-tracing/evaluations">Confident AI의 실패하는 RAG 추적</a>: 실패하는 운영 추적의 검색기 스팬과 생성기 스팬을 살펴보세요.</p>
+<h2 id="conclusion">맺음말<a class="anchor" href="#conclusion" aria-label="이 절의 링크">#</a></h2>
+<p>이 안내서에서는 단일 턴 및 RAG 애플리케이션을 계측해 실행 그래프에 대한 완전한 가시성을 얻는 방법을 배웠습니다.</p>
+<ul>
+<li><strong><code>trace_manager.configure()</code></strong> 는 전역 추적 설정, LLM 클라이언트 자동 패치, 환경 샘플링을 처리합니다.</li>
+<li><strong><code>@observe</code></strong> 는 입력, 출력, 지연 시간을 추적하면서 부모-자식 스팬 트리를 자동으로 구성합니다.</li>
+<li><strong><code>update_current_span()</code></strong> 을 사용하면 <code>retrieval_context</code> 같은 동적 변수를 활성 스팬에 직접 주입할 수 있습니다.</li>
+<li><strong><code>metrics=[...]</code></strong> 를 <code>@observe</code>에 사용하면 개발 중에 연구로 뒷받침되는 평가 지표를 개별 스팬에 실행하며, 별도의 평가 파이프라인이 필요 없습니다.</li>
+<li><strong><code>trace_manager.get_all_traces_dict()</code></strong> 는 Confident AI 없이도 기록된 모든 추적에 대한 원시 접근을 Python 딕셔너리로 제공합니다.</li>
+</ul>
+<div class="admonition info">
+<p class="admonition-title">개발과 운영 비교</p>
+<ul>
+<li><strong>개발</strong>: <code>sampling_rate=1.0</code>을 유지하고, 구성 요소를 로컬에서 평가하도록 <code>metrics</code>를 <code>@observe</code>에 직접 연결하고, 외부 의존성 없이 원시 추적을 살펴보거나 로깅하려면 <code>get_all_traces_dict()</code>를 사용하세요.</li>
+<li><strong>운영</strong>: <code>sampling_rate</code>를 조정하고, Confident AI가 잡아낸 실패하는 추적을 다음 평가를 위한 골든으로 바꾸세요.</li>
+</ul>
+</div>
+<h2 id="faqs">자주 묻는 질문<a class="anchor" href="#faqs" aria-label="이 절의 링크">#</a></h2>
+<details class="question">
+<summary>LLM 추적이란 무엇인가요?</summary>
+<p>LLM 추적은 모든 검색기 호출, LLM 호출, 도구 호출 등 애플리케이션의 전체 실행 그래프를 그려 모든 단계의 입력, 출력, 지연 시간, 토큰 사용량을 모니터링하는 일입니다. DeepEval에서는 함수에 <code>@observe</code> 데코레이터를 붙여 추적합니다.</p>
+</details>
+<details class="question">
+<summary>추적과 스팬의 차이는 무엇인가요?</summary>
+<p>추적은 사용자 입력에서 최종 출력까지 단일 요청의 전체 수명 주기입니다. 스팬은 검색 단계나 LLM 생성처럼 그 추적 안의 함수 호출 하나입니다. 추적은 부모-자식 계층으로 배열된 여러 스팬으로 구성됩니다.</p>
+</details>
+<details class="question">
+<summary>RAG에는 어떤 스팬 타입을 사용해야 하나요?</summary>
+<p>벡터 검색과 컨텍스트 가져오기에는 <code>type="retriever"</code>, 생성기에는 <code>type="llm"</code>, 최상위 오케스트레이션 함수에는 <code>type="agent"</code>를 사용하세요. DeepEval이 호출 스택에서 부모-자식 관계를 추론합니다.</p>
+</details>
+<details class="question">
+<summary>스팬에 <code>retrieval_context</code>를 어떻게 연결하나요?</summary>
+<p>검색기 함수 안에서 <code>update_current_span(retrieval_context=...)</code>를 호출하세요. 이렇게 하면 동적 컨텍스트가 활성 스팬에 주입되어 <code>FaithfulnessMetric</code>과 <code>ContextualRelevancyMetric</code> 같은 RAG 지표가 점수를 매길 수 있습니다.</p>
+</details>
+<details class="question">
+<summary>개발 중에 개별 스팬에 지표를 실행할 수 있나요?</summary>
+<p>네. <code>@observe</code>에 <code>metrics=[...]</code>를 직접 전달하세요. 예를 들어 생성기 스팬에 <code>FaithfulnessMetric</code>을 연결하면, DeepEval이 별도의 평가 파이프라인 없이 그 스팬을 로컬에서 평가합니다.</p>
+</details>
+<details class="question">
+<summary>추적을 사용하려면 Confident AI가 필요한가요?</summary>
+<p>아니요. 추적은 완전히 오프라인으로 동작합니다. <code>trace_manager.get_all_traces_dict()</code>를 통해 기록된 추적을 로컬에서 살펴볼 수 있습니다. <a href="https://www.confident-ai.com/products/llm-observability">Confident AI</a>는 실패하는 운영 추적을 잡아내 골든으로 바꾸는 데만 필요하며, 추적 기본 요소에는 필요하지 않습니다.</p>
+</details>
+<details class="question">
+<summary><code>sampling_rate</code>는 운영 환경 추적에 어떤 영향을 주나요?</summary>
+<p><code>trace_manager.configure()</code>의 <code>sampling_rate</code>는 추적의 몇 퍼센트를 내보낼지 제어합니다. 개발에서는 모든 추적을 기록하도록 <code>1.0</code>을 사용하고, 운영 환경에서는 관측 비용과 커버리지의 균형을 맞추기 위해 낮추세요(예: <code>0.1</code>).</p>
+</details>
+<h2 id="next-steps-and-additional-resources">다음 단계와 추가 자료<a class="anchor" href="#next-steps-and-additional-resources" aria-label="이 절의 링크">#</a></h2>
+<p>이미 운영 중이라면, <a href="https://www.confident-ai.com/products/llm-observability">Confident AI</a>는 누군가 평가를 작성하기도 전에 실패하는 운영 추적을 드러내고, 알맞은 주석 작성자에게 전달하고, 개발 데이터셋을 위한 골든으로 바꿔 줍니다. 다음으로 할 일은 다음과 같습니다.</p>
+<ol>
+<li><strong>운영 추적 연결하기</strong>: 터미널에서 <code>deepeval login</code>을 실행해 추적을 Confident AI로 보내기 시작하세요</li>
+<li><strong>멀티턴 추적 살펴보기</strong>: <a href="guides-tracing-multi-turn.html">멀티턴 추적 안내서</a>에서 추적을 이어 붙이는 방법을 알아보세요</li>
+<li><strong>에이전트 추적 살펴보기</strong>: <a href="guides-tracing-ai-agents.html">AI 에이전트 추적 안내서</a>에서 복잡한 도구 실행을 추적하는 방법을 알아보세요</li>
+<li><strong>커뮤니티 참여하기</strong>: 질문이 있으신가요? <a href="https://discord.com/invite/a3K9c8GRGt">DeepEval Discord</a>에 참여하세요. 기꺼이 도와드리겠습니다!</li>
+</ol>
+<p><strong>축하합니다 🎉!</strong> 이제 어떤 표준 LLM 애플리케이션이든 운영 수준의 추적으로 계측하는 데 필요한 지식을 갖추었습니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://deepeval.com/guides/guides-tracing-rag" rel="noopener">https://deepeval.com/guides/guides-tracing-rag</a><br>라이선스: Apache-2.0 (<a href="../../deepeval/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#common-pitfalls-in-llm-pipelines">LLM 파이프라인의 흔한 함정</a><a class="h3" href="#monolithic-functions">모놀리식 함수</a><a class="h3" href="#silent-failures">조용한 실패</a><a class="h2" href="#setting-up-tracing">추적 설정하기</a><a class="h3" href="#auto-patching-llm-clients">LLM 클라이언트 자동 패치하기</a><a class="h3" href="#connecting-to-confident-ai-optional">Confident AI에 연결하기(선택 사항)</a><a class="h3" href="#configuring-environments-and-sampling">환경과 샘플링 구성하기</a><a class="h3" href="#masking-sensitive-data">민감한 데이터 마스킹하기</a><a class="h2" href="#instrumenting-your-llm-pipeline">LLM 파이프라인 계측하기</a><a class="h2" href="#tracking-dynamic-context">동적 컨텍스트 추적하기</a><a class="h3" href="#update_current_span-parameters">update_current_span() 매개변수</a><a class="h3" href="#trace-level-metadata">추적 수준 메타데이터</a><a class="h3" href="#update_current_trace-parameters">update_current_trace() 매개변수</a><a class="h2" href="#evaluating-your-pipeline-with-traces">추적으로 파이프라인 평가하기</a><a class="h3" href="#component-level-evaluation">구성 요소 수준 평가</a><a class="h3" href="#end-to-end-evaluation">종단 간 평가</a><a class="h2" href="#accessing-raw-traces-locally">로컬에서 원시 추적에 접근하기</a><a class="h2" href="#framework-integrations">프레임워크 통합</a><a class="h2" href="#catching-failing-traces-in-production">운영 환경에서 실패하는 추적 잡아내기</a><a class="h3" href="#turn-failing-traces-into-goldens">실패하는 추적을 골든으로 바꾸기</a><a class="h2" href="#conclusion">맺음말</a><a class="h2" href="#faqs">자주 묻는 질문</a><a class="h2" href="#next-steps-and-additional-resources">다음 단계와 추가 자료</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

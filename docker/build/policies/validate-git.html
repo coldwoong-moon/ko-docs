@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Git 검증 | Docker, Docker Compose Engine 29.10.2, Compose 5.6.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="docker/build/policies/validate-git.html" data-col="docker">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Docker, Docker Compose Engine 29.10.2, Compose 5.6.0</span><span class="st ok">완료</span><a href="https://docs.docker.com/build/policies/validate-git/" rel="noopener">영어 원문</a><a href="../../../markdown/docker/build/policies/validate-git.md">Markdown</a></div>
+<article><div><h1 id="validating-git-repositories">Git 저장소 검증하기</h1>
+<p>Git 저장소는 Docker 빌드에서 소스 코드 입력으로 자주 등장합니다. <code>ADD</code> 명령어로 저장소를 복제할 수 있고, 빌드 컨텍스트가 Git URL을 참조할 수 있습니다. 이 입력을 검증하면 신뢰할 수 있는 소스의 검증된 버전으로 빌드하고 있음을 보장할 수 있습니다.</p>
+<p>이 가이드에서는 기본적인 버전 고정부터 서명된 커밋과 태그 검증까지, Git 입력을 검증하는 정책을 작성하는 방법을 알려 줍니다.</p>
+<h2 id="prerequisites">사전 요구 사항<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<p><a href="intro.html">소개</a>에서 다룬 정책의 기초, 즉 정책 파일 만들기, 기본 Rego 구문, 빌드 중에 정책이 평가되는 방식을 이해하고 있어야 합니다.</p>
+<h2 id="what-are-git-inputs">Git 입력이란?<a class="anchor" href="#what-are-git-inputs" aria-label="이 절의 링크">#</a></h2>
+<p>Git 입력은 Git 저장소를 참조하는 <code>ADD</code> 명령어에서 옵니다.</p>
+<div class="language-dockerfile highlight"><pre><span></span><code><span class="c"># Clone a specific tag</span>
+<span class="k">ADD</span><span class="w"> </span>https://github.com/moby/buildkit.git#v0.26.1<span class="w"> </span>/buildkit
+
+<span class="c"># Clone a branch</span>
+<span class="k">ADD</span><span class="w"> </span>https://github.com/user/repo.git#main<span class="w"> </span>/src
+
+<span class="c"># Clone a commit</span>
+<span class="k">ADD</span><span class="w"> </span>https://github.com/user/repo.git#abcde123<span class="w"> </span>/src
+</code></pre></div>
+<p>다음과 같이 빌드하면 빌드 컨텍스트도 Git 저장소가 될 수 있습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>build<span class="w"> </span>https://github.com/user/repo.git#main
+</code></pre></div>
+<p>각 Git 참조는 정책 평가를 트리거합니다. 정책은 저장소 URL을 검사하고, 버전을 검증하고, 커밋 메타데이터를 확인하고, 서명을 검증할 수 있습니다.</p>
+<h2 id="match-specific-repositories">특정 저장소 매칭하기<a class="anchor" href="#match-specific-repositories" aria-label="이 절의 링크">#</a></h2>
+<p>가장 간단한 Git 정책은 사용할 수 있는 저장소를 제한합니다.</p>
+<div class="language-rego highlight"><span class="filename">Dockerfile.rego</span><pre><span></span><code><span class="k">package</span><span class="w"> </span><span class="n">docker</span>
+
+<span class="k">default</span><span class="w"> </span><span class="n">allow</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">false</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">local</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">host</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"github.com"</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">remote</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"https://github.com/moby/buildkit.git"</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+<p>이 정책은 다음과 같이 동작합니다.</p>
+<ul>
+<li>기본적으로 모든 입력을 거부합니다</li>
+<li>로컬 빌드 컨텍스트를 허용합니다</li>
+<li>GitHub의 BuildKit 저장소만 허용합니다</li>
+</ul>
+<p><code>host</code> 필드에는 Git 서버의 호스트 이름이, <code>remote</code>에는 전체 저장소 URL이 들어 있습니다. 다음과 같이 테스트합니다.</p>
+<div class="language-dockerfile highlight"><span class="filename">Dockerfile</span><pre><span></span><code><span class="k">FROM</span><span class="w"> </span><span class="s">scratch</span>
+<span class="k">ADD</span><span class="w"> </span>https://github.com/moby/buildkit.git#v0.26.1<span class="w"> </span>/
+</code></pre></div>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>build<span class="w"> </span>.
+</code></pre></div>
+<p>빌드가 성공합니다. 다른 저장소를 사용하면 실패합니다.</p>
+<p>규칙을 추가해 여러 저장소를 매칭할 수 있습니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">host</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"github.com"</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">remote</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"https://github.com/moby/buildkit.git"</span>
+<span class="p">}</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">host</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"github.com"</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">remote</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"https://github.com/docker/cli.git"</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+<h2 id="pin-to-specific-versions">특정 버전으로 고정하기<a class="anchor" href="#pin-to-specific-versions" aria-label="이 절의 링크">#</a></h2>
+<p>태그와 브랜치는 시간이 지나면서 바뀔 수 있습니다. 재현 가능한 빌드를 보장하려면 특정 버전으로 고정하세요.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="k">package</span><span class="w"> </span><span class="n">docker</span>
+
+<span class="k">default</span><span class="w"> </span><span class="n">allow</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">false</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">local</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">remote</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"https://github.com/moby/buildkit.git"</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">tagName</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"v0.26.1"</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+<p><code>tagName</code> 필드에는 Git 참조가 태그를 가리킬 때 태그 이름이 들어 있습니다. 브랜치에는 <code>branch</code>를 사용합니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">remote</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"https://github.com/user/repo.git"</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">branch</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"main"</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>또는 모든 유형의 참조(브랜치, 태그, 커밋 SHA)에 <code>ref</code>를 사용합니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">ref</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"v0.26.1"</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="use-version-allowlists">버전 허용 목록 사용하기<a class="anchor" href="#use-version-allowlists" aria-label="이 절의 링크">#</a></h2>
+<p>신뢰하지만 버전을 제어하고 싶은 저장소에는 허용 목록을 유지 관리합니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="k">package</span><span class="w"> </span><span class="n">docker</span>
+
+<span class="k">default</span><span class="w"> </span><span class="n">allow</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">false</span>
+
+<span class="n">allowed_versions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="s2">"tag"</span><span class="p">:</span><span class="w"> </span><span class="s2">"v0.26.1"</span><span class="p">,</span><span class="w"> </span><span class="s2">"annotated"</span><span class="p">:</span><span class="w"> </span><span class="k">true</span><span class="p">,</span><span class="w"> </span><span class="s2">"sha"</span><span class="p">:</span><span class="w"> </span><span class="s2">"abc123"</span><span class="p">},</span>
+<span class="p">]</span>
+
+<span class="n">is_buildkit</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">remote</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"https://github.com/moby/buildkit.git"</span>
+<span class="p">}</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">not</span><span class="w"> </span><span class="n">is_buildkit</span>
+<span class="p">}</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">is_buildkit</span>
+<span class="w">    </span><span class="k">some</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">allowed_versions</span>
+<span class="w">    </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">tagName</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">version</span><span class="p">.</span><span class="n">tag</span>
+<span class="w">    </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">isAnnotatedTag</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">version</span><span class="p">.</span><span class="n">annotated</span>
+<span class="w">    </span><span class="n">startswith</span><span class="p">(</span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">commitChecksum</span><span class="p">,</span><span class="w"> </span><span class="n">version</span><span class="p">.</span><span class="n">sha</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+<p>이 정책은 다음과 같이 동작합니다.</p>
+<ul>
+<li>메타데이터와 함께 승인된 버전의 허용 목록을 정의합니다</li>
+<li>가독성을 위해 도우미 규칙(<code>is_buildkit</code>)을 사용합니다</li>
+<li>BuildKit이 아닌 모든 입력을 허용합니다</li>
+<li>BuildKit의 경우 태그 이름, 주석이 달린 태그인지 여부, 커밋 SHA를 허용 목록과 대조합니다</li>
+</ul>
+<p>도우미 규칙을 사용하면 복잡한 정책을 유지 관리하기가 더 쉬워집니다. 새 버전이 승인되면 허용 목록을 확장할 수 있습니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="n">allowed_versions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="s2">"tag"</span><span class="p">:</span><span class="w"> </span><span class="s2">"v0.26.1"</span><span class="p">,</span><span class="w"> </span><span class="s2">"annotated"</span><span class="p">:</span><span class="w"> </span><span class="k">true</span><span class="p">,</span><span class="w"> </span><span class="s2">"sha"</span><span class="p">:</span><span class="w"> </span><span class="s2">"abc123"</span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="s2">"tag"</span><span class="p">:</span><span class="w"> </span><span class="s2">"v0.27.0"</span><span class="p">,</span><span class="w"> </span><span class="s2">"annotated"</span><span class="p">:</span><span class="w"> </span><span class="k">true</span><span class="p">,</span><span class="w"> </span><span class="s2">"sha"</span><span class="p">:</span><span class="w"> </span><span class="s2">"def456"</span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="s2">"tag"</span><span class="p">:</span><span class="w"> </span><span class="s2">"v0.27.1"</span><span class="p">,</span><span class="w"> </span><span class="s2">"annotated"</span><span class="p">:</span><span class="w"> </span><span class="k">true</span><span class="p">,</span><span class="w"> </span><span class="s2">"sha"</span><span class="p">:</span><span class="w"> </span><span class="s2">"789abc"</span><span class="p">},</span>
+<span class="p">]</span>
+</code></pre></div>
+<h2 id="validate-with-regex-patterns">정규식 패턴으로 검증하기<a class="anchor" href="#validate-with-regex-patterns" aria-label="이 절의 링크">#</a></h2>
+<p>시맨틱 버전 관리에는 패턴 매칭을 사용합니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="k">package</span><span class="w"> </span><span class="n">docker</span>
+
+<span class="k">default</span><span class="w"> </span><span class="n">allow</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">false</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">local</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">remote</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"https://github.com/moby/buildkit.git"</span>
+<span class="w">  </span><span class="n">regex</span><span class="p">.</span><span class="n">match</span><span class="p">(</span><span class="sb">`^v[0-9]+\.[0-9]+\.[0-9]+$`</span><span class="p">,</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">tagName</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+<p>이렇게 하면 X, Y, Z가 숫자인 <code>vX.Y.Z</code> 패턴과 일치하는 모든 BuildKit 태그가 허용됩니다. 이 정규식은 <code>v0.26.0-rc1</code> 같은 시험판 태그가 아니라 릴리스 버전을 사용하도록 보장합니다.</p>
+<p>메이저 버전을 매칭합니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="c1"># Only allow v0.x releases</span>
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">remote</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"https://github.com/moby/buildkit.git"</span>
+<span class="w">  </span><span class="n">regex</span><span class="p">.</span><span class="n">match</span><span class="p">(</span><span class="sb">`^v0\.[0-9]+\.[0-9]+$`</span><span class="p">,</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">tagName</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="inspect-commit-metadata">커밋 메타데이터 검사하기<a class="anchor" href="#inspect-commit-metadata" aria-label="이 절의 링크">#</a></h2>
+<p><code>commit</code> 객체는 커밋에 대한 자세한 정보를 제공합니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="k">package</span><span class="w"> </span><span class="n">docker</span>
+
+<span class="k">default</span><span class="w"> </span><span class="n">allow</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">false</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">local</span>
+
+<span class="c1"># Check commit author</span>
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">remote</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"https://github.com/user/repo.git"</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">commit</span><span class="p">.</span><span class="n">author</span><span class="p">.</span><span class="n">email</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"trusted@example.com"</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+<p><code>commit</code> 객체에는 다음이 포함됩니다.</p>
+<ul>
+<li><code>author.name</code>: 작성자의 이름</li>
+<li><code>author.email</code>: 작성자의 이메일</li>
+<li><code>author.when</code>: 커밋이 작성된 시점</li>
+<li><code>committer.name</code>: 커미터의 이름</li>
+<li><code>committer.email</code>: 커미터의 이메일</li>
+<li><code>committer.when</code>: 커밋이 커밋된 시점</li>
+<li><code>message</code>: 커밋 메시지</li>
+</ul>
+<p>커밋 메시지를 검증합니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">commit</span>
+<span class="w">  </span><span class="k">contains</span><span class="p">(</span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">commit</span><span class="p">.</span><span class="n">message</span><span class="p">,</span><span class="w"> </span><span class="s2">"Signed-off-by:"</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>특정 커밋 SHA로 고정합니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">commitChecksum</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"abc123def456..."</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="require-signed-commits">서명된 커밋 요구하기<a class="anchor" href="#require-signed-commits" aria-label="이 절의 링크">#</a></h2>
+<p>GPG로 서명된 커밋은 진본임을 증명합니다. 커밋 서명을 확인합니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="k">package</span><span class="w"> </span><span class="n">docker</span>
+
+<span class="k">default</span><span class="w"> </span><span class="n">allow</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">false</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">local</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">remote</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"https://github.com/moby/buildkit.git"</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">commit</span><span class="p">.</span><span class="n">pgpSignature</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="k">null</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+<p>서명되지 않은 커밋에서 <code>pgpSignature</code> 필드는 <code>null</code>입니다. 서명된 커밋에서는 서명 세부 정보가 들어 있습니다.</p>
+<p>SSH 서명도 비슷하게 동작합니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">commit</span><span class="p">.</span><span class="n">sshSignature</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="k">null</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="require-signed-tags">서명된 태그 요구하기<a class="anchor" href="#require-signed-tags" aria-label="이 절의 링크">#</a></h2>
+<p>주석이 달린 태그에는 서명할 수 있으며, 서명은 릴리스에 대한 암호학적 보증을 제공합니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="k">package</span><span class="w"> </span><span class="n">docker</span>
+
+<span class="k">default</span><span class="w"> </span><span class="n">allow</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">false</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">local</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">remote</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"https://github.com/moby/buildkit.git"</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">tag</span><span class="p">.</span><span class="n">pgpSignature</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="k">null</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+<p><code>tag</code> 객체는 주석이 달린 태그에서만 사용할 수 있습니다. 다음이 포함됩니다.</p>
+<ul>
+<li><code>tagger.name</code>: 태그를 만든 사람</li>
+<li><code>tagger.email</code>: 태그 작성자의 이메일</li>
+<li><code>tagger.when</code>: 태그가 만들어진 시점</li>
+<li><code>message</code>: 태그 메시지</li>
+<li><code>pgpSignature</code>: GPP 서명(서명된 경우)</li>
+<li><code>sshSignature</code>: SSH 서명(서명된 경우)</li>
+</ul>
+<p>경량 태그에는 <code>tag</code> 객체가 없으므로, 이 정책은 사실상 주석이 달리고 서명된 태그를 요구합니다.</p>
+<h2 id="verify-signatures-with-public-keys">공개 키로 서명 검증하기<a class="anchor" href="#verify-signatures-with-public-keys" aria-label="이 절의 링크">#</a></h2>
+<p><code>verify_git_signature()</code> 함수를 사용하면 신뢰할 수 있는 공개 키로 Git 서명을 암호학적으로 검증할 수 있습니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="k">package</span><span class="w"> </span><span class="n">docker</span>
+
+<span class="k">default</span><span class="w"> </span><span class="n">allow</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">false</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">local</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">remote</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"https://github.com/moby/buildkit.git"</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">tagName</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="s2">""</span>
+<span class="w">  </span><span class="n">verify_git_signature</span><span class="p">(</span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">tag</span><span class="p">,</span><span class="w"> </span><span class="s2">"keys.asc"</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+<p>이 정책은 Git 태그가 <code>keys.asc</code> 공개 키 파일에 있는 키로 서명되었는지 검증합니다. 설정 방법은 다음과 같습니다.</p>
+<ol>
+<li>
+<p>관리자의 공개 키를 내보냅니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>curl<span class="w"> </span>https://github.com/user.gpg<span class="w"> </span>&gt;<span class="w"> </span>keys.asc
+</code></pre></div>
+</li>
+<li>
+<p><code>keys.asc</code>를 정책 파일과 함께 둡니다.</p>
+</li>
+</ol>
+<p>이 함수는 커밋이나 태그의 PGP 서명을 검증합니다. 자세한 내용은 <a href="built-ins.html">내장 함수</a>를 참고하세요.</p>
+<h2 id="apply-conditional-rules">조건부 규칙 적용하기<a class="anchor" href="#apply-conditional-rules" aria-label="이 절의 링크">#</a></h2>
+<p>컨텍스트마다 서로 다른 규칙을 사용합니다. 개발 중에는 서명되지 않은 ref를 허용하되 프로덕션에는 서명을 요구합니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="k">package</span><span class="w"> </span><span class="n">docker</span>
+
+<span class="k">default</span><span class="w"> </span><span class="n">allow</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">false</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">local</span>
+
+<span class="n">is_buildkit</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">remote</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"https://github.com/moby/buildkit.git"</span>
+<span class="p">}</span>
+
+<span class="n">is_version_tag</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">is_buildkit</span>
+<span class="w">    </span><span class="n">regex</span><span class="p">.</span><span class="n">match</span><span class="p">(</span><span class="sb">`^v[0-9]+\.[0-9]+\.[0-9]+$`</span><span class="p">,</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">tagName</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="c1"># Version tags must be signed</span>
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">is_version_tag</span>
+<span class="w">    </span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">tagName</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="s2">""</span>
+<span class="w">    </span><span class="n">verify_git_signature</span><span class="p">(</span><span class="nb">input</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">tag</span><span class="p">,</span><span class="w"> </span><span class="s2">"keys.asc"</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="c1"># Non-version refs allowed in development</span>
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">is_buildkit</span>
+<span class="w">    </span><span class="k">not</span><span class="w"> </span><span class="n">is_version_tag</span>
+<span class="w">    </span><span class="nb">input</span><span class="p">.</span><span class="n">env</span><span class="p">.</span><span class="n">target</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="s2">"release"</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+<p>이 정책은 다음과 같이 동작합니다.</p>
+<ul>
+<li>가독성을 위해 도우미 규칙을 정의합니다</li>
+<li>관리자의 서명된 버전 태그를 요구합니다</li>
+<li>release 타깃을 빌드하는 경우가 아니면 서명되지 않은 ref(브랜치, 커밋)를 허용합니다</li>
+<li><code>input.env.target</code>을 사용해 빌드 타깃을 감지합니다</li>
+</ul>
+<p>서명 없이 개발 타깃을 빌드합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>build<span class="w"> </span>--target<span class="o">=</span>dev<span class="w"> </span>.
+</code></pre></div>
+<p>release 타깃을 빌드하면 서명이 강제됩니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>build<span class="w"> </span>--target<span class="o">=</span>release<span class="w"> </span>.
+</code></pre></div>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<p>이제 빌드 정책에서 Git 저장소를 검증하는 방법을 이해했습니다. 계속 배우려면 다음을 참고하세요.</p>
+<ul>
+<li>완전한 정책 패턴은 <a href="examples.html">정책 예</a> 살펴보기</li>
+<li>Git 서명 검증 함수는 <a href="built-ins.html">내장 함수</a> 읽기</li>
+<li>사용 가능한 모든 Git 필드는 <a href="inputs.html">입력 레퍼런스</a> 확인하기</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.docker.com/build/policies/validate-git/" rel="noopener">https://docs.docker.com/build/policies/validate-git/</a><br>라이선스: Apache-2.0 (<a href="../../../docker/LICENSE.txt">전문</a>, <a href="../../../docker/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#prerequisites">사전 요구 사항</a><a class="h2" href="#what-are-git-inputs">Git 입력이란?</a><a class="h2" href="#match-specific-repositories">특정 저장소 매칭하기</a><a class="h2" href="#pin-to-specific-versions">특정 버전으로 고정하기</a><a class="h2" href="#use-version-allowlists">버전 허용 목록 사용하기</a><a class="h2" href="#validate-with-regex-patterns">정규식 패턴으로 검증하기</a><a class="h2" href="#inspect-commit-metadata">커밋 메타데이터 검사하기</a><a class="h2" href="#require-signed-commits">서명된 커밋 요구하기</a><a class="h2" href="#require-signed-tags">서명된 태그 요구하기</a><a class="h2" href="#verify-signatures-with-public-keys">공개 키로 서명 검증하기</a><a class="h2" href="#apply-conditional-rules">조건부 규칙 적용하기</a><a class="h2" href="#next-steps">다음 단계</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

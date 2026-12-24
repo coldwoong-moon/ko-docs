@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>검색 품질 개선하기 | LangChain 1.7.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langchain/retrieval-optimization.html" data-col="langchain">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangChain 1.7.1</span><span class="st ok">완료</span><a href="https://docs.langchain.com/oss/python/langchain/retrieval-optimization" rel="noopener">영어 원문</a><a href="../markdown/langchain/retrieval-optimization.md">Markdown</a></div>
+<article><div><h1 id="improve-retrieval-quality">검색 품질 개선하기</h1>
+<p>메타데이터 필터링, 쿼리 변환, 하이브리드 검색, 최대 한계 관련성, 재순위화로 LangChain의 RAG 검색 품질을 개선합니다.</p>
+<p>검색 품질은 <a href="https://docs.langchain.com/oss/python/deepagents/retrieval">RAG</a> 애플리케이션의 상한을 결정합니다. 모델은 받은 컨텍스트로만 답할 수 있기 때문입니다. 답변이 불완전하거나 틀렸을 때 원인은 모델이 아니라 검색기인 경우가 많습니다. 이 안내서에서는 비용이 적은 설정 변경부터 두 단계 재순위화 파이프라인까지, 검색기가 반환하는 것을 개선하는 기법을 다룹니다.</p>
+<p>각 기법은 아래 기준 검색 도구의 본문을 변경합니다. 필요에 따라 결합하고, 도움이 되는 것만 남기도록 모든 변경을 고정된 데이터셋으로 측정하세요.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>실험에 점수를 매기려면 <a href="https://smith.langchain.com">LangSmith</a>를 사용하세요. <a href="https://docs.langchain.com/langsmith/evaluate-rag-tutorial">RAG 평가 튜토리얼</a>은 검색 품질과 답변 품질을 측정하는 방법을 보여 줍니다.</p>
+</div>
+<h2 id="before-you-begin">시작하기 전에<a class="anchor" href="#before-you-begin" aria-label="이 절의 링크">#</a></h2>
+<p>이 안내서는 인덱싱된 <code>vector_store</code>가 있고 검색을 <a href="tools.html">도구</a>로 에이전트에 노출한다고 가정합니다. 인덱싱은 <a href="knowledge-base.html">시맨틱 검색 엔진 만들기</a>를 참고하세요.</p>
+<p>기준 검색 도구는 단일 유사도 검색을 실행합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+
+<span class="nd">@tool</span><span class="p">(</span><span class="n">response_format</span><span class="o">=</span><span class="s2">"content_and_artifact"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">retrieve</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Retrieve information related to a query."""</span>
+    <span class="n">docs</span> <span class="o">=</span> <span class="n">vector_store</span><span class="o">.</span><span class="n">similarity_search</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+    <span class="n">serialized</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"Source: </span><span class="si">{</span><span class="n">doc</span><span class="o">.</span><span class="n">metadata</span><span class="si">}</span><span class="se">\n</span><span class="s2">Content: </span><span class="si">{</span><span class="n">doc</span><span class="o">.</span><span class="n">page_content</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">docs</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">serialized</span><span class="p">,</span> <span class="n">docs</span>
+</code></pre></div>
+<p><a href="https://reference.langchain.com/python/langchain/agents/factory/create_agent">create_agent</a>로 도구를 에이전트에 전달합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span><span class="s2">"claude-sonnet-4-6"</span><span class="p">,</span> <span class="p">[</span><span class="n">retrieve</span><span class="p">])</span>
+</code></pre></div>
+<h2 id="choose-a-technique">기법 선택하기<a class="anchor" href="#choose-a-technique" aria-label="이 절의 링크">#</a></h2>
+<p>관찰되는 실패에 맞는 기법으로 시작한 다음 필요에 따라 다른 기법을 쌓으세요. 재순위화는 대부분의 애플리케이션에서 가장 큰 개선을 제공하며, 폭넓은 1단계 검색과 잘 결합됩니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>증상</th>
+<th>기법</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>잘못된 부분집합(잘못된 테넌트, 날짜, 범주)에서 결과가 나옴</td>
+<td><a href="#filter-by-metadata">메타데이터로 필터링하기</a></td>
+</tr>
+<tr>
+<td>질문과 다르게 표현된 관련 문서를 놓침</td>
+<td><a href="#transform-the-query">쿼리 변환하기</a></td>
+</tr>
+<tr>
+<td>정확한 이름, 코드, 드문 키워드를 놓침</td>
+<td><a href="#combine-semantic-and-keyword-search">시맨틱 검색과 키워드 검색 결합하기</a></td>
+</tr>
+<tr>
+<td>거의 중복된 여러 청크가 다른 정보를 밀어냄</td>
+<td><a href="#diversify-results-with-maximal-marginal-relevance">최대 한계 관련성으로 결과 다양화하기</a></td>
+</tr>
+<tr>
+<td>결과가 대체로 관련 있지만 순서가 좋지 않음</td>
+<td><a href="#rerank-retrieved-documents">검색된 문서 재순위화하기</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>일반적인 고품질 파이프라인은 여러 기법을 결합합니다. 알맞은 범위로 필터링하고, 하이브리드 검색으로 폭넓은 후보 집합을 검색한 다음, 작은 집합으로 재순위화합니다. 출시하기 전에 <a href="https://docs.langchain.com/langsmith/evaluate-rag-tutorial">LangSmith 평가</a>를 사용해 데이터셋에서 조합을 검증하세요.</p>
+<p>아래 절들은 기준 도구의 본문을 변경합니다. 각각 독립적이므로 관찰되는 문제를 해결하는 것만 도입하세요.</p>
+<h2 id="filter-by-metadata">메타데이터로 필터링하기<a class="anchor" href="#filter-by-metadata" aria-label="이 절의 링크">#</a></h2>
+<p>메타데이터 필터링은 유사도 검색이 실행되기 전에 검색 대상을 문서의 부분집합으로 제한합니다. 후보 집합을 줄여 정밀도를 높이고 지연 시간을 줄이며, 검색 범위를 테넌트, 날짜 범위, 범주, 절로 지정하는 가장 신뢰할 수 있는 방법입니다.</p>
+<p>필터링하려면 인덱싱할 때 각 청크에 메타데이터를 첨부해야 합니다. 범위가 고정되어 있으면 정적 필터를 적용합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">docs</span> <span class="o">=</span> <span class="n">vector_store</span><span class="o">.</span><span class="n">similarity_search</span><span class="p">(</span>
+    <span class="n">query</span><span class="p">,</span>
+    <span class="n">k</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+<span class="hll">    <span class="nb">filter</span><span class="o">=</span><span class="p">{</span><span class="s2">"section"</span><span class="p">:</span> <span class="s2">"introduction"</span><span class="p">},</span>
+</span><span class="p">)</span>
+</code></pre></div>
+<p>모델이 범위를 선택하게 하려면 필터를 도구 인수로 노출합니다. 모델이 대화에서 값을 채웁니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+
+<span class="nd">@tool</span><span class="p">(</span><span class="n">response_format</span><span class="o">=</span><span class="s2">"content_and_artifact"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">retrieve</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">section</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"introduction"</span><span class="p">,</span> <span class="s2">"methods"</span><span class="p">,</span> <span class="s2">"results"</span><span class="p">]):</span>
+<span class="w">    </span><span class="sd">"""Retrieve information from a specific section of the document."""</span>
+    <span class="n">docs</span> <span class="o">=</span> <span class="n">vector_store</span><span class="o">.</span><span class="n">similarity_search</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="nb">filter</span><span class="o">=</span><span class="p">{</span><span class="s2">"section"</span><span class="p">:</span> <span class="n">section</span><span class="p">})</span>
+    <span class="n">serialized</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"Source: </span><span class="si">{</span><span class="n">doc</span><span class="o">.</span><span class="n">metadata</span><span class="si">}</span><span class="se">\n</span><span class="s2">Content: </span><span class="si">{</span><span class="n">doc</span><span class="o">.</span><span class="n">page_content</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">docs</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">serialized</span><span class="p">,</span> <span class="n">docs</span>
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>필터 문법은 벡터 저장소마다 다릅니다. 여기에 나온 딕셔너리 형식은 Pinecone과 PGVector 같은 대부분의 프로덕션 저장소에서 작동합니다. <code>InMemoryVectorStore</code>를 포함한 일부 저장소는 대신 조건 함수를 받습니다. 자세한 내용은 <a href="https://docs.langchain.com/oss/python/integrations/vectorstores">벡터 저장소 통합</a>을 참고하세요.</p>
+</div>
+<h2 id="transform-the-query">쿼리 변환하기<a class="anchor" href="#transform-the-query" aria-label="이 절의 링크">#</a></h2>
+<p>사용자의 질문이 항상 좋은 검색 쿼리인 것은 아닙니다. 모호하거나, 대화체이거나, 서로 다른 정보 요구를 여러 개 담고 있을 수 있습니다. 검색하기 전에 질문을 하나 이상의 초점이 분명한 쿼리로 변환하면 재현율이 높아집니다.</p>
+<p><a href="structured-output.html">구조화된 출력</a>으로 초점이 분명한 쿼리를 생성하고, 각각 검색을 실행한 다음, 결과를 병합합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span><span class="p">,</span> <span class="n">Field</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">SearchQueries</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Focused search queries derived from a user question."""</span>
+
+    <span class="n">queries</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s2">"One to three search queries."</span><span class="p">)</span>
+
+<span class="n">query_model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"claude-sonnet-4-6"</span><span class="p">)</span><span class="o">.</span><span class="n">with_structured_output</span><span class="p">(</span><span class="n">SearchQueries</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">expand_query</span><span class="p">(</span><span class="n">question</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">query_model</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"Generate one to three focused search queries for: </span><span class="si">{</span><span class="n">question</span><span class="si">}</span><span class="s2">"</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">result</span><span class="o">.</span><span class="n">queries</span>
+</code></pre></div>
+<p>생성된 각 쿼리로 검색하고 결과의 중복을 제거합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+
+<span class="nd">@tool</span><span class="p">(</span><span class="n">response_format</span><span class="o">=</span><span class="s2">"content_and_artifact"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">retrieve</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Retrieve information related to a query."""</span>
+    <span class="n">seen</span><span class="p">,</span> <span class="n">docs</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(),</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">expanded</span> <span class="ow">in</span> <span class="n">expand_query</span><span class="p">(</span><span class="n">query</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">vector_store</span><span class="o">.</span><span class="n">similarity_search</span><span class="p">(</span><span class="n">expanded</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">4</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">doc</span><span class="o">.</span><span class="n">page_content</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">:</span>
+                <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">doc</span><span class="o">.</span><span class="n">page_content</span><span class="p">)</span>
+                <span class="n">docs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">doc</span><span class="p">)</span>
+    <span class="n">serialized</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"Source: </span><span class="si">{</span><span class="n">doc</span><span class="o">.</span><span class="n">metadata</span><span class="si">}</span><span class="se">\n</span><span class="s2">Content: </span><span class="si">{</span><span class="n">doc</span><span class="o">.</span><span class="n">page_content</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">docs</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">serialized</span><span class="p">,</span> <span class="n">docs</span>
+</code></pre></div>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>에이전트는 대화를 바탕으로 무엇을 검색할지 결정하므로 이미 어느 정도 쿼리를 다시 작성합니다. 쿼리 변환은 2단계 RAG 체인처럼 턴마다 한 번 검색하거나, 단일 검색이 관련 문서를 놓칠 때 가장 유용합니다.</p>
+</div>
+<h2 id="combine-semantic-and-keyword-search">시맨틱 검색과 키워드 검색 결합하기<a class="anchor" href="#combine-semantic-and-keyword-search" aria-label="이 절의 링크">#</a></h2>
+<p>시맨틱(밀집) 검색은 의미를 매칭하지만 정확한 제품 코드, 식별자, 이름, 드문 키워드를 놓칠 수 있습니다. 키워드(희소) 검색은 그러한 용어를 정확히 매칭합니다. 하이브리드 검색은 둘 다 실행하고 순위를 결합하므로, 개념과 특정 용어가 섞인 쿼리의 재현율을 높입니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>많은 벡터 저장소 통합이 하이브리드 검색을 기본으로 지원하며, 큰 말뭉치에는 이것이 가장 효율적입니다. 활성화하는 방법은 <a href="https://docs.langchain.com/oss/python/integrations/vectorstores">벡터 저장소 통합</a>을 참고하고, 검색 도구 안에서 하이브리드 결과를 요청하세요.</p>
+</div>
+<p>검색기를 직접 결합하려면 벡터 저장소를 <a href="https://docs.langchain.com/oss/python/integrations/retrievers"><code>BM25Retriever</code></a> 같은 키워드 검색기와 짝짓고 상호 순위 융합(reciprocal rank fusion)으로 두 순위를 병합하세요. <code>BM25Retriever</code>에는 <code>rank_bm25</code> 패키지가 필요하며 같은 청크로 인메모리 인덱스를 만듭니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_community.retrievers</span><span class="w"> </span><span class="kn">import</span> <span class="n">BM25Retriever</span>
+
+<span class="n">keyword_retriever</span> <span class="o">=</span> <span class="n">BM25Retriever</span><span class="o">.</span><span class="n">from_documents</span><span class="p">(</span><span class="n">chunks</span><span class="p">)</span>
+<span class="n">keyword_retriever</span><span class="o">.</span><span class="n">k</span> <span class="o">=</span> <span class="mi">10</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">reciprocal_rank_fusion</span><span class="p">(</span><span class="n">result_lists</span><span class="p">,</span> <span class="n">smoothing</span><span class="o">=</span><span class="mi">60</span><span class="p">):</span>
+    <span class="n">scores</span><span class="p">,</span> <span class="n">docs_by_key</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">docs</span> <span class="ow">in</span> <span class="n">result_lists</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">rank</span><span class="p">,</span> <span class="n">doc</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">docs</span><span class="p">):</span>
+            <span class="n">key</span> <span class="o">=</span> <span class="n">doc</span><span class="o">.</span><span class="n">page_content</span>
+            <span class="n">docs_by_key</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">doc</span>
+            <span class="n">scores</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">scores</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="n">smoothing</span> <span class="o">+</span> <span class="n">rank</span><span class="p">)</span>
+    <span class="n">ranked</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">scores</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">scores</span><span class="o">.</span><span class="n">get</span><span class="p">,</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">docs_by_key</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">ranked</span><span class="p">]</span>
+
+<span class="nd">@tool</span><span class="p">(</span><span class="n">response_format</span><span class="o">=</span><span class="s2">"content_and_artifact"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">retrieve</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Retrieve information related to a query."""</span>
+    <span class="n">dense</span> <span class="o">=</span> <span class="n">vector_store</span><span class="o">.</span><span class="n">similarity_search</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+    <span class="n">sparse</span> <span class="o">=</span> <span class="n">keyword_retriever</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
+    <span class="n">docs</span> <span class="o">=</span> <span class="n">reciprocal_rank_fusion</span><span class="p">([</span><span class="n">dense</span><span class="p">,</span> <span class="n">sparse</span><span class="p">])[:</span><span class="mi">4</span><span class="p">]</span>
+    <span class="n">serialized</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"Source: </span><span class="si">{</span><span class="n">doc</span><span class="o">.</span><span class="n">metadata</span><span class="si">}</span><span class="se">\n</span><span class="s2">Content: </span><span class="si">{</span><span class="n">doc</span><span class="o">.</span><span class="n">page_content</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">docs</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">serialized</span><span class="p">,</span> <span class="n">docs</span>
+</code></pre></div>
+<h2 id="diversify-results-with-maximal-marginal-relevance">최대 한계 관련성으로 결과 다양화하기<a class="anchor" href="#diversify-results-with-maximal-marginal-relevance" aria-label="이 절의 링크">#</a></h2>
+<p>일반 유사도 검색은 거의 중복된 청크를 여러 개 반환할 수 있어 반복된 정보에 컨텍스트를 낭비합니다. 최대 한계 관련성(Maximal marginal relevance, MMR)은 쿼리와 관련이 있으면서 서로 다양한 결과를 선택합니다.</p>
+<p><code>similarity_search</code> 대신 벡터 저장소의 최대 한계 관련성 검색을 사용합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">docs</span> <span class="o">=</span> <span class="n">vector_store</span><span class="o">.</span><span class="n">max_marginal_relevance_search</span><span class="p">(</span>
+    <span class="n">query</span><span class="p">,</span>
+    <span class="n">k</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>  <span class="c1"># number of documents to return</span>
+    <span class="n">fetch_k</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>  <span class="c1"># number of candidates to consider before selecting</span>
+    <span class="n">lambda_mult</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span>  <span class="c1"># 1.0 favors relevance, 0.0 favors diversity</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>MMR은 유사도로 <code>fetch_k</code>개의 후보를 가져온 다음, 관련성과 중복성의 균형이 맞는 <code>k</code>개를 선택합니다. 모든 벡터 저장소가 MMR을 구현하는 것은 아니므로 <a href="https://docs.langchain.com/oss/python/integrations/vectorstores">벡터 저장소 통합</a>을 확인하세요.</p>
+<h2 id="rerank-retrieved-documents">검색된 문서 재순위화하기<a class="anchor" href="#rerank-retrieved-documents" aria-label="이 절의 링크">#</a></h2>
+<p>임베딩 유사도는 대략적인 관련성 신호이므로 유사도가 가장 높은 결과가 항상 가장 관련 있는 것은 아닙니다. 재순위화기(reranker)는 각 후보를 쿼리와 직접 비교해 점수를 매기고 순서를 다시 정하며, 보통 단일 기법으로는 품질을 가장 크게 높입니다. 두 단계 검색을 사용하세요. 유사도 검색으로 폭넓은 후보 집합을 가져온 다음, 작고 정밀도가 높은 집합으로 재순위화합니다.</p>
+<p>도구 안에서 재순위화기를 호출합니다. 이 예제는 <a href="https://docs.langchain.com/oss/python/integrations/retrievers/cohere-reranker"><code>CohereRerank</code></a>를 사용합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_cohere</span><span class="w"> </span><span class="kn">import</span> <span class="n">CohereRerank</span>
+
+<span class="n">reranker</span> <span class="o">=</span> <span class="n">CohereRerank</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"rerank-v5.0-pro"</span><span class="p">,</span> <span class="n">top_n</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+
+<span class="nd">@tool</span><span class="p">(</span><span class="n">response_format</span><span class="o">=</span><span class="s2">"content_and_artifact"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">retrieve</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Retrieve information related to a query."""</span>
+    <span class="n">candidates</span> <span class="o">=</span> <span class="n">vector_store</span><span class="o">.</span><span class="n">similarity_search</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+<span class="hll">    <span class="n">docs</span> <span class="o">=</span> <span class="n">reranker</span><span class="o">.</span><span class="n">compress_documents</span><span class="p">(</span><span class="n">candidates</span><span class="p">,</span> <span class="n">query</span><span class="p">)</span>
+</span><span class="hll">    <span class="n">serialized</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+</span>        <span class="sa">f</span><span class="s2">"Source: </span><span class="si">{</span><span class="n">doc</span><span class="o">.</span><span class="n">metadata</span><span class="si">}</span><span class="se">\n</span><span class="s2">Content: </span><span class="si">{</span><span class="n">doc</span><span class="o">.</span><span class="n">page_content</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">docs</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">serialized</span><span class="p">,</span> <span class="n">docs</span>
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>재순위화는 단계를 하나 추가하고, 호스팅된 재순위화기는 검색마다 API 호출을 추가하므로 지연 시간이 늘어납니다. 대부분의 RAG 애플리케이션에서는 품질 향상이 비용을 들일 만한 가치가 있습니다. API 호출이 없는 로컬 방법으로는 <a href="https://docs.langchain.com/oss/python/integrations/document_transformers/cross_encoder_reranker">크로스 인코더 재순위화기</a>를 사용하세요. 다른 호스팅 방법으로는 <a href="https://docs.langchain.com/oss/python/integrations/document_transformers/voyageai-reranker">Voyage AI</a>가 있습니다.</p>
+</div>
+<h2 id="see-also">함께 보기<a class="anchor" href="#see-also" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="https://docs.langchain.com/oss/python/deepagents/retrieval">검색</a>: 개념과 RAG 아키텍처</li>
+<li><a href="knowledge-base.html">시맨틱 검색 엔진 만들기</a>: 벡터 저장소에 문서 인덱싱하기</li>
+<li><a href="https://docs.langchain.com/oss/python/deepagents/rag">Deep Agents를 사용한 RAG</a>: Deep Agents로 검색과 생성을 처음부터 끝까지 구현하기</li>
+<li><a href="https://docs.langchain.com/oss/python/langgraph/agentic-rag">LangGraph로 사용자 지정 RAG 에이전트 만들기</a>: 사용자 지정 그래프로 문서를 채점하고 쿼리 다시 작성하기</li>
+<li><a href="https://docs.langchain.com/langsmith/evaluate-rag-tutorial">RAG 애플리케이션 평가하기</a>: 검색 품질과 답변 품질 측정</li>
+<li><a href="https://docs.langchain.com/oss/python/integrations/retrievers">검색기 통합</a>과 <a href="https://docs.langchain.com/oss/python/integrations/vectorstores">벡터 저장소 통합</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/oss/python/langchain/retrieval-optimization" rel="noopener">https://docs.langchain.com/oss/python/langchain/retrieval-optimization</a><br>라이선스: MIT (<a href="../langchain/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#before-you-begin">시작하기 전에</a><a class="h2" href="#choose-a-technique">기법 선택하기</a><a class="h2" href="#filter-by-metadata">메타데이터로 필터링하기</a><a class="h2" href="#transform-the-query">쿼리 변환하기</a><a class="h2" href="#combine-semantic-and-keyword-search">시맨틱 검색과 키워드 검색 결합하기</a><a class="h2" href="#diversify-results-with-maximal-marginal-relevance">최대 한계 관련성으로 결과 다양화하기</a><a class="h2" href="#rerank-retrieved-documents">검색된 문서 재순위화하기</a><a class="h2" href="#see-also">함께 보기</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>38.5. 데이터베이스 로그인 이벤트 트리거 예제 | PostgreSQL 19.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="postgresql/event-trigger-database-login-example.html" data-col="postgresql">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>PostgreSQL 19.0</span><span class="st ok">완료</span><a href="https://www.postgresql.org/docs/19/event-trigger-database-login-example.html" rel="noopener">영어 원문</a><a href="../markdown/postgresql/event-trigger-database-login-example.md">Markdown</a></div>
+<article><div><h1 id="EVENT-TRIGGER-DATABASE-LOGIN-EXAMPLE">38.5. 데이터베이스 로그인 이벤트 트리거 예제</h1>
+<p><code>login</code> 이벤트에 대한 이벤트 트리거는 사용자 로그인을 기록하거나, 연결을 확인하고 현재 상황에 따라 역할을 할당하거나, 세션 데이터를 초기화하는 데 유용할 수 있습니다. <code>login</code> 이벤트를 사용하는 모든 이벤트 트리거는 쓰기를 수행하기 전에 데이터베이스가 복구 중인지 검사하는 것이 매우 중요합니다. 대기 서버에 쓰려고 하면 서버에 접근할 수 없게 됩니다.</p>
+<p>다음 예제는 이러한 선택지들을 보여 줍니다.</p>
+<div class="language-sql highlight"><pre><span></span><code><span class="c1">-- create test tables and roles</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">user_login_log</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="ss">"user"</span><span class="w"> </span><span class="nb">text</span><span class="p">,</span>
+<span class="w">  </span><span class="ss">"session_start"</span><span class="w"> </span><span class="k">timestamp</span><span class="w"> </span><span class="k">with</span><span class="w"> </span><span class="k">time</span><span class="w"> </span><span class="k">zone</span>
+<span class="p">);</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">ROLE</span><span class="w"> </span><span class="n">day_worker</span><span class="p">;</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">ROLE</span><span class="w"> </span><span class="n">night_worker</span><span class="p">;</span>
+
+<span class="c1">-- the example trigger function</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">OR</span><span class="w"> </span><span class="k">REPLACE</span><span class="w"> </span><span class="k">FUNCTION</span><span class="w"> </span><span class="n">init_session</span><span class="p">()</span>
+<span class="w">  </span><span class="k">RETURNS</span><span class="w"> </span><span class="n">event_trigger</span><span class="w"> </span><span class="k">SECURITY</span><span class="w"> </span><span class="k">DEFINER</span>
+<span class="w">  </span><span class="k">LANGUAGE</span><span class="w"> </span><span class="n">plpgsql</span><span class="w"> </span><span class="k">AS</span>
+<span class="err">$$</span>
+<span class="k">DECLARE</span>
+<span class="w">  </span><span class="n">hour</span><span class="w"> </span><span class="nb">integer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">EXTRACT</span><span class="p">(</span><span class="s1">'hour'</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="k">current_time</span><span class="w"> </span><span class="k">at</span><span class="w"> </span><span class="k">time</span><span class="w"> </span><span class="k">zone</span><span class="w"> </span><span class="s1">'utc'</span><span class="p">);</span>
+<span class="w">  </span><span class="n">rec</span><span class="w"> </span><span class="nb">boolean</span><span class="p">;</span>
+<span class="k">BEGIN</span>
+<span class="c1">-- 1. Forbid logging in between 2AM and 4AM.</span>
+<span class="k">IF</span><span class="w"> </span><span class="n">hour</span><span class="w"> </span><span class="k">BETWEEN</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="mi">4</span><span class="w"> </span><span class="k">THEN</span>
+<span class="w">  </span><span class="n">RAISE</span><span class="w"> </span><span class="k">EXCEPTION</span><span class="w"> </span><span class="s1">'Login forbidden'</span><span class="p">;</span>
+<span class="k">END</span><span class="w"> </span><span class="k">IF</span><span class="p">;</span>
+
+<span class="c1">-- The checks below cannot be performed on standby servers so</span>
+<span class="c1">-- ensure the database is not in recovery before we perform any</span>
+<span class="c1">-- operations.</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">pg_is_in_recovery</span><span class="p">()</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">rec</span><span class="p">;</span>
+<span class="k">IF</span><span class="w"> </span><span class="n">rec</span><span class="w"> </span><span class="k">THEN</span>
+<span class="w">  </span><span class="k">RETURN</span><span class="p">;</span>
+<span class="k">END</span><span class="w"> </span><span class="k">IF</span><span class="p">;</span>
+
+<span class="c1">-- 2. Assign some roles. At daytime, grant the day_worker role, else the</span>
+<span class="c1">-- night_worker role.</span>
+<span class="k">IF</span><span class="w"> </span><span class="n">hour</span><span class="w"> </span><span class="k">BETWEEN</span><span class="w"> </span><span class="mi">8</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="mi">20</span><span class="w"> </span><span class="k">THEN</span>
+<span class="w">  </span><span class="k">EXECUTE</span><span class="w"> </span><span class="s1">'REVOKE night_worker FROM '</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">quote_ident</span><span class="p">(</span><span class="k">session_user</span><span class="p">);</span>
+<span class="w">  </span><span class="k">EXECUTE</span><span class="w"> </span><span class="s1">'GRANT day_worker TO '</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">quote_ident</span><span class="p">(</span><span class="k">session_user</span><span class="p">);</span>
+<span class="k">ELSE</span>
+<span class="w">  </span><span class="k">EXECUTE</span><span class="w"> </span><span class="s1">'REVOKE day_worker FROM '</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">quote_ident</span><span class="p">(</span><span class="k">session_user</span><span class="p">);</span>
+<span class="w">  </span><span class="k">EXECUTE</span><span class="w"> </span><span class="s1">'GRANT night_worker TO '</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">quote_ident</span><span class="p">(</span><span class="k">session_user</span><span class="p">);</span>
+<span class="k">END</span><span class="w"> </span><span class="k">IF</span><span class="p">;</span>
+
+<span class="c1">-- 3. Initialize user session data</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="n">TEMP</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">session_storage</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="nb">float</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="nb">integer</span><span class="p">);</span>
+<span class="k">ALTER</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">session_storage</span><span class="w"> </span><span class="k">OWNER</span><span class="w"> </span><span class="k">TO</span><span class="w"> </span><span class="k">session_user</span><span class="p">;</span>
+
+<span class="c1">-- 4. Log the connection time</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="k">public</span><span class="p">.</span><span class="n">user_login_log</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="k">session_user</span><span class="p">,</span><span class="w"> </span><span class="k">current_timestamp</span><span class="p">);</span>
+
+<span class="k">END</span><span class="p">;</span>
+<span class="err">$$</span><span class="p">;</span>
+
+<span class="c1">-- trigger definition</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="n">EVENT</span><span class="w"> </span><span class="k">TRIGGER</span><span class="w"> </span><span class="n">init_session</span>
+<span class="w">  </span><span class="k">ON</span><span class="w"> </span><span class="n">login</span>
+<span class="w">  </span><span class="k">EXECUTE</span><span class="w"> </span><span class="k">FUNCTION</span><span class="w"> </span><span class="n">init_session</span><span class="p">();</span>
+<span class="k">ALTER</span><span class="w"> </span><span class="n">EVENT</span><span class="w"> </span><span class="k">TRIGGER</span><span class="w"> </span><span class="n">init_session</span><span class="w"> </span><span class="n">ENABLE</span><span class="w"> </span><span class="n">ALWAYS</span><span class="p">;</span>
+</code></pre></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://www.postgresql.org/docs/19/event-trigger-database-login-example.html" rel="noopener">https://www.postgresql.org/docs/19/event-trigger-database-login-example.html</a><br>라이선스: PostgreSQL License (<a href="../postgresql/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><div class="toc"></div></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

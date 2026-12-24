@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Redis 지연 시간 모니터링 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../../assets/style.css"><link rel="stylesheet" href="../../../../../assets/code.css"></head>
+<body data-up="../../../../../" data-key="redis/operate/oss_and_stack/management/optimization/latency-monitor.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency-monitor/" rel="noopener">영어 원문</a><a href="../../../../../markdown/redis/operate/oss_and_stack/management/optimization/latency-monitor.md">Markdown</a></div>
+<article><div><h1 id="redis-latency-monitoring">Redis 지연 시간 모니터링</h1>
+<p>Redis에서 느린 서버 이벤트 찾기</p>
+<p>Redis는 까다로운 사용 사례에 흔히 사용됩니다. 이러한 경우 인스턴스당 초당 많은 수의 쿼리를 처리하면서도 평균 응답 시간과 최악의 경우 지연 시간에 대한 엄격한 요구 사항도 충족해야 합니다.</p>
+<p>Redis는 인메모리 시스템이지만, 디스크에 영속화하는 경우처럼 여러 방식으로 운영 체제와 상호 작용합니다.
+또한 Redis는 풍부한 명령 집합을 구현합니다. 어떤 명령은 빠르며 상수 시간이나 로그 시간에 실행됩니다. 다른 명령은 더 느린 O(N) 명령으로, 지연 시간 급증을 일으킬 수 있습니다.</p>
+<p>마지막으로 Redis는 단일 스레드입니다. 이는 보통 코어당 수행할 수 있는 작업량과 제공할 수 있는 지연 시간 수치의 관점에서 장점입니다. 하지만 단일 스레드가 키 만료와 같은 특정 작업을 서비스 중인 다른 클라이언트에 영향을 주지 않도록 점진적으로 수행할 수 있어야 하므로, 지연 시간 면에서는 도전 과제가 됩니다.</p>
+<p>이러한 모든 이유로 Redis 2.8.13은 사용자가 가능한 지연 시간 문제를 확인하고 해결하는 데 도움이 되는 <strong>지연 시간 모니터링(Latency Monitoring)</strong>이라는 새로운 기능을 도입했습니다. 지연 시간 모니터링은 다음과 같은 개념적 부분으로 구성됩니다.</p>
+<ul>
+<li>지연 시간에 민감한 여러 코드 경로를 샘플링하는 지연 시간 훅</li>
+<li>이벤트별로 나눈 지연 시간 급증의 시계열 기록</li>
+<li>시계열에서 원시 데이터를 가져오는 보고 엔진</li>
+<li>측정값에 따라 사람이 읽을 수 있는 보고서와 힌트를 제공하는 분석 엔진</li>
+</ul>
+<p>이 문서의 나머지 부분에서는 지연 시간 모니터링 하위 시스템을 자세히 다룹니다. Redis와 지연 시간이라는 일반적인 주제에 대한 자세한 내용은 <a href="latency.html">Redis 지연 시간 문제 해결</a>을 참고하세요.</p>
+<h2 id="events-and-time-series">이벤트와 시계열<a class="anchor" href="#events-and-time-series" aria-label="이 절의 링크">#</a></h2>
+<p>모니터링되는 코드 경로는 각각 다른 이름을 가지며 이를 <em>이벤트</em>라고 합니다.
+예를 들어 <code>command</code>는 느릴 가능성이 있는 명령 실행의 지연 시간 급증을 측정하는 이벤트이고, <code>fast-command</code>는 O(1) 및 O(log N) 명령을 모니터링하는 이벤트의 이름입니다. 다른 이벤트는 덜 일반적이며 Redis가 수행하는 특정 작업을 모니터링합니다. 예를 들어 <code>fork</code> 이벤트는 Redis가 <code>fork(2)</code> 시스템 호출을 실행하는 데 걸리는 시간만 모니터링합니다.</p>
+<p>지연 시간 급증은 실행하는 데 구성된 지연 시간 임계값보다 더 오래 걸리는 이벤트입니다. 모니터링되는 모든 이벤트에는 별도의 시계열이 연결됩니다. 시계열은 다음과 같이 동작합니다.</p>
+<ul>
+<li>지연 시간 급증이 발생할 때마다 해당 시계열에 기록됩니다.</li>
+<li>모든 시계열은 160개의 요소로 구성됩니다.</li>
+<li>각 요소는 지연 시간 급증이 측정된 시간의 Unix 타임스탬프와 이벤트를 실행하는 데 걸린 밀리초 수로 이루어진 쌍입니다.</li>
+<li>같은 이벤트에 대해 같은 초에 발생한 지연 시간 급증은 최대 지연 시간을 취하여 병합됩니다. 임계값이 낮아 주어진 이벤트에 대해 지연 시간 급증이 연속으로 측정되더라도, 최소 160초의 기록을 사용할 수 있습니다.</li>
+<li>모든 요소에 대해 역대 최대 지연 시간을 기록합니다.</li>
+</ul>
+<p>이 프레임워크는 다음 이벤트의 실행 시간에서 지연 시간 급증을 모니터링하고 기록합니다.</p>
+<ul>
+<li><code>command</code>: 일반 명령입니다.</li>
+<li><code>fast-command</code>: O(1) 및 O(log N) 명령입니다.</li>
+<li><code>fork</code>: <code>fork(2)</code> 시스템 호출입니다.</li>
+<li><code>rdb-unlink-temp-file</code>: <code>unlink(2)</code> 시스템 호출입니다.</li>
+<li><code>aof-fsync-always</code>: <code>appendfsync allways</code> 정책에 의해 호출될 때의 <code>fsync(2)</code> 시스템 호출입니다.</li>
+<li><code>aof-write</code>: AOF에 쓰기입니다. <code>write(2)</code> 시스템 호출을 모두 포괄하는 이벤트입니다.</li>
+<li><code>aof-write-pending-fsync</code>: 대기 중인 fsync가 있을 때의 <code>write(2)</code> 시스템 호출입니다.</li>
+<li><code>aof-write-active-child</code>: 활성 자식 프로세스가 있을 때의 <code>write(2)</code> 시스템 호출입니다.</li>
+<li><code>aof-write-alone</code>: 대기 중인 fsync와 활성 자식 프로세스가 모두 없을 때의 <code>write(2)</code> 시스템 호출입니다.</li>
+<li><code>aof-fstat</code>: <code>fstat(2)</code> 시스템 호출입니다.</li>
+<li><code>aof-rename</code>: <a href="https://redis.io/docs/latest/commands/bgrewriteaof/"><code>BGREWRITEAOF</code></a>를 완료한 후 임시 파일의 이름을 바꾸기 위한 <code>rename(2)</code> 시스템 호출입니다.</li>
+<li><code>aof-rewrite-diff-write</code>: <a href="https://redis.io/docs/latest/commands/bgrewriteaof/"><code>BGREWRITEAOF</code></a>를 수행하는 동안 누적된 차이를 쓰는 작업입니다.</li>
+<li><code>active-defrag-cycle</code>: 능동 조각 모음(active defragmentation) 주기입니다.</li>
+<li><code>expire-cycle</code>: 만료 주기입니다.</li>
+<li><code>eviction-cycle</code>: 제거(eviction) 주기입니다.</li>
+<li><code>eviction-del</code>: 제거 주기 중의 삭제입니다.</li>
+</ul>
+<h2 id="how-to-enable-latency-monitoring">지연 시간 모니터링을 활성화하는 방법<a class="anchor" href="#how-to-enable-latency-monitoring" aria-label="이 절의 링크">#</a></h2>
+<p>한 사용 사례에서 긴 지연 시간이 다른 사용 사례에서는 길다고 여겨지지 않을 수 있습니다. 어떤 애플리케이션은 모든 쿼리를 1밀리초 미만에 처리해야 할 수 있습니다. 다른 애플리케이션에서는 소수의 클라이언트가 가끔 2초의 지연 시간을 겪는 것이 허용될 수 있습니다.</p>
+<p>지연 시간 모니터를 활성화하는 첫 번째 단계는 <strong>지연 시간 임계값</strong>을 밀리초 단위로 설정하는 것입니다. 지정한 임계값보다 오래 걸리는 이벤트만 지연 시간 급증으로 기록됩니다. 사용자는 필요에 따라 임계값을 설정해야 합니다. 예를 들어 애플리케이션이 허용할 수 있는 최대 지연 시간이 100밀리초라면, 서버를 100밀리초 이상 차단하는 모든 이벤트를 기록하도록 임계값을 설정해야 합니다.</p>
+<p>프로덕션 서버에서 런타임에 지연 시간 모니터를 활성화하려면 다음 명령을 사용합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>CONFIG SET latency-monitor-threshold 100
+</code></pre></div>
+<p>지연 시간 모니터링의 실제 비용은 0에 가깝지만, 모니터링은 기본적으로 꺼져 있습니다(임계값이 0으로 설정됨). 지연 시간 모니터링에 필요한 메모리는 매우 작지만, 잘 동작하고 있는 Redis 인스턴스의 기본 메모리 사용량을 늘릴 이유는 없습니다.</p>
+<h2 id="report-information-with-the-latency-command">LATENCY 명령으로 정보 보고하기<a class="anchor" href="#report-information-with-the-latency-command" aria-label="이 절의 링크">#</a></h2>
+<p>지연 시간 모니터링 하위 시스템에 대한 사용자 인터페이스는 <a href="https://redis.io/docs/latest/commands/latency/"><code>LATENCY</code></a> 명령입니다.
+다른 많은 Redis 명령과 마찬가지로 <a href="https://redis.io/docs/latest/commands/latency/"><code>LATENCY</code></a>는 동작을 변경하는 하위 명령을 받습니다. 하위 명령은 다음과 같습니다.</p>
+<ul>
+<li><a href="https://redis.io/docs/latest/commands/latency-latest/"><code>LATENCY LATEST</code></a> - 모든 이벤트의 최신 지연 시간 샘플을 반환합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/latency-history/"><code>LATENCY HISTORY</code></a> - 주어진 이벤트의 지연 시간 시계열을 반환합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/latency-reset/"><code>LATENCY RESET</code></a> - 하나 이상의 이벤트에 대한 지연 시간 시계열 데이터를 재설정합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/latency-graph/"><code>LATENCY GRAPH</code></a> - 이벤트의 지연 시간 샘플을 ASCII 아트 그래프로 렌더링합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/latency-doctor/"><code>LATENCY DOCTOR</code></a> - 사람이 읽을 수 있는 지연 시간 분석 보고서로 응답합니다.</li>
+</ul>
+<p>자세한 내용은 각 하위 명령의 문서 페이지를 참고하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency-monitor/" rel="noopener">https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency-monitor/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#events-and-time-series">이벤트와 시계열</a><a class="h2" href="#how-to-enable-latency-monitoring">지연 시간 모니터링을 활성화하는 방법</a><a class="h2" href="#report-information-with-the-latency-command">LATENCY 명령으로 정보 보고하기</a></nav></div>
+<script src="../../../../../assets/app.js"></script><script src="../../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

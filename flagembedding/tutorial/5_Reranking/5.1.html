@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>리랭커 | FlagEmbedding, BGE-M3 1.4.2 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="flagembedding/tutorial/5_Reranking/5.1.html" data-col="flagembedding">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>FlagEmbedding, BGE-M3 1.4.2</span><span class="st ok">완료</span><a href="https://bge-model.com/tutorial/5_Reranking/5.1.html" rel="noopener">영어 원문</a><a href="../../../markdown/flagembedding/tutorial/5_Reranking/5.1.md">Markdown</a></div>
+<article><div><h1 id="reranker">리랭커</h1>
+<p>리랭커는 쿼리와 텍스트를 동시에 받아 유사도 점수를 직접 출력하는 크로스 인코더 아키텍처로 설계되었습니다. 쿼리와 텍스트의 관련성에 점수를 매기는 능력이 더 뛰어나지만 속도가 느립니다. 따라서 완전한 검색 시스템은 보통 첫 단계에서 검색기로 넓은 범위를 검색한 다음 리랭커로 결과를 더 정밀하게 재순위화합니다.</p>
+<p>이 튜토리얼에서는 리랭커를 사용한 텍스트 검색 파이프라인을 살펴보고 재순위화 전후의 결과를 평가합니다.</p>
+<p>참고: 1~4단계는 <a href="https://github.com/FlagOpen/FlagEmbedding/tree/master/Tutorials/4_Evaluation">평가</a> 튜토리얼과 같습니다. 검색이 익숙하지 않다면 그 튜토리얼을 먼저 살펴보기를 권장합니다.</p>
+<h2 id="0-setup">0. 설정<a class="anchor" href="#0-setup" aria-label="이 절의 링크">#</a></h2>
+<p>환경에 의존성을 설치합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="o">%</span><span class="n">pip</span> <span class="n">install</span> <span class="o">-</span><span class="n">U</span> <span class="n">FlagEmbedding</span> <span class="n">faiss</span><span class="o">-</span><span class="n">cpu</span>
+</code></pre></div>
+<h2 id="1-dataset">1. 데이터세트<a class="anchor" href="#1-dataset" aria-label="이 절의 링크">#</a></h2>
+<p>MS Marco 데이터세트를 내려받고 전처리합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dataset</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="n">data</span> <span class="o">=</span> <span class="n">load_dataset</span><span class="p">(</span><span class="s2">"namespace-Pt/msmarco"</span><span class="p">,</span> <span class="n">split</span><span class="o">=</span><span class="s2">"dev"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="n">queries</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">data</span><span class="p">[:</span><span class="mi">100</span><span class="p">][</span><span class="s2">"query"</span><span class="p">])</span>
+<span class="n">corpus</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">data</span><span class="p">[:</span><span class="mi">5000</span><span class="p">][</span><span class="s2">"positive"</span><span class="p">],</span> <span class="p">[])</span>
+</code></pre></div>
+<h2 id="2-embedding">2. 임베딩<a class="anchor" href="#2-embedding" aria-label="이 절의 링크">#</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">FlagEmbedding</span><span class="w"> </span><span class="kn">import</span> <span class="n">FlagModel</span>
+
+<span class="c1"># get the BGE embedding model</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">FlagModel</span><span class="p">(</span><span class="s1">'BAAI/bge-base-en-v1.5'</span><span class="p">,</span>
+                  <span class="n">query_instruction_for_retrieval</span><span class="o">=</span><span class="s2">"Represent this sentence for searching relevant passages:"</span><span class="p">,</span>
+                  <span class="n">use_fp16</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="c1"># get the embedding of the corpus</span>
+<span class="n">corpus_embeddings</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="n">corpus</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"shape of the corpus embeddings:"</span><span class="p">,</span> <span class="n">corpus_embeddings</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"data type of the embeddings: "</span><span class="p">,</span> <span class="n">corpus_embeddings</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Inference Embeddings: 100%|██████████| 21/21 [01:59&lt;00:00,  5.68s/it]
+shape of the corpus embeddings: (5331, 768)
+data type of the embeddings:  float32
+</code></pre></div>
+<h2 id="3-indexing">3. 인덱싱<a class="anchor" href="#3-indexing" aria-label="이 절의 링크">#</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">faiss</span>
+
+<span class="c1"># get the length of our embedding vectors, vectors by bge-base-en-v1.5 have length 768</span>
+<span class="n">dim</span> <span class="o">=</span> <span class="n">corpus_embeddings</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+
+<span class="c1"># create the faiss index and store the corpus embeddings into the vector space</span>
+<span class="n">index</span> <span class="o">=</span> <span class="n">faiss</span><span class="o">.</span><span class="n">index_factory</span><span class="p">(</span><span class="n">dim</span><span class="p">,</span> <span class="s1">'Flat'</span><span class="p">,</span> <span class="n">faiss</span><span class="o">.</span><span class="n">METRIC_INNER_PRODUCT</span><span class="p">)</span>
+<span class="n">corpus_embeddings</span> <span class="o">=</span> <span class="n">corpus_embeddings</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+<span class="n">index</span><span class="o">.</span><span class="n">train</span><span class="p">(</span><span class="n">corpus_embeddings</span><span class="p">)</span>
+<span class="n">index</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">corpus_embeddings</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"total number of vectors: </span><span class="si">{</span><span class="n">index</span><span class="o">.</span><span class="n">ntotal</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>total number of vectors: 5331
+</code></pre></div>
+<h2 id="4-retrieval">4. 검색<a class="anchor" href="#4-retrieval" aria-label="이 절의 링크">#</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span class="n">query_embeddings</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">encode_queries</span><span class="p">(</span><span class="n">queries</span><span class="p">)</span>
+<span class="n">ground_truths</span> <span class="o">=</span> <span class="p">[</span><span class="n">d</span><span class="p">[</span><span class="s2">"positive"</span><span class="p">]</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">data</span><span class="p">]</span>
+<span class="n">corpus</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">corpus</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">tqdm</span><span class="w"> </span><span class="kn">import</span> <span class="n">tqdm</span>
+
+<span class="n">res_scores</span><span class="p">,</span> <span class="n">res_ids</span><span class="p">,</span> <span class="n">res_text</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
+<span class="n">query_size</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">query_embeddings</span><span class="p">)</span>
+<span class="n">batch_size</span> <span class="o">=</span> <span class="mi">256</span>
+<span class="c1"># The cutoffs we will use during evaluation, and set k to be the maximum of the cutoffs.</span>
+<span class="n">cut_offs</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">10</span><span class="p">]</span>
+<span class="n">k</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">cut_offs</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">tqdm</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">query_size</span><span class="p">,</span> <span class="n">batch_size</span><span class="p">),</span> <span class="n">desc</span><span class="o">=</span><span class="s2">"Searching"</span><span class="p">):</span>
+    <span class="n">q_embedding</span> <span class="o">=</span> <span class="n">query_embeddings</span><span class="p">[</span><span class="n">i</span><span class="p">:</span> <span class="nb">min</span><span class="p">(</span><span class="n">i</span><span class="o">+</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">query_size</span><span class="p">)]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+    <span class="c1"># search the top k answers for each of the queries</span>
+    <span class="n">score</span><span class="p">,</span> <span class="n">idx</span> <span class="o">=</span> <span class="n">index</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">q_embedding</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="n">k</span><span class="p">)</span>
+    <span class="n">res_scores</span> <span class="o">+=</span> <span class="nb">list</span><span class="p">(</span><span class="n">score</span><span class="p">)</span>
+    <span class="n">res_ids</span> <span class="o">+=</span> <span class="nb">list</span><span class="p">(</span><span class="n">idx</span><span class="p">)</span>
+    <span class="n">res_text</span> <span class="o">+=</span> <span class="nb">list</span><span class="p">(</span><span class="n">corpus</span><span class="p">[</span><span class="n">idx</span><span class="p">])</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Searching: 100%|██████████| 1/1 [00:00&lt;00:00, 22.35it/s]
+</code></pre></div>
+<h2 id="5-reranking">5. 재순위화<a class="anchor" href="#5-reranking" aria-label="이 절의 링크">#</a></h2>
+<p>이제 인덱스로 검색한 답 목록을 리랭커로 재순위화합니다. 더 나은 결과가 나오기를 기대합니다.</p>
+<p>다음 표는 사용 가능한 BGE 리랭커입니다. 자유롭게 써 보면서 차이를 확인하세요!</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th style="text-align: left;">모델</th>
+<th style="text-align: center;">언어</th>
+<th style="text-align: center;">매개변수</th>
+<th style="text-align: center;">설명</th>
+<th style="text-align: center;">베이스 모델</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><a href="https://huggingface.co/BAAI/bge-reranker-v2-m3">BAAI/bge-reranker-v2-m3</a></td>
+<td style="text-align: center;">다국어</td>
+<td style="text-align: center;">568M</td>
+<td style="text-align: center;">경량 크로스 인코더 모델로, 뛰어난 다국어 능력을 갖추고 있으며 배포하기 쉽고 추론이 빠릅니다.</td>
+<td style="text-align: center;">XLM-RoBERTa-Large</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://huggingface.co/BAAI/bge-reranker-v2-gemma">BAAI/bge-reranker-v2-gemma</a></td>
+<td style="text-align: center;">다국어</td>
+<td style="text-align: center;">2.51B</td>
+<td style="text-align: center;">다국어 환경에 적합한 크로스 인코더 모델로, 영어와 다국어 능력 모두에서 좋은 성능을 냅니다.</td>
+<td style="text-align: center;">Gemma2-2B</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://huggingface.co/BAAI/bge-reranker-v2-minicpm-layerwise">BAAI/bge-reranker-v2-minicpm-layerwise</a></td>
+<td style="text-align: center;">다국어</td>
+<td style="text-align: center;">2.72B</td>
+<td style="text-align: center;">다국어 환경에 적합한 크로스 인코더 모델로, 영어와 중국어 모두에서 좋은 성능을 내며 출력에 쓸 계층을 자유롭게 선택할 수 있어 추론을 가속하기 쉽습니다.</td>
+<td style="text-align: center;">MiniCPM</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://huggingface.co/BAAI/bge-reranker-v2.5-gemma2-lightweight">BAAI/bge-reranker-v2.5-gemma2-lightweight</a></td>
+<td style="text-align: center;">다국어</td>
+<td style="text-align: center;">9.24B</td>
+<td style="text-align: center;">다국어 환경에 적합한 크로스 인코더 모델로, 영어와 중국어 모두에서 좋은 성능을 내며 출력에 쓸 계층, 압축 비율, 압축 계층을 자유롭게 선택할 수 있어 추론을 가속하기 쉽습니다.</td>
+<td style="text-align: center;">Gemma2-9B</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://huggingface.co/BAAI/bge-reranker-large">BAAI/bge-reranker-large</a></td>
+<td style="text-align: center;">중국어와 영어</td>
+<td style="text-align: center;">560M</td>
+<td style="text-align: center;">더 정확하지만 효율은 낮은 크로스 인코더 모델</td>
+<td style="text-align: center;">XLM-RoBERTa-Large</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://huggingface.co/BAAI/bge-reranker-base">BAAI/bge-reranker-base</a></td>
+<td style="text-align: center;">중국어와 영어</td>
+<td style="text-align: center;">278M</td>
+<td style="text-align: center;">더 정확하지만 효율은 낮은 크로스 인코더 모델</td>
+<td style="text-align: center;">XLM-RoBERTa-Base</td>
+</tr>
+</tbody>
+</table></div>
+<p>먼저 작은 예로 리랭커가 어떻게 동작하는지 보겠습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">FlagEmbedding</span><span class="w"> </span><span class="kn">import</span> <span class="n">FlagReranker</span>
+
+<span class="n">reranker</span> <span class="o">=</span> <span class="n">FlagReranker</span><span class="p">(</span><span class="s1">'BAAI/bge-reranker-large'</span><span class="p">,</span> <span class="n">use_fp16</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> 
+<span class="c1"># Setting use_fp16 to True speeds up computation with a slight performance degradation</span>
+
+<span class="c1"># use the compute_score() function to calculate scores for each input sentence pair</span>
+<span class="n">scores</span> <span class="o">=</span> <span class="n">reranker</span><span class="o">.</span><span class="n">compute_score</span><span class="p">([</span>
+    <span class="p">[</span><span class="s1">'what is panda?'</span><span class="p">,</span> <span class="s1">'Today is a sunny day'</span><span class="p">],</span> 
+    <span class="p">[</span><span class="s1">'what is panda?'</span><span class="p">,</span> <span class="s1">'The tiger (Panthera tigris) is a member of the genus Panthera and the largest living cat species native to Asia.'</span><span class="p">],</span>
+    <span class="p">[</span><span class="s1">'what is panda?'</span><span class="p">,</span> <span class="s1">'The giant panda (Ailuropoda melanoleuca), sometimes called a panda bear or simply panda, is a bear species endemic to China.'</span><span class="p">]</span>
+    <span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">scores</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>[-9.474676132202148, -2.823843240737915, 5.76226806640625]
+</code></pre></div>
+<p>이제 리랭커로 앞에서 검색한 결과를 재순위화합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">new_ids</span><span class="p">,</span> <span class="n">new_scores</span><span class="p">,</span> <span class="n">new_text</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">queries</span><span class="p">)):</span>
+    <span class="c1"># get the new scores of the previously retrieved results</span>
+    <span class="n">new_score</span> <span class="o">=</span> <span class="n">reranker</span><span class="o">.</span><span class="n">compute_score</span><span class="p">([[</span><span class="n">queries</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">text</span><span class="p">]</span> <span class="k">for</span> <span class="n">text</span> <span class="ow">in</span> <span class="n">res_text</span><span class="p">[</span><span class="n">i</span><span class="p">]])</span>
+    <span class="c1"># sort the lists of ids and scores by the new scores</span>
+    <span class="n">new_id</span> <span class="o">=</span> <span class="p">[</span><span class="n">tup</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">tup</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">new_score</span><span class="p">,</span> <span class="n">res_ids</span><span class="p">[</span><span class="n">i</span><span class="p">])),</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)]</span>
+    <span class="n">new_scores</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">new_score</span><span class="p">,</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+    <span class="n">new_ids</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">new_id</span><span class="p">)</span>
+    <span class="n">new_text</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">corpus</span><span class="p">[</span><span class="n">new_id</span><span class="p">])</span>
+</code></pre></div>
+<h2 id="6-evaluate">6. 평가<a class="anchor" href="#6-evaluate" aria-label="이 절의 링크">#</a></h2>
+<p>이 지표의 자세한 내용은 <a href="https://github.com/FlagOpen/FlagEmbedding/tree/master/Tutorials/4_Evaluation">평가</a> 튜토리얼을 참고하세요.</p>
+<h3 id="61-recall">6.1 재현율<a class="anchor" href="#61-recall" aria-label="이 절의 링크">#</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">calc_recall</span><span class="p">(</span><span class="n">preds</span><span class="p">,</span> <span class="n">truths</span><span class="p">,</span> <span class="n">cutoffs</span><span class="p">):</span>
+    <span class="n">recalls</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">cutoffs</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">text</span><span class="p">,</span> <span class="n">truth</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">preds</span><span class="p">,</span> <span class="n">truths</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">cutoffs</span><span class="p">):</span>
+            <span class="n">recall</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">intersect1d</span><span class="p">(</span><span class="n">truth</span><span class="p">,</span> <span class="n">text</span><span class="p">[:</span><span class="n">c</span><span class="p">])</span>
+            <span class="n">recalls</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">recall</span><span class="p">)</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">recall</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">truth</span><span class="p">)),</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">recalls</span> <span class="o">/=</span> <span class="nb">len</span><span class="p">(</span><span class="n">preds</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">recalls</span>
+</code></pre></div>
+<p>재순위화 전:</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">recalls_init</span> <span class="o">=</span> <span class="n">calc_recall</span><span class="p">(</span><span class="n">res_text</span><span class="p">,</span> <span class="n">ground_truths</span><span class="p">,</span> <span class="n">cut_offs</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">cut_offs</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"recall@</span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">:</span><span class="se">\t</span><span class="si">{</span><span class="n">recalls_init</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>recall@1:   0.97
+recall@10:  1.0
+</code></pre></div>
+<p>재순위화 후:</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">recalls_rerank</span> <span class="o">=</span> <span class="n">calc_recall</span><span class="p">(</span><span class="n">new_text</span><span class="p">,</span> <span class="n">ground_truths</span><span class="p">,</span> <span class="n">cut_offs</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">cut_offs</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"recall@</span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">:</span><span class="se">\t</span><span class="si">{</span><span class="n">recalls_rerank</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>recall@1:   0.99
+recall@10:  1.0
+</code></pre></div>
+<h3 id="62-mrr">6.2 MRR<a class="anchor" href="#62-mrr" aria-label="이 절의 링크">#</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">MRR</span><span class="p">(</span><span class="n">preds</span><span class="p">,</span> <span class="n">truth</span><span class="p">,</span> <span class="n">cutoffs</span><span class="p">):</span>
+    <span class="n">mrr</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">cutoffs</span><span class="p">))]</span>
+    <span class="k">for</span> <span class="n">pred</span><span class="p">,</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">preds</span><span class="p">,</span> <span class="n">truth</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">cutoffs</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">pred</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">j</span> <span class="o">&lt;</span> <span class="n">c</span> <span class="ow">and</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">t</span><span class="p">:</span>
+                    <span class="n">mrr</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span><span class="o">/</span><span class="p">(</span><span class="n">j</span><span class="o">+</span><span class="mi">1</span><span class="p">)</span>
+                    <span class="k">break</span>
+    <span class="n">mrr</span> <span class="o">=</span> <span class="p">[</span><span class="n">k</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">preds</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">mrr</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">mrr</span>
+</code></pre></div>
+<p>재순위화 전:</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">mrr_init</span> <span class="o">=</span> <span class="n">MRR</span><span class="p">(</span><span class="n">res_text</span><span class="p">,</span> <span class="n">ground_truths</span><span class="p">,</span> <span class="n">cut_offs</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">cut_offs</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"MRR@</span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">:</span><span class="se">\t</span><span class="si">{</span><span class="n">mrr_init</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>MRR@1:  0.97
+MRR@10: 0.9825
+</code></pre></div>
+<p>재순위화 후:</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">mrr_rerank</span> <span class="o">=</span> <span class="n">MRR</span><span class="p">(</span><span class="n">new_text</span><span class="p">,</span> <span class="n">ground_truths</span><span class="p">,</span> <span class="n">cut_offs</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">cut_offs</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"MRR@</span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">:</span><span class="se">\t</span><span class="si">{</span><span class="n">mrr_rerank</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>MRR@1:  0.99
+MRR@10: 0.995
+</code></pre></div>
+<h3 id="63-ndcg">6.3 nDCG<a class="anchor" href="#63-ndcg" aria-label="이 절의 링크">#</a></h3>
+<p>재순위화 전:</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">ndcg_score</span>
+
+<span class="n">pred_hard_encodings</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">pred</span><span class="p">,</span> <span class="n">label</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">res_text</span><span class="p">,</span> <span class="n">ground_truths</span><span class="p">):</span>
+    <span class="n">pred_hard_encoding</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">pred</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">))</span>
+    <span class="n">pred_hard_encodings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">pred_hard_encoding</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">cut_offs</span><span class="p">):</span>
+    <span class="n">nDCG</span> <span class="o">=</span> <span class="n">ndcg_score</span><span class="p">(</span><span class="n">pred_hard_encodings</span><span class="p">,</span> <span class="n">res_scores</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="n">c</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"nDCG@</span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">nDCG</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>nDCG@1: 0.97
+nDCG@10: 0.9869253606521631
+</code></pre></div>
+<p>재순위화 후:</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">pred_hard_encodings_rerank</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">pred</span><span class="p">,</span> <span class="n">label</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">new_text</span><span class="p">,</span> <span class="n">ground_truths</span><span class="p">):</span>
+    <span class="n">pred_hard_encoding</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">pred</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">))</span>
+    <span class="n">pred_hard_encodings_rerank</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">pred_hard_encoding</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">cut_offs</span><span class="p">):</span>
+    <span class="n">nDCG</span> <span class="o">=</span> <span class="n">ndcg_score</span><span class="p">(</span><span class="n">pred_hard_encodings_rerank</span><span class="p">,</span> <span class="n">new_scores</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="n">c</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"nDCG@</span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">nDCG</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>nDCG@1: 0.99
+nDCG@10: 0.9963092975357145
+</code></pre></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://bge-model.com/tutorial/5_Reranking/5.1.html" rel="noopener">https://bge-model.com/tutorial/5_Reranking/5.1.html</a><br>라이선스: MIT (<a href="../../../flagembedding/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#0-setup">0. 설정</a><a class="h2" href="#1-dataset">1. 데이터세트</a><a class="h2" href="#2-embedding">2. 임베딩</a><a class="h2" href="#3-indexing">3. 인덱싱</a><a class="h2" href="#4-retrieval">4. 검색</a><a class="h2" href="#5-reranking">5. 재순위화</a><a class="h2" href="#6-evaluate">6. 평가</a><a class="h3" href="#61-recall">6.1 재현율</a><a class="h3" href="#62-mrr">6.2 MRR</a><a class="h3" href="#63-ndcg">6.3 nDCG</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

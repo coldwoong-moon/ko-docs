@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>서브에이전트로 개인 비서 만들기 | LangChain 1.7.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="langchain/multi-agent/subagents-personal-assistant.html" data-col="langchain">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangChain 1.7.1</span><span class="st ok">완료</span><a href="https://docs.langchain.com/oss/python/langchain/multi-agent/subagents-personal-assistant" rel="noopener">영어 원문</a><a href="../../markdown/langchain/multi-agent/subagents-personal-assistant.md">Markdown</a></div>
+<article><div><h1 id="build-a-personal-assistant-with-subagents">서브에이전트로 개인 비서 만들기</h1>
+<h2 id="overview">개요<a class="anchor" href="#overview" aria-label="이 절의 링크">#</a></h2>
+<p><strong>슈퍼바이저 패턴</strong>은 중앙의 슈퍼바이저 에이전트가 특화된 워커 에이전트를 조율하는 <a href="index.html">다중 에이전트</a> 아키텍처입니다. 이 접근법은 작업에 서로 다른 종류의 전문성이 필요할 때 뛰어납니다. 여러 도메인에 걸친 도구 선택을 관리하는 에이전트 하나를 만드는 대신, 전체 워크플로를 이해하는 슈퍼바이저가 조율하는, 초점이 분명한 전문가들을 만듭니다.</p>
+<p>이 튜토리얼에서는 현실적인 워크플로로 이러한 이점을 보여 주는 개인 비서 시스템을 만듭니다. 시스템은 책임이 근본적으로 다른 두 전문가를 조율합니다.</p>
+<ul>
+<li>일정 잡기, 가능 시간 확인, 이벤트 관리를 처리하는 <strong>캘린더 에이전트</strong>.</li>
+<li>커뮤니케이션을 관리하고, 메시지 초안을 작성하고, 알림을 보내는 <strong>이메일 에이전트</strong>.</li>
+</ul>
+<p>또한 사용자가 원하는 대로 동작(예: 발신 이메일)을 승인하고, 편집하고, 거부할 수 있도록 <a href="../human-in-the-loop.html">휴먼 인 더 루프 검토</a>를 통합합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><a href="https://github.com/langchain-ai/langgraph-supervisor-py"><code>langgraph-supervisor</code></a> 패키지에서 마이그레이션한다면, 인터럽트 및 재개 흐름을 포함한 전후 패턴은 <a href="https://docs.langchain.com/oss/python/migrate/langgraph-supervisor">langgraph-supervisor에서 마이그레이션하기</a>를 참고하세요.</p>
+</div>
+<h3 id="why-use-a-supervisor">왜 슈퍼바이저를 사용하는가?<a class="anchor" href="#why-use-a-supervisor" aria-label="이 절의 링크">#</a></h3>
+<p>다중 에이전트 아키텍처를 사용하면 <a href="../tools.html">도구</a>를 각각 개별 프롬프트나 지시가 있는 워커로 나눌 수 있습니다. 모든 캘린더 API와 이메일 API에 직접 접근하는 에이전트를 생각해 보세요. 비슷한 도구가 많은 가운데서 선택하고, 각 API의 정확한 형식을 이해하고, 여러 도메인을 동시에 처리해야 합니다. 성능이 떨어지면 관련 도구와 프롬프트를 논리적 그룹으로 분리하는 것이 도움이 될 수 있습니다(반복적인 개선을 관리하기 위한 이유도 있습니다).</p>
+<h3 id="concepts">개념<a class="anchor" href="#concepts" aria-label="이 절의 링크">#</a></h3>
+<p>다음 개념을 다룹니다.</p>
+<ul>
+<li><a href="index.html">다중 에이전트 시스템</a></li>
+<li><a href="../human-in-the-loop.html">휴먼 인 더 루프 검토</a></li>
+</ul>
+<h2 id="setup">준비<a class="anchor" href="#setup" aria-label="이 절의 링크">#</a></h2>
+<h3 id="installation">설치<a class="anchor" href="#installation" aria-label="이 절의 링크">#</a></h3>
+<p>이 튜토리얼에는 <code>langchain</code> 패키지가 필요합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">pip</label><label for="__tabbed_1_2">conda</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>langchain
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>conda<span class="w"> </span>install<span class="w"> </span>langchain<span class="w"> </span>-c<span class="w"> </span>conda-forge
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>자세한 내용은 <a href="../install.html">설치 안내서</a>를 참고하세요.</p>
+<h3 id="langsmith">LangSmith<a class="anchor" href="#langsmith" aria-label="이 절의 링크">#</a></h3>
+<p>에이전트 안에서 일어나는 일을 살펴보려면 <a href="https://smith.langchain.com">LangSmith</a>를 설정하세요. 그런 다음 다음 환경 변수를 설정합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><input id="__tabbed_2_2" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">Shell</label><label for="__tabbed_2_2">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">LANGSMITH_TRACING</span><span class="o">=</span><span class="s2">"true"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">LANGSMITH_API_KEY</span><span class="o">=</span><span class="s2">"..."</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">getpass</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"LANGSMITH_TRACING"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"true"</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"LANGSMITH_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="n">getpass</span><span class="o">.</span><span class="n">getpass</span><span class="p">()</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h3 id="components">구성 요소<a class="anchor" href="#components" aria-label="이 절의 링크">#</a></h3>
+<p>LangChain의 통합 모음에서 채팅 모델을 선택해야 합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:8"><input checked id="__tabbed_3_1" name="__tabbed_3" type="radio"><input id="__tabbed_3_2" name="__tabbed_3" type="radio"><input id="__tabbed_3_3" name="__tabbed_3" type="radio"><input id="__tabbed_3_4" name="__tabbed_3" type="radio"><input id="__tabbed_3_5" name="__tabbed_3" type="radio"><input id="__tabbed_3_6" name="__tabbed_3" type="radio"><input id="__tabbed_3_7" name="__tabbed_3" type="radio"><input id="__tabbed_3_8" name="__tabbed_3" type="radio"><div class="tabbed-labels"><label for="__tabbed_3_1">OpenAI</label><label for="__tabbed_3_2">Anthropic</label><label for="__tabbed_3_3">Azure</label><label for="__tabbed_3_4">Google Gemini</label><label for="__tabbed_3_5">AWS Bedrock</label><label for="__tabbed_3_6">HuggingFace</label><label for="__tabbed_3_7">OpenRouter</label><label for="__tabbed_3_8">Vercel AI Gateway</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/openai">OpenAI 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:4"><input checked id="__tabbed_4_1" name="__tabbed_4" type="radio"><input id="__tabbed_4_2" name="__tabbed_4" type="radio"><input id="__tabbed_4_3" name="__tabbed_4" type="radio"><input id="__tabbed_4_4" name="__tabbed_4" type="radio"><div class="tabbed-labels"><label for="__tabbed_4_1">pip</label><label for="__tabbed_4_2">uv</label><label for="__tabbed_4_3">init_chat_model</label><label for="__tabbed_4_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENAI_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sk-..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"gpt-6.1-sol"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatOpenAI</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENAI_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sk-..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatOpenAI</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"gpt-6.1-sol"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/anthropic">Anthropic 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:4"><input checked id="__tabbed_5_1" name="__tabbed_5" type="radio"><input id="__tabbed_5_2" name="__tabbed_5" type="radio"><input id="__tabbed_5_3" name="__tabbed_5" type="radio"><input id="__tabbed_5_4" name="__tabbed_5" type="radio"><div class="tabbed-labels"><label for="__tabbed_5_1">pip</label><label for="__tabbed_5_2">uv</label><label for="__tabbed_5_3">init_chat_model</label><label for="__tabbed_5_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[anthropic]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[anthropic]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"ANTHROPIC_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sk-..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"claude-sonnet-4-6"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_anthropic</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatAnthropic</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"ANTHROPIC_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sk-..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatAnthropic</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"claude-sonnet-4-6"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/azure_chat_openai">Azure 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="6:4"><input checked id="__tabbed_6_1" name="__tabbed_6" type="radio"><input id="__tabbed_6_2" name="__tabbed_6" type="radio"><input id="__tabbed_6_3" name="__tabbed_6" type="radio"><input id="__tabbed_6_4" name="__tabbed_6" type="radio"><div class="tabbed-labels"><label for="__tabbed_6_1">pip</label><label for="__tabbed_6_2">uv</label><label for="__tabbed_6_3">init_chat_model</label><label for="__tabbed_6_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AZURE_OPENAI_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"..."</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AZURE_OPENAI_ENDPOINT"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"..."</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENAI_API_VERSION"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"2025-03-01-preview"</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span>
+    <span class="s2">"azure_openai:gpt-6.1-sol"</span><span class="p">,</span>
+    <span class="n">azure_deployment</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AZURE_OPENAI_DEPLOYMENT_NAME"</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">AzureChatOpenAI</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AZURE_OPENAI_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"..."</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AZURE_OPENAI_ENDPOINT"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"..."</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENAI_API_VERSION"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"2025-03-01-preview"</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">AzureChatOpenAI</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-6.1-sol"</span><span class="p">,</span>
+    <span class="n">azure_deployment</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AZURE_OPENAI_DEPLOYMENT_NAME"</span><span class="p">]</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/google_generative_ai">Google GenAI 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="7:4"><input checked id="__tabbed_7_1" name="__tabbed_7" type="radio"><input id="__tabbed_7_2" name="__tabbed_7" type="radio"><input id="__tabbed_7_3" name="__tabbed_7" type="radio"><input id="__tabbed_7_4" name="__tabbed_7" type="radio"><div class="tabbed-labels"><label for="__tabbed_7_1">pip</label><label for="__tabbed_7_2">uv</label><label for="__tabbed_7_3">init_chat_model</label><label for="__tabbed_7_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[google-genai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[google-genai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"GOOGLE_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"google_genai:gemini-4-hydrogen"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_google_genai</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatGoogleGenerativeAI</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"GOOGLE_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatGoogleGenerativeAI</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"gemini-4-hydrogen"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/bedrock">AWS Bedrock 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="8:4"><input checked id="__tabbed_8_1" name="__tabbed_8" type="radio"><input id="__tabbed_8_2" name="__tabbed_8" type="radio"><input id="__tabbed_8_3" name="__tabbed_8" type="radio"><input id="__tabbed_8_4" name="__tabbed_8" type="radio"><div class="tabbed-labels"><label for="__tabbed_8_1">pip</label><label for="__tabbed_8_2">uv</label><label for="__tabbed_8_3">init_chat_model</label><label for="__tabbed_8_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[aws]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[aws]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="c1"># Follow the steps here to configure your credentials:</span>
+<span class="c1"># https://docs.aws.amazon.com/bedrock/latest/userguide/getting-started.html</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span>
+    <span class="s2">"us.anthropic.claude-sonnet-4-6"</span><span class="p">,</span>
+    <span class="n">model_provider</span><span class="o">=</span><span class="s2">"bedrock_converse"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain_aws</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatBedrock</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatBedrock</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"us.anthropic.claude-sonnet-4-6"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/huggingface">HuggingFace 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="9:4"><input checked id="__tabbed_9_1" name="__tabbed_9" type="radio"><input id="__tabbed_9_2" name="__tabbed_9" type="radio"><input id="__tabbed_9_3" name="__tabbed_9" type="radio"><input id="__tabbed_9_4" name="__tabbed_9" type="radio"><div class="tabbed-labels"><label for="__tabbed_9_1">pip</label><label for="__tabbed_9_2">uv</label><label for="__tabbed_9_3">init_chat_model</label><label for="__tabbed_9_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[huggingface]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[huggingface]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"HUGGINGFACEHUB_API_TOKEN"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"hf_..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span>
+    <span class="s2">"microsoft/Phi-3-mini-4k-instruct"</span><span class="p">,</span>
+    <span class="n">model_provider</span><span class="o">=</span><span class="s2">"huggingface"</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="o">=</span><span class="mf">0.7</span><span class="p">,</span>
+    <span class="n">max_tokens</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_huggingface</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatHuggingFace</span><span class="p">,</span> <span class="n">HuggingFaceEndpoint</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"HUGGINGFACEHUB_API_TOKEN"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"hf_..."</span>
+
+<span class="n">llm</span> <span class="o">=</span> <span class="n">HuggingFaceEndpoint</span><span class="p">(</span>
+    <span class="n">repo_id</span><span class="o">=</span><span class="s2">"microsoft/Phi-3-mini-4k-instruct"</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="o">=</span><span class="mf">0.7</span><span class="p">,</span>
+    <span class="n">max_length</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatHuggingFace</span><span class="p">(</span><span class="n">llm</span><span class="o">=</span><span class="n">llm</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/openrouter">OpenRouter 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="10:4"><input checked id="__tabbed_10_1" name="__tabbed_10" type="radio"><input id="__tabbed_10_2" name="__tabbed_10" type="radio"><input id="__tabbed_10_3" name="__tabbed_10" type="radio"><input id="__tabbed_10_4" name="__tabbed_10" type="radio"><div class="tabbed-labels"><label for="__tabbed_10_1">pip</label><label for="__tabbed_10_2">uv</label><label for="__tabbed_10_3">init_chat_model</label><label for="__tabbed_10_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain-openrouter"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain-openrouter"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENROUTER_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sk-..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span>
+    <span class="s2">"auto"</span><span class="p">,</span>
+    <span class="n">model_provider</span><span class="o">=</span><span class="s2">"openrouter"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openrouter</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatOpenRouter</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENROUTER_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sk-..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatOpenRouter</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/vercel-ai-gateway">Vercel AI Gateway 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="11:4"><input checked id="__tabbed_11_1" name="__tabbed_11" type="radio"><input id="__tabbed_11_2" name="__tabbed_11" type="radio"><input id="__tabbed_11_3" name="__tabbed_11" type="radio"><input id="__tabbed_11_4" name="__tabbed_11" type="radio"><div class="tabbed-labels"><label for="__tabbed_11_1">pip</label><label for="__tabbed_11_2">uv</label><label for="__tabbed_11_3">init_chat_model</label><label for="__tabbed_11_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AI_GATEWAY_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"vck_..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span>
+    <span class="s2">"openai:anthropic/claude-sonnet-4-6"</span><span class="p">,</span>
+    <span class="n">base_url</span><span class="o">=</span><span class="s2">"https://ai-gateway.vercel.sh/v1"</span><span class="p">,</span>
+    <span class="n">api_key</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AI_GATEWAY_API_KEY"</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatOpenAI</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AI_GATEWAY_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"vck_..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatOpenAI</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"anthropic/claude-sonnet-4-6"</span><span class="p">,</span>
+    <span class="n">base_url</span><span class="o">=</span><span class="s2">"https://ai-gateway.vercel.sh/v1"</span><span class="p">,</span>
+    <span class="n">api_key</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AI_GATEWAY_API_KEY"</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<h2 id="1-define-tools">1. 도구 정의하기<a class="anchor" href="#1-define-tools" aria-label="이 절의 링크">#</a></h2>
+<p>먼저 구조화된 입력이 필요한 도구를 정의합니다. 실제 애플리케이션에서는 실제 API(Google Calendar, SendGrid 등)를 호출합니다. 이 튜토리얼에서는 패턴을 보여 주기 위해 스텁을 사용합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">create_calendar_event</span><span class="p">(</span>
+    <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">start_time</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>       <span class="c1"># ISO format: "2024-01-15T14:00:00"</span>
+    <span class="n">end_time</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>         <span class="c1"># ISO format: "2024-01-15T15:00:00"</span>
+    <span class="n">attendees</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>  <span class="c1"># email addresses</span>
+    <span class="n">location</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Create a calendar event. Requires exact ISO datetime format."""</span>
+    <span class="c1"># Stub: In practice, this would call Google Calendar API, Outlook API, etc.</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Event created: </span><span class="si">{</span><span class="n">title</span><span class="si">}</span><span class="s2"> from </span><span class="si">{</span><span class="n">start_time</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="n">end_time</span><span class="si">}</span><span class="s2"> with </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">attendees</span><span class="p">)</span><span class="si">}</span><span class="s2"> attendees"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">send_email</span><span class="p">(</span>
+    <span class="n">to</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>  <span class="c1"># email addresses</span>
+    <span class="n">subject</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">body</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">cc</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Send an email via email API. Requires properly formatted addresses."""</span>
+    <span class="c1"># Stub: In practice, this would call SendGrid, Gmail API, etc.</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Email sent to </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">to</span><span class="p">)</span><span class="si">}</span><span class="s2"> - Subject: </span><span class="si">{</span><span class="n">subject</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_available_time_slots</span><span class="p">(</span>
+    <span class="n">attendees</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+    <span class="n">date</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>  <span class="c1"># ISO format: "2024-01-15"</span>
+    <span class="n">duration_minutes</span><span class="p">:</span> <span class="nb">int</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Check calendar availability for given attendees on a specific date."""</span>
+    <span class="c1"># Stub: In practice, this would query calendar APIs</span>
+    <span class="k">return</span> <span class="p">[</span><span class="s2">"09:00"</span><span class="p">,</span> <span class="s2">"14:00"</span><span class="p">,</span> <span class="s2">"16:00"</span><span class="p">]</span>
+</code></pre></div>
+<h2 id="2-create-specialized-sub-agents">2. 특화된 서브에이전트 만들기<a class="anchor" href="#2-create-specialized-sub-agents" aria-label="이 절의 링크">#</a></h2>
+<p>다음으로 각 도메인을 처리하는 특화된 서브에이전트를 만듭니다.</p>
+<h3 id="create-a-calendar-agent">캘린더 에이전트 만들기<a class="anchor" href="#create-a-calendar-agent" aria-label="이 절의 링크">#</a></h3>
+<p>캘린더 에이전트는 자연어로 된 일정 요청을 이해하고 정확한 API 호출로 변환합니다. 날짜 파싱, 가능 시간 확인, 이벤트 생성을 처리합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">date</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+
+<span class="n">CALENDAR_AGENT_PROMPT</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="sa">f</span><span class="s2">"Today's date is </span><span class="si">{</span><span class="n">date</span><span class="o">.</span><span class="n">today</span><span class="p">()</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()</span><span class="si">}</span><span class="s2">. "</span>
+    <span class="s2">"You are a calendar scheduling assistant. "</span>
+    <span class="s2">"Parse natural language scheduling requests (e.g., 'next Tuesday at 2pm') "</span>
+    <span class="s2">"into proper ISO datetime formats. "</span>
+    <span class="s2">"Use get_available_time_slots to check availability when needed. "</span>
+    <span class="s2">"If there is no suitable time slot, stop and confirm unavailability in your response. "</span>
+    <span class="s2">"Use create_calendar_event to schedule events. "</span>
+    <span class="s2">"Always confirm what was scheduled in your final response."</span>
+<span class="p">)</span>
+
+<span class="n">calendar_agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">create_calendar_event</span><span class="p">,</span> <span class="n">get_available_time_slots</span><span class="p">],</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="n">CALENDAR_AGENT_PROMPT</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>캘린더 에이전트가 자연어 일정 요청을 어떻게 처리하는지 테스트합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">query</span> <span class="o">=</span> <span class="s2">"Schedule a team meeting next Tuesday at 2pm for 1 hour"</span>
+
+<span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">calendar_agent</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">query</span><span class="p">}]},</span>
+    <span class="n">stream_mode</span><span class="o">=</span><span class="s2">"updates"</span><span class="p">,</span>
+    <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+<span class="p">):</span>
+    <span class="k">for</span> <span class="n">update</span> <span class="ow">in</span> <span class="n">step</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+        <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">update</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">,</span> <span class="p">[]):</span>
+            <span class="n">message</span><span class="o">.</span><span class="n">pretty_print</span><span class="p">()</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>================================== Ai Message ==================================
+Tool Calls:
+  get_available_time_slots (call_EIeoeIi1hE2VmwZSfHStGmXp)
+ Call ID: call_EIeoeIi1hE2VmwZSfHStGmXp
+  Args:
+    attendees: []
+    date: 2024-06-18
+    duration_minutes: 60
+================================= Tool Message =================================
+Name: get_available_time_slots
+
+["09:00", "14:00", "16:00"]
+================================== Ai Message ==================================
+Tool Calls:
+  create_calendar_event (call_zgx3iJA66Ut0W8S3NpT93kEB)
+ Call ID: call_zgx3iJA66Ut0W8S3NpT93kEB
+  Args:
+    title: Team Meeting
+    start_time: 2024-06-18T14:00:00
+    end_time: 2024-06-18T15:00:00
+    attendees: []
+================================= Tool Message =================================
+Name: create_calendar_event
+
+Event created: Team Meeting from 2024-06-18T14:00:00 to 2024-06-18T15:00:00 with 0 attendees
+================================== Ai Message ==================================
+
+The team meeting has been scheduled for next Tuesday, June 18th, at 2:00 PM and will last for 1 hour. If you need to add attendees or a location, please let me know!
+</code></pre></div>
+<p>에이전트는 "next Tuesday at 2pm"을 ISO 형식("2024-01-16T14:00:00")으로 파싱하고, 종료 시각을 계산하고, <code>create_calendar_event</code>를 호출하고, 자연어로 된 확인 메시지를 반환합니다.</p>
+<h3 id="create-an-email-agent">이메일 에이전트 만들기<a class="anchor" href="#create-an-email-agent" aria-label="이 절의 링크">#</a></h3>
+<p>이메일 에이전트는 메시지 작성과 발송을 처리합니다. 수신자 정보를 추출하고, 알맞은 제목과 본문을 작성하고, 이메일 커뮤니케이션을 관리하는 데 집중합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">EMAIL_AGENT_PROMPT</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s2">"You are an email assistant. "</span>
+    <span class="s2">"Compose professional emails based on natural language requests. "</span>
+    <span class="s2">"Extract recipient information and craft appropriate subject lines and body text. "</span>
+    <span class="s2">"Use send_email to send the message. "</span>
+    <span class="s2">"Always confirm what was sent in your final response."</span>
+<span class="p">)</span>
+
+<span class="n">email_agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">send_email</span><span class="p">],</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="n">EMAIL_AGENT_PROMPT</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>자연어 요청으로 이메일 에이전트를 테스트합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">query</span> <span class="o">=</span> <span class="s2">"Send the design team a reminder about reviewing the new mockups"</span>
+
+<span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">email_agent</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">query</span><span class="p">}]},</span>
+    <span class="n">stream_mode</span><span class="o">=</span><span class="s2">"updates"</span><span class="p">,</span>
+    <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+<span class="p">):</span>
+    <span class="k">for</span> <span class="n">update</span> <span class="ow">in</span> <span class="n">step</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+        <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">update</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">,</span> <span class="p">[]):</span>
+            <span class="n">message</span><span class="o">.</span><span class="n">pretty_print</span><span class="p">()</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>================================== Ai Message ==================================
+Tool Calls:
+  send_email (call_OMl51FziTVY6CRZvzYfjYOZr)
+ Call ID: call_OMl51FziTVY6CRZvzYfjYOZr
+  Args:
+    to: ['design-team@example.com']
+    subject: Reminder: Please Review the New Mockups
+    body: Hi Design Team,
+
+This is a friendly reminder to review the new mockups at your earliest convenience. Your feedback is important to ensure that we stay on track with our project timeline.
+
+Please let me know if you have any questions or need additional information.
+
+Thank you!
+
+Best regards,
+================================= Tool Message =================================
+Name: send_email
+
+Email sent to design-team@example.com - Subject: Reminder: Please Review the New Mockups
+================================== Ai Message ==================================
+
+I've sent a reminder to the design team asking them to review the new mockups. If you need any further communication on this topic, just let me know!
+</code></pre></div>
+<p>에이전트는 격식 없는 요청에서 수신자를 추론하고, 전문적인 제목과 본문을 작성하고, <code>send_email</code>을 호출하고, 확인 메시지를 반환합니다. 각 서브에이전트는 도메인별 도구와 프롬프트로 좁은 범위에 집중하므로 특정 작업을 뛰어나게 수행할 수 있습니다.</p>
+<h2 id="3-wrap-sub-agents-as-tools">3. 서브에이전트를 도구로 감싸기<a class="anchor" href="#3-wrap-sub-agents-as-tools" aria-label="이 절의 링크">#</a></h2>
+<p>이제 각 서브에이전트를 슈퍼바이저가 호출할 수 있는 도구로 감쌉니다. 계층화된 시스템을 만드는 핵심 아키텍처 단계입니다. 슈퍼바이저는 "create_calendar_event" 같은 저수준 도구가 아니라 "schedule_event" 같은 고수준 도구를 보게 됩니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">schedule_event</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Schedule calendar events using natural language.</span>
+
+<span class="sd">    Use this when the user wants to create, modify, or check calendar appointments.</span>
+<span class="sd">    Handles date/time parsing, availability checking, and event creation.</span>
+
+<span class="sd">    Input: Natural language scheduling request (e.g., 'meeting with design team</span>
+<span class="sd">    next Tuesday at 2pm')</span>
+<span class="sd">    """</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">calendar_agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span>
+        <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">request</span><span class="p">}]</span>
+    <span class="p">})</span>
+    <span class="k">return</span> <span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">text</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">manage_email</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Send emails using natural language.</span>
+
+<span class="sd">    Use this when the user wants to send notifications, reminders, or any email</span>
+<span class="sd">    communication. Handles recipient extraction, subject generation, and email</span>
+<span class="sd">    composition.</span>
+
+<span class="sd">    Input: Natural language email request (e.g., 'send them a reminder about</span>
+<span class="sd">    the meeting')</span>
+<span class="sd">    """</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">email_agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span>
+        <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">request</span><span class="p">}]</span>
+    <span class="p">})</span>
+    <span class="k">return</span> <span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">text</span>
+</code></pre></div>
+<p>도구 설명은 슈퍼바이저가 각 도구를 언제 사용할지 결정하는 데 도움이 되므로 명확하고 구체적으로 작성하세요. 슈퍼바이저가 중간 추론이나 도구 호출을 볼 필요가 없으므로 서브에이전트의 최종 응답만 반환합니다.</p>
+<h2 id="4-create-the-supervisor-agent">4. 슈퍼바이저 에이전트 만들기<a class="anchor" href="#4-create-the-supervisor-agent" aria-label="이 절의 링크">#</a></h2>
+<p>이제 서브에이전트를 오케스트레이션하는 슈퍼바이저를 만듭니다. 슈퍼바이저는 고수준 도구만 보며, 개별 API 수준이 아니라 도메인 수준에서 라우팅 결정을 내립니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">SUPERVISOR_PROMPT</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s2">"You are a helpful personal assistant. "</span>
+    <span class="s2">"You can schedule calendar events and send emails. "</span>
+    <span class="s2">"Break down user requests into appropriate tool calls and coordinate the results. "</span>
+    <span class="s2">"When a request involves multiple actions, use multiple tools in sequence or in parallel as appropriate."</span>
+<span class="p">)</span>
+
+<span class="n">supervisor_agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">schedule_event</span><span class="p">,</span> <span class="n">manage_email</span><span class="p">],</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="n">SUPERVISOR_PROMPT</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<h2 id="5-use-the-supervisor">5. 슈퍼바이저 사용하기<a class="anchor" href="#5-use-the-supervisor" aria-label="이 절의 링크">#</a></h2>
+<p>이제 여러 도메인의 조율이 필요한 복잡한 요청으로 전체 시스템을 테스트합니다.</p>
+<h3 id="example-1-simple-single-domain-request">예제 1: 단일 도메인의 간단한 요청<a class="anchor" href="#example-1-simple-single-domain-request" aria-label="이 절의 링크">#</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span class="n">query</span> <span class="o">=</span> <span class="s2">"Schedule a team standup for tomorrow at 9am"</span>
+
+<span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">supervisor_agent</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">query</span><span class="p">}]},</span>
+    <span class="n">stream_mode</span><span class="o">=</span><span class="s2">"updates"</span><span class="p">,</span>
+    <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+<span class="p">):</span>
+    <span class="k">for</span> <span class="n">update</span> <span class="ow">in</span> <span class="n">step</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+        <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">update</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">,</span> <span class="p">[]):</span>
+            <span class="n">message</span><span class="o">.</span><span class="n">pretty_print</span><span class="p">()</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>================================== Ai Message ==================================
+Tool Calls:
+  schedule_event (call_mXFJJDU8bKZadNUZPaag8Lct)
+ Call ID: call_mXFJJDU8bKZadNUZPaag8Lct
+  Args:
+    request: Schedule a team standup for tomorrow at 9am with Alice and Bob.
+================================= Tool Message =================================
+Name: schedule_event
+
+The team standup has been scheduled for tomorrow at 9:00 AM with Alice and Bob. If you need to make any changes or add more details, just let me know!
+================================== Ai Message ==================================
+
+The team standup with Alice and Bob is scheduled for tomorrow at 9:00 AM. If you need any further arrangements or adjustments, please let me know!
+</code></pre></div>
+<p>슈퍼바이저는 이를 캘린더 작업으로 식별해 <code>schedule_event</code>를 호출하고, 캘린더 에이전트가 날짜 파싱과 이벤트 생성을 처리합니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>각 채팅 모델 호출의 프롬프트와 응답을 포함한 정보 흐름을 완전히 파악하려면 위 실행의 <a href="https://smith.langchain.com/public/91a9a95f-fba9-4e84-aff0-371861ad2f4a/r">LangSmith 트레이스</a>를 확인하세요.</p>
+</div>
+<h3 id="example-2-complex-multi-domain-request">예제 2: 여러 도메인의 복잡한 요청<a class="anchor" href="#example-2-complex-multi-domain-request" aria-label="이 절의 링크">#</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span class="n">query</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s2">"Schedule a meeting with the design team next Tuesday at 2pm for 1 hour, "</span>
+    <span class="s2">"and send them an email reminder about reviewing the new mockups."</span>
+<span class="p">)</span>
+
+<span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">supervisor_agent</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">query</span><span class="p">}]},</span>
+    <span class="n">stream_mode</span><span class="o">=</span><span class="s2">"updates"</span><span class="p">,</span>
+    <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+<span class="p">):</span>
+    <span class="k">for</span> <span class="n">update</span> <span class="ow">in</span> <span class="n">step</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+        <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">update</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">,</span> <span class="p">[]):</span>
+            <span class="n">message</span><span class="o">.</span><span class="n">pretty_print</span><span class="p">()</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>================================== Ai Message ==================================
+Tool Calls:
+  schedule_event (call_YA68mqF0koZItCFPx0kGQfZi)
+ Call ID: call_YA68mqF0koZItCFPx0kGQfZi
+  Args:
+    request: meeting with the design team next Tuesday at 2pm for 1 hour
+  manage_email (call_XxqcJBvVIuKuRK794ZIzlLxx)
+ Call ID: call_XxqcJBvVIuKuRK794ZIzlLxx
+  Args:
+    request: send the design team an email reminder about reviewing the new mockups
+================================= Tool Message =================================
+Name: schedule_event
+
+Your meeting with the design team is scheduled for next Tuesday, June 18th, from 2:00pm to 3:00pm. Let me know if you need to add more details or make any changes!
+================================= Tool Message =================================
+Name: manage_email
+
+I've sent an email reminder to the design team requesting them to review the new mockups. If you need to include more information or recipients, just let me know!
+================================== Ai Message ==================================
+
+Your meeting with the design team is scheduled for next Tuesday, June 18th, from 2:00pm to 3:00pm.
+
+I've also sent an email reminder to the design team, asking them to review the new mockups.
+
+Let me know if you'd like to add more details to the meeting or include additional information in the email!
+</code></pre></div>
+<p>슈퍼바이저는 캘린더 동작과 이메일 동작이 모두 필요하다는 것을 인식하고, 회의를 위해 <code>schedule_event</code>를 호출한 다음 알림을 위해 <code>manage_email</code>을 호출합니다. 각 서브에이전트가 작업을 완료하면 슈퍼바이저가 두 결과를 일관된 응답으로 종합합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>슈퍼바이저는 기본적으로 서브에이전트에 작업을 순차적으로 배분합니다. 각 도구 호출이 완료된 뒤 다음 호출이 시작됩니다. 하지만 많은 LLM은 하나의 응답에서 도구 호출을 여러 개 발행하며(위 트레이스에서 <code>schedule_event</code>와 <code>manage_email</code>이 함께 호출된 것처럼), 런타임은 이를 병렬로 실행합니다. 명시적인 병렬 배분을 설정할 수도 있습니다. 자세한 내용은 <a href="https://reference.langchain.com/python/langgraph-supervisor/supervisor/create_supervisor"><code>create_supervisor</code> 레퍼런스 문서</a>를 참고하세요.</p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>개별 채팅 모델의 프롬프트와 응답을 포함해 위 실행의 자세한 정보 흐름을 보려면 <a href="https://smith.langchain.com/public/95cd00a3-d1f9-4dba-9731-7bf733fb6a3c/r">LangSmith 트레이스</a>를 참고하세요.</p>
+</div>
+<h3 id="complete-working-example">완전히 작동하는 예제<a class="anchor" href="#complete-working-example" aria-label="이 절의 링크">#</a></h3>
+<p>모든 것을 실행할 수 있는 스크립트로 합치면 다음과 같습니다.</p>
+<details class="note">
+<summary>전체 코드 보기</summary>
+<div class="language-python highlight"><pre><span></span><code><span class="sd">"""</span>
+<span class="sd">Personal Assistant Supervisor Example</span>
+
+<span class="sd">This example demonstrates the tool calling pattern for multi-agent systems.</span>
+<span class="sd">A supervisor agent coordinates specialized sub-agents (calendar and email)</span>
+<span class="sd">that are wrapped as tools.</span>
+<span class="sd">"""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">date</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="c1"># ============================================================================</span>
+<span class="c1"># Step 1: Define low-level API tools (stubbed)</span>
+<span class="c1"># ============================================================================</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">create_calendar_event</span><span class="p">(</span>
+    <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">start_time</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>  <span class="c1"># ISO format: "2024-01-15T14:00:00"</span>
+    <span class="n">end_time</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>    <span class="c1"># ISO format: "2024-01-15T15:00:00"</span>
+    <span class="n">attendees</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>  <span class="c1"># email addresses</span>
+    <span class="n">location</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Create a calendar event. Requires exact ISO datetime format."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Event created: </span><span class="si">{</span><span class="n">title</span><span class="si">}</span><span class="s2"> from </span><span class="si">{</span><span class="n">start_time</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="n">end_time</span><span class="si">}</span><span class="s2"> with </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">attendees</span><span class="p">)</span><span class="si">}</span><span class="s2"> attendees"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">send_email</span><span class="p">(</span>
+    <span class="n">to</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>      <span class="c1"># email addresses</span>
+    <span class="n">subject</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">body</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">cc</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Send an email via email API. Requires properly formatted addresses."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Email sent to </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">to</span><span class="p">)</span><span class="si">}</span><span class="s2"> - Subject: </span><span class="si">{</span><span class="n">subject</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_available_time_slots</span><span class="p">(</span>
+    <span class="n">attendees</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+    <span class="n">date</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>  <span class="c1"># ISO format: "2024-01-15"</span>
+    <span class="n">duration_minutes</span><span class="p">:</span> <span class="nb">int</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Check calendar availability for given attendees on a specific date."""</span>
+    <span class="k">return</span> <span class="p">[</span><span class="s2">"09:00"</span><span class="p">,</span> <span class="s2">"14:00"</span><span class="p">,</span> <span class="s2">"16:00"</span><span class="p">]</span>
+
+<span class="c1"># ============================================================================</span>
+<span class="c1"># Step 2: Create specialized sub-agents</span>
+<span class="c1"># ============================================================================</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"gpt-6.1-sol"</span><span class="p">)</span>  <span class="c1"># for example</span>
+
+<span class="n">calendar_agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">create_calendar_event</span><span class="p">,</span> <span class="n">get_available_time_slots</span><span class="p">],</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"Today's date is </span><span class="si">{</span><span class="n">date</span><span class="o">.</span><span class="n">today</span><span class="p">()</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()</span><span class="si">}</span><span class="s2">. "</span>
+        <span class="s2">"You are a calendar scheduling assistant. "</span>
+        <span class="s2">"Parse natural language scheduling requests (e.g., 'next Tuesday at 2pm') "</span>
+        <span class="s2">"into proper ISO datetime formats. "</span>
+        <span class="s2">"Use get_available_time_slots to check availability when needed. "</span>
+        <span class="s2">"If there is no suitable time slot, stop and confirm unavailability in your response. "</span>
+        <span class="s2">"Use create_calendar_event to schedule events. "</span>
+        <span class="s2">"Always confirm what was scheduled in your final response."</span>
+    <span class="p">)</span>
+<span class="p">)</span>
+
+<span class="n">email_agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">send_email</span><span class="p">],</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="p">(</span>
+        <span class="s2">"You are an email assistant. "</span>
+        <span class="s2">"Compose professional emails based on natural language requests. "</span>
+        <span class="s2">"Extract recipient information and craft appropriate subject lines and body text. "</span>
+        <span class="s2">"Use send_email to send the message. "</span>
+        <span class="s2">"Always confirm what was sent in your final response."</span>
+    <span class="p">)</span>
+<span class="p">)</span>
+
+<span class="c1"># ============================================================================</span>
+<span class="c1"># Step 3: Wrap sub-agents as tools for the supervisor</span>
+<span class="c1"># ============================================================================</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">schedule_event</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Schedule calendar events using natural language.</span>
+
+<span class="sd">    Use this when the user wants to create, modify, or check calendar appointments.</span>
+<span class="sd">    Handles date/time parsing, availability checking, and event creation.</span>
+
+<span class="sd">    Input: Natural language scheduling request (e.g., 'meeting with design team</span>
+<span class="sd">    next Tuesday at 2pm')</span>
+<span class="sd">    """</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">calendar_agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span>
+        <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">request</span><span class="p">}]</span>
+    <span class="p">})</span>
+    <span class="k">return</span> <span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">text</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">manage_email</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Send emails using natural language.</span>
+
+<span class="sd">    Use this when the user wants to send notifications, reminders, or any email</span>
+<span class="sd">    communication. Handles recipient extraction, subject generation, and email</span>
+<span class="sd">    composition.</span>
+
+<span class="sd">    Input: Natural language email request (e.g., 'send them a reminder about</span>
+<span class="sd">    the meeting')</span>
+<span class="sd">    """</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">email_agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span>
+        <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">request</span><span class="p">}]</span>
+    <span class="p">})</span>
+    <span class="k">return</span> <span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">text</span>
+
+<span class="c1"># ============================================================================</span>
+<span class="c1"># Step 4: Create the supervisor agent</span>
+<span class="c1"># ============================================================================</span>
+
+<span class="n">supervisor_agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">schedule_event</span><span class="p">,</span> <span class="n">manage_email</span><span class="p">],</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="p">(</span>
+        <span class="s2">"You are a helpful personal assistant. "</span>
+        <span class="s2">"You can schedule calendar events and send emails. "</span>
+        <span class="s2">"Break down user requests into appropriate tool calls and coordinate the results. "</span>
+        <span class="s2">"When a request involves multiple actions, use multiple tools in sequence or in parallel as appropriate."</span>
+    <span class="p">)</span>
+<span class="p">)</span>
+
+<span class="c1"># ============================================================================</span>
+<span class="c1"># Step 5: Use the supervisor</span>
+<span class="c1"># ============================================================================</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="c1"># Example: User request requiring both calendar and email coordination</span>
+    <span class="n">user_request</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="s2">"Schedule a meeting with the design team next Tuesday at 2pm for 1 hour, "</span>
+        <span class="s2">"and send them an email reminder about reviewing the new mockups."</span>
+    <span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"User Request:"</span><span class="p">,</span> <span class="n">user_request</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span> <span class="o">+</span> <span class="s2">"="</span><span class="o">*</span><span class="mi">80</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">supervisor_agent</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span>
+        <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">user_request</span><span class="p">}]},</span>
+        <span class="n">stream_mode</span><span class="o">=</span><span class="s2">"updates"</span><span class="p">,</span>
+        <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+    <span class="p">):</span>
+        <span class="k">for</span> <span class="n">update</span> <span class="ow">in</span> <span class="n">step</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">update</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">,</span> <span class="p">[]):</span>
+                <span class="n">message</span><span class="o">.</span><span class="n">pretty_print</span><span class="p">()</span>
+</code></pre></div>
+</details>
+<h3 id="understanding-the-architecture">아키텍처 이해하기<a class="anchor" href="#understanding-the-architecture" aria-label="이 절의 링크">#</a></h3>
+<p>시스템에는 세 계층이 있습니다. 맨 아래 계층에는 정확한 형식을 요구하는 엄격한 API 도구가 있습니다. 중간 계층에는 자연어를 받아 구조화된 API 호출로 변환하고 자연어 확인 메시지를 반환하는 서브에이전트가 있습니다. 맨 위 계층에는 고수준 역량으로 라우팅하고 결과를 종합하는 슈퍼바이저가 있습니다.</p>
+<p>이러한 관심사 분리에는 여러 이점이 있습니다. 각 계층의 책임이 분명하고, 기존 도메인에 영향을 주지 않고 새 도메인을 추가할 수 있으며, 각 계층을 독립적으로 테스트하고 반복해서 개선할 수 있습니다.</p>
+<h2 id="6-add-human-in-the-loop-review">6. 휴먼 인 더 루프 검토 추가하기<a class="anchor" href="#6-add-human-in-the-loop-review" aria-label="이 절의 링크">#</a></h2>
+<p>민감한 동작에는 <a href="../human-in-the-loop.html">휴먼 인 더 루프 검토</a>를 통합하는 것이 현명할 수 있습니다. LangChain에는 도구 호출, 여기서는 서브에이전트가 호출하는 도구를 검토하는 <a href="../human-in-the-loop.html#configuring-interrupts">내장 미들웨어</a>가 포함되어 있습니다.</p>
+<p>두 서브에이전트에 모두 휴먼 인 더 루프 검토를 추가합니다.</p>
+<ul>
+<li><code>create_calendar_event</code>와 <code>send_email</code> 도구가 중단하도록 설정하고 모든 <a href="../human-in-the-loop.html">응답 타입</a>(<code>approve</code>, <code>edit</code>, <code>reject</code>)을 허용합니다</li>
+<li><a href="../short-term-memory.html">체크포인터</a>를 <strong>최상위 에이전트에만</strong> 추가합니다. 실행을 일시 정지하고 재개하는 데 필요합니다.</li>
+</ul>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="hll"><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">HumanInTheLoopMiddleware</span>
+</span><span class="hll"><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemorySaver</span>
+</span>
+<span class="n">calendar_agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">create_calendar_event</span><span class="p">,</span> <span class="n">get_available_time_slots</span><span class="p">],</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="n">CALENDAR_AGENT_PROMPT</span><span class="p">,</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+<span class="hll">        <span class="n">HumanInTheLoopMiddleware</span><span class="p">(</span>
+</span><span class="hll">            <span class="n">interrupt_on</span><span class="o">=</span><span class="p">{</span><span class="s2">"create_calendar_event"</span><span class="p">:</span> <span class="kc">True</span><span class="p">},</span>
+</span><span class="hll">            <span class="n">description_prefix</span><span class="o">=</span><span class="s2">"Calendar event pending approval"</span><span class="p">,</span>
+</span><span class="hll">        <span class="p">),</span>
+</span><span class="hll">    <span class="p">],</span>
+</span><span class="hll"><span class="p">)</span>
+</span>
+<span class="n">email_agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">send_email</span><span class="p">],</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="n">EMAIL_AGENT_PROMPT</span><span class="p">,</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+<span class="hll">        <span class="n">HumanInTheLoopMiddleware</span><span class="p">(</span>
+</span><span class="hll">            <span class="n">interrupt_on</span><span class="o">=</span><span class="p">{</span><span class="s2">"send_email"</span><span class="p">:</span> <span class="kc">True</span><span class="p">},</span>
+</span><span class="hll">            <span class="n">description_prefix</span><span class="o">=</span><span class="s2">"Outbound email pending approval"</span><span class="p">,</span>
+</span><span class="hll">        <span class="p">),</span>
+</span><span class="hll">    <span class="p">],</span>
+</span><span class="hll"><span class="p">)</span>
+</span>
+<span class="n">supervisor_agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">schedule_event</span><span class="p">,</span> <span class="n">manage_email</span><span class="p">],</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="n">SUPERVISOR_PROMPT</span><span class="p">,</span>
+    <span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">(),</span>
+<span class="hll"><span class="p">)</span>
+</span></code></pre></div>
+<p>쿼리를 다시 실행합니다. 이후에 접근할 수 있도록 인터럽트 이벤트를 리스트에 모읍니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">query</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s2">"Schedule a meeting with the design team next Tuesday at 2pm for 1 hour, "</span>
+    <span class="s2">"and send them an email reminder about reviewing the new mockups."</span>
+<span class="p">)</span>
+
+<span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="s2">"6"</span><span class="p">}}</span>
+
+<span class="n">interrupts</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">supervisor_agent</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">query</span><span class="p">}]},</span>
+    <span class="n">config</span><span class="p">,</span>
+    <span class="n">stream_mode</span><span class="o">=</span><span class="s2">"updates"</span><span class="p">,</span>
+    <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+<span class="p">):</span>
+    <span class="k">for</span> <span class="n">update</span> <span class="ow">in</span> <span class="n">step</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">update</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">,</span> <span class="p">[]):</span>
+                <span class="n">message</span><span class="o">.</span><span class="n">pretty_print</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">interrupt_</span> <span class="o">=</span> <span class="n">update</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">interrupts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">interrupt_</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">INTERRUPTED: </span><span class="si">{</span><span class="n">interrupt_</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>================================== Ai Message ==================================
+Tool Calls:
+  schedule_event (call_t4Wyn32ohaShpEZKuzZbl83z)
+ Call ID: call_t4Wyn32ohaShpEZKuzZbl83z
+  Args:
+    request: Schedule a meeting with the design team next Tuesday at 2pm for 1 hour.
+  manage_email (call_JWj4vDJ5VMnvkySymhCBm4IR)
+ Call ID: call_JWj4vDJ5VMnvkySymhCBm4IR
+  Args:
+    request: Send an email reminder to the design team about reviewing the new mockups before our meeting next Tuesday at 2pm.
+
+INTERRUPTED: 4f994c9721682a292af303ec1a46abb7
+
+INTERRUPTED: 2b56f299be313ad8bc689eff02973f16
+</code></pre></div>
+<p>이번에는 실행이 중단되었습니다. 인터럽트 이벤트를 살펴봅니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">for</span> <span class="n">interrupt_</span> <span class="ow">in</span> <span class="n">interrupts</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">request</span> <span class="ow">in</span> <span class="n">interrupt_</span><span class="o">.</span><span class="n">value</span><span class="p">[</span><span class="s2">"action_requests"</span><span class="p">]:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"INTERRUPTED: </span><span class="si">{</span><span class="n">interrupt_</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">request</span><span class="p">[</span><span class="s1">'description'</span><span class="p">]</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>INTERRUPTED: 4f994c9721682a292af303ec1a46abb7
+Calendar event pending approval
+
+Tool: create_calendar_event
+Args: {'title': 'Meeting with the Design Team', 'start_time': '2024-06-18T14:00:00', 'end_time': '2024-06-18T15:00:00', 'attendees': ['design team']}
+
+INTERRUPTED: 2b56f299be313ad8bc689eff02973f16
+Outbound email pending approval
+
+Tool: send_email
+Args: {'to': ['designteam@example.com'], 'subject': 'Reminder: Review New Mockups Before Meeting Next Tuesday at 2pm', 'body': "Hello Team,\n\nThis is a reminder to review the new mockups ahead of our meeting scheduled for next Tuesday at 2pm. Your feedback and insights will be valuable for our discussion and next steps.\n\nPlease ensure you've gone through the designs and are ready to share your thoughts during the meeting.\n\nThank you!\n\nBest regards,\n[Your Name]"}
+</code></pre></div>
+<p>인터럽트 ID는 실행할 때마다 바뀌므로, 결정을 고를 때는 동작 요청의 도구 이름으로 매칭하고, <a href="https://reference.langchain.com/python/langgraph/types/Command"><code>Command</code></a>를 보낼 때는 인터럽트 ID를 재개 맵의 키로 사용하세요. 자세한 내용은 <a href="../human-in-the-loop.html">휴먼 인 더 루프 안내서</a>를 참고하세요. 여기서는 예시로 캘린더 이벤트를 수락하고 발신 이메일의 제목은 편집합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="hll"><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Command</span>
+</span>
+<span class="n">resume</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="k">for</span> <span class="n">interrupt_</span> <span class="ow">in</span> <span class="n">interrupts</span><span class="p">:</span>
+    <span class="n">action_request</span> <span class="o">=</span> <span class="n">interrupt_</span><span class="o">.</span><span class="n">value</span><span class="p">[</span><span class="s2">"action_requests"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">action_request</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"send_email"</span><span class="p">:</span>
+        <span class="c1"># Edit email</span>
+        <span class="n">edited_action</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"name"</span><span class="p">:</span> <span class="n">action_request</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span>
+            <span class="s2">"args"</span><span class="p">:</span> <span class="p">{</span><span class="o">**</span><span class="n">action_request</span><span class="p">[</span><span class="s2">"args"</span><span class="p">],</span> <span class="s2">"subject"</span><span class="p">:</span> <span class="s2">"Mockups reminder"</span><span class="p">},</span>
+        <span class="p">}</span>
+        <span class="n">resume</span><span class="p">[</span><span class="n">interrupt_</span><span class="o">.</span><span class="n">id</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"decisions"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"edit"</span><span class="p">,</span> <span class="s2">"edited_action"</span><span class="p">:</span> <span class="n">edited_action</span><span class="p">}]</span>
+        <span class="p">}</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">resume</span><span class="p">[</span><span class="n">interrupt_</span><span class="o">.</span><span class="n">id</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"decisions"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"approve"</span><span class="p">}]}</span>
+
+<span class="n">interrupts</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">supervisor_agent</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span>
+<span class="hll">    <span class="n">Command</span><span class="p">(</span><span class="n">resume</span><span class="o">=</span><span class="n">resume</span><span class="p">),</span>
+</span>    <span class="n">config</span><span class="p">,</span>
+    <span class="n">stream_mode</span><span class="o">=</span><span class="s2">"updates"</span><span class="p">,</span>
+    <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+<span class="p">):</span>
+    <span class="k">for</span> <span class="n">update</span> <span class="ow">in</span> <span class="n">step</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">update</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">,</span> <span class="p">[]):</span>
+                <span class="n">message</span><span class="o">.</span><span class="n">pretty_print</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">interrupt_</span> <span class="o">=</span> <span class="n">update</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">interrupts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">interrupt_</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">INTERRUPTED: </span><span class="si">{</span><span class="n">interrupt_</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>================================= Tool Message =================================
+Name: schedule_event
+
+Your meeting with the design team has been scheduled for next Tuesday, June 18th, from 2:00 pm to 3:00 pm.
+================================= Tool Message =================================
+Name: manage_email
+
+Your email reminder to the design team has been sent. Here’s what was sent:
+
+- Recipient: designteam@example.com
+- Subject: Mockups reminder
+- Body: A reminder to review the new mockups before the meeting next Tuesday at 2pm, with a request for feedback and readiness for discussion.
+
+Let me know if you need any further assistance!
+================================== Ai Message ==================================
+
+- Your meeting with the design team has been scheduled for next Tuesday, June 18th, from 2:00 pm to 3:00 pm.
+- An email reminder has been sent to the design team about reviewing the new mockups before the meeting.
+
+Let me know if you need any further assistance!
+</code></pre></div>
+<p>입력한 내용으로 실행이 진행됩니다.</p>
+<h2 id="7-advanced-control-information-flow">7. 고급: 정보 흐름 제어하기<a class="anchor" href="#7-advanced-control-information-flow" aria-label="이 절의 링크">#</a></h2>
+<p>기본적으로 서브에이전트는 슈퍼바이저에게서 요청 문자열만 받습니다. 대화 이력이나 사용자 선호 같은 추가 컨텍스트를 전달하고 싶을 수 있습니다.</p>
+<h3 id="pass-additional-conversational-context-to-sub-agents">서브에이전트에 추가 대화 컨텍스트 전달하기<a class="anchor" href="#pass-additional-conversational-context-to-sub-agents" aria-label="이 절의 링크">#</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span><span class="p">,</span> <span class="n">ToolRuntime</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">schedule_event</span><span class="p">(</span>
+    <span class="n">request</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">runtime</span><span class="p">:</span> <span class="n">ToolRuntime</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Schedule calendar events using natural language."""</span>
+    <span class="c1"># Customize context received by sub-agent</span>
+    <span class="n">original_user_message</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span>
+        <span class="n">message</span> <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">runtime</span><span class="o">.</span><span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">message</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="s2">"human"</span>
+    <span class="p">)</span>
+    <span class="n">prompt</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="s2">"You are assisting with the following user inquiry:</span><span class="se">\n\n</span><span class="s2">"</span>
+        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">original_user_message</span><span class="o">.</span><span class="n">text</span><span class="si">}</span><span class="se">\n\n</span><span class="s2">"</span>
+        <span class="s2">"You are tasked with the following sub-request:</span><span class="se">\n\n</span><span class="s2">"</span>
+        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">request</span><span class="si">}</span><span class="s2">"</span>
+    <span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">calendar_agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span>
+        <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">prompt</span><span class="p">}],</span>
+    <span class="p">})</span>
+    <span class="k">return</span> <span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">text</span>
+</code></pre></div>
+<p>이렇게 하면 서브에이전트가 전체 대화 컨텍스트를 볼 수 있으므로, "내일 같은 시간으로 잡아 줘"(이전 대화를 참조)와 같은 모호함을 해결하는 데 유용합니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>LangSmith 트레이스의 <a href="https://smith.langchain.com/public/c7d54882-afb8-4039-9c5a-4112d0f458b0/r/6803571e-af78-4c68-904a-ecf55771084d">채팅 모델 호출</a>에서 서브에이전트가 받은 전체 컨텍스트를 볼 수 있습니다.</p>
+</div>
+<h3 id="control-what-supervisor-receives">슈퍼바이저가 받는 것 제어하기<a class="anchor" href="#control-what-supervisor-receives" aria-label="이 절의 링크">#</a></h3>
+<p>슈퍼바이저로 돌아가는 정보를 사용자 지정할 수도 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">schedule_event</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Schedule calendar events using natural language."""</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">calendar_agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span>
+        <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">request</span><span class="p">}]</span>
+    <span class="p">})</span>
+
+    <span class="c1"># Option 1: Return just the confirmation message</span>
+    <span class="k">return</span> <span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">text</span>
+
+    <span class="c1"># Option 2: Return structured data</span>
+    <span class="c1"># return json.dumps({</span>
+    <span class="c1">#     "status": "success",</span>
+    <span class="c1">#     "event_id": "evt_123",</span>
+    <span class="c1">#     "summary": result["messages"][-1].text</span>
+    <span class="c1"># })</span>
+</code></pre></div>
+<p><strong>중요:</strong> 서브에이전트 프롬프트에서 최종 메시지에 모든 관련 정보가 담겨야 한다는 점을 강조하세요. 흔한 실패 유형은 서브에이전트가 도구 호출을 수행하고도 최종 응답에 결과를 포함하지 않는 것입니다.</p>
+<h2 id="8-key-takeaways">8. 핵심 정리<a class="anchor" href="#8-key-takeaways" aria-label="이 절의 링크">#</a></h2>
+<p>슈퍼바이저 패턴은 각 계층의 책임이 명확한 추상화 계층을 만듭니다. 슈퍼바이저 시스템을 설계할 때는 명확한 도메인 경계에서 시작하고, 각 서브에이전트에 초점이 분명한 도구와 프롬프트를 제공하세요. 슈퍼바이저를 위해 명확한 도구 설명을 작성하고, 통합하기 전에 각 계층을 독립적으로 테스트하고, 구체적인 필요에 따라 정보 흐름을 제어하세요.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p><strong>슈퍼바이저 패턴을 사용할 시점</strong></p>
+<p>서로 다른 도메인이 여러 개 있고(캘린더, 이메일, CRM, 데이터베이스), 각 도메인에 도구가 여러 개 있거나 로직이 복잡하고, 중앙 집중식 워크플로 제어를 원하고, 서브에이전트가 사용자와 직접 대화할 필요가 없을 때 슈퍼바이저 패턴을 사용하세요.</p>
+<p>도구가 몇 개뿐인 더 간단한 경우에는 단일 에이전트를 사용하세요. 에이전트가 사용자와 대화해야 하면 대신 <a href="handoffs.html">핸드오프</a>를 사용하세요. 에이전트 사이의 대등한 협업에는 다른 다중 에이전트 패턴을 고려하세요.</p>
+</div>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<p>에이전트 사이의 대화를 위한 <a href="handoffs.html">핸드오프</a>를 알아보고, 정보 흐름을 세밀하게 조정하는 <a href="../context-engineering.html">컨텍스트 엔지니어링</a>을 살펴보고, 여러 패턴을 비교하는 <a href="index.html">다중 에이전트 개요</a>를 읽고, <a href="https://smith.langchain.com">LangSmith</a>로 다중 에이전트 시스템을 디버깅하고 모니터링하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/oss/python/langchain/multi-agent/subagents-personal-assistant" rel="noopener">https://docs.langchain.com/oss/python/langchain/multi-agent/subagents-personal-assistant</a><br>라이선스: MIT (<a href="../../langchain/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#overview">개요</a><a class="h3" href="#why-use-a-supervisor">왜 슈퍼바이저를 사용하는가?</a><a class="h3" href="#concepts">개념</a><a class="h2" href="#setup">준비</a><a class="h3" href="#installation">설치</a><a class="h3" href="#langsmith">LangSmith</a><a class="h3" href="#components">구성 요소</a><a class="h2" href="#1-define-tools">1. 도구 정의하기</a><a class="h2" href="#2-create-specialized-sub-agents">2. 특화된 서브에이전트 만들기</a><a class="h3" href="#create-a-calendar-agent">캘린더 에이전트 만들기</a><a class="h3" href="#create-an-email-agent">이메일 에이전트 만들기</a><a class="h2" href="#3-wrap-sub-agents-as-tools">3. 서브에이전트를 도구로 감싸기</a><a class="h2" href="#4-create-the-supervisor-agent">4. 슈퍼바이저 에이전트 만들기</a><a class="h2" href="#5-use-the-supervisor">5. 슈퍼바이저 사용하기</a><a class="h3" href="#example-1-simple-single-domain-request">예제 1: 단일 도메인의 간단한 요청</a><a class="h3" href="#example-2-complex-multi-domain-request">예제 2: 여러 도메인의 복잡한 요청</a><a class="h3" href="#complete-working-example">완전히 작동하는 예제</a><a class="h3" href="#understanding-the-architecture">아키텍처 이해하기</a><a class="h2" href="#6-add-human-in-the-loop-review">6. 휴먼 인 더 루프 검토 추가하기</a><a class="h2" href="#7-advanced-control-information-flow">7. 고급: 정보 흐름 제어하기</a><a class="h3" href="#pass-additional-conversational-context-to-sub-agents">서브에이전트에 추가 대화 컨텍스트 전달하기</a><a class="h3" href="#control-what-supervisor-receives">슈퍼바이저가 받는 것 제어하기</a><a class="h2" href="#8-key-takeaways">8. 핵심 정리</a><a class="h2" href="#next-steps">다음 단계</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

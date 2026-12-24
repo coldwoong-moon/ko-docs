@@ -1,0 +1,228 @@
+<!-- 원문: https://py.sdk.modelcontextprotocol.io/client/subscriptions/ | MCP 2.4.1 | 라이선스: 문서 CC BY 4.0, 명세 Apache-2.0, 일부 MIT | 번역 상태: 완료 -->
+
+# 구독
+
+서버의 카탈로그는 고정되어 있지 않습니다. 런타임에 도구가 새로 생기고, 리소스 URI가 가리키는 내용도 바뀝니다. 클라이언트는 `client.listen(...)`으로 이런 변경을 전달받습니다. `subscriptions/listen` 요청을 한 번 보내면 그 응답이 **곧** 스트림입니다. 스트림은 열린 채로 유지되며 클라이언트가 요청한 변경 알림을 전달합니다.
+
+이 페이지에서는 클라이언트 쪽을 다룹니다. 스트림을 열고, 메인 흐름과 나란히 감시하고, 종료를 처리하는 방법입니다. 변경 사항 발행, 필터링, 메서드 처리는 서버의 몫이며 **핸들러 내부**의 **[구독](../handlers/subscriptions.md)**에서 설명합니다. 이 페이지의 예제는 그곳에서 만든 스프린트 보드 서버와 통신합니다.
+
+## 스트림 감시하기
+
+구독은 하나의 컨텍스트 매니저입니다. 진입하면 키워드 인자를 구독 필터로 삼아 요청을 보내고 서버의 수락 확인을 기다리므로, 블록이 시작될 때는 이미 스트림이 활성화되어 있습니다.
+
+```python title="client.py" hl_lines="15 18 28"
+from mcp import Client
+from mcp.client.subscriptions import ResourceUpdated, ToolsListChanged
+from mcp.types import TextResourceContents
+
+BOARD = "board://sprint"
+
+
+async def read_board(client: Client, uri: str = BOARD) -> str:
+    [contents] = (await client.read_resource(uri)).contents
+    assert isinstance(contents, TextResourceContents)
+    return contents.text
+
+
+async def follow_board(client: Client) -> None:
+    async with client.listen(tools_list_changed=True, resource_subscriptions=[BOARD]) as sub:
+        async for event in sub:
+            match event:
+                case ResourceUpdated(uri=uri):
+                    print(await read_board(client, uri))
+                case ToolsListChanged():
+                    tools = await client.list_tools()
+                    print("tools:", [tool.name for tool in tools.tools])
+                case _:
+                    pass  # kinds the filter did not ask for never arrive
+
+
+async def main() -> None:
+    async with Client("http://localhost:8000/mcp") as client:
+        await follow_board(client)
+```
+
+순회하면 `ToolsListChanged`, `PromptsListChanged`, `ResourcesListChanged`, `ResourceUpdated(uri=...)` 네 가지 타입의 이벤트가 나옵니다.
+
+이벤트는 **무엇이** 바뀌었는지만 알려 줄 뿐 **어떻게** 바뀌었는지는 알려 주지 않습니다. `follow_board`가 `read_resource`와 `list_tools`를 호출하는 것도 이 때문입니다. 이벤트는 다시 가져오라는 신호입니다. 어느 리소스가 바뀌었는지 짐작하지 말고 `event.uri`를 읽으세요. 필터에는 URI를 여러 개 지정할 수 있고, 서버가 그중 하나의 하위 리소스에 생긴 변경을 보고할 수도 있습니다.
+
+소비되기를 기다리는 중복 이벤트는 하나로 합쳐지며, 그래도 다시 가져오면 현재 상태를 얻을 수 있습니다. 완전히 같은 이벤트만 합쳐집니다. URI가 서로 다른 `ResourceUpdated` 두 개는 별개의 이벤트입니다.
+
+핸들에는 속성이 두 가지 더 있습니다.
+
+* `sub.honored`는 서버가 수락한 필터입니다. 전달한 필드가 담긴 `SubscriptionFilter`이며, 각 필드는 속성으로 읽습니다(`sub.honored.prompts_list_changed`). `MCPServer`는 요청한 종류를 모두 수락하므로 요청 내용을 그대로 돌려줍니다. 지원하는 종류가 더 적은 서버는 일부만 수락하며, 수락된 종류라도 이벤트가 한 번도 발생하지 않을 수 있습니다. 서버가 수락하는 대신 요청 전체를 거부할 수도 있으며(서버 페이지의 [감시 권한 결정하기](../handlers/subscriptions.md#deciding-who-may-watch) 참고), 이 경우에는 해당 요청의 오류로 나타납니다.
+* `sub.subscription_id`는 listen 요청의 ID로, 이 스트림의 모든 프레임에 붙습니다. 여러 구독을 동시에 열어 둘 수 있으며, 각 구독은 고유한 ID로 구분됩니다.
+
+## 블로킹 없이 감시하기
+
+`follow_board`는 서버가 스트림을 닫을 때까지 실행됩니다. 스트림이 끝내 닫히지 않을 수도 있으므로, 단독으로 실행하면 프로그램이 다른 일을 하지 못합니다. 실제 클라이언트에서는 감시자가 메인 흐름과 **나란히** 실행되는 구조가 필요합니다. 에이전트가 도구를 호출하는 동안 감시자가 캐시나 UI를 최신 상태로 유지하는 식입니다.
+
+먼저 구독을 연 다음, 감시자를 시작하고 하던 작업을 이어 가세요.
+
+=== "asyncio"
+
+    ```python title="app.py" hl_lines="18 20"
+    import asyncio
+
+    from mcp import Client
+    from mcp.client.subscriptions import Subscription
+
+    from .tutorial003 import BOARD, read_board
+
+
+    async def watch(client: Client, sub: Subscription) -> None:
+        async for _event in sub:
+            board = await read_board(client)
+            print(board)
+            if "[ ]" not in board:
+                return  # sprint finished: the stream closes when run_sprint leaves the block
+
+
+    async def run_sprint(client: Client) -> None:
+        async with client.listen(resource_subscriptions=[BOARD]) as sub:
+            print(await read_board(client))  # snapshot: acknowledged, so nothing after this is missed
+            watcher = asyncio.create_task(watch(client, sub))
+            for task in ("design", "build", "ship"):
+                await client.call_tool("complete_task", {"board": "sprint", "task": task})
+            await watcher  # returns once the watcher has seen the finished board
+
+
+    async def main() -> None:
+        async with Client("http://localhost:8000/mcp") as client:
+            await run_sprint(client)
+
+
+    if __name__ == "__main__":
+        asyncio.run(main())
+    ```
+
+=== "trio"
+
+    ```python title="app.py" hl_lines="18 21"
+    import trio
+
+    from mcp import Client
+    from mcp.client.subscriptions import Subscription
+
+    from .tutorial003 import BOARD, read_board
+
+
+    async def watch(client: Client, sub: Subscription) -> None:
+        async for _event in sub:
+            board = await read_board(client)
+            print(board)
+            if "[ ]" not in board:
+                return  # sprint finished: the stream closes when run_sprint leaves the block
+
+
+    async def run_sprint(client: Client) -> None:
+        async with client.listen(resource_subscriptions=[BOARD]) as sub:
+            print(await read_board(client))  # snapshot: acknowledged, so nothing after this is missed
+            async with trio.open_nursery() as nursery:
+                nursery.start_soon(watch, client, sub)
+                for task in ("design", "build", "ship"):
+                    await client.call_tool("complete_task", {"board": "sprint", "task": task})
+
+
+    async def main() -> None:
+        async with Client("http://localhost:8000/mcp") as client:
+            await run_sprint(client)
+
+
+    if __name__ == "__main__":
+        trio.run(main)
+    ```
+
+=== "anyio"
+
+    ```python title="app.py" hl_lines="18 21"
+    import anyio
+
+    from mcp import Client
+    from mcp.client.subscriptions import Subscription
+
+    from .tutorial003 import BOARD, read_board
+
+
+    async def watch(client: Client, sub: Subscription) -> None:
+        async for _event in sub:
+            board = await read_board(client)
+            print(board)
+            if "[ ]" not in board:
+                return  # sprint finished: the stream closes when run_sprint leaves the block
+
+
+    async def run_sprint(client: Client) -> None:
+        async with client.listen(resource_subscriptions=[BOARD]) as sub:
+            print(await read_board(client))  # snapshot: acknowledged, so nothing after this is missed
+            async with anyio.create_task_group() as tg:
+                tg.start_soon(watch, client, sub)
+                for task in ("design", "build", "ship"):
+                    await client.call_tool("complete_task", {"board": "sprint", "task": task})
+
+
+    async def main() -> None:
+        async with Client("http://localhost:8000/mcp") as client:
+            await run_sprint(client)
+
+
+    if __name__ == "__main__":
+        anyio.run(main)
+    ```
+
+!!! note "Note"
+    `app.py`는 첫 번째 예제에서 `BOARD`와 `read_board`를 임포트하는데, 이 저장소에서는 그 예제가
+    `tutorial003.py`로 저장되어 있습니다. 페이지에 표시된 파일을 `client.py`와 `app.py`로 같은 위치에 저장한다면
+    대신 `from client import BOARD, read_board`라고 작성하세요. 아래에 나오는 `watch.py` 예제도
+    같은 방식으로 `read_board`를 임포트합니다.
+
+핵심은 순서입니다. 어떤 이벤트도 재전송되지 않으므로 스트림이 생기기 전에 발행된 이벤트는 놓치게 됩니다. `client.listen(...)`에 진입할 때 수락 확인을 기다리므로 그 시점 이후의 변경은 모두 감시자에게 전달되고, 블록 안에서 스냅샷을 만들면 놓치는 변경이 없습니다.
+
+스트림이 열려 있는 동안에도 감시자 태스크든 다른 태스크든 같은 클라이언트로 자유롭게 요청을 보낼 수 있습니다. 소비되지 않은 **중복** 이벤트는 합쳐지므로, 메인 흐름이 바쁘면 세 번이 아니라 한 번만 다시 가져올 수도 있습니다. 서로 다른 이벤트는 합쳐지지 않습니다. 필터에 URI를 많이 지정하면 URI마다 대기 이벤트가 하나씩 큐에 쌓입니다.
+
+감시를 멈추려면 블록을 벗어나세요. `unsubscribe` 호출은 따로 없습니다. 블록을 실행 중인 태스크를 취소해도 블록을 벗어나게 되며, SDK는 트랜스포트에 맞는 방식으로 listen 요청을 취소합니다. Streamable HTTP에서는 해당 요청의 스트림을 닫습니다. 앱이 실행되는 내내 동작하는 감시자는 스스로 반환하지 않으므로, 앱을 종료할 때 감시자나 감시자가 속한 태스크 그룹의 스코프를 취소하세요.
+
+## 스트림 종료
+
+스트림은 두 가지 방식 중 하나로 끝나며, 둘 다 일반적인 제어 흐름입니다. 서버가 정상적으로 닫으면 `async for`가 끝나고, 갑자기 끊기면 `SubscriptionLost`가 발생합니다.
+
+이 차이는 진단에 쓰일 뿐, 다음에 할 일은 같습니다. 스트림은 사라졌고 재전송된 이벤트도 없으므로, 계속 감시하려는 감시자는 다시 구독하고 다시 가져옵니다.
+
+```python title="watch.py" hl_lines="16 20"
+import anyio
+
+from mcp import Client
+from mcp.client.subscriptions import SubscriptionLost
+
+from .tutorial003 import read_board
+
+
+async def keep_following(client: Client) -> None:
+    while True:
+        try:
+            async with client.listen(resource_subscriptions=["board://sprint"]) as sub:
+                print(await read_board(client))  # refetch: no replay across streams
+                async for _event in sub:
+                    print(await read_board(client))
+        except SubscriptionLost:
+            pass
+        # Either ending means the stream is gone. Back off before re-listening:
+        # a graceful close may be the server shedding load.
+        await anyio.sleep(1)
+```
+
+서버는 밀린 이벤트가 너무 많은 구독자를 정리하는 등 나름의 이유로 스트림을 정상적으로 닫습니다. 따라서 정상 종료가 감시를 멈추라는 신호는 아닙니다. 다시 구독하기 전에 백오프를 적용하세요.
+
+`SubscriptionLost`에는 클라이언트 쪽 원인도 하나 있습니다. 클라이언트는 소비되지 않은 이벤트를 최대 1024개까지 보관하며, 소비자가 그만큼 뒤처지면 이벤트가 무한정 쌓이는 대신 구독이 끊깁니다. `async for`의 본문은 짧게 유지하고 오래 걸리는 작업은 다른 곳에서 처리하세요.
+
+`keep_following`은 `SubscriptionLost`만 잡습니다. `listen()`에 진입할 때는 `MCPError`(연결에 실패했거나 서버가 이 메서드를 처리하지 않는 경우), `TimeoutError`(수락 확인이 오지 않은 경우), `ListenNotSupportedError`(2026-07-28 이전 버전으로 연결된 경우)도 발생할 수 있습니다. 이 중 어떤 예외에서 감시자가 재시도할지 정하세요. 마지막 예외는 재시도해도 해결되지 않습니다.
+
+## 요약
+
+* `async with client.listen(...)`으로 진입하세요. 진입할 때 수락 확인을 기다리므로 그 이후에 발행된 이벤트는 놓치지 않습니다.
+* `async for event in sub`로 순회하세요. 이벤트는 다시 가져오라는 신호일 뿐 페이로드가 아닙니다.
+* 구독을 연 다음 감시자를 태스크로 실행하면 도구 호출도 나란히 계속 진행됩니다.
+* 정상 종료되면 루프가 멈추고, 끊기면 `SubscriptionLost`가 발생합니다. 어느 쪽이든 먼저 백오프를 적용한 뒤 다시 구독하고 다시 가져오세요.
+* 블록을 벗어나는 것이 곧 구독 해지입니다.
+
+이벤트를 발행하고, 필터를 좁히고, 여러 프로세스로 확장하는 일은 서버의 몫이며 **[구독](../handlers/subscriptions.md)**에서 다룹니다. 이 이벤트는 클라이언트 측 캐시를 정확하게 유지하는 데에도 쓰이며, 다음 페이지가 바로 **[캐싱](caching.md)**입니다.

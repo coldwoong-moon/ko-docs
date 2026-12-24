@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>필요할 때 불러오는 스킬로 SQL 어시스턴트 만들기 | LangChain 1.7.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="langchain/multi-agent/skills-sql-assistant.html" data-col="langchain">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangChain 1.7.1</span><span class="st ok">완료</span><a href="https://docs.langchain.com/oss/python/langchain/multi-agent/skills-sql-assistant" rel="noopener">영어 원문</a><a href="../../markdown/langchain/multi-agent/skills-sql-assistant.md">Markdown</a></div>
+<article><div><h1 id="build-a-sql-assistant-with-on-demand-skills">필요할 때 불러오는 스킬로 SQL 어시스턴트 만들기</h1>
+<p>이 튜토리얼에서는 에이전트가 정보를 처음부터가 아니라 필요할 때 불러오는 컨텍스트 관리 기법인 <strong>점진적 공개</strong>를 사용해 <strong>스킬</strong>(특화된 프롬프트 기반 지시)을 구현하는 방법을 보여 줍니다. 에이전트는 시스템 프롬프트를 동적으로 변경하지 않고 도구 호출로 스킬을 불러와, 각 작업에 필요한 스킬만 발견하고 불러옵니다.</p>
+<p><strong>사용 사례:</strong> 대기업의 여러 비즈니스 버티컬에 걸쳐 SQL 쿼리 작성을 돕는 에이전트를 만든다고 상상해 보세요. 조직에는 버티컬마다 별도의 데이터 저장소가 있을 수도 있고, 테이블이 수천 개인 단일 모놀리식 데이터베이스가 있을 수도 있습니다. 어느 쪽이든 모든 스키마를 처음부터 불러오면 컨텍스트 윈도에 부담이 됩니다. 점진적 공개는 필요할 때 관련 스키마만 불러와 이를 해결합니다. 이 아키텍처를 사용하면 여러 제품 책임자와 이해관계자가 자신의 비즈니스 버티컬을 위한 스킬을 독립적으로 기여하고 유지 관리할 수도 있습니다.</p>
+<p><strong>만들 것:</strong> 두 가지 스킬(판매 분석과 재고 관리)이 있는 SQL 쿼리 어시스턴트입니다. 에이전트는 시스템 프롬프트에서 가벼운 스킬 설명을 보고, 사용자의 쿼리와 관련 있을 때만 도구 호출로 전체 데이터베이스 스키마와 비즈니스 로직을 불러옵니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>쿼리 실행, 오류 수정, 검증이 있는 SQL 에이전트의 전체 예제는 <a href="../sql-agent.html">SQL 에이전트 튜토리얼</a>을 참고하세요. 이 튜토리얼은 모든 도메인에 적용할 수 있는 점진적 공개 패턴에 초점을 맞춥니다.</p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>점진적 공개는 확장 가능한 에이전트 스킬 시스템을 만드는 기법으로 Anthropic이 널리 알렸습니다. 이 접근법은 에이전트가 필요한 만큼만 정보를 불러오는 3단계 아키텍처(메타데이터 → 핵심 콘텐츠 → 상세 리소스)를 사용합니다. 이 기법에 대한 자세한 내용은 <a href="https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills">Equipping agents for the real world with Agent Skills</a>를 참고하세요.</p>
+</div>
+<h2 id="how-it-works">작동 방식<a class="anchor" href="#how-it-works" aria-label="이 절의 링크">#</a></h2>
+<p>사용자가 SQL 쿼리를 요청할 때의 흐름은 다음과 같습니다.</p>
+<p class="mmd"><img src="../../assets/mermaid/325755f9147f.svg" alt="다이어그램" loading="lazy"></p>
+<p><strong>점진적 공개를 사용하는 이유:</strong></p>
+<ul>
+<li><strong>컨텍스트 사용량 감소</strong>: 사용할 수 있는 모든 스킬이 아니라 작업에 필요한 2-3개의 스킬만 불러옵니다</li>
+<li><strong>팀 자율성 확보</strong>: 여러 팀이 특화된 스킬을 독립적으로 개발할 수 있습니다(다른 다중 에이전트 아키텍처와 비슷함)</li>
+<li><strong>효율적인 확장</strong>: 컨텍스트에 부담을 주지 않고 수십, 수백 개의 스킬을 추가합니다</li>
+<li><strong>대화 이력 단순화</strong>: 대화 스레드가 하나인 단일 에이전트입니다</li>
+</ul>
+<p><strong>스킬이란:</strong> Claude Code가 널리 알린 스킬은 주로 프롬프트 기반이며, 특정 비즈니스 작업을 위한 특화된 지시를 담은 독립적인 단위입니다. Claude Code에서 스킬은 파일 시스템의 파일이 있는 디렉터리로 노출되고 파일 작업으로 발견됩니다. 스킬은 프롬프트로 동작을 안내하며, 도구 사용에 대한 정보를 제공하거나 코딩 에이전트가 실행할 샘플 코드를 포함할 수 있습니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>점진적 공개를 사용하는 스킬은 각 스킬이 검색 단위인 <a href="https://docs.langchain.com/oss/python/deepagents/rag">RAG(검색 증강 생성)</a>의 한 형태로 볼 수 있습니다. 다만 반드시 임베딩이나 키워드 검색을 기반으로 하는 것은 아니며, 콘텐츠를 탐색하는 도구(파일 작업이나 이 튜토리얼의 직접 조회 등)를 기반으로 합니다.</p>
+</div>
+<p><strong>장단점:</strong></p>
+<ul>
+<li><strong>지연 시간</strong>: 필요할 때 스킬을 불러오려면 추가 도구 호출이 필요하므로, 각 스킬이 필요한 첫 요청의 지연 시간이 늘어납니다</li>
+<li><strong>워크플로 제어</strong>: 기본 구현은 프롬프팅에 의존해 스킬 사용을 안내합니다. 사용자 지정 로직 없이는 "항상 스킬 B보다 스킬 A를 먼저 시도"와 같은 엄격한 제약을 강제할 수 없습니다</li>
+</ul>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p><strong>자체 스킬 시스템 구현하기</strong></p>
+<p>(이 튜토리얼처럼) 자체 스킬 구현을 만들 때 핵심 개념은 필요할 때 정보를 불러오는 점진적 공개입니다. 그 밖의 구현은 완전히 유연합니다.</p>
+<ul>
+<li><strong>저장소</strong>: 데이터베이스, S3, 인메모리 데이터 구조, 기타 모든 백엔드</li>
+<li><strong>발견</strong>: 직접 조회(이 튜토리얼), 큰 스킬 컬렉션을 위한 RAG, 파일 시스템 스캔, API 호출</li>
+<li><strong>불러오기 로직</strong>: 지연 시간 특성을 사용자 지정하고, 스킬 콘텐츠를 검색하거나 관련성 순위를 매기는 로직 추가</li>
+<li><strong>부수 효과</strong>: 스킬과 연결된 도구를 노출하는 등 스킬을 불러올 때 일어나는 일 정의(8절에서 다룸)</li>
+</ul>
+<p>이 유연성 덕분에 성능, 저장소, 워크플로 제어에 관한 구체적인 요구 사항에 맞게 최적화할 수 있습니다.</p>
+</div>
+<h2 id="setup">준비<a class="anchor" href="#setup" aria-label="이 절의 링크">#</a></h2>
+<h3 id="installation">설치<a class="anchor" href="#installation" aria-label="이 절의 링크">#</a></h3>
+<p>이 튜토리얼에는 <code>langchain</code> 패키지가 필요합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><input id="__tabbed_1_3" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">pip</label><label for="__tabbed_1_2">uv</label><label for="__tabbed_1_3">conda</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>langchain
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span>langchain
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>conda<span class="w"> </span>install<span class="w"> </span>langchain<span class="w"> </span>-c<span class="w"> </span>conda-forge
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>자세한 내용은 <a href="../install.html">설치 안내서</a>를 참고하세요.</p>
+<h3 id="langsmith">LangSmith<a class="anchor" href="#langsmith" aria-label="이 절의 링크">#</a></h3>
+<p>에이전트 안에서 일어나는 일을 살펴보려면 <a href="https://smith.langchain.com">LangSmith</a>를 설정하세요. 그런 다음 다음 환경 변수를 설정합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><input id="__tabbed_2_2" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">Shell</label><label for="__tabbed_2_2">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">LANGSMITH_TRACING</span><span class="o">=</span><span class="s2">"true"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">LANGSMITH_API_KEY</span><span class="o">=</span><span class="s2">"..."</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">getpass</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"LANGSMITH_TRACING"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"true"</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"LANGSMITH_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="n">getpass</span><span class="o">.</span><span class="n">getpass</span><span class="p">()</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h3 id="select-an-llm">LLM 선택하기<a class="anchor" href="#select-an-llm" aria-label="이 절의 링크">#</a></h3>
+<p>LangChain의 통합 모음에서 채팅 모델을 선택합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:8"><input checked id="__tabbed_3_1" name="__tabbed_3" type="radio"><input id="__tabbed_3_2" name="__tabbed_3" type="radio"><input id="__tabbed_3_3" name="__tabbed_3" type="radio"><input id="__tabbed_3_4" name="__tabbed_3" type="radio"><input id="__tabbed_3_5" name="__tabbed_3" type="radio"><input id="__tabbed_3_6" name="__tabbed_3" type="radio"><input id="__tabbed_3_7" name="__tabbed_3" type="radio"><input id="__tabbed_3_8" name="__tabbed_3" type="radio"><div class="tabbed-labels"><label for="__tabbed_3_1">OpenAI</label><label for="__tabbed_3_2">Anthropic</label><label for="__tabbed_3_3">Azure</label><label for="__tabbed_3_4">Google Gemini</label><label for="__tabbed_3_5">AWS Bedrock</label><label for="__tabbed_3_6">HuggingFace</label><label for="__tabbed_3_7">OpenRouter</label><label for="__tabbed_3_8">Vercel AI Gateway</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/openai">OpenAI 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:4"><input checked id="__tabbed_4_1" name="__tabbed_4" type="radio"><input id="__tabbed_4_2" name="__tabbed_4" type="radio"><input id="__tabbed_4_3" name="__tabbed_4" type="radio"><input id="__tabbed_4_4" name="__tabbed_4" type="radio"><div class="tabbed-labels"><label for="__tabbed_4_1">pip</label><label for="__tabbed_4_2">uv</label><label for="__tabbed_4_3">init_chat_model</label><label for="__tabbed_4_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENAI_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sk-..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"gpt-6.1-sol"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatOpenAI</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENAI_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sk-..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatOpenAI</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"gpt-6.1-sol"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/anthropic">Anthropic 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:4"><input checked id="__tabbed_5_1" name="__tabbed_5" type="radio"><input id="__tabbed_5_2" name="__tabbed_5" type="radio"><input id="__tabbed_5_3" name="__tabbed_5" type="radio"><input id="__tabbed_5_4" name="__tabbed_5" type="radio"><div class="tabbed-labels"><label for="__tabbed_5_1">pip</label><label for="__tabbed_5_2">uv</label><label for="__tabbed_5_3">init_chat_model</label><label for="__tabbed_5_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[anthropic]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[anthropic]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"ANTHROPIC_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sk-..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"claude-sonnet-4-6"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_anthropic</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatAnthropic</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"ANTHROPIC_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sk-..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatAnthropic</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"claude-sonnet-4-6"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/azure_chat_openai">Azure 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="6:4"><input checked id="__tabbed_6_1" name="__tabbed_6" type="radio"><input id="__tabbed_6_2" name="__tabbed_6" type="radio"><input id="__tabbed_6_3" name="__tabbed_6" type="radio"><input id="__tabbed_6_4" name="__tabbed_6" type="radio"><div class="tabbed-labels"><label for="__tabbed_6_1">pip</label><label for="__tabbed_6_2">uv</label><label for="__tabbed_6_3">init_chat_model</label><label for="__tabbed_6_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AZURE_OPENAI_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"..."</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AZURE_OPENAI_ENDPOINT"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"..."</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENAI_API_VERSION"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"2025-03-01-preview"</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span>
+    <span class="s2">"azure_openai:gpt-6.1-sol"</span><span class="p">,</span>
+    <span class="n">azure_deployment</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AZURE_OPENAI_DEPLOYMENT_NAME"</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">AzureChatOpenAI</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AZURE_OPENAI_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"..."</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AZURE_OPENAI_ENDPOINT"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"..."</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENAI_API_VERSION"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"2025-03-01-preview"</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">AzureChatOpenAI</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-6.1-sol"</span><span class="p">,</span>
+    <span class="n">azure_deployment</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AZURE_OPENAI_DEPLOYMENT_NAME"</span><span class="p">]</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/google_generative_ai">Google GenAI 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="7:4"><input checked id="__tabbed_7_1" name="__tabbed_7" type="radio"><input id="__tabbed_7_2" name="__tabbed_7" type="radio"><input id="__tabbed_7_3" name="__tabbed_7" type="radio"><input id="__tabbed_7_4" name="__tabbed_7" type="radio"><div class="tabbed-labels"><label for="__tabbed_7_1">pip</label><label for="__tabbed_7_2">uv</label><label for="__tabbed_7_3">init_chat_model</label><label for="__tabbed_7_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[google-genai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[google-genai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"GOOGLE_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"google_genai:gemini-4-hydrogen"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_google_genai</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatGoogleGenerativeAI</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"GOOGLE_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatGoogleGenerativeAI</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"gemini-4-hydrogen"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/bedrock">AWS Bedrock 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="8:4"><input checked id="__tabbed_8_1" name="__tabbed_8" type="radio"><input id="__tabbed_8_2" name="__tabbed_8" type="radio"><input id="__tabbed_8_3" name="__tabbed_8" type="radio"><input id="__tabbed_8_4" name="__tabbed_8" type="radio"><div class="tabbed-labels"><label for="__tabbed_8_1">pip</label><label for="__tabbed_8_2">uv</label><label for="__tabbed_8_3">init_chat_model</label><label for="__tabbed_8_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[aws]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[aws]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="c1"># Follow the steps here to configure your credentials:</span>
+<span class="c1"># https://docs.aws.amazon.com/bedrock/latest/userguide/getting-started.html</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span>
+    <span class="s2">"us.anthropic.claude-sonnet-4-6"</span><span class="p">,</span>
+    <span class="n">model_provider</span><span class="o">=</span><span class="s2">"bedrock_converse"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain_aws</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatBedrock</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatBedrock</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"us.anthropic.claude-sonnet-4-6"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/huggingface">HuggingFace 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="9:4"><input checked id="__tabbed_9_1" name="__tabbed_9" type="radio"><input id="__tabbed_9_2" name="__tabbed_9" type="radio"><input id="__tabbed_9_3" name="__tabbed_9" type="radio"><input id="__tabbed_9_4" name="__tabbed_9" type="radio"><div class="tabbed-labels"><label for="__tabbed_9_1">pip</label><label for="__tabbed_9_2">uv</label><label for="__tabbed_9_3">init_chat_model</label><label for="__tabbed_9_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[huggingface]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[huggingface]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"HUGGINGFACEHUB_API_TOKEN"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"hf_..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span>
+    <span class="s2">"microsoft/Phi-3-mini-4k-instruct"</span><span class="p">,</span>
+    <span class="n">model_provider</span><span class="o">=</span><span class="s2">"huggingface"</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="o">=</span><span class="mf">0.7</span><span class="p">,</span>
+    <span class="n">max_tokens</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_huggingface</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatHuggingFace</span><span class="p">,</span> <span class="n">HuggingFaceEndpoint</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"HUGGINGFACEHUB_API_TOKEN"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"hf_..."</span>
+
+<span class="n">llm</span> <span class="o">=</span> <span class="n">HuggingFaceEndpoint</span><span class="p">(</span>
+    <span class="n">repo_id</span><span class="o">=</span><span class="s2">"microsoft/Phi-3-mini-4k-instruct"</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="o">=</span><span class="mf">0.7</span><span class="p">,</span>
+    <span class="n">max_length</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatHuggingFace</span><span class="p">(</span><span class="n">llm</span><span class="o">=</span><span class="n">llm</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/openrouter">OpenRouter 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="10:4"><input checked id="__tabbed_10_1" name="__tabbed_10" type="radio"><input id="__tabbed_10_2" name="__tabbed_10" type="radio"><input id="__tabbed_10_3" name="__tabbed_10" type="radio"><input id="__tabbed_10_4" name="__tabbed_10" type="radio"><div class="tabbed-labels"><label for="__tabbed_10_1">pip</label><label for="__tabbed_10_2">uv</label><label for="__tabbed_10_3">init_chat_model</label><label for="__tabbed_10_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain-openrouter"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain-openrouter"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENROUTER_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sk-..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span>
+    <span class="s2">"auto"</span><span class="p">,</span>
+    <span class="n">model_provider</span><span class="o">=</span><span class="s2">"openrouter"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openrouter</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatOpenRouter</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENROUTER_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sk-..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatOpenRouter</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/vercel-ai-gateway">Vercel AI Gateway 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="11:4"><input checked id="__tabbed_11_1" name="__tabbed_11" type="radio"><input id="__tabbed_11_2" name="__tabbed_11" type="radio"><input id="__tabbed_11_3" name="__tabbed_11" type="radio"><input id="__tabbed_11_4" name="__tabbed_11" type="radio"><div class="tabbed-labels"><label for="__tabbed_11_1">pip</label><label for="__tabbed_11_2">uv</label><label for="__tabbed_11_3">init_chat_model</label><label for="__tabbed_11_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AI_GATEWAY_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"vck_..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span>
+    <span class="s2">"openai:anthropic/claude-sonnet-4-6"</span><span class="p">,</span>
+    <span class="n">base_url</span><span class="o">=</span><span class="s2">"https://ai-gateway.vercel.sh/v1"</span><span class="p">,</span>
+    <span class="n">api_key</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AI_GATEWAY_API_KEY"</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatOpenAI</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AI_GATEWAY_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"vck_..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatOpenAI</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"anthropic/claude-sonnet-4-6"</span><span class="p">,</span>
+    <span class="n">base_url</span><span class="o">=</span><span class="s2">"https://ai-gateway.vercel.sh/v1"</span><span class="p">,</span>
+    <span class="n">api_key</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AI_GATEWAY_API_KEY"</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<h2 id="1-define-skills">1. 스킬 정의하기<a class="anchor" href="#1-define-skills" aria-label="이 절의 링크">#</a></h2>
+<p>먼저 스킬의 구조를 정의합니다. 각 스킬에는 이름, 간단한 설명(시스템 프롬프트에 표시), 전체 콘텐츠(필요할 때 불러옴)가 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedDict</span>
+
+<span class="hll"><span class="k">class</span><span class="w"> </span><span class="nc">Skill</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+</span><span class="w">    </span><span class="sd">"""A skill that can be progressively disclosed to the agent."""</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># Unique identifier for the skill</span>
+    <span class="n">description</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># 1-2 sentence description to show in system prompt</span>
+    <span class="n">content</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># Full skill content with detailed instructions</span>
+</code></pre></div>
+<p>이제 SQL 쿼리 어시스턴트의 예제 스킬을 정의합니다. 스킬은 <strong>설명은 가볍고</strong>(에이전트에 처음부터 표시) <strong>콘텐츠는 상세하도록</strong>(필요할 때만 불러옴) 설계됩니다.</p>
+<details class="note">
+<summary>전체 스킬 정의 보기</summary>
+<div class="language-python highlight"><pre><span></span><code><span class="n">SKILLS</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Skill</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">{</span>
+        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"sales_analytics"</span><span class="p">,</span>
+        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Database schema and business logic for sales data analysis including customers, orders, and revenue."</span><span class="p">,</span>
+        <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"""# Sales Analytics Schema</span>
+
+<span class="s2">## Tables</span>
+
+<span class="s2">### customers</span>
+<span class="s2">- customer_id (PRIMARY KEY)</span>
+<span class="s2">- name</span>
+<span class="s2">- email</span>
+<span class="s2">- signup_date</span>
+<span class="s2">- status (active/inactive)</span>
+<span class="s2">- customer_tier (bronze/silver/gold/platinum)</span>
+
+<span class="s2">### orders</span>
+<span class="s2">- order_id (PRIMARY KEY)</span>
+<span class="s2">- customer_id (FOREIGN KEY -&gt; customers)</span>
+<span class="s2">- order_date</span>
+<span class="s2">- status (pending/completed/cancelled/refunded)</span>
+<span class="s2">- total_amount</span>
+<span class="s2">- sales_region (north/south/east/west)</span>
+
+<span class="s2">### order_items</span>
+<span class="s2">- item_id (PRIMARY KEY)</span>
+<span class="s2">- order_id (FOREIGN KEY -&gt; orders)</span>
+<span class="s2">- product_id</span>
+<span class="s2">- quantity</span>
+<span class="s2">- unit_price</span>
+<span class="s2">- discount_percent</span>
+
+<span class="s2">## Business Logic</span>
+
+<span class="s2">**Active customers**: status = 'active' AND signup_date &lt;= CURRENT_DATE - INTERVAL '90 days'</span>
+
+<span class="s2">**Revenue calculation**: Only count orders with status = 'completed'. Use total_amount from orders table, which already accounts for discounts.</span>
+
+<span class="s2">**Customer lifetime value (CLV)**: Sum of all completed order amounts for a customer.</span>
+
+<span class="s2">**High-value orders**: Orders with total_amount &gt; 1000</span>
+
+<span class="s2">## Example Query</span>
+
+<span class="s2">-- Get top 10 customers by revenue in the last quarter</span>
+<span class="s2">SELECT</span>
+<span class="s2">    c.customer_id,</span>
+<span class="s2">    c.name,</span>
+<span class="s2">    c.customer_tier,</span>
+<span class="s2">    SUM(o.total_amount) as total_revenue</span>
+<span class="s2">FROM customers c</span>
+<span class="s2">JOIN orders o ON c.customer_id = o.customer_id</span>
+<span class="s2">WHERE o.status = 'completed'</span>
+<span class="s2">  AND o.order_date &gt;= CURRENT_DATE - INTERVAL '3 months'</span>
+<span class="s2">GROUP BY c.customer_id, c.name, c.customer_tier</span>
+<span class="s2">ORDER BY total_revenue DESC</span>
+<span class="s2">LIMIT 10;</span>
+<span class="s2">"""</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"inventory_management"</span><span class="p">,</span>
+        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Database schema and business logic for inventory tracking including products, warehouses, and stock levels."</span><span class="p">,</span>
+        <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"""# Inventory Management Schema</span>
+
+<span class="s2">## Tables</span>
+
+<span class="s2">### products</span>
+<span class="s2">- product_id (PRIMARY KEY)</span>
+<span class="s2">- product_name</span>
+<span class="s2">- sku</span>
+<span class="s2">- category</span>
+<span class="s2">- unit_cost</span>
+<span class="s2">- reorder_point (minimum stock level before reordering)</span>
+<span class="s2">- discontinued (boolean)</span>
+
+<span class="s2">### warehouses</span>
+<span class="s2">- warehouse_id (PRIMARY KEY)</span>
+<span class="s2">- warehouse_name</span>
+<span class="s2">- location</span>
+<span class="s2">- capacity</span>
+
+<span class="s2">### inventory</span>
+<span class="s2">- inventory_id (PRIMARY KEY)</span>
+<span class="s2">- product_id (FOREIGN KEY -&gt; products)</span>
+<span class="s2">- warehouse_id (FOREIGN KEY -&gt; warehouses)</span>
+<span class="s2">- quantity_on_hand</span>
+<span class="s2">- last_updated</span>
+
+<span class="s2">### stock_movements</span>
+<span class="s2">- movement_id (PRIMARY KEY)</span>
+<span class="s2">- product_id (FOREIGN KEY -&gt; products)</span>
+<span class="s2">- warehouse_id (FOREIGN KEY -&gt; warehouses)</span>
+<span class="s2">- movement_type (inbound/outbound/transfer/adjustment)</span>
+<span class="s2">- quantity (positive for inbound, negative for outbound)</span>
+<span class="s2">- movement_date</span>
+<span class="s2">- reference_number</span>
+
+<span class="s2">## Business Logic</span>
+
+<span class="s2">**Available stock**: quantity_on_hand from inventory table where quantity_on_hand &gt; 0</span>
+
+<span class="s2">**Products needing reorder**: Products where total quantity_on_hand across all warehouses is less than or equal to the product's reorder_point</span>
+
+<span class="s2">**Active products only**: Exclude products where discontinued = true unless specifically analyzing discontinued items</span>
+
+<span class="s2">**Stock valuation**: quantity_on_hand * unit_cost for each product</span>
+
+<span class="s2">## Example Query</span>
+
+<span class="s2">-- Find products below reorder point across all warehouses</span>
+<span class="s2">SELECT</span>
+<span class="s2">    p.product_id,</span>
+<span class="s2">    p.product_name,</span>
+<span class="s2">    p.reorder_point,</span>
+<span class="s2">    SUM(i.quantity_on_hand) as total_stock,</span>
+<span class="s2">    p.unit_cost,</span>
+<span class="s2">    (p.reorder_point - SUM(i.quantity_on_hand)) as units_to_reorder</span>
+<span class="s2">FROM products p</span>
+<span class="s2">JOIN inventory i ON p.product_id = i.product_id</span>
+<span class="s2">WHERE p.discontinued = false</span>
+<span class="s2">GROUP BY p.product_id, p.product_name, p.reorder_point, p.unit_cost</span>
+<span class="s2">HAVING SUM(i.quantity_on_hand) &lt;= p.reorder_point</span>
+<span class="s2">ORDER BY units_to_reorder DESC;</span>
+<span class="s2">"""</span><span class="p">,</span>
+    <span class="p">},</span>
+<span class="p">]</span>
+</code></pre></div>
+</details>
+<h2 id="2-create-skill-loading-tool">2. 스킬을 불러오는 도구 만들기<a class="anchor" href="#2-create-skill-loading-tool" aria-label="이 절의 링크">#</a></h2>
+<p>필요할 때 전체 스킬 콘텐츠를 불러오는 도구를 만듭니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+
+<span class="hll"><span class="nd">@tool</span>
+</span><span class="k">def</span><span class="w"> </span><span class="nf">load_skill</span><span class="p">(</span><span class="n">skill_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Load the full content of a skill into the agent's context.</span>
+
+<span class="sd">    Use this when you need detailed information about how to handle a specific</span>
+<span class="sd">    type of request. This will provide you with comprehensive instructions,</span>
+<span class="sd">    policies, and guidelines for the skill area.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        skill_name: The name of the skill to load (e.g., "expense_reporting", "travel_booking")</span>
+<span class="sd">    """</span>
+    <span class="c1"># Find and return the requested skill</span>
+    <span class="k">for</span> <span class="n">skill</span> <span class="ow">in</span> <span class="n">SKILLS</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">skill</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">==</span> <span class="n">skill_name</span><span class="p">:</span>
+<span class="hll">            <span class="k">return</span> <span class="sa">f</span><span class="s2">"Loaded skill: </span><span class="si">{</span><span class="n">skill_name</span><span class="si">}</span><span class="se">\n\n</span><span class="si">{</span><span class="n">skill</span><span class="p">[</span><span class="s1">'content'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+</span>
+    <span class="c1"># Skill not found</span>
+    <span class="n">available</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">s</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">SKILLS</span><span class="p">)</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Skill '</span><span class="si">{</span><span class="n">skill_name</span><span class="si">}</span><span class="s2">' not found. Available skills: </span><span class="si">{</span><span class="n">available</span><span class="si">}</span><span class="s2">"</span>
+</code></pre></div>
+<p><code>load_skill</code> 도구는 전체 스킬 콘텐츠를 문자열로 반환하며, 이는 ToolMessage로 대화의 일부가 됩니다. 도구를 만들고 사용하는 자세한 방법은 <a href="../tools.html">도구 안내서</a>를 참고하세요.</p>
+<h2 id="3-build-skill-middleware">3. 스킬 미들웨어 만들기<a class="anchor" href="#3-build-skill-middleware" aria-label="이 절의 링크">#</a></h2>
+<p>스킬 설명을 시스템 프롬프트에 주입하는 사용자 지정 미들웨어를 만듭니다. 이 미들웨어는 전체 콘텐츠를 처음부터 불러오지 않고도 스킬을 발견할 수 있게 합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>이 안내서에서는 사용자 지정 미들웨어를 만드는 방법을 보여 줍니다. 미들웨어 개념과 패턴에 대한 포괄적인 안내는 <a href="../middleware/custom.html">사용자 지정 미들웨어 문서</a>를 참고하세요.</p>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelRequest</span><span class="p">,</span> <span class="n">ModelResponse</span><span class="p">,</span> <span class="n">AgentMiddleware</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.messages</span><span class="w"> </span><span class="kn">import</span> <span class="n">SystemMessage</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
+
+<span class="hll"><span class="k">class</span><span class="w"> </span><span class="nc">SkillMiddleware</span><span class="p">(</span><span class="n">AgentMiddleware</span><span class="p">):</span>
+</span><span class="w">    </span><span class="sd">"""Middleware that injects skill descriptions into the system prompt."""</span>
+
+    <span class="c1"># Register the load_skill tool as a class variable</span>
+<span class="hll">    <span class="n">tools</span> <span class="o">=</span> <span class="p">[</span><span class="n">load_skill</span><span class="p">]</span>
+</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Initialize and generate the skills prompt from SKILLS."""</span>
+        <span class="c1"># Build skills prompt from the SKILLS list</span>
+        <span class="n">skills_list</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">skill</span> <span class="ow">in</span> <span class="n">SKILLS</span><span class="p">:</span>
+            <span class="n">skills_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"- **</span><span class="si">{</span><span class="n">skill</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">}</span><span class="s2">**: </span><span class="si">{</span><span class="n">skill</span><span class="p">[</span><span class="s1">'description'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">skills_prompt</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">skills_list</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">wrap_model_call</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">request</span><span class="p">:</span> <span class="n">ModelRequest</span><span class="p">,</span>
+        <span class="n">handler</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">ModelRequest</span><span class="p">],</span> <span class="n">ModelResponse</span><span class="p">],</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ModelResponse</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Sync: Inject skill descriptions into system prompt."""</span>
+        <span class="c1"># Build the skills addendum</span>
+<span class="hll">        <span class="n">skills_addendum</span> <span class="o">=</span> <span class="p">(</span>
+</span><span class="hll">            <span class="sa">f</span><span class="s2">"</span><span class="se">\n\n</span><span class="s2">## Available Skills</span><span class="se">\n\n</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">skills_prompt</span><span class="si">}</span><span class="se">\n\n</span><span class="s2">"</span>
+</span><span class="hll">            <span class="s2">"Use the load_skill tool when you need detailed information "</span>
+</span><span class="hll">            <span class="s2">"about handling a specific type of request."</span>
+</span>        <span class="p">)</span>
+
+        <span class="c1"># Append to system message content blocks</span>
+        <span class="n">new_content</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">system_message</span><span class="o">.</span><span class="n">content_blocks</span><span class="p">)</span> <span class="o">+</span> <span class="p">[</span>
+            <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"text"</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">:</span> <span class="n">skills_addendum</span><span class="p">}</span>
+        <span class="p">]</span>
+        <span class="n">new_system_message</span> <span class="o">=</span> <span class="n">SystemMessage</span><span class="p">(</span><span class="n">content</span><span class="o">=</span><span class="n">new_content</span><span class="p">)</span>
+        <span class="n">modified_request</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">override</span><span class="p">(</span><span class="n">system_message</span><span class="o">=</span><span class="n">new_system_message</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">handler</span><span class="p">(</span><span class="n">modified_request</span><span class="p">)</span>
+</code></pre></div>
+<p>미들웨어는 시스템 프롬프트에 스킬 설명을 덧붙여, 전체 콘텐츠를 불러오지 않고도 에이전트가 사용할 수 있는 스킬을 알게 합니다. <code>load_skill</code> 도구는 클래스 변수로 등록되어 에이전트가 사용할 수 있습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><strong>프로덕션 고려 사항</strong>: 이 튜토리얼에서는 단순하게 하려고 <code>__init__</code>에서 스킬 목록을 불러옵니다. 프로덕션 시스템에서는 대신 <code>before_agent</code> 훅에서 스킬을 불러와, 최신 변경 사항(예: 새 스킬이 추가되거나 기존 스킬이 수정된 경우)을 반영하도록 주기적으로 새로 고치는 것이 좋을 수 있습니다. 자세한 내용은 <a href="../middleware/custom.html#node-style-hooks">before_agent 훅 문서</a>를 참고하세요.</p>
+</div>
+<h2 id="4-create-the-agent-with-skill-support">4. 스킬을 지원하는 에이전트 만들기<a class="anchor" href="#4-create-the-agent-with-skill-support" aria-label="이 절의 링크">#</a></h2>
+<p>이제 스킬 미들웨어와 상태를 유지할 체크포인터로 에이전트를 만듭니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemorySaver</span>
+
+<span class="c1"># Create the agent with skill support</span>
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="p">(</span>
+        <span class="s2">"You are a SQL query assistant that helps users "</span>
+        <span class="s2">"write queries against business databases."</span>
+    <span class="p">),</span>
+<span class="hll">    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span><span class="n">SkillMiddleware</span><span class="p">()],</span>
+</span>    <span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">(),</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>이제 에이전트는 시스템 프롬프트에서 스킬 설명을 볼 수 있고, 필요하면 <code>load_skill</code>을 호출해 전체 스킬 콘텐츠를 가져올 수 있습니다. 체크포인터는 턴에 걸쳐 대화 이력을 유지합니다.</p>
+<h2 id="5-test-progressive-disclosure">5. 점진적 공개 테스트하기<a class="anchor" href="#5-test-progressive-disclosure" aria-label="이 절의 링크">#</a></h2>
+<p>스킬별 지식이 필요한 질문으로 에이전트를 테스트합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain_core.utils.uuid</span><span class="w"> </span><span class="kn">import</span> <span class="n">uuid7</span>
+
+<span class="c1"># Configuration for this conversation thread</span>
+<span class="n">thread_id</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">uuid7</span><span class="p">())</span>
+<span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="n">thread_id</span><span class="p">}}</span>
+
+<span class="c1"># Ask for a SQL query</span>
+<span class="hll"><span class="n">result</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+</span>    <span class="p">{</span>
+        <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+                <span class="s2">"content"</span><span class="p">:</span> <span class="p">(</span>
+                    <span class="s2">"Write a SQL query to find all customers "</span>
+                    <span class="s2">"who made orders over $1000 in the last month"</span>
+                <span class="p">),</span>
+            <span class="p">}</span>
+        <span class="p">]</span>
+    <span class="p">},</span>
+    <span class="n">config</span>
+<span class="p">)</span>
+
+<span class="c1"># Print the conversation</span>
+<span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">]:</span>
+    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="s1">'pretty_print'</span><span class="p">):</span>
+        <span class="n">message</span><span class="o">.</span><span class="n">pretty_print</span><span class="p">()</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">message</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">message</span><span class="o">.</span><span class="n">content</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<p>예상 출력은 다음과 같습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>================================ Human Message =================================
+
+Write a SQL query to find all customers who made orders over $1000 in the last month
+================================== Ai Message ==================================
+Tool Calls:
+  load_skill (call_abc123)
+ Call ID: call_abc123
+  Args:
+    skill_name: sales_analytics
+================================= Tool Message =================================
+Name: load_skill
+
+Loaded skill: sales_analytics
+
+# Sales Analytics Schema
+
+## Tables
+
+### customers
+- customer_id (PRIMARY KEY)
+- name
+- email
+- signup_date
+- status (active/inactive)
+- customer_tier (bronze/silver/gold/platinum)
+
+### orders
+- order_id (PRIMARY KEY)
+- customer_id (FOREIGN KEY -&gt; customers)
+- order_date
+- status (pending/completed/cancelled/refunded)
+- total_amount
+- sales_region (north/south/east/west)
+
+[... rest of schema ...]
+
+## Business Logic
+
+**High-value orders**: Orders with `total_amount &gt; 1000`
+**Revenue calculation**: Only count orders with `status = 'completed'`
+
+================================== Ai Message ==================================
+
+Here's a SQL query to find all customers who made orders over $1000 in the last month:
+
+\`\`\`sql
+SELECT DISTINCT
+    c.customer_id,
+    c.name,
+    c.email,
+    c.customer_tier
+FROM customers c
+JOIN orders o ON c.customer_id = o.customer_id
+WHERE o.total_amount &gt; 1000
+  AND o.status = 'completed'
+  AND o.order_date &gt;= CURRENT_DATE - INTERVAL '1 month'
+ORDER BY c.customer_id;
+\`\`\`
+
+This query:
+- Joins customers with their orders
+- Filters for high-value orders (&gt;$1000) using the total_amount field
+- Only includes completed orders (as per the business logic)
+- Restricts to orders from the last month
+- Returns distinct customers to avoid duplicates if they made multiple qualifying orders
+</code></pre></div>
+<p>에이전트는 시스템 프롬프트에서 가벼운 스킬 설명을 보고, 질문에 판매 데이터베이스 지식이 필요하다는 것을 인식하고, <code>load_skill("sales_analytics")</code>를 호출해 전체 스키마와 비즈니스 로직을 얻은 다음, 그 정보를 사용해 데이터베이스 관례를 따르는 올바른 쿼리를 작성했습니다.</p>
+<h2 id="6-advanced-add-constraints-with-custom-state">6. 고급: 사용자 지정 상태로 제약 추가하기<a class="anchor" href="#6-advanced-add-constraints-with-custom-state" aria-label="이 절의 링크">#</a></h2>
+<details class="note">
+<summary>선택: 불러온 스킬을 추적하고 도구 제약 강제하기</summary>
+<p>특정 스킬을 불러온 뒤에만 특정 도구를 사용할 수 있도록 제약을 추가할 수 있습니다. 이를 위해서는 어떤 스킬을 불러왔는지 사용자 지정 에이전트 상태에서 추적해야 합니다.</p>
+<h3 id="define-custom-state">사용자 지정 상태 정의하기<a class="anchor" href="#define-custom-state" aria-label="이 절의 링크">#</a></h3>
+<p>먼저 불러온 스킬을 추적하도록 에이전트 상태를 확장합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">AgentState</span>
+
+<span class="hll"><span class="k">class</span><span class="w"> </span><span class="nc">CustomState</span><span class="p">(</span><span class="n">AgentState</span><span class="p">):</span>
+</span><span class="hll">    <span class="n">skills_loaded</span><span class="p">:</span> <span class="n">NotRequired</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span>  <span class="c1"># Track which skills have been loaded</span>
+</span></code></pre></div>
+<h3 id="update-load_skill-to-modify-state">상태를 수정하도록 load_skill 업데이트하기<a class="anchor" href="#update-load_skill-to-modify-state" aria-label="이 절의 링크">#</a></h3>
+<p>스킬을 불러올 때 상태를 업데이트하도록 <code>load_skill</code> 도구를 수정합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="hll"><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Command</span>
+</span><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span><span class="p">,</span> <span class="n">ToolRuntime</span>
+<span class="hll"><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.messages</span><span class="w"> </span><span class="kn">import</span> <span class="n">ToolMessage</span>
+</span>
+<span class="nd">@tool</span>
+<span class="hll"><span class="k">def</span><span class="w"> </span><span class="nf">load_skill</span><span class="p">(</span><span class="n">skill_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">runtime</span><span class="p">:</span> <span class="n">ToolRuntime</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Command</span><span class="p">:</span>
+</span><span class="w">    </span><span class="sd">"""Load the full content of a skill into the agent's context.</span>
+
+<span class="sd">    Use this when you need detailed information about how to handle a specific</span>
+<span class="sd">    type of request. This will provide you with comprehensive instructions,</span>
+<span class="sd">    policies, and guidelines for the skill area.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        skill_name: The name of the skill to load</span>
+<span class="sd">    """</span>
+    <span class="c1"># Find and return the requested skill</span>
+    <span class="k">for</span> <span class="n">skill</span> <span class="ow">in</span> <span class="n">SKILLS</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">skill</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">==</span> <span class="n">skill_name</span><span class="p">:</span>
+            <span class="n">skill_content</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Loaded skill: </span><span class="si">{</span><span class="n">skill_name</span><span class="si">}</span><span class="se">\n\n</span><span class="si">{</span><span class="n">skill</span><span class="p">[</span><span class="s1">'content'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+
+            <span class="c1"># Update state to track loaded skill</span>
+<span class="hll">            <span class="k">return</span> <span class="n">Command</span><span class="p">(</span>
+</span><span class="hll">                <span class="n">update</span><span class="o">=</span><span class="p">{</span>
+</span><span class="hll">                    <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+</span><span class="hll">                        <span class="n">ToolMessage</span><span class="p">(</span>
+</span><span class="hll">                            <span class="n">content</span><span class="o">=</span><span class="n">skill_content</span><span class="p">,</span>
+</span><span class="hll">                            <span class="n">tool_call_id</span><span class="o">=</span><span class="n">runtime</span><span class="o">.</span><span class="n">tool_call_id</span><span class="p">,</span>
+</span><span class="hll">                        <span class="p">)</span>
+</span><span class="hll">                    <span class="p">],</span>
+</span><span class="hll">                    <span class="s2">"skills_loaded"</span><span class="p">:</span> <span class="p">[</span><span class="n">skill_name</span><span class="p">],</span>
+</span><span class="hll">                <span class="p">}</span>
+</span><span class="hll">            <span class="p">)</span>
+</span>
+    <span class="c1"># Skill not found</span>
+    <span class="n">available</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">s</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">SKILLS</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">Command</span><span class="p">(</span>
+        <span class="n">update</span><span class="o">=</span><span class="p">{</span>
+            <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="n">ToolMessage</span><span class="p">(</span>
+                    <span class="n">content</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Skill '</span><span class="si">{</span><span class="n">skill_name</span><span class="si">}</span><span class="s2">' not found. Available skills: </span><span class="si">{</span><span class="n">available</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+                    <span class="n">tool_call_id</span><span class="o">=</span><span class="n">runtime</span><span class="o">.</span><span class="n">tool_call_id</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="p">]</span>
+        <span class="p">}</span>
+    <span class="p">)</span>
+</code></pre></div>
+<h3 id="create-constrained-tool">제약이 있는 도구 만들기<a class="anchor" href="#create-constrained-tool" aria-label="이 절의 링크">#</a></h3>
+<p>특정 스킬을 불러온 뒤에만 사용할 수 있는 도구를 만듭니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="nd">@tool</span>
+<span class="hll"><span class="k">def</span><span class="w"> </span><span class="nf">write_sql_query</span><span class="p">(</span>
+</span>    <span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">vertical</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">runtime</span><span class="p">:</span> <span class="n">ToolRuntime</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Write and validate a SQL query for a specific business vertical.</span>
+
+<span class="sd">    This tool helps format and validate SQL queries. You must load the</span>
+<span class="sd">    appropriate skill first to understand the database schema.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        query: The SQL query to write</span>
+<span class="sd">        vertical: The business vertical (sales_analytics or inventory_management)</span>
+<span class="sd">    """</span>
+    <span class="c1"># Check if the required skill has been loaded</span>
+<span class="hll">    <span class="n">skills_loaded</span> <span class="o">=</span> <span class="n">runtime</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"skills_loaded"</span><span class="p">,</span> <span class="p">[])</span>
+</span>
+<span class="hll">    <span class="k">if</span> <span class="n">vertical</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">skills_loaded</span><span class="p">:</span>
+</span><span class="hll">        <span class="k">return</span> <span class="p">(</span>
+</span><span class="hll">            <span class="sa">f</span><span class="s2">"Error: You must load the '</span><span class="si">{</span><span class="n">vertical</span><span class="si">}</span><span class="s2">' skill first "</span>
+</span><span class="hll">            <span class="sa">f</span><span class="s2">"to understand the database schema before writing queries. "</span>
+</span><span class="hll">            <span class="sa">f</span><span class="s2">"Use load_skill('</span><span class="si">{</span><span class="n">vertical</span><span class="si">}</span><span class="s2">') to load the schema."</span>
+</span><span class="hll">        <span class="p">)</span>
+</span>
+    <span class="c1"># Validate and format the query</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"SQL Query for </span><span class="si">{</span><span class="n">vertical</span><span class="si">}</span><span class="s2">:</span><span class="se">\n\n</span><span class="s2">"</span>
+        <span class="sa">f</span><span class="s2">"```sql</span><span class="se">\n</span><span class="si">{</span><span class="n">query</span><span class="si">}</span><span class="se">\n</span><span class="s2">```</span><span class="se">\n\n</span><span class="s2">"</span>
+        <span class="sa">f</span><span class="s2">"✓ Query validated against </span><span class="si">{</span><span class="n">vertical</span><span class="si">}</span><span class="s2"> schema</span><span class="se">\n</span><span class="s2">"</span>
+        <span class="sa">f</span><span class="s2">"Ready to execute against the database."</span>
+    <span class="p">)</span>
+</code></pre></div>
+<h3 id="update-middleware-and-agent">미들웨어와 에이전트 업데이트하기<a class="anchor" href="#update-middleware-and-agent" aria-label="이 절의 링크">#</a></h3>
+<p>사용자 지정 상태 스키마를 사용하도록 미들웨어를 업데이트합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="hll"><span class="k">class</span><span class="w"> </span><span class="nc">SkillMiddleware</span><span class="p">(</span><span class="n">AgentMiddleware</span><span class="p">[</span><span class="n">CustomState</span><span class="p">]):</span>
+</span><span class="w">    </span><span class="sd">"""Middleware that injects skill descriptions into the system prompt."""</span>
+
+<span class="hll">    <span class="n">state_schema</span> <span class="o">=</span> <span class="n">CustomState</span>
+</span><span class="hll">    <span class="n">tools</span> <span class="o">=</span> <span class="p">[</span><span class="n">load_skill</span><span class="p">,</span> <span class="n">write_sql_query</span><span class="p">]</span>
+</span>
+    <span class="c1"># ... rest of the middleware implementation stays the same</span>
+</code></pre></div>
+<p>제약이 있는 도구를 등록하는 미들웨어로 에이전트를 만듭니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="p">(</span>
+        <span class="s2">"You are a SQL query assistant that helps users "</span>
+        <span class="s2">"write queries against business databases."</span>
+    <span class="p">),</span>
+<span class="hll">    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span><span class="n">SkillMiddleware</span><span class="p">()],</span>
+</span>    <span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">(),</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>이제 에이전트가 필요한 스킬을 불러오기 전에 <code>write_sql_query</code>를 사용하려 하면, 알맞은 스킬(예: <code>sales_analytics</code>나 <code>inventory_management</code>)을 먼저 불러오라는 오류 메시지를 받습니다. 덕분에 에이전트는 쿼리를 검증하기 전에 필요한 스키마 지식을 갖추게 됩니다.</p>
+</details>
+<h2 id="complete-example">전체 예제<a class="anchor" href="#complete-example" aria-label="이 절의 링크">#</a></h2>
+<details class="note">
+<summary>실행할 수 있는 전체 스크립트 보기</summary>
+<p>이 튜토리얼의 모든 조각을 결합한, 실행할 수 있는 전체 구현은 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain_core.utils.uuid</span><span class="w"> </span><span class="kn">import</span> <span class="n">uuid7</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedDict</span><span class="p">,</span> <span class="n">NotRequired</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelRequest</span><span class="p">,</span> <span class="n">ModelResponse</span><span class="p">,</span> <span class="n">AgentMiddleware</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.messages</span><span class="w"> </span><span class="kn">import</span> <span class="n">SystemMessage</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemorySaver</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
+
+<span class="c1"># Define skill structure</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Skill</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A skill that can be progressively disclosed to the agent."""</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">description</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">content</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="c1"># Define skills with schemas and business logic</span>
+<span class="n">SKILLS</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Skill</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">{</span>
+        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"sales_analytics"</span><span class="p">,</span>
+        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Database schema and business logic for sales data analysis including customers, orders, and revenue."</span><span class="p">,</span>
+        <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"""# Sales Analytics Schema</span>
+
+<span class="s2">## Tables</span>
+
+<span class="s2">### customers</span>
+<span class="s2">- customer_id (PRIMARY KEY)</span>
+<span class="s2">- name</span>
+<span class="s2">- email</span>
+<span class="s2">- signup_date</span>
+<span class="s2">- status (active/inactive)</span>
+<span class="s2">- customer_tier (bronze/silver/gold/platinum)</span>
+
+<span class="s2">### orders</span>
+<span class="s2">- order_id (PRIMARY KEY)</span>
+<span class="s2">- customer_id (FOREIGN KEY -&gt; customers)</span>
+<span class="s2">- order_date</span>
+<span class="s2">- status (pending/completed/cancelled/refunded)</span>
+<span class="s2">- total_amount</span>
+<span class="s2">- sales_region (north/south/east/west)</span>
+
+<span class="s2">### order_items</span>
+<span class="s2">- item_id (PRIMARY KEY)</span>
+<span class="s2">- order_id (FOREIGN KEY -&gt; orders)</span>
+<span class="s2">- product_id</span>
+<span class="s2">- quantity</span>
+<span class="s2">- unit_price</span>
+<span class="s2">- discount_percent</span>
+
+<span class="s2">## Business Logic</span>
+
+<span class="s2">**Active customers**: status = 'active' AND signup_date &lt;= CURRENT_DATE - INTERVAL '90 days'</span>
+
+<span class="s2">**Revenue calculation**: Only count orders with status = 'completed'. Use total_amount from orders table, which already accounts for discounts.</span>
+
+<span class="s2">**Customer lifetime value (CLV)**: Sum of all completed order amounts for a customer.</span>
+
+<span class="s2">**High-value orders**: Orders with total_amount &gt; 1000</span>
+
+<span class="s2">## Example Query</span>
+
+<span class="s2">-- Get top 10 customers by revenue in the last quarter</span>
+<span class="s2">SELECT</span>
+<span class="s2">    c.customer_id,</span>
+<span class="s2">    c.name,</span>
+<span class="s2">    c.customer_tier,</span>
+<span class="s2">    SUM(o.total_amount) as total_revenue</span>
+<span class="s2">FROM customers c</span>
+<span class="s2">JOIN orders o ON c.customer_id = o.customer_id</span>
+<span class="s2">WHERE o.status = 'completed'</span>
+<span class="s2">  AND o.order_date &gt;= CURRENT_DATE - INTERVAL '3 months'</span>
+<span class="s2">GROUP BY c.customer_id, c.name, c.customer_tier</span>
+<span class="s2">ORDER BY total_revenue DESC</span>
+<span class="s2">LIMIT 10;</span>
+<span class="s2">"""</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"inventory_management"</span><span class="p">,</span>
+        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Database schema and business logic for inventory tracking including products, warehouses, and stock levels."</span><span class="p">,</span>
+        <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"""# Inventory Management Schema</span>
+
+<span class="s2">## Tables</span>
+
+<span class="s2">### products</span>
+<span class="s2">- product_id (PRIMARY KEY)</span>
+<span class="s2">- product_name</span>
+<span class="s2">- sku</span>
+<span class="s2">- category</span>
+<span class="s2">- unit_cost</span>
+<span class="s2">- reorder_point (minimum stock level before reordering)</span>
+<span class="s2">- discontinued (boolean)</span>
+
+<span class="s2">### warehouses</span>
+<span class="s2">- warehouse_id (PRIMARY KEY)</span>
+<span class="s2">- warehouse_name</span>
+<span class="s2">- location</span>
+<span class="s2">- capacity</span>
+
+<span class="s2">### inventory</span>
+<span class="s2">- inventory_id (PRIMARY KEY)</span>
+<span class="s2">- product_id (FOREIGN KEY -&gt; products)</span>
+<span class="s2">- warehouse_id (FOREIGN KEY -&gt; warehouses)</span>
+<span class="s2">- quantity_on_hand</span>
+<span class="s2">- last_updated</span>
+
+<span class="s2">### stock_movements</span>
+<span class="s2">- movement_id (PRIMARY KEY)</span>
+<span class="s2">- product_id (FOREIGN KEY -&gt; products)</span>
+<span class="s2">- warehouse_id (FOREIGN KEY -&gt; warehouses)</span>
+<span class="s2">- movement_type (inbound/outbound/transfer/adjustment)</span>
+<span class="s2">- quantity (positive for inbound, negative for outbound)</span>
+<span class="s2">- movement_date</span>
+<span class="s2">- reference_number</span>
+
+<span class="s2">## Business Logic</span>
+
+<span class="s2">**Available stock**: quantity_on_hand from inventory table where quantity_on_hand &gt; 0</span>
+
+<span class="s2">**Products needing reorder**: Products where total quantity_on_hand across all warehouses is less than or equal to the product's reorder_point</span>
+
+<span class="s2">**Active products only**: Exclude products where discontinued = true unless specifically analyzing discontinued items</span>
+
+<span class="s2">**Stock valuation**: quantity_on_hand * unit_cost for each product</span>
+
+<span class="s2">## Example Query</span>
+
+<span class="s2">-- Find products below reorder point across all warehouses</span>
+<span class="s2">SELECT</span>
+<span class="s2">    p.product_id,</span>
+<span class="s2">    p.product_name,</span>
+<span class="s2">    p.reorder_point,</span>
+<span class="s2">    SUM(i.quantity_on_hand) as total_stock,</span>
+<span class="s2">    p.unit_cost,</span>
+<span class="s2">    (p.reorder_point - SUM(i.quantity_on_hand)) as units_to_reorder</span>
+<span class="s2">FROM products p</span>
+<span class="s2">JOIN inventory i ON p.product_id = i.product_id</span>
+<span class="s2">WHERE p.discontinued = false</span>
+<span class="s2">GROUP BY p.product_id, p.product_name, p.reorder_point, p.unit_cost</span>
+<span class="s2">HAVING SUM(i.quantity_on_hand) &lt;= p.reorder_point</span>
+<span class="s2">ORDER BY units_to_reorder DESC;</span>
+<span class="s2">"""</span><span class="p">,</span>
+    <span class="p">},</span>
+<span class="p">]</span>
+
+<span class="c1"># Create skill loading tool</span>
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">load_skill</span><span class="p">(</span><span class="n">skill_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Load the full content of a skill into the agent's context.</span>
+
+<span class="sd">    Use this when you need detailed information about how to handle a specific</span>
+<span class="sd">    type of request. This will provide you with comprehensive instructions,</span>
+<span class="sd">    policies, and guidelines for the skill area.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        skill_name: The name of the skill to load (e.g., "sales_analytics", "inventory_management")</span>
+<span class="sd">    """</span>
+    <span class="c1"># Find and return the requested skill</span>
+    <span class="k">for</span> <span class="n">skill</span> <span class="ow">in</span> <span class="n">SKILLS</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">skill</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">==</span> <span class="n">skill_name</span><span class="p">:</span>
+            <span class="k">return</span> <span class="sa">f</span><span class="s2">"Loaded skill: </span><span class="si">{</span><span class="n">skill_name</span><span class="si">}</span><span class="se">\n\n</span><span class="si">{</span><span class="n">skill</span><span class="p">[</span><span class="s1">'content'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+
+    <span class="c1"># Skill not found</span>
+    <span class="n">available</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">s</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">SKILLS</span><span class="p">)</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Skill '</span><span class="si">{</span><span class="n">skill_name</span><span class="si">}</span><span class="s2">' not found. Available skills: </span><span class="si">{</span><span class="n">available</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="c1"># Create skill middleware</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SkillMiddleware</span><span class="p">(</span><span class="n">AgentMiddleware</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Middleware that injects skill descriptions into the system prompt."""</span>
+
+    <span class="c1"># Register the load_skill tool as a class variable</span>
+    <span class="n">tools</span> <span class="o">=</span> <span class="p">[</span><span class="n">load_skill</span><span class="p">]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Initialize and generate the skills prompt from SKILLS."""</span>
+        <span class="c1"># Build skills prompt from the SKILLS list</span>
+        <span class="n">skills_list</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">skill</span> <span class="ow">in</span> <span class="n">SKILLS</span><span class="p">:</span>
+            <span class="n">skills_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"- **</span><span class="si">{</span><span class="n">skill</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">}</span><span class="s2">**: </span><span class="si">{</span><span class="n">skill</span><span class="p">[</span><span class="s1">'description'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">skills_prompt</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">skills_list</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">wrap_model_call</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">request</span><span class="p">:</span> <span class="n">ModelRequest</span><span class="p">,</span>
+        <span class="n">handler</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">ModelRequest</span><span class="p">],</span> <span class="n">ModelResponse</span><span class="p">],</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ModelResponse</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Sync: Inject skill descriptions into system prompt."""</span>
+        <span class="c1"># Build the skills addendum</span>
+        <span class="n">skills_addendum</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="se">\n\n</span><span class="s2">## Available Skills</span><span class="se">\n\n</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">skills_prompt</span><span class="si">}</span><span class="se">\n\n</span><span class="s2">"</span>
+            <span class="s2">"Use the load_skill tool when you need detailed information "</span>
+            <span class="s2">"about handling a specific type of request."</span>
+        <span class="p">)</span>
+
+        <span class="c1"># Append to system message content blocks</span>
+        <span class="n">new_content</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">system_message</span><span class="o">.</span><span class="n">content_blocks</span><span class="p">)</span> <span class="o">+</span> <span class="p">[</span>
+            <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"text"</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">:</span> <span class="n">skills_addendum</span><span class="p">}</span>
+        <span class="p">]</span>
+        <span class="n">new_system_message</span> <span class="o">=</span> <span class="n">SystemMessage</span><span class="p">(</span><span class="n">content</span><span class="o">=</span><span class="n">new_content</span><span class="p">)</span>
+        <span class="n">modified_request</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">override</span><span class="p">(</span><span class="n">system_message</span><span class="o">=</span><span class="n">new_system_message</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">handler</span><span class="p">(</span><span class="n">modified_request</span><span class="p">)</span>
+
+<span class="c1"># Initialize your chat model (replace with your model)</span>
+<span class="c1"># Example: from langchain_anthropic import ChatAnthropic</span>
+<span class="c1"># model = ChatAnthropic(model="claude-sonnet-4-6")</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatOpenAI</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatOpenAI</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"gpt-6.1-sol"</span><span class="p">)</span>
+
+<span class="c1"># Create the agent with skill support</span>
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="p">(</span>
+        <span class="s2">"You are a SQL query assistant that helps users "</span>
+        <span class="s2">"write queries against business databases."</span>
+    <span class="p">),</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span><span class="n">SkillMiddleware</span><span class="p">()],</span>
+    <span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">(),</span>
+<span class="p">)</span>
+
+<span class="c1"># Example usage</span>
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="c1"># Configuration for this conversation thread</span>
+    <span class="n">thread_id</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">uuid7</span><span class="p">())</span>
+    <span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="n">thread_id</span><span class="p">}}</span>
+
+    <span class="c1"># Ask for a SQL query</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+        <span class="p">{</span>
+            <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="p">{</span>
+                    <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+                    <span class="s2">"content"</span><span class="p">:</span> <span class="p">(</span>
+                        <span class="s2">"Write a SQL query to find all customers "</span>
+                        <span class="s2">"who made orders over $1000 in the last month"</span>
+                    <span class="p">),</span>
+                <span class="p">}</span>
+            <span class="p">]</span>
+        <span class="p">},</span>
+        <span class="n">config</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Print the conversation</span>
+    <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">]:</span>
+        <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="s1">'pretty_print'</span><span class="p">):</span>
+            <span class="n">message</span><span class="o">.</span><span class="n">pretty_print</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">message</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">message</span><span class="o">.</span><span class="n">content</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<p>이 전체 예제에는 다음이 포함됩니다.</p>
+<ul>
+<li>전체 데이터베이스 스키마가 있는 스킬 정의</li>
+<li>필요할 때 불러오기 위한 <code>load_skill</code> 도구</li>
+<li>스킬 설명을 시스템 프롬프트에 주입하는 <code>SkillMiddleware</code></li>
+<li>미들웨어와 체크포인터를 사용한 에이전트 생성</li>
+<li>에이전트가 스킬을 불러와 SQL 쿼리를 작성하는 방법을 보여 주는 사용 예</li>
+</ul>
+<p>이를 실행하려면 다음이 필요합니다.</p>
+<ol>
+<li>필요한 패키지를 설치합니다: <code>pip install langchain langchain-openai langgraph</code></li>
+<li>API 키를 설정합니다(예: <code>export OPENAI_API_KEY=...</code>)</li>
+<li>모델 초기화를 원하는 LLM 제공자로 바꿉니다</li>
+</ol>
+</details>
+<h2 id="implementation-variations">구현 변형<a class="anchor" href="#implementation-variations" aria-label="이 절의 링크">#</a></h2>
+<details class="note">
+<summary>구현 옵션과 장단점 보기</summary>
+<p>이 튜토리얼에서는 스킬을 도구 호출로 불러오는 인메모리 Python 딕셔너리로 구현했습니다. 하지만 스킬로 점진적 공개를 구현하는 방법은 여러 가지입니다.</p>
+<p><strong>저장소 백엔드:</strong></p>
+<ul>
+<li><strong>인메모리</strong>(이 튜토리얼): Python 데이터 구조로 정의된 스킬. 접근이 빠르고 I/O 오버헤드가 없습니다</li>
+<li><strong>파일 시스템</strong>(Claude Code 접근법): 파일이 있는 디렉터리인 스킬. <code>read_file</code> 같은 파일 작업으로 발견합니다</li>
+<li><strong>원격 저장소</strong>: S3, 데이터베이스, Notion, API에 있는 스킬. 필요할 때 가져옵니다</li>
+</ul>
+<p><strong>스킬 발견</strong>(에이전트가 어떤 스킬이 있는지 아는 방법):</p>
+<ul>
+<li><strong>시스템 프롬프트에 나열</strong>: 시스템 프롬프트에 스킬 설명 넣기(이 튜토리얼에서 사용)</li>
+<li><strong>파일 기반</strong>: 디렉터리를 스캔해 스킬 발견하기(Claude Code 접근법)</li>
+<li><strong>레지스트리 기반</strong>: 스킬 레지스트리 서비스나 API에 사용할 수 있는 스킬 쿼리하기</li>
+<li><strong>동적 조회</strong>: 도구 호출로 사용할 수 있는 스킬 나열하기</li>
+</ul>
+<p><strong>점진적 공개 전략</strong>(스킬 콘텐츠를 불러오는 방법):</p>
+<ul>
+<li><strong>한 번에 불러오기</strong>: 도구 호출 한 번으로 전체 스킬 콘텐츠 불러오기(이 튜토리얼에서 사용)</li>
+<li><strong>페이지 나누기</strong>: 큰 스킬의 콘텐츠를 여러 페이지/청크로 불러오기</li>
+<li><strong>검색 기반</strong>: 특정 스킬의 콘텐츠 안에서 관련 절 검색하기(예: 스킬 파일에 grep/read 작업 사용)</li>
+<li><strong>계층적</strong>: 스킬 개요를 먼저 불러온 다음 특정 하위 절로 들어가기</li>
+</ul>
+<p><strong>크기 고려 사항</strong>(보정되지 않은 대략적인 기준이므로 시스템에 맞게 최적화하세요):</p>
+<ul>
+<li><strong>작은 스킬</strong>(1K 토큰 미만 / ~750단어): 시스템 프롬프트에 직접 포함하고, 비용 절감과 빠른 응답을 위해 프롬프트 캐싱으로 캐싱할 수 있습니다</li>
+<li><strong>중간 스킬</strong>(1-10K 토큰 / ~750-7.5K단어): 컨텍스트 오버헤드를 피하도록 필요할 때 불러오면 도움이 됩니다(이 튜토리얼)</li>
+<li><strong>큰 스킬</strong>(10K 토큰 초과 / ~7.5K단어, 또는 컨텍스트 윈도의 5-10% 초과): 컨텍스트를 지나치게 소비하지 않도록 페이지 나누기, 검색 기반 불러오기, 계층적 탐색 같은 점진적 공개 기법을 사용해야 합니다</li>
+</ul>
+<p>선택은 요구 사항에 따라 달라집니다. 인메모리는 가장 빠르지만 스킬을 업데이트하려면 다시 배포해야 하고, 파일 기반이나 원격 저장소는 코드 변경 없이 스킬을 동적으로 관리할 수 있습니다.</p>
+</details>
+<h2 id="progressive-disclosure-and-context-engineering">점진적 공개와 컨텍스트 엔지니어링<a class="anchor" href="#progressive-disclosure-and-context-engineering" aria-label="이 절의 링크">#</a></h2>
+<details class="note">
+<summary>퓨샷 프롬프팅 및 다른 기법과 결합하기</summary>
+<p>점진적 공개는 근본적으로 <strong><a href="../context-engineering.html">컨텍스트 엔지니어링</a> 기법</strong>입니다. 에이전트가 언제 어떤 정보를 사용할 수 있는지 관리하는 것입니다. 이 튜토리얼은 데이터베이스 스키마를 불러오는 데 초점을 맞췄지만 같은 원칙이 다른 종류의 컨텍스트에도 적용됩니다.</p>
+<h3 id="combining-with-few-shot-prompting">퓨샷 프롬프팅과 결합하기<a class="anchor" href="#combining-with-few-shot-prompting" aria-label="이 절의 링크">#</a></h3>
+<p>SQL 쿼리 사용 사례에서는 점진적 공개를 확장해 사용자의 쿼리와 일치하는 <strong>퓨샷 예제</strong>를 동적으로 불러올 수 있습니다.</p>
+<p><strong>접근법 예:</strong></p>
+<ol>
+<li>사용자가 "6개월 동안 주문하지 않은 고객을 찾아 줘"라고 묻습니다</li>
+<li>에이전트가 <code>sales_analytics</code> 스키마를 불러옵니다(이 튜토리얼에서 본 것처럼)</li>
+<li>
+<p>에이전트가 관련 예제 쿼리 2-3개도 불러옵니다(시맨틱 검색이나 태그 기반 조회 사용).</p>
+<ul>
+<li>비활성 고객을 찾는 쿼리</li>
+<li>날짜 기반 필터링이 있는 쿼리</li>
+<li>고객 테이블과 주문 테이블을 조인하는 쿼리</li>
+</ul>
+</li>
+<li>
+<p>에이전트가 스키마 지식과 예제 패턴을 <strong>모두</strong> 사용해 쿼리를 작성합니다</p>
+</li>
+</ol>
+<p>점진적 공개(필요할 때 스키마 불러오기)와 동적 퓨샷 프롬프팅(관련 예제 불러오기)을 결합하면, 근거 있는 고품질 출력을 제공하면서 큰 지식 베이스로 확장되는 강력한 컨텍스트 엔지니어링 패턴이 됩니다.</p>
+</details>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>더 동적인 에이전트 동작을 위한 <a href="../middleware/overview.html">미들웨어</a> 알아보기</li>
+<li>에이전트 컨텍스트를 관리하는 <a href="../context-engineering.html">컨텍스트 엔지니어링</a> 기법 살펴보기</li>
+<li>순차 워크플로를 위한 <a href="handoffs-customer-support.html">핸드오프 패턴</a> 살펴보기</li>
+<li>병렬 작업 라우팅을 위한 <a href="subagents-personal-assistant.html">서브에이전트 패턴</a> 읽기</li>
+<li>특화된 에이전트에 대한 다른 접근법은 <a href="index.html">다중 에이전트 패턴</a> 참고하기</li>
+<li><a href="https://smith.langchain.com">LangSmith</a>로 스킬 불러오기를 디버깅하고 모니터링하기</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/oss/python/langchain/multi-agent/skills-sql-assistant" rel="noopener">https://docs.langchain.com/oss/python/langchain/multi-agent/skills-sql-assistant</a><br>라이선스: MIT (<a href="../../langchain/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#how-it-works">작동 방식</a><a class="h2" href="#setup">준비</a><a class="h3" href="#installation">설치</a><a class="h3" href="#langsmith">LangSmith</a><a class="h3" href="#select-an-llm">LLM 선택하기</a><a class="h2" href="#1-define-skills">1. 스킬 정의하기</a><a class="h2" href="#2-create-skill-loading-tool">2. 스킬을 불러오는 도구 만들기</a><a class="h2" href="#3-build-skill-middleware">3. 스킬 미들웨어 만들기</a><a class="h2" href="#4-create-the-agent-with-skill-support">4. 스킬을 지원하는 에이전트 만들기</a><a class="h2" href="#5-test-progressive-disclosure">5. 점진적 공개 테스트하기</a><a class="h2" href="#6-advanced-add-constraints-with-custom-state">6. 고급: 사용자 지정 상태로 제약 추가하기</a><a class="h3" href="#define-custom-state">사용자 지정 상태 정의하기</a><a class="h3" href="#update-load_skill-to-modify-state">상태를 수정하도록 load_skill 업데이트하기</a><a class="h3" href="#create-constrained-tool">제약이 있는 도구 만들기</a><a class="h3" href="#update-middleware-and-agent">미들웨어와 에이전트 업데이트하기</a><a class="h2" href="#complete-example">전체 예제</a><a class="h2" href="#implementation-variations">구현 변형</a><a class="h2" href="#progressive-disclosure-and-context-engineering">점진적 공개와 컨텍스트 엔지니어링</a><a class="h3" href="#combining-with-few-shot-prompting">퓨샷 프롬프팅과 결합하기</a><a class="h2" href="#next-steps">다음 단계</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

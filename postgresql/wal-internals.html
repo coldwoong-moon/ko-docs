@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>28.6. WAL 내부 구조 | PostgreSQL 19.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="postgresql/wal-internals.html" data-col="postgresql">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>PostgreSQL 19.0</span><span class="st ok">완료</span><a href="https://www.postgresql.org/docs/19/wal-internals.html" rel="noopener">영어 원문</a><a href="../markdown/postgresql/wal-internals.md">Markdown</a></div>
+<article><div><h1 id="WAL-INTERNALS">28.6. WAL 내부 구조</h1>
+<p>WAL은 자동으로 활성화됩니다. WAL 파일의 디스크 공간 요구 사항이 충족되는지 확인하고 필요한 조정을 수행하는 것(<a href="wal-configuration.html">28.5절</a> 참고) 외에 관리자가 할 일은 없습니다.</p>
+<p>WAL 레코드는 새 레코드가 기록될 때마다 WAL 파일에 추가됩니다. 삽입 위치는 로그 시퀀스 번호(LSN)로 나타내며, 이는 WAL 안의 바이트 오프셋이고 새 레코드마다 단조롭게 증가합니다. LSN 값은 데이터 타입 <a href="datatype-pg-lsn.html"><code>pg_lsn</code></a>으로 반환됩니다. 값을 비교하여 둘 사이의 WAL 데이터 양을 계산할 수 있으므로, 복제와 복구의 진행 상황을 측정하는 데 사용됩니다.</p>
+<p>WAL 파일은 데이터 디렉터리 아래의 <code>pg_wal</code> 디렉터리에 세그먼트 파일의 집합으로 저장되며, 각 파일의 크기는 일반적으로 16MB입니다(단, <code>--wal-segsize</code> initdb 옵션을 변경하여 크기를 바꿀 수 있습니다). 각 세그먼트는 일반적으로 각각 8kB인 페이지로 나뉩니다(이 크기는 <code>--with-wal-blocksize</code> configure 옵션으로 변경할 수 있습니다). WAL 레코드 헤더는 <code>access/xlogrecord.h</code>에 설명되어 있으며, 레코드 내용은 로깅되는 이벤트의 유형에 따라 다릅니다. 세그먼트 파일에는 <code>000000010000000000000001</code>부터 시작하여 계속 증가하는 번호가 이름으로 주어집니다. 번호는 순환하지 않지만, 사용할 수 있는 번호를 모두 소진하려면 아주 아주 오랜 시간이 걸립니다.</p>
+<p>WAL이 주 데이터베이스 파일과 다른 디스크에 있으면 유리합니다. (물론 서버가 종료된 상태에서) <code>pg_wal</code> 디렉터리를 다른 위치로 옮기고, 주 데이터 디렉터리의 원래 위치에서 새 위치로 심볼릭 링크를 만들어 이를 달성할 수 있습니다.</p>
+<p>WAL의 목적은 데이터베이스 레코드가 변경되기 전에 로그가 기록되도록 보장하는 것이지만, 실제로는 데이터를 캐시했을 뿐 아직 디스크에 저장하지 않았는데도 커널에 쓰기 성공을 거짓으로 보고하는 디스크 드라이브 때문에 이것이 무너질 수 있습니다. 이런 상황에서 정전이 발생하면 복구할 수 없는 데이터 손상으로 이어질 수 있습니다. 관리자는 PostgreSQL의 WAL 파일이 있는 디스크가 이런 거짓 보고를 하지 않는지 확인하도록 노력해야 합니다. (<a href="wal-reliability.html">28.1절</a>을 참고하세요.)</p>
+<p>체크포인트가 수행되고 WAL이 플러시된 후, 체크포인트의 위치가 <code>pg_control</code> 파일에 저장됩니다. 따라서 복구를 시작할 때 서버는 먼저 <code>pg_control</code>을 읽은 다음 체크포인트 레코드를 읽습니다. 그런 다음 체크포인트 레코드에 표시된 WAL 위치에서 앞으로 스캔하여 REDO 작업을 수행합니다. (<a href="runtime-config-wal.html#GUC-FULL-PAGE-WRITES">full_page_writes</a>가 비활성화되어 있지 않다고 가정하면) 체크포인트 후 페이지를 처음 수정할 때 데이터 페이지의 전체 내용이 WAL에 저장되므로, 체크포인트 이후 변경된 모든 페이지가 일관된 상태로 복원됩니다.</p>
+<p><code>pg_control</code>이 손상된 경우에 대처하려면, 최신 체크포인트를 찾기 위해 기존 WAL 세그먼트를 역순으로, 즉 최신 것부터 가장 오래된 것까지 스캔하는 기능을 지원해야 합니다. 이는 아직 구현되지 않았습니다. <code>pg_control</code>은 (디스크 페이지 하나보다 작을 만큼) 충분히 작아서 부분 쓰기 문제의 영향을 받지 않으며, 이 글을 쓰는 시점에 <code>pg_control</code> 자체를 읽을 수 없다는 이유만으로 데이터베이스에 장애가 발생했다는 보고는 없었습니다. 따라서 이론적으로는 약점이지만, 실제로 <code>pg_control</code>은 문제가 되지 않는 것으로 보입니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://www.postgresql.org/docs/19/wal-internals.html" rel="noopener">https://www.postgresql.org/docs/19/wal-internals.html</a><br>라이선스: PostgreSQL License (<a href="../postgresql/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><div class="toc"></div></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

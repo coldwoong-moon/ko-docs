@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docker Swarm | Prometheus 3.17.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="prometheus/guides/dockerswarm.html" data-col="prometheus">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Prometheus 3.17.0</span><span class="st ok">완료</span><a href="https://prometheus.io/docs/guides/dockerswarm/" rel="noopener">영어 원문</a><a href="../../markdown/prometheus/guides/dockerswarm.md">Markdown</a></div>
+<article><div><h1 id="docker-swarm">Docker Swarm</h1>
+<p>Prometheus는 v2.20.0부터 <a href="https://docs.docker.com/engine/swarm/">Docker Swarm</a> 클러스터에서 타깃을 발견할 수 있습니다. 이 가이드는 그 서비스 디스커버리 메커니즘을 사용하는 방법을 보여 줍니다.</p>
+<h2 id="docker-swarm-service-discovery-architecture">Docker Swarm 서비스 디스커버리 아키텍처<a class="anchor" href="#docker-swarm-service-discovery-architecture" aria-label="이 절의 링크">#</a></h2>
+<p><a href="../prometheus/configuration/configuration.html#dockerswarm_sd_config">Docker Swarm 서비스 디스커버리</a>에는 노드, 서비스, 태스크라는 3가지 역할이 있습니다.</p>
+<p>첫 번째 역할인 <strong>노드</strong>는 Swarm에 속한 호스트를 나타냅니다. Swarm 호스트에서 실행되는 Docker 데몬이나 Node Exporter를 자동으로 모니터링하는 데 사용할 수 있습니다.</p>
+<p>두 번째 역할인 <strong>태스크</strong>는 Swarm에 배포된 개별 컨테이너를 나타냅니다. 각 태스크는 연결된 서비스의 레이블을 받습니다. 하나의 서비스는 하나 이상의 태스크로 뒷받침될 수 있습니다.</p>
+<p>세 번째 역할인 <strong>서비스</strong>는 Swarm에 배포된 서비스를 발견합니다. 서비스가 노출하는 포트를 발견합니다. 보통은 이 역할 대신 태스크 역할을 사용하게 됩니다.</p>
+<p>Prometheus는 포트를 노출하는 태스크와 서비스만 발견합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>이 글의 나머지 부분에서는 Swarm이 실행 중이라고 가정합니다.</p>
+</div>
+<h2 id="setting-up-prometheus">Prometheus 설정하기<a class="anchor" href="#setting-up-prometheus" aria-label="이 절의 링크">#</a></h2>
+<p>이 가이드를 위해서는 <a href="../prometheus/getting_started.html">Prometheus를 설정</a>해야 합니다. Prometheus가 Docker Swarm 관리자 노드에서 실행되며 <code>/var/run/docker.sock</code>의 Docker 소켓에 접근할 수 있다고 가정합니다.</p>
+<h2 id="monitoring-docker-daemons">Docker 데몬 모니터링<a class="anchor" href="#monitoring-docker-daemons" aria-label="이 절의 링크">#</a></h2>
+<p>서비스 디스커버리 자체를 살펴보겠습니다.</p>
+<p>Docker 자체는 데몬으로서 Prometheus 서버가 수집할 수 있는 <a href="https://docs.docker.com/config/daemon/prometheus/">메트릭</a>을 노출합니다.</p>
+<p><code>/etc/docker/daemon.json</code>을 편집하고 다음 프로퍼티를 설정하여 활성화할 수 있습니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"metrics-addr"</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s2">"0.0.0.0:9323"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"experimental"</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><code>0.0.0.0</code> 대신 Docker Swarm 노드의 IP를 설정할 수 있습니다.</p>
+<p>새 설정을 적용하려면 데몬을 재시작해야 합니다.</p>
+<p>이에 대한 더 많은 정보는 <a href="https://docs.docker.com/config/daemon/prometheus/">Docker 문서</a>에 있습니다.</p>
+<p>그런 다음 다음 <code>prometheus.yml</code> 파일을 제공하여 Prometheus가 Docker 데몬을 스크레이프하도록 설정할 수 있습니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">scrape_configs</span><span class="p">:</span>
+<span class="w">  </span><span class="c1"># Make Prometheus scrape itself for metrics.</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">job_name</span><span class="p">:</span><span class="w"> </span><span class="s">'prometheus'</span>
+<span class="w">    </span><span class="nt">static_configs</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">targets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">'localhost:9090'</span><span class="p p-Indicator">]</span>
+
+<span class="w">  </span><span class="c1"># Create a job for Docker daemons.</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">job_name</span><span class="p">:</span><span class="w"> </span><span class="s">'docker'</span>
+<span class="w">    </span><span class="nt">dockerswarm_sd_configs</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">unix:///var/run/docker.sock</span>
+<span class="w">        </span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nodes</span>
+<span class="w">    </span><span class="nt">relabel_configs</span><span class="p">:</span>
+<span class="w">      </span><span class="c1"># Fetch metrics on port 9323.</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source_labels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">__meta_dockerswarm_node_address</span><span class="p p-Indicator">]</span>
+<span class="w">        </span><span class="nt">target_label</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">__address__</span>
+<span class="w">        </span><span class="nt">replacement</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">$1:9323</span>
+<span class="w">      </span><span class="c1"># Set hostname as instance label</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source_labels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">__meta_dockerswarm_node_hostname</span><span class="p p-Indicator">]</span>
+<span class="w">        </span><span class="nt">target_label</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">instance</span>
+</code></pre></div>
+<p>노드 역할에는 <code>dockerswarm_sd_configs</code>의 <code>port</code> 매개변수를 사용할 수도 있습니다. 그러나 <code>relabel_configs</code>를 사용하면 Prometheus가 동일한 Docker Swarm 설정 전체에서 같은 API 호출을 재사용할 수 있으므로 이 방법을 권장합니다.</p>
+<h2 id="monitoring-containers">컨테이너 모니터링<a class="anchor" href="#monitoring-containers" aria-label="이 절의 링크">#</a></h2>
+<p>이제 Swarm에 서비스를 배포해 보겠습니다. 컨테이너 리소스 메트릭을 노출하는 <a href="https://github.com/google/cadvisor">cadvisor</a>를 배포합니다.</p>
+<div class="language-shell highlight"><pre><span></span><code>docker<span class="w"> </span>service<span class="w"> </span>create<span class="w"> </span>--name<span class="w"> </span>cadvisor<span class="w"> </span>-l<span class="w"> </span>prometheus-job<span class="o">=</span>cadvisor<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--mode<span class="o">=</span>global<span class="w"> </span>--publish<span class="w"> </span><span class="nv">target</span><span class="o">=</span><span class="m">8080</span>,mode<span class="o">=</span>host<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--mount<span class="w"> </span><span class="nv">type</span><span class="o">=</span>bind,src<span class="o">=</span>/var/run/docker.sock,dst<span class="o">=</span>/var/run/docker.sock,ro<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--mount<span class="w"> </span><span class="nv">type</span><span class="o">=</span>bind,src<span class="o">=</span>/,dst<span class="o">=</span>/rootfs,ro<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--mount<span class="w"> </span><span class="nv">type</span><span class="o">=</span>bind,src<span class="o">=</span>/var/run,dst<span class="o">=</span>/var/run<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--mount<span class="w"> </span><span class="nv">type</span><span class="o">=</span>bind,src<span class="o">=</span>/sys,dst<span class="o">=</span>/sys,ro<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--mount<span class="w"> </span><span class="nv">type</span><span class="o">=</span>bind,src<span class="o">=</span>/var/lib/docker,dst<span class="o">=</span>/var/lib/docker,ro<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>google/cadvisor<span class="w"> </span>-docker_only
+</code></pre></div>
+<p>다음은 이를 모니터링하기 위한 최소한의 <code>prometheus.yml</code> 파일입니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">scrape_configs</span><span class="p">:</span>
+<span class="w">  </span><span class="c1"># Make Prometheus scrape itself for metrics.</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">job_name</span><span class="p">:</span><span class="w"> </span><span class="s">'prometheus'</span>
+<span class="w">    </span><span class="nt">static_configs</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">targets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">'localhost:9090'</span><span class="p p-Indicator">]</span>
+
+<span class="w">  </span><span class="c1"># Create a job for Docker Swarm containers.</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">job_name</span><span class="p">:</span><span class="w"> </span><span class="s">'dockerswarm'</span>
+<span class="w">    </span><span class="nt">dockerswarm_sd_configs</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">unix:///var/run/docker.sock</span>
+<span class="w">        </span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tasks</span>
+<span class="w">    </span><span class="nt">relabel_configs</span><span class="p">:</span>
+<span class="w">      </span><span class="c1"># Only keep containers that should be running.</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source_labels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">__meta_dockerswarm_task_desired_state</span><span class="p p-Indicator">]</span>
+<span class="w">        </span><span class="nt">regex</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">running</span>
+<span class="w">        </span><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">keep</span>
+<span class="w">      </span><span class="c1"># Only keep containers that have a `prometheus-job` label.</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source_labels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">__meta_dockerswarm_service_label_prometheus_job</span><span class="p p-Indicator">]</span>
+<span class="w">        </span><span class="nt">regex</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.+</span>
+<span class="w">        </span><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">keep</span>
+<span class="w">      </span><span class="c1"># Use the prometheus-job Swarm label as Prometheus job label.</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source_labels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">__meta_dockerswarm_service_label_prometheus_job</span><span class="p p-Indicator">]</span>
+<span class="w">        </span><span class="nt">target_label</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">job</span>
+</code></pre></div>
+<p><a href="../prometheus/configuration/configuration.html#relabel_config">레이블 재지정 설정</a>의 각 부분을 분석해 보겠습니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source_labels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">__meta_dockerswarm_task_desired_state</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">regex</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">running</span>
+<span class="w">  </span><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">keep</span>
+</code></pre></div>
+<p>Docker Swarm은 API를 통해 원하는 <a href="https://docs.docker.com/engine/swarm/how-swarm-mode-works/swarm-task-states/">태스크의 상태</a>를 노출합니다. 이 예제에서는 실행 중이어야 하는 타깃만 <strong>유지(keep)</strong> 합니다. 이렇게 하면 종료되어야 하는 태스크를 모니터링하는 것을 막을 수 있습니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source_labels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">__meta_dockerswarm_service_label_prometheus_job</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">regex</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.+</span>
+<span class="w">  </span><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">keep</span>
+</code></pre></div>
+<p>cadvisor를 배포할 때 <code>prometheus-job=cadvisor</code> 레이블을 추가했습니다. Prometheus가 태스크 레이블을 가져오므로, <code>prometheus-job</code> 레이블이 있는 타깃<strong>만</strong> 유지하도록 지시할 수 있습니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source_labels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">__meta_dockerswarm_service_label_prometheus_job</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">target_label</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">job</span>
+</code></pre></div>
+<p>마지막 부분은 태스크의 <code>prometheus-job</code> 레이블을 가져와 타깃 레이블로 바꾸며, 스크레이프 설정에서 온 기본 <code>dockerswarm</code> job 레이블을 덮어씁니다.</p>
+<h2 id="discovered-labels">발견된 레이블<a class="anchor" href="#discovered-labels" aria-label="이 절의 링크">#</a></h2>
+<p><a href="../prometheus/configuration/configuration.html#dockerswarm_sd_config">Prometheus 문서</a>에 전체 레이블 목록이 있지만, 유용할 수 있는 다른 레이블 재지정 설정은 다음과 같습니다.</p>
+<h3 id="scraping-metrics-via-a-certain-network-only">특정 네트워크를 통해서만 메트릭 스크레이프하기<a class="anchor" href="#scraping-metrics-via-a-certain-network-only" aria-label="이 절의 링크">#</a></h3>
+<div class="language-yaml highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source_labels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">__meta_dockerswarm_network_name</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">regex</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ingress</span>
+<span class="w">  </span><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">keep</span>
+</code></pre></div>
+<h3 id="scraping-global-tasks-only">전역 태스크만 스크레이프하기<a class="anchor" href="#scraping-global-tasks-only" aria-label="이 절의 링크">#</a></h3>
+<p>전역 태스크는 모든 데몬에서 실행됩니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source_labels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">__meta_dockerswarm_service_mode</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">regex</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">global</span>
+<span class="w">  </span><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">keep</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source_labels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">__meta_dockerswarm_task_port_publish_mode</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">regex</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">host</span>
+<span class="w">  </span><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">keep</span>
+</code></pre></div>
+<h3 id="adding-a-docker_node-label-to-the-targets">타깃에 docker_node 레이블 추가하기<a class="anchor" href="#adding-a-docker_node-label-to-the-targets" aria-label="이 절의 링크">#</a></h3>
+<div class="language-yaml highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source_labels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">__meta_dockerswarm_node_hostname</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">target_label</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker_node</span>
+</code></pre></div>
+<h2 id="connecting-to-the-docker-swarm">Docker Swarm에 연결하기<a class="anchor" href="#connecting-to-the-docker-swarm" aria-label="이 절의 링크">#</a></h2>
+<p>위의 <code>dockerswarm_sd_configs</code> 항목에는 host 필드가 있습니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">unix:///var/run/docker.sock</span>
+</code></pre></div>
+<p>이는 Docker 소켓을 사용합니다. Unix 소켓보다 HTTP와 HTTPS를 선호한다면, Prometheus는 이를 사용해 Swarm에 연결하는 <a href="../prometheus/configuration/configuration.html#dockerswarm_sd_config">추가 설정 옵션</a>을 제공합니다.</p>
+<h2 id="conclusion">결론<a class="anchor" href="#conclusion" aria-label="이 절의 링크">#</a></h2>
+<p>어떤 타깃을 어떻게 모니터링할지 더 잘 결정하기 위해 활용할 수 있는 디스커버리 레이블이 많이 있으며, 태스크에는 25개가 넘는 레이블이 있습니다. 발견된 모든 레이블을 보려면 Prometheus 서버의 "Service Discovery" 페이지("Status" 메뉴 아래)를 살펴보세요.</p>
+<p>서비스 디스커버리는 Swarm 스택에 대해 어떤 가정도 하지 않으므로, 적절히 설정하면 기존의 어떤 스택에도 연결할 수 있습니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://prometheus.io/docs/guides/dockerswarm/" rel="noopener">https://prometheus.io/docs/guides/dockerswarm/</a><br>라이선스: Apache-2.0 (<a href="../../prometheus/LICENSE.txt">전문</a>, <a href="../../prometheus/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#docker-swarm-service-discovery-architecture">Docker Swarm 서비스 디스커버리 아키텍처</a><a class="h2" href="#setting-up-prometheus">Prometheus 설정하기</a><a class="h2" href="#monitoring-docker-daemons">Docker 데몬 모니터링</a><a class="h2" href="#monitoring-containers">컨테이너 모니터링</a><a class="h2" href="#discovered-labels">발견된 레이블</a><a class="h3" href="#scraping-metrics-via-a-certain-network-only">특정 네트워크를 통해서만 메트릭 스크레이프하기</a><a class="h3" href="#scraping-global-tasks-only">전역 태스크만 스크레이프하기</a><a class="h3" href="#adding-a-docker_node-label-to-the-targets">타깃에 docker_node 레이블 추가하기</a><a class="h2" href="#connecting-to-the-docker-swarm">Docker Swarm에 연결하기</a><a class="h2" href="#conclusion">결론</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

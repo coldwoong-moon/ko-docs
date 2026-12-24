@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>트레이스에 민감한 데이터가 기록되지 않게 하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/mask-inputs-outputs.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/mask-inputs-outputs" rel="noopener">영어 원문</a><a href="../markdown/langsmith/mask-inputs-outputs.md">Markdown</a></div>
+<article><div><h1 id="prevent-logging-of-sensitive-data-in-traces">트레이스에 민감한 데이터가 기록되지 않게 하기</h1>
+<p>LangSmith 트레이스를 사용할 때 개인정보를 보호하고 보안 요구 사항을 준수하려면 민감한 정보가 기록되지 않도록 해야 할 수 있습니다. LangSmith는 데이터가 백엔드로 전송되기 전에 보호하는 여러 방법을 제공합니다.</p>
+<ul>
+<li>환경 변수나 <a href="https://reference.langchain.com/python/langsmith/client/Client">Client</a> 설정으로 <a href="#hide-inputs-and-outputs">입력과 출력 완전히 숨기기</a>.</li>
+<li><a href="#hide-metadata">메타데이터를 숨겨</a> 실행 메타데이터를 제거하거나 변환하기.</li>
+<li>정규식 패턴이나 익명화 라이브러리로 <a href="#rule-based-masking-of-inputs-and-outputs">규칙 기반 마스킹을 적용</a>해 민감한 정보를 선택적으로 가리기.</li>
+<li>API 키, 토큰, 자격 증명을 위한 바로 사용할 수 있는 정규식 패턴이 있는 SDK 익명화기로 <a href="redact-secrets.html">트레이스에서 비밀 값 가리기</a>.</li>
+<li>함수 수준 사용자 지정으로 <a href="#processing-inputs-and-outputs-for-a-single-function">개별 함수의 입력과 출력 처리하기</a>.</li>
+<li>고급 PII 탐지를 위해 Microsoft Presidio, Amazon Comprehend 같은 <a href="#examples">서드파티 익명화 도구 사용하기</a>.</li>
+<li><a href="#batch-processing-for-high-throughput-masking">실행 작업을 일괄 처리</a>해 비용이 큰 마스킹 로직을 여러 실행에 한꺼번에 적용하고 실행당 오버헤드 줄이기. LangSmith는 백그라운드 스레드에서 실행을 처리하므로 애플리케이션을 차단하지 않습니다.</li>
+<li><code>tracing_context</code>로 <a href="conditional-tracing.html#conditionally-redact-inputs-and-outputs">요청별로 입력과 출력을 가려</a> 다른 트레이스는 그대로 두고 특정 호출(예: 테넌트나 기능 플래그 기준)의 데이터만 마스킹하기.</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>규정 준수나 개인정보 보호 요구 사항 때문에 특정 작업을 아예 추적하면 안 된다면(예: 데이터를 보존하지 않는 정책이 있는 고객), 데이터를 마스킹하는 대신 <a href="conditional-tracing.html">조건부 추적</a>을 사용해 특정 요청의 추적을 선택적으로 끄는 것을 고려하세요.</p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p><a href="https://github.com/langchain-ai/langchain-skills/tree/main/skills/langchain-agent-tracing"><code>langchain-agent-tracing</code></a> 스킬은 코딩 에이전트가 트레이스에 민감한 데이터를 남기지 않도록 도와줍니다. 설치하려면 <a href="skills.html">LangSmith 스킬</a>을 참고하세요.</p>
+</div>
+<h2 id="hide-inputs-and-outputs">입력과 출력 숨기기<a class="anchor" href="#hide-inputs-and-outputs" aria-label="이 절의 링크">#</a></h2>
+<p>트레이스의 입력과 출력을 완전히 숨기려면 애플리케이션을 실행할 때 다음 환경 변수를 설정합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nv">LANGSMITH_HIDE_INPUTS</span><span class="o">=</span><span class="nb">true</span>
+<span class="nv">LANGSMITH_HIDE_OUTPUTS</span><span class="o">=</span><span class="nb">true</span>
+</code></pre></div>
+<p>이 설정은 LangSmith SDK(Python과 TypeScript)와 LangChain 모두에서 동작합니다.</p>
+<p>특정 <a href="https://reference.langchain.com/python/langsmith/client/Client">Client</a> 인스턴스에 대해 이 동작을 사용자 지정하고 재정의할 수도 있습니다. <a href="https://reference.langchain.com/python/langsmith/client/Client">Client</a> 객체에 <code>hide_inputs</code>와 <code>hide_outputs</code> 매개변수(TypeScript에서는 <code>hideInputs</code>와 <code>hideOutputs</code>)를 설정하면 됩니다.</p>
+<p>다음 예제는 <code>hide_inputs</code>와 <code>hide_outputs</code> 모두에 대해 빈 객체를 반환하지만, 필요에 맞게 사용자 지정할 수 있습니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:1"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">openai</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.wrappers</span><span class="w"> </span><span class="kn">import</span> <span class="n">wrap_openai</span>
+
+<span class="n">openai_client</span> <span class="o">=</span> <span class="n">wrap_openai</span><span class="p">(</span><span class="n">openai</span><span class="o">.</span><span class="n">Client</span><span class="p">())</span>
+<span class="n">langsmith_client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">(</span>
+    <span class="n">hide_inputs</span><span class="o">=</span><span class="k">lambda</span> <span class="n">inputs</span><span class="p">:</span> <span class="p">{},</span> <span class="n">hide_outputs</span><span class="o">=</span><span class="k">lambda</span> <span class="n">outputs</span><span class="p">:</span> <span class="p">{}</span>
+<span class="p">)</span>
+
+<span class="c1"># The trace produced will have its metadata present, but the inputs will be hidden</span>
+<span class="n">openai_client</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+    <span class="n">messages</span><span class="o">=</span><span class="p">[</span>
+        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"You are a helpful assistant."</span><span class="p">},</span>
+        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Hello!"</span><span class="p">},</span>
+    <span class="p">],</span>
+    <span class="n">langsmith_extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"client"</span><span class="p">:</span> <span class="n">langsmith_client</span><span class="p">},</span>
+<span class="p">)</span>
+
+<span class="c1"># The trace produced will not have hidden inputs and outputs</span>
+<span class="n">openai_client</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+    <span class="n">messages</span><span class="o">=</span><span class="p">[</span>
+        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"You are a helpful assistant."</span><span class="p">},</span>
+        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Hello!"</span><span class="p">},</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h2 id="hide-metadata">메타데이터 숨기기<a class="anchor" href="#hide-metadata" aria-label="이 절의 링크">#</a></h2>
+<p><code>hide_metadata</code> 매개변수를 사용하면 LangSmith Python SDK로 추적할 때 실행 메타데이터를 숨기거나 변환할지 제어할 수 있습니다. 메타데이터는 실행을 만들 때 <code>extra</code> 매개변수로 전달됩니다(예: <code>extra={"metadata": {...}}</code>). <code>hide_metadata</code>는 민감한 정보를 제거하거나, 개인정보 보호 요구 사항을 준수하거나, LangSmith로 보내는 데이터 양을 줄일 때 유용합니다. 메타데이터 숨기기는 두 가지 방법으로 설정할 수 있습니다.</p>
+<ul>
+<li>
+<p>SDK 사용:</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">(</span><span class="n">hide_metadata</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+</li>
+<li>
+<p>환경 변수 사용:</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">LANGSMITH_HIDE_METADATA</span><span class="o">=</span><span class="nb">true</span>
+</code></pre></div>
+</li>
+</ul>
+<p><code>hide_metadata</code> 매개변수는 세 가지 종류의 값을 받습니다.</p>
+<ul>
+<li><code>True</code>: 모든 메타데이터를 완전히 제거합니다(빈 딕셔너리를 전송).</li>
+<li><code>False</code> 또는 <code>None</code>: 메타데이터를 그대로 유지합니다(기본 동작).</li>
+<li><code>Callable</code>: 메타데이터 딕셔너리를 변환하는 사용자 지정 함수입니다.</li>
+</ul>
+<p>이 매개변수를 설정하면 <code>@traceable</code> 데코레이터나 LangChain 통합으로 만든 실행을 포함해 <a href="https://reference.langchain.com/python/langsmith/client/Client">Client</a>가 만들거나 업데이트하는 모든 실행의 <code>extra</code> 매개변수 안 <code>metadata</code> 필드에 영향을 줍니다.</p>
+<h3 id="hide-all-metadata">모든 메타데이터 숨기기<a class="anchor" href="#hide-all-metadata" aria-label="이 절의 링크">#</a></h3>
+<p>LangSmith로 보내는 실행에서 모든 메타데이터를 완전히 제거하려면 <code>hide_metadata=True</code>를 설정합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+
+<span class="c1"># Hide all metadata completely</span>
+<span class="n">client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">(</span><span class="n">hide_metadata</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="c1"># Now when you create runs, metadata will be empty</span>
+<span class="n">client</span><span class="o">.</span><span class="n">create_run</span><span class="p">(</span>
+    <span class="s2">"my_run"</span><span class="p">,</span>
+    <span class="n">inputs</span><span class="o">=</span><span class="p">{</span><span class="s2">"question"</span><span class="p">:</span> <span class="s2">"What is 2+2?"</span><span class="p">},</span>
+    <span class="n">run_type</span><span class="o">=</span><span class="s2">"llm"</span><span class="p">,</span>
+    <span class="n">extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"metadata"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"user_id"</span><span class="p">:</span> <span class="s2">"123"</span><span class="p">,</span> <span class="s2">"session"</span><span class="p">:</span> <span class="s2">"abc"</span><span class="p">}}</span>
+<span class="p">)</span>
+<span class="c1"># The metadata sent to LangSmith will be {} instead of the provided metadata</span>
+</code></pre></div>
+<h3 id="custom-transformation">사용자 지정 변환<a class="anchor" href="#custom-transformation" aria-label="이 절의 링크">#</a></h3>
+<p>콜러블 함수를 사용하면 메타데이터를 LangSmith로 보내기 전에 선택적으로 필터링하거나, 가리거나, 수정할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Remove sensitive keys</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">hide_sensitive_metadata</span><span class="p">(</span><span class="n">metadata</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="k">return</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">metadata</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">k</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"_private"</span><span class="p">)}</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">(</span><span class="n">hide_metadata</span><span class="o">=</span><span class="n">hide_sensitive_metadata</span><span class="p">)</span>
+
+<span class="c1"># Redact specific values</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">redact_emails</span><span class="p">(</span><span class="n">metadata</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">metadata</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"@"</span> <span class="ow">in</span> <span class="n">v</span><span class="p">:</span>
+            <span class="n">result</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"[REDACTED_EMAIL]"</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">result</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">v</span>
+    <span class="k">return</span> <span class="n">result</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">(</span><span class="n">hide_metadata</span><span class="o">=</span><span class="n">redact_emails</span><span class="p">)</span>
+
+<span class="c1"># Add transformation marker</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">add_marker</span><span class="p">(</span><span class="n">metadata</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="k">return</span> <span class="p">{</span><span class="o">**</span><span class="n">metadata</span><span class="p">,</span> <span class="s2">"transformed"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">(</span><span class="n">hide_metadata</span><span class="o">=</span><span class="n">add_marker</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="rule-based-masking-of-inputs-and-outputs">입력과 출력의 규칙 기반 마스킹<a class="anchor" href="#rule-based-masking-of-inputs-and-outputs" aria-label="이 절의 링크">#</a></h2>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>이 기능은 다음 LangSmith SDK 버전에서 사용할 수 있습니다.</p>
+<ul>
+<li>Python: 0.1.81 이상</li>
+<li>TypeScript: 0.1.33 이상</li>
+</ul>
+</div>
+<p>입력과 출력의 특정 데이터를 마스킹하려면 <code>create_anonymizer</code> / <code>createAnonymizer</code> 함수를 사용하고, 새로 만든 익명화기를 <a href="https://reference.langchain.com/python/langsmith/client/Client">Client</a>를 인스턴스화할 때 전달합니다. 익명화기는 정규식 패턴과 대체 값의 리스트로 만들거나, 문자열 값을 받아 반환하는 함수로 만들 수 있습니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>API 키, 토큰 및 기타 자격 증명을 가리려면 <a href="redact-secrets.html">트레이스에서 비밀 값 가리기</a>에서 바로 사용할 수 있는 정규식 패턴과 레시피를 참고하세요.</p>
+</div>
+<p><code>LANGSMITH_HIDE_INPUTS = true</code>이면 입력에 대해 익명화기를 건너뜁니다. <code>LANGSMITH_HIDE_OUTPUTS = true</code>이면 출력에도 똑같이 적용됩니다.</p>
+<p>하지만 입력이나 출력이 <a href="https://reference.langchain.com/python/langsmith/client/Client">Client</a>로 전송될 예정이라면 <code>anonymizer</code> 메서드가 <code>hide_inputs</code>와 <code>hide_outputs</code>에 있는 함수보다 우선합니다. 기본적으로 <code>create_anonymizer</code>는 최대 10단계의 중첩까지만 살펴보며, <code>max_depth</code> 매개변수로 설정할 수 있습니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:1"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.anonymizer</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_anonymizer</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span><span class="p">,</span> <span class="n">traceable</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+
+<span class="c1"># create anonymizer from list of regex patterns and replacement values</span>
+<span class="n">anonymizer</span> <span class="o">=</span> <span class="n">create_anonymizer</span><span class="p">([</span>
+    <span class="p">{</span> <span class="s2">"pattern"</span><span class="p">:</span> <span class="sa">r</span><span class="s2">"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+.[a-zA-Z]{2,}"</span><span class="p">,</span> <span class="s2">"replace"</span><span class="p">:</span> <span class="s2">"&lt;email-address&gt;"</span> <span class="p">},</span>
+    <span class="p">{</span> <span class="s2">"pattern"</span><span class="p">:</span> <span class="sa">r</span><span class="s2">"[0-9a-fA-F]</span><span class="si">{8}</span><span class="s2">-[0-9a-fA-F]</span><span class="si">{4}</span><span class="s2">-[0-9a-fA-F]</span><span class="si">{4}</span><span class="s2">-[0-9a-fA-F]</span><span class="si">{4}</span><span class="s2">-[0-9a-fA-F]</span><span class="si">{12}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"replace"</span><span class="p">:</span> <span class="s2">"&lt;UUID&gt;"</span> <span class="p">}</span>
+<span class="p">])</span>
+
+<span class="c1"># or create anonymizer from a function</span>
+<span class="n">email_pattern</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+.[a-zA-Z]{2,}"</span><span class="p">)</span>
+<span class="n">uuid_pattern</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[0-9a-fA-F]</span><span class="si">{8}</span><span class="s2">-[0-9a-fA-F]</span><span class="si">{4}</span><span class="s2">-[0-9a-fA-F]</span><span class="si">{4}</span><span class="s2">-[0-9a-fA-F]</span><span class="si">{4}</span><span class="s2">-[0-9a-fA-F]</span><span class="si">{12}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">anonymizer</span> <span class="o">=</span> <span class="n">create_anonymizer</span><span class="p">(</span>
+    <span class="k">lambda</span> <span class="n">text</span><span class="p">:</span> <span class="n">email_pattern</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">"&lt;email-address&gt;"</span><span class="p">,</span> <span class="n">uuid_pattern</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">"&lt;UUID&gt;"</span><span class="p">,</span> <span class="n">text</span><span class="p">))</span>
+<span class="p">)</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">(</span><span class="n">anonymizer</span><span class="o">=</span><span class="n">anonymizer</span><span class="p">)</span>
+
+<span class="nd">@traceable</span><span class="p">(</span><span class="n">client</span><span class="o">=</span><span class="n">client</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="o">...</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>익명화기는 처리하기 전에 페이로드를 JSON으로 직렬화하므로, 복잡한 정규식이나 큰 페이로드에서 익명화기를 사용하면 성능이 떨어질 수 있다는 점에 유의하세요.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>anonymizer</code> API의 성능 개선이 로드맵에 있습니다! 성능 문제가 발생하면 <a href="https://support.langchain.com">support.langchain.com</a>을 통해 지원팀에 문의하세요.</p>
+</div>
+<p><img alt="입력과 출력 숨기기" src="img/hide-inputs-outputs.png.webp" loading="lazy"></p>
+<p>이전 버전의 LangSmith SDK에서는 <code>hide_inputs</code>와 <code>hide_outputs</code> 매개변수를 사용해 같은 효과를 얻을 수 있습니다. 이 매개변수를 사용하면 입력과 출력을 더 효율적으로 처리할 수도 있습니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:1"><input checked id="__tabbed_3_1" name="__tabbed_3" type="radio"><div class="tabbed-labels"><label for="__tabbed_3_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span><span class="p">,</span> <span class="n">traceable</span>
+
+<span class="c1"># Define the regex patterns for email addresses and UUIDs</span>
+<span class="n">EMAIL_REGEX</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+.[a-zA-Z]{2,}"</span>
+<span class="n">UUID_REGEX</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">"[0-9a-fA-F]</span><span class="si">{8}</span><span class="s2">-[0-9a-fA-F]</span><span class="si">{4}</span><span class="s2">-[0-9a-fA-F]</span><span class="si">{4}</span><span class="s2">-[0-9a-fA-F]</span><span class="si">{4}</span><span class="s2">-[0-9a-fA-F]</span><span class="si">{12}</span><span class="s2">"</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">replace_sensitive_data</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">depth</span><span class="o">=</span><span class="mi">10</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">depth</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">data</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">replace_sensitive_data</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">depth</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">replace_sensitive_data</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">depth</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">data</span><span class="p">]</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="n">EMAIL_REGEX</span><span class="p">,</span> <span class="s2">"&lt;email-address&gt;"</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="n">UUID_REGEX</span><span class="p">,</span> <span class="s2">"&lt;UUID&gt;"</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">data</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">data</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">(</span>
+    <span class="n">hide_inputs</span><span class="o">=</span><span class="k">lambda</span> <span class="n">inputs</span><span class="p">:</span> <span class="n">replace_sensitive_data</span><span class="p">(</span><span class="n">inputs</span><span class="p">),</span>
+    <span class="n">hide_outputs</span><span class="o">=</span><span class="k">lambda</span> <span class="n">outputs</span><span class="p">:</span> <span class="n">replace_sensitive_data</span><span class="p">(</span><span class="n">outputs</span><span class="p">)</span>
+<span class="p">)</span>
+
+<span class="n">inputs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Hello! My email is user@example.com and my ID is 123e4567-e89b-12d3-a456-426614174000."</span><span class="p">}</span>
+<span class="n">outputs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Hi! I've noted your email as user@example.com and your ID as 123e4567-e89b-12d3-a456-426614174000."</span><span class="p">}</span>
+
+<span class="nd">@traceable</span><span class="p">(</span><span class="n">client</span><span class="o">=</span><span class="n">client</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">child</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">outputs</span>
+
+<span class="nd">@traceable</span><span class="p">(</span><span class="n">client</span><span class="o">=</span><span class="n">client</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">parent</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="n">child_outputs</span> <span class="o">=</span> <span class="n">child</span><span class="p">(</span><span class="n">inputs</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">child_outputs</span>
+
+<span class="n">parent</span><span class="p">(</span><span class="n">inputs</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h2 id="processing-inputs-and-outputs-for-a-single-function">단일 함수의 입력과 출력 처리하기<a class="anchor" href="#processing-inputs-and-outputs-for-a-single-function" aria-label="이 절의 링크">#</a></h2>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p><code>process_outputs</code> 매개변수는 Python용 LangSmith SDK 0.1.98 이상에서 사용할 수 있습니다.</p>
+</div>
+<p><a href="https://reference.langchain.com/python/langsmith/client/Client">Client</a> 수준의 입력 및 출력 처리 외에도, LangSmith는 <code>@traceable</code> 데코레이터의 <code>process_inputs</code>와 <code>process_outputs</code> 매개변수로 함수 수준 처리를 제공합니다.</p>
+<p>이 매개변수는 특정 함수의 입력과 출력이 LangSmith에 기록되기 전에 변환하는 함수를 받습니다. 페이로드 크기를 줄이거나, 민감한 정보를 제거하거나, 특정 함수에서 객체가 LangSmith에 직렬화되고 표현되는 방식을 사용자 지정할 때 유용합니다.</p>
+<p>다음은 <code>process_inputs</code>와 <code>process_outputs</code>를 사용하는 예입니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">traceable</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">process_inputs</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="c1"># inputs is a dictionary where keys are argument names and values are the provided arguments</span>
+    <span class="c1"># Return a new dictionary with processed inputs</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"processed_key"</span><span class="p">:</span> <span class="n">inputs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"my_cool_key"</span><span class="p">,</span> <span class="s2">"default"</span><span class="p">),</span>
+        <span class="s2">"length"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">inputs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"my_cool_key"</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span>
+    <span class="p">}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">process_outputs</span><span class="p">(</span><span class="n">output</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="c1"># output is the direct return value of the function</span>
+    <span class="c1"># Transform the output into a dictionary</span>
+    <span class="c1"># In this case, "output" will be an integer</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"processed_output"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">output</span><span class="p">)}</span>
+
+<span class="nd">@traceable</span><span class="p">(</span><span class="n">process_inputs</span><span class="o">=</span><span class="n">process_inputs</span><span class="p">,</span> <span class="n">process_outputs</span><span class="o">=</span><span class="n">process_outputs</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">my_function</span><span class="p">(</span><span class="n">my_cool_key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+    <span class="c1"># Function implementation</span>
+    <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">my_cool_key</span><span class="p">)</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="n">my_function</span><span class="p">(</span><span class="s2">"example"</span><span class="p">)</span>
+</code></pre></div>
+<p>이 예제에서 <code>process_inputs</code>는 처리된 입력 데이터로 새 딕셔너리를 만들고, <code>process_outputs</code>는 LangSmith에 기록하기 전에 출력을 특정 형식으로 변환합니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>처리 함수에서 원본 객체를 변경하지 않는 것이 좋습니다. 대신 처리된 데이터로 새 객체를 만들어 반환하세요.</p>
+</div>
+<p>비동기 함수에서도 사용법은 비슷합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="nd">@traceable</span><span class="p">(</span><span class="n">process_inputs</span><span class="o">=</span><span class="n">process_inputs</span><span class="p">,</span> <span class="n">process_outputs</span><span class="o">=</span><span class="n">process_outputs</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">async_function</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+    <span class="c1"># Async implementation</span>
+    <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+</code></pre></div>
+<p>둘 다 정의되어 있으면 이 함수 수준 처리기가 <a href="https://reference.langchain.com/python/langsmith/client/Client">Client</a> 수준 처리기(<code>hide_inputs</code>와 <code>hide_outputs</code>)보다 우선합니다.</p>
+<h2 id="examples">예제<a class="anchor" href="#examples" aria-label="이 절의 링크">#</a></h2>
+<p>규칙 기반 마스킹을 다양한 익명화 도구와 결합해 입력과 출력에서 민감한 정보를 제거할 수 있습니다. 다음 예제에서는 정규식, Microsoft Presidio, Amazon Comprehend를 다룹니다.</p>
+<h3 id="regex">정규식<a class="anchor" href="#regex" aria-label="이 절의 링크">#</a></h3>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>아래 구현은 완전하지 않으며 일부 형식이나 예외적인 경우를 놓칠 수 있습니다. 프로덕션에서 사용하기 전에 모든 구현을 철저히 테스트하세요.</p>
+</div>
+<p>정규식을 사용해 입력과 출력을 LangSmith로 보내기 전에 마스킹할 수 있습니다. 아래 구현은 이메일 주소, 전화번호, 전체 이름, 신용카드 번호, SSN을 마스킹합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">openai</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.wrappers</span><span class="w"> </span><span class="kn">import</span> <span class="n">wrap_openai</span>
+
+<span class="c1"># Define regex patterns for various PII</span>
+<span class="n">SSN_PATTERN</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s1">'\b\d</span><span class="si">{3}</span><span class="s1">-\d</span><span class="si">{2}</span><span class="s1">-\d</span><span class="si">{4}</span><span class="s1">\b'</span><span class="p">)</span>
+<span class="n">CREDIT_CARD_PATTERN</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s1">'\b(?:\d[ -]*?){13,16}\b'</span><span class="p">)</span>
+<span class="n">EMAIL_PATTERN</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s1">'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,7}\b'</span><span class="p">)</span>
+<span class="n">PHONE_PATTERN</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s1">'\b(?:\+?1[-.\s]?)?\(?\d</span><span class="si">{3}</span><span class="s1">\)?[-.\s]?\d</span><span class="si">{3}</span><span class="s1">[-.\s]?\d</span><span class="si">{4}</span><span class="s1">\b'</span><span class="p">)</span>
+<span class="n">FULL_NAME_PATTERN</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s1">'\b([A-Z][a-z]*\s[A-Z][a-z]*)\b'</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">regex_anonymize</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Anonymize sensitive information in the text using regex patterns.</span>
+<span class="sd">    Args:</span>
+<span class="sd">        text (str): The input text to be anonymized.</span>
+<span class="sd">    Returns:</span>
+<span class="sd">        str: The anonymized text.</span>
+<span class="sd">    """</span>
+    <span class="c1"># Replace sensitive information with placeholders</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="n">SSN_PATTERN</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s1">'[REDACTED SSN]'</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="n">CREDIT_CARD_PATTERN</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s1">'[REDACTED CREDIT CARD]'</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="n">EMAIL_PATTERN</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s1">'[REDACTED EMAIL]'</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="n">PHONE_PATTERN</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s1">'[REDACTED PHONE]'</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="n">FULL_NAME_PATTERN</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s1">'[REDACTED NAME]'</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">text</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">recursive_anonymize</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">depth</span><span class="o">=</span><span class="mi">10</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Recursively traverse the data structure and anonymize sensitive information.</span>
+<span class="sd">    Args:</span>
+<span class="sd">        data (any): The input data to be anonymized.</span>
+<span class="sd">        depth (int): The current recursion depth to prevent excessive recursion.</span>
+<span class="sd">    Returns:</span>
+<span class="sd">        any: The anonymized data.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">depth</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">data</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="n">anonymized_dict</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">anonymized_value</span> <span class="o">=</span> <span class="n">recursive_anonymize</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">depth</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="n">anonymized_dict</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">anonymized_value</span>
+        <span class="k">return</span> <span class="n">anonymized_dict</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+        <span class="n">anonymized_list</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
+            <span class="n">anonymized_item</span> <span class="o">=</span> <span class="n">recursive_anonymize</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">depth</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="n">anonymized_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">anonymized_item</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">anonymized_list</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="n">anonymized_data</span> <span class="o">=</span> <span class="n">regex_anonymize</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">anonymized_data</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">data</span>
+
+<span class="n">openai_client</span> <span class="o">=</span> <span class="n">wrap_openai</span><span class="p">(</span><span class="n">openai</span><span class="o">.</span><span class="n">Client</span><span class="p">())</span>
+
+<span class="c1"># Initialize the LangSmith Client with the anonymization functions</span>
+<span class="n">langsmith_client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">(</span>
+    <span class="n">hide_inputs</span><span class="o">=</span><span class="n">recursive_anonymize</span><span class="p">,</span> <span class="n">hide_outputs</span><span class="o">=</span><span class="n">recursive_anonymize</span>
+<span class="p">)</span>
+
+<span class="c1"># The trace produced will have its metadata present, but the inputs and outputs will be anonymized</span>
+<span class="n">response_with_anonymization</span> <span class="o">=</span> <span class="n">openai_client</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+    <span class="n">messages</span><span class="o">=</span><span class="p">[</span>
+        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"You are a helpful assistant."</span><span class="p">},</span>
+        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"My name is John Doe, my SSN is 123-45-6789, my credit card number is 4111 1111 1111 1111, my email is john.doe@example.com, and my phone number is (123) 456-7890."</span><span class="p">},</span>
+    <span class="p">],</span>
+    <span class="n">langsmith_extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"client"</span><span class="p">:</span> <span class="n">langsmith_client</span><span class="p">},</span>
+<span class="p">)</span>
+
+<span class="c1"># The trace produced will not have anonymized inputs and outputs</span>
+<span class="n">response_without_anonymization</span> <span class="o">=</span> <span class="n">openai_client</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+    <span class="n">messages</span><span class="o">=</span><span class="p">[</span>
+        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"You are a helpful assistant."</span><span class="p">},</span>
+        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"My name is John Doe, my SSN is 123-45-6789, my credit card number is 4111 1111 1111 1111, my email is john.doe@example.com, and my phone number is (123) 456-7890."</span><span class="p">},</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>익명화된 실행은 LangSmith에서 다음과 같이 보입니다. <img alt="익명화된 실행" src="img/regex-anonymized.png.webp" loading="lazy"></p>
+<p>익명화되지 않은 실행은 LangSmith에서 다음과 같이 보입니다. <img alt="익명화되지 않은 실행" src="img/regex-not-anonymized.png.webp" loading="lazy"></p>
+<h3 id="microsoft-presidio">Microsoft Presidio<a class="anchor" href="#microsoft-presidio" aria-label="이 절의 링크">#</a></h3>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>아래 구현은 사용자와 LLM이 주고받는 메시지의 민감한 정보를 익명화하는 일반적인 예입니다. 완전하지 않으며 모든 경우를 고려하지는 않습니다. 프로덕션에서 사용하기 전에 모든 구현을 철저히 테스트하세요.</p>
+</div>
+<p>Microsoft Presidio는 데이터 보호 및 비식별화 SDK입니다. 아래 구현은 Presidio를 사용해 입력과 출력을 LangSmith로 보내기 전에 익명화합니다. 최신 정보는 Presidio의 <a href="https://microsoft.github.io/presidio/">공식 문서</a>를 참고하세요.</p>
+<p>Presidio와 spaCy 모델을 사용하려면 다음을 설치합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked id="__tabbed_4_1" name="__tabbed_4" type="radio"><input id="__tabbed_4_2" name="__tabbed_4" type="radio"><div class="tabbed-labels"><label for="__tabbed_4_1">pip</label><label for="__tabbed_4_2">uv</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>presidio-analyzer
+pip<span class="w"> </span>install<span class="w"> </span>presidio-anonymizer
+python<span class="w"> </span>-m<span class="w"> </span>spacy<span class="w"> </span>download<span class="w"> </span>en_core_web_lg
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span>presidio-analyzer
+uv<span class="w"> </span>add<span class="w"> </span>presidio-anonymizer
+python<span class="w"> </span>-m<span class="w"> </span>spacy<span class="w"> </span>download<span class="w"> </span>en_core_web_lg
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>OpenAI도 설치합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:2"><input checked id="__tabbed_5_1" name="__tabbed_5" type="radio"><input id="__tabbed_5_2" name="__tabbed_5" type="radio"><div class="tabbed-labels"><label for="__tabbed_5_1">pip</label><label for="__tabbed_5_2">uv</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>openai
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span>openai
+</code></pre></div>
+</div>
+</div>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">openai</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.wrappers</span><span class="w"> </span><span class="kn">import</span> <span class="n">wrap_openai</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">presidio_anonymizer</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnonymizerEngine</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">presidio_analyzer</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnalyzerEngine</span>
+
+<span class="n">anonymizer</span> <span class="o">=</span> <span class="n">AnonymizerEngine</span><span class="p">()</span>
+<span class="n">analyzer</span> <span class="o">=</span> <span class="n">AnalyzerEngine</span><span class="p">()</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">presidio_anonymize</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Anonymize sensitive information sent by the user or returned by the model.</span>
+<span class="sd">    Args:</span>
+<span class="sd">        data (any): The data to be anonymized.</span>
+<span class="sd">    Returns:</span>
+<span class="sd">        any: The anonymized data.</span>
+<span class="sd">    """</span>
+    <span class="n">message_list</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'messages'</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'choices'</span><span class="p">,</span> <span class="p">[{}])[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'message'</span><span class="p">)]</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">message_list</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="n">msg</span> <span class="k">for</span> <span class="n">msg</span> <span class="ow">in</span> <span class="n">message_list</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">data</span>
+
+    <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">message_list</span><span class="p">:</span>
+        <span class="n">content</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'content'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">content</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">"Empty content detected. Skipping anonymization."</span><span class="p">)</span>
+            <span class="k">continue</span>
+
+        <span class="n">results</span> <span class="o">=</span> <span class="n">analyzer</span><span class="o">.</span><span class="n">analyze</span><span class="p">(</span>
+            <span class="n">text</span><span class="o">=</span><span class="n">content</span><span class="p">,</span>
+            <span class="n">entities</span><span class="o">=</span><span class="p">[</span><span class="s2">"PERSON"</span><span class="p">,</span> <span class="s2">"PHONE_NUMBER"</span><span class="p">,</span> <span class="s2">"EMAIL_ADDRESS"</span><span class="p">,</span> <span class="s2">"US_SSN"</span><span class="p">],</span>
+            <span class="n">language</span><span class="o">=</span><span class="s1">'en'</span>
+        <span class="p">)</span>
+        <span class="n">anonymized_result</span> <span class="o">=</span> <span class="n">anonymizer</span><span class="o">.</span><span class="n">anonymize</span><span class="p">(</span>
+            <span class="n">text</span><span class="o">=</span><span class="n">content</span><span class="p">,</span>
+            <span class="n">analyzer_results</span><span class="o">=</span><span class="n">results</span>
+        <span class="p">)</span>
+        <span class="n">message</span><span class="p">[</span><span class="s1">'content'</span><span class="p">]</span> <span class="o">=</span> <span class="n">anonymized_result</span><span class="o">.</span><span class="n">text</span>
+
+    <span class="k">return</span> <span class="n">data</span>
+
+<span class="n">openai_client</span> <span class="o">=</span> <span class="n">wrap_openai</span><span class="p">(</span><span class="n">openai</span><span class="o">.</span><span class="n">Client</span><span class="p">())</span>
+
+<span class="c1"># initialize the langsmith Client with the anonymization functions</span>
+<span class="n">langsmith_client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">(</span>
+  <span class="n">hide_inputs</span><span class="o">=</span><span class="n">presidio_anonymize</span><span class="p">,</span> <span class="n">hide_outputs</span><span class="o">=</span><span class="n">presidio_anonymize</span>
+<span class="p">)</span>
+
+<span class="c1"># The trace produced will have its metadata present, but the inputs and outputs will be anonymized</span>
+<span class="n">response_with_anonymization</span> <span class="o">=</span> <span class="n">openai_client</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+  <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+  <span class="n">messages</span><span class="o">=</span><span class="p">[</span>
+      <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"You are a helpful assistant."</span><span class="p">},</span>
+      <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"My name is Slim Shady, call me at 313-666-7440 or email me at real.slim.shady@gmail.com"</span><span class="p">},</span>
+  <span class="p">],</span>
+  <span class="n">langsmith_extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"client"</span><span class="p">:</span> <span class="n">langsmith_client</span><span class="p">},</span>
+<span class="p">)</span>
+
+<span class="c1"># The trace produced will not have anonymized inputs and outputs</span>
+<span class="n">response_without_anonymization</span> <span class="o">=</span> <span class="n">openai_client</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+  <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+  <span class="n">messages</span><span class="o">=</span><span class="p">[</span>
+      <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"You are a helpful assistant."</span><span class="p">},</span>
+      <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"My name is Slim Shady, call me at 313-666-7440 or email me at real.slim.shady@gmail.com"</span><span class="p">},</span>
+  <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>익명화된 실행은 LangSmith에서 다음과 같이 보입니다. <img alt="익명화된 실행" src="img/presidio-anonymized.png.webp" loading="lazy"></p>
+<p>익명화되지 않은 실행은 LangSmith에서 다음과 같이 보입니다. <img alt="익명화되지 않은 실행" src="img/presidio-not-anonymized.png.webp" loading="lazy"></p>
+<h3 id="amazon-comprehend">Amazon Comprehend<a class="anchor" href="#amazon-comprehend" aria-label="이 절의 링크">#</a></h3>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>아래 구현은 Amazon Comprehend로 민감한 정보를 익명화하는 일반적인 예입니다. 완전하지 않으며 모든 실행 형태나 콘텐츠 타입을 고려하지는 않습니다. 프로덕션에서 사용하기 전에 모든 구현을 철저히 테스트하세요.</p>
+</div>
+<p>Comprehend는 개인 식별 정보를 탐지할 수 있는 자연어 처리 서비스입니다. 아래 구현은 Comprehend의 <a href="https://docs.aws.amazon.com/comprehend/latest/APIReference/API_DetectPiiEntities.html"><code>DetectPiiEntities</code></a> API를 사용해 입력과 출력을 LangSmith로 보내기 전에 익명화합니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>Amazon Comprehend는 일괄 처리용 PII 엔드포인트를 제공하지 <strong>않습니다</strong>. <code>detect_pii_entities</code>는 호출마다 문서 하나를 처리하고, <code>batch_detect_entities</code>는 일반 엔터티(사람, 장소, 조직)를 탐지하며 PII 전용 API가 아닙니다. 많은 문서를 처리하려면 <code>detect_pii_entities</code>를 반복문에서 호출하거나(아래 참고), S3의 문서에 비동기 <a href="https://docs.aws.amazon.com/comprehend/latest/APIReference/API_StartPiiEntitiesDetectionJob.html"><code>start_pii_entities_detection_job</code></a>을 사용하세요.</p>
+</div>
+<p>Comprehend를 사용하려면 <a href="https://boto3.amazonaws.com/v1/documentation/api/latest/guide/quickstart.html">boto3</a>를 설치합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="6:2"><input checked id="__tabbed_6_1" name="__tabbed_6" type="radio"><input id="__tabbed_6_2" name="__tabbed_6" type="radio"><div class="tabbed-labels"><label for="__tabbed_6_1">pip</label><label for="__tabbed_6_2">uv</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>boto3
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span>boto3
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>OpenAI도 설치합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="7:2"><input checked id="__tabbed_7_1" name="__tabbed_7" type="radio"><input id="__tabbed_7_2" name="__tabbed_7" type="radio"><div class="tabbed-labels"><label for="__tabbed_7_1">pip</label><label for="__tabbed_7_2">uv</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>openai
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span>openai
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>AWS에서 자격 증명을 설정하고 AWS CLI로 인증해야 합니다. <a href="https://docs.aws.amazon.com/comprehend/latest/dg/setting-up.html">AWS Comprehend 설정 안내</a>를 따르세요.</p>
+<p>아래 예제는 입력/출력 페이로드 전체를 재귀적으로 순회하며 모든 문자열을 Comprehend로 처리합니다. (<code>data["messages"]</code>나 <code>data["choices"][0]["message"]</code>만 검사하는 대신) 페이로드를 순회하면 채팅 완성 형태의 실행뿐 아니라 모든 형태의 스팬에서 PII를 제거할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">openai</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">boto3</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.wrappers</span><span class="w"> </span><span class="kn">import</span> <span class="n">wrap_openai</span>
+
+<span class="n">comprehend</span> <span class="o">=</span> <span class="n">boto3</span><span class="o">.</span><span class="n">client</span><span class="p">(</span><span class="s2">"comprehend"</span><span class="p">,</span> <span class="n">region_name</span><span class="o">=</span><span class="s2">"us-east-1"</span><span class="p">)</span>
+
+<span class="c1"># Skip strings shorter than this — Comprehend rarely finds PII in them</span>
+<span class="c1"># and skipping reduces API calls significantly.</span>
+<span class="n">MIN_LENGTH_FOR_DETECTION</span> <span class="o">=</span> <span class="mi">3</span>
+<span class="c1"># Comprehend's per-call text limit is 100 KB of UTF-8.</span>
+<span class="n">MAX_BYTES_PER_CALL</span> <span class="o">=</span> <span class="mi">100_000</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">redact_pii_entities</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">entities</span><span class="p">:</span> <span class="nb">list</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Replace each detected entity with `[TYPE]`, working back-to-front to preserve offsets."""</span>
+    <span class="k">for</span> <span class="n">entity</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">entities</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">e</span><span class="p">:</span> <span class="n">e</span><span class="p">[</span><span class="s2">"BeginOffset"</span><span class="p">],</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+        <span class="n">begin</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="n">entity</span><span class="p">[</span><span class="s2">"BeginOffset"</span><span class="p">],</span> <span class="n">entity</span><span class="p">[</span><span class="s2">"EndOffset"</span><span class="p">]</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="p">[:</span><span class="n">begin</span><span class="p">]</span> <span class="o">+</span> <span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="n">entity</span><span class="p">[</span><span class="s1">'Type'</span><span class="p">]</span><span class="si">}</span><span class="s2">]"</span> <span class="o">+</span> <span class="n">text</span><span class="p">[</span><span class="n">end</span><span class="p">:]</span>
+    <span class="k">return</span> <span class="n">text</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">detect_and_redact</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Detect PII in `text` with Comprehend and return the redacted version."""</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">text</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">MIN_LENGTH_FOR_DETECTION</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">text</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span> <span class="o">&gt;</span> <span class="n">MAX_BYTES_PER_CALL</span><span class="p">:</span>
+        <span class="c1"># Skip oversized strings — chunk them yourself if you need to redact them.</span>
+        <span class="k">return</span> <span class="n">text</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="n">comprehend</span><span class="o">.</span><span class="n">detect_pii_entities</span><span class="p">(</span><span class="n">Text</span><span class="o">=</span><span class="n">text</span><span class="p">,</span> <span class="n">LanguageCode</span><span class="o">=</span><span class="s2">"en"</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Comprehend error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">text</span>
+    <span class="n">entities</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Entities"</span><span class="p">,</span> <span class="p">[])</span>
+    <span class="k">return</span> <span class="n">redact_pii_entities</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">entities</span><span class="p">)</span> <span class="k">if</span> <span class="n">entities</span> <span class="k">else</span> <span class="n">text</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">comprehend_anonymize</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">depth</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Recursively walk a payload and redact PII in every string we find.</span>
+<span class="sd">    This works on arbitrary run shapes — chat messages, tool inputs/outputs,</span>
+<span class="sd">    retrieval results, custom run types, etc.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">depth</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">data</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">comprehend_anonymize</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">depth</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">comprehend_anonymize</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">depth</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">data</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">detect_and_redact</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">data</span>
+
+<span class="n">openai_client</span> <span class="o">=</span> <span class="n">wrap_openai</span><span class="p">(</span><span class="n">openai</span><span class="o">.</span><span class="n">Client</span><span class="p">())</span>
+
+<span class="c1"># initialize the langsmith Client with the anonymization functions</span>
+<span class="n">langsmith_client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">(</span>
+    <span class="n">hide_inputs</span><span class="o">=</span><span class="n">comprehend_anonymize</span><span class="p">,</span> <span class="n">hide_outputs</span><span class="o">=</span><span class="n">comprehend_anonymize</span>
+<span class="p">)</span>
+
+<span class="c1"># The trace produced will have its metadata present, but the inputs and outputs will be anonymized</span>
+<span class="n">response_with_anonymization</span> <span class="o">=</span> <span class="n">openai_client</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+    <span class="n">messages</span><span class="o">=</span><span class="p">[</span>
+        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"You are a helpful assistant."</span><span class="p">},</span>
+        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"My name is Slim Shady, call me at 313-666-7440 or email me at real.slim.shady@gmail.com"</span><span class="p">},</span>
+    <span class="p">],</span>
+    <span class="n">langsmith_extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"client"</span><span class="p">:</span> <span class="n">langsmith_client</span><span class="p">},</span>
+<span class="p">)</span>
+
+<span class="c1"># The trace produced will not have anonymized inputs and outputs</span>
+<span class="n">response_without_anonymization</span> <span class="o">=</span> <span class="n">openai_client</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+    <span class="n">messages</span><span class="o">=</span><span class="p">[</span>
+        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"You are a helpful assistant."</span><span class="p">},</span>
+        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"My name is Slim Shady, call me at 313-666-7440 or email me at real.slim.shady@gmail.com"</span><span class="p">},</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>comprehend_anonymize</code>는 만나는 문자열마다 Comprehend API를 한 번씩 호출하므로, 처리량이 많은 트레이스에서는 속도 제한에 걸릴 수 있습니다. 처리량을 높이려면 <a href="#batch-processing-for-high-throughput-masking">아래의 일괄 처리 방법</a>을 사용하거나, <a href="https://docs.aws.amazon.com/comprehend/latest/APIReference/API_ContainsPiiEntities.html"><code>contains_pii_entities</code></a>로 미리 걸러 PII가 있을 때만 <code>detect_pii_entities</code>를 호출하세요.</p>
+</div>
+<p>익명화된 실행은 LangSmith에서 다음과 같이 보입니다. <img alt="익명화된 실행" src="img/aws-comprehend-anonymized.png.webp" loading="lazy"></p>
+<p>익명화되지 않은 실행은 LangSmith에서 다음과 같이 보입니다. <img alt="익명화되지 않은 실행" src="img/aws-comprehend-not-anonymized.png.webp" loading="lazy"></p>
+<h4 id="using-create_anonymizer-with-comprehend">Comprehend와 함께 <code>create_anonymizer</code> 사용하기<a class="anchor" href="#using-create_anonymizer-with-comprehend" aria-label="이 절의 링크">#</a></h4>
+<p>LangSmith의 내장 <a href="#rule-based-masking-of-inputs-and-outputs"><code>create_anonymizer</code></a> 도우미(재귀 순회를 이미 처리하고 <code>langchain</code> 에이전트 미들웨어와 깔끔하게 통합됨)를 선호한다면, 순회 코드를 직접 작성하는 대신 Comprehend 기반 콜러블을 전달할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.anonymizer</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_anonymizer</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">comprehend_replacer</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">list</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">detect_and_redact</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">(</span><span class="n">anonymizer</span><span class="o">=</span><span class="n">create_anonymizer</span><span class="p">(</span><span class="n">comprehend_replacer</span><span class="p">))</span>
+</code></pre></div>
+<p>이 방법은 위의 <code>comprehend_anonymize</code>와 같은 가림 동작을 더 적은 상용구 코드로 제공하며, 스택의 다른 곳에서도 <code>create_anonymizer</code>를 사용할 때 권장하는 방법입니다.</p>
+<h3 id="batch-processing-for-high-throughput-masking">처리량이 많은 마스킹을 위한 일괄 처리<a class="anchor" href="#batch-processing-for-high-throughput-masking" aria-label="이 절의 링크">#</a></h3>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p><a href="https://reference.langchain.com/python/langsmith/client/Client"><code>process_buffered_run_ops</code></a>는 <a href="https://docs.langchain.com/langsmith/smith-python-sdk">Python SDK에서만</a> 사용할 수 있습니다.</p>
+</div>
+<p>이 페이지의 앞선 방법은 각 실행을 개별적으로 처리합니다. Presidio나 Amazon Comprehend 예제처럼 마스킹 로직에 속도 제한이 있는 API나 모델 추론이 포함되면, 실행을 하나씩 처리하는 것이 병목이 될 수 있습니다. <a href="https://reference.langchain.com/python/langsmith/client/Client"><code>process_buffered_run_ops</code></a>를 사용하면 원시 실행 딕셔너리 묶음이 직렬화되어 API로 전송되기 전에 가로챌 수 있으므로, 여러 실행에 비용을 한꺼번에 분산할 수 있습니다. LangSmith는 백그라운드 스레드에서 이 실행을 처리하므로 애플리케이션을 차단하지 않습니다.</p>
+<p>LangSmith는 실행을 메모리 버퍼에 보관하다가 다음 중 하나에 해당하면 묶음으로 플러시합니다.</p>
+<ul>
+<li>실행 작업이 <code>run_ops_buffer_size</code>개 쌓였을 때</li>
+<li>마지막 실행이 추가된 뒤 <code>run_ops_buffer_timeout_ms</code>밀리초가 지났을 때(기본값: 5000ms)</li>
+</ul>
+<p>함수는 묶음을 원시 실행 딕셔너리의 리스트로 받으며, <strong>길이와 순서가 같고</strong> <strong>실행 ID가 바뀌지 않은</strong> 리스트를 반환해야 합니다. 어느 제약이든 어기면 <code>ValueError</code>가 발생합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>run_ops_buffer_size</code>는 고유한 실행 수가 아니라 개별 실행 <em>작업</em> 수를 셉니다. 추적되는 호출 하나는 보통 두 개의 작업을 만듭니다. 생성(실행이 시작될 때)과 업데이트(출력과 함께 끝날 때)입니다. 이에 맞게 버퍼 크기를 설정하세요. 예를 들어 <code>run_ops_buffer_size=1000</code>은 추적되는 호출 약 500개를 버퍼링합니다. 이 때문에 같은 실행 ID가 하나의 묶음에 두 번 나타날 수 있습니다. 한 번은 입력과 함께, 한 번은 출력과 함께 나타납니다.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>버퍼는 크기 제한에 도달하거나 타임아웃이 지났을 때만 자동으로 플러시됩니다. 버퍼에 있는 실행이 버려지지 않도록 프로그램이 종료되기 전에 항상 <code>client.flush()</code>를 호출하세요.</p>
+</div>
+<p>묶음의 각 실행 딕셔너리는 생성 작업(<code>inputs</code>가 있으며 실행이 시작될 때 전송)이거나 업데이트 작업(<code>outputs</code>가 있으며 끝날 때 전송)입니다. 추적되는 단일 호출에 대한 일반적인 쌍은 다음과 같습니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="err">#</span><span class="w"> </span><span class="err">Crea</span><span class="kc">te</span><span class="w"> </span><span class="err">op</span><span class="w"> </span><span class="err">—</span><span class="w"> </span><span class="err">se</span><span class="kc">nt</span><span class="w"> </span><span class="err">whe</span><span class="kc">n</span><span class="w"> </span><span class="kc">t</span><span class="err">he</span><span class="w"> </span><span class="err">ru</span><span class="kc">n</span><span class="w"> </span><span class="err">s</span><span class="kc">tarts</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"018f1b2c-..."</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"my_llm_call"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"run_type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"llm"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"inputs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"messages"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">"role"</span><span class="p">:</span><span class="w"> </span><span class="s2">"user"</span><span class="p">,</span><span class="w"> </span><span class="nt">"content"</span><span class="p">:</span><span class="w"> </span><span class="s2">"My name is Jane Smith..."</span><span class="p">}]},</span>
+<span class="w">    </span><span class="nt">"start_time"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2024-01-01T00:00:00.000Z"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"trace_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"018f1b2c-..."</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"dotted_order"</span><span class="p">:</span><span class="w"> </span><span class="s2">"20240101T000000000000Z018f1b2c-..."</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"extra"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"metadata"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="nt">"runtime"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="err">...</span><span class="p">}},</span>
+<span class="w">    </span><span class="nt">"session_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"default"</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="err">#</span><span class="w"> </span><span class="err">Upda</span><span class="kc">te</span><span class="w"> </span><span class="err">op</span><span class="w"> </span><span class="err">—</span><span class="w"> </span><span class="err">se</span><span class="kc">nt</span><span class="w"> </span><span class="err">whe</span><span class="kc">n</span><span class="w"> </span><span class="kc">t</span><span class="err">he</span><span class="w"> </span><span class="err">ru</span><span class="kc">n</span><span class="w"> </span><span class="err">e</span><span class="kc">n</span><span class="err">ds</span><span class="w"> </span><span class="err">(same</span><span class="w"> </span><span class="err">id</span><span class="p">,</span><span class="w"> </span><span class="err">adds</span><span class="w"> </span><span class="err">ou</span><span class="kc">t</span><span class="err">pu</span><span class="kc">ts</span><span class="err">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"018f1b2c-..."</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"outputs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"choices"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"role"</span><span class="p">:</span><span class="w"> </span><span class="s2">"assistant"</span><span class="p">,</span><span class="w"> </span><span class="nt">"content"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Hello Jane..."</span><span class="p">}}]},</span>
+<span class="w">    </span><span class="nt">"end_time"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2024-01-01T00:00:01.000Z"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"trace_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"018f1b2c-..."</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"dotted_order"</span><span class="p">:</span><span class="w"> </span><span class="s2">"20240101T000000000000Z018f1b2c-..."</span><span class="p">,</span>
+<span class="p">}</span>
+</code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>Amazon Comprehend에는 일괄 처리용 PII 엔드포인트가 <strong>없습니다</strong>. <code>batch_detect_entities</code>는 PII가 아니라 일반 엔터티(사람, 장소, 조직)를 탐지하며, <code>detect_pii_entities</code>를 그대로 대체할 수 없습니다. 아래의 일괄 처리 최적화는 여러 실행에서 동일한 문자열의 중복을 제거하고 실행당 버퍼링 오버헤드를 분산하는 데서 나오며, 단일 대량 API 호출에서 나오는 것이 아닙니다. 진정한 대량 PII 탐지가 필요하면 추적 경로 밖에서 S3의 문서에 비동기 <a href="https://docs.aws.amazon.com/comprehend/latest/APIReference/API_StartPiiEntitiesDetectionJob.html"><code>start_pii_entities_detection_job</code></a>을 실행하세요.</p>
+</div>
+<p>다음 예제는 버퍼 전체에서 모든 문자열을 수집하고 중복을 제거한 다음, 고유한 문자열마다 Comprehend의 <a href="https://docs.aws.amazon.com/comprehend/latest/APIReference/API_DetectPiiEntities.html"><code>detect_pii_entities</code></a> 엔드포인트를 한 번씩 호출합니다. 공통 프롬프트, 시스템 메시지, 도구 입력이 반복되는 트래픽에서는 실행별 방법에 비해 Comprehend 호출 수를 크게 줄일 수 있습니다. 이 예제는 전체 페이로드를 재귀적으로 순회하므로 채팅 메시지, 도구 입력/출력, 검색기 스팬 등 어떤 실행 형태에서도 동작합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">boto3</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span><span class="p">,</span> <span class="n">traceable</span>
+
+<span class="n">comprehend</span> <span class="o">=</span> <span class="n">boto3</span><span class="o">.</span><span class="n">client</span><span class="p">(</span><span class="s2">"comprehend"</span><span class="p">,</span> <span class="n">region_name</span><span class="o">=</span><span class="s2">"us-east-1"</span><span class="p">)</span>
+
+<span class="n">MIN_LENGTH_FOR_DETECTION</span> <span class="o">=</span> <span class="mi">3</span>
+<span class="n">MAX_BYTES_PER_CALL</span> <span class="o">=</span> <span class="mi">100_000</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">redact_entities</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">entities</span><span class="p">:</span> <span class="nb">list</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">entity</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">entities</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">e</span><span class="p">:</span> <span class="n">e</span><span class="p">[</span><span class="s2">"BeginOffset"</span><span class="p">],</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+        <span class="n">placeholder</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="n">entity</span><span class="p">[</span><span class="s1">'Type'</span><span class="p">]</span><span class="si">}</span><span class="s2">]"</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="p">[:</span><span class="n">entity</span><span class="p">[</span><span class="s2">"BeginOffset"</span><span class="p">]]</span> <span class="o">+</span> <span class="n">placeholder</span> <span class="o">+</span> <span class="n">text</span><span class="p">[</span><span class="n">entity</span><span class="p">[</span><span class="s2">"EndOffset"</span><span class="p">]:]</span>
+    <span class="k">return</span> <span class="n">text</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">detect_and_redact</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">MIN_LENGTH_FOR_DETECTION</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">text</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span> <span class="o">&gt;</span> <span class="n">MAX_BYTES_PER_CALL</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">text</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="n">comprehend</span><span class="o">.</span><span class="n">detect_pii_entities</span><span class="p">(</span><span class="n">Text</span><span class="o">=</span><span class="n">text</span><span class="p">,</span> <span class="n">LanguageCode</span><span class="o">=</span><span class="s2">"en"</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Comprehend error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">text</span>
+    <span class="n">entities</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Entities"</span><span class="p">,</span> <span class="p">[])</span>
+    <span class="k">return</span> <span class="n">redact_entities</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">entities</span><span class="p">)</span> <span class="k">if</span> <span class="n">entities</span> <span class="k">else</span> <span class="n">text</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_redact_in_place</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">cache</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">depth</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Recursively redact every string in `data`, using `cache` to dedupe API calls."""</span>
+    <span class="k">if</span> <span class="n">depth</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">data</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">_redact_in_place</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">cache</span><span class="p">,</span> <span class="n">depth</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">_redact_in_place</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">cache</span><span class="p">,</span> <span class="n">depth</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">data</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">data</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">cache</span><span class="p">:</span>
+            <span class="n">cache</span><span class="p">[</span><span class="n">data</span><span class="p">]</span> <span class="o">=</span> <span class="n">detect_and_redact</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">cache</span><span class="p">[</span><span class="n">data</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">data</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">comprehend_anonymize_batch</span><span class="p">(</span><span class="n">runs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+    <span class="c1"># One shared cache per buffer flush. Identical strings (e.g. the same</span>
+    <span class="c1"># system prompt repeated across runs) only hit Comprehend once.</span>
+    <span class="c1"># Note: the same run ID may appear twice — once as a create (with inputs)</span>
+    <span class="c1"># and once as an update (with outputs).</span>
+    <span class="n">cache</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">run</span> <span class="ow">in</span> <span class="n">runs</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"inputs"</span><span class="p">,</span> <span class="s2">"outputs"</span><span class="p">):</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">run</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">field</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="p">(</span><span class="nb">dict</span><span class="p">,</span> <span class="nb">list</span><span class="p">)):</span>
+                <span class="n">run</span><span class="p">[</span><span class="n">field</span><span class="p">]</span> <span class="o">=</span> <span class="n">_redact_in_place</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">cache</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">runs</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">(</span>
+    <span class="n">process_buffered_run_ops</span><span class="o">=</span><span class="n">comprehend_anonymize_batch</span><span class="p">,</span>
+    <span class="n">run_ops_buffer_size</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span>        <span class="c1"># ~500 traced calls (2 ops each: create + update)</span>
+    <span class="n">run_ops_buffer_timeout_ms</span><span class="o">=</span><span class="mi">3000</span><span class="p">,</span>  <span class="c1"># or after 3 seconds, whichever comes first</span>
+<span class="p">)</span>
+
+<span class="nd">@traceable</span><span class="p">(</span><span class="n">client</span><span class="o">=</span><span class="n">client</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">my_llm_call</span><span class="p">(</span><span class="n">messages</span><span class="p">:</span> <span class="nb">list</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="c1"># ... your LLM call ...</span>
+    <span class="k">pass</span>
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">my_llm_call</span><span class="p">([{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"My name is Jane Smith, call me at 555-867-5309"</span><span class="p">}])</span>
+<span class="k">finally</span><span class="p">:</span>
+    <span class="n">client</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>  <span class="c1"># always flush before exit</span>
+</code></pre></div>
+<p><a href="https://reference.langchain.com/python/langsmith/client/Client"><code>process_buffered_run_ops</code></a>와 <code>run_ops_buffer_size</code>는 항상 함께 설정해야 합니다. 하나만 제공하면 <code>ValueError</code>가 발생합니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/mask-inputs-outputs" rel="noopener">https://docs.langchain.com/langsmith/mask-inputs-outputs</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#hide-inputs-and-outputs">입력과 출력 숨기기</a><a class="h2" href="#hide-metadata">메타데이터 숨기기</a><a class="h3" href="#hide-all-metadata">모든 메타데이터 숨기기</a><a class="h3" href="#custom-transformation">사용자 지정 변환</a><a class="h2" href="#rule-based-masking-of-inputs-and-outputs">입력과 출력의 규칙 기반 마스킹</a><a class="h2" href="#processing-inputs-and-outputs-for-a-single-function">단일 함수의 입력과 출력 처리하기</a><a class="h2" href="#examples">예제</a><a class="h3" href="#regex">정규식</a><a class="h3" href="#microsoft-presidio">Microsoft Presidio</a><a class="h3" href="#amazon-comprehend">Amazon Comprehend</a><a class="h3" href="#batch-processing-for-high-throughput-masking">처리량이 많은 마스킹을 위한 일괄 처리</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

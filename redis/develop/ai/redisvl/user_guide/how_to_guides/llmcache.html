@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM 응답 캐싱하기 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../../../assets/style.css"><link rel="stylesheet" href="../../../../../../assets/code.css"></head>
+<body data-up="../../../../../../" data-key="redis/develop/ai/redisvl/user_guide/how_to_guides/llmcache.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/llmcache/" rel="noopener">영어 원문</a><a href="../../../../../../markdown/redis/develop/ai/redisvl/user_guide/how_to_guides/llmcache.md">Markdown</a></div>
+<article><div><h1 id="cache-llm-responses">LLM 응답 캐싱하기</h1>
+<p>이 안내서에서는 RedisVL의 <code>SemanticCache</code>를 사용하여 의미 유사도를 기반으로 LLM 응답을 캐싱하는 방법을 보여 줍니다. 시맨틱 캐싱은 중복된 API 호출을 하는 대신 의미상 유사한 프롬프트에 대해 캐싱된 응답을 가져와 API 비용과 지연 시간을 줄입니다.</p>
+<h2 id="prerequisites">필수 조건<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<p>시작하기 전에 다음을 갖추었는지 확인하세요.</p>
+<ul>
+<li>RedisVL 설치: <code>pip install redisvl</code></li>
+<li>실행 중인 Redis 인스턴스(<a href="https://redis.io/downloads/">Redis 8+</a> 또는 <a href="https://redis.io/cloud">Redis Cloud</a>)</li>
+<li>예제에 사용할 OpenAI API 키</li>
+</ul>
+<h2 id="what-youll-learn">배울 내용<a class="anchor" href="#what-youll-learn" aria-label="이 절의 링크">#</a></h2>
+<p>이 안내서를 마치면 다음을 할 수 있습니다.</p>
+<ul>
+<li><code>SemanticCache</code> 설정하고 구성하기</li>
+<li>캐싱된 LLM 응답 저장하고 가져오기</li>
+<li>특정 항목을 가져오고 삭제하기 위한 항목 ID와 키 이해하기</li>
+<li>의미 유사도 임곗값 사용자 정의하기</li>
+<li>TTL 정책을 구성하고 TTL 갱신 동작 제어하기</li>
+<li>다중 사용자 시나리오를 위해 태그와 필터로 접근 제어 구현하기</li>
+</ul>
+<p>먼저 사용자 프롬프트에 응답하는 API를 사용하기 위해 <a href="https://platform.openai.com">OpenAI</a>를 가져옵니다. 다음 코드는 이를 돕는 간단한 <code>ask_openai</code> 도우미 메서드를 만듭니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">getpass</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAI</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"TOKENIZERS_PARALLELISM"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"False"</span>
+
+<span class="n">api_key</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"OPENAI_API_KEY"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">getpass</span><span class="o">.</span><span class="n">getpass</span><span class="p">(</span><span class="s2">"Enter your OpenAI API key: "</span><span class="p">)</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">OpenAI</span><span class="p">(</span><span class="n">api_key</span><span class="o">=</span><span class="n">api_key</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">ask_openai</span><span class="p">(</span><span class="n">question</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+      <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-4o-mini"</span><span class="p">,</span>
+      <span class="n">prompt</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Answer the following question simply: </span><span class="si">{</span><span class="n">question</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+      <span class="n">max_tokens</span><span class="o">=</span><span class="mi">200</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">choices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Test</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">ask_openai</span><span class="p">(</span><span class="s2">"What is the capital of France?"</span><span class="p">))</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Paris.
+</code></pre></div>
+<h2 id="initializing-semanticcache"><code>SemanticCache</code> 초기화하기<a class="anchor" href="#initializing-semanticcache" aria-label="이 절의 링크">#</a></h2>
+<p><code>SemanticCache</code>는 초기화할 때 시맨틱 캐시 콘텐츠를 위한 인덱스를 Redis 안에 자동으로 만듭니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="n">warnings</span><span class="o">.</span><span class="n">filterwarnings</span><span class="p">(</span><span class="s1">'ignore'</span><span class="p">)</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.extensions.cache.llm</span><span class="w"> </span><span class="kn">import</span> <span class="n">SemanticCache</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.utils.vectorize</span><span class="w"> </span><span class="kn">import</span> <span class="n">HFTextVectorizer</span>
+
+<span class="c1"># embedding model, shared by every cache in this guide</span>
+<span class="n">vectorizer</span> <span class="o">=</span> <span class="n">HFTextVectorizer</span><span class="p">(</span><span class="s2">"redis/langcache-embed-v2"</span><span class="p">)</span>
+
+<span class="n">llmcache</span> <span class="o">=</span> <span class="n">SemanticCache</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"llmcache"</span><span class="p">,</span>                     <span class="c1"># underlying search index name</span>
+    <span class="n">redis_url</span><span class="o">=</span><span class="s2">"redis://localhost:6379"</span><span class="p">,</span>  <span class="c1"># redis connection url string</span>
+    <span class="n">distance_threshold</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span>              <span class="c1"># semantic cache distance threshold (Redis COSINE [0-2], lower is stricter)</span>
+    <span class="n">vectorizer</span><span class="o">=</span><span class="n">vectorizer</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>You try to use a model that was created with version 4.1.0, however, your version is 3.4.1. This might cause unexpected behavior or errors. In that case, try to update to the latest version.
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># look at the index specification created for the semantic cache lookup</span>
+<span class="err">!</span><span class="n">rvl</span> <span class="n">index</span> <span class="n">info</span> <span class="o">-</span><span class="n">i</span> <span class="n">llmcache</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Index Information:
+╭───────────────┬───────────────┬───────────────┬───────────────┬───────────────╮
+│ Index Name    │ Storage Type  │ Prefixes      │ Index Options │ Indexing      │
+├───────────────┼───────────────┼───────────────┼───────────────┼───────────────┤
+| llmcache      | HASH          | ['llmcache']  | []            | 0             |
+╰───────────────┴───────────────┴───────────────┴───────────────┴───────────────╯
+Index Fields:
+╭─────────────────┬─────────────────┬─────────────────┬─────────────────┬─────────────────┬─────────────────┬─────────────────┬─────────────────┬─────────────────┬─────────────────┬─────────────────╮
+│ Name            │ Attribute       │ Type            │ Field Option    │ Option Value    │ Field Option    │ Option Value    │ Field Option    │ Option Value    │ Field Option    │ Option Value    │
+├─────────────────┼─────────────────┼─────────────────┼─────────────────┼─────────────────┼─────────────────┼─────────────────┼─────────────────┼─────────────────┼─────────────────┼─────────────────┤
+│ prompt          │ prompt          │ TEXT            │ WEIGHT          │ 1               │                 │                 │                 │                 │                 │                 │
+│ response        │ response        │ TEXT            │ WEIGHT          │ 1               │                 │                 │                 │                 │                 │                 │
+│ inserted_at     │ inserted_at     │ NUMERIC         │                 │                 │                 │                 │                 │                 │                 │                 │
+│ updated_at      │ updated_at      │ NUMERIC         │                 │                 │                 │                 │                 │                 │                 │                 │
+│ prompt_vector   │ prompt_vector   │ VECTOR          │ algorithm       │ FLAT            │ data_type       │ FLOAT32         │ dim             │ 768             │ distance_metric │ COSINE          │
+╰─────────────────┴─────────────────┴─────────────────┴─────────────────┴─────────────────┴─────────────────┴─────────────────┴─────────────────┴─────────────────┴─────────────────┴─────────────────╯
+</code></pre></div>
+<h2 id="basic-cache-usage">기본 캐시 사용법<a class="anchor" href="#basic-cache-usage" aria-label="이 절의 링크">#</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span class="n">question</span> <span class="o">=</span> <span class="s2">"What is the capital of France?"</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Check the semantic cache -- should be empty</span>
+<span class="k">if</span> <span class="n">response</span> <span class="o">:=</span> <span class="n">llmcache</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">prompt</span><span class="o">=</span><span class="n">question</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">response</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Empty cache"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Empty cache
+</code></pre></div>
+<p>아직 캐시에 아무것도 저장하지 않았으므로 첫 캐시 확인 결과는 비어 있어야 합니다. 아래에서 <code>question</code>,
+올바른 <code>response</code>, 임의의 <code>metadata</code>(python 딕셔너리 객체)를 캐시에 저장합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Cache the question, answer, and arbitrary metadata</span>
+<span class="n">llmcache</span><span class="o">.</span><span class="n">store</span><span class="p">(</span>
+    <span class="n">prompt</span><span class="o">=</span><span class="n">question</span><span class="p">,</span>
+    <span class="n">response</span><span class="o">=</span><span class="s2">"Paris"</span><span class="p">,</span>
+    <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"city"</span><span class="p">:</span> <span class="s2">"Paris"</span><span class="p">,</span> <span class="s2">"country"</span><span class="p">:</span> <span class="s2">"france"</span><span class="p">}</span>
+<span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>'llmcache:115049a298532be2f181edb03f766770c0db84c22aff39003fec340deaec7545'
+</code></pre></div>
+<p>이제 같은 질문과 의미상 유사한 질문으로 캐시를 다시 확인합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Check the cache again</span>
+<span class="k">if</span> <span class="n">response</span> <span class="o">:=</span> <span class="n">llmcache</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">prompt</span><span class="o">=</span><span class="n">question</span><span class="p">,</span> <span class="n">return_fields</span><span class="o">=</span><span class="p">[</span><span class="s2">"prompt"</span><span class="p">,</span> <span class="s2">"response"</span><span class="p">,</span> <span class="s2">"metadata"</span><span class="p">]):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">response</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Empty cache"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>[{'prompt': 'What is the capital of France?', 'response': 'Paris', 'metadata': {'city': 'Paris', 'country': 'france'}, 'key': 'llmcache:115049a298532be2f181edb03f766770c0db84c22aff39003fec340deaec7545'}]
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Check for a semantically similar result</span>
+<span class="n">question</span> <span class="o">=</span> <span class="s2">"What actually is the capital of France?"</span>
+<span class="n">llmcache</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">prompt</span><span class="o">=</span><span class="n">question</span><span class="p">)[</span><span class="mi">0</span><span class="p">][</span><span class="s1">'response'</span><span class="p">]</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>'Paris'
+</code></pre></div>
+<h2 id="entry-ids-and-keys">항목 ID와 키<a class="anchor" href="#entry-ids-and-keys" aria-label="이 절의 링크">#</a></h2>
+<p>각 캐시 항목에는 두 가지 식별자가 있습니다.</p>
+<ul>
+<li><strong><code>entry_id</code></strong>: 프롬프트 + 필터의 결정론적 해시입니다. 캐시 안에서 항목을 식별하는 데 사용합니다.</li>
+<li><strong><code>key</code></strong>: 전체 Redis 키(접두사 + entry_id)입니다. 직접적인 Redis 작업에 사용합니다.</li>
+</ul>
+<p><code>entry_id</code>는 프롬프트와 모든 필터의 SHA256 해시로 생성되며, 이는 다음을 의미합니다.</p>
+<ul>
+<li>같은 프롬프트 + 같은 필터 = 같은 <code>entry_id</code>(이전 항목을 덮어씀)</li>
+<li>같은 프롬프트 + 다른 필터 = 다른 <code>entry_id</code>(둘 다 저장됨)</li>
+</ul>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Store an entry and capture the returned key</span>
+<span class="n">key</span> <span class="o">=</span> <span class="n">llmcache</span><span class="o">.</span><span class="n">store</span><span class="p">(</span>
+    <span class="n">prompt</span><span class="o">=</span><span class="s2">"What is the capital of France?"</span><span class="p">,</span>
+    <span class="n">response</span><span class="o">=</span><span class="s2">"Paris"</span><span class="p">,</span>
+    <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"source"</span><span class="p">:</span> <span class="s2">"geography"</span><span class="p">}</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Full Redis key: </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Full Redis key: llmcache:115049a298532be2f181edb03f766770c0db84c22aff39003fec340deaec7545
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Check and see both entry_id and key in the response</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">llmcache</span><span class="o">.</span><span class="n">check</span><span class="p">(</span>
+    <span class="n">prompt</span><span class="o">=</span><span class="s2">"What is the capital of France?"</span><span class="p">,</span>
+    <span class="n">return_fields</span><span class="o">=</span><span class="p">[</span><span class="s2">"entry_id"</span><span class="p">,</span> <span class="s2">"prompt"</span><span class="p">,</span> <span class="s2">"response"</span><span class="p">]</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Entry ID: </span><span class="si">{</span><span class="n">result</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s1">'entry_id'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Key: </span><span class="si">{</span><span class="n">result</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s1">'key'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Entry ID: 115049a298532be2f181edb03f766770c0db84c22aff39003fec340deaec7545
+Key: llmcache:115049a298532be2f181edb03f766770c0db84c22aff39003fec340deaec7545
+</code></pre></div>
+<h3 id="fetch-and-delete-specific-entries">특정 항목 가져오고 삭제하기<a class="anchor" href="#fetch-and-delete-specific-entries" aria-label="이 절의 링크">#</a></h3>
+<p>기반 인덱스를 사용하여 특정 캐시 항목을 가져오거나 삭제할 수 있습니다. 먼저 캐시에 어떤 키가 있는지 확인해 보겠습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># List all keys in the cache using the underlying index</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilterQuery</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.query.filter</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilterExpression</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="n">FilterQuery</span><span class="p">(</span>
+    <span class="n">filter_expression</span><span class="o">=</span><span class="n">FilterExpression</span><span class="p">(</span><span class="s2">"*"</span><span class="p">),</span>
+    <span class="n">return_fields</span><span class="o">=</span><span class="p">[</span><span class="s2">"entry_id"</span><span class="p">,</span> <span class="s2">"prompt"</span><span class="p">,</span> <span class="s2">"response"</span><span class="p">]</span>
+<span class="p">)</span>
+<span class="n">all_entries</span> <span class="o">=</span> <span class="n">llmcache</span><span class="o">.</span><span class="n">_index</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Found </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">all_entries</span><span class="p">)</span><span class="si">}</span><span class="s2"> entries in cache:"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">all_entries</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  - entry_id: </span><span class="si">{</span><span class="n">entry</span><span class="p">[</span><span class="s1">'entry_id'</span><span class="p">][:</span><span class="mi">20</span><span class="p">]</span><span class="si">}</span><span class="s2">... prompt: </span><span class="si">{</span><span class="n">entry</span><span class="p">[</span><span class="s1">'prompt'</span><span class="p">][:</span><span class="mi">30</span><span class="p">]</span><span class="si">}</span><span class="s2">..."</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Found 1 entries in cache:
+  - entry_id: 115049a298532be2f181... prompt: What is the capital of France?...
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Fetch a specific entry by its entry_id</span>
+<span class="n">entry_id</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s1">'entry_id'</span><span class="p">]</span>
+<span class="n">record</span> <span class="o">=</span> <span class="n">llmcache</span><span class="o">.</span><span class="n">_index</span><span class="o">.</span><span class="n">fetch</span><span class="p">(</span><span class="n">entry_id</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Fetched record: </span><span class="si">{</span><span class="n">record</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Fetched record: {'metadata': '{"source": "geography"}', 'entry_id': '115049a298532be2f181edb03f766770c0db84c22aff39003fec340deaec7545', 'inserted_at': '1776288885.186736', 'updated_at': '1776288885.1867368', 'prompt': 'What is the capital of France?', 'response': 'Paris', 'prompt_vector': b'\xa15\x06@\x1c\x10\xba\xbf$\xa28\xbf[\x8aU\xc0\x02E\x89?q\x825\xbd\xca\xc1\xf1\xbf\x186\xfb\xbe\xb5\n\x12\xc0\x9es\x83\xc0\xe2\'\'?\xb7T\xfc\xbf\x9b\xef\xa1\xbf\x0bo\xae\xbf"\xebG&gt;-\x16\x81\xbf\x8e&amp;\x13\xbf\xb2l_\xbf\x8b\xf9&gt;?\x96\xdf(\xbf:7\x99\xbf\xf7\xbd\x8f\xbfLoQ\xbf\x89\xb2M?c\xea\x16\xc0s\x1e\xdc\xbe\xf2fx\xbf\x8b\xa5B&gt;\xfaM\xef\xbf9\xdd$?(\xa1=\xbf\x1a\xd0\x99\xbf[dd?\x04\x9c\xc9&gt;\xff\xf9\x0f\xbe0\x90X\xber[H\xc0=.\xb1=\x0bO\x90\xbd\xba\xaa\x81\xbe\xca&lt;A;\xdb\x8ev@.\'0@$\x08\xdf?\xe9\x94\x1c\xc0\xce\x89\xf9&gt;\xfd\x04\xb4\xbf\xb6)U\xbf#h\xea?\xef\xba\x1b?\xb9e\x04\xbe\x0fb\x0e@\xdc\xbdL?\xb8i\xb5?\xd8\xf0u\xbf\xf3g\x9b&gt;\n\xc2\x83\xbf\xe6\xaa\x83\xc0\xc1\xf7\'?!\xe1\xd8\xbe\xc3\xd3\'\xc0)\x9c\x90?xx\xd3\xbe\xa5\x9dz?\xf8\x10\x9f?5\x99\xc5?\x03\xd5\x9f?\xf2\xc0B?\x08\x9f\xb1&gt;oW|?\xa0\xa4e@\xe9\xed\x90?\xfcf\xe9&gt;\xe8\xe9\xe8\xbf\xc5\x04T\xbf\x9du\xa6\xbe\x14\xa2\x98\xbf#\xb7+?\xe9\x8a`\xc0\x18uU?\xbd\x1a&lt;@2~\xbf\xbf&amp;1\xa4?8M\x19@\xb0\x883?\x94\xf1\x84\xc0\xea=\xd8=^\x1b\xdc\xbe\x1e\xbd\x14\xc0\x10x\x87?\xde\xe5\xf7&gt;;[\xee=N\xf1"?\xda\x8ci\xbf\xed\xdb\x07\xbe\x12 Z\xc0i\xfb\x03\xbd\x9f\x82\xea&gt;\x9b=\x0f\xc0\xe6D\xbf\xbe\xf7\x91\xb9\xbfU)(\xc0\xdbP\x92\xbd\xf6\xd6\x86\xbfoD\xe0&gt;\x1a9\x01@\x9c?\x1a\xbf\x9a\xc9\n\xc0gd\'?\xcdqr?3%&lt;\xbf\x8f\xe8\xc2\xbe\xbe\xae\x9d\xbf\xc4\x0e+\xbf-e\x02@4+\x9a\xbf\xa5\x88\xe7?W\xe9K\xbe\xd7;Y?\xd9\x8a\x94?\r\xaf\xc2?*\xd1\xa6?\xb7\x82\x00\xc0\xb2\x8d\xbf&gt;X\xd2\x8f?\x1c\xe7\xcf?A\x89J?\xcem\xe4\xbfP2\x15\xbd\xc3I9\xbe)\x14H?\xbe\x87\x87\xbe\xb6\xcb\xa2?Un\xc4\xbf\xb2\xaf^&gt;\x1b%\xd6\xbe\x1e\tW?\xcf\x82\x0f@\xa5K\xc8\xbeD\xe1\x90=\xfd\xa4\x12\xbf\x05\xcb&gt;\xbe\xd3\xcf\x08\xbf\xe4}\xc4\xbev\x02\x92\xbe\x07\xc7\x19\xbc\xd5\x9b\xd9?\xdev\x03@\x9a\xbff\xbe\xdd\x94\x8f&gt;Y\xad\xd8\xbe\x9f\xcf$\xbf0\x0cz\xbe\x1d\xfd\x96\xbf\x7f?n\xbfh_\x12\xc0\x02v\xdd\xbf^E\xa4&gt;\xda{\xe3?l\xa5\xab\xbe\xad.\x12@T\xed&gt;\xbf]\xe9Y\xbf\xc5\xad\xca\xbd\xc8\x01\x1e@\x0f\xbf=\xbf\x8b\xe2\xa0&gt;Pf\x98\xbd@&gt;\x00\xbe\xb6\xe5g\xbf\xec~\xa9@\xb6\x10L\xc0Q\x1fA?\xeb!\xa6\xbdf^u?\xb6\xabi\xbfm\x02\x11\xc0\xa3\x0e\xc7?\x9c\xd6%\xc0\x9d\x85\x94\xbf\x04\xa98&gt;\x9a\xe8_\xbe\x86\xbdr\xbf\xa9p\x8e\xbf6G0\xbb\xf1\xc9\xa3?\xe36$\xbf\x04O\x05\xc0r\xf2\xa8&gt;\x9a\xe3\x14?\x07M\xc8&lt;S&gt;\xe8\xbfR@\x13&lt;\xfaZ\xe0?l\x00\xde\xbf\xfc\xa5\x03?\xd0\xe5.\xc03m\xdc\xbf\x9f\xa7\x90?eB\x97\xbeqE\x04@\xfc\x07&lt;?\xe9\xbe3\xc0\x1eG\xa8?\xd7\xf9\xd8\xbfvmi?J\xe4g\xbfj:\xa3?\xcb\x16\xd1\xbfP\x04\xee?/e\x9e&gt;\x8cU\x98?\xa8s\xc6=\xf5/\xc1?\x0fl\x80\xc0d\xfa0\xbf\x81#\xf0?z4\x03\xbf\x95\x88l\xbf\xbf\xbe\'@$\x9c\xd5?\x82\n)\xbfxd\x17\xc0\x02EQ?\x83\xc7\x83\xbf\x8f\xcc\x84\xbe\xa9\xa0Q\xbf:;\xf9?\xdc&gt;\x17\xbf\x02$\xe1?\xf4\x8e\x1b\xbf\x1c\x19:\xc0\x81\xd4k?#\x83\x85?\x9a\x8c\xdd?\xa3\x10\xa9\xbe\xc69\xff&gt;s\x81T=T\xf7\x85\xbfF4\xc6\xbe\x10\xf5\x1c@vf\x93\xbf\xb4\xa8\x8d?\xd5&gt;\x1f\xc0\xe3\xc0k\xbf/WA\xbf89\xcd?\xe1[\x94?\x81$\xa4\xbe&amp;\'\xd6\xbf,:[@\xad/\xd2\xbf\xba\x17\x86?\xc4\xe2\x01\xc0\xa0\xf9\xf0\xbe]\x03\xec\xbdv\xe3\x0f@\xdd\xfb\x13@\xdc\xe2\x8a\xc0\x88c]?\xb4\xb4K\xbf\xd69\x1a?.\xc1\xe1\xbf\xaaNd?\tJE@\x9bB\t\xc0\xa7,\x95;\xa5\xde\x0b\xbe\x8a9)&gt;;\xd7\xc4\xbf\x11\xe7\x0e?8\x9c\x9d\xbd}\xfd\x0c\xc0G\xa1\x7f?\xc7\x14\x19?\x8bi\xc1?\x88\xfaS?\x8dg\x19@\x16\xf9\x9e?\x7fa0\xbf\x96\x0c\xe8&gt;\xec\x03\xc9?Z&gt;\xf0&gt;\xcf\xaa\xda\xbf1WI\xbed\xc9\x9c\xbf$L\x13?:\x02\x9b?\t\xe9G?\xf8\x10\x07@1\xe1\xab&gt;\xca\xa6\xdc\xbf\x1b0\xac\xbf\xb9\xb7\xd2?l.\xbd&gt;\x92\xa0\xf4\xbf!W\x03\xbf\x88l\xdd&gt;o\xa1-@\xc7kb?b\x0e\xfd&gt;\x12\xb5\xb7\xbf\x02,\xfa?,\x84t?"\xa3\x0e\xbfT\xb7\xd6?\x89\xb9w\xbe`#\xd4=\xfcC=@\x8b\xa68@\xe8\x88f\xbfV\x0c\xd7\xbe\x12\xe8\x0b?=A\x82\xbf\x83\x15\xa9?ogq\xbf\xa1&lt;\xca\xbe\x8e\n\x13\xc0\xbe\x95\xce\xbd\x075!\xc09\x8a\xdd?\xec\xce\x9b?\xfd\x8f3\xbf\xf6\xc8\xf2?rO\x0e@\x18\x0e\xd0?\x00u\'\xbf\x8f\xca\x90\xbe5C\x11\xbf\x1b\xe1\xcb?Z\x94\x96\xbfc!\r\xc0H\x83\t\xc0\x90\xf6\x1c\xc0\x84M\xf1\xbf\x0e\x0b\x0c\xbf\xd0\xe1"\xbe\n8?\xc0\x8ad\x1a?\x9a\xc4\xbb&gt;\xee\x99\xad\xbf{z\xbc\xbf\xcc\xfb\x03\xbe\xffI~\xbd\xd6d\x82&gt;q\x0c\xd5?\x17\x0b\x08\xc0\x07|C@\xb80{&gt;\xd9+\x1c&gt;\x11d\x12\xc0?%,\xc0\xd1 \x9b\xbf\x82\x84S?XE\x90?\xba\xc52?;l\x06@Z\xfd\x80?\x1a\x97\xac?Fn\xcc\xbf\xf4I\xc1?\x9b\xa7\xdf?\xfeOs\xbf\xacN\xa6=B\xfe#==\xfe"?\xa8\\\x1d\xbf\xbd(\xf0?\xa1~&lt;\xbe\xfd\xda\x8f&gt;\x83\x19\xab\xbemi\xcc:\x0e\xbc\xba\xbe\xe3e\xef?\xdag\x8d?\x82\xf1\xfe\xbf\xcb\xf4\x06\xbd6CD@\xfeqg\xbf\xce\xc0\x96?\x89 M?\x9b)\x87\xbe\x934(\xc0W\xba\xa0\xbe\xeb\x84s&gt;\x1fi\xfc?\xfc\x0fs\xbf\xd9\xfd\x98?Y\xb7\x9e&gt;\x18\xfe\x00\xbe^)\n?\xa8\xb4\xff\xbe\xec\xde)=Y\x9b\x89@M\x9a\xb5\xbe\xef\xa2G?\xf3\xa3\x8b\xbf[\xf9\x8b\xbfw\xb5\x86?\xcb\x16\x04\xc04\xd6\xa3\xbf\xb09\x9a?}\xd5!@\xdb\xc5\x87?\xcf(\x86?\xaa\x80\x1e\xc0\x14&amp;\xa6\xbf\xc18\x11?\x88IH\xbf\x82CH?\xb6G\x17@9\xa9&amp;\xbe#Y\xc8&gt;\xa5\xc9\x0e\xc0\x15\x93*?\x97\xe5\x02?\xf0\xcaW\xbf\xfeh&amp;\xc0C\x7f\r@\x0c\xf0Z\xbf\x91DM@\nzm?R\xc4\xb6&lt;\x7fv\xd4\xbfA\x96\x91\xbeg\xd3\x8e&gt;\xd8\xd3!?\xf1\x838\xc0\xf9^\xbf?|@{&gt;x\xfc2@}/\x99?\x96hj\xbf\x86\xd2\xbe?3\x10m\xc0\x0f\xe9\xcb?\xc6\xc2\x9c?\xb2\xf4\x9d?-\xa6A\xbf*\xe5\xed?D\xf01=\xb2\xd5\xd9\xbf\t\x00\n\xc0\xca\xecb&gt;f\xb6r\xc0\xa4\'\xe7\xbf\xea\x00\xa0\xbfD\xa03?9\xf6\x04@\x1b\x07\xbd?\x18^\x8a\xbf[\xcf\xb8=L\xfd\xa1\xbes;c\xbe\x1e7*\xbf\xb8~\xb7\xbd\x96\xa2\xaa&lt;\x8e\xc0k?&amp;\xf0\x1a\xbf\x1f\x8cM\xc0\xb1)\xe7?\xe4\xfeu\xbf\xd1\xd2"@\xf6\xa5%@y\xdf\xe9?\x87S\xae?\x8e\xef.\xc0\xc9\x91\xb5\xbf\x00\xdb\x12\xbf\x05}#\xbd\x1d\x8a\x16\xbf%\xcd\x1a\xbfb\xd9Z\xbf\xde\xbfC\xbf\xb1\xee\x18?\xa7\x1b\x9b\xbf(j\x05@\xbd\x06r? \xd7\x1d&gt;\xbaWL\xbf\x9f\xf8\xfc&gt;\x99\xa2)\xc0\xbf\xed\x99\xbf\x1d\xbd\x99\xbf\xea\x80h\xbe\x82H\x1d\xc0&gt;G\xbc\xbf\x9f\xd8\x0e\xbf\xa2\x1aV?\xba\x0f\x14@\xb0\xed\xad?8\x11&gt;\xbei\x18\x05\xc0\x19\x0c\xfd\xbf8\xf37@#\x14\x06@F\r\xf4?\x8a\x9er\xbf?p\xd8\xbe}\xdb\x99\xbf\x88\xf6\x19?\xab`w&gt;]\xf6\x00\xbf\x8c\xd0+\xbf=V\xda?\xab3\x9f?Kq\xec\xbd\x893&amp;\xbf\xf3A\x01\xc0R\xa8\x0c\xc0\xe7\xe5\n@\xd5\xc2\x00@\xc9V0@o\xfe\x82\xc0\xb1\x8a\x1f\xbf\xcd\x81!&gt;\xbb\x17`\xbf\x16\xe9\xac?\xd9^\x95&gt;):\x91\xbe\x0f\x08h\xbf\xe6R\xc9\xbf\xff\'E\xbe\x01\x85z?g\xb5\x1b@\xe80G@U\x1b\xd4\xbe\xf9\xb7\x8a?\x1a\xb3\xd1\xbf5\xb7\xb3&gt;\x9c\x86h\xbf`\xd06\xbf\x89\x10\xa7?\xd0\x19\xda\xbf\x10\x81x?6Kh?\x0bT\x03@\xfeSd&gt;\xce\x1d\xba?\t\xe6\x8b\xbe\x12\x8a\x96\xbe\x16\x84\xb8=OS!\xc0a=\x02@\xba\xd6\x95\xbe\xcb\xdd\x0b=h\xf5\xb5?f\x8c\x80\xbe&amp;\xd5\x98\xbf\x10\t\xf1&gt;I\xba\x89\xbf!\xcb7&gt;q0\n@\xf4\x8e\x10\xbf86\x84?\xec\n\x06@?\x9b\x8b\xbe\x07\x99\xc5?\xb5Zp?,}&lt;\xbf\xc1I\x98\xbfU\xc5\x9d\xbe\x9dS\x19\xbfhL\xd1\xbfre\xed\xbd:\x0fv\xbe\x07Vf\xbe\x82H\xa7\xbf\xe8\xf7\x04\xbf\x94\xf1P?\x04K\xe2\xbf|\xa4\x1c@&amp;?5@\xc8\x92\x12\xbf\xc9\xe7i&gt;\xff\x85-?\x1cJ]\xbf\xf50\xc2=\x02\xcdK@\xdc\x9c\x11\xc0\x13\x02\x99\xbf\xb1\xc9\xd7\xbe\x9d\x1c]\xbf\xf6\xcd\x93\xbf\xe02\n@R\xb2\'?\xed\xa2\x88?Oq\xeb\xbf\xb0\x05\x01\xbc/\xc7@?\'\xed\xde\xbe\xe3\x95\xdd\xbd\x06\x8b\xd8?K\x10\xaa&gt;\nL\xfd\xbe\xe8\xd4\xec?\xea\x07d?M\xae\xeb&gt;\xe9\x9e\xa0\xbe\xb7y\x88?\xfd\xf1\x16?\x1e\x07a?b|+?\xada\xff\xbe\x865V?\x01\xb5\xe9\xbf\xf62(\xc0\x1e/\xcb?\xd7\x8f\xb6=\xcd\x88]\xc0&amp;\xfc\xde?\xb7 \x1f\xc0\xe1\xd9\x0b\xbf\x85\xb0I\xbf\x84\xc9\xc1\xbe\x1b\xea\x84?\xf8\xd00\xbfeg\xb3=\xa1t\t\xc0\xf0\xda1@(\x14\xa5?\xfc\x06\xf0\xbe\n\x1a*@\x04+\x99?\xd8\xa9\xbe?\xc7$\x84?Q]\xcd?E\xf0\x1b\xc0\xfdma\xbe\x1d\xb3\x12\xc0\x8f\xe9\xc4=\xcc\xe4\xfa\xbe\x14\xect\xbe\xc9\x05\xbe=`\xda\x05\xc0\xb5z\xc3?|\x15}?\xc3\\\xac?\xc7QW\xbfIu\xf4\xbe%**?\xb4Q,\xc0y-\x12@\xc1\xd0\x0f@:j\x01@k\x87\xba?b/\xe1\xbeh\xaa&lt;\xbe59\x98\xbfa_\x07@\xd9a\x0c&gt;\x01\x12\xa1?R\x16\x94\xbf\xc2\xdb\x03@\xef\xe0m\xbfl:\xb3=~\x95\x19\xbf\x9c\x1b]\xbd^o\x82\xbf\xa1i \xc0\xdd\x8dD\xc0\xcc\x04\xe3\xbf\x90\xbb\xba?\xb5\xf8\xa5\xbf%\xab\t\xc07\x05\x8b?\xa5\x16\xbe?\x0b`\x01\xbe/\xc2e?s\x0c\x88&gt;z\xf2\x0e&gt;\x97\x93#\xc0h\x9b\r@\x0bJ\x95\xbf4\xb8\x93&gt;vSZ@\x0c7\xae\xbf\'\x82\x1a\xc0\xd1\x8b!&gt;\x8ag\xa0?G\xcb\xa5&gt;n@\xd5\xbf\x84\x0f\\@2\x88H?\x9bD\x8d?\xc5n\x80\xbf\xa7\xc8\x9d\xbfk\x10\xa1&gt;\xa9&lt; \xbe\xba\xc4\xc5=\x94\xc9\x1f\xc0\xdd\xc1\xd5&gt;\xa0\x9c\xc6?)\x8d}\xbf\xd83\x91\xbeEb\xed&lt;%\x1aE?\xaf\xd4\x05\xbe\xbc\xa3 ?\xd3#\x9e?xi\x14?\xe0G#@\xc7\xef \xbfI\xde:\xbf\x9a\xcf+\xbe\x8b\xa7\xaa?&gt;0\x8e\xbf\xf1\xdd\x13\xc09\xea\xe4\xbfB\x1d#@*(\t\xc0+\x7f\x14@|@\x9e\xbfD\x89\xe4\xbf\x96&lt;L?\x1f\x0e\x15\xc05\xfey\xbf&amp;P\xae&gt;\x95\xa3\xcb?\xa0z\xa4?6p\xf6\xbf!\xd4\x02@\xf2\xbe-\xbd(\xc8\x12\xbf\xa8R"=pGQ@&gt;\xc2\x16\xbf\xc9\xd3.\xc0\x95\xb4\x83?\x94\x13\xcb?\xb4\x14\xee\xbf*\x8c\x1f@ZK\x1d@\xc2\x08J\xbfSsz\xbf\xc0"\xee\xbe\xd72\xb6\xbe\xd1\x03\x11\xbf;\xe6?&gt;F\xbcK\xbfP]\xa7\xc0\xbaW\xbe&gt;\xd18%&gt;\xdbo\x1b\xc0k\xb8a\xbe\x15\xdd\xaa\xbfY\xaeW@\x03\x93\x11\xc0\xf3&lt;M?^\x9a\xf2?U\rU\xbf\xe8\xde\x1f&gt;\x07\xa8\x9c?\x04\x0f\x81\xbeI\x1b\xd7\xbe\xae\xbe\x1a\xbff\xb2?\xc0\xdd\xe3p&gt;\xc3\xa1\xc7=\x12\xa9K&gt;\x1b\x18\xdc=\x92\x97\xe2\xbf\x1ety\xbey\xa2X?k\xc3p?\x9b]\xb6?\xce\xb8\x1b?uG\x19@'}
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Delete specific entries by ID or key</span>
+<span class="c1"># By entry IDs (without prefix):</span>
+<span class="n">llmcache</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="n">ids</span><span class="o">=</span><span class="p">[</span><span class="n">entry_id</span><span class="p">])</span>
+
+<span class="c1"># Or by full Redis keys (with prefix):</span>
+<span class="c1"># llmcache.drop(keys=[key])</span>
+
+<span class="c1"># Verify it's deleted</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">llmcache</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">prompt</span><span class="o">=</span><span class="s2">"What is the capital of France?"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"After deletion: </span><span class="si">{</span><span class="n">result</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>After deletion: []
+</code></pre></div>
+<h2 id="customize-the-distance-threshold">거리 임곗값 사용자 정의하기<a class="anchor" href="#customize-the-distance-threshold" aria-label="이 절의 링크">#</a></h2>
+<p>대부분의 사용 사례에서 올바른 의미 유사도 임곗값은 고정된 값이 아닙니다. 임베딩 모델의 선택,
+입력 쿼리의 특성, 심지어 비즈니스 사용 사례에 따라 임곗값을 변경해야 할 수 있습니다.</p>
+<p>거리 임곗값은 Redis COSINE 거리 단위 [0-2]를 사용하며, 0은 동일함을, 2는 완전히 다름을 의미합니다.</p>
+<p>다행히 아래와 같이 언제든지 임곗값을 원활하게 조정할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Widen the semantic distance threshold (allow less similar matches)</span>
+<span class="n">llmcache</span><span class="o">.</span><span class="n">set_threshold</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span>
+
+<span class="c1"># Re-store an entry for the threshold demo</span>
+<span class="n">llmcache</span><span class="o">.</span><span class="n">store</span><span class="p">(</span><span class="n">prompt</span><span class="o">=</span><span class="s2">"What is the capital of France?"</span><span class="p">,</span> <span class="n">response</span><span class="o">=</span><span class="s2">"Paris"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>'llmcache:115049a298532be2f181edb03f766770c0db84c22aff39003fec340deaec7545'
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Really try to trick it by asking around the point</span>
+<span class="c1"># But is able to slip just under our new threshold</span>
+<span class="n">question</span> <span class="o">=</span> <span class="s2">"What is the capital of the country where Nice is located?"</span>
+<span class="n">llmcache</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">prompt</span><span class="o">=</span><span class="n">question</span><span class="p">)[</span><span class="mi">0</span><span class="p">][</span><span class="s1">'response'</span><span class="p">]</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>'Paris'
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Invalidate the cache completely by clearing it out</span>
+<span class="n">llmcache</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+
+<span class="c1"># Should be empty now</span>
+<span class="n">llmcache</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">prompt</span><span class="o">=</span><span class="n">question</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>[]
+</code></pre></div>
+<h2 id="utilize-ttl">TTL 활용하기<a class="anchor" href="#utilize-ttl" aria-label="이 절의 링크">#</a></h2>
+<p>Redis는 TTL 정책(선택 사항)을 사용하여 미래의 특정 시점에 개별 키를 만료시킵니다.
+따라서 복잡한 정리 작업에 신경 쓰지 않고 데이터 흐름과 비즈니스 로직에 집중할 수 있습니다.</p>
+<p><code>SemanticCache</code>에 TTL 정책을 설정하면 캐시 항목을 일시적으로 보관할 수 있습니다. 아래에서는 TTL 정책을 5초로 설정합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">llmcache</span><span class="o">.</span><span class="n">set_ttl</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span> <span class="c1"># 5 seconds</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="n">llmcache</span><span class="o">.</span><span class="n">store</span><span class="p">(</span><span class="s2">"This is a TTL test"</span><span class="p">,</span> <span class="s2">"This is a TTL test response"</span><span class="p">)</span>
+
+<span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># confirm that the cache has cleared by now on it's own</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">llmcache</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="s2">"This is a TTL test"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>[]
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Reset the TTL to null (long lived data)</span>
+<span class="n">llmcache</span><span class="o">.</span><span class="n">set_ttl</span><span class="p">()</span>
+</code></pre></div>
+<h3 id="ttl-behavior-details">TTL 동작 세부 정보<a class="anchor" href="#ttl-behavior-details" aria-label="이 절의 링크">#</a></h3>
+<p>프로덕션에서 사용하려면 <code>SemanticCache</code>에서 TTL이 어떻게 동작하는지 이해하는 것이 중요합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>시나리오</th>
+<th>동작</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ttl=None</code>(기본값)</td>
+<td>항목이 영구적으로 유지됩니다. <code>check()</code>는 TTL에 영향을 주지 않습니다.</td>
+</tr>
+<tr>
+<td>초기화 시 <code>ttl=3600</code></td>
+<td><code>store()</code>할 때 항목에 TTL이 설정됩니다. 기본적으로 <code>check()</code>가 적중할 때마다 TTL이 <strong>갱신</strong>됩니다.</td>
+</tr>
+<tr>
+<td>초기화 시 <code>refresh_ttl_on_hit=False</code></td>
+<td>항목은 저장된 TTL을 유지하며, 호출별로 재정의하지 않는 한 <code>check()</code>는 일치한 항목을 연장하지 않습니다.</td>
+</tr>
+<tr>
+<td><code>check(..., refresh_ttl=False)</code></td>
+<td>해당 조회에서만 TTL 갱신을 건너뜁니다.</td>
+</tr>
+<tr>
+<td>나중에 <code>set_ttl(3600)</code>으로 TTL 설정</td>
+<td><strong>기존 항목은 TTL이 없는 상태로 유지</strong>되지만, TTL 갱신이 비활성화되지 않는 한 이제 <code>check()</code>가 일치한 항목에 TTL을 <strong>추가</strong>합니다.</td>
+</tr>
+<tr>
+<td><code>set_ttl(None)</code>으로 TTL 제거</td>
+<td>기존 항목은 TTL을 유지하지만 <code>check()</code>는 더 이상 이를 갱신하지 않습니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>중요:</strong> 기본적으로 <code>check()</code> 메서드는 일치한 모든 항목의 TTL을 갱신합니다(슬라이딩 윈도우 패턴). 이는 자주 접근하는 항목을 유지하지만, 원래 TTL 없이 저장된 항목에 예기치 않게 TTL을 추가할 수 있습니다. 캐시 읽기가 항목의 수명을 연장하지 않아야 한다면 <code>refresh_ttl_on_hit=False</code> 또는 <code>check(..., refresh_ttl=False)</code>를 사용하세요.</p>
+<h3 id="ttl-refresh-on-check">확인 시 TTL 갱신<a class="anchor" href="#ttl-refresh-on-check" aria-label="이 절의 링크">#</a></h3>
+<p><code>check()</code>가 일치하는 항목을 찾으면 사용하는 항목 하나뿐 아니라 일치한 <strong>모든</strong> 결과의 TTL을 갱신합니다. 일치한 항목의 TTL을 연장하지 않아야 하는 개별 조회에는 <code>refresh_ttl=False</code>를 전달하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Example: TTL refresh behavior</span>
+<span class="n">llmcache</span><span class="o">.</span><span class="n">set_ttl</span><span class="p">(</span><span class="mi">300</span><span class="p">)</span>  <span class="c1"># 5 minutes</span>
+
+<span class="c1"># Store an entry</span>
+<span class="n">llmcache</span><span class="o">.</span><span class="n">store</span><span class="p">(</span><span class="s2">"What is Python?"</span><span class="p">,</span> <span class="s2">"A programming language"</span><span class="p">)</span>
+
+<span class="c1"># Every time check() finds this entry, TTL resets to 300 seconds</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">llmcache</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="s2">"What is Python?"</span><span class="p">)</span>  <span class="c1"># TTL refreshed</span>
+
+<span class="c1"># Skip TTL refresh for one lookup</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">llmcache</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="s2">"What is Python?"</span><span class="p">,</span> <span class="n">refresh_ttl</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="c1"># Reset for next examples</span>
+<span class="n">llmcache</span><span class="o">.</span><span class="n">set_ttl</span><span class="p">()</span>
+<span class="n">llmcache</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+</code></pre></div>
+<h2 id="simple-performance-testing">간단한 성능 테스트<a class="anchor" href="#simple-performance-testing" aria-label="이 절의 링크">#</a></h2>
+<p>다음으로 <code>SemanticCache</code>를 사용하여 얻는 속도 향상을 측정합니다. <code>time</code> 모듈은 <code>SemanticCache</code>를 사용할 때와 사용하지 않을 때 응답을 생성하는 데 걸리는 시간을 측정합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">answer_question</span><span class="p">(</span><span class="n">question</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Helper function to answer a simple question using OpenAI with a wrapper</span>
+<span class="sd">    check for the answer in the semantic cache first.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        question (str): User input question.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        str: Response.</span>
+<span class="sd">    """</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="n">llmcache</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">prompt</span><span class="o">=</span><span class="n">question</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">results</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">results</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"response"</span><span class="p">]</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">answer</span> <span class="o">=</span> <span class="n">ask_openai</span><span class="p">(</span><span class="n">question</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">answer</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="n">start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+<span class="c1"># asking a question -- openai response time</span>
+<span class="n">question</span> <span class="o">=</span> <span class="s2">"What was the name of the first US President?"</span>
+<span class="n">answer</span> <span class="o">=</span> <span class="n">answer_question</span><span class="p">(</span><span class="n">question</span><span class="p">)</span>
+<span class="n">end</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Without caching, a call to openAI to answer this simple question took </span><span class="si">{</span><span class="n">end</span><span class="o">-</span><span class="n">start</span><span class="si">}</span><span class="s2"> seconds."</span><span class="p">)</span>
+
+<span class="c1"># add the entry to our LLM cache</span>
+<span class="n">llmcache</span><span class="o">.</span><span class="n">store</span><span class="p">(</span><span class="n">prompt</span><span class="o">=</span><span class="n">question</span><span class="p">,</span> <span class="n">response</span><span class="o">=</span><span class="s2">"George Washington"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Without caching, a call to openAI to answer this simple question took 1.346540927886963 seconds.
+
+'llmcache:67e0f6e28fe2a61c0022fd42bf734bb8ffe49d3e375fd69d692574295a20fc1a'
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Calculate the avg latency for caching over LLM usage</span>
+<span class="n">times</span> <span class="o">=</span> <span class="p">[]</span>
+
+<span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10</span><span class="p">):</span>
+    <span class="n">cached_start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+    <span class="n">cached_answer</span> <span class="o">=</span> <span class="n">answer_question</span><span class="p">(</span><span class="n">question</span><span class="p">)</span>
+    <span class="n">cached_end</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+    <span class="n">times</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">cached_end</span><span class="o">-</span><span class="n">cached_start</span><span class="p">)</span>
+
+<span class="n">avg_time_with_cache</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">times</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Avg time taken with LLM cache enabled: </span><span class="si">{</span><span class="n">avg_time_with_cache</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Percentage of time saved: </span><span class="si">{</span><span class="nb">round</span><span class="p">(((</span><span class="n">end</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">start</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">avg_time_with_cache</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">end</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">start</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="si">}</span><span class="s2">%"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Avg time taken with LLM cache enabled: 0.04209451675415039
+Percentage of time saved: 96.87%
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># check the stats of the index</span>
+<span class="err">!</span><span class="n">rvl</span> <span class="n">stats</span> <span class="o">-</span><span class="n">i</span> <span class="n">llmcache</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Statistics:
+╭─────────────────────────────┬────────────╮
+│ Stat Key                    │ Value      │
+├─────────────────────────────┼────────────┤
+│ num_docs                    │ 1          │
+│ num_terms                   │ 24         │
+│ max_doc_id                  │ 9          │
+│ num_records                 │ 83         │
+│ percent_indexed             │ 1          │
+│ hash_indexing_failures      │ 0          │
+│ number_of_uses              │ 23         │
+│ bytes_per_record_avg        │ 36.7469863 │
+│ doc_table_size_mb           │ 0.01546192 │
+│ inverted_sz_mb              │ 0.00290870 │
+│ key_table_size_mb           │ 2.76565551 │
+│ offset_bits_per_record_avg  │ 8          │
+│ offset_vectors_sz_mb        │ 5.72204589 │
+│ offsets_per_term_avg        │ 0.72289156 │
+│ records_per_doc_avg         │ 83         │
+│ sortable_values_size_mb     │ 0          │
+│ total_indexing_time         │ 4.01000022 │
+│ total_inverted_index_blocks │ 26         │
+│ vector_index_sz_mb          │ 3.01629638 │
+╰─────────────────────────────┴────────────╯
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Clear the cache AND delete the underlying index</span>
+<span class="n">llmcache</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
+</code></pre></div>
+<h2 id="cache-access-controls-tags-filters">캐시 접근 제어, 태그와 필터<a class="anchor" href="#cache-access-controls-tags-filters" aria-label="이 절의 링크">#</a></h2>
+<p>비슷한 애플리케이션으로 복잡한 워크플로를 실행하거나 여러 사용자를 처리할 때는 데이터를 분리하는 것이 중요합니다. 복잡한 하이브리드 쿼리에 대한 RedisVL의 지원을 기반으로 사용자가 정의한 <code>filterable_fields</code>를 사용하여 캐시 항목에 태그를 지정하고 필터링할 수 있습니다.</p>
+<p>비슷한 프롬프트로 여러 사용자의 데이터를 캐시에 저장하고 올바른 사용자 정보만 반환하는지 확인해 보겠습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">private_cache</span> <span class="o">=</span> <span class="n">SemanticCache</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"private_cache"</span><span class="p">,</span>
+    <span class="n">vectorizer</span><span class="o">=</span><span class="n">vectorizer</span><span class="p">,</span>
+    <span class="n">filterable_fields</span><span class="o">=</span><span class="p">[{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"user_id"</span><span class="p">,</span> <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tag"</span><span class="p">}]</span>
+<span class="p">)</span>
+
+<span class="n">private_cache</span><span class="o">.</span><span class="n">store</span><span class="p">(</span>
+    <span class="n">prompt</span><span class="o">=</span><span class="s2">"What is the phone number linked to my account?"</span><span class="p">,</span>
+    <span class="n">response</span><span class="o">=</span><span class="s2">"The number on file is 123-555-0000"</span><span class="p">,</span>
+    <span class="n">filters</span><span class="o">=</span><span class="p">{</span><span class="s2">"user_id"</span><span class="p">:</span> <span class="s2">"abc"</span><span class="p">},</span>
+<span class="p">)</span>
+
+<span class="n">private_cache</span><span class="o">.</span><span class="n">store</span><span class="p">(</span>
+    <span class="n">prompt</span><span class="o">=</span><span class="s2">"What's the phone number linked in my account?"</span><span class="p">,</span>
+    <span class="n">response</span><span class="o">=</span><span class="s2">"The number on file is 123-555-1111"</span><span class="p">,</span>
+    <span class="n">filters</span><span class="o">=</span><span class="p">{</span><span class="s2">"user_id"</span><span class="p">:</span> <span class="s2">"def"</span><span class="p">},</span>
+<span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>'private_cache:2831a0659fb888e203cd9fedb9f65681bfa55e4977c092ed1bf87d42d2655081'
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.query.filter</span><span class="w"> </span><span class="kn">import</span> <span class="n">Tag</span>
+
+<span class="c1"># define user id filter</span>
+<span class="n">user_id_filter</span> <span class="o">=</span> <span class="n">Tag</span><span class="p">(</span><span class="s2">"user_id"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"abc"</span>
+
+<span class="n">response</span> <span class="o">=</span> <span class="n">private_cache</span><span class="o">.</span><span class="n">check</span><span class="p">(</span>
+    <span class="n">prompt</span><span class="o">=</span><span class="s2">"What is the phone number linked to my account?"</span><span class="p">,</span>
+    <span class="n">filter_expression</span><span class="o">=</span><span class="n">user_id_filter</span><span class="p">,</span>
+    <span class="n">num_results</span><span class="o">=</span><span class="mi">2</span>
+<span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"found </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">response</span><span class="p">)</span><span class="si">}</span><span class="s2"> entry </span><span class="se">\n</span><span class="si">{</span><span class="n">response</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s1">'response'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>found 1 entry 
+The number on file is 123-555-0000
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Cleanup</span>
+<span class="n">private_cache</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
+</code></pre></div>
+<p>캐시에 여러 <code>filterable_fields</code>를 정의할 수 있으며, 이러한 필드와 이미 있는 기본 필드로 필터링하는 복잡한 필터 표현식을 구성할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">complex_cache</span> <span class="o">=</span> <span class="n">SemanticCache</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s1">'account_data'</span><span class="p">,</span>
+    <span class="n">vectorizer</span><span class="o">=</span><span class="n">vectorizer</span><span class="p">,</span>
+    <span class="n">filterable_fields</span><span class="o">=</span><span class="p">[</span>
+        <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"user_id"</span><span class="p">,</span> <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tag"</span><span class="p">},</span>
+        <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"account_type"</span><span class="p">,</span> <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tag"</span><span class="p">},</span>
+        <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"account_balance"</span><span class="p">,</span> <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"numeric"</span><span class="p">},</span>
+        <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"transaction_amount"</span><span class="p">,</span> <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"numeric"</span><span class="p">}</span>
+    <span class="p">]</span>
+<span class="p">)</span>
+<span class="n">complex_cache</span><span class="o">.</span><span class="n">store</span><span class="p">(</span>
+    <span class="n">prompt</span><span class="o">=</span><span class="s2">"what is my most recent checking account transaction under $100?"</span><span class="p">,</span>
+    <span class="n">response</span><span class="o">=</span><span class="s2">"Your most recent transaction was for $75"</span><span class="p">,</span>
+    <span class="n">filters</span><span class="o">=</span><span class="p">{</span><span class="s2">"user_id"</span><span class="p">:</span> <span class="s2">"abc"</span><span class="p">,</span> <span class="s2">"account_type"</span><span class="p">:</span> <span class="s2">"checking"</span><span class="p">,</span> <span class="s2">"transaction_amount"</span><span class="p">:</span> <span class="mi">75</span><span class="p">},</span>
+<span class="p">)</span>
+<span class="n">complex_cache</span><span class="o">.</span><span class="n">store</span><span class="p">(</span>
+    <span class="n">prompt</span><span class="o">=</span><span class="s2">"what is my most recent savings account transaction?"</span><span class="p">,</span>
+    <span class="n">response</span><span class="o">=</span><span class="s2">"Your most recent deposit was for $300"</span><span class="p">,</span>
+    <span class="n">filters</span><span class="o">=</span><span class="p">{</span><span class="s2">"user_id"</span><span class="p">:</span> <span class="s2">"abc"</span><span class="p">,</span> <span class="s2">"account_type"</span><span class="p">:</span> <span class="s2">"savings"</span><span class="p">,</span> <span class="s2">"transaction_amount"</span><span class="p">:</span> <span class="mi">300</span><span class="p">},</span>
+<span class="p">)</span>
+<span class="n">complex_cache</span><span class="o">.</span><span class="n">store</span><span class="p">(</span>
+    <span class="n">prompt</span><span class="o">=</span><span class="s2">"what is my most recent checking account transaction over $200?"</span><span class="p">,</span>
+    <span class="n">response</span><span class="o">=</span><span class="s2">"Your most recent transaction was for $350"</span><span class="p">,</span>
+    <span class="n">filters</span><span class="o">=</span><span class="p">{</span><span class="s2">"user_id"</span><span class="p">:</span> <span class="s2">"abc"</span><span class="p">,</span> <span class="s2">"account_type"</span><span class="p">:</span> <span class="s2">"checking"</span><span class="p">,</span> <span class="s2">"transaction_amount"</span><span class="p">:</span> <span class="mi">350</span><span class="p">},</span>
+<span class="p">)</span>
+<span class="n">complex_cache</span><span class="o">.</span><span class="n">store</span><span class="p">(</span>
+    <span class="n">prompt</span><span class="o">=</span><span class="s2">"what is my checking account balance?"</span><span class="p">,</span>
+    <span class="n">response</span><span class="o">=</span><span class="s2">"Your current checking account is $1850"</span><span class="p">,</span>
+    <span class="n">filters</span><span class="o">=</span><span class="p">{</span><span class="s2">"user_id"</span><span class="p">:</span> <span class="s2">"abc"</span><span class="p">,</span> <span class="s2">"account_type"</span><span class="p">:</span> <span class="s2">"checking"</span><span class="p">},</span>
+<span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>'account_data:944f89729b09ca46b99923d223db45e0bccf584cfd53fcaf87d2a58f072582d3'
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.query.filter</span><span class="w"> </span><span class="kn">import</span> <span class="n">Num</span>
+
+<span class="n">value_filter</span> <span class="o">=</span> <span class="n">Num</span><span class="p">(</span><span class="s2">"transaction_amount"</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">100</span>
+<span class="n">account_filter</span> <span class="o">=</span> <span class="n">Tag</span><span class="p">(</span><span class="s2">"account_type"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"checking"</span>
+<span class="n">complex_filter</span> <span class="o">=</span> <span class="n">value_filter</span> <span class="o">&amp;</span> <span class="n">account_filter</span>
+
+<span class="c1"># check for checking account transactions over $100</span>
+<span class="n">complex_cache</span><span class="o">.</span><span class="n">set_threshold</span><span class="p">(</span><span class="mf">0.3</span><span class="p">)</span>
+<span class="n">response</span> <span class="o">=</span> <span class="n">complex_cache</span><span class="o">.</span><span class="n">check</span><span class="p">(</span>
+    <span class="n">prompt</span><span class="o">=</span><span class="s2">"what is my most recent checking account transaction?"</span><span class="p">,</span>
+    <span class="n">filter_expression</span><span class="o">=</span><span class="n">complex_filter</span><span class="p">,</span>
+    <span class="n">num_results</span><span class="o">=</span><span class="mi">5</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'found </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">response</span><span class="p">)</span><span class="si">}</span><span class="s1"> entry'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">response</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"response"</span><span class="p">])</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>found 1 entry
+Your most recent transaction was for $350
+</code></pre></div>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<p>이제 시맨틱 캐싱을 이해했으므로 다음 관련 안내서를 살펴보세요.</p>
+<ul>
+<li><a href="embeddings_cache.html">임베딩 캐싱하기</a> - 반복되는 계산을 더 빠르게 하기 위해 임베딩 벡터 캐싱하기</li>
+<li><a href="message_history.html">LLM 메시지 기록 관리하기</a> - 대화 기록 저장하고 가져오기</li>
+<li><a href="complex_filtering.html">데이터 쿼리하고 필터링하기</a> - 캐시 접근 제어를 위한 필터 표현식 자세히 알아보기</li>
+</ul>
+<h2 id="cleanup">정리<a class="anchor" href="#cleanup" aria-label="이 절의 링크">#</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span class="n">complex_cache</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
+</code></pre></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/llmcache/" rel="noopener">https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/llmcache/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#prerequisites">필수 조건</a><a class="h2" href="#what-youll-learn">배울 내용</a><a class="h2" href="#initializing-semanticcache">SemanticCache 초기화하기</a><a class="h2" href="#basic-cache-usage">기본 캐시 사용법</a><a class="h2" href="#entry-ids-and-keys">항목 ID와 키</a><a class="h3" href="#fetch-and-delete-specific-entries">특정 항목 가져오고 삭제하기</a><a class="h2" href="#customize-the-distance-threshold">거리 임곗값 사용자 정의하기</a><a class="h2" href="#utilize-ttl">TTL 활용하기</a><a class="h3" href="#ttl-behavior-details">TTL 동작 세부 정보</a><a class="h3" href="#ttl-refresh-on-check">확인 시 TTL 갱신</a><a class="h2" href="#simple-performance-testing">간단한 성능 테스트</a><a class="h2" href="#cache-access-controls-tags-filters">캐시 접근 제어, 태그와 필터</a><a class="h2" href="#next-steps">다음 단계</a><a class="h2" href="#cleanup">정리</a></nav></div>
+<script src="../../../../../../assets/app.js"></script><script src="../../../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

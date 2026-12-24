@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>캐시 전략 | Transformers 5.27.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="transformers/kv_cache.html" data-col="transformers">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Transformers 5.27.1</span><span class="st ok">완료</span><a href="https://huggingface.co/docs/transformers/v5.27.1/en/kv_cache" rel="noopener">영어 원문</a><a href="../markdown/transformers/kv_cache.md">Markdown</a></div>
+<article><div><h1 id="cache-strategies">캐시 전략</h1>
+<p>키-값(KV) 벡터는 어텐션 점수를 계산하는 데 사용됩니다. 자기회귀 모델은 한 번에 토큰 하나를 예측하므로 KV 점수를 <em>매번</em> 계산합니다. 각 예측은 이전 토큰에 의존하므로 모델이 매번 같은 계산을 수행하게 됩니다.</p>
+<p>KV <em>캐시</em>는 이 계산을 저장해 다시 계산하지 않고 재사용할 수 있게 합니다. 효율적인 캐싱은 계산 시간을 줄이고 응답 속도를 높이므로 모델 성능 최적화에 매우 중요합니다. 캐시의 동작 방식에 관한 더 자세한 설명은 <a href="cache_explanation.html">캐싱</a> 문서를 참고하세요.</p>
+<p>Transformers는 서로 다른 캐싱 메커니즘을 구현하는 여러 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.Cache"><code>Cache</code></a> 클래스를 제공합니다. 일부 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.Cache"><code>Cache</code></a> 클래스는 메모리를 절약하도록 최적화되어 있고, 다른 클래스는 생성 속도를 극대화하도록 설계되어 있습니다. 아래 표에서 캐시 유형을 비교하고 사용 사례에 가장 적합한 캐시를 선택하세요.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>캐시 유형</th>
+<th>슬라이딩 레이어 지원</th>
+<th>오프로딩 지원</th>
+<th>torch.compile() 지원</th>
+<th>예상 메모리 사용량</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>동적 캐시</td>
+<td>예</td>
+<td>예</td>
+<td>아니요</td>
+<td>중간</td>
+</tr>
+<tr>
+<td>정적 캐시</td>
+<td>예</td>
+<td>예</td>
+<td>예</td>
+<td>높음</td>
+</tr>
+<tr>
+<td>양자화된 캐시</td>
+<td>아니요</td>
+<td>아니요</td>
+<td>아니요</td>
+<td>낮음</td>
+</tr>
+</tbody>
+</table></div>
+<p>이 가이드에서는 여러 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.Cache"><code>Cache</code></a> 클래스를 소개하고 생성에 사용하는 방법을 보여 줍니다.</p>
+<h2 id="default-cache">기본 캐시<a class="anchor" href="#default-cache" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.DynamicCache"><code>DynamicCache</code></a>는 모든 모델의 기본 캐시 클래스입니다. 생성이 진행되면서 늘어나는 키와 값을 저장할 수 있도록 캐시 크기가 동적으로 커집니다.</p>
+<p>슬라이딩 윈도 어텐션(Mistral, Gemma2 등)이나 청크 어텐션(Llama4)을 사용하는 모델에서는 이런 유형의 어텐션을 사용하는 레이어가 최대 크기(슬라이딩 윈도 또는 청크 크기)에 도달하면 캐시가 더 커지지 않습니다.</p>
+<p>캐시를 비활성화하려면 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/text_generation#transformers.GenerationMixin.generate"><code>generate</code></a>에서 <code>use_cache=False</code>로 설정합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">AutoModelForCausalLM</span>
+
+<span class="n">tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"meta-llama/Llama-2-7b-chat-hf"</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"meta-llama/Llama-2-7b-chat-hf"</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float16</span><span class="p">,</span> <span class="n">device_map</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
+<span class="n">inputs</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">(</span><span class="s2">"I like rock music because"</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+
+<span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">inputs</span><span class="p">,</span> <span class="n">do_sample</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">max_new_tokens</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">use_cache</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+<p>캐시 클래스를 호출 전에 먼저 초기화해 모델의 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.generation.GenerateDecoderOnlyOutput.cache"><code>cache</code></a> 매개변수에 전달할 수도 있습니다. 더 세밀하게 제어하거나 컨텍스트 캐싱 같은 고급 용도로 사용할 때 유용합니다.</p>
+<p>대부분의 경우 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/text_generation#transformers.generation.GenerationConfig.cache_implementation"><code>cache_implementation</code></a> 매개변수에서 캐시 전략을 정의하는 편이 더 쉽습니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">AutoModelForCausalLM</span><span class="p">,</span> <span class="n">DynamicCache</span>
+
+<span class="n">tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"meta-llama/Llama-2-7b-chat-hf"</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"meta-llama/Llama-2-7b-chat-hf"</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float16</span><span class="p">,</span> <span class="n">device_map</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
+<span class="n">inputs</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">(</span><span class="s2">"I like rock music because"</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+
+<span class="n">cache</span> <span class="o">=</span> <span class="n">DynamicCache</span><span class="p">(</span><span class="n">config</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="n">config</span><span class="p">)</span>
+<span class="n">out</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">inputs</span><span class="p">,</span> <span class="n">do_sample</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">max_new_tokens</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">cache</span><span class="o">=</span><span class="n">cache</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="fixed-size-cache">고정 크기 캐시<a class="anchor" href="#fixed-size-cache" aria-label="이 절의 링크">#</a></h2>
+<p>기본 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.DynamicCache"><code>DynamicCache</code></a>는 캐시 크기가 고정되어 있지 않으므로 대부분의 JIT(just-in-time) 최적화를 활용할 수 없습니다. JIT 최적화를 사용하면 메모리를 더 사용하는 대신 지연 시간을 최소화할 수 있습니다. 다음 캐시 유형은 모두 생성 속도를 높이는 <a href="perf_torch_compile.html">torch.compile</a> 같은 JIT 최적화와 호환됩니다.</p>
+<p>고정 크기 캐시(<a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.StaticCache"><code>StaticCache</code></a>)는 kv 쌍을 위해 특정한 최대 캐시 크기를 미리 할당합니다. 캐시를 수정하지 않고 최대 캐시 크기까지 생성할 수 있습니다. 그러나 키/값 상태의 크기가 고정되어 있으면(보통 큼) 생성하는 동안 어텐션에 참여하지 않아야 할 많은 토큰이 실제로 마스킹됩니다. 따라서 이 방법을 사용하면 디코딩 단계를 쉽게 <code>compile</code>할 수 있지만 어텐션 계산에서 토큰이 낭비됩니다. 모든 일이 그렇듯 절충이 필요합니다. 길이가 대체로 같은 여러 시퀀스를 생성한다면 매우 좋지만, 예를 들어 아주 긴 시퀀스 1개와 나머지 짧은 시퀀스들이 있다면 (고정 캐시 크기가 커서 짧은 시퀀스에서 많이 낭비되므로) 최적이 아닐 수 있습니다. 사용한다면 그 영향을 반드시 이해하세요!</p>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.DynamicCache"><code>DynamicCache</code></a>와 마찬가지로 슬라이딩 윈도 어텐션(Mistral, Gemma2 등)이나 청크 어텐션(Llama4)을 사용하는 모델에서는, 지정한 최대 길이가 더 크더라도 이런 유형의 어텐션을 사용하는 레이어의 캐시가 슬라이딩 윈도/청크 크기보다 커지지 않습니다.</p>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/text_generation#transformers.GenerationMixin.generate"><code>generate</code></a>에서 <code>cache_implementation="static"</code>으로 설정해 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.StaticCache"><code>StaticCache</code></a>를 활성화할 수 있습니다. 그러면 탐욕, 샘플링, <a href="assisted_decoding.html">보조</a> 디코딩 전략에서 디코딩 단계의 자동 <code>compilation</code>도 켜집니다.</p>
+<p>보조 디코딩에서는 거부된 초안 토큰을 제자리에서 되돌려야 하므로 정적 캐시가 일부 레이어 유형 클래스에서만 지원됩니다. 이 방식은 캐시에서 제거된 상태가 없을 때만 동작합니다. 예를 들어 슬라이딩 윈도 레이어는 처리한 토큰 수가 윈도보다 작을 때만 사용할 수 있습니다. 그렇지 않으면 오래된 토큰이 캐시에서 제거되기 시작하고, 크기가 정적이어야 하므로 슬라이딩 윈도 레이어가 있는 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.DynamicCache"><code>DynamicCache</code></a>에서처럼 추가 상태를 메모리에 잠시 보관할 수 없기 때문입니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">AutoModelForCausalLM</span>
+
+<span class="n">tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"meta-llama/Llama-2-7b-chat-hf"</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"meta-llama/Llama-2-7b-chat-hf"</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float16</span><span class="p">,</span> <span class="n">device_map</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
+<span class="n">inputs</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">(</span><span class="s2">"Hello, my name is"</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+
+<span class="n">out</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">inputs</span><span class="p">,</span> <span class="n">do_sample</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">max_new_tokens</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">cache_implementation</span><span class="o">=</span><span class="s2">"static"</span><span class="p">)</span>
+<span class="n">tokenizer</span><span class="o">.</span><span class="n">batch_decode</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="n">skip_special_tokens</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<span class="s2">"Hello, my name is [Your Name], and I am a [Your Profession] with [Number of Years] of"</span>
+</code></pre></div>
+<h2 id="keep-generation-tensors-on-cpu">생성 텐서를 CPU에 두기<a class="anchor" href="#keep-generation-tensors-on-cpu" aria-label="이 절의 링크">#</a></h2>
+<p>Neuron과 TPU 같은 컴파일러 백엔드는 모델을 고정된 계산 그래프로 추적합니다. 생성 루프는 단계마다 토큰 하나씩 커지는 텐서(출력 시퀀스, <code>attention_mask</code>, <code>position_ids</code>)를 유지합니다. 가속기에서 이 텐서의 형상이 바뀔 때마다 컴파일러가 그래프를 다시 추적하므로 생성이 느려집니다.</p>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/text_generation#transformers.GenerationMixin.generate"><code>generate</code></a>는 각 <code>forward</code> 호출 직전에 <code>forward</code>가 사용하는 텐서만 모델 디바이스로 옮깁니다. 출력은 입력의 디바이스에 맞게 다시 옮겨집니다. 입력을 CPU에서 전달하면 루프에서 커지는 텐서의 관리를 가속기 밖에서 수행합니다. 컴파일된 그래프가 안정적으로 유지되고, 출력이 입력 디바이스를 따르므로 생성된 출력은 CPU에 남습니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">AutoModelForCausalLM</span>
+
+<span class="n">tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"Qwen/Qwen3-0.6B"</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"Qwen/Qwen3-0.6B"</span><span class="p">,</span> <span class="n">device_map</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
+
+<span class="c1"># leave the inputs on CPU instead of calling .to(model.device).</span>
+<span class="n">inputs</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">(</span><span class="s2">"The French Bread Law states"</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span>
+
+<span class="c1"># generate runs forward on the model device but returns the output on the input_ids device.</span>
+<span class="n">output</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">inputs</span><span class="p">,</span> <span class="n">do_sample</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">max_new_tokens</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">output</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+<span class="n">cpu</span>
+</code></pre></div>
+<h2 id="cache-offloading">캐시 오프로딩<a class="anchor" href="#cache-offloading" aria-label="이 절의 링크">#</a></h2>
+<p>KV 캐시는 메모리의 상당 부분을 차지할 수 있으며, 긴 컨텍스트를 생성할 때 <a href="https://hf.co/blog/llama31#inference-memory-requirements">병목</a>이 될 수 있습니다. 메모리 효율적인 캐시는 속도를 포기하는 대신 메모리 사용량을 줄이는 데 초점을 둡니다. 이는 대규모 언어 모델(LLM)을 사용하거나 하드웨어의 메모리가 제한적일 때 특히 중요합니다.</p>
+<p>캐시를 오프로딩하면 한 레이어를 제외한 모델 레이어의 KV 캐시를 CPU로 옮겨 GPU 메모리를 절약합니다. 모델의 <code>forward</code>가 레이어를 차례로 처리하는 동안 현재 레이어의 캐시만 GPU에 유지됩니다. 다음 레이어의 캐시를 비동기로 미리 가져오고, 어텐션 계산이 끝나면 현재 레이어의 캐시를 CPU로 되돌려 보냅니다.</p>
+<p>GPU가 작고 메모리 부족(OOM) 오류가 발생한다면 오프로딩을 고려해 보세요.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>모델과 생성 옵션(컨텍스트 크기, 생성된 토큰 수, 빔 수 등)에 따라, 캐시를 모두 디바이스에 두는 것에 비해 생성 처리량이 약간 떨어질 수 있습니다. 키/값 상태를 주고받는 데 작업이 필요하기 때문입니다.</p>
+</div>
+<p>오프로딩은 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.DynamicCache"><code>DynamicCache</code></a>와 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.StaticCache"><code>StaticCache</code></a> 모두에서 사용할 수 있습니다. <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/text_generation#transformers.generation.GenerationConfig"><code>GenerationConfig</code></a>나 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/text_generation#transformers.GenerationMixin.generate"><code>generate</code></a>에서 동적 버전은 <code>cache_implementation="offloaded"</code>로, 정적 버전은 <code>cache_implementation="offloaded_static"</code>으로 설정해 활성화합니다.
+또한 <code>offloading=True</code> 옵션으로 직접 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.DynamicCache"><code>DynamicCache</code></a>나 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.StaticCache"><code>StaticCache</code></a>를 인스턴스화해 <code>generate</code>나 모델의 <code>forward</code>에 전달할 수도 있습니다(예를 들어 동적 캐시는 <code>cache=DynamicCache(config=model.config, offloading=True)</code>).</p>
+<p>위에서 언급한 두 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.Cache"><code>Cache</code></a> 클래스를 직접 인스턴스화할 때는 <code>offload_only_non_sliding</code>이라는 추가 옵션이 있습니다. 이 추가 인수는 슬라이딩 윈도/청크 어텐션을 사용하는 레이어(있는 경우)도 오프로딩할지 결정합니다. 이런 레이어는 보통 짧고 오프로딩하면 속도가 느려질 수 있으므로 오프로딩하지 않는 편이 나을 수 있습니다. 이 옵션의 기본값은 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.DynamicCache"><code>DynamicCache</code></a>에서 <code>False</code>, <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.StaticCache"><code>StaticCache</code></a>에서 <code>True</code>입니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">AutoModelForCausalLM</span>
+
+<span class="n">ckpt</span> <span class="o">=</span> <span class="s2">"microsoft/Phi-3-mini-4k-instruct"</span>
+<span class="n">tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">ckpt</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">ckpt</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float16</span><span class="p">,</span> <span class="n">device_map</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
+<span class="n">inputs</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">(</span><span class="s2">"Fun fact: The shortest"</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+
+<span class="n">out</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">inputs</span><span class="p">,</span> <span class="n">do_sample</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">max_new_tokens</span><span class="o">=</span><span class="mi">23</span><span class="p">,</span> <span class="n">cache_implementation</span><span class="o">=</span><span class="s2">"offloaded"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">tokenizer</span><span class="o">.</span><span class="n">batch_decode</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="n">skip_special_tokens</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+<span class="n">Fun</span> <span class="n">fact</span><span class="p">:</span> <span class="n">The</span> <span class="n">shortest</span> <span class="n">war</span> <span class="ow">in</span> <span class="n">history</span> <span class="n">was</span> <span class="n">between</span> <span class="n">Britain</span> <span class="ow">and</span> <span class="n">Zanzibar</span> <span class="n">on</span> <span class="n">August</span> <span class="mi">27</span><span class="p">,</span> <span class="mf">1896.</span>
+</code></pre></div>
+<p>아래 예제는 메모리가 부족할 때 오프로딩된 캐시로 대체하는 방법을 보여 줍니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">AutoModelForCausalLM</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">accelerate</span><span class="w"> </span><span class="kn">import</span> <span class="n">Accelerator</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">resilient_generate</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+    <span class="n">oom</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">device</span> <span class="o">=</span> <span class="n">Accelerator</span><span class="p">()</span><span class="o">.</span><span class="n">device</span>
+    <span class="n">torch_device_module</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">torch</span><span class="p">,</span> <span class="n">device</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="k">except</span> <span class="n">torch</span><span class="o">.</span><span class="n">OutOfMemoryError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"retrying with cache_implementation='offloaded'"</span><span class="p">)</span>
+        <span class="n">oom</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="k">if</span> <span class="n">oom</span><span class="p">:</span>
+        <span class="n">torch_device_module</span><span class="o">.</span><span class="n">empty_cache</span><span class="p">()</span>
+        <span class="n">kwargs</span><span class="p">[</span><span class="s2">"cache_implementation"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"offloaded"</span>
+        <span class="k">return</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+
+<span class="n">ckpt</span> <span class="o">=</span> <span class="s2">"microsoft/Phi-3-mini-4k-instruct"</span>
+<span class="n">tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">ckpt</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">ckpt</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float16</span><span class="p">,</span> <span class="n">device_map</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
+<span class="n">prompt</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"okay "</span><span class="o">*</span><span class="mi">1000</span> <span class="o">+</span> <span class="s2">"Fun fact: The most"</span><span class="p">]</span>
+<span class="n">inputs</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">(</span><span class="n">prompt</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+<span class="n">beams</span> <span class="o">=</span> <span class="p">{</span> <span class="s2">"num_beams"</span><span class="p">:</span> <span class="mi">40</span><span class="p">,</span> <span class="s2">"num_return_sequences"</span><span class="p">:</span> <span class="mi">20</span><span class="p">,</span> <span class="s2">"max_new_tokens"</span><span class="p">:</span> <span class="mi">23</span><span class="p">,</span> <span class="s2">"early_stopping"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="p">}</span>
+<span class="n">out</span> <span class="o">=</span> <span class="n">resilient_generate</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="o">**</span><span class="n">inputs</span><span class="p">,</span> <span class="o">**</span><span class="n">beams</span><span class="p">)</span>
+<span class="n">responses</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="o">.</span><span class="n">batch_decode</span><span class="p">(</span><span class="n">out</span><span class="p">[:,</span><span class="o">-</span><span class="mi">28</span><span class="p">:],</span> <span class="n">skip_special_tokens</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="quantized-cache">양자화된 캐시<a class="anchor" href="#quantized-cache" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.QuantizedCache"><code>QuantizedCache</code></a>는 KV 값을 더 낮은 정밀도로 양자화해 메모리 요구량을 줄입니다. <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.QuantizedCache"><code>QuantizedCache</code></a>는 현재 세 가지 양자화 백엔드를 지원합니다.</p>
+<ul>
+<li><code>hqq</code>는 int1, int2, int3, int4, int8 데이터 타입을 지원합니다.</li>
+<li><code>quanto</code>는 int2와 int4 데이터 타입을 지원합니다. 기본 양자화 백엔드입니다.</li>
+<li><code>fp8</code>은 KV 값을 8비트 부동소수점(<code>float8_e4m3fn</code>)으로 저장합니다. 추가 의존성이 필요 없고 그룹별이 아니라 텐서별로 양자화하므로 <code>nbits</code>, <code>axis_key</code>, <code>axis_value</code>, <code>q_group_size</code>, <code>residual_length</code>를 거부합니다.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>컨텍스트 길이가 짧고 캐시 양자화를 활성화하지 않아도 생성에 쓸 GPU 메모리가 충분하다면 캐시 양자화가 지연 시간에 해로울 수 있습니다. 메모리 효율과 지연 시간 사이의 균형을 찾아보세요.</p>
+</div>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/text_generation#transformers.generation.GenerationConfig"><code>GenerationConfig</code></a>에서 <code>cache_implementation="quantized"</code>로 설정해 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.QuantizedCache"><code>QuantizedCache</code></a>를 활성화합니다. 양자화 백엔드와 추가 양자화 매개변수는 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/text_generation#transformers.GenerationMixin.generate"><code>generate</code></a>에 전달하는 <code>cache_config</code> 딕셔너리에 지정합니다. 메모리가 부족하지 않다면 이 추가 매개변수에는 기본값을 사용하는 것이 좋습니다. 메모리가 부족하다면 잔여 길이(residual length)를 줄이는 것을 고려하세요.</p>
+<p><code>hqq</code> 백엔드에서는 <code>axis_key</code>와 <code>axis_value</code> 매개변수를 <code>1</code>로 설정하는 것을 권장합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">AutoModelForCausalLM</span>
+
+<span class="n">tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"meta-llama/Llama-2-7b-chat-hf"</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"meta-llama/Llama-2-7b-chat-hf"</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float16</span><span class="p">,</span> <span class="n">device_map</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
+<span class="n">inputs</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">(</span><span class="s2">"I like rock music because"</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+
+<span class="n">out</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span>
+    <span class="o">**</span><span class="n">inputs</span><span class="p">,</span>
+    <span class="n">do_sample</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="n">max_new_tokens</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
+    <span class="n">cache_implementation</span><span class="o">=</span><span class="s2">"quantized"</span><span class="p">,</span>
+    <span class="n">cache_config</span><span class="o">=</span><span class="p">{</span>
+        <span class="s2">"nbits"</span><span class="p">:</span> <span class="mi">4</span><span class="p">,</span>
+        <span class="s2">"backend"</span><span class="p">:</span> <span class="s2">"hqq"</span><span class="p">,</span>
+        <span class="s2">"axis_key"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+        <span class="s2">"axis_value"</span><span class="p">:</span> <span class="mi">1</span>
+    <span class="p">}</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">tokenizer</span><span class="o">.</span><span class="n">batch_decode</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="n">skip_special_tokens</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+<span class="n">I</span> <span class="n">like</span> <span class="n">rock</span> <span class="n">music</span> <span class="n">because</span> <span class="n">it</span><span class="s1">'s loud and energetic. It'</span><span class="n">s</span> <span class="n">a</span> <span class="n">great</span> <span class="n">way</span> <span class="n">to</span> <span class="n">express</span> <span class="n">myself</span> <span class="ow">and</span> <span class="n">rel</span>
+</code></pre></div>
+<p><code>quanto</code> 백엔드에서는 <code>axis_key</code>와 <code>axis_value</code> 매개변수를 <code>0</code>으로 설정하는 것을 권장합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">AutoModelForCausalLM</span>
+
+<span class="n">tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"meta-llama/Llama-2-7b-chat-hf"</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"meta-llama/Llama-2-7b-chat-hf"</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float16</span><span class="p">,</span> <span class="n">device_map</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
+<span class="n">inputs</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">(</span><span class="s2">"I like rock music because"</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+
+<span class="n">out</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span>
+    <span class="o">**</span><span class="n">inputs</span><span class="p">,</span>
+    <span class="n">do_sample</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="n">max_new_tokens</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
+    <span class="n">cache_implementation</span><span class="o">=</span><span class="s2">"quantized"</span><span class="p">,</span>
+    <span class="n">cache_config</span><span class="o">=</span><span class="p">{</span>
+        <span class="s2">"nbits"</span><span class="p">:</span> <span class="mi">4</span><span class="p">,</span>
+        <span class="s2">"backend"</span><span class="p">:</span> <span class="s2">"quanto"</span><span class="p">,</span>
+        <span class="s2">"axis_key"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="s2">"axis_value"</span><span class="p">:</span> <span class="mi">0</span>
+    <span class="p">}</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">tokenizer</span><span class="o">.</span><span class="n">batch_decode</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="n">skip_special_tokens</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+<span class="n">I</span> <span class="n">like</span> <span class="n">rock</span> <span class="n">music</span> <span class="n">because</span> <span class="n">it</span><span class="s1">'s loud and energetic. It'</span><span class="n">s</span> <span class="n">a</span> <span class="n">great</span> <span class="n">way</span> <span class="n">to</span> <span class="n">express</span> <span class="n">myself</span> <span class="ow">and</span> <span class="n">rel</span>
+</code></pre></div>
+<p><code>fp8</code> 백엔드는 추가 매개변수를 받지 않으며, 그룹별 매개변수를 받으면 예외가 발생합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">AutoModelForCausalLM</span>
+
+<span class="n">tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"Qwen/Qwen3-4B-Instruct-2507"</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"Qwen/Qwen3-4B-Instruct-2507"</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float16</span><span class="p">,</span> <span class="n">device_map</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
+<span class="n">inputs</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">(</span><span class="s2">"I like rock music because"</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+
+<span class="n">out</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">inputs</span><span class="p">,</span> <span class="n">do_sample</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">max_new_tokens</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">cache_implementation</span><span class="o">=</span><span class="s2">"quantized"</span><span class="p">,</span> <span class="n">cache_config</span><span class="o">=</span><span class="p">{</span><span class="s2">"backend"</span><span class="p">:</span> <span class="s2">"fp8"</span><span class="p">})</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">tokenizer</span><span class="o">.</span><span class="n">batch_decode</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="n">skip_special_tokens</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+<span class="n">I</span> <span class="n">like</span> <span class="n">rock</span> <span class="n">music</span> <span class="n">because</span> <span class="n">it</span> <span class="ow">is</span> <span class="n">powerful</span> <span class="ow">and</span> <span class="n">emotional</span><span class="o">.</span> <span class="n">I</span> <span class="n">also</span> <span class="n">like</span> <span class="n">classical</span> <span class="n">music</span> <span class="n">because</span> <span class="n">it</span> <span class="ow">is</span> <span class="n">elegant</span> <span class="ow">and</span> <span class="n">sophisticated</span><span class="o">.</span> <span class="n">I</span> <span class="n">enjoy</span>
+</code></pre></div>
+<h2 id="encoder-decoder-cache">인코더-디코더 캐시<a class="anchor" href="#encoder-decoder-cache" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.EncoderDecoderCache"><code>EncoderDecoderCache</code></a>는 인코더-디코더 모델용으로 설계되었습니다. 셀프 어텐션과 크로스 어텐션 캐시를 모두 관리해 이전 kv 쌍을 저장하고 가져올 수 있게 합니다. 인코더와 디코더에 서로 다른 캐시 유형을 개별적으로 설정할 수 있습니다.</p>
+<p>이 캐시 유형에는 설정이 필요 없습니다. 위에서 설명한 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.Cache"><code>Cache</code></a> 2개를 감싼 단순한 래퍼이며, 모델이 각 캐시를 독립적으로 직접 사용합니다.</p>
+<h2 id="model-specific-caches">모델별 캐시<a class="anchor" href="#model-specific-caches" aria-label="이 절의 링크">#</a></h2>
+<p>일부 모델에는 다른 캐시 클래스와 호환되지 않는, 과거 kv 쌍이나 상태를 저장하는 고유한 방식이 있습니다.</p>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/model_doc/mamba">Mamba</a> 같은 Mamba 모델에는 어텐션 메커니즘이나 kv 상태가 없으므로 특정한 캐시가 필요합니다. 따라서 위의 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.Cache"><code>Cache</code></a> 클래스와 호환되지 않습니다.</p>
+<h2 id="iterative-generation">반복 생성<a class="anchor" href="#iterative-generation" aria-label="이 절의 링크">#</a></h2>
+<p>캐시는 모델과 주고받으며 상호작용하는 반복 생성 환경(챗봇)에서도 동작합니다. 일반적인 생성과 마찬가지로, 캐시를 사용한 반복 생성은 단계마다 전체 컨텍스트를 다시 계산하지 않고 진행 중인 대화를 효율적으로 처리할 수 있게 합니다.</p>
+<p>캐시를 사용한 반복 생성에서는 먼저 빈 캐시 클래스를 초기화한 다음 새 프롬프트를 입력합니다. 대화 기록은 <a href="chat_templating.html">채팅 템플릿</a>으로 추적하세요.</p>
+<p>다음 예제는 <a href="https://huggingface.co/meta-llama/Llama-2-7b-chat-hf">Llama-2-7b-chat-hf</a>를 사용합니다. 다른 채팅 모델을 사용한다면 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/tokenizer#transformers.PreTrainedTokenizer.apply_chat_template"><code>apply_chat_template</code></a>이 메시지를 다르게 처리할 수 있습니다. Jinja 템플릿이 작성된 방식에 따라 중요한 토큰이 잘릴 수 있습니다. 멀티모달 채팅 모델에서 이미지나 오디오를 처리하는 방법은 <a href="tasks/image_text_to_text.html#iterative-chatting-with-cache">캐시를 사용한 반복 채팅</a> 가이드를 참고하세요.</p>
+<p>예를 들어 일부 모델은 추론 중에 특수 토큰 <code>&lt;think&gt; ... &lt;/think&gt;</code>를 사용합니다. 이 토큰은 다시 인코딩할 때 사라져 인덱싱 문제를 일으킬 수 있습니다. 안정적으로 유지하려면 완성 결과에서 추가 토큰을 직접 제거하거나 조정해야 할 수 있습니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span><span class="p">,</span><span class="n">AutoModelForCausalLM</span><span class="p">,</span> <span class="n">DynamicCache</span><span class="p">,</span> <span class="n">StaticCache</span>
+
+<span class="n">model_id</span> <span class="o">=</span> <span class="s2">"meta-llama/Llama-2-7b-chat-hf"</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">model_id</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bfloat16</span><span class="p">,</span> <span class="n">device_map</span><span class="o">=</span><span class="s1">'auto'</span><span class="p">)</span>
+<span class="n">tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">model_id</span><span class="p">)</span>
+
+<span class="n">user_prompts</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Hello, what's your name?"</span><span class="p">,</span> <span class="s2">"Btw, yesterday I was on a rock concert."</span><span class="p">]</span>
+
+<span class="n">cache</span> <span class="o">=</span> <span class="n">DynamicCache</span><span class="p">(</span><span class="n">config</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="n">config</span><span class="p">)</span>
+
+<span class="n">messages</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">prompt</span> <span class="ow">in</span> <span class="n">user_prompts</span><span class="p">:</span>
+    <span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">prompt</span><span class="p">})</span>
+    <span class="n">inputs</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="o">.</span><span class="n">apply_chat_template</span><span class="p">(</span><span class="n">messages</span><span class="p">,</span> <span class="n">add_generation_prompt</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">,</span> <span class="n">return_dict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+    <span class="n">input_length</span> <span class="o">=</span> <span class="n">inputs</span><span class="p">[</span><span class="s2">"input_ids"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+    <span class="n">outputs</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">inputs</span><span class="p">,</span> <span class="n">do_sample</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">max_new_tokens</span><span class="o">=</span><span class="mi">256</span><span class="p">,</span> <span class="n">cache</span><span class="o">=</span><span class="n">cache</span><span class="p">)</span>
+    <span class="n">completion</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">outputs</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">input_length</span><span class="p">:</span> <span class="p">],</span> <span class="n">skip_special_tokens</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">completion</span><span class="p">})</span>
+</code></pre></div>
+<h2 id="crop-a-cache">캐시 자르기<a class="anchor" href="#crop-a-cache" aria-label="이 절의 링크">#</a></h2>
+<p>반복 생성 중에 후보 이어쓰기가 거부된 경우처럼 캐시에서 토큰을 되돌리려면 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.Cache.crop"><code>crop</code></a>을 사용합니다. 제거할 토큰 수를 음의 정수로 전달하세요.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="c1"># Remove the last three tokens from the cache.</span>
+<span class="n">cache</span><span class="o">.</span><span class="n">crop</span><span class="p">(</span><span class="o">-</span><span class="mi">3</span><span class="p">)</span>
+</code></pre></div>
+<p>슬라이딩 윈도 레이어와 선형 어텐션 레이어는 진행하면서 과거 상태를 버리므로 기본적으로 되돌릴 것이 없습니다. 이 레이어들이 상태를 보관하게 하려면 순전파 전에 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.Cache.activate_past_recording"><code>activate_past_recording</code></a>을 호출하세요. 호출하지 않으면 슬라이딩 윈도 레이어에서는 윈도가 가득 찬 후에, 선형 어텐션 레이어에서는 즉시 <code>crop</code>에서 <code>RuntimeError</code>가 발생합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="c1"># Enable this before the forward pass if you need to roll back tokens.</span>
+<span class="n">cache</span><span class="o">.</span><span class="n">activate_past_recording</span><span class="p">()</span>
+</code></pre></div>
+<p><code>crop(0)</code>은 캐시를 비우지 않습니다. 캐시된 시퀀스에서 토큰을 제거하지 않으며, 전체 어텐션 레이어에서는 아무 동작도 하지 않습니다. 슬라이딩 윈도 레이어와 선형 어텐션 레이어에서는 다음 모델 호출이 사용하지 않을 캐시된 정보를 버릴 수 있습니다. 그러면 토큰을 되돌리지 않고 메모리 사용량이 줄어듭니다.</p>
+<div class="language-text highlight"><pre><span></span><code>                    cached positions
+                    ┌───┬───┬───┬───┬───┬───┐
+before crop(-3)     │ 0 │ 1 │ 2 │ 3 │ 4 │ 5 │
+                    └───┴───┴───┴───┴───┴───┘
+                                ╰─────┬─────╯
+                                 rolled back
+
+after crop(-3)
+                    ┌───┬───┬───┐
+full attention      │ 0 │ 1 │ 2 │    keeps the whole prefix
+                    └───┴───┴───┘
+                            ┌───┐
+sliding_window=2            │ 2 │    keeps sliding_window - 1
+                            └───┘
+</code></pre></div>
+<p>이제 두 레이어 모두 시퀀스 길이를 3으로 보고하며, 생성은 위치 3에서 재개됩니다.</p>
+<p><code>0</code>을 전달하면 시퀀스에서 토큰이 제거되지 않습니다. 전체 어텐션 레이어에서는 아무 동작도 하지 않지만, 슬라이딩 윈도 레이어와 선형 어텐션 레이어에서는 다음 순전파가 읽지 않을 기록된 상태를 여전히 버리므로, 아무것도 되돌리지 않고 메모리를 확보합니다.</p>
+<h2 id="prefill-a-cache-prefix-caching">캐시 미리 채우기(프리픽스 캐싱)<a class="anchor" href="#prefill-a-cache-prefix-caching" aria-label="이 절의 링크">#</a></h2>
+<p>상황에 따라 특정 프리픽스 프롬프트의 kv 쌍으로 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.Cache"><code>Cache</code></a>를 채우고 이를 재사용해 서로 다른 시퀀스를 생성하고 싶을 수 있습니다.</p>
+<p>아래 예제는 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.StaticCache"><code>StaticCache</code></a>를 초기화한 다음 초기 프롬프트를 캐시합니다. 이제 미리 채운 프롬프트에서 여러 시퀀스를 생성할 수 있습니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">copy</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModelForCausalLM</span><span class="p">,</span> <span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">DynamicCache</span><span class="p">,</span> <span class="n">StaticCache</span>
+
+<span class="n">model_id</span> <span class="o">=</span> <span class="s2">"meta-llama/Llama-2-7b-chat-hf"</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">model_id</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bfloat16</span><span class="p">,</span> <span class="n">device_map</span><span class="o">=</span><span class="p">{</span><span class="s2">""</span><span class="p">:</span> <span class="mi">0</span><span class="p">})</span>
+<span class="n">tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">model_id</span><span class="p">)</span>
+
+<span class="c1"># Init StaticCache with big enough max-length (1024 tokens for the below example)</span>
+<span class="c1"># You can also init a DynamicCache, if that suits you better</span>
+<span class="n">prompt_cache</span> <span class="o">=</span> <span class="n">StaticCache</span><span class="p">(</span><span class="n">config</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="n">config</span><span class="p">,</span> <span class="n">max_cache_len</span><span class="o">=</span><span class="mi">1024</span><span class="p">)</span>
+
+<span class="n">INITIAL_PROMPT</span> <span class="o">=</span> <span class="s2">"You are a helpful assistant. "</span>
+<span class="n">inputs_initial_prompt</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">(</span><span class="n">INITIAL_PROMPT</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">device</span><span class="o">.</span><span class="n">type</span><span class="p">)</span>
+<span class="c1"># This is the common prompt cached, we need to run forward without grad to be able to copy</span>
+<span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">():</span>
+     <span class="n">prompt_cache</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="o">**</span><span class="n">inputs_initial_prompt</span><span class="p">,</span> <span class="n">cache</span> <span class="o">=</span> <span class="n">prompt_cache</span><span class="p">)</span><span class="o">.</span><span class="n">cache</span>
+
+<span class="n">prompts</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Help me to write a blogpost about travelling."</span><span class="p">,</span> <span class="s2">"What is the capital of France?"</span><span class="p">]</span>
+<span class="n">responses</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">prompt</span> <span class="ow">in</span> <span class="n">prompts</span><span class="p">:</span>
+    <span class="n">new_inputs</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">(</span><span class="n">INITIAL_PROMPT</span> <span class="o">+</span> <span class="n">prompt</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">device</span><span class="o">.</span><span class="n">type</span><span class="p">)</span>
+    <span class="n">cache</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">prompt_cache</span><span class="p">)</span>
+    <span class="n">outputs</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">new_inputs</span><span class="p">,</span> <span class="n">cache</span><span class="o">=</span><span class="n">cache</span><span class="p">,</span><span class="n">max_new_tokens</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="o">.</span><span class="n">batch_decode</span><span class="p">(</span><span class="n">outputs</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">responses</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">response</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">responses</span><span class="p">)</span>
+</code></pre></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://huggingface.co/docs/transformers/v5.27.1/en/kv_cache" rel="noopener">https://huggingface.co/docs/transformers/v5.27.1/en/kv_cache</a><br>라이선스: Apache-2.0 (<a href="../transformers/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#default-cache">기본 캐시</a><a class="h2" href="#fixed-size-cache">고정 크기 캐시</a><a class="h2" href="#keep-generation-tensors-on-cpu">생성 텐서를 CPU에 두기</a><a class="h2" href="#cache-offloading">캐시 오프로딩</a><a class="h2" href="#quantized-cache">양자화된 캐시</a><a class="h2" href="#encoder-decoder-cache">인코더-디코더 캐시</a><a class="h2" href="#model-specific-caches">모델별 캐시</a><a class="h2" href="#iterative-generation">반복 생성</a><a class="h2" href="#crop-a-cache">캐시 자르기</a><a class="h2" href="#prefill-a-cache-prefix-caching">캐시 미리 채우기(프리픽스 캐싱)</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>04. SIMD | FAISS 1.16.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="faiss/contrib/optimal_kmeans/04_simd.html" data-col="faiss">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>FAISS 1.16.1</span><span class="st ok">완료</span><a href="https://github.com/facebookresearch/faiss/blob/v1.16.1/contrib/optimal_kmeans/04_simd.md" rel="noopener">영어 원문</a><a href="../../../markdown/faiss/contrib/optimal_kmeans/04_simd.md">Markdown</a></div>
+<article><div><h1 id="4-avx-512-simd-level-of-faiss">4. AVX-512(Faiss의 SIMD 수준)</h1>
+<p>이 장에서는 3장의 내부 루프를, 한 번에 float 16개를 처리하는 AVX-512 명령어로
+실행합니다. 새로운 알고리즘이나 새로운 버전 문자열을 추가하지 않습니다. 결과는
+같으며, 다른 Faiss 코드와 마찬가지로 Faiss의 <strong>SIMD 수준</strong>이 허용할 때마다
+버전 <code>"C"</code>와 <code>"C,pruned"</code>가 AVX-512 커널을
+사용합니다(<code>faiss/docs/simd_dynamic_dispatch_migration.md</code> 참고).</p>
+<ul>
+<li>동적 디스패치 빌드(<code>FAISS_OPT_LEVEL=dd</code>)에서는 수준을 런타임에 감지하며,
+    <code>faiss.SIMDConfig.set_level(...)</code>이나 환경 변수
+    <code>FAISS_SIMD_LEVEL</code>로 변경할 수 있습니다.</li>
+<li>정적 빌드에서는 <code>avx512</code>와 <code>avx512_spr</code>이 AVX-512를 사용하고, 나머지는 일반
+    커널을 사용합니다.</li>
+</ul>
+<div class="language-python highlight"><pre><span></span><code><span class="n">faiss</span><span class="o">.</span><span class="n">SIMDConfig</span><span class="o">.</span><span class="n">set_level</span><span class="p">(</span><span class="n">faiss</span><span class="o">.</span><span class="n">SIMDLevel_NONE</span><span class="p">)</span>        <span class="c1"># generic kernels</span>
+<span class="n">cost</span><span class="p">,</span> <span class="n">assign</span> <span class="o">=</span> <span class="n">optimal_kmeans</span><span class="p">(</span><span class="n">xt</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s2">"C,pruned"</span><span class="p">)</span>
+<span class="n">faiss</span><span class="o">.</span><span class="n">SIMDConfig</span><span class="o">.</span><span class="n">set_level</span><span class="p">(</span><span class="n">faiss</span><span class="o">.</span><span class="n">SIMDLevel_AVX512</span><span class="p">)</span>      <span class="c1"># AVX-512 kernels</span>
+<span class="n">cost</span><span class="p">,</span> <span class="n">assign</span> <span class="o">=</span> <span class="n">optimal_kmeans</span><span class="p">(</span><span class="n">xt</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s2">"C,pruned"</span><span class="p">)</span>
+</code></pre></div>
+<p>AVX512_SPR 수준과 AVX512_VPOPCNT 수준은 AVX-512 커널을 사용하고, AVX2는 일반
+커널을 사용합니다.</p>
+<h2 id="41-how-the-code-is-organized">4.1 코드의 구성<a class="anchor" href="#41-how-the-code-is-organized" aria-label="이 절의 링크">#</a></h2>
+<p>3장의 엔진(<code>BlockCombiner-inl.h</code>)은 SIMD 수준에 대한 템플릿입니다. 내부 루프는
+<code>BlockKernels&lt;SL&gt;</code>의 정적 함수이며, 나머지 전부(추측 패스, 쌍,
+검색, 항목)는 한 번만 작성되어 있습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>함수</th>
+<th>하는 일</th>
+<th>호출 시점</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stage</code></td>
+<td>노드의 자식 81개를 검사합니다(3.6)</td>
+<td>남은 노드마다 한 번</td>
+</tr>
+<tr>
+<td><code>bottom</code></td>
+<td>수준 4 노드의 후보 81개를 누적기 엔트리 16개와 비교합니다</td>
+<td>남은 수준 4 노드마다 한 번</td>
+</tr>
+<tr>
+<td><code>dense_tile</code></td>
+<td>출력 16개짜리 타일의 모든 후보(3.7)</td>
+<td>밀집 쌍</td>
+</tr>
+<tr>
+<td><code>level4</code>, <code>reduce16</code>, <code>max16_u64</code></td>
+<td>최소 트리와 최대 트리의 수준(3.1)</td>
+<td>설정, 영역 트리</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>BlockCombiner-inl.h</code>에 있는 기본 템플릿은 일반 C++입니다. 파일
+<code>BlockCombiner-avx512.cpp</code>는 <code>BlockKernels&lt;SIMDLevel::AVX512&gt;</code>를 특수화하고 이를 사용해
+엔진을 만듭니다. 이 파일은 SIMD 코드에 관한 Faiss 관례를 따릅니다.</p>
+<ul>
+<li><code>FAISS_SIMD_AVX512_SRC</code>(<code>faiss/CMakeLists.txt</code>)에 나열되어 있으므로, 동적 디스패치
+    빌드(<code>FAISS_OPT_LEVEL=dd</code>)와 <code>avx512</code> 빌드에서는 AVX-512 플래그로 컴파일되고,
+    일반 빌드에서는 전혀 컴파일되지 않습니다.</li>
+<li><code>optimal_kmeans_block_combiner</code>는 <code>with_selected_simd_levels</code>(수준 NONE과 AVX512)로
+    현재 수준의 엔진을 만듭니다. AVX512 특수화는
+    <code>COMPILE_SIMD_AVX512</code> 아래에 선언되어 있습니다.</li>
+<li>두 파일에서 모두 컴파일되는 헤더 부분은 익명 네임스페이스에 있습니다. 링커가
+    함수의 일반 사본을 AVX-512 사본으로 대체할 수 없게 하기 위해서입니다. 그렇게 대체되면
+    AVX-512가 없는 CPU에서 비정상 종료합니다.</li>
+</ul>
+<h2 id="42-the-81-children-in-6-registers">4.2 레지스터 6개에 담긴 자식 81개<a class="anchor" href="#42-the-81-children-in-6-registers" aria-label="이 절의 링크">#</a></h2>
+<p>3장과 같은 순서로 정렬된 4비트 그룹의 쌍 (p, q) 81개를 레인 16개짜리 행 6개에
+채웁니다(마지막 행은 레인이 하나입니다). 각 행마다 세 개의 테이블이 각 레인의 p, q,
+출력 p | q를 제공합니다. 그러면 노드 검사는 각 행에 대해 다음과 같습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>lo  = permute(left[row], minA) + permute(right[row], minB)    rounded down
+U   = permute(out[row], maxU)
+keep = not (lo &gt; U)  and  not (tie rule of 3.5)
+</code></pre></div>
+<p>여기서 <code>minA</code>, <code>minB</code>, <code>maxU</code>는 노드 아래의 트리 값 16개이며, 레지스터에 한 번
+로드합니다. 남은 레인은 <code>compress</code>로 엔트리 번호의 목록으로 기록합니다. 바닥
+검사도 같지만, 테이블 값 자체를 가장 가까운 값으로 반올림해 누적기 엔트리
+16개와 비교합니다. 이는 행 6개에 대한 단일 패스로, <code>acc</code> 이하인 후보가 있는지만
+확인합니다. 드물게 있는 그런 후보는 스칼라 업데이트로 갑니다.</p>
+<p><strong>반올림.</strong> AVX-512는 반올림 모드를 바꾸지 않고 개별 덧셈을 올림하거나 내림할 수
+있습니다(<code>_mm512_add_round_ps</code>와 <code>_MM_FROUND_TO_NEG_INF</code>). 이렇게 하면 일반 커널의
+TwoSum 코드와 같거나 약간 더 빡빡한 한계를 얻습니다(한계는 안전하기만 하면 되며,
+둘 다 안전합니다).</p>
+<h2 id="43-the-dense-tile">4.3 밀집 타일<a class="anchor" href="#43-the-dense-tile" aria-label="이 절의 링크">#</a></h2>
+<p>밀집 타일은 a의 엔트리 16개와 b의 엔트리 16개를 출력 16개로 결합합니다. 후보는 81개입니다.
+<code>combo16</code>은 고정된 순열 네트워크와, 동점이면 가장 작은 분할을 유지하는 사전식
+최솟값으로 이를 전부 레지스터 안에서 수행합니다. 출력 타일의 부분 그룹 X의
+타일은 X가 증가하는 순서로 방문하므로, 동점이면 앞선 것(더 작은 분할)이
+유지되며, 결과는 타일마다 한 번 누적기에 병합합니다. 분할은 타일 안에서
+32비트 로컬 값 <code>(X &lt;&lt; 4) | p</code>로 처리하고 병합할 때 64비트로 넓힙니다.</p>
+<h2 id="44-speed">4.4 속도<a class="anchor" href="#44-speed" aria-label="이 절의 링크">#</a></h2>
+<p>Intel Xeon Platinum 8562Y+의 코어 하나, d = 8인 무작위 점, 3장과 같은
+문제:</p>
+<p>일반 = 수준 NONE, AVX-512 = 수준 AVX512_SPR(이 컴퓨터의 기본값).</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>n</th>
+<th>k</th>
+<th><code>"C"</code> 일반</th>
+<th><code>"C"</code> AVX-512</th>
+<th><code>"C,pruned"</code> 일반</th>
+<th><code>"C,pruned"</code> AVX-512</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>16</td>
+<td>4</td>
+<td>0.030 s</td>
+<td>0.007 s</td>
+<td>0.006 s</td>
+<td>0.003 s</td>
+</tr>
+<tr>
+<td>20</td>
+<td>4</td>
+<td>2.4 s</td>
+<td>0.53 s</td>
+<td>0.12 s</td>
+<td>0.048 s</td>
+</tr>
+<tr>
+<td>24</td>
+<td>4</td>
+<td></td>
+<td></td>
+<td>0.96 s</td>
+<td>0.59 s</td>
+</tr>
+<tr>
+<td>24</td>
+<td>8</td>
+<td></td>
+<td></td>
+<td>3.4 s</td>
+<td>1.4 s</td>
+</tr>
+<tr>
+<td>26</td>
+<td>5</td>
+<td></td>
+<td></td>
+<td>14 s</td>
+<td>6.0 s</td>
+</tr>
+</tbody>
+</table></div>
+<p>밀집 경로는 AVX-512로 4.5배 빨라집니다. 가지치기 검색은 1.6 – 2.4배 빨라집니다.
+시간의 일부를 커널 밖, 즉 추측 패스와 검색의 임의 메모리
+접근에서 쓰기 때문입니다.</p>
+<h2 id="45-tests">4.5 테스트<a class="anchor" href="#45-tests" aria-label="이 절의 링크">#</a></h2>
+<p><code>tests/test_optimal_kmeans.py</code>: <code>TestCpp</code> 클래스와 <code>TestPruned</code> 클래스는 빌드에서 사용할 수 있는
+모든 SIMD 수준에서 실행됩니다(<code>TestCpp_NONE</code>, <code>TestCpp_AVX512</code>, <code>TestPruned_AVX512_SPR</code>,
+…, <code>common_faiss_tests.py</code>의 <code>for_all_simd_levels</code> 사용). 테이블에는 동점, 부호 있는
+0, +inf로 오버플로하는 합이 포함됩니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://github.com/facebookresearch/faiss/blob/v1.16.1/contrib/optimal_kmeans/04_simd.md" rel="noopener">https://github.com/facebookresearch/faiss/blob/v1.16.1/contrib/optimal_kmeans/04_simd.md</a><br>라이선스: MIT (<a href="../../../faiss/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#41-how-the-code-is-organized">4.1 코드의 구성</a><a class="h2" href="#42-the-81-children-in-6-registers">4.2 레지스터 6개에 담긴 자식 81개</a><a class="h2" href="#43-the-dense-tile">4.3 밀집 타일</a><a class="h2" href="#44-speed">4.4 속도</a><a class="h2" href="#45-tests">4.5 테스트</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

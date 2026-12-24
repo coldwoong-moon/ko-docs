@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>인덱스 마이그레이션하기 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../../../assets/style.css"><link rel="stylesheet" href="../../../../../../assets/code.css"></head>
+<body data-up="../../../../../../" data-key="redis/develop/ai/redisvl/user_guide/how_to_guides/migrate-indexes.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/migrate-indexes/" rel="noopener">영어 원문</a><a href="../../../../../../markdown/redis/develop/ai/redisvl/user_guide/how_to_guides/migrate-indexes.md">Markdown</a></div>
+<article><div><h1 id="migrate-an-index">인덱스 마이그레이션하기</h1>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>인덱스 마이그레이터는 <strong>실험적</strong> 기능입니다. API, CLI 명령, 디스크 형식(계획, 체크포인트, 백업)은 향후 릴리스에서 변경될 수 있습니다. 프로덕션 인덱스에 적용하기 전에 마이그레이션 계획을 주의 깊게 검토하세요.</p>
+</div>
+<p>이 안내서에서는 RedisVL 마이그레이터를 사용하여 인덱스 스키마를 안전하게 변경하는 방법을 보여 줍니다.</p>
+<h2 id="quick-start">빠른 시작<a class="anchor" href="#quick-start" aria-label="이 절의 링크">#</a></h2>
+<p>명령 4개로 인덱스에 필드를 추가합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># 1. See what indexes exist</span>
+rvl<span class="w"> </span>index<span class="w"> </span>listall<span class="w"> </span>--url<span class="w"> </span>redis://localhost:6379
+
+<span class="c1"># 2. Use the wizard to build a migration plan</span>
+rvl<span class="w"> </span>migrate<span class="w"> </span>wizard<span class="w"> </span>--index<span class="w"> </span>myindex<span class="w"> </span>--url<span class="w"> </span>redis://localhost:6379
+
+<span class="c1"># 3. Apply the migration</span>
+rvl<span class="w"> </span>migrate<span class="w"> </span>apply<span class="w"> </span>--plan<span class="w"> </span>migration_plan.yaml<span class="w"> </span>--backup-dir<span class="w"> </span>./migration_backups<span class="w"> </span>--url<span class="w"> </span>redis://localhost:6379
+
+<span class="c1"># 4. Verify the result</span>
+rvl<span class="w"> </span>migrate<span class="w"> </span>validate<span class="w"> </span>--plan<span class="w"> </span>migration_plan.yaml<span class="w"> </span>--url<span class="w"> </span>redis://localhost:6379
+</code></pre></div>
+<h2 id="prerequisites">필수 조건<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>Search 모듈이 있는 Redis(Redis Stack, Redis Cloud 또는 Redis Software)</li>
+<li>마이그레이션할 기존 인덱스</li>
+<li><code>redisvl</code> 설치(<code>pip install redisvl</code>)</li>
+</ul>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># Local development with Redis 8.0+ (recommended for full feature support)</span>
+docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>redis<span class="w"> </span>-p<span class="w"> </span><span class="m">6379</span>:6379<span class="w"> </span>redis:8.0
+</code></pre></div>
+<p><strong>참고:</strong> INT8/UINT8 벡터 데이터 타입에는 Redis 8.0 이상이 필요합니다. SVS-VAMANA 알고리즘에는 Redis 8.2 이상과 Intel AVX-512 하드웨어가 필요합니다.</p>
+<h2 id="how-it-works">동작 방식<a class="anchor" href="#how-it-works" aria-label="이 절의 링크">#</a></h2>
+<p>모든 마이그레이션은 같은 3단계 흐름을 따릅니다. <strong>무엇이 바뀌는지 설명하고</strong>(패치),
+<strong>계획을 생성하고</strong>(패치와 라이브 스키마를 비교), <strong>계획을 실행합니다</strong>.</p>
+<h3 id="single-index-flow-wizardplan-then-apply">단일 인덱스 흐름: wizard/plan 후 apply<a class="anchor" href="#single-index-flow-wizardplan-then-apply" aria-label="이 절의 링크">#</a></h3>
+<div class="language-text highlight"><pre><span></span><code>wizard (interactive)                   plan (non-interactive)
+        |                                    |
+        v                                    v
+  SchemaPatch YAML  &lt;----or----&gt;  SchemaPatch YAML
+        |                                    |
+        +------ planner.create_plan() -------+
+                       |
+                       v
+              MigrationPlan YAML
+                       |
+                       v
+              executor.apply()
+                       |
+                       v
+              MigrationReport YAML
+</code></pre></div>
+<p><strong>1단계: SchemaPatch를 만듭니다.</strong>
+패치는 전체 대상 스키마가 아니라 <em>변경하려는 것</em>을 선언하는 작은 YAML 파일입니다.
+<code>rvl migrate wizard</code>로 대화형으로 만들거나 직접 작성할 수 있습니다. 패치에는
+다섯 개의 절이 있으며 각각 선택 사항입니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>패치 절</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>add_fields</code></td>
+<td>인덱스에 새 필드 정의를 추가</td>
+</tr>
+<tr>
+<td><code>remove_fields</code></td>
+<td>인덱스에서 필드를 제거(문서 데이터는 유지되며 더 이상 인덱싱되지 않을 뿐임)</td>
+</tr>
+<tr>
+<td><code>rename_fields</code></td>
+<td>인덱스 스키마와 모든 문서에서 필드 이름을 변경(이전 이름 HGET, 새 이름 HSET, 이전 이름 HDEL)</td>
+</tr>
+<tr>
+<td><code>update_fields</code></td>
+<td>필드 속성 수정: 알고리즘, 데이터 타입, 거리 지표, 정렬 가능 여부, 구분자 등</td>
+</tr>
+<tr>
+<td><code>index</code></td>
+<td>인덱스 이름이나 키 접두사를 변경</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>2단계: MigrationPlan을 생성합니다.</strong>
+플래너는 Redis에 연결하여 라이브 인덱스 스키마와 통계의 스냅샷을 만든 다음,
+패치를 소스 스키마에 병합하여 <code>merged_target_schema</code>를 생성합니다.
+모든 변경 사항을 지원됨 또는 차단됨으로 분류하고 이름 변경 작업을 추출합니다.</p>
+<p>계획 YAML에는 다음이 포함됩니다.</p>
+<ul>
+<li><code>source</code>: 계획 시점의 라이브 인덱스를 고정한 스냅샷(스키마, 통계, 키 샘플, 접두사)</li>
+<li><code>requested_changes</code>: 적용된 패치</li>
+<li><code>merged_target_schema</code>: 소스 + 패치 = 마이그레이션 후 인덱스의 모습</li>
+<li><code>diff_classification</code>: 마이그레이션이 지원되는지 여부와 차단된 이유</li>
+<li><code>rename_operations</code>: 추출된 인덱스 이름 변경, 접두사 변경, 필드 이름 변경</li>
+<li><code>warnings</code>: 중요한 참고 사항(필요한 다운타임, 손실 양자화 등)</li>
+</ul>
+<p>인덱스마다 소스 스키마가 다르므로 같은 패치라도 인덱스마다 다른 계획이 생성됩니다.</p>
+<p><strong>3단계: 적용합니다.</strong>
+실행기가 계획을 읽고 마이그레이션 단계를 실행합니다.</p>
+<ol>
+<li>키 열거(소스 접두사로 SCAN)</li>
+<li>필드 이름 변경(파이프라인으로 HGET/HSET/HDEL)</li>
+<li>해시 벡터 바이트를 양자화할 경우 벡터 백업 준비</li>
+<li>인덱스 삭제(FT.DROPINDEX, 문서는 보존됨)</li>
+<li>키 접두사 이름 변경(RENAME, 클러스터의 경우 DUMP/RESTORE)</li>
+<li>백업에서 벡터 양자화(파이프라인으로 읽기/변환/쓰기)</li>
+<li>인덱스 생성(병합된 대상 스키마로 FT.CREATE)</li>
+<li>다시 인덱싱이 완료될 때까지 대기</li>
+<li>검증(문서 수, 스키마 일치, 키 샘플)</li>
+</ol>
+<p>적용을 시작하기 전에 <code>--backup-dir</code> / <code>backup_dir</code>이 필요합니다. 양자화의
+경우 이 디렉터리에 재개와 롤백을 위한 원본 벡터 바이트를 저장합니다.
+인덱스 전용 마이그레이션의 경우에도 디렉터리를 검증하고 보고서에
+기록하지만 벡터 백업 파일은 기록하지 않습니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>해시 벡터 양자화는 양자화할 Redis 키가 이전 벡터 데이터 타입을 기대하는
+다른 라이브 RediSearch 인덱스에서도 인덱싱되지 않는 경우에만
+지원됩니다. 양자화는 문서 자체의 벡터 바이트를 다시 씁니다. 같은 키를
+포함하는 다른 인덱스는 이 새 바이트를 보게 되며, 알림 없이 문서를
+삭제하거나 인덱싱에 실패할 수 있습니다. 같은 문서를 여러 인덱스에서
+의도적으로 공유한다면 이러한 양자화 변경에 마이그레이터를 사용하지
+마세요. 새 키나 필드를 만들고 영향을 받는 모든 인덱스 스키마를 조율하는
+애플리케이션 수준 마이그레이션을 사용하세요.</p>
+</div>
+<h3 id="batch-flow-wizardplan-then-batch-plan-then-batch-apply">배치 흐름: wizard/plan 후 batch-plan, 그다음 batch-apply<a class="anchor" href="#batch-flow-wizardplan-then-batch-plan-then-batch-apply" aria-label="이 절의 링크">#</a></h3>
+<p>여러 인덱스에 같은 변경 사항을 적용하려면 다음과 같이 합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>SchemaPatch YAML  (shared, written once)
+        |
+        v
+batch_planner.create_batch_plan()
+  for each index:
+    snapshot live schema
+    merge patch into source
+    if applicable: write per-index MigrationPlan
+    if not: mark skip_reason
+        |
+        v
+BatchPlan YAML
+  shared_patch: { ... }
+  indexes:
+    - name: idx_a, applicable: true, plan_path: plans/idx_a.yaml
+    - name: idx_b, applicable: true, plan_path: plans/idx_b.yaml
+    - name: idx_c, applicable: false, skip_reason: "field not found"
+        |
+        v
+batch_executor.apply()
+  for each applicable index (sequentially):
+    executor.apply(per_index_plan)
+</code></pre></div>
+<p>배치 플래너는 <strong>하나의 공유 패치</strong>를 받아 모든 대상 인덱스에 대해 테스트합니다.
+패치가 적용되지 않는 인덱스(예: 해당 인덱스에 없는 필드를 참조하거나
+변경이 차단된 경우)는 <code>skip_reason</code>과 함께 <code>applicable: false</code>로 표시되고
+적용 중에 건너뜁니다. 적용 가능한 각 인덱스에는 디스크에 기록된 자체 전체 <code>MigrationPlan</code>이 생깁니다.</p>
+<p>즉 <code>batch-apply</code>를 실행하기 전에 인덱스별 계획을 각각 검토할 수 있습니다.</p>
+<h2 id="step-1-discover-available-indexes">1단계: 사용 가능한 인덱스 찾기<a class="anchor" href="#step-1-discover-available-indexes" aria-label="이 절의 링크">#</a></h2>
+<div class="language-bash highlight"><pre><span></span><code>rvl<span class="w"> </span>index<span class="w"> </span>listall<span class="w"> </span>--url<span class="w"> </span>redis://localhost:6379
+</code></pre></div>
+<p><strong>출력 예:</strong></p>
+<div class="language-text highlight"><pre><span></span><code>Indices:
+  1. products_idx
+  2. users_idx
+  3. orders_idx
+</code></pre></div>
+<h2 id="step-2-build-your-schema-change">2단계: 스키마 변경 만들기<a class="anchor" href="#step-2-build-your-schema-change" aria-label="이 절의 링크">#</a></h2>
+<p>다음 방법 중 하나를 선택합니다.</p>
+<h3 id="option-a-use-the-wizard-recommended">옵션 A: 마법사 사용하기(권장)<a class="anchor" href="#option-a-use-the-wizard-recommended" aria-label="이 절의 링크">#</a></h3>
+<p>마법사가 마이그레이션을 대화형으로 만드는 과정을 안내합니다. 다음을 실행합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>rvl<span class="w"> </span>migrate<span class="w"> </span>wizard<span class="w"> </span>--index<span class="w"> </span>myindex<span class="w"> </span>--url<span class="w"> </span>redis://localhost:6379
+</code></pre></div>
+<p><strong>마법사 세션 예(필드 추가):</strong></p>
+<div class="language-text highlight"><pre><span></span><code>Building a migration plan for index 'myindex'
+Current schema:
+- Index name: myindex
+- Storage type: hash
+  - title (text)
+  - embedding (vector)
+
+Choose an action:
+1. Add field        (text, tag, numeric, geo)
+2. Update field     (sortable, weight, separator, vector config)
+3. Remove field
+4. Rename field     (rename field in all documents)
+5. Rename index     (change index name)
+6. Change prefix    (rename all keys)
+7. Preview patch    (show pending changes as YAML)
+8. Finish
+Enter a number: 1
+
+Field name: category
+Field type options: text, tag, numeric, geo
+Field type: tag
+  Sortable: enables sorting and aggregation on this field
+Sortable [y/n]: n
+  Separator: character that splits multiple values (default: comma)
+Separator [leave blank to keep existing/default]: |
+
+Choose an action:
+1. Add field        (text, tag, numeric, geo)
+2. Update field     (sortable, weight, separator, vector config)
+3. Remove field
+4. Rename field     (rename field in all documents)
+5. Rename index     (change index name)
+6. Change prefix    (rename all keys)
+7. Preview patch    (show pending changes as YAML)
+8. Finish
+Enter a number: 8
+
+Migration plan written to /path/to/migration_plan.yaml
+Mode: drop_recreate
+Supported: True
+Warnings:
+- Index downtime is required
+</code></pre></div>
+<p><strong>마법사 세션 예(벡터 양자화):</strong></p>
+<div class="language-text highlight"><pre><span></span><code>Choose an action:
+1. Add field        (text, tag, numeric, geo)
+2. Update field     (sortable, weight, separator, vector config)
+3. Remove field
+4. Rename field     (rename field in all documents)
+5. Rename index     (change index name)
+6. Change prefix    (rename all keys)
+7. Preview patch    (show pending changes as YAML)
+8. Finish
+Enter a number: 2
+
+Updatable fields:
+1. title (text)
+2. embedding (vector)
+Select a field to update by number or name: 2
+
+Current vector config for 'embedding':
+  algorithm: HNSW
+  datatype: float32
+  distance_metric: cosine
+  dims: 384 (cannot be changed)
+  m: 16
+  ef_construction: 200
+
+Leave blank to keep current value.
+  Algorithm: vector search method (FLAT=brute force, HNSW=graph, SVS-VAMANA=compressed graph)
+Algorithm [current: HNSW]:
+  Datatype: float16, float32, bfloat16, float64, int8, uint8
+            (float16 reduces memory ~50%, int8/uint8 reduce ~75%)
+Datatype [current: float32]: float16
+  Distance metric: how similarity is measured (cosine, l2, ip)
+Distance metric [current: cosine]:
+  M: number of connections per node (higher=better recall, more memory)
+M [current: 16]:
+  EF_CONSTRUCTION: build-time search depth (higher=better recall, slower build)
+EF_CONSTRUCTION [current: 200]:
+
+Choose an action:
+...
+8. Finish
+Enter a number: 8
+
+Migration plan written to /path/to/migration_plan.yaml
+Mode: drop_recreate
+Supported: True
+</code></pre></div>
+<h3 id="option-b-write-a-schema-patch-yaml">옵션 B: 스키마 패치 작성하기(YAML)<a class="anchor" href="#option-b-write-a-schema-patch-yaml" aria-label="이 절의 링크">#</a></h3>
+<p><code>schema_patch.yaml</code>을 직접 만듭니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="nt">changes</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">add_fields</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">category</span>
+<span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tag</span>
+<span class="w">      </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">$.category</span>
+<span class="w">      </span><span class="nt">attrs</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">separator</span><span class="p">:</span><span class="w"> </span><span class="s">"|"</span>
+<span class="w">  </span><span class="nt">remove_fields</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">legacy_field</span>
+<span class="w">  </span><span class="nt">update_fields</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">title</span>
+<span class="w">      </span><span class="nt">attrs</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">sortable</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">embedding</span>
+<span class="w">      </span><span class="nt">attrs</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">datatype</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">float16</span><span class="w">        </span><span class="c1"># quantize vectors</span>
+<span class="w">        </span><span class="nt">algorithm</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">HNSW</span>
+<span class="w">        </span><span class="nt">distance_metric</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cosine</span>
+</code></pre></div>
+<p>그런 다음 계획을 생성합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>rvl<span class="w"> </span>migrate<span class="w"> </span>plan<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--index<span class="w"> </span>myindex<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--schema-patch<span class="w"> </span>schema_patch.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--url<span class="w"> </span>redis://localhost:6379<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--plan-out<span class="w"> </span>migration_plan.yaml
+</code></pre></div>
+<h3 id="option-c-provide-a-target-schema">옵션 C: 대상 스키마 제공하기<a class="anchor" href="#option-c-provide-a-target-schema" aria-label="이 절의 링크">#</a></h3>
+<p>전체 대상 스키마가 있다면 직접 사용합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>rvl<span class="w"> </span>migrate<span class="w"> </span>plan<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--index<span class="w"> </span>myindex<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--target-schema<span class="w"> </span>target_schema.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--url<span class="w"> </span>redis://localhost:6379<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--plan-out<span class="w"> </span>migration_plan.yaml
+</code></pre></div>
+<h2 id="step-3-review-the-migration-plan">3단계: 마이그레이션 계획 검토하기<a class="anchor" href="#step-3-review-the-migration-plan" aria-label="이 절의 링크">#</a></h2>
+<p>적용하기 전에 <code>migration_plan.yaml</code>을 검토합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="c1"># migration_plan.yaml (example)</span>
+<span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">drop_recreate</span>
+
+<span class="nt">source</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">schema_snapshot</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">index</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myindex</span>
+<span class="w">      </span><span class="nt">prefix</span><span class="p">:</span><span class="w"> </span><span class="s">"doc:"</span>
+<span class="w">      </span><span class="nt">storage_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">json</span>
+<span class="w">    </span><span class="nt">fields</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">title</span>
+<span class="w">        </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">text</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">embedding</span>
+<span class="w">        </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vector</span>
+<span class="w">        </span><span class="nt">attrs</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">dims</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">384</span>
+<span class="w">          </span><span class="nt">algorithm</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">hnsw</span>
+<span class="w">          </span><span class="nt">datatype</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">float32</span>
+<span class="w">  </span><span class="nt">stats_snapshot</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">num_docs</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10000</span>
+<span class="w">  </span><span class="nt">keyspace</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">prefixes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"doc:"</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">key_sample</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"doc:1"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"doc:2"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"doc:3"</span><span class="p p-Indicator">]</span>
+
+<span class="nt">requested_changes</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">add_fields</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">category</span>
+<span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tag</span>
+
+<span class="nt">diff_classification</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">supported</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">  </span><span class="nt">blocked_reasons</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span>
+
+<span class="nt">rename_operations</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">rename_index</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">null</span>
+<span class="w">  </span><span class="nt">change_prefix</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">null</span>
+<span class="w">  </span><span class="nt">rename_fields</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span>
+
+<span class="nt">merged_target_schema</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">index</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myindex</span>
+<span class="w">    </span><span class="nt">prefix</span><span class="p">:</span><span class="w"> </span><span class="s">"doc:"</span>
+<span class="w">    </span><span class="nt">storage_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">json</span>
+<span class="w">  </span><span class="nt">fields</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">title</span>
+<span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">text</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">category</span>
+<span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tag</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">embedding</span>
+<span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vector</span>
+<span class="w">      </span><span class="nt">attrs</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">dims</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">384</span>
+<span class="w">        </span><span class="nt">algorithm</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">hnsw</span>
+<span class="w">        </span><span class="nt">datatype</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">float32</span>
+
+<span class="nt">warnings</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Index</span><span class="nv"> </span><span class="s">downtime</span><span class="nv"> </span><span class="s">is</span><span class="nv"> </span><span class="s">required"</span>
+</code></pre></div>
+<p><strong>확인할 주요 필드:</strong></p>
+<ul>
+<li><code>diff_classification.supported</code> - 진행하려면 <code>true</code>여야 함</li>
+<li><code>diff_classification.blocked_reasons</code> - 비어 있어야 함</li>
+<li><code>warnings</code> - 마이그레이션에 대한 최상위 경고</li>
+<li><code>merged_target_schema</code> - 마이그레이션 후의 최종 스키마</li>
+</ul>
+<h2 id="understanding-downtime-requirements">다운타임 요구 사항 이해하기<a class="anchor" href="#understanding-downtime-requirements" aria-label="이 절의 링크">#</a></h2>
+<p><strong>매우 중요</strong>: <code>drop_recreate</code> 마이그레이션 중에 애플리케이션은 다음을 해야 합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>요구 사항</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>읽기 일시 중지</strong></td>
+<td>마이그레이션 중에는 인덱스를 사용할 수 없음</td>
+</tr>
+<tr>
+<td><strong>쓰기 일시 중지</strong></td>
+<td>마이그레이션 중의 쓰기는 누락되거나 충돌을 일으킬 수 있음</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="why-both-reads-and-writes-must-be-paused">읽기와 쓰기를 모두 일시 중지해야 하는 이유<a class="anchor" href="#why-both-reads-and-writes-must-be-paused" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li><strong>읽기</strong>: 인덱스 정의가 삭제되고 다시 생성됩니다. 이 기간의 모든 쿼리는 실패합니다.</li>
+<li><strong>쓰기</strong>: Redis는 모든 쓰기에서 인덱스를 동기적으로 업데이트합니다. 인덱스가 삭제된 동안 앱이 문서를 기록하면 해당 쓰기는 인덱싱되지 않습니다. 또한 벡터를 양자화하는 경우(float32 → float16) 동시 쓰기가 마이그레이션의 재인코딩 과정과 충돌할 수 있습니다.</li>
+</ul>
+<h3 id="what-downtime-means">"다운타임"의 의미<a class="anchor" href="#what-downtime-means" aria-label="이 절의 링크">#</a></h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>다운타임 유형</th>
+<th>읽기</th>
+<th>쓰기</th>
+<th>안전한가?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>완전 정지(권장)</td>
+<td>중지됨</td>
+<td>중지됨</td>
+<td><strong>예</strong></td>
+</tr>
+<tr>
+<td>읽기만 일시 중지</td>
+<td>중지됨</td>
+<td>계속됨</td>
+<td><strong>아니요</strong></td>
+</tr>
+<tr>
+<td>활성</td>
+<td>활성</td>
+<td>활성</td>
+<td><strong>아니요</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="recovery-from-interrupted-migration">중단된 마이그레이션에서 복구하기<a class="anchor" href="#recovery-from-interrupted-migration" aria-label="이 절의 링크">#</a></h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>중단 지점</th>
+<th>문서</th>
+<th>인덱스</th>
+<th>복구</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>삭제 후, 양자화 전</td>
+<td>변경되지 않음</td>
+<td><strong>없음</strong></td>
+<td>같은 <code>--backup-dir</code>로 apply를 다시 실행</td>
+</tr>
+<tr>
+<td>양자화 중</td>
+<td>부분적으로 양자화됨</td>
+<td><strong>없음</strong></td>
+<td>같은 <code>--backup-dir</code>로 다시 실행하여 마지막 배치부터 재개</td>
+</tr>
+<tr>
+<td>양자화 후, 생성 전</td>
+<td>양자화됨</td>
+<td><strong>없음</strong></td>
+<td>apply를 다시 실행(인덱스를 다시 생성함)</td>
+</tr>
+<tr>
+<td>생성 후</td>
+<td>올바름</td>
+<td>재구축 중</td>
+<td>인덱스가 준비될 때까지 대기</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>drop_recreate</code> 모드는 기반 문서를 <strong>절대 삭제하지 않습니다</strong>. <code>--backup-dir</code>은 apply에 필요하며 벡터 양자화에 대해 충돌에 안전한 복구를 가능하게 합니다. 아래의 <a href="">충돌에 안전한 양자화 재개</a>를 참고하세요.</p>
+<h2 id="step-4-apply-the-migration">4단계: 마이그레이션 적용하기<a class="anchor" href="#step-4-apply-the-migration" aria-label="이 절의 링크">#</a></h2>
+<p><code>apply</code> 명령이 마이그레이션을 실행합니다. 삭제 후 재생성 과정에서 인덱스를 일시적으로 사용할 수 없습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>rvl<span class="w"> </span>migrate<span class="w"> </span>apply<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--plan<span class="w"> </span>migration_plan.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--url<span class="w"> </span>redis://localhost:6379<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--backup-dir<span class="w"> </span>./migration_backups<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--report-out<span class="w"> </span>migration_report.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--benchmark-out<span class="w"> </span>benchmark_report.yaml
+</code></pre></div>
+<h3 id="what-apply-does"><code>apply</code>가 하는 일<a class="anchor" href="#what-apply-does" aria-label="이 절의 링크">#</a></h3>
+<p>마이그레이션 실행기는 다음 순서를 따릅니다.</p>
+<p><strong>1단계: 키 열거</strong>(수정하기 전)</p>
+<ul>
+<li>소스 인덱스에 속한 모든 문서 키를 찾습니다</li>
+<li>효율적인 열거를 위해 <code>FT.AGGREGATE WITHCURSOR</code>를 사용합니다</li>
+<li>인덱스에 인덱싱 실패가 있으면 <code>SCAN</code>으로 대체합니다</li>
+<li>키는 양자화나 이름 변경 작업을 위해 메모리에 저장됩니다</li>
+</ul>
+<p><strong>2단계: 필드 이름 변경</strong>(필드 이름을 변경하는 경우)</p>
+<ul>
+<li>소스 인덱스를 삭제하기 전에 문서 필드 이름을 변경합니다</li>
+<li>해시 저장소에는 파이프라인으로 <code>HGET</code>/<code>HSET</code>/<code>HDEL</code>을, JSON 저장소에는 JSON 경로 업데이트를 사용합니다</li>
+<li>계획에 필드 이름 변경 작업이 없으면 건너뜁니다</li>
+</ul>
+<p><strong>3단계: 원본 벡터 백업</strong>(해시 벡터 바이트를 양자화할 경우)</p>
+<ul>
+<li>단일 워커 해시 양자화는 인덱스를 삭제하기 전에 원본 벡터 바이트를 <code>&lt;backup-dir&gt;</code>에 기록합니다</li>
+<li>다중 워커 해시 양자화는 삭제 후 양자화 단계에서 워커별 백업 샤드를 기록합니다</li>
+<li>JSON 데이터 타입 변경과 인덱스 전용 마이그레이션은 <code>--backup-dir</code>을 검증하고 기록하지만 벡터 백업 파일은 쓰지 않습니다</li>
+</ul>
+<p><strong>4단계: 소스 인덱스 삭제</strong></p>
+<ul>
+<li><code>FT.DROPINDEX</code>를 실행하여 인덱스 구조를 제거합니다</li>
+<li><strong>기반 문서는 Redis에 그대로 남아 있습니다</strong> - 인덱스 메타데이터만 삭제됩니다</li>
+<li>이 시점 이후로는 대상 인덱스가 다시 생성되고 준비될 때까지 인덱스를 사용할 수 없습니다</li>
+</ul>
+<p><strong>5단계: 키 이름 변경</strong>(키 접두사를 변경하는 경우)</p>
+<ul>
+<li>마이그레이션이 키 접두사를 변경하면 각 키의 이름을 이전 접두사에서 새 접두사로 변경합니다</li>
+<li>접두사 변경이 없으면 건너뜁니다</li>
+</ul>
+<p><strong>6단계: 벡터 양자화</strong>(해시 벡터 데이터 타입을 변경하는 경우)</p>
+<ul>
+<li>
+<p>열거된 키 목록의 각 문서에 대해 다음을 수행합니다.</p>
+<ul>
+<li>문서를 읽습니다(이전 벡터 포함)</li>
+<li>벡터를 새 데이터 타입으로 변환합니다(예: float32 → float16)</li>
+<li>변환된 벡터를 같은 문서에 다시 씁니다</li>
+</ul>
+</li>
+<li>
+<p>Redis 파이프라인을 사용하여 500개 단위 배치로 문서를 처리합니다</p>
+</li>
+<li>JSON 저장소의 경우 건너뜁니다(벡터는 재생성 시 자동으로 다시 인덱싱됨)</li>
+<li><strong>백업 지원</strong>: <code>--backup-dir</code>이 필요하며 벡터 양자화에 대해 충돌에 안전한 복구와 롤백을 가능하게 합니다</li>
+<li><strong>공유 키 제한 사항</strong>: 같은 Redis 키가 이전 벡터 데이터 타입을 기대하는
+    다른 라이브 인덱스에서도 인덱싱되는 경우 지원되지 않습니다</li>
+</ul>
+<p><strong>7단계: 대상 인덱스 생성</strong></p>
+<ul>
+<li>병합된 대상 스키마로 <code>FT.CREATE</code>를 실행합니다</li>
+<li>Redis가 기존 문서의 백그라운드 인덱싱을 시작합니다</li>
+</ul>
+<p><strong>8단계: 다시 인덱싱 대기</strong></p>
+<ul>
+<li>인덱싱이 완료될 때까지 <code>FT.INFO</code>를 폴링합니다</li>
+<li>완료되면 인덱스를 쿼리에 사용할 수 있습니다</li>
+</ul>
+<p><strong>요약</strong>: 마이그레이션은 모든 문서를 보존하고, 인덱스 구조만 삭제하고, 문서 수준 변환(양자화, 이름 변경)을 수행한 다음, 새 스키마로 인덱스를 다시 생성합니다.</p>
+<h3 id="async-execution-for-large-migrations">대규모 마이그레이션을 위한 비동기 실행<a class="anchor" href="#async-execution-for-large-migrations" aria-label="이 절의 링크">#</a></h3>
+<p>대규모 마이그레이션(특히 벡터 양자화가 포함된 경우)에는 <code>--async</code> 플래그를 사용합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>rvl<span class="w"> </span>migrate<span class="w"> </span>apply<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--plan<span class="w"> </span>migration_plan.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--async<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--backup-dir<span class="w"> </span>./migration_backups<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--url<span class="w"> </span>redis://localhost:6379
+</code></pre></div>
+<p><strong>비동기가 되는 것:</strong></p>
+<ul>
+<li>양자화 중의 문서 열거(인덱스별 열거에 <code>FT.AGGREGATE WITHCURSOR</code>를 사용하고, 인덱싱 실패가 있는 경우에만 SCAN으로 대체)</li>
+<li>벡터 읽기/쓰기 작업(순차 비동기 HGET, 파이프라인을 통한 배치 HSET)</li>
+<li>인덱스 준비 상태 폴링(차단하는 대신 <code>asyncio.sleep()</code> 사용)</li>
+<li>검증 확인</li>
+</ul>
+<p><strong>동기로 유지되는 것:</strong></p>
+<ul>
+<li>CLI 프롬프트와 사용자 상호 작용</li>
+<li>YAML 파일 읽기/쓰기</li>
+<li>진행률 표시</li>
+</ul>
+<p><strong>비동기를 사용해야 할 때:</strong></p>
+<ul>
+<li>수백만 개의 벡터를 양자화할 때(float32에서 float16으로)</li>
+<li>비동기 애플리케이션에 통합할 때</li>
+</ul>
+<p>대부분의 마이그레이션(인덱스 전용 변경, 작은 데이터 집합)에는 동기 모드로 충분하며 더 단순합니다.</p>
+<p>비동기와 동기에 대한 자세한 지침은 <a href="../../concepts/index-migrations.html">인덱스 마이그레이션</a>을 참고하세요.</p>
+<h3 id="crash-safe-resume-for-quantization">충돌에 안전한 양자화 재개<a class="anchor" href="#crash-safe-resume-for-quantization" aria-label="이 절의 링크">#</a></h3>
+<p>벡터 양자화(예: float32에서 float16으로)로 큰 데이터 집합을 마이그레이션할 때 재인코딩 단계는 몇 분 또는 몇 시간이 걸릴 수 있습니다. 프로세스가 중단되었을 때(충돌, 네트워크 끊김, OOM 종료) 처음부터 다시 시작하고 싶지는 않을 것입니다. <code>--backup-dir</code> 플래그는 충돌에 안전한 복구를 가능하게 합니다.</p>
+<h4 id="how-it-works_1">동작 방식<a class="anchor" href="#how-it-works_1" aria-label="이 절의 링크">#</a></h4>
+<p>해시 벡터 데이터 타입 변경의 경우 마이그레이터는 원본 벡터 바이트를 변경하기 전에 디스크에 저장합니다. 단일 워커 마이그레이션은 두 개의 파일을 만듭니다.</p>
+<div class="language-text highlight"><pre><span></span><code>&lt;backup-dir&gt;/
+  migration_backup_&lt;index_name&gt;.header   # JSON: phase, progress counters, field metadata
+  migration_backup_&lt;index_name&gt;.data     # Binary: length-prefixed batches of original vectors
+</code></pre></div>
+<p>다중 워커 마이그레이션은 표준 백업 경로에 <code>.manifest</code> 파일도 만듭니다.
+매니페스트는 워커 샤드 경로와 키 슬라이스를 기록하므로, 소스 인덱스가
+이미 삭제되었더라도 재시도가 재개될 수 있습니다.</p>
+<p><strong>헤더 파일</strong>은 상태 머신을 통해 진행 상황을 추적하는 작은 JSON 파일입니다.</p>
+<div class="language-text highlight"><pre><span></span><code>dump → ready → index_dropped → active → completed → target_created → validated
+</code></pre></div>
+<ul>
+<li><strong>dump</strong>: 원본 벡터를 Redis에서 읽어 한 번에 한 배치씩 데이터 파일에 기록하는 중</li>
+<li><strong>ready</strong>: 모든 원본 벡터가 백업됨. 소스 인덱스는 아직 라이브 상태일 수 있음</li>
+<li><strong>index_dropped</strong>: 소스 인덱스 정의가 삭제되었지만 벡터가 모두 다시 기록되지는 않음</li>
+<li><strong>active</strong>: 양자화가 진행 중. 헤더는 어떤 배치가 Redis에 다시 기록되었는지 추적함</li>
+<li><strong>completed</strong>: 모든 배치가 양자화됨. 대상 인덱스 생성이 아직 보류 중일 수 있음</li>
+<li><strong>target_created</strong>: 대상 인덱스가 다시 생성되었고 Redis가 다시 인덱싱 중이거나 검증 준비가 됨</li>
+<li><strong>validated</strong>: 마이그레이션 후 검증을 통과함</li>
+</ul>
+<p>헤더는 모든 배치 후에 원자적으로 업데이트되므로(임시 파일 + 이름 변경) 충돌로 인해 손상되는 일은 없습니다.</p>
+<p><strong>데이터 파일</strong>은 추가 전용 바이너리입니다. 각 배치는 4바이트 빅엔디언 길이 접두사와 그 뒤의 피클된 블롭으로 저장되며, 블롭에는 배치의 키와 원본 벡터 바이트가 들어 있습니다.</p>
+<p>재개할 때 실행기는 헤더를 로드하고, 이미 양자화된 배치 수(<code>quantize_completed_batches</code>)를 확인하고, 데이터 파일에서 건너뛰어 완료되지 않은 다음 배치부터 계속합니다.</p>
+<p><strong>디스크 사용량:</strong> 대략 <code>num_docs × dims × bytes_per_element</code>입니다. 예를 들어 768차원 float32 벡터가 있는 문서 100만 개는 약 2.9 GB입니다.</p>
+<h4 id="step-by-step-using-crash-safe-resume">단계별: 충돌에 안전한 재개 사용하기<a class="anchor" href="#step-by-step-using-crash-safe-resume" aria-label="이 절의 링크">#</a></h4>
+<p><strong>1. 디스크 공간을 추정합니다(드라이 런, 변경 없음).</strong></p>
+<div class="language-bash highlight"><pre><span></span><code>rvl<span class="w"> </span>migrate<span class="w"> </span>estimate<span class="w"> </span>--plan<span class="w"> </span>migration_plan.yaml
+</code></pre></div>
+<p>출력 예:</p>
+<div class="language-text highlight"><pre><span></span><code>Pre-migration disk space estimate:
+  Index: products_idx (1,000,000 documents)
+  Vector field 'embedding': 768 dims, float32 -&gt; float16
+
+  RDB snapshot (BGSAVE):        ~2.87 GB
+  AOF growth:                  not estimated (pass aof_enabled=True if AOF is on)
+  Total new disk required:      ~2.87 GB
+
+  Post-migration memory savings: ~1.43 GB (50% reduction)
+</code></pre></div>
+<p>AOF가 활성화된 경우:</p>
+<div class="language-bash highlight"><pre><span></span><code>rvl<span class="w"> </span>migrate<span class="w"> </span>estimate<span class="w"> </span>--plan<span class="w"> </span>migration_plan.yaml<span class="w"> </span>--aof-enabled
+</code></pre></div>
+<p><strong>2. 백업을 활성화하여 적용합니다.</strong></p>
+<div class="language-bash highlight"><pre><span></span><code>rvl<span class="w"> </span>migrate<span class="w"> </span>apply<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--plan<span class="w"> </span>migration_plan.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--backup-dir<span class="w"> </span>/tmp/migration_backups<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--url<span class="w"> </span>redis://localhost:6379<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--report-out<span class="w"> </span>migration_report.yaml
+</code></pre></div>
+<p><code>--backup-dir</code> 플래그는 디렉터리 경로를 받습니다. 그곳에 백업이 없으면 새로 만듭니다. (이전에 중단된 실행의) 백업이 이미 있으면 마이그레이터는 중단된 지점부터 재개합니다. <code>completed</code> 백업은 라이브 인덱스가 이미 대상 스키마와 일치할 때만 아무 작업도 하지 않는 재개로 취급합니다. 롤백 후에는 라이브 인덱스가 소스 스키마와 일치하므로, 이전의 완료된 백업은 오래된 것으로 취급하고 새 백업을 기록합니다.</p>
+<p><strong>3. 프로세스가 충돌하거나 중단된 경우:</strong></p>
+<p>헤더 파일에 진행 상황이 들어 있습니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"index_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"products_idx"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"fields"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"embedding"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"source"</span><span class="p">:</span><span class="w"> </span><span class="s2">"float32"</span><span class="p">,</span><span class="w"> </span><span class="nt">"target"</span><span class="p">:</span><span class="w"> </span><span class="s2">"float16"</span><span class="p">,</span><span class="w"> </span><span class="nt">"dims"</span><span class="p">:</span><span class="w"> </span><span class="mi">768</span><span class="p">}},</span>
+<span class="w">  </span><span class="nt">"batch_size"</span><span class="p">:</span><span class="w"> </span><span class="mi">500</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"phase"</span><span class="p">:</span><span class="w"> </span><span class="s2">"active"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"dump_completed_batches"</span><span class="p">:</span><span class="w"> </span><span class="mi">2000</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"quantize_completed_batches"</span><span class="p">:</span><span class="w"> </span><span class="mi">900</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>이는 원본 벡터의 배치 2000개가 모두 백업되었고 그중 900개가 지금까지 양자화되었음을 나타냅니다.</p>
+<p><strong>4. 마이그레이션을 재개합니다.</strong></p>
+<p>정확히 같은 명령을 다시 실행합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>rvl<span class="w"> </span>migrate<span class="w"> </span>apply<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--plan<span class="w"> </span>migration_plan.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--backup-dir<span class="w"> </span>/tmp/migration_backups<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--url<span class="w"> </span>redis://localhost:6379<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--report-out<span class="w"> </span>migration_report.yaml
+</code></pre></div>
+<p>마이그레이터는 다음을 수행합니다.</p>
+<ul>
+<li>기존 백업을 감지하고 이미 양자화된 배치를 건너뜁니다</li>
+<li>배치 901부터 양자화를 계속합니다</li>
+<li><code>Quantize vectors: 450,000/1,000,000 docs</code>와 같은 진행 상황을 출력합니다</li>
+</ul>
+<p><strong>5. 성공적으로 완료된 경우:</strong></p>
+<p>백업 단계가 <code>completed</code>로 설정됩니다. 백업 파일은 마이그레이션 후 감사와 롤백을 위해 <strong>항상 디스크에 보존됩니다</strong>. 마이그레이션된 데이터를 확인하고 복구 경로가 더 이상 필요하지 않으면 <code>--backup-dir</code>에서 직접 삭제하세요.</p>
+<h4 id="limitations">제한 사항<a class="anchor" href="#limitations" aria-label="이 절의 링크">#</a></h4>
+<ul>
+<li><strong>너비가 같은 변환</strong>(float16에서 bfloat16으로, 또는 int8에서 uint8로)은 재개가 <strong>지원되지 않습니다</strong>. 이러한 변환은 바이트 너비 검사로 감지할 수 없으므로 멱등적으로 건너뛸 수 없습니다.</li>
+<li><strong>여러 인덱스에서 공유하는 키</strong>는 해시 벡터 양자화에서 <strong>지원되지
+    않습니다</strong>. 마이그레이터는 Redis 문서 키의 벡터 바이트를 변경합니다.
+    다른 인덱스도 해당 키를 포함하고 여전히 이전 데이터 타입을 기대한다면,
+    문서가 그 인덱스에서 제거되거나 다시 인덱싱에 실패할 수
+    있습니다.</li>
+<li><strong>JSON 저장소</strong>는 벡터 재인코딩이 필요하지 않습니다(Redis가 <code>FT.CREATE</code>에서 JSON 벡터를 다시 인덱싱함). 백업 디렉터리는 여전히 필요하고 검증하고 기록하지만, 벡터 백업 파일은 쓰지 않습니다.</li>
+<li>백업은 마이그레이션 계획과 일치해야 합니다. 계획을 변경하면 이전 백업 디렉터리를 삭제하고 새로 시작하세요.</li>
+</ul>
+<h2 id="step-5-validate-the-result">5단계: 결과 검증하기<a class="anchor" href="#step-5-validate-the-result" aria-label="이 절의 링크">#</a></h2>
+<p>검증은 <code>apply</code> 중에 자동으로 이루어지지만 별도로 실행할 수도 있습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>rvl<span class="w"> </span>migrate<span class="w"> </span>validate<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--plan<span class="w"> </span>migration_plan.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--url<span class="w"> </span>redis://localhost:6379<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--report-out<span class="w"> </span>migration_report.yaml
+</code></pre></div>
+<p><strong>검증 확인 항목:</strong></p>
+<ul>
+<li>라이브 스키마가 <code>merged_target_schema</code>와 일치함</li>
+<li>문서 수가 소스 스냅샷과 일치함</li>
+<li>샘플링한 키가 여전히 존재함</li>
+<li>인덱싱 실패가 증가하지 않음</li>
+</ul>
+<h2 id="whats-supported">지원되는 것<a class="anchor" href="#whats-supported" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>변경</th>
+<th>지원 여부</th>
+<th>참고</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>텍스트/태그/숫자/지리 필드 추가</td>
+<td>✅</td>
+<td></td>
+</tr>
+<tr>
+<td>필드 제거</td>
+<td>✅</td>
+<td></td>
+</tr>
+<tr>
+<td>필드 이름 변경</td>
+<td>✅</td>
+<td>모든 문서에서 필드 이름을 변경함</td>
+</tr>
+<tr>
+<td>키 접두사 변경</td>
+<td>✅</td>
+<td>RENAME 명령으로 키 이름을 변경함</td>
+</tr>
+<tr>
+<td>인덱스 이름 변경</td>
+<td>✅</td>
+<td>인덱스 전용</td>
+</tr>
+<tr>
+<td>필드를 정렬 가능하게 만들기</td>
+<td>✅</td>
+<td></td>
+</tr>
+<tr>
+<td>필드 옵션 변경(구분자, 어간 추출)</td>
+<td>✅</td>
+<td></td>
+</tr>
+<tr>
+<td>벡터 알고리즘 변경(FLAT ↔ HNSW ↔ SVS-VAMANA)</td>
+<td>✅</td>
+<td>인덱스 전용</td>
+</tr>
+<tr>
+<td>거리 지표 변경(COSINE ↔ L2 ↔ IP)</td>
+<td>✅</td>
+<td>인덱스 전용</td>
+</tr>
+<tr>
+<td>HNSW 매개변수 튜닝(M, EF_CONSTRUCTION)</td>
+<td>✅</td>
+<td>인덱스 전용</td>
+</tr>
+<tr>
+<td>벡터 양자화(float32 → float16/bfloat16/int8/uint8)</td>
+<td>✅</td>
+<td>자동 재인코딩. 같은 Redis 키가 이전 데이터 타입을 기대하는 다른 라이브 인덱스에서 인덱싱되는 경우 지원되지 않음</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="whats-blocked">차단되는 것<a class="anchor" href="#whats-blocked" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>변경</th>
+<th>이유</th>
+<th>해결 방법</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>벡터 차원 변경</td>
+<td>재임베딩이 필요함</td>
+<td>새 모델로 다시 임베딩하고 데이터를 다시 로드</td>
+</tr>
+<tr>
+<td>저장소 타입 변경(해시 ↔ JSON)</td>
+<td>데이터 형식이 다름</td>
+<td>내보내고, 변환하고, 다시 로드</td>
+</tr>
+<tr>
+<td>새 벡터 필드 추가</td>
+<td>모든 문서에 벡터가 필요함</td>
+<td>먼저 벡터를 추가한 다음 마이그레이션</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="cli-reference">CLI 참조<a class="anchor" href="#cli-reference" aria-label="이 절의 링크">#</a></h2>
+<h3 id="single-index-commands">단일 인덱스 명령<a class="anchor" href="#single-index-commands" aria-label="이 절의 링크">#</a></h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>명령</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rvl migrate wizard</code></td>
+<td>대화형으로 마이그레이션 만들기</td>
+</tr>
+<tr>
+<td><code>rvl migrate plan</code></td>
+<td>마이그레이션 계획 생성</td>
+</tr>
+<tr>
+<td><code>rvl migrate apply</code></td>
+<td>마이그레이션 실행</td>
+</tr>
+<tr>
+<td><code>rvl migrate estimate</code></td>
+<td>마이그레이션의 디스크 공간 추정(드라이 런)</td>
+</tr>
+<tr>
+<td><code>rvl migrate validate</code></td>
+<td>마이그레이션 결과 확인</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="batch-commands">배치 명령<a class="anchor" href="#batch-commands" aria-label="이 절의 링크">#</a></h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>명령</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rvl migrate batch-plan</code></td>
+<td>배치 마이그레이션 계획 생성</td>
+</tr>
+<tr>
+<td><code>rvl migrate batch-apply</code></td>
+<td>배치 마이그레이션 실행</td>
+</tr>
+<tr>
+<td><code>rvl migrate batch-resume</code></td>
+<td>중단된 배치 재개</td>
+</tr>
+<tr>
+<td><code>rvl migrate batch-status</code></td>
+<td>배치 진행 상황 확인</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>공통 플래그:</strong></p>
+<ul>
+<li><code>--url</code> : Redis 연결 URL</li>
+<li><code>--index</code> : 마이그레이션할 인덱스 이름</li>
+<li><code>--plan</code> / <code>--plan-out</code> : 마이그레이션 계획 경로</li>
+<li><code>--async</code> : 대규모 마이그레이션에 비동기 실행기 사용(apply만)</li>
+<li><code>--report-out</code> : 검증 보고서 경로</li>
+<li><code>--benchmark-out</code> : 성능 메트릭 경로</li>
+</ul>
+<p><strong>적용 플래그(양자화와 안정성):</strong></p>
+<ul>
+<li><code>--backup-dir &lt;dir&gt;</code> : 필수 마이그레이션 백업 디렉터리. 해시 벡터 데이터 타입 변경은 재개와 롤백을 위해 이곳에 벡터 백업 파일을 기록합니다. 인덱스 전용 및 JSON 마이그레이션은 벡터 백업 파일을 쓰지 않고 디렉터리를 검증하고 기록합니다.</li>
+<li><code>--batch-size &lt;N&gt;</code> : 파이프라인 배치당 키 수(기본값 500). 200에서 1000이 일반적인 값입니다.</li>
+<li><code>--workers &lt;N&gt;</code> : 병렬 양자화 워커 수(기본값 1). 각 워커는 자체 Redis 연결을 엽니다. 지침은 <a href="">성능</a>을 참고하세요.</li>
+</ul>
+<p><strong>배치 전용 플래그:</strong></p>
+<ul>
+<li><code>--pattern</code> : 인덱스 이름과 일치시킬 glob 패턴(예: <code>*_idx</code>)</li>
+<li><code>--indexes</code> : 명시적 인덱스 이름 목록</li>
+<li><code>--indexes-file</code> : 인덱스 이름이 들어 있는 파일(한 줄에 하나)</li>
+<li><code>--schema-patch</code> : 공유 스키마 패치 YAML 경로</li>
+<li><code>--state</code> : 재개를 위한 배치 상태 파일 경로</li>
+<li><code>--failure-policy</code> : <code>fail_fast</code> 또는 <code>continue_on_error</code></li>
+<li><code>--accept-data-loss</code> : 양자화에 필요(손실이 있는 변경)</li>
+<li><code>--retry-failed</code> : 재개할 때 이전에 실패한 인덱스를 재시도</li>
+</ul>
+<h2 id="troubleshooting">문제 해결<a class="anchor" href="#troubleshooting" aria-label="이 절의 링크">#</a></h2>
+<h3 id="migration-blocked-unsupported-change">마이그레이션 차단됨: "unsupported change"<a class="anchor" href="#migration-blocked-unsupported-change" aria-label="이 절의 링크">#</a></h3>
+<p>플래너가 데이터 변환이 필요한 변경을 감지했습니다. 자세한 내용은 계획의 <code>diff_classification.blocked_reasons</code>를 확인하세요.</p>
+<h3 id="apply-failed-source-schema-mismatch">적용 실패: "source schema mismatch"<a class="anchor" href="#apply-failed-source-schema-mismatch" aria-label="이 절의 링크">#</a></h3>
+<p>계획을 생성한 후 라이브 인덱스 스키마가 변경되었습니다. <code>rvl migrate plan</code>을 다시 실행하여 새 계획을 만드세요.</p>
+<h3 id="apply-failed-timeout-waiting-for-index-ready">적용 실패: "timeout waiting for index ready"<a class="anchor" href="#apply-failed-timeout-waiting-for-index-ready" aria-label="이 절의 링크">#</a></h3>
+<p>인덱스를 재구축하는 데 예상보다 오래 걸리고 있습니다. 큰 데이터 집합에서 이런 일이 발생할 수 있습니다. Redis 로그를 확인하고 타임아웃을 늘리거나 트래픽이 적은 시간대에 실행하는 것을 고려하세요.</p>
+<h3 id="validation-failed-document-count-mismatch">검증 실패: "document count mismatch"<a class="anchor" href="#validation-failed-document-count-mismatch" aria-label="이 절의 링크">#</a></h3>
+<p>계획과 적용 사이에 문서가 추가되거나 제거되었습니다. 애플리케이션이 활발하게 쓰고 있다면 예상되는 일입니다. 문서 수가 안정적인 더 조용한 시간대에 <code>plan</code>과 <code>apply</code>를 다시 실행하거나, 불일치가 정상적인 애플리케이션 트래픽 때문인지 확인하세요.</p>
+<h3 id="quantized-documents-disappeared-from-another-index">양자화된 문서가 다른 인덱스에서 사라짐<a class="anchor" href="#quantized-documents-disappeared-from-another-index" aria-label="이 절의 링크">#</a></h3>
+<p>이 토폴로지는 지원되지 않습니다. 해시 벡터 양자화는 Redis 문서 키의
+벡터 바이트를 다시 씁니다. 다른 라이브 RediSearch 인덱스도 해당 키를
+포함하고 여전히 이전 벡터 데이터 타입을 기대한다면, Redis는 다른
+인덱스에서 그 문서를 제거하거나 인덱싱 실패를 보고할 수 있습니다.</p>
+<p>마이그레이션 백업에서 벡터 바이트를 롤백한 다음 영향을 받는 인덱스
+스키마를 다시 생성하여 복구하세요. 변경을 안전하게 수행하려면 새 물리적
+키나 새 벡터 필드를 기록하고, 트래픽을 전환하기 전에 영향을 받는 모든
+인덱스를 조율하는 애플리케이션 수준 마이그레이션을 사용하세요.</p>
+<h3 id="batch-plan-failed-overlapping-indexes-detected">batch-plan 실패: "overlapping indexes detected"<a class="anchor" href="#batch-plan-failed-overlapping-indexes-detected" aria-label="이 절의 링크">#</a></h3>
+<p><code>batch-plan</code>은 적용 가능한 인덱스 두 개 이상이 키 접두사를 공유하면
+(<code>FT.CREATE PREFIX</code> 의미론에 맞춰, 한 접두사가 다른 접두사의 리터럴 문자열
+접두사인 경우) 계획 작성을 거부합니다. 이러한 배치를 실행하면 공유된 키가
+이중으로 양자화되어 벡터 데이터가 손상됩니다. 오류는 <code>Conflicts:</code> 절에
+충돌하는 각 인덱스 쌍을 나열합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>Error: Refusing to create batch plan: overlapping indexes detected.
+
+Multiple indexes in the batch share Redis key prefixes. Running a
+batch migration over overlapping indexes can mutate the same keys
+more than once (e.g., double-quantization of vectors), corrupting
+the underlying data.
+
+Conflicts:
+  - products_main &lt;-&gt; products_premium: 'product:' &lt;-&gt; 'product:premium:'
+
+Resolve by migrating overlapping indexes one at a time, or by
+narrowing the batch to a set of indexes with disjoint prefixes.
+</code></pre></div>
+<p>선택한 인덱스를 접두사가 겹치지 않는 그룹으로 나누고(예를 들어
+<code>prod_*</code>와 <code>staging_*</code>를 분리) 그룹마다 <code>batch-plan</code>을 한 번씩 실행하세요.
+다른 이유로 건너뛰는 인덱스(예: 필드가 누락되어 <code>applicable: false</code>인
+경우)는 이 확인에 포함되지 않습니다.</p>
+<h3 id="how-to-recover-from-a-failed-migration">실패한 마이그레이션에서 복구하는 방법<a class="anchor" href="#how-to-recover-from-a-failed-migration" aria-label="이 절의 링크">#</a></h3>
+<p><code>apply</code>가 마이그레이션 도중에 실패한 경우:</p>
+<ol>
+<li><strong>인덱스가 존재하는지 확인합니다:</strong> <code>rvl index info --index myindex</code></li>
+<li><strong>인덱스가 존재하지만 잘못된 경우:</strong> 같은 계획으로 <code>apply</code>를 다시 실행합니다</li>
+<li><strong>인덱스가 삭제된 경우:</strong> 계획의 <code>merged_target_schema</code>에서 다시 생성합니다</li>
+</ol>
+<p><code>drop_recreate</code>는 기반 문서를 절대 삭제하지 않습니다.</p>
+<h2 id="backup-resume-rollback">백업, 재개, 롤백<a class="anchor" href="#backup-resume-rollback" aria-label="이 절의 링크">#</a></h2>
+<h3 id="how-backups-work">백업의 동작 방식<a class="anchor" href="#how-backups-work" aria-label="이 절의 링크">#</a></h3>
+<p>모든 마이그레이션에 <code>--backup-dir</code> / <code>backup_dir</code>이 필요합니다. 생략하거나
+비어 있으면 마이그레이션이 시작되기 전에 실행기가 <code>ValueError</code>를 발생시킵니다.
+마이그레이션 보고서에는 해석된 백업 디렉터리와 백업 파일 접두사가
+포함됩니다. 배치 체크포인트 상태도 실행에 사용한 백업 디렉터리를 저장하며,
+재개할 때 같은 체크포인트에 다른 디렉터리를 사용하는 것을 거부합니다.</p>
+<p>해시 벡터 데이터 타입 변경의 경우 마이그레이션 실행기는 <strong>원본 벡터 바이트</strong>를
+변경하기 전에 디스크에 저장합니다. 이를 통해 두 가지 주요 기능을 사용할 수 있습니다.</p>
+<ol>
+<li><strong>충돌에 안전한 재개</strong>: 마이그레이션 도중 프로세스가 종료되면, 같은
+    <code>--backup-dir</code>로 같은 명령을 다시 실행할 때 부분 진행 상황을 자동으로
+    감지하고 마지막으로 완료된 배치부터 재개합니다.</li>
+<li><strong>수동 롤백</strong>: 백업 파일에는 원본(양자화 전) 벡터 값이 들어 있으며,
+    이를 복원하여 마이그레이션을 되돌릴 수 있습니다.</li>
+</ol>
+<p>인덱스 전용 마이그레이션과 JSON 데이터 타입 변경의 경우에도 디렉터리를
+검증하고 기록하지만 <code>.header</code>나 <code>.data</code> 벡터 백업 파일은 기록하지
+않습니다.</p>
+<p>백업 파일은 다음 레이아웃으로 지정한 디렉터리에 기록됩니다.</p>
+<div class="language-text highlight"><pre><span></span><code>&lt;backup-dir&gt;/
+  migration_backup_&lt;index_name&gt;.header   # JSON: phase, progress counters, field metadata
+  migration_backup_&lt;index_name&gt;.data     # Binary: length-prefixed batches of original vectors
+  migration_backup_&lt;index_name&gt;.manifest # JSON: multi-worker shard resume metadata, when workers &gt; 1
+</code></pre></div>
+<p><strong>디스크 사용량:</strong> 대략 <code>num_docs × dims × bytes_per_element</code>입니다.
+예를 들어 768차원 float32 벡터가 있는 문서 100만 개는 약 2.9 GB입니다.</p>
+<p>백업 파일은 마이그레이션이 성공한 후에도 <strong>항상 디스크에 보존되므로</strong>
+마이그레이션 후 감사와 롤백에 계속 사용할 수 있습니다. 복구 경로가 더 이상
+필요하지 않으면 백업 디렉터리에서 파일을 직접
+삭제하세요.</p>
+<h3 id="crash-safe-resume">충돌에 안전한 재개<a class="anchor" href="#crash-safe-resume" aria-label="이 절의 링크">#</a></h3>
+<p>마이그레이션이 중단되면(충돌, 네트워크 오류, Ctrl+C) 정확히 같은 명령을
+다시 실행하기만 하면 됩니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># Original command that was interrupted</span>
+rvl<span class="w"> </span>migrate<span class="w"> </span>apply<span class="w"> </span>--plan<span class="w"> </span>plan.yaml<span class="w"> </span>--url<span class="w"> </span>redis://localhost:6379<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--backup-dir<span class="w"> </span>/tmp/backups<span class="w"> </span>--workers<span class="w"> </span><span class="m">4</span>
+
+<span class="c1"># Just re-run it. Progress is resumed automatically</span>
+rvl<span class="w"> </span>migrate<span class="w"> </span>apply<span class="w"> </span>--plan<span class="w"> </span>plan.yaml<span class="w"> </span>--url<span class="w"> </span>redis://localhost:6379<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--backup-dir<span class="w"> </span>/tmp/backups<span class="w"> </span>--workers<span class="w"> </span><span class="m">4</span>
+</code></pre></div>
+<p>실행기는 기존 백업 헤더를 감지하고, 완료된 배치 수를 읽고, 완료되지 않은
+다음 배치부터 재개합니다. 데이터가 중복되거나 손실되지 않습니다. 롤백 후
+보존된 완료 백업이 발견되면, 라이브 인덱스가 이미 대상 스키마와 일치하지
+않는 한 실행기는 마이그레이션을 건너뛰지 않습니다. 완료된 백업을 오래된
+것으로 취급하고 새 백업을 시작합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><strong>단일 워커와 다중 워커의 재개:</strong> 단일 워커 모드에서는 인덱스를 삭제하기
+<em>전에</em> 전체 백업을 기록하므로, 어느 시점에 충돌하더라도 디스크에 완전한
+백업이 남습니다. 다중 워커 모드에서는 덤프와 양자화가 융합됩니다(인덱스를
+삭제한 <em>후에</em> 각 워커가 한 번에 자신의 샤드를 읽고, 백업하고, 변환함).
+이 융합된 단계에서 충돌하면 부분 백업 샤드가 남을 수 있습니다. 다시
+실행하면 부분 상태를 감지하고 그로부터 재개합니다. <code>--async</code>
+(<code>AsyncMigrationExecutor</code>)를 사용하면 처음 실패한 워커가 다른 워커를
+취소합니다. 동기 실행기는 다른 워커가 샤드를 끝내도록 둡니다. 어느 쪽이든
+마이그레이션이 실패를 보고할 때 아직 기록 중인 샤드는 없습니다.</p>
+</div>
+<h3 id="rollback">롤백<a class="anchor" href="#rollback" aria-label="이 절의 링크">#</a></h3>
+<p>양자화 마이그레이션을 되돌리고 원본 벡터를 복원해야 한다면
+<code>rollback</code> 명령을 사용합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>rvl<span class="w"> </span>migrate<span class="w"> </span>rollback<span class="w"> </span>--backup-dir<span class="w"> </span>/tmp/backups<span class="w"> </span>--url<span class="w"> </span>redis://localhost:6379
+</code></pre></div>
+<p>이 명령은 백업 파일에서 모든 배치를 읽고 원본(양자화 전) 벡터 바이트를
+파이프라인 HSET으로 Redis에 다시 씁니다. 롤백이 완료된 후에는 다음과 같습니다.</p>
+<ul>
+<li>벡터 데이터가 원래 데이터 타입으로 복원됩니다</li>
+<li>마이그레이션 중에 인덱스가 변경되었다면 <strong>원래 인덱스 스키마를 직접
+    다시 생성</strong>해야 합니다(rollback 명령은 인덱스 정의가 아니라 데이터만
+    복원함)</li>
+</ul>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># After rollback, recreate the original index if needed:</span>
+rvl<span class="w"> </span>index<span class="w"> </span>create<span class="w"> </span>--schema<span class="w"> </span>original_schema.yaml<span class="w"> </span>--url<span class="w"> </span>redis://localhost:6379
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>롤백하려면 백업 디렉터리에 원본 백업 파일이 아직 있어야 합니다. 백업은
+마이그레이션 후 자동으로 보존됩니다. 롤백이 더 이상 필요하지 않다고
+확신할 때까지 디렉터리를 삭제하지 마세요.</p>
+</div>
+<h3 id="python-api-for-rollback">롤백용 Python API<a class="anchor" href="#python-api-for-rollback" aria-label="이 절의 링크">#</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.migration.backup</span><span class="w"> </span><span class="kn">import</span> <span class="n">VectorBackup</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">redis</span>
+
+<span class="n">r</span> <span class="o">=</span> <span class="n">redis</span><span class="o">.</span><span class="n">from_url</span><span class="p">(</span><span class="s2">"redis://localhost:6379"</span><span class="p">)</span>
+<span class="n">backup</span> <span class="o">=</span> <span class="n">VectorBackup</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"/tmp/backups/migration_backup_myindex"</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">keys</span><span class="p">,</span> <span class="n">originals</span> <span class="ow">in</span> <span class="n">backup</span><span class="o">.</span><span class="n">iter_batches</span><span class="p">():</span>
+    <span class="n">pipe</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">pipeline</span><span class="p">(</span><span class="n">transaction</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">originals</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">field_name</span><span class="p">,</span> <span class="n">original_bytes</span> <span class="ow">in</span> <span class="n">originals</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">pipe</span><span class="o">.</span><span class="n">hset</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">field_name</span><span class="p">,</span> <span class="n">original_bytes</span><span class="p">)</span>
+    <span class="n">pipe</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Rollback complete"</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="python-api">Python API<a class="anchor" href="#python-api" aria-label="이 절의 링크">#</a></h2>
+<p>프로그래밍 방식의 마이그레이션에는 마이그레이션 클래스를 직접 사용합니다.</p>
+<h3 id="sync-api">동기 API<a class="anchor" href="#sync-api" aria-label="이 절의 링크">#</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.migration</span><span class="w"> </span><span class="kn">import</span> <span class="n">MigrationPlanner</span><span class="p">,</span> <span class="n">MigrationExecutor</span>
+
+<span class="n">planner</span> <span class="o">=</span> <span class="n">MigrationPlanner</span><span class="p">()</span>
+<span class="n">plan</span> <span class="o">=</span> <span class="n">planner</span><span class="o">.</span><span class="n">create_plan</span><span class="p">(</span>
+    <span class="s2">"myindex"</span><span class="p">,</span>
+    <span class="n">redis_url</span><span class="o">=</span><span class="s2">"redis://localhost:6379"</span><span class="p">,</span>
+    <span class="n">schema_patch_path</span><span class="o">=</span><span class="s2">"schema_patch.yaml"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">executor</span> <span class="o">=</span> <span class="n">MigrationExecutor</span><span class="p">()</span>
+<span class="n">report</span> <span class="o">=</span> <span class="n">executor</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span>
+    <span class="n">plan</span><span class="p">,</span>
+    <span class="n">redis_url</span><span class="o">=</span><span class="s2">"redis://localhost:6379"</span><span class="p">,</span>
+    <span class="n">backup_dir</span><span class="o">=</span><span class="s2">"/tmp/migration_backups"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Migration result: </span><span class="si">{</span><span class="n">report</span><span class="o">.</span><span class="n">result</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<p>백업과 다중 워커 양자화를 사용하는 경우:</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">report</span> <span class="o">=</span> <span class="n">executor</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span>
+    <span class="n">plan</span><span class="p">,</span>
+    <span class="n">redis_url</span><span class="o">=</span><span class="s2">"redis://localhost:6379"</span><span class="p">,</span>
+    <span class="n">backup_dir</span><span class="o">=</span><span class="s2">"/tmp/migration_backups"</span><span class="p">,</span>   <span class="c1"># enables crash-safe resume</span>
+    <span class="n">batch_size</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span>                        <span class="c1"># keys per pipeline batch</span>
+    <span class="n">num_workers</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>                         <span class="c1"># parallel quantization workers</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Quantized in </span><span class="si">{</span><span class="n">report</span><span class="o">.</span><span class="n">timings</span><span class="o">.</span><span class="n">quantize_duration_seconds</span><span class="si">}</span><span class="s2">s"</span><span class="p">)</span>
+</code></pre></div>
+<h3 id="async-api">비동기 API<a class="anchor" href="#async-api" aria-label="이 절의 링크">#</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.migration</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncMigrationPlanner</span><span class="p">,</span> <span class="n">AsyncMigrationExecutor</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">migrate</span><span class="p">():</span>
+    <span class="n">planner</span> <span class="o">=</span> <span class="n">AsyncMigrationPlanner</span><span class="p">()</span>
+    <span class="n">plan</span> <span class="o">=</span> <span class="k">await</span> <span class="n">planner</span><span class="o">.</span><span class="n">create_plan</span><span class="p">(</span>
+        <span class="s2">"myindex"</span><span class="p">,</span>
+        <span class="n">redis_url</span><span class="o">=</span><span class="s2">"redis://localhost:6379"</span><span class="p">,</span>
+        <span class="n">schema_patch_path</span><span class="o">=</span><span class="s2">"schema_patch.yaml"</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="n">executor</span> <span class="o">=</span> <span class="n">AsyncMigrationExecutor</span><span class="p">()</span>
+    <span class="n">report</span> <span class="o">=</span> <span class="k">await</span> <span class="n">executor</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span>
+        <span class="n">plan</span><span class="p">,</span>
+        <span class="n">redis_url</span><span class="o">=</span><span class="s2">"redis://localhost:6379"</span><span class="p">,</span>
+        <span class="n">backup_dir</span><span class="o">=</span><span class="s2">"/tmp/migration_backups"</span><span class="p">,</span>
+        <span class="n">num_workers</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Migration result: </span><span class="si">{</span><span class="n">report</span><span class="o">.</span><span class="n">result</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">migrate</span><span class="p">())</span>
+</code></pre></div>
+<h2 id="batch-migration">배치 마이그레이션<a class="anchor" href="#batch-migration" aria-label="이 절의 링크">#</a></h2>
+<p>여러 인덱스에 같은 스키마 변경을 적용해야 할 때는 배치 마이그레이션을 사용합니다. 다음과 같은 경우에 흔합니다.</p>
+<ul>
+<li>모든 인덱스를 float32 → float16으로 양자화</li>
+<li>인덱스 전반의 벡터 알고리즘 표준화</li>
+<li>유지 관리 기간 중의 조율된 마이그레이션</li>
+</ul>
+<h3 id="quick-start-batch-migration">빠른 시작: 배치 마이그레이션<a class="anchor" href="#quick-start-batch-migration" aria-label="이 절의 링크">#</a></h3>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># 1. Create a shared patch (applies to any index with an 'embedding' field)</span>
+cat<span class="w"> </span>&gt;<span class="w"> </span>quantize_patch.yaml<span class="w"> </span><span class="s">&lt;&lt; 'EOF'</span>
+<span class="s">version: 1</span>
+<span class="s">changes:</span>
+<span class="s">  update_fields:</span>
+<span class="s">    - name: embedding</span>
+<span class="s">      attrs:</span>
+<span class="s">        datatype: float16</span>
+<span class="s">EOF</span>
+
+<span class="c1"># 2. Create a batch plan for all indexes matching a pattern</span>
+rvl<span class="w"> </span>migrate<span class="w"> </span>batch-plan<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--pattern<span class="w"> </span><span class="s2">"*_idx"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--schema-patch<span class="w"> </span>quantize_patch.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--plan-out<span class="w"> </span>batch_plan.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--url<span class="w"> </span>redis://localhost:6379
+
+<span class="c1"># 3. Apply the batch plan</span>
+rvl<span class="w"> </span>migrate<span class="w"> </span>batch-apply<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--plan<span class="w"> </span>batch_plan.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--backup-dir<span class="w"> </span>./migration_backups<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--accept-data-loss<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--url<span class="w"> </span>redis://localhost:6379
+
+<span class="c1"># 4. Check status</span>
+rvl<span class="w"> </span>migrate<span class="w"> </span>batch-status<span class="w"> </span>--state<span class="w"> </span>batch_state.yaml
+</code></pre></div>
+<h3 id="batch-plan-options">배치 계획 옵션<a class="anchor" href="#batch-plan-options" aria-label="이 절의 링크">#</a></h3>
+<p><strong>패턴으로 인덱스 선택:</strong></p>
+<div class="language-bash highlight"><pre><span></span><code>rvl<span class="w"> </span>migrate<span class="w"> </span>batch-plan<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--pattern<span class="w"> </span><span class="s2">"*_idx"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--schema-patch<span class="w"> </span>quantize_patch.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--plan-out<span class="w"> </span>batch_plan.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--url<span class="w"> </span>redis://localhost:6379
+</code></pre></div>
+<p><strong>명시적 목록으로 인덱스 선택:</strong></p>
+<div class="language-bash highlight"><pre><span></span><code>rvl<span class="w"> </span>migrate<span class="w"> </span>batch-plan<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--indexes<span class="w"> </span><span class="s2">"products_idx,users_idx,orders_idx"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--schema-patch<span class="w"> </span>quantize_patch.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--plan-out<span class="w"> </span>batch_plan.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--url<span class="w"> </span>redis://localhost:6379
+</code></pre></div>
+<p><strong>파일에서 인덱스 선택(인덱스가 100개 이상인 경우):</strong></p>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># Create index list file</span>
+<span class="nb">echo</span><span class="w"> </span>-e<span class="w"> </span><span class="s2">"products_idx\nusers_idx\norders_idx"</span><span class="w"> </span>&gt;<span class="w"> </span>indexes.txt
+
+rvl<span class="w"> </span>migrate<span class="w"> </span>batch-plan<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--indexes-file<span class="w"> </span>indexes.txt<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--schema-patch<span class="w"> </span>quantize_patch.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--plan-out<span class="w"> </span>batch_plan.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--url<span class="w"> </span>redis://localhost:6379
+</code></pre></div>
+<h3 id="batch-plan-review">배치 계획 검토<a class="anchor" href="#batch-plan-review" aria-label="이 절의 링크">#</a></h3>
+<p>생성된 <code>batch_plan.yaml</code>은 어떤 인덱스를 마이그레이션할지 보여 줍니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="nt">batch_id</span><span class="p">:</span><span class="w"> </span><span class="s">"batch_20260320_100000"</span>
+<span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">drop_recreate</span>
+<span class="nt">failure_policy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fail_fast</span>
+<span class="nt">requires_quantization</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+
+<span class="nt">shared_patch</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="w">  </span><span class="nt">changes</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">update_fields</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">embedding</span>
+<span class="w">        </span><span class="nt">attrs</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">datatype</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">float16</span>
+
+<span class="nt">indexes</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">products_idx</span>
+<span class="w">    </span><span class="nt">applicable</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">skip_reason</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">null</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">users_idx</span>
+<span class="w">    </span><span class="nt">applicable</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">skip_reason</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">null</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">legacy_idx</span>
+<span class="w">    </span><span class="nt">applicable</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">    </span><span class="nt">skip_reason</span><span class="p">:</span><span class="w"> </span><span class="s">"Field</span><span class="nv"> </span><span class="s">'embedding'</span><span class="nv"> </span><span class="s">not</span><span class="nv"> </span><span class="s">found"</span>
+
+<span class="nt">created_at</span><span class="p">:</span><span class="w"> </span><span class="s">"2026-03-20T10:00:00Z"</span>
+</code></pre></div>
+<p><strong>주요 필드:</strong></p>
+<ul>
+<li><code>applicable: true</code>는 패치가 이 인덱스에 적용됨을 의미합니다</li>
+<li><code>skip_reason</code>은 인덱스를 건너뛰는 이유를 설명합니다</li>
+</ul>
+<p><strong>중첩 확인.</strong> <code>batch-plan</code>은 적용 가능한 두 인덱스의 키 접두사가 겹치면
+계획 작성을 거부합니다. 즉 <code>FT.CREATE PREFIX</code> 의미론에 맞춰, 한 접두사가 다른
+접두사의 리터럴 문자열 접두사인 경우입니다. 하나의 배치에서 겹치는 인덱스를
+마이그레이션하면 벡터 데이터가 손상될 수 있습니다. 첫 번째 이후의 모든
+인덱스가 이전 인덱스에서 이미 양자화한 바이트를 읽기 때문입니다. 인덱스를
+접두사가 겹치지 않는 그룹으로 나누고 그룹마다 배치 계획을 만드세요. 정확한
+오류 메시지는 아래의 문제 해결 항목을
+참고하세요.</p>
+<h3 id="applying-a-batch-plan">배치 계획 적용하기<a class="anchor" href="#applying-a-batch-plan" aria-label="이 절의 링크">#</a></h3>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># Apply with fail-fast (default: stop on first error)</span>
+rvl<span class="w"> </span>migrate<span class="w"> </span>batch-apply<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--plan<span class="w"> </span>batch_plan.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--backup-dir<span class="w"> </span>./migration_backups<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--accept-data-loss<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--url<span class="w"> </span>redis://localhost:6379
+
+<span class="c1"># Apply with continue-on-error (set at batch-plan time)</span>
+<span class="c1"># Note: failure_policy is set during batch-plan, not batch-apply</span>
+rvl<span class="w"> </span>migrate<span class="w"> </span>batch-plan<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--pattern<span class="w"> </span><span class="s2">"*_idx"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--schema-patch<span class="w"> </span>quantize_patch.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--failure-policy<span class="w"> </span>continue_on_error<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--plan-out<span class="w"> </span>batch_plan.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--url<span class="w"> </span>redis://localhost:6379
+
+rvl<span class="w"> </span>migrate<span class="w"> </span>batch-apply<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--plan<span class="w"> </span>batch_plan.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--backup-dir<span class="w"> </span>./migration_backups<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--accept-data-loss<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--url<span class="w"> </span>redis://localhost:6379
+</code></pre></div>
+<p><strong>batch-apply의 플래그:</strong></p>
+<ul>
+<li><code>--accept-data-loss</code> : 벡터를 양자화할 때 필요(float32 → float16은 손실이 있음)</li>
+<li><code>--backup-dir</code> : 인덱스별 백업 메타데이터와, 해시 벡터 바이트를 변경할 때의 벡터 백업 파일을 위한 필수 디렉터리</li>
+<li><code>--state</code> : 배치 상태 파일 경로(기본값: <code>batch_state.yaml</code>)</li>
+<li><code>--report-dir</code> : 인덱스별 보고서 디렉터리(기본값: <code>./reports/</code>)</li>
+</ul>
+<p><strong>참고:</strong> <code>--failure-policy</code>는 <code>batch-apply</code>가 아니라 <code>batch-plan</code> 중에 설정합니다. 정책은 배치 계획 파일에 저장됩니다.</p>
+<h3 id="resume-after-failure">실패 후 재개<a class="anchor" href="#resume-after-failure" aria-label="이 절의 링크">#</a></h3>
+<p>배치 마이그레이션은 상태 파일에서 진행 상황을 자동으로 추적합니다. 중단된 경우 다음과 같이 합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># Resume from where it left off</span>
+rvl<span class="w"> </span>migrate<span class="w"> </span>batch-resume<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--state<span class="w"> </span>batch_state.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--accept-data-loss<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--url<span class="w"> </span>redis://localhost:6379
+
+<span class="c1"># Retry previously failed indexes</span>
+rvl<span class="w"> </span>migrate<span class="w"> </span>batch-resume<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--state<span class="w"> </span>batch_state.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--retry-failed<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--accept-data-loss<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--url<span class="w"> </span>redis://localhost:6379
+</code></pre></div>
+<p><code>batch-resume</code>은 <code>--backup-dir</code>을 명시적으로 전달하지 않으면
+<code>batch_state.yaml</code>에 저장된 <code>backup_dir</code>을 사용합니다. 같은 체크포인트에 다른
+디렉터리를 전달하면 재개가 거부됩니다.</p>
+<p><strong>참고:</strong> 배치 계획에 양자화가 포함되어 있으면(예: <code>float32</code> → <code>float16</code>) <code>batch-apply</code>와 마찬가지로 <code>batch-resume</code>에 <code>--accept-data-loss</code>를 전달해야 합니다. 배치 계획에 양자화가 포함되어 있지 않으면 <code>--accept-data-loss</code>를 생략하세요.</p>
+<h3 id="checking-batch-status">배치 상태 확인하기<a class="anchor" href="#checking-batch-status" aria-label="이 절의 링크">#</a></h3>
+<div class="language-bash highlight"><pre><span></span><code>rvl<span class="w"> </span>migrate<span class="w"> </span>batch-status<span class="w"> </span>--state<span class="w"> </span>batch_state.yaml
+</code></pre></div>
+<p><strong>출력 예:</strong></p>
+<div class="language-text highlight"><pre><span></span><code>Batch Migration Status
+======================
+Batch ID: batch_20260320_100000
+Started: 2026-03-20T10:00:00Z
+Updated: 2026-03-20T10:25:00Z
+
+Completed: 2
+  - products_idx: success (10:02:30)
+  - users_idx: failed - Redis connection timeout (10:05:45)
+
+In Progress: inventory_idx
+Remaining: 1 (analytics_idx)
+</code></pre></div>
+<h3 id="batch-report">배치 보고서<a class="anchor" href="#batch-report" aria-label="이 절의 링크">#</a></h3>
+<p>완료되면 <code>batch_report.yaml</code>이 생성됩니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="nt">batch_id</span><span class="p">:</span><span class="w"> </span><span class="s">"batch_20260320_100000"</span>
+<span class="nt">status</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">completed</span><span class="w">  </span><span class="c1"># or partial_failure, failed</span>
+<span class="nt">summary</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">total_indexes</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
+<span class="w">  </span><span class="nt">successful</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
+<span class="w">  </span><span class="nt">failed</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
+<span class="w">  </span><span class="nt">skipped</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
+<span class="w">  </span><span class="nt">total_duration_seconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">127.5</span>
+<span class="nt">indexes</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">products_idx</span>
+<span class="w">    </span><span class="nt">status</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">success</span>
+<span class="w">    </span><span class="nt">report_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./reports/products_idx_report.yaml</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">users_idx</span>
+<span class="w">    </span><span class="nt">status</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">success</span>
+<span class="w">    </span><span class="nt">report_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./reports/users_idx_report.yaml</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orders_idx</span>
+<span class="w">    </span><span class="nt">status</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">success</span>
+<span class="w">    </span><span class="nt">report_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./reports/orders_idx_report.yaml</span>
+<span class="nt">completed_at</span><span class="p">:</span><span class="w"> </span><span class="s">"2026-03-20T10:02:07Z"</span>
+</code></pre></div>
+<h3 id="python-api-for-batch-migration">배치 마이그레이션용 Python API<a class="anchor" href="#python-api-for-batch-migration" aria-label="이 절의 링크">#</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.migration</span><span class="w"> </span><span class="kn">import</span> <span class="n">BatchMigrationPlanner</span><span class="p">,</span> <span class="n">BatchMigrationExecutor</span>
+
+<span class="c1"># Create batch plan</span>
+<span class="n">planner</span> <span class="o">=</span> <span class="n">BatchMigrationPlanner</span><span class="p">()</span>
+<span class="n">batch_plan</span> <span class="o">=</span> <span class="n">planner</span><span class="o">.</span><span class="n">create_batch_plan</span><span class="p">(</span>
+    <span class="n">redis_url</span><span class="o">=</span><span class="s2">"redis://localhost:6379"</span><span class="p">,</span>
+    <span class="n">pattern</span><span class="o">=</span><span class="s2">"*_idx"</span><span class="p">,</span>
+    <span class="n">schema_patch_path</span><span class="o">=</span><span class="s2">"quantize_patch.yaml"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="c1"># Review applicability</span>
+<span class="k">for</span> <span class="n">idx</span> <span class="ow">in</span> <span class="n">batch_plan</span><span class="o">.</span><span class="n">indexes</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">idx</span><span class="o">.</span><span class="n">applicable</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Will migrate: </span><span class="si">{</span><span class="n">idx</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Skipping </span><span class="si">{</span><span class="n">idx</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">idx</span><span class="o">.</span><span class="n">skip_reason</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># Execute batch</span>
+<span class="n">executor</span> <span class="o">=</span> <span class="n">BatchMigrationExecutor</span><span class="p">()</span>
+<span class="n">report</span> <span class="o">=</span> <span class="n">executor</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span>
+    <span class="n">batch_plan</span><span class="p">,</span>
+    <span class="n">redis_url</span><span class="o">=</span><span class="s2">"redis://localhost:6379"</span><span class="p">,</span>
+    <span class="n">state_path</span><span class="o">=</span><span class="s2">"batch_state.yaml"</span><span class="p">,</span>
+    <span class="n">report_dir</span><span class="o">=</span><span class="s2">"./reports/"</span><span class="p">,</span>
+    <span class="n">backup_dir</span><span class="o">=</span><span class="s2">"/tmp/migration_backups"</span><span class="p">,</span>
+    <span class="n">progress_callback</span><span class="o">=</span><span class="k">lambda</span> <span class="n">name</span><span class="p">,</span> <span class="n">pos</span><span class="p">,</span> <span class="n">total</span><span class="p">,</span> <span class="n">status</span><span class="p">:</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="n">pos</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">total</span><span class="si">}</span><span class="s2">] </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">status</span><span class="si">}</span><span class="s2">"</span><span class="p">),</span>
+<span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Batch status: </span><span class="si">{</span><span class="n">report</span><span class="o">.</span><span class="n">status</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Successful: </span><span class="si">{</span><span class="n">report</span><span class="o">.</span><span class="n">summary</span><span class="o">.</span><span class="n">successful</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">report</span><span class="o">.</span><span class="n">summary</span><span class="o">.</span><span class="n">total_indexes</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<h3 id="batch-migration-tips">배치 마이그레이션 팁<a class="anchor" href="#batch-migration-tips" aria-label="이 절의 링크">#</a></h3>
+<ol>
+<li><strong>먼저 단일 인덱스에서 테스트하세요</strong>: 배치에 적용하기 전에 단일 인덱스 마이그레이션을 실행하여 패치가 동작하는지 확인하세요.</li>
+<li><strong>큰 배치에는 <code>continue_on_error</code>를 사용하세요</strong>: 하나의 실패가 나머지 모든 인덱스를 막지 않게 됩니다.</li>
+<li><strong>트래픽이 적은 시간대에 예약하세요</strong>: 각 인덱스에는 마이그레이션 중 다운타임이 있습니다.</li>
+<li><strong>건너뛴 인덱스를 검토하세요</strong>: <code>skip_reason</code>은 주의가 필요한 스키마 차이를 나타내는 경우가 많습니다.</li>
+<li><strong>상태 파일을 보관하세요</strong>: <code>batch_state.yaml</code>은 재개에 필수적입니다. 배치가 성공적으로 완료될 때까지 삭제하지 마세요.</li>
+</ol>
+<h2 id="performance-tuning">성능 튜닝<a class="anchor" href="#performance-tuning" aria-label="이 절의 링크">#</a></h2>
+<h3 id="batch-size">배치 크기<a class="anchor" href="#batch-size" aria-label="이 절의 링크">#</a></h3>
+<p><code>--batch-size</code> 플래그는 Redis 파이프라인 왕복마다 읽고 쓰는 키 수를
+제어합니다. 기본값 500은 균형이 좋습니다. 더 큰 배치(1000 이상)는
+왕복을 줄이지만 배치별 메모리와 지연 시간을 늘립니다.</p>
+<h3 id="backup-disk-space">백업 디스크 공간<a class="anchor" href="#backup-disk-space" aria-label="이 절의 링크">#</a></h3>
+<p>양자화 마이그레이션의 경우 변경하기 전에 원본 벡터를 <code>--backup-dir</code>에
+저장합니다. 대략적인 크기는 <code>num_docs × dims × bytes_per_element</code>입니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>문서 수</th>
+<th>차원</th>
+<th>소스 데이터 타입</th>
+<th>백업 크기</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>100K</td>
+<td>768</td>
+<td>float32</td>
+<td>~292 MB</td>
+</tr>
+<tr>
+<td>1M</td>
+<td>768</td>
+<td>float32</td>
+<td>~2.9 GB</td>
+</tr>
+<tr>
+<td>1M</td>
+<td>1536</td>
+<td>float32</td>
+<td>~5.7 GB</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="hnsw-vs-flat-index-capacity">HNSW와 FLAT 인덱스 용량 비교<a class="anchor" href="#hnsw-vs-flat-index-capacity" aria-label="이 절의 링크">#</a></h3>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><strong>HNSW</strong>에서 <strong>FLAT</strong>으로 마이그레이션할 때 대상 인덱스가 소스보다
+<em>더 많은</em> 문서 수를 보고할 수 있습니다. 이는 버그가 아니라 두 알고리즘이
+벡터를 저장하는 방식의 근본적인 차이를 반영합니다.</p>
+</div>
+<p>HNSW는 노드별 이웃 목록이 있는 탐색 가능한 작은 세상 그래프를 유지합니다.
+이 그래프 오버헤드는 사용 가능한 메모리에 들어갈 수 있는 벡터 수를 제한합니다.
+FLAT은 그래프 오버헤드 없이 벡터를 단순 배열로 저장합니다.</p>
+<p>소스 HNSW 인덱스가 메모리 용량에 거의 도달한 상태로 동작하고 있었다면, 일부
+문서는 Redis Search의 문서 테이블에 등록되었지만 HNSW 그래프에 완전히
+인덱싱되지 않았을 수 있습니다. FLAT으로 마이그레이션한 후에는 FLAT이 벡터당
+메모리를 더 적게 필요로 하므로 같은 문서를 완전히 검색할 수 있게
+됩니다.</p>
+<p>마이그레이션 검증기는 소스와 대상 사이의 총 키 수
+(<code>num_docs + hash_indexing_failures</code>)를 비교하므로, 일반적인 경우 이
+시나리오가 올바르게 처리됩니다.</p>
+<h2 id="learn-more">더 알아보기<a class="anchor" href="#learn-more" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="../../concepts/index-migrations.html">인덱스 마이그레이션</a>: 마이그레이션의 동작 방식과 지원되는 변경 사항</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/migrate-indexes/" rel="noopener">https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/migrate-indexes/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#quick-start">빠른 시작</a><a class="h2" href="#prerequisites">필수 조건</a><a class="h2" href="#how-it-works">동작 방식</a><a class="h3" href="#single-index-flow-wizardplan-then-apply">단일 인덱스 흐름: wizard/plan 후 apply</a><a class="h3" href="#batch-flow-wizardplan-then-batch-plan-then-batch-apply">배치 흐름: wizard/plan 후 batch-plan, 그다음 batch-apply</a><a class="h2" href="#step-1-discover-available-indexes">1단계: 사용 가능한 인덱스 찾기</a><a class="h2" href="#step-2-build-your-schema-change">2단계: 스키마 변경 만들기</a><a class="h3" href="#option-a-use-the-wizard-recommended">옵션 A: 마법사 사용하기(권장)</a><a class="h3" href="#option-b-write-a-schema-patch-yaml">옵션 B: 스키마 패치 작성하기(YAML)</a><a class="h3" href="#option-c-provide-a-target-schema">옵션 C: 대상 스키마 제공하기</a><a class="h2" href="#step-3-review-the-migration-plan">3단계: 마이그레이션 계획 검토하기</a><a class="h2" href="#understanding-downtime-requirements">다운타임 요구 사항 이해하기</a><a class="h3" href="#why-both-reads-and-writes-must-be-paused">읽기와 쓰기를 모두 일시 중지해야 하는 이유</a><a class="h3" href="#what-downtime-means">&quot;다운타임&quot;의 의미</a><a class="h3" href="#recovery-from-interrupted-migration">중단된 마이그레이션에서 복구하기</a><a class="h2" href="#step-4-apply-the-migration">4단계: 마이그레이션 적용하기</a><a class="h3" href="#what-apply-does">apply가 하는 일</a><a class="h3" href="#async-execution-for-large-migrations">대규모 마이그레이션을 위한 비동기 실행</a><a class="h3" href="#crash-safe-resume-for-quantization">충돌에 안전한 양자화 재개</a><a class="h2" href="#step-5-validate-the-result">5단계: 결과 검증하기</a><a class="h2" href="#whats-supported">지원되는 것</a><a class="h2" href="#whats-blocked">차단되는 것</a><a class="h2" href="#cli-reference">CLI 참조</a><a class="h3" href="#single-index-commands">단일 인덱스 명령</a><a class="h3" href="#batch-commands">배치 명령</a><a class="h2" href="#troubleshooting">문제 해결</a><a class="h3" href="#migration-blocked-unsupported-change">마이그레이션 차단됨: &quot;unsupported change&quot;</a><a class="h3" href="#apply-failed-source-schema-mismatch">적용 실패: &quot;source schema mismatch&quot;</a><a class="h3" href="#apply-failed-timeout-waiting-for-index-ready">적용 실패: &quot;timeout waiting for index ready&quot;</a><a class="h3" href="#validation-failed-document-count-mismatch">검증 실패: &quot;document count mismatch&quot;</a><a class="h3" href="#quantized-documents-disappeared-from-another-index">양자화된 문서가 다른 인덱스에서 사라짐</a><a class="h3" href="#batch-plan-failed-overlapping-indexes-detected">batch-plan 실패: &quot;overlapping indexes detected&quot;</a><a class="h3" href="#how-to-recover-from-a-failed-migration">실패한 마이그레이션에서 복구하는 방법</a><a class="h2" href="#backup-resume-rollback">백업, 재개, 롤백</a><a class="h3" href="#how-backups-work">백업의 동작 방식</a><a class="h3" href="#crash-safe-resume">충돌에 안전한 재개</a><a class="h3" href="#rollback">롤백</a><a class="h3" href="#python-api-for-rollback">롤백용 Python API</a><a class="h2" href="#python-api">Python API</a><a class="h3" href="#sync-api">동기 API</a><a class="h3" href="#async-api">비동기 API</a><a class="h2" href="#batch-migration">배치 마이그레이션</a><a class="h3" href="#quick-start-batch-migration">빠른 시작: 배치 마이그레이션</a><a class="h3" href="#batch-plan-options">배치 계획 옵션</a><a class="h3" href="#batch-plan-review">배치 계획 검토</a><a class="h3" href="#applying-a-batch-plan">배치 계획 적용하기</a><a class="h3" href="#resume-after-failure">실패 후 재개</a><a class="h3" href="#checking-batch-status">배치 상태 확인하기</a><a class="h3" href="#batch-report">배치 보고서</a><a class="h3" href="#python-api-for-batch-migration">배치 마이그레이션용 Python API</a><a class="h3" href="#batch-migration-tips">배치 마이그레이션 팁</a><a class="h2" href="#performance-tuning">성능 튜닝</a><a class="h3" href="#batch-size">배치 크기</a><a class="h3" href="#backup-disk-space">백업 디스크 공간</a><a class="h3" href="#hnsw-vs-flat-index-capacity">HNSW와 FLAT 인덱스 용량 비교</a><a class="h2" href="#learn-more">더 알아보기</a></nav></div>
+<script src="../../../../../../assets/app.js"></script><script src="../../../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

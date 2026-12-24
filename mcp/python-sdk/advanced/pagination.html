@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>페이지네이션 | MCP 2.4.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="mcp/python-sdk/advanced/pagination.html" data-col="mcp">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>MCP 2.4.1</span><span class="st ok">완료</span><a href="https://py.sdk.modelcontextprotocol.io/advanced/pagination/" rel="noopener">영어 원문</a><a href="../../../markdown/mcp/python-sdk/advanced/pagination.md">Markdown</a></div>
+<article><div><h1 id="pagination">페이지네이션</h1>
+<p>대부분의 서버에는 필요 없는 기능입니다.</p>
+<p><code>MCPServer</code>는 모든 <code>list_*</code> 요청에 가진 항목 전부를 한 페이지에 담아 <code>next_cursor=None</code>으로 응답합니다. 도구, 리소스, 프롬프트가 수십 개 정도라면 이 방식이 알맞으며, 따로 설정할 것도 없습니다.</p>
+<p>페이지네이션은 리소스 목록이 사실상 데이터베이스인 서버를 위한 기능입니다. 행이 수천 개에 달해 응답 하나로 직렬화하기 곤란한 경우입니다. 프로토콜은 이 문제를 <strong>커서</strong>로 해결합니다. 서버가 페이지와 함께 불투명한 토큰을 반환하면, 클라이언트는 그 토큰을 다시 보내 다음 페이지를 받습니다.</p>
+<p><code>@mcp.resource()</code>에는 이를 위한 훅이 없습니다. 페이지를 나누려면 <strong><a href="low-level-server.html">저수준 Server</a></strong>에서 목록 핸들러를 직접 작성합니다.</p>
+<h2 id="a-server-that-pages">페이지를 나누는 서버<a class="anchor" href="#a-server-that-pages" aria-label="이 절의 링크">#</a></h2>
+<div class="language-python highlight"><span class="filename">server.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">mcp.server</span><span class="w"> </span><span class="kn">import</span> <span class="n">Server</span><span class="p">,</span> <span class="n">ServerRequestContext</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mcp.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">ListResourcesResult</span><span class="p">,</span> <span class="n">PaginatedRequestParams</span><span class="p">,</span> <span class="n">Resource</span>
+
+<span class="n">BOOKS</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"book-</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">101</span><span class="p">)]</span>
+
+<span class="n">PAGE_SIZE</span> <span class="o">=</span> <span class="mi">10</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">list_books</span><span class="p">(</span><span class="n">ctx</span><span class="p">:</span> <span class="n">ServerRequestContext</span><span class="p">[</span><span class="n">Any</span><span class="p">],</span> <span class="n">params</span><span class="p">:</span> <span class="n">PaginatedRequestParams</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ListResourcesResult</span><span class="p">:</span>
+<span class="hll">    <span class="n">start</span> <span class="o">=</span> <span class="mi">0</span> <span class="k">if</span> <span class="n">params</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">params</span><span class="o">.</span><span class="n">cursor</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">int</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">cursor</span><span class="p">)</span>
+</span>    <span class="n">end</span> <span class="o">=</span> <span class="n">start</span> <span class="o">+</span> <span class="n">PAGE_SIZE</span>
+    <span class="n">page</span> <span class="o">=</span> <span class="p">[</span><span class="n">Resource</span><span class="p">(</span><span class="n">uri</span><span class="o">=</span><span class="sa">f</span><span class="s2">"books://catalog/</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">BOOKS</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">end</span><span class="p">]]</span>
+<span class="hll">    <span class="n">next_cursor</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">end</span><span class="p">)</span> <span class="k">if</span> <span class="n">end</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">BOOKS</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span class="hll">    <span class="k">return</span> <span class="n">ListResourcesResult</span><span class="p">(</span><span class="n">resources</span><span class="o">=</span><span class="n">page</span><span class="p">,</span> <span class="n">next_cursor</span><span class="o">=</span><span class="n">next_cursor</span><span class="p">)</span>
+</span>
+
+<span class="n">server</span> <span class="o">=</span> <span class="n">Server</span><span class="p">(</span><span class="s2">"Bookshop"</span><span class="p">,</span> <span class="n">on_list_resources</span><span class="o">=</span><span class="n">list_books</span><span class="p">)</span>
+<span class="n">app</span> <span class="o">=</span> <span class="n">server</span><span class="o">.</span><span class="n">streamable_http_app</span><span class="p">()</span>
+</code></pre></div>
+<ul>
+<li>저수준 <code>Server</code>에서 핸들러는 데코레이터가 아니라 생성자 인자입니다. <code>on_list_resources</code>가 모든 <code>resources/list</code> 요청에 응답하며, 연결 작업은 이것이 전부입니다.</li>
+<li>페이지를 나누는 핸들러는 모두 타입이 <code>params: PaginatedRequestParams | None</code>으로 지정되어 있고, 예제는 두 경우를 모두 받습니다. 다만 실제 연결에서는 SDK가 <code>None</code>을 전달하는 일이 없습니다(<code>params</code> 멤버가 없는 요청은 기본값이 채워진 모델로 핸들러에 전달됩니다). 따라서 중요한 신호는 <code>params.cursor is None</code>이며, <strong>처음부터 시작하라</strong>는 뜻입니다.</li>
+<li>커서를 <strong>무엇으로</strong> 할지는 직접 정합니다. 여기서는 문자열로 표현한 오프셋입니다. 타임스탬프, 기본 키, base64 데이터 등 내보낼 때 만들 수 있고 돌려받았을 때 알아볼 수 있다면 무엇이든 괜찮습니다.</li>
+<li>"이번이 마지막 페이지"라는 사실은 <code>next_cursor=None</code>으로 알립니다. 개수도, 총계도, <code>has_more</code>도 없습니다. 신호는 <code>None</code> 하나뿐입니다.</li>
+</ul>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p><code>PAGE_SIZE</code>를 10으로 둔 것은 예제를 읽기 쉽게 하기 위해서입니다. 실제 값은 엔드포인트마다 따로 정하세요.
+한 줄짜리 리소스 목록은 한 페이지에 500개를 담아도 괜찮지만, 용량이 큰 프롬프트 템플릿 목록은 그렇지 않습니다.
+클라이언트는 페이지 크기에 관여할 수 없으며, 이는 의도된 설계입니다.</p>
+</div>
+<h3 id="try-it">직접 해 보기<a class="anchor" href="#try-it" aria-label="이 절의 링크">#</a></h3>
+<p><code>mcp run</code>은 <code>MCPServer</code>만 받으므로 이 서버는 직접 실행합니다. <code>server.py</code>의 마지막 줄이 <code>Server</code>로 평범한 ASGI 앱을 만들고, uvicorn이 그 앱을 실행합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="go">uvicorn server:app --port 8000</span>
+</code></pre></div>
+<p>아무 클라이언트(<strong><a href="../client/index.html">클라이언트</a></strong> 또는 Inspector)나 <code>http://localhost:8000/mcp</code>에 연결하고 <code>list_resources()</code>를 인자 없이 호출하세요. <code>book-1</code>부터 <code>book-10</code>까지 리소스 10개가 돌아오며, <code>next_cursor</code>는 문자열 <code>"10"</code>입니다.</p>
+<p><code>list_resources(cursor="10")</code> 호출로 이 값을 돌려주면 첫 번째 리소스는 <code>book-11</code>이고, 새 <code>next_cursor</code>는 <code>"20"</code>입니다.</p>
+<p>열 번째 페이지는 <code>next_cursor</code>가 <code>None</code>으로 설정되어 돌아옵니다. 이것으로 끝입니다.</p>
+<h2 id="the-client-loop">클라이언트 루프<a class="anchor" href="#the-client-loop" aria-label="이 절의 링크">#</a></h2>
+<p><code>Client</code>의 모든 <code>list_*</code> 메서드(<code>list_tools</code>, <code>list_resources</code>, <code>list_resource_templates</code>, <code>list_prompts</code>)는 <code>cursor=</code> 키워드를 받습니다. 페이지로 나뉜 목록을 끝까지 가져오는 데는 <code>while True</code> 하나면 충분합니다.</p>
+<div class="language-python highlight"><span class="filename">client.py</span><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">anyio</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">mcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mcp.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Resource</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">list_all_resources</span><span class="p">(</span><span class="n">client</span><span class="p">:</span> <span class="n">Client</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Resource</span><span class="p">]:</span>
+    <span class="n">resources</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Resource</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="hll">    <span class="n">cursor</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span class="hll">    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+</span><span class="hll">        <span class="n">page</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">list_resources</span><span class="p">(</span><span class="n">cursor</span><span class="o">=</span><span class="n">cursor</span><span class="p">)</span>
+</span><span class="hll">        <span class="n">resources</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">page</span><span class="o">.</span><span class="n">resources</span><span class="p">)</span>
+</span><span class="hll">        <span class="k">if</span> <span class="n">page</span><span class="o">.</span><span class="n">next_cursor</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span class="hll">            <span class="k">break</span>
+</span><span class="hll">        <span class="n">cursor</span> <span class="o">=</span> <span class="n">page</span><span class="o">.</span><span class="n">next_cursor</span>
+</span>    <span class="k">return</span> <span class="n">resources</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">async</span> <span class="k">with</span> <span class="n">Client</span><span class="p">(</span><span class="s2">"http://localhost:8000/mcp"</span><span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
+        <span class="n">resources</span> <span class="o">=</span> <span class="k">await</span> <span class="n">list_all_resources</span><span class="p">(</span><span class="n">client</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">resources</span><span class="p">)</span><span class="si">}</span><span class="s2"> resources"</span><span class="p">)</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">anyio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">)</span>
+</code></pre></div>
+<ul>
+<li><code>cursor</code>는 <code>None</code>으로 시작하므로 첫 요청에는 커서가 없습니다.</li>
+<li><code>next_cursor</code>를 확인하기 <strong>전에</strong> 결과를 목록에 추가하세요. 마지막 페이지에도 리소스가 있습니다.</li>
+<li><code>next_cursor is None</code>이 종료 조건입니다. 그 밖의 값은 손대지 않고 그대로 <code>cursor=</code>에 다시 전달합니다.</li>
+</ul>
+<p>uvicorn이 <code>server.py</code>를 실행 중인 상태에서 두 번째 터미널을 열어 <code>python client.py</code>를 실행하세요. <code>100 resources</code>가 출력됩니다. 루프가 전체 페이지 수를 모르는 채로 10개씩 담긴 페이지 10개를 이어 붙인 결과입니다.</p>
+<p><strong><a href="../client/index.html">클라이언트</a></strong>에서 모든 <code>list_*</code> 메서드에 쓰도록 소개한 것과 같은 루프이며, 페이지를 나누지 않는 서버에 사용해도 추가 비용이 없습니다. 첫 응답에서 <code>next_cursor</code>가 <code>None</code>이므로 루프는 한 번만 실행됩니다.</p>
+<h2 id="the-three-rules">세 가지 규칙<a class="anchor" href="#the-three-rules" aria-label="이 절의 링크">#</a></h2>
+<p><strong>커서는 불투명합니다.</strong> 클라이언트는 커서를 절대 파싱하거나 만들거나 추측해서는 안 됩니다. 커서로 쓸 수 있는 것은 이전 페이지의 <code>next_cursor</code>를 그대로 가져온 값뿐입니다.</p>
+<p><strong>페이지 크기는 서버가 정합니다.</strong> 프로토콜에는 <code>limit=</code> 옵션이 없습니다. 다른 페이지 크기가 필요하다면 서버를 수정합니다.</p>
+<p><strong>페이지네이션을 무시하는 클라이언트도 동작합니다.</strong> <code>list_resources()</code>를 한 번 호출해 처음 10개를 받고, <code>next_cursor</code>를 버렸다는 사실도 알아채지 못합니다. 문제는 생기지 않으며, 보이는 항목이 적을 뿐입니다.</p>
+<div class="admonition check">
+<p class="admonition-title">Check</p>
+<p>커서는 말 그대로 불투명합니다. 커서를 임의로 만들면(<code>list_resources(cursor="page-2")</code>)
+프로토콜이 해 줄 수 있는 일이 없습니다. 이 서버는 <code>int("page-2")</code> 변환을 시도하다가 핸들러에서 예외가 발생하고,
+클라이언트에는 다음 오류가 돌아옵니다.</p>
+<div class="language-text highlight"><pre><span></span><code>MCPError(-32603, 'Internal server error', None)
+</code></pre></div>
+<p>서버에서 받지 않은 커서를 쓰는 것은 버그이지, 기능 추가를 요청할 일이 아닙니다.</p>
+</div>
+<h2 id="recap">요약<a class="anchor" href="#recap" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><code>MCPServer</code>는 모든 항목을 한 페이지로 반환합니다. 페이지네이션은 선택 사항이며, 저수준 <code>Server</code>에서 적용합니다.</li>
+<li><code>on_list_resources</code>는 <code>PaginatedRequestParams | None</code>을 받습니다(<code>on_list_tools</code>, <code>on_list_prompts</code>, <code>on_list_resource_templates</code>도 같습니다). 첫 페이지에서는 <code>params.cursor</code>가 <code>None</code>입니다.</li>
+<li>페이지와 함께 <code>next_cursor</code>를 반환합니다. 나중에 알아볼 수 있는 문자열이면 무엇이든 괜찮고, 남은 항목이 없으면 <code>None</code>입니다.</li>
+<li>클라이언트 루프는 <code>cursor=</code> 인자를 전달하고 결과를 누적하는 과정을 <code>next_cursor is None</code>이 될 때까지 반복합니다.</li>
+<li>커서는 불투명하고, 페이지 크기는 서버가 정하며, 페이지네이션을 쓰지 않는 클라이언트도 첫 페이지는 받습니다.</li>
+</ul>
+<p>직접 작성하는 <code>Server</code> API의 나머지 내용(<code>on_call_tool</code>, <code>input_schema</code> 딕셔너리, <code>_meta</code>)은 <strong><a href="low-level-server.html">저수준 Server</a></strong>에서 확인하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://py.sdk.modelcontextprotocol.io/advanced/pagination/" rel="noopener">https://py.sdk.modelcontextprotocol.io/advanced/pagination/</a><br>라이선스: 문서 CC BY 4.0, 명세 Apache-2.0, 일부 MIT (<a href="../../../mcp/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#a-server-that-pages">페이지를 나누는 서버</a><a class="h3" href="#try-it">직접 해 보기</a><a class="h2" href="#the-client-loop">클라이언트 루프</a><a class="h2" href="#the-three-rules">세 가지 규칙</a><a class="h2" href="#recap">요약</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

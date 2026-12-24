@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>미리 청크로 나눈 데이터 사용하기 | Ragas 0.4.4 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/code.css"></head>
+<body data-up="../../../../" data-key="ragas/howtos/customizations/testgenerator/prechunked_data.html" data-col="ragas">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Ragas 0.4.4</span><span class="st ok">완료</span><a href="https://docs.ragas.io/en/stable/howtos/customizations/testgenerator/prechunked_data/" rel="noopener">영어 원문</a><a href="../../../../markdown/ragas/howtos/customizations/testgenerator/prechunked_data.md">Markdown</a></div>
+<article><div><h1 id="using-pre-chunked-data-for-testset-generation">미리 청크로 나눈 데이터로 테스트셋 생성하기</h1>
+<p>이미 잘 정의된 청킹 전략이 있다면, Ragas의 내부 문서 분할 메커니즘을 건너뛰고 자신의 청크를 직접 사용할 수 있습니다. 이는 다음과 같은 경우에 특히 유용합니다.</p>
+<ul>
+<li>특정 도메인에 맞게 청킹 전략을 최적화한 경우</li>
+<li>RAG 파이프라인과 평가 사이의 일관성을 유지하려는 경우</li>
+<li>사용자 지정 메타데이터가 있는 미리 처리된 문서가 있는 경우</li>
+<li>청크가 특정 비즈니스 로직이나 문서 구조와 맞도록 해야 하는 경우</li>
+</ul>
+<h2 id="overview">개요<a class="anchor" href="#overview" aria-label="이 절의 링크">#</a></h2>
+<p><code>TestsetGenerator</code>의 <code>generate_with_chunks</code> 메서드는 미리 청크로 나눈 데이터를 받아, 내부 분할 변환을 건너뛰고 각 청크를 직접 <code>NodeType.CHUNK</code>로 다룹니다. 따라서 청크가 제공한 그대로 유지되며 내용과 메타데이터의 무결성이 모두 보존됩니다.</p>
+<h2 id="how-it-works">동작 방식<a class="anchor" href="#how-it-works" aria-label="이 절의 링크">#</a></h2>
+<p><code>generate_with_chunks</code>를 사용하면 Ragas는 다음을 수행합니다.</p>
+<ol>
+<li>청크를 (<code>Document</code> 객체 또는 문자열로) <strong>있는 그대로 받습니다</strong></li>
+<li><code>SummaryExtractor</code>, <code>ThemesExtractor</code>, <code>NERExtractor</code>, <code>EmbeddingExtractor</code> 같은 <strong>추출기를 적용해</strong> 각 청크를 추가 프로퍼티로 보강합니다</li>
+<li><code>CosineSimilarityBuilder</code>와 <code>OverlapScoreBuilder</code>를 사용해 청크 사이의 <strong>관계를 만듭니다</strong></li>
+<li>내용의 주제를 바탕으로 <strong>페르소나를 생성합니다</strong></li>
+<li>여러 쿼리 유형(단일 홉, 다중 홉)에 대한 <strong>시나리오를 만듭니다</strong></li>
+<li>질문, 컨텍스트, 참조 답변을 포함한 <strong>테스트 샘플을 합성합니다</strong></li>
+</ol>
+<h2 id="example-using-pre-chunked-documents">예제: 미리 청크로 나눈 문서 사용하기<a class="anchor" href="#example-using-pre-chunked-documents" aria-label="이 절의 링크">#</a></h2>
+<p>LangChain <code>Document</code> 객체의 리스트를 전달할 수 있습니다. 이 방식은 청크의 메타데이터를 보존하므로, 원본 문서나 다른 사용자 지정 정보를 추적하는 데 유용할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_core.documents</span><span class="w"> </span><span class="kn">import</span> <span class="n">Document</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.testset.synthesizers.generate</span><span class="w"> </span><span class="kn">import</span> <span class="n">TestsetGenerator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.llms</span><span class="w"> </span><span class="kn">import</span> <span class="n">llm_factory</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.embeddings</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAIEmbeddings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAI</span>
+
+<span class="c1"># Initialize OpenAI client</span>
+<span class="n">client</span> <span class="o">=</span> <span class="n">OpenAI</span><span class="p">(</span><span class="n">api_key</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"OPENAI_API_KEY"</span><span class="p">))</span>
+
+<span class="c1"># Initialize generator with your preferred models</span>
+<span class="n">generator</span> <span class="o">=</span> <span class="n">TestsetGenerator</span><span class="p">(</span>
+    <span class="n">llm</span><span class="o">=</span><span class="n">llm_factory</span><span class="p">(</span><span class="s2">"gpt-4o-mini"</span><span class="p">,</span> <span class="n">client</span><span class="o">=</span><span class="n">client</span><span class="p">),</span>
+    <span class="n">embedding_model</span><span class="o">=</span><span class="n">OpenAIEmbeddings</span><span class="p">(</span><span class="n">client</span><span class="o">=</span><span class="n">client</span><span class="p">),</span>
+<span class="p">)</span>
+
+<span class="c1"># Your pre-chunked documents</span>
+<span class="n">chunks</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">Document</span><span class="p">(</span>
+        <span class="n">page_content</span><span class="o">=</span><span class="s2">"""The Eiffel Tower (Tour Eiffel) is a wrought-iron lattice tower on the Champ de Mars in Paris, France. It is named after the engineer Gustave Eiffel, whose company designed and built the tower. Locally nicknamed "La Dame de Fer" (French for "The Iron Lady"), it was constructed from 1887 to 1889 as the centerpiece of the 1889 World's Fair. Although initially criticized by some of France's leading artists and intellectuals for its design, it has since become a global cultural icon of France and one of the most recognizable structures in the world."""</span><span class="p">,</span>
+        <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"source"</span><span class="p">:</span> <span class="s2">"doc1"</span><span class="p">,</span> <span class="s2">"chunk_id"</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span>
+    <span class="p">),</span>
+    <span class="n">Document</span><span class="p">(</span>
+        <span class="n">page_content</span><span class="o">=</span><span class="s2">"""The tower is 330 metres (1,083 ft) tall, about the same height as an 81-storey building, and the tallest structure in Paris. Its base is square, measuring 125 metres (410 ft) on each side. During its construction, the Eiffel Tower surpassed the Washington Monument to become the tallest man-made structure in the world, a title it held for 41 years until the Chrysler Building in New York City was finished in 1930. It was the first structure to reach a height of 300 metres. Due to the addition of a broadcasting aerial at the top of the tower in 1957, it is now taller than the Chrysler Building by 5.2 metres (17 ft)."""</span><span class="p">,</span>
+        <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"source"</span><span class="p">:</span> <span class="s2">"doc1"</span><span class="p">,</span> <span class="s2">"chunk_id"</span><span class="p">:</span> <span class="mi">2</span><span class="p">},</span>
+    <span class="p">),</span>
+<span class="p">]</span>
+
+<span class="c1"># Generate testset</span>
+<span class="n">testset</span> <span class="o">=</span> <span class="n">generator</span><span class="o">.</span><span class="n">generate_with_chunks</span><span class="p">(</span><span class="n">chunks</span><span class="o">=</span><span class="n">chunks</span><span class="p">,</span> <span class="n">testset_size</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+
+<span class="c1"># Save to CSV</span>
+<span class="n">output_file</span> <span class="o">=</span> <span class="s2">"testset.csv"</span>
+<span class="n">testset</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">output_file</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Testset saved to </span><span class="si">{</span><span class="n">output_file</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">testset</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span><span class="o">.</span><span class="n">head</span><span class="p">())</span>
+</code></pre></div>
+<h3 id="generation-process">생성 과정<a class="anchor" href="#generation-process" aria-label="이 절의 링크">#</a></h3>
+<p>생성하는 동안 여러 변환 및 합성 단계를 보여 주는 진행 로그를 볼 수 있습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>Applying SummaryExtractor: 100%|████████████████████████████████| 2/2 [00:07&lt;00:00,  3.67s/it]
+Applying CustomNodeFilter: 100%|█████████████████████████████| 2/2 [00:00&lt;00:00, 2226.87it/s]
+Applying EmbeddingExtractor: 100%|███████████████████████████| 2/2 [00:02&lt;00:00,  1.19s/it]
+Applying ThemesExtractor: 100%|██████████████████████████████| 2/2 [00:06&lt;00:00,  3.07s/it]
+Applying NERExtractor: 100%|█████████████████████████████████| 2/2 [00:06&lt;00:00,  3.10s/it]
+Applying CosineSimilarityBuilder: 100%|█████████████████████| 1/1 [00:00&lt;00:00, 613.29it/s]
+Applying OverlapScoreBuilder: 100%|████████████████████████| 1/1 [00:00&lt;00:00, 1491.57it/s]
+Generating personas: 100%|███████████████████████████████████| 2/2 [00:05&lt;00:00,  2.77s/it]
+Generating Scenarios: 100%|██████████████████████████████████| 2/2 [00:08&lt;00:00,  4.19s/it]
+Generating Samples: 100%|████████████████████████████████| 11/11 [00:45&lt;00:00,  4.13s/it]
+Testset saved to testset.csv
+</code></pre></div>
+<p>테스트셋에는 여러 유형의 쿼리가 포함됩니다.</p>
+<ul>
+<li><strong>단일 홉 쿼리</strong>: 하나의 청크로 답할 수 있는 질문입니다</li>
+<li><strong>다중 홉 쿼리</strong>: 여러 청크의 정보가 필요한 질문입니다(관계가 존재하는 경우)</li>
+</ul>
+<h2 id="example-using-plain-strings">예제: 일반 문자열 사용하기<a class="anchor" href="#example-using-plain-strings" aria-label="이 절의 링크">#</a></h2>
+<p>메타데이터를 보존할 필요가 없다면 일반 문자열을 직접 전달할 수도 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ragas.testset.synthesizers.generate</span><span class="w"> </span><span class="kn">import</span> <span class="n">TestsetGenerator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.llms</span><span class="w"> </span><span class="kn">import</span> <span class="n">llm_factory</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.embeddings</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAIEmbeddings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAI</span>
+
+<span class="c1"># Initialize models</span>
+<span class="n">client</span> <span class="o">=</span> <span class="n">OpenAI</span><span class="p">()</span>
+<span class="n">generator</span> <span class="o">=</span> <span class="n">TestsetGenerator</span><span class="p">(</span>
+    <span class="n">llm</span><span class="o">=</span><span class="n">llm_factory</span><span class="p">(</span><span class="s2">"gpt-4o-mini"</span><span class="p">,</span> <span class="n">client</span><span class="o">=</span><span class="n">client</span><span class="p">),</span>
+    <span class="n">embedding_model</span><span class="o">=</span><span class="n">OpenAIEmbeddings</span><span class="p">(</span><span class="n">client</span><span class="o">=</span><span class="n">client</span><span class="p">),</span>
+<span class="p">)</span>
+
+<span class="c1"># Simple text chunks</span>
+<span class="n">text_chunks</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"Artificial Intelligence (AI) is the simulation of human intelligence by machines. It involves machine learning, natural language processing, and computer vision."</span><span class="p">,</span>
+    <span class="s2">"Machine Learning is a subset of AI that enables systems to learn from data without explicit programming. Popular algorithms include neural networks and decision trees."</span><span class="p">,</span>
+    <span class="s2">"Deep Learning uses neural networks with multiple layers to process complex patterns in large datasets. It powers modern applications like image recognition and language translation."</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="c1"># Generate testset</span>
+<span class="n">testset</span> <span class="o">=</span> <span class="n">generator</span><span class="o">.</span><span class="n">generate_with_chunks</span><span class="p">(</span><span class="n">chunks</span><span class="o">=</span><span class="n">text_chunks</span><span class="p">,</span> <span class="n">testset_size</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+
+<span class="c1"># Save to CSV</span>
+<span class="n">output_file</span> <span class="o">=</span> <span class="s2">"testset.csv"</span>
+<span class="n">testset</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">output_file</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Testset saved to </span><span class="si">{</span><span class="n">output_file</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">testset</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">())</span>
+</code></pre></div>
+<h2 id="handling-edge-cases">엣지 케이스 처리<a class="anchor" href="#handling-edge-cases" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><strong>빈 내용</strong>: <code>page_content</code>가 비어 있거나 공백뿐인 청크는 자동으로 걸러집니다.</li>
+<li><strong>빈 시퀀스</strong>: 빈 청크 시퀀스를 제공하면 빈 테스트셋이 생성됩니다.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.ragas.io/en/stable/howtos/customizations/testgenerator/prechunked_data/" rel="noopener">https://docs.ragas.io/en/stable/howtos/customizations/testgenerator/prechunked_data/</a><br>라이선스: Apache-2.0 (<a href="../../../../ragas/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#overview">개요</a><a class="h2" href="#how-it-works">동작 방식</a><a class="h2" href="#example-using-pre-chunked-documents">예제: 미리 청크로 나눈 문서 사용하기</a><a class="h3" href="#generation-process">생성 과정</a><a class="h2" href="#example-using-plain-strings">예제: 일반 문자열 사용하기</a><a class="h2" href="#handling-edge-cases">엣지 케이스 처리</a></nav></div>
+<script src="../../../../assets/app.js"></script><script src="../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>콜백 | Transformers 5.27.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="transformers/trainer_callbacks.html" data-col="transformers">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Transformers 5.27.1</span><span class="st ok">완료</span><a href="https://huggingface.co/docs/transformers/v5.27.1/en/trainer_callbacks" rel="noopener">영어 원문</a><a href="../markdown/transformers/trainer_callbacks.md">Markdown</a></div>
+<article><div><h1 id="callbacks">콜백</h1>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/callback#transformers.TrainerCallback"><code>TrainerCallback</code></a>은 특정 학습 이벤트(에포크 시작, 평가, 학습 종료)에 연결해 학습 상태나 제어 흐름을 수정합니다. 콜백을 사용해 Trackio 같은 실험 추적기에 지표를 로깅하거나, 저장과 평가 시점을 사용자 정의하거나, 그 밖의 사용자 정의 동작을 추가하세요. 여러 콜백을 겹쳐 기능을 결합할 수 있습니다.</p>
+<p>콜백은 순전파 같은 학습 루프 자체를 수정할 수 없습니다. <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer"><code>Trainer</code></a>가 계산하는 내용을 바꾸려면 대신 그 메서드를 <a href="trainer_customize.html">서브클래싱</a>하세요.</p>
+<p>아래 다이어그램은 콜백이 연결할 수 있는 모든 이벤트를 보여 줍니다.</p>
+<div class="language-md highlight"><pre><span></span><code>on_train_begin
+  └─ for each epoch:
+      on_epoch_begin
+      └─ for each step:
+          on_step_begin
+          ├─ for each gradient accumulation substep:
+          │   on_substep_end
+          on_pre_optimizer_step   ← after gradient clipping, before optimizer.step()
+          on_optimizer_step       ← after optimizer.step()
+          on_step_end
+          └─ (conditionally):
+              on_log
+              on_evaluate
+              on_save
+      on_epoch_end
+on_train_end
+on_predict / on_prediction_step
+on_push_begin
+</code></pre></div>
+<h2 id="creating-a-callback">콜백 만들기<a class="anchor" href="#creating-a-callback" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/callback#transformers.TrainerCallback"><code>TrainerCallback</code></a>을 서브클래싱하고 위 다이어그램의 이벤트 메서드를 하나 이상 재정의합니다. 아래 예제는 세 가지 훅을 보여 줍니다.</p>
+<ul>
+<li><code>on_epoch_begin</code>은 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/callback#transformers.TrainerState"><code>TrainerState</code></a>의 현재 에포크(실시간 값)와 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.TrainingArguments"><code>TrainingArguments</code></a>의 학습률(정적 값)을 출력합니다.</li>
+<li><code>on_step_end</code>는 (<code>**kwargs</code>로 전달된) lr_scheduler에서 현재 학습률을 읽고, 임곗값 아래로 떨어지면 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/callback#transformers.TrainerControl"><code>TrainerControl</code></a>의 <code>should_evaluate</code>를 설정해 평가를 시작합니다(제어 객체의 전체 목록은 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/callback#transformers.TrainerControl"><code>TrainerControl</code></a> 참고).</li>
+<li><code>on_train_end</code>는 가장 좋은 지표와 그 지표가 나온 단계를 출력합니다.</li>
+</ul>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">TrainerCallback</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">EpochLoggerCallback</span><span class="p">(</span><span class="n">TrainerCallback</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">lr_eval_threshold</span><span class="o">=</span><span class="mf">1e-5</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">lr_eval_threshold</span> <span class="o">=</span> <span class="n">lr_eval_threshold</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">on_epoch_begin</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">args</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">control</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Starting epoch </span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">epoch</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">state</span><span class="o">.</span><span class="n">num_train_epochs</span><span class="si">}</span><span class="s2"> "</span>
+              <span class="sa">f</span><span class="s2">"(lr=</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">learning_rate</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">on_step_end</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">args</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">control</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="n">lr_scheduler</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"lr_scheduler"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">lr_scheduler</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">current_lr</span> <span class="o">=</span> <span class="n">lr_scheduler</span><span class="o">.</span><span class="n">get_last_lr</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">current_lr</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">lr_eval_threshold</span><span class="p">:</span>
+                <span class="n">control</span><span class="o">.</span><span class="n">should_evaluate</span> <span class="o">=</span> <span class="kc">True</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">on_train_end</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">args</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">control</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Training complete! Best metric: </span><span class="si">{</span><span class="n">state</span><span class="o">.</span><span class="n">best_metric</span><span class="si">}</span><span class="s2"> at step </span><span class="si">{</span><span class="n">state</span><span class="o">.</span><span class="n">best_global_step</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer"><code>Trainer</code></a>의 <code>callbacks</code> 인수로 콜백을 등록합니다. 여러 콜백을 리스트로 전달할 수도 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">trainer</span> <span class="o">=</span> <span class="n">Trainer</span><span class="p">(</span>
+    <span class="n">callbacks</span><span class="o">=</span><span class="p">[</span><span class="n">EpochLoggerCallback</span><span class="p">(</span><span class="n">lr_eval_threshold</span><span class="o">=</span><span class="mf">1e-5</span><span class="p">)],</span>
+    <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<h2 id="built-in-callbacks">내장 콜백<a class="anchor" href="#built-in-callbacks" aria-label="이 절의 링크">#</a></h2>
+<p>Transformers에는 기본적으로 활성화되는 여러 내장 콜백이 있습니다. 추가적인 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/callback">통합 콜백</a>은 <a href="https://huggingface.co/docs/trackio/en/index">Trackio</a> 같은 플랫폼에 로깅합니다.</p>
+<h3 id="defaultflowcallback">DefaultFlowCallback<a class="anchor" href="#defaultflowcallback" aria-label="이 절의 링크">#</a></h3>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/callback#transformers.DefaultFlowCallback"><code>DefaultFlowCallback</code></a>은 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.TrainingArguments"><code>TrainingArguments</code></a>의 <code>logging_strategy</code>, <code>eval_strategy</code>, <code>save_strategy</code> 값에 따라 기본 로깅, 평가, 체크포인트 일정을 관리합니다. 알맞은 단계나 에포크에서 해당하는 <code>control</code> 플래그(<code>should_log</code>, <code>should_evaluate</code>, <code>should_save</code>)를 설정합니다. <code>global_step</code>이 <code>max_steps</code>에 도달하면 <code>should_training_stop</code>도 설정합니다.</p>
+<p>이 콜백을 재정의하는 것이 로깅, 평가, 저장이 일어나는 <em>시점</em>을 사용자 정의하는 주된 방법입니다.</p>
+<h3 id="progresscallback-and-printercallback">ProgressCallback과 PrinterCallback<a class="anchor" href="#progresscallback-and-printercallback" aria-label="이 절의 링크">#</a></h3>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer"><code>Trainer</code></a>는 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.TrainingArguments"><code>TrainingArguments</code></a>의 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.TrainingArguments.disable_tqdm"><code>disable_tqdm</code></a> 필드에 따라 이 두 콜백 중 하나를 자동으로 고릅니다.</p>
+<ul>
+<li><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/callback#transformers.ProgressCallback"><code>ProgressCallback</code></a>이 기본으로 사용됩니다. 학습 중에는 tqdm 진행률 표시줄을, 평가나 예측 중에는 별도의 표시줄을 표시하고, <code>on_log</code> 이벤트마다 최신 지표를 출력합니다. 분산 학습에서는 출력이 중복되지 않도록 메인 프로세스에서만 실행됩니다.</li>
+<li><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/callback#transformers.PrinterCallback"><code>PrinterCallback</code></a>은 <code>disable_tqdm=True</code>일 때 사용됩니다. <code>on_log</code> 이벤트마다 진행률 표시줄 없이 로그 딕셔너리를 stdout에 출력합니다.</li>
+</ul>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer.remove_callback"><code>remove_callback</code></a>과 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer.add_callback"><code>add_callback</code></a>으로 직접 바꿀 수도 있습니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">PrinterCallback</span>
+
+<span class="n">trainer</span> <span class="o">=</span> <span class="n">Trainer</span><span class="p">(</span><span class="o">...</span><span class="p">)</span>
+<span class="n">trainer</span><span class="o">.</span><span class="n">remove_callback</span><span class="p">(</span><span class="n">ProgressCallback</span><span class="p">)</span>
+<span class="n">trainer</span><span class="o">.</span><span class="n">add_callback</span><span class="p">(</span><span class="n">PrinterCallback</span><span class="p">)</span>
+</code></pre></div>
+<h3 id="earlystoppingcallback">EarlyStoppingCallback<a class="anchor" href="#earlystoppingcallback" aria-label="이 절의 링크">#</a></h3>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/callback#transformers.EarlyStoppingCallback"><code>EarlyStoppingCallback</code></a>은 평가 지표가 더 이상 개선되지 않으면 학습을 중지합니다. 평가할 때마다 지표가 <code>early_stopping_threshold</code>보다 많이 개선되었는지 확인합니다. <code>early_stopping_patience</code>번 연속으로 평가하는 동안 지표가 개선되지 않으면 학습을 중지합니다.</p>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/callback#transformers.EarlyStoppingCallback"><code>EarlyStoppingCallback</code></a>에는 두 가지 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.TrainingArguments"><code>TrainingArguments</code></a>가 필요합니다.</p>
+<ul>
+<li><code>metric_for_best_model</code>: 모니터링할 평가 지표</li>
+<li><code>eval_strategy</code>: <code>"steps"</code> 또는 <code>"epoch"</code> 중 어느 단위로 평가할지</li>
+</ul>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">EarlyStoppingCallback</span>
+
+<span class="n">trainer</span> <span class="o">=</span> <span class="n">Trainer</span><span class="p">(</span>
+    <span class="o">...</span><span class="p">,</span>
+    <span class="n">callbacks</span><span class="o">=</span><span class="p">[</span><span class="n">EarlyStoppingCallback</span><span class="p">(</span><span class="n">early_stopping_patience</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">early_stopping_threshold</span><span class="o">=</span><span class="mf">0.001</span><span class="p">)],</span>
+<span class="p">)</span>
+</code></pre></div>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>실험 추적기에 로깅하는 데 사용할 수 있는 모든 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/callback">통합 콜백</a>을 확인하세요.</li>
+<li><a href="trainer_customize.html">Trainer 메서드 서브클래싱</a> 가이드는 학습 루프가 계산하는 내용을 바꿔야 할 때 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer"><code>Trainer</code></a> 메서드를 재정의하는 방법을 다룹니다.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://huggingface.co/docs/transformers/v5.27.1/en/trainer_callbacks" rel="noopener">https://huggingface.co/docs/transformers/v5.27.1/en/trainer_callbacks</a><br>라이선스: Apache-2.0 (<a href="../transformers/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#creating-a-callback">콜백 만들기</a><a class="h2" href="#built-in-callbacks">내장 콜백</a><a class="h3" href="#defaultflowcallback">DefaultFlowCallback</a><a class="h3" href="#progresscallback-and-printercallback">ProgressCallback과 PrinterCallback</a><a class="h3" href="#earlystoppingcallback">EarlyStoppingCallback</a><a class="h2" href="#next-steps">다음 단계</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

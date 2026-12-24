@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>사용법 | Docker, Docker Compose Engine 29.10.2, Compose 5.6.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="docker/build/policies/usage.html" data-col="docker">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Docker, Docker Compose Engine 29.10.2, Compose 5.6.0</span><span class="st ok">완료</span><a href="https://docs.docker.com/build/policies/usage/" rel="noopener">영어 원문</a><a href="../../../markdown/docker/build/policies/usage.md">Markdown</a></div>
+<article><div><h1 id="using-build-policies">빌드 정책 사용하기</h1>
+<p>빌드 정책은 빌드 입력을 검증하며 빌드 단계에서 발생하는 HTTP(S) 요청을 확인할 수 있습니다. 이 가이드에서는 정책을 반복적으로 개발하고 <code>docker buildx build</code>와 <code>docker buildx bake</code>로 빌드에 적용하는 방법을 다룹니다.</p>
+<h2 id="prerequisites">사전 요구 사항<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>Buildx 0.31.0 이상 - 버전 확인: <code>docker buildx version</code></li>
+<li>BuildKit 0.26.0 이상 - 확인 방법: <code>docker buildx inspect --bootstrap</code></li>
+</ul>
+<p>Docker Desktop을 사용한다면 이 업데이트가 포함된 버전인지 확인하세요.</p>
+<h2 id="policy-development-workflow">정책 개발 워크플로<a class="anchor" href="#policy-development-workflow" aria-label="이 절의 링크">#</a></h2>
+<p>Buildx는 Dockerfile 이름과 일치하는 정책을 자동으로 로드합니다. <code>Dockerfile</code>로 빌드하면 Buildx는 같은 디렉터리에서 <code>Dockerfile.rego</code>를 찾습니다. <code>app.Dockerfile</code>이라는 파일이라면 <code>app.Dockerfile.rego</code>를 찾습니다. 구성 옵션과 수동 정책 로드는 <a href="#advanced-policy-configuration">고급: 정책 구성</a> 절을 참고하세요.</p>
+<p>정책 작성은 반복적인 과정입니다.</p>
+<ol>
+<li>기본적인 전체 거부 정책으로 시작합니다.</li>
+<li>디버그 로깅으로 빌드해 Dockerfile이 어떤 입력을 사용하는지 확인합니다.</li>
+<li>디버그 출력을 바탕으로 특정 소스를 허용하는 규칙을 추가합니다.</li>
+<li>테스트하고 다듬습니다.</li>
+</ol>
+<h3 id="viewing-inputs-from-your-dockerfile">Dockerfile의 입력 보기<a class="anchor" href="#viewing-inputs-from-your-dockerfile" aria-label="이 절의 링크">#</a></h3>
+<p>Dockerfile이 참조하는 입력(이미지, Git 저장소, HTTP 다운로드)을 보려면 디버그 로깅으로 빌드합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>build<span class="w"> </span>--progress<span class="o">=</span>plain<span class="w"> </span>--policy<span class="w"> </span>log-level<span class="o">=</span>debug<span class="w"> </span>.
+</code></pre></div>
+<p>이미지 소스의 출력 예는 다음과 같습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>#1 0.010 checking policy for source docker-image://alpine:3.19 (linux/arm64)
+#1 0.011 policy input: {
+#1 0.011   "env": {
+#1 0.011     "filename": "."
+#1 0.011   },
+#1 0.011   "image": {
+#1 0.011     "ref": "docker.io/library/alpine:3.19",
+#1 0.011     "host": "docker.io",
+#1 0.011     "repo": "alpine",
+#1 0.011     "tag": "3.19",
+#1 0.011     "platform": "linux/arm64"
+#1 0.011   }
+#1 0.011 }
+#1 0.011 unknowns for policy evaluation: [input.image.checksum input.image.labels ...]
+#1 0.012 policy decision for source docker-image://alpine:3.19: ALLOW
+</code></pre></div>
+<p>전체 입력 구조, 해석되지 않은 필드, 각 소스에 대한 정책 결정이 표시됩니다. 사용 가능한 모든 필드는 <a href="inputs.html">입력 레퍼런스</a>를 참고하세요.</p>
+<h3 id="testing-policies-with-policy-eval">policy eval로 정책 테스트하기<a class="anchor" href="#testing-policies-with-policy-eval" aria-label="이 절의 링크">#</a></h3>
+<p><a href="https://docs.docker.com/reference/cli/docker/buildx/policy/eval/"><code>docker buildx policy eval</code></a>을 사용하면 전체 빌드를 실행하지 않고도 정책이 특정 소스를 허용하는지 테스트할 수 있습니다.</p>
+<p>참고: <code>docker buildx policy eval</code>은 인수로 지정한 소스를 테스트합니다. Dockerfile을 파싱해 모든 입력을 평가하지는 않습니다. 그렇게 하려면 <a href="#viewing-inputs-from-your-dockerfile">--progress=plain으로 빌드</a>하세요.</p>
+<p>정책이 로컬 컨텍스트를 허용하는지 테스트합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>policy<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>.
+</code></pre></div>
+<p>출력이 없으면 정책이 소스를 허용했다는 뜻입니다. 거부되면 다음과 같이 표시됩니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="go">ERROR: policy denied</span>
+</code></pre></div>
+<p>다른 소스를 테스트합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>policy<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>https://example.com<span class="w">              </span><span class="c1"># Test HTTP</span>
+<span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>policy<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>https://github.com/org/repo.git<span class="w">  </span><span class="c1"># Test Git</span>
+</code></pre></div>
+<p>기본적으로 <code>--print</code>는 레지스트리에서 가져오지 않고 소스 문자열에서 파싱한 참조 정보(<code>repo</code>, <code>tag</code>, <code>host</code> 등)를 표시합니다. 소스를 가져와야 하는 메타데이터(<code>labels</code>, <code>checksum</code>, <code>hasProvenance</code> 등)를 검사하려면 <code>--fields</code>로 가져올 필드를 지정합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>policy<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>--print<span class="w"> </span>--fields<span class="w"> </span>image.labels<span class="w"> </span>docker-image://alpine:3.19
+</code></pre></div>
+<p>여러 필드는 쉼표로 구분한 목록으로 지정할 수 있습니다.</p>
+<h3 id="iterative-development-example">반복적인 개발 예<a class="anchor" href="#iterative-development-example" aria-label="이 절의 링크">#</a></h3>
+<p>다음은 정책을 개발하는 실용적인 워크플로입니다.</p>
+<ol>
+<li>
+<p>기본적인 전체 거부 정책으로 시작합니다.</p>
+<div class="language-rego highlight"><span class="filename">Dockerfile.rego</span><pre><span></span><code><span class="k">package</span><span class="w"> </span><span class="n">docker</span>
+
+<span class="k">default</span><span class="w"> </span><span class="n">allow</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">false</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">local</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+</li>
+<li>
+<p>디버그 로깅으로 빌드해 Dockerfile이 어떤 입력을 사용하는지 확인합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>build<span class="w"> </span>--progress<span class="o">=</span>plain<span class="w"> </span>--policy<span class="w"> </span>log-level<span class="o">=</span>debug<span class="w"> </span>.
+</code></pre></div>
+<p>출력에는 거부된 이미지와 그 입력 구조가 표시됩니다.</p>
+<div class="language-text highlight"><pre><span></span><code>#1 0.026 checking policy for source docker-image://docker.io/library/alpine:3.19
+#1 0.027 policy input: {
+#1 0.027   "image": {
+#1 0.027     "repo": "alpine",
+#1 0.027     "tag": "3.19",
+#1 0.027     ...
+#1 0.027   }
+#1 0.027 }
+#1 0.028 policy decision for source docker-image://alpine:3.19: DENY
+#1 ERROR: source "docker-image://alpine:3.19" not allowed by policy
+</code></pre></div>
+</li>
+<li>
+<p>alpine 이미지를 허용하는 규칙을 추가합니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">repo</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"alpine"</span>
+<span class="p">}</span>
+</code></pre></div>
+</li>
+<li>
+<p>다시 빌드해 정책이 동작하는지 확인합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>build<span class="w"> </span>.
+</code></pre></div>
+</li>
+</ol>
+<p>실패하면 <a href="debugging.html">디버깅</a>에서 문제 해결 안내를 참고하세요.</p>
+<h2 id="using-policies-with-docker-build"><code>docker build</code>에서 정책 사용하기<a class="anchor" href="#using-policies-with-docker-build" aria-label="이 절의 링크">#</a></h2>
+<p>정책을 개발하고 테스트했다면 실제 빌드에 적용합니다.</p>
+<h3 id="basic-usage">기본 사용법<a class="anchor" href="#basic-usage" aria-label="이 절의 링크">#</a></h3>
+<p>Dockerfile과 함께 정책을 만듭니다.</p>
+<div class="language-dockerfile highlight"><span class="filename">Dockerfile</span><pre><span></span><code><span class="k">FROM</span><span class="w"> </span><span class="s">alpine:3.19</span>
+<span class="k">RUN</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"hello"</span>
+</code></pre></div>
+<div class="language-rego highlight"><span class="filename">Dockerfile.rego</span><pre><span></span><code><span class="k">package</span><span class="w"> </span><span class="n">docker</span>
+
+<span class="k">default</span><span class="w"> </span><span class="n">allow</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">false</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">local</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">repo</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"alpine"</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+<p>평소처럼 빌드합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>build<span class="w"> </span>.
+</code></pre></div>
+<p>Buildx는 정책을 자동으로 로드하고 빌드하기 전에 <code>alpine:3.19</code> 이미지를 검증합니다.</p>
+<h3 id="build-with-different-dockerfile-names">다른 Dockerfile 이름으로 빌드하기<a class="anchor" href="#build-with-different-dockerfile-names" aria-label="이 절의 링크">#</a></h3>
+<p><code>-f</code>로 Dockerfile을 지정합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>build<span class="w"> </span>-f<span class="w"> </span>app.Dockerfile<span class="w"> </span>.
+</code></pre></div>
+<p>Buildx는 같은 디렉터리에서 <code>app.Dockerfile.rego</code>를 찾습니다.</p>
+<h3 id="build-with-manual-policy">수동 정책으로 빌드하기<a class="anchor" href="#build-with-manual-policy" aria-label="이 절의 링크">#</a></h3>
+<p>자동 정책에 추가 정책을 더합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>build<span class="w"> </span>--policy<span class="w"> </span><span class="nv">filename</span><span class="o">=</span>extra-checks.rego<span class="w"> </span>.
+</code></pre></div>
+<p><code>Dockerfile.rego</code>(자동)와 <code>extra-checks.rego</code>(수동)를 모두 통과해야 합니다.</p>
+<h3 id="build-without-automatic-policy">자동 정책 없이 빌드하기<a class="anchor" href="#build-without-automatic-policy" aria-label="이 절의 링크">#</a></h3>
+<p>지정한 정책만 사용합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>build<span class="w"> </span>--policy<span class="w"> </span><span class="nv">reset</span><span class="o">=</span>true,filename<span class="o">=</span>strict.rego<span class="w"> </span>.
+</code></pre></div>
+<h2 id="block-urls-in-build-steps">빌드 단계에서 URL 차단하기<a class="anchor" href="#block-urls-in-build-steps" aria-label="이 절의 링크">#</a></h2>
+<p><code>RUN</code> 명령어의 HTTP(S) 요청을 확인하려면 정책의 <code>decision</code> 객체에 <code>"caps": {"exec.proxy": true}</code>를 추가합니다. 이렇게 하면 요청을 <code>input.http</code> 규칙에 따라 확인하는 BuildKit의 프록시가 활성화됩니다. 기본적으로 이 규칙은 <code>ADD</code> 다운로드에만 적용됩니다.</p>
+<p>이 정책을 Dockerfile과 함께 <code>Dockerfile.rego</code>로 저장하면 Debian 패키지 다운로드를 허용하고 다른 호스트에 대한 요청을 차단합니다.</p>
+<div class="language-rego highlight"><span class="filename">Dockerfile.rego</span><pre><span></span><code><span class="k">package</span><span class="w"> </span><span class="n">docker</span>
+
+<span class="k">default</span><span class="w"> </span><span class="n">allow</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">false</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">local</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">repo</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"debian"</span>
+<span class="p">}</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nb">input</span><span class="p">.</span><span class="n">http</span><span class="p">.</span><span class="n">host</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"deb.debian.org"</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"caps"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="s2">"exec.proxy"</span><span class="p">:</span><span class="w"> </span><span class="k">true</span><span class="p">},</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>다음 Dockerfile로 테스트합니다.</p>
+<div class="language-dockerfile highlight"><span class="filename">Dockerfile</span><pre><span></span><code><span class="k">FROM</span><span class="w"> </span><span class="s">debian:trixie</span>
+<span class="k">RUN</span><span class="w"> </span>apt-get<span class="w"> </span>update<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>curl
+<span class="k">RUN</span><span class="w"> </span>curl<span class="w"> </span>-f<span class="w"> </span>http://example.com/
+</code></pre></div>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>build<span class="w"> </span>--no-cache<span class="w"> </span>--progress<span class="o">=</span>plain<span class="w"> </span>.
+</code></pre></div>
+<p><code>deb.debian.org</code>에서의 패키지 다운로드는 성공합니다. 프록시는 <code>example.com</code>에 대한 요청을 HTTP 403으로 거부하고, <code>curl -f</code>가 빌드를 실패시킵니다. 테스트할 때는 <code>--no-cache</code>를 사용해 단계를 다시 실행하세요.</p>
+<p>개별 URL을 제한하려면 <code>input.http.url</code>을 사용하거나 <code>input.http.host</code>와 <code>input.http.path</code>를 모두 매칭하세요. <a href="inputs.html#http-inputs">HTTP 입력 레퍼런스</a>를 참고하세요.</p>
+<p>프록시는 Linux 빌드 단계를 지원합니다. 애플리케이션은 주입된 프록시 환경 변수를 사용하고 HTTPS에 대해 BuildKit의 인증서를 신뢰해야 합니다. BuildKit은 시스템 신뢰 저장소에 인증서를 추가합니다. 프록시를 우회하는 트래픽은 차단됩니다.</p>
+<h3 id="enable-the-proxy-for-a-ci-builder">CI 빌더에서 프록시 활성화하기<a class="anchor" href="#enable-the-proxy-for-a-ci-builder" aria-label="이 절의 링크">#</a></h3>
+<p>전용 CI 빌더에서는 <code>--buildkitd-flags '--proxy-network'</code>로 모든 빌드에 프록시를 활성화합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>create<span class="w"> </span>--name<span class="w"> </span>ci-policy<span class="w"> </span>--driver<span class="w"> </span>docker-container<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--buildkitd-flags<span class="w"> </span><span class="s1">'--proxy-network'</span><span class="w"> </span>--use<span class="w"> </span>--bootstrap
+</code></pre></div>
+<p>이 방법은 각 정책 파일의 <code>exec.proxy</code> 옵트인을 대체합니다. URL을 제한하려면 여전히 정책이 필요합니다.</p>
+<h2 id="using-policies-with-bake">Bake에서 정책 사용하기<a class="anchor" href="#using-policies-with-bake" aria-label="이 절의 링크">#</a></h2>
+<p><a href="../bake/index.html">Bake</a>는 <code>docker buildx build</code>와 마찬가지로 자동 정책 로드를 지원합니다. Dockerfile과 함께 <code>Dockerfile.rego</code>를 두고 다음을 실행합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>bake
+</code></pre></div>
+<h3 id="manual-policy-in-bake-files">Bake 파일의 수동 정책<a class="anchor" href="#manual-policy-in-bake-files" aria-label="이 절의 링크">#</a></h3>
+<p><code>docker-bake.hcl</code>에 추가 정책을 지정합니다.</p>
+<div class="language-hcl highlight"><span class="filename">docker-bake.hcl</span><pre><span></span><code><span class="err">target</span><span class="w"> </span><span class="s2">"default"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">dockerfile</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Dockerfile"</span>
+<span class="w">  </span><span class="na">policy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"extra.rego"</span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><code>policy</code> 속성은 정책 파일 목록을 받습니다. Bake는 자동 <code>Dockerfile.rego</code>(있는 경우)에 더해 이 파일들을 로드합니다.</p>
+<h3 id="multiple-policies-in-bake">Bake의 여러 정책<a class="anchor" href="#multiple-policies-in-bake" aria-label="이 절의 링크">#</a></h3>
+<div class="language-hcl highlight"><span class="filename">docker-bake.hcl</span><pre><span></span><code><span class="err">target</span><span class="w"> </span><span class="s2">"webapp"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">dockerfile</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Dockerfile"</span>
+<span class="w">  </span><span class="na">policy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="s2">"shared/base-policy.rego"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"security/image-signing.rego"</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>타깃이 성공적으로 빌드되려면 모든 정책을 통과해야 합니다.</p>
+<h3 id="different-policies-per-target">타깃별로 다른 정책<a class="anchor" href="#different-policies-per-target" aria-label="이 절의 링크">#</a></h3>
+<p>타깃마다 서로 다른 검증 규칙을 적용합니다.</p>
+<div class="language-hcl highlight"><span class="filename">docker-bake.hcl</span><pre><span></span><code><span class="err">target</span><span class="w"> </span><span class="s2">"development"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">dockerfile</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"dev.Dockerfile"</span>
+<span class="w">  </span><span class="na">policy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"policies/permissive.rego"</span><span class="p">]</span>
+<span class="p">}</span>
+
+<span class="err">target</span><span class="w"> </span><span class="s2">"production"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">dockerfile</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"prod.Dockerfile"</span>
+<span class="w">  </span><span class="na">policy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"policies/strict.rego", "policies/signing-required.rego"</span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>적절한 타깃으로 빌드합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>bake<span class="w"> </span>development<span class="w">  </span><span class="c1"># Uses permissive policy</span>
+<span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>bake<span class="w"> </span>production<span class="w">   </span><span class="c1"># Uses strict policies</span>
+</code></pre></div>
+<h3 id="bake-with-policy-options">정책 옵션과 함께 Bake 사용하기<a class="anchor" href="#bake-with-policy-options" aria-label="이 절의 링크">#</a></h3>
+<p><code>policy</code> 목록에 객체를 사용해 타깃의 정책 로드와 평가를 구성합니다. 각 객체는 <code>filename</code>, <code>reset</code>, <code>disabled</code>, <code>strict</code>, <code>log-level</code>을 지원하며, 의미는 <a href="#manual-policy-configuration"><code>docker buildx build --policy</code> 옵션</a>과 같습니다.</p>
+<p>예를 들어 지정한 정책만 로드하고 빌더의 정책 지원을 요구하려면 다음과 같이 합니다.</p>
+<div class="language-hcl highlight"><span class="filename">docker-bake.hcl</span><pre><span></span><code><span class="err">target</span><span class="w"> </span><span class="s2">"production"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="na">policy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[{</span>
+<span class="w">    </span><span class="na">filename</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"policies/production.rego"</span>
+<span class="w">    </span><span class="na">reset</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="no">true</span>
+<span class="w">    </span><span class="na">strict</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="no">true</span>
+<span class="w">  </span><span class="p">}]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>타깃의 정책 평가를 비활성화하려면 <code>disabled = true</code>를 사용합니다. 선택한 타깃 전체에 대해 호출 단위로 재정의하려면 <code>--policy</code> 플래그를 사용합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>bake<span class="w"> </span>--policy<span class="w"> </span><span class="nv">disabled</span><span class="o">=</span><span class="nb">true</span><span class="w"> </span>production
+</code></pre></div>
+<h2 id="testing-in-cicd">CI/CD에서 테스트하기<a class="anchor" href="#testing-in-cicd" aria-label="이 절의 링크">#</a></h2>
+<p><code>--policy</code> 플래그로 빌드를 실행해 지속적 통합에서 정책을 검증합니다. 빌드를 실행하기 전에 정책을 단위 테스트하려면 <a href="testing.html">빌드 정책 테스트하기</a>를 참고하세요.</p>
+<p>CI 빌드 중에 정책을 테스트합니다.</p>
+<div class="language-yaml highlight"><span class="filename">.github/workflows/test-policies.yml</span><pre><span></span><code><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Test Build Policies</span>
+<span class="nt">on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">push</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">pull_request</span><span class="p p-Indicator">]</span>
+
+<span class="nt">jobs</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">test</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">runs-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ubuntu-latest</span>
+<span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v6</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker/setup-buildx-action@v4</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Test build with policy</span>
+<span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker buildx build --policy strict=true .</span>
+</code></pre></div>
+<p>이렇게 하면 정책 변경이 빌드를 깨뜨리지 않고 새 규칙이 의도대로 동작하는지 확인할 수 있습니다. <code>strict=true</code> 플래그는 정책이 로드되지 않으면(예: 빌드에 사용하는 BuildKit 인스턴스가 너무 오래되어 정책을 지원하지 않는 경우) 빌드를 실패시킵니다.</p>
+<h2 id="advanced-policy-configuration">고급: 정책 구성<a class="anchor" href="#advanced-policy-configuration" aria-label="이 절의 링크">#</a></h2>
+<p>이 절에서는 고급 정책 로드 메커니즘과 구성 옵션을 다룹니다.</p>
+<h3 id="automatic-policy-loading">자동 정책 로드<a class="anchor" href="#automatic-policy-loading" aria-label="이 절의 링크">#</a></h3>
+<p>Buildx는 Dockerfile 이름과 일치하는 정책을 자동으로 로드합니다. <code>Dockerfile</code>로 빌드하면 Buildx는 같은 디렉터리에서 <code>Dockerfile.rego</code>를 찾습니다. <code>app.Dockerfile</code>이라는 파일이라면 <code>app.Dockerfile.rego</code>를 찾습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>project/
+├── Dockerfile
+├── Dockerfile.rego          # Loaded automatically for Dockerfile
+├── app.Dockerfile
+├── app.Dockerfile.rego      # Loaded automatically for app.Dockerfile
+└── src/
+</code></pre></div>
+<p>이렇게 자동으로 로드되므로 대부분의 경우 명령줄 플래그가 필요하지 않습니다. Dockerfile과 함께 정책 파일을 만들고 빌드합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>build<span class="w"> </span>.
+</code></pre></div>
+<p>Buildx는 <code>Dockerfile.rego</code>를 감지하고 빌드를 실행하기 전에 평가합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>정책 파일은 검증 대상 Dockerfile과 같은 디렉터리에 있어야 합니다. Buildx는 상위 디렉터리나 하위 디렉터리를 검색하지 않습니다.</p>
+</div>
+<h3 id="when-policies-dont-load">정책이 로드되지 않는 경우<a class="anchor" href="#when-policies-dont-load" aria-label="이 절의 링크">#</a></h3>
+<p>Buildx가 일치하는 <code>.rego</code> 파일을 찾지 못하면 정책 평가 없이 빌드가 진행됩니다. 정책을 필수로 만들고 정책이 없으면 실패하게 하려면 엄격 모드를 사용합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>build<span class="w"> </span>--policy<span class="w"> </span><span class="nv">strict</span><span class="o">=</span><span class="nb">true</span><span class="w"> </span>.
+</code></pre></div>
+<p>이렇게 하면 로드된 정책이 없거나 BuildKit 데몬이 정책을 지원하지 않을 때 빌드가 실패합니다.</p>
+<h3 id="manual-policy-configuration">수동 정책 구성<a class="anchor" href="#manual-policy-configuration" aria-label="이 절의 링크">#</a></h3>
+<p><code>--policy</code> 플래그를 사용하면 추가 정책을 지정하거나, 자동 로드를 재정의하거나, 정책 동작을 제어할 수 있습니다.</p>
+<p>기본 구문은 다음과 같습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>build<span class="w"> </span>--policy<span class="w"> </span><span class="nv">filename</span><span class="o">=</span>custom.rego<span class="w"> </span>.
+</code></pre></div>
+<p>이 명령은 자동 <code>Dockerfile.rego</code>(있는 경우)에 더해 <code>custom.rego</code>를 로드합니다.</p>
+<p>여러 정책을 지정하는 방법은 다음과 같습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>build<span class="w"> </span>--policy<span class="w"> </span><span class="nv">filename</span><span class="o">=</span>policy1.rego<span class="w"> </span>--policy<span class="w"> </span><span class="nv">filename</span><span class="o">=</span>policy2.rego<span class="w"> </span>.
+</code></pre></div>
+<p>빌드가 성공하려면 모든 정책을 통과해야 합니다. 계층화된 요구 사항(기본 정책 + 프로젝트별 규칙)을 강제할 때 사용하세요.</p>
+<p>사용할 수 있는 옵션은 다음과 같습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>옵션</th>
+<th>설명</th>
+<th>예</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>filename=&lt;path&gt;</code></td>
+<td>지정한 파일에서 정책을 로드</td>
+<td><code>filename=custom.rego</code></td>
+</tr>
+<tr>
+<td><code>reset=true</code></td>
+<td>자동 정책을 무시하고 지정한 정책만 사용</td>
+<td><code>reset=true</code></td>
+</tr>
+<tr>
+<td><code>disabled=true</code></td>
+<td>모든 정책 평가를 비활성화</td>
+<td><code>disabled=true</code></td>
+</tr>
+<tr>
+<td><code>strict=true</code></td>
+<td>BuildKit이 정책을 지원하지 않으면 실패</td>
+<td><code>strict=true</code></td>
+</tr>
+<tr>
+<td><code>log-level=&lt;level&gt;</code></td>
+<td>정책 로깅을 제어(error, warn, info, debug, none). 전체 입력 JSON과 해석되지 않은 필드를 보려면 <code>debug</code>를 사용</td>
+<td><code>log-level=debug</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>옵션은 쉼표로 결합합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>build<span class="w"> </span>--policy<span class="w"> </span><span class="nv">filename</span><span class="o">=</span>extra.rego,strict<span class="o">=</span><span class="nb">true</span><span class="w"> </span>.
+</code></pre></div>
+<h3 id="exploring-sources-with-policy-eval">policy eval로 소스 탐색하기<a class="anchor" href="#exploring-sources-with-policy-eval" aria-label="이 절의 링크">#</a></h3>
+<p><code>docker buildx policy eval</code> 명령을 사용하면 빌드를 실행하지 않고도 소스를 빠르게 탐색하고 테스트할 수 있습니다.</p>
+<h4 id="inspect-input-structure-with-print">--print로 입력 구조 검사하기<a class="anchor" href="#inspect-input-structure-with-print" aria-label="이 절의 링크">#</a></h4>
+<p><code>--print</code>를 사용하면 정책 평가를 실행하지 않고 모든 소스의 입력 구조를 볼 수 있습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>policy<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>--print<span class="w"> </span>https://github.com/moby/buildkit.git
+</code></pre></div>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"git"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"schema"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"host"</span><span class="p">:</span><span class="w"> </span><span class="s2">"github.com"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"remote"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://github.com/moby/buildkit.git"</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>다양한 소스 유형을 테스트합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp"># </span>HTTP<span class="w"> </span>downloads
+<span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>policy<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>--print<span class="w"> </span>https://releases.hashicorp.com/terraform/1.5.0/terraform.zip
+
+<span class="gp"># </span>Images<span class="w"> </span><span class="o">(</span>requires<span class="w"> </span>docker-image://<span class="w"> </span>prefix<span class="o">)</span>
+<span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>policy<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>--print<span class="w"> </span>docker-image://alpine:3.19
+
+<span class="gp"># </span>Local<span class="w"> </span>context
+<span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>policy<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>--print<span class="w"> </span>.
+</code></pre></div>
+<p>소스를 가져오지 않고 소스에서 파싱한 정보를 표시합니다. 특정 메타데이터 필드를 가져오려면 <code>--fields</code>를 사용하세요(<a href="#testing-policies-with-policy-eval">위</a> 참고).</p>
+<h4 id="test-with-specific-policy-files">특정 정책 파일로 테스트하기<a class="anchor" href="#test-with-specific-policy-files" aria-label="이 절의 링크">#</a></h4>
+<p><code>--file</code> 플래그(<code>-f</code>)는 (<code>.rego</code> 확장자를 뺀) 기본 Dockerfile 이름을 제공해 로드할 정책 파일을 지정합니다. 서로 다른 Dockerfile과 연결된 정책을 대상으로 소스를 테스트할 때 유용합니다.</p>
+<p>예를 들어 <code>app.Dockerfile</code>의 정책을 대상으로 소스를 테스트하려면 다음과 같이 합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>policy<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>--file<span class="w"> </span>app.Dockerfile<span class="w"> </span>.
+</code></pre></div>
+<p>이 명령은 <code>app.Dockerfile.rego</code>를 로드하고 소스 <code>.</code>(로컬 디렉터리)을 허용하는지 테스트합니다. 플래그를 지정하지 않으면 기본값은 <code>Dockerfile</code>입니다.</p>
+<p>정책을 대상으로 여러 소스를 테스트합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>policy<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>--file<span class="w"> </span>app.Dockerfile<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>https://github.com/org/repo.git
+<span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>policy<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>--file<span class="w"> </span>app.Dockerfile<span class="w"> </span>docker-image://alpine:3.19
+</code></pre></div>
+<p>대신 표준 입력에서 정책을 읽으려면 <code>--file -</code>을 사용합니다. Buildx는 파일 이름에 <code>.rego</code>를 붙이지 않고 정책을 직접 읽습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>cat<span class="w"> </span>app.Dockerfile.rego<span class="w"> </span><span class="p">|</span><span class="w"> </span>docker<span class="w"> </span>buildx<span class="w"> </span>policy<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>--file<span class="w"> </span>-<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>docker-image://alpine:3.19
+</code></pre></div>
+<h4 id="evaluate-a-specific-platform">특정 플랫폼 평가하기<a class="anchor" href="#evaluate-a-specific-platform" aria-label="이 절의 링크">#</a></h4>
+<p>정책이 평가할 이미지 메타데이터의 플랫폼을 선택하려면 <code>--platform</code>을 사용합니다. 지정하지 않으면 Buildx는 빌더의 첫 번째 워커의 첫 번째 플랫폼을 사용합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>policy<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>--platform<span class="w"> </span>linux/arm64<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>docker-image://alpine:3.19
+<span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>policy<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>--platform<span class="w"> </span>linux/arm64<span class="w"> </span>--print<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--fields<span class="w"> </span>image.labels<span class="w"> </span>docker-image://alpine:3.19
+</code></pre></div>
+<h3 id="reset-automatic-loading">자동 로드 재설정하기<a class="anchor" href="#reset-automatic-loading" aria-label="이 절의 링크">#</a></h3>
+<p>지정한 정책만 사용하고 자동 <code>.rego</code> 파일을 무시하려면 다음과 같이 합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>build<span class="w"> </span>--policy<span class="w"> </span><span class="nv">reset</span><span class="o">=</span>true,filename<span class="o">=</span>custom.rego<span class="w"> </span>.
+</code></pre></div>
+<p>이 명령은 <code>Dockerfile.rego</code>를 건너뛰고 <code>custom.rego</code>만 로드합니다.</p>
+<h3 id="disable-policies-temporarily">정책을 일시적으로 비활성화하기<a class="anchor" href="#disable-policies-temporarily" aria-label="이 절의 링크">#</a></h3>
+<p>테스트나 긴급 상황에서 정책 평가를 비활성화합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>buildx<span class="w"> </span>build<span class="w"> </span>--policy<span class="w"> </span><span class="nv">disabled</span><span class="o">=</span><span class="nb">true</span><span class="w"> </span>.
+</code></pre></div>
+<p>정책 검사 없이 빌드가 진행됩니다. 보안 제어를 우회하는 것이므로 신중하게 사용하세요.</p>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>정책의 단위 테스트 작성하기: <a href="testing.html">빌드 정책 테스트하기</a></li>
+<li>정책 실패 디버깅하기: <a href="debugging.html">디버깅</a></li>
+<li>동작하는 예 살펴보기: <a href="examples.html">정책 예</a></li>
+<li>모든 입력 필드 참고하기: <a href="inputs.html">입력 레퍼런스</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.docker.com/build/policies/usage/" rel="noopener">https://docs.docker.com/build/policies/usage/</a><br>라이선스: Apache-2.0 (<a href="../../../docker/LICENSE.txt">전문</a>, <a href="../../../docker/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#prerequisites">사전 요구 사항</a><a class="h2" href="#policy-development-workflow">정책 개발 워크플로</a><a class="h3" href="#viewing-inputs-from-your-dockerfile">Dockerfile의 입력 보기</a><a class="h3" href="#testing-policies-with-policy-eval">policy eval로 정책 테스트하기</a><a class="h3" href="#iterative-development-example">반복적인 개발 예</a><a class="h2" href="#using-policies-with-docker-build">docker build에서 정책 사용하기</a><a class="h3" href="#basic-usage">기본 사용법</a><a class="h3" href="#build-with-different-dockerfile-names">다른 Dockerfile 이름으로 빌드하기</a><a class="h3" href="#build-with-manual-policy">수동 정책으로 빌드하기</a><a class="h3" href="#build-without-automatic-policy">자동 정책 없이 빌드하기</a><a class="h2" href="#block-urls-in-build-steps">빌드 단계에서 URL 차단하기</a><a class="h3" href="#enable-the-proxy-for-a-ci-builder">CI 빌더에서 프록시 활성화하기</a><a class="h2" href="#using-policies-with-bake">Bake에서 정책 사용하기</a><a class="h3" href="#manual-policy-in-bake-files">Bake 파일의 수동 정책</a><a class="h3" href="#multiple-policies-in-bake">Bake의 여러 정책</a><a class="h3" href="#different-policies-per-target">타깃별로 다른 정책</a><a class="h3" href="#bake-with-policy-options">정책 옵션과 함께 Bake 사용하기</a><a class="h2" href="#testing-in-cicd">CI/CD에서 테스트하기</a><a class="h2" href="#advanced-policy-configuration">고급: 정책 구성</a><a class="h3" href="#automatic-policy-loading">자동 정책 로드</a><a class="h3" href="#when-policies-dont-load">정책이 로드되지 않는 경우</a><a class="h3" href="#manual-policy-configuration">수동 정책 구성</a><a class="h3" href="#exploring-sources-with-policy-eval">policy eval로 소스 탐색하기</a><a class="h3" href="#reset-automatic-loading">자동 로드 재설정하기</a><a class="h3" href="#disable-policies-temporarily">정책을 일시적으로 비활성화하기</a><a class="h2" href="#next-steps">다음 단계</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

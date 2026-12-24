@@ -1,0 +1,48 @@
+<!-- 원문: https://docs.python.org/3.15/library/modules.html | Python 3.15.3 | 라이선스: PSF-2.0 / 0BSD(코드 예제) | 번역 상태: 완료 -->
+
+# 모듈 임포트 하기
+
+이 장에서 설명하는 모듈은 다른 파이썬 모듈을 임포트하는 새로운 방법과 임포트 절차를 사용자 정의하기 위한 훅을 제공합니다.
+
+이 장에서 설명하는 모듈의 전체 목록은 다음과 같습니다:
+
+- [`zipimport` — Zip 저장소에서 모듈 임포트](zipimport.md)
+  - [zipimporter 객체](zipimport.md#zipimporter-objects)
+  - [예제](zipimport.md#examples)
+- [`pkgutil` — 패키지 확장 유틸리티](pkgutil.md)
+- [`modulefinder` — 스크립트에서 사용되는 모듈 찾기](modulefinder.md)
+  - [`ModuleFinder`의 사용 예](modulefinder.md#example-usage-of-modulefinder)
+- [`runpy` — 파이썬 모듈 찾기와 실행](runpy.md)
+- [`importlib` — `import`의 구현](importlib.md)
+  - [소개](importlib.md#introduction)
+  - [함수](importlib.md#functions)
+  - [`importlib.abc`: 임포트와 관련된 추상 베이스 클래스](importlib.md#module-importlib.abc)
+  - [`importlib.machinery`: 임포터와 경로 훅](importlib.md#module-importlib.machinery)
+  - [`importlib.util`: 임포터를 위한 유틸리티 코드](importlib.md#module-importlib.util)
+  - [예](importlib.md#examples)
+    - [프로그래밍 방식으로 임포트 하기](importlib.md#importing-programmatically)
+    - [모듈을 임포트 할 수 있는지 확인하기](importlib.md#checking-if-a-module-can-be-imported)
+    - [소스 파일을 직접 임포트 하기](importlib.md#importing-a-source-file-directly)
+    - [지연 임포트 구현하기](importlib.md#implementing-lazy-imports)
+    - [임포터 설정하기](importlib.md#setting-up-an-importer)
+    - [`importlib.import_module()` 근사하기](importlib.md#approximating-importlib-import-module)
+- [`importlib.resources` – 패키지 자원 읽기, 열기 및 액세스](importlib.resources.md)
+  - [함수형 API](importlib.resources.md#functional-api)
+- [`importlib.resources.abc`: 리소스를 위한 추상 베이스 클래스](importlib.resources.abc.md)
+- [`importlib.metadata` – 패키지 메타데이터 액세스](importlib.metadata.md)
+  - [개요](importlib.metadata.md#overview)
+  - [기능적 API](importlib.metadata.md#functional-api)
+    - [진입 지점](importlib.metadata.md#entry-points)
+    - [배포 메타데이터](importlib.metadata.md#distribution-metadata)
+    - [배포 버전](importlib.metadata.md#distribution-versions)
+    - [배포 파일](importlib.metadata.md#distribution-files)
+    - [배포 요구 사항](importlib.metadata.md#distribution-requirements)
+    - [임포트를 배포 패키지로 매핑하기](importlib.metadata.md#mapping-import-to-distribution-packages)
+  - [배포](importlib.metadata.md#distributions)
+  - [배포 발견](importlib.metadata.md#distribution-discovery)
+  - [사용자 정의 공급자 구현하기](importlib.metadata.md#implementing-custom-providers)
+    - [예제](importlib.metadata.md#example)
+- [`sys.path` 모듈 검색 경로의 초기화](sys_path_init.md)
+  - [가상 환경](sys_path_init.md#virtual-environments)
+  - [_pth 파일](sys_path_init.md#pth-files)
+  - [내장된(embedded) 파이썬](sys_path_init.md#embedded-python)

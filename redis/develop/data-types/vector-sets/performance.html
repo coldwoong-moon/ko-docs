@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>성능 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/code.css"></head>
+<body data-up="../../../../" data-key="redis/develop/data-types/vector-sets/performance.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/data-types/vector-sets/performance/" rel="noopener">영어 원문</a><a href="../../../../markdown/redis/develop/data-types/vector-sets/performance.md">Markdown</a></div>
+<article><div><h1 id="performance">성능</h1>
+<p>부하 상황에서 Redis 벡터 집합이 어떻게 동작하는지와 속도 및 재현율을 최적화하는 방법 알아보기</p>
+<h2 id="query-performance">쿼리 성능<a class="anchor" href="#query-performance" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://redis.io/docs/latest/commands/vsim/"><code>VSIM</code></a>을 사용하는 벡터 유사도 쿼리는 기본적으로 스레드로 실행됩니다. Redis는 최대 32개의 스레드를 사용하여 이 쿼리를 병렬로 처리합니다.</p>
+<ul>
+<li><code>VSIM</code> 성능은 사용 가능한 CPU 코어 수에 거의 선형으로 확장됩니다.</li>
+<li>300차원 벡터 300만 개 항목의 집합에 int8 양자화를 사용할 때 초당 약 50,000개의 유사도 쿼리를 기대할 수 있습니다.</li>
+<li>
+<p>성능은 <code>EF</code> 매개변수에 크게 좌우됩니다.</p>
+<ul>
+<li><code>EF</code>가 높으면 재현율이 좋아지지만 검색이 느려집니다.</li>
+<li><code>EF</code>가 낮으면 정확도는 떨어지지만 결과가 더 빨리 반환됩니다.</li>
+</ul>
+</li>
+</ul>
+<h2 id="insertion-performance">삽입 성능<a class="anchor" href="#insertion-performance" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://redis.io/docs/latest/commands/vadd/"><code>VADD</code></a> 명령으로 벡터를 삽입하는 작업은 쿼리보다 계산 비용이 큽니다.</p>
+<ul>
+<li>삽입은 기본적으로 단일 스레드로 실행됩니다.</li>
+<li><code>CAS</code> 옵션을 사용하면 후보 그래프 검색을 백그라운드 스레드로 넘길 수 있습니다.</li>
+<li>단일 노드에서 초당 수천 건의 삽입을 기대할 수 있습니다.</li>
+</ul>
+<h2 id="quantization-effects">양자화의 영향<a class="anchor" href="#quantization-effects" aria-label="이 절의 링크">#</a></h2>
+<p>양자화는 속도와 메모리 모두에 큰 영향을 줍니다.</p>
+<ul>
+<li><code>Q8</code>(기본값): <code>FP32</code>보다 4배 작고 재현율과 속도가 높음</li>
+<li><code>BIN</code>(바이너리): <code>FP32</code>보다 32배 작고 재현율이 낮으며 검색이 가장 빠름</li>
+<li><code>NOQUANT</code>(<code>FP32</code>): 전체 정밀도, 느린 성능, 가장 높은 메모리 사용량</li>
+</ul>
+<p>정밀도와 효율 사이의 절충에 가장 잘 맞는 양자화 모드를 사용하세요. 아래 예제는 모드에 따라 간단한 벡터가 어떻게 달라지는지 보여 줍니다. <code>NOQUANT</code> 모드에서도 부동소수점 반올림 때문에 값이 약간 바뀐다는 점에 유의하세요.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">redis-cli</label><label for="__tabbed_1_2">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-text highlight"><pre><span></span><code>&gt; VADD quantSetQ8 VALUES 2 1.262185 1.958231 quantElement Q8
+(integer) 1
+&gt; VEMB quantSetQ8 quantElement
+1) "1.2643694877624512"
+2) "1.958230972290039"
+
+&gt; VADD quantSetNoQ VALUES 2 1.262185 1.958231 quantElement NOQUANT
+(integer) 1
+&gt; VEMB quantSetNoQ quantElement
+1) "1.262184977531433"
+2) "1.958230972290039"
+
+&gt; VADD quantSetBin VALUES 2 1.262185 1.958231 quantElement BIN
+(integer) 1
+&gt; VEMB quantSetBin quantElement
+1) "1"
+2) "1"
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Import `QuantizationOptions` enum using:</span>
+<span class="c1">#</span>
+<span class="c1"># from redis.commands.vectorset.commands import (</span>
+<span class="c1">#   QuantizationOptions</span>
+<span class="c1"># )</span>
+<span class="n">res31</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">vset</span><span class="p">()</span><span class="o">.</span><span class="n">vadd</span><span class="p">(</span>
+    <span class="s2">"quantSetQ8"</span><span class="p">,</span> <span class="p">[</span><span class="mf">1.262185</span><span class="p">,</span> <span class="mf">1.958231</span><span class="p">],</span>
+    <span class="s2">"quantElement"</span><span class="p">,</span>
+    <span class="n">quantization</span><span class="o">=</span><span class="n">QuantizationOptions</span><span class="o">.</span><span class="n">Q8</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res31</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 1</span>
+
+<span class="n">res32</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">vset</span><span class="p">()</span><span class="o">.</span><span class="n">vemb</span><span class="p">(</span><span class="s2">"quantSetQ8"</span><span class="p">,</span> <span class="s2">"quantElement"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Q8: </span><span class="si">{</span><span class="n">res32</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="c1"># &gt;&gt;&gt; Q8: [1.2643694877624512, 1.958230972290039]</span>
+
+<span class="n">res33</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">vset</span><span class="p">()</span><span class="o">.</span><span class="n">vadd</span><span class="p">(</span>
+    <span class="s2">"quantSetNoQ"</span><span class="p">,</span> <span class="p">[</span><span class="mf">1.262185</span><span class="p">,</span> <span class="mf">1.958231</span><span class="p">],</span>
+    <span class="s2">"quantElement"</span><span class="p">,</span>
+    <span class="n">quantization</span><span class="o">=</span><span class="n">QuantizationOptions</span><span class="o">.</span><span class="n">NOQUANT</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res33</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 1</span>
+
+<span class="n">res34</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">vset</span><span class="p">()</span><span class="o">.</span><span class="n">vemb</span><span class="p">(</span><span class="s2">"quantSetNoQ"</span><span class="p">,</span> <span class="s2">"quantElement"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"NOQUANT: </span><span class="si">{</span><span class="n">res34</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="c1"># &gt;&gt;&gt; NOQUANT: [1.262184977531433, 1.958230972290039]</span>
+
+<span class="n">res35</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">vset</span><span class="p">()</span><span class="o">.</span><span class="n">vadd</span><span class="p">(</span>
+    <span class="s2">"quantSetBin"</span><span class="p">,</span> <span class="p">[</span><span class="mf">1.262185</span><span class="p">,</span> <span class="mf">1.958231</span><span class="p">],</span>
+    <span class="s2">"quantElement"</span><span class="p">,</span>
+    <span class="n">quantization</span><span class="o">=</span><span class="n">QuantizationOptions</span><span class="o">.</span><span class="n">BIN</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res35</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 1</span>
+
+<span class="n">res36</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">vset</span><span class="p">()</span><span class="o">.</span><span class="n">vemb</span><span class="p">(</span><span class="s2">"quantSetBin"</span><span class="p">,</span> <span class="s2">"quantElement"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"BIN: </span><span class="si">{</span><span class="n">res36</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="c1"># &gt;&gt;&gt; BIN: [1, 1]</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>양자화 모드: VADD와 VEMB로 Q8, NOQUANT, BIN 양자화 모드를 비교하여 정밀도, 메모리, 성능 사이의 절충 이해하기</p>
+<h2 id="deletion-performance">삭제 성능<a class="anchor" href="#deletion-performance" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://redis.io/docs/latest/commands/del/"><code>DEL</code></a>로 큰 벡터 집합을 삭제하면 지연 시간이 급증할 수 있습니다.</p>
+<ul>
+<li>Redis가 많은 그래프 노드의 연결을 끊고 재구성해야 합니다.</li>
+<li>수백만 개의 요소를 삭제할 때 지연이 가장 두드러집니다.</li>
+</ul>
+<h2 id="save-and-load-performance">저장 및 로드 성능<a class="anchor" href="#save-and-load-performance" aria-label="이 절의 링크">#</a></h2>
+<p>벡터 집합은 전체 HNSW 그래프 구조를 저장하고 로드합니다.</p>
+<ul>
+<li>디스크에서 다시 로드하는 작업은 빠르며 그래프를 다시 만들 필요가 없습니다.</li>
+</ul>
+<p>예: 구성 요소가 300개인 300만 개 벡터 집합은 약 15초 만에 로드됩니다.</p>
+<h2 id="summary-of-tuning-tips">튜닝 팁 요약<a class="anchor" href="#summary-of-tuning-tips" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>요소</th>
+<th>성능에 미치는 영향</th>
+<th>팁</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>EF</code></td>
+<td>쿼리가 느려지지만 재현율이 높아짐</td>
+<td>낮은 값(예: 200)에서 시작해 높여 가며 조정</td>
+</tr>
+<tr>
+<td><code>M</code></td>
+<td>노드당 메모리가 늘지만 재현율이 좋아짐</td>
+<td>재현율이 너무 낮지 않으면 기본값 사용</td>
+</tr>
+<tr>
+<td>양자화 타입</td>
+<td>바이너리가 가장 빠르고 <code>FP32</code>가 가장 느림</td>
+<td>전체 정밀도가 필요하지 않으면 <code>Q8</code> 또는 <code>BIN</code> 사용</td>
+</tr>
+<tr>
+<td><code>CAS</code></td>
+<td>스레드를 사용해 삽입이 빨라짐</td>
+<td>높은 쓰기 처리량이 필요할 때 사용</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="see-also">함께 보기<a class="anchor" href="#see-also" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="memory.html">메모리 사용량</a></li>
+<li><a href="scalability.html">확장성</a></li>
+<li><a href="filtered-search.html">필터링된 검색</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/data-types/vector-sets/performance/" rel="noopener">https://redis.io/docs/latest/develop/data-types/vector-sets/performance/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#query-performance">쿼리 성능</a><a class="h2" href="#insertion-performance">삽입 성능</a><a class="h2" href="#quantization-effects">양자화의 영향</a><a class="h2" href="#deletion-performance">삭제 성능</a><a class="h2" href="#save-and-load-performance">저장 및 로드 성능</a><a class="h2" href="#summary-of-tuning-tips">튜닝 팁 요약</a><a class="h2" href="#see-also">함께 보기</a></nav></div>
+<script src="../../../../assets/app.js"></script><script src="../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

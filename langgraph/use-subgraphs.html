@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>서브그래프 | LangGraph 1.3.6 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langgraph/use-subgraphs.html" data-col="langgraph">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangGraph 1.3.6</span><span class="st ok">완료</span><a href="https://docs.langchain.com/oss/python/langgraph/use-subgraphs" rel="noopener">영어 원문</a><a href="../markdown/langgraph/use-subgraphs.md">Markdown</a></div>
+<article><div><h1 id="subgraphs">서브그래프</h1>
+<p>이 안내서에서는 서브그래프 사용 방법을 설명합니다. 서브그래프(subgraph)는 다른 그래프의 <a href="graph-api.html#nodes">노드</a>로 사용되는 <a href="graph-api.html#graphs">그래프</a>입니다.</p>
+<p>서브그래프는 다음과 같은 경우에 유용합니다.</p>
+<ul>
+<li><a href="https://docs.langchain.com/oss/python/langchain/multi-agent">멀티 에이전트 시스템</a> 구축</li>
+<li>여러 그래프에서 노드 집합 재사용</li>
+<li>개발 분담: 여러 팀이 그래프의 서로 다른 부분을 독립적으로 작업하려면 각 부분을 서브그래프로 정의할 수 있습니다. 서브그래프 인터페이스(입력 및 출력 스키마)만 지키면 서브그래프의 세부 사항을 몰라도 부모 그래프를 만들 수 있습니다</li>
+</ul>
+<h2 id="setup">준비<a class="anchor" href="#setup" aria-label="이 절의 링크">#</a></h2>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">pip</label><label for="__tabbed_1_2">uv</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>langgraph
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span>langgraph
+</code></pre></div>
+</div>
+</div>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p><strong>LangGraph 개발을 위한 LangSmith 설정하기</strong>
+<a href="https://smith.langchain.com">LangSmith</a>에 가입하면 LangGraph 프로젝트의 문제를 빠르게 발견하고 성능을 개선할 수 있습니다. LangSmith를 사용하면 트레이스 데이터로 LangGraph로 만든 LLM 앱을 디버깅, 테스트, 모니터링할 수 있습니다. 자세한 내용은 <a href="https://docs.langchain.com/langsmith/observability">LangSmith 시작 방법</a>을 참고하세요.</p>
+</div>
+<h2 id="define-subgraph-communication">서브그래프 통신 정의하기<a class="anchor" href="#define-subgraph-communication" aria-label="이 절의 링크">#</a></h2>
+<p>서브그래프를 추가할 때는 부모 그래프와 서브그래프가 어떻게 통신할지 정의해야 합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>패턴</th>
+<th>사용 시점</th>
+<th>상태 스키마</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#call-a-subgraph-inside-a-node">노드 안에서 서브그래프 호출</a></td>
+<td>부모와 서브그래프의 <strong>상태 스키마가 다르거나</strong>(공유 키 없음), 둘 사이에서 상태를 변환해야 할 때</td>
+<td>부모 상태를 서브그래프 입력으로, 서브그래프 출력을 다시 부모 상태로 매핑하는 래퍼 함수를 작성합니다</td>
+</tr>
+<tr>
+<td><a href="#add-a-subgraph-as-a-node">서브그래프를 노드로 추가</a></td>
+<td>부모와 서브그래프가 <strong>상태 키를 공유</strong>할 때. 서브그래프가 부모와 같은 채널에서 읽고 씁니다</td>
+<td>컴파일된 서브그래프를 <code>add_node</code>에 직접 전달합니다. 래퍼 함수가 필요 없습니다</td>
+</tr>
+</tbody>
+</table></div>
+<p><a id="invoke-a-graph-from-a-node"></a></p>
+<h3 id="call-a-subgraph-inside-a-node">노드 안에서 서브그래프 호출하기<a class="anchor" href="#call-a-subgraph-inside-a-node" aria-label="이 절의 링크">#</a></h3>
+<p>부모 그래프와 서브그래프의 <strong>상태 스키마가 다르면</strong>(공유 키 없음) 노드 함수 안에서 서브그래프를 호출합니다. <a href="https://docs.langchain.com/oss/python/langchain/multi-agent">멀티 에이전트</a> 시스템에서 각 에이전트의 메시지 이력을 비공개로 유지하고 싶을 때 흔히 사용합니다.</p>
+<p>노드 함수는 서브그래프를 호출하기 전에 부모 상태를 서브그래프 상태로 변환하고, 반환하기 전에 결과를 다시 부모 상태로 변환합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedDict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph.state</span><span class="w"> </span><span class="kn">import</span> <span class="n">StateGraph</span><span class="p">,</span> <span class="n">START</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">SubgraphState</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">bar</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="c1"># Subgraph</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">subgraph_node_1</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">SubgraphState</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"bar"</span><span class="p">:</span> <span class="s2">"hi! "</span> <span class="o">+</span> <span class="n">state</span><span class="p">[</span><span class="s2">"bar"</span><span class="p">]}</span>
+
+<span class="n">subgraph_builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">SubgraphState</span><span class="p">)</span>
+<span class="n">subgraph_builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">subgraph_node_1</span><span class="p">)</span>
+<span class="n">subgraph_builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"subgraph_node_1"</span><span class="p">)</span>
+<span class="n">subgraph</span> <span class="o">=</span> <span class="n">subgraph_builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="c1"># Parent graph</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">foo</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">call_subgraph</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">):</span>
+    <span class="c1"># Transform the state to the subgraph state</span>
+<span class="hll">    <span class="n">subgraph_output</span> <span class="o">=</span> <span class="n">subgraph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"bar"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"foo"</span><span class="p">]})</span>
+</span>    <span class="c1"># Transform response back to the parent state</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"foo"</span><span class="p">:</span> <span class="n">subgraph_output</span><span class="p">[</span><span class="s2">"bar"</span><span class="p">]}</span>
+
+<span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"node_1"</span><span class="p">,</span> <span class="n">call_subgraph</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"node_1"</span><span class="p">)</span>
+<span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+</code></pre></div>
+<details class="note">
+<summary>전체 예제: 서로 다른 상태 스키마</summary>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedDict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph.state</span><span class="w"> </span><span class="kn">import</span> <span class="n">StateGraph</span><span class="p">,</span> <span class="n">START</span>
+
+<span class="c1"># Define subgraph</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SubgraphState</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="c1"># note that none of these keys are shared with the parent graph state</span>
+    <span class="n">bar</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">baz</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">subgraph_node_1</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">SubgraphState</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"baz"</span><span class="p">:</span> <span class="s2">"baz"</span><span class="p">}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">subgraph_node_2</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">SubgraphState</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"bar"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"bar"</span><span class="p">]</span> <span class="o">+</span> <span class="n">state</span><span class="p">[</span><span class="s2">"baz"</span><span class="p">]}</span>
+
+<span class="n">subgraph_builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">SubgraphState</span><span class="p">)</span>
+<span class="n">subgraph_builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">subgraph_node_1</span><span class="p">)</span>
+<span class="n">subgraph_builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">subgraph_node_2</span><span class="p">)</span>
+<span class="n">subgraph_builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"subgraph_node_1"</span><span class="p">)</span>
+<span class="n">subgraph_builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"subgraph_node_1"</span><span class="p">,</span> <span class="s2">"subgraph_node_2"</span><span class="p">)</span>
+<span class="n">subgraph</span> <span class="o">=</span> <span class="n">subgraph_builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="c1"># Define parent graph</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ParentState</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">foo</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">node_1</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">ParentState</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"foo"</span><span class="p">:</span> <span class="s2">"hi! "</span> <span class="o">+</span> <span class="n">state</span><span class="p">[</span><span class="s2">"foo"</span><span class="p">]}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">node_2</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">ParentState</span><span class="p">):</span>
+    <span class="c1"># Transform the state to the subgraph state</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">subgraph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"bar"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"foo"</span><span class="p">]})</span>
+    <span class="c1"># Transform response back to the parent state</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"foo"</span><span class="p">:</span> <span class="n">response</span><span class="p">[</span><span class="s2">"bar"</span><span class="p">]}</span>
+
+<span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">ParentState</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"node_1"</span><span class="p">,</span> <span class="n">node_1</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"node_2"</span><span class="p">,</span> <span class="n">node_2</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"node_1"</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"node_1"</span><span class="p">,</span> <span class="s2">"node_2"</span><span class="p">)</span>
+<span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">graph</span><span class="o">.</span><span class="n">stream</span><span class="p">({</span><span class="s2">"foo"</span><span class="p">:</span> <span class="s2">"foo"</span><span class="p">},</span> <span class="n">subgraphs</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">chunk</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"updates"</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">chunk</span><span class="p">[</span><span class="s2">"ns"</span><span class="p">],</span> <span class="n">chunk</span><span class="p">[</span><span class="s2">"data"</span><span class="p">])</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>() {'node_1': {'foo': 'hi! foo'}}
+('node_2:577b710b-64ae-31fb-9455-6a4d4cc2b0b9',) {'subgraph_node_1': {'baz': 'baz'}}
+('node_2:577b710b-64ae-31fb-9455-6a4d4cc2b0b9',) {'subgraph_node_2': {'bar': 'hi! foobaz'}}
+() {'node_2': {'foo': 'hi! foobaz'}}
+</code></pre></div>
+</details>
+<details class="note">
+<summary>전체 예제: 서로 다른 상태 스키마(두 단계의 서브그래프)</summary>
+<p>부모 -&gt; 자식 -&gt; 손자의 두 단계 서브그래프가 있는 예제입니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Grandchild graph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedDict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph.state</span><span class="w"> </span><span class="kn">import</span> <span class="n">StateGraph</span><span class="p">,</span> <span class="n">START</span><span class="p">,</span> <span class="n">END</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">GrandChildState</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">my_grandchild_key</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">grandchild_1</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">GrandChildState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GrandChildState</span><span class="p">:</span>
+    <span class="c1"># NOTE: child or parent keys will not be accessible here</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"my_grandchild_key"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"my_grandchild_key"</span><span class="p">]</span> <span class="o">+</span> <span class="s2">", how are you"</span><span class="p">}</span>
+
+<span class="n">grandchild</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">GrandChildState</span><span class="p">)</span>
+<span class="n">grandchild</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"grandchild_1"</span><span class="p">,</span> <span class="n">grandchild_1</span><span class="p">)</span>
+
+<span class="n">grandchild</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"grandchild_1"</span><span class="p">)</span>
+<span class="n">grandchild</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"grandchild_1"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
+
+<span class="n">grandchild_graph</span> <span class="o">=</span> <span class="n">grandchild</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="c1"># Child graph</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ChildState</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">my_child_key</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">call_grandchild_graph</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">ChildState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ChildState</span><span class="p">:</span>
+    <span class="c1"># NOTE: parent or grandchild keys won't be accessible here</span>
+    <span class="n">grandchild_graph_input</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"my_grandchild_key"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"my_child_key"</span><span class="p">]}</span>
+    <span class="n">grandchild_graph_output</span> <span class="o">=</span> <span class="n">grandchild_graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">grandchild_graph_input</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"my_child_key"</span><span class="p">:</span> <span class="n">grandchild_graph_output</span><span class="p">[</span><span class="s2">"my_grandchild_key"</span><span class="p">]</span> <span class="o">+</span> <span class="s2">" today?"</span><span class="p">}</span>
+
+<span class="n">child</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">ChildState</span><span class="p">)</span>
+<span class="c1"># We're passing a function here instead of just compiled graph (`grandchild_graph`)</span>
+<span class="n">child</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"child_1"</span><span class="p">,</span> <span class="n">call_grandchild_graph</span><span class="p">)</span>
+<span class="n">child</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"child_1"</span><span class="p">)</span>
+<span class="n">child</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"child_1"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
+<span class="n">child_graph</span> <span class="o">=</span> <span class="n">child</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="c1"># Parent graph</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ParentState</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">my_key</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">parent_1</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">ParentState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ParentState</span><span class="p">:</span>
+    <span class="c1"># NOTE: child or grandchild keys won't be accessible here</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"my_key"</span><span class="p">:</span> <span class="s2">"hi "</span> <span class="o">+</span> <span class="n">state</span><span class="p">[</span><span class="s2">"my_key"</span><span class="p">]}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">parent_2</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">ParentState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ParentState</span><span class="p">:</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"my_key"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"my_key"</span><span class="p">]</span> <span class="o">+</span> <span class="s2">" bye!"</span><span class="p">}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">call_child_graph</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">ParentState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ParentState</span><span class="p">:</span>
+    <span class="n">child_graph_input</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"my_child_key"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"my_key"</span><span class="p">]}</span>
+    <span class="n">child_graph_output</span> <span class="o">=</span> <span class="n">child_graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">child_graph_input</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"my_key"</span><span class="p">:</span> <span class="n">child_graph_output</span><span class="p">[</span><span class="s2">"my_child_key"</span><span class="p">]}</span>
+
+<span class="n">parent</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">ParentState</span><span class="p">)</span>
+<span class="n">parent</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"parent_1"</span><span class="p">,</span> <span class="n">parent_1</span><span class="p">)</span>
+<span class="c1"># We're passing a function here instead of just a compiled graph (`child_graph`)</span>
+<span class="n">parent</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"child"</span><span class="p">,</span> <span class="n">call_child_graph</span><span class="p">)</span>
+<span class="n">parent</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"parent_2"</span><span class="p">,</span> <span class="n">parent_2</span><span class="p">)</span>
+
+<span class="n">parent</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"parent_1"</span><span class="p">)</span>
+<span class="n">parent</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"parent_1"</span><span class="p">,</span> <span class="s2">"child"</span><span class="p">)</span>
+<span class="n">parent</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"child"</span><span class="p">,</span> <span class="s2">"parent_2"</span><span class="p">)</span>
+<span class="n">parent</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"parent_2"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
+
+<span class="n">parent_graph</span> <span class="o">=</span> <span class="n">parent</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">parent_graph</span><span class="o">.</span><span class="n">stream</span><span class="p">({</span><span class="s2">"my_key"</span><span class="p">:</span> <span class="s2">"Bob"</span><span class="p">},</span> <span class="n">subgraphs</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">chunk</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"updates"</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">chunk</span><span class="p">[</span><span class="s2">"ns"</span><span class="p">],</span> <span class="n">chunk</span><span class="p">[</span><span class="s2">"data"</span><span class="p">])</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>() {'parent_1': {'my_key': 'hi Bob'}}
+('child:2e26e9ce-602f-862c-aa66-1ea5a4655e3b', 'child_1:781bb3b1-3971-84ce-810b-acf819a03f9c') {'grandchild_1': {'my_grandchild_key': 'hi Bob, how are you'}}
+('child:2e26e9ce-602f-862c-aa66-1ea5a4655e3b',) {'child_1': {'my_child_key': 'hi Bob, how are you today?'}}
+() {'child': {'my_key': 'hi Bob, how are you today?'}}
+() {'parent_2': {'my_key': 'hi Bob, how are you today? bye!'}}
+</code></pre></div>
+</details>
+<p><a id="add-a-graph-as-a-node"></a></p>
+<h3 id="add-a-subgraph-as-a-node">서브그래프를 노드로 추가하기<a class="anchor" href="#add-a-subgraph-as-a-node" aria-label="이 절의 링크">#</a></h3>
+<p>부모 그래프와 서브그래프가 <strong>상태 키를 공유</strong>하면 컴파일된 서브그래프를 <code>add_node</code>에 직접 전달할 수 있습니다. 서브그래프가 부모의 상태 채널에서 자동으로 읽고 쓰므로 래퍼 함수가 필요 없습니다. 예를 들어 <a href="https://docs.langchain.com/oss/python/langchain/multi-agent">멀티 에이전트</a> 시스템에서는 에이전트들이 공유 <a href="graph-api.html#why-use-messages">messages</a> 키를 통해 통신하는 경우가 많습니다.</p>
+<p><img alt="SQL 에이전트 그래프" src="img/subgraph.png.webp" loading="lazy"></p>
+<p>서브그래프가 부모 그래프와 상태 키를 공유한다면 다음 단계에 따라 그래프에 추가할 수 있습니다.</p>
+<ol>
+<li>서브그래프 워크플로(아래 예제의 <code>subgraph_builder</code>)를 정의하고 컴파일합니다</li>
+<li>부모 그래프 워크플로를 정의할 때 컴파일된 서브그래프를 <a href="https://reference.langchain.com/python/langgraph/graph/state/StateGraph/add_node"><code>add_node</code></a> 메서드에 전달합니다</li>
+</ol>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedDict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph.state</span><span class="w"> </span><span class="kn">import</span> <span class="n">StateGraph</span><span class="p">,</span> <span class="n">START</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">foo</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="c1"># Subgraph</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">subgraph_node_1</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"foo"</span><span class="p">:</span> <span class="s2">"hi! "</span> <span class="o">+</span> <span class="n">state</span><span class="p">[</span><span class="s2">"foo"</span><span class="p">]}</span>
+
+<span class="n">subgraph_builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+<span class="n">subgraph_builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">subgraph_node_1</span><span class="p">)</span>
+<span class="n">subgraph_builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"subgraph_node_1"</span><span class="p">)</span>
+<span class="n">subgraph</span> <span class="o">=</span> <span class="n">subgraph_builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="c1"># Parent graph</span>
+
+<span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+<span class="hll"><span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"node_1"</span><span class="p">,</span> <span class="n">subgraph</span><span class="p">)</span>
+</span><span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"node_1"</span><span class="p">)</span>
+<span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+</code></pre></div>
+<details class="note">
+<summary>전체 예제: 공유 상태 스키마</summary>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedDict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph.state</span><span class="w"> </span><span class="kn">import</span> <span class="n">StateGraph</span><span class="p">,</span> <span class="n">START</span>
+
+<span class="c1"># Define subgraph</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SubgraphState</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">foo</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># shared with parent graph state</span>
+    <span class="n">bar</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># private to SubgraphState</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">subgraph_node_1</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">SubgraphState</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"bar"</span><span class="p">:</span> <span class="s2">"bar"</span><span class="p">}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">subgraph_node_2</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">SubgraphState</span><span class="p">):</span>
+    <span class="c1"># note that this node is using a state key ('bar') that is only available in the subgraph</span>
+    <span class="c1"># and is sending update on the shared state key ('foo')</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"foo"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"foo"</span><span class="p">]</span> <span class="o">+</span> <span class="n">state</span><span class="p">[</span><span class="s2">"bar"</span><span class="p">]}</span>
+
+<span class="n">subgraph_builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">SubgraphState</span><span class="p">)</span>
+<span class="n">subgraph_builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">subgraph_node_1</span><span class="p">)</span>
+<span class="n">subgraph_builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">subgraph_node_2</span><span class="p">)</span>
+<span class="n">subgraph_builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"subgraph_node_1"</span><span class="p">)</span>
+<span class="n">subgraph_builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"subgraph_node_1"</span><span class="p">,</span> <span class="s2">"subgraph_node_2"</span><span class="p">)</span>
+<span class="n">subgraph</span> <span class="o">=</span> <span class="n">subgraph_builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="c1"># Define parent graph</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ParentState</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">foo</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">node_1</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">ParentState</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"foo"</span><span class="p">:</span> <span class="s2">"hi! "</span> <span class="o">+</span> <span class="n">state</span><span class="p">[</span><span class="s2">"foo"</span><span class="p">]}</span>
+
+<span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">ParentState</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"node_1"</span><span class="p">,</span> <span class="n">node_1</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"node_2"</span><span class="p">,</span> <span class="n">subgraph</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"node_1"</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"node_1"</span><span class="p">,</span> <span class="s2">"node_2"</span><span class="p">)</span>
+<span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">graph</span><span class="o">.</span><span class="n">stream</span><span class="p">({</span><span class="s2">"foo"</span><span class="p">:</span> <span class="s2">"foo"</span><span class="p">},</span> <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">chunk</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"updates"</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">chunk</span><span class="p">[</span><span class="s2">"data"</span><span class="p">])</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>{'node_1': {'foo': 'hi! foo'}}
+{'node_2': {'foo': 'hi! foobar'}}
+</code></pre></div>
+</details>
+<h2 id="subgraph-persistence">서브그래프 지속성<a class="anchor" href="#subgraph-persistence" aria-label="이 절의 링크">#</a></h2>
+<p>서브그래프를 사용할 때는 호출 사이에 내부 데이터를 어떻게 할지 결정해야 합니다. 전문 서브에이전트에 위임하는 고객 지원 봇을 생각해 보세요. "청구 전문가" 서브에이전트가 고객의 이전 질문을 기억해야 할까요, 아니면 호출될 때마다 새로 시작해야 할까요?</p>
+<p><code>.compile()</code>의 <code>checkpointer</code> 매개변수가 서브그래프 지속성을 제어합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>모드</th>
+<th><code>checkpointer=</code></th>
+<th>동작</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#per-invocation-default">호출별</a></td>
+<td><code>None</code>(기본값)</td>
+<td>호출할 때마다 새로 시작하며, 한 번의 호출 안에서 <a href="interrupts.html">인터럽트</a>와 <a href="persistence.html">지속 실행</a>을 지원하기 위해 부모의 체크포인터를 상속합니다.</td>
+</tr>
+<tr>
+<td><a href="#per-thread">스레드별</a></td>
+<td><code>True</code></td>
+<td>같은 스레드의 호출에 걸쳐 상태가 누적됩니다. 각 호출은 이전 호출이 끝난 곳에서 이어집니다.</td>
+</tr>
+<tr>
+<td><a href="#stateless">무상태</a></td>
+<td><code>False</code></td>
+<td>체크포인트를 전혀 저장하지 않으며 일반 함수 호출처럼 실행됩니다. 인터럽트와 지속 실행을 사용할 수 없습니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p>서브에이전트가 독립적인 요청을 처리하는 <a href="https://docs.langchain.com/oss/python/langchain/multi-agent">멀티 에이전트</a> 시스템을 포함해 대부분의 애플리케이션에는 호출별 모드가 알맞습니다. 서브에이전트에 여러 턴의 대화 메모리가 필요할 때(예: 여러 번의 대화를 거치며 컨텍스트를 쌓는 리서치 어시스턴트) 스레드별 모드를 사용하세요.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>서브그래프 지속성 기능(인터럽트, 상태 검사, 스레드별 메모리)이 작동하려면 부모 그래프를 체크포인터와 함께 컴파일해야 합니다. <a href="persistence.html">지속성</a>을 참고하세요.</p>
+</div>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>아래 예제는 에이전트를 만드는 일반적인 방법인 LangChain의 <a href="https://reference.langchain.com/python/langchain/agents/factory/create_agent"><code>create_agent</code></a>를 사용합니다. <code>create_agent</code>는 내부적으로 <a href="graph-api.html">LangGraph 그래프</a>를 만들므로 모든 서브그래프 지속성 개념이 그대로 적용됩니다. LangGraph <code>StateGraph</code>로 직접 만드는 경우에도 같은 패턴과 설정 옵션이 적용됩니다. 자세한 내용은 <a href="graph-api.html">Graph API</a>를 참고하세요.</p>
+</div>
+<h3 id="stateful">상태 저장<a class="anchor" href="#stateful" aria-label="이 절의 링크">#</a></h3>
+<p>상태 저장(stateful) 서브그래프는 부모 그래프의 체크포인터를 상속하므로 <a href="interrupts.html">인터럽트</a>, <a href="persistence.html">지속성</a>, 상태 검사를 사용할 수 있습니다. 두 가지 상태 저장 모드는 상태를 얼마나 오래 유지하는지가 다릅니다.</p>
+<h4 id="per-invocation-default">호출별(기본값)<a class="anchor" href="#per-invocation-default" aria-label="이 절의 링크">#</a></h4>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>서브에이전트를 도구로 호출하는 <a href="https://docs.langchain.com/oss/python/langchain/multi-agent">멀티 에이전트</a> 시스템을 포함해 대부분의 애플리케이션에 권장하는 모드입니다. 각 호출을 격리하면서 <a href="interrupts.html">인터럽트</a>, <a href="persistence.html">지속성</a>, 병렬 호출을 지원합니다.</p>
+</div>
+<p>서브그래프의 각 호출이 독립적이고 서브에이전트가 이전 호출의 내용을 기억할 필요가 없을 때 호출별 지속성을 사용합니다. 가장 흔한 패턴이며, 특히 서브에이전트가 "이 고객의 주문 조회"나 "이 문서 요약" 같은 일회성 요청을 처리하는 <a href="https://docs.langchain.com/oss/python/langchain/multi-agent">멀티 에이전트</a> 시스템에 알맞습니다.</p>
+<p><code>checkpointer</code>를 생략하거나 <code>None</code>으로 설정합니다. 호출할 때마다 새로 시작하지만, 한 번의 호출 안에서는 서브그래프가 부모의 체크포인터를 상속하므로 <code>interrupt()</code>로 일시 정지하고 재개할 수 있습니다.</p>
+<p>다음 예제는 바깥 에이전트의 도구로 감싼 두 서브에이전트(과일 전문가, 채소 전문가)를 사용합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">MemorySaver</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Command</span><span class="p">,</span> <span class="n">interrupt</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">fruit_info</span><span class="p">(</span><span class="n">fruit_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Look up fruit info."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Info about </span><span class="si">{</span><span class="n">fruit_name</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">veggie_info</span><span class="p">(</span><span class="n">veggie_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Look up veggie info."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Info about </span><span class="si">{</span><span class="n">veggie_name</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="c1"># Subagents - no checkpointer setting (inherits parent)</span>
+<span class="n">fruit_agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">fruit_info</span><span class="p">],</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="s2">"You are a fruit expert. Use the fruit_info tool. Respond in one sentence."</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">veggie_agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">veggie_info</span><span class="p">],</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="s2">"You are a veggie expert. Use the veggie_info tool. Respond in one sentence."</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="c1"># Wrap subagents as tools for the outer agent</span>
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">ask_fruit_expert</span><span class="p">(</span><span class="n">question</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Ask the fruit expert. Use for ALL fruit questions."""</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">fruit_agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+        <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">question</span><span class="p">}]},</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">response</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">content</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">ask_veggie_expert</span><span class="p">(</span><span class="n">question</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Ask the veggie expert. Use for ALL veggie questions."""</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">veggie_agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+        <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">question</span><span class="p">}]},</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">response</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">content</span>
+
+<span class="c1"># Outer agent with checkpointer</span>
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">ask_fruit_expert</span><span class="p">,</span> <span class="n">ask_veggie_expert</span><span class="p">],</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="p">(</span>
+        <span class="s2">"You have two experts: ask_fruit_expert and ask_veggie_expert. "</span>
+        <span class="s2">"ALWAYS delegate questions to the appropriate expert."</span>
+    <span class="p">),</span>
+    <span class="n">checkpointer</span><span class="o">=</span><span class="n">MemorySaver</span><span class="p">(),</span>
+<span class="p">)</span>
+</code></pre></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:3"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><input id="__tabbed_2_2" name="__tabbed_2" type="radio"><input id="__tabbed_2_3" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">인터럽트</label><label for="__tabbed_2_2">여러 턴</label><label for="__tabbed_2_3">여러 서브그래프 호출</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>각 호출은 <code>interrupt()</code>를 사용해 일시 정지하고 재개할 수 있습니다. 진행하기 전에 사용자 승인을 요구하려면 도구 함수에 <code>interrupt()</code>를 추가합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">fruit_info</span><span class="p">(</span><span class="n">fruit_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Look up fruit info."""</span>
+<span class="hll">    <span class="n">interrupt</span><span class="p">(</span><span class="s2">"continue?"</span><span class="p">)</span>
+</span>    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Info about </span><span class="si">{</span><span class="n">fruit_name</span><span class="si">}</span><span class="s2">"</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Command</span>
+
+<span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="s2">"1"</span><span class="p">}}</span>
+
+<span class="c1"># Invoke - the subagent's tool calls interrupt()</span>
+<span class="n">response</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Tell me about apples"</span><span class="p">}]},</span>
+    <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+    <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="c1"># response.interrupts contains pending interrupts</span>
+
+<span class="c1"># Resume - approve the interrupt</span>
+<span class="n">response</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">Command</span><span class="p">(</span><span class="n">resume</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span> <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">)</span>
+</code></pre></div>
+<ul>
+<li>
+<p><strong><a href="https://smith.langchain.com/public/d465600d-8cac-4db1-9287-8b5a53a4ee25/r">예제 트레이스 보기</a></strong></p>
+<p>이 예제의 공개 LangSmith 실행을 엽니다.</p>
+</li>
+</ul>
+</div>
+<div class="tabbed-block">
+<p>각 호출은 새로운 서브에이전트 상태로 시작합니다. 서브에이전트는 이전 호출을 기억하지 않습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="s2">"1"</span><span class="p">}}</span>
+
+<span class="c1"># First call</span>
+<span class="n">response</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Tell me about apples"</span><span class="p">}]},</span>
+    <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="c1"># Subagent message count: 4</span>
+
+<span class="c1"># Second call - subagent starts fresh, no memory of apples</span>
+<span class="n">response</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Now tell me about bananas"</span><span class="p">}]},</span>
+    <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="c1"># Subagent message count: 4 (still fresh!)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p>각 호출이 자체 체크포인트 네임스페이스를 가지므로 같은 서브그래프를 여러 번 호출해도 충돌 없이 작동합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="s2">"1"</span><span class="p">}}</span>
+
+<span class="c1"># LLM calls ask_fruit_expert for both apples and bananas</span>
+<span class="n">response</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Tell me about apples and bananas"</span><span class="p">}]},</span>
+    <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="c1"># Subagent message count: 4 (apples - fresh)</span>
+<span class="c1"># Subagent message count: 4 (bananas - fresh)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h4 id="per-thread">스레드별<a class="anchor" href="#per-thread" aria-label="이 절의 링크">#</a></h4>
+<p>서브에이전트가 이전 상호작용을 기억해야 할 때 스레드별 지속성을 사용합니다. 여러 번의 대화를 거치며 컨텍스트를 쌓는 리서치 어시스턴트나, 이미 수정한 파일을 추적하는 코딩 어시스턴트가 그 예입니다. 서브에이전트의 대화 이력과 데이터는 같은 스레드의 호출에 걸쳐 누적됩니다. 각 호출은 이전 호출이 끝난 곳에서 이어집니다.</p>
+<p>이 동작을 활성화하려면 <code>checkpointer=True</code>로 컴파일합니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>스레드별 서브그래프는 병렬 도구 호출을 지원하지 않습니다. LLM이 스레드별 서브에이전트를 도구로 사용할 수 있으면 그 도구를 병렬로 여러 번 호출하려 할 수 있습니다(예: 과일 전문가에게 사과와 바나나를 동시에 묻기). 그러면 두 호출이 같은 네임스페이스에 쓰기 때문에 체크포인트 충돌이 발생합니다.</p>
+<p>아래 예제는 이를 막기 위해 LangChain의 <code>ToolCallLimitMiddleware</code>를 사용합니다. LangGraph <code>StateGraph</code>만으로 만드는 경우에는 병렬 도구 호출을 직접 막아야 합니다. 예를 들어 병렬 도구 호출을 비활성화하도록 모델을 설정하거나, 같은 서브그래프가 병렬로 여러 번 호출되지 않게 하는 로직을 추가합니다.</p>
+</div>
+<p>다음 예제는 <code>checkpointer=True</code>로 컴파일한 과일 전문가 서브에이전트를 사용합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">ToolCallLimitMiddleware</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">MemorySaver</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Command</span><span class="p">,</span> <span class="n">interrupt</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">fruit_info</span><span class="p">(</span><span class="n">fruit_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Look up fruit info."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Info about </span><span class="si">{</span><span class="n">fruit_name</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="c1"># Subagent with checkpointer=True for persistent state</span>
+<span class="n">fruit_agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">fruit_info</span><span class="p">],</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="s2">"You are a fruit expert. Use the fruit_info tool. Respond in one sentence."</span><span class="p">,</span>
+<span class="hll">    <span class="n">checkpointer</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span class="p">)</span>
+
+<span class="c1"># Wrap subagent as a tool for the outer agent</span>
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">ask_fruit_expert</span><span class="p">(</span><span class="n">question</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Ask the fruit expert. Use for ALL fruit questions."""</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">fruit_agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+        <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">question</span><span class="p">}]},</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">response</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">content</span>
+
+<span class="c1"># Outer agent with checkpointer</span>
+<span class="c1"># Use ToolCallLimitMiddleware to prevent parallel calls to per-thread subagents,</span>
+<span class="c1"># which would cause checkpoint conflicts.</span>
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">ask_fruit_expert</span><span class="p">],</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="s2">"You have a fruit expert. ALWAYS delegate fruit questions to ask_fruit_expert."</span><span class="p">,</span>
+<span class="hll">    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+</span><span class="hll">        <span class="n">ToolCallLimitMiddleware</span><span class="p">(</span><span class="n">tool_name</span><span class="o">=</span><span class="s2">"ask_fruit_expert"</span><span class="p">,</span> <span class="n">run_limit</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>
+</span><span class="hll">    <span class="p">],</span>
+</span>    <span class="n">checkpointer</span><span class="o">=</span><span class="n">MemorySaver</span><span class="p">(),</span>
+<span class="p">)</span>
+</code></pre></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:3"><input checked id="__tabbed_3_1" name="__tabbed_3" type="radio"><input id="__tabbed_3_2" name="__tabbed_3" type="radio"><input id="__tabbed_3_3" name="__tabbed_3" type="radio"><div class="tabbed-labels"><label for="__tabbed_3_1">인터럽트</label><label for="__tabbed_3_2">여러 턴</label><label for="__tabbed_3_3">여러 서브그래프 호출</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>스레드별 서브에이전트도 호출별과 마찬가지로 <code>interrupt()</code>를 지원합니다. 사용자 승인을 요구하려면 도구 함수에 <code>interrupt()</code>를 추가합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">fruit_info</span><span class="p">(</span><span class="n">fruit_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Look up fruit info."""</span>
+<span class="hll">    <span class="n">interrupt</span><span class="p">(</span><span class="s2">"continue?"</span><span class="p">)</span>
+</span>    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Info about </span><span class="si">{</span><span class="n">fruit_name</span><span class="si">}</span><span class="s2">"</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Command</span>
+
+<span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="s2">"1"</span><span class="p">}}</span>
+
+<span class="c1"># Invoke - the subagent's tool calls interrupt()</span>
+<span class="n">response</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Tell me about apples"</span><span class="p">}]},</span>
+    <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+    <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="c1"># response.interrupts contains pending interrupts</span>
+
+<span class="c1"># Resume - approve the interrupt</span>
+<span class="n">response</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">Command</span><span class="p">(</span><span class="n">resume</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span> <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">)</span>
+</code></pre></div>
+<ul>
+<li>
+<p><strong><a href="https://smith.langchain.com/public/d465600d-8cac-4db1-9287-8b5a53a4ee25/r">예제 트레이스 보기</a></strong></p>
+<p>이 예제의 공개 LangSmith 실행을 엽니다.</p>
+</li>
+</ul>
+</div>
+<div class="tabbed-block">
+<p>상태가 호출에 걸쳐 누적되므로 서브에이전트가 과거 대화를 기억합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="s2">"1"</span><span class="p">}}</span>
+
+<span class="c1"># First call</span>
+<span class="n">response</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Tell me about apples"</span><span class="p">}]},</span>
+    <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="c1"># Subagent message count: 4</span>
+
+<span class="c1"># Second call - subagent REMEMBERS apples conversation</span>
+<span class="n">response</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Now tell me about bananas"</span><span class="p">}]},</span>
+    <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="c1"># Subagent message count: 8 (accumulated!)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p><strong>서로 다른</strong> 스레드별 서브그래프가 여러 개 있으면(예: 과일 전문가와 채소 전문가), 체크포인트가 서로 덮어쓰지 않도록 각각 자체 저장 공간이 필요합니다. 이를 <strong>네임스페이스 격리</strong>라고 합니다.</p>
+<p><a href="#call-a-subgraph-inside-a-node">노드 안에서 서브그래프를 호출</a>하면 LangGraph는 호출 순서(첫 번째 호출, 두 번째 호출 등)에 따라 네임스페이스를 할당합니다. 따라서 호출 순서를 바꾸면 어떤 서브그래프가 어떤 상태를 불러올지 뒤섞일 수 있습니다. 이를 피하려면 각 서브에이전트를 고유한 노드 이름을 가진 자체 <code>StateGraph</code>로 감싸세요. 그러면 각 서브그래프가 안정적이고 고유한 네임스페이스를 갖습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">MessagesState</span><span class="p">,</span> <span class="n">StateGraph</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">create_sub_agent</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Wrap an agent with a unique node name for namespace isolation."""</span>
+    <span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="n">StateGraph</span><span class="p">(</span><span class="n">MessagesState</span><span class="p">)</span>
+<span class="hll">        <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">agent</span><span class="p">)</span>  <span class="c1"># unique name → stable namespace</span>
+</span>        <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"__start__"</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+        <span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+    <span class="p">)</span>
+
+<span class="n">fruit_agent</span> <span class="o">=</span> <span class="n">create_sub_agent</span><span class="p">(</span>
+    <span class="s2">"gpt-5.4-mini"</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"fruit_agent"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">fruit_info</span><span class="p">],</span> <span class="n">system_prompt</span><span class="o">=</span><span class="s2">"..."</span><span class="p">,</span> <span class="n">checkpointer</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">veggie_agent</span> <span class="o">=</span> <span class="n">create_sub_agent</span><span class="p">(</span>
+    <span class="s2">"gpt-5.4-mini"</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"veggie_agent"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">veggie_info</span><span class="p">],</span> <span class="n">system_prompt</span><span class="o">=</span><span class="s2">"..."</span><span class="p">,</span> <span class="n">checkpointer</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="s2">"1"</span><span class="p">}}</span>
+
+<span class="c1"># First call - LLM calls both fruit and veggie experts</span>
+<span class="n">response</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Tell me about cherries and broccoli"</span><span class="p">}]},</span>
+    <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="c1"># Fruit subagent message count: 4</span>
+<span class="c1"># Veggie subagent message count: 4</span>
+
+<span class="c1"># Second call - both agents accumulate independently</span>
+<span class="n">response</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Now tell me about oranges and carrots"</span><span class="p">}]},</span>
+    <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="c1"># Fruit subagent message count: 8 (remembers cherries!)</span>
+<span class="c1"># Veggie subagent message count: 8 (remembers broccoli!)</span>
+</code></pre></div>
+<p><a href="#add-a-subgraph-as-a-node">노드로 추가된</a> 서브그래프는 이미 이름 기반 네임스페이스를 자동으로 받으므로 이 래퍼가 필요 없습니다.</p>
+</div>
+</div>
+</div>
+<h3 id="stateless">무상태<a class="anchor" href="#stateless" aria-label="이 절의 링크">#</a></h3>
+<p>체크포인트 저장 부담 없이 서브에이전트를 일반 함수 호출처럼 실행하고 싶을 때 사용합니다. 서브그래프는 일시 정지/재개할 수 없고 <a href="persistence.html">지속 실행</a>의 이점을 얻지 못합니다. <code>checkpointer=False</code>로 컴파일합니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>체크포인트를 저장하지 않으면 서브그래프에 지속 실행이 없습니다. 실행 도중 프로세스가 비정상 종료되면 서브그래프는 복구할 수 없으며 처음부터 다시 실행해야 합니다.</p>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span class="n">subgraph_builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="o">...</span><span class="p">)</span>
+<span class="hll"><span class="n">subgraph</span> <span class="o">=</span> <span class="n">subgraph_builder</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">checkpointer</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span></code></pre></div>
+<h3 id="checkpointer-reference">체크포인터 레퍼런스<a class="anchor" href="#checkpointer-reference" aria-label="이 절의 링크">#</a></h3>
+<p><code>.compile()</code>의 <code>checkpointer</code> 매개변수로 서브그래프 지속성을 제어합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">subgraph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">checkpointer</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>  <span class="c1"># or True / None</span>
+</code></pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>기능</th>
+<th>호출별(기본값)</th>
+<th>스레드별</th>
+<th>무상태</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>checkpointer=</code></td>
+<td><code>None</code></td>
+<td><code>True</code></td>
+<td><code>False</code></td>
+</tr>
+<tr>
+<td>인터럽트(HITL)</td>
+<td>✅</td>
+<td>✅</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>여러 턴의 메모리</td>
+<td>❌</td>
+<td>✅</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>여러 호출(다른 서브그래프)</td>
+<td>✅</td>
+<td><abbr title="같은 노드에서 여러 스레드별 서브그래프를 호출하면 네임스페이스 충돌이 발생할 수 있습니다. 우회 방법이 있습니다.">⚠️</abbr></td>
+<td>✅</td>
+</tr>
+<tr>
+<td>여러 호출(같은 서브그래프)</td>
+<td>✅</td>
+<td>❌</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>상태 검사</td>
+<td><abbr title="호출별 지속성에서의 상태 검사는 (중단된 동안) 현재 호출에 대해서만 가능합니다. 각 호출은 새로 시작하므로 호출이 완료된 뒤에는 검사할 누적 상태가 없습니다.">⚠️</abbr></td>
+<td>✅</td>
+<td>❌</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>인터럽트(HITL)</strong>: 서브그래프가 <a href="interrupts.html">interrupt()</a>로 실행을 일시 정지하고 사용자 입력을 기다렸다가 멈춘 곳에서 재개할 수 있습니다.</li>
+<li><strong>여러 턴의 메모리</strong>: 서브그래프가 같은 <a href="checkpointers.html#threads">스레드</a> 안의 여러 호출에 걸쳐 상태를 유지합니다. 각 호출은 새로 시작하지 않고 이전 호출이 끝난 곳에서 이어집니다.</li>
+<li><strong>여러 호출(다른 서브그래프)</strong>: 하나의 노드 안에서 서로 다른 서브그래프 인스턴스 여러 개를 체크포인트 네임스페이스 충돌 없이 호출할 수 있습니다.</li>
+<li><strong>여러 호출(같은 서브그래프)</strong>: 하나의 노드 안에서 같은 서브그래프 인스턴스를 여러 번 호출할 수 있습니다. 상태 저장 지속성에서는 이 호출들이 같은 체크포인트 네임스페이스에 쓰면서 충돌하므로, 대신 호출별 지속성을 사용하세요.</li>
+<li><strong>상태 검사</strong>: 디버깅과 모니터링을 위해 <code>get_state(config, subgraphs=True)</code>로 서브그래프의 상태를 볼 수 있습니다.</li>
+</ul>
+<h2 id="view-subgraph-state">서브그래프 상태 보기<a class="anchor" href="#view-subgraph-state" aria-label="이 절의 링크">#</a></h2>
+<p><a href="persistence.html">지속성</a>을 활성화하면 subgraphs 옵션을 사용해 서브그래프 상태를 살펴볼 수 있습니다. <a href="#stateless">무상태</a> 모드(<code>checkpointer=False</code>)에서는 서브그래프 체크포인트가 저장되지 않으므로 서브그래프 상태를 볼 수 없습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>서브그래프 상태를 보려면 LangGraph가 서브그래프를 <strong>정적으로 발견</strong>할 수 있어야 합니다. 즉 <a href="#add-a-subgraph-as-a-node">노드로 추가</a>되었거나 <a href="#call-a-subgraph-inside-a-node">노드 안에서 호출</a>되어야 합니다. 서브그래프가 <a href="https://docs.langchain.com/oss/python/langchain/tools">도구</a> 함수 안이나 다른 간접 경로(예: <a href="https://docs.langchain.com/oss/python/langchain/multi-agent/subagents">서브에이전트</a> 패턴)에서 호출되면 작동하지 않습니다. 인터럽트는 중첩 여부와 관계없이 최상위 그래프로 전파됩니다.</p>
+</div>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked id="__tabbed_4_1" name="__tabbed_4" type="radio"><input id="__tabbed_4_2" name="__tabbed_4" type="radio"><div class="tabbed-labels"><label for="__tabbed_4_1">호출별</label><label for="__tabbed_4_2">스레드별</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><strong>현재 호출에 대해서만</strong> 서브그래프 상태를 반환합니다. 각 호출은 새로 시작합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">START</span><span class="p">,</span> <span class="n">StateGraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">MemorySaver</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">interrupt</span><span class="p">,</span> <span class="n">Command</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedDict</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">foo</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="c1"># Subgraph</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">subgraph_node_1</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">):</span>
+    <span class="n">value</span> <span class="o">=</span> <span class="n">interrupt</span><span class="p">(</span><span class="s2">"Provide value:"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"foo"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"foo"</span><span class="p">]</span> <span class="o">+</span> <span class="n">value</span><span class="p">}</span>
+
+<span class="n">subgraph_builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+<span class="n">subgraph_builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">subgraph_node_1</span><span class="p">)</span>
+<span class="n">subgraph_builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"subgraph_node_1"</span><span class="p">)</span>
+<span class="n">subgraph</span> <span class="o">=</span> <span class="n">subgraph_builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>  <span class="c1"># inherits parent checkpointer</span>
+
+<span class="c1"># Parent graph</span>
+<span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"node_1"</span><span class="p">,</span> <span class="n">subgraph</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"node_1"</span><span class="p">)</span>
+
+<span class="n">checkpointer</span> <span class="o">=</span> <span class="n">MemorySaver</span><span class="p">()</span>
+<span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">checkpointer</span><span class="o">=</span><span class="n">checkpointer</span><span class="p">)</span>
+
+<span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="s2">"1"</span><span class="p">}}</span>
+
+<span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"foo"</span><span class="p">:</span> <span class="s2">""</span><span class="p">},</span> <span class="n">config</span><span class="p">)</span>
+
+<span class="c1"># View subgraph state for the current invocation</span>
+<span class="hll"><span class="n">subgraph_state</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">get_state</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">subgraphs</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">tasks</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">state</span>
+</span>
+<span class="c1"># Resume the subgraph</span>
+<span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">Command</span><span class="p">(</span><span class="n">resume</span><span class="o">=</span><span class="s2">"bar"</span><span class="p">),</span> <span class="n">config</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p>이 스레드의 모든 호출에 걸쳐 <strong>누적된</strong> 서브그래프 상태를 반환합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">START</span><span class="p">,</span> <span class="n">StateGraph</span><span class="p">,</span> <span class="n">MessagesState</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">MemorySaver</span>
+
+<span class="c1"># Subgraph with its own persistent state</span>
+<span class="n">subgraph_builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">MessagesState</span><span class="p">)</span>
+<span class="c1"># ... add nodes and edges</span>
+<span class="hll"><span class="n">subgraph</span> <span class="o">=</span> <span class="n">subgraph_builder</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">checkpointer</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span>
+<span class="c1"># Parent graph</span>
+<span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">MessagesState</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"agent"</span><span class="p">,</span> <span class="n">subgraph</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"agent"</span><span class="p">)</span>
+
+<span class="n">checkpointer</span> <span class="o">=</span> <span class="n">MemorySaver</span><span class="p">()</span>
+<span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">checkpointer</span><span class="o">=</span><span class="n">checkpointer</span><span class="p">)</span>
+
+<span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="s2">"1"</span><span class="p">}}</span>
+
+<span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"hi"</span><span class="p">}]},</span> <span class="n">config</span><span class="p">)</span>
+<span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"what did I say?"</span><span class="p">}]},</span> <span class="n">config</span><span class="p">)</span>
+
+<span class="c1"># View accumulated subgraph state (includes messages from both invocations)</span>
+<span class="hll"><span class="n">subgraph_state</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">get_state</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">subgraphs</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">tasks</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">state</span>
+</span></code></pre></div>
+</div>
+</div>
+</div>
+<h2 id="stream-subgraph-outputs">서브그래프 출력 스트리밍하기<a class="anchor" href="#stream-subgraph-outputs" aria-label="이 절의 링크">#</a></h2>
+<p>스트리밍 출력에 서브그래프의 출력을 포함하려면 부모 그래프의 <code>stream</code> 메서드에서 <code>subgraphs</code> 옵션을 설정합니다. 그러면 부모 그래프와 모든 서브그래프의 출력이 스트리밍됩니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:2"><input checked id="__tabbed_5_1" name="__tabbed_5" type="radio"><input id="__tabbed_5_2" name="__tabbed_5" type="radio"><div class="tabbed-labels"><label for="__tabbed_5_1">v2(LangGraph 1.1 이상)</label><label for="__tabbed_5_2">v1(기본값)</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><code>version="v2"</code>에서는 서브그래프 이벤트도 같은 <code>StreamPart</code> 형식을 사용합니다. <code>ns</code> 필드가 출처 그래프를 식별합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">graph</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"foo"</span><span class="p">:</span> <span class="s2">"foo"</span><span class="p">},</span>
+<span class="hll">    <span class="n">subgraphs</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span>    <span class="n">stream_mode</span><span class="o">=</span><span class="s2">"updates"</span><span class="p">,</span>
+<span class="hll">    <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">chunk</span><span class="p">[</span><span class="s2">"type"</span><span class="p">])</span>  <span class="c1"># "updates"</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">chunk</span><span class="p">[</span><span class="s2">"ns"</span><span class="p">])</span>    <span class="c1"># () for root, ("node_2:&lt;task_id&gt;",) for subgraph</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">chunk</span><span class="p">[</span><span class="s2">"data"</span><span class="p">])</span>  <span class="c1"># {"node_name": {"key": "value"}}</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">graph</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"foo"</span><span class="p">:</span> <span class="s2">"foo"</span><span class="p">},</span>
+<span class="hll">    <span class="n">subgraphs</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span>    <span class="n">stream_mode</span><span class="o">=</span><span class="s2">"updates"</span><span class="p">,</span>
+<span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<details class="note">
+<summary>서브그래프에서 스트리밍하기</summary>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedDict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph.state</span><span class="w"> </span><span class="kn">import</span> <span class="n">StateGraph</span><span class="p">,</span> <span class="n">START</span>
+
+<span class="c1"># Define subgraph</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SubgraphState</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">foo</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">bar</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">subgraph_node_1</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">SubgraphState</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"bar"</span><span class="p">:</span> <span class="s2">"bar"</span><span class="p">}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">subgraph_node_2</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">SubgraphState</span><span class="p">):</span>
+    <span class="c1"># note that this node is using a state key ('bar') that is only available in the subgraph</span>
+    <span class="c1"># and is sending update on the shared state key ('foo')</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"foo"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"foo"</span><span class="p">]</span> <span class="o">+</span> <span class="n">state</span><span class="p">[</span><span class="s2">"bar"</span><span class="p">]}</span>
+
+<span class="n">subgraph_builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">SubgraphState</span><span class="p">)</span>
+<span class="n">subgraph_builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">subgraph_node_1</span><span class="p">)</span>
+<span class="n">subgraph_builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">subgraph_node_2</span><span class="p">)</span>
+<span class="n">subgraph_builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"subgraph_node_1"</span><span class="p">)</span>
+<span class="n">subgraph_builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"subgraph_node_1"</span><span class="p">,</span> <span class="s2">"subgraph_node_2"</span><span class="p">)</span>
+<span class="n">subgraph</span> <span class="o">=</span> <span class="n">subgraph_builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="c1"># Define parent graph</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ParentState</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">foo</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">node_1</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">ParentState</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"foo"</span><span class="p">:</span> <span class="s2">"hi! "</span> <span class="o">+</span> <span class="n">state</span><span class="p">[</span><span class="s2">"foo"</span><span class="p">]}</span>
+
+<span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">ParentState</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"node_1"</span><span class="p">,</span> <span class="n">node_1</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"node_2"</span><span class="p">,</span> <span class="n">subgraph</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"node_1"</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"node_1"</span><span class="p">,</span> <span class="s2">"node_2"</span><span class="p">)</span>
+<span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">graph</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"foo"</span><span class="p">:</span> <span class="s2">"foo"</span><span class="p">},</span>
+    <span class="n">stream_mode</span><span class="o">=</span><span class="s2">"updates"</span><span class="p">,</span>
+<span class="hll">    <span class="n">subgraphs</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span class="hll">    <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">chunk</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"updates"</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">chunk</span><span class="p">[</span><span class="s2">"ns"</span><span class="p">],</span> <span class="n">chunk</span><span class="p">[</span><span class="s2">"data"</span><span class="p">])</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>() {'node_1': {'foo': 'hi! foo'}}
+('node_2:e58e5673-a661-ebb0-70d4-e298a7fc28b7',) {'subgraph_node_1': {'bar': 'bar'}}
+('node_2:e58e5673-a661-ebb0-70d4-e298a7fc28b7',) {'subgraph_node_2': {'foo': 'hi! foobar'}}
+() {'node_2': {'foo': 'hi! foobar'}}
+</code></pre></div>
+</details></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/oss/python/langgraph/use-subgraphs" rel="noopener">https://docs.langchain.com/oss/python/langgraph/use-subgraphs</a><br>라이선스: MIT (<a href="../langgraph/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#setup">준비</a><a class="h2" href="#define-subgraph-communication">서브그래프 통신 정의하기</a><a class="h3" href="#call-a-subgraph-inside-a-node">노드 안에서 서브그래프 호출하기</a><a class="h3" href="#add-a-subgraph-as-a-node">서브그래프를 노드로 추가하기</a><a class="h2" href="#subgraph-persistence">서브그래프 지속성</a><a class="h3" href="#stateful">상태 저장</a><a class="h3" href="#stateless">무상태</a><a class="h3" href="#checkpointer-reference">체크포인터 레퍼런스</a><a class="h2" href="#view-subgraph-state">서브그래프 상태 보기</a><a class="h2" href="#stream-subgraph-outputs">서브그래프 출력 스트리밍하기</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

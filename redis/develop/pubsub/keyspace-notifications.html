@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Redis 키스페이스 알림 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="redis/develop/pubsub/keyspace-notifications.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/pubsub/keyspace-notifications/" rel="noopener">영어 원문</a><a href="../../../markdown/redis/develop/pubsub/keyspace-notifications.md">Markdown</a></div>
+<article><div><h1 id="redis-keyspace-notifications">Redis 키스페이스 알림</h1>
+<p>Redis 키와 값의 변경 사항을 실시간으로 모니터링하기</p>
+<p>키스페이스 알림을 사용하면 클라이언트가 Pub/Sub 채널을 구독하여 Redis 데이터셋에 어떤 식으로든 영향을 주는 이벤트를 받을 수 있습니다.</p>
+<p>받을 수 있는 이벤트의 예는 다음과 같습니다.</p>
+<ul>
+<li>주어진 키에 영향을 주는 모든 명령.</li>
+<li>LPUSH 연산을 받는 모든 키.</li>
+<li>데이터베이스 0에서 만료되는 모든 키.</li>
+</ul>
+<p>참고: Redis Pub/Sub은 <em>보내고 잊는</em> 방식입니다. 즉 Pub/Sub 클라이언트의 연결이 끊어졌다가 나중에 다시 연결되면 연결이 끊긴 동안 전달된 모든 이벤트가 손실됩니다.</p>
+<h3 id="type-of-events">이벤트 타입<a class="anchor" href="#type-of-events" aria-label="이 절의 링크">#</a></h3>
+<p>키스페이스 알림은 Redis 데이터 공간에 영향을 주는 모든 연산에 대해 서로 다른 두 가지 타입의 이벤트를 보내는 방식으로 구현됩니다. 예를 들어 데이터베이스 <code>0</code>에 있는 <code>mykey</code>라는 키를 대상으로 하는 <a href="https://redis.io/docs/latest/commands/del/"><code>DEL</code></a> 연산은 다음 두 <a href="https://redis.io/docs/latest/commands/publish/"><code>PUBLISH</code></a> 명령과 정확히 동등한 두 메시지의 전달을 일으킵니다.</p>
+<div class="language-text highlight"><pre><span></span><code>PUBLISH __keyspace@0__:mykey del
+PUBLISH __keyevent@0__:del mykey
+</code></pre></div>
+<p>첫 번째 채널은 키 <code>mykey</code>를 대상으로 하는 모든 이벤트를 수신하고, 다른 채널은 키 <code>mykey</code>에 대한 <code>del</code> 연산 이벤트만 수신합니다</p>
+<p>채널에 <code>keyspace</code> 접두사가 있는 첫 번째 종류의 이벤트를 <strong>키 공간 알림(Key-space notification)</strong>이라고 하고, <code>keyevent</code> 접두사가 있는 두 번째를 <strong>키 이벤트 알림(Key-event notification)</strong>이라고 합니다.</p>
+<p>앞의 예제에서 키 <code>mykey</code>에 대해 <code>del</code> 이벤트가 생성되어 두 개의 메시지가 만들어졌습니다.</p>
+<ul>
+<li>키 공간 채널은 이벤트의 이름을 메시지로 받습니다.</li>
+<li>키 이벤트 채널은 키의 이름을 메시지로 받습니다.</li>
+</ul>
+<p>관심 있는 이벤트의 일부만 전달하도록 한 종류의 알림만 활성화할 수 있습니다.</p>
+<h3 id="configuration">구성<a class="anchor" href="#configuration" aria-label="이 절의 링크">#</a></h3>
+<p>키스페이스 이벤트 알림은 CPU 자원을 어느 정도 사용하므로 기본적으로 비활성화되어 있습니다. redis.conf의 <code>notify-keyspace-events</code>를 사용하거나 <strong>CONFIG SET</strong>을 통해 알림을 활성화합니다.</p>
+<p>매개변수를 빈 문자열로 설정하면 알림이 비활성화됩니다. 이 기능을 활성화하려면 여러 문자로 구성된 비어 있지 않은 문자열을 사용하며, 각 문자는 다음 표에 따라 특별한 의미를 갖습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>K     Keyspace events, published with __keyspace@&lt;db&gt;__ prefix.
+E     Keyevent events, published with __keyevent@&lt;db&gt;__ prefix.
+g     Generic commands (non-type specific) like DEL, EXPIRE, RENAME, ...
+$     String commands
+l     List commands
+s     Set commands
+h     Hash commands
+z     Sorted set commands
+t     Stream commands
+a     Array commands
+d     Module key type events
+x     Expired events (events generated every time a key expires)
+e     Evicted events (events generated when a key is evicted for maxmemory)
+m     Key miss events generated when a key that doesn't exist is accessed (Note: not included in the 'A' class)
+n     New key events generated whenever a new key is created (Note: not included in the 'A' class)
+o     Overwritten events generated every time a key is overwritten (Note: not included in the 'A' class)
+c     Type-changed events generated every time a key's type changes (Note: not included in the 'A' class)
+A     Alias for "g$lshztdxea", so that the "AKE" string means all the events except "m", "n", "o" and "c".
+</code></pre></div>
+<p>문자열에는 <code>K</code> 또는 <code>E</code>가 하나 이상 있어야 합니다. 그렇지 않으면 문자열의 나머지 부분과 관계없이 이벤트가 전달되지 않습니다.</p>
+<p>예를 들어 리스트에 대한 키 공간 이벤트만 활성화하려면 구성 매개변수를 <code>Kl</code>로 설정해야 합니다.</p>
+<p><code>KEA</code> 문자열을 사용하여 대부분의 이벤트 타입을 활성화할 수 있습니다.</p>
+<h3 id="events-generated-by-different-commands">여러 명령이 생성하는 이벤트<a class="anchor" href="#events-generated-by-different-commands" aria-label="이 절의 링크">#</a></h3>
+<p>명령마다 다음 목록에 따라 서로 다른 종류의 이벤트를 생성합니다.</p>
+<ul>
+<li><a href="https://redis.io/docs/latest/commands/append/"><code>APPEND</code></a>는 <code>append</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/copy/"><code>COPY</code></a>는 <code>copy_to</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/del/"><code>DEL</code></a>은 삭제된 키마다 <code>del</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/expire/"><code>EXPIRE</code></a>와 그 모든 변형(<a href="https://redis.io/docs/latest/commands/pexpire/"><code>PEXPIRE</code></a>, <a href="https://redis.io/docs/latest/commands/expireat/"><code>EXPIREAT</code></a>, <a href="https://redis.io/docs/latest/commands/pexpireat/"><code>PEXPIREAT</code></a>)은 양수 타임아웃(또는 미래의 타임스탬프)으로 호출하면 <code>expire</code> 이벤트를 생성합니다. 이 명령들을 음수 타임아웃 값이나 과거의 타임스탬프로 호출하면 키가 삭제되고 대신 <code>del</code> 이벤트만 생성된다는 점에 유의하세요.</li>
+<li><a href="https://redis.io/docs/latest/commands/hdel/"><code>HDEL</code></a>은 단일 <code>hdel</code> 이벤트를 생성하며, 결과 해시가 비어 키가 제거되면 <code>del</code> 이벤트를 추가로 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/hexpire/"><code>HEXPIRE</code></a>와 그 모든 변형(<a href="https://redis.io/docs/latest/commands/hpexpireat/"><code>HEXPIREAT</code></a>, <a href="https://redis.io/docs/latest/commands/hpexpire/"><code>HPEXPIRE</code></a>, <a href="https://redis.io/docs/latest/commands/hpexpireat/"><code>HPEXPIREAT</code></a>)은 <code>hexpired</code> 이벤트를 생성합니다. 또한 필드가 만료될 때 <code>hexpired</code> 이벤트가 생성됩니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/hincrbyfloat/"><code>HINCRBYFLOAT</code></a>는 <code>hincrbyfloat</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/hincrby/"><code>HINCRBY</code></a>는 <code>hincrby</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/hpersist/"><code>HPERSIST</code></a>는 <code>hpersist</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/hset/"><code>HSET</code></a>, <a href="https://redis.io/docs/latest/commands/hsetnx/"><code>HSETNX</code></a>, <a href="https://redis.io/docs/latest/commands/hmset/"><code>HMSET</code></a>은 모두 단일 <code>hset</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/incrbyfloat/"><code>INCRBYFLOAT</code></a>는 <code>incrbyfloat</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/incr/"><code>INCR</code></a>, <a href="https://redis.io/docs/latest/commands/decr/"><code>DECR</code></a>, <a href="https://redis.io/docs/latest/commands/incrby/"><code>INCRBY</code></a>, <a href="https://redis.io/docs/latest/commands/decrby/"><code>DECRBY</code></a> 명령은 모두 <code>incrby</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/increx/"><code>INCREX</code></a>는 <code>incrby</code> 이벤트(<code>BYFLOAT</code>와 함께 사용하면 <code>incrbyfloat</code>)를 생성합니다. 추가로 <code>EX</code>/<code>PX</code>/<code>EXAT</code>/<code>PXAT</code>를 사용하면 <code>expire</code> 이벤트가, <code>PERSIST</code>를 사용하면 <code>persist</code> 이벤트가, 지정한 만료가 이미 과거여서 키가 제거되면 <code>del</code> 이벤트가 생성됩니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/linsert/"><code>LINSERT</code></a>는 <code>linsert</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/lmove/"><code>LMOVE</code></a>와 <a href="https://redis.io/docs/latest/commands/blmove/"><code>BLMOVE</code></a>는 (whereto 인수에 따라) <code>lpush</code>/<code>rpush</code> 이벤트와 (wherefrom 인수에 따라) <code>lpop</code>/<code>rpop</code> 이벤트를 생성합니다. 두 경우 모두 순서가 보장됩니다(<code>lpush</code>/<code>rpush</code> 이벤트는 항상 <code>lpop</code>/<code>rpop</code> 이벤트보다 먼저 전달됩니다). 추가로 결과 리스트의 길이가 0이 되어 키가 제거되면 <code>del</code> 이벤트가 생성됩니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/lpop/"><code>LPOP</code></a>은 <code>lpop</code> 이벤트를 생성합니다. 추가로 리스트의 마지막 요소가 팝되어 키가 제거되면 <code>del</code> 이벤트가 생성됩니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/lpush/"><code>LPUSH</code></a>와 <a href="https://redis.io/docs/latest/commands/lpushx/"><code>LPUSHX</code></a>는 가변 인수의 경우에도 단일 <code>lpush</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/lrem/"><code>LREM</code></a>은 <code>lrem</code> 이벤트를 생성하며, 결과 리스트가 비어 키가 제거되면 <code>del</code> 이벤트를 추가로 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/lset/"><code>LSET</code></a>은 <code>lset</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/ltrim/"><code>LTRIM</code></a>은 <code>ltrim</code> 이벤트를 생성하며, 결과 리스트가 비어 키가 제거되면 <code>del</code> 이벤트를 추가로 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/migrate/"><code>MIGRATE</code></a>는 원본 키가 제거되면 <code>del</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/move/"><code>MOVE</code></a>는 원본 키에 대한 <code>move_from</code> 이벤트와 대상 키에 대한 <code>move_to</code> 이벤트, 두 개의 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/mset/"><code>MSET</code></a>은 키마다 별도의 <code>set</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/persist/"><code>PERSIST</code></a>는 키와 연결된 만료 시간이 성공적으로 삭제되면 <code>persist</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/rename/"><code>RENAME</code></a>은 원본 키에 대한 <code>rename_from</code> 이벤트와 대상 키에 대한 <code>rename_to</code> 이벤트, 두 개의 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/restore/"><code>RESTORE</code></a>는 키에 대한 <code>restore</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/rpoplpush/"><code>RPOPLPUSH</code></a>와 <a href="https://redis.io/docs/latest/commands/brpoplpush/"><code>BRPOPLPUSH</code></a>는 <code>lpush</code> 이벤트와 <code>rpop</code> 이벤트를 생성합니다. 두 경우 모두 순서가 보장됩니다(<code>lpush</code> 이벤트는 항상 <code>rpop</code> 이벤트보다 먼저 전달됩니다). 추가로 결과 리스트의 길이가 0이 되어 키가 제거되면 <code>del</code> 이벤트가 생성됩니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/rpop/"><code>RPOP</code></a>은 <code>rpop</code> 이벤트를 생성합니다. 추가로 리스트의 마지막 요소가 팝되어 키가 제거되면 <code>del</code> 이벤트가 생성됩니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/rpush/"><code>RPUSH</code></a>와 <a href="https://redis.io/docs/latest/commands/rpushx/"><code>RPUSHX</code></a>는 가변 인수의 경우에도 단일 <code>rpush</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/sadd/"><code>SADD</code></a>는 가변 인수의 경우에도 단일 <code>sadd</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/saddex/"><code>SADDEX</code></a>는 단일 <code>sadd</code> 이벤트를 생성하며, 멤버의 만료를 지정하면 <code>sexpire</code> 이벤트를 추가로 생성합니다. 만료가 0이거나 과거이면 대신 <code>srem</code> 이벤트를 생성하고, 결과 집합이 비어 키가 제거되면 <code>del</code> 이벤트를 추가로 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/setrange/"><code>SETRANGE</code></a>는 <code>setrange</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/set/"><code>SET</code></a>과 그 모든 변형(<a href="https://redis.io/docs/latest/commands/setex/"><code>SETEX</code></a>, <a href="https://redis.io/docs/latest/commands/setnx/"><code>SETNX</code></a>, <a href="https://redis.io/docs/latest/commands/getset/"><code>GETSET</code></a>)은 <code>set</code> 이벤트를 생성합니다. 다만 <a href="https://redis.io/docs/latest/commands/setex/"><code>SETEX</code></a>는 <code>expire</code> 이벤트도 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/sexpire/"><code>SEXPIRE</code></a>와 그 모든 변형(<a href="https://redis.io/docs/latest/commands/sexpireat/"><code>SEXPIREAT</code></a>, <a href="https://redis.io/docs/latest/commands/spexpire/"><code>SPEXPIRE</code></a>, <a href="https://redis.io/docs/latest/commands/spexpireat/"><code>SPEXPIREAT</code></a>)은 <code>sexpire</code> 이벤트를 생성합니다. TTL을 0이나 과거 시각으로 호출하면 대신 <code>srem</code> 이벤트를 생성하고, 결과 집합이 비어 키가 제거되면 <code>del</code> 이벤트를 추가로 생성합니다. 또한 멤버가 만료되면 <code>sexpired</code> 이벤트가 생성되고, 마지막 멤버가 만료되어 키가 제거되면 <code>del</code> 이벤트가 생성됩니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/sinterstore/"><code>SINTERSTORE</code></a>, <a href="https://redis.io/docs/latest/commands/sunionstore/"><code>SUNIONSTORE</code></a>, <a href="https://redis.io/docs/latest/commands/sdiffstore/"><code>SDIFFSTORE</code></a>는 각각 <code>sinterstore</code>, <code>sunionstore</code>, <code>sdiffstore</code> 이벤트를 생성합니다. 결과 집합이 비어 있고 결과를 저장할 키가 이미 있는 특수한 경우에는 키가 제거되므로 <code>del</code> 이벤트가 생성됩니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/smove/"><code>SMOVE</code></a>는 원본 키에 대한 <code>srem</code> 이벤트와 대상 키에 대한 <code>sadd</code> 이벤트를 생성합니다. 옮긴 멤버에 만료가 있으면 대상 키에 대해 <code>sexpire</code> 이벤트가 추가로 생성됩니다. 이동으로 인해 대상 집합에서 멤버가 갖고 있던 만료가 제거되면 대신 대상 키에 대해 <code>spersist</code> 이벤트가 생성됩니다. 추가로 원본 집합이 비어 키가 제거되면 <code>del</code> 이벤트가 생성됩니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/sort/"><code>SORT</code></a>는 <code>STORE</code>를 사용하여 새 키를 설정하면 <code>sortstore</code> 이벤트를 생성합니다. 결과 리스트가 비어 있고 <code>STORE</code> 옵션을 사용했으며 그 이름의 키가 이미 있었다면 키가 삭제되므로 이 조건에서는 <code>del</code> 이벤트가 생성됩니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/spersist/"><code>SPERSIST</code></a>는 <code>spersist</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/spop/"><code>SPOP</code></a>은 <code>spop</code> 이벤트를 생성하며, 결과 집합이 비어 키가 제거되면 <code>del</code> 이벤트를 추가로 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/srem/"><code>SREM</code></a>은 단일 <code>srem</code> 이벤트를 생성하며, 결과 집합이 비어 키가 제거되면 <code>del</code> 이벤트를 추가로 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/xadd/"><code>XADD</code></a>는 <code>xadd</code> 이벤트를 생성하며, <code>MAXLEN</code> 하위 명령과 함께 사용하면 뒤이어 <code>xtrim</code> 이벤트가 생성될 수 있습니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/xdel/"><code>XDEL</code></a>은 여러 항목이 삭제되더라도 단일 <code>xdel</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/xgroup-createconsumer/"><code>XGROUP CREATECONSUMER</code></a>는 <code>xgroup-createconsumer</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/xgroup-create/"><code>XGROUP CREATE</code></a>는 <code>xgroup-create</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/xgroup-delconsumer/"><code>XGROUP DELCONSUMER</code></a>는 <code>xgroup-delconsumer</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/xgroup-destroy/"><code>XGROUP DESTROY</code></a>는 <code>xgroup-destroy</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/xgroup-setid/"><code>XGROUP SETID</code></a>는 <code>xgroup-setid</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/xsetid/"><code>XSETID</code></a>는 <code>xsetid</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/xtrim/"><code>XTRIM</code></a>은 <code>xtrim</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/zadd/"><code>ZADD</code></a>는 여러 요소가 추가되더라도 단일 <code>zadd</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/zdiffstore/"><code>ZDIFFSTORE</code></a>, <a href="https://redis.io/docs/latest/commands/zinterstore/"><code>ZINTERSTORE</code></a>, <a href="https://redis.io/docs/latest/commands/zunionstore/"><code>ZUNIONSTORE</code></a>는 각각 <code>zdiffstore</code>, <code>zinterstore</code>, <code>zunionstore</code> 이벤트를 생성합니다. 결과 정렬 집합이 비어 있고 결과를 저장할 키가 이미 있는 특수한 경우에는 키가 제거되므로 <code>del</code> 이벤트가 생성됩니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/zincrby/"><code>ZINCRBY</code></a>는 <code>zincr</code> 이벤트를 생성합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/zremrangebyrank/"><code>ZREMRANGEBYRANK</code></a>는 단일 <code>zrembyrank</code> 이벤트를 생성합니다. 결과 정렬 집합이 비어 있고 키가 생성되면 <code>del</code> 이벤트가 추가로 생성됩니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/zremrangebyscore/"><code>ZREMRANGEBYSCORE</code></a>는 단일 <code>zrembyscore</code> 이벤트를 생성합니다. 결과 정렬 집합이 비어 있고 키가 생성되면 <code>del</code> 이벤트가 추가로 생성됩니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/zrem/"><code>ZREM</code></a>은 여러 요소가 삭제되더라도 단일 <code>zrem</code> 이벤트를 생성합니다. 결과 정렬 집합이 비어 있고 키가 생성되면 <code>del</code> 이벤트가 추가로 생성됩니다.</li>
+<li>TTL이 연결된 키가 만료되어 데이터셋에서 제거될 때마다 <code>expired</code> 이벤트가 생성됩니다.</li>
+<li><code>maxmemory</code> 정책의 결과로 메모리를 확보하기 위해 키가 데이터셋에서 제거(eviction)될 때마다 <code>evicted</code> 이벤트가 생성됩니다.</li>
+<li>데이터셋에 새 키가 추가될 때마다 <code>new</code> 이벤트가 생성됩니다.</li>
+<li>키를 덮어쓸 때마다 <code>overwritten</code> 이벤트가 생성됩니다.</li>
+<li>키의 타입이 바뀔 때마다 <code>type_changed</code> 이벤트가 생성됩니다.</li>
+</ul>
+<p><strong>중요</strong> 모든 명령은 대상 키가 실제로 수정될 때만 이벤트를 생성합니다. 예를 들어 집합에서 없는 요소를 삭제하는 <a href="https://redis.io/docs/latest/commands/srem/"><code>SREM</code></a>은 실제로 키의 값을 바꾸지 않으므로 이벤트가 생성되지 않습니다.</p>
+<p>주어진 명령에 대해 이벤트가 어떻게 생성되는지 확실하지 않다면 직접 관찰하는 것이 가장 간단합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>$ redis-cli config set notify-keyspace-events KEA
+$ redis-cli --csv psubscribe '__key*__:*'
+Reading messages... (press Ctrl-C to quit)
+"psubscribe","__key*__:*",1
+</code></pre></div>
+<p>이 시점에서 다른 터미널의 <code>redis-cli</code>를 사용하여 Redis 서버에 명령을 보내고 생성되는 이벤트를 관찰합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>"pmessage","__key*__:*","__keyspace@0__:foo","set"
+"pmessage","__key*__:*","__keyevent@0__:set","foo"
+...
+</code></pre></div>
+<h3 id="timing-of-expired-events">만료 이벤트의 시점<a class="anchor" href="#timing-of-expired-events" aria-label="이 절의 링크">#</a></h3>
+<p>TTL이 연결된 키는 Redis가 두 가지 방식으로 만료시킵니다.</p>
+<ul>
+<li>명령이 키에 접근했는데 만료된 것으로 확인될 때.</li>
+<li>접근되지 않는 키도 수거할 수 있도록, 백그라운드에서 만료된 키를 점진적으로 찾는 백그라운드 시스템을 통해.</li>
+</ul>
+<p><code>expired</code> 이벤트는 위 시스템 중 하나가 키에 접근하여 만료된 것을 발견했을 때 생성됩니다. 따라서 키의 TTL이 0이 되는 시점에 Redis 서버가 <code>expired</code> 이벤트를 생성할 수 있다는 보장은 없습니다.</p>
+<p>키를 계속 대상으로 하는 명령이 없고 TTL이 연결된 키가 많으면, 키의 TTL이 0이 되는 시점과 <code>expired</code> 이벤트가 생성되는 시점 사이에 상당한 지연이 있을 수 있습니다.</p>
+<p>만료(<code>expired</code>) 이벤트는 TTL이 이론적으로 0에 도달할 때가 아니라 Redis 서버가 키를 삭제할 때 생성됩니다.</p>
+<h3 id="events-in-a-cluster">클러스터의 이벤트<a class="anchor" href="#events-in-a-cluster" aria-label="이 절의 링크">#</a></h3>
+<p>Redis 클러스터의 모든 노드는 위에서 설명한 대로 키스페이스 중 자신이 담당하는 부분에 대한 이벤트를 생성합니다. 하지만 클러스터의 일반 Pub/Sub 통신과 달리 이벤트 알림은 모든 노드에 브로드캐스트되지 <strong>않습니다</strong>. 다르게 말하면 키스페이스 이벤트는 노드별로 다릅니다. 즉 클러스터의 모든 키스페이스 이벤트를 받으려면 클라이언트가 각 노드를 구독해야 합니다.</p>
+<h2 id="see-also">함께 보기<a class="anchor" href="#see-also" aria-label="이 절의 링크">#</a></h2>
+<p>하위 키 알림(예: 해시 키의 개별 필드)에 대한 정보는 <a href="subkeyspace-notifications.html">하위 키 알림</a> 페이지를 참고하세요.</p>
+<p><strong>변경 이력</strong></p>
+<ul>
+<li><code>&gt;= 6.0</code>: 키 미스 이벤트가 추가되었습니다.</li>
+<li><code>&gt;= 7.0</code>: 이벤트 타입 <code>new</code>가 추가되었습니다</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/pubsub/keyspace-notifications/" rel="noopener">https://redis.io/docs/latest/develop/pubsub/keyspace-notifications/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../redis/LICENSE.txt">전문</a>, <a href="../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h3" href="#type-of-events">이벤트 타입</a><a class="h3" href="#configuration">구성</a><a class="h3" href="#events-generated-by-different-commands">여러 명령이 생성하는 이벤트</a><a class="h3" href="#timing-of-expired-events">만료 이벤트의 시점</a><a class="h3" href="#events-in-a-cluster">클러스터의 이벤트</a><a class="h2" href="#see-also">함께 보기</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

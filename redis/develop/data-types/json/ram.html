@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Redis JSON RAM 사용량 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/code.css"></head>
+<body data-up="../../../../" data-key="redis/develop/data-types/json/ram.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/data-types/json/ram/" rel="noopener">영어 원문</a><a href="../../../../markdown/redis/develop/data-types/json/ram.md">Markdown</a></div>
+<article><div><h1 id="redis-json-ram-usage">Redis JSON RAM 사용량</h1>
+<p>메모리 사용량 디버깅</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>기능 추가, 개선, 최적화가 계속 진행되므로 JSON 메모리 사용량은 Redis 버전에 따라 다를 수 있습니다.
+이 페이지의 예제에는 Redis Open Source의 Redis 8을 사용했습니다.</p>
+</div>
+<p>Redis의 모든 키는 메모리를 차지하며, 최소한 키 이름을 저장할 RAM과 Redis가 사용하는 키별 오버헤드가 필요합니다. 여기에 더해 키의 값에도 RAM이 필요합니다.</p>
+<p>Redis JSON은 역직렬화한 JSON 값을 바이너리 데이터로 저장합니다. 이 표현은 크기 면에서 직렬화된 형식보다 비용이 큰 경우가 많습니다. 각 JSON 값은 포인터를 감싼 얇은 래퍼로 표현되므로 모든 값은 최소 8바이트(64비트 아키텍처)를 차지합니다. 타입 정보는 포인터의 하위 비트에 저장되는데, 이 비트는 정렬 제약 때문에 0임이 보장됩니다. 따라서 이 비트를 보조 데이터를 저장하는 데 활용할 수 있습니다.</p>
+<p>일부 JSON 값 타입은 8바이트만 있으면 됩니다. null과 불리언은 추가 저장 공간이 필요하지 않습니다. 작은 정수는 자주 사용되므로 정적 메모리에 저장되어 역시 처음 8바이트만 사용합니다. 마찬가지로 빈 문자열, 배열, 객체도 별도의 관리 정보가 필요하지 않으며 대신 <em>null</em> 문자열, 배열, 객체의 정적 인스턴스를 가리킵니다. 다음은 <a href="https://redis.io/docs/latest/commands/json.debug-memory/">JSON.DEBUG MEMORY</a> 명령으로 메모리 사용량을 보고하는 예제입니다.</p>
+<div class="language-text highlight"><pre><span></span><code>127.0.0.1:6379&gt; JSON.SET boolean . 'true'
+OK
+127.0.0.1:6379&gt; JSON.DEBUG MEMORY boolean
+(integer) 8
+
+127.0.0.1:6379&gt; JSON.SET null . null
+OK
+127.0.0.1:6379&gt; JSON.DEBUG MEMORY null
+(integer) 8
+
+127.0.0.1:6379&gt; JSON.SET emptystring . '""'
+OK
+127.0.0.1:6379&gt; JSON.DEBUG MEMORY emptystring
+(integer) 8
+
+127.0.0.1:6379&gt; JSON.SET emptyarr . '[]'
+OK
+127.0.0.1:6379&gt; JSON.DEBUG MEMORY emptyarr
+(integer) 8
+
+127.0.0.1:6379&gt; JSON.SET emptyobj . '{}'
+OK
+127.0.0.1:6379&gt; JSON.DEBUG MEMORY emptyobj
+(integer) 8
+</code></pre></div>
+<p>이 RAM 요구량은 모든 스칼라 값에서 같지만 문자열은 길이에 따라 추가 공간이 필요합니다. 예를 들어 3글자 문자열은 3바이트를 추가로 사용합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>127.0.0.1:6379&gt; JSON.SET foo . '"bar"'
+OK
+127.0.0.1:6379&gt; JSON.DEBUG MEMORY foo
+(integer) 11
+</code></pre></div>
+<p>다음 네 가지 예제에서 각 배열에는 56바이트가 필요합니다. 내역은 다음과 같습니다.</p>
+<ul>
+<li>초기 배열 값 포인터 8바이트</li>
+<li>메타데이터 16바이트: 할당된 용량 8바이트와 해당 시점의 배열 크기 8바이트</li>
+<li>배열 32바이트. 배열의 초기 용량은 4이므로 계산은 <code>4 * 8</code>바이트입니다</li>
+</ul>
+<div class="language-text highlight"><pre><span></span><code>127.0.0.1:6379&gt; JSON.SET arr . '[""]'
+OK
+127.0.0.1:6379&gt; JSON.DEBUG MEMORY arr
+(integer) 56
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>127.0.0.1:6379&gt; JSON.SET arr . '["", ""]'
+OK
+127.0.0.1:6379&gt; JSON.DEBUG MEMORY arr
+(integer) 56
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>127.0.0.1:6379&gt; JSON.SET arr . '["", "", ""]'
+OK
+127.0.0.1:6379&gt; JSON.DEBUG MEMORY arr
+(integer) 56
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>127.0.0.1:6379&gt; JSON.SET arr . '["", "", "", ""]'
+OK
+127.0.0.1:6379&gt; JSON.DEBUG MEMORY arr
+(integer) 56
+</code></pre></div>
+<p>현재 용량이 새 값을 담기에 부족해지면 배열은 용량을 두 배로 늘려 재할당합니다. 요소가 5개인 배열의 용량은 8이므로 <code>8 + 16 + 8 * 8 = 88</code>바이트를 사용합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>127.0.0.1:6379&gt; JSON.SET arr . '["", "", "", "", ""]'
+OK
+127.0.0.1:6379&gt; JSON.DEBUG MEMORY arr
+(integer) 88
+</code></pre></div>
+<p>재할당 작업은 비용이 클 수 있으므로 Redis는 JSON 배열을 선형이 아니라 기하급수적으로 늘립니다. 이 방식은 비용을 많은 삽입에 걸쳐 분산합니다.</p>
+<p>이 표는 <a href="https://github.com/RedisJSON/RedisJSON/tree/master/tests/files">모듈 저장소</a>의 테스트 파일 몇 개를 JSON으로 저장했을 때의 크기(바이트)를 보여 줍니다. <em>MessagePack</em> 열은 참고용이며 <a href="https://msgpack.org/index.html">MessagePack</a>으로 저장했을 때 값의 길이를 나타냅니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>파일</th>
+<th>파일 크기</th>
+<th>Redis JSON</th>
+<th>MessagePack</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>/tests/files/pass-100.json</td>
+<td>381</td>
+<td>1069</td>
+<td>140</td>
+</tr>
+<tr>
+<td>/tests/files/pass-jsonsl-1.json</td>
+<td>1387</td>
+<td>2190</td>
+<td>757</td>
+</tr>
+<tr>
+<td>/tests/files/pass-json-parser-0000.json</td>
+<td>3718</td>
+<td>5469</td>
+<td>2393</td>
+</tr>
+<tr>
+<td>/tests/files/pass-jsonsl-yahoo2.json</td>
+<td>22466</td>
+<td>26901</td>
+<td>16869</td>
+</tr>
+<tr>
+<td>/tests/files/pass-jsonsl-yelp.json</td>
+<td>46333</td>
+<td>57513</td>
+<td>35529</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p>참고: 현재 버전에서는 컨테이너에서 값을 삭제해도 컨테이너에</p>
+</blockquote>
+<p>할당된 메모리가 해제되지 <strong>않습니다</strong>.</p>
+<h2 id="json-string-reuse-mechanism">JSON 문자열 재사용 메커니즘<a class="anchor" href="#json-string-reuse-mechanism" aria-label="이 절의 링크">#</a></h2>
+<p>Redis는 메모리 사용량을 줄이기 위해 전역 문자열 재사용 메커니즘을 사용합니다. 같은 JSON 문서 안에서든 같은 노드의 여러 문서에 걸쳐서든 문자열 값이 여러 번 나타나면 Redis는 그 문자열의 복사본을 하나만 저장하고 참조를 사용합니다. 이 방식은 많은 문서가 비슷한 구조를 공유할 때 특히 효율적입니다.</p>
+<p>하지만 <code>JSON.DEBUG MEMORY</code> 명령은 실제로 재사용되는 경우에도 각 문자열 인스턴스가 독립적으로 저장된 것처럼 메모리 사용량을 보고합니다. 예를 들어 문서 <code>{"foo": ["foo", "foo"]}</code>는 내부적으로 문자열 <code>"foo"</code>를 재사용하지만, 보고되는 메모리 사용량은 문자열을 세 번 셉니다. 키에 대해 한 번, 배열 요소마다 한 번씩입니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/data-types/json/ram/" rel="noopener">https://redis.io/docs/latest/develop/data-types/json/ram/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#json-string-reuse-mechanism">JSON 문자열 재사용 메커니즘</a></nav></div>
+<script src="../../../../assets/app.js"></script><script src="../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

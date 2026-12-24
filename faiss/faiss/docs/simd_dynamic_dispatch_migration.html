@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIMD 동적 디스패치 이전 안내 | FAISS 1.16.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="faiss/faiss/docs/simd_dynamic_dispatch_migration.html" data-col="faiss">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>FAISS 1.16.1</span><span class="st ok">완료</span><a href="https://github.com/facebookresearch/faiss/blob/v1.16.1/faiss/docs/simd_dynamic_dispatch_migration.md" rel="noopener">영어 원문</a><a href="../../../markdown/faiss/faiss/docs/simd_dynamic_dispatch_migration.md">Markdown</a></div>
+<article><div><h1 id="simd-dynamic-dispatch-migration-guide">SIMD 동적 디스패치 이전 안내</h1>
+<h2 id="overview">개요<a class="anchor" href="#overview" aria-label="이 절의 링크">#</a></h2>
+<p>단일 명령 다중 데이터(Single Instruction, Multiple Data, SIMD)는 Faiss에서 많은 유형의
+연산을 가속하기 위해 많이 사용됩니다. 여기에는 x86_64 CPU용 AVX2와 AVX512(여러 종류),
+ARM CPU용 NEON과 SVE, RISC-V CPU용 RVV가 포함됩니다. SIMD 코드를
+지원하지 않는 컴퓨터에서 실행하면 SIGILL(잘못된 명령어 시그널)로 비정상
+종료하므로, 현재 컴퓨터에 맞는 구현을 선택하는 것이
+중요합니다.</p>
+<p>Faiss는 <strong>일체형(monolithic) SIMD</strong> 모델에서 <strong>동적 디스패치(dynamic
+dispatch)</strong> 모델로 전환하고 있습니다. 새 코드는 동적 디스패치를 염두에 두고 작성해야 합니다.</p>
+<p>아래에서는 AVX2를 계속 예로 사용하지만, 다른 SIMD 종류에도 똑같이
+적용됩니다.</p>
+<h3 id="monolithic-simd-legacy">일체형 SIMD(레거시)<a class="anchor" href="#monolithic-simd-legacy" aria-label="이 절의 링크">#</a></h3>
+<p>라이브러리 전체를 예를 들어 <code>-mavx2</code>로 컴파일하며, 이는 <code>__AVX2__</code>
+매크로를 활성화합니다. AVX2에 명시적으로 최적화된 코드는 <code>#ifdef __AVX2__</code>로 보호합니다.
+컴파일러가 AVX2를 사용해 스칼라 코드를 자동 벡터화할 수도 있습니다.</p>
+<p>이 방식은 개발자에게 쉽지만, SIMD 수준(AVX2, AVX512, AVX512_SPR)마다 Faiss를
+따로 컴파일해야 합니다. 클라이언트는 올바른 변형에
+링크해야 합니다.</p>
+<h3 id="why-not-just-runtime-check-and-branch">왜 그냥 런타임에 확인해서 분기하지 않나요?<a class="anchor" href="#why-not-just-runtime-check-and-branch" aria-label="이 절의 링크">#</a></h3>
+<p>다음 방법이 솔깃해 보일 수 있습니다.</p>
+<div class="language-cpp highlight"><pre><span></span><code><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">avx2_detected</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// AVX2 intrinsics</span>
+<span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// scalar fallback</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>이는 동작하지 <strong>않습니다</strong>. 파일을 <code>-mavx2</code>로 컴파일하면 컴파일러가 스칼라
+분기도 자동 벡터화하여 "대체" 경로에서도 AVX2 명령어를 내보냅니다. <code>-mavx2</code> 플래그는
+특정 코드 블록이 아니라 <em>번역 단위 전체</em>(전처리 후의 <code>.cpp</code> 파일)에 대한 포괄적
+허가이기 때문입니다. AVX2가 없는 컴퓨터에서 스칼라 분기는 SIGILL로 비정상 종료합니다.</p>
+<p>참고: 코드 블록 하나에만 플래그를 설정하는 <a href="https://gcc.gnu.org/onlinedocs/gcc/Function-Specific-Option-Pragmas.html">방법이 있기는 합니다</a>.
+하지만 이식성이 없습니다.</p>
+<p>이 때문에 두 가지 요구 사항이 생깁니다.</p>
+<ol>
+<li>SIMD 최적화 코드는 특정 플래그(<code>-mavx2</code>, <code>-mavx512f</code> 등)로 컴파일되는
+    <strong>별도의 컴파일 단위</strong>에 있어야 합니다</li>
+<li>공통 코드는 자동 벡터화를 막기 위해 SIMD 플래그 <strong>없이</strong> 컴파일해야
+    합니다</li>
+</ol>
+<h3 id="dynamic-dispatch-dd">동적 디스패치(DD)<a class="anchor" href="#dynamic-dispatch-dd" aria-label="이 절의 링크">#</a></h3>
+<p>SIMD 코드는 특정 파일(예: <code>distances_avx2.cpp</code>)에 격리됩니다.
+이 파일들만 <code>-mavx2</code>로 컴파일하고, 공통 파일에는 기준 플래그
+(x86에서는 <code>-mpopcnt -msse4 -mno-avx -mno-avx2</code>, ARM에서는 특별한 플래그 없음)를 사용하므로
+컴파일러가 실수로 AVX2 명령어를 내보낼 수 없습니다.</p>
+<p>물론 이 함수들은 <code>__m256</code>이나 <code>float32x4_t</code> 같은 SIMD 전용 데이터 타입을
+사용해서는 안 됩니다.</p>
+<p>함수에는 <code>SIMDLevel</code> 템플릿 매개변수를 표시합니다(예:
+<code>fvec_L2sqr&lt;SIMDLevel::AVX2&gt;</code>). 템플릿이 아닌 래퍼가 런타임에
+<code>SIMDConfig::level</code>에 따라 디스패치합니다. 빡빡한 루프에서 호출마다 생기는 디스패치 오버헤드를
+피하기 위해 <a href="https://github.com/facebookresearch/faiss/blob/645a742b5/faiss/impl/simd_dispatch.h#L135"><code>with_simd_level</code></a>은
+코드 블록 전체에 대해 한 번만 디스패치합니다.</p>
+<div class="language-cpp highlight"><pre><span></span><code><span class="n">with_simd_level</span><span class="p">([</span><span class="o">&amp;</span><span class="p">]</span><span class="o">&lt;</span><span class="n">SIMDLevel</span><span class="w"> </span><span class="n">SL</span><span class="o">&gt;</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">distances</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fvec_L2sqr</span><span class="o">&lt;</span><span class="n">SL</span><span class="o">&gt;</span><span class="p">(</span><span class="n">query</span><span class="p">,</span><span class="w"> </span><span class="n">vectors</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">});</span>
+</code></pre></div>
+<p>DD 모드에서 빌드 시스템은 SIMD 번역 단위(TU)뿐 아니라 타깃의 <strong>모든</strong> 소스 파일에
+<code>COMPILE_SIMD_AVX2</code>(와 다른 <code>COMPILE_SIMD_*</code> 정의)를 전달합니다.
+덕분에 공통 TU의 디스패치 스위치에, 특수화가 다른 파일에 정의되어 있더라도
+<code>fvec_L2sqr&lt;SIMDLevel::AVX2&gt;</code>를 참조하는
+<code>case SIMDLevel::AVX2:</code>를 넣을 수 있습니다. <code>COMPILE_SIMD_*</code>
+정의는 링커가 그 특수화를 찾을 것이라는 <strong>링크 시점의
+약속</strong>입니다.</p>
+<p>런타임에 SIMD 수준의 기본값은 사용할 수 있는 가장 높은 수준이지만,
+<code>SIMDConfig::set_level</code>이나 환경 변수 <code>FAISS_SIMD_LEVEL</code>로
+재정의할 수 있습니다(DD 모드 전용).</p>
+<h2 id="the-conversion-recipe">변환 레시피<a class="anchor" href="#the-conversion-recipe" aria-label="이 절의 링크">#</a></h2>
+<p>모든 모듈 변환은 4단계 레시피를 따릅니다. 간단한 함수를 계속
+예로 사용합니다.</p>
+<h3 id="step-1-templatize-on-simdlevel">1단계: SIMDLevel로 템플릿화하기<a class="anchor" href="#step-1-templatize-on-simdlevel" aria-label="이 절의 링크">#</a></h3>
+<p><code>#ifdef __AVX2__</code> 가드를 <code>#ifdef COMPILE_SIMD_AVX2</code>로 감싼 <code>template &lt;SIMDLevel SL&gt;</code>로 바꾸세요.</p>
+<p>가능하면 원시 내장 함수(intrinsic) 타입(<code>__m256</code>, <code>float32x4x2_t</code>)도 이식 가능한 <code>simdlib</code> 래퍼
+(<code>simd8float32</code>, <code>simd8uint32</code>)로 선택적으로 바꾸세요. 아래 simdlib 지원 범위에 관한
+참고 사항을 보세요.</p>
+<p><strong>변환 전:</strong></p>
+<div class="language-cpp highlight"><pre><span></span><code><span class="c1">// functions.h</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">fvec_madd</span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">float</span><span class="o">*</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">bf</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">float</span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="o">*</span><span class="w"> </span><span class="n">c</span><span class="p">);</span>
+
+<span class="c1">// functions.cpp</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">fvec_madd</span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">float</span><span class="o">*</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">bf</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">float</span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="o">*</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="cp">#ifdef __AVX2__</span>
+<span class="w">    </span><span class="c1">// AVX2 implementation</span>
+<span class="cp">#else</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+<span class="w">        </span><span class="n">c</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">bf</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+<span class="cp">#endif</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><strong>변환 후:</strong></p>
+<div class="language-cpp highlight"><pre><span></span><code><span class="c1">// functions.h</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;faiss/utils/simd_levels.h&gt;</span>
+
+<span class="k">template</span><span class="w"> </span><span class="o">&lt;</span><span class="n">SIMDLevel</span><span class="w"> </span><span class="n">SL</span><span class="o">&gt;</span>
+<span class="kt">void</span><span class="w"> </span><span class="n">fvec_madd</span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">float</span><span class="o">*</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">bf</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">float</span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="o">*</span><span class="w"> </span><span class="n">c</span><span class="p">);</span>
+
+<span class="c1">// functions.cpp</span>
+<span class="c1">// Non-template public API (dispatches at runtime in DD mode)</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">fvec_madd</span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">float</span><span class="o">*</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">bf</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">float</span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="o">*</span><span class="w"> </span><span class="n">c</span><span class="p">);</span>
+</code></pre></div>
+<h3 id="step-2-split-into-per-simd-translation-units">2단계: SIMD별 번역 단위로 나누기<a class="anchor" href="#step-2-split-into-per-simd-translation-units" aria-label="이 절의 링크">#</a></h3>
+<p>SIMD 특수화를 ISA별 <code>.cpp</code> 파일로 옮기세요. 원래 파일에는
+<code>NONE</code>(스칼라) 특수화와 디스패치 래퍼만 남습니다.</p>
+<div class="language-cpp highlight"><pre><span></span><code><span class="c1">// functions_avx2.cpp — compiled with -mavx2, only in builds with AVX2</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"functions.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;immintrin.h&gt;</span>
+
+<span class="k">template</span><span class="w"> </span><span class="o">&lt;&gt;</span>
+<span class="kt">void</span><span class="w"> </span><span class="n">fvec_madd</span><span class="o">&lt;</span><span class="n">SIMDLevel</span><span class="o">::</span><span class="n">AVX2</span><span class="o">&gt;</span><span class="p">(</span>
+<span class="w">        </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">float</span><span class="o">*</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">bf</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">float</span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="o">*</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// AVX2 intrinsics implementation</span>
+<span class="p">}</span>
+</code></pre></div>
+<div class="language-cpp highlight"><pre><span></span><code><span class="c1">// functions.cpp — compiled with baseline flags (no SIMD)</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"functions.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;faiss/impl/simd_dispatch.h&gt;</span>
+
+<span class="k">namespace</span><span class="w"> </span><span class="nn">faiss</span><span class="w"> </span><span class="p">{</span>
+
+<span class="k">template</span><span class="w"> </span><span class="o">&lt;&gt;</span>
+<span class="kt">void</span><span class="w"> </span><span class="n">fvec_madd</span><span class="o">&lt;</span><span class="n">SIMDLevel</span><span class="o">::</span><span class="n">NONE</span><span class="o">&gt;</span><span class="p">(</span>
+<span class="w">        </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">float</span><span class="o">*</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">bf</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">float</span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="o">*</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+<span class="w">        </span><span class="n">c</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">bf</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+<span class="p">}</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="nf">fvec_madd</span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">float</span><span class="o">*</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">bf</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">float</span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">float</span><span class="o">*</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">with_simd_level</span><span class="p">([</span><span class="o">&amp;</span><span class="p">]</span><span class="o">&lt;</span><span class="n">SIMDLevel</span><span class="w"> </span><span class="n">SL</span><span class="o">&gt;</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">fvec_madd</span><span class="o">&lt;</span><span class="n">SL</span><span class="o">&gt;</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">bf</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">);</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="p">}</span>
+
+<span class="p">}</span><span class="w"> </span><span class="c1">// namespace faiss</span>
+</code></pre></div>
+<p><strong>SIMD별 TU의 핵심 규칙:</strong></p>
+<ul>
+<li>파일에 가드를 두지 마세요. <code>CMakeLists.txt</code>의 <code>FAISS_SIMD_AVX2_SRC</code>와
+    <code>xplat.bzl</code>의 <code>SIMD_FILES</code>에 등록하세요(4단계). 빌드는
+    이 파일을 AVX2 플래그로만, 그리고 <code>COMPILE_SIMD_AVX2</code>를 정의하는 빌드에서만
+    컴파일합니다.</li>
+<li><code>COMPILE_SIMD_*</code>는 빌드 시스템 정의이며, 링크할 때 특수화를 사용할 수 있을 것이라는
+    <strong>링크 시점의 약속</strong>입니다. <code>__AVX2__</code>는 이 TU에서 내장 함수를 사용할 수 있다는
+    컴파일러 정의입니다. SIMD TU에서는 둘 다 참이지만, DD 모드의 공통 TU에서는
+    <code>COMPILE_SIMD_*</code>만 참입니다. 덕분에 공통 TU가 <code>fvec_madd&lt;SIMDLevel::AVX2&gt;</code>를
+    정의하지 않고도 참조할 수 있습니다. <code>COMPILE_SIMD_AVX2</code>가 링커가 그것을
+    찾을 것이라고 약속하기 때문입니다.</li>
+<li>SIMD 데이터 타입(<code>__m256</code>, <code>float32x4_t</code>)을 TU 경계 너머로 전달하지 마세요.
+    공개 인터페이스는 일반 <code>float*</code>, <code>uint8_t*</code> 등을 사용합니다.</li>
+</ul>
+<h3 id="step-3-wire-up-dispatch">3단계: 디스패치 연결하기<a class="anchor" href="#step-3-wire-up-dispatch" aria-label="이 절의 링크">#</a></h3>
+<p><strong>디스패치 경계</strong>, 즉 핫 커널이나 팩토리 함수가 처음 호출되는 지점에서
+<code>with_simd_level</code>을 사용하세요. 디스패치는 내부 루프 바깥에서 한 번
+일어납니다.</p>
+<p>객체(거리 계산기, 스캐너)를 반환하는 팩토리 함수에서는 <code>SIMDLevel</code>을 생성 시점에 템플릿 매개변수로 객체에 전달합니다.</p>
+<div class="language-cpp highlight"><pre><span></span><code><span class="n">FlatCodesDistanceComputer</span><span class="o">*</span><span class="w"> </span><span class="nf">get_distance_computer</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">with_simd_level</span><span class="p">([</span><span class="o">&amp;</span><span class="p">]</span><span class="o">&lt;</span><span class="n">SIMDLevel</span><span class="w"> </span><span class="n">SL</span><span class="o">&gt;</span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">FlatCodesDistanceComputer</span><span class="o">*</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">FlatCodesDistanceComputer</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">dc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MyDistanceComputer</span><span class="o">&lt;</span><span class="n">SL</span><span class="o">&gt;</span><span class="p">();</span>
+<span class="w">        </span><span class="c1">// ... configure ...</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">dc</span><span class="p">;</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><strong>디스패치 마스크:</strong> <code>with_simd_level</code>은 NONE + AVX2 + AVX512 +
+ARM_NEON + RISCV_RVV 구현이 있다고 가정합니다. 함수에 사용할 수 있는 구현이 다른
+부분집합이면, 사용 가능한 수준의 비트마스크와 함께
+<code>with_selected_simd_levels&lt;mask&gt;</code>로 전달할 수 있습니다. 마스크에 없는
+수준에서는 디스패치가 같은 아키텍처 계열의 바로 아래 수준으로
+<strong>내려갑니다</strong>(x86: AVX512_SPR → AVX512_VPOPCNT →
+AVX512 → AVX2 → NONE; ARM: ARM_SVE → ARM_NEON → NONE; RISC-V: RISCV_RVV → NONE.
+아키텍처별 사슬은 서로 독립적입니다).</p>
+<div class="language-cpp highlight"><pre><span></span><code><span class="c1">// Only NONE, AVX2, and ARM_SVE implementations exist.</span>
+<span class="c1">// AVX512 will fall through to AVX2; ARM_NEON will fall through to NONE.</span>
+<span class="k">constexpr</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">MY_LEVELS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="kt">int</span><span class="p">(</span><span class="n">SIMDLevel</span><span class="o">::</span><span class="n">NONE</span><span class="p">))</span>
+<span class="w">                        </span><span class="o">|</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="kt">int</span><span class="p">(</span><span class="n">SIMDLevel</span><span class="o">::</span><span class="n">AVX2</span><span class="p">))</span>
+<span class="w">                        </span><span class="o">|</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="kt">int</span><span class="p">(</span><span class="n">SIMDLevel</span><span class="o">::</span><span class="n">ARM_SVE</span><span class="p">));</span>
+
+<span class="n">with_selected_simd_levels</span><span class="o">&lt;</span><span class="n">MY_LEVELS</span><span class="o">&gt;</span><span class="p">([</span><span class="o">&amp;</span><span class="p">]</span><span class="o">&lt;</span><span class="n">SIMDLevel</span><span class="w"> </span><span class="n">SL</span><span class="o">&gt;</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">my_kernel</span><span class="o">&lt;</span><span class="n">SL</span><span class="o">&gt;</span><span class="p">(...);</span>
+<span class="p">});</span>
+</code></pre></div>
+<p><code>simd_dispatch.h</code>에 미리 정의된 편의 마스크는 다음과 같습니다(언제든지
+<code>(1 &lt;&lt; int(SIMDLevel::X)) | ...</code>로 직접 만들 수 있습니다).</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>마스크</th>
+<th>수준</th>
+<th>용도</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AVAILABLE_SIMD_LEVELS_NONE</code></td>
+<td>NONE만</td>
+<td>스칼라 전용 함수</td>
+</tr>
+<tr>
+<td><code>AVAILABLE_SIMD_LEVELS_AVX2_NEON</code></td>
+<td>NONE, AVX2, ARM_NEON</td>
+<td>256비트 <code>simdlib</code> 연산(<code>with_simd_level_256bit</code>)</td>
+</tr>
+<tr>
+<td><code>AVAILABLE_SIMD_LEVELS_BASE</code></td>
+<td>NONE, AVX2, AVX512, ARM_NEON, RISCV_RVV</td>
+<td>기본값(<code>with_simd_level</code>). ARM_NEON은 BASE의 일부입니다. aarch64에서 NEON은 필수이고 SVE는 선택적입니다</td>
+</tr>
+<tr>
+<td><code>AVAILABLE_SIMD_LEVELS_BASE_WITH_VPOPCNT</code></td>
+<td>BASE + AVX512_VPOPCNT</td>
+<td>VPOPCNTDQ만 필요한 커널(<code>with_simd_level_with_vpopcnt</code>)</td>
+</tr>
+<tr>
+<td><code>AVAILABLE_SIMD_LEVELS_BASE_WITH_SPR</code></td>
+<td>BASE + AVX512_SPR</td>
+<td>SPR 기능 집합 전체가 필요한 커널</td>
+</tr>
+<tr>
+<td><code>AVAILABLE_SIMD_LEVELS_BASE_WITH_SVE</code></td>
+<td>BASE + ARM_SVE</td>
+<td>전용 SVE 구현이 있는 함수(<code>with_simd_level_with_sve</code>)</td>
+</tr>
+<tr>
+<td><code>AVAILABLE_SIMD_LEVELS_ALL</code></td>
+<td>모든 수준</td>
+<td>식별/진단 함수</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="step-4-register-in-build-system">4단계: 빌드 시스템에 등록하기<a class="anchor" href="#step-4-register-in-build-system" aria-label="이 절의 링크">#</a></h3>
+<p>새 소스 파일을 빌드 시스템에 추가하세요. (최상위 <code>CMakeLists.txt</code>가 아니라)
+<code>faiss/CMakeLists.txt</code>를 편집하세요.</p>
+<h4 id="cmake">CMake<a class="anchor" href="#cmake" aria-label="이 절의 링크">#</a></h4>
+<div class="language-cmake highlight"><pre><span></span><code><span class="nb">set</span><span class="p">(</span><span class="s">FAISS_SIMD_AVX2_SRC</span>
+<span class="w">  </span><span class="c"># ... existing entries ...</span>
+<span class="w">  </span><span class="s">path/to/functions_avx2.cpp</span><span class="w">        </span><span class="c"># &lt;-- add</span>
+<span class="p">)</span>
+<span class="nb">set</span><span class="p">(</span><span class="s">FAISS_SIMD_AVX512_SRC</span>
+<span class="w">  </span><span class="c"># ... existing entries ...</span>
+<span class="w">  </span><span class="s">path/to/functions_avx512.cpp</span><span class="w">      </span><span class="c"># &lt;-- add</span>
+<span class="p">)</span>
+<span class="nb">set</span><span class="p">(</span><span class="s">FAISS_SIMD_NEON_SRC</span>
+<span class="w">  </span><span class="c"># ... existing entries ...</span>
+<span class="w">  </span><span class="s">path/to/functions_neon.cpp</span><span class="w">        </span><span class="c"># &lt;-- add</span>
+<span class="p">)</span>
+<span class="nb">set</span><span class="p">(</span><span class="s">FAISS_SIMD_SVE_SRC</span>
+<span class="w">  </span><span class="c"># ... existing entries ...</span>
+<span class="w">  </span><span class="s">path/to/functions_sve.cpp</span><span class="w">         </span><span class="c"># &lt;-- add (if SVE implementation exists)</span>
+<span class="p">)</span>
+<span class="nb">set</span><span class="p">(</span><span class="s">FAISS_SIMD_RVV_SRC</span>
+<span class="w">  </span><span class="c"># ... existing entries ...</span>
+<span class="w">  </span><span class="s">path/to/functions_rvv.cpp</span><span class="w">         </span><span class="c"># &lt;-- add (if RVV implementation exists)</span>
+<span class="p">)</span>
+<span class="c"># Also add any new headers to FAISS_HEADERS</span>
+</code></pre></div>
+<p>CMake에서 DD 모드를 활성화하려면 <code>FAISS_OPT_LEVEL=dd</code>로 구성하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>cmake<span class="w"> </span>-B<span class="w"> </span>build_dd<span class="w"> </span>-DFAISS_OPT_LEVEL<span class="o">=</span>dd<span class="w"> </span>-DBUILD_TESTING<span class="o">=</span>ON<span class="w"> </span>.
+</code></pre></div>
+<p>이렇게 하면 모든 SIMD 변형이 컴파일되어 들어 있고 런타임 디스패치가 활성화된
+단일 <code>faiss</code> 라이브러리가 빌드됩니다. 수준별로 별도의 라이브러리를 빌드하는
+일체형 모드(<code>avx2</code>, <code>avx512</code>, <code>generic</code>)와 비교해 보세요.</p>
+<p>이전의 일체형 소스 파일이 <code>FAISS_SRC</code>에 있었다면 제거하세요.</p>
+<h4 id="buck-meta-internal">Buck(Meta 내부용)<a class="anchor" href="#buck-meta-internal" aria-label="이 절의 링크">#</a></h4>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># In xplat.bzl:</span>
+<span class="n">SIMD_FILES</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="c1"># ... existing entries ...</span>
+    <span class="s2">"path/to/functions_avx2.cpp"</span><span class="p">:</span> <span class="p">(</span><span class="n">X86_64</span><span class="p">,</span> <span class="n">AVX2</span><span class="p">),</span>
+    <span class="s2">"path/to/functions_avx512.cpp"</span><span class="p">:</span> <span class="p">(</span><span class="n">X86_64</span><span class="p">,</span> <span class="n">AVX512</span><span class="p">),</span>
+    <span class="s2">"path/to/functions_neon.cpp"</span><span class="p">:</span> <span class="p">(</span><span class="n">AARCH64</span><span class="p">,</span> <span class="n">ARM_NEON</span><span class="p">),</span>
+    <span class="s2">"path/to/functions_rvv.cpp"</span><span class="p">:</span> <span class="p">(</span><span class="n">RISCV64</span><span class="p">,</span> <span class="n">RISCV_RVV</span><span class="p">),</span>
+<span class="p">}</span>
+<span class="c1"># Also add headers to header_files()</span>
+</code></pre></div>
+<p>두 빌드 시스템은 동기화되어 있어야 합니다. 양쪽 모두에 서로를 참조하는
+<code># Keep in sync</code> 주석이 있습니다.</p>
+<h2 id="common-patterns">흔한 패턴<a class="anchor" href="#common-patterns" aria-label="이 절의 링크">#</a></h2>
+<h3 id="shared-kernel-code-across-isa-levels">ISA 수준 간의 공유 커널 코드<a class="anchor" href="#shared-kernel-code-across-isa-levels" aria-label="이 절의 링크">#</a></h3>
+<p>같은 커널 코드가 여러 ISA 수준에서 동작하면 ISA별 <code>.cpp</code> 파일 간에
+공유할 수 있습니다. 때로는 공유 <code>-inl.h</code> 헤더로
+이를 구현합니다. 핵심은 각 ISA별 TU가 공유 코드를 자신의 SIMD 플래그로
+컴파일한다는 점입니다.
+공유 <code>-inl.h</code>를 사용할 때는 각 ISA별 <code>.cpp</code>가 <code>-inl.h</code>를 포함하고, 어떤 템플릿을
+인스턴스화할지 나타내는 매크로 <code>THE_SIMD_LEVEL</code>을 설정합니다.</p>
+<h3 id="two-ways-to-trigger-template-instantiation">템플릿 인스턴스화를 일으키는 두 가지 방법<a class="anchor" href="#two-ways-to-trigger-template-instantiation" aria-label="이 절의 링크">#</a></h3>
+<p>ISA별 <code>.cpp</code> 파일은 컴파일러가 SIMD 전용 코드를 내보내게 해야 합니다.
+코드베이스에서는 두 가지 패턴을 사용합니다.</p>
+<p><strong>명시적 템플릿 인스턴스화</strong>: 인스턴스화할 구체적인 타입/함수를 나열합니다.
+알려진 템플릿 인수의 집합이 작을 때 사용합니다. 예는
+<a href="https://github.com/facebookresearch/faiss/blob/645a742b5/faiss/impl/approx_topk/avx2.cpp#L19-L23"><code>approx_topk/avx2.cpp</code></a>를
+참고하세요.</p>
+<div class="language-cpp highlight"><pre><span></span><code><span class="c1">// avx2.cpp</span>
+<span class="k">template</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">HeapWithBucketsCMaxFloat</span><span class="o">&lt;</span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">SIMDLevel</span><span class="o">::</span><span class="n">AVX2</span><span class="o">&gt;</span><span class="p">;</span>
+<span class="k">template</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">HeapWithBucketsCMaxFloat</span><span class="o">&lt;</span><span class="mi">16</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">SIMDLevel</span><span class="o">::</span><span class="n">AVX2</span><span class="o">&gt;</span><span class="p">;</span>
+<span class="c1">// ...</span>
+</code></pre></div>
+<p><strong>매크로 기반 정의</strong>: 수준 상수를 <code>#define</code>한 다음, 그 수준의 특수화를 찍어 내는
+디스패치 헤더를 <code>#include</code>합니다. 서로 의존하는 많은 타입을 함께
+인스턴스화해야 할 때 사용합니다. 예는
+<a href="https://github.com/facebookresearch/faiss/blob/645a742b5/faiss/impl/scalar_quantizer/sq-avx2.cpp#L456-L457"><code>sq-avx2.cpp</code></a>와
+<a href="https://github.com/facebookresearch/faiss/blob/645a742b5/faiss/utils/simd_impl/distances_avx2.cpp#L12"><code>distances_avx2.cpp</code></a>를
+참고하세요.</p>
+<div class="language-cpp highlight"><pre><span></span><code><span class="c1">// sq-avx2.cpp</span>
+<span class="cp">#define THE_LEVEL_TO_DISPATCH SIMDLevel::AVX2</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;faiss/impl/scalar_quantizer/sq-dispatch.h&gt;</span>
+
+<span class="c1">// distances_avx2.cpp</span>
+<span class="cp">#define THE_SIMD_LEVEL SIMDLevel::AVX2</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;faiss/utils/simd_impl/distances_autovec-inl.h&gt;</span>
+</code></pre></div>
+<h3 id="auto-vectorization-via-shared-inline-header">공유 인라인 헤더를 통한 자동 벡터화<a class="anchor" href="#auto-vectorization-via-shared-inline-header" aria-label="이 절의 링크">#</a></h3>
+<p>컴파일러의 자동 벡터화로 충분한 함수에서는, 공유 <code>-inl.h</code>의 스칼라 루프를
+서로 다른 ISA 수준으로 컴파일할 수 있습니다.
+<code>FAISS_PRAGMA_IMPRECISE_LOOP</code> 매크로는 표시된 루프에 fast-math 방식의 최적화를
+활성화하여 자동 벡터화의 품질을 높입니다.</p>
+<div class="language-cpp highlight"><pre><span></span><code><span class="c1">// autovec-inl.h</span>
+<span class="k">template</span><span class="w"> </span><span class="o">&lt;</span><span class="n">SIMDLevel</span><span class="w"> </span><span class="n">SL</span><span class="o">&gt;</span>
+<span class="kt">float</span><span class="w"> </span><span class="n">fvec_L2sqr_autovec</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">float</span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">float</span><span class="o">*</span><span class="w"> </span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">d</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">float</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="n">FAISS_PRAGMA_IMPRECISE_LOOP</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">d</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">float</span><span class="w"> </span><span class="n">diff</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">y</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+<span class="w">        </span><span class="n">result</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">diff</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">diff</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">result</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c1">// distances_avx2.cpp — compiled with -mavx2, auto-vectorizer uses AVX2</span>
+<span class="k">template</span><span class="w"> </span><span class="o">&lt;&gt;</span>
+<span class="kt">float</span><span class="w"> </span><span class="n">fvec_L2sqr</span><span class="o">&lt;</span><span class="n">SIMDLevel</span><span class="o">::</span><span class="n">AVX2</span><span class="o">&gt;</span><span class="p">(...)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">fvec_L2sqr_autovec</span><span class="o">&lt;</span><span class="n">SIMDLevel</span><span class="o">::</span><span class="n">AVX2</span><span class="o">&gt;</span><span class="p">(...);</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="simdlib-coverage">simdlib 지원 범위<a class="anchor" href="#simdlib-coverage" aria-label="이 절의 링크">#</a></h3>
+<p><code>simdlib</code> 래퍼(<code>simd8float32_tpl</code>,
+<code>simd8uint32_tpl</code>)는 AVX2, AVX512, NEON에서 이식 가능한 256비트 연산과
+512비트 연산을 제공합니다(128비트 NEON 레지스터 두 개를 256비트로
+묶습니다).
+<strong>SVE나 RVV를 위한 simdlib는 없습니다</strong>(<code>simdlib_sve.h</code>와 <code>simdlib_rvv.h</code>는
+존재하지 않습니다). SVE(<code>svcntw()</code>를 통한 가변 길이 벡터)나
+RVV(<code>__riscv_vsetvl*</code>를 통한 가변 길이 벡터)가 필요하면 원시 내장 함수를 사용하세요.
+사용 예로는 <code>-inl.h</code> 파일이 있습니다</p>
+<p><strong>포함 순서가 중요합니다.</strong>
+<code>-inl.h</code>에서 <code>simd8float32_tpl&lt;SL&gt;</code>의 ISA별 특수화가
+보여야 합니다.</p>
+<div class="language-cpp highlight"><pre><span></span><code><span class="c1">// kernel-inl.h — shared kernel using simd8float32_tpl&lt;SL&gt;</span>
+<span class="k">template</span><span class="w"> </span><span class="o">&lt;</span><span class="kt">size_t</span><span class="w"> </span><span class="n">DIM</span><span class="p">,</span><span class="w"> </span><span class="n">SIMDLevel</span><span class="w"> </span><span class="n">SL</span><span class="o">&gt;</span>
+<span class="kt">void</span><span class="w"> </span><span class="n">my_kernel</span><span class="p">(...)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">using</span><span class="w"> </span><span class="n">simd_float</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">simd8float32_tpl</span><span class="o">&lt;</span><span class="n">SL</span><span class="o">&gt;</span><span class="p">;</span>
+<span class="w">    </span><span class="c1">// ... kernel using simd_float ...</span>
+<span class="p">}</span>
+
+<span class="c1">// avx2.cpp</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;faiss/impl/simdlib/simdlib_avx2.h&gt;</span><span class="w">  </span><span class="c1">// must come first</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"kernel-inl.h"</span><span class="w">   </span><span class="c1">// sees AVX2 specialization of simd8float32_tpl</span>
+<span class="c1">// trigger instantiation here (see below)</span>
+
+<span class="c1">// neon.cpp</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;faiss/impl/simdlib/simdlib_neon.h&gt;</span><span class="w">   </span><span class="c1">// must come first</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"kernel-inl.h"</span><span class="w">   </span><span class="c1">// sees NEON specialization of simd8float32_tpl</span>
+<span class="c1">// trigger instantiation here (see below)</span>
+</code></pre></div>
+<h2 id="simd-guard-rules">SIMD 가드 규칙<a class="anchor" href="#simd-guard-rules" aria-label="이 절의 링크">#</a></h2>
+<p>두 종류의 매크로가 SIMD 코드를 선택하며, <code>utils/simd_levels.h</code>가 이를 결합합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>매크로</th>
+<th>정의하는 곳</th>
+<th>의미</th>
+<th>정의되는 범위</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>COMPILE_SIMD_&lt;L&gt;</code>(<code>COMPILE_SIMD_AVX2</code>, <code>COMPILE_SIMD_ARM_NEON</code>, ...)</td>
+<td>Faiss 빌드 파일</td>
+<td>라이브러리에 수준 L의 코드가 들어 있습니다.</td>
+<td><code>faiss</code> 타깃의 모든 파일. Faiss 밖의 코드에는 정의되지 않습니다.</td>
+</tr>
+<tr>
+<td><code>__AVX2__</code>, <code>__AVX512F__</code>, <code>__F16C__</code>, <code>__aarch64__</code>, <code>__ARM_FEATURE_SVE</code>, ...</td>
+<td>컴파일러</td>
+<td>현재 파일에서 이 명령어를 사용할 수 있습니다.</td>
+<td>해당하는 플래그가 있는 파일만.</td>
+</tr>
+<tr>
+<td><code>FAISS_SIMD_TU(L)</code></td>
+<td><code>utils/simd_levels.h</code></td>
+<td>위의 두 가지가 모두 참입니다.</td>
+<td><code>simd_levels.h</code>를 포함하는 모든 파일.</td>
+</tr>
+</tbody>
+</table></div>
+<p>예: AVX512를 포함하는 x86 DD 빌드.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>파일</th>
+<th><code>COMPILE_SIMD_AVX512</code></th>
+<th><code>__AVX512F__</code></th>
+<th><code>FAISS_SIMD_TU(AVX512)</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>utils/distances.cpp</code>(공통 파일, 기준 플래그)</td>
+<td>정의됨</td>
+<td>정의되지 않음</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>utils/simd_impl/distances_avx512.cpp</code>(수준별 파일)</td>
+<td>정의됨</td>
+<td>정의됨</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Faiss 밖의 프로그램</td>
+<td>정의되지 않음</td>
+<td>정의되지 않음</td>
+<td>0</td>
+</tr>
+</tbody>
+</table></div>
+<p>규칙:</p>
+<ol>
+<li><strong>수준별 코드</strong>는 수준별 <code>.cpp</code> 파일(<code>*_avx512.cpp</code>,
+    <code>*-neon.cpp</code>)에 두거나, 수준별 파일만 포함하고 이름에 수준이 들어 있는
+    헤더(<code>hamming_computer-avx2.h</code>)에 둡니다. 이런 헤더에는
+    가드가 없습니다. <code>.cpp</code> 파일은 <code>CMakeLists.txt</code>의 <code>FAISS_SIMD_&lt;L&gt;_SRC</code>와
+    <code>xplat.bzl</code>의 <code>SIMD_FILES</code>에 등록하세요(RVV 파일: CMake만). <code>.cpp</code> 파일에는
+    파일 전체 가드가 없습니다. 빌드는 이 파일을 L의 플래그로만, 그리고
+    <code>COMPILE_SIMD_&lt;L&gt;</code>을 정의하는 빌드에서만 컴파일하므로 그런 가드는 항상
+    참이기 때문입니다. 수준의 컴파일러 플래그는 런타임 감지가 확인하는
+    범위를 넘어서는 안 됩니다.</li>
+<li><strong>공통 코드</strong>는 <code>COMPILE_SIMD_&lt;L&gt;</code>을 수준별 코드를 선언, 참조, 디스패치하는 데에만
+    사용하며, 내장 함수를 감싸는 데에는 절대 사용하지 않습니다. 모든 수준별
+    특수화는 <code>COMPILE_SIMD_&lt;L&gt;</code> 아래 헤더에 선언하세요. 예:
+    <code>fp16_kernels.h</code>는 <code>fp16_madd&lt;SIMDLevel::AVX512&gt;</code>를
+    <code>COMPILE_SIMD_AVX512</code> 아래에서만 선언합니다. 이 가드가 없으면
+    <code>fp16_kernels_avx512.cpp</code>가 없는 빌드는 링크되지 않습니다. <code>__AVX512F__</code>를 사용하면 공통 파일은
+    선언을 전혀 보지 못하므로 디스패치가 AVX512 커널을 절대 사용하지 않습니다.
+    <code>tests/test_simd_registry.py</code>의 <code>COMPILE_SIMD_FILES</code>에 있는 공통 파일만
+    <code>COMPILE_SIMD_&lt;L&gt;</code>을 검사합니다. 파일은 검토를 거친 뒤에만 거기에 추가하세요.</li>
+<li><strong>대체</strong>는 디스패치 마스크로만 합니다. AVX512 컴퓨터가 AVX2 버전을 사용하게 하려면
+    마스크에서 AVX512를 빼세요(예:
+    <code>AVAILABLE_SIMD_LEVELS_BASE_NO_AVX512</code>). 전달용 특수화를
+    작성하지 마세요. 공통 코드는 <code>foo&lt;SINGLE_SIMD_LEVEL&gt;</code>이 아니라
+    <code>with_simd_level</code>과 <code>with_selected_simd_levels</code>를 통해서만 수준별 코드에
+    도달합니다.</li>
+<li><strong>공통 파일이 포함하는 헤더의 수준 코드</strong>는 <code>#if FAISS_SIMD_TU(L)</code>을
+    사용합니다. 예를 들어 <code>kernels_simd512.h</code>의
+    <code>#if FAISS_SIMD_TU(AVX512)</code>가 있습니다. SIMD 기능에 대한 원시 컴파일러 매크로는
+    <code>tests/test_simd_registry.py</code>에 나열된 헤더에서만 허용됩니다. 예: <code>fp16.h</code>는
+    <code>__F16C__</code>를 사용하므로 AVX2 파일(<code>-mf16c</code>)은 F16C 명령어를, 공통
+    파일은 일반 C를 얻습니다.</li>
+<li>
+<p><strong>링키지.</strong> 링커는 인라인 함수나 템플릿 함수의 사본을 하나만 유지합니다.
+    플래그가 다른 파일이 한 이름으로 서로 다른 코드를 컴파일하면, 기준
+    호출자가 AVX2나 AVX-512 명령어를 실행할 수 있습니다. 따라서 파일마다 코드가 다른
+    함수는 내부 링키지(<code>static inline</code>이나 익명
+    네임스페이스)를 갖거나, 그 수준의 파일만 인스턴스화하는 <code>SIMDLevel</code> 템플릿 매개변수를
+    가져야 합니다. 이는 그런 코드를 인라인하는 모든 외부 링키지 함수와
+    다음 경우에도 적용됩니다.</p>
+<ul>
+<li>기본 가상 함수는 헤더가 아니라 공통 <code>.cpp</code> 파일에
+    정의합니다. 예: <code>DistanceComputer::distances_batch_4</code>.</li>
+<li>수준별 코드의 표준 컨테이너에는 수준마다 다른 요소 타입이나
+    해시 타입을 사용합니다. 예: <code>ReservoirHandler::Reservoir</code>.</li>
+<li>SIMD 수준이 아닌 <strong>아키텍처 코드</strong>(프리페치, CPU 감지)는
+<code>__x86_64__</code>/<code>_M_X64</code> 또는 <code>__aarch64__</code>를 사용합니다. 분기는 그 코드가 다른 분기와
+다를 때에만 유지하세요. 내장 함수가 없는 코드를 감싼 <code>__aarch64__</code>는
+이 규칙에서 아키텍처 코드입니다.</li>
+<li><strong>더 높은 수준에는 전체 대체 사슬이</strong> 같은 빌드에 있어야 합니다:
+AVX512_SPR → AVX512_VPOPCNT → AVX512 → AVX2, 그리고 ARM_SVE → ARM_NEON. 빌드
+파일이 이를 처리합니다. 사용자는 <code>FAISS_OPT_LEVEL</code>이나 Buck의 동적
+디스패치 설정만 선택합니다.</li>
+</ul>
+</li>
+</ol>
+<p><code>tests/test_simd_registry.py</code>는 규칙 1, 2, 4와, CMake와 Buck이 같은 수준별 파일을
+나열하는지 확인합니다.</p>
+<h2 id="key-principles">핵심 원칙<a class="anchor" href="#key-principles" aria-label="이 절의 링크">#</a></h2>
+<ol>
+<li>
+<p><strong>정적 디스패치에는 오버헤드가 없습니다.</strong> 정적 모드에서 <code>with_simd_level</code>은
+    직접 호출로 컴파일됩니다. 스위치도 간접 참조도 없습니다.</p>
+</li>
+<li>
+<p><strong>파일별 SIMD 플래그.</strong> SIMD TU에만 <code>-mavx2</code> 등을 사용합니다. 공통 파일에는
+    SIGILL을 일으킬 수 있는 자동 벡터화를 막기 위해 기준 플래그를 사용합니다.</p>
+</li>
+<li>
+<p><strong>컴파일러 매크로보다 <code>COMPILE_SIMD_*</code>.</strong> 디스패치 가드에는
+    <code>__AVX2__</code>(컴파일러 기능 감지) 대신 <code>COMPILE_SIMD_AVX2</code>(빌드 시스템 제어)를
+    사용하고, 공유 헤더의 수준 코드에는 <code>FAISS_SIMD_TU(L)</code>을 사용하세요.
+    <a href="#simd-guard-rules">SIMD 가드 규칙</a>을 참고하세요.</p>
+</li>
+<li>
+<p><strong>루프 바깥에서 한 번만 디스패치하세요.</strong> 팩토리/생성자 경계에서
+    <code>with_simd_level</code>을 호출하세요. 생성된 객체는 <code>SIMDLevel</code>을 컴파일 시점
+    템플릿 매개변수로 지닙니다.</p>
+</li>
+<li>
+<p><strong>가변 너비 SIMD는 고정 너비 simdlib가 아닙니다.</strong> SVE와 RVV는
+    가변 너비 아키텍처입니다. 명시적 선택자가 지원되는 고정 너비 대체 구현으로
+    매핑하지 않는 한 <code>with_simd_level_256bit</code>, <code>with_simd_level_512bit</code>,
+    <code>simd8float32_tpl</code> 같은 고정 너비 도우미를 거치게 하지
+    마세요.</p>
+</li>
+<li>
+<p><strong>비공개 디스패치 장치.</strong> <code>simd_dispatch.h</code>는 내부용입니다. 공개 헤더에
+    포함하지 마세요. 공개 API는 <code>utils/simd_levels.h</code>의 <code>SIMDConfig</code>와
+    <code>SIMDLevel</code>입니다.</p>
+</li>
+<li>
+<p><strong>빌드 시스템 일치.</strong> 모든 변경은 CMakeLists.txt와 Buck의 xplat.bzl
+    양쪽에 반영해야 합니다. <code>tests/test_simd_registry.py</code>가 수준별 파일
+    목록을 확인합니다.</p>
+</li>
+</ol>
+<h2 id="conversion-approach">변환 방식<a class="anchor" href="#conversion-approach" aria-label="이 절의 링크">#</a></h2>
+<p>동적 디스패치로의 변환은 몇 달에 걸쳐 점진적으로 진행됩니다. 그 과정에서
+정적 디스패치는 계속 동작해야 하며 성능 저하가 없어야 합니다.</p>
+<p><code>SINGLE_SIMD_LEVEL</code>은
+<a href="https://github.com/facebookresearch/faiss/blob/645a742b5/faiss/utils/simd_levels.h#L33-L48"><code>simd_levels.h</code></a>의
+컴파일 시점 상수로, 정적 모드에서는 컴파일되어 들어간 SIMD 수준과 같고, DD 모드에서는
+x86에서 <code>NONE</code>, ARM에서 <code>ARM_NEON</code>과 같습니다. DD 이전 코드가 DD 모드에서 그대로
+컴파일되게 하는 이전용 임시 장치로 존재합니다. 변환된 DD 코드는 기본 템플릿 매개변수에
+의존하지 말고 <code>with_simd_level</code> 디스패치를 사용해야 합니다.</p>
+<h2 id="modules-converted">변환된 모듈<a class="anchor" href="#modules-converted" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>모듈</th>
+<th>SIMD별 파일</th>
+<th>핵심 패턴</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>거리 함수</td>
+<td><a href="https://github.com/facebookresearch/faiss/blob/645a742b5/faiss/utils/simd_impl/distances_avx2.cpp#L12-L14"><code>distances_avx2.cpp#L12</code></a></td>
+<td><code>THE_SIMD_LEVEL</code> + 공유 <code>-inl.h</code>를 통한 자동 벡터화</td>
+</tr>
+<tr>
+<td>PQ 코드 거리</td>
+<td><a href="https://github.com/facebookresearch/faiss/blob/645a742b5/faiss/impl/pq_code_distance/pq_code_distance-avx2.cpp#L164-L165"><code>pq_code_distance-avx2.cpp#L164</code></a></td>
+<td>디스패치 단위로서의 구조체 템플릿</td>
+</tr>
+<tr>
+<td>ScalarQuantizer</td>
+<td><a href="https://github.com/facebookresearch/faiss/blob/645a742b5/faiss/impl/scalar_quantizer/sq-avx2.cpp#L456-L457"><code>sq-avx2.cpp#L456</code></a></td>
+<td>X 매크로 디스패치 헤더(<code>sq-dispatch.h</code>)</td>
+</tr>
+<tr>
+<td>PQ4 고속 스캔</td>
+<td><a href="https://github.com/facebookresearch/faiss/blob/645a742b5/faiss/impl/fast_scan/impl-avx2.cpp#L10-L12"><code>impl-avx2.cpp#L10</code></a></td>
+<td><code>THE_LEVEL_TO_DISPATCH</code> + 스캐너 디스패치</td>
+</tr>
+<tr>
+<td>근사 상위 k개</td>
+<td><a href="https://github.com/facebookresearch/faiss/blob/645a742b5/faiss/impl/approx_topk/avx2.cpp#L19-L23"><code>approx_topk/avx2.cpp#L19</code></a></td>
+<td><code>simdlib</code> 기반 클래스의 명시적 템플릿 인스턴스화</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="testing">테스트<a class="anchor" href="#testing" aria-label="이 절의 링크">#</a></h2>
+<p>DD 문제를 잡아내려면 여러 모드로 빌드하고 테스트하세요.</p>
+<h3 id="cmake_1">CMake<a class="anchor" href="#cmake_1" aria-label="이 절의 링크">#</a></h3>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># Build with dynamic dispatch</span>
+cmake<span class="w"> </span>-B<span class="w"> </span>build_dd<span class="w"> </span>-DFAISS_OPT_LEVEL<span class="o">=</span>dd<span class="w"> </span>-DBUILD_TESTING<span class="o">=</span>ON<span class="w"> </span>.
+cmake<span class="w"> </span>--build<span class="w"> </span>build_dd<span class="w"> </span>-j<span class="k">$(</span>nproc<span class="k">)</span>
+
+<span class="c1"># Run C++ tests</span>
+<span class="nb">cd</span><span class="w"> </span>build_dd<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>--output-on-failure
+
+<span class="c1"># Verify dispatch at different levels (DD mode only)</span>
+<span class="nv">FAISS_SIMD_LEVEL</span><span class="o">=</span>NONE<span class="w"> </span>ctest<span class="w"> </span>--output-on-failure
+<span class="nv">FAISS_SIMD_LEVEL</span><span class="o">=</span>AVX2<span class="w"> </span>ctest<span class="w"> </span>--output-on-failure
+<span class="nv">FAISS_SIMD_LEVEL</span><span class="o">=</span>RISCV_RVV<span class="w"> </span>ctest<span class="w"> </span>--output-on-failure
+
+<span class="c1"># Also build/test static modes for comparison</span>
+cmake<span class="w"> </span>-B<span class="w"> </span>build_avx2<span class="w"> </span>-DFAISS_OPT_LEVEL<span class="o">=</span>avx2<span class="w"> </span>-DBUILD_TESTING<span class="o">=</span>ON<span class="w"> </span>.
+cmake<span class="w"> </span>--build<span class="w"> </span>build_avx2<span class="w"> </span>-j<span class="k">$(</span>nproc<span class="k">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>build_avx2<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctest<span class="w"> </span>--output-on-failure
+</code></pre></div>
+<p>RVV의 경우 <code>riscv64</code>에서 빌드하거나 RISC-V 플래그로 크로스 빌드하고, 그 결과로 나온
+테스트를 하드웨어나 벡터 지원이 활성화된 QEMU에서 실행하세요. 예:
+<code>QEMU_CPU=rv64,v=true</code>.</p>
+<h3 id="buck-internal">Buck(내부용)<a class="anchor" href="#buck-internal" aria-label="이 절의 링크">#</a></h3>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># Static (default AVX2)</span>
+buck2<span class="w"> </span>build<span class="w"> </span>fbcode//faiss:faiss
+buck2<span class="w"> </span><span class="nb">test</span><span class="w"> </span>fbcode//faiss/tests:test_your_module
+
+<span class="c1"># Dynamic Dispatch</span>
+buck2<span class="w"> </span>build<span class="w"> </span>-c<span class="w"> </span>faiss.dynamic_dispatch<span class="o">=</span><span class="nb">true</span><span class="w"> </span>fbcode//faiss:faiss
+buck2<span class="w"> </span><span class="nb">test</span><span class="w"> </span>-c<span class="w"> </span>faiss.dynamic_dispatch<span class="o">=</span><span class="nb">true</span><span class="w"> </span>fbcode//faiss/tests:test_your_module
+</code></pre></div>
+<h3 id="common-pitfalls">흔한 함정<a class="anchor" href="#common-pitfalls" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li>SIMD 파일을 한 소스 목록에 추가하고 다른 목록에는 추가하는 것을 잊음(예:
+    <code>FAISS_SIMD_AVX2_SRC</code>에는 추가하고 ARM용 <code>FAISS_SIMD_NEON_SRC</code>에는 추가하지 않음). 빠진
+    아키텍처에서 링커 오류가 발생합니다.</li>
+<li>디스패치 가드에 <code>#ifdef COMPILE_SIMD_AVX2</code> 대신 <code>#ifdef __AVX2__</code>를
+    사용함. <code>__AVX2__</code>는 공통 TU가 아니라 <code>-mavx2</code>로 컴파일되는 TU에서만
+    정의되므로 DD 모드에서 SIMD 코드가 조용히 사라집니다.</li>
+<li><code>NONE</code> 특수화를 잊음. 스칼라/일반 빌드에서 링커 오류가
+    발생합니다.</li>
+<li>경계에서 한 번이 아니라 핫 루프 안에서 디스패치함. <code>SIMDConfig::level</code>에 대한 스위치에서
+    측정 가능한 오버헤드가 생깁니다.</li>
+<li>CMake의 기본값 <code>FAISS_OPT_LEVEL=generic</code>으로 빌드하고 DD가 활성화되었다고
+    생각함. generic 모드에는 SIMD도 디스패치도 없습니다.
+    <code>FAISS_OPT_LEVEL=dd</code>를 명시적으로 사용하세요.</li>
+<li>SVE나 RVV를 고정 너비 <code>simdlib</code> 백엔드로 취급함. 이들은
+    가변 너비 ISA이며, 고정 너비 도우미 경로에는 원시 내장 함수 구현이나 명시적 스칼라
+    대체 구현이 필요합니다.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://github.com/facebookresearch/faiss/blob/v1.16.1/faiss/docs/simd_dynamic_dispatch_migration.md" rel="noopener">https://github.com/facebookresearch/faiss/blob/v1.16.1/faiss/docs/simd_dynamic_dispatch_migration.md</a><br>라이선스: MIT (<a href="../../../faiss/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#overview">개요</a><a class="h3" href="#monolithic-simd-legacy">일체형 SIMD(레거시)</a><a class="h3" href="#why-not-just-runtime-check-and-branch">왜 그냥 런타임에 확인해서 분기하지 않나요?</a><a class="h3" href="#dynamic-dispatch-dd">동적 디스패치(DD)</a><a class="h2" href="#the-conversion-recipe">변환 레시피</a><a class="h3" href="#step-1-templatize-on-simdlevel">1단계: SIMDLevel로 템플릿화하기</a><a class="h3" href="#step-2-split-into-per-simd-translation-units">2단계: SIMD별 번역 단위로 나누기</a><a class="h3" href="#step-3-wire-up-dispatch">3단계: 디스패치 연결하기</a><a class="h3" href="#step-4-register-in-build-system">4단계: 빌드 시스템에 등록하기</a><a class="h2" href="#common-patterns">흔한 패턴</a><a class="h3" href="#shared-kernel-code-across-isa-levels">ISA 수준 간의 공유 커널 코드</a><a class="h3" href="#two-ways-to-trigger-template-instantiation">템플릿 인스턴스화를 일으키는 두 가지 방법</a><a class="h3" href="#auto-vectorization-via-shared-inline-header">공유 인라인 헤더를 통한 자동 벡터화</a><a class="h3" href="#simdlib-coverage">simdlib 지원 범위</a><a class="h2" href="#simd-guard-rules">SIMD 가드 규칙</a><a class="h2" href="#key-principles">핵심 원칙</a><a class="h2" href="#conversion-approach">변환 방식</a><a class="h2" href="#modules-converted">변환된 모듈</a><a class="h2" href="#testing">테스트</a><a class="h3" href="#cmake_1">CMake</a><a class="h3" href="#buck-internal">Buck(내부용)</a><a class="h3" href="#common-pitfalls">흔한 함정</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

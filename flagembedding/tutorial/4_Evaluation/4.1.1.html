@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>평가 | FlagEmbedding, BGE-M3 1.4.2 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"><link rel="stylesheet" href="../../../assets/katex/katex.min.css"><script defer src="../../../assets/katex/katex.min.js"></script><script defer src="../../../assets/katex/auto-render.min.js"></script></head>
+<body data-up="../../../" data-key="flagembedding/tutorial/4_Evaluation/4.1.1.html" data-col="flagembedding">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>FlagEmbedding, BGE-M3 1.4.2</span><span class="st ok">완료</span><a href="https://bge-model.com/tutorial/4_Evaluation/4.1.1.html" rel="noopener">영어 원문</a><a href="../../../markdown/flagembedding/tutorial/4_Evaluation/4.1.1.md">Markdown</a></div>
+<article><div><h1 id="evaluation">평가</h1>
+<p>평가는 모든 머신러닝 작업에서 중요한 부분입니다. 이 노트북에서는 <a href="https://microsoft.github.io/msmarco/">MS Marco</a>로 임베딩 모델의 성능을 평가하는 전체 파이프라인을 살펴보고, 세 가지 지표로 성능을 나타냅니다.</p>
+<h2 id="step-0-setup">0단계: 설정<a class="anchor" href="#step-0-setup" aria-label="이 절의 링크">#</a></h2>
+<p>환경에 의존성을 설치합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="o">%</span><span class="n">pip</span> <span class="n">install</span> <span class="o">-</span><span class="n">U</span> <span class="n">FlagEmbedding</span> <span class="n">faiss</span><span class="o">-</span><span class="n">cpu</span>
+</code></pre></div>
+<h2 id="step-1-load-dataset">1단계: 데이터세트 불러오기<a class="anchor" href="#step-1-load-dataset" aria-label="이 절의 링크">#</a></h2>
+<p>먼저 Huggingface Dataset에서 쿼리와 MS Marco를 내려받습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dataset</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="n">data</span> <span class="o">=</span> <span class="n">load_dataset</span><span class="p">(</span><span class="s2">"namespace-Pt/msmarco"</span><span class="p">,</span> <span class="n">split</span><span class="o">=</span><span class="s2">"dev"</span><span class="p">)</span>
+</code></pre></div>
+<p>시간 비용을 고려해 이 튜토리얼에서는 잘라 낸 데이터세트를 사용합니다. <code>queries</code>는 데이터세트의 처음 100개 쿼리를 담고 있습니다. <code>corpus</code>는 처음 5,000개 쿼리의 포지티브로 구성됩니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">queries</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">data</span><span class="p">[:</span><span class="mi">100</span><span class="p">][</span><span class="s2">"query"</span><span class="p">])</span>
+<span class="n">corpus</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">data</span><span class="p">[:</span><span class="mi">5000</span><span class="p">][</span><span class="s2">"positive"</span><span class="p">],</span> <span class="p">[])</span>
+</code></pre></div>
+<p>GPU가 있고 MS Marco의 전체 평가를 시도해 보고 싶다면 다음 셀의 주석을 해제하고 실행하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># data = load_dataset("namespace-Pt/msmarco", split="dev")</span>
+<span class="c1"># queries = np.array(data["query"])</span>
+
+<span class="c1"># corpus = load_dataset("namespace-PT/msmarco-corpus", split="train")</span>
+</code></pre></div>
+<h2 id="step-2-embedding">2단계: 임베딩<a class="anchor" href="#step-2-embedding" aria-label="이 절의 링크">#</a></h2>
+<p>평가할 임베딩 모델을 선택하고 말뭉치를 임베딩으로 인코딩합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">FlagEmbedding</span><span class="w"> </span><span class="kn">import</span> <span class="n">FlagModel</span>
+
+<span class="c1"># get the BGE embedding model</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">FlagModel</span><span class="p">(</span><span class="s1">'BAAI/bge-base-en-v1.5'</span><span class="p">,</span>
+                  <span class="n">query_instruction_for_retrieval</span><span class="o">=</span><span class="s2">"Represent this sentence for searching relevant passages:"</span><span class="p">,</span>
+                  <span class="n">use_fp16</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="c1"># get the embedding of the corpus</span>
+<span class="n">corpus_embeddings</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="n">corpus</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"shape of the corpus embeddings:"</span><span class="p">,</span> <span class="n">corpus_embeddings</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"data type of the embeddings: "</span><span class="p">,</span> <span class="n">corpus_embeddings</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Inference Embeddings: 100%|██████████| 21/21 [02:10&lt;00:00,  6.22s/it]
+shape of the corpus embeddings: (5331, 768)
+data type of the embeddings:  float32
+</code></pre></div>
+<h2 id="step-3-indexing">3단계: 인덱싱<a class="anchor" href="#step-3-indexing" aria-label="이 절의 링크">#</a></h2>
+<p>index_factory() 함수로 원하는 Faiss 인덱스를 만듭니다.</p>
+<ul>
+<li>
+<p>첫 번째 인수 <code>dim</code>은 벡터 공간의 차원이며, bge-base-en-v1.5를 사용한다면 768입니다.</p>
+</li>
+<li>
+<p>두 번째 인수 <code>'Flat'</code>은 인덱스가 완전 탐색을 하게 합니다.</p>
+</li>
+<li>
+<p>세 번째 인수 <code>faiss.METRIC_INNER_PRODUCT</code>는 인덱스가 거리 지표로 내적을 사용하게 합니다.</p>
+</li>
+</ul>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">faiss</span>
+
+<span class="c1"># get the length of our embedding vectors, vectors by bge-base-en-v1.5 have length 768</span>
+<span class="n">dim</span> <span class="o">=</span> <span class="n">corpus_embeddings</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+
+<span class="c1"># create the faiss index and store the corpus embeddings into the vector space</span>
+<span class="n">index</span> <span class="o">=</span> <span class="n">faiss</span><span class="o">.</span><span class="n">index_factory</span><span class="p">(</span><span class="n">dim</span><span class="p">,</span> <span class="s1">'Flat'</span><span class="p">,</span> <span class="n">faiss</span><span class="o">.</span><span class="n">METRIC_INNER_PRODUCT</span><span class="p">)</span>
+<span class="n">corpus_embeddings</span> <span class="o">=</span> <span class="n">corpus_embeddings</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+<span class="c1"># train and add the embeddings to the index</span>
+<span class="n">index</span><span class="o">.</span><span class="n">train</span><span class="p">(</span><span class="n">corpus_embeddings</span><span class="p">)</span>
+<span class="n">index</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">corpus_embeddings</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"total number of vectors: </span><span class="si">{</span><span class="n">index</span><span class="o">.</span><span class="n">ntotal</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>total number of vectors: 5331
+</code></pre></div>
+<p>임베딩 과정은 시간이 오래 걸리므로 재현이나 다른 실험을 위해 인덱스를 저장해 두는 것이 좋습니다.</p>
+<p>인덱스를 저장하려면 다음 줄의 주석을 해제하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># path = "./index.bin"</span>
+<span class="c1"># faiss.write_index(index, path)</span>
+</code></pre></div>
+<p>로컬 디렉터리에 저장한 인덱스가 이미 있다면 다음과 같이 불러올 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># index = faiss.read_index("./index.bin")</span>
+</code></pre></div>
+<h2 id="step-4-retrieval">4단계: 검색<a class="anchor" href="#step-4-retrieval" aria-label="이 절의 링크">#</a></h2>
+<p>모든 쿼리의 임베딩을 얻고, 평가를 위해 대응하는 정답을 가져옵니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">query_embeddings</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">encode_queries</span><span class="p">(</span><span class="n">queries</span><span class="p">)</span>
+<span class="n">ground_truths</span> <span class="o">=</span> <span class="p">[</span><span class="n">d</span><span class="p">[</span><span class="s2">"positive"</span><span class="p">]</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">data</span><span class="p">]</span>
+<span class="n">corpus</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">corpus</span><span class="p">)</span>
+</code></pre></div>
+<p>faiss 인덱스로 각 쿼리의 상위 <span class="arithmatex">\(k\)</span>개 답을 검색합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">tqdm</span><span class="w"> </span><span class="kn">import</span> <span class="n">tqdm</span>
+
+<span class="n">res_scores</span><span class="p">,</span> <span class="n">res_ids</span><span class="p">,</span> <span class="n">res_text</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
+<span class="n">query_size</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">query_embeddings</span><span class="p">)</span>
+<span class="n">batch_size</span> <span class="o">=</span> <span class="mi">256</span>
+<span class="c1"># The cutoffs we will use during evaluation, and set k to be the maximum of the cutoffs.</span>
+<span class="n">cut_offs</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">10</span><span class="p">]</span>
+<span class="n">k</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">cut_offs</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">tqdm</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">query_size</span><span class="p">,</span> <span class="n">batch_size</span><span class="p">),</span> <span class="n">desc</span><span class="o">=</span><span class="s2">"Searching"</span><span class="p">):</span>
+    <span class="n">q_embedding</span> <span class="o">=</span> <span class="n">query_embeddings</span><span class="p">[</span><span class="n">i</span><span class="p">:</span> <span class="nb">min</span><span class="p">(</span><span class="n">i</span><span class="o">+</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">query_size</span><span class="p">)]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+    <span class="c1"># search the top k answers for each of the queries</span>
+    <span class="n">score</span><span class="p">,</span> <span class="n">idx</span> <span class="o">=</span> <span class="n">index</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">q_embedding</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="n">k</span><span class="p">)</span>
+    <span class="n">res_scores</span> <span class="o">+=</span> <span class="nb">list</span><span class="p">(</span><span class="n">score</span><span class="p">)</span>
+    <span class="n">res_ids</span> <span class="o">+=</span> <span class="nb">list</span><span class="p">(</span><span class="n">idx</span><span class="p">)</span>
+    <span class="n">res_text</span> <span class="o">+=</span> <span class="nb">list</span><span class="p">(</span><span class="n">corpus</span><span class="p">[</span><span class="n">idx</span><span class="p">])</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Searching: 100%|██████████| 1/1 [00:00&lt;00:00, 20.91it/s]
+</code></pre></div>
+<h2 id="step-5-evaluate">5단계: 평가<a class="anchor" href="#step-5-evaluate" aria-label="이 절의 링크">#</a></h2>
+<h3 id="51-recall">5.1 재현율<a class="anchor" href="#51-recall" aria-label="이 절의 링크">#</a></h3>
+<p>재현율(recall)은 데이터세트에 실제로 있는 모든 포지티브 샘플 가운데 모델이 포지티브를 올바르게 예측하는 능력을 나타냅니다.</p>
+<div class="arithmatex">\[\textbf{Recall}=\frac{\text{True Positives}}{\text{True Positives}+\text{False Negatives}}\]</div>
+<p>재현율은 거짓 네거티브의 비용이 클 때 유용합니다. 다시 말해 거짓 포지티브가 조금 생기더라도 포지티브 클래스의 모든 객체를 찾으려는 것입니다. 이런 특성 덕분에 재현율은 텍스트 검색 작업에 유용한 지표입니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">calc_recall</span><span class="p">(</span><span class="n">preds</span><span class="p">,</span> <span class="n">truths</span><span class="p">,</span> <span class="n">cutoffs</span><span class="p">):</span>
+    <span class="n">recalls</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">cutoffs</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">text</span><span class="p">,</span> <span class="n">truth</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">preds</span><span class="p">,</span> <span class="n">truths</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">cutoffs</span><span class="p">):</span>
+            <span class="n">recall</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">intersect1d</span><span class="p">(</span><span class="n">truth</span><span class="p">,</span> <span class="n">text</span><span class="p">[:</span><span class="n">c</span><span class="p">])</span>
+            <span class="n">recalls</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">recall</span><span class="p">)</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">truth</span><span class="p">)),</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">recalls</span> <span class="o">/=</span> <span class="nb">len</span><span class="p">(</span><span class="n">preds</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">recalls</span>
+
+<span class="n">recalls</span> <span class="o">=</span> <span class="n">calc_recall</span><span class="p">(</span><span class="n">res_text</span><span class="p">,</span> <span class="n">ground_truths</span><span class="p">,</span> <span class="n">cut_offs</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">cut_offs</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"recall@</span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">recalls</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>recall@1: 0.97
+recall@10: 1.0
+</code></pre></div>
+<h3 id="52-mrr">5.2 MRR<a class="anchor" href="#52-mrr" aria-label="이 절의 링크">#</a></h3>
+<p>평균 역순위(Mean Reciprocal Rank, <a href="https://en.wikipedia.org/wiki/Mean_reciprocal_rank">MRR</a>)는 정보 검색에서 시스템의 효과를 평가하는 데 널리 쓰이는 지표입니다. 검색 결과 목록에서 첫 번째 관련 결과의 순위를 측정합니다.</p>
+<div class="arithmatex">\[MRR=\frac{1}{|Q|}\sum_{i=1}^{|Q|}\frac{1}{rank_i}\]</div>
+<p>여기서</p>
+<ul>
+<li><span class="arithmatex">\(|Q|\)</span>는 쿼리의 총수입니다.</li>
+<li><span class="arithmatex">\(rank_i\)</span>는 i번째 쿼리에서 첫 번째 관련 문서의 순위입니다.</li>
+</ul>
+<div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">MRR</span><span class="p">(</span><span class="n">preds</span><span class="p">,</span> <span class="n">truth</span><span class="p">,</span> <span class="n">cutoffs</span><span class="p">):</span>
+    <span class="n">mrr</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">cutoffs</span><span class="p">))]</span>
+    <span class="k">for</span> <span class="n">pred</span><span class="p">,</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">preds</span><span class="p">,</span> <span class="n">truth</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">cutoffs</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">pred</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">j</span> <span class="o">&lt;</span> <span class="n">c</span> <span class="ow">and</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">t</span><span class="p">:</span>
+                    <span class="n">mrr</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span><span class="o">/</span><span class="p">(</span><span class="n">j</span><span class="o">+</span><span class="mi">1</span><span class="p">)</span>
+                    <span class="k">break</span>
+    <span class="n">mrr</span> <span class="o">=</span> <span class="p">[</span><span class="n">k</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">preds</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">mrr</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">mrr</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="n">mrr</span> <span class="o">=</span> <span class="n">MRR</span><span class="p">(</span><span class="n">res_text</span><span class="p">,</span> <span class="n">ground_truths</span><span class="p">,</span> <span class="n">cut_offs</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">cut_offs</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"MRR@</span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">mrr</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>MRR@1: 0.97
+MRR@10: 0.9825
+</code></pre></div>
+<h3 id="53-ndcg">5.3 nDCG<a class="anchor" href="#53-ndcg" aria-label="이 절의 링크">#</a></h3>
+<p>정규화 할인 누적 이득(Normalized Discounted Cumulative Gain, nDCG)은 관련 문서의 위치와 등급별 관련성 점수를 모두 고려해 순위가 매겨진 검색 결과 목록의 품질을 측정합니다. nDCG 계산은 두 가지 주요 단계로 이루어집니다.</p>
+<ol>
+<li>할인 누적 이득(DCG)은 검색 작업에서 순위 품질을 측정합니다.</li>
+</ol>
+<div class="arithmatex">\[DCG_p=\sum_{i=1}^p\frac{2^{rel_i}-1}{\log_2(i+1)}\]</div>
+<ol>
+<li>
+<p>쿼리 간에 비교할 수 있도록 이상적인 DCG로 정규화합니다.</p>
+<div class="arithmatex">\[nDCG_p=\frac{DCG_p}{IDCG_p}\]</div>
+<p>여기서 <span class="arithmatex">\(IDCG\)</span>는 주어진 문서 집합이 관련성 순으로 완벽하게 순위가 매겨졌다고 가정할 때 가능한 최대 DCG입니다.</p>
+</li>
+</ol>
+<div class="language-python highlight"><pre><span></span><code><span class="n">pred_hard_encodings</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">pred</span><span class="p">,</span> <span class="n">label</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">res_text</span><span class="p">,</span> <span class="n">ground_truths</span><span class="p">):</span>
+    <span class="n">pred_hard_encoding</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">pred</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">))</span>
+    <span class="n">pred_hard_encodings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">pred_hard_encoding</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">ndcg_score</span>
+
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">cut_offs</span><span class="p">):</span>
+    <span class="n">nDCG</span> <span class="o">=</span> <span class="n">ndcg_score</span><span class="p">(</span><span class="n">pred_hard_encodings</span><span class="p">,</span> <span class="n">res_scores</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="n">c</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"nDCG@</span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">nDCG</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>nDCG@1: 0.97
+nDCG@10: 0.9869253606521631
+</code></pre></div>
+<p>축하합니다! 임베딩 모델을 평가하는 전체 파이프라인을 살펴보았습니다. 여러 데이터세트와 모델로 자유롭게 실험해 보세요!</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://bge-model.com/tutorial/4_Evaluation/4.1.1.html" rel="noopener">https://bge-model.com/tutorial/4_Evaluation/4.1.1.html</a><br>라이선스: MIT (<a href="../../../flagembedding/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#step-0-setup">0단계: 설정</a><a class="h2" href="#step-1-load-dataset">1단계: 데이터세트 불러오기</a><a class="h2" href="#step-2-embedding">2단계: 임베딩</a><a class="h2" href="#step-3-indexing">3단계: 인덱싱</a><a class="h2" href="#step-4-retrieval">4단계: 검색</a><a class="h2" href="#step-5-evaluate">5단계: 평가</a><a class="h3" href="#51-recall">5.1 재현율</a><a class="h3" href="#52-mrr">5.2 MRR</a><a class="h3" href="#53-ndcg">5.3 nDCG</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

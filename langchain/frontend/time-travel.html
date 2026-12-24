@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시간 여행 | LangChain 1.7.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="langchain/frontend/time-travel.html" data-col="langchain">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangChain 1.7.1</span><span class="st ok">완료</span><a href="https://docs.langchain.com/oss/python/langchain/frontend/time-travel" rel="noopener">영어 원문</a><a href="../../markdown/langchain/frontend/time-travel.md">Markdown</a></div>
+<article><div><h1 id="time-travel">시간 여행</h1>
+<p>대화 이력의 모든 체크포인트를 살펴보고, 이동하고, 그 지점에서 재개합니다</p>
+<p><a href="https://docs.langchain.com/oss/python/langgraph/persistence#checkpoints">체크포인트</a>는 LangGraph 에이전트 상태의 저장된 스냅샷입니다. 시간 여행을 사용하면
+체크포인트를 살펴보고 그 저장된 상태에서 실행을 계속해 다른 경로를 탐색할 수
+있습니다.</p>
+<p><a href="https://docs.langchain.com/oss/python/langchain/frontend/time-travel">대화형 예제(원문 페이지): time-travel</a></p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>이 기능에는 <a href="https://docs.langchain.com/oss/python/langgraph/local-server">LangGraph Agent Server</a>가 필요합니다. 이 패턴을 사용하려면 <code>langgraph dev</code>로 에이전트를 로컬에서 실행하거나 <a href="https://docs.langchain.com/langsmith/deploy-overview">LangSmith에 배포</a>하세요.</p>
+</div>
+<h2 id="how-checkpoints-work">체크포인트의 작동 방식<a class="anchor" href="#how-checkpoints-work" aria-label="이 절의 링크">#</a></h2>
+<p>LangGraph는 슈퍼스텝 경계에서 에이전트 상태를 저장합니다. 같은 슈퍼스텝에서 병렬로 실행되는
+노드는 체크포인트 경계를 공유합니다. 저장된 각 상태는 다음을 담는 <a href="https://reference.langchain.com/javascript/langchain-langgraph-sdk/index/ThreadState">ThreadState</a>
+객체입니다.</p>
+<ul>
+<li><strong>checkpoint</strong>: ID와 네임스페이스를 포함한 체크포인트 식별자.</li>
+<li><strong>created_at</strong>: 스냅샷이 만들어진 시각.</li>
+<li><strong>parent_checkpoint</strong>: 이 경로의 이전 체크포인트.</li>
+<li><strong>values</strong>: 이 지점의 전체 에이전트 상태(메시지, 사용자 지정 키).</li>
+<li><strong>tasks</strong>: 다음에 실행되도록 예약된 그래프 노드.</li>
+<li><strong>next</strong>: 실행 계획에서 다가올 노드의 이름.</li>
+</ul>
+<p>이력에는 하나의 선형적인 대화가 아니라 여러 실행 경로가 들어 있을 수 있습니다.
+<code>getHistory()</code>는 체크포인트를 최신순으로 반환하며 기본 제한은 10개입니다. 인접한 항목을 부모와
+자식으로 취급하지 말고 <code>parent_checkpoint</code>를 사용해 조상 관계를 따라가세요. 아래 예제는
+반환된 이력 페이지를 표시합니다.</p>
+<h2 id="setting-up-usestream"><code>useStream</code> 설정하기<a class="anchor" href="#setting-up-usestream" aria-label="이 절의 링크">#</a></h2>
+<p>에이전트의 스트림을 만든 다음, LangGraph 클라이언트에서 활성 스레드의 체크포인트 이력을
+명시적으로 가져옵니다. 체크포인트에서 재개할 때는 <code>forkFrom: checkpointId</code>를
+사용합니다.</p>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>코드 예제는 타입 안전한 스트림 상태를 위해 <code>useStream&lt;typeof myAgent&gt;</code>를 사용합니다. <a href="overview.html#type-inference">Python</a> 또는 <a href="https://docs.langchain.com/oss/javascript/langchain/frontend/overview#type-inference">JavaScript</a> 백엔드의 타입 추론을 참고하세요.</p>
+</div>
+<div class="language-tsx highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useStream</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@langchain/react"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useEffect</span><span class="p">,</span><span class="w"> </span><span class="nx">useState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">AGENT_URL</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"http://localhost:2024"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">TimeTravelChat</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">threadId</span><span class="p">,</span><span class="w"> </span><span class="nx">setThreadId</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">&lt;</span><span class="nt">string</span><span class="w"> </span><span class="err">|</span><span class="w"> </span><span class="na">null</span><span class="p">&gt;(</span><span class="kc">null</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">history</span><span class="p">,</span><span class="w"> </span><span class="nx">setHistory</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">&lt;</span><span class="nt">ThreadState</span><span class="err">[]</span><span class="p">&gt;([]);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">stream</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useStream</span><span class="p">&lt;</span><span class="nt">typeof</span><span class="w"> </span><span class="na">myAgent</span><span class="p">&gt;({</span>
+<span class="w">    </span><span class="nx">apiUrl</span><span class="o">:</span><span class="w"> </span><span class="kt">AGENT_URL</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">assistantId</span><span class="o">:</span><span class="w"> </span><span class="s2">"time_travel"</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">threadId</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">onThreadId</span><span class="o">:</span><span class="w"> </span><span class="kt">setThreadId</span><span class="p">,</span>
+<span class="w">  </span><span class="p">});</span>
+
+<span class="w">  </span><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">threadId</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">stream</span><span class="p">.</span><span class="nx">isLoading</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+<span class="w">    </span><span class="nx">stream</span><span class="p">.</span><span class="nx">client</span><span class="p">.</span><span class="nx">threads</span><span class="p">.</span><span class="nx">getHistory</span><span class="p">(</span><span class="nx">threadId</span><span class="p">).</span><span class="nx">then</span><span class="p">(</span><span class="nx">setHistory</span><span class="p">);</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">stream</span><span class="p">.</span><span class="nx">client</span><span class="p">,</span><span class="w"> </span><span class="nx">threadId</span><span class="p">,</span><span class="w"> </span><span class="nx">stream</span><span class="p">.</span><span class="nx">isLoading</span><span class="p">]);</span>
+
+<span class="w">  </span><span class="kd">function</span><span class="w"> </span><span class="nx">resumeFrom</span><span class="p">(</span><span class="nx">cp</span><span class="o">:</span><span class="w"> </span><span class="kt">ThreadState</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">cp</span><span class="p">.</span><span class="nx">checkpoint</span><span class="p">.</span><span class="nx">checkpoint_id</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+<span class="w">    </span><span class="nx">stream</span><span class="p">.</span><span class="nx">submit</span><span class="p">(</span><span class="kc">undefined</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">forkFrom</span><span class="o">:</span><span class="w"> </span><span class="kt">cp.checkpoint.checkpoint_id</span><span class="p">,</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"flex h-screen"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">ChatPanel</span><span class="w"> </span><span class="na">messages</span><span class="o">=</span><span class="p">{</span><span class="nx">stream</span><span class="p">.</span><span class="nx">messages</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">TimelineSidebar</span><span class="w"> </span><span class="na">history</span><span class="o">=</span><span class="p">{</span><span class="nx">history</span><span class="p">}</span><span class="w"> </span><span class="na">onSelect</span><span class="o">=</span><span class="p">{</span><span class="nx">resumeFrom</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="building-a-checkpoint-timeline">체크포인트 타임라인 만들기<a class="anchor" href="#building-a-checkpoint-timeline" aria-label="이 절의 링크">#</a></h2>
+<p>타임라인 사이드바는 모든 체크포인트를 클릭할 수 있는 항목으로 보여 줍니다. 각 항목은 예약된
+노드와 그 지점에 있던 메시지 수를 표시합니다. <code>tasks</code>는 체크포인트를 만든 노드가 아니라 다음
+스텝의 작업을 설명합니다. 병렬 작업을 포함해 예약된 모든 노드에 레이블을 붙이려면 <code>next</code>를
+사용하세요.</p>
+<div class="language-tsx highlight"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">TimelineSidebar</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">history</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">onSelect</span><span class="p">,</span>
+<span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">history</span><span class="o">:</span><span class="w"> </span><span class="kt">ThreadState</span><span class="p">[];</span>
+<span class="w">  </span><span class="nx">onSelect</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">cp</span><span class="o">:</span><span class="w"> </span><span class="kt">ThreadState</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ow">void</span><span class="p">;</span>
+<span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">aside</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"w-80 overflow-y-auto border-l bg-gray-50 p-4"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">h2</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"mb-4 text-sm font-semibold uppercase text-gray-500"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="nx">Checkpoint</span><span class="w"> </span><span class="nx">Timeline</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"space-y-2"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">history</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">cp</span><span class="p">,</span><span class="w"> </span><span class="nx">i</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="kd">const</span><span class="w"> </span><span class="nx">nextNodes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">cp</span><span class="p">.</span><span class="nx">next</span><span class="o">?</span><span class="p">.</span><span class="nx">join</span><span class="p">(</span><span class="s2">", "</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s2">"Complete"</span><span class="p">;</span>
+<span class="w">          </span><span class="kd">const</span><span class="w"> </span><span class="nx">msgCount</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">cp</span><span class="p">.</span><span class="nx">values</span><span class="o">?</span><span class="p">.</span><span class="nx">messages</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">unknown</span><span class="p">[])</span><span class="o">?</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+
+<span class="w">          </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">            </span><span class="p">&lt;</span><span class="nt">button</span>
+<span class="w">              </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">cp</span><span class="p">.</span><span class="nx">checkpoint</span><span class="p">.</span><span class="nx">checkpoint_id</span><span class="p">}</span>
+<span class="w">              </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">onSelect</span><span class="p">(</span><span class="nx">cp</span><span class="p">)}</span>
+<span class="w">              </span><span class="na">className</span><span class="o">=</span><span class="s">"w-full rounded-lg border bg-white p-3 text-left</span>
+<span class="s">                         hover:border-blue-400 hover:shadow-sm transition-all"</span>
+<span class="w">            </span><span class="p">&gt;</span>
+<span class="w">              </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"flex items-center justify-between"</span><span class="p">&gt;</span>
+<span class="w">                </span><span class="p">&lt;</span><span class="nt">span</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"text-xs text-gray-400"</span><span class="p">&gt;</span><span class="err">#</span><span class="p">{</span><span class="nx">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">}&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<span class="w">                </span><span class="p">&lt;</span><span class="nt">NodeBadge</span><span class="w"> </span><span class="na">name</span><span class="o">=</span><span class="p">{</span><span class="nx">nextNodes</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">              </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">              </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"mt-1 text-sm font-medium"</span><span class="p">&gt;</span><span class="nx">Next</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="nx">nextNodes</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">              </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"text-xs text-gray-500"</span><span class="p">&gt;</span>
+<span class="w">                </span><span class="p">{</span><span class="nx">msgCount</span><span class="p">}</span><span class="w"> </span><span class="nx">message</span><span class="p">{</span><span class="nx">msgCount</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="mf">1</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"s"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">""</span><span class="p">}</span>
+<span class="w">              </span><span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">            </span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">);</span>
+<span class="w">        </span><span class="p">})}</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">aside</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="inspecting-checkpoint-state">체크포인트 상태 살펴보기<a class="anchor" href="#inspecting-checkpoint-state" aria-label="이 절의 링크">#</a></h2>
+<p>체크포인트를 클릭하면 그 지점의 전체 상태를 보여 주어야 합니다. JSON 뷰어를 사용하면 에이전트가
+무엇을 알고 무엇을 결정했는지 개발자가 완전히 파악할 수 있습니다.</p>
+<div class="language-tsx highlight"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">CheckpointInspector</span><span class="p">({</span><span class="w"> </span><span class="nx">checkpoint</span><span class="w"> </span><span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">checkpoint</span><span class="o">:</span><span class="w"> </span><span class="kt">ThreadState</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">expanded</span><span class="p">,</span><span class="w"> </span><span class="nx">setExpanded</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="kc">false</span><span class="p">);</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"rounded-lg border bg-white p-4"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"flex items-center justify-between"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">h3</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"font-semibold"</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="nx">Checkpoint</span><span class="w"> </span><span class="p">{</span><span class="nx">checkpoint</span><span class="p">.</span><span class="nx">checkpoint</span><span class="p">.</span><span class="nx">checkpoint_id</span><span class="o">?</span><span class="p">.</span><span class="nx">slice</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="mf">8</span><span class="p">)}...</span>
+<span class="w">        </span><span class="p">&lt;/</span><span class="nt">h3</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">button</span>
+<span class="w">          </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setExpanded</span><span class="p">(</span><span class="o">!</span><span class="nx">expanded</span><span class="p">)}</span>
+<span class="w">          </span><span class="na">className</span><span class="o">=</span><span class="s">"text-sm text-blue-600 hover:underline"</span>
+<span class="w">        </span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">{</span><span class="nx">expanded</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"Collapse"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"Expand"</span><span class="p">}</span><span class="w"> </span><span class="nx">state</span>
+<span class="w">        </span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"mt-2 space-y-1 text-sm"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">strong</span><span class="p">&gt;</span><span class="nx">Next</span><span class="o">:</span><span class="p">&lt;/</span><span class="nt">strong</span><span class="p">&gt;{</span><span class="s2">" "</span><span class="p">}</span>
+<span class="w">          </span><span class="p">{</span><span class="nx">checkpoint</span><span class="p">.</span><span class="nx">next</span><span class="o">?</span><span class="p">.</span><span class="nx">join</span><span class="p">(</span><span class="s2">", "</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s2">"—"</span><span class="p">}</span>
+<span class="w">        </span><span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">strong</span><span class="p">&gt;</span><span class="nx">Messages</span><span class="o">:</span><span class="p">&lt;/</span><span class="nt">strong</span><span class="p">&gt;{</span><span class="s2">" "</span><span class="p">}</span>
+<span class="w">          </span><span class="p">{(</span><span class="nx">checkpoint</span><span class="p">.</span><span class="nx">values</span><span class="o">?</span><span class="p">.</span><span class="nx">messages</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">unknown</span><span class="p">[])</span><span class="o">?</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="mf">0</span><span class="p">}</span>
+<span class="w">        </span><span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+
+<span class="w">      </span><span class="p">{</span><span class="nx">expanded</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"mt-3 max-h-96 overflow-auto rounded bg-gray-900 p-3"</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">pre</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"text-xs text-gray-200"</span><span class="p">&gt;</span>
+<span class="w">            </span><span class="p">{</span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">(</span><span class="nx">checkpoint</span><span class="p">.</span><span class="nx">values</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="mf">2</span><span class="p">)}</span>
+<span class="w">          </span><span class="p">&lt;/</span><span class="nt">pre</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">)}</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>프로덕션 UI에서는 원시 <code>JSON.stringify</code> 대신 접을 수 있는 노드가 있는 제대로 된 JSON 뷰어
+컴포넌트를 사용하는 것을 고려하세요. <code>react-json-view</code>나 <code>react-json-tree</code> 같은 라이브러리는
+훨씬 나은 탐색 경험을
+제공합니다.</p>
+</div>
+<h2 id="resuming-from-a-checkpoint">체크포인트에서 재개하기<a class="anchor" href="#resuming-from-a-checkpoint" aria-label="이 절의 링크">#</a></h2>
+<p>시간 여행의 핵심은 <strong>이전의 어떤 체크포인트에서든 실행을 재개</strong>할 수 있다는 것입니다. 사용자가
+체크포인트를 선택하면 <code>undefined</code> 입력으로 <code>submit</code>을 호출하고 체크포인트 ID를 <code>forkFrom</code>으로
+전달합니다.</p>
+<div class="language-ts highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">checkpointId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">selectedCheckpoint</span><span class="p">.</span><span class="nx">checkpoint</span><span class="p">.</span><span class="nx">checkpoint_id</span><span class="p">;</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">checkpointId</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">stream</span><span class="p">.</span><span class="nx">submit</span><span class="p">(</span><span class="kc">undefined</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">forkFrom</span><span class="o">:</span><span class="w"> </span><span class="kt">checkpointId</span><span class="w"> </span><span class="p">});</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>SDK는 <code>undefined</code>나 <code>null</code> 입력을 <code>null</code>로 보내며, 이는 새 입력을 제공하지 않고 선택한
+체크포인트에서 계속합니다. 빈 객체(<code>{}</code>)는 새 입력이므로 같은 계속 신호가 아닙니다.
+체크포인트에 다음 노드가 없으면 재생할 대기 중인 작업이 없습니다.</p>
+<p>새 실행은 같은 스레드에 다른 경로를 만듭니다. UI는 그 경로를 표시하고, 원래 체크포인트는
+이력에서 계속 사용할 수 있습니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>체크포인트를 재생하면 이후의 도구와 API 호출이 다시 실행될 수 있습니다. 보낸 메시지나
+데이터베이스 쓰기 같은 이전의 외부 효과를 되돌리지는 않습니다. 실행을 재생하기 전에 그 효과를
+확인하세요.</p>
+</div>
+<h2 id="the-splitview-layout">SplitView 레이아웃<a class="anchor" href="#the-splitview-layout" aria-label="이 절의 링크">#</a></h2>
+<p>시간 여행은 왼쪽에 메인 채팅, 오른쪽에 타임라인이 있는 분할 레이아웃에서 가장 잘
+작동합니다.</p>
+<div class="language-tsx highlight"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">TimeTravelLayout</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">threadId</span><span class="p">,</span><span class="w"> </span><span class="nx">setThreadId</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">&lt;</span><span class="nt">string</span><span class="w"> </span><span class="err">|</span><span class="w"> </span><span class="na">null</span><span class="p">&gt;(</span><span class="kc">null</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">history</span><span class="p">,</span><span class="w"> </span><span class="nx">setHistory</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">&lt;</span><span class="nt">ThreadState</span><span class="err">[]</span><span class="p">&gt;([]);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">stream</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useStream</span><span class="p">&lt;</span><span class="nt">typeof</span><span class="w"> </span><span class="na">myAgent</span><span class="p">&gt;({</span>
+<span class="w">    </span><span class="nx">apiUrl</span><span class="o">:</span><span class="w"> </span><span class="kt">AGENT_URL</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">assistantId</span><span class="o">:</span><span class="w"> </span><span class="s2">"time_travel"</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">threadId</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">onThreadId</span><span class="o">:</span><span class="w"> </span><span class="kt">setThreadId</span><span class="p">,</span>
+<span class="w">  </span><span class="p">});</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">selectedCheckpoint</span><span class="p">,</span><span class="w"> </span><span class="nx">setSelectedCheckpoint</span><span class="p">]</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="nx">useState</span><span class="p">&lt;</span><span class="nt">ThreadState</span><span class="w"> </span><span class="err">|</span><span class="w"> </span><span class="na">null</span><span class="p">&gt;(</span><span class="kc">null</span><span class="p">);</span>
+
+<span class="w">  </span><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">threadId</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">stream</span><span class="p">.</span><span class="nx">isLoading</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+<span class="w">    </span><span class="nx">stream</span><span class="p">.</span><span class="nx">client</span><span class="p">.</span><span class="nx">threads</span><span class="p">.</span><span class="nx">getHistory</span><span class="p">(</span><span class="nx">threadId</span><span class="p">).</span><span class="nx">then</span><span class="p">(</span><span class="nx">setHistory</span><span class="p">);</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">stream</span><span class="p">.</span><span class="nx">client</span><span class="p">,</span><span class="w"> </span><span class="nx">threadId</span><span class="p">,</span><span class="w"> </span><span class="nx">stream</span><span class="p">.</span><span class="nx">isLoading</span><span class="p">]);</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"flex h-screen"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="cm">/* Main chat area */</span><span class="p">}</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">main</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"flex-1 overflow-y-auto p-6"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"mx-auto max-w-2xl space-y-4"</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">{</span><span class="nx">stream</span><span class="p">.</span><span class="nx">messages</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">msg</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">            </span><span class="p">&lt;</span><span class="nt">Message</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">msg</span><span class="p">.</span><span class="nx">id</span><span class="p">}</span><span class="w"> </span><span class="na">message</span><span class="o">=</span><span class="p">{</span><span class="nx">msg</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">          </span><span class="p">))}</span>
+<span class="w">        </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">ChatInput</span>
+<span class="w">          </span><span class="na">onSubmit</span><span class="o">=</span><span class="p">{(</span><span class="nx">text</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">            </span><span class="nx">stream</span><span class="p">.</span><span class="nx">submit</span><span class="p">({</span><span class="w"> </span><span class="nx">messages</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"human"</span><span class="p">,</span><span class="w"> </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="kt">text</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">})</span>
+<span class="w">          </span><span class="p">}</span>
+<span class="w">          </span><span class="na">isLoading</span><span class="o">=</span><span class="p">{</span><span class="nx">stream</span><span class="p">.</span><span class="nx">isLoading</span><span class="p">}</span>
+<span class="w">        </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">main</span><span class="p">&gt;</span>
+
+<span class="w">      </span><span class="p">{</span><span class="cm">/* Timeline sidebar */</span><span class="p">}</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">aside</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"w-96 overflow-y-auto border-l bg-gray-50"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">TimelineSidebar</span>
+<span class="w">          </span><span class="na">history</span><span class="o">=</span><span class="p">{</span><span class="nx">history</span><span class="p">}</span>
+<span class="w">          </span><span class="na">selected</span><span class="o">=</span><span class="p">{</span><span class="nx">selectedCheckpoint</span><span class="p">}</span>
+<span class="w">          </span><span class="na">onSelect</span><span class="o">=</span><span class="p">{</span><span class="nx">setSelectedCheckpoint</span><span class="p">}</span>
+<span class="w">          </span><span class="na">onResume</span><span class="o">=</span><span class="p">{(</span><span class="nx">cp</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">cp</span><span class="p">.</span><span class="nx">checkpoint</span><span class="p">.</span><span class="nx">checkpoint_id</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+<span class="w">            </span><span class="nx">stream</span><span class="p">.</span><span class="nx">submit</span><span class="p">(</span><span class="kc">undefined</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">              </span><span class="nx">forkFrom</span><span class="o">:</span><span class="w"> </span><span class="kt">cp.checkpoint.checkpoint_id</span><span class="p">,</span>
+<span class="w">            </span><span class="p">});</span>
+<span class="w">          </span><span class="p">}}</span>
+<span class="w">        </span><span class="p">/&gt;</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">selectedCheckpoint</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">CheckpointInspector</span><span class="w"> </span><span class="na">checkpoint</span><span class="o">=</span><span class="p">{</span><span class="nx">selectedCheckpoint</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">        </span><span class="p">)}</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">aside</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="extracting-checkpoint-metadata">체크포인트 메타데이터 추출하기<a class="anchor" href="#extracting-checkpoint-metadata" aria-label="이 절의 링크">#</a></h2>
+<p>원시 체크포인트 데이터를 타임라인에 표시하기 좋은 항목으로 변환합니다.</p>
+<div class="language-ts highlight"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">formatCheckpoints</span><span class="p">(</span><span class="nx">history</span><span class="o">:</span><span class="w"> </span><span class="kt">ThreadState</span><span class="p">[])</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">history</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">cp</span><span class="p">,</span><span class="w"> </span><span class="nx">index</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span>
+<span class="w">    </span><span class="nx">index</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">cp.checkpoint?.checkpoint_id</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">nextLabel</span><span class="o">:</span><span class="w"> </span><span class="kt">cp.next?.join</span><span class="p">(</span><span class="s2">", "</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s2">"Complete"</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">messageCount</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">cp</span><span class="p">.</span><span class="nx">values</span><span class="o">?</span><span class="p">.</span><span class="nx">messages</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">unknown</span><span class="p">[])</span><span class="o">?</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="mf">0</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">hasInterrupts</span><span class="o">:</span><span class="w"> </span><span class="kt">cp.tasks?.some</span><span class="p">((</span><span class="nx">t</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">t</span><span class="p">.</span><span class="nx">interrupts</span><span class="o">?</span><span class="p">.</span><span class="nx">length</span><span class="p">)</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">nextNodes</span><span class="o">:</span><span class="w"> </span><span class="kt">cp.next</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">  </span><span class="p">}));</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>이렇게 하면 원시 ID 대신 의미 있는 레이블로 타임라인 항목을 쉽게 렌더링할 수
+있습니다.</p>
+<h2 id="use-cases">사용 사례<a class="anchor" href="#use-cases" aria-label="이 절의 링크">#</a></h2>
+<p>시간 여행은 여러 시나리오에서 매우 유용합니다.</p>
+<ul>
+<li><strong>에이전트 동작 디버깅</strong>: 에이전트의 결정을 단계별로 따라가며 특정 경로를 선택한 이유를
+    이해합니다</li>
+<li><strong>다른 경로 시도하기</strong>: 원래 체크포인트를 삭제하지 않고 이전에 저장된 상태에서
+    계속합니다</li>
+<li><strong>대안 탐색</strong>: 대화 중간의 체크포인트에서 포크해 다른 입력이 결과를 어떻게 바꾸는지
+    확인합니다</li>
+<li><strong>감사</strong>: 규정 준수, 품질 보증, 사고 후 분석을 위해 에이전트 동작의 전체 이력을
+    검토합니다</li>
+<li><strong>교육</strong>: 에이전트의 실행을 단계별로 살펴보며 여러 단계의 추론이 작동하는 방식을
+    설명합니다</li>
+</ul>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>시간 여행은 <a href="human-in-the-loop.html">휴먼 인 더 루프</a> 패턴과 함께 사용할 때 특히 강력합니다. 사람 검토자가
+인터럽트에서 에이전트의 동작을 거부하면, 동작이 수행되기 전의 체크포인트에서 재개해 수정
+입력을 제공할 수 있습니다.</p>
+</div>
+<h2 id="handling-interrupts-in-the-timeline">타임라인에서 인터럽트 처리하기<a class="anchor" href="#handling-interrupts-in-the-timeline" aria-label="이 절의 링크">#</a></h2>
+<p>인터럽트(휴먼 인 더 루프 일시 정지)가 있는 체크포인트는 시각적으로 특별하게 다룰 만합니다.
+에이전트가 멈추고 사람의 입력을 기다린 순간을 나타내기
+때문입니다.</p>
+<div class="language-tsx highlight"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">TimelineEntry</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">checkpoint</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">index</span><span class="p">,</span>
+<span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">checkpoint</span><span class="o">:</span><span class="w"> </span><span class="kt">ThreadState</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">index</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span>
+<span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">hasInterrupt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">checkpoint</span><span class="p">.</span><span class="nx">tasks</span><span class="o">?</span><span class="p">.</span><span class="nx">some</span><span class="p">(</span>
+<span class="w">    </span><span class="p">(</span><span class="nx">t</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">t</span><span class="p">.</span><span class="nx">interrupts</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">t</span><span class="p">.</span><span class="nx">interrupts</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">0</span>
+<span class="w">  </span><span class="p">);</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span>
+<span class="w">      </span><span class="na">className</span><span class="o">=</span><span class="p">{</span><span class="sb">`rounded-lg border p-3 </span><span class="si">${</span>
+<span class="w">        </span><span class="nx">hasInterrupt</span>
+<span class="w">          </span><span class="o">?</span><span class="w"> </span><span class="s2">"border-amber-300 bg-amber-50"</span>
+<span class="w">          </span><span class="o">:</span><span class="w"> </span><span class="s2">"border-gray-200 bg-white"</span>
+<span class="w">      </span><span class="si">}</span><span class="sb">`</span><span class="p">}</span>
+<span class="w">    </span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"flex items-center gap-2"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">span</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"text-xs text-gray-400"</span><span class="p">&gt;</span><span class="err">#</span><span class="p">{</span><span class="nx">index</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">}&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">hasInterrupt</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">span</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"rounded bg-amber-200 px-1.5 py-0.5 text-xs font-medium text-amber-800"</span><span class="p">&gt;</span>
+<span class="w">            </span><span class="nx">Interrupt</span>
+<span class="w">          </span><span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">)}</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"mt-1 text-sm font-medium"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="nx">Next</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="nx">checkpoint</span><span class="p">.</span><span class="nx">next</span><span class="o">?</span><span class="p">.</span><span class="nx">join</span><span class="p">(</span><span class="s2">", "</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s2">"Complete"</span><span class="p">}</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="best-practices">모범 사례<a class="anchor" href="#best-practices" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><strong>이력을 지연해서 불러오기</strong>: 체크포인트가 수백 개 있는 스레드에서는 UI의 응답성을
+    유지하도록 페이지로 나누거나 가장 최근 N개 항목만 불러오세요.</li>
+<li><strong>의미 있는 레이블 보여 주기</strong>: 원시 체크포인트 ID 대신 예약된 다음 노드와 메시지 수를
+    표시하세요. 사용자에게 필요한 것은 UUID가 아니라 맥락입니다.</li>
+<li><strong>재개하기 전에 확인하기</strong>: 특히 이후 노드에 외부 효과가 있으면 다른 경로를 시작하기 전에
+    확인 대화 상자를 표시하세요.</li>
+<li><strong>현재 체크포인트 강조하기</strong>: 어떤 체크포인트가 대화의 현재 상태에 해당하는지 시각적으로
+    분명하게 하세요.</li>
+<li><strong>키보드 탐색 지원하기</strong>: 고급 사용자는 화살표 키로 체크포인트를 차례로 이동하고 싶어
+    합니다. 매끄러운 디버깅 경험을 위해 타임라인에 키보드 핸들러를
+    추가하세요.</li>
+<li><strong>체크포인트 사이의 상태 비교하기</strong>: 고급 사용자에게 연속된 두 체크포인트 사이에서 무엇이
+    바뀌었는지 보여 주면 에이전트의 상태가 각 스텝에서 정확히 어떻게 변화했는지 드러낼 수
+    있습니다.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/oss/python/langchain/frontend/time-travel" rel="noopener">https://docs.langchain.com/oss/python/langchain/frontend/time-travel</a><br>라이선스: MIT (<a href="../../langchain/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#how-checkpoints-work">체크포인트의 작동 방식</a><a class="h2" href="#setting-up-usestream">useStream 설정하기</a><a class="h2" href="#building-a-checkpoint-timeline">체크포인트 타임라인 만들기</a><a class="h2" href="#inspecting-checkpoint-state">체크포인트 상태 살펴보기</a><a class="h2" href="#resuming-from-a-checkpoint">체크포인트에서 재개하기</a><a class="h2" href="#the-splitview-layout">SplitView 레이아웃</a><a class="h2" href="#extracting-checkpoint-metadata">체크포인트 메타데이터 추출하기</a><a class="h2" href="#use-cases">사용 사례</a><a class="h2" href="#handling-interrupts-in-the-timeline">타임라인에서 인터럽트 처리하기</a><a class="h2" href="#best-practices">모범 사례</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

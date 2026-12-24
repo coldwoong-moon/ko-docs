@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자원 제약 | Docker, Docker Compose Engine 29.10.2, Compose 5.6.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="docker/engine/containers/resource_constraints.html" data-col="docker">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Docker, Docker Compose Engine 29.10.2, Compose 5.6.0</span><span class="st ok">완료</span><a href="https://docs.docker.com/engine/containers/resource_constraints/" rel="noopener">영어 원문</a><a href="../../../markdown/docker/engine/containers/resource_constraints.md">Markdown</a></div>
+<article><div><h1 id="resource-constraints">자원 제약</h1>
+<p>기본적으로 컨테이너에는 자원 제약이 없으며 호스트의 커널 스케줄러가 허용하는 만큼 특정 자원을 사용할 수 있습니다. Docker는 <code>docker run</code> 명령의 런타임 구성 플래그를 설정해 컨테이너가 사용할 수 있는 메모리나 CPU의 양을 제어하는 방법을 제공합니다. 이 절에서는 이런 제한을 언제 설정해야 하는지와 설정할 때 생길 수 있는 영향을 자세히 설명합니다.</p>
+<p>이 기능 가운데 상당수는 커널이 Linux 기능을 지원해야 합니다. 지원 여부를 확인하려면 <a href="https://docs.docker.com/reference/cli/docker/system/info/"><code>docker info</code></a> 명령을 사용할 수 있습니다. 커널에서 기능이 비활성화되어 있으면 출력 끝에 다음과 같은 경고가 표시될 수 있습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="go">WARNING: No swap limit support</span>
+</code></pre></div>
+<p>이 기능을 활성화하는 방법은 운영 체제의 문서를 참고하세요. 자세한 내용은 <a href="../daemon/troubleshoot.html#kernel-cgroup-swap-limit-capabilities">Docker Engine 문제 해결 가이드</a>도 참고하세요.</p>
+<h2 id="memory">메모리<a class="anchor" href="#memory" aria-label="이 절의 링크">#</a></h2>
+<h2 id="understand-the-risks-of-running-out-of-memory">메모리 부족의 위험 이해하기<a class="anchor" href="#understand-the-risks-of-running-out-of-memory" aria-label="이 절의 링크">#</a></h2>
+<p>실행 중인 컨테이너가 호스트 머신의 메모리를 너무 많이 사용하지 못하게 하는 것이 중요합니다. Linux 호스트에서 커널은 중요한 시스템 기능을 수행할 메모리가 충분하지 않다고 감지하면 <code>OOME</code>, 즉 <code>Out Of Memory Exception</code>을 발생시키고 메모리를 확보하기 위해 프로세스를 종료하기 시작합니다. Docker와 다른 중요한 애플리케이션을 포함해 어떤 프로세스든 종료될 수 있습니다. 잘못된 프로세스가 종료되면 사실상 시스템 전체가 중단될 수 있습니다.</p>
+<p>Docker는 Docker 데몬이 시스템의 다른 프로세스보다 종료될 가능성이 낮아지도록 데몬의 OOM 우선순위를 조정해 이런 위험을 완화하려고 합니다. 컨테이너의 OOM 우선순위는 조정되지 않습니다. 따라서 Docker 데몬이나 다른 시스템 프로세스보다 개별 컨테이너가 종료될 가능성이 더 높습니다. 데몬이나 컨테이너에 <code>--oom-score-adj</code>를 극단적인 음수로 수동 설정하거나 컨테이너에 <code>--oom-kill-disable</code>을 설정해 이런 안전장치를 우회하려고 하지 마세요.</p>
+<p>Linux 커널의 OOM 관리에 대한 자세한 내용은 <a href="https://www.kernel.org/doc/gorman/html/understand/understand016.html">Out of Memory Management</a>를 참고하세요.</p>
+<p>다음 방법으로 OOME로 인한 시스템 불안정의 위험을 완화할 수 있습니다.</p>
+<ul>
+<li>애플리케이션을 프로덕션에 배치하기 전에 테스트를 수행해 메모리 요구 사항을 파악합니다.</li>
+<li>애플리케이션이 충분한 자원이 있는 호스트에서만 실행되게 합니다.</li>
+<li>아래에 설명한 대로 컨테이너가 사용할 수 있는 메모리의 양을 제한합니다.</li>
+<li>Docker 호스트에서 스왑을 구성할 때 주의합니다. 스왑은 메모리보다 느리지만 시스템 메모리 부족에 대한 완충 역할을 할 수 있습니다.</li>
+<li>컨테이너를 <a href="../swarm/services.html">서비스</a>로 변환하고, 서비스 수준 제약과 노드 레이블을 사용해 애플리케이션이 메모리가 충분한 호스트에서만 실행되게 하는 것을 고려합니다.</li>
+</ul>
+<h3 id="limit-a-containers-access-to-memory">컨테이너의 메모리 접근 제한하기<a class="anchor" href="#limit-a-containers-access-to-memory" aria-label="이 절의 링크">#</a></h3>
+<p>Docker는 하드 메모리 제한이나 소프트 메모리 제한을 적용할 수 있습니다.</p>
+<ul>
+<li>하드 제한은 컨테이너가 고정된 양의 메모리만 사용하게 합니다.</li>
+<li>소프트 제한은 커널이 호스트 머신에서 메모리 부족이나 경합을 감지하는 것과 같은 특정 조건이 충족되지 않는 한 컨테이너가 필요한 만큼 메모리를 사용하게 합니다.</li>
+</ul>
+<p>이 옵션 가운데 일부는 단독으로 사용할 때와 둘 이상의 옵션을 설정할 때 효과가 다릅니다.</p>
+<p>이 옵션 대부분은 양의 정수 뒤에 바이트, 킬로바이트, 메가바이트, 기가바이트를 나타내는 <code>b</code>, <code>k</code>, <code>m</code>, <code>g</code> 접미사를 붙인 값을 받습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th style="text-align: left;">옵션</th>
+<th style="text-align: left;">설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>-m</code> 또는 <code>--memory=</code></td>
+<td style="text-align: left;">컨테이너가 사용할 수 있는 최대 메모리 양입니다. 이 옵션을 설정하면 허용되는 최솟값은 <code>6m</code>(6메가바이트)입니다. 즉 값을 6메가바이트 이상으로 설정해야 합니다.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--memory-swap</code>*</td>
+<td style="text-align: left;">이 컨테이너가 디스크로 스왑할 수 있는 메모리의 양입니다. <a href="#--memory-swap-details"><code>--memory-swap</code> 세부 사항</a>을 참고하세요.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--memory-swappiness</code></td>
+<td style="text-align: left;">기본적으로 호스트 커널은 컨테이너가 사용하는 익명 페이지의 일정 비율을 스왑 아웃할 수 있습니다. <code>--memory-swappiness</code>를 0에서 100 사이의 값으로 설정해 이 비율을 조정할 수 있습니다. <a href="#--memory-swappiness-details"><code>--memory-swappiness</code> 세부 사항</a>을 참고하세요.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--memory-reservation</code></td>
+<td style="text-align: left;">Docker가 호스트 머신에서 경합이나 메모리 부족을 감지하면 활성화되는, <code>--memory</code>보다 작은 소프트 제한을 지정할 수 있습니다. <code>--memory-reservation</code>을 사용한다면 우선 적용되도록 <code>--memory</code>보다 낮게 설정해야 합니다. 소프트 제한이므로 컨테이너가 제한을 초과하지 않는다고 보장하지 않습니다.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--oom-kill-disable</code></td>
+<td style="text-align: left;">기본적으로 메모리 부족(OOM) 오류가 발생하면 커널이 컨테이너의 프로세스를 종료합니다. 이 동작을 바꾸려면 <code>--oom-kill-disable</code> 옵션을 사용합니다. <code>-m/--memory</code> 옵션도 설정한 컨테이너에서만 OOM killer를 비활성화하세요. <code>-m</code> 플래그를 설정하지 않으면 호스트의 메모리가 부족해지고 커널이 메모리를 확보하기 위해 호스트 시스템의 프로세스를 종료해야 할 수 있습니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p>cgroup과 메모리 전반에 대한 자세한 내용은 <a href="https://www.kernel.org/doc/Documentation/cgroup-v1/memory.txt">메모리 자원 컨트롤러</a> 문서를 참고하세요.</p>
+<h3 id="--memory-swap-details"><code>--memory-swap</code> 세부 사항<a class="anchor" href="#--memory-swap-details" aria-label="이 절의 링크">#</a></h3>
+<p><code>--memory-swap</code>은 <code>--memory</code>도 설정된 경우에만 의미가 있는 수정자 플래그입니다. 스왑을 사용하면 컨테이너가 사용할 수 있는 RAM을 모두 소진했을 때 초과 메모리 요구량을 디스크에 쓸 수 있습니다. 메모리를 디스크로 자주 스왑하는 애플리케이션은 성능이 저하됩니다.</p>
+<p>이 설정은 복잡한 효과를 낼 수 있습니다.</p>
+<ul>
+<li>
+<p><code>--memory-swap</code>을 양의 정수로 설정하면 <code>--memory</code>와 <code>--memory-swap</code>을 모두 설정해야 합니다. <code>--memory-swap</code>은 사용할 수 있는 메모리와 스왑의 전체 양을 나타내고, <code>--memory</code>는 스왑이 아닌 메모리가 사용하는 양을 제어합니다. 따라서 <code>--memory="300m"</code>이고 <code>--memory-swap="1g"</code>이면 컨테이너는 300m의 메모리와 700m(<code>1g - 300m</code>)의 스왑을 사용할 수 있습니다.</p>
+</li>
+<li>
+<p><code>--memory-swap</code>을 <code>0</code>으로 설정하면 설정이 무시되고 값은 설정되지 않은 것으로 처리됩니다.</p>
+</li>
+<li>
+<p><code>--memory-swap</code>을 <code>--memory</code>와 같은 값으로 설정하고 <code>--memory</code>를 양의 정수로 설정하면 <strong>컨테이너는 스왑에 접근할 수 없습니다</strong>. <a href="#prevent-a-container-from-using-swap">컨테이너가 스왑을 사용하지 못하게 하기</a>를 참고하세요.</p>
+</li>
+<li>
+<p><code>--memory-swap</code>을 설정하지 않고 <code>--memory</code>를 설정하면, 호스트에 스왑 메모리가 구성되어 있는 경우 컨테이너는 <code>--memory</code> 설정만큼 스왑을 사용할 수 있습니다. 예를 들어 <code>--memory="300m"</code>이고 <code>--memory-swap</code>을 설정하지 않으면 컨테이너는 메모리와 스왑을 합쳐 600m을 사용할 수 있습니다.</p>
+</li>
+<li>
+<p><code>--memory-swap</code>을 명시적으로 <code>-1</code>로 설정하면 컨테이너는 호스트 시스템에서 사용할 수 있는 양까지 스왑을 무제한으로 사용할 수 있습니다.</p>
+</li>
+<li>
+<p>컨테이너 안에서 <code>free</code> 같은 도구는 컨테이너 안에서 사용할 수 있는 스왑이 아니라 호스트에서 사용할 수 있는 스왑을 보고합니다. 스왑이 있는지 판단할 때 <code>free</code>나 비슷한 도구의 출력에 의존하지 마세요.</p>
+</li>
+</ul>
+<h4 id="prevent-a-container-from-using-swap">컨테이너가 스왑을 사용하지 못하게 하기<a class="anchor" href="#prevent-a-container-from-using-swap" aria-label="이 절의 링크">#</a></h4>
+<p><code>--memory</code>와 <code>--memory-swap</code>을 같은 값으로 설정하면 컨테이너가 스왑을 전혀 사용하지 못합니다. <code>--memory-swap</code>은 사용할 수 있는 메모리와 스왑을 합친 양이고, <code>--memory</code>는 사용할 수 있는 물리 메모리의 양일 뿐이기 때문입니다.</p>
+<h3 id="--memory-swappiness-details"><code>--memory-swappiness</code> 세부 사항<a class="anchor" href="#--memory-swappiness-details" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li>값이 0이면 익명 페이지 스와핑이 꺼집니다.</li>
+<li>값이 100이면 모든 익명 페이지를 스왑할 수 있도록 설정합니다.</li>
+<li>기본적으로 <code>--memory-swappiness</code>를 설정하지 않으면 값은 호스트 머신에서 상속됩니다.</li>
+</ul>
+<h2 id="cpu">CPU<a class="anchor" href="#cpu" aria-label="이 절의 링크">#</a></h2>
+<p>기본적으로 각 컨테이너는 호스트 머신의 CPU 주기에 제한 없이 접근할 수 있습니다. 특정 컨테이너가 호스트 머신의 CPU 주기에 접근하는 것을 제한하기 위해 다양한 제약을 설정할 수 있습니다. 대부분의 사용자는 <a href="#configure-the-default-cfs-scheduler">기본 CFS 스케줄러</a>를 사용하고 구성합니다. <a href="#configure-the-real-time-scheduler">실시간 스케줄러</a>도 구성할 수 있습니다.</p>
+<h3 id="configure-the-default-cfs-scheduler">기본 CFS 스케줄러 구성하기<a class="anchor" href="#configure-the-default-cfs-scheduler" aria-label="이 절의 링크">#</a></h3>
+<p>CFS는 일반 Linux 프로세스를 위한 Linux 커널 CPU 스케줄러입니다. 여러 런타임 플래그를 사용해 컨테이너가 CPU 자원에 접근할 수 있는 양을 구성할 수 있습니다. 이 설정을 사용하면 Docker는 호스트 머신에서 컨테이너 cgroup의 설정을 수정합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th style="text-align: left;">옵션</th>
+<th style="text-align: left;">설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>--cpus=&lt;value&gt;</code></td>
+<td style="text-align: left;">사용할 수 있는 CPU 자원 가운데 컨테이너가 얼마나 사용할 수 있는지 지정합니다. 예를 들어 호스트 머신에 CPU가 두 개 있고 <code>--cpus="1.5"</code>로 설정하면 컨테이너는 최대 1.5개의 CPU를 보장받습니다. <code>--cpu-period="100000"</code>과 <code>--cpu-quota="150000"</code>을 설정하는 것과 같습니다.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--cpu-period=&lt;value&gt;</code></td>
+<td style="text-align: left;"><code>--cpu-quota</code>와 함께 사용되는 CPU CFS 스케줄러 기간을 지정합니다. 기본값은 100000마이크로초(100밀리초)입니다. 대부분의 사용자는 이 기본값을 변경하지 않습니다. 대부분의 사용 사례에서 <code>--cpus</code>가 더 편리한 대안입니다.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--cpu-quota=&lt;value&gt;</code></td>
+<td style="text-align: left;">컨테이너에 CPU CFS 할당량을 부과합니다. 컨테이너가 스로틀링되기 전까지 <code>--cpu-period</code>마다 사용할 수 있는 마이크로초 수입니다. 따라서 실질적인 상한으로 작용합니다. 대부분의 사용 사례에서 <code>--cpus</code>가 더 편리한 대안입니다.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--cpuset-cpus</code></td>
+<td style="text-align: left;">컨테이너가 사용할 수 있는 특정 CPU나 코어를 제한합니다. CPU가 둘 이상인 경우 컨테이너가 사용할 수 있는 CPU를 쉼표로 구분된 목록이나 하이픈으로 구분된 범위로 지정합니다. 첫 번째 CPU의 번호는 0입니다. 유효한 값은 <code>0-3</code>(첫 번째, 두 번째, 세 번째, 네 번째 CPU 사용)이나 <code>1,3</code>(두 번째와 네 번째 CPU 사용)일 수 있습니다.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--cpu-shares</code></td>
+<td style="text-align: left;">이 플래그를 기본값 1024보다 크거나 작은 값으로 설정해 컨테이너의 가중치를 늘리거나 줄이고, 호스트 머신의 CPU 주기를 더 많거나 적은 비율로 사용하게 합니다. CPU 주기가 부족할 때만 적용됩니다. CPU 주기가 충분하면 모든 컨테이너는 필요한 만큼 CPU를 사용합니다. 그런 점에서 소프트 제한입니다. <code>--cpu-shares</code>는 Swarm 모드에서 컨테이너가 스케줄링되는 것을 막지 않습니다. 사용할 수 있는 CPU 주기에 대해 컨테이너 CPU 자원의 우선순위를 정합니다. 특정 CPU 접근을 보장하거나 예약하지 않습니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p>CPU가 1개인 경우 다음 각 명령은 컨테이너가 매초 CPU의 최대 50%를 사용하도록 보장합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>run<span class="w"> </span>-it<span class="w"> </span>--cpus<span class="o">=</span><span class="s2">".5"</span><span class="w"> </span>ubuntu<span class="w"> </span>/bin/bash
+</code></pre></div>
+<p>이는 <code>--cpu-period</code>와 <code>--cpu-quota</code>를 수동으로 지정하는 것과 같습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>run<span class="w"> </span>-it<span class="w"> </span>--cpu-period<span class="o">=</span><span class="m">100000</span><span class="w"> </span>--cpu-quota<span class="o">=</span><span class="m">50000</span><span class="w"> </span>ubuntu<span class="w"> </span>/bin/bash
+</code></pre></div>
+<h3 id="configure-the-real-time-scheduler">실시간 스케줄러 구성하기<a class="anchor" href="#configure-the-real-time-scheduler" aria-label="이 절의 링크">#</a></h3>
+<p>CFS 스케줄러를 사용할 수 없는 작업을 위해 컨테이너가 실시간 스케줄러를 사용하도록 구성할 수 있습니다. <a href="#configure-the-docker-daemon">Docker 데몬을 구성</a>하거나 <a href="#configure-individual-containers">개별 컨테이너를 구성</a>하기 전에 <a href="#configure-the-host-machines-kernel">호스트 머신의 커널이 올바르게 구성되어 있는지 확인</a>해야 합니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>CPU 스케줄링과 우선순위 지정은 고급 커널 수준 기능입니다. 대부분의 사용자는 이 값을 기본값에서 변경할 필요가 없습니다. 이 값을 잘못 설정하면 호스트 시스템이 불안정해지거나 사용할 수 없게 될 수 있습니다.</p>
+</div>
+<h4 id="configure-the-host-machines-kernel">호스트 머신의 커널 구성하기<a class="anchor" href="#configure-the-host-machines-kernel" aria-label="이 절의 링크">#</a></h4>
+<p><code>zcat /proc/config.gz | grep CONFIG_RT_GROUP_SCHED</code>를 실행하거나 <code>/sys/fs/cgroup/cpu.rt_runtime_us</code> 파일이 있는지 확인해 Linux 커널에 <code>CONFIG_RT_GROUP_SCHED</code>가 활성화되어 있는지 확인합니다. 커널 실시간 스케줄러 구성에 대한 안내는 운영 체제의 문서를 참고하세요.</p>
+<h4 id="configure-the-docker-daemon">Docker 데몬 구성하기<a class="anchor" href="#configure-the-docker-daemon" aria-label="이 절의 링크">#</a></h4>
+<p>실시간 스케줄러를 사용해 컨테이너를 실행하려면 <code>--cpu-rt-runtime</code> 플래그를 런타임 기간마다 실시간 작업에 예약할 최대 마이크로초 수로 설정해 Docker 데몬을 실행합니다. 예를 들어 기본 기간인 1000000마이크로초(1초)에서 <code>--cpu-rt-runtime=950000</code>을 설정하면 실시간 스케줄러를 사용하는 컨테이너가 1000000마이크로초 기간마다 950000마이크로초 동안 실행될 수 있고, 실시간이 아닌 작업에 최소 50000마이크로초가 남습니다. <code>systemd</code>를 사용하는 시스템에서 이 구성을 영구적으로 만들려면 <code>docker</code> 서비스의 systemd 유닛 파일을 만드세요. 예를 들어 <a href="../daemon/proxy.html#systemd-unit-file">systemd 유닛 파일</a>로 데몬이 프록시를 사용하도록 구성하는 방법에 대한 안내를 참고하세요.</p>
+<h4 id="configure-individual-containers">개별 컨테이너 구성하기<a class="anchor" href="#configure-individual-containers" aria-label="이 절의 링크">#</a></h4>
+<p><code>docker run</code>으로 컨테이너를 시작할 때 여러 플래그를 전달해 컨테이너의 CPU 우선순위를 제어할 수 있습니다. 적절한 값에 대한 정보는 운영 체제의 문서나 <code>ulimit</code> 명령을 참고하세요.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th style="text-align: left;">옵션</th>
+<th style="text-align: left;">설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>--cap-add=sys_nice</code></td>
+<td style="text-align: left;">컨테이너에 <code>CAP_SYS_NICE</code> 권한을 부여합니다. 컨테이너가 프로세스 <code>nice</code> 값을 올리고, 실시간 스케줄링 정책을 설정하고, CPU 선호도를 설정하는 등의 작업을 할 수 있게 합니다.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--cpu-rt-runtime=&lt;value&gt;</code></td>
+<td style="text-align: left;">Docker 데몬의 실시간 스케줄러 기간 안에서 컨테이너가 실시간 우선순위로 실행될 수 있는 최대 마이크로초 수입니다. <code>--cap-add=sys_nice</code> 플래그도 필요합니다.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--ulimit rtprio=&lt;value&gt;</code></td>
+<td style="text-align: left;">컨테이너에 허용되는 최대 실시간 우선순위입니다. <code>--cap-add=sys_nice</code> 플래그도 필요합니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p>다음 예시 명령은 <code>debian:jessie</code> 컨테이너에 이 세 플래그를 각각 설정합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>run<span class="w"> </span>-it<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--cpu-rt-runtime<span class="o">=</span><span class="m">950000</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--ulimit<span class="w"> </span><span class="nv">rtprio</span><span class="o">=</span><span class="m">99</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--cap-add<span class="o">=</span>sys_nice<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>debian:jessie
+</code></pre></div>
+<p>커널이나 Docker 데몬이 올바르게 구성되어 있지 않으면 오류가 발생합니다.</p>
+<h2 id="gpu">GPU<a class="anchor" href="#gpu" aria-label="이 절의 링크">#</a></h2>
+<p>컨테이너에서 NVIDIA GPU에 접근하는 방법에 대한 정보는 <a href="gpu.html">GPU 접근</a>을 참고하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.docker.com/engine/containers/resource_constraints/" rel="noopener">https://docs.docker.com/engine/containers/resource_constraints/</a><br>라이선스: Apache-2.0 (<a href="../../../docker/LICENSE.txt">전문</a>, <a href="../../../docker/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#memory">메모리</a><a class="h2" href="#understand-the-risks-of-running-out-of-memory">메모리 부족의 위험 이해하기</a><a class="h3" href="#limit-a-containers-access-to-memory">컨테이너의 메모리 접근 제한하기</a><a class="h3" href="#--memory-swap-details">--memory-swap 세부 사항</a><a class="h3" href="#--memory-swappiness-details">--memory-swappiness 세부 사항</a><a class="h2" href="#cpu">CPU</a><a class="h3" href="#configure-the-default-cfs-scheduler">기본 CFS 스케줄러 구성하기</a><a class="h3" href="#configure-the-real-time-scheduler">실시간 스케줄러 구성하기</a><a class="h2" href="#gpu">GPU</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

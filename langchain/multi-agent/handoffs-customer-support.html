@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>핸드오프로 고객 지원 만들기 | LangChain 1.7.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="langchain/multi-agent/handoffs-customer-support.html" data-col="langchain">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangChain 1.7.1</span><span class="st ok">완료</span><a href="https://docs.langchain.com/oss/python/langchain/multi-agent/handoffs-customer-support" rel="noopener">영어 원문</a><a href="../../markdown/langchain/multi-agent/handoffs-customer-support.md">Markdown</a></div>
+<article><div><h1 id="build-customer-support-with-handoffs">핸드오프로 고객 지원 만들기</h1>
+<p><a href="handoffs.html">상태 머신 패턴</a>은 작업의 여러 상태를 거치면서 에이전트의 동작이 바뀌는 워크플로를 설명합니다. 이 튜토리얼에서는 도구 호출을 사용해 단일 에이전트의 설정을 동적으로 변경함으로써, 즉 현재 상태에 따라 사용할 수 있는 도구와 지시를 업데이트함으로써 상태 머신을 구현하는 방법을 보여 줍니다. 상태는 에이전트의 과거 동작(도구 호출), 외부 상태(API 호출 결과 등), 최초의 사용자 입력(예: 분류기를 실행해 사용자 의도 판단) 등 여러 소스에서 결정할 수 있습니다.</p>
+<p>이 튜토리얼에서는 다음을 수행하는 고객 지원 에이전트를 만듭니다.</p>
+<ul>
+<li>진행하기 전에 보증 정보를 수집합니다.</li>
+<li>문제를 하드웨어 또는 소프트웨어로 분류합니다.</li>
+<li>해결책을 제공하거나 상담원에게 에스컬레이션합니다.</li>
+<li>여러 턴에 걸쳐 대화 상태를 유지합니다.</li>
+</ul>
+<p>서브에이전트를 도구로 호출하는 <a href="subagents-personal-assistant.html">서브에이전트 패턴</a>과 달리, <strong>상태 머신 패턴</strong>은 워크플로 진행 상황에 따라 설정이 바뀌는 단일 에이전트를 사용합니다. 각 "단계"는 같은 기반 에이전트의 서로 다른 설정(시스템 프롬프트 + 도구)일 뿐이며 상태에 따라 동적으로 선택됩니다.</p>
+<p>만들 워크플로는 다음과 같습니다.</p>
+<p class="mmd"><img src="../../assets/mermaid/a78ac57ed4d6.svg" alt="다이어그램" loading="lazy"></p>
+<h2 id="setup">준비<a class="anchor" href="#setup" aria-label="이 절의 링크">#</a></h2>
+<h3 id="installation">설치<a class="anchor" href="#installation" aria-label="이 절의 링크">#</a></h3>
+<p>이 튜토리얼에는 <code>langchain</code> 패키지가 필요합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><input id="__tabbed_1_3" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">pip</label><label for="__tabbed_1_2">uv</label><label for="__tabbed_1_3">conda</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>langchain
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span>langchain
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>conda<span class="w"> </span>install<span class="w"> </span>langchain<span class="w"> </span>-c<span class="w"> </span>conda-forge
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>자세한 내용은 <a href="../install.html">설치 안내서</a>를 참고하세요.</p>
+<h3 id="langsmith">LangSmith<a class="anchor" href="#langsmith" aria-label="이 절의 링크">#</a></h3>
+<p>에이전트 안에서 일어나는 일을 살펴보려면 <a href="https://smith.langchain.com">LangSmith</a>를 설정하세요. 그런 다음 다음 환경 변수를 설정합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><input id="__tabbed_2_2" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">Shell</label><label for="__tabbed_2_2">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">LANGSMITH_TRACING</span><span class="o">=</span><span class="s2">"true"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">LANGSMITH_API_KEY</span><span class="o">=</span><span class="s2">"..."</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">getpass</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"LANGSMITH_TRACING"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"true"</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"LANGSMITH_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="n">getpass</span><span class="o">.</span><span class="n">getpass</span><span class="p">()</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h3 id="select-an-llm">LLM 선택하기<a class="anchor" href="#select-an-llm" aria-label="이 절의 링크">#</a></h3>
+<p>LangChain의 통합 모음에서 채팅 모델을 선택합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:8"><input checked id="__tabbed_3_1" name="__tabbed_3" type="radio"><input id="__tabbed_3_2" name="__tabbed_3" type="radio"><input id="__tabbed_3_3" name="__tabbed_3" type="radio"><input id="__tabbed_3_4" name="__tabbed_3" type="radio"><input id="__tabbed_3_5" name="__tabbed_3" type="radio"><input id="__tabbed_3_6" name="__tabbed_3" type="radio"><input id="__tabbed_3_7" name="__tabbed_3" type="radio"><input id="__tabbed_3_8" name="__tabbed_3" type="radio"><div class="tabbed-labels"><label for="__tabbed_3_1">OpenAI</label><label for="__tabbed_3_2">Anthropic</label><label for="__tabbed_3_3">Azure</label><label for="__tabbed_3_4">Google Gemini</label><label for="__tabbed_3_5">AWS Bedrock</label><label for="__tabbed_3_6">HuggingFace</label><label for="__tabbed_3_7">OpenRouter</label><label for="__tabbed_3_8">Vercel AI Gateway</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/openai">OpenAI 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:4"><input checked id="__tabbed_4_1" name="__tabbed_4" type="radio"><input id="__tabbed_4_2" name="__tabbed_4" type="radio"><input id="__tabbed_4_3" name="__tabbed_4" type="radio"><input id="__tabbed_4_4" name="__tabbed_4" type="radio"><div class="tabbed-labels"><label for="__tabbed_4_1">pip</label><label for="__tabbed_4_2">uv</label><label for="__tabbed_4_3">init_chat_model</label><label for="__tabbed_4_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENAI_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sk-..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"gpt-6.1-sol"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatOpenAI</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENAI_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sk-..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatOpenAI</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"gpt-6.1-sol"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/anthropic">Anthropic 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:4"><input checked id="__tabbed_5_1" name="__tabbed_5" type="radio"><input id="__tabbed_5_2" name="__tabbed_5" type="radio"><input id="__tabbed_5_3" name="__tabbed_5" type="radio"><input id="__tabbed_5_4" name="__tabbed_5" type="radio"><div class="tabbed-labels"><label for="__tabbed_5_1">pip</label><label for="__tabbed_5_2">uv</label><label for="__tabbed_5_3">init_chat_model</label><label for="__tabbed_5_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[anthropic]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[anthropic]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"ANTHROPIC_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sk-..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"claude-sonnet-4-6"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_anthropic</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatAnthropic</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"ANTHROPIC_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sk-..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatAnthropic</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"claude-sonnet-4-6"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/azure_chat_openai">Azure 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="6:4"><input checked id="__tabbed_6_1" name="__tabbed_6" type="radio"><input id="__tabbed_6_2" name="__tabbed_6" type="radio"><input id="__tabbed_6_3" name="__tabbed_6" type="radio"><input id="__tabbed_6_4" name="__tabbed_6" type="radio"><div class="tabbed-labels"><label for="__tabbed_6_1">pip</label><label for="__tabbed_6_2">uv</label><label for="__tabbed_6_3">init_chat_model</label><label for="__tabbed_6_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AZURE_OPENAI_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"..."</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AZURE_OPENAI_ENDPOINT"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"..."</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENAI_API_VERSION"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"2025-03-01-preview"</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span>
+    <span class="s2">"azure_openai:gpt-6.1-sol"</span><span class="p">,</span>
+    <span class="n">azure_deployment</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AZURE_OPENAI_DEPLOYMENT_NAME"</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">AzureChatOpenAI</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AZURE_OPENAI_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"..."</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AZURE_OPENAI_ENDPOINT"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"..."</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENAI_API_VERSION"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"2025-03-01-preview"</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">AzureChatOpenAI</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-6.1-sol"</span><span class="p">,</span>
+    <span class="n">azure_deployment</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AZURE_OPENAI_DEPLOYMENT_NAME"</span><span class="p">]</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/google_generative_ai">Google GenAI 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="7:4"><input checked id="__tabbed_7_1" name="__tabbed_7" type="radio"><input id="__tabbed_7_2" name="__tabbed_7" type="radio"><input id="__tabbed_7_3" name="__tabbed_7" type="radio"><input id="__tabbed_7_4" name="__tabbed_7" type="radio"><div class="tabbed-labels"><label for="__tabbed_7_1">pip</label><label for="__tabbed_7_2">uv</label><label for="__tabbed_7_3">init_chat_model</label><label for="__tabbed_7_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[google-genai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[google-genai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"GOOGLE_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"google_genai:gemini-4-hydrogen"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_google_genai</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatGoogleGenerativeAI</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"GOOGLE_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatGoogleGenerativeAI</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"gemini-4-hydrogen"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/bedrock">AWS Bedrock 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="8:4"><input checked id="__tabbed_8_1" name="__tabbed_8" type="radio"><input id="__tabbed_8_2" name="__tabbed_8" type="radio"><input id="__tabbed_8_3" name="__tabbed_8" type="radio"><input id="__tabbed_8_4" name="__tabbed_8" type="radio"><div class="tabbed-labels"><label for="__tabbed_8_1">pip</label><label for="__tabbed_8_2">uv</label><label for="__tabbed_8_3">init_chat_model</label><label for="__tabbed_8_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[aws]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[aws]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="c1"># Follow the steps here to configure your credentials:</span>
+<span class="c1"># https://docs.aws.amazon.com/bedrock/latest/userguide/getting-started.html</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span>
+    <span class="s2">"us.anthropic.claude-sonnet-4-6"</span><span class="p">,</span>
+    <span class="n">model_provider</span><span class="o">=</span><span class="s2">"bedrock_converse"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain_aws</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatBedrock</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatBedrock</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"us.anthropic.claude-sonnet-4-6"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/huggingface">HuggingFace 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="9:4"><input checked id="__tabbed_9_1" name="__tabbed_9" type="radio"><input id="__tabbed_9_2" name="__tabbed_9" type="radio"><input id="__tabbed_9_3" name="__tabbed_9" type="radio"><input id="__tabbed_9_4" name="__tabbed_9" type="radio"><div class="tabbed-labels"><label for="__tabbed_9_1">pip</label><label for="__tabbed_9_2">uv</label><label for="__tabbed_9_3">init_chat_model</label><label for="__tabbed_9_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[huggingface]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[huggingface]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"HUGGINGFACEHUB_API_TOKEN"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"hf_..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span>
+    <span class="s2">"microsoft/Phi-3-mini-4k-instruct"</span><span class="p">,</span>
+    <span class="n">model_provider</span><span class="o">=</span><span class="s2">"huggingface"</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="o">=</span><span class="mf">0.7</span><span class="p">,</span>
+    <span class="n">max_tokens</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_huggingface</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatHuggingFace</span><span class="p">,</span> <span class="n">HuggingFaceEndpoint</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"HUGGINGFACEHUB_API_TOKEN"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"hf_..."</span>
+
+<span class="n">llm</span> <span class="o">=</span> <span class="n">HuggingFaceEndpoint</span><span class="p">(</span>
+    <span class="n">repo_id</span><span class="o">=</span><span class="s2">"microsoft/Phi-3-mini-4k-instruct"</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="o">=</span><span class="mf">0.7</span><span class="p">,</span>
+    <span class="n">max_length</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatHuggingFace</span><span class="p">(</span><span class="n">llm</span><span class="o">=</span><span class="n">llm</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/openrouter">OpenRouter 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="10:4"><input checked id="__tabbed_10_1" name="__tabbed_10" type="radio"><input id="__tabbed_10_2" name="__tabbed_10" type="radio"><input id="__tabbed_10_3" name="__tabbed_10" type="radio"><input id="__tabbed_10_4" name="__tabbed_10" type="radio"><div class="tabbed-labels"><label for="__tabbed_10_1">pip</label><label for="__tabbed_10_2">uv</label><label for="__tabbed_10_3">init_chat_model</label><label for="__tabbed_10_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain-openrouter"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain-openrouter"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENROUTER_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sk-..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span>
+    <span class="s2">"auto"</span><span class="p">,</span>
+    <span class="n">model_provider</span><span class="o">=</span><span class="s2">"openrouter"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openrouter</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatOpenRouter</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENROUTER_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sk-..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatOpenRouter</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/vercel-ai-gateway">Vercel AI Gateway 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="11:4"><input checked id="__tabbed_11_1" name="__tabbed_11" type="radio"><input id="__tabbed_11_2" name="__tabbed_11" type="radio"><input id="__tabbed_11_3" name="__tabbed_11" type="radio"><input id="__tabbed_11_4" name="__tabbed_11" type="radio"><div class="tabbed-labels"><label for="__tabbed_11_1">pip</label><label for="__tabbed_11_2">uv</label><label for="__tabbed_11_3">init_chat_model</label><label for="__tabbed_11_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AI_GATEWAY_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"vck_..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span>
+    <span class="s2">"openai:anthropic/claude-sonnet-4-6"</span><span class="p">,</span>
+    <span class="n">base_url</span><span class="o">=</span><span class="s2">"https://ai-gateway.vercel.sh/v1"</span><span class="p">,</span>
+    <span class="n">api_key</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AI_GATEWAY_API_KEY"</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatOpenAI</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AI_GATEWAY_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"vck_..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatOpenAI</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"anthropic/claude-sonnet-4-6"</span><span class="p">,</span>
+    <span class="n">base_url</span><span class="o">=</span><span class="s2">"https://ai-gateway.vercel.sh/v1"</span><span class="p">,</span>
+    <span class="n">api_key</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AI_GATEWAY_API_KEY"</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<h2 id="1-define-custom-state">1. 사용자 지정 상태 정의하기<a class="anchor" href="#1-define-custom-state" aria-label="이 절의 링크">#</a></h2>
+<p>먼저 현재 활성 단계를 추적하는 사용자 지정 상태 스키마를 정의합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">AgentState</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">NotRequired</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span>
+
+<span class="c1"># Define the possible workflow steps</span>
+<span class="hll"><span class="n">SupportStep</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"warranty_collector"</span><span class="p">,</span> <span class="s2">"issue_classifier"</span><span class="p">,</span> <span class="s2">"resolution_specialist"</span><span class="p">]</span>
+</span>
+<span class="hll"><span class="k">class</span><span class="w"> </span><span class="nc">SupportState</span><span class="p">(</span><span class="n">AgentState</span><span class="p">):</span>
+</span><span class="w">    </span><span class="sd">"""State for customer support workflow."""</span>
+<span class="hll">    <span class="n">current_step</span><span class="p">:</span> <span class="n">NotRequired</span><span class="p">[</span><span class="n">SupportStep</span><span class="p">]</span>
+</span>    <span class="n">warranty_status</span><span class="p">:</span> <span class="n">NotRequired</span><span class="p">[</span><span class="n">Literal</span><span class="p">[</span><span class="s2">"in_warranty"</span><span class="p">,</span> <span class="s2">"out_of_warranty"</span><span class="p">]]</span>
+    <span class="n">issue_type</span><span class="p">:</span> <span class="n">NotRequired</span><span class="p">[</span><span class="n">Literal</span><span class="p">[</span><span class="s2">"hardware"</span><span class="p">,</span> <span class="s2">"software"</span><span class="p">]]</span>
+</code></pre></div>
+<p><code>current_step</code> 필드는 상태 머신 패턴의 핵심입니다. 각 턴에서 어떤 설정(프롬프트 + 도구)을 불러올지 결정합니다.</p>
+<h2 id="2-create-tools-that-manage-workflow-state">2. 워크플로 상태를 관리하는 도구 만들기<a class="anchor" href="#2-create-tools-that-manage-workflow-state" aria-label="이 절의 링크">#</a></h2>
+<p>워크플로 상태를 업데이트하는 도구를 만듭니다. 이 도구를 사용해 에이전트는 정보를 기록하고 다음 단계로 전환합니다.</p>
+<p>핵심은 <code>Command</code>를 사용해 <code>current_step</code> 필드를 포함한 상태를 업데이트하는 것입니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span><span class="p">,</span> <span class="n">ToolRuntime</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.messages</span><span class="w"> </span><span class="kn">import</span> <span class="n">ToolMessage</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Command</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">record_warranty_status</span><span class="p">(</span>
+    <span class="n">status</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"in_warranty"</span><span class="p">,</span> <span class="s2">"out_of_warranty"</span><span class="p">],</span>
+    <span class="n">runtime</span><span class="p">:</span> <span class="n">ToolRuntime</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="n">SupportState</span><span class="p">],</span>
+<span class="hll"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Command</span><span class="p">:</span>
+</span><span class="w">    </span><span class="sd">"""Record the customer's warranty status and transition to issue classification."""</span>
+<span class="hll">    <span class="k">return</span> <span class="n">Command</span><span class="p">(</span>
+</span><span class="hll">        <span class="n">update</span><span class="o">=</span><span class="p">{</span>
+</span>            <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="n">ToolMessage</span><span class="p">(</span>
+                    <span class="n">content</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Warranty status recorded as: </span><span class="si">{</span><span class="n">status</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+                    <span class="n">tool_call_id</span><span class="o">=</span><span class="n">runtime</span><span class="o">.</span><span class="n">tool_call_id</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="p">],</span>
+            <span class="s2">"warranty_status"</span><span class="p">:</span> <span class="n">status</span><span class="p">,</span>
+<span class="hll">            <span class="s2">"current_step"</span><span class="p">:</span> <span class="s2">"issue_classifier"</span><span class="p">,</span>
+</span>        <span class="p">}</span>
+    <span class="p">)</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">record_issue_type</span><span class="p">(</span>
+    <span class="n">issue_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"hardware"</span><span class="p">,</span> <span class="s2">"software"</span><span class="p">],</span>
+    <span class="n">runtime</span><span class="p">:</span> <span class="n">ToolRuntime</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="n">SupportState</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Command</span><span class="p">:</span>
+<span class="hll"><span class="w">    </span><span class="sd">"""Record the type of issue and transition to resolution specialist."""</span>
+</span>    <span class="k">return</span> <span class="n">Command</span><span class="p">(</span>
+<span class="hll">        <span class="n">update</span><span class="o">=</span><span class="p">{</span>
+</span><span class="hll">            <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+</span>                <span class="n">ToolMessage</span><span class="p">(</span>
+                    <span class="n">content</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Issue type recorded as: </span><span class="si">{</span><span class="n">issue_type</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+                    <span class="n">tool_call_id</span><span class="o">=</span><span class="n">runtime</span><span class="o">.</span><span class="n">tool_call_id</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="p">],</span>
+            <span class="s2">"issue_type"</span><span class="p">:</span> <span class="n">issue_type</span><span class="p">,</span>
+            <span class="s2">"current_step"</span><span class="p">:</span> <span class="s2">"resolution_specialist"</span><span class="p">,</span>
+<span class="hll">        <span class="p">}</span>
+</span>    <span class="p">)</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">escalate_to_human</span><span class="p">(</span><span class="n">reason</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Escalate the case to a human support specialist."""</span>
+    <span class="c1"># In a real system, this would create a ticket, notify staff, etc.</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Escalating to human support. Reason: </span><span class="si">{</span><span class="n">reason</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">provide_solution</span><span class="p">(</span><span class="n">solution</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Provide a solution to the customer's issue."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Solution provided: </span><span class="si">{</span><span class="n">solution</span><span class="si">}</span><span class="s2">"</span>
+</code></pre></div>
+<p><code>record_warranty_status</code>와 <code>record_issue_type</code>이 데이터(<code>warranty_status</code>, <code>issue_type</code>)와 <code>current_step</code>을 <strong>모두</strong> 업데이트하는 <code>Command</code> 객체를 반환하는 점에 주목하세요. 상태 머신은 이렇게 작동합니다. 도구가 워크플로의 진행을 제어합니다.</p>
+<h2 id="3-define-step-configurations">3. 단계 설정 정의하기<a class="anchor" href="#3-define-step-configurations" aria-label="이 절의 링크">#</a></h2>
+<p>각 단계의 프롬프트와 도구를 정의합니다. 먼저 각 단계의 프롬프트를 정의합니다.</p>
+<details class="note">
+<summary>전체 프롬프트 정의 보기</summary>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Define prompts as constants for easy reference</span>
+<span class="n">WARRANTY_COLLECTOR_PROMPT</span> <span class="o">=</span> <span class="s2">"""You are a customer support agent helping with device issues.</span>
+
+<span class="s2">CURRENT STAGE: Warranty verification</span>
+
+<span class="s2">At this step, you need to:</span>
+<span class="s2">1. Greet the customer warmly</span>
+<span class="s2">2. Ask if their device is under warranty</span>
+<span class="s2">3. Use record_warranty_status to record their response and move to the next step</span>
+
+<span class="s2">Be conversational and friendly. Don't ask multiple questions at once."""</span>
+
+<span class="n">ISSUE_CLASSIFIER_PROMPT</span> <span class="o">=</span> <span class="s2">"""You are a customer support agent helping with device issues.</span>
+
+<span class="s2">CURRENT STAGE: Issue classification</span>
+<span class="s2">CUSTOMER INFO: Warranty status is </span><span class="si">{warranty_status}</span>
+
+<span class="s2">At this step, you need to:</span>
+<span class="s2">1. Ask the customer to describe their issue</span>
+<span class="s2">2. Determine if it's a hardware issue (physical damage, broken parts) or software issue (app crashes, performance)</span>
+<span class="s2">3. Use record_issue_type to record the classification and move to the next step</span>
+
+<span class="s2">If unclear, ask clarifying questions before classifying."""</span>
+
+<span class="n">RESOLUTION_SPECIALIST_PROMPT</span> <span class="o">=</span> <span class="s2">"""You are a customer support agent helping with device issues.</span>
+
+<span class="s2">CURRENT STAGE: Resolution</span>
+<span class="s2">CUSTOMER INFO: Warranty status is </span><span class="si">{warranty_status}</span><span class="s2">, issue type is </span><span class="si">{issue_type}</span>
+
+<span class="s2">At this step, you need to:</span>
+<span class="s2">1. For SOFTWARE issues: provide troubleshooting steps using provide_solution</span>
+<span class="s2">2. For HARDWARE issues:</span>
+<span class="s2">   - If IN WARRANTY: explain warranty repair process using provide_solution</span>
+<span class="s2">   - If OUT OF WARRANTY: escalate_to_human for paid repair options</span>
+
+<span class="s2">Be specific and helpful in your solutions."""</span>
+</code></pre></div>
+</details>
+<p>그런 다음 딕셔너리를 사용해 단계 이름을 설정에 매핑합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Step configuration: maps step name to (prompt, tools, required_state)</span>
+<span class="n">STEP_CONFIG</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"warranty_collector"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"prompt"</span><span class="p">:</span> <span class="n">WARRANTY_COLLECTOR_PROMPT</span><span class="p">,</span>
+        <span class="s2">"tools"</span><span class="p">:</span> <span class="p">[</span><span class="n">record_warranty_status</span><span class="p">],</span>
+        <span class="s2">"requires"</span><span class="p">:</span> <span class="p">[],</span>
+    <span class="p">},</span>
+    <span class="s2">"issue_classifier"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"prompt"</span><span class="p">:</span> <span class="n">ISSUE_CLASSIFIER_PROMPT</span><span class="p">,</span>
+        <span class="s2">"tools"</span><span class="p">:</span> <span class="p">[</span><span class="n">record_issue_type</span><span class="p">],</span>
+        <span class="s2">"requires"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"warranty_status"</span><span class="p">],</span>
+    <span class="p">},</span>
+    <span class="s2">"resolution_specialist"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"prompt"</span><span class="p">:</span> <span class="n">RESOLUTION_SPECIALIST_PROMPT</span><span class="p">,</span>
+        <span class="s2">"tools"</span><span class="p">:</span> <span class="p">[</span><span class="n">provide_solution</span><span class="p">,</span> <span class="n">escalate_to_human</span><span class="p">],</span>
+        <span class="s2">"requires"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"warranty_status"</span><span class="p">,</span> <span class="s2">"issue_type"</span><span class="p">],</span>
+    <span class="p">},</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>이 딕셔너리 기반 설정을 사용하면 다음이 쉬워집니다.</p>
+<ul>
+<li>모든 단계를 한눈에 보기</li>
+<li>새 단계 추가하기(항목을 하나 더 추가하기만 하면 됨)</li>
+<li>워크플로 의존성 이해하기(<code>requires</code> 필드)</li>
+<li>상태 변수가 있는 프롬프트 템플릿 사용하기(예: <code>{warranty_status}</code>)</li>
+</ul>
+<h2 id="4-create-step-based-middleware">4. 단계 기반 미들웨어 만들기<a class="anchor" href="#4-create-step-based-middleware" aria-label="이 절의 링크">#</a></h2>
+<p>상태에서 <code>current_step</code>을 읽어 알맞은 설정을 적용하는 미들웨어를 만듭니다. 깔끔하게 구현하도록 <code>@wrap_model_call</code> 데코레이터를 사용합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">wrap_model_call</span><span class="p">,</span> <span class="n">ModelRequest</span><span class="p">,</span> <span class="n">ModelResponse</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
+
+<span class="nd">@wrap_model_call</span>
+<span class="hll"><span class="k">def</span><span class="w"> </span><span class="nf">apply_step_config</span><span class="p">(</span>
+</span>    <span class="n">request</span><span class="p">:</span> <span class="n">ModelRequest</span><span class="p">,</span>
+    <span class="n">handler</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">ModelRequest</span><span class="p">],</span> <span class="n">ModelResponse</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ModelResponse</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Configure agent behavior based on the current step."""</span>
+    <span class="c1"># Get current step (defaults to warranty_collector for first interaction)</span>
+    <span class="n">current_step</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"current_step"</span><span class="p">,</span> <span class="s2">"warranty_collector"</span><span class="p">)</span>
+<span class="hll">
+</span>    <span class="c1"># Look up step configuration</span>
+    <span class="n">stage_config</span> <span class="o">=</span> <span class="n">STEP_CONFIG</span><span class="p">[</span><span class="n">current_step</span><span class="p">]</span>
+<span class="hll">
+</span>    <span class="c1"># Validate required state exists</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">stage_config</span><span class="p">[</span><span class="s2">"requires"</span><span class="p">]:</span>
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> must be set before reaching </span><span class="si">{</span><span class="n">current_step</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+    <span class="c1"># Format prompt with state values (supports {warranty_status}, {issue_type}, etc.)</span>
+    <span class="n">system_prompt</span> <span class="o">=</span> <span class="n">stage_config</span><span class="p">[</span><span class="s2">"prompt"</span><span class="p">]</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="o">**</span><span class="n">request</span><span class="o">.</span><span class="n">state</span><span class="p">)</span>
+
+    <span class="c1"># Inject system prompt and step-specific tools</span>
+    <span class="n">request</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">override</span><span class="p">(</span>
+<span class="hll">        <span class="n">system_prompt</span><span class="o">=</span><span class="n">system_prompt</span><span class="p">,</span>
+</span><span class="hll">        <span class="n">tools</span><span class="o">=</span><span class="n">stage_config</span><span class="p">[</span><span class="s2">"tools"</span><span class="p">],</span>
+</span><span class="hll">    <span class="p">)</span>
+</span>
+    <span class="k">return</span> <span class="n">handler</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+</code></pre></div>
+<p>이 미들웨어는 다음을 수행합니다.</p>
+<ol>
+<li><strong>현재 단계 읽기</strong>: 상태에서 <code>current_step</code>을 가져옵니다(기본값은 "warranty_collector").</li>
+<li><strong>설정 조회</strong>: <code>STEP_CONFIG</code>에서 일치하는 항목을 찾습니다.</li>
+<li><strong>의존성 검증</strong>: 필요한 상태 필드가 있는지 확인합니다.</li>
+<li><strong>프롬프트 형식 지정</strong>: 상태 값을 프롬프트 템플릿에 주입합니다.</li>
+<li><strong>설정 적용</strong>: 시스템 프롬프트와 사용할 수 있는 도구를 재정의합니다.</li>
+</ol>
+<p><code>request.override()</code> 메서드가 핵심입니다. 별도의 에이전트 인스턴스를 만들지 않고 상태에 따라 에이전트의 동작을 동적으로 변경할 수 있습니다.</p>
+<h2 id="5-create-the-agent">5. 에이전트 만들기<a class="anchor" href="#5-create-the-agent" aria-label="이 절의 링크">#</a></h2>
+<p>이제 단계 기반 미들웨어와 상태를 유지할 체크포인터로 에이전트를 만듭니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemorySaver</span>
+
+<span class="c1"># Collect all tools from all step configurations</span>
+<span class="n">all_tools</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">record_warranty_status</span><span class="p">,</span>
+    <span class="n">record_issue_type</span><span class="p">,</span>
+    <span class="n">provide_solution</span><span class="p">,</span>
+    <span class="n">escalate_to_human</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="c1"># Create the agent with step-based configuration</span>
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="n">all_tools</span><span class="p">,</span>
+<span class="hll">    <span class="n">state_schema</span><span class="o">=</span><span class="n">SupportState</span><span class="p">,</span>
+</span><span class="hll">    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span><span class="n">apply_step_config</span><span class="p">],</span>
+</span><span class="hll">    <span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">(),</span>
+</span><span class="p">)</span>
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><strong>왜 체크포인터인가?</strong> 체크포인터는 대화 턴에 걸쳐 상태를 유지합니다. 체크포인터가 없으면 사용자 메시지 사이에 <code>current_step</code> 상태를 잃어 워크플로가 깨집니다.</p>
+</div>
+<h2 id="6-test-the-workflow">6. 워크플로 테스트하기<a class="anchor" href="#6-test-the-workflow" aria-label="이 절의 링크">#</a></h2>
+<p>전체 워크플로를 테스트합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.messages</span><span class="w"> </span><span class="kn">import</span> <span class="n">HumanMessage</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_core.utils.uuid</span><span class="w"> </span><span class="kn">import</span> <span class="n">uuid7</span>
+
+<span class="c1"># Configuration for this conversation thread</span>
+<span class="n">thread_id</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">uuid7</span><span class="p">())</span>
+<span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="n">thread_id</span><span class="p">}}</span>
+
+<span class="c1"># Turn 1: Initial message - starts with warranty_collector step</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"=== Turn 1: Warranty Collection ==="</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">HumanMessage</span><span class="p">(</span><span class="s2">"Hi, my phone screen is cracked"</span><span class="p">)]},</span>
+    <span class="n">config</span>
+<span class="p">)</span>
+<span class="k">for</span> <span class="n">msg</span> <span class="ow">in</span> <span class="n">result</span><span class="p">[</span><span class="s1">'messages'</span><span class="p">]:</span>
+    <span class="n">msg</span><span class="o">.</span><span class="n">pretty_print</span><span class="p">()</span>
+
+<span class="c1"># Turn 2: User responds about warranty</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">=== Turn 2: Warranty Response ==="</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">HumanMessage</span><span class="p">(</span><span class="s2">"Yes, it's still under warranty"</span><span class="p">)]},</span>
+    <span class="n">config</span>
+<span class="p">)</span>
+<span class="k">for</span> <span class="n">msg</span> <span class="ow">in</span> <span class="n">result</span><span class="p">[</span><span class="s1">'messages'</span><span class="p">]:</span>
+    <span class="n">msg</span><span class="o">.</span><span class="n">pretty_print</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Current step: </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'current_step'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># Turn 3: User describes the issue</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">=== Turn 3: Issue Description ==="</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">HumanMessage</span><span class="p">(</span><span class="s2">"The screen is physically cracked from dropping it"</span><span class="p">)]},</span>
+    <span class="n">config</span>
+<span class="p">)</span>
+<span class="k">for</span> <span class="n">msg</span> <span class="ow">in</span> <span class="n">result</span><span class="p">[</span><span class="s1">'messages'</span><span class="p">]:</span>
+    <span class="n">msg</span><span class="o">.</span><span class="n">pretty_print</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Current step: </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'current_step'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># Turn 4: Resolution</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">=== Turn 4: Resolution ==="</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">HumanMessage</span><span class="p">(</span><span class="s2">"What should I do?"</span><span class="p">)]},</span>
+    <span class="n">config</span>
+<span class="p">)</span>
+<span class="k">for</span> <span class="n">msg</span> <span class="ow">in</span> <span class="n">result</span><span class="p">[</span><span class="s1">'messages'</span><span class="p">]:</span>
+    <span class="n">msg</span><span class="o">.</span><span class="n">pretty_print</span><span class="p">()</span>
+</code></pre></div>
+<p>예상되는 흐름은 다음과 같습니다.</p>
+<ol>
+<li><strong>보증 확인 단계</strong>: 보증 상태를 묻습니다</li>
+<li><strong>문제 분류 단계</strong>: 문제에 대해 묻고 하드웨어 문제인지 판단합니다</li>
+<li><strong>해결 단계</strong>: 보증 수리 지침을 제공합니다</li>
+</ol>
+<h2 id="7-understanding-state-transitions">7. 상태 전환 이해하기<a class="anchor" href="#7-understanding-state-transitions" aria-label="이 절의 링크">#</a></h2>
+<p>각 턴에서 일어나는 일을 따라가 봅니다.</p>
+<h3 id="turn-1-initial-message">1번째 턴: 최초 메시지<a class="anchor" href="#turn-1-initial-message" aria-label="이 절의 링크">#</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span class="p">{</span>
+    <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">HumanMessage</span><span class="p">(</span><span class="s2">"Hi, my phone screen is cracked"</span><span class="p">)],</span>
+    <span class="s2">"current_step"</span><span class="p">:</span> <span class="s2">"warranty_collector"</span>  <span class="c1"># Default value</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>미들웨어가 다음을 적용합니다.</p>
+<ul>
+<li>시스템 프롬프트: <code>WARRANTY_COLLECTOR_PROMPT</code></li>
+<li>도구: <code>[record_warranty_status]</code></li>
+</ul>
+<h3 id="turn-2-after-warranty-recorded">2번째 턴: 보증을 기록한 후<a class="anchor" href="#turn-2-after-warranty-recorded" aria-label="이 절의 링크">#</a></h3>
+<p>도구 호출 <code>record_warranty_status("in_warranty")</code>는 다음을 반환합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">Command</span><span class="p">(</span><span class="n">update</span><span class="o">=</span><span class="p">{</span>
+    <span class="s2">"warranty_status"</span><span class="p">:</span> <span class="s2">"in_warranty"</span><span class="p">,</span>
+    <span class="s2">"current_step"</span><span class="p">:</span> <span class="s2">"issue_classifier"</span>  <span class="c1"># State transition!</span>
+<span class="p">})</span>
+</code></pre></div>
+<p>다음 턴에 미들웨어가 다음을 적용합니다.</p>
+<ul>
+<li>시스템 프롬프트: <code>ISSUE_CLASSIFIER_PROMPT</code>(<code>warranty_status="in_warranty"</code>로 형식 지정됨)</li>
+<li>도구: <code>[record_issue_type]</code></li>
+</ul>
+<h3 id="turn-3-after-issue-classified">3번째 턴: 문제를 분류한 후<a class="anchor" href="#turn-3-after-issue-classified" aria-label="이 절의 링크">#</a></h3>
+<p>도구 호출 <code>record_issue_type("hardware")</code>는 다음을 반환합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">Command</span><span class="p">(</span><span class="n">update</span><span class="o">=</span><span class="p">{</span>
+    <span class="s2">"issue_type"</span><span class="p">:</span> <span class="s2">"hardware"</span><span class="p">,</span>
+    <span class="s2">"current_step"</span><span class="p">:</span> <span class="s2">"resolution_specialist"</span>  <span class="c1"># State transition!</span>
+<span class="p">})</span>
+</code></pre></div>
+<p>다음 턴에 미들웨어가 다음을 적용합니다.</p>
+<ul>
+<li>시스템 프롬프트: <code>RESOLUTION_SPECIALIST_PROMPT</code>(<code>warranty_status</code>와 <code>issue_type</code>으로 형식 지정됨)</li>
+<li>도구: <code>[provide_solution, escalate_to_human]</code></li>
+</ul>
+<p>핵심은 <strong>도구가 워크플로를 이끈다</strong>는 것입니다. 도구가 <code>current_step</code>을 업데이트하면 <strong>미들웨어가 반응해</strong> 다음 턴에 알맞은 설정을 적용합니다.</p>
+<h2 id="8-manage-message-history">8. 메시지 이력 관리하기<a class="anchor" href="#8-manage-message-history" aria-label="이 절의 링크">#</a></h2>
+<p>에이전트가 단계를 진행하면 메시지 이력이 늘어납니다. <a href="../short-term-memory.html#summarize-messages">요약 미들웨어</a>를 사용해 대화 컨텍스트를 유지하면서 이전 메시지를 압축합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="hll"><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">SummarizationMiddleware</span>
+</span><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemorySaver</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="n">all_tools</span><span class="p">,</span>
+    <span class="n">state_schema</span><span class="o">=</span><span class="n">SupportState</span><span class="p">,</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">apply_step_config</span><span class="p">,</span>
+<span class="hll">        <span class="n">SummarizationMiddleware</span><span class="p">(</span>
+</span>            <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+            <span class="n">trigger</span><span class="o">=</span><span class="p">(</span><span class="s2">"tokens"</span><span class="p">,</span> <span class="mi">4000</span><span class="p">),</span>
+            <span class="n">keep</span><span class="o">=</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span>
+        <span class="p">)</span>
+    <span class="p">],</span>
+    <span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">(),</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>다른 메모리 관리 기법은 <a href="../short-term-memory.html">단기 메모리 안내서</a>를 참고하세요.</p>
+<h2 id="9-add-flexibility-go-back">9. 유연성 추가: 뒤로 가기<a class="anchor" href="#9-add-flexibility-go-back" aria-label="이 절의 링크">#</a></h2>
+<p>일부 워크플로에서는 사용자가 정보(예: 보증 상태나 문제 분류)를 수정하기 위해 이전 단계로 돌아갈 수 있어야 합니다. 하지만 모든 전환이 타당한 것은 아닙니다. 예를 들어 환불이 처리된 뒤에는 보통 되돌아갈 수 없습니다. 이 지원 워크플로에서는 보증 확인 단계와 문제 분류 단계로 돌아가는 도구를 추가합니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>워크플로에 대부분의 단계 사이에서 임의의 전환이 필요하다면, 구조화된 워크플로가 정말 필요한지 고려하세요. 이 패턴은 단계가 명확한 순서로 진행되고 가끔 수정을 위해 뒤로 전환하는 경우에 가장 잘 작동합니다.</p>
+</div>
+<p>해결 단계에 "뒤로 가기" 도구를 추가합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="nd">@tool</span>
+<span class="hll"><span class="k">def</span><span class="w"> </span><span class="nf">go_back_to_warranty</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Command</span><span class="p">:</span>
+</span><span class="w">    </span><span class="sd">"""Go back to warranty verification step."""</span>
+<span class="hll">    <span class="k">return</span> <span class="n">Command</span><span class="p">(</span><span class="n">update</span><span class="o">=</span><span class="p">{</span><span class="s2">"current_step"</span><span class="p">:</span> <span class="s2">"warranty_collector"</span><span class="p">})</span>
+</span>
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">go_back_to_classification</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Command</span><span class="p">:</span>
+<span class="hll"><span class="w">    </span><span class="sd">"""Go back to issue classification step."""</span>
+</span>    <span class="k">return</span> <span class="n">Command</span><span class="p">(</span><span class="n">update</span><span class="o">=</span><span class="p">{</span><span class="s2">"current_step"</span><span class="p">:</span> <span class="s2">"issue_classifier"</span><span class="p">})</span>
+<span class="hll">
+</span><span class="c1"># Update the resolution_specialist configuration to include these tools</span>
+<span class="n">STEP_CONFIG</span><span class="p">[</span><span class="s2">"resolution_specialist"</span><span class="p">][</span><span class="s2">"tools"</span><span class="p">]</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span>
+    <span class="n">go_back_to_warranty</span><span class="p">,</span>
+    <span class="n">go_back_to_classification</span>
+<span class="p">])</span>
+</code></pre></div>
+<p>이 도구를 언급하도록 해결 전문가의 프롬프트를 업데이트합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">RESOLUTION_SPECIALIST_PROMPT</span> <span class="o">=</span> <span class="s2">"""You are a customer support agent helping with device issues.</span>
+
+<span class="s2">CURRENT STAGE: Resolution</span>
+<span class="s2">CUSTOMER INFO: Warranty status is </span><span class="si">{warranty_status}</span><span class="s2">, issue type is </span><span class="si">{issue_type}</span>
+
+<span class="s2">At this step, you need to:</span>
+<span class="s2">1. For SOFTWARE issues: provide troubleshooting steps using provide_solution</span>
+<span class="s2">2. For HARDWARE issues:</span>
+<span class="s2">   - If IN WARRANTY: explain warranty repair process using provide_solution</span>
+<span class="s2">   - If OUT OF WARRANTY: escalate_to_human for paid repair options</span>
+
+<span class="s2">If the customer indicates any information was wrong, use:</span>
+<span class="s2">- go_back_to_warranty to correct warranty status</span>
+<span class="s2">- go_back_to_classification to correct issue type</span>
+
+<span class="s2">Be specific and helpful in your solutions."""</span>
+</code></pre></div>
+<p>이제 에이전트가 수정을 처리할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">result</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">HumanMessage</span><span class="p">(</span><span class="s2">"Actually, I made a mistake - my device is out of warranty"</span><span class="p">)]},</span>
+    <span class="n">config</span>
+<span class="p">)</span>
+<span class="c1"># Agent will call go_back_to_warranty and restart the warranty verification step</span>
+</code></pre></div>
+<h2 id="complete-example">전체 예제<a class="anchor" href="#complete-example" aria-label="이 절의 링크">#</a></h2>
+<p>모든 것을 실행할 수 있는 스크립트로 합치면 다음과 같습니다.</p>
+<details class="note">
+<summary>전체 코드</summary>
+<div class="language-python highlight"><pre><span></span><code><span class="sd">"""</span>
+<span class="sd">Customer Support State Machine Example</span>
+
+<span class="sd">This example demonstrates the state machine pattern.</span>
+<span class="sd">A single agent dynamically changes its behavior based on the current_step state,</span>
+<span class="sd">creating a state machine for sequential information collection.</span>
+<span class="sd">"""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_core.utils.uuid</span><span class="w"> </span><span class="kn">import</span> <span class="n">uuid7</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemorySaver</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Command</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Literal</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">NotRequired</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">AgentState</span><span class="p">,</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">wrap_model_call</span><span class="p">,</span> <span class="n">ModelRequest</span><span class="p">,</span> <span class="n">ModelResponse</span><span class="p">,</span> <span class="n">SummarizationMiddleware</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.messages</span><span class="w"> </span><span class="kn">import</span> <span class="n">HumanMessage</span><span class="p">,</span> <span class="n">ToolMessage</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span><span class="p">,</span> <span class="n">ToolRuntime</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"google_genai:gemini-4-hydrogen"</span><span class="p">)</span>
+
+<span class="c1"># Define the possible workflow steps</span>
+<span class="n">SupportStep</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"warranty_collector"</span><span class="p">,</span> <span class="s2">"issue_classifier"</span><span class="p">,</span> <span class="s2">"resolution_specialist"</span><span class="p">]</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">SupportState</span><span class="p">(</span><span class="n">AgentState</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""State for customer support workflow."""</span>
+
+    <span class="n">current_step</span><span class="p">:</span> <span class="n">NotRequired</span><span class="p">[</span><span class="n">SupportStep</span><span class="p">]</span>
+    <span class="n">warranty_status</span><span class="p">:</span> <span class="n">NotRequired</span><span class="p">[</span><span class="n">Literal</span><span class="p">[</span><span class="s2">"in_warranty"</span><span class="p">,</span> <span class="s2">"out_of_warranty"</span><span class="p">]]</span>
+    <span class="n">issue_type</span><span class="p">:</span> <span class="n">NotRequired</span><span class="p">[</span><span class="n">Literal</span><span class="p">[</span><span class="s2">"hardware"</span><span class="p">,</span> <span class="s2">"software"</span><span class="p">]]</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">record_warranty_status</span><span class="p">(</span>
+    <span class="n">status</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"in_warranty"</span><span class="p">,</span> <span class="s2">"out_of_warranty"</span><span class="p">],</span>
+    <span class="n">runtime</span><span class="p">:</span> <span class="n">ToolRuntime</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="n">SupportState</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Command</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Record the customer's warranty status and transition to issue classification."""</span>
+    <span class="k">return</span> <span class="n">Command</span><span class="p">(</span>
+        <span class="n">update</span><span class="o">=</span><span class="p">{</span>
+            <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="n">ToolMessage</span><span class="p">(</span>
+                    <span class="n">content</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Warranty status recorded as: </span><span class="si">{</span><span class="n">status</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+                    <span class="n">tool_call_id</span><span class="o">=</span><span class="n">runtime</span><span class="o">.</span><span class="n">tool_call_id</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="p">],</span>
+            <span class="s2">"warranty_status"</span><span class="p">:</span> <span class="n">status</span><span class="p">,</span>
+            <span class="s2">"current_step"</span><span class="p">:</span> <span class="s2">"issue_classifier"</span><span class="p">,</span>
+        <span class="p">}</span>
+    <span class="p">)</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">record_issue_type</span><span class="p">(</span>
+    <span class="n">issue_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"hardware"</span><span class="p">,</span> <span class="s2">"software"</span><span class="p">],</span>
+    <span class="n">runtime</span><span class="p">:</span> <span class="n">ToolRuntime</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="n">SupportState</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Command</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Record the type of issue and transition to resolution specialist."""</span>
+    <span class="k">return</span> <span class="n">Command</span><span class="p">(</span>
+        <span class="n">update</span><span class="o">=</span><span class="p">{</span>
+            <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="n">ToolMessage</span><span class="p">(</span>
+                    <span class="n">content</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Issue type recorded as: </span><span class="si">{</span><span class="n">issue_type</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+                    <span class="n">tool_call_id</span><span class="o">=</span><span class="n">runtime</span><span class="o">.</span><span class="n">tool_call_id</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="p">],</span>
+            <span class="s2">"issue_type"</span><span class="p">:</span> <span class="n">issue_type</span><span class="p">,</span>
+            <span class="s2">"current_step"</span><span class="p">:</span> <span class="s2">"resolution_specialist"</span><span class="p">,</span>
+        <span class="p">}</span>
+    <span class="p">)</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">escalate_to_human</span><span class="p">(</span><span class="n">reason</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Escalate the case to a human support specialist."""</span>
+    <span class="c1"># In a real system, this would create a ticket, notify staff, etc.</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Escalating to human support. Reason: </span><span class="si">{</span><span class="n">reason</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">provide_solution</span><span class="p">(</span><span class="n">solution</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Provide a solution to the customer's issue."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Solution provided: </span><span class="si">{</span><span class="n">solution</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="c1"># Define prompts as constants</span>
+<span class="n">WARRANTY_COLLECTOR_PROMPT</span> <span class="o">=</span> <span class="s2">"""You are a customer support agent helping with device issues.</span>
+
+<span class="s2">CURRENT STEP: Warranty verification</span>
+
+<span class="s2">At this step, you need to:</span>
+<span class="s2">1. Greet the customer warmly</span>
+<span class="s2">2. Ask if their device is under warranty</span>
+<span class="s2">3. Use record_warranty_status to record their response and move to the next step</span>
+
+<span class="s2">Be conversational and friendly. Don't ask multiple questions at once."""</span>
+
+<span class="n">ISSUE_CLASSIFIER_PROMPT</span> <span class="o">=</span> <span class="s2">"""You are a customer support agent helping with device issues.</span>
+
+<span class="s2">CURRENT STEP: Issue classification</span>
+<span class="s2">CUSTOMER INFO: Warranty status is </span><span class="si">{warranty_status}</span>
+
+<span class="s2">At this step, you need to:</span>
+<span class="s2">1. Ask the customer to describe their issue</span>
+<span class="s2">2. Determine if it's a hardware issue (physical damage, broken parts) or software issue (app crashes, performance)</span>
+<span class="s2">3. Use record_issue_type to record the classification and move to the next step</span>
+
+<span class="s2">If unclear, ask clarifying questions before classifying."""</span>
+
+<span class="n">RESOLUTION_SPECIALIST_PROMPT</span> <span class="o">=</span> <span class="s2">"""You are a customer support agent helping with device issues.</span>
+
+<span class="s2">CURRENT STEP: Resolution</span>
+<span class="s2">CUSTOMER INFO: Warranty status is </span><span class="si">{warranty_status}</span><span class="s2">, issue type is </span><span class="si">{issue_type}</span>
+
+<span class="s2">At this step, you need to:</span>
+<span class="s2">1. For SOFTWARE issues: provide troubleshooting steps using provide_solution</span>
+<span class="s2">2. For HARDWARE issues:</span>
+<span class="s2">   - If IN WARRANTY: explain warranty repair process using provide_solution</span>
+<span class="s2">   - If OUT OF WARRANTY: escalate_to_human for paid repair options</span>
+
+<span class="s2">Be specific and helpful in your solutions."""</span>
+
+<span class="c1"># Step configuration: maps step name to (prompt, tools, required_state)</span>
+<span class="n">STEP_CONFIG</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"warranty_collector"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"prompt"</span><span class="p">:</span> <span class="n">WARRANTY_COLLECTOR_PROMPT</span><span class="p">,</span>
+        <span class="s2">"tools"</span><span class="p">:</span> <span class="p">[</span><span class="n">record_warranty_status</span><span class="p">],</span>
+        <span class="s2">"requires"</span><span class="p">:</span> <span class="p">[],</span>
+    <span class="p">},</span>
+    <span class="s2">"issue_classifier"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"prompt"</span><span class="p">:</span> <span class="n">ISSUE_CLASSIFIER_PROMPT</span><span class="p">,</span>
+        <span class="s2">"tools"</span><span class="p">:</span> <span class="p">[</span><span class="n">record_issue_type</span><span class="p">],</span>
+        <span class="s2">"requires"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"warranty_status"</span><span class="p">],</span>
+    <span class="p">},</span>
+    <span class="s2">"resolution_specialist"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"prompt"</span><span class="p">:</span> <span class="n">RESOLUTION_SPECIALIST_PROMPT</span><span class="p">,</span>
+        <span class="s2">"tools"</span><span class="p">:</span> <span class="p">[</span><span class="n">provide_solution</span><span class="p">,</span> <span class="n">escalate_to_human</span><span class="p">],</span>
+        <span class="s2">"requires"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"warranty_status"</span><span class="p">,</span> <span class="s2">"issue_type"</span><span class="p">],</span>
+    <span class="p">},</span>
+<span class="p">}</span>
+
+<span class="nd">@wrap_model_call</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">apply_step_config</span><span class="p">(</span>
+    <span class="n">request</span><span class="p">:</span> <span class="n">ModelRequest</span><span class="p">,</span>
+    <span class="n">handler</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">ModelRequest</span><span class="p">],</span> <span class="n">ModelResponse</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ModelResponse</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Configure agent behavior based on the current step."""</span>
+    <span class="c1"># Get current step (defaults to warranty_collector for first interaction)</span>
+    <span class="n">current_step</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"current_step"</span><span class="p">,</span> <span class="s2">"warranty_collector"</span><span class="p">)</span>
+
+    <span class="c1"># Look up step configuration</span>
+    <span class="n">step_config</span> <span class="o">=</span> <span class="n">STEP_CONFIG</span><span class="p">[</span><span class="n">current_step</span><span class="p">]</span>
+
+    <span class="c1"># Validate required state exists</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">step_config</span><span class="p">[</span><span class="s2">"requires"</span><span class="p">]:</span>
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> must be set before reaching </span><span class="si">{</span><span class="n">current_step</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+    <span class="c1"># Format prompt with state values</span>
+    <span class="n">system_prompt</span> <span class="o">=</span> <span class="n">step_config</span><span class="p">[</span><span class="s2">"prompt"</span><span class="p">]</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="o">**</span><span class="n">request</span><span class="o">.</span><span class="n">state</span><span class="p">)</span>
+
+    <span class="c1"># Inject system prompt and step-specific tools</span>
+    <span class="n">request</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">override</span><span class="p">(</span>
+        <span class="n">system_prompt</span><span class="o">=</span><span class="n">system_prompt</span><span class="p">,</span>
+        <span class="n">tools</span><span class="o">=</span><span class="n">step_config</span><span class="p">[</span><span class="s2">"tools"</span><span class="p">],</span>
+    <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">handler</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+
+<span class="c1"># Collect all tools from all step configurations</span>
+<span class="n">all_tools</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">record_warranty_status</span><span class="p">,</span>
+    <span class="n">record_issue_type</span><span class="p">,</span>
+    <span class="n">provide_solution</span><span class="p">,</span>
+    <span class="n">escalate_to_human</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="c1"># Create the agent with step-based configuration and summarization</span>
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="n">all_tools</span><span class="p">,</span>
+    <span class="n">state_schema</span><span class="o">=</span><span class="n">SupportState</span><span class="p">,</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">apply_step_config</span><span class="p">,</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span>
+            <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+            <span class="n">trigger</span><span class="o">=</span><span class="p">(</span><span class="s2">"tokens"</span><span class="p">,</span> <span class="mi">4000</span><span class="p">),</span>
+            <span class="n">keep</span><span class="o">=</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span>
+        <span class="p">)</span>
+    <span class="p">],</span>
+    <span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">(),</span>
+<span class="p">)</span>
+
+<span class="c1"># ============================================================================</span>
+<span class="c1"># Test the workflow</span>
+<span class="c1"># ============================================================================</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">thread_id</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">uuid7</span><span class="p">())</span>
+    <span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="n">thread_id</span><span class="p">}}</span>
+
+    <span class="n">result</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+        <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">HumanMessage</span><span class="p">(</span><span class="s2">"Hi, my phone screen is cracked"</span><span class="p">)]},</span>
+        <span class="n">config</span>
+    <span class="p">)</span>
+
+    <span class="n">result</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+        <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">HumanMessage</span><span class="p">(</span><span class="s2">"Yes, it's still under warranty"</span><span class="p">)]},</span>
+        <span class="n">config</span>
+    <span class="p">)</span>
+
+    <span class="n">result</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+        <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">HumanMessage</span><span class="p">(</span><span class="s2">"The screen is physically cracked from dropping it"</span><span class="p">)]},</span>
+        <span class="n">config</span>
+    <span class="p">)</span>
+
+    <span class="n">result</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+        <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">HumanMessage</span><span class="p">(</span><span class="s2">"What should I do?"</span><span class="p">)]},</span>
+        <span class="n">config</span>
+    <span class="p">)</span>
+    <span class="k">for</span> <span class="n">msg</span> <span class="ow">in</span> <span class="n">result</span><span class="p">[</span><span class="s1">'messages'</span><span class="p">]:</span>
+        <span class="n">msg</span><span class="o">.</span><span class="n">pretty_print</span><span class="p">()</span>
+</code></pre></div>
+</details>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>중앙 집중식 오케스트레이션을 위한 <a href="subagents-personal-assistant.html">서브에이전트 패턴</a> 알아보기</li>
+<li>더 동적인 동작을 위한 <a href="../middleware/overview.html">미들웨어</a> 살펴보기</li>
+<li>패턴을 비교하는 <a href="index.html">다중 에이전트 개요</a> 읽기</li>
+<li><a href="https://smith.langchain.com">LangSmith</a>로 다중 에이전트 시스템 디버깅하고 모니터링하기</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/oss/python/langchain/multi-agent/handoffs-customer-support" rel="noopener">https://docs.langchain.com/oss/python/langchain/multi-agent/handoffs-customer-support</a><br>라이선스: MIT (<a href="../../langchain/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#setup">준비</a><a class="h3" href="#installation">설치</a><a class="h3" href="#langsmith">LangSmith</a><a class="h3" href="#select-an-llm">LLM 선택하기</a><a class="h2" href="#1-define-custom-state">1. 사용자 지정 상태 정의하기</a><a class="h2" href="#2-create-tools-that-manage-workflow-state">2. 워크플로 상태를 관리하는 도구 만들기</a><a class="h2" href="#3-define-step-configurations">3. 단계 설정 정의하기</a><a class="h2" href="#4-create-step-based-middleware">4. 단계 기반 미들웨어 만들기</a><a class="h2" href="#5-create-the-agent">5. 에이전트 만들기</a><a class="h2" href="#6-test-the-workflow">6. 워크플로 테스트하기</a><a class="h2" href="#7-understanding-state-transitions">7. 상태 전환 이해하기</a><a class="h3" href="#turn-1-initial-message">1번째 턴: 최초 메시지</a><a class="h3" href="#turn-2-after-warranty-recorded">2번째 턴: 보증을 기록한 후</a><a class="h3" href="#turn-3-after-issue-classified">3번째 턴: 문제를 분류한 후</a><a class="h2" href="#8-manage-message-history">8. 메시지 이력 관리하기</a><a class="h2" href="#9-add-flexibility-go-back">9. 유연성 추가: 뒤로 가기</a><a class="h2" href="#complete-example">전체 예제</a><a class="h2" href="#next-steps">다음 단계</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

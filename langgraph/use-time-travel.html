@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>타임 트래블 사용하기 | LangGraph 1.3.6 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langgraph/use-time-travel.html" data-col="langgraph">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangGraph 1.3.6</span><span class="st ok">완료</span><a href="https://docs.langchain.com/oss/python/langgraph/use-time-travel" rel="noopener">영어 원문</a><a href="../markdown/langgraph/use-time-travel.md">Markdown</a></div>
+<article><div><h1 id="use-time-travel">타임 트래블 사용하기</h1>
+<p>LangGraph에서 과거 실행을 재생하고 포크해 다른 경로를 탐색합니다</p>
+<h2 id="overview">개요<a class="anchor" href="#overview" aria-label="이 절의 링크">#</a></h2>
+<p>LangGraph는 <a href="checkpointers.html#checkpoints">체크포인트</a>를 통해 타임 트래블을 지원합니다.</p>
+<ul>
+<li><strong><a href="#replay">재생</a></strong>: 이전 체크포인트부터 다시 시도합니다.</li>
+<li><strong><a href="#fork">포크</a></strong>: 수정한 상태로 이전 체크포인트에서 분기해 다른 경로를 탐색합니다.</li>
+</ul>
+<p>둘 다 이전 체크포인트에서 재개하는 방식으로 작동합니다. 체크포인트 이전의 노드는 다시 실행되지 않습니다(결과가 이미 저장되어 있음). 체크포인트 이후의 노드는 LLM 호출, API 요청, <a href="interrupts.html">인터럽트</a>를 포함해 다시 실행됩니다(다른 결과가 나올 수 있음).</p>
+<h2 id="replay">재생<a class="anchor" href="#replay" aria-label="이 절의 링크">#</a></h2>
+<p>이전 체크포인트의 설정으로 그래프를 호출해 그 지점부터 재생합니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>재생은 단순히 캐시에서 읽는 것이 아니라 노드를 다시 실행합니다. LLM 호출, API 요청, <a href="interrupts.html">인터럽트</a>가 다시 발생하며 다른 결과를 반환할 수 있습니다. 마지막 체크포인트(<code>next</code> 노드가 없음)에서 재생하면 아무 일도 일어나지 않습니다.</p>
+</div>
+<p><img alt="재생" src="img/re_play.png.webp" loading="lazy"></p>
+<p><a href="https://reference.langchain.com/python/langgraph/graphs/#langgraph.graph.state.CompiledStateGraph.get_state_history"><code>get_state_history</code></a>로 재생을 시작할 체크포인트를 찾은 다음, 그 체크포인트의 설정으로 <a href="https://reference.langchain.com/python/langgraph/graphs/#langgraph.graph.state.CompiledStateGraph.invoke"><code>invoke</code></a>를 호출합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">StateGraph</span><span class="p">,</span> <span class="n">START</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemorySaver</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedDict</span><span class="p">,</span> <span class="n">NotRequired</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_core.utils.uuid</span><span class="w"> </span><span class="kn">import</span> <span class="n">uuid7</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">topic</span><span class="p">:</span> <span class="n">NotRequired</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+    <span class="n">joke</span><span class="p">:</span> <span class="n">NotRequired</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">generate_topic</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"topic"</span><span class="p">:</span> <span class="s2">"socks in the dryer"</span><span class="p">}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">write_joke</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"joke"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Why do </span><span class="si">{</span><span class="n">state</span><span class="p">[</span><span class="s1">'topic'</span><span class="p">]</span><span class="si">}</span><span class="s2"> disappear? They elope!"</span><span class="p">}</span>
+
+<span class="n">checkpointer</span> <span class="o">=</span> <span class="n">InMemorySaver</span><span class="p">()</span>
+<span class="n">graph</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"generate_topic"</span><span class="p">,</span> <span class="n">generate_topic</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"write_joke"</span><span class="p">,</span> <span class="n">write_joke</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"generate_topic"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"generate_topic"</span><span class="p">,</span> <span class="s2">"write_joke"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">checkpointer</span><span class="o">=</span><span class="n">checkpointer</span><span class="p">)</span>
+<span class="p">)</span>
+
+<span class="c1"># Step 1: Run the graph</span>
+<span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">uuid7</span><span class="p">())}}</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({},</span> <span class="n">config</span><span class="p">)</span>
+
+<span class="c1"># Step 2: Find a checkpoint to replay from</span>
+<span class="n">history</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">get_state_history</span><span class="p">(</span><span class="n">config</span><span class="p">))</span>
+<span class="c1"># History is in reverse chronological order</span>
+<span class="k">for</span> <span class="n">state</span> <span class="ow">in</span> <span class="n">history</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"next=</span><span class="si">{</span><span class="n">state</span><span class="o">.</span><span class="n">next</span><span class="si">}</span><span class="s2">, checkpoint_id=</span><span class="si">{</span><span class="n">state</span><span class="o">.</span><span class="n">config</span><span class="p">[</span><span class="s1">'configurable'</span><span class="p">][</span><span class="s1">'checkpoint_id'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># Step 3: Replay from a specific checkpoint</span>
+<span class="c1"># Find the checkpoint before write_joke</span>
+<span class="n">before_joke</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">history</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">next</span> <span class="o">==</span> <span class="p">(</span><span class="s2">"write_joke"</span><span class="p">,))</span>
+<span class="n">replay_result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">before_joke</span><span class="o">.</span><span class="n">config</span><span class="p">)</span>
+<span class="c1"># write_joke re-executes (runs again), generate_topic does not</span>
+</code></pre></div>
+<h2 id="fork">포크<a class="anchor" href="#fork" aria-label="이 절의 링크">#</a></h2>
+<p>포크(fork)는 상태를 수정해 과거 체크포인트에서 새 분기를 만듭니다. 이전 체크포인트에서 <a href="https://reference.langchain.com/python/langgraph/graphs/#langgraph.graph.state.CompiledStateGraph.update_state"><code>update_state</code></a>를 호출해 포크를 만든 다음, <code>None</code>으로 <a href="https://reference.langchain.com/python/langgraph/graphs/#langgraph.graph.state.CompiledStateGraph.invoke"><code>invoke</code></a>를 호출해 실행을 계속합니다.</p>
+<p><img alt="포크" src="img/checkpoints_full_story.jpg.webp" loading="lazy"></p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p><code>update_state</code>는 스레드를 되돌리지 <strong>않습니다</strong>. 지정한 지점에서 분기하는 새 체크포인트를 만듭니다. 원래 실행 이력은 그대로 남습니다.</p>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Find checkpoint before write_joke</span>
+<span class="n">history</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">get_state_history</span><span class="p">(</span><span class="n">config</span><span class="p">))</span>
+<span class="n">before_joke</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">history</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">next</span> <span class="o">==</span> <span class="p">(</span><span class="s2">"write_joke"</span><span class="p">,))</span>
+
+<span class="c1"># Fork: update state to change the topic</span>
+<span class="n">fork_config</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">update_state</span><span class="p">(</span>
+    <span class="n">before_joke</span><span class="o">.</span><span class="n">config</span><span class="p">,</span>
+    <span class="n">values</span><span class="o">=</span><span class="p">{</span><span class="s2">"topic"</span><span class="p">:</span> <span class="s2">"chickens"</span><span class="p">},</span>
+<span class="p">)</span>
+
+<span class="c1"># Resume from the fork — write_joke re-executes with the new topic</span>
+<span class="n">fork_result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">fork_config</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">fork_result</span><span class="p">[</span><span class="s2">"joke"</span><span class="p">])</span>  <span class="c1"># A joke about chickens, not socks</span>
+</code></pre></div>
+<h3 id="from-a-specific-node">특정 노드에서<a class="anchor" href="#from-a-specific-node" aria-label="이 절의 링크">#</a></h3>
+<p><a href="https://reference.langchain.com/python/langgraph/graphs/#langgraph.graph.state.CompiledStateGraph.update_state"><code>update_state</code></a>를 호출하면 지정한 노드의 작성기(<a href="graph-api.html#reducers">리듀서</a> 포함)를 사용해 값이 적용됩니다. 체크포인트는 그 노드가 업데이트를 만든 것으로 기록하며, 실행은 그 노드의 후속 노드에서 재개됩니다.</p>
+<p>기본적으로 LangGraph는 체크포인트의 버전 이력에서 <code>as_node</code>를 추론합니다. 특정 체크포인트에서 포크할 때 이 추론은 거의 항상 정확합니다.</p>
+<p>다음과 같은 경우 <code>as_node</code>를 명시적으로 지정하세요.</p>
+<ul>
+<li><strong>병렬 분기</strong>: 같은 단계에서 여러 노드가 상태를 업데이트했고, LangGraph가 어느 것이 마지막인지 결정할 수 없는 경우(<code>InvalidUpdateError</code>).</li>
+<li><strong>실행 이력 없음</strong>: 새 스레드에 상태를 설정하는 경우(<a href="test.html">테스트</a>에서 흔함).</li>
+<li><strong>노드 건너뛰기</strong>: 그래프가 어떤 노드가 이미 실행되었다고 여기도록 <code>as_node</code>를 더 뒤의 노드로 설정하는 경우.</li>
+</ul>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># graph: generate_topic -&gt; write_joke</span>
+
+<span class="c1"># Treat this update as if generate_topic produced it.</span>
+<span class="c1"># Execution resumes at write_joke (the successor of generate_topic).</span>
+<span class="n">fork_config</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">update_state</span><span class="p">(</span>
+    <span class="n">before_joke</span><span class="o">.</span><span class="n">config</span><span class="p">,</span>
+    <span class="n">values</span><span class="o">=</span><span class="p">{</span><span class="s2">"topic"</span><span class="p">:</span> <span class="s2">"chickens"</span><span class="p">},</span>
+    <span class="n">as_node</span><span class="o">=</span><span class="s2">"generate_topic"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<h2 id="interrupts">인터럽트<a class="anchor" href="#interrupts" aria-label="이 절의 링크">#</a></h2>
+<p>그래프가 <a href="interrupts.html">휴먼 인 더 루프</a> 워크플로에 <a href="https://reference.langchain.com/python/langgraph/types/interrupt"><code>interrupt</code></a>를 사용하면, 타임 트래블 중에 인터럽트가 항상 다시 발생합니다. 인터럽트가 있는 노드가 다시 실행되고, <code>interrupt()</code>는 새로운 <code>Command(resume=...)</code>를 기다리며 일시 정지합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">interrupt</span><span class="p">,</span> <span class="n">Command</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">value</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">ask_human</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">):</span>
+    <span class="n">answer</span> <span class="o">=</span> <span class="n">interrupt</span><span class="p">(</span><span class="s2">"What is your name?"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"value"</span><span class="p">:</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"Hello, </span><span class="si">{</span><span class="n">answer</span><span class="si">}</span><span class="s2">!"</span><span class="p">]}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">final_step</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"value"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Done"</span><span class="p">]}</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"ask_human"</span><span class="p">,</span> <span class="n">ask_human</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"final_step"</span><span class="p">,</span> <span class="n">final_step</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"ask_human"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"ask_human"</span><span class="p">,</span> <span class="s2">"final_step"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">())</span>
+<span class="p">)</span>
+
+<span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="s2">"1"</span><span class="p">}}</span>
+
+<span class="c1"># First run: hits interrupt</span>
+<span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"value"</span><span class="p">:</span> <span class="p">[]},</span> <span class="n">config</span><span class="p">)</span>
+<span class="c1"># Resume with answer</span>
+<span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">Command</span><span class="p">(</span><span class="n">resume</span><span class="o">=</span><span class="s2">"Alice"</span><span class="p">),</span> <span class="n">config</span><span class="p">)</span>
+
+<span class="c1"># Replay from before ask_human</span>
+<span class="n">history</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">get_state_history</span><span class="p">(</span><span class="n">config</span><span class="p">))</span>
+<span class="n">before_ask</span> <span class="o">=</span> <span class="p">[</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">history</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">next</span> <span class="o">==</span> <span class="p">(</span><span class="s2">"ask_human"</span><span class="p">,)][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+
+<span class="n">replay_result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">before_ask</span><span class="o">.</span><span class="n">config</span><span class="p">)</span>
+<span class="c1"># Pauses at interrupt — waiting for new Command(resume=...)</span>
+
+<span class="c1"># Fork from before ask_human</span>
+<span class="n">fork_config</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">update_state</span><span class="p">(</span><span class="n">before_ask</span><span class="o">.</span><span class="n">config</span><span class="p">,</span> <span class="p">{</span><span class="s2">"value"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"forked"</span><span class="p">]})</span>
+<span class="n">fork_result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">fork_config</span><span class="p">)</span>
+<span class="c1"># Pauses at interrupt — waiting for new Command(resume=...)</span>
+
+<span class="c1"># Resume the forked interrupt with a different answer</span>
+<span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">Command</span><span class="p">(</span><span class="n">resume</span><span class="o">=</span><span class="s2">"Bob"</span><span class="p">),</span> <span class="n">fork_config</span><span class="p">)</span>
+<span class="c1"># Result: {"value": ["forked", "Hello, Bob!", "Done"]}</span>
+</code></pre></div>
+<h3 id="multiple-interrupts">여러 인터럽트<a class="anchor" href="#multiple-interrupts" aria-label="이 절의 링크">#</a></h3>
+<p>그래프가 여러 지점에서 입력을 받는다면(예: 여러 단계로 된 양식), 인터럽트 사이에서 포크해 앞의 질문을 다시 묻지 않고 뒤의 답변을 바꿀 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">ask_name</span><span class="p">(</span><span class="n">state</span><span class="p">):</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="n">interrupt</span><span class="p">(</span><span class="s2">"What is your name?"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"value"</span><span class="p">:</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"name:</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">]}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">ask_age</span><span class="p">(</span><span class="n">state</span><span class="p">):</span>
+    <span class="n">age</span> <span class="o">=</span> <span class="n">interrupt</span><span class="p">(</span><span class="s2">"How old are you?"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"value"</span><span class="p">:</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"age:</span><span class="si">{</span><span class="n">age</span><span class="si">}</span><span class="s2">"</span><span class="p">]}</span>
+
+<span class="c1"># Graph: ask_name -&gt; ask_age -&gt; final</span>
+<span class="c1"># After completing both interrupts:</span>
+
+<span class="c1"># Fork from BETWEEN the two interrupts (after ask_name, before ask_age)</span>
+<span class="n">history</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">get_state_history</span><span class="p">(</span><span class="n">config</span><span class="p">))</span>
+<span class="n">between</span> <span class="o">=</span> <span class="p">[</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">history</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">next</span> <span class="o">==</span> <span class="p">(</span><span class="s2">"ask_age"</span><span class="p">,)][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+
+<span class="n">fork_config</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">update_state</span><span class="p">(</span><span class="n">between</span><span class="o">.</span><span class="n">config</span><span class="p">,</span> <span class="p">{</span><span class="s2">"value"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"modified"</span><span class="p">]})</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">fork_config</span><span class="p">)</span>
+<span class="c1"># ask_name result preserved ("name:Alice")</span>
+<span class="c1"># ask_age pauses at interrupt — waiting for new answer</span>
+</code></pre></div>
+<h2 id="subgraphs">서브그래프<a class="anchor" href="#subgraphs" aria-label="이 절의 링크">#</a></h2>
+<p><a href="use-subgraphs.html">서브그래프</a>에서의 타임 트래블은 서브그래프에 자체 체크포인터가 있는지에 따라 달라집니다. 이것이 타임 트래블을 시작할 수 있는 체크포인트의 세밀함을 결정합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">상속된 체크포인터(기본값)</label><label for="__tabbed_1_2">서브그래프 체크포인터</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>기본적으로 서브그래프는 부모의 체크포인터를 상속합니다. 부모는 서브그래프 전체를 <strong>하나의 슈퍼스텝</strong>으로 취급하므로, 서브그래프 실행 전체에 대해 부모 수준의 체크포인트가 하나만 있습니다. 서브그래프 이전으로 타임 트래블하면 서브그래프가 처음부터 다시 실행됩니다.</p>
+<p>기본 서브그래프에서는 노드 <em>사이의</em> 지점으로 타임 트래블할 수 없으며, 부모 수준에서만 타임 트래블할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Subgraph without its own checkpointer (default)</span>
+<span class="n">subgraph</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"step_a"</span><span class="p">,</span> <span class="n">step_a</span><span class="p">)</span>       <span class="c1"># Has interrupt()</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"step_b"</span><span class="p">,</span> <span class="n">step_b</span><span class="p">)</span>       <span class="c1"># Has interrupt()</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"step_a"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"step_a"</span><span class="p">,</span> <span class="s2">"step_b"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">compile</span><span class="p">()</span>  <span class="c1"># No checkpointer — inherits from parent</span>
+<span class="p">)</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"subgraph_node"</span><span class="p">,</span> <span class="n">subgraph</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"subgraph_node"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">())</span>
+<span class="p">)</span>
+
+<span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="s2">"1"</span><span class="p">}}</span>
+
+<span class="c1"># Complete both interrupts</span>
+<span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"value"</span><span class="p">:</span> <span class="p">[]},</span> <span class="n">config</span><span class="p">)</span>            <span class="c1"># Hits step_a interrupt</span>
+<span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">Command</span><span class="p">(</span><span class="n">resume</span><span class="o">=</span><span class="s2">"Alice"</span><span class="p">),</span> <span class="n">config</span><span class="p">)</span>  <span class="c1"># Hits step_b interrupt</span>
+<span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">Command</span><span class="p">(</span><span class="n">resume</span><span class="o">=</span><span class="s2">"30"</span><span class="p">),</span> <span class="n">config</span><span class="p">)</span>     <span class="c1"># Completes</span>
+
+<span class="c1"># Time travel from before the subgraph</span>
+<span class="n">history</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">get_state_history</span><span class="p">(</span><span class="n">config</span><span class="p">))</span>
+<span class="n">before_sub</span> <span class="o">=</span> <span class="p">[</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">history</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">next</span> <span class="o">==</span> <span class="p">(</span><span class="s2">"subgraph_node"</span><span class="p">,)][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+
+<span class="n">fork_config</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">update_state</span><span class="p">(</span><span class="n">before_sub</span><span class="o">.</span><span class="n">config</span><span class="p">,</span> <span class="p">{</span><span class="s2">"value"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"forked"</span><span class="p">]})</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">fork_config</span><span class="p">)</span>
+<span class="c1"># The entire subgraph re-executes from scratch</span>
+<span class="c1"># You cannot time travel to a point between step_a and step_b</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p>서브그래프에 자체 체크포인트 이력을 주려면 서브그래프에 <code>checkpointer=True</code>를 설정합니다. 그러면 서브그래프 <strong>안의</strong> 각 단계에서 체크포인트가 만들어져, 두 인터럽트 사이처럼 내부의 특정 지점에서 타임 트래블할 수 있습니다.</p>
+<p><code>subgraphs=True</code>로 <a href="https://reference.langchain.com/python/langgraph/graphs/#langgraph.graph.state.CompiledStateGraph.get_state"><code>get_state</code></a>를 호출해 서브그래프 자체의 체크포인트 설정에 접근한 다음 거기서 포크합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Subgraph with its own checkpointer</span>
+<span class="n">subgraph</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"step_a"</span><span class="p">,</span> <span class="n">step_a</span><span class="p">)</span>       <span class="c1"># Has interrupt()</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"step_b"</span><span class="p">,</span> <span class="n">step_b</span><span class="p">)</span>       <span class="c1"># Has interrupt()</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"step_a"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"step_a"</span><span class="p">,</span> <span class="s2">"step_b"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">checkpointer</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># Own checkpoint history</span>
+<span class="p">)</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"subgraph_node"</span><span class="p">,</span> <span class="n">subgraph</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"subgraph_node"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">())</span>
+<span class="p">)</span>
+
+<span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="s2">"1"</span><span class="p">}}</span>
+
+<span class="c1"># Run until step_a interrupt</span>
+<span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"value"</span><span class="p">:</span> <span class="p">[]},</span> <span class="n">config</span><span class="p">)</span>
+
+<span class="c1"># Resume step_a -&gt; hits step_b interrupt</span>
+<span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">Command</span><span class="p">(</span><span class="n">resume</span><span class="o">=</span><span class="s2">"Alice"</span><span class="p">),</span> <span class="n">config</span><span class="p">)</span>
+
+<span class="c1"># Get the subgraph's own checkpoint (between step_a and step_b)</span>
+<span class="n">parent_state</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">get_state</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">subgraphs</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">sub_config</span> <span class="o">=</span> <span class="n">parent_state</span><span class="o">.</span><span class="n">tasks</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">config</span>
+
+<span class="c1"># Fork from the subgraph checkpoint</span>
+<span class="n">fork_config</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">update_state</span><span class="p">(</span><span class="n">sub_config</span><span class="p">,</span> <span class="p">{</span><span class="s2">"value"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"forked"</span><span class="p">]})</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">fork_config</span><span class="p">)</span>
+<span class="c1"># step_b re-executes, step_a's result is preserved</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>서브그래프 체크포인터 설정에 대한 자세한 내용은 <a href="use-subgraphs.html#subgraph-persistence">서브그래프 지속성</a>을 참고하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/oss/python/langgraph/use-time-travel" rel="noopener">https://docs.langchain.com/oss/python/langgraph/use-time-travel</a><br>라이선스: MIT (<a href="../langgraph/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#overview">개요</a><a class="h2" href="#replay">재생</a><a class="h2" href="#fork">포크</a><a class="h3" href="#from-a-specific-node">특정 노드에서</a><a class="h2" href="#interrupts">인터럽트</a><a class="h3" href="#multiple-interrupts">여러 인터럽트</a><a class="h2" href="#subgraphs">서브그래프</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

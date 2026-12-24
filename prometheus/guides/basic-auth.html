@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>기본 인증으로 Prometheus API와 UI 엔드포인트 보호하기 | Prometheus 3.17.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="prometheus/guides/basic-auth.html" data-col="prometheus">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Prometheus 3.17.0</span><span class="st ok">완료</span><a href="https://prometheus.io/docs/guides/basic-auth/" rel="noopener">영어 원문</a><a href="../../markdown/prometheus/guides/basic-auth.md">Markdown</a></div>
+<article><div><h1 id="securing-prometheus-api-and-ui-endpoints-using-basic-auth">기본 인증으로 Prometheus API와 UI 엔드포인트 보호하기</h1>
+<p>Prometheus는 Prometheus <a href="../visualization/browser.html">표현식 브라우저</a>와 <a href="../prometheus/querying/api.html">HTTP API</a> 연결에 대한 <a href="https://en.wikipedia.org/wiki/Basic_access_authentication">기본 인증</a>("basic auth"라고도 함)을 지원합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>이 튜토리얼은 Prometheus 인스턴스<em>로</em> 들어오는 기본 인증 연결을 다룹니다. Prometheus 인스턴스<em>에서</em> <a href="../prometheus/configuration/configuration.html#scrape_config">스크레이프 타깃</a>으로 나가는 연결에 대해서도 기본 인증이 지원됩니다.</p>
+</div>
+<h2 id="hashing-a-password">비밀번호 해싱<a class="anchor" href="#hashing-a-password" aria-label="이 절의 링크">#</a></h2>
+<p>Prometheus 인스턴스에 접근하는 모든 사용자에게 사용자 이름과 비밀번호를 요구하고 싶다고 해 보겠습니다. 이 예제에서는 사용자 이름으로 <code>admin</code>을 사용하고 비밀번호는 원하는 것으로 선택합니다.</p>
+<p>먼저 비밀번호의 <a href="https://en.wikipedia.org/wiki/Bcrypt">bcrypt</a> 해시를 생성합니다.
+해시된 비밀번호를 생성하기 위해 python3-bcrypt를 사용합니다.</p>
+<p>데비안 계열 배포판을 실행 중이라고 가정하고 <code>apt install python3-bcrypt</code>를 실행해 설치합니다. 해시된 비밀번호를 생성하는 다른 방법도 있으며, 테스트용으로는 <a href="https://bcrypt-generator.com/">웹의 bcrypt 생성기</a>를 사용할 수도 있습니다.</p>
+<p>다음은 python3-bcrypt를 사용해 비밀번호를 묻고 해싱하는 python 스크립트입니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">getpass</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">bcrypt</span>
+
+<span class="n">password</span> <span class="o">=</span> <span class="n">getpass</span><span class="o">.</span><span class="n">getpass</span><span class="p">(</span><span class="s2">"password: "</span><span class="p">)</span>
+<span class="n">hashed_password</span> <span class="o">=</span> <span class="n">bcrypt</span><span class="o">.</span><span class="n">hashpw</span><span class="p">(</span><span class="n">password</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">),</span> <span class="n">bcrypt</span><span class="o">.</span><span class="n">gensalt</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">hashed_password</span><span class="o">.</span><span class="n">decode</span><span class="p">())</span>
+</code></pre></div>
+<p>이 스크립트를 <code>gen-pass.py</code>로 저장하고 실행합니다.</p>
+<div class="language-shell highlight"><pre><span></span><code>$<span class="w"> </span>python3<span class="w"> </span>gen-pass.py
+</code></pre></div>
+<p>그러면 비밀번호를 묻는 메시지가 표시됩니다.</p>
+<div class="language-text highlight"><pre><span></span><code>password:
+$2b$12$hNf2lSsxfm0.i4a.1kVpSOVyBCfIB51VRjgBUyv6kdnyTlgWj81Ay
+</code></pre></div>
+<p>이 예제에서는 비밀번호로 "test"를 사용했습니다.</p>
+<p>이 비밀번호를 어딘가에 저장해 두세요. 다음 단계에서 사용합니다!</p>
+<h2 id="creating-webyml">web.yml 만들기<a class="anchor" href="#creating-webyml" aria-label="이 절의 링크">#</a></h2>
+<p>다음 내용으로 web.yml 파일(<a href="../prometheus/configuration/https.html">문서</a>)을 만듭니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">basic_auth_users</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">admin</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">$2b$12$hNf2lSsxfm0.i4a.1kVpSOVyBCfIB51VRjgBUyv6kdnyTlgWj81Ay</span>
+</code></pre></div>
+<p><code>promtool check web-config web.yml</code>로 이 파일의 유효성을 검사할 수 있습니다.</p>
+<div class="language-shell highlight"><pre><span></span><code>$<span class="w"> </span>promtool<span class="w"> </span>check<span class="w"> </span>web-config<span class="w"> </span>web.yml
+web.yml<span class="w"> </span>SUCCESS
+</code></pre></div>
+<p>파일에 여러 사용자를 추가할 수 있습니다.</p>
+<p>기본 인증은 localhost에서 온 요청을 포함해 Prometheus 서버의 모든 HTTP 엔드포인트에 적용된다는 점에 유의하세요. 웹 설정은 특정 엔드포인트나 소스 주소에 대해 인증을 비활성화하는 방법을 제공하지 않습니다.</p>
+<h2 id="launching-prometheus">Prometheus 시작하기<a class="anchor" href="#launching-prometheus" aria-label="이 절의 링크">#</a></h2>
+<p>다음과 같이 웹 설정 파일로 prometheus를 시작할 수 있습니다.</p>
+<div class="language-shell highlight"><pre><span></span><code>$<span class="w"> </span>prometheus<span class="w"> </span>--web.config.file<span class="o">=</span>web.yml
+</code></pre></div>
+<h2 id="testing">테스트<a class="anchor" href="#testing" aria-label="이 절의 링크">#</a></h2>
+<p>cURL을 사용해 설정한 환경과 상호작용할 수 있습니다. 다음 요청을 시도해 보세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>--head<span class="w"> </span>http://localhost:9090/graph
+</code></pre></div>
+<p>유효한 사용자 이름과 비밀번호를 제공하지 않았으므로 <code>401 Unauthorized</code> 응답이 반환됩니다.</p>
+<p>기본 인증을 사용해 Prometheus 엔드포인트(예: <code>/metrics</code> 엔드포인트)에 성공적으로 접근하려면, <code>-u</code> 플래그로 올바른 사용자 이름을 제공하고 메시지가 표시되면 비밀번호를 입력합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>-u<span class="w"> </span>admin<span class="w"> </span>http://localhost:9090/metrics
+Enter<span class="w"> </span>host<span class="w"> </span>password<span class="w"> </span><span class="k">for</span><span class="w"> </span>user<span class="w"> </span><span class="s1">'admin'</span>:
+</code></pre></div>
+<p>그러면 다음과 비슷한 Prometheus 메트릭 출력이 반환됩니다.</p>
+<div class="language-text highlight"><pre><span></span><code># HELP go_gc_duration_seconds A summary of the GC invocation durations.
+# TYPE go_gc_duration_seconds summary
+go_gc_duration_seconds{quantile="0"} 0.0001343
+go_gc_duration_seconds{quantile="0.25"} 0.0002032
+go_gc_duration_seconds{quantile="0.5"} 0.0004485
+...
+</code></pre></div>
+<h2 id="summary">요약<a class="anchor" href="#summary" aria-label="이 절의 링크">#</a></h2>
+<p>이 가이드에서는 사용자 이름과 해시된 비밀번호를 <code>web.yml</code> 파일에 저장하고, 그 파일의 자격 증명으로 Prometheus의 HTTP 엔드포인트에 접근하는 사용자를 인증하는 데 필요한 매개변수로 prometheus를 시작했습니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://prometheus.io/docs/guides/basic-auth/" rel="noopener">https://prometheus.io/docs/guides/basic-auth/</a><br>라이선스: Apache-2.0 (<a href="../../prometheus/LICENSE.txt">전문</a>, <a href="../../prometheus/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#hashing-a-password">비밀번호 해싱</a><a class="h2" href="#creating-webyml">web.yml 만들기</a><a class="h2" href="#launching-prometheus">Prometheus 시작하기</a><a class="h2" href="#testing">테스트</a><a class="h2" href="#summary">요약</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

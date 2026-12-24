@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docker Config로 구성 데이터 저장하기 | Docker, Docker Compose Engine 29.10.2, Compose 5.6.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="docker/engine/swarm/configs.html" data-col="docker">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Docker, Docker Compose Engine 29.10.2, Compose 5.6.0</span><span class="st ok">완료</span><a href="https://docs.docker.com/engine/swarm/configs/" rel="noopener">영어 원문</a><a href="../../../markdown/docker/engine/swarm/configs.md">Markdown</a></div>
+<article><div><h1 id="store-configuration-data-using-docker-configs">Docker Config로 구성 데이터 저장하기</h1>
+<h2 id="about-configs">config 소개<a class="anchor" href="#about-configs" aria-label="이 절의 링크">#</a></h2>
+<p>Docker Swarm 서비스 config를 사용하면 구성 파일처럼 민감하지 않은 정보를 서비스의 이미지나 실행 중인 컨테이너 외부에 저장할 수 있습니다. 이를 통해 컨테이너에 구성 파일을 바인드 마운트하거나 환경 변수를 사용할 필요 없이 이미지를 최대한 범용적으로 유지할 수 있습니다.</p>
+<p>config는 <a href="secrets.html">시크릿</a>과 비슷한 방식으로 동작하지만, 저장 시 암호화되지 않으며 RAM 디스크를 사용하지 않고 컨테이너의 파일 시스템에 직접 마운트된다는 점이 다릅니다. config는 언제든지 서비스에 추가하거나 서비스에서 제거할 수 있으며, 여러 서비스가 config를 공유할 수 있습니다. 최대한의 유연성을 위해 config를 환경 변수나 레이블과 함께 사용할 수도 있습니다. config 값은 일반 문자열이나 바이너리 콘텐츠(최대 500kb)일 수 있습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>Docker config는 Swarm 서비스에서만 사용할 수 있으며 독립 실행형 컨테이너에서는 사용할 수 없습니다. 이 기능을 사용하려면 컨테이너를 규모가 1인 서비스로 실행하도록 조정하는 것을 고려하세요.</p>
+</div>
+<p>config는 Linux 서비스와 Windows 서비스 모두에서 지원됩니다.</p>
+<h3 id="windows-support">Windows 지원<a class="anchor" href="#windows-support" aria-label="이 절의 링크">#</a></h3>
+<p>Docker는 Windows 컨테이너의 config를 지원하지만 구현에 차이가 있으며, 아래 예에서 이를 언급합니다. 다음과 같은 주요 차이점을 염두에 두세요.</p>
+<ul>
+<li>
+<p>Windows는 디렉터리가 아닌 파일의 바인드 마운트를 지원하지 않으므로, 사용자 지정 대상이 있는 config 파일은 Windows 컨테이너에 직접 바인드 마운트되지 않습니다. 대신 컨테이너의 모든 config는 컨테이너 안의 <code>C:\ProgramData\Docker\internal\configs</code>(애플리케이션이 의존해서는 안 되는 구현 세부 사항)에 마운트됩니다. 심볼릭 링크를 사용해 이 위치에서 컨테이너 안에 있는 config의 원하는 대상을 가리킵니다. 기본 대상은 <code>C:\ProgramData\Docker\configs</code>입니다.</p>
+</li>
+<li>
+<p>Windows 컨테이너를 사용하는 서비스를 만들 때 UID, GID, 모드를 지정하는 옵션은 config에서 지원되지 않습니다. 현재 config에는 컨테이너 안에서 관리자와 <code>system</code> 접근 권한이 있는 사용자만 접근할 수 있습니다.</p>
+</li>
+<li>
+<p>Windows에서는 <code>config://&lt;config-name&gt;</code> 형식으로 <code>--credential-spec</code>을 사용해 서비스를 만들거나 업데이트합니다. 이렇게 하면 컨테이너가 시작되기 전에 gMSA 자격 증명 파일이 노드로 직접 전달됩니다. gMSA 자격 증명은 워커 노드의 디스크에 기록되지 않습니다. 자세한 내용은 <a href="services.html#gmsa-for-swarm">Swarm에 서비스 배포하기</a>를 참고하세요.</p>
+</li>
+</ul>
+<h2 id="how-docker-manages-configs">Docker가 config를 관리하는 방식<a class="anchor" href="#how-docker-manages-configs" aria-label="이 절의 링크">#</a></h2>
+<p>Swarm에 config를 추가하면 Docker는 상호 TLS 연결을 통해 config를 Swarm 매니저로 보냅니다. config는 암호화된 Raft 로그에 저장됩니다. 전체 Raft 로그는 다른 매니저에 복제되므로 나머지 Swarm 관리 데이터와 같은 고가용성이 config에도 보장됩니다.</p>
+<p>새로 만들거나 실행 중인 서비스에 config 접근 권한을 부여하면 config가 컨테이너에 파일로 마운트됩니다. Linux 컨테이너에서 컨테이너 안의 마운트 지점 위치는 기본적으로 <code>/&lt;config-name&gt;</code>입니다. Windows 컨테이너에서는 모든 config가 <code>C:\ProgramData\Docker\configs</code>에 마운트되고, 원하는 위치(기본값은 <code>C:\&lt;config-name&gt;</code>)에 심볼릭 링크가 만들어집니다.</p>
+<p>사용자나 그룹의 숫자 ID 또는 이름을 사용해 config의 소유권(<code>uid</code>와 <code>gid</code>)을 설정할 수 있습니다. 파일 권한(<code>mode</code>)도 지정할 수 있습니다. Windows 컨테이너에서는 이런 설정이 무시됩니다.</p>
+<ul>
+<li>설정하지 않으면 config는 컨테이너 명령을 실행하는 사용자(흔히 <code>root</code>)와 그 사용자의 기본 그룹(역시 흔히 <code>root</code>)이 소유합니다.</li>
+<li>설정하지 않으면 config는 모두가 읽을 수 있는 권한(모드 <code>0444</code>)을 갖습니다. 다만 컨테이너 안에 <code>umask</code>가 설정되어 있으면 모드는 그 <code>umask</code> 값의 영향을 받습니다.</li>
+</ul>
+<p>언제든지 서비스를 업데이트해 추가 config에 대한 접근 권한을 부여하거나 특정 config에 대한 접근 권한을 취소할 수 있습니다.</p>
+<p>노드는 Swarm 매니저이거나 config 접근 권한이 부여된 서비스 태스크를 실행하는 경우에만 config에 접근할 수 있습니다. 컨테이너 태스크의 실행이 중지되면 그 태스크와 공유한 config는 해당 컨테이너의 인메모리 파일 시스템에서 마운트 해제되고 노드의 메모리에서 지워집니다.</p>
+<p>노드가 config에 접근할 수 있는 태스크 컨테이너를 실행하는 동안 Swarm과의 연결이 끊어지면, 태스크 컨테이너는 여전히 config에 접근할 수 있지만 노드가 Swarm에 다시 연결될 때까지 업데이트를 받을 수 없습니다.</p>
+<p>언제든지 개별 config를 추가하거나 검사하고 모든 config를 나열할 수 있습니다. 실행 중인 서비스가 사용하는 config는 제거할 수 없습니다. 실행 중인 서비스를 중단하지 않고 config를 제거하는 방법은 <a href="#example-rotate-a-config">config 교체하기</a>를 참고하세요.</p>
+<p>config를 더 쉽게 업데이트하거나 롤백하려면 config 이름에 버전 번호나 날짜를 추가하는 것을 고려하세요. 주어진 컨테이너 안에서 config의 마운트 지점을 제어할 수 있으므로 이를 더 쉽게 할 수 있습니다.</p>
+<p>스택을 업데이트하려면 Compose 파일을 변경한 다음 <code>docker stack deploy -c &lt;new-compose-file&gt; &lt;stack-name&gt;</code>을 다시 실행합니다. 이 파일에서 새 config를 사용하면 서비스가 그 config를 사용하기 시작합니다. 구성은 불변이므로 기존 서비스의 파일은 변경할 수 없다는 점을 염두에 두세요. 대신 다른 파일을 사용하는 새 config를 만듭니다.</p>
+<p><code>docker stack rm</code>을 실행해 앱을 중지하고 스택을 내릴 수 있습니다. 이렇게 하면 같은 스택 이름으로 <code>docker stack deploy</code>가 만든 모든 config가 제거됩니다. 서비스가 참조하지 않는 config와 <code>docker service update --config-rm</code> 이후 남아 있는 config를 포함해 <em>모든</em> config가 제거됩니다.</p>
+<h2 id="read-more-about-docker-config-commands"><code>docker config</code> 명령에 대해 더 읽어 보기<a class="anchor" href="#read-more-about-docker-config-commands" aria-label="이 절의 링크">#</a></h2>
+<p>다음 링크를 사용해 특정 명령에 대해 읽어 보거나 <a href="#advanced-example-use-configs-with-a-nginx-service">서비스에서 config를 사용하는 예</a>로 계속 진행하세요.</p>
+<ul>
+<li><a href="https://docs.docker.com/reference/cli/docker/config/create/"><code>docker config create</code></a></li>
+<li><a href="https://docs.docker.com/reference/cli/docker/config/inspect/"><code>docker config inspect</code></a></li>
+<li><a href="https://docs.docker.com/reference/cli/docker/config/ls/"><code>docker config ls</code></a></li>
+<li><a href="https://docs.docker.com/reference/cli/docker/config/rm/"><code>docker config rm</code></a></li>
+</ul>
+<h2 id="examples">예제<a class="anchor" href="#examples" aria-label="이 절의 링크">#</a></h2>
+<p>이 절에는 Docker config를 사용하는 방법을 보여 주는 단계별 예가 있습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>이 예에서는 단순하게 설명하기 위해 단일 엔진 Swarm과 확장하지 않은 서비스를 사용합니다. 예에서는 Linux 컨테이너를 사용하지만 Windows 컨테이너도 config를 지원합니다.</p>
+</div>
+<h3 id="defining-and-using-configs-in-compose-files">Compose 파일에서 config 정의하고 사용하기<a class="anchor" href="#defining-and-using-configs-in-compose-files" aria-label="이 절의 링크">#</a></h3>
+<p><code>docker stack</code> 명령은 Compose 파일에서 config를 정의하는 것을 지원합니다. 그러나 <code>docker compose</code>에서는 <code>configs</code> 키가 지원되지 않습니다. 자세한 내용은 <a href="../../reference/compose-file/configs.html">Compose 파일 레퍼런스</a>를 참고하세요.</p>
+<h3 id="simple-example-get-started-with-configs">간단한 예: config 시작하기<a class="anchor" href="#simple-example-get-started-with-configs" aria-label="이 절의 링크">#</a></h3>
+<p>이 간단한 예는 단 몇 개의 명령으로 config가 동작하는 방식을 보여 줍니다. 실제 예는 <a href="#advanced-example-use-configs-with-a-nginx-service">고급 예: Nginx 서비스에서 config 사용하기</a>로 이동하세요.</p>
+<ol>
+<li>
+<p>Docker에 config를 추가합니다. <code>docker config create</code> 명령은 config를 읽을 파일을 나타내는 마지막 인수가 <code>-</code>로 설정되어 있으므로 표준 입력을 읽습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"This is a config"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>docker<span class="w"> </span>config<span class="w"> </span>create<span class="w"> </span>my-config<span class="w"> </span>-
+</code></pre></div>
+</li>
+<li>
+<p><code>redis</code> 서비스를 만들고 config 접근 권한을 부여합니다. 기본적으로 컨테이너는 <code>/my-config</code>에서 config에 접근할 수 있지만, <code>target</code> 옵션을 사용해 컨테이너의 파일 이름을 사용자 지정할 수 있습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>service<span class="w"> </span>create<span class="w"> </span>--name<span class="w"> </span>redis<span class="w"> </span>--config<span class="w"> </span>my-config<span class="w"> </span>redis:alpine
+</code></pre></div>
+</li>
+<li>
+<p><code>docker service ps</code>를 사용해 태스크가 문제없이 실행되고 있는지 확인합니다. 모든 것이 정상이면 출력은 다음과 비슷합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>service<span class="w"> </span>ps<span class="w"> </span>redis
+
+<span class="go">ID            NAME     IMAGE         NODE              DESIRED STATE  CURRENT STATE          ERROR  PORTS</span>
+<span class="go">bkna6bpn8r1a  redis.1  redis:alpine  ip-172-31-46-109  Running        Running 8 seconds ago</span>
+</code></pre></div>
+</li>
+<li>
+<p><code>docker ps</code>를 사용해 <code>redis</code> 서비스 태스크 컨테이너의 ID를 가져옵니다. 이 ID로 <code>docker container exec</code>를 사용해 컨테이너에 연결하고 config 데이터 파일의 내용을 읽을 수 있습니다. 이 파일은 기본적으로 모두가 읽을 수 있으며 config 이름과 같은 이름을 갖습니다. 아래 첫 번째 명령은 컨테이너 ID를 찾는 방법을 보여 주고, 두 번째와 세 번째 명령은 셸 완성을 사용해 이를 자동으로 수행합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>ps<span class="w"> </span>--filter<span class="w"> </span><span class="nv">name</span><span class="o">=</span>redis<span class="w"> </span>-q
+
+<span class="go">5cb1c2348a59</span>
+
+<span class="gp">$ </span>docker<span class="w"> </span>container<span class="w"> </span><span class="nb">exec</span><span class="w"> </span><span class="k">$(</span>docker<span class="w"> </span>ps<span class="w"> </span>--filter<span class="w"> </span><span class="nv">name</span><span class="o">=</span>redis<span class="w"> </span>-q<span class="k">)</span><span class="w"> </span>ls<span class="w"> </span>-l<span class="w"> </span>/my-config
+
+<span class="go">-r--r--r--    1 root     root            12 Jun  5 20:49 my-config</span>
+
+<span class="gp">$ </span>docker<span class="w"> </span>container<span class="w"> </span><span class="nb">exec</span><span class="w"> </span><span class="k">$(</span>docker<span class="w"> </span>ps<span class="w"> </span>--filter<span class="w"> </span><span class="nv">name</span><span class="o">=</span>redis<span class="w"> </span>-q<span class="k">)</span><span class="w"> </span>cat<span class="w"> </span>/my-config
+
+<span class="go">This is a config</span>
+</code></pre></div>
+</li>
+<li>
+<p>config를 제거해 봅니다. <code>redis</code> 서비스가 실행 중이고 config에 접근할 수 있으므로 제거에 실패합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>config<span class="w"> </span>ls
+
+<span class="go">ID                          NAME                CREATED             UPDATED</span>
+<span class="go">fzwcfuqjkvo5foqu7ts7ls578   hello               31 minutes ago      31 minutes ago</span>
+
+
+<span class="gp">$ </span>docker<span class="w"> </span>config<span class="w"> </span>rm<span class="w"> </span>my-config
+
+<span class="go">Error response from daemon: rpc error: code = 3 desc = config 'my-config' is</span>
+<span class="go">in use by the following service: redis</span>
+</code></pre></div>
+</li>
+<li>
+<p>서비스를 업데이트해 실행 중인 <code>redis</code> 서비스에서 config 접근 권한을 제거합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>service<span class="w"> </span>update<span class="w"> </span>--config-rm<span class="w"> </span>my-config<span class="w"> </span>redis
+</code></pre></div>
+</li>
+<li>
+<p>3단계와 4단계를 다시 반복해 서비스가 더 이상 config에 접근할 수 없는지 확인합니다. <code>service update</code> 명령이 서비스를 다시 배포하므로 컨테이너 ID가 다릅니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>container<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span><span class="k">$(</span>docker<span class="w"> </span>ps<span class="w"> </span>--filter<span class="w"> </span><span class="nv">name</span><span class="o">=</span>redis<span class="w"> </span>-q<span class="k">)</span><span class="w"> </span>cat<span class="w"> </span>/my-config
+
+<span class="go">cat: can't open '/my-config': No such file or directory</span>
+</code></pre></div>
+</li>
+<li>
+<p>서비스를 중지하고 제거한 다음 Docker에서 config를 제거합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>service<span class="w"> </span>rm<span class="w"> </span>redis
+
+<span class="gp">$ </span>docker<span class="w"> </span>config<span class="w"> </span>rm<span class="w"> </span>my-config
+</code></pre></div>
+</li>
+</ol>
+<h3 id="simple-example-use-configs-in-a-windows-service">간단한 예: Windows 서비스에서 config 사용하기<a class="anchor" href="#simple-example-use-configs-in-a-windows-service" aria-label="이 절의 링크">#</a></h3>
+<p>이는 Microsoft Windows 10에서 Windows 컨테이너를 실행하는 Docker for Windows에서 Microsoft IIS 서비스와 함께 config를 사용하는 방법을 보여 주는 매우 간단한 예입니다. 웹페이지를 config에 저장하는 단순한 예입니다.</p>
+<p>이 예에서는 PowerShell이 설치되어 있다고 가정합니다.</p>
+<ol>
+<li>
+<p>다음 내용을 새 파일 <code>index.html</code>에 저장합니다.</p>
+<div class="language-html highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">html</span> <span class="na">lang</span><span class="o">=</span><span class="s">"en"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">head</span><span class="p">&gt;&lt;</span><span class="nt">title</span><span class="p">&gt;</span>Hello Docker<span class="p">&lt;/</span><span class="nt">title</span><span class="p">&gt;&lt;/</span><span class="nt">head</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">body</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>Hello Docker! You have deployed an HTML page.<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+  <span class="p">&lt;/</span><span class="nt">body</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">html</span><span class="p">&gt;</span>
+</code></pre></div>
+</li>
+<li>
+<p>아직 하지 않았다면 Swarm을 초기화하거나 Swarm에 참가합니다.</p>
+<div class="language-powershell highlight"><pre><span></span><code><span class="n">docker</span> <span class="n">swarm</span> <span class="n">init</span>
+</code></pre></div>
+</li>
+<li>
+<p><code>index.html</code> 파일을 <code>homepage</code>라는 Swarm config로 저장합니다.</p>
+<div class="language-powershell highlight"><pre><span></span><code><span class="n">docker</span> <span class="n">config</span> <span class="n">create</span> <span class="n">homepage</span> <span class="n">index</span><span class="p">.</span><span class="n">html</span>
+</code></pre></div>
+</li>
+<li>
+<p>IIS 서비스를 만들고 <code>homepage</code> config 접근 권한을 부여합니다.</p>
+<div class="language-powershell highlight"><pre><span></span><code><span class="n">docker</span> <span class="n">service</span> <span class="n">create</span>
+    <span class="p">-</span><span class="n">-name</span> <span class="n">my-iis</span>
+    <span class="p">-</span><span class="n">-publish</span> <span class="n">published</span><span class="p">=</span><span class="n">8000</span><span class="p">,</span><span class="n">target</span><span class="p">=</span><span class="n">8000</span>
+    <span class="p">-</span><span class="n">-config</span> <span class="n">src</span><span class="p">=</span><span class="n">homepage</span><span class="p">,</span><span class="n">target</span><span class="p">=</span><span class="s2">"\inetpub\wwwroot\index.html"</span>
+    <span class="n">microsoft</span><span class="p">/</span><span class="n">iis</span><span class="p">:</span><span class="n">nanoserver</span>
+</code></pre></div>
+</li>
+<li>
+<p><code>http://localhost:8000/</code>에서 IIS 서비스에 접근합니다. 첫 번째 단계의 HTML 콘텐츠가 제공되어야 합니다.</p>
+</li>
+<li>
+<p>서비스와 config를 제거합니다.</p>
+<div class="language-powershell highlight"><pre><span></span><code><span class="n">docker</span> <span class="n">service</span> <span class="nb">rm </span><span class="n">my-iis</span>
+
+<span class="n">docker</span> <span class="n">config</span> <span class="nb">rm </span><span class="n">homepage</span>
+</code></pre></div>
+</li>
+</ol>
+<h3 id="example-use-a-templated-config">예: 템플릿 config 사용하기<a class="anchor" href="#example-use-a-templated-config" aria-label="이 절의 링크">#</a></h3>
+<p>템플릿 엔진을 사용해 내용이 생성되는 구성을 만들려면 <code>--template-driver</code> 매개변수를 사용하고 엔진 이름을 인수로 지정합니다. 템플릿은 컨테이너가 만들어질 때 렌더링됩니다.</p>
+<ol>
+<li>
+<p>다음 내용을 새 파일 <code>index.html.tmpl</code>에 저장합니다.</p>
+<div class="language-html highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">html</span> <span class="na">lang</span><span class="o">=</span><span class="s">"en"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">head</span><span class="p">&gt;&lt;</span><span class="nt">title</span><span class="p">&gt;</span>Hello Docker<span class="p">&lt;/</span><span class="nt">title</span><span class="p">&gt;&lt;/</span><span class="nt">head</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">body</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>Hello {{ env "HELLO" }}! I'm service {{ .Service.Name }}.<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+  <span class="p">&lt;/</span><span class="nt">body</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">html</span><span class="p">&gt;</span>
+</code></pre></div>
+</li>
+<li>
+<p><code>index.html.tmpl</code> 파일을 <code>homepage</code>라는 Swarm config로 저장합니다. <code>--template-driver</code> 매개변수를 제공하고 템플릿 엔진으로 <code>golang</code>을 지정합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>config<span class="w"> </span>create<span class="w"> </span>--template-driver<span class="w"> </span>golang<span class="w"> </span>homepage<span class="w"> </span>index.html.tmpl
+</code></pre></div>
+</li>
+<li>
+<p>Nginx를 실행하고 환경 변수 HELLO와 config에 접근할 수 있는 서비스를 만듭니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>service<span class="w"> </span>create<span class="w"> </span><span class="se">\</span>
+<span class="w">     </span>--name<span class="w"> </span>hello-template<span class="w"> </span><span class="se">\</span>
+<span class="w">     </span>--env<span class="w"> </span><span class="nv">HELLO</span><span class="o">=</span><span class="s2">"Docker"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">     </span>--config<span class="w"> </span><span class="nv">source</span><span class="o">=</span>homepage,target<span class="o">=</span>/usr/share/nginx/html/index.html<span class="w"> </span><span class="se">\</span>
+<span class="w">     </span>--publish<span class="w"> </span><span class="nv">published</span><span class="o">=</span><span class="m">3000</span>,target<span class="o">=</span><span class="m">80</span><span class="w"> </span><span class="se">\</span>
+<span class="w">     </span>nginx:alpine
+</code></pre></div>
+</li>
+<li>
+<p>서비스가 작동하는지 확인합니다. Nginx 서버에 접근할 수 있고 올바른 출력이 제공되어야 합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>curl<span class="w"> </span>http://0.0.0.0:3000
+
+<span class="go">&lt;html lang="en"&gt;</span>
+<span class="go">  &lt;head&gt;&lt;title&gt;Hello Docker&lt;/title&gt;&lt;/head&gt;</span>
+<span class="go">  &lt;body&gt;</span>
+<span class="go">    &lt;p&gt;Hello Docker! I'm service hello-template.&lt;/p&gt;</span>
+<span class="go">  &lt;/body&gt;</span>
+<span class="go">&lt;/html&gt;</span>
+</code></pre></div>
+</li>
+</ol>
+<h3 id="advanced-example-use-configs-with-a-nginx-service">고급 예: Nginx 서비스에서 config 사용하기<a class="anchor" href="#advanced-example-use-configs-with-a-nginx-service" aria-label="이 절의 링크">#</a></h3>
+<p>이 예는 두 부분으로 나뉩니다. <a href="#generate-the-site-certificate">첫 번째 부분</a>은 사이트 인증서를 생성하는 내용이며 Docker config를 직접 다루지는 않지만, <a href="#configure-the-nginx-container">두 번째 부분</a>을 준비합니다. 두 번째 부분에서는 사이트 인증서를 일련의 시크릿으로, Nginx 구성을 config로 저장하고 사용합니다. 이 예는 컨테이너 안의 대상 위치와 파일 권한(<code>mode</code>) 같은 config의 옵션을 설정하는 방법을 보여 줍니다.</p>
+<h4 id="generate-the-site-certificate">사이트 인증서 생성하기<a class="anchor" href="#generate-the-site-certificate" aria-label="이 절의 링크">#</a></h4>
+<p>사이트의 루트 CA와 TLS 인증서 및 키를 생성합니다. 프로덕션 사이트에서는 <code>Let’s Encrypt</code> 같은 서비스를 사용해 TLS 인증서와 키를 생성할 수 있지만, 이 예에서는 명령줄 도구를 사용합니다. 이 단계는 약간 복잡하지만 Docker 시크릿으로 저장할 대상을 마련하기 위한 설정 단계일 뿐입니다. 이 하위 단계를 건너뛰려면 <a href="https://letsencrypt.org/getting-started/">Let's Encrypt를 사용</a>해 사이트 키와 인증서를 생성하고, 파일 이름을 <code>site.key</code>와 <code>site.crt</code>로 지정한 다음 <a href="#configure-the-nginx-container">Nginx 컨테이너 구성하기</a>로 건너뛸 수 있습니다.</p>
+<ol>
+<li>
+<p>루트 키를 생성합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>openssl<span class="w"> </span>genrsa<span class="w"> </span>-out<span class="w"> </span><span class="s2">"root-ca.key"</span><span class="w"> </span><span class="m">4096</span>
+</code></pre></div>
+</li>
+<li>
+<p>루트 키를 사용해 CSR을 생성합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>openssl<span class="w"> </span>req<span class="w"> </span><span class="se">\</span>
+<span class="w">          </span>-new<span class="w"> </span>-key<span class="w"> </span><span class="s2">"root-ca.key"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">          </span>-out<span class="w"> </span><span class="s2">"root-ca.csr"</span><span class="w"> </span>-sha256<span class="w"> </span><span class="se">\</span>
+<span class="w">          </span>-subj<span class="w"> </span><span class="s1">'/C=US/ST=CA/L=San Francisco/O=Docker/CN=Swarm Secret Example CA'</span>
+</code></pre></div>
+</li>
+<li>
+<p>루트 CA를 구성합니다. <code>root-ca.cnf</code>라는 새 파일을 편집하고 다음 내용을 붙여 넣습니다. 이렇게 하면 루트 CA가 중간 CA가 아니라 리프 인증서에만 서명하도록 제한됩니다.</p>
+<div class="language-ini highlight"><pre><span></span><code><span class="k">[root_ca]</span>
+<span class="na">basicConstraints</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">critical,CA:TRUE,pathlen:1</span>
+<span class="na">keyUsage</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">critical, nonRepudiation, cRLSign, keyCertSign</span>
+<span class="na">subjectKeyIdentifier</span><span class="o">=</span><span class="s">hash</span>
+</code></pre></div>
+</li>
+<li>
+<p>인증서에 서명합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>openssl<span class="w"> </span>x509<span class="w"> </span>-req<span class="w"> </span>-days<span class="w"> </span><span class="m">3650</span><span class="w"> </span>-in<span class="w"> </span><span class="s2">"root-ca.csr"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">               </span>-signkey<span class="w"> </span><span class="s2">"root-ca.key"</span><span class="w"> </span>-sha256<span class="w"> </span>-out<span class="w"> </span><span class="s2">"root-ca.crt"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">               </span>-extfile<span class="w"> </span><span class="s2">"root-ca.cnf"</span><span class="w"> </span>-extensions<span class="w"> </span><span class="se">\</span>
+<span class="w">               </span>root_ca
+</code></pre></div>
+</li>
+<li>
+<p>사이트 키를 생성합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>openssl<span class="w"> </span>genrsa<span class="w"> </span>-out<span class="w"> </span><span class="s2">"site.key"</span><span class="w"> </span><span class="m">4096</span>
+</code></pre></div>
+</li>
+<li>
+<p>사이트 인증서를 생성하고 사이트 키로 서명합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>openssl<span class="w"> </span>req<span class="w"> </span>-new<span class="w"> </span>-key<span class="w"> </span><span class="s2">"site.key"</span><span class="w"> </span>-out<span class="w"> </span><span class="s2">"site.csr"</span><span class="w"> </span>-sha256<span class="w"> </span><span class="se">\</span>
+<span class="w">          </span>-subj<span class="w"> </span><span class="s1">'/C=US/ST=CA/L=San Francisco/O=Docker/CN=localhost'</span>
+</code></pre></div>
+</li>
+<li>
+<p>사이트 인증서를 구성합니다. <code>site.cnf</code>라는 새 파일을 편집하고 다음 내용을 붙여 넣습니다. 이렇게 하면 사이트 인증서가 서버를 인증하는 데만 사용되고 인증서에 서명하는 데는 사용될 수 없도록 제한됩니다.</p>
+<div class="language-ini highlight"><pre><span></span><code><span class="k">[server]</span>
+<span class="na">authorityKeyIdentifier</span><span class="o">=</span><span class="s">keyid,issuer</span>
+<span class="na">basicConstraints</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">critical,CA:FALSE</span>
+<span class="na">extendedKeyUsage</span><span class="o">=</span><span class="s">serverAuth</span>
+<span class="na">keyUsage</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">critical, digitalSignature, keyEncipherment</span>
+<span class="na">subjectAltName</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">DNS:localhost, IP:127.0.0.1</span>
+<span class="na">subjectKeyIdentifier</span><span class="o">=</span><span class="s">hash</span>
+</code></pre></div>
+</li>
+<li>
+<p>사이트 인증서에 서명합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>openssl<span class="w"> </span>x509<span class="w"> </span>-req<span class="w"> </span>-days<span class="w"> </span><span class="m">750</span><span class="w"> </span>-in<span class="w"> </span><span class="s2">"site.csr"</span><span class="w"> </span>-sha256<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-CA<span class="w"> </span><span class="s2">"root-ca.crt"</span><span class="w"> </span>-CAkey<span class="w"> </span><span class="s2">"root-ca.key"</span><span class="w"> </span>-CAcreateserial<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-out<span class="w"> </span><span class="s2">"site.crt"</span><span class="w"> </span>-extfile<span class="w"> </span><span class="s2">"site.cnf"</span><span class="w"> </span>-extensions<span class="w"> </span>server
+</code></pre></div>
+</li>
+<li>
+<p><code>site.csr</code>과 <code>site.cnf</code> 파일은 Nginx 서비스에 필요하지 않지만, 새 사이트 인증서를 생성하려면 필요합니다. <code>root-ca.key</code> 파일을 보호하세요.</p>
+</li>
+</ol>
+<h4 id="configure-the-nginx-container">Nginx 컨테이너 구성하기<a class="anchor" href="#configure-the-nginx-container" aria-label="이 절의 링크">#</a></h4>
+<ol>
+<li>
+<p>HTTPS를 통해 정적 파일을 제공하는 아주 기본적인 Nginx 구성을 만듭니다. TLS 인증서와 키는 쉽게 교체할 수 있도록 Docker 시크릿으로 저장합니다.</p>
+<p>현재 디렉터리에 다음 내용으로 <code>site.conf</code>라는 새 파일을 만듭니다.</p>
+<div class="language-nginx highlight"><pre><span></span><code><span class="k">server</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">listen</span><span class="w">                </span><span class="mi">443</span><span class="w"> </span><span class="s">ssl</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">server_name</span><span class="w">           </span><span class="s">localhost</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">ssl_certificate</span><span class="w">       </span><span class="s">/run/secrets/site.crt</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">ssl_certificate_key</span><span class="w">   </span><span class="s">/run/secrets/site.key</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">/</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">root</span><span class="w">   </span><span class="s">/usr/share/nginx/html</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">index</span><span class="w">  </span><span class="s">index.html</span><span class="w"> </span><span class="s">index.htm</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+</li>
+<li>
+<p>키와 인증서를 나타내는 시크릿 두 개를 만듭니다. 500KB보다 작기만 하면 어떤 파일이든 시크릿으로 저장할 수 있습니다. 이를 통해 키와 인증서를 사용하는 서비스로부터 키와 인증서를 분리할 수 있습니다. 이 예에서는 시크릿 이름과 파일 이름이 같습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>secret<span class="w"> </span>create<span class="w"> </span>site.key<span class="w"> </span>site.key
+
+<span class="gp">$ </span>docker<span class="w"> </span>secret<span class="w"> </span>create<span class="w"> </span>site.crt<span class="w"> </span>site.crt
+</code></pre></div>
+</li>
+<li>
+<p><code>site.conf</code> 파일을 Docker config에 저장합니다. 첫 번째 매개변수는 config의 이름이고 두 번째 매개변수는 config를 읽을 파일입니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>config<span class="w"> </span>create<span class="w"> </span>site.conf<span class="w"> </span>site.conf
+</code></pre></div>
+<p>config를 나열합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>config<span class="w"> </span>ls
+
+<span class="go">ID                          NAME                CREATED             UPDATED</span>
+<span class="go">4ory233120ccg7biwvy11gl5z   site.conf           4 seconds ago       4 seconds ago</span>
+</code></pre></div>
+</li>
+<li>
+<p>Nginx를 실행하고 두 시크릿과 config에 접근할 수 있는 서비스를 만듭니다. 파일을 모두가 아니라 소유자와 소유자의 그룹만 읽을 수 있도록 모드를 <code>0440</code>으로 설정합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>service<span class="w"> </span>create<span class="w"> </span><span class="se">\</span>
+<span class="w">     </span>--name<span class="w"> </span>nginx<span class="w"> </span><span class="se">\</span>
+<span class="w">     </span>--secret<span class="w"> </span>site.key<span class="w"> </span><span class="se">\</span>
+<span class="w">     </span>--secret<span class="w"> </span>site.crt<span class="w"> </span><span class="se">\</span>
+<span class="w">     </span>--config<span class="w"> </span><span class="nv">source</span><span class="o">=</span>site.conf,target<span class="o">=</span>/etc/nginx/conf.d/site.conf,mode<span class="o">=</span><span class="m">0440</span><span class="w"> </span><span class="se">\</span>
+<span class="w">     </span>--publish<span class="w"> </span><span class="nv">published</span><span class="o">=</span><span class="m">3000</span>,target<span class="o">=</span><span class="m">443</span><span class="w"> </span><span class="se">\</span>
+<span class="w">     </span>nginx:latest<span class="w"> </span><span class="se">\</span>
+<span class="w">     </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s2">"exec nginx -g 'daemon off;'"</span>
+</code></pre></div>
+<p>실행 중인 컨테이너 안에는 이제 다음 파일 세 개가 있습니다.</p>
+<ul>
+<li><code>/run/secrets/site.key</code></li>
+<li><code>/run/secrets/site.crt</code></li>
+<li><code>/etc/nginx/conf.d/site.conf</code></li>
+</ul>
+</li>
+<li>
+<p>Nginx 서비스가 실행 중인지 확인합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>service<span class="w"> </span>ls
+
+<span class="go">ID            NAME   MODE        REPLICAS  IMAGE</span>
+<span class="go">zeskcec62q24  nginx  replicated  1/1       nginx:latest</span>
+
+<span class="gp">$ </span>docker<span class="w"> </span>service<span class="w"> </span>ps<span class="w"> </span>nginx
+
+<span class="go">NAME                  IMAGE         NODE  DESIRED STATE  CURRENT STATE          ERROR  PORTS</span>
+<span class="go">nginx.1.9ls3yo9ugcls  nginx:latest  moby  Running        Running 3 minutes ago</span>
+</code></pre></div>
+</li>
+<li>
+<p>서비스가 작동하는지 확인합니다. Nginx 서버에 접근할 수 있고 올바른 TLS 인증서가 사용되어야 합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>curl<span class="w"> </span>--cacert<span class="w"> </span>root-ca.crt<span class="w"> </span>https://0.0.0.0:3000
+
+<span class="go">&lt;!DOCTYPE html&gt;</span>
+<span class="go">&lt;html&gt;</span>
+<span class="go">&lt;head&gt;</span>
+<span class="go">&lt;title&gt;Welcome to nginx!&lt;/title&gt;</span>
+<span class="go">&lt;style&gt;</span>
+<span class="go">    body {</span>
+<span class="go">        width: 35em;</span>
+<span class="go">        margin: 0 auto;</span>
+<span class="go">        font-family: Tahoma, Verdana, Arial, sans-serif;</span>
+<span class="go">    }</span>
+<span class="go">&lt;/style&gt;</span>
+<span class="go">&lt;/head&gt;</span>
+<span class="go">&lt;body&gt;</span>
+<span class="go">&lt;h1&gt;Welcome to nginx!&lt;/h1&gt;</span>
+<span class="go">&lt;p&gt;If you see this page, the nginx web server is successfully installed and</span>
+<span class="go">working. Further configuration is required.&lt;/p&gt;</span>
+
+<span class="go">&lt;p&gt;For online documentation and support, refer to</span>
+<span class="go">&lt;a href="https://nginx.org"&gt;nginx.org&lt;/a&gt;.&lt;br/&gt;</span>
+<span class="go">Commercial support is available at</span>
+<span class="go">&lt;a href="https://www.nginx.com"&gt;www.nginx.com&lt;/a&gt;.&lt;/p&gt;</span>
+
+<span class="go">&lt;p&gt;&lt;em&gt;Thank you for using nginx.&lt;/em&gt;&lt;/p&gt;</span>
+<span class="go">&lt;/body&gt;</span>
+<span class="go">&lt;/html&gt;</span>
+</code></pre></div>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>openssl<span class="w"> </span>s_client<span class="w"> </span>-connect<span class="w"> </span><span class="m">0</span>.0.0.0:3000<span class="w"> </span>-CAfile<span class="w"> </span>root-ca.crt
+
+<span class="go">CONNECTED(00000003)</span>
+<span class="go">depth=1 /C=US/ST=CA/L=San Francisco/O=Docker/CN=Swarm Secret Example CA</span>
+<span class="go">verify return:1</span>
+<span class="go">depth=0 /C=US/ST=CA/L=San Francisco/O=Docker/CN=localhost</span>
+<span class="go">verify return:1</span>
+<span class="go">---</span>
+<span class="go">Certificate chain</span>
+<span class="go"> 0 s:/C=US/ST=CA/L=San Francisco/O=Docker/CN=localhost</span>
+<span class="go">   i:/C=US/ST=CA/L=San Francisco/O=Docker/CN=Swarm Secret Example CA</span>
+<span class="go">---</span>
+<span class="go">Server certificate</span>
+<span class="go">-----BEGIN CERTIFICATE-----</span>
+<span class="go">…</span>
+<span class="go">-----END CERTIFICATE-----</span>
+<span class="go">subject=/C=US/ST=CA/L=San Francisco/O=Docker/CN=localhost</span>
+<span class="go">issuer=/C=US/ST=CA/L=San Francisco/O=Docker/CN=Swarm Secret Example CA</span>
+<span class="go">---</span>
+<span class="go">No client certificate CA names sent</span>
+<span class="go">---</span>
+<span class="go">SSL handshake has read 1663 bytes and written 712 bytes</span>
+<span class="go">---</span>
+<span class="go">New, TLSv1/SSLv3, Cipher is AES256-SHA</span>
+<span class="go">Server public key is 4096 bit</span>
+<span class="go">Secure Renegotiation IS supported</span>
+<span class="go">Compression: NONE</span>
+<span class="go">Expansion: NONE</span>
+<span class="go">SSL-Session:</span>
+<span class="go">    Protocol  : TLSv1</span>
+<span class="go">    Cipher    : AES256-SHA</span>
+<span class="go">    Session-ID: A1A8BF35549C5715648A12FD7B7E3D861539316B03440187D9DA6C2E48822853</span>
+<span class="go">    Session-ID-ctx:</span>
+<span class="go">    Master-Key: F39D1B12274BA16D3A906F390A61438221E381952E9E1E05D3DD784F0135FB81353DA38C6D5C021CB926E844DFC49FC4</span>
+<span class="go">    Key-Arg   : None</span>
+<span class="go">    Start Time: 1481685096</span>
+<span class="go">    Timeout   : 300 (sec)</span>
+<span class="go">    Verify return code: 0 (ok)</span>
+</code></pre></div>
+</li>
+<li>
+<p>다음 예로 계속 진행하지 않는다면 <code>nginx</code> 서비스와 저장된 시크릿 및 config를 제거해 이 예를 실행한 뒤 정리합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>service<span class="w"> </span>rm<span class="w"> </span>nginx
+
+<span class="gp">$ </span>docker<span class="w"> </span>secret<span class="w"> </span>rm<span class="w"> </span>site.crt<span class="w"> </span>site.key
+
+<span class="gp">$ </span>docker<span class="w"> </span>config<span class="w"> </span>rm<span class="w"> </span>site.conf
+</code></pre></div>
+</li>
+</ol>
+<p>이제 구성이 이미지에서 분리된 Nginx 서비스를 구성했습니다. 사용자 지정 이미지를 전혀 빌드하지 않고도 정확히 같은 이미지에 구성만 달리해 여러 사이트를 실행할 수 있습니다.</p>
+<h3 id="example-rotate-a-config">예: config 교체하기<a class="anchor" href="#example-rotate-a-config" aria-label="이 절의 링크">#</a></h3>
+<p>config를 교체하려면 먼저 현재 사용 중인 config와 다른 이름으로 새 config를 저장합니다. 그런 다음 이전 config를 제거하고 컨테이너 안의 같은 마운트 지점에 새 config를 추가해 서비스를 다시 배포합니다. 이 예는 앞의 예를 바탕으로 <code>site.conf</code> 구성 파일을 교체합니다.</p>
+<ol>
+<li>
+<p>로컬에서 <code>site.conf</code> 파일을 편집합니다. <code>index</code> 줄에 <code>index.php</code>를 추가하고 파일을 저장합니다.</p>
+<div class="language-nginx highlight"><pre><span></span><code><span class="k">server</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">listen</span><span class="w">                </span><span class="mi">443</span><span class="w"> </span><span class="s">ssl</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">server_name</span><span class="w">           </span><span class="s">localhost</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">ssl_certificate</span><span class="w">       </span><span class="s">/run/secrets/site.crt</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">ssl_certificate_key</span><span class="w">   </span><span class="s">/run/secrets/site.key</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">/</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">root</span><span class="w">   </span><span class="s">/usr/share/nginx/html</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">index</span><span class="w">  </span><span class="s">index.html</span><span class="w"> </span><span class="s">index.htm</span><span class="w"> </span><span class="s">index.php</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+</li>
+<li>
+<p>새 <code>site.conf</code>를 사용해 <code>site-v2.conf</code>라는 새 Docker config를 만듭니다.</p>
+<div class="language-text highlight"><pre><span></span><code>$ docker config create site-v2.conf site.conf
+</code></pre></div>
+</li>
+<li>
+<p>이전 config 대신 새 config를 사용하도록 <code>nginx</code> 서비스를 업데이트합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>service<span class="w"> </span>update<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--config-rm<span class="w"> </span>site.conf<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--config-add<span class="w"> </span><span class="nv">source</span><span class="o">=</span>site-v2.conf,target<span class="o">=</span>/etc/nginx/conf.d/site.conf,mode<span class="o">=</span><span class="m">0440</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>nginx
+</code></pre></div>
+</li>
+<li>
+<p><code>docker service ps nginx</code>를 사용해 <code>nginx</code> 서비스가 완전히 다시 배포되었는지 확인합니다. 다시 배포되었다면 이전 <code>site.conf</code> config를 제거할 수 있습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>config<span class="w"> </span>rm<span class="w"> </span>site.conf
+</code></pre></div>
+</li>
+<li>
+<p>정리하려면 <code>nginx</code> 서비스와 시크릿, config를 제거합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>service<span class="w"> </span>rm<span class="w"> </span>nginx
+
+<span class="gp">$ </span>docker<span class="w"> </span>secret<span class="w"> </span>rm<span class="w"> </span>site.crt<span class="w"> </span>site.key
+
+<span class="gp">$ </span>docker<span class="w"> </span>config<span class="w"> </span>rm<span class="w"> </span>site-v2.conf
+</code></pre></div>
+</li>
+</ol>
+<p>이제 이미지를 다시 빌드할 필요 없이 <code>nginx</code> 서비스의 구성을 업데이트했습니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.docker.com/engine/swarm/configs/" rel="noopener">https://docs.docker.com/engine/swarm/configs/</a><br>라이선스: Apache-2.0 (<a href="../../../docker/LICENSE.txt">전문</a>, <a href="../../../docker/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#about-configs">config 소개</a><a class="h3" href="#windows-support">Windows 지원</a><a class="h2" href="#how-docker-manages-configs">Docker가 config를 관리하는 방식</a><a class="h2" href="#read-more-about-docker-config-commands">docker config 명령에 대해 더 읽어 보기</a><a class="h2" href="#examples">예제</a><a class="h3" href="#defining-and-using-configs-in-compose-files">Compose 파일에서 config 정의하고 사용하기</a><a class="h3" href="#simple-example-get-started-with-configs">간단한 예: config 시작하기</a><a class="h3" href="#simple-example-use-configs-in-a-windows-service">간단한 예: Windows 서비스에서 config 사용하기</a><a class="h3" href="#example-use-a-templated-config">예: 템플릿 config 사용하기</a><a class="h3" href="#advanced-example-use-configs-with-a-nginx-service">고급 예: Nginx 서비스에서 config 사용하기</a><a class="h3" href="#example-rotate-a-config">예: config 교체하기</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

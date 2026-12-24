@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>오류 처리 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="redis/develop/clients/error-handling.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/clients/error-handling/" rel="noopener">영어 원문</a><a href="../../../markdown/redis/develop/clients/error-handling.md">Markdown</a></div>
+<article><div><h1 id="error-handling">오류 처리</h1>
+<p>Redis 클라이언트 라이브러리를 사용할 때 오류를 처리하는 방법을 알아봅니다.</p>
+<p>Redis로 작업할 때는 네트워크 문제, 유효하지 않은 명령, 리소스 제약 등 다양한 이유로 오류가 발생할 수 있습니다. 이 가이드에서는 접할 수 있는 오류의 유형과 이를 효과적으로 처리하는 방법을 설명합니다.</p>
+<h2 id="categories-of-errors">오류의 범주<a class="anchor" href="#categories-of-errors" aria-label="이 절의 링크">#</a></h2>
+<p>Redis 오류는 네 가지 주요 범주로 나뉩니다. 아래 표는 각 유형에 대한 간략한 개요를 제공합니다. 오류 유형을 클릭하면 일반적인 원인, 예, 처리 전략, 코드 예제가 포함된 자세한 섹션으로 이동합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>오류 유형</th>
+<th>일반적인 원인</th>
+<th>처리해야 하는 경우</th>
+<th>예</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#connection-errors">연결 오류</a></td>
+<td>네트워크 문제, 서버 다운, 인증 실패, 타임아웃, 풀 고갈</td>
+<td>거의 항상</td>
+<td><code>ConnectionError</code>, <code>TimeoutError</code>, <code>AuthenticationError</code></td>
+</tr>
+<tr>
+<td><a href="#command-errors">명령 오류</a></td>
+<td>명령의 오타, 잘못된 인수, 유효하지 않은 타입, 지원되지 않는 명령</td>
+<td>드묾(보통 버그를 나타냄)</td>
+<td><code>ResponseError</code>, <code>WRONGTYPE</code>, <code>ERR unknown command</code></td>
+</tr>
+<tr>
+<td><a href="#data-errors">데이터 오류</a></td>
+<td>직렬화 실패, 손상된 데이터, 타입 불일치</td>
+<td>때때로(데이터 소스에 따라 다름)</td>
+<td><code>JSONDecodeError</code>, <code>SerializationError</code>, <code>WRONGTYPE</code></td>
+</tr>
+<tr>
+<td><a href="#resource-errors">리소스 오류</a></td>
+<td>메모리 한도, 풀 고갈, 너무 많은 연결, 키 제거</td>
+<td>때때로(일부는 일시적임)</td>
+<td><code>OOM</code>, 풀 타임아웃, <code>LOADING</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>특정 서버 오류 메시지와 각 클라이언트 라이브러리가 이에 대해 발생시키는 예외를 조회하려면 <a href="../reference/errors/index.html">Redis 오류 메시지</a>를 참고하세요.</p>
+<h3 id="connection-errors">연결 오류<a class="anchor" href="#connection-errors" aria-label="이 절의 링크">#</a></h3>
+<p>연결 오류는 애플리케이션이 Redis와 통신할 수 없을 때 발생합니다. 이러한 오류는 보통 일시적이며 복구할 수 있는 경우가 많습니다.</p>
+<p><strong>일반적인 원인:</strong></p>
+<ul>
+<li>네트워크 연결 문제</li>
+<li>Redis 서버가 다운되었거나 접근할 수 없음</li>
+<li>인증 실패</li>
+<li>연결 타임아웃</li>
+<li>연결 풀 고갈</li>
+</ul>
+<p><strong>예:</strong></p>
+<ul>
+<li><code>ConnectionError</code>: 네트워크 장애 또는 서버에 접근할 수 없음</li>
+<li><code>TimeoutError</code>: 작업이 구성된 타임아웃을 초과함</li>
+<li><code>AuthenticationError</code>: 유효하지 않은 자격 증명</li>
+</ul>
+<p><strong>처리해야 하는 경우:</strong> 거의 항상. 연결 오류는 보통 일시적이므로 재시도 로직이나 대체 전략을 구현하는 것이 좋습니다.</p>
+<p><strong>전략 예:</strong></p>
+<p class="mmd"><img src="../../../assets/mermaid/67cf5d2b16a6.svg" alt="다이어그램" loading="lazy"></p>
+<h3 id="command-errors">명령 오류<a class="anchor" href="#command-errors" aria-label="이 절의 링크">#</a></h3>
+<p>명령 오류는 Redis가 유효하지 않거나 형식이 잘못된 명령을 받을 때 발생합니다. 이러한 오류는 보통 코드의 버그를 나타냅니다.</p>
+<p><strong>일반적인 원인:</strong></p>
+<ul>
+<li>명령 이름의 오타</li>
+<li>잘못된 인수 수</li>
+<li>유효하지 않은 인수 타입(예를 들어 <a href="../data-types/lists.html">리스트</a> 명령에 <a href="../data-types/strings/index.html">문자열</a> 키를 제공하는 경우)</li>
+<li>사용 중인 Redis 버전에 존재하지 않는 명령 사용</li>
+</ul>
+<p><strong>예:</strong></p>
+<ul>
+<li><code>ResponseError</code>: 유효하지 않은 명령 또는 구문 오류</li>
+<li><code>WRONGTYPE Operation against a key holding the wrong kind of value</code></li>
+<li><code>ERR unknown command</code></li>
+</ul>
+<p><strong>처리해야 하는 경우:</strong> 드묾. 이러한 오류는 보통 프로그래밍 오류를 나타내므로, 런타임에 처리하려고 하기보다 코드의 오류를 수정해야 합니다. 하지만 유효하지 않은 사용자 입력과 같은 일부 경우는 처리할 가치가 있을 수 있습니다.</p>
+<p><strong>예:</strong></p>
+<p class="mmd"><img src="../../../assets/mermaid/420830985814.svg" alt="다이어그램" loading="lazy"></p>
+<h3 id="data-errors">데이터 오류<a class="anchor" href="#data-errors" aria-label="이 절의 링크">#</a></h3>
+<p>데이터 오류는 직렬화 실패나 데이터 손상처럼 데이터 자체에 문제가 있을 때 발생합니다.</p>
+<p><strong>일반적인 원인:</strong></p>
+<ul>
+<li>객체를 JSON으로 직렬화할 수 없음</li>
+<li>캐시된 데이터가 손상됨</li>
+<li>유효하지 않은 데이터를 역직렬화하려고 시도함</li>
+</ul>
+<p><strong>예:</strong></p>
+<ul>
+<li><code>JSONDecodeError</code>: JSON 데이터를 역직렬화할 수 없음</li>
+<li><code>SerializationError</code>: 객체를 직렬화할 수 없음</li>
+</ul>
+<p><strong>처리해야 하는 경우:</strong> 때때로. 오류가 사용자 입력이나 외부 데이터 때문이라면 적절하게 처리하세요. 코드 때문이라면 코드를 수정하세요.</p>
+<p><strong>예:</strong></p>
+<p class="mmd"><img src="../../../assets/mermaid/9e0a6ea7bacf.svg" alt="다이어그램" loading="lazy"></p>
+<h3 id="resource-errors">리소스 오류<a class="anchor" href="#resource-errors" aria-label="이 절의 링크">#</a></h3>
+<p>리소스 오류는 Redis의 리소스가 부족하거나 한도에 도달했을 때 발생합니다.</p>
+<p><strong>일반적인 원인:</strong></p>
+<ul>
+<li>메모리 한도에 도달함</li>
+<li>연결 풀이 고갈됨</li>
+<li>너무 많은 연결</li>
+<li>메모리 압박으로 인한 키 제거</li>
+</ul>
+<p><strong>예:</strong></p>
+<ul>
+<li><code>OOM command not allowed when used memory &gt; 'maxmemory'</code></li>
+<li>연결 풀 타임아웃</li>
+<li><code>LOADING Redis is loading the dataset in memory</code></li>
+</ul>
+<p><strong>처리해야 하는 경우:</strong> 때때로. 일부 리소스 오류는 일시적이지만(Redis 로드 중), 다른 오류는 구성 문제를 나타냅니다.</p>
+<p><strong>예:</strong></p>
+<p class="mmd"><img src="../../../assets/mermaid/60d64f1ff05d.svg" alt="다이어그램" loading="lazy"></p>
+<h2 id="error-handling-patterns">오류 처리 패턴<a class="anchor" href="#error-handling-patterns" aria-label="이 절의 링크">#</a></h2>
+<h3 id="pattern-1-fail-fast">패턴 1: 빠른 실패<a class="anchor" href="#pattern-1-fail-fast" aria-label="이 절의 링크">#</a></h3>
+<p>오류를 복구할 수 없거나 오류가 코드의 버그를 나타낼 때 사용하세요.</p>
+<p><strong>사용해야 하는 경우:</strong></p>
+<ul>
+<li>명령 오류(유효하지 않은 구문)</li>
+<li>인증 오류</li>
+<li>프로그래밍 오류</li>
+</ul>
+<p><strong>예:</strong></p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">try</span><span class="p">:</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+<span class="k">except</span> <span class="n">redis</span><span class="o">.</span><span class="n">ResponseError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+    <span class="c1"># This indicates a bug in our code</span>
+    <span class="k">raise</span>  <span class="c1"># Re-raise the exception</span>
+</code></pre></div>
+<h3 id="pattern-2-graceful-degradation">패턴 2: 단계적 기능 축소<a class="anchor" href="#pattern-2-graceful-degradation" aria-label="이 절의 링크">#</a></h3>
+<p>필요한 데이터를 얻는 대체 방법이 있어서, 선호하는 코드 대신 대체 방법을 사용할 수 있을 때 사용하세요.</p>
+<p><strong>사용해야 하는 경우:</strong></p>
+<ul>
+<li>캐시 읽기(데이터베이스로 대체)</li>
+<li>세션 읽기(기본값으로 대체)</li>
+<li>선택적 데이터(사용할 수 없으면 건너뜀)</li>
+</ul>
+<p><strong>예:</strong></p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">try</span><span class="p">:</span>
+    <span class="n">cached_value</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">cached_value</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">cached_value</span>
+<span class="k">except</span> <span class="n">redis</span><span class="o">.</span><span class="n">ConnectionError</span><span class="p">:</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Cache unavailable, using database"</span><span class="p">)</span>
+
+<span class="c1"># Fallback to database</span>
+<span class="k">return</span> <span class="n">database</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+</code></pre></div>
+<h3 id="pattern-3-retry-with-backoff">패턴 3: 백오프를 사용한 재시도<a class="anchor" href="#pattern-3-retry-with-backoff" aria-label="이 절의 링크">#</a></h3>
+<p>오류가 네트워크 부하나 다른 일시적인 조건 때문일 수 있을 때 사용하세요.</p>
+<p><strong>사용해야 하는 경우:</strong></p>
+<ul>
+<li>연결 타임아웃</li>
+<li>일시적인 네트워크 문제</li>
+<li>Redis가 데이터를 로드하는 중</li>
+</ul>
+<p><strong>예:</strong></p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+
+<span class="n">max_retries</span> <span class="o">=</span> <span class="mi">3</span>
+<span class="n">retry_delay</span> <span class="o">=</span> <span class="mf">0.1</span>
+
+<span class="k">for</span> <span class="n">attempt</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">max_retries</span><span class="p">):</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+    <span class="k">except</span> <span class="n">redis</span><span class="o">.</span><span class="n">TimeoutError</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">attempt</span> <span class="o">&lt;</span> <span class="n">max_retries</span> <span class="o">-</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">retry_delay</span><span class="p">)</span>
+            <span class="n">retry_delay</span> <span class="o">*=</span> <span class="mi">2</span>  <span class="c1"># Exponential backoff</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">raise</span>
+</code></pre></div>
+<p>클라이언트 라이브러리가 재시도 로직을 대신 구현해 주는 경우가 많으므로, 재시도를 직접 구현하는 대신 올바른 구성을 제공하기만 하면 될 수 있다는 점에 유의하세요. 각 클라이언트 라이브러리의 재시도 구성을 설명하는 페이지에 대한 링크는 아래의 <a href="#client-specific-error-handling">클라이언트별 오류 처리</a>를 참고하세요.</p>
+<h3 id="pattern-4-log-and-continue">패턴 4: 기록하고 계속하기<a class="anchor" href="#pattern-4-log-and-continue" aria-label="이 절의 링크">#</a></h3>
+<p>작업이 애플리케이션에 중요하지 않을 때 사용하세요.</p>
+<p><strong>사용해야 하는 경우:</strong></p>
+<ul>
+<li>캐시 쓰기(데이터 손실을 허용할 수 있음)</li>
+<li>중요하지 않은 업데이트</li>
+<li>메트릭 수집</li>
+</ul>
+<p><strong>예:</strong></p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">try</span><span class="p">:</span>
+    <span class="n">r</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">ex</span><span class="o">=</span><span class="mi">3600</span><span class="p">)</span>
+<span class="k">except</span> <span class="n">redis</span><span class="o">.</span><span class="n">ConnectionError</span><span class="p">:</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Failed to cache </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">, continuing without cache"</span><span class="p">)</span>
+    <span class="c1"># Application continues normally</span>
+</code></pre></div>
+<h2 id="decision-tree-how-to-handle-errors">의사 결정 트리: 오류를 처리하는 방법<a class="anchor" href="#decision-tree-how-to-handle-errors" aria-label="이 절의 링크">#</a></h2>
+<p class="mmd wide"><img src="../../../assets/mermaid/ae5241aee41c.svg" alt="다이어그램" loading="lazy"></p>
+<h2 id="logging-and-monitoring">로깅과 모니터링<a class="anchor" href="#logging-and-monitoring" aria-label="이 절의 링크">#</a></h2>
+<p>프로덕션에서는 오류가 발생할 때 기록하고 로그에서 패턴을 모니터링하는 것이 유용할 수 있습니다. 이를 통해 어떤 오류가 가장 일반적인지, 재시도 및 대체 전략이 효과적인지 파악할 수 있습니다. 일부 Redis 클라이언트 라이브러리에는 이 정보를 제공할 수 있는 계측 기능이 내장되어 있다는 점에 유의하세요(전체 설명은 <a href="https://redis.io/docs/latest/develop/clients/observability/">관측성</a> 참고).</p>
+<h3 id="what-to-log">기록할 내용<a class="anchor" href="#what-to-log" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li><strong>오류 유형과 메시지:</strong> 무엇이 잘못되었나요?</li>
+<li><strong>컨텍스트:</strong> 어떤 키인가요? 어떤 작업인가요?</li>
+<li><strong>타임스탬프:</strong> 언제 발생했나요?</li>
+<li><strong>재시도 정보:</strong> 재시도인가요? 몇 번 시도했나요?</li>
+</ul>
+<p><strong>예:</strong></p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+    <span class="s2">"Redis operation failed"</span><span class="p">,</span>
+    <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
+        <span class="s2">"error_type"</span><span class="p">:</span> <span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span>
+        <span class="s2">"operation"</span><span class="p">:</span> <span class="s2">"get"</span><span class="p">,</span>
+        <span class="s2">"key"</span><span class="p">:</span> <span class="n">key</span><span class="p">,</span>
+        <span class="s2">"attempt"</span><span class="p">:</span> <span class="n">attempt</span><span class="p">,</span>
+        <span class="s2">"timestamp"</span><span class="p">:</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span><span class="o">.</span><span class="n">isoformat</span><span class="p">(),</span>
+    <span class="p">}</span>
+<span class="p">)</span>
+</code></pre></div>
+<h3 id="what-to-monitor">모니터링할 내용<a class="anchor" href="#what-to-monitor" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li><strong>오류율:</strong> 분당 오류가 몇 개인가요?</li>
+<li><strong>오류 유형:</strong> 어떤 오류가 가장 일반적인가요?</li>
+<li><strong>복구 성공:</strong> 재시도가 몇 번 성공하나요?</li>
+<li><strong>대체 사용:</strong> 대체 전략을 얼마나 자주 사용하나요?</li>
+</ul>
+<p>이러한 메트릭은 패턴과 잠재적인 문제를 파악하는 데 도움이 됩니다.</p>
+<h2 id="common-mistakes">일반적인 실수<a class="anchor" href="#common-mistakes" aria-label="이 절의 링크">#</a></h2>
+<h3 id="catching-all-exceptions">모든 예외 포착하기<a class="anchor" href="#catching-all-exceptions" aria-label="이 절의 링크">#</a></h3>
+<p><strong>문제:</strong> 모든 예외를 포착하면 예상하지 못한 오류까지 포착하여 버그를 숨길 수 있습니다.</p>
+<p><strong>예(잘못됨):</strong></p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">try</span><span class="p">:</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+<span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>  <span class="c1"># Too broad - some errors indicate code problems.</span>
+    <span class="k">pass</span>
+</code></pre></div>
+<p><strong>더 나은 접근 방식:</strong> 특정 예외 유형을 포착하세요.</p>
+<p><strong>예(올바름):</strong></p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">try</span><span class="p">:</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+<span class="k">except</span> <span class="n">redis</span><span class="o">.</span><span class="n">ConnectionError</span><span class="p">:</span>
+    <span class="c1"># Handle connection error</span>
+    <span class="k">pass</span>
+</code></pre></div>
+<h3 id="not-distinguishing-error-types">오류 유형을 구별하지 않기<a class="anchor" href="#not-distinguishing-error-types" aria-label="이 절의 링크">#</a></h3>
+<p><strong>문제:</strong> 오류마다 다른 처리가 필요합니다. 예를 들어 구문 오류는 재시도해도 도움이 되지 않습니다.</p>
+<p><strong>예(잘못됨):</strong></p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">try</span><span class="p">:</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+<span class="k">except</span> <span class="n">redis</span><span class="o">.</span><span class="n">ResponseError</span><span class="p">:</span>
+    <span class="c1"># Retry? This won't help if it's a syntax error.</span>
+    <span class="n">retry</span><span class="p">()</span>
+</code></pre></div>
+<p><strong>더 나은 접근 방식:</strong> 복구할 수 있는지 여부에 따라 각 오류 유형을 다르게 처리하세요.</p>
+<p><strong>예(올바름):</strong></p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">try</span><span class="p">:</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+<span class="k">except</span> <span class="n">redis</span><span class="o">.</span><span class="n">TimeoutError</span><span class="p">:</span>
+    <span class="n">retry</span><span class="p">()</span>  <span class="c1"># Retry on timeout</span>
+<span class="k">except</span> <span class="n">redis</span><span class="o">.</span><span class="n">ResponseError</span><span class="p">:</span>
+    <span class="k">raise</span>   <span class="c1"># Fail on syntax error</span>
+</code></pre></div>
+<h3 id="ignoring-connection-pool-errors">연결 풀 오류 무시하기<a class="anchor" href="#ignoring-connection-pool-errors" aria-label="이 절의 링크">#</a></h3>
+<p><strong>문제:</strong> 연결 풀 오류는 해결해야 하는 구성 또는 동시성 문제를 나타냅니다.</p>
+<p><strong>예(잘못됨):</strong></p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Pool is exhausted, but we don't handle it</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>  <span class="c1"># Might timeout waiting for connection</span>
+</code></pre></div>
+<p><strong>더 나은 접근 방식:</strong> 풀 사용량을 모니터링하고 필요하면 크기를 늘리세요.</p>
+<h2 id="client-specific-error-handling">클라이언트별 오류 처리<a class="anchor" href="#client-specific-error-handling" aria-label="이 절의 링크">#</a></h2>
+<p>클라이언트 라이브러리의 예외에 대한 자세한 내용은 다음을 참고하세요.</p>
+<ul>
+<li><a href="redis-py/error-handling.html">redis-py 오류 처리</a></li>
+<li><a href="https://redis.io/docs/latest/develop/clients/nodejs/error-handling/">Node.js 오류 처리</a></li>
+<li><a href="https://redis.io/docs/latest/develop/clients/jedis/error-handling/">Java(Jedis) 오류 처리</a></li>
+<li><a href="https://redis.io/docs/latest/develop/clients/lettuce/error-handling/">Java(Lettuce) 오류 처리</a></li>
+<li><a href="https://redis.io/docs/latest/develop/clients/go/error-handling/">Go(go-redis) 오류 처리</a></li>
+<li><a href="https://redis.io/docs/latest/develop/clients/dotnet/error-handling/">.NET(StackExchange.Redis) 오류 처리</a></li>
+<li><a href="https://redis.io/docs/latest/develop/clients/php/error-handling/">PHP(Predis) 오류 처리</a></li>
+<li><a href="https://redis.io/docs/latest/develop/clients/ruby/error-handling/">Ruby(redis-rb) 오류 처리</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/clients/error-handling/" rel="noopener">https://redis.io/docs/latest/develop/clients/error-handling/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../redis/LICENSE.txt">전문</a>, <a href="../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#categories-of-errors">오류의 범주</a><a class="h3" href="#connection-errors">연결 오류</a><a class="h3" href="#command-errors">명령 오류</a><a class="h3" href="#data-errors">데이터 오류</a><a class="h3" href="#resource-errors">리소스 오류</a><a class="h2" href="#error-handling-patterns">오류 처리 패턴</a><a class="h3" href="#pattern-1-fail-fast">패턴 1: 빠른 실패</a><a class="h3" href="#pattern-2-graceful-degradation">패턴 2: 단계적 기능 축소</a><a class="h3" href="#pattern-3-retry-with-backoff">패턴 3: 백오프를 사용한 재시도</a><a class="h3" href="#pattern-4-log-and-continue">패턴 4: 기록하고 계속하기</a><a class="h2" href="#decision-tree-how-to-handle-errors">의사 결정 트리: 오류를 처리하는 방법</a><a class="h2" href="#logging-and-monitoring">로깅과 모니터링</a><a class="h3" href="#what-to-log">기록할 내용</a><a class="h3" href="#what-to-monitor">모니터링할 내용</a><a class="h2" href="#common-mistakes">일반적인 실수</a><a class="h3" href="#catching-all-exceptions">모든 예외 포착하기</a><a class="h3" href="#not-distinguishing-error-types">오류 유형을 구별하지 않기</a><a class="h3" href="#ignoring-connection-pool-errors">연결 풀 오류 무시하기</a><a class="h2" href="#client-specific-error-handling">클라이언트별 오류 처리</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

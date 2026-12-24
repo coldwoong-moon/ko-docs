@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>확장 모듈 격리하기 | Python 3.15.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="python/howto/isolating-extensions.html" data-col="python">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Python 3.15.3</span><span class="st ok">완료</span><a href="https://docs.python.org/3.15/howto/isolating-extensions.html" rel="noopener">영어 원문</a><a href="../../markdown/python/howto/isolating-extensions.md">Markdown</a></div>
+<article><div><section id="isolating-extension-modules">
+<span id="isolating-extensions-howto"></span><h1>확장 모듈 격리하기</h1>
+<aside class="topic">
+<p class="topic-title">요약</p>
+<p>전통적으로 파이썬 확장 모듈에 속한 상태는 프로세스 전체 스코프를 갖는 C <code class="docutils literal notranslate"><span class="pre">static</span></code> 변수에 유지되었습니다. 이 문서는 그러한 프로세스별 상태의 문제점을 설명하고 더 안전한 방법인 모듈별 상태를 보여줍니다.</p>
+<p>이 문서는 가능한 경우 모듈별 상태로 전환하는 방법도 설명합니다. 이 전환에는 해당 상태를 위한 공간을 할당하고, 필요에 따라 정적 형에서 힙 형으로 전환하고, 아마도 가장 중요하게는 코드에서 모듈별 상태에 액세스하는 작업이 포함됩니다.</p>
+</aside>
+<section id="who-should-read-this">
+<h2>이 글을 읽어야 하는 사람<a class="anchor" href="#who-should-read-this" aria-label="이 절의 링크">#</a></h2>
+<p>이 지침서는 파이썬 자체가 라이브러리로 사용되는 응용 프로그램에서 확장을 더 안전하게 사용할 수 있게 하려는 <a class="reference internal" href="https://docs.python.org/3.15/c-api/index.html#c-api-index"><span class="std std-ref">C-API</span></a> 확장 유지 관리자를 위해 작성되었습니다.</p>
+</section>
+<section id="background">
+<h2>배경<a class="anchor" href="#background" aria-label="이 절의 링크">#</a></h2>
+<p><em>인터프리터</em>는 파이썬 코드가 실행되는 컨텍스트입니다. 여기에는 구성(예를 들어 임포트 경로)과 런타임 상태(예를 들어 임포트된 모듈 집합)가 포함됩니다.</p>
+<p>파이썬은 한 프로세스에서 여러 인터프리터를 실행하는 것을 지원합니다. 생각해야 할 두 가지 경우가 있습니다. 사용자는 다음과 같이 인터프리터를 실행할 수 있습니다:</p>
+<ul class="simple">
+<li><p>여러 번의 <a class="reference internal" href="https://docs.python.org/3.15/c-api/interp-lifecycle.html#c.Py_InitializeEx" title="Py_InitializeEx"><code class="xref c c-func docutils literal notranslate"><span class="pre">Py_InitializeEx()</span></code></a>/<a class="reference internal" href="https://docs.python.org/3.15/c-api/interp-lifecycle.html#c.Py_FinalizeEx" title="Py_FinalizeEx"><code class="xref c c-func docutils literal notranslate"><span class="pre">Py_FinalizeEx()</span></code></a> 주기로, 순차적으로 실행</p></li>
+<li><p><a class="reference internal" href="https://docs.python.org/3.15/c-api/subinterpreters.html#c.Py_NewInterpreter" title="Py_NewInterpreter"><code class="xref c c-func docutils literal notranslate"><span class="pre">Py_NewInterpreter()</span></code></a>/<a class="reference internal" href="https://docs.python.org/3.15/c-api/subinterpreters.html#c.Py_EndInterpreter" title="Py_EndInterpreter"><code class="xref c c-func docutils literal notranslate"><span class="pre">Py_EndInterpreter()</span></code></a>를 사용하여 “서브 인터프리터”를 관리하면서, 병렬로 실행.</p></li>
+</ul>
+<p>두 경우(와 이들의 조합)는 라이브러리 내에 파이썬을 내장할 때 가장 유용합니다. 라이브러리는 일반적으로 자신을 사용하는 응용 프로그램에 대해 가정해서는 안 되며, 여기에는 프로세스 전체의 “메인 파이썬 인터프리터”를 가정하는 것도 포함됩니다.</p>
+<p>역사적으로 파이썬 확장 모듈은 이러한 사용 사례를 잘 처리하지 못했습니다. C <code class="docutils literal notranslate"><span class="pre">static</span></code> 변수는 매우 사용하기 쉬우므로, 많은 확장 모듈(심지어 일부 표준 라이브러리 모듈도)은 <em>프로세스별</em> 전역 상태를 사용합니다. 따라서 인터프리터에 국한되어야 하는 데이터가 결국 인터프리터 간에 공유됩니다. 확장 개발자가 주의하지 않으면, 같은 프로세스의 둘 이상의 인터프리터에 모듈이 로드될 때 충돌로 이어지는 에지 케이스가 생기기 매우 쉽습니다.</p>
+<p>불행히도 <em>인터프리터별</em> 상태는 달성하기 쉽지 않습니다. 확장 작성자는 개발할 때 여러 인터프리터를 염두에 두지 않는 경향이 있으며, 현재는 그 동작을 테스트하기가 번거롭습니다.</p>
+<section id="enter-per-module-state">
+<h3>모듈별 상태의 등장<a class="anchor" href="#enter-per-module-state" aria-label="이 절의 링크">#</a></h3>
+<p>파이썬의 C API는 인터프리터별 상태에 초점을 맞추는 대신, 더 세분된 <em>모듈별</em> 상태를 더 잘 지원하도록 발전하고 있습니다. 이는 C 수준 데이터가 <em>모듈 객체</em>에 연결되어야 한다는 뜻입니다. 각 인터프리터는 자체 모듈 객체를 만들어 데이터를 분리합니다. 격리를 테스트하기 위해, 단일 확장에 해당하는 여러 모듈 객체를 단일 인터프리터에 로드할 수도 있습니다.</p>
+<p>모듈별 상태는 수명과 자원 소유권에 대해 쉽게 생각할 수 있는 방법을 제공합니다: 확장 모듈은 모듈 객체가 만들어질 때 초기화되고, 해제될 때 정리됩니다. 이런 점에서 모듈은 다른 <span class="c-expr sig sig-inline c"><a class="reference internal" href="https://docs.python.org/3.15/c-api/structures.html#c.PyObject" title="PyObject"><span class="n">PyObject</span></a><span class="p">*</span></span>와 다를 바 없습니다; 생각해야 할, 또는 잊어버릴 “인터프리터 종료 시” 훅이 없습니다.</p>
+<p>다양한 종류의 “전역”, 즉 프로세스별, 인터프리터별, 스레드별 또는 태스크별 상태에 대한 사용 사례가 있음에 유의하세요. 모듈별 상태를 기본으로 하더라도 이들은 여전히 가능하지만, 예외적인 경우로 취급해야 합니다: 필요하다면 추가적인 주의를 기울이고 테스트해야 합니다. (이 지침서에서는 이를 다루지 않습니다.)</p>
+</section>
+<section id="isolated-module-objects">
+<h3>격리된 모듈 객체<a class="anchor" href="#isolated-module-objects" aria-label="이 절의 링크">#</a></h3>
+<p>확장 모듈을 개발할 때 염두에 두어야 할 핵심은 단일 공유 라이브러리에서 여러 모듈 객체를 만들 수 있다는 것입니다. 예를 들어:</p>
+<div class="highlight-pycon notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">binascii</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">old_binascii</span> <span class="o">=</span> <span class="n">binascii</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">del</span> <span class="n">sys</span><span class="o">.</span><span class="n">modules</span><span class="p">[</span><span class="s1">'binascii'</span><span class="p">]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">binascii</span>  <span class="c1"># create a new module object</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">old_binascii</span> <span class="o">==</span> <span class="n">binascii</span>
+<span class="go">False</span>
+</pre></div>
+</div>
+<p>경험칙상 두 모듈은 완전히 독립적이어야 합니다. 모듈에 국한된 모든 객체와 상태는 모듈 객체 내에 캡슐화되고, 다른 모듈 객체와 공유되지 않으며, 모듈 객체가 할당 해제될 때 정리되어야 합니다. 이는 단지 경험칙이므로 예외가 가능하지만(<a class="reference internal" href="#managing-global-state">전역 상태 관리하기</a>를 참조하세요), 에지 케이스에 대해 더 많은 생각과 주의가 필요합니다.</p>
+<p>일부 모듈은 덜 엄격한 제한으로도 충분할 수 있지만, 격리된 모듈은 다양한 사용 사례에서 통하는 명확한 기대치와 지침을 설정하기 쉽게 해줍니다.</p>
+</section>
+<section id="surprising-edge-cases">
+<h3>의외의 에지 케이스<a class="anchor" href="#surprising-edge-cases" aria-label="이 절의 링크">#</a></h3>
+<p>격리된 모듈은 몇 가지 의외의 에지 케이스를 만든다는 점에 유의하세요. 가장 두드러지게, 각 모듈 객체는 일반적으로 클래스와 예외를 다른 유사한 모듈과 공유하지 않습니다. <a class="reference internal" href="#isolated-module-objects">위의 예</a>에 이어서, <code class="docutils literal notranslate"><span class="pre">old_binascii.Error</span></code>와 <code class="docutils literal notranslate"><span class="pre">binascii.Error</span></code>는 별개의 객체라는 점에 유의하세요. 다음 코드에서 예외는 잡히지 <em>않습니다</em>:</p>
+<div class="highlight-pycon notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">old_binascii</span><span class="o">.</span><span class="n">Error</span> <span class="o">==</span> <span class="n">binascii</span><span class="o">.</span><span class="n">Error</span>
+<span class="go">False</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">try</span><span class="p">:</span>
+<span class="gp">... </span>    <span class="n">old_binascii</span><span class="o">.</span><span class="n">unhexlify</span><span class="p">(</span><span class="sa">b</span><span class="s1">'qwertyuiop'</span><span class="p">)</span>
+<span class="gp">... </span><span class="k">except</span> <span class="n">binascii</span><span class="o">.</span><span class="n">Error</span><span class="p">:</span>
+<span class="gp">... </span>    <span class="nb">print</span><span class="p">(</span><span class="s1">'boo'</span><span class="p">)</span>
+<span class="gp">...</span>
+<span class="gt">Traceback (most recent call last):</span>
+  File <span class="nb">"&lt;stdin&gt;"</span>, line <span class="m">2</span>, in <span class="n">&lt;module&gt;</span>
+<span class="gr">binascii.Error</span>: <span class="n">Non-hexadecimal digit found</span>
+</pre></div>
+</div>
+<p>이는 예상된 것입니다. 순수 파이썬 모듈도 같은 방식으로 동작한다는 점에 주목하세요: 이는 파이썬이 작동하는 방식의 일부입니다.</p>
+<p>목표는 확장 모듈을 C 수준에서 안전하게 만드는 것이지, 핵(hack)이 직관적으로 동작하게 만드는 것이 아닙니다. <code class="docutils literal notranslate"><span class="pre">sys.modules</span></code>를 “수동으로” 변경하는 것은 핵으로 간주합니다.</p>
+</section>
+</section>
+<section id="making-modules-safe-with-multiple-interpreters">
+<h2>여러 인터프리터에서 안전한 모듈 만들기<a class="anchor" href="#making-modules-safe-with-multiple-interpreters" aria-label="이 절의 링크">#</a></h2>
+<section id="managing-global-state">
+<h3>전역 상태 관리하기<a class="anchor" href="#managing-global-state" aria-label="이 절의 링크">#</a></h3>
+<p>때로는 파이썬 모듈과 연관된 상태가 해당 모듈이 아니라 전체 프로세스(또는 모듈보다 “더 전역적인” 다른 무언가)에 국한됩니다. 예를 들어:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">readline</span></code> 모듈은 <em>유일한</em> 터미널을 관리합니다.</p></li>
+<li><p>회로 기판에서 실행되는 모듈이 <em>유일한</em> 온보드 LED를 제어하고자 합니다.</p></li>
+</ul>
+<p>이러한 경우 파이썬 모듈은 전역 상태를 <em>소유</em>하는 것이 아니라 전역 상태에 대한 <em>액세스</em>를 제공해야 합니다. 가능하면 모듈의 여러 복사본이 (파이썬용이든 다른 언어용이든 다른 라이브러리와 함께) 독립적으로 상태에 액세스할 수 있도록 모듈을 작성하세요. 그것이 가능하지 않으면 명시적인 록을 고려하세요.</p>
+<p>프로세스 전역 상태를 사용해야 한다면, 여러 인터프리터와 관련된 문제를 피하는 가장 간단한 방법은 모듈이 프로세스당 두 번 이상 로드되는 것을 명시적으로 방지하는 것입니다. <a class="reference internal" href="#isolating-extensions-optout"><span class="std std-ref">옵트아웃: 프로세스당 하나의 모듈 객체로 제한하기</span></a>을 참조하세요.</p>
+</section>
+<section id="managing-per-module-state">
+<h3>모듈별 상태 관리하기<a class="anchor" href="#managing-per-module-state" aria-label="이 절의 링크">#</a></h3>
+<p>모듈별 상태를 사용하려면 <a class="reference internal" href="https://docs.python.org/3.15/c-api/extension-modules.html#multi-phase-initialization"><span class="std std-ref">다단계 확장 모듈 초기화</span></a>를 사용하세요. 이는 모듈이 여러 인터프리터를 올바르게 지원한다는 신호입니다.</p>
+<p><code class="docutils literal notranslate"><span class="pre">PyModuleDef.m_size</span></code>를 양수로 설정하여 모듈에 로컬인 저장 공간을 그 바이트 수만큼 요청하세요. 일반적으로 이는 모듈의 모든 C 수준 상태를 저장할 수 있는 모듈별 <code class="docutils literal notranslate"><span class="pre">struct</span></code>의 크기로 설정됩니다. 특히 C 코드가 작동하는 데 필요한 클래스(예외를 포함하지만 정적 형은 제외)에 대한 포인터와 설정(예를 들어 <code class="docutils literal notranslate"><span class="pre">csv</span></code>의 <a class="reference internal" href="../library/csv.html#csv.field_size_limit" title="csv.field_size_limit"><code class="xref py py-data docutils literal notranslate"><span class="pre">field_size_limit</span></code></a>)을 넣어야 하는 곳입니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>또 다른 옵션은 모듈의 <code class="docutils literal notranslate"><span class="pre">__dict__</span></code>에 상태를 저장하는 것이지만, 사용자가 파이썬 코드에서 <code class="docutils literal notranslate"><span class="pre">__dict__</span></code>를 수정할 때 충돌하지 않도록 해야 합니다. 이는 일반적으로 C 수준에서의 에러 및 형 검사를 의미하는데, 잘못하기 쉽고 충분히 테스트하기 어렵습니다.</p>
+<p>그러나 C 코드에서 모듈 상태가 필요하지 않다면, <code class="docutils literal notranslate"><span class="pre">__dict__</span></code>에만 저장하는 것이 좋습니다.</p>
+</div>
+<p>모듈 상태에 <code class="docutils literal notranslate"><span class="pre">PyObject</span></code> 포인터가 포함된 경우, 모듈 객체는 해당 객체에 대한 참조를 보유하고 모듈 수준 훅 <code class="docutils literal notranslate"><span class="pre">m_traverse</span></code>, <code class="docutils literal notranslate"><span class="pre">m_clear</span></code> 및 <code class="docutils literal notranslate"><span class="pre">m_free</span></code>를 구현해야 합니다. 이들은 클래스의 <code class="docutils literal notranslate"><span class="pre">tp_traverse</span></code>, <code class="docutils literal notranslate"><span class="pre">tp_clear</span></code> 및 <code class="docutils literal notranslate"><span class="pre">tp_free</span></code>처럼 작동합니다. 이를 추가하려면 약간의 작업이 필요하고 코드가 길어집니다; 이는 깔끔하게 언로드할 수 있는 모듈을 위한 대가입니다.</p>
+<p>모듈별 상태가 있는 모듈의 예는 현재 <a class="reference external" href="https://github.com/python/cpython/blob/master/Modules/xxlimited.c">xxlimited</a>로 제공됩니다; 파일 맨 아래에 예제 모듈 초기화가 나와 있습니다.</p>
+</section>
+<section id="opt-out-limiting-to-one-module-object-per-process">
+<span id="isolating-extensions-optout"></span><h3>옵트아웃: 프로세스당 하나의 모듈 객체로 제한하기<a class="anchor" href="#opt-out-limiting-to-one-module-object-per-process" aria-label="이 절의 링크">#</a></h3>
+<p>음이 아닌 <code class="docutils literal notranslate"><span class="pre">PyModuleDef.m_size</span></code>는 모듈이 여러 인터프리터를 올바르게 지원한다는 신호입니다. 모듈이 아직 그렇지 않다면, 모듈을 프로세스당 한 번만 로드할 수 있도록 명시적으로 만들 수 있습니다. 예를 들어:</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="c1">// A process-wide flag</span>
+<span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">loaded</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+
+<span class="c1">// Mutex to provide thread safety (only needed for free-threaded Python)</span>
+<span class="k">static</span><span class="w"> </span><span class="n">PyMutex</span><span class="w"> </span><span class="n">modinit_mutex</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+
+<span class="k">static</span><span class="w"> </span><span class="kt">int</span>
+<span class="nf">exec_module</span><span class="p">(</span><span class="n">PyObject</span><span class="o">*</span><span class="w"> </span><span class="n">module</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">PyMutex_Lock</span><span class="p">(</span><span class="o">&amp;</span><span class="n">modinit_mutex</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">loaded</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">PyMutex_Unlock</span><span class="p">(</span><span class="o">&amp;</span><span class="n">modinit_mutex</span><span class="p">);</span>
+<span class="w">        </span><span class="n">PyErr_SetString</span><span class="p">(</span><span class="n">PyExc_ImportError</span><span class="p">,</span>
+<span class="w">                        </span><span class="s">"cannot load module more than once per process"</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">loaded</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="n">PyMutex_Unlock</span><span class="p">(</span><span class="o">&amp;</span><span class="n">modinit_mutex</span><span class="p">);</span>
+<span class="w">    </span><span class="c1">// ... rest of initialization</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>모듈의 <a class="reference internal" href="https://docs.python.org/3.15/c-api/module.html#c.PyModuleDef.m_clear" title="PyModuleDef.m_clear"><code class="xref c c-member docutils literal notranslate"><span class="pre">PyModuleDef.m_clear</span></code></a> 함수가 향후의 재초기화를 준비할 수 있다면, <code class="docutils literal notranslate"><span class="pre">loaded</span></code> 플래그를 지워야 합니다. 이 경우 모듈은 여러 인스턴스가 <em>동시에</em> 존재하는 것을 지원하지 않지만, 예를 들어 파이썬 런타임 종료(<a class="reference internal" href="https://docs.python.org/3.15/c-api/interp-lifecycle.html#c.Py_FinalizeEx" title="Py_FinalizeEx"><code class="xref c c-func docutils literal notranslate"><span class="pre">Py_FinalizeEx()</span></code></a>)와 재초기화(<a class="reference internal" href="https://docs.python.org/3.15/c-api/interp-lifecycle.html#c.Py_Initialize" title="Py_Initialize"><code class="xref c c-func docutils literal notranslate"><span class="pre">Py_Initialize()</span></code></a>) 후에 로드되는 것은 지원합니다.</p>
+</section>
+<section id="module-state-access-from-functions">
+<h3>함수에서의 모듈 상태 액세스<a class="anchor" href="#module-state-access-from-functions" aria-label="이 절의 링크">#</a></h3>
+<p>모듈 수준 함수에서 상태에 액세스하는 것은 간단합니다. 함수는 첫 번째 인자로 모듈 객체를 받습니다; 상태를 추출하려면 <code class="docutils literal notranslate"><span class="pre">PyModule_GetState</span></code>를 사용할 수 있습니다:</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="k">static</span><span class="w"> </span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span>
+<span class="nf">func</span><span class="p">(</span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="n">module</span><span class="p">,</span><span class="w"> </span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="n">args</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">my_struct</span><span class="w"> </span><span class="o">*</span><span class="n">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">my_struct</span><span class="o">*</span><span class="p">)</span><span class="n">PyModule_GetState</span><span class="p">(</span><span class="n">module</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">state</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="c1">// ... rest of logic</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>모듈 상태가 없으면, 즉 <code class="docutils literal notranslate"><span class="pre">PyModuleDef.m_size</span></code>가 0이었으면, <code class="docutils literal notranslate"><span class="pre">PyModule_GetState</span></code>는 예외를 설정하지 않고 <code class="docutils literal notranslate"><span class="pre">NULL</span></code>을 반환할 수 있습니다. 자신의 모듈에서는 <code class="docutils literal notranslate"><span class="pre">m_size</span></code>를 제어할 수 있으므로 이를 쉽게 방지할 수 있습니다.</p>
+</div>
+</section>
+</section>
+<section id="heap-types">
+<h2>힙 형<a class="anchor" href="#heap-types" aria-label="이 절의 링크">#</a></h2>
+<p>전통적으로 C 코드에서 정의된 형은 <em>정적(static)</em>입니다; 즉, 코드에 직접 정의되고 <code class="docutils literal notranslate"><span class="pre">PyType_Ready()</span></code>를 사용하여 초기화되는 <code class="docutils literal notranslate"><span class="pre">static</span> <span class="pre">PyTypeObject</span></code> 구조체입니다.</p>
+<p>이러한 형은 필연적으로 프로세스 전체에서 공유됩니다. 모듈 객체 간에 이를 공유하려면 이들이 소유하거나 액세스하는 모든 상태에 주의를 기울여야 합니다. 발생할 수 있는 문제를 제한하기 위해, 정적 형은 파이썬 수준에서 불변입니다: 예를 들어 <code class="docutils literal notranslate"><span class="pre">str.myattribute</span> <span class="pre">=</span> <span class="pre">123</span></code>을 설정할 수 없습니다.</p>
+<div class="impl-detail compound">
+<p>진정으로 불변인 객체를 인터프리터 간에 공유하는 것은, 가변 객체에 대한 액세스를 제공하지 않는 한 괜찮습니다. 그러나 CPython에서 모든 파이썬 객체에는 가변인 구현 세부 사항이 있습니다: 참조 횟수입니다. 참조 횟수의 변경은 GIL로 보호됩니다. 따라서 인터프리터 간에 파이썬 객체를 공유하는 코드는 CPython의 현재 프로세스 전체 GIL에 묵시적으로 의존합니다.</p>
+</div>
+<p>정적 형은 불변이고 프로세스 전역이므로 “자신의” 모듈 상태에 액세스할 수 없습니다. 그러한 형의 메서드가 모듈 상태에 액세스해야 한다면, 그 형을 <em>힙 할당 형(heap-allocated type)</em>, 줄여서 <em>힙 형(heap type)</em>으로 변환해야 합니다. 이들은 파이썬의 <code class="docutils literal notranslate"><span class="pre">class</span></code> 문으로 만든 클래스에 더 가깝습니다.</p>
+<p>새 모듈의 경우 기본적으로 힙 형을 사용하는 것이 좋은 경험칙입니다.</p>
+<section id="changing-static-types-to-heap-types">
+<h3>정적 형을 힙 형으로 변경하기<a class="anchor" href="#changing-static-types-to-heap-types" aria-label="이 절의 링크">#</a></h3>
+<p>정적 형은 힙 형으로 변환할 수 있지만, 힙 형 API는 정적 형으로부터의 “무손실” 변환, 즉 주어진 정적 형과 똑같이 작동하는 형을 만드는 것을 위해 설계되지 않았다는 점에 유의하세요. 따라서 새 API로 클래스 정의를 다시 작성할 때, 의도치 않게 몇 가지 세부 사항(예를 들어 피클 가능성이나 상속된 슬롯)을 변경할 가능성이 있습니다. 중요한 세부 사항은 항상 테스트하세요.</p>
+<p>특히 다음 두 가지 사항에 주의하세요 (하지만 이것이 전체 목록은 아니라는 점에 유의하세요):</p>
+<ul class="simple">
+<li><p>정적 형과 달리 힙 형 객체는 기본적으로 가변입니다. 가변성을 방지하려면 <a class="reference internal" href="https://docs.python.org/3.15/c-api/typeobj.html#c.Py_TPFLAGS_IMMUTABLETYPE" title="Py_TPFLAGS_IMMUTABLETYPE"><code class="xref c c-macro docutils literal notranslate"><span class="pre">Py_TPFLAGS_IMMUTABLETYPE</span></code></a> 플래그를 사용하세요.</p></li>
+<li><p>힙 형은 기본적으로 <a class="reference internal" href="https://docs.python.org/3.15/c-api/typeobj.html#c.PyTypeObject.tp_new" title="PyTypeObject.tp_new"><code class="xref c c-member docutils literal notranslate"><span class="pre">tp_new</span></code></a>를 상속하므로, 파이썬 코드에서 인스턴스화하는 것이 가능해질 수 있습니다. <a class="reference internal" href="https://docs.python.org/3.15/c-api/typeobj.html#c.Py_TPFLAGS_DISALLOW_INSTANTIATION" title="Py_TPFLAGS_DISALLOW_INSTANTIATION"><code class="xref c c-macro docutils literal notranslate"><span class="pre">Py_TPFLAGS_DISALLOW_INSTANTIATION</span></code></a> 플래그로 이를 방지할 수 있습니다.</p></li>
+</ul>
+</section>
+<section id="defining-heap-types">
+<h3>힙 형 정의하기<a class="anchor" href="#defining-heap-types" aria-label="이 절의 링크">#</a></h3>
+<p>힙 형은 클래스에 대한 설명, 즉 “청사진”인 <a class="reference internal" href="https://docs.python.org/3.15/c-api/type.html#c.PyType_Spec" title="PyType_Spec"><code class="xref c c-struct docutils literal notranslate"><span class="pre">PyType_Spec</span></code></a> 구조체를 채우고 <a class="reference internal" href="https://docs.python.org/3.15/c-api/type.html#c.PyType_FromModuleAndSpec" title="PyType_FromModuleAndSpec"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyType_FromModuleAndSpec()</span></code></a>을 호출하여 새 클래스 객체를 구성함으로써 만들 수 있습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><a class="reference internal" href="https://docs.python.org/3.15/c-api/type.html#c.PyType_FromSpec" title="PyType_FromSpec"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyType_FromSpec()</span></code></a> 같은 다른 함수도 힙 형을 만들 수 있지만, <a class="reference internal" href="https://docs.python.org/3.15/c-api/type.html#c.PyType_FromModuleAndSpec" title="PyType_FromModuleAndSpec"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyType_FromModuleAndSpec()</span></code></a>은 모듈을 클래스와 연관시켜 메서드에서 모듈 상태에 액세스할 수 있게 합니다.</p>
+</div>
+<p>클래스는 일반적으로 (C에서의 안전한 액세스를 위해) 모듈 상태와 (파이썬 코드에서의 액세스를 위해) 모듈의 <code class="docutils literal notranslate"><span class="pre">__dict__</span></code> <em>모두</em>에 저장해야 합니다.</p>
+</section>
+<section id="garbage-collection-protocol">
+<h3>가비지 수거 프로토콜<a class="anchor" href="#garbage-collection-protocol" aria-label="이 절의 링크">#</a></h3>
+<p>힙 형의 인스턴스는 자신의 형에 대한 참조를 보유합니다. 이렇게 하면 모든 인스턴스가 파괴되기 전에 형이 파괴되지 않도록 보장하지만, 가비지 수거기가 끊어야 하는 참조 순환이 발생할 수 있습니다.</p>
+<p>메모리 누수를 방지하려면 힙 형의 인스턴스가 가비지 수거 프로토콜을 구현해야 합니다. 즉, 힙 형은 다음과 같아야 합니다:</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="https://docs.python.org/3.15/c-api/typeobj.html#c.Py_TPFLAGS_HAVE_GC" title="Py_TPFLAGS_HAVE_GC"><code class="xref c c-macro docutils literal notranslate"><span class="pre">Py_TPFLAGS_HAVE_GC</span></code></a> 플래그가 있어야 합니다.</p></li>
+<li><p><a class="reference internal" href="https://docs.python.org/3.15/c-api/typeobj.html#c.Py_tp_traverse" title="Py_tp_traverse"><code class="xref c c-data docutils literal notranslate"><span class="pre">Py_tp_traverse</span></code></a>를 사용하여, 형을 방문하는(예를 들어 <code class="docutils literal notranslate"><span class="pre">Py_VISIT(Py_TYPE(self))</span></code>를 사용하여) 탐색 함수를 정의해야 합니다.</p></li>
+</ul>
+<p>추가 고려 사항은 <a class="reference internal" href="https://docs.python.org/3.15/c-api/typeobj.html#c.Py_TPFLAGS_HAVE_GC" title="Py_TPFLAGS_HAVE_GC"><code class="xref c c-macro docutils literal notranslate"><span class="pre">Py_TPFLAGS_HAVE_GC</span></code></a>와 <a class="reference internal" href="https://docs.python.org/3.15/c-api/typeobj.html#c.PyTypeObject.tp_traverse" title="PyTypeObject.tp_traverse"><code class="xref c c-member docutils literal notranslate"><span class="pre">tp_traverse</span></code></a> 설명서를 참조하세요.</p>
+<p>힙 형을 정의하는 API는 점진적으로 성장해 왔기 때문에, 현재 상태로는 사용하기가 다소 어색합니다. 다음 절에서는 흔한 문제들을 안내합니다.</p>
+<section id="tp-traverse-in-python-3-8-and-lower">
+<h4>파이썬 3.8 이하에서의 <code class="docutils literal notranslate"><span class="pre">tp_traverse</span></code><a class="anchor" href="#tp-traverse-in-python-3-8-and-lower" aria-label="이 절의 링크">#</a></h4>
+<p><code class="docutils literal notranslate"><span class="pre">tp_traverse</span></code>에서 형을 방문해야 한다는 요구 사항은 파이썬 3.9에서 추가되었습니다. 파이썬 3.8 이하를 지원한다면 탐색 함수가 형을 방문해서는 <em>안 되므로</em>, 더 복잡해야 합니다:</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">my_traverse</span><span class="p">(</span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="n">self</span><span class="p">,</span><span class="w"> </span><span class="n">visitproc</span><span class="w"> </span><span class="n">visit</span><span class="p">,</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">arg</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">Py_Version</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mh">0x03090000</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Py_VISIT</span><span class="p">(</span><span class="n">Py_TYPE</span><span class="p">(</span><span class="n">self</span><span class="p">));</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>불행히도 <a class="reference internal" href="https://docs.python.org/3.15/c-api/apiabiversion.html#c.Py_Version" title="Py_Version"><code class="xref c c-data docutils literal notranslate"><span class="pre">Py_Version</span></code></a>은 파이썬 3.11에서야 추가되었습니다. 대체 수단으로 다음을 사용하세요:</p>
+<ul class="simple">
+<li><p>안정 ABI를 사용하지 않는다면 <a class="reference internal" href="https://docs.python.org/3.15/c-api/apiabiversion.html#c.PY_VERSION_HEX" title="PY_VERSION_HEX"><code class="xref c c-macro docutils literal notranslate"><span class="pre">PY_VERSION_HEX</span></code></a>, 또는</p></li>
+<li><p>(<a class="reference internal" href="https://docs.python.org/3.15/c-api/sys.html#c.PySys_GetObject" title="PySys_GetObject"><code class="xref c c-func docutils literal notranslate"><span class="pre">PySys_GetObject()</span></code></a>와 <a class="reference internal" href="https://docs.python.org/3.15/c-api/arg.html#c.PyArg_ParseTuple" title="PyArg_ParseTuple"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyArg_ParseTuple()</span></code></a>을 통해) <a class="reference internal" href="../library/sys.html#sys.version_info" title="sys.version_info"><code class="xref py py-data docutils literal notranslate"><span class="pre">sys.version_info</span></code></a>.</p></li>
+</ul>
+</section>
+<section id="delegating-tp-traverse">
+<h4><code class="docutils literal notranslate"><span class="pre">tp_traverse</span></code> 위임하기<a class="anchor" href="#delegating-tp-traverse" aria-label="이 절의 링크">#</a></h4>
+<p>탐색 함수가 베이스 클래스(또는 다른 형)의 <a class="reference internal" href="https://docs.python.org/3.15/c-api/typeobj.html#c.PyTypeObject.tp_traverse" title="PyTypeObject.tp_traverse"><code class="xref c c-member docutils literal notranslate"><span class="pre">tp_traverse</span></code></a>에 위임하는 경우, <code class="docutils literal notranslate"><span class="pre">Py_TYPE(self)</span></code>를 한 번만 방문하도록 하세요. 힙 형만 <code class="docutils literal notranslate"><span class="pre">tp_traverse</span></code>에서 형을 방문할 것으로 기대된다는 점에 유의하세요.</p>
+<p>예를 들어 탐색 함수에 다음이 포함되어 있고:</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="n">base</span><span class="o">-&gt;</span><span class="n">tp_traverse</span><span class="p">(</span><span class="n">self</span><span class="p">,</span><span class="w"> </span><span class="n">visit</span><span class="p">,</span><span class="w"> </span><span class="n">arg</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>… 그리고 <code class="docutils literal notranslate"><span class="pre">base</span></code>가 정적 형일 수 있으면, 다음도 포함해야 합니다:</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">base</span><span class="o">-&gt;</span><span class="n">tp_flags</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Py_TPFLAGS_HEAPTYPE</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// a heap type's tp_traverse already visited Py_TYPE(self)</span>
+<span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">Py_Version</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mh">0x03090000</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Py_VISIT</span><span class="p">(</span><span class="n">Py_TYPE</span><span class="p">(</span><span class="n">self</span><span class="p">));</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p><a class="reference internal" href="https://docs.python.org/3.15/c-api/typeobj.html#c.PyTypeObject.tp_new" title="PyTypeObject.tp_new"><code class="xref c c-member docutils literal notranslate"><span class="pre">tp_new</span></code></a>와 <a class="reference internal" href="https://docs.python.org/3.15/c-api/typeobj.html#c.PyTypeObject.tp_clear" title="PyTypeObject.tp_clear"><code class="xref c c-member docutils literal notranslate"><span class="pre">tp_clear</span></code></a>에서 형의 참조 횟수를 처리할 필요는 없습니다.</p>
+</section>
+<section id="defining-tp-dealloc">
+<h4><code class="docutils literal notranslate"><span class="pre">tp_dealloc</span></code> 정의하기<a class="anchor" href="#defining-tp-dealloc" aria-label="이 절의 링크">#</a></h4>
+<p>형에 사용자 정의 <a class="reference internal" href="https://docs.python.org/3.15/c-api/typeobj.html#c.PyTypeObject.tp_dealloc" title="PyTypeObject.tp_dealloc"><code class="xref c c-member docutils literal notranslate"><span class="pre">tp_dealloc</span></code></a> 함수가 있으면, 이 함수는 다음을 수행해야 합니다:</p>
+<ul class="simple">
+<li><p>필드가 무효화되기 전에 <a class="reference internal" href="https://docs.python.org/3.15/c-api/gcsupport.html#c.PyObject_GC_UnTrack" title="PyObject_GC_UnTrack"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyObject_GC_UnTrack()</span></code></a>을 호출하고,</p></li>
+<li><p>형의 참조 횟수를 감소시킵니다.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">tp_free</span></code>가 호출되는 동안 형을 유효하게 유지하려면, 인스턴스가 할당 해제된 <em>후에</em> 형의 참조 횟수를 감소시켜야 합니다. 예를 들어:</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">my_dealloc</span><span class="p">(</span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="n">self</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">PyObject_GC_UnTrack</span><span class="p">(</span><span class="n">self</span><span class="p">);</span>
+<span class="w">    </span><span class="p">...</span>
+<span class="w">    </span><span class="n">PyTypeObject</span><span class="w"> </span><span class="o">*</span><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Py_TYPE</span><span class="p">(</span><span class="n">self</span><span class="p">);</span>
+<span class="w">    </span><span class="n">type</span><span class="o">-&gt;</span><span class="n">tp_free</span><span class="p">(</span><span class="n">self</span><span class="p">);</span>
+<span class="w">    </span><span class="n">Py_DECREF</span><span class="p">(</span><span class="n">type</span><span class="p">);</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>기본 <code class="docutils literal notranslate"><span class="pre">tp_dealloc</span></code> 함수가 이 작업을 수행하므로, 형이 <code class="docutils literal notranslate"><span class="pre">tp_dealloc</span></code>을 재정의하지 <em>않으면</em> 추가할 필요가 없습니다.</p>
+</section>
+<section id="not-overriding-tp-free">
+<h4><code class="docutils literal notranslate"><span class="pre">tp_free</span></code> 재정의하지 않기<a class="anchor" href="#not-overriding-tp-free" aria-label="이 절의 링크">#</a></h4>
+<p>힙 형의 <a class="reference internal" href="https://docs.python.org/3.15/c-api/typeobj.html#c.PyTypeObject.tp_free" title="PyTypeObject.tp_free"><code class="xref c c-member docutils literal notranslate"><span class="pre">tp_free</span></code></a> 슬롯은 <a class="reference internal" href="https://docs.python.org/3.15/c-api/gcsupport.html#c.PyObject_GC_Del" title="PyObject_GC_Del"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyObject_GC_Del()</span></code></a>로 설정되어야 합니다. 이것이 기본값입니다; 재정의하지 마세요.</p>
+</section>
+<section id="avoiding-pyobject-new">
+<h4><code class="docutils literal notranslate"><span class="pre">PyObject_New</span></code> 피하기<a class="anchor" href="#avoiding-pyobject-new" aria-label="이 절의 링크">#</a></h4>
+<p>GC가 추적하는 객체는 GC를 인식하는 함수를 사용하여 할당해야 합니다.</p>
+<p><a class="reference internal" href="https://docs.python.org/3.15/c-api/allocation.html#c.PyObject_New" title="PyObject_New"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyObject_New()</span></code></a>나 <a class="reference internal" href="https://docs.python.org/3.15/c-api/allocation.html#c.PyObject_NewVar" title="PyObject_NewVar"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyObject_NewVar()</span></code></a>를 사용한다면:</p>
+<ul>
+<li><p>가능하면 형의 <a class="reference internal" href="https://docs.python.org/3.15/c-api/typeobj.html#c.PyTypeObject.tp_alloc" title="PyTypeObject.tp_alloc"><code class="xref c c-member docutils literal notranslate"><span class="pre">tp_alloc</span></code></a> 슬롯을 가져와서 호출하세요. 즉, <code class="docutils literal notranslate"><span class="pre">TYPE</span> <span class="pre">*o</span> <span class="pre">=</span> <span class="pre">PyObject_New(TYPE,</span> <span class="pre">typeobj)</span></code>를 다음으로 바꿉니다:</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="n">TYPE</span><span class="w"> </span><span class="o">*</span><span class="n">o</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">typeobj</span><span class="o">-&gt;</span><span class="n">tp_alloc</span><span class="p">(</span><span class="n">typeobj</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">o</span> <span class="pre">=</span> <span class="pre">PyObject_NewVar(TYPE,</span> <span class="pre">typeobj,</span> <span class="pre">size)</span></code>도 똑같이 바꾸되, 0 대신 size를 사용하세요.</p>
+</li>
+<li><p>위의 방법이 가능하지 않으면(예를 들어 사용자 정의 <code class="docutils literal notranslate"><span class="pre">tp_alloc</span></code> 내부), <a class="reference internal" href="https://docs.python.org/3.15/c-api/gcsupport.html#c.PyObject_GC_New" title="PyObject_GC_New"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyObject_GC_New()</span></code></a>나 <a class="reference internal" href="https://docs.python.org/3.15/c-api/gcsupport.html#c.PyObject_GC_NewVar" title="PyObject_GC_NewVar"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyObject_GC_NewVar()</span></code></a>를 호출하세요:</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="n">TYPE</span><span class="w"> </span><span class="o">*</span><span class="n">o</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PyObject_GC_New</span><span class="p">(</span><span class="n">TYPE</span><span class="p">,</span><span class="w"> </span><span class="n">typeobj</span><span class="p">);</span>
+
+<span class="n">TYPE</span><span class="w"> </span><span class="o">*</span><span class="n">o</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PyObject_GC_NewVar</span><span class="p">(</span><span class="n">TYPE</span><span class="p">,</span><span class="w"> </span><span class="n">typeobj</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">);</span>
+</pre></div>
+</div>
+</li>
+</ul>
+</section>
+</section>
+<section id="module-state-access-from-classes">
+<h3>클래스에서의 모듈 상태 액세스<a class="anchor" href="#module-state-access-from-classes" aria-label="이 절의 링크">#</a></h3>
+<p><a class="reference internal" href="https://docs.python.org/3.15/c-api/type.html#c.PyType_FromModuleAndSpec" title="PyType_FromModuleAndSpec"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyType_FromModuleAndSpec()</span></code></a>으로 정의된 형 객체가 있으면, <a class="reference internal" href="https://docs.python.org/3.15/c-api/type.html#c.PyType_GetModule" title="PyType_GetModule"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyType_GetModule()</span></code></a>을 호출하여 연관된 모듈을 얻은 다음, <a class="reference internal" href="https://docs.python.org/3.15/c-api/module.html#c.PyModule_GetState" title="PyModule_GetState"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyModule_GetState()</span></code></a>를 호출하여 모듈의 상태를 얻을 수 있습니다.</p>
+<p>지루한 에러 처리 상용구 코드를 줄이기 위해, <a class="reference internal" href="https://docs.python.org/3.15/c-api/type.html#c.PyType_GetModuleState" title="PyType_GetModuleState"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyType_GetModuleState()</span></code></a>로 이 두 단계를 결합할 수 있으며, 그 결과는 다음과 같습니다:</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="n">my_struct</span><span class="w"> </span><span class="o">*</span><span class="n">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">my_struct</span><span class="o">*</span><span class="p">)</span><span class="n">PyType_GetModuleState</span><span class="p">(</span><span class="n">type</span><span class="p">);</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">state</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+</section>
+<section id="module-state-access-from-regular-methods">
+<h3>일반 메서드에서의 모듈 상태 액세스<a class="anchor" href="#module-state-access-from-regular-methods" aria-label="이 절의 링크">#</a></h3>
+<p>클래스의 메서드에서 모듈 수준 상태에 액세스하는 것은 다소 더 복잡하지만, 파이썬 3.9에서 도입된 API 덕분에 가능합니다. 상태를 얻으려면 먼저 <em>정의하는 클래스(defining class)</em>를 얻은 다음, 거기서 모듈 상태를 얻어야 합니다.</p>
+<p>가장 큰 장애물은 <em>메서드가 정의된 클래스</em>, 줄여서 해당 메서드의 “정의하는 클래스”를 얻는 것입니다. 정의하는 클래스는 자신이 속한 모듈에 대한 참조를 가질 수 있습니다.</p>
+<p>정의하는 클래스를 <code class="docutils literal notranslate"><span class="pre">Py_TYPE(self)</span></code>와 혼동하지 마세요. 형의 <em>서브 클래스</em>에서 메서드가 호출되면, <code class="docutils literal notranslate"><span class="pre">Py_TYPE(self)</span></code>는 해당 서브 클래스를 가리키며, 이는 자신의 모듈과 다른 모듈에 정의되어 있을 수 있습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>다음 파이썬 코드는 이 개념을 설명합니다. <code class="docutils literal notranslate"><span class="pre">Base.get_defining_class</span></code>는 <code class="docutils literal notranslate"><span class="pre">type(self)</span> <span class="pre">==</span> <span class="pre">Sub</span></code>인 경우에도 <code class="docutils literal notranslate"><span class="pre">Base</span></code>를 반환합니다:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">Base</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_type_of_self</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_defining_class</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="vm">__class__</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Sub</span><span class="p">(</span><span class="n">Base</span><span class="p">):</span>
+    <span class="k">pass</span>
+</pre></div>
+</div>
+</div>
+<p>메서드가 “정의하는 클래스”를 얻으려면, <a class="reference internal" href="https://docs.python.org/3.15/c-api/structures.html#meth-method-meth-fastcall-meth-keywords"><span class="std std-ref">METH_METHOD | METH_FASTCALL | METH_KEYWORDS</span></a> <a class="reference internal" href="https://docs.python.org/3.15/c-api/structures.html#c.PyMethodDef" title="PyMethodDef"><code class="xref c c-type docutils literal notranslate"><span class="pre">호출</span> <span class="pre">규칙</span></code></a>과 이에 상응하는 <a class="reference internal" href="https://docs.python.org/3.15/c-api/structures.html#c.PyCMethod" title="PyCMethod"><code class="xref c c-type docutils literal notranslate"><span class="pre">PyCMethod</span></code></a> 서명을 사용해야 합니다:</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="n">PyCMethod</span><span class="p">(</span>
+<span class="w">    </span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="n">self</span><span class="p">,</span><span class="w">               </span><span class="c1">// object the method was called on</span>
+<span class="w">    </span><span class="n">PyTypeObject</span><span class="w"> </span><span class="o">*</span><span class="n">defining_class</span><span class="p">,</span><span class="w"> </span><span class="c1">// defining class</span>
+<span class="w">    </span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="k">const</span><span class="w"> </span><span class="o">*</span><span class="n">args</span><span class="p">,</span><span class="w">        </span><span class="c1">// C array of arguments</span>
+<span class="w">    </span><span class="n">Py_ssize_t</span><span class="w"> </span><span class="n">nargs</span><span class="p">,</span><span class="w">             </span><span class="c1">// length of "args"</span>
+<span class="w">    </span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="n">kwnames</span><span class="p">)</span><span class="w">            </span><span class="c1">// NULL, or tuple of keyword argument names</span>
+</pre></div>
+</div>
+<p>정의하는 클래스를 얻으면, <a class="reference internal" href="https://docs.python.org/3.15/c-api/type.html#c.PyType_GetModuleState" title="PyType_GetModuleState"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyType_GetModuleState()</span></code></a>를 호출하여 연관된 모듈의 상태를 얻으세요.</p>
+<p>예를 들면:</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="k">static</span><span class="w"> </span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span>
+<span class="nf">example_method</span><span class="p">(</span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="n">self</span><span class="p">,</span>
+<span class="w">        </span><span class="n">PyTypeObject</span><span class="w"> </span><span class="o">*</span><span class="n">defining_class</span><span class="p">,</span>
+<span class="w">        </span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="k">const</span><span class="w"> </span><span class="o">*</span><span class="n">args</span><span class="p">,</span>
+<span class="w">        </span><span class="n">Py_ssize_t</span><span class="w"> </span><span class="n">nargs</span><span class="p">,</span>
+<span class="w">        </span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="n">kwnames</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">my_struct</span><span class="w"> </span><span class="o">*</span><span class="n">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">my_struct</span><span class="o">*</span><span class="p">)</span><span class="n">PyType_GetModuleState</span><span class="p">(</span><span class="n">defining_class</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">state</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="p">...</span><span class="w"> </span><span class="c1">// rest of logic</span>
+<span class="p">}</span>
+
+<span class="n">PyDoc_STRVAR</span><span class="p">(</span><span class="n">example_method_doc</span><span class="p">,</span><span class="w"> </span><span class="s">"..."</span><span class="p">);</span>
+
+<span class="k">static</span><span class="w"> </span><span class="n">PyMethodDef</span><span class="w"> </span><span class="n">my_methods</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">{</span><span class="s">"example_method"</span><span class="p">,</span>
+<span class="w">      </span><span class="p">(</span><span class="n">PyCFunction</span><span class="p">)(</span><span class="kt">void</span><span class="p">(</span><span class="o">*</span><span class="p">)(</span><span class="kt">void</span><span class="p">))</span><span class="n">example_method</span><span class="p">,</span>
+<span class="w">      </span><span class="n">METH_METHOD</span><span class="o">|</span><span class="n">METH_FASTCALL</span><span class="o">|</span><span class="n">METH_KEYWORDS</span><span class="p">,</span>
+<span class="w">      </span><span class="n">example_method_doc</span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="nb">NULL</span><span class="p">},</span>
+<span class="p">};</span>
+</pre></div>
+</div>
+</section>
+<section id="module-state-access-from-slot-methods-getters-and-setters">
+<h3>슬롯 메서드, 게터 및 세터에서의 모듈 상태 액세스<a class="anchor" href="#module-state-access-from-slot-methods-getters-and-setters" aria-label="이 절의 링크">#</a></h3>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>이것은 파이썬 3.11의 새로운 기능입니다.</p>
+</div>
+<p>슬롯 메서드, 즉 <a class="reference internal" href="../reference/datamodel.html#object.__add__" title="object.__add__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">__add__</span></code></a>에 대한 <a class="reference internal" href="https://docs.python.org/3.15/c-api/typeobj.html#c.PyNumberMethods.nb_add" title="PyNumberMethods.nb_add"><code class="xref c c-member docutils literal notranslate"><span class="pre">nb_add</span></code></a>나 초기화를 위한 <a class="reference internal" href="https://docs.python.org/3.15/c-api/typeobj.html#c.PyTypeObject.tp_new" title="PyTypeObject.tp_new"><code class="xref c c-member docutils literal notranslate"><span class="pre">tp_new</span></code></a>와 같은 특수 메서드의 빠른 C 등가물은 매우 단순한 API를 가지며, <a class="reference internal" href="https://docs.python.org/3.15/c-api/structures.html#c.PyCMethod" title="PyCMethod"><code class="xref c c-type docutils literal notranslate"><span class="pre">PyCMethod</span></code></a>와 달리 정의하는 클래스를 전달할 수 없습니다. <a class="reference internal" href="https://docs.python.org/3.15/c-api/structures.html#c.PyGetSetDef" title="PyGetSetDef"><code class="xref c c-type docutils literal notranslate"><span class="pre">PyGetSetDef</span></code></a>로 정의된 게터와 세터도 마찬가지입니다.</p>
+<p>이러한 경우 모듈 상태에 액세스하려면 <a class="reference internal" href="https://docs.python.org/3.15/c-api/type.html#c.PyType_GetModuleByDef" title="PyType_GetModuleByDef"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyType_GetModuleByDef()</span></code></a> 함수를 사용하고 모듈 정의를 전달하세요. 모듈을 얻으면 <a class="reference internal" href="https://docs.python.org/3.15/c-api/module.html#c.PyModule_GetState" title="PyModule_GetState"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyModule_GetState()</span></code></a>를 호출하여 상태를 얻으세요:</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="n">module</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PyType_GetModuleByDef</span><span class="p">(</span><span class="n">Py_TYPE</span><span class="p">(</span><span class="n">self</span><span class="p">),</span><span class="w"> </span><span class="o">&amp;</span><span class="n">module_def</span><span class="p">);</span>
+<span class="n">my_struct</span><span class="w"> </span><span class="o">*</span><span class="n">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">my_struct</span><span class="o">*</span><span class="p">)</span><span class="n">PyModule_GetState</span><span class="p">(</span><span class="n">module</span><span class="p">);</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">state</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p><code class="xref c c-func docutils literal notranslate"><span class="pre">PyType_GetModuleByDef()</span></code>는 <a class="reference internal" href="../glossary.html#term-method-resolution-order"><span class="xref std std-term">메서드 결정 순서</span></a>(즉, 모든 슈퍼 클래스)를 검색하여 해당 모듈이 있는 첫 번째 슈퍼 클래스를 찾는 방식으로 작동합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>매우 특이한 경우(같은 정의에서 만들어진 여러 모듈에 걸친 상속 체인), <code class="xref c c-func docutils literal notranslate"><span class="pre">PyType_GetModuleByDef()</span></code>는 진짜 정의하는 클래스의 모듈을 반환하지 않을 수 있습니다. 그러나 항상 같은 정의를 가진 모듈을 반환하여 호환되는 C 메모리 레이아웃을 보장합니다.</p>
+</div>
+</section>
+<section id="lifetime-of-the-module-state">
+<h3>모듈 상태의 수명<a class="anchor" href="#lifetime-of-the-module-state" aria-label="이 절의 링크">#</a></h3>
+<p>모듈 객체가 가비지 수거되면 모듈 상태가 해제됩니다. 모듈 상태(의 일부)에 대한 각 포인터마다 모듈 객체에 대한 참조를 보유해야 합니다.</p>
+<p><a class="reference internal" href="https://docs.python.org/3.15/c-api/type.html#c.PyType_FromModuleAndSpec" title="PyType_FromModuleAndSpec"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyType_FromModuleAndSpec()</span></code></a>으로 만든 형과 그 인스턴스는 모듈에 대한 참조를 보유하므로, 일반적으로 이는 문제가 되지 않습니다. 그러나 외부 라이브러리의 콜백과 같은 다른 곳에서 모듈 상태를 참조할 때는 참조 횟수 관리에 주의해야 합니다.</p>
+</section>
+</section>
+<section id="open-issues">
+<h2>미해결 문제<a class="anchor" href="#open-issues" aria-label="이 절의 링크">#</a></h2>
+<p>모듈별 상태와 힙 형에 관한 몇 가지 문제가 아직 해결되지 않았습니다.</p>
+<p>상황을 개선하기 위한 토론은 <a class="reference external" href="https://discuss.python.org/c/core-dev/c-api/30">c-api 태그가 있는 토론 포럼</a>에서 하는 것이 가장 좋습니다.</p>
+<section id="per-class-scope">
+<h3>클래스별 스코프<a class="anchor" href="#per-class-scope" aria-label="이 절의 링크">#</a></h3>
+<p>현재 (파이썬 3.11 기준) CPython 구현 세부 사항에 의존하지 않고는 개별 <em>형</em>에 상태를 연결할 수 없습니다 (이 구현 세부 사항은 향후 변경될 수 있는데, 역설적으로 클래스별 스코프에 대한 적절한 해결책을 허용하기 위해 변경될지도 모릅니다).</p>
+</section>
+<section id="lossless-conversion-to-heap-types">
+<h3>힙 형으로의 무손실 변환<a class="anchor" href="#lossless-conversion-to-heap-types" aria-label="이 절의 링크">#</a></h3>
+<p>힙 형 API는 정적 형으로부터의 “무손실” 변환, 즉 주어진 정적 형과 똑같이 작동하는 형을 만드는 것을 위해 설계되지 않았습니다.</p>
+</section>
+</section>
+</section>
+</div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.python.org/3.15/howto/isolating-extensions.html" rel="noopener">https://docs.python.org/3.15/howto/isolating-extensions.html</a><br>라이선스: PSF-2.0 / 0BSD(코드 예제) (<a href="../../python/LICENSE.txt">전문</a>, <a href="../../python/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#who-should-read-this">이 글을 읽어야 하는 사람</a><a class="h2" href="#background">배경</a><a class="h3" href="#enter-per-module-state">모듈별 상태의 등장</a><a class="h3" href="#isolated-module-objects">격리된 모듈 객체</a><a class="h3" href="#surprising-edge-cases">의외의 에지 케이스</a><a class="h2" href="#making-modules-safe-with-multiple-interpreters">여러 인터프리터에서 안전한 모듈 만들기</a><a class="h3" href="#managing-global-state">전역 상태 관리하기</a><a class="h3" href="#managing-per-module-state">모듈별 상태 관리하기</a><a class="h3" href="#opt-out-limiting-to-one-module-object-per-process">옵트아웃: 프로세스당 하나의 모듈 객체로 제한하기</a><a class="h3" href="#module-state-access-from-functions">함수에서의 모듈 상태 액세스</a><a class="h2" href="#heap-types">힙 형</a><a class="h3" href="#changing-static-types-to-heap-types">정적 형을 힙 형으로 변경하기</a><a class="h3" href="#defining-heap-types">힙 형 정의하기</a><a class="h3" href="#garbage-collection-protocol">가비지 수거 프로토콜</a><a class="h3" href="#module-state-access-from-classes">클래스에서의 모듈 상태 액세스</a><a class="h3" href="#module-state-access-from-regular-methods">일반 메서드에서의 모듈 상태 액세스</a><a class="h3" href="#module-state-access-from-slot-methods-getters-and-setters">슬롯 메서드, 게터 및 세터에서의 모듈 상태 액세스</a><a class="h3" href="#lifetime-of-the-module-state">모듈 상태의 수명</a><a class="h2" href="#open-issues">미해결 문제</a><a class="h3" href="#per-class-scope">클래스별 스코프</a><a class="h3" href="#lossless-conversion-to-heap-types">힙 형으로의 무손실 변환</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

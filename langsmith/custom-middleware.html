@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>사용자 지정 서버 미들웨어 추가하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/custom-middleware.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/custom-middleware" rel="noopener">영어 원문</a><a href="../markdown/langsmith/custom-middleware.md">Markdown</a></div>
+<article><div><h1 id="how-to-add-custom-server-middleware">사용자 지정 서버 미들웨어를 추가하는 방법</h1>
+<p>Starlette나 FastAPI를 사용해 LangSmith Agent Server 배포에 사용자 지정 HTTP 서버 미들웨어를 추가합니다.</p>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>이 페이지는 LangSmith 배포 전체에서 HTTP 요청과 응답을 가로채는 <strong>HTTP 서버 미들웨어</strong>(Starlette/FastAPI ASGI 미들웨어)를 다룹니다. 에이전트 루프 안의 모델 호출, 도구 실행, 그 밖의 동작을 사용자 지정하려면 <a href="https://docs.langchain.com/oss/python/langchain/middleware/overview">LangChain 에이전트 미들웨어</a>를 참고하세요.</p>
+</div>
+<p>LangSmith에 에이전트를 배포할 때 서버에 사용자 지정 HTTP 미들웨어를 추가하면 핵심 서버 로직을 수정하지 않고도 요청 지표 로깅, 헤더 주입이나 확인, 보안 정책 적용 같은 일을 처리할 수 있습니다. 방식은 <a href="custom-routes.html">사용자 지정 라우트 추가하기</a>와 같습니다. 직접 만든 <a href="https://starlette.dev/applications/"><code>Starlette</code></a> 앱을 제공하세요(<a href="https://fastapi.tiangolo.com/"><code>FastAPI</code></a>, <a href="https://fastht.ml/"><code>FastHTML</code></a> 및 그 밖의 호환 앱 포함).</p>
+<p>서버 미들웨어를 추가하면 사용자 지정 엔드포인트로 가는 것이든 내장 LangSmith API로 가는 것이든, 배포 전체에서 요청과 응답을 가로채고 수정할 수 있습니다.</p>
+<p>아래는 FastAPI를 사용하는 예제입니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>사용자 지정 서버 미들웨어는 Python 배포에서만 사용할 수 있으며 <code>langgraph-api&gt;=0.0.26</code>이 필요합니다.</p>
+</div>
+<h2 id="create-app">앱 만들기<a class="anchor" href="#create-app" aria-label="이 절의 링크">#</a></h2>
+<p><strong>기존</strong> LangSmith 애플리케이션에서 시작해 다음 미들웨어 코드를 <code>webapp.py</code> 파일에 추가합니다. 처음부터 시작한다면 CLI를 사용해 템플릿으로 새 앱을 만들 수 있습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>langgraph<span class="w"> </span>new<span class="w"> </span>--template<span class="o">=</span>new-langgraph-project-python<span class="w"> </span>my_new_project
+</code></pre></div>
+<p>LangGraph 프로젝트가 준비되면 다음 앱 코드를 추가합니다.</p>
+<div class="language-python highlight"><span class="filename">{}</span><pre><span></span><code><span class="c1"># ./src/agent/webapp.py</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">Request</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">starlette.middleware.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseHTTPMiddleware</span>
+
+<span class="hll"><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CustomHeaderMiddleware</span><span class="p">(</span><span class="n">BaseHTTPMiddleware</span><span class="p">):</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">dispatch</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">,</span> <span class="n">call_next</span><span class="p">):</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">call_next</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+        <span class="n">response</span><span class="o">.</span><span class="n">headers</span><span class="p">[</span><span class="s1">'X-Custom-Header'</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'Hello from middleware!'</span>
+        <span class="k">return</span> <span class="n">response</span>
+
+<span class="c1"># Add the middleware to the app</span>
+<span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">CustomHeaderMiddleware</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="configure-langgraphjson"><code>langgraph.json</code> 구성하기<a class="anchor" href="#configure-langgraphjson" aria-label="이 절의 링크">#</a></h2>
+<p><code>langgraph.json</code> 구성 파일에 다음을 추가합니다. 경로가 위에서 만든 <code>webapp.py</code> 파일을 가리키는지 확인하세요.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"dependencies"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"."</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"graphs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"agent"</span><span class="p">:</span><span class="w"> </span><span class="s2">"./src/agent/graph.py:graph"</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="s2">".env"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"http"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"app"</span><span class="p">:</span><span class="w"> </span><span class="s2">"./src/agent/webapp.py:app"</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="c1">// Other configuration options like auth, store, etc.</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="customize-middleware-ordering">미들웨어 순서 사용자 지정하기<a class="anchor" href="#customize-middleware-ordering" aria-label="이 절의 링크">#</a></h3>
+<p>기본적으로 사용자 지정 미들웨어는 인증 로직보다 먼저 실행됩니다. 사용자 지정 미들웨어를 인증 <em>후에</em> 실행하려면 <code>http</code> 구성에서 <code>middleware_order</code>를 <code>auth_first</code>로 설정합니다. 이 설정에는 Agent Server v0.4.35 이상이 필요합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"dependencies"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"."</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"graphs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"agent"</span><span class="p">:</span><span class="w"> </span><span class="s2">"./src/agent/graph.py:graph"</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="s2">".env"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"http"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"app"</span><span class="p">:</span><span class="w"> </span><span class="s2">"./src/agent/webapp.py:app"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"middleware_order"</span><span class="p">:</span><span class="w"> </span><span class="s2">"auth_first"</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"auth"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"path"</span><span class="p">:</span><span class="w"> </span><span class="s2">"./auth.py:my_auth"</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="start-server">서버 시작하기<a class="anchor" href="#start-server" aria-label="이 절의 링크">#</a></h2>
+<p>로컬에서 서버를 테스트합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>langgraph<span class="w"> </span>dev<span class="w"> </span>--no-browser
+</code></pre></div>
+<p>이제 서버의 모든 응답에 사용자 지정 헤더 <code>X-Custom-Header</code>가 포함됩니다.</p>
+<h2 id="deploy">배포하기<a class="anchor" href="#deploy" aria-label="이 절의 링크">#</a></h2>
+<p>이 앱은 그대로 클라우드나 셀프 호스팅 플랫폼에 배포할 수 있습니다.</p>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<p>이제 배포에 사용자 지정 서버 미들웨어를 추가했으니, 비슷한 기법으로 <a href="custom-routes.html">사용자 지정 라우트</a>를 추가하거나 <a href="custom-lifespan.html">사용자 지정 수명 주기 이벤트</a>를 정의해 서버의 동작을 더 사용자 지정할 수 있습니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/custom-middleware" rel="noopener">https://docs.langchain.com/langsmith/custom-middleware</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#create-app">앱 만들기</a><a class="h2" href="#configure-langgraphjson">langgraph.json 구성하기</a><a class="h3" href="#customize-middleware-ordering">미들웨어 순서 사용자 지정하기</a><a class="h2" href="#start-server">서버 시작하기</a><a class="h2" href="#deploy">배포하기</a><a class="h2" href="#next-steps">다음 단계</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>채팅 분기하기 | LangChain 1.7.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="langchain/frontend/branching-chat.html" data-col="langchain">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangChain 1.7.1</span><span class="st ok">완료</span><a href="https://docs.langchain.com/oss/python/langchain/frontend/branching-chat" rel="noopener">영어 원문</a><a href="../../markdown/langchain/frontend/branching-chat.md">Markdown</a></div>
+<article><div><h1 id="branching-chat">채팅 분기하기</h1>
+<p>체크포인트에서 포크해 메시지를 편집하고 응답을 다시 생성합니다</p>
+<p>AI 에이전트와의 대화는 선형적인 경우가 드뭅니다. 질문을 바꿔 말하거나, 마음에 들지 않는
+응답을 다시 생성하거나, 체크포인트 이력을 잃지 않고 다른 대화 경로를 탐색하고 싶을 수
+있습니다. 채팅 분기는 LangGraph 체크포인트를 포크 지점으로 사용합니다. 편집하거나 다시
+생성할 때마다 선택한 메시지의 부모 체크포인트에서 새 실행을 제출합니다.</p>
+<p><a href="https://docs.langchain.com/oss/python/langchain/frontend/branching-chat">대화형 예제(원문 페이지): branching-chat</a></p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>이 기능에는 <a href="https://docs.langchain.com/oss/python/langgraph/local-server">LangGraph Agent Server</a>가 필요합니다. 이 패턴을 사용하려면 <code>langgraph dev</code>로 에이전트를 로컬에서 실행하거나 <a href="https://docs.langchain.com/langsmith/deploy-overview">LangSmith에 배포</a>하세요.</p>
+</div>
+<h2 id="what-is-branching-chat">채팅 분기란?<a class="anchor" href="#what-is-branching-chat" aria-label="이 절의 링크">#</a></h2>
+<p>채팅 분기는 대화를 평평한 목록이 아니라 체크포인트가 있는 타임라인으로 다룹니다. 각
+메시지에는 그 메시지가 만들어지기 전의 체크포인트를 가리키는 메타데이터가 있습니다.
+메시지를 편집하거나 응답을 다시 생성하면 그 체크포인트에서 새 실행을 제출합니다.</p>
+<p>주요 기능은 다음과 같습니다.</p>
+<ul>
+<li><strong>모든 사용자 메시지 편집:</strong> 이전 프롬프트를 다시 작성하고 그 지점부터 에이전트를 다시 실행합니다</li>
+<li><strong>모든 AI 응답 다시 생성:</strong> 같은 입력에 대해 다른 답을 만들도록 에이전트에 요청합니다</li>
+<li><strong>이력 살펴보기:</strong> 분기 타임라인이 필요할 때 LangGraph 클라이언트로 체크포인트를 불러옵니다</li>
+</ul>
+<h2 id="set-up-stream-metadata">스트림 메타데이터 설정하기<a class="anchor" href="#set-up-stream-metadata" aria-label="이 절의 링크">#</a></h2>
+<p>메시지에는 루트 스트림을 사용하고, 각 메시지를 렌더링하는 컴포넌트에서 메시지별 체크포인트
+메타데이터를 읽습니다. 메타데이터에는 포크할 부모 체크포인트 ID가 포함됩니다.</p>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>코드 예제는 타입 안전한 스트림 상태를 위해 <code>useStream&lt;typeof myAgent&gt;</code>를 사용합니다. <a href="overview.html#type-inference">Python</a> 또는 <a href="https://docs.langchain.com/oss/javascript/langchain/frontend/overview#type-inference">JavaScript</a> 백엔드의 타입 추론을 참고하세요.</p>
+</div>
+<div class="language-tsx highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useStream</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@langchain/react"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">AGENT_URL</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"http://localhost:2024"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Chat</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">stream</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useStream</span><span class="p">&lt;</span><span class="nt">typeof</span><span class="w"> </span><span class="na">myAgent</span><span class="p">&gt;({</span>
+<span class="w">    </span><span class="nx">apiUrl</span><span class="o">:</span><span class="w"> </span><span class="kt">AGENT_URL</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">assistantId</span><span class="o">:</span><span class="w"> </span><span class="s2">"simple_agent"</span><span class="p">,</span>
+<span class="w">  </span><span class="p">});</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">stream</span><span class="p">.</span><span class="nx">messages</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">msg</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">MessageWithForkControls</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">msg</span><span class="p">.</span><span class="nx">id</span><span class="p">}</span><span class="w"> </span><span class="na">stream</span><span class="o">=</span><span class="p">{</span><span class="nx">stream</span><span class="p">}</span><span class="w"> </span><span class="na">message</span><span class="o">=</span><span class="p">{</span><span class="nx">msg</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">))}</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="understand-message-metadata">메시지 메타데이터 이해하기<a class="anchor" href="#understand-message-metadata" aria-label="이 절의 링크">#</a></h2>
+<p><code>useMessageMetadata(stream, messageId)</code> 헬퍼는 메시지 하나의 <a href="https://reference.langchain.com/javascript/langchain-react/MessageMetadata">MessageMetadata</a>를
+반환합니다. 메타데이터의 범위가 해당 메시지 ID로 유지되도록 각 메시지를 렌더링하는
+컴포넌트에서 사용하세요.</p>
+<div class="language-tsx highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">BaseMessage</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"langchain"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useMessageMetadata</span><span class="p">,</span><span class="w"> </span><span class="nx">useStream</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">AnyStream</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@langchain/react"</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">Chat</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">stream</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useStream</span><span class="p">&lt;</span><span class="nt">typeof</span><span class="w"> </span><span class="na">myAgent</span><span class="p">&gt;({</span>
+<span class="w">    </span><span class="nx">apiUrl</span><span class="o">:</span><span class="w"> </span><span class="kt">AGENT_URL</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">assistantId</span><span class="o">:</span><span class="w"> </span><span class="s2">"simple_agent"</span><span class="p">,</span>
+<span class="w">  </span><span class="p">});</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">stream</span><span class="p">.</span><span class="nx">messages</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">message</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">MessageWithForkControls</span>
+<span class="w">      </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">message</span><span class="p">.</span><span class="nx">id</span><span class="p">}</span>
+<span class="w">      </span><span class="na">stream</span><span class="o">=</span><span class="p">{</span><span class="nx">stream</span><span class="p">}</span>
+<span class="w">      </span><span class="na">message</span><span class="o">=</span><span class="p">{</span><span class="nx">message</span><span class="p">}</span>
+<span class="w">    </span><span class="p">/&gt;</span>
+<span class="w">  </span><span class="p">));</span>
+<span class="p">}</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">MessageWithForkControls</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">stream</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">message</span><span class="p">,</span>
+<span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">stream</span><span class="o">:</span><span class="w"> </span><span class="kt">AnyStream</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">message</span><span class="o">:</span><span class="w"> </span><span class="kt">BaseMessage</span><span class="p">;</span>
+<span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">metadata</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useMessageMetadata</span><span class="p">(</span><span class="nx">stream</span><span class="p">,</span><span class="w"> </span><span class="nx">message</span><span class="p">.</span><span class="nx">id</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">checkpointId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">metadata</span><span class="o">?</span><span class="p">.</span><span class="nx">parentCheckpointId</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">editedText</span><span class="p">,</span><span class="w"> </span><span class="nx">setEditedText</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="nx">message</span><span class="p">.</span><span class="nx">text</span><span class="p">);</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">form</span>
+<span class="w">      </span><span class="na">onSubmit</span><span class="o">=</span><span class="p">{(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nx">event</span><span class="p">.</span><span class="nx">preventDefault</span><span class="p">();</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">checkpointId</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+
+<span class="w">        </span><span class="nx">stream</span><span class="p">.</span><span class="nx">submit</span><span class="p">(</span>
+<span class="w">          </span><span class="p">{</span><span class="w"> </span><span class="nx">messages</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"human"</span><span class="p">,</span><span class="w"> </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="kt">editedText</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">},</span>
+<span class="w">          </span><span class="p">{</span><span class="w"> </span><span class="nx">forkFrom</span><span class="o">:</span><span class="w"> </span><span class="kt">checkpointId</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="p">);</span>
+<span class="w">      </span><span class="p">}}</span>
+<span class="w">    </span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">textarea</span>
+<span class="w">        </span><span class="na">value</span><span class="o">=</span><span class="p">{</span><span class="nx">editedText</span><span class="p">}</span>
+<span class="w">        </span><span class="na">onChange</span><span class="o">=</span><span class="p">{(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setEditedText</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">value</span><span class="p">)}</span>
+<span class="w">      </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">disabled</span><span class="o">=</span><span class="p">{</span><span class="o">!</span><span class="nx">checkpointId</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">editedText</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">message</span><span class="p">.</span><span class="nx">text</span><span class="p">}&gt;</span>
+<span class="w">        </span><span class="nx">Submit</span><span class="w"> </span><span class="nx">edited</span><span class="w"> </span><span class="nx">branch</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><code>parentCheckpointId</code>는 메시지가 처음 나타나기 바로 전의 체크포인트입니다.
+편집하고 다시 생성할 때 포크 지점으로 사용하세요.</p>
+<p>컴포넌트가 <code>parentCheckpointId</code>를 읽으면 <code>useMessageMetadata</code>는 스트리밍 중인 실행이
+없을 때마다 스레드의 이력에서 포크 지점을 읽습니다. 따라서 다음과 같습니다.</p>
+<ul>
+<li>아직 스트리밍 중인 메시지에는 <code>parentCheckpointId</code>가 없습니다.</li>
+<li>약 500스텝보다 더 이전의 메시지에는 제공되지 않습니다.</li>
+<li>클릭 핸들러에서 처음 읽으면 그때 읽기가 시작되므로 그 클릭에서는 값을 얻지
+    못합니다.</li>
+</ul>
+<p>위 예제처럼 렌더링하는 동안 <code>parentCheckpointId</code>를 읽고, 값이 없는 동안에는 편집 또는
+다시 생성 컨트롤을 비활성화하세요.</p>
+<h2 id="edit-a-message">메시지 편집하기<a class="anchor" href="#edit-a-message" aria-label="이 절의 링크">#</a></h2>
+<p>사용자 메시지를 편집하고 대화를 포크하는 방법은 다음과 같습니다.</p>
+<ol>
+<li>메시지의 메타데이터에서 <code>parentCheckpointId</code>를 가져옵니다</li>
+<li><code>forkFrom: checkpointId</code>와 함께 편집한 메시지를 제출합니다</li>
+<li>에이전트가 그 지점부터 다시 실행됩니다</li>
+</ol>
+<div class="language-ts highlight"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">handleEdit</span><span class="p">(</span>
+<span class="w">  </span><span class="nx">stream</span><span class="o">:</span><span class="w"> </span><span class="kt">AnyStream</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">metadata</span><span class="o">:</span><span class="w"> </span><span class="kt">MessageMetadata</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">undefined</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">newText</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span>
+<span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">metadata</span><span class="o">?</span><span class="p">.</span><span class="nx">parentCheckpointId</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+
+<span class="w">  </span><span class="nx">stream</span><span class="p">.</span><span class="nx">submit</span><span class="p">(</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">messages</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"human"</span><span class="p">,</span><span class="w"> </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="kt">newText</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">forkFrom</span><span class="o">:</span><span class="w"> </span><span class="kt">metadata.parentCheckpointId</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>편집한 뒤에는 다음과 같이 됩니다.</p>
+<ul>
+<li>에이전트가 업데이트된 메시지로 포크 지점부터 다시 실행됩니다</li>
+<li>원래 경로는 스레드 이력에서 계속 사용할 수 있습니다</li>
+</ul>
+<h2 id="regenerate-a-response">응답 다시 생성하기<a class="anchor" href="#regenerate-a-response" aria-label="이 절의 링크">#</a></h2>
+<p>입력을 바꾸지 않고 AI 응답을 다시 생성하는 방법은 다음과 같습니다.</p>
+<ol>
+<li>AI 메시지의 메타데이터에서 <code>parentCheckpointId</code>를 가져옵니다</li>
+<li><code>undefined</code> 입력과 <code>forkFrom: checkpointId</code>로 제출합니다</li>
+<li>에이전트가 그 지점부터 새 응답을 만듭니다</li>
+</ol>
+<div class="language-ts highlight"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">handleRegenerate</span><span class="p">(</span>
+<span class="w">  </span><span class="nx">stream</span><span class="o">:</span><span class="w"> </span><span class="kt">AnyStream</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">metadata</span><span class="o">:</span><span class="w"> </span><span class="kt">MessageMetadata</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">undefined</span>
+<span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">metadata</span><span class="o">?</span><span class="p">.</span><span class="nx">parentCheckpointId</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+
+<span class="w">  </span><span class="nx">stream</span><span class="p">.</span><span class="nx">submit</span><span class="p">(</span><span class="kc">undefined</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">forkFrom</span><span class="o">:</span><span class="w"> </span><span class="kt">metadata.parentCheckpointId</span><span class="p">,</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>SDK는 새 입력을 제공하지 않고 체크포인트에서 계속하도록 <code>undefined</code> 입력을 <code>null</code>로
+변환합니다. 반면 빈 객체(<code>{}</code>)는 새 입력을 제공합니다.
+다시 생성할 때마다 같은 스레드에 새 경로가 만들어집니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>다시 생성하면 이후의 도구와 API 호출이 다시 실행될 수 있습니다. 원래 실행의 외부 효과를
+되돌리지는 않습니다. 다시 생성하기 전에 그 효과를 확인하세요.</p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>다시 생성하기는 비결정적인 에이전트에 유용합니다. LLM 출력은 온도에 따라 달라지므로 같은
+프롬프트로 다시 생성해도 의미 있게 다른 응답이 나오는 경우가 많습니다.</p>
+</div>
+<h2 id="switch-between-branches">분기 전환하기<a class="anchor" href="#switch-between-branches" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://reference.langchain.com/javascript/langchain-react/index/useStream"><code>useStream</code></a>은 스레드의 최신 분기를 보여 줍니다. 편집하거나 다시 생성한 뒤에도
+이전 버전은 스레드에 다른 분기로 남습니다. 사용자가 그 분기로 되돌아갈 수 있게 하려면
+각 실행 후에 스레드의 이력을 읽고 <code>@langchain/langgraph-sdk/ui</code>의 <code>getBranchContext</code>로
+분기 트리를 만드세요.</p>
+<div class="language-tsx highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useEffect</span><span class="p">,</span><span class="w"> </span><span class="nx">useMemo</span><span class="p">,</span><span class="w"> </span><span class="nx">useState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Message</span><span class="p">,</span><span class="w"> </span><span class="nx">ThreadState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@langchain/langgraph-sdk"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">getBranchContext</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@langchain/langgraph-sdk/ui"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">AnyStream</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@langchain/react"</span><span class="p">;</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">HistoryState</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ThreadState</span><span class="o">&lt;</span><span class="p">{</span><span class="w"> </span><span class="nx">messages?</span><span class="o">:</span><span class="w"> </span><span class="kt">Message</span><span class="p">[]</span><span class="w"> </span><span class="p">}</span><span class="o">&gt;</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">useBranches</span><span class="p">(</span><span class="nx">stream</span><span class="o">:</span><span class="w"> </span><span class="kt">AnyStream</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">history</span><span class="p">,</span><span class="w"> </span><span class="nx">setHistory</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">&lt;</span><span class="nt">HistoryState</span><span class="err">[]</span><span class="p">&gt;([]);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">selectedBranch</span><span class="p">,</span><span class="w"> </span><span class="nx">setSelectedBranch</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="s2">""</span><span class="p">);</span>
+
+<span class="w">  </span><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">stream</span><span class="p">.</span><span class="nx">threadId</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">stream</span><span class="p">.</span><span class="nx">isLoading</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+<span class="w">    </span><span class="nx">stream</span><span class="p">.</span><span class="nx">client</span><span class="p">.</span><span class="nx">threads</span>
+<span class="w">      </span><span class="p">.</span><span class="nx">getHistory</span><span class="o">&lt;</span><span class="p">{</span><span class="w"> </span><span class="nx">messages?</span><span class="o">:</span><span class="w"> </span><span class="kt">Message</span><span class="p">[]</span><span class="w"> </span><span class="p">}</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">stream</span><span class="p">.</span><span class="nx">threadId</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">limit</span><span class="o">:</span><span class="w"> </span><span class="kt">100</span><span class="w"> </span><span class="p">})</span>
+<span class="w">      </span><span class="p">.</span><span class="nx">then</span><span class="p">(</span><span class="nx">setHistory</span><span class="p">);</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">stream</span><span class="p">.</span><span class="nx">threadId</span><span class="p">,</span><span class="w"> </span><span class="nx">stream</span><span class="p">.</span><span class="nx">isLoading</span><span class="p">,</span><span class="w"> </span><span class="nx">stream</span><span class="p">.</span><span class="nx">client</span><span class="p">]);</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">branchContext</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useMemo</span><span class="p">(</span>
+<span class="w">    </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">getBranchContext</span><span class="p">(</span><span class="nx">selectedBranch</span><span class="p">,</span><span class="w"> </span><span class="nx">history</span><span class="p">),</span>
+<span class="w">    </span><span class="p">[</span><span class="nx">selectedBranch</span><span class="p">,</span><span class="w"> </span><span class="nx">history</span><span class="p">],</span>
+<span class="w">  </span><span class="p">);</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">history</span><span class="p">,</span><span class="w"> </span><span class="nx">branchContext</span><span class="p">,</span><span class="w"> </span><span class="nx">setSelectedBranch</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><code>getBranchContext</code>는 다음을 반환합니다.</p>
+<ul>
+<li><strong><code>threadHead</code></strong>: 선택한 분기의 가장 새로운 상태입니다. 이력은 최신순이므로
+    스레드의 최신 상태는 <code>history[0]</code>입니다.</li>
+<li><strong><code>branchByCheckpoint</code></strong>: 각 체크포인트의 <code>branch</code>이며, 포크에서는 형제 분기가
+    <code>branchOptions</code>에 있습니다. 전환하려면 그중 하나를 <code>setSelectedBranch</code>에
+    전달하세요.</li>
+</ul>
+<p><code>threadHead</code>가 <code>history[0]</code>이 아니고 스트리밍 중인 실행이 없으면 <code>stream.messages</code>
+대신 <code>threadHead.values.messages</code>의 메시지를 렌더링하세요. 이력에는 메시지가 일반 객체로
+들어 있으므로 먼저 <code>@langchain/core/messages</code>의 <code>coerceMessageLikeToMessage</code>로
+변환하세요. <code>useMessageMetadata</code>는 스트림이 보여 주는 메시지만 다룹니다. 이전 분기에
+있는 메시지는 같은 모듈의 <code>getMessagesMetadataMap</code>에서
+<code>firstSeenState.parent_checkpoint.checkpoint_id</code>로 포크 지점을 읽으세요. 이전 분기를
+계속하려면 <code>forkFrom</code>을 그 분기의 <code>threadHead</code> 체크포인트 ID로 설정해 제출하세요.
+<code>forkFrom</code> 없이 제출하면 스레드의 최신 체크포인트에서 계속합니다.</p>
+<h2 id="how-branching-works-under-the-hood">분기의 내부 작동 방식<a class="anchor" href="#how-branching-works-under-the-hood" aria-label="이 절의 링크">#</a></h2>
+<p>LangGraph는 슈퍼스텝 경계에서 상태를 <strong>체크포인트</strong>로 저장합니다. 하나의 슈퍼스텝에서
+병렬로 실행되는 노드는 체크포인트 경계를 공유합니다. <code>forkFrom</code>으로 제출하면 백엔드는
+현재 대화에 덧붙이지 않고 그 지점에서 새 실행 경로를 시작합니다. 결과는 다음과 같은
+트리 구조입니다.</p>
+<div class="language-text highlight"><pre><span></span><code>User: "What is React?"
+  └─ AI: "React is a JavaScript library..." (branch A)
+  └─ AI: "React is a UI framework..." (branch B, regenerated)
+
+User: "Tell me about hooks" (branch A)
+  └─ AI: "Hooks are functions..."
+
+User: "Tell me about JSX" (edited from branch A)
+  └─ AI: "JSX is a syntax extension..."
+</code></pre></div>
+<p>각 경로는 체크포인트 저장소에 저장됩니다. 체크포인트에 걸친 별도의 타임라인 뷰를 만들고
+싶을 때는 <code>stream.client.threads.getHistory(threadId)</code>를 사용하세요. 이력은 최신순이며
+기본값은 10개 항목입니다. 조상 관계를 재구성하려면 각 상태의 <code>parent_checkpoint</code>를
+사용하세요. 목록에서의 위치만으로는 분기를 식별할 수 없습니다.</p>
+<h2 id="best-practices">모범 사례<a class="anchor" href="#best-practices" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><strong>메시지 가까이에서 메타데이터 읽기</strong>: 메시지 컨트롤을 렌더링하는 컴포넌트에서
+    <code>useMessageMetadata</code>를 호출하세요.</li>
+<li><strong>마우스를 올리면 포크 컨트롤 표시하기</strong>: UI를 깔끔하게 유지하도록 편집 버튼과 다시
+    생성 버튼은 마우스를 올렸을 때 나타나야 합니다.</li>
+<li><strong>필요할 때 이력 새로 고치기</strong>: 타임라인을 렌더링하거나 포크가 완료된 뒤에만
+    <code>client.threads.getHistory()</code>를 호출하세요.</li>
+<li><strong>스트리밍 중에는 컨트롤 비활성화하기</strong>: 에이전트가 응답을 스트리밍하는 동안에는
+    편집이나 다시 생성을 허용하지 마세요. 이 동작을 활성화하기 전에
+    <code>stream.isLoading</code>을 확인하세요.</li>
+<li><strong>취소하면 편집 전 텍스트 유지하기</strong>: 사용자가 편집을 시작했다가 취소하면 텍스트
+    영역을 원래 메시지 내용으로 되돌리세요.</li>
+<li><strong>깊은 체크포인트 트리로 테스트하기</strong>: 자주 편집하고 다시 생성하는 사용자는 많은
+    경로를 만들 수 있습니다. 타임라인 렌더링의 성능이 유지되는지 확인하세요.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/oss/python/langchain/frontend/branching-chat" rel="noopener">https://docs.langchain.com/oss/python/langchain/frontend/branching-chat</a><br>라이선스: MIT (<a href="../../langchain/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#what-is-branching-chat">채팅 분기란?</a><a class="h2" href="#set-up-stream-metadata">스트림 메타데이터 설정하기</a><a class="h2" href="#understand-message-metadata">메시지 메타데이터 이해하기</a><a class="h2" href="#edit-a-message">메시지 편집하기</a><a class="h2" href="#regenerate-a-response">응답 다시 생성하기</a><a class="h2" href="#switch-between-branches">분기 전환하기</a><a class="h2" href="#how-branching-works-under-the-hood">분기의 내부 작동 방식</a><a class="h2" href="#best-practices">모범 사례</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

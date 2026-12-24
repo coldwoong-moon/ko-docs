@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>컨테이너 사용자 지정 | GitHub Actions  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/code.css"></head>
+<body data-up="../../../../" data-key="github-actions/how-tos/manage-runners/self-hosted-runners/customize-containers.html" data-col="github-actions">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>GitHub Actions </span><span class="st ok">완료</span><a href="https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/customize-containers" rel="noopener">영어 원문</a><a href="../../../../markdown/github-actions/how-tos/manage-runners/self-hosted-runners/customize-containers.md">Markdown</a></div>
+<article><div><h1 id="customizing-the-containers-used-by-jobs">작업에서 사용하는 컨테이너 사용자 지정하기</h1>
+<p>자체 호스팅 러너가 작업의 컨테이너를 호출하는 방식을 사용자 지정할 수 있습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>이 기능은 현재 공개 미리 보기 상태이며 변경될 수 있습니다.</p>
+</div>
+<h2 id="about-container-customization">컨테이너 사용자 지정 정보<a class="anchor" href="#about-container-customization" aria-label="이 절의 링크">#</a></h2>
+<p>GitHub Actions에서는 워크플로 파일의 <code>container:</code> 문을 사용해 컨테이너 안에서 작업을 실행할 수 있습니다. 자세한 내용은 <a href="../../write-workflows/choose-where-workflows-run/run-jobs-in-a-container.html">컨테이너에서 작업 실행하기</a>를 참고하세요. 컨테이너 기반 작업을 처리하기 위해 자체 호스팅 러너는 각 작업에 대해 컨테이너를 만듭니다.</p>
+<p>GitHub Actions는 자체 호스팅 러너가 컨테이너를 만드는 방식을 사용자 지정할 수 있는 명령을 지원합니다. 예를 들어 이러한 명령을 사용해 Kubernetes나 Podman으로 컨테이너를 관리할 수 있으며, 컨테이너를 호출하는 데 사용되는 <code>docker run</code>이나 <code>docker create</code> 명령을 사용자 지정할 수도 있습니다. 사용자 지정 명령은 스크립트로 실행되며, 이 스크립트는 러너에 특정 환경 변수가 설정되어 있으면 자동으로 트리거됩니다. 자세한 내용은 아래의 <a href="#triggering-the-customization-script">사용자 지정 스크립트 트리거하기</a>를 참고하세요.</p>
+<p>이 사용자 지정은 Linux 기반 자체 호스팅 러너에서만 사용할 수 있으며 root 사용자 액세스는 필요하지 않습니다.</p>
+<h2 id="container-customization-commands">컨테이너 사용자 지정 명령<a class="anchor" href="#container-customization-commands" aria-label="이 절의 링크">#</a></h2>
+<p>GitHub Actions에는 컨테이너 사용자 지정을 위한 다음 명령이 포함되어 있습니다.</p>
+<ul>
+<li><a href="#prepare_job"><code>prepare_job</code></a>: 작업이 시작될 때 호출됩니다.</li>
+<li><a href="#cleanup_job"><code>cleanup_job</code></a>: 작업이 끝날 때 호출됩니다.</li>
+<li><a href="#run_container_step"><code>run_container_step</code></a>: 작업의 각 컨테이너 액션마다 한 번씩 호출됩니다.</li>
+<li><a href="#run_script_step"><code>run_script_step</code></a>: 컨테이너 액션이 아닌 모든 단계를 실행합니다.</li>
+</ul>
+<p>이러한 사용자 지정 명령은 각각 자체 JSON 파일에 정의해야 합니다. 파일 이름은 명령 이름과 일치해야 하며 확장자는 <code>.json</code>입니다. 예를 들어 <code>prepare_job</code> 명령은 <code>prepare_job.json</code>에 정의합니다. 그러면 이러한 JSON 파일은 기본 <code>index.js</code> 스크립트의 일부로 자체 호스팅 러너에서 함께 실행됩니다. 이 프로세스는 <a href="#generating-the-customization-script">사용자 지정 스크립트 생성하기</a>에서 더 자세히 설명합니다.</p>
+<p>이러한 명령에는 구성 인수도 포함되며, 아래에서 더 자세히 설명합니다.</p>
+<h3 id="prepare_job"><code>prepare_job</code><a class="anchor" href="#prepare_job" aria-label="이 절의 링크">#</a></h3>
+<p><code>prepare_job</code> 명령은 작업이 시작될 때 호출됩니다. GitHub Actions는 작업에 있는 모든 작업 컨테이너나 서비스 컨테이너를 전달합니다. 이 명령은 작업에 서비스 컨테이너나 작업 컨테이너가 있으면 호출됩니다.</p>
+<p>GitHub Actions는 <code>prepare_job</code> 명령에서 다음 태스크를 수행한다고 가정합니다.</p>
+<ul>
+<li>필요한 경우 이전 작업에서 남은 것을 정리합니다.</li>
+<li>필요한 경우 네트워크를 만듭니다.</li>
+<li>작업 컨테이너와 서비스 컨테이너를 풀합니다.</li>
+<li>작업 컨테이너를 시작합니다.</li>
+<li>서비스 컨테이너를 시작합니다.</li>
+<li>
+<p>GitHub Actions에 필요한 다음 정보를 응답 파일에 씁니다.</p>
+<ul>
+<li>필수: 컨테이너가 <code>alpine</code> linux 컨테이너인지 명시합니다(<code>isAlpine</code> 부울 사용).</li>
+<li>선택 사항: 작업 컨텍스트에 설정하려는 모든 컨텍스트 필드입니다. 설정하지 않으면 사용자가 사용할 수 없습니다. 자세한 내용은 <a href="../../../reference/workflows-and-actions/contexts.html#job-context">컨텍스트 레퍼런스</a>를 참고하세요.</li>
+</ul>
+</li>
+<li>
+<p>상태 확인이 성공하고 작업/서비스 컨테이너가 시작되면 <code>0</code>을 반환합니다.</p>
+</li>
+</ul>
+<h4 id="arguments-for-prepare_job"><code>prepare_job</code>의 인수<a class="anchor" href="#arguments-for-prepare_job" aria-label="이 절의 링크">#</a></h4>
+<ul>
+<li>
+<p><code>jobContainer</code>: <strong>선택 사항</strong>. 지정된 작업 컨테이너에 대한 정보가 포함된 객체입니다.</p>
+<ul>
+<li><code>image</code>: <strong>필수</strong>. Docker 이미지가 포함된 문자열입니다.</li>
+<li><code>workingDirectory</code>: <strong>필수</strong>. 작업 디렉터리의 절대 경로가 포함된 문자열입니다.</li>
+<li><code>createOptions</code>: <strong>선택 사항</strong>. YAML에 지정된 선택적 <em>create</em> 옵션입니다. 자세한 내용은 <a href="../../write-workflows/choose-where-workflows-run/run-jobs-in-a-container.html#example-running-a-job-within-a-container">컨테이너에서 작업 실행하기</a>를 참고하세요.</li>
+<li><code>environmentVariables</code>: <strong>선택 사항</strong>. 키 환경 변수의 맵을 설정합니다.</li>
+<li>
+<p><code>userMountVolumes</code>: <strong>선택 사항</strong>. YAML에 설정된 사용자 마운트 볼륨의 배열입니다. 자세한 내용은 <a href="../../write-workflows/choose-where-workflows-run/run-jobs-in-a-container.html#example-running-a-job-within-a-container">컨테이너에서 작업 실행하기</a>를 참고하세요.</p>
+<ul>
+<li><code>sourceVolumePath</code>: <strong>필수</strong>. Docker 컨테이너에 마운트될 볼륨의 원본 경로입니다.</li>
+<li><code>targetVolumePath</code>: <strong>필수</strong>. Docker 컨테이너에 마운트될 볼륨의 대상 경로입니다.</li>
+<li><code>readOnly</code>: <strong>필수</strong>. 마운트가 읽기 전용이어야 하는지 여부를 결정합니다.</li>
+</ul>
+</li>
+<li>
+<p><code>systemMountVolumes</code>: <strong>필수</strong>. 컨테이너에 마운트할 마운트의 배열이며, 필드는 위와 같습니다.</p>
+<ul>
+<li><code>sourceVolumePath</code>: <strong>필수</strong>. Docker 컨테이너에 마운트될 볼륨의 원본 경로입니다.</li>
+<li><code>targetVolumePath</code>: <strong>필수</strong>. Docker 컨테이너에 마운트될 볼륨의 대상 경로입니다.</li>
+<li><code>readOnly</code>: <strong>필수</strong>. 마운트가 읽기 전용이어야 하는지 여부를 결정합니다.</li>
+</ul>
+</li>
+<li>
+<p><code>registry</code> <strong>선택 사항</strong>. 비공개 컨테이너 레지스트리의 Docker 레지스트리 자격 증명입니다.</p>
+<ul>
+<li><code>username</code>: <strong>선택 사항</strong>. 레지스트리 계정의 사용자 이름입니다.</li>
+<li><code>password</code>: <strong>선택 사항</strong>. 레지스트리 계정의 비밀번호입니다.</li>
+<li><code>serverUrl</code>: <strong>선택 사항</strong>. 레지스트리 URL입니다.</li>
+</ul>
+</li>
+<li>
+<p><code>portMappings</code>: <strong>선택 사항</strong>. 컨테이너에 매핑할 <em>source:target</em> 포트의 키 값 해시입니다.</p>
+</li>
+</ul>
+</li>
+<li>
+<p><code>services</code>: <strong>선택 사항</strong>. 시작할 서비스 컨테이너의 배열입니다.</p>
+<ul>
+<li><code>contextName</code>: <strong>필수</strong>. 작업 컨텍스트에 있는 서비스의 이름입니다.</li>
+<li><code>image</code>: <strong>필수</strong>. Docker 이미지가 포함된 문자열입니다.</li>
+<li><code>createOptions</code>: <strong>선택 사항</strong>. YAML에 지정된 선택적 <em>create</em> 옵션입니다. 자세한 내용은 <a href="../../write-workflows/choose-where-workflows-run/run-jobs-in-a-container.html#example-running-a-job-within-a-container">컨테이너에서 작업 실행하기</a>를 참고하세요.</li>
+<li><code>environmentVariables</code>: <strong>선택 사항</strong>. 키 환경 변수의 맵을 설정합니다.</li>
+<li>
+<p><code>userMountVolumes</code>: <strong>선택 사항</strong>. 컨테이너에 마운트할 마운트의 배열이며, 필드는 위와 같습니다.</p>
+<ul>
+<li><code>sourceVolumePath</code>: <strong>필수</strong>. Docker 컨테이너에 마운트될 볼륨의 원본 경로입니다.</li>
+<li><code>targetVolumePath</code>: <strong>필수</strong>. Docker 컨테이너에 마운트될 볼륨의 대상 경로입니다.</li>
+<li><code>readOnly</code>: <strong>필수</strong>. 마운트가 읽기 전용이어야 하는지 여부를 결정합니다.</li>
+</ul>
+</li>
+<li>
+<p><code>registry</code> <strong>선택 사항</strong>. 비공개 컨테이너 레지스트리의 Docker 레지스트리 자격 증명입니다.</p>
+<ul>
+<li><code>username</code>: <strong>선택 사항</strong>. 레지스트리 계정의 사용자 이름입니다.</li>
+<li><code>password</code>: <strong>선택 사항</strong>. 레지스트리 계정의 비밀번호입니다.</li>
+<li><code>serverUrl</code>: <strong>선택 사항</strong>. 레지스트리 URL입니다.</li>
+</ul>
+</li>
+<li>
+<p><code>portMappings</code>: <strong>선택 사항</strong>. 컨테이너에 매핑할 <em>source:target</em> 포트의 키 값 해시입니다.</p>
+</li>
+</ul>
+</li>
+</ul>
+<h4 id="example-input-for-prepare_job"><code>prepare_job</code>의 입력 예<a class="anchor" href="#example-input-for-prepare_job" aria-label="이 절의 링크">#</a></h4>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"prepare_job"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"responseFile"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/users/octocat/runner/_work/{guid}.json"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"state"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">  </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"jobContainer"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"image"</span><span class="p">:</span><span class="w"> </span><span class="s2">"node:18"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"workingDirectory"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/__w/octocat-test2/octocat-test2"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"createOptions"</span><span class="p">:</span><span class="w"> </span><span class="s2">"--cpus 1"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"environmentVariables"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"NODE_ENV"</span><span class="p">:</span><span class="w"> </span><span class="s2">"development"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"userMountVolumes"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"sourceVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"my_docker_volume"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"targetVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/volume_mount"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"readOnly"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"systemMountVolumes"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"sourceVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/home/octocat/git/runner/_layout/_work"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"targetVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/__w"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"readOnly"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"sourceVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/home/octocat/git/runner/_layout/externals"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"targetVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/__e"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"readOnly"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"sourceVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/home/octocat/git/runner/_layout/_work/_temp"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"targetVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/__w/_temp"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"readOnly"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"sourceVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/home/octocat/git/runner/_layout/_work/_actions"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"targetVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/__w/_actions"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"readOnly"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"sourceVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/home/octocat/git/runner/_layout/_work/_tool"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"targetVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/__w/_tool"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"readOnly"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"sourceVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/home/octocat/git/runner/_layout/_work/_temp/_github_home"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"targetVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/github/home"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"readOnly"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"sourceVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/home/octocat/git/runner/_layout/_work/_temp/_github_workflow"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"targetVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/github/workflow"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"readOnly"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"registry"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"username"</span><span class="p">:</span><span class="w"> </span><span class="s2">"octocat"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"password"</span><span class="p">:</span><span class="w"> </span><span class="s2">"examplePassword"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"serverUrl"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://index.docker.io/v1"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"portMappings"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"80"</span><span class="p">:</span><span class="w"> </span><span class="s2">"801"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"services"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"contextName"</span><span class="p">:</span><span class="w"> </span><span class="s2">"redis"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"image"</span><span class="p">:</span><span class="w"> </span><span class="s2">"redis"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"createOptions"</span><span class="p">:</span><span class="w"> </span><span class="s2">"--cpus 1"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"environmentVariables"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">        </span><span class="nt">"userMountVolumes"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">        </span><span class="nt">"portMappings"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"80"</span><span class="p">:</span><span class="w"> </span><span class="s2">"801"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"registry"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"username"</span><span class="p">:</span><span class="w"> </span><span class="s2">"octocat"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"password"</span><span class="p">:</span><span class="w"> </span><span class="s2">"examplePassword"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"serverUrl"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://index.docker.io/v1"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">]</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h4 id="example-output-for-prepare_job"><code>prepare_job</code>의 출력 예<a class="anchor" href="#example-output-for-prepare_job" aria-label="이 절의 링크">#</a></h4>
+<p>이 출력 예는 위의 입력에 정의된 <code>responseFile</code>의 내용입니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"state"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"network"</span><span class="p">:</span><span class="w"> </span><span class="s2">"example_network_53269bd575972817b43f7733536b200c"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"jobContainer"</span><span class="p">:</span><span class="w"> </span><span class="s2">"82e8219701fe096a35941d869cf3d71af1d943b5d8bdd718857fb87ac3042480"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"serviceContainers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"redis"</span><span class="p">:</span><span class="w"> </span><span class="s2">"60972d9aa486605e66b0dad4abb678dc3d9116f536579e418176eedb8abb9105"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"context"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"container"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"82e8219701fe096a35941d869cf3d71af1d943b5d8bdd718857fb87ac3042480"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"network"</span><span class="p">:</span><span class="w"> </span><span class="s2">"example_network_53269bd575972817b43f7733536b200c"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"services"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"redis"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"60972d9aa486605e66b0dad4abb678dc3d9116f536579e418176eedb8abb9105"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"ports"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"8080"</span><span class="p">:</span><span class="w"> </span><span class="s2">"8080"</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"network"</span><span class="p">:</span><span class="w"> </span><span class="s2">"example_network_53269bd575972817b43f7733536b200c"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"isAlpine"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="cleanup_job"><code>cleanup_job</code><a class="anchor" href="#cleanup_job" aria-label="이 절의 링크">#</a></h3>
+<p><code>cleanup_job</code> 명령은 작업이 끝날 때 호출됩니다. GitHub Actions는 <code>cleanup_job</code> 명령에서 다음 태스크를 수행한다고 가정합니다.</p>
+<ul>
+<li>실행 중인 서비스 컨테이너나 작업 컨테이너(또는 이에 상응하는 파드)를 중지합니다.</li>
+<li>네트워크를 중지합니다(있는 경우).</li>
+<li>작업 컨테이너나 서비스 컨테이너(또는 이에 상응하는 파드)를 삭제합니다.</li>
+<li>네트워크를 삭제합니다(있는 경우).</li>
+<li>작업을 위해 만들어진 그 밖의 모든 것을 정리합니다.</li>
+</ul>
+<h4 id="arguments-for-cleanup_job"><code>cleanup_job</code>의 인수<a class="anchor" href="#arguments-for-cleanup_job" aria-label="이 절의 링크">#</a></h4>
+<p><code>cleanup_job</code>에는 인수가 제공되지 않습니다.</p>
+<h4 id="example-input-for-cleanup_job"><code>cleanup_job</code>의 입력 예<a class="anchor" href="#example-input-for-cleanup_job" aria-label="이 절의 링크">#</a></h4>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"cleanup_job"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"responseFile"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"state"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"network"</span><span class="p">:</span><span class="w"> </span><span class="s2">"example_network_53269bd575972817b43f7733536b200c"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"jobContainer"</span><span class="p">:</span><span class="w"> </span><span class="s2">"82e8219701fe096a35941d869cf3d71af1d943b5d8bdd718857fb87ac3042480"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"serviceContainers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"redis"</span><span class="p">:</span><span class="w"> </span><span class="s2">"60972d9aa486605e66b0dad4abb678dc3d9116f536579e418176eedb8abb9105"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h4 id="example-output-for-cleanup_job"><code>cleanup_job</code>의 출력 예<a class="anchor" href="#example-output-for-cleanup_job" aria-label="이 절의 링크">#</a></h4>
+<p><code>cleanup_job</code>에는 예상되는 출력이 없습니다.</p>
+<h3 id="run_container_step"><code>run_container_step</code><a class="anchor" href="#run_container_step" aria-label="이 절의 링크">#</a></h3>
+<p><code>run_container_step</code> 명령은 작업의 각 컨테이너 액션마다 한 번씩 호출됩니다. GitHub Actions는 <code>run_container_step</code> 명령에서 다음 태스크를 수행한다고 가정합니다.</p>
+<ul>
+<li>필요한 컨테이너를 풀하거나 빌드합니다(할 수 없으면 실패합니다).</li>
+<li>컨테이너 액션을 실행하고 컨테이너의 종료 코드를 반환합니다.</li>
+<li>모든 단계 로그 출력을 stdout과 stderr로 스트리밍합니다.</li>
+<li>컨테이너가 실행된 후 컨테이너를 정리합니다.</li>
+</ul>
+<h4 id="arguments-for-run_container_step"><code>run_container_step</code>의 인수<a class="anchor" href="#arguments-for-run_container_step" aria-label="이 절의 링크">#</a></h4>
+<ul>
+<li><code>image</code>: <strong>선택 사항</strong>. docker 이미지가 포함된 문자열입니다. 없으면 dockerfile을 제공해야 합니다.</li>
+<li><code>dockerfile</code>: <strong>선택 사항</strong>. dockerfile의 경로가 포함된 문자열입니다. 없으면 이미지를 제공해야 합니다.</li>
+<li><code>entryPointArgs</code>: <strong>선택 사항</strong>. 진입점 인수가 포함된 목록입니다.</li>
+<li><code>entryPoint</code>: <strong>선택 사항</strong>. 기본 이미지 진입점을 덮어써야 하는 경우 사용할 컨테이너 진입점입니다.</li>
+<li><code>workingDirectory</code>: <strong>필수</strong>. 작업 디렉터리의 절대 경로가 포함된 문자열입니다.</li>
+<li><code>createOptions</code>: <strong>선택 사항</strong>. YAML에 지정된 선택적 <em>create</em> 옵션입니다. 자세한 내용은 <a href="../../write-workflows/choose-where-workflows-run/run-jobs-in-a-container.html#example-running-a-job-within-a-container">컨테이너에서 작업 실행하기</a>를 참고하세요.</li>
+<li><code>environmentVariables</code>: <strong>선택 사항</strong>. 키 환경 변수의 맵을 설정합니다.</li>
+<li><code>prependPath</code>: <strong>선택 사항</strong>. <code>$PATH</code> 변수 앞에 추가할 추가 경로의 배열입니다.</li>
+<li>
+<p><code>userMountVolumes</code>: <strong>선택 사항</strong>. YAML에 설정된 사용자 마운트 볼륨의 배열입니다. 자세한 내용은 <a href="../../write-workflows/choose-where-workflows-run/run-jobs-in-a-container.html#example-running-a-job-within-a-container">컨테이너에서 작업 실행하기</a>를 참고하세요.</p>
+<ul>
+<li><code>sourceVolumePath</code>: <strong>필수</strong>. Docker 컨테이너에 마운트될 볼륨의 원본 경로입니다.</li>
+<li><code>targetVolumePath</code>: <strong>필수</strong>. Docker 컨테이너에 마운트될 볼륨의 대상 경로입니다.</li>
+<li><code>readOnly</code>: <strong>필수</strong>. 마운트가 읽기 전용이어야 하는지 여부를 결정합니다.</li>
+</ul>
+</li>
+<li>
+<p><code>systemMountVolumes</code>: <strong>필수</strong>. 컨테이너에 마운트할 마운트의 배열이며, 위와 같은 필드를 사용합니다.</p>
+<ul>
+<li><code>sourceVolumePath</code>: <strong>필수</strong>. Docker 컨테이너에 마운트될 볼륨의 원본 경로입니다.</li>
+<li><code>targetVolumePath</code>: <strong>필수</strong>. Docker 컨테이너에 마운트될 볼륨의 대상 경로입니다.</li>
+<li><code>readOnly</code>: <strong>필수</strong>. 마운트가 읽기 전용이어야 하는지 여부를 결정합니다.</li>
+</ul>
+</li>
+<li>
+<p><code>registry</code> <strong>선택 사항</strong>. 비공개 컨테이너 레지스트리의 Docker 레지스트리 자격 증명입니다.</p>
+<ul>
+<li><code>username</code>: <strong>선택 사항</strong>. 레지스트리 계정의 사용자 이름입니다.</li>
+<li><code>password</code>: <strong>선택 사항</strong>. 레지스트리 계정의 비밀번호입니다.</li>
+<li><code>serverUrl</code>: <strong>선택 사항</strong>. 레지스트리 URL입니다.</li>
+</ul>
+</li>
+<li>
+<p><code>portMappings</code>: <strong>선택 사항</strong>. 컨테이너에 매핑할 <em>source:target</em> 포트의 키 값 해시입니다.</p>
+</li>
+</ul>
+<h4 id="example-input-for-image">이미지의 입력 예<a class="anchor" href="#example-input-for-image" aria-label="이 절의 링크">#</a></h4>
+<p>Docker 이미지를 사용하는 경우 <code>"image":</code> 매개변수에 이미지 이름을 지정할 수 있습니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"run_container_step"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"responseFile"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"state"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"network"</span><span class="p">:</span><span class="w"> </span><span class="s2">"example_network_53269bd575972817b43f7733536b200c"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"jobContainer"</span><span class="p">:</span><span class="w"> </span><span class="s2">"82e8219701fe096a35941d869cf3d71af1d943b5d8bdd718857fb87ac3042480"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"serviceContainers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"redis"</span><span class="p">:</span><span class="w"> </span><span class="s2">"60972d9aa486605e66b0dad4abb678dc3d9116f536579e418176eedb8abb9105"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"image"</span><span class="p">:</span><span class="w"> </span><span class="s2">"node:18"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"dockerfile"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"entryPointArgs"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"-f"</span><span class="p">,</span><span class="w"> </span><span class="s2">"/dev/null"</span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"entryPoint"</span><span class="p">:</span><span class="w"> </span><span class="s2">"tail"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"workingDirectory"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/__w/octocat-test2/octocat-test2"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"createOptions"</span><span class="p">:</span><span class="w"> </span><span class="s2">"--cpus 1"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"environmentVariables"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"NODE_ENV"</span><span class="p">:</span><span class="w"> </span><span class="s2">"development"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"prependPath"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"/foo/bar"</span><span class="p">,</span><span class="w"> </span><span class="s2">"bar/foo"</span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"userMountVolumes"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"sourceVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"my_docker_volume"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"targetVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/volume_mount"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"readOnly"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"systemMountVolumes"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"sourceVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/home/octocat/git/runner/_layout/_work"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"targetVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/__w"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"readOnly"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"sourceVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/home/octocat/git/runner/_layout/externals"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"targetVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/__e"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"readOnly"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"sourceVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/home/octocat/git/runner/_layout/_work/_temp"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"targetVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/__w/_temp"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"readOnly"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"sourceVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/home/octocat/git/runner/_layout/_work/_actions"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"targetVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/__w/_actions"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"readOnly"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"sourceVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/home/octocat/git/runner/_layout/_work/_tool"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"targetVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/__w/_tool"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"readOnly"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"sourceVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/home/octocat/git/runner/_layout/_work/_temp/_github_home"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"targetVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/github/home"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"readOnly"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"sourceVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/home/octocat/git/runner/_layout/_work/_temp/_github_workflow"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"targetVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/github/workflow"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"readOnly"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"registry"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"portMappings"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"80"</span><span class="p">:</span><span class="w"> </span><span class="s2">"801"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h4 id="example-input-for-dockerfile">Dockerfile의 입력 예<a class="anchor" href="#example-input-for-dockerfile" aria-label="이 절의 링크">#</a></h4>
+<p>컨테이너가 Dockerfile로 정의된 경우, 이 예는 <code>"dockerfile":</code> 매개변수를 사용해 입력에 <code>Dockerfile</code>의 경로를 지정하는 방법을 보여 줍니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"run_container_step"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"responseFile"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"state"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"network"</span><span class="p">:</span><span class="w"> </span><span class="s2">"example_network_53269bd575972817b43f7733536b200c"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"jobContainer"</span><span class="p">:</span><span class="w"> </span><span class="s2">"82e8219701fe096a35941d869cf3d71af1d943b5d8bdd718857fb87ac3042480"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"services"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"redis"</span><span class="p">:</span><span class="w"> </span><span class="s2">"60972d9aa486605e66b0dad4abb678dc3d9116f536579e418176eedb8abb9105"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"image"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"dockerfile"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/__w/_actions/foo/dockerfile"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"entryPointArgs"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"hello world"</span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"entryPoint"</span><span class="p">:</span><span class="w"> </span><span class="s2">"echo"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"workingDirectory"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/__w/octocat-test2/octocat-test2"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"createOptions"</span><span class="p">:</span><span class="w"> </span><span class="s2">"--cpus 1"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"environmentVariables"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"NODE_ENV"</span><span class="p">:</span><span class="w"> </span><span class="s2">"development"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"prependPath"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"/foo/bar"</span><span class="p">,</span><span class="w"> </span><span class="s2">"bar/foo"</span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"userMountVolumes"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"sourceVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"my_docker_volume"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"targetVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/volume_mount"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"readOnly"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"systemMountVolumes"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"sourceVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/home/octocat/git/runner/_layout/_work"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"targetVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/__w"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"readOnly"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"sourceVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/home/octocat/git/runner/_layout/externals"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"targetVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/__e"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"readOnly"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"sourceVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/home/octocat/git/runner/_layout/_work/_temp"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"targetVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/__w/_temp"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"readOnly"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"sourceVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/home/octocat/git/runner/_layout/_work/_actions"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"targetVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/__w/_actions"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"readOnly"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"sourceVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/home/octocat/git/runner/_layout/_work/_tool"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"targetVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/__w/_tool"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"readOnly"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"sourceVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/home/octocat/git/runner/_layout/_work/_temp/_github_home"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"targetVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/github/home"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"readOnly"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"sourceVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/home/octocat/git/runner/_layout/_work/_temp/_github_workflow"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"targetVolumePath"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/github/workflow"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"readOnly"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"registry"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"portMappings"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"80"</span><span class="p">:</span><span class="w"> </span><span class="s2">"801"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h4 id="example-output-for-run_container_step"><code>run_container_step</code>의 출력 예<a class="anchor" href="#example-output-for-run_container_step" aria-label="이 절의 링크">#</a></h4>
+<p><code>run_container_step</code>에는 예상되는 출력이 없습니다.</p>
+<h3 id="run_script_step"><code>run_script_step</code><a class="anchor" href="#run_script_step" aria-label="이 절의 링크">#</a></h3>
+<p>GitHub Actions는 다음 태스크를 수행한다고 가정합니다.</p>
+<ul>
+<li>제공된 스크립트를 작업 컨테이너 안에서 호출하고 종료 코드를 반환합니다.</li>
+<li>모든 단계 로그 출력을 stdout과 stderr로 스트리밍합니다.</li>
+</ul>
+<h4 id="arguments-for-run_script_step"><code>run_script_step</code>의 인수<a class="anchor" href="#arguments-for-run_script_step" aria-label="이 절의 링크">#</a></h4>
+<ul>
+<li><code>entryPointArgs</code>: <strong>선택 사항</strong>. 진입점 인수가 포함된 목록입니다.</li>
+<li><code>entryPoint</code>: <strong>선택 사항</strong>. 기본 이미지 진입점을 덮어써야 하는 경우 사용할 컨테이너 진입점입니다.</li>
+<li><code>prependPath</code>: <strong>선택 사항</strong>. <code>$PATH</code> 변수 앞에 추가할 추가 경로의 배열입니다.</li>
+<li><code>workingDirectory</code>: <strong>필수</strong>. 작업 디렉터리의 절대 경로가 포함된 문자열입니다.</li>
+<li><code>environmentVariables</code>: <strong>선택 사항</strong>. 키 환경 변수의 맵을 설정합니다.</li>
+</ul>
+<h4 id="example-input-for-run_script_step"><code>run_script_step</code>의 입력 예<a class="anchor" href="#example-input-for-run_script_step" aria-label="이 절의 링크">#</a></h4>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"run_script_step"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"responseFile"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"state"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"network"</span><span class="p">:</span><span class="w"> </span><span class="s2">"example_network_53269bd575972817b43f7733536b200c"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"jobContainer"</span><span class="p">:</span><span class="w"> </span><span class="s2">"82e8219701fe096a35941d869cf3d71af1d943b5d8bdd718857fb87ac3042480"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"serviceContainers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"redis"</span><span class="p">:</span><span class="w"> </span><span class="s2">"60972d9aa486605e66b0dad4abb678dc3d9116f536579e418176eedb8abb9105"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"entryPointArgs"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"-e"</span><span class="p">,</span><span class="w"> </span><span class="s2">"/runner/temp/example.sh"</span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"entryPoint"</span><span class="p">:</span><span class="w"> </span><span class="s2">"bash"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"environmentVariables"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"NODE_ENV"</span><span class="p">:</span><span class="w"> </span><span class="s2">"development"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"prependPath"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"/foo/bar"</span><span class="p">,</span><span class="w"> </span><span class="s2">"bar/foo"</span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"workingDirectory"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/__w/octocat-test2/octocat-test2"</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h4 id="example-output-for-run_script_step"><code>run_script_step</code>의 출력 예<a class="anchor" href="#example-output-for-run_script_step" aria-label="이 절의 링크">#</a></h4>
+<p><code>run_script_step</code>에는 예상되는 출력이 없습니다.</p>
+<h2 id="generating-the-customization-script">사용자 지정 스크립트 생성하기<a class="anchor" href="#generating-the-customization-script" aria-label="이 절의 링크">#</a></h2>
+<p>GitHub는 Docker와 Kubernetes용 사용자 지정 스크립트를 생성하는 방법을 보여 주는 예제 리포지토리를 만들었습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>결과 스크립트는 테스트 목적으로 제공되며, 요구 사항에 적합한지는 직접 판단해야 합니다.</p>
+</div>
+<ol>
+<li>
+<p><a href="https://github.com/actions/runner-container-hooks">actions/runner-container-hooks</a> 리포지토리를 자체 호스팅 러너에 복제합니다.</p>
+</li>
+<li>
+<p><code>examples/</code> 디렉터리에는 각각 자체 JSON 파일이 있는 기존 사용자 지정 명령이 몇 가지 있습니다. 이러한 예를 검토하고 자체 사용자 지정 명령의 출발점으로 사용할 수 있습니다.</p>
+<ul>
+<li><code>prepare_job.json</code></li>
+<li><code>run_script_step.json</code></li>
+<li><code>run_container_step.json</code></li>
+</ul>
+</li>
+<li>
+<p>npm 패키지를 빌드합니다. 이러한 명령은 <code>packages/docker/dist</code>와 <code>packages/k8s/dist</code> 안에 <code>index.js</code> 파일을 생성합니다.</p>
+<div class="language-shell highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>bootstrap<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>build-all
+</code></pre></div>
+</li>
+</ol>
+<p>결과로 생성된 <code>index.js</code>가 GitHub Actions에 의해 트리거되면 JSON 파일에 정의된 사용자 지정 명령을 실행합니다. <code>index.js</code>를 트리거하려면 다음 섹션에 설명된 대로 <code>ACTIONS_RUNNER_REQUIRE_JOB_CONTAINER</code> 환경 변수에 추가해야 합니다.</p>
+<h2 id="triggering-the-customization-script">사용자 지정 스크립트 트리거하기<a class="anchor" href="#triggering-the-customization-script" aria-label="이 절의 링크">#</a></h2>
+<p>사용자 지정 스크립트는 러너에 있어야 하지만 자체 호스팅 러너 애플리케이션 디렉터리(즉, 러너 소프트웨어를 다운로드하고 압축을 푼 디렉터리)에 저장해서는 안 됩니다. 스크립트는 러너 서비스를 실행하는 서비스 계정의 보안 컨텍스트에서 실행됩니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>트리거된 스크립트는 동기적으로 처리되므로 실행되는 동안 작업 실행을 차단합니다.</p>
+</div>
+<p>스크립트의 절대 경로가 포함된 다음 환경 변수가 러너에 있으면 스크립트가 자동으로 실행됩니다.</p>
+<ul>
+<li><code>ACTIONS_RUNNER_CONTAINER_HOOKS</code>: 이 환경 변수에 정의된 스크립트는 작업이 러너에 할당되었지만 작업이 실행을 시작하기 전에 트리거됩니다.</li>
+</ul>
+<p>이 환경 변수를 설정하려면 운영 체제에 추가하거나 자체 호스팅 러너 애플리케이션 디렉터리 안의 <code>.env</code>라는 파일에 추가합니다. 예를 들어 다음 <code>.env</code> 항목은 러너가 각 컨테이너 기반 작업이 실행되기 전에 <code>/Users/octocat/runner/index.js</code>에 있는 스크립트를 자동으로 실행하게 합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nv">ACTIONS_RUNNER_CONTAINER_HOOKS</span><span class="o">=</span>/Users/octocat/runner/index.js
+</code></pre></div>
+<p>작업이 항상 컨테이너 안에서 실행되고 그에 따라 컨테이너 사용자 지정이 항상 적용되도록 하려면 자체 호스팅 러너에서 <code>ACTIONS_RUNNER_REQUIRE_JOB_CONTAINER</code> 변수를 <code>true</code>로 설정하면 됩니다. 그러면 작업 컨테이너를 지정하지 않은 작업은 실패합니다.</p>
+<h2 id="troubleshooting">문제 해결<a class="anchor" href="#troubleshooting" aria-label="이 절의 링크">#</a></h2>
+<h3 id="no-timeout-setting">시간 제한 설정 없음<a class="anchor" href="#no-timeout-setting" aria-label="이 절의 링크">#</a></h3>
+<p>현재 <code>ACTIONS_RUNNER_CONTAINER_HOOKS</code>로 실행되는 스크립트에 사용할 수 있는 시간 제한 설정은 없습니다. 따라서 스크립트에 시간 제한 처리를 추가하는 것을 고려할 수 있습니다.</p>
+<h3 id="reviewing-the-workflow-run-log">워크플로 실행 로그 검토하기<a class="anchor" href="#reviewing-the-workflow-run-log" aria-label="이 절의 링크">#</a></h3>
+<p>스크립트가 실행되고 있는지 확인하려면 해당 작업의 로그를 검토하면 됩니다. 로그를 확인하는 방법에 대한 자세한 내용은 <a href="../../monitor-workflows/use-workflow-run-logs.html#viewing-logs-to-diagnose-failures">워크플로 실행 로그 사용하기</a>를 참고하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/customize-containers" rel="noopener">https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/customize-containers</a><br>라이선스: CC BY 4.0 (<a href="../../../../github-actions/LICENSE.txt">전문</a>, <a href="../../../../github-actions/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#about-container-customization">컨테이너 사용자 지정 정보</a><a class="h2" href="#container-customization-commands">컨테이너 사용자 지정 명령</a><a class="h3" href="#prepare_job">prepare_job</a><a class="h3" href="#cleanup_job">cleanup_job</a><a class="h3" href="#run_container_step">run_container_step</a><a class="h3" href="#run_script_step">run_script_step</a><a class="h2" href="#generating-the-customization-script">사용자 지정 스크립트 생성하기</a><a class="h2" href="#triggering-the-customization-script">사용자 지정 스크립트 트리거하기</a><a class="h2" href="#troubleshooting">문제 해결</a><a class="h3" href="#no-timeout-setting">시간 제한 설정 없음</a><a class="h3" href="#reviewing-the-workflow-run-log">워크플로 실행 로그 검토하기</a></nav></div>
+<script src="../../../../assets/app.js"></script><script src="../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

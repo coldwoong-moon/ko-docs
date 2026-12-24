@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>벡터 집합 임베딩 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/code.css"></head>
+<body data-up="../../../../" data-key="redis/develop/clients/redis-py/vecsets.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/clients/redis-py/vecsets/" rel="noopener">영어 원문</a><a href="../../../../markdown/redis/develop/clients/redis-py/vecsets.md">Markdown</a></div>
+<article><div><h1 id="vector-set-embeddings">벡터 집합 임베딩</h1>
+<p>Redis 벡터 집합으로 임베딩을 인덱싱하고 쿼리하기</p>
+<p>Redis <a href="../../data-types/vector-sets/index.html">벡터 집합</a>을 사용하면
+각각 자체 벡터가 연결된 고유한 키의 집합을 저장할 수 있습니다.
+그런 다음 저장된 벡터와 지정한 쿼리 벡터 사이의 유사도에 따라 집합에서
+키를 가져올 수 있습니다.</p>
+<p>벡터 집합을 사용하여 모든 유형의 숫자 벡터를 저장할 수 있지만, 특히
+텍스트 임베딩 벡터와 함께 동작하도록 최적화되어 있습니다(텍스트 임베딩에 대한
+자세한 내용은 <a href="../../ai/index.html">AI를 위한 Redis</a> 참고).
+아래 예제는
+<a href="https://pypi.org/project/sentence-transformers/"><code>sentence-transformers</code></a>
+라이브러리를 사용하여 벡터 임베딩을 생성한 다음 <code>redis-py</code>에서
+벡터 집합을 사용하여 저장하고 가져오는 방법을 보여 줍니다.</p>
+<h2 id="initialize">초기화<a class="anchor" href="#initialize" aria-label="이 절의 링크">#</a></h2>
+<p>먼저 다음 명령으로 <code>redis-py</code>의 프리뷰 버전을
+설치합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="nv">redis</span><span class="o">==</span><span class="m">6</span>.0.0b2
+</code></pre></div>
+<p><code>sentence-transformers</code>도 설치합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>sentence-transformers
+</code></pre></div>
+<p>새 Python 파일에서 필요한 클래스를 가져옵니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">sentence_transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">SentenceTransformer</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">redis</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+</code></pre></div>
+<p>기초: 벡터 집합, 임베딩, Redis 작업에 필요한 라이브러리 가져오기</p>
+<p>이 가져오기 중 첫 번째는 텍스트 부분에서 임베딩을 생성하는
+<code>SentenceTransformer</code> 클래스입니다.
+이 예제는 임베딩에
+<a href="https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2"><code>all-MiniLM-L6-v2</code></a>
+모델을 사용하는 <code>SentenceTransformer</code> 인스턴스를 사용합니다. 이 모델은 입력
+텍스트의 길이와 관계없이 384차원 벡터를 생성하지만, 입력이 256토큰으로
+잘린다는 점에 유의하세요(토큰이 원본 텍스트와 어떻게 관련되는지에 대한 자세한 내용은
+<a href="https://huggingface.co/">Hugging Face</a> 문서의
+<a href="https://huggingface.co/learn/nlp-course/en/chapter6/6">Word piece 토큰화</a>
+참고).</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">model</span> <span class="o">=</span> <span class="n">SentenceTransformer</span><span class="p">(</span><span class="s2">"sentence-transformers/all-MiniLM-L6-v2"</span><span class="p">)</span>
+</code></pre></div>
+<p>기초: 텍스트에서 벡터 임베딩을 생성하도록 SentenceTransformer 모델 초기화하기</p>
+<h2 id="create-the-data">데이터 만들기<a class="anchor" href="#create-the-data" aria-label="이 절의 링크">#</a></h2>
+<p>예제 데이터는 유명인에 대한 간단한 설명이 담긴
+딕셔너리에 들어 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">peopleData</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"Marie Curie"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"born"</span><span class="p">:</span> <span class="mi">1867</span><span class="p">,</span> <span class="s2">"died"</span><span class="p">:</span> <span class="mi">1934</span><span class="p">,</span>
+        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"""</span>
+<span class="s2">        Polish-French chemist and physicist. The only person ever to win</span>
+<span class="s2">        two Nobel prizes for two different sciences.</span>
+<span class="s2">        """</span>
+    <span class="p">},</span>
+    <span class="s2">"Linus Pauling"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"born"</span><span class="p">:</span> <span class="mi">1901</span><span class="p">,</span> <span class="s2">"died"</span><span class="p">:</span> <span class="mi">1994</span><span class="p">,</span>
+        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"""</span>
+<span class="s2">        American chemist and peace activist. One of only two people to win two</span>
+<span class="s2">        Nobel prizes in different fields (chemistry and peace).</span>
+<span class="s2">        """</span>
+    <span class="p">},</span>
+    <span class="s2">"Freddie Mercury"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"born"</span><span class="p">:</span> <span class="mi">1946</span><span class="p">,</span> <span class="s2">"died"</span><span class="p">:</span> <span class="mi">1991</span><span class="p">,</span>
+        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"""</span>
+<span class="s2">        British musician, best known as the lead singer of the rock band</span>
+<span class="s2">        Queen.</span>
+<span class="s2">        """</span>
+    <span class="p">},</span>
+    <span class="s2">"Marie Fredriksson"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"born"</span><span class="p">:</span> <span class="mi">1958</span><span class="p">,</span> <span class="s2">"died"</span><span class="p">:</span> <span class="mi">2019</span><span class="p">,</span>
+        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"""</span>
+<span class="s2">        Swedish multi-instrumentalist, mainly known as the lead singer and</span>
+<span class="s2">        keyboardist of the band Roxette.</span>
+<span class="s2">        """</span>
+    <span class="p">},</span>
+    <span class="s2">"Paul Erdos"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"born"</span><span class="p">:</span> <span class="mi">1913</span><span class="p">,</span> <span class="s2">"died"</span><span class="p">:</span> <span class="mi">1996</span><span class="p">,</span>
+        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"""</span>
+<span class="s2">        Hungarian mathematician, known for his eccentric personality almost</span>
+<span class="s2">        as much as his contributions to many different fields of mathematics.</span>
+<span class="s2">        """</span>
+    <span class="p">},</span>
+    <span class="s2">"Maryam Mirzakhani"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"born"</span><span class="p">:</span> <span class="mi">1977</span><span class="p">,</span> <span class="s2">"died"</span><span class="p">:</span> <span class="mi">2017</span><span class="p">,</span>
+        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"""</span>
+<span class="s2">        Iranian mathematician. The first woman ever to win the Fields medal</span>
+<span class="s2">        for her contributions to mathematics.</span>
+<span class="s2">        """</span>
+    <span class="p">},</span>
+    <span class="s2">"Masako Natsume"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"born"</span><span class="p">:</span> <span class="mi">1957</span><span class="p">,</span> <span class="s2">"died"</span><span class="p">:</span> <span class="mi">1985</span><span class="p">,</span>
+        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"""</span>
+<span class="s2">        Japanese actress. She was very famous in Japan but was primarily</span>
+<span class="s2">        known elsewhere in the world for her portrayal of Tripitaka in the</span>
+<span class="s2">        TV series Monkey.</span>
+<span class="s2">        """</span>
+    <span class="p">},</span>
+    <span class="s2">"Chaim Topol"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"born"</span><span class="p">:</span> <span class="mi">1935</span><span class="p">,</span> <span class="s2">"died"</span><span class="p">:</span> <span class="mi">2023</span><span class="p">,</span>
+        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"""</span>
+<span class="s2">        Israeli actor and singer, usually credited simply as 'Topol'. He was</span>
+<span class="s2">        best known for his many appearances as Tevye in the musical Fiddler</span>
+<span class="s2">        on the Roof.</span>
+<span class="s2">        """</span>
+    <span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>기초: 벡터 임베딩과 저장에 사용할 텍스트 설명이 있는 샘플 데이터 정의하기</p>
+<h2 id="add-the-data-to-a-vector-set">벡터 집합에 데이터 추가하기<a class="anchor" href="#add-the-data-to-a-vector-set" aria-label="이 절의 링크">#</a></h2>
+<p>다음 단계는 Redis에 연결하고 새 벡터 집합에 데이터를 추가하는 것입니다.</p>
+<p>아래 코드는 딕셔너리의
+<a href="https://docs.python.org/3/library/stdtypes.html#dict.items"><code>items()</code></a>
+뷰를 사용하여 모든 키-값 쌍을 순회하고 해당하는 요소를
+<code>famousPeople</code>이라는 벡터 집합에 추가합니다.</p>
+<p><code>SentenceTransformer</code>의
+<a href="https://sbert.net/docs/package_reference/sentence_transformer/SentenceTransformer.html#sentence_transformers.SentenceTransformer.encode"><code>encode()</code></a>
+메서드를 사용하여 임베딩을 <code>float32</code> 값의 배열로 생성합니다.
+<code>tobytes()</code> 메서드는 배열을 바이트 문자열로 변환하며, 이를
+<a href="https://redis.io/docs/latest/commands/vadd/"><code>vadd()</code></a> 명령에 전달하여 임베딩을 설정할 수 있습니다.
+<code>vadd()</code>는 <code>float</code> 값의 목록을 받아 벡터를 설정할 수도 있지만,
+바이트 문자열 형식이 더 간결하고 전송 시간을 약간 절약합니다.
+나중에 <a href="https://redis.io/docs/latest/commands/vemb/"><code>vemb()</code></a>를 사용하여 임베딩을 가져오면
+원래의 바이트 문자열이 아니라 배열로 벡터를 반환합니다(이는
+<a href="../../ai/search-and-query/vectors/index.html">해시 벡터 인덱싱</a>에서 바이트 문자열이
+동작하는 방식과 다르다는 점에 유의하세요).</p>
+<p><code>vadd()</code> 호출은 원본 딕셔너리의 <code>born</code>과 <code>died</code> 값도 속성 데이터로
+추가합니다. 쿼리 중에 또는 <a href="https://redis.io/docs/latest/commands/vgetattr/"><code>vgetattr()</code></a> 메서드를
+사용하여 이 데이터에 접근할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">r</span> <span class="o">=</span> <span class="n">redis</span><span class="o">.</span><span class="n">Redis</span><span class="p">(</span><span class="n">decode_responses</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">details</span> <span class="ow">in</span> <span class="n">peopleData</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="n">emb</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="n">details</span><span class="p">[</span><span class="s2">"description"</span><span class="p">])</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span><span class="o">.</span><span class="n">tobytes</span><span class="p">()</span>
+
+    <span class="n">r</span><span class="o">.</span><span class="n">vset</span><span class="p">()</span><span class="o">.</span><span class="n">vadd</span><span class="p">(</span>
+        <span class="s2">"famousPeople"</span><span class="p">,</span>
+        <span class="n">emb</span><span class="p">,</span>
+        <span class="n">name</span><span class="p">,</span>
+        <span class="n">attributes</span><span class="o">=</span><span class="p">{</span>
+            <span class="s2">"born"</span><span class="p">:</span> <span class="n">details</span><span class="p">[</span><span class="s2">"born"</span><span class="p">],</span>
+            <span class="s2">"died"</span><span class="p">:</span> <span class="n">details</span><span class="p">[</span><span class="s2">"died"</span><span class="p">]</span>
+        <span class="p">}</span>
+    <span class="p">)</span>
+</code></pre></div>
+<p>기초: VADD 명령을 사용하여 벡터 집합에 벡터 임베딩과 속성 추가하기</p>
+<h2 id="query-the-vector-set">벡터 집합 쿼리하기<a class="anchor" href="#query-the-vector-set" aria-label="이 절의 링크">#</a></h2>
+<p>이제 집합의 데이터를 쿼리할 수 있습니다. 기본적인 방식은
+<code>encode()</code> 메서드를 사용하여 쿼리 텍스트에 대한 또 다른 임베딩 벡터를 생성하는 것입니다.
+(집합에 요소를 추가할 때 사용한 것과 같은 메서드입니다.) 그런 다음
+쿼리 벡터를 <a href="https://redis.io/docs/latest/commands/vsim/"><code>vsim()</code></a>에 전달하여 쿼리와의 유사도
+순으로 순위가 매겨진 집합의 요소를 반환합니다.</p>
+<p>먼저 "actors"에 대한 간단한 쿼리로 시작합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">query_value</span> <span class="o">=</span> <span class="s2">"actors"</span>
+
+<span class="n">actors_results</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">vset</span><span class="p">()</span><span class="o">.</span><span class="n">vsim</span><span class="p">(</span>
+    <span class="s2">"famousPeople"</span><span class="p">,</span>
+    <span class="n">model</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="n">query_value</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span><span class="o">.</span><span class="n">tobytes</span><span class="p">(),</span>
+<span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"'actors': </span><span class="si">{</span><span class="n">actors_results</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<p>벡터 유사도 검색: VSIM 명령을 사용하여 벡터 집합에서 의미상 유사한 항목 찾기</p>
+<p>이 쿼리는 다음과 같은 요소 목록을 반환합니다(알아보기 쉽게 형식을 약간 조정했습니다).</p>
+<div class="language-text highlight"><pre><span></span><code>'actors': ['Masako Natsume', 'Chaim Topol', 'Linus Pauling',
+'Marie Fredriksson', 'Maryam Mirzakhani', 'Marie Curie',
+'Freddie Mercury', 'Paul Erdos']
+</code></pre></div>
+<p>목록의 처음 두 사람은 예상대로 두 배우이지만, Linus Pauling 이후의 사람 중
+연기로 특별히 잘 알려진 사람은 없습니다(그리고 짧은 설명 텍스트에도
+그에 대한 정보가 전혀 없습니다).
+현재 상태에서는 검색이 임베딩 모델에 담긴 정보를 바탕으로 집합의
+모든 요소에 순위를 매기려고 합니다.
+<code>vsim()</code>의 <code>count</code> 매개변수를 사용하여 요소 목록을 가장 관련성 높은
+몇 개의 항목으로만 제한할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">query_value</span> <span class="o">=</span> <span class="s2">"actors"</span>
+
+<span class="n">two_actors_results</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">vset</span><span class="p">()</span><span class="o">.</span><span class="n">vsim</span><span class="p">(</span>
+    <span class="s2">"famousPeople"</span><span class="p">,</span>
+    <span class="n">model</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="n">query_value</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span><span class="o">.</span><span class="n">tobytes</span><span class="p">(),</span>
+    <span class="n">count</span><span class="o">=</span><span class="mi">2</span>
+<span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"'actors (2)': </span><span class="si">{</span><span class="n">two_actors_results</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="c1"># &gt;&gt;&gt; 'actors (2)': ['Masako Natsume', 'Chaim Topol']</span>
+</code></pre></div>
+<p>제한이 있는 벡터 유사도 검색: count 매개변수를 사용하여 가장 유사한 상위 K개 항목으로 결과 제한하기</p>
+<p>단순한 텍스트 검색 대신 텍스트 임베딩을 사용하는 이유는 임베딩이
+의미 정보를 나타내기 때문입니다. 이를 통해 텍스트가 다르더라도 비슷한
+의미를 가진 요소를 쿼리로 찾을 수 있습니다. 예를 들어 "entertainer"라는 단어는
+어떤 설명에도 나타나지 않지만, 이를 쿼리로 사용하면 배우와 음악가가 결과
+목록에서 가장 높은 순위를 차지합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">query_value</span> <span class="o">=</span> <span class="s2">"entertainer"</span>
+
+<span class="n">entertainer_results</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">vset</span><span class="p">()</span><span class="o">.</span><span class="n">vsim</span><span class="p">(</span>
+    <span class="s2">"famousPeople"</span><span class="p">,</span>
+    <span class="n">model</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="n">query_value</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span><span class="o">.</span><span class="n">tobytes</span><span class="p">()</span>
+<span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"'entertainer': </span><span class="si">{</span><span class="n">entertainer_results</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="c1"># &gt;&gt;&gt; 'entertainer': ['Chaim Topol', 'Freddie Mercury',</span>
+<span class="c1"># 'Marie Fredriksson', 'Masako Natsume', 'Linus Pauling',</span>
+<span class="c1"># 'Paul Erdos', 'Maryam Mirzakhani', 'Marie Curie']</span>
+</code></pre></div>
+<p>시맨틱 검색: 정확한 키워드가 일치하지 않더라도 텍스트 임베딩을 활용하여 의미상 유사한 항목 찾기</p>
+<p>마찬가지로 "science"를 쿼리로 사용하면 다음과 같은 결과를 얻습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>'science': ['Marie Curie', 'Linus Pauling', 'Maryam Mirzakhani',
+'Paul Erdos', 'Marie Fredriksson', 'Freddie Mercury', 'Masako Natsume',
+'Chaim Topol']
+</code></pre></div>
+<p>과학자들의 순위가 가장 높지만 그 뒤에 수학자들이 이어집니다.
+수학과 과학의 연관성을 고려하면 이는 합리적으로
+보입니다.</p>
+<p><code>vsim()</code>에
+<a href="../../data-types/vector-sets/filtered-search.html">필터 표현식</a>을
+사용하여 검색을 더 제한할 수도 있습니다. 예를 들어 "science" 쿼리를
+반복하되, 이번에는 결과를 2000년 이전에 사망한 사람으로
+제한합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">query_value</span> <span class="o">=</span> <span class="s2">"science"</span>
+
+<span class="n">science2000_results</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">vset</span><span class="p">()</span><span class="o">.</span><span class="n">vsim</span><span class="p">(</span>
+    <span class="s2">"famousPeople"</span><span class="p">,</span>
+    <span class="n">model</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="n">query_value</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span><span class="o">.</span><span class="n">tobytes</span><span class="p">(),</span>
+    <span class="nb">filter</span><span class="o">=</span><span class="s2">".died &lt; 2000"</span>
+<span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"'science2000': </span><span class="si">{</span><span class="n">science2000_results</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="c1"># &gt;&gt;&gt; 'science2000': ['Marie Curie', 'Linus Pauling',</span>
+<span class="c1"># 'Paul Erdos', 'Freddie Mercury', 'Masako Natsume']</span>
+</code></pre></div>
+<p>필터링된 벡터 검색: 벡터 유사도와 속성 필터를 결합하여 메타데이터 조건에 따라 결과 좁히기</p>
+<p>불리언 필터 표현식은 벡터 거리 계산이 수행되기 전에 목록의 항목에
+적용된다는 점에 유의하세요. 필터 테스트를 통과하지 못한 항목은 순위만
+낮아지는 것이 아니라 결과에서 완전히 제거됩니다. 이미 검색에서 걸러진
+요소에 대해서는 벡터 거리를 계산할 필요가 없으므로 검색 성능을
+개선하는 데 도움이 될 수 있습니다.</p>
+<h2 id="more-information">추가 정보<a class="anchor" href="#more-information" aria-label="이 절의 링크">#</a></h2>
+<p>자세한 정보와 코드 예제는
+<a href="../../data-types/vector-sets/index.html">벡터 집합</a> 문서를 참고하세요.
+텍스트 임베딩과 Redis에서 사용할 수 있는 다른 AI 기법에 대한 자세한 내용은
+<a href="../../ai/index.html">AI를 위한 Redis</a> 절을 참고하세요.</p>
+<p><a href="vecsearch.html">벡터 검색</a>에도 관심이 있을 수 있습니다.
+이는 필드에 저장된 벡터 데이터를 기반으로
+<a href="../../data-types/json/index.html">JSON</a> 및
+<a href="../../data-types/hashes.html">해시</a> 문서를 가져올 수 있게 하는
+<a href="../../ai/search-and-query/index.html">Redis Search</a>의
+기능입니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/clients/redis-py/vecsets/" rel="noopener">https://redis.io/docs/latest/develop/clients/redis-py/vecsets/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#initialize">초기화</a><a class="h2" href="#create-the-data">데이터 만들기</a><a class="h2" href="#add-the-data-to-a-vector-set">벡터 집합에 데이터 추가하기</a><a class="h2" href="#query-the-vector-set">벡터 집합 쿼리하기</a><a class="h2" href="#more-information">추가 정보</a></nav></div>
+<script src="../../../../assets/app.js"></script><script src="../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

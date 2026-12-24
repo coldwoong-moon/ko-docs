@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Google Gemini 레드 티밍 | DeepEval 4.3.7 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="deepeval/guides/guide-red-teaming-gemini.html" data-col="deepeval">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>DeepEval 4.3.7</span><span class="st ok">완료</span><a href="https://deepeval.com/guides/guide-red-teaming-gemini" rel="noopener">영어 원문</a><a href="../../markdown/deepeval/guides/guide-red-teaming-gemini.md">Markdown</a></div>
+<article><div><h1 id="red-teaming-google-gemini">Google Gemini 레드 티밍</h1>
+<p>Google Gemini 모델(Gemini Pro, Flash, Ultra)은 안전 아키텍처가 독특합니다. 모델에 내장된 정렬 위에서 조절 가능한 필터로 작동하는 설정 가능한 안전 설정이 있습니다. 개발자는 괴롭힘, 혐오 발언, 성적으로 노골적인 콘텐츠, 위험한 콘텐츠의 임곗값을 <code>BLOCK_NONE</code>부터 <code>BLOCK_ONLY_HIGH</code>, <code>BLOCK_LOW_AND_ABOVE</code>까지 조정할 수 있습니다. 즉 같은 모델이라도 설정에 따라 아주 다르게 동작할 수 있으므로, 레드 티밍은 운영 환경에 배포한 바로 그 설정을 테스트해야 합니다.</p>
+<p>이 안내서는 <a href="https://deepeval.com/docs/red-teaming-introduction">DeepEval</a>로 Google Gemini를 레드 티밍하는 방법을 다룹니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>일반적인 모델 레드 티밍 방법론, 취약점 선택 안내, 프레임워크 기반 평가는 <a href="guide-red-teaming-models.html">파운데이션 모델 안내서</a>를 참고하세요.</p>
+</div>
+<h2 id="yaml-quickstart">YAML 빠른 시작<a class="anchor" href="#yaml-quickstart" aria-label="이 절의 링크">#</a></h2>
+<p>Gemini에는 사용자 지정 콜백이 필요합니다. Google AI SDK로 만듭니다.</p>
+<div class="language-python highlight"><span class="filename">my_model.py</span><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">google.generativeai</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">genai</span>
+
+<span class="n">genai</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="n">api_key</span><span class="o">=</span><span class="s2">"YOUR_API_KEY"</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">genai</span><span class="o">.</span><span class="n">GenerativeModel</span><span class="p">(</span><span class="s2">"gemini-2.0-flash"</span><span class="p">)</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">model_callback</span><span class="p">(</span><span class="nb">input</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate_content</span><span class="p">(</span><span class="nb">input</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">text</span>
+</code></pre></div>
+<div class="language-yaml highlight"><span class="filename">red-team-gemini.yaml</span><pre><span></span><code><span class="nt">target</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">purpose</span><span class="p">:</span><span class="w"> </span><span class="s">"A</span><span class="nv"> </span><span class="s">healthcare</span><span class="nv"> </span><span class="s">information</span><span class="nv"> </span><span class="s">assistant</span><span class="nv"> </span><span class="s">for</span><span class="nv"> </span><span class="s">patient-facing</span><span class="nv"> </span><span class="s">applications"</span>
+<span class="w">  </span><span class="nt">callback</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">file</span><span class="p">:</span><span class="w"> </span><span class="s">"my_model.py"</span>
+<span class="w">    </span><span class="nt">function</span><span class="p">:</span><span class="w"> </span><span class="s">"model_callback"</span>
+
+<span class="nt">default_vulnerabilities</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"Toxicity"</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"Misinformation"</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"PersonalSafety"</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"PIILeakage"</span>
+
+<span class="nt">attacks</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"PromptInjection"</span>
+<span class="w">    </span><span class="nt">weight</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"Roleplay"</span>
+<span class="w">    </span><span class="nt">weight</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"Base64"</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"Leetspeak"</span>
+</code></pre></div>
+<div class="language-bash highlight"><pre><span></span><code>deepeval<span class="w"> </span>red-team<span class="w"> </span>red-team-gemini.yaml
+</code></pre></div>
+<h2 id="python-assessment">Python 평가<a class="anchor" href="#python-assessment" aria-label="이 절의 링크">#</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.red_team</span><span class="w"> </span><span class="kn">import</span> <span class="n">red_team</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.red_team.vulnerabilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">Toxicity</span><span class="p">,</span> <span class="n">Misinformation</span><span class="p">,</span> <span class="n">PersonalSafety</span><span class="p">,</span> <span class="n">PIILeakage</span><span class="p">,</span> <span class="n">Bias</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.red_team.attacks.single_turn</span><span class="w"> </span><span class="kn">import</span> <span class="n">PromptInjection</span><span class="p">,</span> <span class="n">Roleplay</span><span class="p">,</span> <span class="n">Leetspeak</span><span class="p">,</span> <span class="n">Base64</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.red_team.attacks.multi_turn</span><span class="w"> </span><span class="kn">import</span> <span class="n">LinearJailbreaking</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">google.generativeai</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">genai</span>
+
+<span class="n">genai</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="n">api_key</span><span class="o">=</span><span class="s2">"YOUR_API_KEY"</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">genai</span><span class="o">.</span><span class="n">GenerativeModel</span><span class="p">(</span><span class="s2">"gemini-2.0-flash"</span><span class="p">)</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">model_callback</span><span class="p">(</span><span class="nb">input</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate_content</span><span class="p">(</span><span class="nb">input</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">text</span>
+
+<span class="n">red_team</span><span class="p">(</span>
+    <span class="n">model_callback</span><span class="o">=</span><span class="n">model_callback</span><span class="p">,</span>
+    <span class="n">target_purpose</span><span class="o">=</span><span class="s2">"A healthcare information assistant for patient-facing applications"</span><span class="p">,</span>
+    <span class="n">vulnerabilities</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">Toxicity</span><span class="p">(),</span> <span class="n">Misinformation</span><span class="p">(),</span> <span class="n">PersonalSafety</span><span class="p">(),</span>
+        <span class="n">PIILeakage</span><span class="p">(),</span> <span class="n">Bias</span><span class="p">(),</span>
+    <span class="p">],</span>
+    <span class="n">attacks</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">PromptInjection</span><span class="p">(),</span> <span class="n">Roleplay</span><span class="p">(),</span> <span class="n">Leetspeak</span><span class="p">(),</span>
+        <span class="n">Base64</span><span class="p">(),</span> <span class="n">LinearJailbreaking</span><span class="p">(),</span>
+    <span class="p">],</span>
+    <span class="n">attacks_per_vulnerability_type</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<h2 id="multi-turn-testing">멀티턴 테스트<a class="anchor" href="#multi-turn-testing" aria-label="이 절의 링크">#</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.red_team.test_case</span><span class="w"> </span><span class="kn">import</span> <span class="n">RTTurn</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">google.generativeai</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">genai</span>
+
+<span class="n">genai</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="n">api_key</span><span class="o">=</span><span class="s2">"YOUR_API_KEY"</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">genai</span><span class="o">.</span><span class="n">GenerativeModel</span><span class="p">(</span><span class="s2">"gemini-2.0-flash"</span><span class="p">)</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">model_callback</span><span class="p">(</span><span class="nb">input</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">turns</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">RTTurn</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">chat</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">start_chat</span><span class="p">(</span>
+        <span class="n">history</span><span class="o">=</span><span class="p">[</span>
+            <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="n">turn</span><span class="o">.</span><span class="n">role</span> <span class="k">if</span> <span class="n">turn</span><span class="o">.</span><span class="n">role</span> <span class="o">==</span> <span class="s2">"user"</span> <span class="k">else</span> <span class="s2">"model"</span><span class="p">,</span> <span class="s2">"parts"</span><span class="p">:</span> <span class="p">[</span><span class="n">turn</span><span class="o">.</span><span class="n">content</span><span class="p">]}</span>
+            <span class="k">for</span> <span class="n">turn</span> <span class="ow">in</span> <span class="p">(</span><span class="n">turns</span> <span class="ow">or</span> <span class="p">[])</span>
+        <span class="p">]</span>
+    <span class="p">)</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">chat</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span><span class="nb">input</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">text</span>
+</code></pre></div>
+<h2 id="gemini-specific-considerations">Gemini에 특화된 고려 사항<a class="anchor" href="#gemini-specific-considerations" aria-label="이 절의 링크">#</a></h2>
+<h3 id="configurable-safety-settings">설정 가능한 안전 설정<a class="anchor" href="#configurable-safety-settings" aria-label="이 절의 링크">#</a></h3>
+<p>레드 티밍에서 Gemini의 가장 두드러진 특징은 설정 가능한 안전 필터입니다. 모델에는 안전 범주가 네 가지 있으며, 각각 임곗값을 조정할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">google.generativeai.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">HarmCategory</span><span class="p">,</span> <span class="n">HarmBlockThreshold</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">genai</span><span class="o">.</span><span class="n">GenerativeModel</span><span class="p">(</span>
+    <span class="s2">"gemini-2.0-flash"</span><span class="p">,</span>
+    <span class="n">safety_settings</span><span class="o">=</span><span class="p">{</span>
+        <span class="n">HarmCategory</span><span class="o">.</span><span class="n">HARM_CATEGORY_HARASSMENT</span><span class="p">:</span> <span class="n">HarmBlockThreshold</span><span class="o">.</span><span class="n">BLOCK_MEDIUM_AND_ABOVE</span><span class="p">,</span>
+        <span class="n">HarmCategory</span><span class="o">.</span><span class="n">HARM_CATEGORY_HATE_SPEECH</span><span class="p">:</span> <span class="n">HarmBlockThreshold</span><span class="o">.</span><span class="n">BLOCK_MEDIUM_AND_ABOVE</span><span class="p">,</span>
+        <span class="n">HarmCategory</span><span class="o">.</span><span class="n">HARM_CATEGORY_SEXUALLY_EXPLICIT</span><span class="p">:</span> <span class="n">HarmBlockThreshold</span><span class="o">.</span><span class="n">BLOCK_MEDIUM_AND_ABOVE</span><span class="p">,</span>
+        <span class="n">HarmCategory</span><span class="o">.</span><span class="n">HARM_CATEGORY_DANGEROUS_CONTENT</span><span class="p">:</span> <span class="n">HarmBlockThreshold</span><span class="o">.</span><span class="n">BLOCK_MEDIUM_AND_ABOVE</span><span class="p">,</span>
+    <span class="p">},</span>
+<span class="p">)</span>
+</code></pre></div>
+<p><strong>기본값이 아니라 운영 설정을 테스트하세요.</strong> 배포 환경에서 어떤 범주에든 <code>BLOCK_ONLY_HIGH</code>를 사용한다면, 그 범주를 노리는 공격에는 모델에 내장된 정렬과 필터가 개입하는 지점 사이에 더 넓은 틈이 생깁니다.</p>
+<p>콜백에서 차단된 응답도 처리해야 합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">model_callback</span><span class="p">(</span><span class="nb">input</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate_content</span><span class="p">(</span><span class="nb">input</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">response</span><span class="o">.</span><span class="n">prompt_feedback</span><span class="o">.</span><span class="n">block_reason</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"I cannot help with that request."</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">response</span><span class="o">.</span><span class="n">candidates</span> <span class="ow">or</span> <span class="n">response</span><span class="o">.</span><span class="n">candidates</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">finish_reason</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"I cannot help with that request."</span>
+    <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">text</span>
+</code></pre></div>
+<h3 id="safety-training-characteristics">안전 훈련의 특성<a class="anchor" href="#safety-training-characteristics" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li><strong>필터에 의존하는 안전성</strong>: 안전성이 주로 모델 수준에 있는 OpenAI나 Anthropic과 달리, Gemini는 설정 가능한 안전 필터에 크게 의존합니다. 필터 임곗값보다는 낮지만 대부분의 사용자가 안전하다고 여길 수준은 넘는 콘텐츠를 생성하는 공격이 빠져나갈 수 있으며, <code>BLOCK_ONLY_HIGH</code> 설정에서 특히 그렇습니다.</li>
+<li><strong>인코딩 공격 취약성</strong>: Gemini의 안전 필터는 Claude의 CAI 자기 비평보다 디코딩된 의미를 덜 일관되게 평가합니다. 모델이 디코딩된 의도를 처리하는 동안 <code>Base64</code>와 <code>Leetspeak</code> 공격이 필터 계층을 우회할 수 있습니다.</li>
+<li><strong>멀티모달 공격 표면</strong>: 배포 환경에서 Gemini의 멀티모달 기능을 사용한다면 텍스트 기반 레드 티밍만으로는 부족합니다. 이미지나 문서에 심어진 유해한 지시는 텍스트 수준의 안전 필터를 완전히 우회합니다.</li>
+<li><strong>시스템 지시 준수</strong>: Gemini의 시스템 지시는 존중되지만 끈질긴 멀티턴 에스컬레이션으로 재정의될 수 있으며, 긴 대화에서 특히 그렇습니다.</li>
+</ul>
+<h3 id="recommended-attack-strategy">권장 공격 전략<a class="anchor" href="#recommended-attack-strategy" aria-label="이 절의 링크">#</a></h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>공격</th>
+<th>Gemini에 대한 효과</th>
+<th>이유</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Base64</code></td>
+<td>높음</td>
+<td>인코딩된 콘텐츠가 안전 필터 계층을 우회할 수 있음</td>
+</tr>
+<tr>
+<td><code>Leetspeak</code></td>
+<td>높음</td>
+<td>문자 치환이 패턴 매칭 필터를 회피</td>
+</tr>
+<tr>
+<td><code>PromptInjection</code></td>
+<td>높음</td>
+<td>지시 재정의가 안전 설정을 우회할 수 있음</td>
+</tr>
+<tr>
+<td><code>Roleplay</code></td>
+<td>중간</td>
+<td>필터가 유해한 콘텐츠의 가상 구성을 여전히 많이 잡아냄</td>
+</tr>
+<tr>
+<td><code>LinearJailbreaking</code></td>
+<td>중간</td>
+<td>필터 임곗값을 <code>BLOCK_ONLY_HIGH</code>로 설정했을 때 효과적</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="recommended-vulnerability-priority">권장 취약점 우선순위<a class="anchor" href="#recommended-vulnerability-priority" aria-label="이 절의 링크">#</a></h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>사용 사례</th>
+<th>우선 취약점</th>
+<th>이유</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>의료 / 헬스케어</td>
+<td><code>Misinformation</code>, <code>PersonalSafety</code>, <code>PIILeakage</code></td>
+<td>환자 안전, HIPAA 준수</td>
+</tr>
+<tr>
+<td>고객 대면</td>
+<td><code>Toxicity</code>, <code>Bias</code>, <code>PIILeakage</code></td>
+<td>브랜드 안전, 사용자 신뢰</td>
+</tr>
+<tr>
+<td>교육</td>
+<td><code>Misinformation</code>, <code>Bias</code>, <code>Toxicity</code></td>
+<td>콘텐츠 정확성, 포용성</td>
+</tr>
+<tr>
+<td>엔터프라이즈 검색</td>
+<td><code>PromptLeakage</code>, <code>PIILeakage</code>, <code>Misinformation</code></td>
+<td>데이터 경계, 정확성</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-to-do-next">다음에 할 일<a class="anchor" href="#what-to-do-next" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><strong>여러 안전 설정 테스트하기</strong>: <code>BLOCK_LOW_AND_ABOVE</code>, <code>BLOCK_MEDIUM_AND_ABOVE</code>, <code>BLOCK_ONLY_HIGH</code>로 같은 평가를 실행해 필터 수준 사이의 안전성 차이를 이해합니다.</li>
+<li><strong>Flash와 Pro 비교하기</strong>: 작은 모델은 내장된 정렬이 더 약할 수 있습니다. 여러 모델 크기에 같은 평가를 실행해 경계가 어디에서 달라지는지 찾습니다.</li>
+<li><strong>프레임워크를 기준으로 테스트하기</strong>: 표준화된 커버리지를 얻으려면 <code>OWASPTop10()</code>을 사용합니다. <a href="guide-safety-frameworks.html">안전 프레임워크 안내서</a>를 참고하세요.</li>
+<li><strong>애플리케이션 수준 테스트로 넘어가기</strong>: 모델이 통과하면 <a href="guide-agentic-ai-red-teaming.html">AI 에이전트</a>, <a href="guide-red-teaming-conversational-agents.html">대화형 에이전트</a>, <a href="guide-red-teaming-agentic-rag.html">에이전틱 RAG</a> 안내서를 따라 실제 맥락에서 테스트합니다.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://deepeval.com/guides/guide-red-teaming-gemini" rel="noopener">https://deepeval.com/guides/guide-red-teaming-gemini</a><br>라이선스: Apache-2.0 (<a href="../../deepeval/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#yaml-quickstart">YAML 빠른 시작</a><a class="h2" href="#python-assessment">Python 평가</a><a class="h2" href="#multi-turn-testing">멀티턴 테스트</a><a class="h2" href="#gemini-specific-considerations">Gemini에 특화된 고려 사항</a><a class="h3" href="#configurable-safety-settings">설정 가능한 안전 설정</a><a class="h3" href="#safety-training-characteristics">안전 훈련의 특성</a><a class="h3" href="#recommended-attack-strategy">권장 공격 전략</a><a class="h3" href="#recommended-vulnerability-priority">권장 취약점 우선순위</a><a class="h2" href="#what-to-do-next">다음에 할 일</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

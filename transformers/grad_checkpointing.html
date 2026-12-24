@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>기울기 체크포인팅 | Transformers 5.27.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="transformers/grad_checkpointing.html" data-col="transformers">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Transformers 5.27.1</span><span class="st ok">완료</span><a href="https://huggingface.co/docs/transformers/v5.27.1/en/grad_checkpointing" rel="noopener">영어 원문</a><a href="../markdown/transformers/grad_checkpointing.md">Markdown</a></div>
+<article><div><h1 id="gradient-checkpointing">기울기 체크포인팅</h1>
+<p>순전파는 일반적으로 역전파에서 재사용하도록 모든 중간 활성화 값을 캐시합니다. 그러나 활성화 값은 배치 크기와 시퀀스 길이에 따라 커집니다. 기울기 체크포인팅은 특정 활성화 값만 저장하고 나머지는 버립니다. 그러면 역전파가 필요할 때 일부 활성화 값을 즉석에서 다시 계산합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>Normal training:
+  Forward:   [L1]→[L2]→[L3]→[L4]   (save ALL activations)
+  Backward:  ←uses cached activations everywhere
+
+Gradient checkpointing:
+  Forward:   [L1]→[L2]→[L3]→[L4]   (save only at checkpoints, discard the rest)
+  Backward:  ←reaches L2, recomputes L2→L3 from scratch, uses it, discards it
+</code></pre></div>
+<p>역전파가 버려진 활성화 값을 다시 계산하므로 일반적으로 학습이 느려지지만, 체크포인팅은 활성화 메모리를 줄여 줍니다.</p>
+<p>활성화하려면 <code>gradient_checkpointing=True</code>로 설정합니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>메모리 사용량을 더 줄이려면 <a href="grad_accumulation.html">기울기 누적</a>과 함께 사용하세요.</p>
+</div>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">TrainingArguments</span>
+
+<span class="n">args</span> <span class="o">=</span> <span class="n">TrainingArguments</span><span class="p">(</span>
+    <span class="o">...</span><span class="p">,</span>
+    <span class="n">gradient_checkpointing</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<h2 id="partial-checkpointing">부분 체크포인팅<a class="anchor" href="#partial-checkpointing" aria-label="이 절의 링크">#</a></h2>
+<p>전체 기울기 체크포인팅은 체크포인팅할 수 있는 모든 레이어를 다시 계산합니다. 실행에 메모리 여유가 있다면 체크포인팅할 레이어를 줄여, 메모리 절약의 일부를 속도와 맞바꾸세요.</p>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/model#transformers.PreTrainedModel.gradient_checkpointing_enable"><code>gradient_checkpointing_enable</code></a>에 <code>every_n_layers</code>를 전달해 체크포인팅 간격을 선택합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>every_n_layers=2
+
+Forward:   input  -&gt; [L1] -&gt; [L2] -&gt; [L3] -&gt; [L4] -&gt; [L5] -&gt; [L6]
+                      CP     keep     CP     keep     CP     keep
+
+Backward:  output &lt;- [L6] &lt;- [L5] &lt;- [L4] &lt;- [L3] &lt;- [L2] &lt;- [L1]
+                     keep   rerun    keep   rerun    keep   rerun
+</code></pre></div>
+<p><code>every_n_layers=2</code>이면 첫 번째 레이어와 그 이후 두 번째마다의 레이어가 체크포인팅됩니다. 체크포인팅된 레이어는 순전파 중에 활성화 값을 버리고 역전파 중에 다시 계산하며, 다른 레이어는 활성화 값을 메모리에 유지합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="n">model</span><span class="o">.</span><span class="n">gradient_checkpointing_enable</span><span class="p">(</span><span class="n">every_n_layers</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+</code></pre></div>
+<p>기본값인 <code>every_n_layers=1</code>은 모든 레이어를 체크포인팅합니다. 더 큰 값은 첫 번째 레이어와 그 이후 <code>n</code>번째마다의 레이어를 체크포인팅하고 다른 레이어의 활성화 값은 메모리에 둡니다. 예를 들어 <code>every_n_layers=2</code>는 레이어 1, 3, 5 등을 체크포인팅합니다. <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/modeling_utils#transformers.GradientCheckpointingLayer"><code>GradientCheckpointingLayer</code></a>를 상속하는 모듈만 셉니다. 기울기 체크포인팅을 지원하는 다른 모듈은 활성화된 상태로 유지됩니다.</p>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer"><code>Trainer</code></a>에서 부분 기울기 체크포인팅을 사용하려면 <code>gradient_checkpointing_kwargs</code>에 <code>every_n_layers</code>를 설정합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">TrainingArguments</span>
+
+<span class="n">args</span> <span class="o">=</span> <span class="n">TrainingArguments</span><span class="p">(</span>
+    <span class="o">...</span><span class="p">,</span>
+    <span class="n">gradient_checkpointing</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">gradient_checkpointing_kwargs</span><span class="o">=</span><span class="p">{</span><span class="s2">"every_n_layers"</span><span class="p">:</span> <span class="mi">4</span><span class="p">},</span>
+<span class="p">)</span>
+</code></pre></div>
+<p><img alt="" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/transformers/partial-grad-ckpt.png" loading="lazy"></p>
+<h2 id="offloading-the-saved-activations">저장된 활성화 값 오프로딩하기<a class="anchor" href="#offloading-the-saved-activations" aria-label="이 절의 링크">#</a></h2>
+<p>기울기 체크포인팅은 체크포인팅된 레이어마다 활성화 값 하나를 GPU에 유지합니다. 시퀀스가 길면 상당한 메모리(약 <code>layers x sequence x hidden x bytes_per_element</code>)를 사용할 수 있습니다. <code>offload</code>를 설정하면 이 활성화 값을 고정된(pinned) 호스트 메모리에 보관합니다. 대신 순전파 중에는 디바이스에서 호스트로, 역전파 중에는 호스트에서 디바이스로 복사하는 비용이 듭니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">TrainingArguments</span>
+
+<span class="n">args</span> <span class="o">=</span> <span class="n">TrainingArguments</span><span class="p">(</span>
+    <span class="o">...</span><span class="p">,</span>
+    <span class="n">gradient_checkpointing</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">gradient_checkpointing_kwargs</span><span class="o">=</span><span class="p">{</span><span class="s2">"offload"</span><span class="p">:</span> <span class="kc">True</span><span class="p">},</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>두 복사 모두 계산 스트림에서 실행되므로, 메모리를 얻는 대신 단계가 느려집니다. 속도를 높이기 위해서가 아니라 다른 방법으로는 실행이 메모리에 들어가지 않을 때 사용하세요.</p>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>학습 중에 GPU 메모리를 무엇이 사용하는지 이해하려면 <a href="model_memory_anatomy.html">GPU 메모리 사용량</a> 문서를 읽어 보세요.</li>
+<li>더 낮은 정밀도의 데이터 타입으로 메모리를 더 줄이고 학습 속도를 높이는 방법은 <a href="mixed_precision_training.html">혼합 정밀도 학습</a> 가이드를 참고하세요.</li>
+<li>사용자 정의 융합 커널로 학습 속도를 높이는 방법은 <a href="kernels.html">커널</a> 가이드를 참고하세요.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://huggingface.co/docs/transformers/v5.27.1/en/grad_checkpointing" rel="noopener">https://huggingface.co/docs/transformers/v5.27.1/en/grad_checkpointing</a><br>라이선스: Apache-2.0 (<a href="../transformers/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#partial-checkpointing">부분 체크포인팅</a><a class="h2" href="#offloading-the-saved-activations">저장된 활성화 값 오프로딩하기</a><a class="h2" href="#next-steps">다음 단계</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

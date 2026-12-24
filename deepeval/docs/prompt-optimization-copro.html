@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>COPRO | DeepEval 4.3.7 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="deepeval/docs/prompt-optimization-copro.html" data-col="deepeval">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>DeepEval 4.3.7</span><span class="st ok">완료</span><a href="https://deepeval.com/docs/prompt-optimization-copro" rel="noopener">영어 원문</a><a href="../../markdown/deepeval/docs/prompt-optimization-copro.md">Markdown</a></div>
+<article><div><h1 id="copro">COPRO</h1>
+<p><strong>COPRO(Co-operative Prompt Optimizer)</strong>는 같은 이름의 DSPy 최적화기를 응용한 <code>deepeval</code>의 프롬프트 최적화 알고리즘입니다. <strong>좌표 상승법(Coordinate Ascent)</strong>을 사용해 프롬프트를 반복해서 개선합니다. 깊이 단계마다 후보 배치를 평가하고, 성능이 가장 좋은 후보를 새 기준선으로 확정하고, 점수가 매겨진 기록과 지표 피드백을 사용해 점점 더 목표가 분명한 다음 배치를 생성합니다.</p>
+<p>핵심 통찰은 새 세대의 후보가 <strong>이전에 무엇이 실패했고</strong> <strong>왜 실패했는지</strong>를 알고 만들어질 때 프롬프트 최적화가 가장 효율적이라는 것입니다. COPRO는 변형을 맹목적으로 생성하는 대신, 과거의 모든 프롬프트 시도, 그 점수, 어디에서 점수를 잃었는지 설명하는 구체적인 지표 피드백으로 이루어진 전체 진단 기록을 최적화기 LLM에 제공합니다. 따라서 이어지는 각 후보 배치는 알려진 약점을 직접 해결합니다.</p>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p><strong>좌표 상승법</strong>이라는 용어는 수학적 최적화에서 왔습니다. 고전적인 좌표 상승법에서는 다른 변수를 고정한 채 한 번에 변수 하나를 최적화하며 목적 함수를 한 차원씩 올라갑니다. COPRO는 이 개념을 프롬프트 공간에 적용합니다. 깊이 단계마다 성능이 가장 좋은 프롬프트를 새 기준선으로 고정하고, 확정된 개선 위에 다음 세대의 후보를 만듭니다. 헤매지 않고 꾸준히 올라가는 방식입니다.</p>
+</div>
+<h2 id="optimize-prompts-with-copro">COPRO로 프롬프트 최적화하기<a class="anchor" href="#optimize-prompts-with-copro" aria-label="이 절의 링크">#</a></h2>
+<p>COPRO로 프롬프트를 최적화하려면 <code>optimize()</code> 메서드에 <code>COPRO</code> 알고리즘 인스턴스를 제공합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnswerRelevancyMetric</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.prompt</span><span class="w"> </span><span class="kn">import</span> <span class="n">Prompt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.optimizer</span><span class="w"> </span><span class="kn">import</span> <span class="n">PromptOptimizer</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.optimizer.algorithms</span><span class="w"> </span><span class="kn">import</span> <span class="n">COPRO</span>
+
+<span class="n">prompt</span> <span class="o">=</span> <span class="n">Prompt</span><span class="p">(</span><span class="n">text_template</span><span class="o">=</span><span class="s2">"You are a helpful assistant - now answer this. </span><span class="si">{input}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">model_callback</span><span class="p">(</span><span class="n">prompt</span><span class="p">:</span> <span class="n">Prompt</span><span class="p">,</span> <span class="n">golden</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">prompt_to_llm</span> <span class="o">=</span> <span class="n">prompt</span><span class="o">.</span><span class="n">interpolate</span><span class="p">(</span><span class="nb">input</span><span class="o">=</span><span class="n">golden</span><span class="o">.</span><span class="n">input</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">your_llm</span><span class="p">(</span><span class="n">prompt_to_llm</span><span class="p">)</span>
+
+<span class="n">optimizer</span> <span class="o">=</span> <span class="n">PromptOptimizer</span><span class="p">(</span>
+    <span class="n">algorithm</span><span class="o">=</span><span class="n">COPRO</span><span class="p">(),</span>
+    <span class="n">model_callback</span><span class="o">=</span><span class="n">model_callback</span><span class="p">,</span>
+    <span class="n">metrics</span><span class="o">=</span><span class="p">[</span><span class="n">AnswerRelevancyMetric</span><span class="p">()],</span>
+<span class="p">)</span>
+
+<span class="n">optimized_prompt</span> <span class="o">=</span> <span class="n">optimizer</span><span class="o">.</span><span class="n">optimize</span><span class="p">(</span><span class="n">prompt</span><span class="o">=</span><span class="n">prompt</span><span class="p">,</span> <span class="n">goldens</span><span class="o">=</span><span class="n">goldens</span><span class="p">)</span>
+</code></pre></div>
+<p>완료 ✅. 방금 <code>COPRO</code>를 사용해 프롬프트 최적화를 실행했습니다.</p>
+<h2 id="customize-copro">COPRO 사용자 지정하기<a class="anchor" href="#customize-copro" aria-label="이 절의 링크">#</a></h2>
+<p><code>COPRO</code> 생성자에 매개변수를 직접 전달해 COPRO의 동작을 사용자 지정할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.optimizer.algorithms</span><span class="w"> </span><span class="kn">import</span> <span class="n">COPRO</span>
+
+<span class="n">copro</span> <span class="o">=</span> <span class="n">COPRO</span><span class="p">(</span>
+    <span class="n">depth</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+    <span class="n">breadth</span><span class="o">=</span><span class="mi">7</span><span class="p">,</span>
+    <span class="n">minibatch_size</span><span class="o">=</span><span class="mi">25</span><span class="p">,</span>
+    <span class="n">random_state</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<p><code>COPRO</code> 인스턴스를 만들 때 선택적 매개변수는 <strong>4개</strong>입니다.</p>
+<ul>
+<li>[선택 사항] <code>depth</code>: 실행할 좌표 상승 단계의 수입니다. 단계마다 새 후보 배치를 평가하고, 가장 좋은 후보를 다음 단계의 기준선으로 확정합니다. 기본값은 <code>4</code>입니다.</li>
+<li>[선택 사항] <code>breadth</code>: 깊이 단계마다 생성하고 평가하는 프롬프트 후보의 수입니다. 값이 클수록 단계마다 프롬프트 공간을 더 많이 탐색하지만 비용이 늘어납니다. 기본값은 <code>7</code>입니다.</li>
+<li>[선택 사항] <code>minibatch_size</code>: 후보 평가를 위해 깊이 단계마다 샘플링하는 골든의 수입니다. 배치가 클수록 점수를 더 신뢰할 수 있습니다. 각 단계의 가장 좋은 후보에는 항상 전체 데이터셋 검증을 실행합니다. 기본값은 <code>25</code>입니다.</li>
+<li>[선택 사항] <code>random_state</code>: 재현성을 제어합니다. <code>int</code> 시드나 <code>random.Random</code> 인스턴스를 전달할 수 있습니다. 미니배치 샘플링과 후보 중복 제거에 영향을 줍니다. 기본값은 임의의 값입니다.</li>
+</ul>
+<h2 id="how-does-copro-work">COPRO는 어떻게 작동하나요?<a class="anchor" href="#how-does-copro-work" aria-label="이 절의 링크">#</a></h2>
+<p class="mmd wide"><img src="../../assets/mermaid/b03279dc901f.svg" alt="다이어그램" loading="lazy"></p>
+<p>COPRO는 <code>depth</code>개의 단계를 실행합니다. 단계마다 <code>breadth</code>개의 후보로 이루어진 배치를 평가하고, 가장 좋은 것을 선택하고, 전체 데이터셋에서 검증한 다음, 점수가 매겨진 기록을 사용해 다음 배치를 제안합니다. 정확한 상위 수준 흐름은 다음과 같습니다.</p>
+<ol>
+<li><strong>부트스트랩</strong>: 제로샷 변형을 사용해 원본 프롬프트에서 초기 후보 <code>breadth</code>개를 생성합니다</li>
+<li><strong>평가</strong>: 확률적 미니배치에서 모든 후보의 점수를 매기고 후보별 지표 피드백을 추출합니다</li>
+<li><strong>확정</strong>: 미니배치에서 가장 좋은 후보를 골라 전체 데이터셋 검증을 실행합니다</li>
+<li><strong>제안</strong>: 점수가 매겨진 기록을 다시 LLM에 제공해 목표가 분명한 다음 배치를 생성합니다</li>
+<li><strong>반복</strong>: <code>depth</code>개의 단계마다 2~4단계를 실행합니다</li>
+<li><strong>최종 선택</strong>: 모든 단계에서 평균 실제 검증 점수가 가장 높은 프롬프트를 반환합니다</li>
+</ol>
+<p class="mmd"><img src="../../assets/mermaid/55e3bcb86ca7.svg" alt="다이어그램" loading="lazy"></p>
+<h3 id="phase-1-bootstrap">1단계: 부트스트랩<a class="anchor" href="#phase-1-bootstrap" aria-label="이 절의 링크">#</a></h3>
+<p>좌표 상승 루프를 시작하기 전에, COPRO는 <strong>제로샷 변형</strong>을 사용해 원본 프롬프트에서 <code>breadth</code>개의 초기 후보 프롬프트 세트를 생성합니다. <code>COPROProposer</code>가 이를 두 번의 과정으로 수행합니다.</p>
+<p><strong>과정 1: 지침 생성.</strong> 제안기는 최적화기 LLM에게 서로 다른 "변형 지침" <code>breadth</code>개를 떠올리도록 요청합니다. 변형 지침은 프롬프트를 의미 있게 바꾸기 위한 상위 수준의 전략입니다. 예는 다음과 같습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>지침 예시</th>
+<th>효과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"Reframe the prompt to require step-by-step reasoning before the final answer"</td>
+<td>사고의 사슬을 강제하는 지시를 생성합니다</td>
+</tr>
+<tr>
+<td>"Condense instructions into a highly direct, concise format"</td>
+<td>더 짧고 공격적인 지시 스타일을 만들어 냅니다</td>
+</tr>
+<tr>
+<td>"Add strict output formatting constraints"</td>
+<td>지시가 출력 구조를 명확히 규정하게 합니다</td>
+</tr>
+<tr>
+<td>"Explicitly call out common mistakes to avoid"</td>
+<td>오류를 의식하는 방어적인 지시를 생성합니다</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>과정 2: 후보 생성.</strong> 제안기는 지침마다 별도의 LLM 호출을 해 실제로 다시 작성된 프롬프트를 만듭니다. 이 호출들은 <strong>비동기 경로에서 동시에</strong> 실행되므로 부트스트랩 단계가 순차 생성보다 훨씬 빠릅니다.</p>
+<p>평가를 시작하기 전에 <strong>원본 프롬프트는 항상 후보 0으로 삽입됩니다</strong>. 이는 최적화기가 언제든 되돌아갈 수 있는 기준선을 보장하고, 첫 번째 깊이 단계에 공정한 기준점이 있도록 합니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>두 번의 과정으로 지침을 만드는 접근 방식은 후보들이 겉으로만 다른 것이 아니라 <strong>진정으로 다양하도록</strong> 보장합니다. 프롬프트를 작성하기 전에 먼저 상위 수준의 전략(지침)을 확정하면, LLM이 표현만 다른 변형을 만들 가능성이 줄어듭니다. 중복되거나 거의 중복되는 후보(유사도 90% 이상)는 자동으로 걸러집니다.</p>
+</div>
+<h3 id="phase-2-coordinate-ascent-loop">2단계: 좌표 상승 루프<a class="anchor" href="#phase-2-coordinate-ascent-loop" aria-label="이 절의 링크">#</a></h3>
+<p>루프는 <code>depth</code>개의 단계를 실행합니다. 각 단계에는 평가, 확정, 제안이라는 세 하위 단계가 있습니다.</p>
+<h4 id="step-2a-evaluate">단계 2a: 평가<a class="anchor" href="#step-2a-evaluate" aria-label="이 절의 링크">#</a></h4>
+<p>각 깊이 단계를 시작할 때 COPRO는 골든에서 무작위 미니배치를 뽑고, 현재 배치의 <strong>모든 후보</strong>를 그 미니배치로 평가합니다. 후보마다 두 가지를 기록합니다.</p>
+<ol>
+<li><strong>점수</strong>: 미니배치의 모든 골든에 걸친 평균 지표 점수</li>
+<li><strong>지표 피드백</strong>: 실패한 예시의 지표별 이유로 만든, 점수를 잃은 이유를 정확히 설명하는 진단 문자열</li>
+</ol>
+<p>지표 피드백은 더 단순한 최적화기보다 나아진 핵심 부분입니다. COPRO는 점수만 기록하는 대신 다음과 같은 설명을 기록합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>[Input]: Translate "Good morning" to French
+[Expected]: Bonjour
+[Actual Model Output]: Good morning in French is "Bonjour." Have a nice day!
+[Evaluation Reasons]:
+- AnswerRelevancyMetric (Score: 0.4): Response contains unnecessary filler beyond the requested translation.
+</code></pre></div>
+<p>이 피드백은 제안 단계로 전달되어, 다음 세대의 후보가 여기에서 확인된 실패 모드를 명시적으로 겨냥하게 합니다.</p>
+<h4 id="step-2b-commit">단계 2b: 확정<a class="anchor" href="#step-2b-commit" aria-label="이 절의 링크">#</a></h4>
+<p>점수를 매긴 뒤 후보들을 미니배치 점수로 순위를 매깁니다. <strong>점수가 가장 높은 후보</strong>를 선택한 다음 <code>score_pareto</code>를 사용해 <strong>전체 골든 데이터셋</strong>에서 평가합니다. 이 전체 데이터셋 점수는 검증 기록 보관소에 저장됩니다.</p>
+<p>전체 데이터셋 평균이 현재 <code>global_best_score</code>를 넘으면 그 후보를 새로운 최고 후보로 수락합니다. 모든 깊이 단계가 전체 데이터셋 점수를 기록하므로, 최종 선택에서 각 단계의 확정된 승자를 동등한 조건으로 비교할 수 있습니다.</p>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>COPRO는 주기적으로만이 아니라 <strong>모든 깊이 단계</strong>에서 가장 좋은 후보에 전체 데이터셋 검증을 실행합니다. 따라서 COPRO의 검증은 단계마다 평가가 더 많이 드는 대신 SIMBA나 MIPROv2보다 철저합니다. 좌표 상승을 신뢰할 수 있는 이유도 여기에 있습니다. 확정된 각 기준선은 미니배치로 추정한 것이 아니라 실제로 검증된 것입니다.</p>
+</div>
+<h4 id="step-2c-propose">단계 2c: 제안<a class="anchor" href="#step-2c-propose" aria-label="이 절의 링크">#</a></h4>
+<p>마지막 깊이 단계가 아니라면 COPRO는 <code>breadth</code>개의 후보로 이루어진 다음 배치를 생성합니다. 부트스트랩과 같은 두 과정의 제안기를 사용하지만, 이번에는 전체 <code>history_log</code>를 전달합니다. 이는 이전 모든 단계에서 나온 상위 <code>breadth</code>개의 (프롬프트, 점수, metric_feedback) 삼중쌍을 정렬한, 크기가 제한된 기록입니다.</p>
+<p><strong>예시: 깊이 단계 3에서 기록 로그의 모습</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>시도</th>
+<th>점수</th>
+<th>지표 피드백 요약</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P₃ᵦ</td>
+<td>0.81</td>
+<td>예시 1/25개에서 사소한 형식 문제</td>
+</tr>
+<tr>
+<td>P₂ₐ</td>
+<td>0.74</td>
+<td>구조화된 출력에서 JSON 스키마를 지속적으로 누락</td>
+</tr>
+<tr>
+<td>P₁ᵦ</td>
+<td>0.71</td>
+<td>장황한 응답이 간결성 지표 실패를 유발</td>
+</tr>
+<tr>
+<td>P₂ᵦ</td>
+<td>0.68</td>
+<td>멀티홉 질문에서 단계별 추론 부족</td>
+</tr>
+<tr>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+</tr>
+</tbody>
+</table></div>
+<p>제안기는 순위가 매겨진 이 기록을 보고, 점수가 가장 높은 시도의 <strong>성공적인 특성을 보존</strong>하면서 <strong>실패 패턴을 명시적으로 고치는</strong> 지침을 생성합니다(예: "previous attempts failed the JSON schema metric — add a strict output format constraint"). 따라서 이어지는 각 깊이 단계의 후보는 제로샷 부트스트랩보다 목표가 분명하고 진단에 기반합니다.</p>
+<h3 id="step-3-final-selection">3단계: 최종 선택<a class="anchor" href="#step-3-final-selection" aria-label="이 절의 링크">#</a></h3>
+<p><code>depth</code>개의 단계를 모두 마치면 COPRO는 전체 검증 기록 보관소에 <strong>최종 점검</strong>을 수행합니다. 확정된 모든 깊이 단계 승자 중 전체 데이터셋 평균 점수가 가장 높은 설정을 고릅니다. 이것이 <code>_extract_optimized_set</code> 단계입니다. 나중 깊이 단계가 이전 단계보다 나쁜 결과를 내더라도(미니배치 잡음 때문에 가능합니다) 항상 전역적으로 가장 좋은 검증된 프롬프트를 반환하도록 보장합니다.</p>
+<p><strong>예시: 깊이 단계 4개에 걸친 좌표 상승 진행</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>깊이</th>
+<th>평가한 후보</th>
+<th>최고 미니배치 점수</th>
+<th>전체 데이터셋 점수</th>
+<th>수락 여부</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>8 (7 + 원본)</td>
+<td>0.68</td>
+<td>0.65</td>
+<td>✅ (루트)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>7</td>
+<td>0.74</td>
+<td>0.71</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>3</td>
+<td>7</td>
+<td>0.79</td>
+<td>0.76</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>4</td>
+<td>7</td>
+<td>0.77</td>
+<td>0.73</td>
+<td>❌</td>
+</tr>
+</tbody>
+</table></div>
+<p>이 예시에서 깊이 단계 4는 미니배치에서는 유망해 보이는 후보(0.77)를 만들어 내지만, 전체 데이터셋에서는 깊이 단계 3의 확정된 기준선(0.76)보다 성능이 낮습니다(0.73). 최종 점검은 깊이 단계 3의 결과를 최적화된 프롬프트로 올바르게 선택합니다.</p>
+<h2 id="when-to-use-copro">COPRO를 사용해야 하는 경우<a class="anchor" href="#when-to-use-copro" aria-label="이 절의 링크">#</a></h2>
+<p>COPRO는 다음과 같은 경우에 특히 효과적입니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>시나리오</th>
+<th>COPRO가 도움이 되는 이유</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>지시의 품질이 가장 중요한 요인</strong></td>
+<td>COPRO는 지시 텍스트를 다듬는 데 전적으로 집중합니다</td>
+</tr>
+<tr>
+<td><strong>명확한 지표 피드백이 있음</strong></td>
+<td>후보별 진단 피드백 덕분에 각 세대의 목표가 더 분명해집니다</td>
+</tr>
+<tr>
+<td><strong>예측할 수 있는 단조로운 개선을 원함</strong></td>
+<td>좌표 상승법은 각 개선을 확정한 다음 그 위에 쌓아 갑니다</td>
+</tr>
+<tr>
+<td><strong>작은 데이터셋</strong></td>
+<td>골든이 너무 많지 않으면 단계마다 전체 데이터셋을 검증하는 방식이 잘 작동합니다</td>
+</tr>
+<tr>
+<td><strong>빠른 수렴이 필요함</strong></td>
+<td>깊이 단계는 얕고 집중적이며, 보통 3~5단계면 충분합니다</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="copro-vs-other-algorithms">COPRO와 다른 알고리즘 비교<a class="anchor" href="#copro-vs-other-algorithms" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>측면</th>
+<th>COPRO</th>
+<th>SIMBA</th>
+<th>GEPA</th>
+<th>MIPROv2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>탐색 전략</strong></td>
+<td>정보에 기반한 좌표 상승</td>
+<td>분산 기반 내성적 상승</td>
+<td>파레토 기반 진화</td>
+<td>베이지안 최적화(TPE)</td>
+</tr>
+<tr>
+<td><strong>피드백 신호</strong></td>
+<td>후보별 점수 + 지표 피드백</td>
+<td>궤적 간 점수 분산</td>
+<td>실패/성공에 대한 LLM 진단</td>
+<td>시행별 미니배치 점수</td>
+</tr>
+<tr>
+<td><strong>지시를 최적화하나?</strong></td>
+<td>✅ 예</td>
+<td>✅ 예</td>
+<td>✅ 예</td>
+<td>✅ 예</td>
+</tr>
+<tr>
+<td><strong>데모를 최적화하나?</strong></td>
+<td>❌ 아니요</td>
+<td>✅ 예</td>
+<td>❌ 아니요</td>
+<td>✅ 예</td>
+</tr>
+<tr>
+<td><strong>후보 생성</strong></td>
+<td>두 과정의 지침 + 다시 쓰기</td>
+<td>반복마다 어려운 예시에서</td>
+<td>반복마다 성찰적 변이로</td>
+<td>모두 사전에(제안 단계)</td>
+</tr>
+<tr>
+<td><strong>전체 평가 빈도</strong></td>
+<td>깊이 단계마다</td>
+<td>N번 반복마다</td>
+<td>수락된 후보마다</td>
+<td>N번 시행마다</td>
+</tr>
+<tr>
+<td><strong>적합한 용도</strong></td>
+<td>지시에 집중한 빠른 최적화</td>
+<td>일관되지 않은 모델 동작, 복잡한 작업</td>
+<td>다양한 문제 유형, 다목적</td>
+<td>큰 탐색 공간, 퓨샷 비중이 큰 작업</td>
+</tr>
+</tbody>
+</table></div>
+<p>명확한 진단 피드백이 각 세대를 이끄는, 빠르고 목표가 분명한 지시 개선을 원한다면 <strong>COPRO</strong>를 선택하세요. 퓨샷 데모가 필요하지 않고 적은 수의 단계로 안정적으로 수렴하기를 원할 때 특히 적합합니다.</p>
+<p>모델이 실행마다 일관되지 않고 최적화기가 그 비일관성에서 학습하기를 원하거나, 작업이 지시 개선과 주입된 데모 모두에서 이점을 얻는다면 <strong>SIMBA</strong>를 선택하세요.</p>
+<p>작업이 다양한 문제 유형에 걸쳐 있고, 한 가지 접근 방식으로 성급하게 수렴하지 않으면서 다양한 프롬프트 전략 풀을 유지해야 한다면 <strong>GEPA</strong>를 선택하세요.</p>
+<p>지시와 퓨샷 데모의 결합이 가장 중요한 요인이고 그 공간을 체계적으로 베이지안 탐색하기를 원한다면 <strong>MIPROv2</strong>를 선택하세요.</p>
+<h2 id="faqs">자주 묻는 질문<a class="anchor" href="#faqs" aria-label="이 절의 링크">#</a></h2>
+<details class="question">
+<summary>COPRO는 무엇이며 언제 사용해야 하나요?</summary>
+<p><code>COPRO</code>(Co-operative Prompt Optimizer)는 좌표 상승법을 사용합니다. 깊이 단계마다 후보 배치를 평가하고, 가장 좋은 것을 새 기준선으로 확정하고, 점수가 매겨진 기록과 지표 피드백을 사용해 목표가 더 분명한 다음 배치를 생성합니다. 적은 수의 단계로 안정적이고 단조로운 개선을 얻는, 지시에 집중한 빠른 최적화에 사용하세요.</p>
+</details>
+<details class="question">
+<summary>COPRO에서 <code>depth</code>와 <code>breadth</code>는 무엇을 제어하나요?</summary>
+<p><code>depth</code>(기본값 <code>4</code>)는 좌표 상승 단계의 수이며, 각 단계는 가장 좋은 후보를 다음 단계의 기준선으로 확정합니다. <code>breadth</code>(기본값 <code>7</code>)는 단계마다 생성하고 평가하는 후보의 수입니다. <code>breadth</code>가 클수록 단계마다 프롬프트 공간을 더 많이 탐색하지만 비용이 늘어납니다.</p>
+</details>
+<details class="question">
+<summary>COPRO는 퓨샷 데모를 최적화하나요?</summary>
+<p>아니요. COPRO는 지시 텍스트를 다듬는 데 전적으로 집중하며 데모를 주입하지 않습니다. 퓨샷 데모가 작업에 중요한 요인이라면 둘 다 데모를 최적화하는 <a href="prompt-optimization-simba.html">SIMBA</a>나 <a href="prompt-optimization-miprov2.html">MIPROv2</a>를 사용하세요.</p>
+</details>
+<details class="question">
+<summary>COPRO는 지표 피드백을 어떻게 사용해 후보를 개선하나요?</summary>
+<p>COPRO는 깊이 단계마다 후보별로 점수와, 실패한 예시의 지표별 이유로 만든 진단용 지표 피드백 문자열을 모두 기록합니다. 순위가 매겨진 이 <code>history_log</code>는 <code>propose_from_history</code>를 통해 제안기에 다시 전달되므로, 다음 배치는 점수가 높은 시도의 특성을 보존하면서 알려진 실패 모드를 명시적으로 겨냥합니다.</p>
+</details>
+<details class="question">
+<summary>COPRO는 전체 데이터셋 검증을 얼마나 자주 실행하나요?</summary>
+<p>모든 깊이 단계에서 실행합니다. COPRO는 각 단계의 가장 좋은 미니배치 후보에 대해 모든 골든으로 <code>score_pareto</code>를 실행하므로, 평가가 더 많이 드는 대신 SIMBA나 MIPROv2보다 철저하게 검증합니다. 확정된 각 기준선이 미니배치로 추정한 것이 아니라 실제로 검증된 것인 이유가 여기에 있습니다.</p>
+</details>
+<details class="question">
+<summary>COPRO 실행을 재현할 수 있게 하려면 어떻게 하나요?</summary>
+<p><code>random_state</code>를 <code>int</code> 시드나 <code>random.Random</code> 인스턴스로 전달하세요. 미니배치 샘플링과 후보 중복 제거에 영향을 줍니다. 기본적으로 임의의 값을 사용하므로, 반복 가능한 실행을 위해서는 고정하세요.</p>
+</details></div></article>
+<div id="pn"></div><footer>원문: <a href="https://deepeval.com/docs/prompt-optimization-copro" rel="noopener">https://deepeval.com/docs/prompt-optimization-copro</a><br>라이선스: Apache-2.0 (<a href="../../deepeval/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#optimize-prompts-with-copro">COPRO로 프롬프트 최적화하기</a><a class="h2" href="#customize-copro">COPRO 사용자 지정하기</a><a class="h2" href="#how-does-copro-work">COPRO는 어떻게 작동하나요?</a><a class="h3" href="#phase-1-bootstrap">1단계: 부트스트랩</a><a class="h3" href="#phase-2-coordinate-ascent-loop">2단계: 좌표 상승 루프</a><a class="h3" href="#step-3-final-selection">3단계: 최종 선택</a><a class="h2" href="#when-to-use-copro">COPRO를 사용해야 하는 경우</a><a class="h2" href="#copro-vs-other-algorithms">COPRO와 다른 알고리즘 비교</a><a class="h2" href="#faqs">자주 묻는 질문</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LangCache를 LLM 캐시 백엔드로 사용하기 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../../../assets/style.css"><link rel="stylesheet" href="../../../../../../assets/code.css"></head>
+<body data-up="../../../../../../" data-key="redis/develop/ai/redisvl/user_guide/how_to_guides/langcache_semantic_cache.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/langcache_semantic_cache/" rel="noopener">영어 원문</a><a href="../../../../../../markdown/redis/develop/ai/redisvl/user_guide/how_to_guides/langcache_semantic_cache.md">Markdown</a></div>
+<article><div><h1 id="use-langcache-as-the-llm-cache-backend">LangCache를 LLM 캐시 백엔드로 사용하기</h1>
+<p><strong>사용 중단됨:</strong> Redis LangCache 서비스의 수명 종료가 다가오고 있으므로 <code>LangCacheSemanticCache</code>는 사용 중단되었으며, 향후 릴리스에서 제거될 예정입니다. 관리형 대안으로는 <a href="https://pypi.org/project/redis-iris/"><code>redis-iris</code></a> SDK를 통해 <a href="https://redis.io/agent-playbooks/">Redis Iris Playbooks</a>를 사용하세요. 캐시를 직접 실행하려면 Redis 8 데이터베이스와 함께 <code>SemanticCache</code>를 사용하세요.</p>
+<p>이 안내서에서는 <a href="https://redis.io/langcache/">LangCache</a> 관리형 시맨틱 캐시 서비스를 감싸는 얇은 래퍼인 RedisVL의 <code>LangCacheSemanticCache</code>를 사용하는 방법을 보여 줍니다. <code>SemanticCache</code>와 같은 고수준 <code>check</code> / <code>store</code> 워크플로를 사용하지만, 직접 관리하는 Redis 인덱스 대신 LangCache의 HTTP API가 이를 뒷받침합니다.</p>
+<p>시맨틱 캐싱에 대한 자세한 내용은 <a href="../../concepts/extensions.html">확장</a>을 참고하고, RedisVL의 시맨틱 캐싱 클래스를 사용하려면 <a href="llmcache.html">llm 캐시 노트북</a>을 참고하세요. 두 클래스의 API 항목은 <a href="https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/../../api/cache/">LLM 캐시 API</a>에 있습니다.</p>
+<h2 id="prerequisites">필수 조건<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<p>시작하기 전에 다음을 갖추었는지 확인하세요.</p>
+<ul>
+<li>LangCache 추가 패키지를 포함한 RedisVL 설치: <code>pip install redisvl[langcache]</code></li>
+<li>Python 3.11 이상(RedisVL과 동일)</li>
+<li><strong>캐시 ID</strong>와 <strong>API 키</strong>가 있는 LangCache 서비스. <a href="https://cloud.redis.io/#/">여기</a>에서 Redis Cloud에 LangCache 서비스를 설정할 수 있습니다</li>
+<li>선택 사항: RedisVL에서 <code>metadata</code> / <code>attributes</code>를 전달할 계획이라면 LangCache 캐시에 구성된 <strong>속성</strong></li>
+</ul>
+<h2 id="what-youll-learn">배울 내용<a class="anchor" href="#what-youll-learn" aria-label="이 절의 링크">#</a></h2>
+<p>이 안내서를 마치면 다음을 할 수 있습니다.</p>
+<ul>
+<li>배포에 맞게 <code>SemanticCache</code>와 <code>LangCacheSemanticCache</code> 중에서 선택하기</li>
+<li>자격 증명과 TTL 기본값으로 <code>LangCacheSemanticCache</code> 초기화하기</li>
+<li>리드스루(read-through) 캐싱(<code>check</code> → LLM → <code>store</code>) 구현하기</li>
+<li>범위 지정과 삭제에 LangCache 속성 사용하기</li>
+<li>저장할 때마다 TTL을 재정의하고, 비동기 API를 사용하고, 삭제 작업 실행하기</li>
+<li><code>SemanticCache</code>와 비교한 현재 제한 사항 이해하기</li>
+</ul>
+<h3 id="choose-semanticcache-or-langcachesemanticcache"><code>SemanticCache</code> 또는 <code>LangCacheSemanticCache</code> 선택하기<a class="anchor" href="#choose-semanticcache-or-langcachesemanticcache" aria-label="이 절의 링크">#</a></h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th></th>
+<th><code>SemanticCache</code></th>
+<th><code>LangCacheSemanticCache</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>데이터가 있는 위치</strong></td>
+<td>사용자의 Redis 배포. RedisVL이 검색 인덱스를 만들고 쿼리합니다</td>
+<td>LangCache 관리형 서비스(호스팅 API)</td>
+</tr>
+<tr>
+<td><strong>적합한 경우</strong></td>
+<td>Redis를 직접 제어하거나, RedisVL의 전체 쿼리/필터 기능이 필요하거나, 캐시를 앱 데이터와 함께 두는 경우</td>
+<td>Redis나 인덱스를 운영하지 않고 관리형 시맨틱 캐시를 원하는 경우</td>
+</tr>
+<tr>
+<td><strong>원시 임베딩을 사용한 벡터 검색</strong></td>
+<td>지원(<code>check</code>의 <code>vector=</code>)</td>
+<td><strong>지원하지 않음</strong>. 검색은 LangCache API를 통한 프롬프트 기반입니다</td>
+</tr>
+<tr>
+<td><strong>필터 표현식</strong></td>
+<td><code>check</code>의 <code>FilterExpression</code></td>
+<td><strong>지원하지 않음</strong>. LangCache <strong>속성</strong>(캐시에 미리 구성)을 사용합니다</td>
+</tr>
+<tr>
+<td><strong>부분 항목 업데이트</strong></td>
+<td>백엔드가 허용하는 경우 지원</td>
+<td><strong><code>update</code> / <code>aupdate</code>는 예외를 발생시킴</strong>. 대신 삭제하고 다시 저장합니다</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>참고:</strong> <code>SemanticCache</code>는 <a href="llmcache.html">llmcache 노트북</a> 안내서에서 자세히 다룹니다.</p>
+<h3 id="install-the-langcache-extra">LangCache 추가 패키지 설치하기<a class="anchor" href="#install-the-langcache-extra" aria-label="이 절의 링크">#</a></h3>
+<p><code>redisvl[langcache]</code> 추가 패키지는 호환되는 <code>langcache</code> 의존성을 설치합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>redisvl<span class="o">[</span>langcache<span class="o">]</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># NBVAL_SKIP</span>
+<span class="o">%</span><span class="n">pip</span> <span class="n">install</span> <span class="n">redisvl</span><span class="p">[</span><span class="n">langcache</span><span class="p">]</span>
+</code></pre></div>
+<h3 id="initialize-langcachesemanticcache"><code>LangCacheSemanticCache</code> 초기화하기<a class="anchor" href="#initialize-langcachesemanticcache" aria-label="이 절의 링크">#</a></h3>
+<p>LangCache 자격 증명으로 <code>LangCacheSemanticCache</code>를 만듭니다. 기본 <code>server_url</code>은 관리형 LangCache API를 가리킵니다. 프로바이더가 다른 엔드포인트를 제공하면 이를 재정의하세요.</p>
+<p>다음 예제는 환경 변수에서 자격 증명을 읽습니다(애플리케이션에 권장). 로컬에서 실험할 때는 자리 표시자 값을 바꾸세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># NBVAL_SKIP</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.extensions.cache.llm</span><span class="w"> </span><span class="kn">import</span> <span class="n">LangCacheSemanticCache</span>
+
+<span class="n">CACHE_ID</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"LANGCACHE_CACHE_ID"</span><span class="p">,</span> <span class="s2">"YOUR_CACHE_ID"</span><span class="p">)</span>
+<span class="n">API_KEY</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"LANGCACHE_API_KEY"</span><span class="p">,</span> <span class="s2">"YOUR_API_KEY"</span><span class="p">)</span>
+
+<span class="n">cache</span> <span class="o">=</span> <span class="n">LangCacheSemanticCache</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"my_app_cache"</span><span class="p">,</span>
+    <span class="n">server_url</span><span class="o">=</span><span class="s2">"https://aws-us-east-1.langcache.redis.io"</span><span class="p">,</span>
+    <span class="n">cache_id</span><span class="o">=</span><span class="n">CACHE_ID</span><span class="p">,</span>
+    <span class="n">api_key</span><span class="o">=</span><span class="n">API_KEY</span><span class="p">,</span>
+    <span class="n">ttl</span><span class="o">=</span><span class="mi">3600</span><span class="p">,</span>  <span class="c1"># default TTL for entries, in seconds (optional)</span>
+<span class="p">)</span>
+</code></pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>매개변수</th>
+<th>목적</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cache_id</code>, <code>api_key</code></td>
+<td>필수. LangCache 캐시를 식별하고 인증합니다.</td>
+</tr>
+<tr>
+<td><code>server_url</code></td>
+<td>LangCache API 기본 URL(기본값은 일반적인 관리형 배포와 일치).</td>
+</tr>
+<tr>
+<td><code>ttl</code></td>
+<td>저장된 항목의 기본 TTL(초). <code>store</code> 호출별로 재정의할 수 있습니다.</td>
+</tr>
+<tr>
+<td><code>use_exact_search</code> / <code>use_semantic_search</code></td>
+<td>정확한 일치, 의미 일치 또는 둘 다 활성화합니다(하나 이상이 <code>True</code>여야 함).</td>
+</tr>
+<tr>
+<td><code>distance_threshold</code>(<code>check</code>에서)</td>
+<td><code>distance_scale</code>과 함께 동작합니다. <code>"normalized"</code>(0–1 거리) 또는 <code>"redis"</code>(코사인 방식 0–2)입니다.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="attributes-and-metadata">속성과 메타데이터<a class="anchor" href="#attributes-and-metadata" aria-label="이 절의 링크">#</a></h3>
+<p>LangCache <strong>속성</strong>은 항목에 첨부된 키/값 메타데이터입니다. <strong>검색</strong>할 때(<code>attributes</code> 인수를 통한 <code>check</code> / <code>acheck</code>)와 <strong>삭제</strong>할 때(<code>delete_by_attributes</code> / <code>adelete_by_attributes</code>) 사용할 수 있습니다.</p>
+<p><strong>RedisVL에서 속성을 사용하려면 먼저 LangCache 콘솔이나 API에서 캐시에 같은 속성 이름(과 타입)을 정의해야 합니다.</strong> 캐시에 구성된 속성이 없는데 <code>store</code>에 <code>metadata</code>를 전달하거나 <code>check</code>에 <code>attributes</code>를 전달하면 LangCache API가 오류를 반환합니다. RedisVL은 속성을 구성하거나 호출에서 제거해야 한다고 설명하는 명확한 <code>RuntimeError</code>를 표시합니다.</p>
+<p>특수 문자를 계속 사용할 수 있도록 문자열 값은 API용으로 인코딩되고 적중을 읽을 때 디코딩됩니다.</p>
+<h3 id="read-through-caching-pattern">리드스루 캐싱 패턴<a class="anchor" href="#read-through-caching-pattern" aria-label="이 절의 링크">#</a></h3>
+<p>일반적인 흐름은 <code>check</code>를 시도하고, 미스이면 LLM을 호출한 다음, 결과를 <code>store</code>하는 것입니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># NBVAL_SKIP</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">call_your_llm</span><span class="p">(</span><span class="n">prompt</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Replace with your LLM client (OpenAI, Anthropic, etc.)."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Answer for: </span><span class="si">{</span><span class="n">prompt</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">answer</span><span class="p">(</span><span class="n">user_prompt</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">hits</span> <span class="o">=</span> <span class="n">cache</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">prompt</span><span class="o">=</span><span class="n">user_prompt</span><span class="p">,</span> <span class="n">num_results</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">hits</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">hits</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"response"</span><span class="p">]</span>
+
+    <span class="n">response</span> <span class="o">=</span> <span class="n">call_your_llm</span><span class="p">(</span><span class="n">user_prompt</span><span class="p">)</span>
+    <span class="n">cache</span><span class="o">.</span><span class="n">store</span><span class="p">(</span><span class="n">prompt</span><span class="o">=</span><span class="n">user_prompt</span><span class="p">,</span> <span class="n">response</span><span class="o">=</span><span class="n">response</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">response</span>
+</code></pre></div>
+<p>속성을 사용한 선택적 범위 지정(LangCache에 해당 속성이 구성된 경우에만)은 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># NBVAL_SKIP</span>
+<span class="n">user_prompt</span> <span class="o">=</span> <span class="s2">"Example prompt"</span>
+
+<span class="n">hits</span> <span class="o">=</span> <span class="n">cache</span><span class="o">.</span><span class="n">check</span><span class="p">(</span>
+    <span class="n">prompt</span><span class="o">=</span><span class="n">user_prompt</span><span class="p">,</span>
+    <span class="n">attributes</span><span class="o">=</span><span class="p">{</span><span class="s2">"tenant_id"</span><span class="p">:</span> <span class="s2">"acme"</span><span class="p">,</span> <span class="s2">"model"</span><span class="p">:</span> <span class="s2">"gpt-4o"</span><span class="p">},</span>
+    <span class="n">num_results</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<h3 id="ttl">TTL<a class="anchor" href="#ttl" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li><strong>생성자</strong>의 <code>ttl=</code>은 새 항목의 기본 수명(초)을 설정합니다.</li>
+<li><strong>호출별로</strong> <code>store</code> / <code>astore</code>에 <code>ttl=</code>을 전달하여 해당 항목의 기본값을 재정의합니다.</li>
+</ul>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># NBVAL_SKIP</span>
+<span class="n">prompt</span> <span class="o">=</span> <span class="s2">"What is Redis?"</span>
+<span class="n">response</span> <span class="o">=</span> <span class="s2">"Redis is an in memory data store."</span>
+
+<span class="n">cache</span><span class="o">.</span><span class="n">store</span><span class="p">(</span><span class="n">prompt</span><span class="o">=</span><span class="n">prompt</span><span class="p">,</span> <span class="n">response</span><span class="o">=</span><span class="n">response</span><span class="p">,</span> <span class="n">ttl</span><span class="o">=</span><span class="mi">300</span><span class="p">)</span>  <span class="c1"># this entry expires in 5 minutes</span>
+</code></pre></div>
+<h3 id="async-usage">비동기 사용법<a class="anchor" href="#async-usage" aria-label="이 절의 링크">#</a></h3>
+<p><code>asyncio</code>와 함께 <code>a</code> 접두사가 붙은 메서드를 사용합니다. 예를 들면 <code>acheck</code>, <code>astore</code>, <code>adelete</code>, <code>adelete_by_id</code>, <code>adelete_by_attributes</code>, <code>aclear</code>가 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># NBVAL_SKIP</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">call_your_llm_async</span><span class="p">(</span><span class="n">prompt</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Async answer for: </span><span class="si">{</span><span class="n">prompt</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">answer_async</span><span class="p">(</span><span class="n">user_prompt</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">hits</span> <span class="o">=</span> <span class="k">await</span> <span class="n">cache</span><span class="o">.</span><span class="n">acheck</span><span class="p">(</span><span class="n">prompt</span><span class="o">=</span><span class="n">user_prompt</span><span class="p">,</span> <span class="n">num_results</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">hits</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">hits</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"response"</span><span class="p">]</span>
+
+    <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">call_your_llm_async</span><span class="p">(</span><span class="n">user_prompt</span><span class="p">)</span>
+    <span class="k">await</span> <span class="n">cache</span><span class="o">.</span><span class="n">astore</span><span class="p">(</span><span class="n">prompt</span><span class="o">=</span><span class="n">user_prompt</span><span class="p">,</span> <span class="n">response</span><span class="o">=</span><span class="n">response</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">response</span>
+</code></pre></div>
+<h3 id="delete-operations">삭제 작업<a class="anchor" href="#delete-operations" aria-label="이 절의 링크">#</a></h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>메서드</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>delete()</code> / <code>adelete()</code></td>
+<td>전체 캐시(모든 항목)를 <strong>비웁니다</strong>. 별칭: <code>clear()</code> / <code>aclear()</code>.</td>
+</tr>
+<tr>
+<td><code>delete_by_id(entry_id)</code> / <code>adelete_by_id</code></td>
+<td>LangCache 항목 ID(<code>store</code>가 반환)로 항목 하나를 제거합니다.</td>
+</tr>
+<tr>
+<td><code>delete_by_attributes</code> / <code>adelete_by_attributes</code></td>
+<td>주어진 속성 맵과 일치하는 항목을 제거합니다(비어 있지 않은 딕셔너리 필요).</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="current-limitations">현재 제한 사항<a class="anchor" href="#current-limitations" aria-label="이 절의 링크">#</a></h3>
+<p>이 래퍼는 LangCache API를 따릅니다. 다음 RedisVL 기능은 적용되지 않거나 명시적으로 지원하지 않습니다.</p>
+<ul>
+<li><strong>직접 벡터 검색 없음</strong>: <code>check</code> / <code>acheck</code>에 <code>vector=</code>를 전달하면 경고를 로깅하고 임베딩으로 검색하지 않습니다.</li>
+<li><strong><code>filter_expression</code> 없음</strong>: RedisVL 필터 표현식은 변환되지 않습니다. LangCache 속성만 사용하세요.</li>
+<li><strong><code>update()</code> / <code>aupdate()</code> 없음</strong>: LangCache API는 개별 항목을 업데이트하지 않습니다. 이러한 메서드는 <code>NotImplementedError</code>를 발생시킵니다. 대신 항목을 삭제하거나 새 쌍을 저장하세요.</li>
+<li><strong><code>store</code>의 <code>filters</code></strong>: LangCache에서 지원하지 않습니다. 제공하면 경고를 로깅합니다.</li>
+</ul>
+<p><strong>팁:</strong> 매개변수와 메서드 목록은 <a href="https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/../../api/cache/">LLM 캐시 API</a>의 <strong>LangCacheSemanticCache</strong> 절을 참고하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/langcache_semantic_cache/" rel="noopener">https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/langcache_semantic_cache/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#prerequisites">필수 조건</a><a class="h2" href="#what-youll-learn">배울 내용</a><a class="h3" href="#choose-semanticcache-or-langcachesemanticcache">SemanticCache 또는 LangCacheSemanticCache 선택하기</a><a class="h3" href="#install-the-langcache-extra">LangCache 추가 패키지 설치하기</a><a class="h3" href="#initialize-langcachesemanticcache">LangCacheSemanticCache 초기화하기</a><a class="h3" href="#attributes-and-metadata">속성과 메타데이터</a><a class="h3" href="#read-through-caching-pattern">리드스루 캐싱 패턴</a><a class="h3" href="#ttl">TTL</a><a class="h3" href="#async-usage">비동기 사용법</a><a class="h3" href="#delete-operations">삭제 작업</a><a class="h3" href="#current-limitations">현재 제한 사항</a></nav></div>
+<script src="../../../../../../assets/app.js"></script><script src="../../../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

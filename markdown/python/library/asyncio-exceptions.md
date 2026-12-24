@@ -1,0 +1,50 @@
+<!-- 원문: https://docs.python.org/3.15/library/asyncio-exceptions.html | Python 3.15.3 | 라이선스: PSF-2.0 / 0BSD(코드 예제) | 번역 상태: 완료 -->
+
+# 예외
+
+**소스 코드:** [Lib/asyncio/exceptions.py](https://github.com/python/cpython/tree/3.15/Lib/asyncio/exceptions.py)
+
+---
+
+**exception asyncio.TimeoutError**
+  [`TimeoutError`](../builtins/exceptions.md#TimeoutError "TimeoutError")의 폐지된 별칭입니다. 작업이 주어진 마감 시간을 초과했을 때 발생합니다.
+
+  버전 3.11에서 변경: 이 클래스를 [`TimeoutError`](../builtins/exceptions.md#TimeoutError "TimeoutError")의 별칭으로 만들었습니다.
+
+**exception asyncio.CancelledError**
+  작업이 취소되었습니다.
+
+  이 예외는 asyncio 태스크가 취소될 때 사용자 정의 작업을 수행하기 위해 잡을 수 있습니다. 거의 모든 상황에서 예외를 다시 일으켜야 합니다.
+
+  버전 3.8에서 변경: [`CancelledError`](#asyncio.CancelledError "asyncio.CancelledError")는 이제 [`Exception`](../builtins/exceptions.md#Exception "Exception")가 아니라 [`BaseException`](../builtins/exceptions.md#BaseException "BaseException")의 서브 클래스입니다.
+
+**exception asyncio.InvalidStateError**
+  [`Task`](asyncio-task.md#asyncio.Task "asyncio.Task") 나 [`Future`](asyncio-future.md#asyncio.Future "asyncio.Future")의 내부 상태가 잘못되었습니다.
+
+  이미 결괏값이 설정된 *Future* 객체에 대해 결괏값을 설정하는 것과 같은 상황에서 발생할 수 있습니다.
+
+**exception asyncio.SendfileNotAvailableError**
+  주어진 소켓이나 파일 유형에서는 “sendfile” 시스템 호출을 사용할 수 없습니다.
+
+  [`RuntimeError`](../builtins/exceptions.md#RuntimeError "RuntimeError")의 서브 클래스입니다.
+
+**exception asyncio.IncompleteReadError**
+  요청한 읽기 작업이 완전히 완료되지 않았습니다.
+
+  [asyncio 스트림 API](asyncio-stream.md#asyncio-streams)가 일으킵니다.
+
+  이 예외는 [`EOFError`](../builtins/exceptions.md#EOFError "EOFError")의 서브 클래스입니다.
+
+  **expected**
+    기대하는 바이트의 총수 ([`int`](../builtins/functions.md#int "int")).
+
+  **partial**
+    스트림이 끝나기 전에 읽은 [`bytes`](../builtins/stdtypes.md#bytes "bytes") 문자열.
+
+**exception asyncio.LimitOverrunError**
+  구분 기호를 찾는 동안 버퍼 크기 제한에 도달했습니다.
+
+  [asyncio 스트림 API](asyncio-stream.md#asyncio-streams)가 일으킵니다.
+
+  **consumed**
+    소비된 바이트의 총수.

@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>27.4. 진행 상황 보고 | PostgreSQL 19.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="postgresql/progress-reporting.html" data-col="postgresql">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>PostgreSQL 19.0</span><span class="st ok">완료</span><a href="https://www.postgresql.org/docs/19/progress-reporting.html" rel="noopener">영어 원문</a><a href="../markdown/postgresql/progress-reporting.md">Markdown</a></div>
+<article><div><h1 id="PROGRESS-REPORTING">27.4. 진행 상황 보고</h1>
+<p>PostgreSQL은 명령을 실행하는 동안 특정 명령의 진행 상황을 보고할 수 있습니다. 현재 진행 상황 보고를 지원하는 명령은 <code>ANALYZE</code>, <code>COPY</code>, <code>CREATE INDEX</code>, <code>REPACK</code>(과 더 이상 쓰지 않는 표기인 <code>CLUSTER</code>), <code>VACUUM</code>, <a href="https://www.postgresql.org/docs/19/protocol-replication.html#PROTOCOL-REPLICATION-BASE-BACKUP">BASE_BACKUP</a>(즉, <a href="app-pgbasebackup.html">pg_basebackup</a>이 베이스 백업을 만들기 위해 실행하는 복제 명령)뿐입니다. 이는 향후 확장될 수 있습니다.</p>
+<h2 id="ANALYZE-PROGRESS-REPORTING">27.4.1. ANALYZE 진행 상황 보고<a class="anchor" href="#ANALYZE-PROGRESS-REPORTING" aria-label="이 절의 링크">#</a></h2>
+<p><code>ANALYZE</code>가 실행 중일 때마다 <code>pg_stat_progress_analyze</code> 뷰에는 현재 그 명령을 실행 중인 백엔드마다 행이 하나씩 있습니다. 아래 표에서는 보고되는 정보를 설명하고 이를 해석하는 방법에 대한 정보를 제공합니다.</p>
+<p><a id="PG-STAT-PROGRESS-ANALYZE-VIEW"></a><strong>pg_stat_progress_analyze. <code>pg_stat_progress_analyze</code> 뷰</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>열 타입<br>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pid integer</code><br>백엔드의 프로세스 ID입니다.</td>
+</tr>
+<tr>
+<td><code>datid oid</code><br>이 백엔드가 연결된 데이터베이스의 OID입니다.</td>
+</tr>
+<tr>
+<td><code>datname name</code><br>이 백엔드가 연결된 데이터베이스의 이름입니다.</td>
+</tr>
+<tr>
+<td><code>relid oid</code><br>분석 중인 테이블의 OID입니다.</td>
+</tr>
+<tr>
+<td><code>phase text</code><br>현재 처리 단계입니다. <a href="#ANALYZE-PHASES">표 27.42</a>를 참고하세요.</td>
+</tr>
+<tr>
+<td><code>sample_blks_total bigint</code><br>샘플링할 힙 블록의 총수입니다.</td>
+</tr>
+<tr>
+<td><code>sample_blks_scanned bigint</code><br>스캔한 힙 블록의 수입니다.</td>
+</tr>
+<tr>
+<td><code>ext_stats_total bigint</code><br>확장 통계의 수입니다.</td>
+</tr>
+<tr>
+<td><code>ext_stats_computed bigint</code><br>계산한 확장 통계의 수입니다. 이 카운터는 단계가 <code>computing extended statistics</code>일 때만 증가합니다.</td>
+</tr>
+<tr>
+<td><code>child_tables_total bigint</code><br>자식 테이블의 수입니다.</td>
+</tr>
+<tr>
+<td><code>child_tables_done bigint</code><br>스캔한 자식 테이블의 수입니다. 이 카운터는 단계가 <code>acquiring inherited sample rows</code>일 때만 증가합니다.</td>
+</tr>
+<tr>
+<td><code>current_child_table_relid oid</code><br>현재 스캔 중인 자식 테이블의 OID입니다. 이 필드는 단계가 <code>acquiring inherited sample rows</code>일 때만 유효합니다.</td>
+</tr>
+<tr>
+<td><code>delay_time double precision</code><br>비용 기반 지연(<a href="runtime-config-vacuum.html#RUNTIME-CONFIG-RESOURCE-VACUUM-COST">19.10.2절</a> 참고)으로 대기한 총 시간(밀리초)입니다(<a href="runtime-config-statistics.html#GUC-TRACK-COST-DELAY-TIMING">track_cost_delay_timing</a>이 활성화된 경우이며, 그렇지 않으면 0).</td>
+</tr>
+<tr>
+<td><code>started_by text</code><br>현재 <code>ANALYZE</code> 작업이 시작된 원인을 표시합니다. 가능한 값은 다음과 같습니다.<br>• <code>manual</code>: 명시적인 <code>ANALYZE</code>나 <code>ANALYZE</code> 옵션이 있는 <code>VACUUM</code>으로 분석이 시작되었습니다.<br>• <code>autovacuum</code>: autovacuum 워커가 분석을 시작했습니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a id="ANALYZE-PHASES"></a><strong>표 27.42. ANALYZE 단계</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>단계</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>initializing</code></td>
+<td>명령이 힙 스캔을 시작할 준비를 하고 있습니다. 이 단계는 매우 짧을 것으로 예상됩니다.</td>
+</tr>
+<tr>
+<td><code>acquiring sample rows</code></td>
+<td>명령이 현재 샘플 행을 얻기 위해 <code>relid</code>로 지정된 테이블을 스캔하고 있습니다.</td>
+</tr>
+<tr>
+<td><code>acquiring inherited sample rows</code></td>
+<td>명령이 현재 샘플 행을 얻기 위해 자식 테이블을 스캔하고 있습니다. <code>child_tables_total</code>, <code>child_tables_done</code>, <code>current_child_table_relid</code> 열에 이 단계의 진행 정보가 들어 있습니다.</td>
+</tr>
+<tr>
+<td><code>computing statistics</code></td>
+<td>명령이 테이블 스캔 중에 얻은 샘플 행에서 통계를 계산하고 있습니다.</td>
+</tr>
+<tr>
+<td><code>computing extended statistics</code></td>
+<td>명령이 테이블 스캔 중에 얻은 샘플 행에서 확장 통계를 계산하고 있습니다.</td>
+</tr>
+<tr>
+<td><code>finalizing analyze</code></td>
+<td>명령이 <code>pg_class</code>를 업데이트하고 있습니다. 이 단계가 완료되면 <code>ANALYZE</code>가 끝납니다.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>ONLY</code> 키워드 없이 파티션된 테이블에 <code>ANALYZE</code>를 실행하면 모든 파티션도 재귀적으로 분석된다는 점에 유의하세요. 이 경우 <code>ANALYZE</code> 진행 상황은 상속 통계를 수집하는 부모 테이블에 대해 먼저 보고되고, 그다음 각 파티션에 대해 보고됩니다.</p>
+</div>
+<h2 id="CLUSTER-PROGRESS-REPORTING">27.4.2. CLUSTER 진행 상황 보고<a class="anchor" href="#CLUSTER-PROGRESS-REPORTING" aria-label="이 절의 링크">#</a></h2>
+<p><code>REPACK</code>, <code>CLUSTER</code>, <code>VACUUM FULL</code>이 실행 중일 때마다 하위 호환성을 위한 <code>pg_stat_progress_cluster</code> 뷰에는 현재 이 명령 중 하나를 실행 중인 백엔드마다 행이 하나씩 있습니다. 아래 표에서는 보고되는 정보를 설명하고 이를 해석하는 방법에 대한 정보를 제공합니다.</p>
+<p><a id="PG-STAT-PROGRESS-CLUSTER-VIEW"></a><strong>pg_stat_progress_cluster. <code>pg_stat_progress_cluster</code> 뷰</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>열 타입<br>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pid integer</code><br>백엔드의 프로세스 ID입니다.</td>
+</tr>
+<tr>
+<td><code>datid oid</code><br>이 백엔드가 연결된 데이터베이스의 OID입니다.</td>
+</tr>
+<tr>
+<td><code>datname name</code><br>이 백엔드가 연결된 데이터베이스의 이름입니다.</td>
+</tr>
+<tr>
+<td><code>relid oid</code><br>클러스터링 중인 테이블의 OID입니다.</td>
+</tr>
+<tr>
+<td><code>command text</code><br>실행 중인 명령입니다. <code>CLUSTER</code>나 <code>VACUUM FULL</code> 중 하나입니다. 이 뷰는 하위 호환성을 위해서만 존재하므로, 인덱스 순서가 요청되면 <code>REPACK</code> 명령을 <code>CLUSTER</code>로 바꾸어 표시하고 그렇지 않으면 <code>VACUUM FULL</code>로 바꾸어 표시합니다.</td>
+</tr>
+<tr>
+<td><code>phase text</code><br>현재 처리 단계입니다. <a href="#CLUSTER-PHASES">표 27.44</a>를 참고하세요.</td>
+</tr>
+<tr>
+<td><code>cluster_index_relid oid</code><br>다시 작성되는 테이블의 순서를 정의하는 인덱스의 OID이며, 인덱스 순서가 요청되지 않았으면 0입니다.</td>
+</tr>
+<tr>
+<td><code>heap_tuples_scanned bigint</code><br>스캔한 힙 튜플의 수입니다. 이 카운터는 단계가 <code>seq scanning heap</code>, <code>index scanning heap</code>, <code>writing new heap</code>일 때만 증가합니다.</td>
+</tr>
+<tr>
+<td><code>heap_tuples_written bigint</code><br>기록한 힙 튜플의 수입니다. 이 카운터는 단계가 <code>seq scanning heap</code>, <code>index scanning heap</code>, <code>writing new heap</code>일 때만 증가합니다.</td>
+</tr>
+<tr>
+<td><code>heap_blks_total bigint</code><br>테이블에 있는 힙 블록의 총수입니다. 이 수는 <code>seq scanning heap</code>이 시작되는 시점을 기준으로 보고됩니다.</td>
+</tr>
+<tr>
+<td><code>heap_blks_scanned bigint</code><br>스캔한 힙 블록의 수입니다. 이 카운터는 단계가 <code>seq scanning heap</code>일 때만 증가합니다.</td>
+</tr>
+<tr>
+<td><code>index_rebuild_count bigint</code><br>다시 구축한 인덱스의 수입니다. 이 카운터는 단계가 <code>rebuilding index</code>일 때만 증가합니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a id="CLUSTER-PHASES"></a><strong>표 27.44. CLUSTER와 VACUUM FULL 단계</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>단계</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>initializing</code></td>
+<td>명령이 힙 스캔을 시작할 준비를 하고 있습니다. 이 단계는 매우 짧을 것으로 예상됩니다.</td>
+</tr>
+<tr>
+<td><code>seq scanning heap</code></td>
+<td>명령이 현재 순차 스캔을 사용하여 테이블을 스캔하고 있습니다.</td>
+</tr>
+<tr>
+<td><code>index scanning heap</code></td>
+<td><code>CLUSTER</code>가 현재 인덱스 스캔을 사용하여 테이블을 스캔하고 있습니다.</td>
+</tr>
+<tr>
+<td><code>sorting tuples</code></td>
+<td><code>CLUSTER</code>가 현재 튜플을 정렬하고 있습니다.</td>
+</tr>
+<tr>
+<td><code>writing new heap</code></td>
+<td><code>CLUSTER</code>가 현재 새 힙을 기록하고 있습니다.</td>
+</tr>
+<tr>
+<td><code>swapping relation files</code></td>
+<td>명령이 현재 새로 만든 파일을 제자리로 교체하고 있습니다.</td>
+</tr>
+<tr>
+<td><code>rebuilding index</code></td>
+<td>명령이 현재 인덱스를 다시 구축하고 있습니다.</td>
+</tr>
+<tr>
+<td><code>performing final cleanup</code></td>
+<td>명령이 최종 정리를 수행하고 있습니다. 이 단계가 완료되면 <code>CLUSTER</code>나 <code>VACUUM FULL</code>이 끝납니다.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="COPY-PROGRESS-REPORTING">27.4.3. COPY 진행 상황 보고<a class="anchor" href="#COPY-PROGRESS-REPORTING" aria-label="이 절의 링크">#</a></h2>
+<p><code>COPY</code>가 실행 중일 때마다 <code>pg_stat_progress_copy</code> 뷰에는 현재 <code>COPY</code> 명령을 실행 중인 백엔드마다 행이 하나씩 있습니다. 아래 표에서는 보고되는 정보를 설명하고 이를 해석하는 방법에 대한 정보를 제공합니다.</p>
+<p><a id="PG-STAT-PROGRESS-COPY-VIEW"></a><strong>pg_stat_progress_copy. <code>pg_stat_progress_copy</code> 뷰</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>열 타입<br>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pid integer</code><br>백엔드의 프로세스 ID입니다.</td>
+</tr>
+<tr>
+<td><code>datid oid</code><br>이 백엔드가 연결된 데이터베이스의 OID입니다.</td>
+</tr>
+<tr>
+<td><code>datname name</code><br>이 백엔드가 연결된 데이터베이스의 이름입니다.</td>
+</tr>
+<tr>
+<td><code>relid oid</code><br><code>COPY</code> 명령이 실행되는 테이블의 OID입니다. <code>SELECT</code> 쿼리에서 복사하면 <code>0</code>으로 설정됩니다.</td>
+</tr>
+<tr>
+<td><code>command text</code><br>실행 중인 명령입니다. <code>COPY FROM</code> 또는 <code>COPY TO</code>입니다.</td>
+</tr>
+<tr>
+<td><code>type text</code><br>데이터를 읽거나 쓰는 I/O 유형입니다. <code>FILE</code>, <code>PROGRAM</code>, <code>PIPE</code>(<code>COPY FROM STDIN</code>과 <code>COPY TO STDOUT</code>의 경우), <code>CALLBACK</code>(예를 들어 논리적 복제의 초기 테이블 동기화 중에 사용) 중 하나입니다.</td>
+</tr>
+<tr>
+<td><code>bytes_processed bigint</code><br><code>COPY</code> 명령이 이미 처리한 바이트 수입니다.</td>
+</tr>
+<tr>
+<td><code>bytes_total bigint</code><br><code>COPY FROM</code> 명령의 원본 파일 크기(바이트)입니다. 사용할 수 없으면 <code>0</code>으로 설정됩니다.</td>
+</tr>
+<tr>
+<td><code>tuples_processed bigint</code><br><code>COPY</code> 명령이 이미 처리한 튜플의 수입니다.</td>
+</tr>
+<tr>
+<td><code>tuples_excluded bigint</code><br><code>COPY</code> 명령의 <code>WHERE</code> 절로 제외되어 처리되지 않은 튜플의 수입니다.</td>
+</tr>
+<tr>
+<td><code>tuples_skipped bigint</code><br>형식이 잘못된 데이터가 들어 있어 건너뛴 튜플의 수입니다. 이 카운터는 <code>ON_ERROR</code> 옵션에 <code>ignore</code>를 지정했을 때만 증가합니다.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="CREATE-INDEX-PROGRESS-REPORTING">27.4.4. CREATE INDEX 진행 상황 보고<a class="anchor" href="#CREATE-INDEX-PROGRESS-REPORTING" aria-label="이 절의 링크">#</a></h2>
+<p><code>CREATE INDEX</code>나 <code>REINDEX</code>가 실행 중일 때마다 <code>pg_stat_progress_create_index</code> 뷰에는 현재 인덱스를 생성 중인 백엔드마다 행이 하나씩 있습니다. 아래 표에서는 보고되는 정보를 설명하고 이를 해석하는 방법에 대한 정보를 제공합니다.</p>
+<p><a id="PG-STAT-PROGRESS-CREATE-INDEX-VIEW"></a><strong>pg_stat_progress_create_index. <code>pg_stat_progress_create_index</code> 뷰</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>열 타입<br>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pid integer</code><br>인덱스를 생성하는 백엔드의 프로세스 ID입니다.</td>
+</tr>
+<tr>
+<td><code>datid oid</code><br>이 백엔드가 연결된 데이터베이스의 OID입니다.</td>
+</tr>
+<tr>
+<td><code>datname name</code><br>이 백엔드가 연결된 데이터베이스의 이름입니다.</td>
+</tr>
+<tr>
+<td><code>relid oid</code><br>인덱스가 생성되는 테이블의 OID입니다.</td>
+</tr>
+<tr>
+<td><code>index_relid oid</code><br>생성하거나 다시 인덱싱하는 인덱스의 OID입니다. 동시 모드가 아닌 <code>CREATE INDEX</code> 중에는 0입니다.</td>
+</tr>
+<tr>
+<td><code>command text</code><br>구체적인 명령 유형입니다. <code>CREATE INDEX</code>, <code>CREATE INDEX CONCURRENTLY</code>, <code>REINDEX</code>, <code>REINDEX CONCURRENTLY</code> 중 하나입니다.</td>
+</tr>
+<tr>
+<td><code>phase text</code><br>인덱스 생성의 현재 처리 단계입니다. <a href="#CREATE-INDEX-PHASES">표 27.47</a>을 참고하세요.</td>
+</tr>
+<tr>
+<td><code>lockers_total bigint</code><br>해당하는 경우 기다려야 할 잠금 보유자의 총수입니다.</td>
+</tr>
+<tr>
+<td><code>lockers_done bigint</code><br>이미 기다린 잠금 보유자의 수입니다.</td>
+</tr>
+<tr>
+<td><code>current_locker_pid bigint</code><br>현재 기다리고 있는 잠금 보유자의 프로세스 ID입니다.</td>
+</tr>
+<tr>
+<td><code>blocks_total bigint</code><br>현재 단계에서 처리할 블록의 총수입니다.</td>
+</tr>
+<tr>
+<td><code>blocks_done bigint</code><br>현재 단계에서 이미 처리한 블록의 수입니다.</td>
+</tr>
+<tr>
+<td><code>tuples_total bigint</code><br>현재 단계에서 처리할 튜플의 총수입니다.</td>
+</tr>
+<tr>
+<td><code>tuples_done bigint</code><br>현재 단계에서 이미 처리한 튜플의 수입니다.</td>
+</tr>
+<tr>
+<td><code>partitions_total bigint</code><br>직접 파티션과 간접 파티션을 모두 포함하여 인덱스를 생성하거나 연결할 파티션의 총수입니다. <code>REINDEX</code> 중이거나 인덱스가 파티션되어 있지 않으면 <code>0</code>입니다.</td>
+</tr>
+<tr>
+<td><code>partitions_done bigint</code><br>직접 파티션과 간접 파티션을 모두 포함하여 인덱스가 이미 생성되거나 연결된 파티션의 수입니다. <code>REINDEX</code> 중이거나 인덱스가 파티션되어 있지 않으면 <code>0</code>입니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a id="CREATE-INDEX-PHASES"></a><strong>표 27.47. CREATE INDEX 단계</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>단계</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>initializing</code></td>
+<td><code>CREATE INDEX</code>나 <code>REINDEX</code>가 인덱스를 생성할 준비를 하고 있습니다. 이 단계는 매우 짧을 것으로 예상됩니다.</td>
+</tr>
+<tr>
+<td><code>waiting for writers before build</code></td>
+<td><code>CREATE INDEX CONCURRENTLY</code>나 <code>REINDEX CONCURRENTLY</code>가 테이블을 볼 수 있는 쓰기 잠금을 가진 트랜잭션이 끝나기를 기다리고 있습니다. 동시 모드가 아니면 이 단계를 건너뜁니다. <code>lockers_total</code>, <code>lockers_done</code>, <code>current_locker_pid</code> 열에 이 단계의 진행 정보가 들어 있습니다.</td>
+</tr>
+<tr>
+<td><code>building index</code></td>
+<td>접근 방법별 코드가 인덱스를 구축하고 있습니다. 이 단계에서 진행 상황 보고를 지원하는 접근 방법은 자체 진행 데이터를 채우며, 하위 단계가 이 열에 표시됩니다. 일반적으로 <code>blocks_total</code>과 <code>blocks_done</code>에 진행 데이터가 들어 있으며, <code>tuples_total</code>과 <code>tuples_done</code>에도 들어 있을 수 있습니다.</td>
+</tr>
+<tr>
+<td><code>waiting for writers before validation</code></td>
+<td><code>CREATE INDEX CONCURRENTLY</code>나 <code>REINDEX CONCURRENTLY</code>가 테이블에 쓸 수 있는 쓰기 잠금을 가진 트랜잭션이 끝나기를 기다리고 있습니다. 동시 모드가 아니면 이 단계를 건너뜁니다. <code>lockers_total</code>, <code>lockers_done</code>, <code>current_locker_pid</code> 열에 이 단계의 진행 정보가 들어 있습니다.</td>
+</tr>
+<tr>
+<td><code>index validation: scanning index</code></td>
+<td><code>CREATE INDEX CONCURRENTLY</code>가 검증해야 할 튜플을 찾기 위해 인덱스를 스캔하고 있습니다. 동시 모드가 아니면 이 단계를 건너뜁니다. <code>blocks_total</code>(인덱스의 총 크기로 설정됨)과 <code>blocks_done</code> 열에 이 단계의 진행 정보가 들어 있습니다.</td>
+</tr>
+<tr>
+<td><code>index validation: sorting tuples</code></td>
+<td><code>CREATE INDEX CONCURRENTLY</code>가 인덱스 스캔 단계의 출력을 정렬하고 있습니다.</td>
+</tr>
+<tr>
+<td><code>index validation: scanning table</code></td>
+<td><code>CREATE INDEX CONCURRENTLY</code>가 앞의 두 단계에서 수집한 인덱스 튜플을 검증하기 위해 테이블을 스캔하고 있습니다. 동시 모드가 아니면 이 단계를 건너뜁니다. <code>blocks_total</code>(테이블의 총 크기로 설정됨)과 <code>blocks_done</code> 열에 이 단계의 진행 정보가 들어 있습니다.</td>
+</tr>
+<tr>
+<td><code>waiting for old snapshots</code></td>
+<td><code>CREATE INDEX CONCURRENTLY</code>나 <code>REINDEX CONCURRENTLY</code>가 테이블을 볼 수 있는 트랜잭션이 스냅숏을 해제하기를 기다리고 있습니다. 동시 모드가 아니면 이 단계를 건너뜁니다. <code>lockers_total</code>, <code>lockers_done</code>, <code>current_locker_pid</code> 열에 이 단계의 진행 정보가 들어 있습니다.</td>
+</tr>
+<tr>
+<td><code>waiting for readers before marking dead</code></td>
+<td><code>REINDEX CONCURRENTLY</code>가 이전 인덱스를 죽은 것으로 표시하기 전에, 테이블에 읽기 잠금을 가진 트랜잭션이 끝나기를 기다리고 있습니다. 동시 모드가 아니면 이 단계를 건너뜁니다. <code>lockers_total</code>, <code>lockers_done</code>, <code>current_locker_pid</code> 열에 이 단계의 진행 정보가 들어 있습니다.</td>
+</tr>
+<tr>
+<td><code>waiting for readers before dropping</code></td>
+<td><code>REINDEX CONCURRENTLY</code>가 이전 인덱스를 삭제하기 전에, 테이블에 읽기 잠금을 가진 트랜잭션이 끝나기를 기다리고 있습니다. 동시 모드가 아니면 이 단계를 건너뜁니다. <code>lockers_total</code>, <code>lockers_done</code>, <code>current_locker_pid</code> 열에 이 단계의 진행 정보가 들어 있습니다.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="REPACK-PROGRESS-REPORTING">27.4.5. REPACK 진행 상황 보고<a class="anchor" href="#REPACK-PROGRESS-REPORTING" aria-label="이 절의 링크">#</a></h2>
+<p><code>REPACK</code>, <code>CLUSTER</code>, <code>VACUUM FULL</code>이 실행 중일 때마다 <code>pg_stat_progress_repack</code> 뷰에는 현재 이 명령 중 하나를 실행 중인 백엔드마다 행이 하나씩 있습니다. 아래 표에서는 보고되는 정보를 설명하고 이를 해석하는 방법에 대한 정보를 제공합니다.</p>
+<p><a id="PG-STAT-PROGRESS-REPACK-VIEW"></a><strong>pg_stat_progress_repack. <code>pg_stat_progress_repack</code> 뷰</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>열 타입<br>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pid integer</code><br>백엔드의 프로세스 ID입니다.</td>
+</tr>
+<tr>
+<td><code>datid oid</code><br>이 백엔드가 연결된 데이터베이스의 OID입니다.</td>
+</tr>
+<tr>
+<td><code>datname name</code><br>이 백엔드가 연결된 데이터베이스의 이름입니다.</td>
+</tr>
+<tr>
+<td><code>relid oid</code><br>처리 중인 테이블의 OID입니다.</td>
+</tr>
+<tr>
+<td><code>command text</code><br>실행 중인 명령입니다. <code>CLUSTER</code>, <code>REPACK</code>, <code>VACUUM FULL</code> 중 하나입니다.</td>
+</tr>
+<tr>
+<td><code>phase text</code><br>현재 처리 단계입니다. <a href="#REPACK-PHASES">표 27.49</a>를 참고하세요.</td>
+</tr>
+<tr>
+<td><code>repack_index_relid oid</code><br>다시 작성되는 테이블의 순서를 정의하는 인덱스의 OID이며, 인덱스 순서가 요청되지 않았으면 0입니다.</td>
+</tr>
+<tr>
+<td><code>heap_tuples_scanned bigint</code><br>스캔한 힙 튜플의 수입니다. 이 카운터는 단계가 <code>seq scanning heap</code>, <code>index scanning heap</code>, <code>writing new heap</code>일 때만 증가합니다.</td>
+</tr>
+<tr>
+<td><code>heap_tuples_inserted bigint</code><br>삽입한 힙 튜플의 수입니다. 이 카운터는 단계가 <code>seq scanning heap</code>, <code>index scanning heap</code>, <code>writing new heap</code>, <code>catch-up</code>일 때만 증가합니다.</td>
+</tr>
+<tr>
+<td><code>heap_tuples_updated bigint</code><br>업데이트한 힙 튜플의 수입니다. 이 카운터는 단계가 <code>catch-up</code>일 때만 증가합니다.</td>
+</tr>
+<tr>
+<td><code>heap_tuples_deleted bigint</code><br>삭제한 힙 튜플의 수입니다. 이 카운터는 단계가 <code>catch-up</code>일 때만 증가합니다.</td>
+</tr>
+<tr>
+<td><code>heap_blks_total bigint</code><br>테이블에 있는 힙 블록의 총수입니다. 이 수는 <code>seq scanning heap</code>이 시작되는 시점을 기준으로 보고됩니다.</td>
+</tr>
+<tr>
+<td><code>heap_blks_scanned bigint</code><br>스캔한 힙 블록의 수입니다. 이 카운터는 단계가 <code>seq scanning heap</code>일 때만 증가합니다.</td>
+</tr>
+<tr>
+<td><code>index_rebuild_count bigint</code><br>다시 구축한 인덱스의 수입니다. 이 카운터는 단계가 <code>rebuilding index</code>일 때만 증가합니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a id="REPACK-PHASES"></a><strong>표 27.49. REPACK 단계</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>단계</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>initializing</code></td>
+<td>명령이 힙 스캔을 시작할 준비를 하고 있습니다. 이 단계는 매우 짧을 것으로 예상되지만, <code>REPACK CONCURRENTLY</code>는 예외이며 이 경우 논리적 디코딩을 활성화한 다음 초기화하는 것도 이 단계에 포함됩니다. <a href="runtime-config-preset.html#GUC-EFFECTIVE-WAL-LEVEL">effective_wal_level</a>이 이미 <code>logical</code>이면 활성화에서 할 일이 없습니다. 그렇지 않으면 논리적 디코딩에 필요한 추가 WAL 정보를 쓰기 시작했음을 모든 프로세스가 확인할 때까지 기다립니다. 그런 다음 초기화는 이 대기가 진행되는 동안 시작된 것을 포함하여 트랜잭션 ID가 할당된 트랜잭션이 끝나기를 기다리므로, 이 단계는 명령이 시작될 때 실행 중이던 가장 긴 트랜잭션보다 오래 걸릴 수 있습니다. 여기에는 끝날 때까지 트랜잭션 ID를 보유하는 다른 <code>REPACK CONCURRENTLY</code>도 포함됩니다.</td>
+</tr>
+<tr>
+<td><code>seq scanning heap</code></td>
+<td>명령이 현재 순차 스캔을 사용하여 테이블을 스캔하고 있습니다.</td>
+</tr>
+<tr>
+<td><code>index scanning heap</code></td>
+<td><code>REPACK</code>이 현재 인덱스 스캔을 사용하여 테이블을 스캔하고 있습니다.</td>
+</tr>
+<tr>
+<td><code>sorting tuples</code></td>
+<td><code>REPACK</code>이 현재 튜플을 정렬하고 있습니다.</td>
+</tr>
+<tr>
+<td><code>writing new heap</code></td>
+<td><code>REPACK</code>이 현재 새 힙을 기록하고 있습니다.</td>
+</tr>
+<tr>
+<td><code>catch-up</code></td>
+<td><code>REPACK CONCURRENTLY</code>가 현재 앞의 단계 중에 다른 트랜잭션이 실행한 DML 명령을 처리하고 있습니다. 이 단계에는 파일을 교체하는 데 필요한 <code>ACCESS EXCLUSIVE</code> 잠금을 기다리는 것도 포함되므로, 충돌하는 잠금에 차단된 명령은 이 단계에 머무릅니다. 동시 모드가 아니면 이 단계를 건너뜁니다.</td>
+</tr>
+<tr>
+<td><code>swapping relation files</code></td>
+<td>명령이 현재 새로 만든 파일을 제자리로 교체하고 있습니다.</td>
+</tr>
+<tr>
+<td><code>rebuilding index</code></td>
+<td>명령이 현재 인덱스를 다시 구축하고 있습니다.</td>
+</tr>
+<tr>
+<td><code>performing final cleanup</code></td>
+<td>명령이 최종 정리를 수행하고 있습니다. 이 단계가 완료되면 <code>REPACK</code>이 끝납니다.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="VACUUM-PROGRESS-REPORTING">27.4.6. VACUUM 진행 상황 보고<a class="anchor" href="#VACUUM-PROGRESS-REPORTING" aria-label="이 절의 링크">#</a></h2>
+<p><code>VACUUM</code>이 실행 중일 때마다 <code>pg_stat_progress_vacuum</code> 뷰에는 현재 vacuum을 수행 중인 백엔드(autovacuum 워커 프로세스 포함)마다 행이 하나씩 있습니다. 아래 표에서는 보고되는 정보를 설명하고 이를 해석하는 방법에 대한 정보를 제공합니다. <code>VACUUM FULL</code> 명령의 진행 상황은 <code>pg_stat_progress_repack</code>을 통해 보고되며, 하위 호환성을 위한 <code>pg_stat_progress_cluster</code>를 통해서도 볼 수 있습니다. <code>VACUUM FULL</code>과 <code>CLUSTER</code>는 모두 테이블을 다시 작성하지만 일반 <code>VACUUM</code>은 제자리에서 수정하기만 하기 때문입니다. <a href="#REPACK-PROGRESS-REPORTING">27.4.5절</a>과 <a href="#CLUSTER-PROGRESS-REPORTING">27.4.2절</a>을 참고하세요.</p>
+<p><a id="PG-STAT-PROGRESS-VACUUM-VIEW"></a><strong>pg_stat_progress_vacuum. <code>pg_stat_progress_vacuum</code> 뷰</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>열 타입<br>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pid integer</code><br>백엔드의 프로세스 ID입니다.</td>
+</tr>
+<tr>
+<td><code>datid oid</code><br>이 백엔드가 연결된 데이터베이스의 OID입니다.</td>
+</tr>
+<tr>
+<td><code>datname name</code><br>이 백엔드가 연결된 데이터베이스의 이름입니다.</td>
+</tr>
+<tr>
+<td><code>relid oid</code><br>vacuum 중인 테이블의 OID입니다.</td>
+</tr>
+<tr>
+<td><code>phase text</code><br>vacuum의 현재 처리 단계입니다. <a href="#VACUUM-PHASES">표 27.51</a>을 참고하세요.</td>
+</tr>
+<tr>
+<td><code>heap_blks_total bigint</code><br>테이블에 있는 힙 블록의 총수입니다. 이 수는 스캔이 시작되는 시점을 기준으로 보고됩니다. 나중에 추가된 블록은 이 <code>VACUUM</code>이 방문하지 않습니다(방문할 필요도 없습니다).</td>
+</tr>
+<tr>
+<td><code>heap_blks_scanned bigint</code><br>스캔한 힙 블록의 수입니다. 스캔을 최적화하는 데 <a href="https://www.postgresql.org/docs/19/storage-vm.html">가시성 맵</a>이 사용되므로 일부 블록은 검사 없이 건너뜁니다. 건너뛴 블록도 이 총수에 포함되므로, vacuum이 완료되면 이 수는 결국 <code>heap_blks_total</code>과 같아집니다. 이 카운터는 단계가 <code>scanning heap</code>일 때만 증가합니다.</td>
+</tr>
+<tr>
+<td><code>heap_blks_vacuumed bigint</code><br>vacuum한 힙 블록의 수입니다. 테이블에 인덱스가 없는 경우를 제외하면 이 카운터는 단계가 <code>vacuuming heap</code>일 때만 증가합니다. 죽은 튜플이 없는 블록은 건너뛰므로 카운터가 때때로 크게 건너뛰며 증가할 수 있습니다.</td>
+</tr>
+<tr>
+<td><code>index_vacuum_count bigint</code><br>완료된 인덱스 vacuum 주기의 수입니다.</td>
+</tr>
+<tr>
+<td><code>max_dead_tuple_bytes bigint</code><br><a href="runtime-config-resource.html#GUC-MAINTENANCE-WORK-MEM">maintenance_work_mem</a>을 기준으로, 인덱스 vacuum 주기를 수행하기 전에 저장할 수 있는 죽은 튜플 데이터의 양입니다.</td>
+</tr>
+<tr>
+<td><code>dead_tuple_bytes bigint</code><br>마지막 인덱스 vacuum 주기 이후 수집한 죽은 튜플 데이터의 양입니다.</td>
+</tr>
+<tr>
+<td><code>num_dead_item_ids bigint</code><br>마지막 인덱스 vacuum 주기 이후 수집한 죽은 항목 식별자의 수입니다.</td>
+</tr>
+<tr>
+<td><code>indexes_total bigint</code><br>vacuum하거나 정리할 인덱스의 총수입니다. 이 수는 <code>vacuuming indexes</code> 단계나 <code>cleaning up indexes</code> 단계가 시작될 때 보고됩니다.</td>
+</tr>
+<tr>
+<td><code>indexes_processed bigint</code><br>처리한 인덱스의 수입니다. 이 카운터는 단계가 <code>vacuuming indexes</code>나 <code>cleaning up indexes</code>일 때만 증가합니다.</td>
+</tr>
+<tr>
+<td><code>delay_time double precision</code><br>비용 기반 지연(<a href="runtime-config-vacuum.html#RUNTIME-CONFIG-RESOURCE-VACUUM-COST">19.10.2절</a> 참고)으로 대기한 총 시간(밀리초)입니다(<a href="runtime-config-statistics.html#GUC-TRACK-COST-DELAY-TIMING">track_cost_delay_timing</a>이 활성화된 경우이며, 그렇지 않으면 0). 연결된 병렬 워커가 대기한 시간도 포함됩니다. 하지만 병렬 워커는 대기 시간을 1초에 한 번보다 자주 보고하지 않으므로, 보고된 값은 약간 오래된 것일 수 있습니다.</td>
+</tr>
+<tr>
+<td><code>mode text</code><br>현재 <code>VACUUM</code> 작업이 실행 중인 모드입니다. 각 모드에 대한 자세한 내용은 <a href="routine-vacuuming.html#VACUUM-FOR-WRAPAROUND">24.1.5절</a>을 참고하세요. 가능한 값은 다음과 같습니다.<br>• <code>normal</code>: 작업이 표준 vacuum을 수행하고 있습니다. 적극적인 모드로 실행할 필요가 없고 안전장치 모드로 작동하고 있지도 않습니다.<br>• <code>aggressive</code>: 작업이 적극적인 vacuum을 실행하고 있으며, 전체 동결로 표시되지 않은 모든 페이지를 스캔해야 합니다. 매개변수 <a href="runtime-config-vacuum.html#GUC-VACUUM-FREEZE-TABLE-AGE">vacuum_freeze_table_age</a>와 <a href="runtime-config-vacuum.html#GUC-VACUUM-MULTIXACT-FREEZE-TABLE-AGE">vacuum_multixact_freeze_table_age</a>가 테이블에 적극적인 vacuum이 필요한 시점을 결정합니다.<br>• <code>failsafe</code>: vacuum이 안전장치 모드로 들어갔으며, 이 모드에서는 트랜잭션 ID나 멀티트랜잭션 ID 순환 장애를 피하는 데 필요한 최소한의 작업만 수행합니다. 매개변수 <a href="runtime-config-vacuum.html#GUC-VACUUM-FAILSAFE-AGE">vacuum_failsafe_age</a>와 <a href="runtime-config-vacuum.html#GUC-VACUUM-MULTIXACT-FAILSAFE-AGE">vacuum_multixact_failsafe_age</a>가 vacuum이 안전장치 모드로 들어가는 시점을 결정합니다. vacuum은 이 모드로 시작하거나 실행 중에 이 모드로 전환할 수 있습니다. 작업 중에 <code>mode</code> 열의 값이 다른 모드에서 <code>failsafe</code>로 바뀔 수 있습니다.</td>
+</tr>
+<tr>
+<td><code>started_by text</code><br>현재 <code>VACUUM</code> 작업이 시작된 원인을 표시합니다. 가능한 값은 다음과 같습니다.<br>• <code>manual</code>: 명시적인 <code>VACUUM</code> 명령으로 vacuum이 시작되었습니다.<br>• <code>autovacuum</code>: autovacuum 워커가 vacuum을 시작했습니다. autovacuum 워커가 실행하는 vacuum은 잠금 충돌로 중단될 수 있습니다.<br>• <code>autovacuum_wraparound</code>: 트랜잭션 ID나 멀티트랜잭션 ID 순환을 막기 위해 autovacuum 워커가 vacuum을 시작했습니다. 순환 방지를 위해 실행되는 vacuum은 잠금 충돌로 중단되지 않습니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a id="VACUUM-PHASES"></a><strong>표 27.51. VACUUM 단계</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>단계</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>initializing</code></td>
+<td><code>VACUUM</code>이 힙 스캔을 시작할 준비를 하고 있습니다. 이 단계는 매우 짧을 것으로 예상됩니다.</td>
+</tr>
+<tr>
+<td><code>scanning heap</code></td>
+<td><code>VACUUM</code>이 현재 힙을 스캔하고 있습니다. 필요하면 각 페이지를 가지치기하고 조각 모음을 하며, 동결 활동을 수행할 수도 있습니다. <code>heap_blks_scanned</code> 열을 사용하여 스캔의 진행 상황을 모니터링할 수 있습니다.</td>
+</tr>
+<tr>
+<td><code>vacuuming indexes</code></td>
+<td><code>VACUUM</code>이 현재 인덱스를 vacuum하고 있습니다. 테이블에 인덱스가 있으면, 힙을 완전히 스캔한 후 vacuum마다 적어도 한 번 일어납니다. <a href="runtime-config-resource.html#GUC-MAINTENANCE-WORK-MEM">maintenance_work_mem</a>(또는 autovacuum의 경우 설정되어 있으면 <a href="runtime-config-resource.html#GUC-AUTOVACUUM-WORK-MEM">autovacuum_work_mem</a>)이 발견된 죽은 튜플의 수를 저장하기에 부족하면 vacuum마다 여러 번 일어날 수 있습니다.</td>
+</tr>
+<tr>
+<td><code>vacuuming heap</code></td>
+<td><code>VACUUM</code>이 현재 힙을 vacuum하고 있습니다. 힙을 vacuum하는 것은 힙을 스캔하는 것과 다르며, 인덱스를 vacuum할 때마다 그 후에 일어납니다. <code>heap_blks_scanned</code>가 <code>heap_blks_total</code>보다 작으면 이 단계가 완료된 후 시스템이 힙 스캔으로 돌아갑니다. 그렇지 않으면 이 단계가 완료된 후 인덱스 정리를 시작합니다.</td>
+</tr>
+<tr>
+<td><code>cleaning up indexes</code></td>
+<td><code>VACUUM</code>이 현재 인덱스를 정리하고 있습니다. 이는 힙을 완전히 스캔하고 인덱스와 힙의 vacuum을 모두 완료한 후에 일어납니다.</td>
+</tr>
+<tr>
+<td><code>truncating heap</code></td>
+<td><code>VACUUM</code>이 현재 릴레이션 끝의 빈 페이지를 운영 체제에 반환하기 위해 힙을 자르고 있습니다. 이는 인덱스를 정리한 후에 일어납니다.</td>
+</tr>
+<tr>
+<td><code>performing final cleanup</code></td>
+<td><code>VACUUM</code>이 최종 정리를 수행하고 있습니다. 이 단계에서 <code>VACUUM</code>은 여유 공간 맵을 vacuum하고, <code>pg_class</code>의 통계를 업데이트하고, 누적 통계 시스템에 통계를 보고합니다. 이 단계가 완료되면 <code>VACUUM</code>이 끝납니다.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="BASEBACKUP-PROGRESS-REPORTING">27.4.7. 베이스 백업 진행 상황 보고<a class="anchor" href="#BASEBACKUP-PROGRESS-REPORTING" aria-label="이 절의 링크">#</a></h2>
+<p>pg_basebackup 같은 애플리케이션이 베이스 백업을 만들고 있을 때마다 <code>pg_stat_progress_basebackup</code> 뷰에는 현재 <code>BASE_BACKUP</code> 복제 명령을 실행하고 백업을 스트리밍 중인 WAL 송신 프로세스마다 행이 하나씩 있습니다. 아래 표에서는 보고되는 정보를 설명하고 이를 해석하는 방법에 대한 정보를 제공합니다.</p>
+<p><a id="PG-STAT-PROGRESS-BASEBACKUP-VIEW"></a><strong>pg_stat_progress_basebackup. <code>pg_stat_progress_basebackup</code> 뷰</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>열 타입<br>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pid integer</code><br>WAL 송신 프로세스의 프로세스 ID입니다.</td>
+</tr>
+<tr>
+<td><code>phase text</code><br>현재 처리 단계입니다. <a href="#BASEBACKUP-PHASES">표 27.53</a>을 참고하세요.</td>
+</tr>
+<tr>
+<td><code>backup_total bigint</code><br>스트리밍할 데이터의 총량입니다. 서버 쪽 압축 전의 아카이브 데이터를 셉니다. 추정치는 <code>streaming database files</code> 단계가 시작되는 시점을 기준으로 보고됩니다. <code>streaming database files</code> 단계 중에 데이터베이스가 변경될 수 있고 나중에 WAL 로그가 백업에 포함될 수 있으므로, 이는 근사치일 뿐이라는 점에 유의하세요. 스트리밍한 데이터의 양이 추정된 총 크기를 초과하면 이 값은 항상 <code>backup_streamed</code>와 같습니다. pg_basebackup에서 추정을 비활성화하면(즉, <code>--no-estimate-size</code> 옵션을 지정하면) <code>NULL</code>입니다.</td>
+</tr>
+<tr>
+<td><code>backup_streamed bigint</code><br>스트리밍한 데이터의 양입니다. 서버 쪽 압축 전의 아카이브 데이터를 셉니다. 이 카운터는 단계가 <code>streaming database files</code>나 <code>transferring wal files</code>일 때만 증가합니다.</td>
+</tr>
+<tr>
+<td><code>tablespaces_total bigint</code><br>스트리밍할 테이블스페이스의 총수입니다.</td>
+</tr>
+<tr>
+<td><code>tablespaces_streamed bigint</code><br>스트리밍한 테이블스페이스의 수입니다. 이 카운터는 단계가 <code>streaming database files</code>일 때만 증가합니다.</td>
+</tr>
+<tr>
+<td><code>backup_type text</code><br>백업 유형입니다. <code>full</code>이나 <code>incremental</code>입니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a id="BASEBACKUP-PHASES"></a><strong>표 27.53. 베이스 백업 단계</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>단계</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>initializing</code></td>
+<td>WAL 송신 프로세스가 백업을 시작할 준비를 하고 있습니다. 이 단계는 매우 짧을 것으로 예상됩니다.</td>
+</tr>
+<tr>
+<td><code>waiting for checkpoint to finish</code></td>
+<td>WAL 송신 프로세스가 현재 베이스 백업을 만들 준비를 하기 위해 <code>pg_backup_start</code>를 수행하고 있으며, 백업 시작 체크포인트가 끝나기를 기다리고 있습니다.</td>
+</tr>
+<tr>
+<td><code>estimating backup size</code></td>
+<td>WAL 송신 프로세스가 현재 베이스 백업으로 스트리밍할 데이터베이스 파일의 총량을 추정하고 있습니다.</td>
+</tr>
+<tr>
+<td><code>streaming database files</code></td>
+<td>WAL 송신 프로세스가 현재 데이터베이스 파일을 베이스 백업으로 스트리밍하고 있습니다.</td>
+</tr>
+<tr>
+<td><code>waiting for wal archiving to finish</code></td>
+<td>WAL 송신 프로세스가 현재 백업을 끝내기 위해 <code>pg_backup_stop</code>을 수행하고 있으며, 베이스 백업에 필요한 모든 WAL 파일이 성공적으로 아카이브되기를 기다리고 있습니다. pg_basebackup에 <code>--wal-method=none</code>이나 <code>--wal-method=stream</code>을 지정하면 이 단계가 완료될 때 백업이 끝납니다.</td>
+</tr>
+<tr>
+<td><code>transferring wal files</code></td>
+<td>WAL 송신 프로세스가 현재 백업 중에 생성된 모든 WAL 로그를 전송하고 있습니다. pg_basebackup에 <code>--wal-method=fetch</code>를 지정하면 이 단계는 <code>waiting for wal archiving to finish</code> 단계 후에 일어납니다. 이 단계가 완료되면 백업이 끝납니다.</td>
+</tr>
+</tbody>
+</table></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://www.postgresql.org/docs/19/progress-reporting.html" rel="noopener">https://www.postgresql.org/docs/19/progress-reporting.html</a><br>라이선스: PostgreSQL License (<a href="../postgresql/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#ANALYZE-PROGRESS-REPORTING">27.4.1. ANALYZE 진행 상황 보고</a><a class="h2" href="#CLUSTER-PROGRESS-REPORTING">27.4.2. CLUSTER 진행 상황 보고</a><a class="h2" href="#COPY-PROGRESS-REPORTING">27.4.3. COPY 진행 상황 보고</a><a class="h2" href="#CREATE-INDEX-PROGRESS-REPORTING">27.4.4. CREATE INDEX 진행 상황 보고</a><a class="h2" href="#REPACK-PROGRESS-REPORTING">27.4.5. REPACK 진행 상황 보고</a><a class="h2" href="#VACUUM-PROGRESS-REPORTING">27.4.6. VACUUM 진행 상황 보고</a><a class="h2" href="#BASEBACKUP-PROGRESS-REPORTING">27.4.7. 베이스 백업 진행 상황 보고</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

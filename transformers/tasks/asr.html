@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자동 음성 인식 | Transformers 5.27.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="transformers/tasks/asr.html" data-col="transformers">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Transformers 5.27.1</span><span class="st ok">완료</span><a href="https://huggingface.co/docs/transformers/v5.27.1/en/tasks/asr" rel="noopener">영어 원문</a><a href="../../markdown/transformers/tasks/asr.md">Markdown</a></div>
+<article><div><h1 id="automatic-speech-recognition">자동 음성 인식</h1>
+<p><a href="https://colab.research.google.com/github/huggingface/notebooks/blob/main/transformers_doc/en/asr.ipynb">Colab에서 열기</a></p>
+<p><a href="https://www.youtube.com/watch?v=TksaY_FDgnk">YouTube</a></p>
+<p>자동 음성 인식(ASR)은 음성 신호를 텍스트로 변환하며, 오디오 입력 시퀀스를 텍스트 출력에 매핑합니다. Siri와 Alexa 같은 가상 비서는 ASR 모델을 사용해 매일 사용자를 돕고 있으며, 실시간 자막이나 회의 중 메모 작성처럼 사용자가 직접 접하는 유용한 응용도 많습니다.</p>
+<p>이 가이드에서는 다음을 수행하는 방법을 보여 줍니다.</p>
+<ol>
+<li><a href="https://huggingface.co/datasets/PolyAI/minds14">MInDS-14</a> 데이터세트로 <a href="https://huggingface.co/facebook/wav2vec2-base">Wav2Vec2</a>를 파인튜닝해 오디오를 텍스트로 전사합니다.</li>
+<li>파인튜닝한 모델을 추론에 사용합니다.</li>
+</ol>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>이 작업과 호환되는 모든 아키텍처와 체크포인트를 보려면 <a href="https://huggingface.co/tasks/automatic-speech-recognition">작업 페이지</a>를 확인하는 것이 좋습니다</p>
+</div>
+<p>시작하기 전에 필요한 라이브러리가 모두 설치되어 있는지 확인하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>transformers<span class="w"> </span>datasets<span class="w"> </span>evaluate<span class="w"> </span>jiwer<span class="w"> </span>soundfile<span class="w"> </span>torchcodec
+</code></pre></div>
+<p>모델을 업로드하고 커뮤니티와 공유할 수 있도록 Hugging Face 계정에 로그인하는 것이 좋습니다. 메시지가 표시되면 토큰을 입력해 로그인하세요.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">huggingface_hub</span><span class="w"> </span><span class="kn">import</span> <span class="n">notebook_login</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">notebook_login</span><span class="p">()</span>
+</code></pre></div>
+<h2 id="load-minds-14-dataset">MInDS-14 데이터세트 불러오기<a class="anchor" href="#load-minds-14-dataset" aria-label="이 절의 링크">#</a></h2>
+<p>먼저 🤗 Datasets 라이브러리에서 <a href="https://huggingface.co/datasets/PolyAI/minds14">MInDS-14</a> 데이터세트의 더 작은 하위 집합을 불러옵니다. 이렇게 하면 전체 데이터세트로 학습하는 데 더 많은 시간을 쓰기 전에 실험하면서 모든 것이 잘 동작하는지 확인할 수 있습니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dataset</span><span class="p">,</span> <span class="n">Audio</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">minds</span> <span class="o">=</span> <span class="n">load_dataset</span><span class="p">(</span><span class="s2">"PolyAI/minds14"</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"en-US"</span><span class="p">,</span> <span class="n">split</span><span class="o">=</span><span class="s2">"train[:100]"</span><span class="p">)</span>
+</code></pre></div>
+<p><code>train_test_split</code> 메서드로 데이터세트의 <code>train</code> 분할을 학습 세트와 테스트 세트로 나눕니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">minds</span> <span class="o">=</span> <span class="n">minds</span><span class="o">.</span><span class="n">train_test_split</span><span class="p">(</span><span class="n">test_size</span><span class="o">=</span><span class="mf">0.2</span><span class="p">)</span>
+</code></pre></div>
+<p>그런 다음 데이터세트를 살펴봅니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">minds</span>
+<span class="n">DatasetDict</span><span class="p">({</span>
+    <span class="n">train</span><span class="p">:</span> <span class="n">Dataset</span><span class="p">({</span>
+        <span class="n">features</span><span class="p">:</span> <span class="p">[</span><span class="s1">'path'</span><span class="p">,</span> <span class="s1">'audio'</span><span class="p">,</span> <span class="s1">'transcription'</span><span class="p">,</span> <span class="s1">'english_transcription'</span><span class="p">,</span> <span class="s1">'intent_class'</span><span class="p">,</span> <span class="s1">'lang_id'</span><span class="p">],</span>
+        <span class="n">num_rows</span><span class="p">:</span> <span class="mi">16</span>
+    <span class="p">})</span>
+    <span class="n">test</span><span class="p">:</span> <span class="n">Dataset</span><span class="p">({</span>
+        <span class="n">features</span><span class="p">:</span> <span class="p">[</span><span class="s1">'path'</span><span class="p">,</span> <span class="s1">'audio'</span><span class="p">,</span> <span class="s1">'transcription'</span><span class="p">,</span> <span class="s1">'english_transcription'</span><span class="p">,</span> <span class="s1">'intent_class'</span><span class="p">,</span> <span class="s1">'lang_id'</span><span class="p">],</span>
+        <span class="n">num_rows</span><span class="p">:</span> <span class="mi">4</span>
+    <span class="p">})</span>
+<span class="p">})</span>
+</code></pre></div>
+<p>데이터세트에는 <code>lang_id</code>, <code>english_transcription</code> 같은 유용한 정보가 많지만, 이 가이드에서는 <code>audio</code>와 <code>transcription</code>에 집중합니다. <code>remove_columns</code> 메서드로 다른 열을 제거합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">minds</span> <span class="o">=</span> <span class="n">minds</span><span class="o">.</span><span class="n">remove_columns</span><span class="p">([</span><span class="s2">"english_transcription"</span><span class="p">,</span> <span class="s2">"intent_class"</span><span class="p">,</span> <span class="s2">"lang_id"</span><span class="p">])</span>
+</code></pre></div>
+<p>예를 다시 살펴봅니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">minds</span><span class="p">[</span><span class="s2">"train"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+<span class="p">{</span><span class="s1">'audio'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'array'</span><span class="p">:</span> <span class="n">array</span><span class="p">([</span><span class="o">-</span><span class="mf">0.00024414</span><span class="p">,</span>  <span class="mf">0.</span>        <span class="p">,</span>  <span class="mf">0.</span>        <span class="p">,</span> <span class="o">...</span><span class="p">,</span>  <span class="mf">0.00024414</span><span class="p">,</span>
+          <span class="mf">0.00024414</span><span class="p">,</span>  <span class="mf">0.00024414</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">float32</span><span class="p">),</span>
+  <span class="s1">'path'</span><span class="p">:</span> <span class="s1">'/root/.cache/huggingface/datasets/downloads/extracted/f14948e0e84be638dd7943ac36518a4cf3324e8b7aa331c5ab11541518e9368c/en-US~APP_ERROR/602ba9e2963e11ccd901cd4f.wav'</span><span class="p">,</span>
+  <span class="s1">'sampling_rate'</span><span class="p">:</span> <span class="mi">8000</span><span class="p">},</span>
+ <span class="s1">'path'</span><span class="p">:</span> <span class="s1">'/root/.cache/huggingface/datasets/downloads/extracted/f14948e0e84be638dd7943ac36518a4cf3324e8b7aa331c5ab11541518e9368c/en-US~APP_ERROR/602ba9e2963e11ccd901cd4f.wav'</span><span class="p">,</span>
+ <span class="s1">'transcription'</span><span class="p">:</span> <span class="s2">"hi I'm trying to use the banking app on my phone and currently my checking and savings account balance is not refreshing"</span><span class="p">}</span>
+</code></pre></div>
+<p>두 개의 필드가 있습니다.</p>
+<ul>
+<li><code>audio</code>: 오디오 파일을 불러오고 리샘플링하려면 호출해야 하는 음성 신호의 1차원 <code>array</code>.</li>
+<li><code>transcription</code>: 대상 텍스트.</li>
+</ul>
+<h2 id="preprocess">전처리<a class="anchor" href="#preprocess" aria-label="이 절의 링크">#</a></h2>
+<p>다음 단계로 오디오 신호를 처리할 Wav2Vec2 프로세서를 불러옵니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoProcessor</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">processor</span> <span class="o">=</span> <span class="n">AutoProcessor</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"facebook/wav2vec2-base"</span><span class="p">)</span>
+</code></pre></div>
+<p>MInDS-14 데이터세트의 샘플링 레이트는 8000Hz입니다(이 정보는 <a href="https://huggingface.co/datasets/PolyAI/minds14">데이터세트 카드</a>에서 찾을 수 있습니다). 따라서 사전 학습된 Wav2Vec2 모델을 사용하려면 데이터세트를 16000Hz로 리샘플링해야 합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">minds</span> <span class="o">=</span> <span class="n">minds</span><span class="o">.</span><span class="n">cast_column</span><span class="p">(</span><span class="s2">"audio"</span><span class="p">,</span> <span class="n">Audio</span><span class="p">(</span><span class="n">sampling_rate</span><span class="o">=</span><span class="mi">16_000</span><span class="p">))</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">minds</span><span class="p">[</span><span class="s2">"train"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+<span class="p">{</span><span class="s1">'audio'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'array'</span><span class="p">:</span> <span class="n">array</span><span class="p">([</span><span class="o">-</span><span class="mf">2.38064706e-04</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.58618059e-04</span><span class="p">,</span> <span class="o">-</span><span class="mf">5.43987835e-06</span><span class="p">,</span> <span class="o">...</span><span class="p">,</span>
+          <span class="mf">2.78103951e-04</span><span class="p">,</span>  <span class="mf">2.38446111e-04</span><span class="p">,</span>  <span class="mf">1.18740834e-04</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">float32</span><span class="p">),</span>
+  <span class="s1">'path'</span><span class="p">:</span> <span class="s1">'/root/.cache/huggingface/datasets/downloads/extracted/f14948e0e84be638dd7943ac36518a4cf3324e8b7aa331c5ab11541518e9368c/en-US~APP_ERROR/602ba9e2963e11ccd901cd4f.wav'</span><span class="p">,</span>
+  <span class="s1">'sampling_rate'</span><span class="p">:</span> <span class="mi">16000</span><span class="p">},</span>
+ <span class="s1">'path'</span><span class="p">:</span> <span class="s1">'/root/.cache/huggingface/datasets/downloads/extracted/f14948e0e84be638dd7943ac36518a4cf3324e8b7aa331c5ab11541518e9368c/en-US~APP_ERROR/602ba9e2963e11ccd901cd4f.wav'</span><span class="p">,</span>
+ <span class="s1">'transcription'</span><span class="p">:</span> <span class="s2">"hi I'm trying to use the banking app on my phone and currently my checking and savings account balance is not refreshing"</span><span class="p">}</span>
+</code></pre></div>
+<p>위의 <code>transcription</code>에서 볼 수 있듯이 텍스트에는 대문자와 소문자가 섞여 있습니다. Wav2Vec2 토크나이저는 대문자로만 학습되었으므로 텍스트가 토크나이저의 어휘와 일치하도록 해야 합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="k">def</span><span class="w"> </span><span class="nf">uppercase</span><span class="p">(</span><span class="n">example</span><span class="p">):</span>
+<span class="o">...</span>     <span class="k">return</span> <span class="p">{</span><span class="s2">"transcription"</span><span class="p">:</span> <span class="n">example</span><span class="p">[</span><span class="s2">"transcription"</span><span class="p">]</span><span class="o">.</span><span class="n">upper</span><span class="p">()}</span>
+
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">minds</span> <span class="o">=</span> <span class="n">minds</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">uppercase</span><span class="p">)</span>
+</code></pre></div>
+<p>이제 다음을 수행하는 전처리 함수를 만듭니다.</p>
+<ol>
+<li><code>audio</code> 열을 호출해 오디오 파일을 불러오고 리샘플링합니다.</li>
+<li>프로세서로 오디오 파일에서 <code>input_values</code>를 추출하고 <code>transcription</code> 열을 토큰화합니다.</li>
+</ol>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="k">def</span><span class="w"> </span><span class="nf">prepare_dataset</span><span class="p">(</span><span class="n">batch</span><span class="p">):</span>
+<span class="o">...</span>     <span class="n">audio</span> <span class="o">=</span> <span class="n">batch</span><span class="p">[</span><span class="s2">"audio"</span><span class="p">]</span>
+<span class="o">...</span>     <span class="n">batch</span> <span class="o">=</span> <span class="n">processor</span><span class="p">(</span><span class="n">audio</span><span class="p">[</span><span class="s2">"array"</span><span class="p">],</span> <span class="n">sampling_rate</span><span class="o">=</span><span class="n">audio</span><span class="p">[</span><span class="s2">"sampling_rate"</span><span class="p">],</span> <span class="n">text</span><span class="o">=</span><span class="n">batch</span><span class="p">[</span><span class="s2">"transcription"</span><span class="p">])</span>
+<span class="o">...</span>     <span class="n">batch</span><span class="p">[</span><span class="s2">"input_length"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">batch</span><span class="p">[</span><span class="s2">"input_values"</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span>
+<span class="o">...</span>     <span class="k">return</span> <span class="n">batch</span>
+</code></pre></div>
+<p>전체 데이터세트에 전처리 함수를 적용하려면 🤗 Datasets의 <code>map</code> 함수를 사용하세요. <code>num_proc</code> 매개변수로 프로세스 수를 늘리면 <code>map</code>의 속도를 높일 수 있습니다. <code>remove_columns</code> 메서드로 필요 없는 열을 제거합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">encoded_minds</span> <span class="o">=</span> <span class="n">minds</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">prepare_dataset</span><span class="p">,</span> <span class="n">remove_columns</span><span class="o">=</span><span class="n">minds</span><span class="o">.</span><span class="n">column_names</span><span class="p">[</span><span class="s2">"train"</span><span class="p">],</span> <span class="n">num_proc</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+</code></pre></div>
+<p>🤗 Transformers에는 ASR용 데이터 콜레이터가 없으므로 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/data_collator#transformers.data.data_collator.DataCollatorWithPadding"><code>DataCollatorWithPadding</code></a>을 바꾸어 예의 배치를 만들어야 합니다. 이 콜레이터는 텍스트와 레이블을 (전체 데이터세트가 아니라) 배치에서 가장 긴 요소의 길이로 동적으로 패딩해 길이를 똑같이 맞춥니다. <code>tokenizer</code> 함수에서 <code>padding=True</code>로 설정해 텍스트를 패딩할 수도 있지만 동적 패딩이 더 효율적입니다.</p>
+<p>다른 데이터 콜레이터와 달리 이 데이터 콜레이터는 <code>input_values</code>와 <code>labels</code>에 서로 다른 패딩 방법을 적용해야 합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Union</span>
+
+
+<span class="o">&gt;&gt;&gt;</span> <span class="nd">@dataclass</span>
+<span class="o">...</span> <span class="k">class</span><span class="w"> </span><span class="nc">DataCollatorCTCWithPadding</span><span class="p">:</span>
+<span class="o">...</span>     <span class="n">processor</span><span class="p">:</span> <span class="n">AutoProcessor</span>
+<span class="o">...</span>     <span class="n">padding</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"longest"</span>
+
+<span class="o">...</span>     <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">features</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Union</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">]]])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">]:</span>
+<span class="o">...</span>         <span class="c1"># split inputs and labels since they have to be of different lengths and need</span>
+<span class="o">...</span>         <span class="c1"># different padding methods</span>
+<span class="o">...</span>         <span class="n">input_features</span> <span class="o">=</span> <span class="p">[{</span><span class="s2">"input_values"</span><span class="p">:</span> <span class="n">feature</span><span class="p">[</span><span class="s2">"input_values"</span><span class="p">][</span><span class="mi">0</span><span class="p">]}</span> <span class="k">for</span> <span class="n">feature</span> <span class="ow">in</span> <span class="n">features</span><span class="p">]</span>
+<span class="o">...</span>         <span class="n">label_features</span> <span class="o">=</span> <span class="p">[{</span><span class="s2">"input_ids"</span><span class="p">:</span> <span class="n">feature</span><span class="p">[</span><span class="s2">"labels"</span><span class="p">]}</span> <span class="k">for</span> <span class="n">feature</span> <span class="ow">in</span> <span class="n">features</span><span class="p">]</span>
+
+<span class="o">...</span>         <span class="n">batch</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">processor</span><span class="o">.</span><span class="n">pad</span><span class="p">(</span><span class="n">input_features</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">padding</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span>
+
+<span class="o">...</span>         <span class="n">labels_batch</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">processor</span><span class="o">.</span><span class="n">pad</span><span class="p">(</span><span class="n">labels</span><span class="o">=</span><span class="n">label_features</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">padding</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span>
+
+<span class="o">...</span>         <span class="c1"># replace padding with -100 to ignore loss correctly</span>
+<span class="o">...</span>         <span class="n">labels</span> <span class="o">=</span> <span class="n">labels_batch</span><span class="p">[</span><span class="s2">"input_ids"</span><span class="p">]</span><span class="o">.</span><span class="n">masked_fill</span><span class="p">(</span><span class="n">labels_batch</span><span class="o">.</span><span class="n">attention_mask</span><span class="o">.</span><span class="n">ne</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="o">-</span><span class="mi">100</span><span class="p">)</span>
+
+<span class="o">...</span>         <span class="n">batch</span><span class="p">[</span><span class="s2">"labels"</span><span class="p">]</span> <span class="o">=</span> <span class="n">labels</span>
+
+<span class="o">...</span>         <span class="k">return</span> <span class="n">batch</span>
+</code></pre></div>
+<p>이제 <code>DataCollatorCTCWithPadding</code>을 인스턴스화합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">data_collator</span> <span class="o">=</span> <span class="n">DataCollatorCTCWithPadding</span><span class="p">(</span><span class="n">processor</span><span class="o">=</span><span class="n">processor</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="s2">"longest"</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="evaluate">평가<a class="anchor" href="#evaluate" aria-label="이 절의 링크">#</a></h2>
+<p>학습 중에 지표를 포함하면 모델의 성능을 평가하는 데 도움이 되는 경우가 많습니다. 🤗 <a href="https://huggingface.co/docs/evaluate/index">Evaluate</a> 라이브러리로 평가 방법을 빠르게 불러올 수 있습니다. 이 작업에서는 <a href="https://huggingface.co/spaces/evaluate-metric/wer">단어 오류율</a>(WER) 지표를 불러옵니다(지표를 불러오고 계산하는 방법에 관한 자세한 내용은 🤗 Evaluate <a href="https://huggingface.co/docs/evaluate/a_quick_tour">빠른 둘러보기</a> 참고).</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">import</span><span class="w"> </span><span class="nn">evaluate</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">wer</span> <span class="o">=</span> <span class="n">evaluate</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"wer"</span><span class="p">)</span>
+</code></pre></div>
+<p>그런 다음 예측과 레이블을 <code>compute</code>에 전달해 WER을 계산하는 함수를 만듭니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+
+<span class="o">&gt;&gt;&gt;</span> <span class="k">def</span><span class="w"> </span><span class="nf">compute_metrics</span><span class="p">(</span><span class="n">pred</span><span class="p">):</span>
+<span class="o">...</span>     <span class="n">pred_logits</span> <span class="o">=</span> <span class="n">pred</span><span class="o">.</span><span class="n">predictions</span>
+<span class="o">...</span>     <span class="n">pred_ids</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">pred_logits</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+
+<span class="o">...</span>     <span class="n">pred</span><span class="o">.</span><span class="n">label_ids</span><span class="p">[</span><span class="n">pred</span><span class="o">.</span><span class="n">label_ids</span> <span class="o">==</span> <span class="o">-</span><span class="mi">100</span><span class="p">]</span> <span class="o">=</span> <span class="n">processor</span><span class="o">.</span><span class="n">tokenizer</span><span class="o">.</span><span class="n">pad_token_id</span>
+
+<span class="o">...</span>     <span class="n">pred_str</span> <span class="o">=</span> <span class="n">processor</span><span class="o">.</span><span class="n">batch_decode</span><span class="p">(</span><span class="n">pred_ids</span><span class="p">)</span>
+<span class="o">...</span>     <span class="n">label_str</span> <span class="o">=</span> <span class="n">processor</span><span class="o">.</span><span class="n">batch_decode</span><span class="p">(</span><span class="n">pred</span><span class="o">.</span><span class="n">label_ids</span><span class="p">,</span> <span class="n">group_tokens</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="o">...</span>     <span class="n">wer_score</span> <span class="o">=</span> <span class="n">wer</span><span class="o">.</span><span class="n">compute</span><span class="p">(</span><span class="n">predictions</span><span class="o">=</span><span class="n">pred_str</span><span class="p">,</span> <span class="n">references</span><span class="o">=</span><span class="n">label_str</span><span class="p">)</span>
+
+<span class="o">...</span>     <span class="k">return</span> <span class="p">{</span><span class="s2">"wer"</span><span class="p">:</span> <span class="n">wer_score</span><span class="p">}</span>
+</code></pre></div>
+<p>이제 <code>compute_metrics</code> 함수가 준비되었으며, 학습을 설정할 때 다시 사용합니다.</p>
+<h2 id="train">학습<a class="anchor" href="#train" aria-label="이 절의 링크">#</a></h2>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer"><code>Trainer</code></a>로 모델을 파인튜닝하는 데 익숙하지 않다면 <a href="../training.html">여기</a>의 기본 튜토리얼을 살펴보세요!</p>
+</div>
+<p>이제 모델 학습을 시작할 준비가 되었습니다! <a href="https://huggingface.co/docs/transformers/v5.27.1/en/model_doc/auto#transformers.AutoModelForCTC"><code>AutoModelForCTC</code></a>로 Wav2Vec2를 불러옵니다. <code>ctc_loss_reduction</code> 매개변수로 적용할 축소 방식을 지정하세요. 기본값인 합계 대신 평균을 사용하는 것이 더 나은 경우가 많습니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModelForCTC</span><span class="p">,</span> <span class="n">TrainingArguments</span><span class="p">,</span> <span class="n">Trainer</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCTC</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+<span class="o">...</span>     <span class="s2">"facebook/wav2vec2-base"</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">ctc_loss_reduction</span><span class="o">=</span><span class="s2">"mean"</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">pad_token_id</span><span class="o">=</span><span class="n">processor</span><span class="o">.</span><span class="n">tokenizer</span><span class="o">.</span><span class="n">pad_token_id</span><span class="p">,</span>
+<span class="o">...</span> <span class="p">)</span>
+</code></pre></div>
+<p>이제 세 단계만 남았습니다.</p>
+<ol>
+<li><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.TrainingArguments"><code>TrainingArguments</code></a>에 학습 하이퍼파라미터를 정의합니다. 필수 매개변수는 모델을 저장할 위치를 지정하는 <code>output_dir</code>뿐입니다. <code>push_to_hub=True</code>로 설정하면 이 모델을 Hub로 푸시합니다(모델을 업로드하려면 Hugging Face에 로그인해야 합니다). 각 에포크가 끝날 때마다 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer"><code>Trainer</code></a>가 WER을 평가하고 학습 체크포인트를 저장합니다.</li>
+<li>모델, 데이터세트, 토크나이저, 데이터 콜레이터, <code>compute_metrics</code> 함수와 함께 학습 인수를 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer"><code>Trainer</code></a>에 전달합니다.</li>
+<li><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer.train"><code>train</code></a>을 호출해 모델을 파인튜닝합니다.</li>
+</ol>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">training_args</span> <span class="o">=</span> <span class="n">TrainingArguments</span><span class="p">(</span>
+<span class="o">...</span>     <span class="n">output_dir</span><span class="o">=</span><span class="s2">"my_awesome_asr_mind_model"</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">per_device_train_batch_size</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">gradient_accumulation_steps</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">learning_rate</span><span class="o">=</span><span class="mf">1e-5</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">warmup_steps</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">max_steps</span><span class="o">=</span><span class="mi">2000</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">gradient_checkpointing</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">fp16</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">train_sampling_strategy</span><span class="o">=</span><span class="s2">"group_by_length"</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">eval_strategy</span><span class="o">=</span><span class="s2">"steps"</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">per_device_eval_batch_size</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">save_steps</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">eval_steps</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">logging_steps</span><span class="o">=</span><span class="mi">25</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">load_best_model_at_end</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">metric_for_best_model</span><span class="o">=</span><span class="s2">"wer"</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">greater_is_better</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">push_to_hub</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">report_to</span><span class="o">=</span><span class="s2">"trackio"</span><span class="p">,</span>
+<span class="o">...</span> <span class="p">)</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">trainer</span> <span class="o">=</span> <span class="n">Trainer</span><span class="p">(</span>
+<span class="o">...</span>     <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">args</span><span class="o">=</span><span class="n">training_args</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">train_dataset</span><span class="o">=</span><span class="n">encoded_minds</span><span class="p">[</span><span class="s2">"train"</span><span class="p">],</span>
+<span class="o">...</span>     <span class="n">eval_dataset</span><span class="o">=</span><span class="n">encoded_minds</span><span class="p">[</span><span class="s2">"test"</span><span class="p">],</span>
+<span class="o">...</span>     <span class="n">processing_class</span><span class="o">=</span><span class="n">processor</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">data_collator</span><span class="o">=</span><span class="n">data_collator</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">compute_metrics</span><span class="o">=</span><span class="n">compute_metrics</span><span class="p">,</span>
+<span class="o">...</span> <span class="p">)</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">trainer</span><span class="o">.</span><span class="n">train</span><span class="p">()</span>
+</code></pre></div>
+<p>학습이 끝나면 누구나 모델에 접근할 수 있도록 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer.push_to_hub"><code>push_to_hub</code></a> 메서드로 Hub에 모델을 공유하세요.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">trainer</span><span class="o">.</span><span class="n">push_to_hub</span><span class="p">()</span>
+</code></pre></div>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>자동 음성 인식을 위해 모델을 파인튜닝하는 더 자세한 예제는 영어 ASR에 관한 이 블로그 <a href="https://huggingface.co/blog/fine-tune-wav2vec2-english">글</a>과 다국어 ASR에 관한 이 <a href="https://huggingface.co/blog/fine-tune-xlsr-wav2vec2">글</a>을 살펴보세요.</p>
+</div>
+<h2 id="inference">추론<a class="anchor" href="#inference" aria-label="이 절의 링크">#</a></h2>
+<p>좋습니다. 이제 모델을 파인튜닝했으니 추론에 사용할 수 있습니다!</p>
+<p>추론을 실행할 오디오 파일을 불러옵니다. 필요하면 오디오 파일의 샘플링 레이트를 모델의 샘플링 레이트에 맞게 리샘플링하는 것을 잊지 마세요!</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dataset</span><span class="p">,</span> <span class="n">Audio</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">dataset</span> <span class="o">=</span> <span class="n">load_dataset</span><span class="p">(</span><span class="s2">"PolyAI/minds14"</span><span class="p">,</span> <span class="s2">"en-US"</span><span class="p">,</span> <span class="n">split</span><span class="o">=</span><span class="s2">"train"</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">dataset</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">cast_column</span><span class="p">(</span><span class="s2">"audio"</span><span class="p">,</span> <span class="n">Audio</span><span class="p">(</span><span class="n">sampling_rate</span><span class="o">=</span><span class="mi">16000</span><span class="p">))</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">sampling_rate</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s2">"audio"</span><span class="p">]</span><span class="o">.</span><span class="n">sampling_rate</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">audio_file</span> <span class="o">=</span> <span class="n">dataset</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"audio"</span><span class="p">][</span><span class="s2">"path"</span><span class="p">]</span>
+</code></pre></div>
+<p>파인튜닝한 모델로 추론을 시험해 보는 가장 간단한 방법은 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/pipelines#transformers.pipeline"><code>pipeline</code></a>에서 사용하는 것입니다. 모델로 자동 음성 인식용 <code>pipeline</code>을 인스턴스화하고 오디오 파일을 전달합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">pipeline</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">transcriber</span> <span class="o">=</span> <span class="n">pipeline</span><span class="p">(</span><span class="s2">"automatic-speech-recognition"</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="s2">"stevhliu/my_awesome_asr_minds_model"</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">transcriber</span><span class="p">(</span><span class="n">audio_file</span><span class="p">)</span>
+<span class="p">{</span><span class="s1">'text'</span><span class="p">:</span> <span class="s1">'I WOUD LIKE O SET UP JOINT ACOUNT WTH Y PARTNER'</span><span class="p">}</span>
+</code></pre></div>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>전사 결과는 괜찮지만 더 좋아질 수 있습니다! 더 많은 예로 모델을 파인튜닝해 더 좋은 결과를 얻어 보세요!</p>
+</div>
+<p>원한다면 <code>pipeline</code>의 결과를 수동으로 재현할 수도 있습니다.</p>
+<p>오디오 파일과 전사를 전처리할 프로세서를 불러오고 <code>input</code>을 PyTorch 텐서로 반환합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoProcessor</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">processor</span> <span class="o">=</span> <span class="n">AutoProcessor</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"stevhliu/my_awesome_asr_mind_model"</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">inputs</span> <span class="o">=</span> <span class="n">processor</span><span class="p">(</span><span class="n">dataset</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"audio"</span><span class="p">][</span><span class="s2">"array"</span><span class="p">],</span> <span class="n">sampling_rate</span><span class="o">=</span><span class="n">sampling_rate</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span>
+</code></pre></div>
+<p>입력을 모델에 전달하고 로짓을 반환합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModelForCTC</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCTC</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"stevhliu/my_awesome_asr_mind_model"</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">():</span>
+<span class="o">...</span>     <span class="n">logits</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="o">**</span><span class="n">inputs</span><span class="p">)</span><span class="o">.</span><span class="n">logits</span>
+</code></pre></div>
+<p>확률이 가장 높은 예측된 <code>input_ids</code>를 가져오고, 프로세서를 사용해 예측된 <code>input_ids</code>를 다시 텍스트로 디코딩합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">predicted_ids</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">transcription</span> <span class="o">=</span> <span class="n">processor</span><span class="o">.</span><span class="n">batch_decode</span><span class="p">(</span><span class="n">predicted_ids</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">transcription</span>
+<span class="p">[</span><span class="s1">'I WOUL LIKE O SET UP JOINT ACOUNT WTH Y PARTNER'</span><span class="p">]</span>
+</code></pre></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://huggingface.co/docs/transformers/v5.27.1/en/tasks/asr" rel="noopener">https://huggingface.co/docs/transformers/v5.27.1/en/tasks/asr</a><br>라이선스: Apache-2.0 (<a href="../../transformers/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#load-minds-14-dataset">MInDS-14 데이터세트 불러오기</a><a class="h2" href="#preprocess">전처리</a><a class="h2" href="#evaluate">평가</a><a class="h2" href="#train">학습</a><a class="h2" href="#inference">추론</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

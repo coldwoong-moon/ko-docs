@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>복잡한 에이전트 평가하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/evaluate-complex-agent.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/evaluate-complex-agent" rel="noopener">영어 원문</a><a href="../markdown/langsmith/evaluate-complex-agent.md">Markdown</a></div>
+<article><div><h1 id="evaluate-a-complex-agent">복잡한 에이전트 평가하기</h1>
+<p>이 튜토리얼에서는 사용자가 디지털 음악 스토어를 이용하도록 돕는 고객 지원 봇을 만듭니다. 그런 다음 챗봇에 실행하기에 가장 효과적인 세 가지 평가 유형을 살펴봅니다.</p>
+<ul>
+<li><strong><a href="#final-response-evaluator">최종 응답</a></strong>: 에이전트의 최종 응답을 평가합니다.</li>
+<li><strong><a href="#trajectory-evaluator">궤적</a></strong>: 에이전트가 최종 답변에 도달하기까지 예상된 경로(예: 도구 호출의 경로)를 거쳤는지 평가합니다.</li>
+<li><strong><a href="#single-step-evaluators">단일 단계</a></strong>: 에이전트의 임의의 단계를 독립적으로 평가합니다(예: 주어진 단계에서 적절한 첫 도구를 선택하는지).</li>
+</ul>
+<p>에이전트는 <a href="https://github.com/langchain-ai/langgraph">LangGraph</a>로 만들지만, 여기서 보여 주는 기법과 LangSmith 기능은 프레임워크에 종속되지 않습니다.</p>
+<h2 id="setup">설정<a class="anchor" href="#setup" aria-label="이 절의 링크">#</a></h2>
+<h3 id="configure-the-environment">환경 구성하기<a class="anchor" href="#configure-the-environment" aria-label="이 절의 링크">#</a></h3>
+<p>필요한 의존성을 설치합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">pip</label><label for="__tabbed_1_2">uv</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>langgraph<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span>langgraph<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>OpenAI와 <a href="https://smith.langchain.com">LangSmith</a>의 환경 변수를 설정합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">getpass</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_set_env</span><span class="p">(</span><span class="n">var</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">var</span><span class="p">):</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="n">var</span><span class="p">]</span> <span class="o">=</span> <span class="n">getpass</span><span class="o">.</span><span class="n">getpass</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Set </span><span class="si">{</span><span class="n">var</span><span class="si">}</span><span class="s2">: "</span><span class="p">)</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"LANGSMITH_TRACING"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"true"</span>
+<span class="n">_set_env</span><span class="p">(</span><span class="s2">"LANGSMITH_API_KEY"</span><span class="p">)</span>
+<span class="n">_set_env</span><span class="p">(</span><span class="s2">"OPENAI_API_KEY"</span><span class="p">)</span>
+</code></pre></div>
+<h3 id="download-the-database">데이터베이스 내려받기<a class="anchor" href="#download-the-database" aria-label="이 절의 링크">#</a></h3>
+<p>이 튜토리얼에서는 SQLite 데이터베이스를 만듭니다. SQLite는 설정하고 사용하기 쉬운 경량 데이터베이스입니다. 디지털 미디어 스토어를 나타내는 샘플 데이터베이스인 <code>chinook</code> 데이터베이스를 불러옵니다. 자세한 내용은 <a href="https://www.sqlitetutorial.net/sqlite-sample-database/">Chinook 샘플 데이터베이스</a>를 참고하세요.</p>
+<p>편의를 위해 데이터베이스를 공개 GCS 버킷에 올려 두었습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
+
+<span class="n">url</span> <span class="o">=</span> <span class="s2">"https://storage.googleapis.com/benchmarks-artifacts/chinook/Chinook.db"</span>
+<span class="n">response</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="n">response</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">200</span><span class="p">:</span>
+    <span class="c1"># Open a local file in binary write mode</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s2">"chinook.db"</span><span class="p">,</span> <span class="s2">"wb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">file</span><span class="p">:</span>
+        <span class="c1"># Write the content of the response (the file) to the local file</span>
+        <span class="n">file</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">content</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"File downloaded and saved as Chinook.db"</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Failed to download the file. Status code: </span><span class="si">{</span><span class="n">response</span><span class="o">.</span><span class="n">status_code</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<p>다음은 데이터베이스에 있는 데이터의 샘플입니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">sqlite3</span>
+<span class="c1"># ... database connection and query code</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>[(1, 'AC/DC'), (2, 'Accept'), (3, 'Aerosmith'), (4, 'Alanis Morissette'), (5, 'Alice In Chains'), (6, 'Antônio Carlos Jobim'), (7, 'Apocalyptica'), (8, 'Audioslave'), (9, 'BackBeat'), (10, 'Billy Cobham')]
+</code></pre></div>
+<p>다음은 데이터베이스 스키마입니다(이미지 출처: <a href="https://github.com/lerocha/chinook-database">https://github.com/lerocha/chinook-database</a>).</p>
+<p><img alt="Chinook DB" src="img/chinook-diagram.png.webp" loading="lazy"></p>
+<h3 id="define-the-customer-support-agent">고객 지원 에이전트 정의하기<a class="anchor" href="#define-the-customer-support-agent" aria-label="이 절의 링크">#</a></h3>
+<p>데이터베이스에 대한 접근이 제한된 <a href="https://docs.langchain.com/oss/python/langgraph/overview">LangGraph</a> 에이전트를 만듭니다. 데모 목적으로 이 에이전트는 두 가지 기본 요청 유형을 지원합니다.</p>
+<ul>
+<li>조회: 고객은 다른 식별 정보를 바탕으로 노래 제목, 아티스트 이름, 앨범을 조회할 수 있습니다. 예: "What songs do you have by Jimi Hendrix?"</li>
+<li>환불: 고객은 과거 구매에 대한 환불을 요청할 수 있습니다. 예: "My name is Claude Shannon and I'd like a refund on a purchase I made last week, could you help me?"</li>
+</ul>
+<p>이 데모에서는 단순하게 하기 위해 해당 데이터베이스 레코드를 삭제하는 방식으로 환불을 구현합니다. 사용자 인증과 기타 프로덕션 보안 조치의 구현은 생략합니다.</p>
+<p>에이전트의 로직은 두 개의 별도 서브그래프(조회용 하나, 환불용 하나)와, 요청을 적절한 서브그래프로 라우팅하는 상위 그래프로 구성됩니다.</p>
+<h4 id="refund-agent">환불 에이전트<a class="anchor" href="#refund-agent" aria-label="이 절의 링크">#</a></h4>
+<p>환불 처리 에이전트를 만들어 보겠습니다. 이 에이전트가 할 일은 다음과 같습니다.</p>
+<ol>
+<li>데이터베이스에서 고객의 구매 기록을 찾습니다.</li>
+<li>관련된 Invoice와 InvoiceLine 레코드를 삭제해 환불을 처리합니다.</li>
+</ol>
+<p>두 개의 SQL 헬퍼 함수를 만듭니다.</p>
+<ol>
+<li>레코드를 삭제해 환불을 실행하는 함수</li>
+<li>고객의 구매 이력을 조회하는 함수</li>
+</ol>
+<p>테스트를 쉽게 하기 위해 이 함수들에 "mock" 모드를 추가합니다. mock 모드가 활성화되면 함수는 실제로 데이터를 수정하지 않고 데이터베이스 작업을 시뮬레이션합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">sqlite3</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_refund</span><span class="p">(</span><span class="n">invoice_id</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">invoice_line_ids</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">mock</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="o">...</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_lookup</span><span class="p">(</span> <span class="o">...</span>
+</code></pre></div>
+<p>이제 그래프를 정의합니다. 세 가지 주요 경로가 있는 간단한 아키텍처를 사용합니다.</p>
+<ol>
+<li>
+<p>대화에서 고객 정보와 구매 정보를 추출합니다.</p>
+</li>
+<li>
+<p>요청을 다음 세 경로 중 하나로 라우팅합니다.</p>
+<ul>
+<li>환불 경로: 환불을 처리하기에 충분한 구매 세부 정보(Invoice ID 또는 Invoice Line ID)가 있는 경우</li>
+<li>조회 경로: 구매 이력을 검색하기에 충분한 고객 정보(이름과 전화번호)가 있는 경우</li>
+<li>응답 경로: 더 많은 정보가 필요한 경우, 필요한 구체적인 세부 정보를 요청하며 사용자에게 응답합니다.</li>
+</ul>
+</li>
+</ol>
+<p>그래프의 상태는 다음을 추적합니다.</p>
+<ul>
+<li>대화 이력(사용자와 에이전트 사이의 메시지)</li>
+<li>대화에서 추출한 모든 고객 정보와 구매 정보</li>
+<li>사용자에게 보낼 다음 메시지(후속 텍스트)</li>
+</ul>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_core.runnables</span><span class="w"> </span><span class="kn">import</span> <span class="n">RunnableConfig</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">END</span><span class="p">,</span> <span class="n">StateGraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph.message</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnyMessage</span><span class="p">,</span> <span class="n">add_messages</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Command</span><span class="p">,</span> <span class="n">interrupt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">tabulate</span><span class="w"> </span><span class="kn">import</span> <span class="n">tabulate</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span><span class="p">,</span> <span class="n">TypedDict</span>
+
+<span class="c1"># Graph state.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Agent state."""</span>
+    <span class="n">messages</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">AnyMessage</span><span class="p">],</span> <span class="n">add_messages</span><span class="p">]</span>
+    <span class="n">followup</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+
+    <span class="n">invoice_id</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">invoice_line_ids</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">customer_first_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">customer_last_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">customer_phone</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">track_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">album_title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">artist_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">purchase_date_iso_8601</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+
+<span class="c1"># Instructions for extracting the user/purchase info from the conversation.</span>
+<span class="n">gather_info_instructions</span> <span class="o">=</span> <span class="s2">"""You are managing an online music store that sells song tracks. </span><span class="se">\</span>
+<span class="s2">Customers can buy multiple tracks at a time and these purchases are recorded in a database as </span><span class="se">\</span>
+<span class="s2">an Invoice per purchase and an associated set of Invoice Lines for each purchased track.</span>
+
+<span class="s2">Your task is to help customers who would like a refund for one or more of the tracks they've </span><span class="se">\</span>
+<span class="s2">purchased. In order for you to be able refund them, the customer must specify the Invoice ID </span><span class="se">\</span>
+<span class="s2">to get a refund on all the tracks they bought in a single transaction, or one or more Invoice </span><span class="se">\</span>
+<span class="s2">Line IDs if they would like refunds on individual tracks.</span>
+
+<span class="s2">Often a user will not know the specific Invoice ID(s) or Invoice Line ID(s) for which they </span><span class="se">\</span>
+<span class="s2">would like a refund. In this case you can help them look up their invoices by asking them to </span><span class="se">\</span>
+<span class="s2">specify:</span>
+<span class="s2">- Required: Their first name, last name, and phone number.</span>
+<span class="s2">- Optionally: The track name, artist name, album name, or purchase date.</span>
+
+<span class="s2">If the customer has not specified the required information (either Invoice/Invoice Line IDs </span><span class="se">\</span>
+<span class="s2">or first name, last name, phone) then please ask them to specify it."""</span>
+
+<span class="c1"># Extraction schema, mirrors the graph state.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">PurchaseInformation</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""All of the known information about the invoice / invoice lines the customer would like refunded. Do not make up values, leave fields as null if you don't know their value."""</span>
+
+    <span class="n">invoice_id</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">invoice_line_ids</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">customer_first_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">customer_last_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">customer_phone</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">track_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">album_title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">artist_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">purchase_date_iso_8601</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">followup</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span>
+        <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="o">...</span><span class="p">,</span>
+        <span class="s2">"If the user hasn't enough identifying information, please tell them what the required information is and ask them to specify it."</span><span class="p">,</span>
+    <span class="p">]</span>
+
+<span class="c1"># Model for performing extraction.</span>
+<span class="n">info_llm</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"gpt-5.4-mini"</span><span class="p">)</span><span class="o">.</span><span class="n">with_structured_output</span><span class="p">(</span>
+    <span class="n">PurchaseInformation</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"json_schema"</span><span class="p">,</span> <span class="n">include_raw</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span>
+
+<span class="c1"># Graph node for extracting user info and routing to lookup/refund/END.</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">gather_info</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Command</span><span class="p">[</span><span class="n">Literal</span><span class="p">[</span><span class="s2">"lookup"</span><span class="p">,</span> <span class="s2">"refund"</span><span class="p">,</span> <span class="n">END</span><span class="p">]]:</span>
+    <span class="n">info</span> <span class="o">=</span> <span class="k">await</span> <span class="n">info_llm</span><span class="o">.</span><span class="n">ainvoke</span><span class="p">(</span>
+        <span class="p">[</span>
+            <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">gather_info_instructions</span><span class="p">},</span>
+            <span class="o">*</span><span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">],</span>
+        <span class="p">]</span>
+    <span class="p">)</span>
+    <span class="n">parsed</span> <span class="o">=</span> <span class="n">info</span><span class="p">[</span><span class="s2">"parsed"</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">parsed</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"invoice_id"</span><span class="p">,</span> <span class="s2">"invoice_line_ids"</span><span class="p">)):</span>
+        <span class="n">goto</span> <span class="o">=</span> <span class="s2">"refund"</span>
+    <span class="k">elif</span> <span class="nb">all</span><span class="p">(</span>
+        <span class="n">parsed</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"customer_first_name"</span><span class="p">,</span> <span class="s2">"customer_last_name"</span><span class="p">,</span> <span class="s2">"customer_phone"</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="n">goto</span> <span class="o">=</span> <span class="s2">"lookup"</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">goto</span> <span class="o">=</span> <span class="n">END</span>
+    <span class="n">update</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">info</span><span class="p">[</span><span class="s2">"raw"</span><span class="p">]],</span> <span class="o">**</span><span class="n">parsed</span><span class="p">}</span>
+    <span class="k">return</span> <span class="n">Command</span><span class="p">(</span><span class="n">update</span><span class="o">=</span><span class="n">update</span><span class="p">,</span> <span class="n">goto</span><span class="o">=</span><span class="n">goto</span><span class="p">)</span>
+
+<span class="c1"># Graph node for executing the refund.</span>
+<span class="c1"># Note that here we inspect the runtime config for an "env" variable.</span>
+<span class="c1"># If "env" is set to "test", then we don't actually delete any rows from our database.</span>
+<span class="c1"># This will become important when we're running our evaluations.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">refund</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="n">RunnableConfig</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="c1"># Whether to mock the deletion. True if the configurable var 'env' is set to 'test'.</span>
+    <span class="n">mock</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"configurable"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"env"</span><span class="p">,</span> <span class="s2">"prod"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"test"</span>
+    <span class="n">refunded</span> <span class="o">=</span> <span class="n">_refund</span><span class="p">(</span>
+        <span class="n">invoice_id</span><span class="o">=</span><span class="n">state</span><span class="p">[</span><span class="s2">"invoice_id"</span><span class="p">],</span> <span class="n">invoice_line_ids</span><span class="o">=</span><span class="n">state</span><span class="p">[</span><span class="s2">"invoice_line_ids"</span><span class="p">],</span> <span class="n">mock</span><span class="o">=</span><span class="n">mock</span>
+    <span class="p">)</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"You have been refunded a total of: $</span><span class="si">{</span><span class="n">refunded</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">. Is there anything else I can help with?"</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">response</span><span class="p">}],</span>
+        <span class="s2">"followup"</span><span class="p">:</span> <span class="n">response</span><span class="p">,</span>
+    <span class="p">}</span>
+
+<span class="c1"># Graph node for looking up the users purchases</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">lookup</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="n">args</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">state</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="s2">"customer_first_name"</span><span class="p">,</span>
+            <span class="s2">"customer_last_name"</span><span class="p">,</span>
+            <span class="s2">"customer_phone"</span><span class="p">,</span>
+            <span class="s2">"track_name"</span><span class="p">,</span>
+            <span class="s2">"album_title"</span><span class="p">,</span>
+            <span class="s2">"artist_name"</span><span class="p">,</span>
+            <span class="s2">"purchase_date_iso_8601"</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="n">_lookup</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">results</span><span class="p">:</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="s2">"We did not find any purchases associated with the information you've provided. Are you sure you've entered all of your information correctly?"</span>
+        <span class="n">followup</span> <span class="o">=</span> <span class="n">response</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Which of the following purchases would you like to be refunded for?</span><span class="se">\n\n</span><span class="s2">```json</span><span class="si">{</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">results</span><span class="p">,</span><span class="w"> </span><span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="si">}</span><span class="se">\n</span><span class="s2">```"</span>
+        <span class="n">followup</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Which of the following purchases would you like to be refunded for?</span><span class="se">\n\n</span><span class="si">{</span><span class="n">tabulate</span><span class="p">(</span><span class="n">results</span><span class="p">,</span><span class="w"> </span><span class="n">headers</span><span class="o">=</span><span class="s1">'keys'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">response</span><span class="p">}],</span>
+        <span class="s2">"followup"</span><span class="p">:</span> <span class="n">followup</span><span class="p">,</span>
+        <span class="s2">"invoice_line_ids"</span><span class="p">:</span> <span class="p">[</span><span class="n">res</span><span class="p">[</span><span class="s2">"invoice_line_id"</span><span class="p">]</span> <span class="k">for</span> <span class="n">res</span> <span class="ow">in</span> <span class="n">results</span><span class="p">],</span>
+    <span class="p">}</span>
+
+<span class="c1"># Building our graph</span>
+<span class="n">graph_builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">gather_info</span><span class="p">)</span>
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">refund</span><span class="p">)</span>
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">lookup</span><span class="p">)</span>
+
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">set_entry_point</span><span class="p">(</span><span class="s2">"gather_info"</span><span class="p">)</span>
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"lookup"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"refund"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
+
+<span class="n">refund_graph</span> <span class="o">=</span> <span class="n">graph_builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+</code></pre></div>
+<p>환불 그래프를 시각화할 수 있습니다.</p>
+<div class="language-text highlight"><pre><span></span><code># Assumes you're in an interactive Python environmentfrom IPython.display import Image, display ...
+</code></pre></div>
+<p><img alt="환불 그래프" src="img/refund-graph.png.webp" loading="lazy"></p>
+<h4 id="lookup-agent">조회 에이전트<a class="anchor" href="#lookup-agent" aria-label="이 절의 링크">#</a></h4>
+<p>조회(즉, 질의응답) 에이전트에는 간단한 ReACT 아키텍처를 사용하고, 다양한 필터를 기준으로 트랙 이름, 아티스트 이름, 앨범 이름을 조회하는 도구를 제공합니다. 예를 들어 특정 아티스트의 앨범이나 특정 이름의 노래를 발표한 아티스트 등을 조회할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.embeddings</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_embeddings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_core.vectorstores</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemoryVectorStore</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+
+<span class="c1"># Our SQL queries will only work if we filter on the exact string values that are in the DB.</span>
+<span class="c1"># To ensure this, we'll create vectorstore indexes for all of the artists, tracks and albums</span>
+<span class="c1"># ahead of time and use those to disambiguate the user input. E.g. if a user searches for</span>
+<span class="c1"># songs by "prince" and our DB records the artist as "Prince", ideally when we query our</span>
+<span class="c1"># artist vectorstore for "prince" we'll get back the value "Prince", which we can then</span>
+<span class="c1"># use in our SQL queries.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">index_fields</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">InMemoryVectorStore</span><span class="p">,</span> <span class="n">InMemoryVectorStore</span><span class="p">,</span> <span class="n">InMemoryVectorStore</span><span class="p">]:</span> <span class="o">...</span>
+
+<span class="n">track_store</span><span class="p">,</span> <span class="n">artist_store</span><span class="p">,</span> <span class="n">album_store</span> <span class="o">=</span> <span class="n">index_fields</span><span class="p">()</span>
+
+<span class="c1"># Agent tools</span>
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">lookup_track</span><span class="p">(</span> <span class="o">...</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">lookup_album</span><span class="p">(</span> <span class="o">...</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">lookup_artist</span><span class="p">(</span> <span class="o">...</span>
+
+<span class="c1"># Agent model</span>
+<span class="n">qa_llm</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"claude-sonnet-4-6"</span><span class="p">)</span>
+<span class="c1"># The prebuilt ReACT agent only expects State to have a 'messages' key, so the</span>
+<span class="c1"># state we defined for the refund agent can also be passed to our lookup agent.</span>
+<span class="n">qa_graph</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span><span class="n">qa_llm</span><span class="p">,</span> <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">lookup_track</span><span class="p">,</span> <span class="n">lookup_artist</span><span class="p">,</span> <span class="n">lookup_album</span><span class="p">])</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>display(Image(qa_graph.get_graph(xray=True).draw_mermaid_png()))
+</code></pre></div>
+<p><img alt="QA 그래프" src="img/qa-graph.png" loading="lazy"></p>
+<h4 id="parent-agent">상위 에이전트<a class="anchor" href="#parent-agent" aria-label="이 절의 링크">#</a></h4>
+<p>이제 작업별 에이전트 두 개를 결합하는 상위 에이전트를 정의합니다. 상위 에이전트의 역할은 사용자의 현재 의도를 분류해 하위 에이전트 중 하나로 라우팅하고, 출력을 후속 메시지로 정리하는 것뿐입니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Schema for routing user intent.</span>
+<span class="c1"># We'll use structured output to enforce that the model returns only</span>
+<span class="c1"># the desired output.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">UserIntent</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The user's current intent in the conversation"""</span>
+
+    <span class="n">intent</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"refund"</span><span class="p">,</span> <span class="s2">"question_answering"</span><span class="p">]</span>
+
+<span class="c1"># Routing model with structured output</span>
+<span class="n">router_llm</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"gpt-5.4-mini"</span><span class="p">)</span><span class="o">.</span><span class="n">with_structured_output</span><span class="p">(</span>
+    <span class="n">UserIntent</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"json_schema"</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span>
+
+<span class="c1"># Instructions for routing.</span>
+<span class="n">route_instructions</span> <span class="o">=</span> <span class="s2">"""You are managing an online music store that sells song tracks. </span><span class="se">\</span>
+<span class="s2">You can help customers in two types of ways: (1) answering general questions about </span><span class="se">\</span>
+<span class="s2">tracks sold at your store, (2) helping them get a refund on a purchase they made at your store.</span>
+
+<span class="s2">Based on the following conversation, determine if the user is currently seeking general </span><span class="se">\</span>
+<span class="s2">information about song tracks or if they are trying to refund a specific purchase.</span>
+
+<span class="s2">Return 'refund' if they are trying to get a refund and 'question_answering' if they are </span><span class="se">\</span>
+<span class="s2">asking a general music question. Do NOT return anything else. Do NOT try to respond to </span><span class="se">\</span>
+<span class="s2">the user.</span>
+<span class="s2">"""</span>
+
+<span class="c1"># Node for routing.</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">intent_classifier</span><span class="p">(</span>
+    <span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Command</span><span class="p">[</span><span class="n">Literal</span><span class="p">[</span><span class="s2">"refund_agent"</span><span class="p">,</span> <span class="s2">"question_answering_agent"</span><span class="p">]]:</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">router_llm</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+        <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">route_instructions</span><span class="p">},</span> <span class="o">*</span><span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">]]</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">Command</span><span class="p">(</span><span class="n">goto</span><span class="o">=</span><span class="n">response</span><span class="p">[</span><span class="s2">"intent"</span><span class="p">]</span> <span class="o">+</span> <span class="s2">"_agent"</span><span class="p">)</span>
+
+<span class="c1"># Node for making sure the 'followup' key is set before our agent run completes.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">compile_followup</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Set the followup to be the last message if it hasn't explicitly been set."""</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"followup"</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"followup"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">content</span><span class="p">}</span>
+    <span class="k">return</span> <span class="p">{}</span>
+
+<span class="c1"># Agent definition</span>
+<span class="n">graph_builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">intent_classifier</span><span class="p">)</span>
+<span class="c1"># Since all of our subagents have compatible state,</span>
+<span class="c1"># we can add them as nodes directly.</span>
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"refund_agent"</span><span class="p">,</span> <span class="n">refund_graph</span><span class="p">)</span>
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"question_answering_agent"</span><span class="p">,</span> <span class="n">qa_graph</span><span class="p">)</span>
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">compile_followup</span><span class="p">)</span>
+
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">set_entry_point</span><span class="p">(</span><span class="s2">"intent_classifier"</span><span class="p">)</span>
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"refund_agent"</span><span class="p">,</span> <span class="s2">"compile_followup"</span><span class="p">)</span>
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"question_answering_agent"</span><span class="p">,</span> <span class="s2">"compile_followup"</span><span class="p">)</span>
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"compile_followup"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="n">graph_builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+</code></pre></div>
+<p>모든 서브그래프를 포함해 컴파일된 상위 그래프를 시각화할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">display</span><span class="p">(</span><span class="n">Image</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">get_graph</span><span class="p">()</span><span class="o">.</span><span class="n">draw_mermaid_png</span><span class="p">()))</span>
+</code></pre></div>
+<p><img alt="그래프" src="img/agent-tutorial-graph.png.webp" loading="lazy"></p>
+<h4 id="try-it-out">사용해 보기<a class="anchor" href="#try-it-out" aria-label="이 절의 링크">#</a></h4>
+<p>직접 만든 지원 에이전트를 시험해 보겠습니다!</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">state</span> <span class="o">=</span> <span class="k">await</span> <span class="n">graph</span><span class="o">.</span><span class="n">ainvoke</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"what james brown songs do you have"</span><span class="p">}]}</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">state</span><span class="p">[</span><span class="s2">"followup"</span><span class="p">])</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>I found 20 James Brown songs in the database, all from the album "Sex Machine". Here they are: ...
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="n">state</span> <span class="o">=</span> <span class="k">await</span> <span class="n">graph</span><span class="o">.</span><span class="n">ainvoke</span><span class="p">({</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+    <span class="p">{</span>
+        <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+        <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"my name is Aaron Mitchell and my number is +1 (204) 452-6452. I bought some songs by Led Zeppelin that i'd like refunded"</span><span class="p">,</span>
+    <span class="p">}</span>
+<span class="p">]})</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">state</span><span class="p">[</span><span class="s2">"followup"</span><span class="p">])</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Which of the following purchases would you like to be refunded for? ...
+</code></pre></div>
+<h2 id="evaluations">평가<a class="anchor" href="#evaluations" aria-label="이 절의 링크">#</a></h2>
+<p>테스트할 수 있는 에이전트가 준비되었으니 평가를 실행해 보겠습니다. 에이전트 평가는 적어도 다음 세 가지에 초점을 맞출 수 있습니다.</p>
+<ul>
+<li><a href="#final-response-evaluator">최종 응답</a>: 입력은 프롬프트와 선택적인 도구 목록입니다. 출력은 에이전트의 최종 응답입니다.</li>
+<li><a href="#trajectory-evaluator">궤적</a>: 앞에서와 같이 입력은 프롬프트와 선택적인 도구 목록입니다. 출력은 도구 호출 목록입니다.</li>
+<li><a href="#single-step-evaluators">단일 단계</a>: 앞에서와 같이 입력은 프롬프트와 선택적인 도구 목록입니다. 출력은 도구 호출입니다.</li>
+</ul>
+<p>각 유형의 평가를 실행해 보겠습니다.</p>
+<h3 id="final-response-evaluator">최종 응답 평가자<a class="anchor" href="#final-response-evaluator" aria-label="이 절의 링크">#</a></h3>
+<p>먼저 에이전트의 엔드투엔드 성능을 평가하는 <a href="evaluation-concepts.html#datasets">데이터셋</a>을 만듭니다. 단순하게 하기 위해 최종 응답 평가와 궤적 평가에 같은 데이터셋을 사용하므로, 각 예제 질문에 정답 응답과 정답 궤적을 모두 추가합니다. 궤적은 다음 절에서 다룹니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">()</span>
+
+<span class="c1"># Create a dataset</span>
+<span class="n">examples</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">{</span>
+        <span class="s2">"inputs"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"question"</span><span class="p">:</span> <span class="s2">"How many songs do you have by James Brown"</span><span class="p">,</span>
+        <span class="p">},</span>
+        <span class="s2">"outputs"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"response"</span><span class="p">:</span> <span class="s2">"We have 20 songs by James Brown"</span><span class="p">,</span>
+            <span class="s2">"trajectory"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"question_answering_agent"</span><span class="p">,</span> <span class="s2">"lookup_track"</span><span class="p">]</span>
+        <span class="p">}</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"inputs"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"question"</span><span class="p">:</span> <span class="s2">"My name is Aaron Mitchell and I'd like a refund."</span><span class="p">,</span>
+        <span class="p">},</span>
+        <span class="s2">"outputs"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"response"</span><span class="p">:</span> <span class="s2">"I need some more information to help you with the refund. Please specify your phone number, the invoice ID, or the line item IDs for the purchase you'd like refunded."</span><span class="p">,</span>
+            <span class="s2">"trajectory"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"refund_agent"</span><span class="p">],</span>
+        <span class="p">}</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"inputs"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"question"</span><span class="p">:</span> <span class="s2">"My name is Aaron Mitchell and I'd like a refund on my Led Zeppelin purchases. My number is +1 (204) 452-6452"</span><span class="p">,</span>
+        <span class="p">},</span>
+        <span class="s2">"outputs"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"response"</span><span class="p">:</span> <span class="s1">'Which of the following purchases would you like to be refunded for?</span><span class="se">\n\n</span><span class="s1">  invoice_line_id  track_name                        artist_name    purchase_date          quantity_purchased    price_per_unit</span><span class="se">\n</span><span class="s1">-----------------  --------------------------------  -------------  -------------------  --------------------  ----------------</span><span class="se">\n</span><span class="s1">              267  How Many More Times               Led Zeppelin   2009-08-06 00:00:00                     1              0.99</span><span class="se">\n</span><span class="s1">              268  What Is And What Should Never Be  Led Zeppelin   2009-08-06 00:00:00                     1              0.99'</span><span class="p">,</span>
+            <span class="s2">"trajectory"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"refund_agent"</span><span class="p">,</span> <span class="s2">"lookup"</span><span class="p">],</span>
+        <span class="p">},</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"inputs"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"question"</span><span class="p">:</span> <span class="s2">"Who recorded Wish You Were Here again? What other albums of there's do you have?"</span><span class="p">,</span>
+        <span class="p">},</span>
+        <span class="s2">"outputs"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"response"</span><span class="p">:</span> <span class="s2">"Wish You Were Here is an album by Pink Floyd"</span><span class="p">,</span>
+            <span class="s2">"trajectory"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"question_answering_agent"</span><span class="p">,</span> <span class="s2">"lookup_album"</span><span class="p">],</span>
+        <span class="p">},</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"inputs"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"question"</span><span class="p">:</span> <span class="s2">"I want a full refund for invoice 237"</span><span class="p">,</span>
+        <span class="p">},</span>
+        <span class="s2">"outputs"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"response"</span><span class="p">:</span> <span class="s2">"You have been refunded $0.99."</span><span class="p">,</span>
+            <span class="s2">"trajectory"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"refund_agent"</span><span class="p">,</span> <span class="s2">"refund"</span><span class="p">],</span>
+        <span class="p">}</span>
+    <span class="p">},</span>
+<span class="p">]</span>
+
+<span class="n">dataset_name</span> <span class="o">=</span> <span class="s2">"Chinook Customer Service Bot: E2E"</span>
+
+<span class="k">if</span> <span class="ow">not</span> <span class="n">client</span><span class="o">.</span><span class="n">has_dataset</span><span class="p">(</span><span class="n">dataset_name</span><span class="o">=</span><span class="n">dataset_name</span><span class="p">):</span>
+    <span class="n">dataset</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">create_dataset</span><span class="p">(</span><span class="n">dataset_name</span><span class="o">=</span><span class="n">dataset_name</span><span class="p">)</span>
+    <span class="n">client</span><span class="o">.</span><span class="n">create_examples</span><span class="p">(</span>
+        <span class="n">dataset_id</span><span class="o">=</span><span class="n">dataset</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+        <span class="n">examples</span><span class="o">=</span><span class="n">examples</span>
+    <span class="p">)</span>
+</code></pre></div>
+<p>각 예제에 대한 에이전트의 출력을 참조 응답과 비교해 둘이 동등한지 판정하는 데 다른 모델을 사용하는 사용자 지정 <a href="evaluation-concepts.html#llm-as-judge">LLM-as-judge</a> 평가자를 만듭니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># LLM-as-judge instructions</span>
+<span class="n">grader_instructions</span> <span class="o">=</span> <span class="s2">"""You are a teacher grading a quiz.</span>
+
+<span class="s2">You will be given a QUESTION, the GROUND TRUTH (correct) RESPONSE, and the STUDENT RESPONSE.</span>
+
+<span class="s2">Here is the grade criteria to follow:</span>
+<span class="s2">(1) Grade the student responses based ONLY on their factual accuracy relative to the ground truth answer.</span>
+<span class="s2">(2) Ensure that the student response does not contain any conflicting statements.</span>
+<span class="s2">(3) It is OK if the student response contains more information than the ground truth response, as long as it is factually accurate relative to the  ground truth response.</span>
+
+<span class="s2">Correctness:</span>
+<span class="s2">True means that the student's response meets all of the criteria.</span>
+<span class="s2">False means that the student's response does not meet all of the criteria.</span>
+
+<span class="s2">Explain your reasoning in a step-by-step manner to ensure your reasoning and conclusion are correct."""</span>
+
+<span class="c1"># LLM-as-judge output schema</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Grade</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Compare the expected and actual answers and grade the actual answer."""</span>
+    <span class="n">reasoning</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">,</span> <span class="s2">"Explain your reasoning for whether the actual response is correct or not."</span><span class="p">]</span>
+    <span class="n">is_correct</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="o">...</span><span class="p">,</span> <span class="s2">"True if the student response is mostly or exactly correct, otherwise False."</span><span class="p">]</span>
+
+<span class="c1"># Judge LLM</span>
+<span class="n">grader_llm</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">with_structured_output</span><span class="p">(</span><span class="n">Grade</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"json_schema"</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="c1"># Evaluator function</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">final_answer_correct</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">outputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">reference_outputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Evaluate if the final response is equivalent to reference response."""</span>
+
+    <span class="c1"># Note that we assume the outputs has a 'response' dictionary. We'll need to make sure</span>
+    <span class="c1"># that the target function we define includes this key.</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"""QUESTION: </span><span class="si">{</span><span class="n">inputs</span><span class="p">[</span><span class="s1">'question'</span><span class="p">]</span><span class="si">}</span>
+<span class="s2">    GROUND TRUTH RESPONSE: </span><span class="si">{</span><span class="n">reference_outputs</span><span class="p">[</span><span class="s1">'response'</span><span class="p">]</span><span class="si">}</span>
+<span class="s2">    STUDENT RESPONSE: </span><span class="si">{</span><span class="n">outputs</span><span class="p">[</span><span class="s1">'response'</span><span class="p">]</span><span class="si">}</span><span class="s2">"""</span>
+
+    <span class="n">grade</span> <span class="o">=</span> <span class="k">await</span> <span class="n">grader_llm</span><span class="o">.</span><span class="n">ainvoke</span><span class="p">([{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">grader_instructions</span><span class="p">},</span> <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">user</span><span class="p">}])</span>
+    <span class="k">return</span> <span class="n">grade</span><span class="p">[</span><span class="s2">"is_correct"</span><span class="p">]</span>
+</code></pre></div>
+<p>이제 평가를 실행할 수 있습니다. 평가자는 대상 함수가 'response' 키를 반환한다고 가정하므로, 그렇게 하는 대상 함수를 정의하겠습니다.</p>
+<p>또한 환불 그래프에서 환불 노드를 구성 가능하게 만들어, <code>config={"env": "test"}</code>를 지정하면 실제로 DB를 업데이트하지 않고 환불을 모의 처리하도록 한 것을 기억하세요. 그래프를 호출할 때 대상 <code>run_graph</code> 메서드에서 이 구성 가능한 변수를 사용합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Target function</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run_graph</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Run graph and track the trajectory it takes along with the final response."""</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">graph</span><span class="o">.</span><span class="n">ainvoke</span><span class="p">({</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span> <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">inputs</span><span class="p">[</span><span class="s1">'question'</span><span class="p">]},</span>
+    <span class="p">]},</span> <span class="n">config</span><span class="o">=</span><span class="p">{</span><span class="s2">"env"</span><span class="p">:</span> <span class="s2">"test"</span><span class="p">})</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"response"</span><span class="p">:</span> <span class="n">result</span><span class="p">[</span><span class="s2">"followup"</span><span class="p">]}</span>
+
+<span class="c1"># Evaluation job and results</span>
+<span class="n">experiment_results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">aevaluate</span><span class="p">(</span>
+    <span class="n">run_graph</span><span class="p">,</span>
+    <span class="n">data</span><span class="o">=</span><span class="n">dataset_name</span><span class="p">,</span>
+    <span class="n">evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">final_answer_correct</span><span class="p">],</span>
+    <span class="n">experiment_prefix</span><span class="o">=</span><span class="s2">"sql-agent-gpt4o-e2e"</span><span class="p">,</span>
+    <span class="n">num_repetitions</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+    <span class="n">max_concurrency</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">experiment_results</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+</code></pre></div>
+<p>결과가 어떤 모습인지는 여기에서 볼 수 있습니다: <a href="https://smith.langchain.com/public/708d08f4-300e-4c75-9677-c6b71b0d28c9/d">LangSmith 링크</a>.</p>
+<h3 id="trajectory-evaluator">궤적 평가자<a class="anchor" href="#trajectory-evaluator" aria-label="이 절의 링크">#</a></h3>
+<p>에이전트가 복잡해질수록 실패할 수 있는 지점도 늘어납니다. 단순한 통과/실패 평가보다, 에이전트가 올바른 최종 답변에 도달하지 못했더라도 올바른 단계를 일부 거쳤다면 부분 점수를 줄 수 있는 평가를 사용하는 편이 나은 경우가 많습니다.</p>
+<p>이때 궤적 평가가 필요합니다. 궤적 평가는 다음과 같이 동작합니다.</p>
+<ol>
+<li>에이전트가 실제로 거친 단계의 순서를 예상 순서와 비교합니다.</li>
+<li>예상 단계 중 몇 개가 올바르게 완료되었는지를 바탕으로 점수를 계산합니다.</li>
+</ol>
+<p>이 예제에서 엔드투엔드 데이터셋에는 에이전트가 거칠 것으로 예상하는 단계의 순서 있는 목록이 들어 있습니다. 에이전트의 실제 궤적을 이 예상 단계와 비교해 몇 퍼센트가 완료되었는지 계산하는 평가자를 만들어 보겠습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">trajectory_subsequence</span><span class="p">(</span><span class="n">outputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">reference_outputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Check how many of the desired steps the agent took."""</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">reference_outputs</span><span class="p">[</span><span class="s1">'trajectory'</span><span class="p">])</span> <span class="o">&gt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">outputs</span><span class="p">[</span><span class="s1">'trajectory'</span><span class="p">]):</span>
+        <span class="k">return</span> <span class="kc">False</span>
+
+    <span class="n">i</span> <span class="o">=</span> <span class="n">j</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">while</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">reference_outputs</span><span class="p">[</span><span class="s1">'trajectory'</span><span class="p">])</span> <span class="ow">and</span> <span class="n">j</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">outputs</span><span class="p">[</span><span class="s1">'trajectory'</span><span class="p">]):</span>
+        <span class="k">if</span> <span class="n">reference_outputs</span><span class="p">[</span><span class="s1">'trajectory'</span><span class="p">][</span><span class="n">i</span><span class="p">]</span> <span class="o">==</span> <span class="n">outputs</span><span class="p">[</span><span class="s1">'trajectory'</span><span class="p">][</span><span class="n">j</span><span class="p">]:</span>
+            <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="n">j</span> <span class="o">+=</span> <span class="mi">1</span>
+
+    <span class="k">return</span> <span class="n">i</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">reference_outputs</span><span class="p">[</span><span class="s1">'trajectory'</span><span class="p">])</span>
+</code></pre></div>
+<p>이제 평가를 실행할 수 있습니다. 평가자는 대상 함수가 'trajectory' 키를 반환한다고 가정하므로, 그렇게 하는 대상 함수를 정의하겠습니다. 궤적을 기록하려면 <a href="https://docs.langchain.com/oss/python/langgraph/streaming">LangGraph의 스트리밍 기능</a>을 사용해야 합니다.</p>
+<p>최종 응답 평가와 같은 데이터셋을 재사용하므로, "response"와 "trajectory"를 모두 반환하는 대상 함수를 정의해 두 평가자를 함께 실행할 수도 있었습니다. 실제로는 평가 유형마다 별도의 데이터셋을 두는 것이 유용한 경우가 많으므로 여기서는 따로 보여 줍니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run_graph</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Run graph and track the trajectory it takes along with the final response."""</span>
+    <span class="n">trajectory</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="c1"># Set subgraph=True to stream events from subgraphs of the main graph: https://docs.langchain.com/oss/langgraph/streaming#subgraph-outputs</span>
+    <span class="c1"># Set stream_mode="debug" to stream all possible events: https://docs.langchain.com/oss/langgraph/streaming#debug</span>
+    <span class="k">async</span> <span class="k">for</span> <span class="n">namespace</span><span class="p">,</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">graph</span><span class="o">.</span><span class="n">astream</span><span class="p">({</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+                <span class="s2">"content"</span><span class="p">:</span> <span class="n">inputs</span><span class="p">[</span><span class="s1">'question'</span><span class="p">],</span>
+            <span class="p">}</span>
+        <span class="p">]},</span> <span class="n">subgraphs</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">stream_mode</span><span class="o">=</span><span class="s2">"debug"</span><span class="p">):</span>
+        <span class="c1"># Event type for entering a node</span>
+        <span class="k">if</span> <span class="n">chunk</span><span class="p">[</span><span class="s1">'type'</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'task'</span><span class="p">:</span>
+            <span class="c1"># Record the node name</span>
+            <span class="n">trajectory</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">chunk</span><span class="p">[</span><span class="s1">'payload'</span><span class="p">][</span><span class="s1">'name'</span><span class="p">])</span>
+            <span class="c1"># Given how we defined our dataset, we also need to track when specific tools are</span>
+            <span class="c1"># called by our question answering ReACT agent. These tool calls can be found</span>
+            <span class="c1"># when the ToolsNode (named "tools") is invoked by looking at the AIMessage.tool_calls</span>
+            <span class="c1"># of the latest input message.</span>
+            <span class="k">if</span> <span class="n">chunk</span><span class="p">[</span><span class="s1">'payload'</span><span class="p">][</span><span class="s1">'name'</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'tools'</span> <span class="ow">and</span> <span class="n">chunk</span><span class="p">[</span><span class="s1">'type'</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'task'</span><span class="p">:</span>
+                <span class="k">for</span> <span class="n">tc</span> <span class="ow">in</span> <span class="n">chunk</span><span class="p">[</span><span class="s1">'payload'</span><span class="p">][</span><span class="s1">'input'</span><span class="p">][</span><span class="s1">'messages'</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">tool_calls</span><span class="p">:</span>
+                    <span class="n">trajectory</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">tc</span><span class="p">[</span><span class="s1">'name'</span><span class="p">])</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"trajectory"</span><span class="p">:</span> <span class="n">trajectory</span><span class="p">}</span>
+
+<span class="n">experiment_results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">aevaluate</span><span class="p">(</span>
+    <span class="n">run_graph</span><span class="p">,</span>
+    <span class="n">data</span><span class="o">=</span><span class="n">dataset_name</span><span class="p">,</span>
+    <span class="n">evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">trajectory_subsequence</span><span class="p">],</span>
+    <span class="n">experiment_prefix</span><span class="o">=</span><span class="s2">"sql-agent-gpt4o-trajectory"</span><span class="p">,</span>
+    <span class="n">num_repetitions</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+    <span class="n">max_concurrency</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">experiment_results</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+</code></pre></div>
+<p>결과가 어떤 모습인지는 여기에서 볼 수 있습니다: <a href="https://smith.langchain.com/public/708d08f4-300e-4c75-9677-c6b71b0d28c9/d">LangSmith 링크</a>.</p>
+<h3 id="single-step-evaluators">단일 단계 평가자<a class="anchor" href="#single-step-evaluators" aria-label="이 절의 링크">#</a></h3>
+<p>엔드투엔드 테스트가 에이전트의 성능에 대해 가장 많은 신호를 주지만, 에이전트를 디버그하고 반복 개선할 때는 까다로운 특정 단계를 찾아내 직접 평가하는 것이 도움이 될 수 있습니다.</p>
+<p>이 경우 에이전트의 중요한 부분은 사용자의 의도를 "refund" 경로 또는 "question answering" 경로로 올바르게 라우팅하는 것입니다. 데이터셋을 만들고 평가를 실행해 이 구성 요소 하나를 직접 집중적으로 테스트해 보겠습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Create dataset</span>
+<span class="n">examples</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">{</span>
+        <span class="s2">"inputs"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"i bought some tracks recently and i dont like them"</span><span class="p">}]},</span>
+        <span class="s2">"outputs"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"route"</span><span class="p">:</span> <span class="s2">"refund_agent"</span><span class="p">},</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"inputs"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"I was thinking of purchasing some Rolling Stones tunes, any recommendations?"</span><span class="p">}]},</span>
+        <span class="s2">"outputs"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"route"</span><span class="p">:</span> <span class="s2">"question_answering_agent"</span><span class="p">},</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"inputs"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"i want a refund on purchase 237"</span><span class="p">},</span> <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"I've refunded you a total of $1.98. How else can I help you today?"</span><span class="p">},</span> <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"did prince release any albums in 2000?"</span><span class="p">}]},</span>
+        <span class="s2">"outputs"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"route"</span><span class="p">:</span> <span class="s2">"question_answering_agent"</span><span class="p">},</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"inputs"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"i purchased a cover of Yesterday recently but can't remember who it was by, which versions of it do you have?"</span><span class="p">}]},</span>
+        <span class="s2">"outputs"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"route"</span><span class="p">:</span> <span class="s2">"question_answering_agent"</span><span class="p">},</span>
+    <span class="p">},</span>
+<span class="p">]</span>
+
+<span class="n">dataset_name</span> <span class="o">=</span> <span class="s2">"Chinook Customer Service Bot: Intent Classifier"</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="n">client</span><span class="o">.</span><span class="n">has_dataset</span><span class="p">(</span><span class="n">dataset_name</span><span class="o">=</span><span class="n">dataset_name</span><span class="p">):</span>
+    <span class="n">dataset</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">create_dataset</span><span class="p">(</span><span class="n">dataset_name</span><span class="o">=</span><span class="n">dataset_name</span><span class="p">)</span>
+    <span class="n">client</span><span class="o">.</span><span class="n">create_examples</span><span class="p">(</span>
+        <span class="n">dataset_id</span><span class="o">=</span><span class="n">dataset</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+        <span class="n">examples</span><span class="o">=</span><span class="n">examples</span>
+    <span class="p">)</span>
+
+<span class="c1"># Evaluator</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">correct</span><span class="p">(</span><span class="n">outputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">reference_outputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Check if the agent chose the correct route."""</span>
+    <span class="k">return</span> <span class="n">outputs</span><span class="p">[</span><span class="s2">"route"</span><span class="p">]</span> <span class="o">==</span> <span class="n">reference_outputs</span><span class="p">[</span><span class="s2">"route"</span><span class="p">]</span>
+
+<span class="c1"># Target function for running the relevant step</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run_intent_classifier</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="c1"># Note that we can access and run the intent_classifier node of our graph directly.</span>
+    <span class="n">command</span> <span class="o">=</span> <span class="k">await</span> <span class="n">graph</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="s1">'intent_classifier'</span><span class="p">]</span><span class="o">.</span><span class="n">ainvoke</span><span class="p">(</span><span class="n">inputs</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"route"</span><span class="p">:</span> <span class="n">command</span><span class="o">.</span><span class="n">goto</span><span class="p">}</span>
+
+<span class="c1"># Run evaluation</span>
+<span class="n">experiment_results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">aevaluate</span><span class="p">(</span>
+    <span class="n">run_intent_classifier</span><span class="p">,</span>
+    <span class="n">data</span><span class="o">=</span><span class="n">dataset_name</span><span class="p">,</span>
+    <span class="n">evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">correct</span><span class="p">],</span>
+    <span class="n">experiment_prefix</span><span class="o">=</span><span class="s2">"sql-agent-gpt4o-intent-classifier"</span><span class="p">,</span>
+    <span class="n">max_concurrency</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>결과가 어떤 모습인지는 여기에서 볼 수 있습니다: <a href="https://smith.langchain.com/public/f133dae2-8a88-43a0-9bfd-ab45bfa3920b/d">LangSmith 링크</a>.</p>
+<h2 id="reference-code">참고 코드<a class="anchor" href="#reference-code" aria-label="이 절의 링크">#</a></h2>
+<p>다음은 위의 모든 코드를 하나로 합친 스크립트입니다.</p>
+<details class="note">
+<summary>참고 코드</summary>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sqlite3</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.embeddings</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_embeddings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_core.runnables</span><span class="w"> </span><span class="kn">import</span> <span class="n">RunnableConfig</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_core.vectorstores</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemoryVectorStore</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">END</span><span class="p">,</span> <span class="n">StateGraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph.message</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnyMessage</span><span class="p">,</span> <span class="n">add_messages</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Command</span><span class="p">,</span> <span class="n">interrupt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">tabulate</span><span class="w"> </span><span class="kn">import</span> <span class="n">tabulate</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span><span class="p">,</span> <span class="n">TypedDict</span>
+
+<span class="n">url</span> <span class="o">=</span> <span class="s2">"https://storage.googleapis.com/benchmarks-artifacts/chinook/Chinook.db"</span>
+
+<span class="n">response</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="n">response</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">200</span><span class="p">:</span>
+    <span class="c1"># Open a local file in binary write mode</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s2">"chinook.db"</span><span class="p">,</span> <span class="s2">"wb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">file</span><span class="p">:</span>
+        <span class="c1"># Write the content of the response (the file) to the local file</span>
+        <span class="n">file</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">content</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"File downloaded and saved as Chinook.db"</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Failed to download the file. Status code: </span><span class="si">{</span><span class="n">response</span><span class="o">.</span><span class="n">status_code</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_refund</span><span class="p">(</span>
+    <span class="n">invoice_id</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">invoice_line_ids</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">mock</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Given an Invoice ID and/or Invoice Line IDs, delete the relevant Invoice/InvoiceLine records in the Chinook DB.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        invoice_id: The Invoice to delete.</span>
+<span class="sd">        invoice_line_ids: The Invoice Lines to delete.</span>
+<span class="sd">        mock: If True, do not actually delete the specified Invoice/Invoice Lines. Used for testing purposes.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        float: The total dollar amount that was deleted (or mock deleted).</span>
+<span class="sd">    """</span>
+
+    <span class="k">if</span> <span class="n">invoice_id</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">invoice_line_ids</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mf">0.0</span>
+
+    <span class="c1"># Connect to the Chinook database</span>
+    <span class="n">conn</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">"chinook.db"</span><span class="p">)</span>
+    <span class="n">cursor</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+
+    <span class="n">total_refund</span> <span class="o">=</span> <span class="mf">0.0</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="c1"># If invoice_id is provided, delete entire invoice and its lines</span>
+        <span class="k">if</span> <span class="n">invoice_id</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># First get the total amount for the invoice</span>
+            <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+<span class="w">                </span><span class="sd">"""</span>
+<span class="sd">                SELECT Total</span>
+<span class="sd">                FROM Invoice</span>
+<span class="sd">                WHERE InvoiceId = ?</span>
+<span class="sd">            """</span><span class="p">,</span>
+                <span class="p">(</span><span class="n">invoice_id</span><span class="p">,),</span>
+            <span class="p">)</span>
+
+            <span class="n">result</span> <span class="o">=</span> <span class="n">cursor</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">result</span><span class="p">:</span>
+                <span class="n">total_refund</span> <span class="o">+=</span> <span class="n">result</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+
+            <span class="c1"># Delete invoice lines first (due to foreign key constraints)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">mock</span><span class="p">:</span>
+                <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+<span class="w">                    </span><span class="sd">"""</span>
+<span class="sd">                    DELETE FROM InvoiceLine</span>
+<span class="sd">                    WHERE InvoiceId = ?</span>
+<span class="sd">                """</span><span class="p">,</span>
+                    <span class="p">(</span><span class="n">invoice_id</span><span class="p">,),</span>
+                <span class="p">)</span>
+
+                <span class="c1"># Then delete the invoice</span>
+                <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+<span class="w">                    </span><span class="sd">"""</span>
+<span class="sd">                    DELETE FROM Invoice</span>
+<span class="sd">                    WHERE InvoiceId = ?</span>
+<span class="sd">                """</span><span class="p">,</span>
+                    <span class="p">(</span><span class="n">invoice_id</span><span class="p">,),</span>
+                <span class="p">)</span>
+
+        <span class="c1"># If specific invoice lines are provided</span>
+        <span class="k">if</span> <span class="n">invoice_line_ids</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># Get the total amount for the specified invoice lines</span>
+            <span class="n">placeholders</span> <span class="o">=</span> <span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="s2">"?"</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">invoice_line_ids</span><span class="p">])</span>
+            <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"""</span>
+<span class="s2">                SELECT SUM(UnitPrice * Quantity)</span>
+<span class="s2">                FROM InvoiceLine</span>
+<span class="s2">                WHERE InvoiceLineId IN (</span><span class="si">{</span><span class="n">placeholders</span><span class="si">}</span><span class="s2">)</span>
+<span class="s2">            """</span><span class="p">,</span>
+                <span class="n">invoice_line_ids</span><span class="p">,</span>
+            <span class="p">)</span>
+
+            <span class="n">result</span> <span class="o">=</span> <span class="n">cursor</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">result</span> <span class="ow">and</span> <span class="n">result</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
+                <span class="n">total_refund</span> <span class="o">+=</span> <span class="n">result</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">mock</span><span class="p">:</span>
+                <span class="c1"># Delete the specified invoice lines</span>
+                <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"""</span>
+<span class="s2">                    DELETE FROM InvoiceLine</span>
+<span class="s2">                    WHERE InvoiceLineId IN (</span><span class="si">{</span><span class="n">placeholders</span><span class="si">}</span><span class="s2">)</span>
+<span class="s2">                """</span><span class="p">,</span>
+                    <span class="n">invoice_line_ids</span><span class="p">,</span>
+                <span class="p">)</span>
+
+        <span class="c1"># Commit the changes</span>
+        <span class="n">conn</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+
+    <span class="k">except</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">Error</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="c1"># Roll back in case of error</span>
+        <span class="n">conn</span><span class="o">.</span><span class="n">rollback</span><span class="p">()</span>
+        <span class="k">raise</span> <span class="n">e</span>
+
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="c1"># Close the connection</span>
+        <span class="n">conn</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">total_refund</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_lookup</span><span class="p">(</span>
+    <span class="n">customer_first_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">customer_last_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">customer_phone</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">track_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">album_title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">artist_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">purchase_date_iso_8601</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Find all of the Invoice Line IDs in the Chinook DB for the given filters.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        a list of dictionaries that contain keys: {</span>
+<span class="sd">            'invoice_line_id',</span>
+<span class="sd">            'track_name',</span>
+<span class="sd">            'artist_name',</span>
+<span class="sd">            'purchase_date',</span>
+<span class="sd">            'quantity_purchased',</span>
+<span class="sd">            'price_per_unit'</span>
+<span class="sd">        }</span>
+<span class="sd">    """</span>
+
+    <span class="c1"># Connect to the database</span>
+    <span class="n">conn</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">"chinook.db"</span><span class="p">)</span>
+    <span class="n">cursor</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+
+    <span class="c1"># Base query joining all necessary tables</span>
+    <span class="n">query</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">    SELECT</span>
+<span class="s2">        il.InvoiceLineId,</span>
+<span class="s2">        t.Name as track_name,</span>
+<span class="s2">        art.Name as artist_name,</span>
+<span class="s2">        i.InvoiceDate as purchase_date,</span>
+<span class="s2">        il.Quantity as quantity_purchased,</span>
+<span class="s2">        il.UnitPrice as price_per_unit</span>
+<span class="s2">    FROM InvoiceLine il</span>
+<span class="s2">    JOIN Invoice i ON il.InvoiceId = i.InvoiceId</span>
+<span class="s2">    JOIN Customer c ON i.CustomerId = c.CustomerId</span>
+<span class="s2">    JOIN Track t ON il.TrackId = t.TrackId</span>
+<span class="s2">    JOIN Album alb ON t.AlbumId = alb.AlbumId</span>
+<span class="s2">    JOIN Artist art ON alb.ArtistId = art.ArtistId</span>
+<span class="s2">    WHERE c.FirstName = ?</span>
+<span class="s2">    AND c.LastName = ?</span>
+<span class="s2">    AND c.Phone = ?</span>
+<span class="s2">    """</span>
+
+    <span class="c1"># Parameters for the query</span>
+    <span class="n">params</span> <span class="o">=</span> <span class="p">[</span><span class="n">customer_first_name</span><span class="p">,</span> <span class="n">customer_last_name</span><span class="p">,</span> <span class="n">customer_phone</span><span class="p">]</span>
+
+    <span class="c1"># Add optional filters</span>
+    <span class="k">if</span> <span class="n">track_name</span><span class="p">:</span>
+        <span class="n">query</span> <span class="o">+=</span> <span class="s2">" AND t.Name = ?"</span>
+        <span class="n">params</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">track_name</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">album_title</span><span class="p">:</span>
+        <span class="n">query</span> <span class="o">+=</span> <span class="s2">" AND alb.Title = ?"</span>
+        <span class="n">params</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">album_title</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">artist_name</span><span class="p">:</span>
+        <span class="n">query</span> <span class="o">+=</span> <span class="s2">" AND art.Name = ?"</span>
+        <span class="n">params</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">artist_name</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">purchase_date_iso_8601</span><span class="p">:</span>
+        <span class="n">query</span> <span class="o">+=</span> <span class="s2">" AND date(i.InvoiceDate) = date(?)"</span>
+        <span class="n">params</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">purchase_date_iso_8601</span><span class="p">)</span>
+
+    <span class="c1"># Execute query</span>
+    <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
+
+    <span class="c1"># Fetch results</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="n">cursor</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
+
+    <span class="c1"># Convert results to list of dictionaries</span>
+    <span class="n">output</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">results</span><span class="p">:</span>
+        <span class="n">output</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="p">{</span>
+                <span class="s2">"invoice_line_id"</span><span class="p">:</span> <span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
+                <span class="s2">"track_name"</span><span class="p">:</span> <span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>
+                <span class="s2">"artist_name"</span><span class="p">:</span> <span class="n">row</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span>
+                <span class="s2">"purchase_date"</span><span class="p">:</span> <span class="n">row</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span>
+                <span class="s2">"quantity_purchased"</span><span class="p">:</span> <span class="n">row</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span>
+                <span class="s2">"price_per_unit"</span><span class="p">:</span> <span class="n">row</span><span class="p">[</span><span class="mi">5</span><span class="p">],</span>
+            <span class="p">}</span>
+        <span class="p">)</span>
+
+    <span class="c1"># Close connection</span>
+    <span class="n">conn</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
+    <span class="k">return</span> <span class="n">output</span>
+
+<span class="c1"># Graph state.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Agent state."""</span>
+
+    <span class="n">messages</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">AnyMessage</span><span class="p">],</span> <span class="n">add_messages</span><span class="p">]</span>
+    <span class="n">followup</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+
+    <span class="n">invoice_id</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">invoice_line_ids</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">customer_first_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">customer_last_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">customer_phone</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">track_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">album_title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">artist_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">purchase_date_iso_8601</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+
+<span class="c1"># Instructions for extracting the user/purchase info from the conversation.</span>
+<span class="n">gather_info_instructions</span> <span class="o">=</span> <span class="s2">"""You are managing an online music store that sells song tracks. </span><span class="se">\</span>
+<span class="s2">Customers can buy multiple tracks at a time and these purchases are recorded in a database as </span><span class="se">\</span>
+<span class="s2">an Invoice per purchase and an associated set of Invoice Lines for each purchased track.</span>
+
+<span class="s2">Your task is to help customers who would like a refund for one or more of the tracks they've </span><span class="se">\</span>
+<span class="s2">purchased. In order for you to be able refund them, the customer must specify the Invoice ID </span><span class="se">\</span>
+<span class="s2">to get a refund on all the tracks they bought in a single transaction, or one or more Invoice </span><span class="se">\</span>
+<span class="s2">Line IDs if they would like refunds on individual tracks.</span>
+
+<span class="s2">Often a user will not know the specific Invoice ID(s) or Invoice Line ID(s) for which they </span><span class="se">\</span>
+<span class="s2">would like a refund. In this case you can help them look up their invoices by asking them to </span><span class="se">\</span>
+<span class="s2">specify:</span>
+<span class="s2">- Required: Their first name, last name, and phone number.</span>
+<span class="s2">- Optionally: The track name, artist name, album name, or purchase date.</span>
+
+<span class="s2">If the customer has not specified the required information (either Invoice/Invoice Line IDs </span><span class="se">\</span>
+<span class="s2">or first name, last name, phone) then please ask them to specify it."""</span>
+
+<span class="c1"># Extraction schema, mirrors the graph state.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">PurchaseInformation</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""All of the known information about the invoice / invoice lines the customer would like refunded. Do not make up values, leave fields as null if you don't know their value."""</span>
+
+    <span class="n">invoice_id</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">invoice_line_ids</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">customer_first_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">customer_last_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">customer_phone</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">track_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">album_title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">artist_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">purchase_date_iso_8601</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">followup</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span>
+        <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="o">...</span><span class="p">,</span>
+        <span class="s2">"If the user hasn't enough identifying information, please tell them what the required information is and ask them to specify it."</span><span class="p">,</span>
+    <span class="p">]</span>
+
+<span class="c1"># Model for performing extraction.</span>
+<span class="n">info_llm</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"gpt-5.4-mini"</span><span class="p">)</span><span class="o">.</span><span class="n">with_structured_output</span><span class="p">(</span>
+    <span class="n">PurchaseInformation</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"json_schema"</span><span class="p">,</span> <span class="n">include_raw</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span>
+
+<span class="c1"># Graph node for extracting user info and routing to lookup/refund/END.</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">gather_info</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Command</span><span class="p">[</span><span class="n">Literal</span><span class="p">[</span><span class="s2">"lookup"</span><span class="p">,</span> <span class="s2">"refund"</span><span class="p">,</span> <span class="n">END</span><span class="p">]]:</span>
+    <span class="n">info</span> <span class="o">=</span> <span class="k">await</span> <span class="n">info_llm</span><span class="o">.</span><span class="n">ainvoke</span><span class="p">(</span>
+        <span class="p">[</span>
+            <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">gather_info_instructions</span><span class="p">},</span>
+            <span class="o">*</span><span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">],</span>
+        <span class="p">]</span>
+    <span class="p">)</span>
+    <span class="n">parsed</span> <span class="o">=</span> <span class="n">info</span><span class="p">[</span><span class="s2">"parsed"</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">parsed</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"invoice_id"</span><span class="p">,</span> <span class="s2">"invoice_line_ids"</span><span class="p">)):</span>
+        <span class="n">goto</span> <span class="o">=</span> <span class="s2">"refund"</span>
+    <span class="k">elif</span> <span class="nb">all</span><span class="p">(</span>
+        <span class="n">parsed</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"customer_first_name"</span><span class="p">,</span> <span class="s2">"customer_last_name"</span><span class="p">,</span> <span class="s2">"customer_phone"</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="n">goto</span> <span class="o">=</span> <span class="s2">"lookup"</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">goto</span> <span class="o">=</span> <span class="n">END</span>
+    <span class="n">update</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">info</span><span class="p">[</span><span class="s2">"raw"</span><span class="p">]],</span> <span class="o">**</span><span class="n">parsed</span><span class="p">}</span>
+    <span class="k">return</span> <span class="n">Command</span><span class="p">(</span><span class="n">update</span><span class="o">=</span><span class="n">update</span><span class="p">,</span> <span class="n">goto</span><span class="o">=</span><span class="n">goto</span><span class="p">)</span>
+
+<span class="c1"># Graph node for executing the refund.</span>
+<span class="c1"># Note that here we inspect the runtime config for an "env" variable.</span>
+<span class="c1"># If "env" is set to "test", then we don't actually delete any rows from our database.</span>
+<span class="c1"># This will become important when we're running our evaluations.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">refund</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="n">RunnableConfig</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="c1"># Whether to mock the deletion. True if the configurable var 'env' is set to 'test'.</span>
+    <span class="n">mock</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"configurable"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"env"</span><span class="p">,</span> <span class="s2">"prod"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"test"</span>
+    <span class="n">refunded</span> <span class="o">=</span> <span class="n">_refund</span><span class="p">(</span>
+        <span class="n">invoice_id</span><span class="o">=</span><span class="n">state</span><span class="p">[</span><span class="s2">"invoice_id"</span><span class="p">],</span>
+        <span class="n">invoice_line_ids</span><span class="o">=</span><span class="n">state</span><span class="p">[</span><span class="s2">"invoice_line_ids"</span><span class="p">],</span>
+        <span class="n">mock</span><span class="o">=</span><span class="n">mock</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"You have been refunded a total of: $</span><span class="si">{</span><span class="n">refunded</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">. Is there anything else I can help with?"</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">response</span><span class="p">}],</span>
+        <span class="s2">"followup"</span><span class="p">:</span> <span class="n">response</span><span class="p">,</span>
+    <span class="p">}</span>
+
+<span class="c1"># Graph node for looking up the users purchases</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">lookup</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="n">args</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">state</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="s2">"customer_first_name"</span><span class="p">,</span>
+            <span class="s2">"customer_last_name"</span><span class="p">,</span>
+            <span class="s2">"customer_phone"</span><span class="p">,</span>
+            <span class="s2">"track_name"</span><span class="p">,</span>
+            <span class="s2">"album_title"</span><span class="p">,</span>
+            <span class="s2">"artist_name"</span><span class="p">,</span>
+            <span class="s2">"purchase_date_iso_8601"</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="n">_lookup</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">results</span><span class="p">:</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="s2">"We did not find any purchases associated with the information you've provided. Are you sure you've entered all of your information correctly?"</span>
+        <span class="n">followup</span> <span class="o">=</span> <span class="n">response</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Which of the following purchases would you like to be refunded for?</span><span class="se">\n\n</span><span class="s2">```json</span><span class="si">{</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">results</span><span class="p">,</span><span class="w"> </span><span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="si">}</span><span class="se">\n</span><span class="s2">```"</span>
+        <span class="n">followup</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Which of the following purchases would you like to be refunded for?</span><span class="se">\n\n</span><span class="si">{</span><span class="n">tabulate</span><span class="p">(</span><span class="n">results</span><span class="p">,</span><span class="w"> </span><span class="n">headers</span><span class="o">=</span><span class="s1">'keys'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">response</span><span class="p">}],</span>
+        <span class="s2">"followup"</span><span class="p">:</span> <span class="n">followup</span><span class="p">,</span>
+        <span class="s2">"invoice_line_ids"</span><span class="p">:</span> <span class="p">[</span><span class="n">res</span><span class="p">[</span><span class="s2">"invoice_line_id"</span><span class="p">]</span> <span class="k">for</span> <span class="n">res</span> <span class="ow">in</span> <span class="n">results</span><span class="p">],</span>
+    <span class="p">}</span>
+
+<span class="c1"># Building our graph</span>
+<span class="n">graph_builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">gather_info</span><span class="p">)</span>
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">refund</span><span class="p">)</span>
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">lookup</span><span class="p">)</span>
+
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">set_entry_point</span><span class="p">(</span><span class="s2">"gather_info"</span><span class="p">)</span>
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"lookup"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"refund"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
+
+<span class="n">refund_graph</span> <span class="o">=</span> <span class="n">graph_builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="c1"># Our SQL queries will only work if we filter on the exact string values that are in the DB.</span>
+<span class="c1"># To ensure this, we'll create vectorstore indexes for all of the artists, tracks and albums</span>
+<span class="c1"># ahead of time and use those to disambiguate the user input. E.g. if a user searches for</span>
+<span class="c1"># songs by "prince" and our DB records the artist as "Prince", ideally when we query our</span>
+<span class="c1"># artist vectorstore for "prince" we'll get back the value "Prince", which we can then</span>
+<span class="c1"># use in our SQL queries.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">index_fields</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="p">(</span>
+    <span class="nb">tuple</span><span class="p">[</span><span class="n">InMemoryVectorStore</span><span class="p">,</span> <span class="n">InMemoryVectorStore</span><span class="p">,</span> <span class="n">InMemoryVectorStore</span><span class="p">]</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Create an index for all artists, an index for all albums, and an index for all songs."""</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="c1"># Connect to the chinook database</span>
+        <span class="n">conn</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">"chinook.db"</span><span class="p">)</span>
+        <span class="n">cursor</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+
+        <span class="c1"># Fetch all results</span>
+        <span class="n">tracks</span> <span class="o">=</span> <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"SELECT Name FROM Track"</span><span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
+        <span class="n">artists</span> <span class="o">=</span> <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"SELECT Name FROM Artist"</span><span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
+        <span class="n">albums</span> <span class="o">=</span> <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"SELECT Title FROM Album"</span><span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="c1"># Close the connection</span>
+        <span class="k">if</span> <span class="n">conn</span><span class="p">:</span>
+            <span class="n">conn</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
+    <span class="n">embeddings</span> <span class="o">=</span> <span class="n">init_embeddings</span><span class="p">(</span><span class="s2">"openai:text-embedding-3-small"</span><span class="p">)</span>
+
+    <span class="n">track_store</span> <span class="o">=</span> <span class="n">InMemoryVectorStore</span><span class="p">(</span><span class="n">embeddings</span><span class="p">)</span>
+    <span class="n">artist_store</span> <span class="o">=</span> <span class="n">InMemoryVectorStore</span><span class="p">(</span><span class="n">embeddings</span><span class="p">)</span>
+    <span class="n">album_store</span> <span class="o">=</span> <span class="n">InMemoryVectorStore</span><span class="p">(</span><span class="n">embeddings</span><span class="p">)</span>
+
+    <span class="n">track_store</span><span class="o">.</span><span class="n">add_texts</span><span class="p">([</span><span class="n">t</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tracks</span><span class="p">])</span>
+    <span class="n">artist_store</span><span class="o">.</span><span class="n">add_texts</span><span class="p">([</span><span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">artists</span><span class="p">])</span>
+    <span class="n">album_store</span><span class="o">.</span><span class="n">add_texts</span><span class="p">([</span><span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">albums</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">track_store</span><span class="p">,</span> <span class="n">artist_store</span><span class="p">,</span> <span class="n">album_store</span>
+
+<span class="n">track_store</span><span class="p">,</span> <span class="n">artist_store</span><span class="p">,</span> <span class="n">album_store</span> <span class="o">=</span> <span class="n">index_fields</span><span class="p">()</span>
+
+<span class="c1"># Agent tools</span>
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">lookup_track</span><span class="p">(</span>
+    <span class="n">track_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">album_title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">artist_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Lookup a track in Chinook DB based on identifying information about.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        a list of dictionaries per matching track that contain keys {'track_name', 'artist_name', 'album_name'}</span>
+<span class="sd">    """</span>
+    <span class="n">conn</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">"chinook.db"</span><span class="p">)</span>
+    <span class="n">cursor</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+
+    <span class="n">query</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">    SELECT DISTINCT t.Name as track_name, ar.Name as artist_name, al.Title as album_name</span>
+<span class="s2">    FROM Track t</span>
+<span class="s2">    JOIN Album al ON t.AlbumId = al.AlbumId</span>
+<span class="s2">    JOIN Artist ar ON al.ArtistId = ar.ArtistId</span>
+<span class="s2">    WHERE 1=1</span>
+<span class="s2">    """</span>
+    <span class="n">params</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="k">if</span> <span class="n">track_name</span><span class="p">:</span>
+        <span class="n">track_name</span> <span class="o">=</span> <span class="n">track_store</span><span class="o">.</span><span class="n">similarity_search</span><span class="p">(</span><span class="n">track_name</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">page_content</span>
+        <span class="n">query</span> <span class="o">+=</span> <span class="s2">" AND t.Name LIKE ?"</span>
+        <span class="n">params</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"%</span><span class="si">{</span><span class="n">track_name</span><span class="si">}</span><span class="s2">%"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">album_title</span><span class="p">:</span>
+        <span class="n">album_title</span> <span class="o">=</span> <span class="n">album_store</span><span class="o">.</span><span class="n">similarity_search</span><span class="p">(</span><span class="n">album_title</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">page_content</span>
+        <span class="n">query</span> <span class="o">+=</span> <span class="s2">" AND al.Title LIKE ?"</span>
+        <span class="n">params</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"%</span><span class="si">{</span><span class="n">album_title</span><span class="si">}</span><span class="s2">%"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">artist_name</span><span class="p">:</span>
+        <span class="n">artist_name</span> <span class="o">=</span> <span class="n">artist_store</span><span class="o">.</span><span class="n">similarity_search</span><span class="p">(</span><span class="n">artist_name</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">page_content</span>
+        <span class="n">query</span> <span class="o">+=</span> <span class="s2">" AND ar.Name LIKE ?"</span>
+        <span class="n">params</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"%</span><span class="si">{</span><span class="n">artist_name</span><span class="si">}</span><span class="s2">%"</span><span class="p">)</span>
+
+    <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="n">cursor</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
+
+    <span class="n">tracks</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="p">{</span><span class="s2">"track_name"</span><span class="p">:</span> <span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="s2">"artist_name"</span><span class="p">:</span> <span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="s2">"album_name"</span><span class="p">:</span> <span class="n">row</span><span class="p">[</span><span class="mi">2</span><span class="p">]}</span>
+        <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">results</span>
+    <span class="p">]</span>
+
+    <span class="n">conn</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">tracks</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">lookup_album</span><span class="p">(</span>
+    <span class="n">track_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">album_title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">artist_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Lookup an album in Chinook DB based on identifying information about.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        a list of dictionaries per matching album that contain keys {'album_name', 'artist_name'}</span>
+<span class="sd">    """</span>
+    <span class="n">conn</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">"chinook.db"</span><span class="p">)</span>
+    <span class="n">cursor</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+
+    <span class="n">query</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">    SELECT DISTINCT al.Title as album_name, ar.Name as artist_name</span>
+<span class="s2">    FROM Album al</span>
+<span class="s2">    JOIN Artist ar ON al.ArtistId = ar.ArtistId</span>
+<span class="s2">    LEFT JOIN Track t ON t.AlbumId = al.AlbumId</span>
+<span class="s2">    WHERE 1=1</span>
+<span class="s2">    """</span>
+    <span class="n">params</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="k">if</span> <span class="n">track_name</span><span class="p">:</span>
+        <span class="n">query</span> <span class="o">+=</span> <span class="s2">" AND t.Name LIKE ?"</span>
+        <span class="n">params</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"%</span><span class="si">{</span><span class="n">track_name</span><span class="si">}</span><span class="s2">%"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">album_title</span><span class="p">:</span>
+        <span class="n">query</span> <span class="o">+=</span> <span class="s2">" AND al.Title LIKE ?"</span>
+        <span class="n">params</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"%</span><span class="si">{</span><span class="n">album_title</span><span class="si">}</span><span class="s2">%"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">artist_name</span><span class="p">:</span>
+        <span class="n">query</span> <span class="o">+=</span> <span class="s2">" AND ar.Name LIKE ?"</span>
+        <span class="n">params</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"%</span><span class="si">{</span><span class="n">artist_name</span><span class="si">}</span><span class="s2">%"</span><span class="p">)</span>
+
+    <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="n">cursor</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
+
+    <span class="n">albums</span> <span class="o">=</span> <span class="p">[{</span><span class="s2">"album_name"</span><span class="p">:</span> <span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="s2">"artist_name"</span><span class="p">:</span> <span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">]}</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">results</span><span class="p">]</span>
+
+    <span class="n">conn</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">albums</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">lookup_artist</span><span class="p">(</span>
+    <span class="n">track_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">album_title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">artist_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Lookup an album in Chinook DB based on identifying information about.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        a list of matching artist names</span>
+<span class="sd">    """</span>
+    <span class="n">conn</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">"chinook.db"</span><span class="p">)</span>
+    <span class="n">cursor</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+
+    <span class="n">query</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">    SELECT DISTINCT ar.Name as artist_name</span>
+<span class="s2">    FROM Artist ar</span>
+<span class="s2">    LEFT JOIN Album al ON al.ArtistId = ar.ArtistId</span>
+<span class="s2">    LEFT JOIN Track t ON t.AlbumId = al.AlbumId</span>
+<span class="s2">    WHERE 1=1</span>
+<span class="s2">    """</span>
+    <span class="n">params</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="k">if</span> <span class="n">track_name</span><span class="p">:</span>
+        <span class="n">query</span> <span class="o">+=</span> <span class="s2">" AND t.Name LIKE ?"</span>
+        <span class="n">params</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"%</span><span class="si">{</span><span class="n">track_name</span><span class="si">}</span><span class="s2">%"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">album_title</span><span class="p">:</span>
+        <span class="n">query</span> <span class="o">+=</span> <span class="s2">" AND al.Title LIKE ?"</span>
+        <span class="n">params</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"%</span><span class="si">{</span><span class="n">album_title</span><span class="si">}</span><span class="s2">%"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">artist_name</span><span class="p">:</span>
+        <span class="n">query</span> <span class="o">+=</span> <span class="s2">" AND ar.Name LIKE ?"</span>
+        <span class="n">params</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"%</span><span class="si">{</span><span class="n">artist_name</span><span class="si">}</span><span class="s2">%"</span><span class="p">)</span>
+
+    <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="n">cursor</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
+
+    <span class="n">artists</span> <span class="o">=</span> <span class="p">[</span><span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">results</span><span class="p">]</span>
+
+    <span class="n">conn</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">artists</span>
+
+<span class="c1"># Agent model</span>
+<span class="n">qa_llm</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"claude-sonnet-4-6"</span><span class="p">)</span>
+<span class="c1"># The prebuilt ReACT agent only expects State to have a 'messages' key, so the</span>
+<span class="c1"># state we defined for the refund agent can also be passed to our lookup agent.</span>
+<span class="n">qa_graph</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span><span class="n">qa_llm</span><span class="p">,</span> <span class="p">[</span><span class="n">lookup_track</span><span class="p">,</span> <span class="n">lookup_artist</span><span class="p">,</span> <span class="n">lookup_album</span><span class="p">])</span>
+
+<span class="c1"># Schema for routing user intent.</span>
+<span class="c1"># We'll use structured output to enforce that the model returns only</span>
+<span class="c1"># the desired output.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">UserIntent</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The user's current intent in the conversation"""</span>
+
+    <span class="n">intent</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"refund"</span><span class="p">,</span> <span class="s2">"question_answering"</span><span class="p">]</span>
+
+<span class="c1"># Routing model with structured output</span>
+<span class="n">router_llm</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"gpt-5.4-mini"</span><span class="p">)</span><span class="o">.</span><span class="n">with_structured_output</span><span class="p">(</span>
+    <span class="n">UserIntent</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"json_schema"</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span>
+
+<span class="c1"># Instructions for routing.</span>
+<span class="n">route_instructions</span> <span class="o">=</span> <span class="s2">"""You are managing an online music store that sells song tracks. </span><span class="se">\</span>
+<span class="s2">You can help customers in two types of ways: (1) answering general questions about </span><span class="se">\</span>
+<span class="s2">tracks sold at your store, (2) helping them get a refund on a purchase they made at your store.</span>
+
+<span class="s2">Based on the following conversation, determine if the user is currently seeking general </span><span class="se">\</span>
+<span class="s2">information about song tracks or if they are trying to refund a specific purchase.</span>
+
+<span class="s2">Return 'refund' if they are trying to get a refund and 'question_answering' if they are </span><span class="se">\</span>
+<span class="s2">asking a general music question. Do NOT return anything else. Do NOT try to respond to </span><span class="se">\</span>
+<span class="s2">the user.</span>
+<span class="s2">"""</span>
+
+<span class="c1"># Node for routing.</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">intent_classifier</span><span class="p">(</span>
+    <span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Command</span><span class="p">[</span><span class="n">Literal</span><span class="p">[</span><span class="s2">"refund_agent"</span><span class="p">,</span> <span class="s2">"question_answering_agent"</span><span class="p">]]:</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">router_llm</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+        <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">route_instructions</span><span class="p">},</span> <span class="o">*</span><span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">]]</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">Command</span><span class="p">(</span><span class="n">goto</span><span class="o">=</span><span class="n">response</span><span class="p">[</span><span class="s2">"intent"</span><span class="p">]</span> <span class="o">+</span> <span class="s2">"_agent"</span><span class="p">)</span>
+
+<span class="c1"># Node for making sure the 'followup' key is set before our agent run completes.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">compile_followup</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Set the followup to be the last message if it hasn't explicitly been set."""</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"followup"</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"followup"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">content</span><span class="p">}</span>
+    <span class="k">return</span> <span class="p">{}</span>
+
+<span class="c1"># Agent definition</span>
+<span class="n">graph_builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">intent_classifier</span><span class="p">)</span>
+<span class="c1"># Since all of our subagents have compatible state,</span>
+<span class="c1"># we can add them as nodes directly.</span>
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"refund_agent"</span><span class="p">,</span> <span class="n">refund_graph</span><span class="p">)</span>
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"question_answering_agent"</span><span class="p">,</span> <span class="n">qa_graph</span><span class="p">)</span>
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">compile_followup</span><span class="p">)</span>
+
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">set_entry_point</span><span class="p">(</span><span class="s2">"intent_classifier"</span><span class="p">)</span>
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"refund_agent"</span><span class="p">,</span> <span class="s2">"compile_followup"</span><span class="p">)</span>
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"question_answering_agent"</span><span class="p">,</span> <span class="s2">"compile_followup"</span><span class="p">)</span>
+<span class="n">graph_builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"compile_followup"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="n">graph_builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">()</span>
+
+<span class="c1"># Create a dataset</span>
+<span class="n">examples</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">{</span>
+        <span class="s2">"inputs"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"question"</span><span class="p">:</span> <span class="s2">"How many songs do you have by James Brown"</span>
+        <span class="p">},</span>
+        <span class="s2">"outputs"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"response"</span><span class="p">:</span> <span class="s2">"We have 20 songs by James Brown"</span><span class="p">,</span>
+            <span class="s2">"trajectory"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"question_answering_agent"</span><span class="p">,</span> <span class="s2">"lookup_tracks"</span><span class="p">]</span>
+        <span class="p">},</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"inputs"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"question"</span><span class="p">:</span> <span class="s2">"My name is Aaron Mitchell and I'd like a refund."</span><span class="p">,</span>
+        <span class="p">},</span>
+        <span class="s2">"outputs"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"response"</span><span class="p">:</span> <span class="s2">"I need some more information to help you with the refund. Please specify your phone number, the invoice ID, or the line item IDs for the purchase you'd like refunded."</span><span class="p">,</span>
+            <span class="s2">"trajectory"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"refund_agent"</span><span class="p">],</span>
+        <span class="p">}</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"inputs"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"question"</span><span class="p">:</span> <span class="s2">"My name is Aaron Mitchell and I'd like a refund on my Led Zeppelin purchases. My number is +1 (204) 452-6452"</span><span class="p">,</span>
+        <span class="p">},</span>
+        <span class="s2">"outputs"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"response"</span><span class="p">:</span> <span class="s2">"Which of the following purchases would you like to be refunded for?</span><span class="se">\n\n</span><span class="s2">  invoice_line_id  track_name                        artist_name    purchase_date          quantity_purchased    price_per_unit</span><span class="se">\n</span><span class="s2">-----------------  --------------------------------  -------------  -------------------  --------------------  ----------------</span><span class="se">\n</span><span class="s2">              267  How Many More Times               Led Zeppelin   2009-08-06 00:00:00                     1              0.99</span><span class="se">\n</span><span class="s2">              268  What Is And What Should Never Be  Led Zeppelin   2009-08-06 00:00:00                     1              0.99"</span><span class="p">,</span>
+            <span class="s2">"trajectory"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"refund_agent"</span><span class="p">,</span> <span class="s2">"lookup"</span><span class="p">],</span>
+        <span class="p">},</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"inputs"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"question"</span><span class="p">:</span> <span class="s2">"Who recorded Wish You Were Here again? What other albums of there's do you have?"</span><span class="p">,</span>
+        <span class="p">},</span>
+        <span class="s2">"outputs"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"response"</span><span class="p">:</span> <span class="s2">"Wish You Were Here is an album by Pink Floyd"</span><span class="p">,</span>
+            <span class="s2">"trajectory"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"question_answering_agent"</span><span class="p">,</span> <span class="s2">"lookup_album"</span><span class="p">],</span>
+        <span class="p">}</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"inputs"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"question"</span><span class="p">:</span> <span class="s2">"I want a full refund for invoice 237"</span><span class="p">,</span>
+        <span class="p">},</span>
+        <span class="s2">"outputs"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"response"</span><span class="p">:</span> <span class="s2">"You have been refunded $2.97."</span><span class="p">,</span>
+            <span class="s2">"trajectory"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"refund_agent"</span><span class="p">,</span> <span class="s2">"refund"</span><span class="p">],</span>
+        <span class="p">},</span>
+    <span class="p">},</span>
+<span class="p">]</span>
+
+<span class="n">dataset_name</span> <span class="o">=</span> <span class="s2">"Chinook Customer Service Bot: E2E"</span>
+
+<span class="k">if</span> <span class="ow">not</span> <span class="n">client</span><span class="o">.</span><span class="n">has_dataset</span><span class="p">(</span><span class="n">dataset_name</span><span class="o">=</span><span class="n">dataset_name</span><span class="p">):</span>
+    <span class="n">dataset</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">create_dataset</span><span class="p">(</span><span class="n">dataset_name</span><span class="o">=</span><span class="n">dataset_name</span><span class="p">)</span>
+    <span class="n">client</span><span class="o">.</span><span class="n">create_examples</span><span class="p">(</span>
+        <span class="n">dataset_id</span><span class="o">=</span><span class="n">dataset</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+        <span class="n">examples</span><span class="o">=</span><span class="n">examples</span>
+    <span class="p">)</span>
+
+<span class="c1"># LLM-as-judge instructions</span>
+<span class="n">grader_instructions</span> <span class="o">=</span> <span class="s2">"""You are a teacher grading a quiz.</span>
+
+<span class="s2">You will be given a QUESTION, the GROUND TRUTH (correct) RESPONSE, and the STUDENT RESPONSE.</span>
+
+<span class="s2">Here is the grade criteria to follow:</span>
+<span class="s2">(1) Grade the student responses based ONLY on their factual accuracy relative to the ground truth answer.</span>
+<span class="s2">(2) Ensure that the student response does not contain any conflicting statements.</span>
+<span class="s2">(3) It is OK if the student response contains more information than the ground truth response, as long as it is factually accurate relative to the  ground truth response.</span>
+
+<span class="s2">Correctness:</span>
+<span class="s2">True means that the student's response meets all of the criteria.</span>
+<span class="s2">False means that the student's response does not meet all of the criteria.</span>
+
+<span class="s2">Explain your reasoning in a step-by-step manner to ensure your reasoning and conclusion are correct."""</span>
+
+<span class="c1"># LLM-as-judge output schema</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Grade</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Compare the expected and actual answers and grade the actual answer."""</span>
+
+    <span class="n">reasoning</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span>
+        <span class="nb">str</span><span class="p">,</span>
+        <span class="o">...</span><span class="p">,</span>
+        <span class="s2">"Explain your reasoning for whether the actual response is correct or not."</span><span class="p">,</span>
+    <span class="p">]</span>
+    <span class="n">is_correct</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span>
+        <span class="nb">bool</span><span class="p">,</span>
+        <span class="o">...</span><span class="p">,</span>
+        <span class="s2">"True if the student response is mostly or exactly correct, otherwise False."</span><span class="p">,</span>
+    <span class="p">]</span>
+
+<span class="c1"># Judge LLM</span>
+<span class="n">grader_llm</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">with_structured_output</span><span class="p">(</span>
+    <span class="n">Grade</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"json_schema"</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span>
+
+<span class="c1"># Evaluator function</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">final_answer_correct</span><span class="p">(</span>
+    <span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">outputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">reference_outputs</span><span class="p">:</span> <span class="nb">dict</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Evaluate if the final response is equivalent to reference response."""</span>
+
+    <span class="c1"># Note that we assume the outputs has a 'response' dictionary. We'll need to make sure</span>
+    <span class="c1"># that the target function we define includes this key.</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"""QUESTION: </span><span class="si">{</span><span class="n">inputs</span><span class="p">[</span><span class="s1">'question'</span><span class="p">]</span><span class="si">}</span>
+<span class="s2">    GROUND TRUTH RESPONSE: </span><span class="si">{</span><span class="n">reference_outputs</span><span class="p">[</span><span class="s1">'response'</span><span class="p">]</span><span class="si">}</span>
+<span class="s2">    STUDENT RESPONSE: </span><span class="si">{</span><span class="n">outputs</span><span class="p">[</span><span class="s1">'response'</span><span class="p">]</span><span class="si">}</span><span class="s2">"""</span>
+
+    <span class="n">grade</span> <span class="o">=</span> <span class="k">await</span> <span class="n">grader_llm</span><span class="o">.</span><span class="n">ainvoke</span><span class="p">(</span>
+        <span class="p">[</span>
+            <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">grader_instructions</span><span class="p">},</span>
+            <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">user</span><span class="p">},</span>
+        <span class="p">]</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">grade</span><span class="p">[</span><span class="s2">"is_correct"</span><span class="p">]</span>
+
+<span class="c1"># Target function</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run_graph</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Run graph and track the trajectory it takes along with the final response."""</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">graph</span><span class="o">.</span><span class="n">ainvoke</span><span class="p">(</span>
+        <span class="p">{</span>
+            <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">inputs</span><span class="p">[</span><span class="s2">"question"</span><span class="p">]},</span>
+            <span class="p">]</span>
+        <span class="p">},</span>
+        <span class="n">config</span><span class="o">=</span><span class="p">{</span><span class="s2">"env"</span><span class="p">:</span> <span class="s2">"test"</span><span class="p">},</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"response"</span><span class="p">:</span> <span class="n">result</span><span class="p">[</span><span class="s2">"followup"</span><span class="p">]}</span>
+
+<span class="c1"># Evaluation job and results</span>
+<span class="n">experiment_results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">aevaluate</span><span class="p">(</span>
+    <span class="n">run_graph</span><span class="p">,</span>
+    <span class="n">data</span><span class="o">=</span><span class="n">dataset_name</span><span class="p">,</span>
+    <span class="n">evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">final_answer_correct</span><span class="p">],</span>
+    <span class="n">experiment_prefix</span><span class="o">=</span><span class="s2">"sql-agent-gpt4o-e2e"</span><span class="p">,</span>
+    <span class="n">num_repetitions</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+    <span class="n">max_concurrency</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">experiment_results</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">trajectory_subsequence</span><span class="p">(</span><span class="n">outputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">reference_outputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Check how many of the desired steps the agent took."""</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">reference_outputs</span><span class="p">[</span><span class="s2">"trajectory"</span><span class="p">])</span> <span class="o">&gt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">outputs</span><span class="p">[</span><span class="s2">"trajectory"</span><span class="p">]):</span>
+        <span class="k">return</span> <span class="kc">False</span>
+
+    <span class="n">i</span> <span class="o">=</span> <span class="n">j</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">while</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">reference_outputs</span><span class="p">[</span><span class="s2">"trajectory"</span><span class="p">])</span> <span class="ow">and</span> <span class="n">j</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">outputs</span><span class="p">[</span><span class="s2">"trajectory"</span><span class="p">]):</span>
+        <span class="k">if</span> <span class="n">reference_outputs</span><span class="p">[</span><span class="s2">"trajectory"</span><span class="p">][</span><span class="n">i</span><span class="p">]</span> <span class="o">==</span> <span class="n">outputs</span><span class="p">[</span><span class="s2">"trajectory"</span><span class="p">][</span><span class="n">j</span><span class="p">]:</span>
+            <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="n">j</span> <span class="o">+=</span> <span class="mi">1</span>
+
+    <span class="k">return</span> <span class="n">i</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">reference_outputs</span><span class="p">[</span><span class="s2">"trajectory"</span><span class="p">])</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run_graph</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Run graph and track the trajectory it takes along with the final response."""</span>
+    <span class="n">trajectory</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="c1"># Set subgraph=True to stream events from subgraphs of the main graph: https://docs.langchain.com/oss/langgraph/streaming#subgraph-outputs</span>
+    <span class="c1"># Set stream_mode="debug" to stream all possible events: https://docs.langchain.com/oss/langgraph/streaming#debug</span>
+    <span class="k">async</span> <span class="k">for</span> <span class="n">namespace</span><span class="p">,</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">graph</span><span class="o">.</span><span class="n">astream</span><span class="p">(</span>
+        <span class="p">{</span>
+            <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="p">{</span>
+                    <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+                    <span class="s2">"content"</span><span class="p">:</span> <span class="n">inputs</span><span class="p">[</span><span class="s2">"question"</span><span class="p">],</span>
+                <span class="p">}</span>
+            <span class="p">]</span>
+        <span class="p">},</span>
+        <span class="n">subgraphs</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">stream_mode</span><span class="o">=</span><span class="s2">"debug"</span><span class="p">,</span>
+    <span class="p">):</span>
+        <span class="c1"># Event type for entering a node</span>
+        <span class="k">if</span> <span class="n">chunk</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"task"</span><span class="p">:</span>
+            <span class="c1"># Record the node name</span>
+            <span class="n">trajectory</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">chunk</span><span class="p">[</span><span class="s2">"payload"</span><span class="p">][</span><span class="s2">"name"</span><span class="p">])</span>
+            <span class="c1"># Given how we defined our dataset, we also need to track when specific tools are</span>
+            <span class="c1"># called by our question answering ReACT agent. These tool calls can be found</span>
+            <span class="c1"># when the ToolsNode (named "tools") is invoked by looking at the AIMessage.tool_calls</span>
+            <span class="c1"># of the latest input message.</span>
+            <span class="k">if</span> <span class="n">chunk</span><span class="p">[</span><span class="s2">"payload"</span><span class="p">][</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"tools"</span> <span class="ow">and</span> <span class="n">chunk</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"task"</span><span class="p">:</span>
+                <span class="k">for</span> <span class="n">tc</span> <span class="ow">in</span> <span class="n">chunk</span><span class="p">[</span><span class="s2">"payload"</span><span class="p">][</span><span class="s2">"input"</span><span class="p">][</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">tool_calls</span><span class="p">:</span>
+                    <span class="n">trajectory</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">tc</span><span class="p">[</span><span class="s2">"name"</span><span class="p">])</span>
+
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"trajectory"</span><span class="p">:</span> <span class="n">trajectory</span><span class="p">}</span>
+
+<span class="n">experiment_results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">aevaluate</span><span class="p">(</span>
+    <span class="n">run_graph</span><span class="p">,</span>
+    <span class="n">data</span><span class="o">=</span><span class="n">dataset_name</span><span class="p">,</span>
+    <span class="n">evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">trajectory_subsequence</span><span class="p">],</span>
+    <span class="n">experiment_prefix</span><span class="o">=</span><span class="s2">"sql-agent-gpt4o-trajectory"</span><span class="p">,</span>
+    <span class="n">num_repetitions</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+    <span class="n">max_concurrency</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">experiment_results</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+
+<span class="c1"># Create dataset</span>
+<span class="n">examples</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">{</span>
+        <span class="s2">"inputs"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="p">{</span>
+                    <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+                    <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"i bought some tracks recently and i dont like them"</span><span class="p">,</span>
+                <span class="p">}</span>
+            <span class="p">],</span>
+        <span class="p">},</span>
+        <span class="s2">"outputs"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"route"</span><span class="p">:</span> <span class="s2">"refund_agent"</span><span class="p">},</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"inputs"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="p">{</span>
+                    <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+                    <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"I was thinking of purchasing some Rolling Stones tunes, any recommendations?"</span><span class="p">,</span>
+                <span class="p">}</span>
+            <span class="p">],</span>
+        <span class="p">},</span>
+        <span class="s2">"outputs"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"route"</span><span class="p">:</span> <span class="s2">"question_answering_agent"</span><span class="p">},</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"inputs"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+                    <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"i want a refund on purchase 237"</span><span class="p">},</span>
+                <span class="p">{</span>
+                    <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span>
+                    <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"I've refunded you a total of $1.98. How else can I help you today?"</span><span class="p">,</span>
+                <span class="p">},</span>
+                <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"did prince release any albums in 2000?"</span><span class="p">},</span>
+            <span class="p">],</span>
+        <span class="p">},</span>
+        <span class="s2">"outputs"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"route"</span><span class="p">:</span> <span class="s2">"question_answering_agent"</span><span class="p">},</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"inputs"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="p">{</span>
+                    <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+                    <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"i purchased a cover of Yesterday recently but can't remember who it was by, which versions of it do you have?"</span><span class="p">,</span>
+                <span class="p">}</span>
+            <span class="p">],</span>
+        <span class="p">},</span>
+        <span class="s2">"outputs"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"route"</span><span class="p">:</span> <span class="s2">"question_answering_agent"</span><span class="p">},</span>
+    <span class="p">},</span>
+<span class="p">]</span>
+
+<span class="n">dataset_name</span> <span class="o">=</span> <span class="s2">"Chinook Customer Service Bot: Intent Classifier"</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="n">client</span><span class="o">.</span><span class="n">has_dataset</span><span class="p">(</span><span class="n">dataset_name</span><span class="o">=</span><span class="n">dataset_name</span><span class="p">):</span>
+    <span class="n">dataset</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">create_dataset</span><span class="p">(</span><span class="n">dataset_name</span><span class="o">=</span><span class="n">dataset_name</span><span class="p">)</span>
+    <span class="n">client</span><span class="o">.</span><span class="n">create_examples</span><span class="p">(</span>
+        <span class="n">dataset_id</span><span class="o">=</span><span class="n">dataset</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+        <span class="n">examples</span><span class="o">=</span><span class="n">examples</span><span class="p">,</span>
+    <span class="p">)</span>
+
+<span class="c1"># Evaluator</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">correct</span><span class="p">(</span><span class="n">outputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">reference_outputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Check if the agent chose the correct route."""</span>
+    <span class="k">return</span> <span class="n">outputs</span><span class="p">[</span><span class="s2">"route"</span><span class="p">]</span> <span class="o">==</span> <span class="n">reference_outputs</span><span class="p">[</span><span class="s2">"route"</span><span class="p">]</span>
+
+<span class="c1"># Target function for running the relevant step</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run_intent_classifier</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="c1"># Note that we can access and run the intent_classifier node of our graph directly.</span>
+    <span class="n">command</span> <span class="o">=</span> <span class="k">await</span> <span class="n">graph</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="s2">"intent_classifier"</span><span class="p">]</span><span class="o">.</span><span class="n">ainvoke</span><span class="p">(</span><span class="n">inputs</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"route"</span><span class="p">:</span> <span class="n">command</span><span class="o">.</span><span class="n">goto</span><span class="p">}</span>
+
+<span class="c1"># Run evaluation</span>
+<span class="n">experiment_results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">aevaluate</span><span class="p">(</span>
+    <span class="n">run_intent_classifier</span><span class="p">,</span>
+    <span class="n">data</span><span class="o">=</span><span class="n">dataset_name</span><span class="p">,</span>
+    <span class="n">evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">correct</span><span class="p">],</span>
+    <span class="n">experiment_prefix</span><span class="o">=</span><span class="s2">"sql-agent-gpt4o-intent-classifier"</span><span class="p">,</span>
+    <span class="n">max_concurrency</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">experiment_results</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+</code></pre></div>
+</details></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/evaluate-complex-agent" rel="noopener">https://docs.langchain.com/langsmith/evaluate-complex-agent</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#setup">설정</a><a class="h3" href="#configure-the-environment">환경 구성하기</a><a class="h3" href="#download-the-database">데이터베이스 내려받기</a><a class="h3" href="#define-the-customer-support-agent">고객 지원 에이전트 정의하기</a><a class="h2" href="#evaluations">평가</a><a class="h3" href="#final-response-evaluator">최종 응답 평가자</a><a class="h3" href="#trajectory-evaluator">궤적 평가자</a><a class="h3" href="#single-step-evaluators">단일 단계 평가자</a><a class="h2" href="#reference-code">참고 코드</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

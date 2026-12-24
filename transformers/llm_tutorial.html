@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>텍스트 생성 | Transformers 5.27.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="transformers/llm_tutorial.html" data-col="transformers">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Transformers 5.27.1</span><span class="st ok">완료</span><a href="https://huggingface.co/docs/transformers/v5.27.1/en/llm_tutorial" rel="noopener">영어 원문</a><a href="../markdown/transformers/llm_tutorial.md">Markdown</a></div>
+<article><div><h1 id="text-generation">텍스트 생성</h1>
+<p><a href="https://colab.research.google.com/github/huggingface/notebooks/blob/main/transformers_doc/en/llm_tutorial.ipynb">Colab에서 열기</a></p>
+<p>텍스트 생성은 대규모 언어 모델(LLM)의 가장 널리 쓰이는 응용입니다. LLM은 초기 텍스트(프롬프트)와 자신이 생성한 출력이 주어졌을 때 다음 단어(토큰)를 생성하도록 학습되며, 미리 정의된 길이나 시퀀스 종료(<code>EOS</code>) 토큰에 도달할 때까지 생성합니다.</p>
+<p>Transformers에서는 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/text_generation#transformers.GenerationMixin.generate"><code>generate</code></a> API가 텍스트 생성을 처리하며, 생성 능력이 있는 모든 모델에서 사용할 수 있습니다. 이 가이드에서는 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/text_generation#transformers.GenerationMixin.generate"><code>generate</code></a>를 사용한 텍스트 생성의 기초와 피해야 할 일반적인 함정을 보여 줍니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>다음 명령을 사용하려면 <a href="serve-cli/serving.html"><code>transformers serve</code>가 실행 중</a>인지 확인하세요.</p>
+<div class="language-shell highlight"><pre><span></span><code>transformers<span class="w"> </span>chat<span class="w"> </span>Qwen/Qwen2.5-0.5B-Instruct
+</code></pre></div>
+</div>
+<h2 id="default-generate">기본 생성<a class="anchor" href="#default-generate" aria-label="이 절의 링크">#</a></h2>
+<p>시작하기 전에 <a href="https://hf.co/docs/bitsandbytes/index">bitsandbytes</a>를 설치하면 매우 큰 모델을 양자화해 메모리 사용량을 줄일 수 있습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>!pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>transformers<span class="w"> </span>bitsandbytes
+</code></pre></div>
+<p>Bitsandbytes는 CUDA 기반 GPU 외에도 여러 백엔드를 지원합니다. 자세한 내용은 다중 백엔드 설치 <a href="https://huggingface.co/docs/bitsandbytes/main/en/installation#multi-backend">가이드</a>를 참고하세요.</p>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/model#transformers.PreTrainedModel.from_pretrained"><code>from_pretrained</code></a>로 LLM을 불러오고 다음 두 매개변수를 추가해 필요한 메모리를 줄입니다.</p>
+<ul>
+<li><code>device_map="auto"</code>는 Accelerate의 <a href="models.html#big-model-inference">대규모 모델 추론</a> 기능을 활성화합니다. 이 기능은 모델 골격을 자동으로 초기화하고, 가장 빠른 디바이스(GPU)부터 시작해 사용할 수 있는 모든 디바이스에 모델 가중치를 불러와 분배합니다.</li>
+<li><code>quantization_config</code>는 양자화 설정을 정의하는 설정 객체입니다. 이 예제는 bitsandbytes를 양자화 백엔드로 사용하고(사용할 수 있는 다른 백엔드는 <a href="quantization/overview.html">양자화</a> 절 참고) 모델을 <a href="quantization/bitsandbytes.html">4비트</a>로 불러옵니다.</li>
+</ul>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">AutoModelForCausalLM</span><span class="p">,</span> <span class="n">BitsAndBytesConfig</span>
+
+<span class="n">quantization_config</span> <span class="o">=</span> <span class="n">BitsAndBytesConfig</span><span class="p">(</span><span class="n">load_in_4bit</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"mistralai/Mistral-7B-v0.1"</span><span class="p">,</span> <span class="n">device_map</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span> <span class="n">quantization_config</span><span class="o">=</span><span class="n">quantization_config</span><span class="p">)</span>
+</code></pre></div>
+<p>입력을 토큰화하고 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/tokenizer#transformers.PreTrainedTokenizer.padding_side"><code>padding_side</code></a> 매개변수를 <code>"left"</code>로 설정합니다. LLM은 패딩 토큰에서 이어서 생성하도록 학습되지 않았기 때문입니다. 토크나이저는 입력 ID와 어텐션 마스크를 반환합니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>문자열 리스트를 토크나이저에 전달하면 한 번에 둘 이상의 프롬프트를 처리할 수 있습니다. 입력을 배치로 묶으면 지연 시간과 메모리를 약간 희생하는 대신 처리량이 향상됩니다.</p>
+</div>
+<div class="language-py highlight"><pre><span></span><code><span class="n">tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"mistralai/Mistral-7B-v0.1"</span><span class="p">,</span> <span class="n">padding_side</span><span class="o">=</span><span class="s2">"left"</span><span class="p">)</span>
+<span class="n">model_inputs</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">([</span><span class="s2">"A list of colors: red, blue"</span><span class="p">],</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+</code></pre></div>
+<p>입력을 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/text_generation#transformers.GenerationMixin.generate"><code>generate</code></a>에 전달해 토큰을 생성하고, 생성된 토큰을 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/tokenizer#transformers.PreTrainedTokenizer.batch_decode"><code>batch_decode</code></a>로 다시 텍스트로 디코딩합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="n">generated_ids</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">model_inputs</span><span class="p">)</span>
+<span class="n">tokenizer</span><span class="o">.</span><span class="n">batch_decode</span><span class="p">(</span><span class="n">generated_ids</span><span class="p">,</span> <span class="n">skip_special_tokens</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<span class="s2">"A list of colors: red, blue, green, yellow, orange, purple, pink,"</span>
+</code></pre></div>
+<h2 id="generation-configuration">생성 설정<a class="anchor" href="#generation-configuration" aria-label="이 절의 링크">#</a></h2>
+<p>모든 생성 설정은 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/text_generation#transformers.generation.GenerationConfig"><code>GenerationConfig</code></a>에 들어 있습니다. 위 예제의 생성 설정은 <a href="https://huggingface.co/mistralai/Mistral-7B-v0.1">mistralai/Mistral-7B-v0.1</a>의 <code>generation_config.json</code> 파일에서 가져온 것입니다. 모델과 함께 저장된 설정이 없으면 기본 디코딩 전략을 사용합니다.</p>
+<p><code>generation_config</code> 어트리뷰트로 설정을 살펴보세요. 기본 설정과 다른 값만 표시하며, 이 경우에는 <code>bos_token_id</code>와 <code>eos_token_id</code>입니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModelForCausalLM</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"mistralai/Mistral-7B-v0.1"</span><span class="p">,</span> <span class="n">device_map</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
+<span class="n">model</span><span class="o">.</span><span class="n">generation_config</span>
+<span class="n">GenerationConfig</span> <span class="p">{</span>
+  <span class="s2">"bos_token_id"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+  <span class="s2">"eos_token_id"</span><span class="p">:</span> <span class="mi">2</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/text_generation#transformers.generation.GenerationConfig"><code>GenerationConfig</code></a>의 매개변수와 값을 재정의해 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/text_generation#transformers.GenerationMixin.generate"><code>generate</code></a>를 사용자 정의할 수 있습니다. 흔히 조정하는 매개변수는 <a href="#common-options">아래 절</a>을 참고하세요.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="c1"># enable beam search sampling strategy</span>
+<span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">inputs</span><span class="p">,</span> <span class="n">num_beams</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">do_sample</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+<p>외부 라이브러리나 사용자 정의 코드로 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/text_generation#transformers.GenerationMixin.generate"><code>generate</code></a>를 확장할 수도 있습니다.</p>
+<ol>
+<li><code>logits_processor</code> 매개변수는 다음 토큰의 확률 분포를 조작하는 사용자 정의 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.LogitsProcessor"><code>LogitsProcessor</code></a> 인스턴스를 받습니다.</li>
+<li><code>stopping_criteria</code> 매개변수는 텍스트 생성을 중지하는 사용자 정의 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/internal/generation_utils#transformers.StoppingCriteria"><code>StoppingCriteria</code></a>를 지원합니다.</li>
+<li>그 밖의 사용자 정의 생성 메서드는 <code>custom_generate</code> 플래그로 불러올 수 있습니다(<a href="generation_strategies.html#custom-generation-methods">문서</a>).</li>
+</ol>
+<p>검색, 샘플링, 디코딩 전략에 관한 자세한 내용은 <a href="generation_strategies.html">생성 전략</a> 가이드를 참고하세요.</p>
+<h3 id="saving">저장하기<a class="anchor" href="#saving" aria-label="이 절의 링크">#</a></h3>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/text_generation#transformers.generation.GenerationConfig"><code>GenerationConfig</code></a>의 인스턴스를 만들고 원하는 디코딩 매개변수를 지정합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModelForCausalLM</span><span class="p">,</span> <span class="n">GenerationConfig</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"my_account/my_model"</span><span class="p">)</span>
+<span class="n">generation_config</span> <span class="o">=</span> <span class="n">GenerationConfig</span><span class="p">(</span>
+    <span class="n">max_new_tokens</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">do_sample</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">top_k</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">eos_token_id</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">eos_token_id</span>
+<span class="p">)</span>
+</code></pre></div>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/text_generation#transformers.generation.GenerationConfig.save_pretrained"><code>save_pretrained</code></a>로 특정 생성 설정을 저장하고, Hub에 업로드하려면 <code>push_to_hub</code> 매개변수를 <code>True</code>로 설정합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="n">generation_config</span><span class="o">.</span><span class="n">save_pretrained</span><span class="p">(</span><span class="s2">"my_account/my_model"</span><span class="p">,</span> <span class="n">push_to_hub</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+<p><code>config_file_name</code> 매개변수는 비워 두세요. 이 매개변수는 하나의 디렉터리에 여러 생성 설정을 저장할 때 사용하며, 불러올 생성 설정을 지정할 수 있게 해 줍니다. 단일 모델에 사용할 서로 다른 생성 작업(샘플링을 사용한 창의적 텍스트 생성, 빔 서치를 사용한 요약)용 설정을 각각 만들 수 있습니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModelForSeq2SeqLM</span><span class="p">,</span> <span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">GenerationConfig</span>
+
+<span class="n">tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"google-t5/t5-small"</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForSeq2SeqLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"google-t5/t5-small"</span><span class="p">)</span>
+
+<span class="n">translation_generation_config</span> <span class="o">=</span> <span class="n">GenerationConfig</span><span class="p">(</span>
+    <span class="n">num_beams</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+    <span class="n">early_stopping</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">decoder_start_token_id</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+    <span class="n">eos_token_id</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">eos_token_id</span><span class="p">,</span>
+    <span class="n">pad_token</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">pad_token_id</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">translation_generation_config</span><span class="o">.</span><span class="n">save_pretrained</span><span class="p">(</span><span class="s2">"/tmp"</span><span class="p">,</span> <span class="n">config_file_name</span><span class="o">=</span><span class="s2">"translation_generation_config.json"</span><span class="p">,</span> <span class="n">push_to_hub</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="n">generation_config</span> <span class="o">=</span> <span class="n">GenerationConfig</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"/tmp"</span><span class="p">,</span> <span class="n">config_file_name</span><span class="o">=</span><span class="s2">"translation_generation_config.json"</span><span class="p">)</span>
+<span class="n">inputs</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">(</span><span class="s2">"translate English to French: Configuration files are easy to use!"</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span>
+<span class="n">outputs</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">inputs</span><span class="p">,</span> <span class="n">generation_config</span><span class="o">=</span><span class="n">generation_config</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">tokenizer</span><span class="o">.</span><span class="n">batch_decode</span><span class="p">(</span><span class="n">outputs</span><span class="p">,</span> <span class="n">skip_special_tokens</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+</code></pre></div>
+<h2 id="common-options">일반적인 옵션<a class="anchor" href="#common-options" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/text_generation#transformers.GenerationMixin.generate"><code>generate</code></a>는 폭넓게 사용자 정의할 수 있는 강력한 도구입니다. 처음 사용한다면 부담스러울 수 있습니다. 이 절에는 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/text_generation#transformers.GenerationMixin.generate"><code>generate</code></a>, <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/text_generation#transformers.generation.GenerationConfig"><code>GenerationConfig</code></a>, <code>pipelines</code>, <code>chat</code> CLI 등 Transformers의 텍스트 생성 도구 대부분에서 정의할 수 있는, 널리 쓰이는 생성 옵션의 목록이 있습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>옵션 이름</th>
+<th>타입</th>
+<th>간단한 설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>max_new_tokens</code></td>
+<td><code>int</code></td>
+<td>최대 생성 길이를 제어합니다. 보통 기본값이 작으므로 반드시 정의하세요.</td>
+</tr>
+<tr>
+<td><code>do_sample</code></td>
+<td><code>bool</code></td>
+<td>생성할 때 다음 토큰을 샘플링할지(<code>True</code>), 탐욕적으로 고를지(<code>False</code>) 정의합니다. 대부분의 사용 사례에서는 이 플래그를 <code>True</code>로 설정해야 합니다. 자세한 내용은 <a href="generation_strategies.html">이 가이드</a>를 확인하세요.</td>
+</tr>
+<tr>
+<td><code>temperature</code></td>
+<td><code>float</code></td>
+<td>다음에 선택될 토큰이 얼마나 예측 불가능한지를 나타냅니다. 높은 값(<code>&gt;0.8</code>)은 창의적인 작업에, 낮은 값(예: <code>&lt;0.4</code>)은 "사고"가 필요한 작업에 좋습니다. <code>do_sample=True</code>가 필요합니다.</td>
+</tr>
+<tr>
+<td><code>num_beams</code></td>
+<td><code>int</code></td>
+<td><code>&gt;1</code>로 설정하면 빔 서치 알고리즘을 활성화합니다. 빔 서치는 입력에 근거한 작업에 좋습니다. 자세한 내용은 <a href="generation_strategies.html">이 가이드</a>를 확인하세요.</td>
+</tr>
+<tr>
+<td><code>repetition_penalty</code></td>
+<td><code>float</code></td>
+<td>모델이 자주 같은 말을 반복하면 <code>&gt;1.0</code>으로 설정하세요. 값이 클수록 더 큰 페널티를 적용합니다.</td>
+</tr>
+<tr>
+<td><code>eos_token_id</code></td>
+<td><code>list[int]</code></td>
+<td>생성을 중지시키는 토큰입니다. 보통은 기본값이 좋지만 다른 토큰을 지정할 수 있습니다.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="pitfalls">함정<a class="anchor" href="#pitfalls" aria-label="이 절의 링크">#</a></h2>
+<p>아래 절에서는 텍스트 생성 중에 발생할 수 있는 일반적인 문제와 해결 방법을 다룹니다.</p>
+<h3 id="output-length">출력 길이<a class="anchor" href="#output-length" aria-label="이 절의 링크">#</a></h3>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/text_generation#transformers.GenerationMixin.generate"><code>generate</code></a>는 모델의 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/text_generation#transformers.generation.GenerationConfig"><code>GenerationConfig</code></a>에 달리 지정되어 있지 않으면 기본적으로 최대 20개의 토큰을 반환합니다. 출력 길이를 제어하려면 <code>max_new_tokens</code> 매개변수로 생성할 토큰 수를 직접 설정할 것을 강력히 권장합니다. <a href="https://hf.co/learn/nlp-course/chapter1/6?fw=pt">디코더 전용</a> 모델은 생성된 토큰과 함께 초기 프롬프트를 반환합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="n">model_inputs</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">([</span><span class="s2">"A sequence of numbers: 1, 2"</span><span class="p">],</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+</code></pre></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">default length</label><label for="__tabbed_1_2">max_new_tokens</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-py highlight"><pre><span></span><code><span class="n">generated_ids</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">model_inputs</span><span class="p">)</span>
+<span class="n">tokenizer</span><span class="o">.</span><span class="n">batch_decode</span><span class="p">(</span><span class="n">generated_ids</span><span class="p">,</span> <span class="n">skip_special_tokens</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<span class="s1">'A sequence of numbers: 1, 2, 3, 4, 5'</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-py highlight"><pre><span></span><code><span class="n">generated_ids</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">model_inputs</span><span class="p">,</span> <span class="n">max_new_tokens</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
+<span class="n">tokenizer</span><span class="o">.</span><span class="n">batch_decode</span><span class="p">(</span><span class="n">generated_ids</span><span class="p">,</span> <span class="n">skip_special_tokens</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<span class="s1">'A sequence of numbers: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,'</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h3 id="decoding-strategy">디코딩 전략<a class="anchor" href="#decoding-strategy" aria-label="이 절의 링크">#</a></h3>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/text_generation#transformers.GenerationMixin.generate"><code>generate</code></a>의 기본 디코딩 전략은 모델의 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/text_generation#transformers.generation.GenerationConfig"><code>GenerationConfig</code></a>에 달리 지정되어 있지 않으면 가장 가능성이 높은 다음 토큰을 선택하는 <em>탐욕 탐색(greedy search)</em>입니다. 이 디코딩 전략은 입력에 근거한 작업(전사, 번역)에는 잘 동작하지만, 더 창의적인 사용 사례(이야기 쓰기, 채팅 애플리케이션)에는 최적이 아닙니다.</p>
+<p>예를 들어 더 다양한 출력을 생성하려면 <a href="generation_strategies.html#sampling">다항 샘플링</a> 전략을 활성화합니다. 더 많은 디코딩 전략은 <a href="generation_strategies.html">생성 전략</a> 가이드를 참고하세요.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="n">model_inputs</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">([</span><span class="s2">"I am a cat."</span><span class="p">],</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+</code></pre></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><input id="__tabbed_2_2" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">greedy search</label><label for="__tabbed_2_2">multinomial sampling</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-py highlight"><pre><span></span><code><span class="n">generated_ids</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">model_inputs</span><span class="p">)</span>
+<span class="n">tokenizer</span><span class="o">.</span><span class="n">batch_decode</span><span class="p">(</span><span class="n">generated_ids</span><span class="p">,</span> <span class="n">skip_special_tokens</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-py highlight"><pre><span></span><code><span class="n">generated_ids</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">model_inputs</span><span class="p">,</span> <span class="n">do_sample</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">tokenizer</span><span class="o">.</span><span class="n">batch_decode</span><span class="p">(</span><span class="n">generated_ids</span><span class="p">,</span> <span class="n">skip_special_tokens</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h3 id="padding-side">패딩 방향<a class="anchor" href="#padding-side" aria-label="이 절의 링크">#</a></h3>
+<p>입력의 길이가 같지 않으면 패딩해야 합니다. 그러나 LLM은 패딩 토큰에서 이어서 생성하도록 학습되지 않았으므로 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/tokenizer#transformers.PreTrainedTokenizer.padding_side"><code>padding_side</code></a> 매개변수를 입력의 왼쪽으로 설정해야 합니다. 상태 공간 모델과 하이브리드 모델에서는 오른쪽 패딩이 더 나쁩니다. 순환 상태가 뒤따르는 패딩 토큰에서도 계속 업데이트되어 캐시가 프롬프트의 끝과 더 이상 일치하지 않기 때문입니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked id="__tabbed_3_1" name="__tabbed_3" type="radio"><input id="__tabbed_3_2" name="__tabbed_3" type="radio"><div class="tabbed-labels"><label for="__tabbed_3_1">right pad</label><label for="__tabbed_3_2">left pad</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-py highlight"><pre><span></span><code><span class="n">model_inputs</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">(</span>
+    <span class="p">[</span><span class="s2">"1, 2, 3"</span><span class="p">,</span> <span class="s2">"A, B, C, D, E"</span><span class="p">],</span> <span class="n">padding</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span>
+<span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+<span class="n">generated_ids</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">model_inputs</span><span class="p">)</span>
+<span class="n">tokenizer</span><span class="o">.</span><span class="n">batch_decode</span><span class="p">(</span><span class="n">generated_ids</span><span class="p">,</span> <span class="n">skip_special_tokens</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<span class="s1">'1, 2, 33333333333'</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-py highlight"><pre><span></span><code><span class="n">tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"mistralai/Mistral-7B-v0.1"</span><span class="p">,</span> <span class="n">padding_side</span><span class="o">=</span><span class="s2">"left"</span><span class="p">)</span>
+<span class="n">tokenizer</span><span class="o">.</span><span class="n">pad_token</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="o">.</span><span class="n">eos_token</span>
+<span class="n">model_inputs</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">(</span>
+    <span class="p">[</span><span class="s2">"1, 2, 3"</span><span class="p">,</span> <span class="s2">"A, B, C, D, E"</span><span class="p">],</span> <span class="n">padding</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span>
+<span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+<span class="n">generated_ids</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">model_inputs</span><span class="p">)</span>
+<span class="n">tokenizer</span><span class="o">.</span><span class="n">batch_decode</span><span class="p">(</span><span class="n">generated_ids</span><span class="p">,</span> <span class="n">skip_special_tokens</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<span class="s1">'1, 2, 3, 4, 5, 6,'</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h3 id="prompt-format">프롬프트 형식<a class="anchor" href="#prompt-format" aria-label="이 절의 링크">#</a></h3>
+<p>일부 모델과 작업은 특정한 입력 프롬프트 형식을 기대하며, 형식이 올바르지 않으면 모델이 최적이 아닌 출력을 반환합니다. 프롬프트에 관한 자세한 내용은 <a href="tasks/prompting.html">프롬프트 엔지니어링</a> 가이드에서 알아볼 수 있습니다.</p>
+<p>예를 들어 채팅 모델은 입력으로 <a href="chat_templating.html">채팅 템플릿</a>을 기대합니다. 프롬프트에는 누가 대화에 참여하고 있는지 나타내는 <code>role</code>과 <code>content</code>가 포함되어야 합니다. 프롬프트를 단일 문자열로 전달하면 모델이 기대한 출력을 항상 반환하지는 않습니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">AutoModelForCausalLM</span><span class="p">,</span> <span class="n">BitsAndBytesConfig</span>
+
+<span class="n">tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"HuggingFaceH4/zephyr-7b-alpha"</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+    <span class="s2">"HuggingFaceH4/zephyr-7b-alpha"</span><span class="p">,</span> <span class="n">device_map</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span> <span class="n">quantization_config</span><span class="o">=</span><span class="n">BitsAndBytesConfig</span><span class="p">(</span><span class="n">load_in_4bit</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="p">)</span>
+</code></pre></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked id="__tabbed_4_1" name="__tabbed_4" type="radio"><input id="__tabbed_4_2" name="__tabbed_4" type="radio"><div class="tabbed-labels"><label for="__tabbed_4_1">no format</label><label for="__tabbed_4_2">chat template</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-py highlight"><pre><span></span><code><span class="n">prompt</span> <span class="o">=</span> <span class="s2">"""How many cats does it take to change a light bulb? Reply as a pirate."""</span>
+<span class="n">model_inputs</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">([</span><span class="n">prompt</span><span class="p">],</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+<span class="n">input_length</span> <span class="o">=</span> <span class="n">model_inputs</span><span class="o">.</span><span class="n">input_ids</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+<span class="n">generated_ids</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">model_inputs</span><span class="p">,</span> <span class="n">max_new_tokens</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">tokenizer</span><span class="o">.</span><span class="n">batch_decode</span><span class="p">(</span><span class="n">generated_ids</span><span class="p">[:,</span> <span class="n">input_length</span><span class="p">:],</span> <span class="n">skip_special_tokens</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+<span class="s2">"Aye, matey! 'Tis a simple task for a cat with a keen eye and nimble paws. First, the cat will climb up the ladder, carefully avoiding the rickety rungs. Then, with"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-py highlight"><pre><span></span><code><span class="n">messages</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">{</span>
+        <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span>
+        <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"You are a friendly chatbot who always responds in the style of a pirate"</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"How many cats does it take to change a light bulb?"</span><span class="p">},</span>
+<span class="p">]</span>
+<span class="n">model_inputs</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="o">.</span><span class="n">apply_chat_template</span><span class="p">(</span><span class="n">messages</span><span class="p">,</span> <span class="n">add_generation_prompt</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+<span class="n">input_length</span> <span class="o">=</span> <span class="n">model_inputs</span><span class="p">[</span><span class="s2">"input_ids"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+<span class="n">generated_ids</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">model_inputs</span><span class="p">,</span> <span class="n">do_sample</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">max_new_tokens</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">tokenizer</span><span class="o">.</span><span class="n">batch_decode</span><span class="p">(</span><span class="n">generated_ids</span><span class="p">[:,</span> <span class="n">input_length</span><span class="p">:],</span> <span class="n">skip_special_tokens</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+<span class="s2">"Arr, matey! According to me beliefs, 'twas always one cat to hold the ladder and another to climb up it an’ change the light bulb, but if yer looking to save some catnip, maybe yer can</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h2 id="resources">자료<a class="anchor" href="#resources" aria-label="이 절의 링크">#</a></h2>
+<p>더 구체적이고 전문적인 텍스트 생성 라이브러리는 아래를 살펴보세요.</p>
+<ul>
+<li><a href="https://github.com/huggingface/optimum">Optimum</a>: 특정 하드웨어 디바이스에서 학습과 추론을 최적화하는 데 초점을 맞춘 Transformers의 확장입니다.</li>
+<li><a href="https://github.com/dottxt-ai/outlines">Outlines</a>: 제약된 텍스트 생성(예: JSON 파일 생성)을 위한 라이브러리입니다.</li>
+<li><a href="https://github.com/uiuc-focal-lab/syncode">SynCode</a>: 문맥 자유 문법에 따른 생성(JSON, SQL, Python)을 위한 라이브러리입니다.</li>
+<li><a href="https://github.com/huggingface/text-generation-inference">Text Generation Inference</a>: 프로덕션에 사용할 수 있는 LLM용 서버입니다.</li>
+<li><a href="https://github.com/oobabooga/text-generation-webui">Text generation web UI</a>: 텍스트 생성용 Gradio 웹 UI입니다.</li>
+<li><a href="https://github.com/NVIDIA/logits-processor-zoo">logits-processor-zoo</a>: 텍스트 생성을 제어하는 추가 로짓 프로세서입니다.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://huggingface.co/docs/transformers/v5.27.1/en/llm_tutorial" rel="noopener">https://huggingface.co/docs/transformers/v5.27.1/en/llm_tutorial</a><br>라이선스: Apache-2.0 (<a href="../transformers/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#default-generate">기본 생성</a><a class="h2" href="#generation-configuration">생성 설정</a><a class="h3" href="#saving">저장하기</a><a class="h2" href="#common-options">일반적인 옵션</a><a class="h2" href="#pitfalls">함정</a><a class="h3" href="#output-length">출력 길이</a><a class="h3" href="#decoding-strategy">디코딩 전략</a><a class="h3" href="#padding-side">패딩 방향</a><a class="h3" href="#prompt-format">프롬프트 형식</a><a class="h2" href="#resources">자료</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

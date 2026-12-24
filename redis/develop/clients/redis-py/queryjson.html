@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>문서 인덱싱 및 쿼리하기 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/code.css"></head>
+<body data-up="../../../../" data-key="redis/develop/clients/redis-py/queryjson.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/clients/redis-py/queryjson/" rel="noopener">영어 원문</a><a href="../../../../markdown/redis/develop/clients/redis-py/queryjson.md">Markdown</a></div>
+<article><div><h1 id="index-and-query-documents">문서 인덱싱 및 쿼리하기</h1>
+<p>JSON 문서 및 해시 문서와 함께 Redis Search를 사용하는 방법 알아보기</p>
+<p>이 예제는 <a href="../../data-types/json/index.html">JSON</a> 문서에 대한 <a href="../../ai/search-and-query/indexing/index.html">검색 인덱스</a>를 만들고 인덱스에 대해 쿼리를 실행하는 방법을 보여 줍니다. 이어서 <a href="../../data-types/hashes.html">해시</a> 문서에 대한 동등한 코드의 약간의 차이점을 보여 줍니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><a href="https://github.com/redis/redis-py/releases/tag/v6.0.0">v6.0.0</a>부터 <code>redis-py</code>는 기본적으로 쿼리 방언 2를 사용합니다.
+<a href="https://redis.io/docs/latest/commands/ft.search/"><code>ft().search()</code></a> 같은 Redis Search 메서드는 이 방언을 명시적으로 요청하여 서버에 설정된 기본값을 재정의합니다.
+자세한 내용은 <a href="../../ai/search-and-query/advanced-concepts/dialects.html">쿼리 방언</a>을 참고하세요.</p>
+</div>
+<h2 id="initialize">초기화<a class="anchor" href="#initialize" aria-label="이 절의 링크">#</a></h2>
+<p><a href="../../../operate/oss_and_stack/index.html">Redis Open Source</a>나 다른 Redis 서버를 사용할 수 있는지 확인하세요. 아직 설치하지 않았다면 <a href="index.html"><code>redis-py</code></a> 클라이언트 라이브러리도 설치하세요.</p>
+<p>다음 종속성을 추가하세요. JSON에만 해당하는 <code>Path</code> 클래스(JSON 경로 구문에 대한 설명은 <a href="../../data-types/json/path.html">경로</a> 참고)를 제외하고 모두 JSON과 해시에 적용됩니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">redis</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redis.commands.json.path</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">redis.commands.search.aggregation</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">aggregations</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">redis.commands.search.reducers</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">reducers</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redis.commands.search.field</span><span class="w"> </span><span class="kn">import</span> <span class="n">TextField</span><span class="p">,</span> <span class="n">NumericField</span><span class="p">,</span> <span class="n">TagField</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redis.commands.search.index_definition</span><span class="w"> </span><span class="kn">import</span> <span class="n">IndexDefinition</span><span class="p">,</span> <span class="n">IndexType</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redis.commands.search.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">Query</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">redis.exceptions</span>
+</code></pre></div>
+<p>기초: Redis Search, JSON 연산, 검색 기능에 필요한 라이브러리 가져오기</p>
+<h2 id="create-data">데이터 만들기<a class="anchor" href="#create-data" aria-label="이 절의 링크">#</a></h2>
+<p>데이터베이스에 추가할 테스트 데이터를 만드세요. 아래의 예제 데이터는 JSON 객체와 해시 객체 모두와 호환됩니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">user1</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Paul John"</span><span class="p">,</span>
+    <span class="s2">"email"</span><span class="p">:</span> <span class="s2">"paul.john@example.com"</span><span class="p">,</span>
+    <span class="s2">"age"</span><span class="p">:</span> <span class="mi">42</span><span class="p">,</span>
+    <span class="s2">"city"</span><span class="p">:</span> <span class="s2">"London"</span>
+<span class="p">}</span>
+
+<span class="n">user2</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Eden Zamir"</span><span class="p">,</span>
+    <span class="s2">"email"</span><span class="p">:</span> <span class="s2">"eden.zamir@example.com"</span><span class="p">,</span>
+    <span class="s2">"age"</span><span class="p">:</span> <span class="mi">29</span><span class="p">,</span>
+    <span class="s2">"city"</span><span class="p">:</span> <span class="s2">"Tel Aviv"</span>
+<span class="p">}</span>
+
+<span class="n">user3</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Paul Zamir"</span><span class="p">,</span>
+    <span class="s2">"email"</span><span class="p">:</span> <span class="s2">"paul.zamir@example.com"</span><span class="p">,</span>
+    <span class="s2">"age"</span><span class="p">:</span> <span class="mi">35</span><span class="p">,</span>
+    <span class="s2">"city"</span><span class="p">:</span> <span class="s2">"Tel Aviv"</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>기초: 인덱싱과 쿼리를 위한 샘플 사용자 데이터 구조 정의하기</p>
+<h2 id="add-the-index">인덱스 추가하기<a class="anchor" href="#add-the-index" aria-label="이 절의 링크">#</a></h2>
+<p>Redis 데이터베이스에 연결하세요. 아래 코드는 가장 기본적인 연결을 보여 주며, 사용 가능한 연결 옵션에 대한 자세한 내용은 <a href="connect.html">서버에 연결하기</a>를 참고하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">r</span> <span class="o">=</span> <span class="n">redis</span><span class="o">.</span><span class="n">Redis</span><span class="p">(</span><span class="n">decode_responses</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+<p>기초: 쿼리 작업을 위해 Redis 서버에 연결하기</p>
+<p>이 예제에서는 JSON 문서에 <code>idx:users</code>라는 인덱스를 사용하고 <code>user:</code> 키 접두사가 있는 JSON 문서를 추가합니다. 오류를 피하려면 먼저 이름이 예제와 충돌할 수 있는 기존 인덱스나 문서를 삭제하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">try</span><span class="p">:</span>
+    <span class="n">r</span><span class="o">.</span><span class="n">ft</span><span class="p">(</span><span class="s2">"idx:users"</span><span class="p">)</span><span class="o">.</span><span class="n">dropindex</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">except</span> <span class="n">redis</span><span class="o">.</span><span class="n">exceptions</span><span class="o">.</span><span class="n">ResponseError</span><span class="p">:</span>
+    <span class="k">pass</span>
+
+<span class="n">r</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="s2">"user:1"</span><span class="p">,</span> <span class="s2">"user:2"</span><span class="p">,</span> <span class="s2">"user:3"</span><span class="p">)</span>
+</code></pre></div>
+<p>기초: 새 예제 데이터를 준비하기 위해 기존 인덱스와 문서 정리하기</p>
+<p>JSON 데이터의 인덱스를 만드세요. 아래 코드는 키 접두사가 <code>user:</code>인 JSON 문서만 인덱싱하도록 지정합니다. 자세한 내용은 <a href="../../ai/search-and-query/query/index.html">쿼리 구문</a>을 참고하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">schema</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">TextField</span><span class="p">(</span><span class="s2">"$.name"</span><span class="p">,</span> <span class="n">as_name</span><span class="o">=</span><span class="s2">"name"</span><span class="p">),</span>
+    <span class="n">TagField</span><span class="p">(</span><span class="s2">"$.city"</span><span class="p">,</span> <span class="n">as_name</span><span class="o">=</span><span class="s2">"city"</span><span class="p">),</span>
+    <span class="n">NumericField</span><span class="p">(</span><span class="s2">"$.age"</span><span class="p">,</span> <span class="n">as_name</span><span class="o">=</span><span class="s2">"age"</span><span class="p">)</span>
+<span class="p">)</span>
+
+<span class="n">indexCreated</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">ft</span><span class="p">(</span><span class="s2">"idx:users"</span><span class="p">)</span><span class="o">.</span><span class="n">create_index</span><span class="p">(</span>
+    <span class="n">schema</span><span class="p">,</span>
+    <span class="n">definition</span><span class="o">=</span><span class="n">IndexDefinition</span><span class="p">(</span>
+        <span class="n">prefix</span><span class="o">=</span><span class="p">[</span><span class="s2">"user:"</span><span class="p">],</span> <span class="n">index_type</span><span class="o">=</span><span class="n">IndexType</span><span class="o">.</span><span class="n">JSON</span>
+    <span class="p">)</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>기초: 필드 정의와 키 접두사 필터링으로 JSON 문서의 검색 인덱스 만들기</p>
+<h2 id="add-the-data">데이터 추가하기<a class="anchor" href="#add-the-data" aria-label="이 절의 링크">#</a></h2>
+<p>세 개의 사용자 데이터를 <a href="../../data-types/json/index.html">JSON</a> 객체로 데이터베이스에 추가하세요.
+<code>user:</code> 접두사가 있는 키를 사용하면 객체를 추가할 때 Redis가 자동으로 인덱싱합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">user1Set</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">json</span><span class="p">()</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"user:1"</span><span class="p">,</span> <span class="n">Path</span><span class="o">.</span><span class="n">root_path</span><span class="p">(),</span> <span class="n">user1</span><span class="p">)</span>
+<span class="n">user2Set</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">json</span><span class="p">()</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"user:2"</span><span class="p">,</span> <span class="n">Path</span><span class="o">.</span><span class="n">root_path</span><span class="p">(),</span> <span class="n">user2</span><span class="p">)</span>
+<span class="n">user3Set</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">json</span><span class="p">()</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"user:3"</span><span class="p">,</span> <span class="n">Path</span><span class="o">.</span><span class="n">root_path</span><span class="p">(),</span> <span class="n">user3</span><span class="p">)</span>
+</code></pre></div>
+<p>기초: 키 접두사를 기반으로 자동 인덱싱되는 JSON 문서를 Redis에 저장하기</p>
+<h2 id="query-the-data">데이터 쿼리하기<a class="anchor" href="#query-the-data" aria-label="이 절의 링크">#</a></h2>
+<p>이제 인덱스를 사용하여 JSON 객체를 검색할 수 있습니다. 아래 <a href="../../ai/search-and-query/query/index.html">쿼리</a>는 임의의 필드에 "Paul"이라는 텍스트가 있고 <code>age</code> 값이 30에서 40 사이인 객체를 검색합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">findPaulResult</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">ft</span><span class="p">(</span><span class="s2">"idx:users"</span><span class="p">)</span><span class="o">.</span><span class="n">search</span><span class="p">(</span>
+    <span class="n">Query</span><span class="p">(</span><span class="s2">"Paul @age:[30 40]"</span><span class="p">)</span>
+<span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">findPaulResult</span><span class="p">)</span>
+<span class="c1"># &gt;&gt;&gt; Result{1 total, docs: [Document {'id': 'user:3', ...</span>
+</code></pre></div>
+<p>필터를 사용한 쿼리: 텍스트 매칭과 숫자 범위 필터를 사용하여 JSON 문서를 검색하고 특정 레코드 찾기</p>
+<p><code>city</code> 필드만 반환하도록 쿼리 옵션을 지정하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">citiesResult</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">ft</span><span class="p">(</span><span class="s2">"idx:users"</span><span class="p">)</span><span class="o">.</span><span class="n">search</span><span class="p">(</span>
+    <span class="n">Query</span><span class="p">(</span><span class="s2">"Paul"</span><span class="p">)</span><span class="o">.</span><span class="n">return_field</span><span class="p">(</span><span class="s2">"$.city"</span><span class="p">,</span> <span class="n">as_field</span><span class="o">=</span><span class="s2">"city"</span><span class="p">)</span>
+<span class="p">)</span><span class="o">.</span><span class="n">docs</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">citiesResult</span><span class="p">)</span>
+<span class="c1"># &gt;&gt;&gt; [Document {'id': 'user:1', 'payload': None, ...</span>
+</code></pre></div>
+<p>필드 프로젝션을 사용한 쿼리: 검색 결과에서 특정 필드만 가져와 데이터 전송 줄이기</p>
+<p><a href="../../ai/search-and-query/query/aggregation.html">집계 쿼리</a>를 사용하여 도시별 사용자 수를 세고 결과를 도시별로 정렬하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">req</span> <span class="o">=</span> <span class="n">aggregations</span><span class="o">.</span><span class="n">AggregateRequest</span><span class="p">(</span><span class="s2">"*"</span><span class="p">)</span><span class="o">.</span><span class="n">group_by</span><span class="p">(</span>
+    <span class="s1">'@city'</span><span class="p">,</span> <span class="n">reducers</span><span class="o">.</span><span class="n">count</span><span class="p">()</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s1">'count'</span><span class="p">)</span>
+<span class="p">)</span><span class="o">.</span><span class="n">sort_by</span><span class="p">(</span><span class="n">aggregations</span><span class="o">.</span><span class="n">Asc</span><span class="p">(</span><span class="s1">'@city'</span><span class="p">))</span>
+
+<span class="n">aggResult</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">ft</span><span class="p">(</span><span class="s2">"idx:users"</span><span class="p">)</span><span class="o">.</span><span class="n">aggregate</span><span class="p">(</span><span class="n">req</span><span class="p">)</span><span class="o">.</span><span class="n">rows</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">aggResult</span><span class="p">)</span>
+<span class="c1"># &gt;&gt;&gt; [['city', 'London', 'count', '1'], ['city', 'Tel Aviv', 'count', '2']]</span>
+</code></pre></div>
+<p>집계 쿼리: GROUP BY와 COUNT 연산을 사용하여 인덱싱된 데이터 요약 및 분석하기</p>
+<h2 id="differences-with-hash-documents">해시 문서와의 차이점<a class="anchor" href="#differences-with-hash-documents" aria-label="이 절의 링크">#</a></h2>
+<p>해시 문서의 인덱싱은 JSON 인덱싱과 매우 비슷하지만 약간 다른 옵션을 지정해야 합니다.</p>
+<p>해시 인덱스의 스키마를 만들 때는 어차피 기본 이름을 사용하여 필드에 접근하므로 필드에 별칭을 추가할 필요가 없습니다. 또한 인덱스를 만들 때 <code>IndexType</code>에 <code>HASH</code>를 사용해야 합니다.</p>
+<p>먼저 이름이 해시 예제와 충돌할 수 있는 기존 인덱스나 문서를 삭제하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">try</span><span class="p">:</span>
+    <span class="n">r</span><span class="o">.</span><span class="n">ft</span><span class="p">(</span><span class="s2">"hash-idx:users"</span><span class="p">)</span><span class="o">.</span><span class="n">dropindex</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">except</span> <span class="n">redis</span><span class="o">.</span><span class="n">exceptions</span><span class="o">.</span><span class="n">ResponseError</span><span class="p">:</span>
+    <span class="k">pass</span>
+
+<span class="n">r</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="s2">"huser:1"</span><span class="p">,</span> <span class="s2">"huser:2"</span><span class="p">,</span> <span class="s2">"huser:3"</span><span class="p">)</span>
+</code></pre></div>
+<p>기초: 새 예제 데이터를 준비하기 위해 기존 해시 인덱스와 문서 정리하기</p>
+<p><code>hash-idx:users</code>라는 새 인덱스를 만드세요. 그 밖의 부분은 이전 예제에서 JSON 문서에 사용한 <code>idx:users</code> 인덱스와 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">hashSchema</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">TextField</span><span class="p">(</span><span class="s2">"name"</span><span class="p">),</span>
+    <span class="n">TagField</span><span class="p">(</span><span class="s2">"city"</span><span class="p">),</span>
+    <span class="n">NumericField</span><span class="p">(</span><span class="s2">"age"</span><span class="p">)</span>
+<span class="p">)</span>
+
+<span class="n">hashIndexCreated</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">ft</span><span class="p">(</span><span class="s2">"hash-idx:users"</span><span class="p">)</span><span class="o">.</span><span class="n">create_index</span><span class="p">(</span>
+    <span class="n">hashSchema</span><span class="p">,</span>
+    <span class="n">definition</span><span class="o">=</span><span class="n">IndexDefinition</span><span class="p">(</span>
+        <span class="n">prefix</span><span class="o">=</span><span class="p">[</span><span class="s2">"huser:"</span><span class="p">],</span> <span class="n">index_type</span><span class="o">=</span><span class="n">IndexType</span><span class="o">.</span><span class="n">HASH</span>
+    <span class="p">)</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>기초: HASH 인덱스 타입과 필드 정의로 해시 문서의 검색 인덱스 만들기</p>
+<p>해시 문서를 추가할 때는 <a href="https://redis.io/docs/latest/commands/json.set"><code>json().set()</code></a> 대신 <a href="https://redis.io/docs/latest/commands/hset/"><code>hset()</code></a>을 사용하지만, 같은 평면 <code>userX</code> 딕셔너리는 해시와 JSON 모두에서 똑같이 잘 작동합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">huser1Set</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">hset</span><span class="p">(</span><span class="s2">"huser:1"</span><span class="p">,</span> <span class="n">mapping</span><span class="o">=</span><span class="n">user1</span><span class="p">)</span>
+<span class="n">huser2Set</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">hset</span><span class="p">(</span><span class="s2">"huser:2"</span><span class="p">,</span> <span class="n">mapping</span><span class="o">=</span><span class="n">user2</span><span class="p">)</span>
+<span class="n">huser3Set</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">hset</span><span class="p">(</span><span class="s2">"huser:3"</span><span class="p">,</span> <span class="n">mapping</span><span class="o">=</span><span class="n">user3</span><span class="p">)</span>
+</code></pre></div>
+<p>기초: 키 접두사를 기반으로 자동 인덱싱되는 해시 문서를 Redis에 저장하기</p>
+<p>쿼리 명령은 JSON과 마찬가지로 해시에서도 똑같이 작동합니다(단, 해시 인덱스의 이름은 다릅니다). 결과의 형식은 거의 같지만, 필드가 감싸는 <code>json</code> 딕셔너리 안이 아니라 결과 <code>Document</code> 객체에 직접 반환된다는 점이 다릅니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">findPaulHashResult</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">ft</span><span class="p">(</span><span class="s2">"hash-idx:users"</span><span class="p">)</span><span class="o">.</span><span class="n">search</span><span class="p">(</span>
+    <span class="n">Query</span><span class="p">(</span><span class="s2">"Paul @age:[30 40]"</span><span class="p">)</span>
+<span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">findPaulHashResult</span><span class="p">)</span>
+<span class="c1"># &gt;&gt;&gt; Result{1 total, docs: [Document {'id': 'huser:3',</span>
+<span class="c1"># &gt;&gt;&gt;   'payload': None, 'name': 'Paul Zamir', ...</span>
+</code></pre></div>
+<p>필터를 사용한 쿼리: 텍스트 매칭과 숫자 범위 필터를 사용하여 해시 문서 검색하기(JSON 쿼리와 같음)</p>
+<h3 id="bulk-import-with-himport">HIMPORT를 사용한 대량 가져오기<a class="anchor" href="#bulk-import-with-himport" aria-label="이 절의 링크">#</a></h3>
+<p>Redis Open Source 8.10부터는 <a href="https://redis.io/docs/latest/commands/himport/"><code>HIMPORT</code></a> 명령 계열로도 해시 문서를 추가할 수 있습니다. 이 명령은 <code>hset()</code>과 같은 해시를 만들지만, Redis가 해시를 <a href="../../data-types/hashes.html#compact-hashes">압축 해시</a>로 저장할 수 있게 해 줍니다. 압축 해시는 많은 키가 같은 필드 이름을 공유할 때 메모리를 덜 사용합니다. Redis Search는 이러한 해시를 같은 방식으로 인덱싱합니다.</p>
+<p><a href="https://redis.io/docs/latest/commands/himport-prepare/"><code>himport_prepare()</code></a>로 필드 이름을 한 번 선언한 다음, <a href="https://redis.io/docs/latest/commands/himport-set/"><code>himport_set()</code></a>으로 각 문서를 만들면서 필드 이름과 같은 순서로 값만 전달하세요. <a href="transpipe.html">파이프라인</a>을 사용하면 모든 가져오기를 한 번의 왕복으로 보낼 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">fields</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"name"</span><span class="p">,</span> <span class="s2">"email"</span><span class="p">,</span> <span class="s2">"age"</span><span class="p">,</span> <span class="s2">"city"</span><span class="p">]</span>
+<span class="n">r</span><span class="o">.</span><span class="n">himport_prepare</span><span class="p">(</span><span class="s2">"huser"</span><span class="p">,</span> <span class="n">fields</span><span class="p">)</span>
+
+<span class="k">with</span> <span class="n">r</span><span class="o">.</span><span class="n">pipeline</span><span class="p">(</span><span class="n">transaction</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="k">as</span> <span class="n">pipe</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">user</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"huser:1"</span><span class="p">,</span> <span class="n">user1</span><span class="p">),</span> <span class="p">(</span><span class="s2">"huser:2"</span><span class="p">,</span> <span class="n">user2</span><span class="p">),</span> <span class="p">(</span><span class="s2">"huser:3"</span><span class="p">,</span> <span class="n">user3</span><span class="p">)]:</span>
+        <span class="n">pipe</span><span class="o">.</span><span class="n">himport_set</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">"huser"</span><span class="p">,</span> <span class="p">[</span><span class="n">user</span><span class="p">[</span><span class="n">f</span><span class="p">]</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">])</span>
+    <span class="n">himportRes</span> <span class="o">=</span> <span class="n">pipe</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
+</code></pre></div>
+<p>대량 수집: HIMPORT PREPARE와 HIMPORT SET 호출의 파이프라인을 사용하여 해시 문서를 압축 해시로 가져오기</p>
+<p><code>himport_set()</code>은 기존 키를 대체하므로, <code>hset()</code> 호출 후에 이 코드를 실행하면 같은 문서 세 개가 그대로 남습니다. 쿼리는 같은 결과를 반환하지만 필드가 다른 순서로 나타날 수 있습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>HIMPORT</code>에는 <code>redis-py</code> v8.1.0 이상이 필요하며, <code>redis-py</code>는 이 지원을 실험적 기능으로 표시하므로 API가 변경될 수 있습니다. Redis Cloud와 Redis Software는 <code>HIMPORT</code>를 지원하지 않습니다.</p>
+</div>
+<h2 id="more-information">추가 정보<a class="anchor" href="#more-information" aria-label="이 절의 링크">#</a></h2>
+<p>모든 쿼리 기능에 대한 전체 설명과 예제는 <a href="../../ai/search-and-query/index.html">Redis Search</a> 문서를 참고하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/clients/redis-py/queryjson/" rel="noopener">https://redis.io/docs/latest/develop/clients/redis-py/queryjson/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#initialize">초기화</a><a class="h2" href="#create-data">데이터 만들기</a><a class="h2" href="#add-the-index">인덱스 추가하기</a><a class="h2" href="#add-the-data">데이터 추가하기</a><a class="h2" href="#query-the-data">데이터 쿼리하기</a><a class="h2" href="#differences-with-hash-documents">해시 문서와의 차이점</a><a class="h3" href="#bulk-import-with-himport">HIMPORT를 사용한 대량 가져오기</a><a class="h2" href="#more-information">추가 정보</a></nav></div>
+<script src="../../../../assets/app.js"></script><script src="../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

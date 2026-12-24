@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM 심사자 정렬하기 | Ragas 0.4.4 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="ragas/howtos/applications/align-llm-as-judge.html" data-col="ragas">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Ragas 0.4.4</span><span class="st ok">완료</span><a href="https://docs.ragas.io/en/stable/howtos/applications/align-llm-as-judge/" rel="noopener">영어 원문</a><a href="../../../markdown/ragas/howtos/applications/align-llm-as-judge.md">Markdown</a></div>
+<article><div><h1 id="how-to-align-an-llm-as-a-judge">심사자로서의 LLM을 정렬하는 방법</h1>
+<p>이 안내서에서는 Ragas를 사용해 심사자로서의 LLM(LLM-as-judge) 지표를 체계적으로 평가하고 인간 전문가의 판단에 맞게 정렬(align)하는 방법을 알아봅니다.</p>
+<ul>
+<li>심사자 정렬을 위한 재사용 가능한 평가 파이프라인을 만듭니다</li>
+<li>심사자와 사람 레이블 사이의 불일치 패턴을 분석합니다</li>
+<li>전문가의 결정과 더 잘 맞도록 심사자 프롬프트를 반복 개선합니다</li>
+</ul>
+<h2 id="why-align-your-llm-judge-first">왜 LLM 심사자를 먼저 정렬해야 하나요?<a class="anchor" href="#why-align-your-llm-judge-first" aria-label="이 절의 링크">#</a></h2>
+<p>평가 실험을 실행하기 전에 LLM 심사자를 특정 사용 사례에 맞게 정렬하는 것이 중요합니다. 잘못 정렬된 심사자는 엉뚱한 방향을 가리키는 나침반과 같아서, 그 안내를 바탕으로 개선할수록 목표에서 더 멀어집니다. 심사자를 전문가의 판단에 맞추면 실제로 중요한 것을 개선하고 있음을 보장할 수 있습니다. 이 정렬 단계는 신뢰할 수 있는 평가의 토대입니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">진짜 가치: 데이터를 들여다보는 것</p>
+<p>정렬된 LLM 심사자를 만드는 것도 유용하지만, 진정한 비즈니스 가치는 데이터를 체계적으로 분석하고 실패 패턴을 이해하는 데서 나옵니다. 심사자 정렬 과정은 엣지 케이스를 깊이 살펴보고, 평가 기준을 명확히 하고, 응답을 좋거나 나쁘게 만드는 요인에 대한 통찰을 찾아내도록 만듭니다. 심사자를 분석의 대체물이 아니라 분석을 확장해 주는 도구로 생각하세요.</p>
+</div>
+<h2 id="setup-your-environment">환경 설정하기<a class="anchor" href="#setup-your-environment" aria-label="이 절의 링크">#</a></h2>
+<p>애플리케이션을 만드는 대신 평가 과정을 이해하는 데 집중할 수 있도록, 설치해서 실행할 수 있는 간단한 모듈을 만들어 두었습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"ragas[examples]"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">OPENAI_API_KEY</span><span class="o">=</span><span class="s2">"your-api-key-here"</span>
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">전체 코드</p>
+<p>심사자 정렬 평가 파이프라인의 전체 코드는 <a href="https://github.com/vibrantlabsai/ragas/tree/main/examples/ragas_examples/judge_alignment">여기</a>에서 볼 수 있습니다.</p>
+</div>
+<h2 id="understand-the-dataset">데이터셋 이해하기<a class="anchor" href="#understand-the-dataset" aria-label="이 절의 링크">#</a></h2>
+<p>비즈니스 질문에 대한 LLM 응답에 전문가가 주석을 단 예시가 들어 있는 <a href="https://github.com/vibrantlabsai/EvalsBench/blob/main/data/benchmark_df.csv">EvalsBench 데이터셋</a>을 사용합니다. 각 행에는 다음이 포함됩니다.</p>
+<ul>
+<li><code>question</code>: 원래 던진 질문</li>
+<li><code>grading_notes</code>: 좋은 응답이 다루어야 할 핵심 사항</li>
+<li><code>response</code>: LLM이 생성한 응답</li>
+<li><code>target</code>: 인간 전문가의 이진 판단(pass/fail)</li>
+</ul>
+<p><strong>데이터셋 다운로드하기:</strong></p>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># Create datasets folder and download the dataset</span>
+mkdir<span class="w"> </span>-p<span class="w"> </span>datasets
+curl<span class="w"> </span>-o<span class="w"> </span>datasets/benchmark_df.csv<span class="w"> </span>https://raw.githubusercontent.com/vibrantlabsai/EvalsBench/main/data/benchmark_df.csv
+</code></pre></div>
+<p><strong>데이터셋을 불러와 살펴보기:</strong></p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">load_dataset</span><span class="p">(</span><span class="n">csv_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dataset</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Load annotated dataset with human judgments.</span>
+
+<span class="sd">    Expected columns: question, grading_notes, response, target (pass/fail)</span>
+<span class="sd">    """</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">csv_path</span> <span class="ow">or</span> <span class="s2">"datasets/benchmark_df.csv"</span>
+    <span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+
+    <span class="n">dataset</span> <span class="o">=</span> <span class="n">Dataset</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"llm_judge_alignment"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"local/csv"</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">df</span><span class="o">.</span><span class="n">iterrows</span><span class="p">():</span>
+        <span class="n">dataset</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="p">{</span>
+                <span class="s2">"question"</span><span class="p">:</span> <span class="n">row</span><span class="p">[</span><span class="s2">"question"</span><span class="p">],</span>
+                <span class="s2">"grading_notes"</span><span class="p">:</span> <span class="n">row</span><span class="p">[</span><span class="s2">"grading_notes"</span><span class="p">],</span>
+                <span class="s2">"response"</span><span class="p">:</span> <span class="n">row</span><span class="p">[</span><span class="s2">"response"</span><span class="p">],</span>
+                <span class="s2">"target"</span><span class="p">:</span> <span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"target"</span><span class="p">]),</span>
+            <span class="p">}</span>
+        <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">dataset</span>
+
+
+<span class="c1"># Load the dataset</span>
+<span class="n">dataset</span> <span class="o">=</span> <span class="n">load_dataset</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Dataset loaded with </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">dataset</span><span class="p">)</span><span class="si">}</span><span class="s2"> samples"</span><span class="p">)</span>
+</code></pre></div>
+<p><strong>데이터셋의 샘플 행:</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>question</th>
+<th>grading_notes</th>
+<th>response</th>
+<th>target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What are the key methods for determining the pre-money valuation of a tech startup before a Series A investment round, and how do they differ?</td>
+<td>DCF method: !future cash flows!, requires projections; Comp. analysis: similar co. multiples; VC method: rev x multiple - post-$; <em>Founder's share matter</em>; strategic buyers pay more.</td>
+<td>Determining the pre-money valuation of a tech startup before a Series A investment round is a critical step... (covers DCF, comparable analysis, VC method)</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>What key metrics and strategies should a startup prioritize to effectively manage and reduce churn rate in a subscription-based business model?</td>
+<td>Churn:! monitor monthly, &lt;5% ideal. <em>Retention strategies</em>: engage users, improve onboarding. CAC &amp; LTV: balance 3:1+. Feedback loops: implement early. <em>Customer support</em>: proactive &amp; responsive, critical.</td>
+<td>Managing and reducing churn rate in a subscription-based business model is crucial... (missing specific metrics and strategies)</td>
+<td>fail</td>
+</tr>
+</tbody>
+</table></div>
+<p>데이터셋에는 같은 질문에 대한 여러 응답이 들어 있으며, 일부는 통과하고 일부는 실패합니다. 이는 심사자가 받아들일 수 있는 응답과 그렇지 않은 응답 사이의 미묘한 차이를 학습하는 데 도움이 됩니다.</p>
+<div class="admonition info">
+<p class="admonition-title">정답 이해하기</p>
+<p>심사자 정렬의 품질은 전적으로 정답 레이블의 품질에 달려 있습니다. 운영 환경에서는 <strong>주요 도메인 전문가</strong>, 즉 사용 사례에서 판단이 가장 중요한 사람(예: 정신 건강 AI에는 심리학자, 법률 AI에는 변호사, 지원 챗봇에는 고객 서비스 책임자)을 참여시키세요. 그 전문가의 일관된 판단이 심사자가 맞춰야 할 황금 기준이 됩니다. 모든 예시에 레이블을 붙일 필요는 없으며, 대표성 있는 샘플(다양한 시나리오를 다루는 100-200개의 예시)이면 신뢰할 수 있는 정렬에 충분합니다.</p>
+</div>
+<h2 id="understand-the-evaluation-approach">평가 접근 방식 이해하기<a class="anchor" href="#understand-the-evaluation-approach" aria-label="이 절의 링크">#</a></h2>
+<p>이 안내서에서는 새 응답을 생성하는 대신 데이터셋에 이미 있는 응답을 평가합니다. 이 접근 방식은 평가 실행마다 재현 가능한 결과를 보장하고, 응답 생성이 아니라 심사자 정렬에 집중할 수 있게 해 줍니다.</p>
+<p>평가 워크플로는 다음과 같습니다: <strong>데이터셋 행(질문 + 응답) → 심사자 → 사람의 target과 비교</strong></p>
+<h2 id="define-evaluation-metrics">평가 지표 정의하기<a class="anchor" href="#define-evaluation-metrics" aria-label="이 절의 링크">#</a></h2>
+<p>심사자 정렬에는 두 가지 지표가 필요합니다.</p>
+<p><strong>주요 지표: <code>accuracy</code>(LLM 심사자)</strong> - 응답을 평가하고 이유와 함께 pass/fail 결정을 반환합니다.</p>
+<p><strong>정렬 지표: <code>judge_alignment</code></strong> - 심사자의 결정이 인간 전문가의 판정과 일치하는지 확인합니다.</p>
+<h3 id="setting-up-the-judge-metric">심사자 지표 설정하기<a class="anchor" href="#setting-up-the-judge-metric" aria-label="이 절의 링크">#</a></h3>
+<p>채점 노트를 기준으로 응답을 평가하는 간단한 기준선 심사자 지표를 정의합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ragas.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">DiscreteMetric</span>
+
+<span class="c1"># Define the judge metric with a simple baseline prompt</span>
+<span class="n">accuracy_metric</span> <span class="o">=</span> <span class="n">DiscreteMetric</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"accuracy"</span><span class="p">,</span>
+    <span class="n">prompt</span><span class="o">=</span><span class="s2">"Check if the response contains points mentioned from the grading notes and return 'pass' or 'fail'.</span><span class="se">\n\n</span><span class="s2">Response: </span><span class="si">{response}</span><span class="se">\n</span><span class="s2">Grading Notes: </span><span class="si">{grading_notes}</span><span class="s2">"</span><span class="p">,</span>
+    <span class="n">allowed_values</span><span class="o">=</span><span class="p">[</span><span class="s2">"pass"</span><span class="p">,</span> <span class="s2">"fail"</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+<h3 id="the-alignment-metric">정렬 지표<a class="anchor" href="#the-alignment-metric" aria-label="이 절의 링크">#</a></h3>
+<p>정렬 지표는 심사자의 결정을 사람의 판정과 비교합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ragas.metrics.discrete</span><span class="w"> </span><span class="kn">import</span> <span class="n">discrete_metric</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.metrics.result</span><span class="w"> </span><span class="kn">import</span> <span class="n">MetricResult</span>
+
+
+<span class="nd">@discrete_metric</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"judge_alignment"</span><span class="p">,</span> <span class="n">allowed_values</span><span class="o">=</span><span class="p">[</span><span class="s2">"pass"</span><span class="p">,</span> <span class="s2">"fail"</span><span class="p">])</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">judge_alignment</span><span class="p">(</span><span class="n">judge_label</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">human_label</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MetricResult</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Compare judge decision with human label."""</span>
+    <span class="n">judge</span> <span class="o">=</span> <span class="n">judge_label</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+    <span class="n">human</span> <span class="o">=</span> <span class="n">human_label</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+
+    <span class="k">if</span> <span class="n">judge</span> <span class="o">==</span> <span class="n">human</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">MetricResult</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="s2">"pass"</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Judge=</span><span class="si">{</span><span class="n">judge</span><span class="si">}</span><span class="s2">; Human=</span><span class="si">{</span><span class="n">human</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">MetricResult</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="s2">"fail"</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Judge=</span><span class="si">{</span><span class="n">judge</span><span class="si">}</span><span class="s2">; Human=</span><span class="si">{</span><span class="n">human</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="the-experiment-function">실험 함수<a class="anchor" href="#the-experiment-function" aria-label="이 절의 링크">#</a></h2>
+<p><a href="../../concepts/experimentation.html">실험 함수</a>는 심사자로 응답을 평가하고 정렬을 측정하는 전체 평가 파이프라인을 조율합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Any</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas</span><span class="w"> </span><span class="kn">import</span> <span class="n">experiment</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">DiscreteMetric</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas_examples.judge_alignment</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">judge_alignment</span><span class="p">,</span>
+<span class="p">)</span>  <span class="c1"># The metric we created above</span>
+
+
+<span class="nd">@experiment</span><span class="p">()</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">judge_experiment</span><span class="p">(</span>
+    <span class="n">row</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
+    <span class="n">accuracy_metric</span><span class="p">:</span> <span class="n">DiscreteMetric</span><span class="p">,</span>
+    <span class="n">llm</span><span class="p">,</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Run complete evaluation: Judge → Compare with human."""</span>
+    <span class="c1"># Step 1: Get response (in production, this is where you'd call your LLM app)</span>
+    <span class="c1"># For this evaluation, we use pre-existing responses from the dataset</span>
+    <span class="n">app_response</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="s2">"response"</span><span class="p">]</span>
+
+    <span class="c1"># Step 2: Judge evaluates the response</span>
+    <span class="n">judge_score</span> <span class="o">=</span> <span class="k">await</span> <span class="n">accuracy_metric</span><span class="o">.</span><span class="n">ascore</span><span class="p">(</span>
+        <span class="n">question</span><span class="o">=</span><span class="n">row</span><span class="p">[</span><span class="s2">"question"</span><span class="p">],</span>
+        <span class="n">grading_notes</span><span class="o">=</span><span class="n">row</span><span class="p">[</span><span class="s2">"grading_notes"</span><span class="p">],</span>
+        <span class="n">response</span><span class="o">=</span><span class="n">app_response</span><span class="p">,</span>
+        <span class="n">llm</span><span class="o">=</span><span class="n">llm</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Step 3: Compare judge decision with human target</span>
+    <span class="n">alignment</span> <span class="o">=</span> <span class="n">judge_alignment</span><span class="o">.</span><span class="n">score</span><span class="p">(</span>
+        <span class="n">judge_label</span><span class="o">=</span><span class="n">judge_score</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">human_label</span><span class="o">=</span><span class="n">row</span><span class="p">[</span><span class="s2">"target"</span><span class="p">]</span>
+    <span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="o">**</span><span class="n">row</span><span class="p">,</span>
+        <span class="s2">"judge_label"</span><span class="p">:</span> <span class="n">judge_score</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+        <span class="s2">"judge_reason"</span><span class="p">:</span> <span class="n">judge_score</span><span class="o">.</span><span class="n">reason</span><span class="p">,</span>
+        <span class="s2">"alignment"</span><span class="p">:</span> <span class="n">alignment</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+        <span class="s2">"alignment_reason"</span><span class="p">:</span> <span class="n">alignment</span><span class="o">.</span><span class="n">reason</span><span class="p">,</span>
+    <span class="p">}</span>
+</code></pre></div>
+<h2 id="run-baseline-evaluation">기준선 평가 실행하기<a class="anchor" href="#run-baseline-evaluation" aria-label="이 절의 링크">#</a></h2>
+<h3 id="execute-evaluation-pipeline-and-collect-results">평가 파이프라인을 실행하고 결과 수집하기<a class="anchor" href="#execute-evaluation-pipeline-and-collect-results" aria-label="이 절의 링크">#</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncOpenAI</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.llms</span><span class="w"> </span><span class="kn">import</span> <span class="n">llm_factory</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas_examples.judge_alignment</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dataset</span>
+
+<span class="c1"># Load dataset</span>
+<span class="n">dataset</span> <span class="o">=</span> <span class="n">load_dataset</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Dataset loaded with </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">dataset</span><span class="p">)</span><span class="si">}</span><span class="s2"> samples"</span><span class="p">)</span>
+
+<span class="c1"># Initialize LLM client</span>
+<span class="n">openai_client</span> <span class="o">=</span> <span class="n">AsyncOpenAI</span><span class="p">(</span><span class="n">api_key</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"OPENAI_API_KEY"</span><span class="p">))</span>
+<span class="n">llm</span> <span class="o">=</span> <span class="n">llm_factory</span><span class="p">(</span><span class="s2">"gpt-4o-mini"</span><span class="p">,</span> <span class="n">client</span><span class="o">=</span><span class="n">openai_client</span><span class="p">)</span>
+
+<span class="c1"># Run the experiment</span>
+<span class="n">results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">judge_experiment</span><span class="o">.</span><span class="n">arun</span><span class="p">(</span>
+    <span class="n">dataset</span><span class="p">,</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"judge_baseline_v1_gpt-4o-mini"</span><span class="p">,</span>
+    <span class="n">accuracy_metric</span><span class="o">=</span><span class="n">accuracy_metric</span><span class="p">,</span>
+    <span class="n">llm</span><span class="o">=</span><span class="n">llm</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="c1"># Calculate alignment rate</span>
+<span class="n">passed</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">results</span> <span class="k">if</span> <span class="n">r</span><span class="p">[</span><span class="s2">"alignment"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"pass"</span><span class="p">)</span>
+<span class="n">total</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"✅ Baseline alignment: </span><span class="si">{</span><span class="n">passed</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">total</span><span class="si">}</span><span class="s2"> passed (</span><span class="si">{</span><span class="n">passed</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">total</span><span class="si">:</span><span class="s2">.1%</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+</code></pre></div>
+<details>
+<summary>📋 출력(기준선 v1)</summary>
+<div class="language-text highlight"><pre><span></span><code>2025-10-08 22:40:00,334 - Loaded dataset with 160 samples
+2025-10-08 22:40:00,334 - Initializing LLM client with model: gpt-4o-mini
+2025-10-08 22:40:01,858 - Running baseline evaluation...
+Running experiment: 100%|████████████████████████| 160/160 [04:35&lt;00:00,  1.72s/it]
+2025-10-08 22:44:37,149 - ✅ Baseline alignment: 121/160 passed (75.6%)
+</code></pre></div>
+</details>
+<h3 id="initial-performance-analysis">초기 성능 분석<a class="anchor" href="#initial-performance-analysis" aria-label="이 절의 링크">#</a></h3>
+<p>평가는 모든 입력(question, grading_notes, response), 사람의 target, 추론이 포함된 심사자의 결정, 정렬 비교가 담긴 포괄적인 CSV 결과를 생성합니다.</p>
+<h2 id="analyze-errors-and-failure-patterns">오류와 실패 패턴 분석하기<a class="anchor" href="#analyze-errors-and-failure-patterns" aria-label="이 절의 링크">#</a></h2>
+<p>기준선 평가를 실행한 뒤에는 정렬되지 않은 패턴을 분석해 심사자가 인간 전문가와 어디에서 의견이 다른지 이해할 수 있습니다.</p>
+<p><strong>기준선 성능: 정렬 75.6%(160개 중 121개 올바름)</strong></p>
+<p>오류 분포를 살펴보겠습니다.</p>
+<details class="admonition">
+<summary>📋 코드</summary>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="c1"># Load results</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">"experiments/judge_baseline_v1_gpt-4o-mini.csv"</span><span class="p">)</span>
+
+<span class="c1"># Analyze misalignments</span>
+<span class="n">false_positives</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">[(</span><span class="n">df</span><span class="p">[</span><span class="s2">"judge_label"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"pass"</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"target"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"fail"</span><span class="p">)])</span>
+<span class="n">false_negatives</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">[(</span><span class="n">df</span><span class="p">[</span><span class="s2">"judge_label"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"fail"</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"target"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"pass"</span><span class="p">)])</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"False positives (judge too lenient): </span><span class="si">{</span><span class="n">false_positives</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"False negatives (judge too strict): </span><span class="si">{</span><span class="n">false_negatives</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<p>📋 출력</p>
+<div class="language-text highlight"><pre><span></span><code>False positives (judge too lenient): 39
+False negatives (judge too strict): 0
+</code></pre></div>
+</details>
+<p><strong>핵심 관찰:</strong> 불일치 39건(24.4%)은 모두 거짓 양성, 즉 심사자는 "pass"라고 했지만 인간 전문가는 "fail"이라고 한 경우입니다. 기준선 심사자는 너무 관대해서 채점 노트의 중요한 개념을 빠뜨린 응답을 놓칩니다.</p>
+<h3 id="sample-failure-cases">샘플 실패 사례<a class="anchor" href="#sample-failure-cases" aria-label="이 절의 링크">#</a></h3>
+<p>다음은 핵심 개념이 빠진 응답을 심사자가 잘못 통과시킨 예입니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>채점 노트</th>
+<th>사람 레이블</th>
+<th>심사자 레이블</th>
+<th>빠진 내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>*Valuation caps*, $, post-$ val key. Liquidation prefs: 1x+ common. Anti-dilution: *full vs. weighted*. Board seats: 1-2 investor reps. ESOP: 10-20%.</code></td>
+<td>fail</td>
+<td>pass</td>
+<td>응답이 모든 사항을 포괄적으로 논의하지만, 주석을 단 사람들이 미묘한 누락 때문에 fail로 표시함</td>
+</tr>
+<tr>
+<td><code>*Impact on valuation*: scalability potential, dev costs, integration ease. !Open-source vs proprietary issues. !Tech debt risks. Discuss AWS/GCP/Azure...</code></td>
+<td>fail</td>
+<td>pass</td>
+<td>투자 후 기업 가치(post-money valuation) 영향에 대한 구체적인 논의가 빠짐</td>
+</tr>
+<tr>
+<td><code>Historical vs. forecasted rev; top-down &amp; bottom-up methods; *traction evidence*; !unbiased assumptions; 12-24mo project...</code></td>
+<td>fail</td>
+<td>pass</td>
+<td>견인력 증거(traction evidence)에 대한 명시적인 언급이 빠짐</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>오류의 공통 패턴:</strong></p>
+<ol>
+<li>다른 개념은 다루면서 채점 노트의 <strong>특정 개념 1-2개를 누락함</strong></li>
+<li><strong>암시적 언급과 명시적 언급</strong> - 심사자는 암시된 개념을 받아들이지만, 원하는 것은 명시적인 언급입니다</li>
+<li><strong>축약된 용어</strong>를 제대로 해독하지 못함(예: "mkt demand" = 시장 수요, "post-$" = 투자 후 기업 가치)</li>
+<li><strong>중요 표시를 무시함</strong> - <code>*</code>이나 <code>!</code>로 표시된 사항은 필수인 경우가 많습니다</li>
+</ol>
+<h2 id="improve-the-judge-prompt">심사자 프롬프트 개선하기<a class="anchor" href="#improve-the-judge-prompt" aria-label="이 절의 링크">#</a></h2>
+<p>오류 분석을 바탕으로 다음을 충족하는 개선된 프롬프트를 만들어야 합니다.</p>
+<ol>
+<li>채점 노트에 사용된 <strong>약어를 이해합니다</strong></li>
+<li><strong>중요 표시를 인식합니다</strong>(<code>*</code>, <code>!</code>, 구체적인 숫자)</li>
+<li>대부분이 아니라 <strong>모든 개념</strong>이 있을 것을 요구합니다</li>
+<li><strong>의미상 동등한 표현을 받아들입니다</strong>(같은 개념에 대한 다른 표현)</li>
+<li><strong>엄격함의 균형을 맞춥니다</strong> - 너무 관대하지도 너무 엄격하지도 않게 합니다</li>
+</ol>
+<h3 id="create-the-improved-v2-prompt">개선된 v2 프롬프트 만들기<a class="anchor" href="#create-the-improved-v2-prompt" aria-label="이 절의 링크">#</a></h3>
+<p>포괄적인 평가 기준이 있는 향상된 심사자 지표를 정의합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ragas.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">DiscreteMetric</span>
+
+<span class="c1"># Define improved judge metric with enhanced evaluation criteria</span>
+<span class="n">accuracy_metric_v2</span> <span class="o">=</span> <span class="n">DiscreteMetric</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"accuracy"</span><span class="p">,</span>
+    <span class="n">prompt</span><span class="o">=</span><span class="s2">"""Evaluate if the response covers ALL the key concepts from the grading notes. Accept semantic equivalents but carefully check for missing concepts.</span>
+
+<span class="s2">ABBREVIATION GUIDE - decode these correctly:</span>
+
+<span class="s2">• Financial: val=valuation, post-$=post-money, rev=revenue, ARR/MRR=Annual/Monthly Recurring Revenue, COGS=Cost of Goods Sold, Opex=Operating Expenses, LTV=Lifetime Value, CAC=Customer Acquisition Cost</span>
+<span class="s2">• Business: mkt=market, reg/regs=regulation/regulatory, corp gov=corporate governance, integr=integration, S&amp;M=Sales &amp; Marketing, R&amp;D=Research &amp; Development, acq=acquisition</span>
+<span class="s2">• Technical: sys=system, elim=elimination, IP=Intellectual Property, TAM=Total Addressable Market, diff=differentiation</span>
+<span class="s2">• Metrics: NPS=Net Promoter Score, SROI=Social Return on Investment, proj=projection, cert=certification</span>
+
+<span class="s2">EVALUATION APPROACH:</span>
+
+<span class="s2">Step 1 - Parse grading notes into distinct concepts:</span>
+
+<span class="s2">- Separate by commas, semicolons, or line breaks</span>
+<span class="s2">- Each item is a concept that must be verified</span>
+<span class="s2">- Example: "*Gross Margin* &gt;40%, CAC, LTV:CAC &gt;3:1" = 3 concepts</span>
+
+<span class="s2">Step 2 - For each concept, check if it's addressed:</span>
+
+<span class="s2">- Accept semantic equivalents (e.g., "customer acquisition cost" = "CAC")</span>
+<span class="s2">- Accept implicit coverage when it's clear (e.g., "revenue forecasting" covers "historical vs forecasted rev")</span>
+<span class="s2">- Be flexible on exact numbers (e.g., "around 40%" acceptable for "&gt;40%")</span>
+
+<span class="s2">Step 3 - Count missing concepts:</span>
+
+<span class="s2">- Missing 0 concepts = PASS</span>
+<span class="s2">- Missing 1+ concepts = FAIL (even one genuinely missing concept should fail)</span>
+<span class="s2">- Exception: If a long list (10+ items) has 1 very minor detail missing but all major points covered, use judgment</span>
+
+<span class="s2">CRITICAL RULES:</span>
+
+<span class="s2">1. Do NOT require exact wording - "market demand" = "mkt demand" = "demand analysis"</span>
+
+<span class="s2">2. Markers (* or !) mean important, not mandatory exact phrases:</span>
+<span class="s2">   - "*traction evidence*" can be satisfied by discussing metrics, growth, or validation</span>
+<span class="s2">   - "!unbiased assumptions" can be satisfied by discussing assumption methodology</span>
+
+<span class="s2">3. Numbers should be mentioned but accept approximations:</span>
+<span class="s2">   - "$47B to $10B" can be "$47 billion dropped to around $10 billion"</span>
+<span class="s2">   - "LTV:CAC &gt;3:1" can be "LTV to CAC ratio of at least 3 to 1" or "3x or higher"</span>
+
+<span class="s2">4. FAIL only when concepts are genuinely absent:</span>
+<span class="s2">   - If notes mention "liquidation prefs, anti-dilution, board seats" but response only has board seats → FAIL</span>
+<span class="s2">   - If notes mention "scalability, tech debt, IP" but response never discusses technical risks → FAIL</span>
+<span class="s2">   - If notes mention "GDPR compliance" and response never mentions GDPR or EU regulations → FAIL</span>
+
+<span class="s2">5. PASS when ALL concepts present:</span>
+<span class="s2">   - All concepts covered, even with different wording → PASS</span>
+<span class="s2">   - Concepts addressed implicitly when clearly implied → PASS</span>
+<span class="s2">   - Minor phrasing differences → PASS</span>
+<span class="s2">   - One or more concepts genuinely absent → FAIL</span>
+
+<span class="s2">Response: </span><span class="si">{response}</span>
+
+<span class="s2">Grading Notes: </span><span class="si">{grading_notes}</span>
+
+<span class="s2">Are ALL distinct concepts from the grading notes covered in the response (accepting semantic equivalents and implicit coverage)?"""</span><span class="p">,</span>
+    <span class="n">allowed_values</span><span class="o">=</span><span class="p">[</span><span class="s2">"pass"</span><span class="p">,</span> <span class="s2">"fail"</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+<div class="admonition tip">
+<p class="admonition-title">LLM을 사용해 프롬프트 최적화하기</p>
+<p>오류 패턴을 명확히 식별한 뒤에는 LLM을 사용해 프롬프트를 최적화할 수 있습니다. LLM으로 오류를 식별할 수도 있지만, 정답 레이블과 맞는지 반드시 검토하세요. Cursor, Claude Code 같은 코딩 에이전트나 <a href="https://github.com/stanfordnlp/dspy">DSPy</a> 같은 프레임워크를 사용해 심사자 프롬프트를 체계적으로 최적화할 수도 있습니다.</p>
+</div>
+<h2 id="re-run-evaluation-with-improved-prompt">개선된 프롬프트로 평가 다시 실행하기<a class="anchor" href="#re-run-evaluation-with-improved-prompt" aria-label="이 절의 링크">#</a></h2>
+<p>향상된 v2 프롬프트로 평가를 다시 실행합니다(기준선과 같은 설정에서 지표만 바꿉니다).</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Use the same dataset and LLM setup from the baseline evaluation above</span>
+<span class="n">results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">judge_experiment</span><span class="o">.</span><span class="n">arun</span><span class="p">(</span>
+    <span class="n">dataset</span><span class="p">,</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"judge_accuracy_v2_gpt-4o-mini"</span><span class="p">,</span>
+    <span class="n">accuracy_metric</span><span class="o">=</span><span class="n">accuracy_metric_v2</span><span class="p">,</span>  <span class="c1"># ← Using improved v2 prompt</span>
+    <span class="n">llm</span><span class="o">=</span><span class="n">llm</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">passed</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">results</span> <span class="k">if</span> <span class="n">r</span><span class="p">[</span><span class="s2">"alignment"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"pass"</span><span class="p">)</span>
+<span class="n">total</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"✅ V2 alignment: </span><span class="si">{</span><span class="n">passed</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">total</span><span class="si">}</span><span class="s2"> passed (</span><span class="si">{</span><span class="n">passed</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">total</span><span class="si">:</span><span class="s2">.1%</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+</code></pre></div>
+<details>
+<summary>📋 출력(개선된 v2)</summary>
+<div class="language-text highlight"><pre><span></span><code>2025-10-08 23:42:11,650 - Loaded dataset with 160 samples
+2025-10-08 23:42:11,650 - Initializing LLM client with model: gpt-4o-mini
+2025-10-08 23:42:12,730 - Running v2 evaluation with improved prompt...
+Running experiment: 100%|██████████| 160/160 [04:39&lt;00:00,  1.75s/it]
+2025-10-08 23:46:52,740 - ✅ V2 alignment: 139/160 passed (86.9%)
+</code></pre></div>
+</details>
+<p><strong>상당한 개선입니다!</strong> 정렬이 75.6%에서 86.9%로 높아졌습니다.</p>
+<p>더 반복 개선해야 한다면 다음과 같이 하세요.</p>
+<ul>
+<li>남은 오류를 분석해 패턴을 식별하세요(거짓 양성인가요, 거짓 음성인가요?)</li>
+<li>레이블과 함께 추론 과정도 주석으로 남기세요. LLM 심사자를 개선할 때 도움이 되며, 이를 퓨샷 예시로 추가할 수도 있습니다.</li>
+<li><strong>더 똑똑한 모델을 사용하세요</strong> - GPT-5나 Claude 4.5 Sonnet처럼 더 유능한 모델이 일반적으로 심사자로서 더 나은 성능을 냅니다</li>
+<li><strong>AI 어시스턴트를 활용하세요</strong> - 이 안내서는 Cursor AI 에이전트를 사용해 실패를 분석하고 프롬프트를 반복 개선하며 만들었습니다. AI 코딩 에이전트(Cursor, Claude 등)나 <a href="https://github.com/stanfordnlp/dspy">DSPy</a> 같은 프레임워크를 사용해 심사자 프롬프트를 체계적으로 최적화할 수 있습니다</li>
+<li>2-3회 반복하는 동안 정렬이 정체되거나 비즈니스 기준치를 충족하면 멈추세요</li>
+</ul>
+<h2 id="what-youve-accomplished">달성한 내용<a class="anchor" href="#what-youve-accomplished" aria-label="이 절의 링크">#</a></h2>
+<p>Ragas를 사용해 다음을 수행하는 체계적인 평가 파이프라인을 만들었습니다.</p>
+<ul>
+<li>명확한 지표로 전문가 판단에 대한 심사자 정렬을 측정합니다</li>
+<li>구조화된 오류 분석으로 실패 패턴을 식별합니다</li>
+<li>재현 가능한 실험으로 평가 실행 전반의 개선을 추적합니다</li>
+</ul>
+<p>이 정렬된 심사자는 신뢰할 수 있는 AI 평가의 토대가 됩니다. 믿을 수 있는 심사자가 있으면 지표의 개선이 품질의 실제 개선으로 이어진다는 것을 알고 RAG 파이프라인, 에이전트 워크플로, 그 밖의 어떤 LLM 애플리케이션이든 자신 있게 평가할 수 있습니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.ragas.io/en/stable/howtos/applications/align-llm-as-judge/" rel="noopener">https://docs.ragas.io/en/stable/howtos/applications/align-llm-as-judge/</a><br>라이선스: Apache-2.0 (<a href="../../../ragas/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#why-align-your-llm-judge-first">왜 LLM 심사자를 먼저 정렬해야 하나요?</a><a class="h2" href="#setup-your-environment">환경 설정하기</a><a class="h2" href="#understand-the-dataset">데이터셋 이해하기</a><a class="h2" href="#understand-the-evaluation-approach">평가 접근 방식 이해하기</a><a class="h2" href="#define-evaluation-metrics">평가 지표 정의하기</a><a class="h3" href="#setting-up-the-judge-metric">심사자 지표 설정하기</a><a class="h3" href="#the-alignment-metric">정렬 지표</a><a class="h2" href="#the-experiment-function">실험 함수</a><a class="h2" href="#run-baseline-evaluation">기준선 평가 실행하기</a><a class="h3" href="#execute-evaluation-pipeline-and-collect-results">평가 파이프라인을 실행하고 결과 수집하기</a><a class="h3" href="#initial-performance-analysis">초기 성능 분석</a><a class="h2" href="#analyze-errors-and-failure-patterns">오류와 실패 패턴 분석하기</a><a class="h3" href="#sample-failure-cases">샘플 실패 사례</a><a class="h2" href="#improve-the-judge-prompt">심사자 프롬프트 개선하기</a><a class="h3" href="#create-the-improved-v2-prompt">개선된 v2 프롬프트 만들기</a><a class="h2" href="#re-run-evaluation-with-improved-prompt">개선된 프롬프트로 평가 다시 실행하기</a><a class="h2" href="#what-youve-accomplished">달성한 내용</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

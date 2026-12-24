@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>e-means 논문 재현하기 | FAISS 1.16.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="faiss/benchs/e_means/index.html" data-col="faiss">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>FAISS 1.16.1</span><span class="st ok">완료</span><a href="https://github.com/facebookresearch/faiss/blob/v1.16.1/benchs/e_means/README.md" rel="noopener">영어 원문</a><a href="../../../markdown/faiss/benchs/e_means/index.md">Markdown</a></div>
+<article><div><h1 id="reproducing-the-e-means-paper">e-means 논문 재현하기</h1>
+<p>e-means는 Meta FAIR에서 개발한, k-means를 대체하는 현대적이고 견고한 방법입니다. e-means는 추가 하이퍼파라미터 없이 Lloyd의 k-means보다 <strong>낮은 손실</strong>을 달성하면서 <strong>에포크와 실제 경과 시간에서 약 10배의 속도 향상</strong>을 제공합니다. e-means는 지수 이동 평균에 기반한, k-means 문제에 특화된 미니배치 업데이트 규칙을 사용합니다. 자세한 내용은 <a href="https://arxiv.org/abs/2611.09501">arXiv</a> <a href="https://e-means.github.io/playground.html">브라우저 데모</a>에 있습니다.
+e-means의 주 구현은 <a href="https://github.com/facebookresearch/faiss/tree/main/contrib/e_means"><code>contrib/e_means</code></a>에 있으며, API 소개는 그곳의 문서를 참고하세요.</p>
+<p>이 문서와 코드는 논문의 주요 결과를 재현하는 방법을 설명합니다.</p>
+<p>과학 연구에 e-means를 사용한다면 다음 BibTeX 항목으로 논문을 인용해 주세요.</p>
+<div class="language-bibtex highlight"><pre><span></span><code><span class="nc">@misc</span><span class="p">{</span><span class="nl">bessa2026emeans</span><span class="p">,</span>
+<span class="w">  </span><span class="na">title</span><span class="w">  </span><span class="p">=</span><span class="w"> </span><span class="s">{{e-means}: outperforming {k-means} (in one-tenth the epochs)}</span><span class="p">,</span>
+<span class="w">  </span><span class="na">author</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">{Bessa, Swann and Mazar{\'e}, Pierre-Emmanuel and Szilvasy, Gergely and</span>
+<span class="s">            Touvron, Hugo and Picard, David and Douze, Matthijs and J{\'e}gou, Herv{\'e}}</span><span class="p">,</span>
+<span class="w">  </span><span class="na">year</span><span class="w">   </span><span class="p">=</span><span class="w"> </span><span class="s">{2026}</span><span class="p">,</span>
+<span class="w">  </span><span class="na">note</span><span class="w">   </span><span class="p">=</span><span class="w"> </span><span class="s">{Preprint}</span><span class="p">,</span>
+<span class="w">  </span><span class="na">url</span><span class="w">    </span><span class="p">=</span><span class="w"> </span><span class="s">{https://arxiv.org/abs/2611.09501}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>코드 기여자: Gergely Szilvasy, Swann Bessa, Matthijs Douze</p>
+<h2 id="1-what-you-need">1. 필요한 것<a class="anchor" href="#1-what-you-need" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><strong>80 GB SM90 GPU 하나.</strong> CuTe 커널은 이 GPU에 맞게 조정되었으며, 시간은 이 GPU에서만
+    논문의 시간과 비교할 수 있습니다. 100M 결과는 카드에 20~51 GB의 데이터를 올립니다. 그림
+    3의 Faiss 쪽은 CPU 코어에서 실행됩니다.</li>
+<li>
+<p><strong>소프트웨어.</strong> <code>faiss.contrib.e_means</code>는 faiss 저장소에 있지만 아직 faiss 릴리스에는
+    없으므로, 컴파일된 코어를 위해 PyPI에서 faiss를 설치하고 저장소 체크아웃에서
+    라이브러리를 추가하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>emeans<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">source</span><span class="w"> </span>emeans/bin/activate
+pip<span class="w"> </span>install<span class="w"> </span>torch<span class="w"> </span>faiss-cpu
+pip<span class="w"> </span>install<span class="w"> </span>quack-kernels<span class="o">==</span><span class="m">0</span>.6.5<span class="w"> </span>nvidia-cutlass-dsl<span class="o">==</span><span class="m">4</span>.7.1<span class="w"> </span><span class="s2">"cuda-python&gt;=13,&lt;14"</span><span class="w">   </span><span class="c1"># CuTe kernels</span>
+pip<span class="w"> </span>install<span class="w"> </span>flash-kmeans<span class="o">==</span><span class="m">0</span>.3.1<span class="w"> </span>h5py<span class="w"> </span>matplotlib<span class="w">   </span><span class="c1"># the baseline (exactly 0.3.1), ImageNet-CLIP, plots</span>
+git<span class="w"> </span>clone<span class="w"> </span>https://github.com/facebookresearch/faiss.git
+cp<span class="w"> </span>-r<span class="w"> </span>faiss/contrib/e_means<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import faiss, os; print(os.path.dirname(faiss.__file__))'</span><span class="k">)</span><span class="s2">/contrib/"</span>
+<span class="nb">cd</span><span class="w"> </span>faiss/benchs/e_means
+</code></pre></div>
+<p>바로 이 명령을 그런 GPU에서 처음부터 실행했습니다(PyTorch 2.15.0, Triton
+3.9.0, faiss-cpu 1.15.1이 설치되었습니다). 테스트한 표 3의 모든 시드가 논문과 같은 예산에서
+교차했고 테스트 오차도 같았으며, e-means 테스트 모음도 통과했습니다. 논문의 수치는
+PyTorch 2.14와 Triton 3.8로 측정했습니다. Flash-KMeans는 Triton으로 작성되었으므로 Triton 버전에
+따라 시간이 몇 퍼센트 달라질 수 있습니다.</p>
+</li>
+</ul>
+<h3 id="minimal-deep-10m-run-one-seed">최소 DEEP* 10M 실행, 시드 하나<a class="anchor" href="#minimal-deep-10m-run-one-seed" aria-label="이 절의 링크">#</a></h3>
+<p>위의 소프트웨어를 설치한 상태에서 필요한 DEEP* 앞부분만 내려받으세요
+(3,843,840,008바이트: 8바이트 헤더와 float32 값 96개짜리 행 10,010,000개).
+추가 행 10,000개는 논문의 평가 분할로 쓰입니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>--fail<span class="w"> </span>--location<span class="w"> </span>--range<span class="w"> </span><span class="m">0</span>-3843840007<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--output<span class="w"> </span>/tmp/base.1B.fbin.part<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>https://huggingface.co/datasets/suchun/deep1b-mirror/resolve/main/base.1B.fbin
+python<span class="w"> </span>demo_deep10m.py
+</code></pre></div>
+<p><a href="https://github.com/facebookresearch/faiss/blob/v1.16.1/benchs/e_means/demo_deep10m.py"><code>demo_deep10m.py</code></a> 스크립트는 <code>.fbin</code> 헤더를 읽고
+NumPy로 이 앞부분만 메모리 매핑합니다.</p>
+<p>이 스크립트는 시드 123으로 클러스터 65,536개를 2에포크(표 3에 보고된
+DEEP* 10M 예산) 동안 실행하며,
+품질 배치 레시피, 배치마다 bfloat16으로 변환하는 float32 입력, CuTe
+할당, 논문의 준비 실행, 시간 측정, 테스트 분할을 사용합니다.
+이 작은 테스트의 가독성을 위해 시작 중심점은
+시드를 지정한 NumPy 생성기로 비복원 추출하므로 그
+값이 논문의 CUDA 초기화와 다르며, 시드 하나로만 실행합니다.
+훈련 시간(초)과 테스트 MSE를 출력합니다. 시드 10에서 논문의 Flash@25 테스트 MSE는
+<code>0.3423</code>입니다.</p>
+<p>미니 테스트는 다음과 같이 실행하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>python<span class="w"> </span>demo_deep10m.py
+</code></pre></div>
+<p>출력은 다음과 비슷해야 합니다.</p>
+<details class="note">
+<summary>클릭하여 펼치기</summary>
+<div class="language-text highlight"><pre><span></span><code>Load data: /tmp/base.1B.fbin.part, 10,010,000 vectors of dimension 96, float32
+Loaded 10,000,000 x 96 training values onto the GPU: 3.84 GB in 1.55 s
+Sample test set: 5,000 x 96 from 10,000 evaluation rows, seed 1234
+Sample initialization: 65,536 x 96 from 10,000,000 training rows, seed 123
+E-means warm-up: n=10,000,000, d=96, k=65,536, epochs=2, seed=123, quality/CuTe/bfloat16
+Warm-up complete: 14.8146 s, batch=65,536, steps=306, alpha0=0.0705062, last-pass objective=3.38942e+06
+E-means run 1: n=10,000,000, d=96, k=65,536, epochs=2, seed=123, quality/CuTe/bfloat16
+Run 1 complete: 0.5188 s, batch=65,536, steps=306, alpha0=0.0705062, last-pass objective=3.38942e+06
+E-means run 2: n=10,000,000, d=96, k=65,536, epochs=2, seed=123, quality/CuTe/bfloat16
+Run 2 complete: 0.5198 s, batch=65,536, steps=306, alpha0=0.0705062, last-pass objective=3.38942e+06
+E-means run 3: n=10,000,000, d=96, k=65,536, epochs=2, seed=123, quality/CuTe/bfloat16
+Run 3 complete: 0.5191 s, batch=65,536, steps=306, alpha0=0.0705062, last-pass objective=3.38942e+06
+DEEP* 10M: 10,000,000 vectors, 65,536 clusters, 2 epochs, seed 123
+GPU: &lt;your GPU&gt;
+Input: float32, cast to bfloat16 per batch; CuTe assignment
+Training time: 0.5191 s
+Timed calls: 0.5188 s, 0.5198 s, 0.5191 s
+Test MSE (5,000 held-out vectors): 0.34197278
+</code></pre></div>
+</details>
+<p>이 예제는 80 GB GPU 하나에서 약 0.5초 만에
+MSE=0.34197278에 도달합니다. 이는 Lloyd의 기준 MSE인 0.3423보다 좋은 MSE입니다.
+스크립트는 float32로 점수를 계산하고, 논문과 다른
+시작 중심점을 사용하며, 시드 하나로 실행됩니다.
+전체 실행은 이어지는 내용을 참고하세요.</p>
+<h2 id="2-reproducing-table-3-figure-4b-and-figure-3">2. 표 3, 그림 4(b), 그림 3 재현하기<a class="anchor" href="#2-reproducing-table-3-figure-4b-and-figure-3" aria-label="이 절의 링크">#</a></h2>
+<p>이 폴더의 <code>paper_*</code> 파일은 faiss에 포함된 e-means(<code>faiss.contrib.e_means</code>)로 e-means 논문의
+시간 측정 결과를 다시 측정하며, 각 결과에 대해 논문이 사용한 기준선과 논문의 시간 측정
+프로토콜을 사용합니다. 어디까지 할지(행 1M, 10M, 100M개) 고르고,
+그 선택에 필요한 데이터만 내려받아 결과마다 명령 하나를 실행하면 됩니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>논문의 결과</th>
+<th>보여 주는 것</th>
+<th>비교 대상</th>
+<th>규모</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>표 3</td>
+<td>e-means가 반복 25회 뒤의 Flash-KMeans 오차에 도달하는 데 필요한 에포크와, 얼마나 더 빨리 도달하는지</td>
+<td>Flash-KMeans 0.3.1</td>
+<td>행 1M, 10M, 100M개</td>
+</tr>
+<tr>
+<td>그림 4(b)</td>
+<td>실제 경과 시간에 대한 테스트 오차</td>
+<td>Flash-KMeans 0.3.1</td>
+<td>행 10M, 100M개</td>
+</tr>
+<tr>
+<td>그림 3</td>
+<td>에포크에 대한 훈련 오차와 테스트 오차(시간 측정 없음)</td>
+<td>CPU의 Faiss k-means</td>
+<td>행 1M, 10M개</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>다루지 않는 것:</strong> 표 3의 1B 행과 행 100M개의 DINOv3 칸(GPU가 여러 개 필요하거나 GPU
+하나보다 많은 메모리가 필요), 그림 4(b)의 Faiss-GPU 곡선과 cuML 곡선, 그림 3의 k-means++ Faiss, Sculley,
+Staleness-Reduction 곡선.</p>
+<h3 id="choose-your-scale-and-download-the-data">규모를 고르고 데이터 내려받기<a class="anchor" href="#choose-your-scale-and-download-the-data" aria-label="이 절의 링크">#</a></h3>
+<p>각 규모에는 그 아래 규모가 포함됩니다. 규모가 크면 큰 말뭉치의 더 긴 앞부분을 읽으므로
+<strong>단계마다 내려받는 양이 약 다섯 배로 늘어납니다</strong>.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>선택</th>
+<th>다운로드</th>
+<th>25 MB/s(200 Mbit/s)에서의 시간</th>
+<th>250 MB/s에서의 시간</th>
+<th>재현할 수 있는 결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--results 1M</code></td>
+<td>4.5 GB</td>
+<td>약 3분</td>
+<td>1분 미만</td>
+<td>표 3의 1M 행. 그림 3의 DEEP* 1M과 ImageNet-CLIP 1M</td>
+</tr>
+<tr>
+<td><code>--results 10M</code></td>
+<td>21.7 GB</td>
+<td>약 14분</td>
+<td>약 1분</td>
+<td>위의 결과에 더해 표 3의 10M 행. 그림 4(b)의 윗줄. 그림 3의 SPACEV 10M과 SIFT 10M</td>
+</tr>
+<tr>
+<td><code>--results 100M</code></td>
+<td>100.8 GB</td>
+<td>약 67분</td>
+<td>약 7분</td>
+<td>위의 결과에 더해 표 3의 100M 행. 그림 4(b)의 아랫줄</td>
+</tr>
+</tbody>
+</table></div>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">EMEANS_DATA</span><span class="o">=</span>/path/to/data<span class="w">           </span><span class="c1"># where the files go</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">EMEANS_CACHE</span><span class="o">=</span>/path/to/cache<span class="w">         </span><span class="c1"># small files written by the scripts</span>
+python<span class="w"> </span>paper_download.py<span class="w"> </span>--results<span class="w"> </span>1M<span class="w"> </span>--dry-run<span class="w">   </span><span class="c1"># prints the table above and the file list</span>
+python<span class="w"> </span>paper_download.py<span class="w"> </span>--results<span class="w"> </span>1M<span class="w">             </span><span class="c1"># asks for confirmation, then downloads</span>
+</code></pre></div>
+<p>저자들의 클러스터에서 측정한 값(병렬 요청 16개, 270~400 MB/s): <code>--results 1M</code>은 82 s가 걸렸고, <code>10M</code>으로 올리는 데 58 s, <code>100M</code>으로 올리는 데 305 s가 더 걸렸습니다.</p>
+<p><code>paper_download.py</code>는 병렬 HTTP 범위 요청으로 각 결과가 읽는 바이트만 가져옵니다.
+각 말뭉치의 앞부분과, SPACEV와 SimSearchNet++의 경우 따로 떼어 둔 테스트 행 20,000개이며, 테스트 행은
+말뭉치 옆의 작은 <code>heldout_rows.npy</code>에 저장합니다(140 GB와 256 GB짜리 파일의 끝부분에 있으므로
+파일 전체를 내려받을 필요가 없습니다). 중단된 다운로드는 멈춘 곳에서 재개되며,
+나중에 더 큰 규모로 옮기면 없는 것만 가져옵니다. 마지막에는 모든 데이터세트를
+논문의 배열에서 만든 지문과 대조하고 차이가 있으면 멈추므로, 잘못되거나 손상된
+파일이 그럴듯한 수치를 만들어 낼 수 없습니다. 그런 다음 논문이 말뭉치 두 개에
+사용한 Flash-KMeans 사본을 한 번 빌드하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>python<span class="w"> </span>paper_flash_matched.py
+</code></pre></div>
+<h2 id="3-run">3. 실행<a class="anchor" href="#3-run" aria-label="이 절의 링크">#</a></h2>
+<h3 id="full-benchmark-commands">전체 벤치마크 명령<a class="anchor" href="#full-benchmark-commands" aria-label="이 절의 링크">#</a></h3>
+<p>명령 하나에 GPU 하나를 사용합니다. 시간을 측정한 각 실행은 <code>--out</code>(기본값
+<code>./results</code>) 아래에, 달라지는 모든 값을 이름에 담은 자체 JSON 파일에 한 번 기록되므로, 중단된 명령은 재개되고
+여러 명령을 서로 다른 GPU에서 병렬로 실행할 수 있습니다(작업을 나누려면 <code>--dataset</code>을 전달하세요).</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># Table 3: one row at a time, then print it</span>
+python<span class="w"> </span>paper_bench.py<span class="w"> </span>table3<span class="w"> </span>--scale<span class="w"> </span>1M<span class="w">       </span><span class="c1"># also --scale 10M, --scale 100M</span>
+python<span class="w"> </span>paper_bench.py<span class="w"> </span>table3<span class="w"> </span>--print
+
+<span class="c1"># Figure 4(b): one row at a time, then draw it</span>
+python<span class="w"> </span>paper_bench.py<span class="w"> </span>figure4<span class="w"> </span>--scale<span class="w"> </span>10M<span class="w">     </span><span class="c1"># also --scale 100M</span>
+python<span class="w"> </span>paper_bench.py<span class="w"> </span>figure4<span class="w"> </span>--plot<span class="w">          </span><span class="c1"># figure4.pdf</span>
+
+<span class="c1"># Figure 3: e-means first (it draws the starting rows on the GPU), then Faiss on the CPU</span>
+python<span class="w"> </span>paper_bench.py<span class="w"> </span>figure3<span class="w"> </span>--method<span class="w"> </span>emeans
+python<span class="w"> </span>paper_bench.py<span class="w"> </span>figure3<span class="w"> </span>--method<span class="w"> </span>faiss
+python<span class="w"> </span>paper_bench.py<span class="w"> </span>figure3<span class="w"> </span>--plot<span class="w">          </span><span class="c1"># figure3.pdf</span>
+
+<span class="c1"># any setting: a dataset, seeds, e-means budgets in epochs, Flash budgets in iterations</span>
+python<span class="w"> </span>paper_bench.py<span class="w"> </span>run<span class="w"> </span>--dataset<span class="w"> </span>deep1b-10M<span class="w"> </span>--seeds<span class="w"> </span><span class="m">10</span><span class="w"> </span><span class="m">11</span><span class="w"> </span>--epochs<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="w"> </span>--flash-iters<span class="w"> </span><span class="m">25</span>
+</code></pre></div>
+<h2 id="4-compare-with-the-paper-without-re-running-the-baseline">4. 기준선을 다시 실행하지 않고 논문과 비교하기<a class="anchor" href="#4-compare-with-the-paper-without-re-running-the-baseline" aria-label="이 절의 링크">#</a></h2>
+<p><code>paper_targets.json</code>에는 데이터세트와 시드(10~19)별로 논문의 기준선 측정값이 있습니다.
+반복 25회 뒤 Flash-KMeans의 테스트 오차와 시간, 그림 4(b)의 Flash-KMeans 곡선 전체(반복 1~100회),
+그림 3을 위한 반복 25회 뒤 Faiss의 오차입니다. 따라서 e-means만 시간을
+측정해 이 값과 비교할 수 있습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>python<span class="w"> </span>paper_bench.py<span class="w"> </span>crossing<span class="w"> </span>--dataset<span class="w"> </span>fb-ssnpp-1M<span class="w"> </span>--seeds<span class="w"> </span><span class="m">10</span><span class="w"> </span><span class="m">11</span><span class="w"> </span><span class="m">12</span><span class="w"> </span>--target<span class="w"> </span>paper
+python<span class="w"> </span>paper_bench.py<span class="w"> </span>figure4<span class="w"> </span>--plot<span class="w">          </span><span class="c1"># with no local Flash runs, Flash is drawn from the file</span>
+</code></pre></div>
+<p>테스트 오차는 어떤 하드웨어에서도 통용됩니다. 시간은 같은 GPU 모델에서만 통용됩니다.</p>
+<h2 id="5-how-the-numbers-are-measured">5. 수치를 측정하는 방법<a class="anchor" href="#5-how-the-numbers-are-measured" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><strong>시간을 측정한 실행 하나</strong>는 새 프로세스입니다. 데이터를 로드하고, 논문의 시작 중심점
+    (시드를 지정한 CUDA 생성기로 뽑은 순열의 처음 k개 행. 두 방법에서
+    동일)을 가져오고, 시간을 측정하지 않는 동일한 준비 호출을 한 번 한(Flash-KMeans는 반복 2회) 다음,
+    두 GPU 동기화 사이의 호출 하나의 시간을, 2 s 미만이 걸렸으면 세 번의 중앙값을 측정합니다.
+    로드, 시작 중심점, 점수 계산은 시간에 넣지 않습니다. 한 데이터세트와 시드의 두 방법은
+    같은 작업, 같은 GPU에서 실행됩니다.</li>
+<li><strong>테스트 오차</strong>는 가장 가까운 중심점까지의 거리 제곱을 테스트 행에 대해 평균한
+    값입니다. 가장 가까운 중심점은 IEEE float32 곱(TF32 끔)으로 찾고, 거리는 float64의 직접 차이로
+    다시 계산합니다. 테스트 행은 각 데이터세트의 고정된 평가 세트의 뒤쪽 절반입니다.</li>
+<li><strong>e-means</strong>는 라이브러리의 기본 레시피(행 1M개에서는 "throughput" 배치, 그보다 많으면 "quality"
+    배치)와 CuTe 커널을 사용한 bfloat16 할당으로 실행합니다. Float32 데이터는
+    (<code>QuantizedEmeans</code>를 통해) <code>CastQuantizer(d, torch.bfloat16)</code>를 거칩니다. float32 사본이 GPU 하나에 들어가지 않는
+    행 100M개의 SimSearchNet++는 한 번 bfloat16으로 변환합니다(uint8 값에 대해서는 정확). <code>--input cast|bf16</code>으로 어느 쪽이든 강제할 수 있습니다.
+    에포크 T의 예산은 독립된 실행이며, 그 스케줄은 T에포크에 걸쳐 감쇠합니다.</li>
+<li><strong>Flash-KMeans</strong>는 릴리스 0.3.1이어야 합니다(다른 버전은 거부합니다). GPU에 있는 데이터에 대해
+    표준 함수 <code>batch_kmeans_Euclid</code>를 float16으로, 모든 반복을 강제하여 실행합니다. SPACEV에서는
+    노름 제곱이 float32인 사본을 사용하고, 노름 제곱이 float16을 넘치는
+    SimSearchNet++에서는 그 사본의 large-N 함수를 사용합니다.</li>
+<li><strong>표 3:</strong> 시드마다 반복 25회 뒤의 Flash-KMeans 오차가 목표이며, e-means를 1.0,
+    1.2, 1.4, ... 에포크로 실행해 처음으로 목표 이하가 되는 예산이 그 시드의 교차점입니다.
+    시드의 속도 향상은 그 지점에서 Flash의 시간을 e-means의 시간으로 나눈 값입니다. 표의 칸은
+    교차점의 상위 중앙값과 시드별 속도 향상의 중앙값입니다.</li>
+<li><strong>그림 4(b):</strong> 각 점은 실행 시간의 시드 간 중앙값을, 반복 25회 뒤 Flash의 중앙값 오차(0선)보다
+    몇 퍼센트 위인지로 나타낸 오차의 시드 간 중앙값에 대해 표시한 것입니다.</li>
+<li><strong>그림 3:</strong> 훈련 오차는 모든 훈련 행에 대한 각 방법 자신의 마지막 패스 할당에서의
+    오차입니다. 각 곡선은 시드에 대한 평균을 반복 25회 뒤의 Faiss로 나눈 것입니다.</li>
+</ul>
+<h2 id="6-the-files">6. 파일<a class="anchor" href="#6-the-files" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>파일</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>paper_download.py</code></td>
+<td>선택한 규모의 데이터를 내려받고 확인</td>
+</tr>
+<tr>
+<td><code>paper_bench.py</code></td>
+<td>명령줄: <code>run</code>, <code>crossing</code>, <code>table3</code>, <code>figure4</code>, <code>figure3</code>, <code>targets</code>, <code>compare</code></td>
+</tr>
+<tr>
+<td><code>paper_xb.py</code></td>
+<td>시간 측정 프로토콜, 각 방법을 호출하는 방식, 테스트 오차 채점기</td>
+</tr>
+<tr>
+<td><code>paper_data.py</code></td>
+<td>데이터세트와 논문의 평가 분할. 논문의 배열과 대조해 확인</td>
+</tr>
+<tr>
+<td><code>paper_flash_matched.py</code></td>
+<td>노름 제곱이 float32인 Flash-KMeans 0.3.1 사본을 빌드</td>
+</tr>
+<tr>
+<td><code>paper_targets.json</code></td>
+<td>데이터세트와 시드별 논문의 기준선 측정값</td>
+</tr>
+<tr>
+<td><code>paper_splits/</code></td>
+<td>따로 떼어 둔 행 번호와 논문 배열의 지문</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="7-where-the-data-comes-from">7. 데이터의 출처<a class="anchor" href="#7-where-the-data-comes-from" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>데이터세트</th>
+<th>출처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DEEP*</td>
+<td>Deep1B(<code>base.1B.fbin</code>, <code>query.public.10K.fbin</code>), Hugging Face 미러 <code>suchun/deep1b-mirror</code>에서</td>
+</tr>
+<tr>
+<td>SIFT</td>
+<td>BigANN, <code>https://dl.fbaipublicfiles.com/billion-scale-ann-benchmarks/bigann/</code></td>
+</tr>
+<tr>
+<td>SPACEV 1M, 10M</td>
+<td>SPACEV1B(Microsoft), 원래 파트 <code>vectors.bin/vectors_N.bin</code>, Hugging Face 미러 <code>jkhe/spacev1b</code>에서</td>
+</tr>
+<tr>
+<td>SPACEV 100M</td>
+<td>SPACEV의 100M 표본(1B 파일의 앞부분이 아님), Hugging Face <code>unum-cloud/ann-spacev-100m</code></td>
+</tr>
+<tr>
+<td>SimSearchNet++</td>
+<td><code>https://dl.fbaipublicfiles.com/billion-scale-ann-benchmarks/FB_ssnpp_database.u8bin</code></td>
+</tr>
+<tr>
+<td>DINOv3</td>
+<td><code>https://dl.fbaipublicfiles.com/large_objects/dino_vitl_10B/</code>(첫 번째 청크와 <code>queries_clean.bvecs</code>)</td>
+</tr>
+<tr>
+<td>ImageNet-CLIP</td>
+<td>VIBE 벤치마크(Jääsaari 외, 2025), Hugging Face <code>vector-index-bench/vibe</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>각 미러에 논문이 사용한 사본과 같은 바이트가 있는지 확인했습니다.</p>
+<h2 id="8-our-run">8. 저자들의 실행<a class="anchor" href="#8-our-run" aria-label="이 절의 링크">#</a></h2>
+<p>80 GB GPU에서 <code>faiss.contrib.e_means</code>, PyTorch 2.14, Triton 3.8, CUTLASS DSL 4.7.1, Flash-KMeans 0.3.1을 같은 환경에 두고, 시드 10~19와 위의 모든 규칙으로 실행했습니다. 이 실험은 코드가 faiss에 병합되기 전에 실행했습니다. faiss <code>main</code>에서 표 3의 1M과 10M, 그림 3을 다시 실행했을 때 모든 시드에서 교차점이 같았고 테스트 오차도 같았습니다.</p>
+<p>이 시간에는 별도로 진행 중인 CuTe argmin 디코드 캐시의 수정이 포함되어 있습니다. 이 수정이 없으면 벡터가 넓을 때 부분 에포크가 있는 예산(1.2, 1.4, ... 에포크)에서 호출마다 커널을 다시 컴파일하며, 행 1M개의 SimSearchNet++와 DINOv3에서 호출당 약 0.3 s가 추가되어 표 3의 속도 향상이 훨씬 낮게 나옵니다. 테스트 오차와 교차점은 영향을 받지 않습니다.</p>
+<p><strong>표 3.</strong> 에포크, 그다음 반복 25회의 Flash-KMeans 대비 속도 향상(칸마다 시드 10개). "연구 코드"는 논문에서 저자들의 구현을 이전에 다시 측정한 시간이며, Flash는 PyTorch 2.8과 Triton 3.4에서 실행했습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>데이터세트</th>
+<th><code>--input cast</code>(기본값)</th>
+<th><code>--input bf16</code></th>
+<th>연구 코드</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DEEP* 1M</td>
+<td>2.0, 12.8x</td>
+<td>2.0, 14.3x</td>
+<td>2.0, 10.6x</td>
+</tr>
+<tr>
+<td>DINOv3/4096 1M</td>
+<td>2.0, 12.7x</td>
+<td>2.0, 14.3x</td>
+<td>2.0, 18.2x</td>
+</tr>
+<tr>
+<td>SPACEV 1M</td>
+<td>2.4, 9.5x</td>
+<td>2.4, 10.5x</td>
+<td>2.4, 11.4x</td>
+</tr>
+<tr>
+<td>SimSearchNet++ 1M</td>
+<td>1.4, 12.9x</td>
+<td>1.4, 14.3x</td>
+<td>1.4, 12.8x</td>
+</tr>
+<tr>
+<td>DEEP* 10M</td>
+<td>2.0, 27.8x</td>
+<td>2.0, 28.8x</td>
+<td>2.0, 26.0x</td>
+</tr>
+<tr>
+<td>DINOv3/4096 10M</td>
+<td>1.4, 23.3x</td>
+<td>1.4, 24.0x</td>
+<td>1.6, 26.3x</td>
+</tr>
+<tr>
+<td>SPACEV 10M</td>
+<td>2.0, 19.2x</td>
+<td>2.0, 20.6x</td>
+<td>2.2, 24.0x</td>
+</tr>
+<tr>
+<td>SimSearchNet++ 10M</td>
+<td>1.6, 23.8x</td>
+<td>1.6, 24.9x</td>
+<td>1.6, 18.3x</td>
+</tr>
+<tr>
+<td>DEEP* 100M</td>
+<td>2.0, 27.0x</td>
+<td>2.0, 27.0x</td>
+<td>2.0, 30.0x</td>
+</tr>
+<tr>
+<td>SPACEV 100M</td>
+<td>1.4, 35.9x</td>
+<td>1.4, 36.1x</td>
+<td>1.4, 37.8x</td>
+</tr>
+<tr>
+<td>SimSearchNet++ 100M</td>
+<td>--</td>
+<td>2.6, 19.9x</td>
+<td>2.6, 11.6x</td>
+</tr>
+</tbody>
+</table></div>
+<p>두 입력 경로는 모든 시드에서 같은 예산에 교차하고 모든 실행에서 비트까지 동일한 테스트 오차를 냅니다. 미리 변환하는 쪽이 배치별 변환 비용만큼 빠르며, k=16,384에서 약 10%, k=65,536에서 4%, k=262,144에서 0.6%입니다. 100M의 SimSearchNet++는 미리 변환하는 방식으로만 실행합니다(float32 사본이 GPU 하나에 들어가지 않습니다).</p>
+<p><strong>그림 4(b).</strong> Flash@25 이하가 되는 첫 e-means 예산(속도 향상)과, 25에포크 뒤 Flash@25 대비 e-means. 시드 10~19의 중앙값입니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>패널</th>
+<th>Flash@25 이하가 되는 첫 예산</th>
+<th>25에포크</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DEEP* 10M</td>
+<td>2에포크(31.0x)</td>
+<td>-0.64%</td>
+</tr>
+<tr>
+<td>SPACEV 10M</td>
+<td>2에포크(19.9x)</td>
+<td>-1.04%</td>
+</tr>
+<tr>
+<td>SimSearchNet++ 10M</td>
+<td>2에포크(21.5x)</td>
+<td>-0.60%</td>
+</tr>
+<tr>
+<td>SIFT/512 10M</td>
+<td>2에포크(29.4x)</td>
+<td>-0.52%</td>
+</tr>
+<tr>
+<td>DEEP* 100M</td>
+<td>3에포크(17.1x)</td>
+<td>-0.54%</td>
+</tr>
+<tr>
+<td>SPACEV 100M</td>
+<td>2에포크(25.5x)</td>
+<td>-4.20%</td>
+</tr>
+<tr>
+<td>SimSearchNet++ 100M</td>
+<td>3에포크(17.3x)</td>
+<td>-0.39%</td>
+</tr>
+<tr>
+<td>SIFT/512 100M</td>
+<td>2에포크(24.3x)</td>
+<td>-0.43%</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>그림 3.</strong> 25에포크 뒤 e-means의, 반복 25회 뒤 Faiss 대비 테스트 오차(시드 10~19의 평균): DEEP* 1M 0.9909, ImageNet-CLIP 1M 0.9889, SPACEV 10M 0.9898, SIFT 10M 0.9951.</p>
+<p>이 수치의 바탕이 되는 모든 Flash-KMeans 목표는 <code>paper_targets.json</code>에 있습니다.</p>
+<p><strong>80 GB GPU 하나에서의 비용</strong>(작업의 실제 경과 시간. 새 프로세스와 로드 포함, 두 입력
+경로 모두): 표 3은 1M 데이터세트마다 8~29분, 10M 데이터세트마다 35~49분(각각 시드 10개),
+100M 데이터세트와 시드마다 그 시드의 그림 4 e-means 곡선을 포함해
+약 70분이 걸렸습니다. 행 10M개의 그림 4는 시드 하나에 약 13분이 걸렸습니다. 100M에서는 Flash의 곡선이
+오래 걸립니다. 반복 100회에만 30분(DEEP*)에서 57분(SimSearchNet++)이 걸렸습니다. 그림 3의
+e-means 쪽은 데이터세트마다 4~46분(시드 10개), Faiss 쪽은 CPU 코어 32개에서 시드마다
+행 1M개에 약 2분, 10M개에 50분이 걸렸습니다.</p>
+<h2 id="9-large-scale-e-means-dino-with-approximate-assignment">9. 근사 할당을 사용한 대규모 e-means DINO<a class="anchor" href="#9-large-scale-e-means-dino-with-approximate-assignment" aria-label="이 절의 링크">#</a></h2>
+<p>이 데모는 공개 DINO10B 데이터세트에서 확장 가능한 방식으로 e-means를
+훈련하는 방법을 보여 줍니다.</p>
+<p>이 코드는 주로 GPU가 여러 개인 단일 컴퓨터에서 실행하기 위한 것입니다.
+모든 작업자는 연속된 중심점 샤드 하나를 담고, 전역 배치마다 같은 수의 행을
+제공합니다. <code>k</code>, <code>n</code>, 결정된 전역 배치 크기는 작업자 수로
+나누어떨어져야 합니다.</p>
+<p><code>demo_sharded_centroids.py</code>와 <code>demo_training_from_ssd.py</code>는 모두 한 패스보다 작은 예산을
+포함해 소수 <code>--epochs</code>를 받습니다. 반올림한 소수 행 수도
+작업자 수로 나누어떨어져야 합니다. 예산이 2.6이면
+훈련은 전체 패스, 0.6 패스, 그다음 마무리 평균을 위한 마지막 전체 패스를 실행합니다.
+1에포크 미만에서는 표집한 앞부분만 마무리 평균에 기여합니다.</p>
+<h3 id="download-dino10b">DINO10B 내려받기<a class="anchor" href="#download-dino10b" aria-label="이 절의 링크">#</a></h3>
+<p>공개 말뭉치는 다음 위치에 있습니다.
+https://dl.fbaipublicfiles.com/large_objects/dino_vitl_10B/.
+모든 훈련 데모에는 첫 번째 기본 청크와 따로 떼어 둔 테스트 쿼리가 필요합니다.</p>
+<ul>
+<li><code>chunked_base_10B/chunk_0000.bvecs</code>: 벡터 200,000,000개,
+    205,600,000,000바이트(약 191.5 GiB).</li>
+<li><code>queries_clean.bvecs</code>: 따로 떼어 둔 쿼리 100,000개,
+    102,800,000바이트(약 98 MiB).</li>
+</ul>
+<p>두 파일 모두 벡터마다 uint8 좌표 1,024개가 있으며, 그 앞에 4바이트
+리틀 엔디언 차원 헤더가 있습니다. 여유 공간이 충분한 SSD 위치를
+사용하세요. 아래 명령은 <code>/tmp/DINO10B</code>를 사용합니다. 다른 위치를 사용한다면 이 루트를 모두
+바꾸고 데모에 <code>--data PATH</code>를 전달하세요.</p>
+<p>공개 안내와 클러스터링 데이터를 내려받으세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>mkdir<span class="w"> </span>-p<span class="w"> </span>/tmp/DINO10B/chunked_base_10B
+<span class="c1"># minimal test</span>
+wget<span class="w"> </span>-c<span class="w"> </span>-O<span class="w"> </span>/tmp/DINO10B/README.md<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>https://dl.fbaipublicfiles.com/large_objects/dino_vitl_10B/README.md
+wget<span class="w"> </span>-c<span class="w"> </span>-O<span class="w"> </span>/tmp/DINO10B/queries_clean.bvecs<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>https://dl.fbaipublicfiles.com/large_objects/dino_vitl_10B/queries_clean.bvecs
+<span class="c1"># the test set comes from here</span>
+wget<span class="w"> </span>-c<span class="w"> </span>-O<span class="w"> </span>/tmp/DINO10B/train_queries_99M.bvecs<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>https://dl.fbaipublicfiles.com/large_objects/dino_vitl_10B/train_queries_99M.bvecs
+<span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="o">{</span><span class="m">0000</span>..0049<span class="o">}</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span>wget<span class="w"> </span>-c<span class="w"> </span>-O<span class="w"> </span>/tmp/DINO10B/chunked_base_10B/chunk_<span class="nv">$i</span>.bvecs<span class="w"> </span><span class="se">\</span>
+<span class="w">      </span>https://dl.fbaipublicfiles.com/large_objects/dino_vitl_10B/chunked_base_10B/chunk_<span class="nv">$i</span>.bvecs
+<span class="k">done</span>
+</code></pre></div>
+<p>전체 말뭉치는 약 10.28 TB를 차지하지만, 더 작은 규모의 테스트를 위해 일부만 내려받을 수
+있습니다. 예를 들어 1B 규모의 테스트에는 chunk_0000.bvecs, ..., chunk_0004.bvecs면
+충분합니다. 기본 MSE 평가를 위해 <code>train_queries_99M.bvecs</code>도 <code>/tmp/DINO10B</code>에
+두세요. 최근접 이웃 정답은 필요하지 않습니다.</p>
+<h4 id="held-out-mse">따로 떼어 둔 데이터의 MSE<a class="anchor" href="#held-out-mse" aria-label="이 절의 링크">#</a></h4>
+<p>두 훈련 데모는 에포크가 끝날 때마다, 그리고 마지막 마무리 평균 업데이트를 포함한 최종화 뒤에
+다시 모든 테스트 벡터를 평가합니다. <code>test_mse</code>는
+가장 가까운 중심점까지의 L2 거리 제곱의 평균입니다.</p>
+<p>기본적으로 평가에는 <code>train_queries_99M.bvecs</code>의 처음 <code>min(n, 50000)</code>개
+벡터를 사용합니다. 이 벡터는 클러스터링에 사용하는
+<code>chunked_base_10B</code> 말뭉치와 별개입니다.</p>
+<p>쿼리에 기반한 이전 결과를 재현하려면 <code>--test-on-queries</code>를 전달하세요. <code>queries_clean.bvecs</code>에
+포함된 벡터 100,000개를 Numpy <code>RandomState(1234)</code>로
+섞습니다. 앞쪽 절반은 검증용으로 남겨 두고 뒤쪽 절반을
+평가하며, 이는 참조 구현의 테스트 세트와 같습니다.</p>
+<h3 id="reproducing-the-dino10b-e-meansivf-results">DINO10B e-means+IVF 결과 재현하기<a class="anchor" href="#reproducing-the-dino10b-e-meansivf-results" aria-label="이 절의 링크">#</a></h3>
+<p>그림 1의 확장 그래프 결과는 표 20과 표 21에서 온 것입니다(각각 벡터 n=10B개와
+n=1B개).
+아래 코드로 재현할 수 있습니다.</p>
+<h4 id="1b-scale-repro">1B 규모 재현<a class="anchor" href="#1b-scale-repro" aria-label="이 절의 링크">#</a></h4>
+<p>여기에는 GPU 4개가 필요합니다(시간을 측정하려면 같은 모델). 다음 명령은 3에포크,
+IVF1024, L_IVF=4 설정을 재현합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>python<span class="w"> </span>demo_training_from_ssd.py<span class="w"> </span><span class="se">\</span>
+<span class="w">     </span>--launch<span class="w"> </span><span class="m">4</span><span class="w"> </span>--data<span class="w"> </span>/tmp/DINO10B<span class="w">   </span><span class="se">\</span>
+<span class="w">     </span>--n<span class="w"> </span>1000_000_000<span class="w"> </span>--k<span class="w"> </span><span class="k">$((</span><span class="m">1</span><span class="o">&lt;&lt;</span><span class="m">21</span><span class="k">))</span><span class="w"> </span><span class="se">\</span>
+<span class="w">     </span>--epochs<span class="w"> </span><span class="m">2</span><span class="w">  </span>--nlist<span class="w"> </span><span class="m">1024</span><span class="w"> </span>--nprobe<span class="w"> </span><span class="m">4</span><span class="w"> </span><span class="se">\</span>
+<span class="w">     </span>--seed<span class="w"> </span><span class="m">1</span><span class="w">  </span>--final-closing-mean<span class="w"> </span><span class="se">\</span>
+<span class="w">     </span>--batch-size<span class="w"> </span><span class="k">$((</span><span class="m">1</span><span class="o">&lt;&lt;</span><span class="m">21</span><span class="k">))</span><span class="w"> </span>--ssd-ram-gib<span class="w"> </span><span class="m">100</span>
+</code></pre></div>
+<p>각 에포크는 그 에포크의 고정된 할당에서 평균을 구한 뒤의 오차인
+<code>train_assignment_mse</code>와, 새로운 전수 할당으로 계산한 <code>test_mse</code>를
+기록합니다. 훈련 오차는 SSD를 다시 훑지 않고 합과 개수로 계산하며,
+자릿수 상쇄와 FP32 합의 반올림이 정확도에 영향을 줄 수 있습니다. 훈련 행을
+업데이트된 중심점에 다시 할당하지는 않습니다.</p>
+<p>이 코드의 출력은 <a href="https://gist.github.com/mdouze/fa52b4f73cdc83c9d7e961229ea67b09">이것</a>과 비슷해야 합니다.
+최종 테스트 MSE는 143958이며, 논문에 보고된 14.389e4(시드 10개의 평균)에 가깝습니다.</p>
+<p>옵션은 다음과 같습니다.</p>
+<ul>
+<li>
+<p><code>--launch 4</code>는 GPU 4개에서 실행한다는 뜻입니다. 이 명령은 torchrun이나 slurm으로 여러 컴퓨터에서 실행할 수도 있습니다.</p>
+</li>
+<li>
+<p><code>--final-closing-mean</code>은 최종 중심점을 계산하기 위해 마지막 패스를 수행합니다.
+    대안은 마지막 에포크 동안 누적하는 것이지만, GPU 메모리를 더 사용합니다.</p>
+</li>
+<li>
+<p><code>--batch-size</code>는 배치 크기를 재정의합니다. 일반적으로 GPU에 들어가는 가장 큰 값을 사용하세요</p>
+</li>
+<li>
+<p><code>--ssd-ram-gib</code>는 배치 프리페치 캐시 크기를 설정합니다. ssd 입출력이 느릴 때는 값이 클수록 빨라질 수 있습니다.</p>
+</li>
+</ul>
+<p>IVF 대신 전수 BF16 할당으로 <code>EmeansShardedCentroids</code>를 사용하려면 <code>--exact</code>를
+추가하세요. 이 모드에서는 <code>--nlist</code>와 <code>--nprobe</code>를 무시합니다. SSD 로드,
+소수 에포크, 쿼리 평가, 저장된 할당으로 마무리하는 방식은 바뀌지 않습니다.</p>
+<p>같은 데이터에서 일반 Lloyd k-means를 실행하려면 <code>--kmeans</code>를 추가하고
+<code>--batch-size</code>를 지정하세요. 예:</p>
+<div class="language-bash highlight"><pre><span></span><code>python<span class="w"> </span>demo_training_from_ssd.py<span class="w"> </span><span class="se">\</span>
+<span class="w">     </span>--launch<span class="w"> </span><span class="m">4</span><span class="w"> </span>--data<span class="w"> </span>/tmp/DINO10B<span class="w"> </span><span class="se">\</span>
+<span class="w">     </span>--n<span class="w"> </span>1000_000_000<span class="w"> </span>--k<span class="w"> </span><span class="k">$((</span><span class="m">1</span><span class="o">&lt;&lt;</span><span class="m">21</span><span class="k">))</span><span class="w"> </span><span class="se">\</span>
+<span class="w">     </span>--epochs<span class="w"> </span><span class="m">3</span><span class="w"> </span>--nlist<span class="w"> </span><span class="m">1024</span><span class="w"> </span>--nprobe<span class="w"> </span><span class="m">4</span><span class="w"> </span><span class="se">\</span>
+<span class="w">     </span>--seed<span class="w"> </span><span class="m">1</span><span class="w"> </span>--kmeans<span class="w"> </span><span class="se">\</span>
+<span class="w">     </span>--batch-size<span class="w"> </span><span class="k">$((</span><span class="m">1</span><span class="o">&lt;&lt;</span><span class="m">21</span><span class="k">))</span><span class="w"> </span>--ssd-ram-gib<span class="w"> </span><span class="m">100</span>
+</code></pre></div>
+<p>소수 예산을 지원합니다. <code>--epochs 2.6</code>은 완전한 Lloyd 업데이트 두 번과
+0.6 패스 표본으로 하는 업데이트 한 번을 뜻합니다.</p>
+<h4 id="10b-scale-repro">10B 규모 재현<a class="anchor" href="#10b-scale-repro" aria-label="이 절의 링크">#</a></h4>
+<p>마찬가지로 10B 명령은 다음과 같습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>python<span class="w"> </span>demo_training_from_ssd.py<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--launch<span class="w"> </span><span class="m">8</span><span class="w"> </span>--n<span class="w"> </span>10_000_000_000<span class="w"> </span>--k<span class="w"> </span><span class="k">$((</span><span class="m">1</span><span class="o">&lt;&lt;</span><span class="m">24</span><span class="k">))</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--epochs<span class="w"> </span><span class="m">1</span>.5<span class="w"> </span>--ivf<span class="w"> </span>--nlist<span class="w"> </span><span class="m">4096</span><span class="w"> </span>--nprobe<span class="w"> </span><span class="m">4</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--batch-size<span class="w"> </span><span class="k">$((</span><span class="m">1</span><span class="o">&lt;&lt;</span><span class="m">21</span><span class="k">))</span><span class="w"> </span>--ssd-ram-gib<span class="w"> </span><span class="m">120</span><span class="w">  </span><span class="se">\</span>
+<span class="w">    </span>--final-closing-mean
+</code></pre></div>
+<p>출력은 <a href="https://gist.github.com/mdouze/6e0d8d2677a514b3d72e3e9b2bdf2680">이 gist</a>와 비슷합니다.
+2605.09 s(5/7 GPU시간) 동안 실행되어 테스트 MSE = 126902를 얻으며, 이는 표 20에 보고된 결과인 7.5h에 MSE=12.682e4에 가깝습니다(논문의 결과는 조금 더 느린 버전의 코드로 얻었습니다).</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://github.com/facebookresearch/faiss/blob/v1.16.1/benchs/e_means/README.md" rel="noopener">https://github.com/facebookresearch/faiss/blob/v1.16.1/benchs/e_means/README.md</a><br>라이선스: MIT (<a href="../../../faiss/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#1-what-you-need">1. 필요한 것</a><a class="h3" href="#minimal-deep-10m-run-one-seed">최소 DEEP* 10M 실행, 시드 하나</a><a class="h2" href="#2-reproducing-table-3-figure-4b-and-figure-3">2. 표 3, 그림 4(b), 그림 3 재현하기</a><a class="h3" href="#choose-your-scale-and-download-the-data">규모를 고르고 데이터 내려받기</a><a class="h2" href="#3-run">3. 실행</a><a class="h3" href="#full-benchmark-commands">전체 벤치마크 명령</a><a class="h2" href="#4-compare-with-the-paper-without-re-running-the-baseline">4. 기준선을 다시 실행하지 않고 논문과 비교하기</a><a class="h2" href="#5-how-the-numbers-are-measured">5. 수치를 측정하는 방법</a><a class="h2" href="#6-the-files">6. 파일</a><a class="h2" href="#7-where-the-data-comes-from">7. 데이터의 출처</a><a class="h2" href="#8-our-run">8. 저자들의 실행</a><a class="h2" href="#9-large-scale-e-means-dino-with-approximate-assignment">9. 근사 할당을 사용한 대규모 e-means DINO</a><a class="h3" href="#download-dino10b">DINO10B 내려받기</a><a class="h3" href="#reproducing-the-dino10b-e-meansivf-results">DINO10B e-means+IVF 결과 재현하기</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>트레이스 데이터를 BigQuery로 내보내기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/big-query-bulk-export.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/big-query-bulk-export" rel="noopener">영어 원문</a><a href="../markdown/langsmith/big-query-bulk-export.md">Markdown</a></div>
+<article><div><h1 id="export-trace-data-to-bigquery">트레이스 데이터를 BigQuery로 내보내기</h1>
+<p>GCS로의 대량 내보내기를 사용해 LangSmith 트레이스 데이터를 BigQuery에 불러옵니다.</p>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p><strong>플랜 제한 적용</strong></p>
+<p>2026년 8월 3일 이후에 가입한 고객은 <a href="https://www.langchain.com/pricing">LangSmith Enterprise 플랜</a>에서만 대량 내보내기를 사용할 수 있습니다. 2026년 8월 3일 이전(당일 포함)에 가입한 고객은 2027년 2월 1일까지 Plus 또는 Enterprise 플랜에서 대량 내보내기를 사용할 수 있습니다.</p>
+</div>
+<p>LangSmith는 트레이스 데이터를 Parquet 형식으로 Google Cloud Storage(GCS) 버킷에 내보낼 수 있습니다. 거기에서 외부 테이블(GCS에서 바로 쿼리)이나 네이티브 테이블(BigQuery 저장소로 복사)로 BigQuery에 불러올 수 있습니다.</p>
+<p>이 안내에서는 다음을 다룹니다.</p>
+<ul>
+<li>LangSmith용 GCS 버킷과 HMAC 자격 증명 설정하기.</li>
+<li>대량 내보내기 대상과 내보내기 작업 만들기.</li>
+<li>내보낸 데이터를 BigQuery에 불러오기.</li>
+</ul>
+<p>대량 내보내기 설정 옵션에 대한 전체 내용은 <a href="data-export.html">트레이스 데이터 대량 내보내기</a>와 <a href="data-export-destinations.html">대량 내보내기 대상 관리하기</a>를 참고하세요.</p>
+<h2 id="prerequisites">사전 준비<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>LangSmith <a href="agent-environments.html">에이전트 환경</a>의 트레이스.</li>
+<li><a href="https://docs.cloud.google.com/sdk/docs/install-sdk"><code>gcloud</code> CLI 설치</a>. (설정에 Google Cloud 콘솔을 사용할 수도 있습니다.)</li>
+</ul>
+<h2 id="1-create-a-gcs-bucket">1. GCS 버킷 만들기<a class="anchor" href="#1-create-a-gcs-bucket" aria-label="이 절의 링크">#</a></h2>
+<p>LangSmith 내보내기 전용 GCS 버킷을 만듭니다. 전용 버킷을 사용하면 다른 데이터에 영향을 주지 않고 범위가 한정된 권한을 부여하기 쉽습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>gcloud<span class="w"> </span>storage<span class="w"> </span>buckets<span class="w"> </span>create<span class="w"> </span>gs://YOUR_BUCKET_NAME<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--location<span class="o">=</span>US<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--uniform-bucket-level-access
+</code></pre></div>
+<p>지연 시간을 최소화하고 리전 간 송신 요금을 피하려면 BigQuery 데이터셋과 가까운 리전을 선택하세요.</p>
+<h2 id="2-create-a-service-account-and-grant-access">2. 서비스 계정을 만들고 접근 권한 부여하기<a class="anchor" href="#2-create-a-service-account-and-grant-access" aria-label="이 절의 링크">#</a></h2>
+<p>LangSmith가 GCS에 데이터를 쓰는 데 사용할 GCP 서비스 계정을 만듭니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>gcloud<span class="w"> </span>iam<span class="w"> </span>service-accounts<span class="w"> </span>create<span class="w"> </span>langsmith-bulk-export<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--display-name<span class="o">=</span><span class="s2">"LangSmith Bulk Export"</span>
+</code></pre></div>
+<p>서비스 계정에 버킷 쓰기 권한을 부여합니다. 최소 필수 권한은 <code>storage.objects.create</code>입니다. <code>storage.objects.delete</code> 부여는 선택 사항이지만 권장합니다. LangSmith는 대상 검증 중에 만든 임시 테스트 파일을 정리하는 데 이 권한을 사용합니다. 이 권한이 없으면 버킷에 <code>tmp/</code> 폴더가 남을 수 있습니다.</p>
+<p>사전 정의된 역할 "Storage Object Admin"은 필수 권한과 권장 권한을 모두 포함합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>gcloud<span class="w"> </span>storage<span class="w"> </span>buckets<span class="w"> </span>add-iam-policy-binding<span class="w"> </span>gs://YOUR_BUCKET_NAME<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--member<span class="o">=</span><span class="s2">"serviceAccount:langsmith-bulk-export@YOUR_PROJECT.iam.gserviceaccount.com"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--role<span class="o">=</span><span class="s2">"roles/storage.objectAdmin"</span>
+</code></pre></div>
+<p>대신 최소한의 사용자 지정 역할을 사용하려면 다음만 부여하세요.</p>
+<ul>
+<li><code>storage.objects.create</code>(필수)</li>
+<li><code>storage.objects.delete</code>(선택 사항, 테스트 파일 정리용)</li>
+<li><code>storage.objects.get</code>(선택 사항이지만 권장, 파일 크기 확인용)</li>
+<li><code>storage.multipartUploads.create</code>(선택 사항이지만 권장, 큰 파일 업로드용)</li>
+</ul>
+<h2 id="3-generate-hmac-keys">3. HMAC 키 생성하기<a class="anchor" href="#3-generate-hmac-keys" aria-label="이 절의 링크">#</a></h2>
+<p>LangSmith는 S3 호환 XML API로 GCS에 연결하며, 여기에는 서비스 계정 JSON 키가 아니라 HMAC 키가 필요합니다.</p>
+<p>서비스 계정의 HMAC 키를 생성합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>gcloud<span class="w"> </span>storage<span class="w"> </span>hmac<span class="w"> </span>create<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>langsmith-bulk-export@YOUR_PROJECT.iam.gserviceaccount.com
+</code></pre></div>
+<p>출력의 <code>accessId</code>와 <code>secret</code>을 저장하세요. GCP Console의 <strong>Cloud Storage &gt; Settings &gt; Interoperability &gt; Create a key for a service account</strong>에서도 HMAC 키를 생성할 수 있습니다.</p>
+<h2 id="4-create-a-bulk-export-destination">4. 대량 내보내기 대상 만들기<a class="anchor" href="#4-create-a-bulk-export-destination" aria-label="이 절의 링크">#</a></h2>
+<p>LangSmith에서 GCS 버킷을 가리키는 대상을 만듭니다. GCS S3 호환 API를 사용하려면 <code>endpoint_url</code>을 <code>https://storage.googleapis.com</code>으로 설정하세요.</p>
+<p><a href="create-account-api-key.html">LangSmith API 키</a>와 <a href="https://docs.langchain.com/langsmith/set-up-hierarchy#set-up-a-workspace">워크스페이스 ID</a>가 필요합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>--request<span class="w"> </span>POST<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--url<span class="w"> </span><span class="s1">'https://api.smith.langchain.com/api/v1/bulk-exports/destinations'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--header<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--header<span class="w"> </span><span class="s1">'X-API-Key: YOUR_API_KEY'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--header<span class="w"> </span><span class="s1">'X-Tenant-Id: YOUR_WORKSPACE_ID'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data<span class="w"> </span><span class="s1">'{</span>
+<span class="s1">    "destination_type": "s3",</span>
+<span class="s1">    "display_name": "GCS for BigQuery",</span>
+<span class="s1">    "config": {</span>
+<span class="s1">      "bucket_name": "YOUR_BUCKET_NAME",</span>
+<span class="s1">      "prefix": "YOUR_PREFIX",</span>
+<span class="s1">      "endpoint_url": "https://storage.googleapis.com"</span>
+<span class="s1">    },</span>
+<span class="s1">    "credentials": {</span>
+<span class="s1">      "access_key_id": "YOUR_HMAC_ACCESS_ID",</span>
+<span class="s1">      "secret_access_key": "YOUR_HMAC_SECRET"</span>
+<span class="s1">    }</span>
+<span class="s1">  }'</span>
+</code></pre></div>
+<p><code>prefix</code>는 버킷 안에서 LangSmith가 내보낸 파일을 쓸 경로입니다. 예: <code>langsmith-exports</code>나 <code>data/traces</code>. 버킷 구성에 맞는 값을 선택하세요.</p>
+<p>LangSmith는 대상을 저장하기 전에 테스트 쓰기로 자격 증명을 검증합니다. 요청이 <code>400</code> 오류를 반환하면 <a href="data-export-destinations.html#debug-destination-errors">대상 오류 디버깅하기</a>를 참고하세요.</p>
+<p>응답의 <code>id</code>를 저장하세요. 다음 단계에서 필요합니다.</p>
+<h3 id="temporary-validation-file">임시 검증 파일<a class="anchor" href="#temporary-validation-file" aria-label="이 절의 링크">#</a></h3>
+<p>대상을 만들 때(그리고 <a href="#credential-rotation">자격 증명을 교체할 때</a>) LangSmith는 쓰기 권한을 확인하기 위해 <code>YOUR_PREFIX/tmp/</code>에 임시 <code>.txt</code> 파일을 쓴 다음 삭제를 시도합니다. 삭제는 최선 노력 방식입니다. 서비스 계정에 <code>storage.objects.delete</code>가 없으면 파일이 삭제되지 않고 <code>tmp/</code> 폴더가 버킷에 남습니다.</p>
+<p><code>tmp/</code> 폴더는 내보내기에 영향을 주지 않지만 범위가 넓은 GCS URI 글롭(예: <code>gs://YOUR_BUCKET_NAME/YOUR_PREFIX/*</code>)에는 포함됩니다.</p>
+<h2 id="5-create-a-bulk-export-job">5. 대량 내보내기 작업 만들기<a class="anchor" href="#5-create-a-bulk-export-job" aria-label="이 절의 링크">#</a></h2>
+<p>특정 에이전트 환경을 대상으로 하는 내보내기를 만듭니다. BigQuery와 호환되도록 <code>format_version: v2_beta</code>를 사용하세요. BigQuery가 올바르게 처리하는 UTC 시간대 인식 타임스탬프를 만듭니다.</p>
+<p><code>session_id</code>로 전달할 환경의 <code>tracer_session_id</code>가 필요합니다. 이를 얻으려면 <a href="resolve-an-agent.html#resolve-an-agent-and-query-its-runs">에이전트 환경을 확인</a>하고 반환된 <code>session_id</code>를 사용하세요. UI에서는 에이전트를 선택하고 <strong>Tracing</strong>으로 이동해 환경을 선택합니다. 환경 이름 옆의 <strong>ID</strong> 배지를 클릭하고 <strong>Tracing Project ID</strong>를 복사하세요.</p>
+<p><strong>일회성 내보내기:</strong></p>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>--request<span class="w"> </span>POST<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--url<span class="w"> </span><span class="s1">'https://api.smith.langchain.com/api/v1/bulk-exports'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--header<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--header<span class="w"> </span><span class="s1">'X-API-Key: YOUR_API_KEY'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--header<span class="w"> </span><span class="s1">'X-Tenant-Id: YOUR_WORKSPACE_ID'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data<span class="w"> </span><span class="s1">'{</span>
+<span class="s1">    "bulk_export_destination_id": "YOUR_DESTINATION_ID",</span>
+<span class="s1">    "session_id": "YOUR_SESSION_ID",</span>
+<span class="s1">    "start_time": "2024-01-01T00:00:00Z",</span>
+<span class="s1">    "end_time": "2024-02-01T00:00:00Z",</span>
+<span class="s1">    "format_version": "v2_beta",</span>
+<span class="s1">    "compression": "snappy"</span>
+<span class="s1">  }'</span>
+</code></pre></div>
+<p><strong>예약(반복) 내보내기:</strong></p>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>--request<span class="w"> </span>POST<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--url<span class="w"> </span><span class="s1">'https://api.smith.langchain.com/api/v1/bulk-exports'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--header<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--header<span class="w"> </span><span class="s1">'X-API-Key: YOUR_API_KEY'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--header<span class="w"> </span><span class="s1">'X-Tenant-Id: YOUR_WORKSPACE_ID'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data<span class="w"> </span><span class="s1">'{</span>
+<span class="s1">    "bulk_export_destination_id": "YOUR_DESTINATION_ID",</span>
+<span class="s1">    "session_id": "YOUR_SESSION_ID",</span>
+<span class="s1">    "start_time": "2024-01-01T00:00:00Z",</span>
+<span class="s1">    "interval_hours": 24,</span>
+<span class="s1">    "format_version": "v2_beta",</span>
+<span class="s1">    "compression": "snappy"</span>
+<span class="s1">  }'</span>
+</code></pre></div>
+<p>대량 내보내기의 기본 압축은 <code>zstandard</code>입니다. Snappy는 빠르고 BigQuery에서 널리 지원되므로 이 예제에서는 <code>snappy</code>를 설정합니다. 필드 필터링과 필터 표현식을 포함한 모든 옵션은 <a href="data-export.html#2-create-an-export-job">트레이스 데이터 대량 내보내기</a>를 참고하세요.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><a href="https://docs.langchain.com/langsmith/self-hosted">셀프 호스팅 LangSmith</a>에서 기본값은 <code>gzip</code>입니다. 기본값을 바꾸려면 <code>FF_BULK_EXPORT_DEFAULT_COMPRESSION</code> 환경 변수를 설정하세요.</p>
+</div>
+<h3 id="output-file-structure">출력 파일 구조<a class="anchor" href="#output-file-structure" aria-label="이 절의 링크">#</a></h3>
+<p>내보낸 파일은 Hive 파티션 경로 구조로 GCS에 저장됩니다.</p>
+<div class="language-text highlight"><pre><span></span><code>gs://YOUR_BUCKET_NAME/YOUR_PREFIX/export_id=&lt;uuid&gt;/tenant_id=&lt;uuid&gt;/session_id=&lt;uuid&gt;/resource=runs/year=&lt;year&gt;/month=&lt;month&gt;/day=&lt;day&gt;/&lt;filename&gt;.parquet
+</code></pre></div>
+<p>Hive 파티션 감지를 활성화하면 경로의 파티션 열(<code>export_id</code>, <code>tenant_id</code>, <code>session_id</code>, <code>resource</code>, <code>year</code>, <code>month</code>, <code>day</code>)을 BigQuery에서 쿼리할 수 있는 열로 사용할 수 있습니다.</p>
+<h2 id="6-load-data-into-bigquery">6. BigQuery에 데이터 불러오기<a class="anchor" href="#6-load-data-into-bigquery" aria-label="이 절의 링크">#</a></h2>
+<p>BigQuery는 내보낸 데이터에 접근하는 두 가지 방법을 제공합니다. 둘 다 먼저 BigQuery 서비스 계정에 GCS 버킷 읽기 권한을 부여해야 합니다. 필요에 따라 선택하세요.</p>
+<ul>
+<li><strong>외부 테이블:</strong> 데이터가 GCS에 그대로 있고 BigQuery가 그 자리에서 쿼리합니다. BigQuery 저장 비용은 없지만 쿼리 성능은 네이티브 저장소보다 느립니다. <a href="https://docs.cloud.google.com/bigquery/docs/query-cloud-storage-data#required-roles">필요한 역할</a>을 참고하세요.</li>
+<li><strong>네이티브 테이블:</strong> 데이터가 BigQuery 저장소로 복사됩니다. 쿼리가 더 빠르고 BigQuery 기능을 완전히 지원하지만 BigQuery 저장 비용이 발생합니다. <a href="https://docs.cloud.google.com/bigquery/docs/cloud-storage-transfer#required_permissions">필요한 권한</a>을 참고하세요.</li>
+</ul>
+<h3 id="create-the-table">테이블 만들기<a class="anchor" href="#create-the-table" aria-label="이 절의 링크">#</a></h3>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">External table</label><label for="__tabbed_1_2">Native table</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>외부 테이블은 데이터를 BigQuery로 복사하지 않고 GCS에서 직접 쿼리합니다.</p>
+<ol>
+<li>BigQuery 콘솔의 <strong>Explorer</strong> 창에서 프로젝트와 데이터셋을 펼칩니다.</li>
+<li>데이터셋의 <strong>Actions</strong> 메뉴(점 세 개)를 클릭하고 <strong>Create table</strong>을 선택합니다.</li>
+<li>
+<p><strong>Source</strong>에서:</p>
+<ul>
+<li><strong>Create table from</strong>을 <strong>Google Cloud Storage</strong>로 설정합니다.</li>
+<li>파일 경로를 <code>gs://YOUR_BUCKET_NAME/YOUR_PREFIX/export_id=*</code>로 설정합니다. <code>export_id=*</code>를 사용하면 BigQuery의 범위가 Hive 파티션 내보내기 디렉터리로 한정되고, 대상 검증 중 LangSmith가 쓰는 <code>tmp/</code> 폴더가 제외됩니다(<a href="#temporary-validation-file">임시 검증 파일</a> 참고).</li>
+<li><strong>File format</strong>을 <strong>Parquet</strong>으로 설정합니다.</li>
+</ul>
+</li>
+<li>
+<p><strong>Source data partitioning</strong>을 선택한 다음:</p>
+<ul>
+<li><strong>Source URI prefix</strong>를 <code>gs://YOUR_BUCKET_NAME/YOUR_PREFIX</code>로 설정합니다.</li>
+<li><strong>Partition inference mode</strong>를 <strong>Automatically infer types</strong>로 설정합니다.</li>
+</ul>
+</li>
+<li>
+<p><strong>Destination</strong>에서:</p>
+<ul>
+<li>프로젝트와 데이터셋을 선택합니다.</li>
+<li>테이블 이름을 입력합니다. 예: <code>langsmith_runs</code>.</li>
+<li><strong>Table type</strong>을 <strong>External table</strong>로 설정합니다.</li>
+</ul>
+</li>
+<li>
+<p><strong>Schema</strong>에서 <strong>Auto-detect</strong>를 활성화합니다.</p>
+</li>
+<li><strong>Create table</strong>을 클릭합니다.</li>
+</ol>
+<p>파티션 경로 열(<code>export_id</code>, <code>tenant_id</code>, <code>session_id</code>, <code>resource</code>, <code>year</code>, <code>month</code>, <code>day</code>)은 쿼리할 수 있는 열로 사용할 수 있습니다. 파티션 프루닝을 활성화하려면 쿼리에서 <code>year</code>, <code>month</code>, <code>day</code>로 필터링하세요.</p>
+</div>
+<div class="tabbed-block">
+<p>네이티브 테이블은 최대 쿼리 성능을 위해 Parquet 데이터를 BigQuery 저장소로 전송합니다.</p>
+<ol>
+<li>Google Cloud 콘솔의 <a href="https://console.cloud.google.com/bigquery/transfers">데이터 전송 페이지</a>로 이동해 <strong>+ Create transfer</strong>를 선택합니다.</li>
+<li><strong>Source type</strong>에서 <strong>Google Cloud Storage</strong>를 선택합니다.</li>
+<li><strong>Transfer name</strong>을 입력합니다. 필요하면 나중에 전송을 편집할 수 있습니다.</li>
+<li>
+<p><strong>Schedule option</strong>을 선택합니다. 내보내기를 반복하지 않으려면 <strong>On demand</strong>를 선택하고 내보내기를 직접 시작할 수 있습니다.</p>
+</li>
+<li>
+<p>BigQuery 콘솔의 <strong>Explorer</strong> 창에서 프로젝트와 데이터셋을 펼칩니다.</p>
+</li>
+<li>데이터셋의 <strong>Actions</strong> 메뉴(점 세 개)를 클릭하고 <strong>Create table</strong>을 선택합니다.</li>
+<li>
+<p><strong>Source</strong>에서:</p>
+<ul>
+<li><strong>Create table from</strong>을 <strong>Google Cloud Storage</strong>로 설정합니다.</li>
+<li>파일 경로를 <code>gs://YOUR_BUCKET_NAME/YOUR_PREFIX/export_id=*</code>로 설정합니다. <code>export_id=*</code>를 사용하면 대상 검증 중 LangSmith가 쓰는 <code>tmp/</code> 폴더가 제외됩니다(<a href="#temporary-validation-file">임시 검증 파일</a> 참고).</li>
+<li><strong>File format</strong>을 <strong>Parquet</strong>으로 설정합니다.</li>
+</ul>
+</li>
+<li>
+<p><strong>Source data partitioning</strong>을 선택한 다음:</p>
+<ul>
+<li><strong>Source URI prefix</strong>를 <code>gs://YOUR_BUCKET_NAME/YOUR_PREFIX</code>로 설정합니다.</li>
+<li><strong>Partition inference mode</strong>를 <strong>Automatically infer types</strong>로 설정합니다.</li>
+</ul>
+</li>
+<li>
+<p><strong>Destination</strong>에서:</p>
+<ul>
+<li>프로젝트와 데이터셋을 선택합니다.</li>
+<li>테이블 이름을 입력합니다. 예: <code>langsmith_runs</code>.</li>
+<li><strong>Table type</strong>을 <strong>Native table</strong>로 설정합니다.</li>
+</ul>
+</li>
+<li>
+<p><strong>Advanced options</strong>에서 새 테이블이면 <strong>Write preference</strong>를 <strong>Write if empty</strong>로 설정합니다.</p>
+</li>
+<li><strong>Create table</strong>을 클릭합니다.</li>
+</ol>
+<p>BigQuery가 불러오기 작업을 실행해 데이터를 복사합니다. Hive 파티션 열은 테이블에 일반 열로 나타납니다. 사용할 수 있는 데이터 열의 전체 목록은 <a href="data-export.html#exportable-fields">내보낼 수 있는 필드</a>를 참고하세요.</p>
+</div>
+</div>
+</div>
+<h2 id="credential-rotation">자격 증명 교체<a class="anchor" href="#credential-rotation" aria-label="이 절의 링크">#</a></h2>
+<p>활성 내보내기를 중단하지 않고 HMAC 키를 교체하려면 다음과 같이 합니다.</p>
+<ol>
+<li>GCP에서 같은 서비스 계정의 <strong>새 HMAC 키를 생성</strong>합니다.</li>
+<li>
+<p>새 자격 증명으로 <strong>PATCH 엔드포인트를 호출</strong>합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>--request<span class="w"> </span>PATCH<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--url<span class="w"> </span><span class="s1">'https://api.smith.langchain.com/api/v1/bulk-exports/destinations/YOUR_DESTINATION_ID'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--header<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--header<span class="w"> </span><span class="s1">'X-API-Key: YOUR_API_KEY'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--header<span class="w"> </span><span class="s1">'X-Tenant-Id: YOUR_WORKSPACE_ID'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data<span class="w"> </span><span class="s1">'{</span>
+<span class="s1">    "credentials": {</span>
+<span class="s1">      "access_key_id": "NEW_HMAC_ACCESS_ID",</span>
+<span class="s1">      "secret_access_key": "NEW_HMAC_SECRET"</span>
+<span class="s1">    }</span>
+<span class="s1">  }'</span>
+</code></pre></div>
+<p>LangSmith는 저장하기 전에 테스트 쓰기로 새 자격 증명을 검증합니다. 검증하는 동안 버킷에 새 <code>tmp/</code> 파일이 나타날 수 있습니다(<a href="#temporary-validation-file">임시 검증 파일</a> 참고).</p>
+</li>
+<li>
+<p>진행 중인 모든 내보내기 실행이 완료될 때까지 <strong>이전 HMAC 키를 활성 상태로 유지</strong>합니다. 전환 기간에는 두 자격 증명 세트가 동시에 유효합니다.</p>
+</li>
+<li>이전 HMAC 키를 사용하는 진행 중인 실행이 없음을 확인한 뒤 GCP에서 <strong>이전 HMAC 키를 삭제</strong>합니다.</li>
+</ol>
+<p>전체 내용은 <a href="data-export-destinations.html#rotate-destination-credentials">대상 자격 증명 교체하기</a>를 참고하세요.</p>
+<h2 id="troubleshooting">문제 해결<a class="anchor" href="#troubleshooting" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>증상</th>
+<th>유력한 원인</th>
+<th>해결 방법</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>대상 생성 시 <code>400 Access denied</code></td>
+<td>HMAC 자격 증명에 쓰기 권한이 없음</td>
+<td>서비스 계정에 버킷에 대한 <code>storage.objects.create</code>가 있는지 확인</td>
+</tr>
+<tr>
+<td><code>400 Key ID you provided does not exist</code></td>
+<td>HMAC 액세스 ID가 유효하지 않음</td>
+<td>GCP에서 HMAC 키를 다시 생성</td>
+</tr>
+<tr>
+<td><code>400 Invalid endpoint</code></td>
+<td>엔드포인트 URL의 형식이 잘못됨</td>
+<td>정확히 <code>https://storage.googleapis.com</code>을 사용</td>
+</tr>
+<tr>
+<td>BigQuery 테이블에 행이 없음</td>
+<td>내보내기가 아직 완료되지 않음</td>
+<td><code>GET /api/v1/bulk-exports/{export_id}</code>로 내보내기 상태 확인</td>
+</tr>
+<tr>
+<td>BigQuery 파티션 프루닝이 동작하지 않음</td>
+<td>소스 URI 접두사가 올바르지 않음</td>
+<td>소스 URI 접두사가 첫 파티션 키 앞에서 끝나는지 확인. 예: <code>gs://BUCKET/PREFIX</code></td>
+</tr>
+<tr>
+<td>BigQuery가 <code>tmp/</code> 파일을 가져옴</td>
+<td>파일 경로 글롭의 범위가 넓음</td>
+<td>파일 경로에 <code>*</code> 대신 <code>export_id=*</code> 사용</td>
+</tr>
+</tbody>
+</table></div>
+<p>추가 오류 코드와 내보내기 상태에 대한 자세한 내용은 <a href="data-export-monitor.html">대량 내보내기 모니터링과 문제 해결</a>을 참고하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/big-query-bulk-export" rel="noopener">https://docs.langchain.com/langsmith/big-query-bulk-export</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#prerequisites">사전 준비</a><a class="h2" href="#1-create-a-gcs-bucket">1. GCS 버킷 만들기</a><a class="h2" href="#2-create-a-service-account-and-grant-access">2. 서비스 계정을 만들고 접근 권한 부여하기</a><a class="h2" href="#3-generate-hmac-keys">3. HMAC 키 생성하기</a><a class="h2" href="#4-create-a-bulk-export-destination">4. 대량 내보내기 대상 만들기</a><a class="h3" href="#temporary-validation-file">임시 검증 파일</a><a class="h2" href="#5-create-a-bulk-export-job">5. 대량 내보내기 작업 만들기</a><a class="h3" href="#output-file-structure">출력 파일 구조</a><a class="h2" href="#6-load-data-into-bigquery">6. BigQuery에 데이터 불러오기</a><a class="h3" href="#create-the-table">테이블 만들기</a><a class="h2" href="#credential-rotation">자격 증명 교체</a><a class="h2" href="#troubleshooting">문제 해결</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

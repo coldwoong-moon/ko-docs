@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>정책 구현하기 | Git (Pro Git) 2판 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="git/customizing-git/an-example-git-enforced-policy.html" data-col="git">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Git (Pro Git) 2판</span><span class="st ok">완료</span><a href="https://git-scm.com/book/en/v2/Customizing-Git-An-Example-Git-Enforced-Policy" rel="noopener">영어 원문</a><a href="../../markdown/git/customizing-git/an-example-git-enforced-policy.md">Markdown</a></div>
+<article><div class="sect2">
+<h1 id="_an_example_git_enforced_policy">정책 구현하기</h1>
+<div class="paragraph">
+<p>
+지금까지 배운 것을 한 번 적용해보자. 나름의 커밋 메시지 규칙으로 검사하고 Fast-forward Push 만 허용하고 디렉토리마다 사용자의 수정 권한을 제어하는 워크플로를 만든다.
+실질적으로 정책을 강제하려면 서버 훅으로 만들어야 한다. 하지만, 개발자들이 Push 할 수 없는 커밋은 아예 만들지 않도록 클라이언트 훅도 만든다.</p>
+</div>
+<div class="paragraph">
+<p>훅 스크립트는 Ruby 언어를 사용한다. 필자가 주로 사용하는 언어기도 하지만 코드가 쉬워서 직접 작성하는 것은 어렵더라도 코드를 읽고 개념을 이해할 수 있을 것이다.
+물론 Git은 언어를 가리지 않는다. Git이 자동으로 생성해주는 예제는 모두 Perl과 Bash로 작성돼 있다. 예제를 열어 보면 Perl과 Bash로 작성된 예제를 참고 할 수 있다.</p>
+</div>
+<div class="sect3">
+<h2 id="_서버_훅_2">서버 훅<a class="anchor" href="#_%EC%84%9C%EB%B2%84_%ED%9B%85_2" aria-label="이 절의 링크">#</a></h2>
+<div class="paragraph">
+<p>서버 정책은 전부 <code>update</code> 훅으로 만든다.
+이 스크립트는 브랜치가 Push 될 때마다 한 번 실행되고 아래 내용을 아규먼트로 받는다.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>해당 브랜치의 이름</p>
+</li>
+<li>
+<p>원래 브랜치가 가리키던 Refs</p>
+</li>
+<li>
+<p>새로 Push 된 Refs</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>그리고 SSH를 통해서 Push 하는 것이라면 누가 Push 하는 지도 알 수 있다.
+SSH로 접근하긴 하지만 공개키를 이용하여 개발자 모두 계정 하나로(“git” 같은) Push 하고 있다면 실제로 Push 하는 사람이 누구인지 공개키를 비교하여 판별하고 환경변수를 설정해주는 스크립트가 필요하다.
+아래 스크립트에서는 <code>$USER</code> 환경 변수에 현재 접속한 사용자 정보가 있다고 가정하며 <code>update</code> 스크립트는 필요한 정보를 수집하는 것으로 시작한다.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span><span class="ch">#!/usr/bin/env ruby</span>
+
+<span class="vg">$refname</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">ARGV</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span>
+<span class="vg">$oldrev</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="no">ARGV</span><span class="o">[</span><span class="mi">1</span><span class="o">]</span>
+<span class="vg">$newrev</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="no">ARGV</span><span class="o">[</span><span class="mi">2</span><span class="o">]</span>
+<span class="vg">$user</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="no">ENV</span><span class="o">[</span><span class="s1">'USER'</span><span class="o">]</span>
+
+<span class="nb">puts</span><span class="w"> </span><span class="s2">"Enforcing Policies..."</span>
+<span class="nb">puts</span><span class="w"> </span><span class="s2">"(</span><span class="si">#{</span><span class="vg">$refname</span><span class="si">}</span><span class="s2">) (</span><span class="si">#{</span><span class="vg">$oldrev</span><span class="o">[</span><span class="mi">0</span><span class="p">,</span><span class="mi">6</span><span class="o">]</span><span class="si">}</span><span class="s2">) (</span><span class="si">#{</span><span class="vg">$newrev</span><span class="o">[</span><span class="mi">0</span><span class="p">,</span><span class="mi">6</span><span class="o">]</span><span class="si">}</span><span class="s2">)"</span>
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p>스크립트에서 전역변수를 쓰고 있지만
+데모의 이해를 돕기 위해서니 너무 나무라지는 마시길 바란다.</p>
+</div>
+<div class="sect4">
+<h3 id="_enforcing_commit_message_format">커밋 메시지 규칙 만들기<a class="anchor" href="#_enforcing_commit_message_format" aria-label="이 절의 링크">#</a></h3>
+<div class="paragraph">
+<p>커밋 메시지 규칙부터 해보자.
+일단 목표가 있어야 하니까 커밋 메시지에 “ref: 1234” 같은 스트링이 포함돼 있어야 한다고 가정하자. 보통 커밋은 이슈 트래커에 있는 이슈와 관련돼 있으니 그 이슈가 뭔지 커밋 메시지에 적어 놓으면 좋다.
+Push 할 때마다 커밋 메시지에 해당 스트링이 포함돼 있는지 확인한다. 만약 커밋 메시지에 해당 스트링이 없는 커밋이면 0이 아닌 값을 반환해서 Push를 거절한다.</p>
+</div>
+<div class="paragraph">
+<p><code>$newrev</code>, <code>$oldrev</code> 변수와 <code>git rev-list</code> 라는 Plumbing 명령어를 이용해서 Push 하는 모든 커밋의 SHA-1 값을 알 수 있다.
+<code>git log</code> 와 근본적으로 같은 명령이고 옵션을 하나도 주지 않으면 다른 정보 없이 SHA-1 값만 보여준다.
+이 명령으로 두 커밋 사이에 있는 커밋들의 SHA-1 값을 살펴보고자 아래와 같은 명령을 사용할 수 있다.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span><span class="gp">$ </span>git<span class="w"> </span>rev-list<span class="w"> </span>538c33..d14fc7
+<span class="go">d14fc7c847ab946ec39590d87783c69b031bdfb7</span>
+<span class="go">9f585da4401b0a3999e84113824d15245c13f0be</span>
+<span class="go">234071a1be950e2a8d078e6141f5cd20c1e61ad3</span>
+<span class="go">dfa04c9ef3d5197182f13fb5b9b1fb7717d2222a</span>
+<span class="go">17716ec0f1ff5c77eff40b7fe912f9f6cfd0e475</span>
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p>이 SHA-1 값으로 각 커밋의 메시지도 가져온다. 커밋 메시지를 가져와서 정규표현 식으로 해당 패턴이 있는지 검사한다.</p>
+</div>
+<div class="paragraph">
+<p>커밋 메시지를 얻는 방법을 알아보자.
+커밋의 raw 데이터는 <code>git cat-file</code> 이라는 Plumbing 명령어로 얻을 수 있다.
+<a href="../git-internals/index.html">Git의 내부</a> 에서 Plumbing 명령어에 대해 자세히 다루니까 지금은 커밋 메시지 얻는 것에 집중하자.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span><span class="gp">$ </span>git<span class="w"> </span>cat-file<span class="w"> </span>commit<span class="w"> </span>ca82a6
+<span class="go">tree cfda3bf379e4f8dba8717dee55aab78aef7f4daf</span>
+<span class="go">parent 085bb3bcb608e1e8451d4b2432f8ecbe6306e7e7</span>
+<span class="go">author Scott Chacon &lt;schacon@gmail.com&gt; 1205815931 -0700</span>
+<span class="go">committer Scott Chacon &lt;schacon@gmail.com&gt; 1240030591 -0700</span>
+
+<span class="go">Change the version number</span>
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p>이 명령이 출력하는 메시지에서 커밋 메시지만 잘라내야 한다.
+첫 번째 빈 라인 다음부터가 커밋 메시지니까 유닉스 명령어 <code>sed</code> 로 첫 빈 라인 이후를 잘라낸다.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span><span class="gp">$ </span>git<span class="w"> </span>cat-file<span class="w"> </span>commit<span class="w"> </span>ca82a6<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'1,/^$/d'</span>
+<span class="go">Change the version number</span>
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p>이제 커밋 메시지에서 찾는 패턴과 일치하는 문자열이 있는지 검사해서 있으면 통과시키고 없으면 거절한다.
+스크립트가 종료할 때 0이 아닌 값을 반환하면 Push가 거절된다.
+이 일을 하는 코드는 아래와 같다.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span><span class="vg">$regex</span><span class="w"> </span><span class="o">=</span> <span class="sr">/\[ref: (\d+)\]/</span>
+
+<span class="c1"># enforced custom commit message format</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">check_message_format</span>
+<span class="w">  </span><span class="n">missed_revs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`git rev-list </span><span class="si">#{</span><span class="vg">$oldrev</span><span class="si">}</span><span class="sb">..</span><span class="si">#{</span><span class="vg">$newrev</span><span class="si">}</span><span class="sb">`</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="w">  </span><span class="n">missed_revs</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">rev</span><span class="o">|</span>
+<span class="w">    </span><span class="n">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`git cat-file commit </span><span class="si">#{</span><span class="n">rev</span><span class="si">}</span><span class="sb"> | sed '1,/^$/d'`</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="o">!</span><span class="vg">$regex</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+<span class="w">      </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"[POLICY] Your message is not formatted correctly"</span>
+<span class="w">      </span><span class="nb">exit</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">    </span><span class="k">end</span>
+<span class="w">  </span><span class="k">end</span>
+<span class="k">end</span>
+<span class="n">check_message_format</span>
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p>이 코드를 <code>update</code> 스크립트로 넣으면 규칙을 어긴 커밋은 Push 할 수 없다.</p>
+</div>
+</div>
+<div class="sect4">
+<h3 id="_acl로_사용자마다_다른_규칙_적용하기">ACL로 사용자마다 다른 규칙 적용하기<a class="anchor" href="#_acl%EB%A1%9C_%EC%82%AC%EC%9A%A9%EC%9E%90%EB%A7%88%EB%8B%A4_%EB%8B%A4%EB%A5%B8_%EA%B7%9C%EC%B9%99_%EC%A0%81%EC%9A%A9%ED%95%98%EA%B8%B0" aria-label="이 절의 링크">#</a></h3>
+<div class="paragraph">
+<p>진행하는 프로젝트에 모듈이 여러 개라서 모듈마다 특정 사용자들만 Push 할 수 있게 ACL(Access Control List)을 설정해야 한다고 가정하자.
+모든 권한을 다 가진 사람들도 있고 특정 디렉토리나 파일만 Push 할 수 있는 사람도 있다.
+이런 일을 강제하려면 먼저 서버의 Bare 저장소에 <code>acl</code> 이라는 파일을 만들고 거기에 규칙을 기술한다.
+그리고 <code>update</code> 훅에서 Push 하는 파일이 무엇인지 확인하고 ACL과 비교해서 Push 할 수 있는지 없는지 결정한다.</p>
+</div>
+<div class="paragraph">
+<p>우선 ACL부터 작성한다.
+CVS에서 사용하는 것과 비슷한 ACL을 만든다. 규칙은 한 라인에 하나씩 기술한다. 각 라인의 첫 번째 필드는 <code>avail</code> 이나 <code>unavail</code> 이고 두 번째 필드는 규칙을 적용할 사용자들의 목록을 CSV(Comma-Separated Values) 형식으로 적는다. 마지막 필드엔 규칙을 적용할 경로를 적는다. 만약 마지막 필드가 비워져 있으면 모든 경로를 의미한다.
+이 필드는 파이프(<code>|</code>) 문자로 구분한다.</p>
+</div>
+<div class="paragraph">
+<p>예를 하나 들어보자. 어떤 모듈의 모든 권한을 가지는 관리자도 여러 명이고 <code>doc</code> 디렉토리만 접근해서 문서를 만드는 사람도 여러 명이다. 하지만 <code>lib</code> 과 <code>tests</code> 디렉토리에 접근하는 사람은 한 명이다. 이런 상황을 ACL로 만들면 아래와 같다.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span>avail|nickh,pjhyett,defunkt,tpw
+avail|usinclair,cdickens,ebronte|doc
+avail|schacon|lib
+avail|schacon|tests
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p>이 ACL 정보는 스크립트에서 읽어 사용한다.
+설명을 쉽게 하고자 여기서는 <code>avail</code> 만 처리한다.
+아래의 메소드는 Associative Array를 반환하는데, 키는 사용자이름이고 값은 사용자가 Push 할 수 있는 경로의 목록이다.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">get_acl_access_data</span><span class="p">(</span><span class="n">acl_file</span><span class="p">)</span>
+<span class="w">  </span><span class="c1"># read in ACL data</span>
+<span class="w">  </span><span class="n">acl_file</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">File</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">acl_file</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span><span class="o">.</span><span class="n">reject</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">|</span><span class="n">line</span><span class="o">|</span><span class="w"> </span><span class="n">line</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s1">''</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="n">access</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">  </span><span class="n">acl_file</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">line</span><span class="o">|</span>
+<span class="w">    </span><span class="n">avail</span><span class="p">,</span><span class="w"> </span><span class="n">users</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'|'</span><span class="p">)</span>
+<span class="w">    </span><span class="k">next</span><span class="w"> </span><span class="k">unless</span><span class="w"> </span><span class="n">avail</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s1">'avail'</span>
+<span class="w">    </span><span class="n">users</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">','</span><span class="p">)</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">user</span><span class="o">|</span>
+<span class="w">      </span><span class="n">access</span><span class="o">[</span><span class="n">user</span><span class="o">]</span><span class="w"> </span><span class="o">||=</span><span class="w"> </span><span class="o">[]</span>
+<span class="w">      </span><span class="n">access</span><span class="o">[</span><span class="n">user</span><span class="o">]</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">path</span>
+<span class="w">    </span><span class="k">end</span>
+<span class="w">  </span><span class="k">end</span>
+<span class="w">  </span><span class="n">access</span>
+<span class="k">end</span>
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p>이 <code>get_acl_access_data</code> 함수가 앞의 ACL 파일을 읽고 반환하는 결과는 아래와 같다.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span><span class="p">{</span><span class="s2">"defunkt"</span><span class="o">=&gt;[</span><span class="kp">nil</span><span class="o">]</span><span class="p">,</span>
+<span class="w"> </span><span class="s2">"tpw"</span><span class="o">=&gt;[</span><span class="kp">nil</span><span class="o">]</span><span class="p">,</span>
+<span class="w"> </span><span class="s2">"nickh"</span><span class="o">=&gt;[</span><span class="kp">nil</span><span class="o">]</span><span class="p">,</span>
+<span class="w"> </span><span class="s2">"pjhyett"</span><span class="o">=&gt;[</span><span class="kp">nil</span><span class="o">]</span><span class="p">,</span>
+<span class="w"> </span><span class="s2">"schacon"</span><span class="o">=&gt;[</span><span class="s2">"lib"</span><span class="p">,</span><span class="w"> </span><span class="s2">"tests"</span><span class="o">]</span><span class="p">,</span>
+<span class="w"> </span><span class="s2">"cdickens"</span><span class="o">=&gt;[</span><span class="s2">"doc"</span><span class="o">]</span><span class="p">,</span>
+<span class="w"> </span><span class="s2">"usinclair"</span><span class="o">=&gt;[</span><span class="s2">"doc"</span><span class="o">]</span><span class="p">,</span>
+<span class="w"> </span><span class="s2">"ebronte"</span><span class="o">=&gt;[</span><span class="s2">"doc"</span><span class="o">]</span><span class="p">}</span>
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p>이렇게 사용할 권한 정보를 만들었다. 이제 Push 하는 파일을 그 사용자가 Push 할 수 있는지 없는지 알아내야 한다.</p>
+</div>
+<div class="paragraph">
+<p><code>git log</code> 명령에 <code>--name-only</code> 옵션을 주면 해당 커밋에서 수정된 파일이 뭔지 알려준다(<code>git log</code> 명령은 <a href="../git-basics/index.html">Git의 기초</a>에서 다루었다).</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span><span class="gp">$ </span>git<span class="w"> </span>log<span class="w"> </span>-1<span class="w"> </span>--name-only<span class="w"> </span>--pretty<span class="o">=</span>format:<span class="s1">''</span><span class="w"> </span>9f585d
+
+<span class="go">README</span>
+<span class="go">lib/test.rb</span>
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p><code>get_acl_access_data</code> 메소드를 호출해서 ACL 정보를 구하고, 각 커밋에 들어 있는 파일 목록도 얻은 다음에, 사용자가 모든 커밋을 Push 할 수 있는지 판단한다.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span><span class="c1"># only allows certain users to modify certain subdirectories in a project</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">check_directory_perms</span>
+<span class="w">  </span><span class="n">access</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">get_acl_access_data</span><span class="p">(</span><span class="s1">'acl'</span><span class="p">)</span>
+
+<span class="w">  </span><span class="c1"># see if anyone is trying to push something they can't</span>
+<span class="w">  </span><span class="n">new_commits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`git rev-list </span><span class="si">#{</span><span class="vg">$oldrev</span><span class="si">}</span><span class="sb">..</span><span class="si">#{</span><span class="vg">$newrev</span><span class="si">}</span><span class="sb">`</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="w">  </span><span class="n">new_commits</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">rev</span><span class="o">|</span>
+<span class="w">    </span><span class="n">files_modified</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`git log -1 --name-only --pretty=format:'' </span><span class="si">#{</span><span class="n">rev</span><span class="si">}</span><span class="sb">`</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="w">    </span><span class="n">files_modified</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">path</span><span class="o">|</span>
+<span class="w">      </span><span class="k">next</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">path</span><span class="o">.</span><span class="n">size</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">      </span><span class="n">has_file_access</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">false</span>
+<span class="w">      </span><span class="n">access</span><span class="o">[</span><span class="vg">$user</span><span class="o">].</span><span class="n">each</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">access_path</span><span class="o">|</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="o">!</span><span class="n">access_path</span><span class="w">  </span><span class="c1"># user has access to everything</span>
+<span class="w">           </span><span class="o">||</span><span class="w"> </span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">start_with?</span><span class="w"> </span><span class="n">access_path</span><span class="p">)</span><span class="w"> </span><span class="c1"># access to this path</span>
+<span class="w">          </span><span class="n">has_file_access</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">true</span>
+<span class="w">        </span><span class="k">end</span>
+<span class="w">      </span><span class="k">end</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="o">!</span><span class="n">has_file_access</span>
+<span class="w">        </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"[POLICY] You do not have access to push to </span><span class="si">#{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span>
+<span class="w">        </span><span class="nb">exit</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">      </span><span class="k">end</span>
+<span class="w">    </span><span class="k">end</span>
+<span class="w">  </span><span class="k">end</span>
+<span class="k">end</span>
+
+<span class="n">check_directory_perms</span>
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p>먼저 <code>git rev-list</code> 명령으로 서버에 Push 하려는 커밋이 무엇인지 알아낸다.
+그리고 각 커밋에서 수정한 파일이 어떤 것들이 있는지 찾고, 해당 사용자가 모든 파일에 대한 권한이 있는지 확인한다.</p>
+</div>
+<div class="paragraph">
+<p>이제 사용자는 메시지 규칙을 어겼거나 권한이 없는 파일이 포함된 커밋은 어떤 것도 Push 하지 못한다.</p>
+</div>
+</div>
+<div class="sect4">
+<h3 id="_새로_작성한_정책_테스트">새로 작성한 정책 테스트<a class="anchor" href="#_%EC%83%88%EB%A1%9C_%EC%9E%91%EC%84%B1%ED%95%9C_%EC%A0%95%EC%B1%85_%ED%85%8C%EC%8A%A4%ED%8A%B8" aria-label="이 절의 링크">#</a></h3>
+<div class="paragraph">
+<p>이 정책을 다 구현해서 update 스크립트에 넣고 <code>chmod u+x .git/hooks/update</code> 명령으로 실행 권한을 준다. 그리고 틀린 형식으로 커밋 메시지를 작성하고 Push 하면 아래와 같이 실패한다.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span><span class="gp">$ </span>git<span class="w"> </span>push<span class="w"> </span>-f<span class="w"> </span>origin<span class="w"> </span>master
+<span class="go">Counting objects: 5, done.</span>
+<span class="go">Compressing objects: 100% (3/3), done.</span>
+<span class="go">Writing objects: 100% (3/3), 323 bytes, done.</span>
+<span class="go">Total 3 (delta 1), reused 0 (delta 0)</span>
+<span class="go">Unpacking objects: 100% (3/3), done.</span>
+<span class="go">Enforcing Policies...</span>
+<span class="gp gp-VirtualEnv">(refs/heads/master)</span> <span class="go">(8338c5) (c5b616)</span>
+<span class="go">[POLICY] Your message is not formatted correctly</span>
+<span class="go">error: hooks/update exited with error code 1</span>
+<span class="go">error: hook declined to update refs/heads/master</span>
+<span class="go">To git@gitserver:project.git</span>
+<span class="go"> ! [remote rejected] master -&gt; master (hook declined)</span>
+<span class="go">error: failed to push some refs to 'git@gitserver:project.git'</span>
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p>정책과 관련해 하나씩 살펴보자.
+먼저 훅이 실행될 때마다 아래 메시지가 출력된다.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span><span class="go">Enforcing Policies...</span>
+<span class="gp gp-VirtualEnv">(refs/heads/master)</span> <span class="go">(fb8c72) (c56860)</span>
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p>이 내용은 스크립트 윗부분에서 표준출력(<code>stdout</code>)에 출력한 내용이다.
+스크립트에서 표준출력으로 출력하면 클라이언트로 전송된다.</p>
+</div>
+<div class="paragraph">
+<p>그리고 아래의 에러 메시지를 살펴보자.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span><span class="go">[POLICY] Your message is not formatted correctly</span>
+<span class="go">error: hooks/update exited with error code 1</span>
+<span class="go">error: hook declined to update refs/heads/master</span>
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p>첫 번째 라인은 스크립트에서 직접 출력한 것이고 나머지 두 라인은 Git이 출력해 주는 것이다. 이 메시지는 update 스크립트에서 0이 아닌 값을 반환해서 Push 할 수 없다는 메시지다.
+그리고 마지막 메시지를 보자.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span><span class="go">To git@gitserver:project.git</span>
+<span class="go"> ! [remote rejected] master -&gt; master (hook declined)</span>
+<span class="go">error: failed to push some refs to 'git@gitserver:project.git'</span>
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p>이 메시지는 훅에서 거절된 것이라고 말해주는 것이고 브랜치가 거부될 때마다 하나씩 출력된다.</p>
+</div>
+<div class="paragraph">
+<p>그리고 누군가 권한이 없는 파일을 수정해서 Push 해도 에러 메시지를 출력한다.
+예를 들어 문서 담당자가 <code>lib</code> 디렉토리에 있는 파일을 수정해서 커밋하면 아래와 같은 메시지가 출력된다.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span><span class="go">[POLICY] You do not have access to push to lib/test.rb</span>
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p>이제부터는 <code>update</code> 스크립트가 항상 실행되기 때문에 커밋 메시지도 규칙대로 작성해야 하고, 권한이 있는 파일만 Push 할 수 있다.</p>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h2 id="_클라이언트_훅_2">클라이언트 훅<a class="anchor" href="#_%ED%81%B4%EB%9D%BC%EC%9D%B4%EC%96%B8%ED%8A%B8_%ED%9B%85_2" aria-label="이 절의 링크">#</a></h2>
+<div class="paragraph">
+<p>서버 훅의 단점은 Push 할 때까지 Push 할 수 있는지 없는지 알 수 없다는 데 있다.
+기껏 공들여 정성껏 구현했는데 막상 Push 할 수 없으면 곤혹스럽다. 히스토리를 제대로 고치는 일은 정신건강에 매우 해롭다.</p>
+</div>
+<div class="paragraph">
+<p>이 문제는 클라이언트 훅으로 해결한다. 클라이언트 훅으로 서버가 거부할지 말지 검사한다.
+사람들은 커밋하기 전에, 그러니까 시간이 지나 고치기 어려워지기 전에 문제를 해결할 수 있다.
+Clone 할 때 이 훅은 전송되지 않기 때문에 다른 방법으로 동료에게 배포해야 한다. 그 훅을 가져다 <code>.git/hooks</code> 디렉토리에 복사하고 실행할 수 있게 만든다.
+이 훅 파일을 프로젝트에 넣어서 배포해도 되고 Git 훅 프로젝트를 만들어서 배포해도 된다. 하지만, 자동으로 설치하는 방법은 없다.</p>
+</div>
+<div class="paragraph">
+<p>커밋 메시지부터 검사해보자. 이 훅이 있으면 커밋 메시지가 구리다고 서버가 뒤늦게 거절하지 않는다.
+이것은 <code>commit-msg</code> 훅으로 구현한다.
+이 훅은 커밋 메시지가 저장된 파일을 첫 번째 아규먼트로 입력받는다. 그 파일을 읽어 패턴을 검사한다. 필요한 패턴이 없으면 커밋을 중단시킨다.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span><span class="ch">#!/usr/bin/env ruby</span>
+<span class="n">message_file</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">ARGV</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span>
+<span class="n">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">File</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">message_file</span><span class="p">)</span>
+
+<span class="vg">$regex</span><span class="w"> </span><span class="o">=</span> <span class="sr">/\[ref: (\d+)\]/</span>
+
+<span class="k">if</span><span class="w"> </span><span class="o">!</span><span class="vg">$regex</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+<span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"[POLICY] Your message is not formatted correctly"</span>
+<span class="w">  </span><span class="nb">exit</span><span class="w"> </span><span class="mi">1</span>
+<span class="k">end</span>
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p>이 스크립트를 <code>.git/hooks/commit-msg</code> 라는 파일로 만들고 실행권한을 준다. 커밋이 메시지 규칙을 어기면 아래와 같은 메시지를 보여 준다.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span><span class="gp">$ </span>git<span class="w"> </span>commit<span class="w"> </span>-am<span class="w"> </span><span class="s1">'Test'</span>
+<span class="go">[POLICY] Your message is not formatted correctly</span>
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p>커밋하지 못했다.
+하지만, 커밋 메지시를 바르게 작성하면 커밋할 수 있다.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span><span class="gp">$ </span>git<span class="w"> </span>commit<span class="w"> </span>-am<span class="w"> </span><span class="s1">'Test [ref: 132]'</span>
+<span class="go">[master e05c914] Test [ref: 132]</span>
+<span class="go"> 1 file changed, 1 insertions(+), 0 deletions(-)</span>
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p>그리고 아예 권한이 없는 파일을 수정 못 하게 할 때는 <code>pre-commit</code> 훅을 이용한다.
+사전에 <code>.git</code> 디렉토리 안에 ACL 파일을 가져다 놓고 아래와 같이 작성한다.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span><span class="ch">#!/usr/bin/env ruby</span>
+
+<span class="vg">$user</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="no">ENV</span><span class="o">[</span><span class="s1">'USER'</span><span class="o">]</span>
+
+<span class="c1"># [ insert acl_access_data method from above ]</span>
+
+<span class="c1"># only allows certain users to modify certain subdirectories in a project</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">check_directory_perms</span>
+<span class="w">  </span><span class="n">access</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">get_acl_access_data</span><span class="p">(</span><span class="s1">'.git/acl'</span><span class="p">)</span>
+
+<span class="w">  </span><span class="n">files_modified</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`git diff-index --cached --name-only HEAD`</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="w">  </span><span class="n">files_modified</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">path</span><span class="o">|</span>
+<span class="w">    </span><span class="k">next</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">path</span><span class="o">.</span><span class="n">size</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">    </span><span class="n">has_file_access</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">false</span>
+<span class="w">    </span><span class="n">access</span><span class="o">[</span><span class="vg">$user</span><span class="o">].</span><span class="n">each</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">access_path</span><span class="o">|</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="o">!</span><span class="n">access_path</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">access_path</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">      </span><span class="n">has_file_access</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">true</span>
+<span class="w">    </span><span class="k">end</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="o">!</span><span class="n">has_file_access</span>
+<span class="w">      </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"[POLICY] You do not have access to push to </span><span class="si">#{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span>
+<span class="w">      </span><span class="nb">exit</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">    </span><span class="k">end</span>
+<span class="w">  </span><span class="k">end</span>
+<span class="k">end</span>
+
+<span class="n">check_directory_perms</span>
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p>내용은 서버 훅과 똑같지만 두 가지가 다르다.
+첫째, 클라이언트 훅은 Git 디렉토리가 아니라 워킹 디렉토리에서 실행하기 때문에 ACL 파일 위치가 다르다.
+그래서 ACL 파일 경로를 수정해야 한다.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span><span class="n">access</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">get_acl_access_data</span><span class="p">(</span><span class="s1">'acl'</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p>이 부분을 아래와 같이 바꾼다.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span><span class="n">access</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">get_acl_access_data</span><span class="p">(</span><span class="s1">'.git/acl'</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p>두 번째 차이점은 파일 목록을 얻는 방법이다.
+서버 훅에서는 커밋에 있는 파일을 모두 찾았지만 여기서는 아직 커밋하지도 않았다.
+그래서 Staging Area의 파일 목록을 이용한다.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span><span class="n">files_modified</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`git log -1 --name-only --pretty=format:'' </span><span class="si">#{</span><span class="n">ref</span><span class="si">}</span><span class="sb">`</span>
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p>이 부분을 아래와 같이 바꾼다.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span><span class="n">files_modified</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`git diff-index --cached --name-only HEAD`</span>
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p>이 두 가지 점만 다르고 나머지는 똑같다.
+보통은 리모트 저장소의 계정과 로컬의 계정도 같다.
+다른 계정을 사용하려면 <code>$user</code> 환경변수에 누군지 알려야 한다.</p>
+</div>
+<div class="paragraph">
+<p>이렇게 훅을 이용해 Fast-forward가 아닌 Push는 못 하게 만들 수 있다.
+Fast-forward가 아닌 Push는 Rebase로 이미 Push 한 커밋을 바꿔 버렸거나 전혀 다른 로컬 브랜치를 Push 하지 못 하도록 하는 것이다.</p>
+</div>
+<div class="paragraph">
+<p>서버에 이미 <code>receive.denyDeletes</code> 나 <code>receive.denyNonFastForwards</code> 설정을 했다면 더 좁혀진다. 이미 Push 한 커밋을 Rebase 해서 Push 하지 못 하게 만들 때 유용하다.</p>
+</div>
+<div class="paragraph">
+<p>아래는 이미 Push 한 커밋을 Rebase 하지 못하게 하는 pre-Rebase 스크립트다.
+이 스크립트는 먼저 Rebase 할 커밋 목록을 구하고 커밋이 리모트 Refs/브랜치에 들어 있는지 확인한다.
+커밋이 한 개라도 리모트 Refs/브랜치에 들어 있으면 Rebase 할 수 없다.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span><span class="ch">#!/usr/bin/env ruby</span>
+
+<span class="n">base_branch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">ARGV</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span>
+<span class="k">if</span><span class="w"> </span><span class="no">ARGV</span><span class="o">[</span><span class="mi">1</span><span class="o">]</span>
+<span class="w">  </span><span class="n">topic_branch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">ARGV</span><span class="o">[</span><span class="mi">1</span><span class="o">]</span>
+<span class="k">else</span>
+<span class="w">  </span><span class="n">topic_branch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"HEAD"</span>
+<span class="k">end</span>
+
+<span class="n">target_shas</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`git rev-list </span><span class="si">#{</span><span class="n">base_branch</span><span class="si">}</span><span class="sb">..</span><span class="si">#{</span><span class="n">topic_branch</span><span class="si">}</span><span class="sb">`</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">remote_refs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`git branch -r`</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span><span class="o">.</span><span class="n">map</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">|</span><span class="n">r</span><span class="o">|</span><span class="w"> </span><span class="n">r</span><span class="o">.</span><span class="n">strip</span><span class="w"> </span><span class="p">}</span>
+
+<span class="n">target_shas</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">sha</span><span class="o">|</span>
+<span class="w">  </span><span class="n">remote_refs</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">remote_ref</span><span class="o">|</span>
+<span class="w">    </span><span class="n">shas_pushed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`git rev-list ^</span><span class="si">#{</span><span class="n">sha</span><span class="si">}</span><span class="sb">^@ refs/remotes/</span><span class="si">#{</span><span class="n">remote_ref</span><span class="si">}</span><span class="sb">`</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">shas_pushed</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span><span class="o">.</span><span class="n">include?</span><span class="p">(</span><span class="n">sha</span><span class="p">)</span>
+<span class="w">      </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"[POLICY] Commit </span><span class="si">#{</span><span class="n">sha</span><span class="si">}</span><span class="s2"> has already been pushed to </span><span class="si">#{</span><span class="n">remote_ref</span><span class="si">}</span><span class="s2">"</span>
+<span class="w">      </span><span class="nb">exit</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">    </span><span class="k">end</span>
+<span class="w">  </span><span class="k">end</span>
+<span class="k">end</span>
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p>이 스크립트는 <a href="../git-tools/revision-selection.html">리비전 조회하기</a> 절에서 설명하지 않은 표현을 사용했다.
+아래의 표현은 이미 Push 한 커밋 목록을 얻어오는 부분이다.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<div class="highlight"><pre><span></span><span class="sb">`git rev-list ^</span><span class="si">#{</span><span class="n">sha</span><span class="si">}</span><span class="sb">^@ refs/remotes/</span><span class="si">#{</span><span class="n">remote_ref</span><span class="si">}</span><span class="sb">`</span>
+</pre></div>
+</div>
+</div>
+<div class="paragraph">
+<p><code>SHA^@</code> 은 해당 커밋의 모든 부모를 가리킨다.
+그러니까 이 명령은 지금 Push 하려는 커밋에서 리모트 저장소의 커밋에 도달할 수 있는지 확인하는 명령이다. 즉, Fast-forward인지 확인하는 것이다.</p>
+</div>
+<div class="paragraph">
+<p>이 방법은 매우 느리고 보통은 필요 없다. 어차피 Fast-forward가 아닌 Push는 <code>-f</code> 옵션을 주어야 Push 할 수 있다.
+문제가 될만한 Rebase를 방지할 수 있다는 것을 보여주려고 이 예제를 설명했다.</p>
+</div>
+</div>
+</div>
+</article>
+<div id="pn"></div><footer>원문: <a href="https://git-scm.com/book/en/v2/Customizing-Git-An-Example-Git-Enforced-Policy" rel="noopener">https://git-scm.com/book/en/v2/Customizing-Git-An-Example-Git-Enforced-Policy</a><br>라이선스: CC BY-NC-SA 3.0 (<a href="../../git/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#_서버_훅_2">서버 훅</a><a class="h3" href="#_enforcing_commit_message_format">커밋 메시지 규칙 만들기</a><a class="h3" href="#_acl로_사용자마다_다른_규칙_적용하기">ACL로 사용자마다 다른 규칙 적용하기</a><a class="h3" href="#_새로_작성한_정책_테스트">새로 작성한 정책 테스트</a><a class="h2" href="#_클라이언트_훅_2">클라이언트 훅</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

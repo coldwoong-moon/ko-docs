@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM 호출 기록하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/log-llm-trace.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/log-llm-trace" rel="noopener">영어 원문</a><a href="../markdown/langsmith/log-llm-trace.md">Markdown</a></div>
+<article><div><h1 id="log-llm-calls">LLM 호출 기록하기</h1>
+<p><a href="https://docs.langchain.com/oss/python/langchain/overview">LangChain</a>이나 LangSmith의 <a href="integrations.html">지원되는 통합</a> 밖에서 LLM을 직접 호출한다면, LangSmith가 토큰 수를 표시하고 비용을 계산하고 올바른 제공자와 모델로 <a href="prompt-engineering-concepts.html#playground">플레이그라운드</a>에서 <a href="observability-concepts.html#runs">실행</a>을 열 수 있도록 특정 메타데이터를 제공해야 합니다.</p>
+<p>완전하게 동작하는 LLM 트레이스에는 네 가지 요건이 있습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>요건</th>
+<th>할 일</th>
+<th>가능해지는 기능</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. <a href="run-data-format.html#run-types"><code>run_type="llm"</code></a> 설정</td>
+<td><code>@traceable</code>에 <code>run_type="llm"</code> 전달</td>
+<td>LLM 전용 표시, 토큰/비용 표시</td>
+</tr>
+<tr>
+<td>2. 입력/출력 형식 맞추기</td>
+<td>OpenAI, Anthropic 또는 LangChain 메시지 형식 사용</td>
+<td>구조화된 메시지 표시, 플레이그라운드 지원</td>
+</tr>
+<tr>
+<td>3. <code>ls_provider</code>와 <code>ls_model_name</code> 설정</td>
+<td>둘 다 <code>metadata</code>로 전달</td>
+<td>비용 추적, 플레이그라운드 모델 선택</td>
+</tr>
+<tr>
+<td>4. 토큰 수 제공</td>
+<td>실행에 <code>usage_metadata</code> 설정</td>
+<td>토큰 수와 비용 계산</td>
+</tr>
+</tbody>
+</table></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>LangChain OSS, <a href="trace-openai.html">OpenAI 래퍼</a> 또는 <a href="trace-anthropic.html">Anthropic 래퍼</a>를 사용한다면 이러한 세부 사항은 자동으로 처리됩니다.</p>
+<p>이 페이지의 예제는 <code>traceable</code> 데코레이터/래퍼(Python과 JS/TS에 권장하는 방법)를 사용합니다. <a href="annotate-code.html#use-the-runtree-api">RunTree</a>나 <a href="smith-api-ref.html">API</a>를 직접 사용하는 경우에도 같은 요건이 적용됩니다.</p>
+</div>
+<h2 id="messages-format">메시지 형식<a class="anchor" href="#messages-format" aria-label="이 절의 링크">#</a></h2>
+<p>사용자 지정 모델이나 사용자 지정 입력/출력 형식을 추적할 때는 LangChain 형식, OpenAI completions 형식, Anthropic messages 형식 중 하나를 따라야 합니다. 자세한 내용은 <a href="https://platform.openai.com/docs/api-reference/chat/create">OpenAI Chat Completions</a> 또는 <a href="https://platform.claude.com/docs/en/api/messages">Anthropic Messages</a> 문서를 참고하세요. LangChain 형식은 다음과 같습니다.</p>
+<details class="note">
+<summary>LangChain 형식</summary>
+<ul>
+<li>
+<p><code>messages</code> (<code>array</code>, 필수)</p>
+<p>대화 내용을 담은 메시지의 리스트.</p>
+<ul>
+<li>
+<p><code>role</code> (<code>string</code>, 필수)</p>
+<p>메시지 유형을 식별합니다. 다음 중 하나: <code>system</code> | <code>reasoning</code> | <code>user</code> | <code>assistant</code> | <code>tool</code></p>
+</li>
+<li>
+<p><code>content</code> (<code>array</code>, 필수)</p>
+<p>메시지의 내용. 타입이 지정된 딕셔너리의 리스트.</p>
+<details class="note">
+<summary>내용 옵션</summary>
+<ul>
+<li>
+<p><code>type</code> (<code>string</code>, 필수)</p>
+<p>다음 중 하나: <code>text</code> | <code>image</code> | <code>file</code> | <code>audio</code> | <code>video</code> | <code>tool_call</code> | <code>server_tool_call</code> | <code>server_tool_result</code>.</p>
+</li>
+</ul>
+<details class="note">
+<summary>text</summary>
+<ul>
+<li>
+<p><code>type</code> (<code>literal('text')</code>, 필수)</p>
+</li>
+<li>
+<p><code>text</code> (<code>string</code>, 필수)</p>
+<p>텍스트 내용.</p>
+</li>
+<li>
+<p><code>annotations</code> (<code>object[]</code>)</p>
+<p>텍스트에 대한 어노테이션의 리스트</p>
+</li>
+<li>
+<p><code>extras</code> (<code>object</code>)</p>
+<p>제공자별 추가 데이터.</p>
+</li>
+</ul>
+</details>
+<details class="note">
+<summary>reasoning</summary>
+<ul>
+<li>
+<p><code>type</code> (<code>literal('reasoning')</code>, 필수)</p>
+</li>
+<li>
+<p><code>text</code> (<code>string</code>, 필수)</p>
+<p>텍스트 내용.</p>
+</li>
+<li>
+<p><code>extras</code> (<code>object</code>)</p>
+<p>제공자별 추가 데이터.</p>
+</li>
+</ul>
+</details>
+<details class="note">
+<summary>image</summary>
+<ul>
+<li>
+<p><code>type</code> (<code>literal('image')</code>, 필수)</p>
+</li>
+<li>
+<p><code>url</code> (<code>string</code>)</p>
+<p>이미지 위치를 가리키는 URL.</p>
+</li>
+<li>
+<p><code>base64</code> (<code>string</code>, 필수)</p>
+<p>Base64로 인코딩된 이미지 데이터.</p>
+</li>
+<li>
+<p><code>id</code> (<code>string</code>)</p>
+<p>외부에 저장된 이미지의 참조 ID(예: 제공자의 파일 시스템이나 버킷).</p>
+</li>
+<li>
+<p><code>mime_type</code> (<code>string</code>)</p>
+<p>이미지 <a href="https://www.iana.org/assignments/media-types/media-types.xhtml#image">MIME 타입</a>(예: <code>image/jpeg</code>, <code>image/png</code>).</p>
+</li>
+</ul>
+</details>
+<details class="note">
+<summary>file(예: PDF)</summary>
+<ul>
+<li>
+<p><code>type</code> (<code>literal('file')</code>, 필수)</p>
+</li>
+<li>
+<p><code>url</code> (<code>string</code>)</p>
+<p>파일을 가리키는 URL.</p>
+</li>
+<li>
+<p><code>base64</code> (<code>string</code>, 필수)</p>
+<p>Base64로 인코딩된 파일 데이터.</p>
+</li>
+<li>
+<p><code>id</code> (<code>string</code>)</p>
+<p>외부에 저장된 파일의 참조 ID(예: 제공자의 파일 시스템이나 버킷).</p>
+</li>
+<li>
+<p><code>mime_type</code> (<code>string</code>)</p>
+<p>파일 <a href="https://www.iana.org/assignments/media-types/media-types.xhtml#image">MIME 타입</a>(예: <code>application/pdf</code>).</p>
+</li>
+</ul>
+</details>
+<details class="note">
+<summary>audio</summary>
+<ul>
+<li>
+<p><code>type</code> (<code>literal('audio')</code>, 필수)</p>
+</li>
+<li>
+<p><code>url</code> (<code>string</code>)</p>
+<p>오디오 파일을 가리키는 URL.</p>
+</li>
+<li>
+<p><code>base64</code> (<code>string</code>, 필수)</p>
+<p>Base64로 인코딩된 오디오 데이터.</p>
+</li>
+<li>
+<p><code>id</code> (<code>string</code>)</p>
+<p>외부에 저장된 오디오 파일의 참조 ID(예: 제공자의 파일 시스템이나 버킷).</p>
+</li>
+<li>
+<p><code>mime_type</code> (<code>string</code>)</p>
+<p>오디오 <a href="https://www.iana.org/assignments/media-types/media-types.xhtml#image">MIME 타입</a>(예: <code>audio/mpeg</code>, <code>audio/wav</code>).</p>
+</li>
+</ul>
+</details>
+<details class="note">
+<summary>video</summary>
+<ul>
+<li>
+<p><code>type</code> (<code>literal('video')</code>, 필수)</p>
+</li>
+<li>
+<p><code>url</code> (<code>string</code>)</p>
+<p>비디오 파일을 가리키는 URL.</p>
+</li>
+<li>
+<p><code>base64</code> (<code>string</code>, 필수)</p>
+<p>Base64로 인코딩된 비디오 데이터.</p>
+</li>
+<li>
+<p><code>id</code> (<code>string</code>)</p>
+<p>외부에 저장된 비디오 파일의 참조 ID(예: 제공자의 파일 시스템이나 버킷).</p>
+</li>
+<li>
+<p><code>mime_type</code> (<code>string</code>)</p>
+<p>비디오 <a href="https://www.iana.org/assignments/media-types/media-types.xhtml#image">MIME 타입</a>(예: <code>video/mp4</code>, <code>video/webm</code>).</p>
+</li>
+</ul>
+</details>
+<details class="note">
+<summary>tool_call</summary>
+<ul>
+<li>
+<p><code>type</code> (<code>literal('tool_call')</code>, 필수)</p>
+</li>
+<li>
+<p><code>name</code> (<code>string</code>)</p>
+</li>
+<li>
+<p><code>args</code> (<code>object</code>, 필수)</p>
+<p>도구에 전달할 인수.</p>
+</li>
+<li>
+<p><code>id</code> (<code>string</code>)</p>
+<p>이 도구 호출의 고유 식별자.</p>
+</li>
+</ul>
+</details>
+<details class="note">
+<summary>server_tool_call</summary>
+<ul>
+<li>
+<p><code>type</code> (<code>literal('server_tool_call')</code>, 필수)</p>
+</li>
+<li>
+<p><code>id</code> (<code>string</code>, 필수)</p>
+<p>이 도구 호출의 고유 식별자.</p>
+</li>
+<li>
+<p><code>name</code> (<code>string</code>, 필수)</p>
+<p>호출할 도구의 이름.</p>
+</li>
+<li>
+<p><code>args</code> (<code>object</code>, 필수)</p>
+<p>도구에 전달할 인수.</p>
+</li>
+</ul>
+</details>
+<details class="note">
+<summary>server_tool_result</summary>
+<ul>
+<li>
+<p><code>type</code> (<code>literal('server_tool_result')</code>, 필수)</p>
+</li>
+<li>
+<p><code>tool_call_id</code> (<code>string</code>, 필수)</p>
+<p>대응하는 서버 도구 호출의 식별자.</p>
+</li>
+<li>
+<p><code>id</code> (<code>string</code>)</p>
+<p>이 도구 호출의 고유 식별자.</p>
+</li>
+<li>
+<p><code>status</code> (<code>string</code>, 필수)</p>
+<p>서버 측 도구의 실행 상태. 다음 중 하나: <code>success</code> | <code>error</code>.</p>
+</li>
+<li>
+<p><code>output</code></p>
+<p>실행된 도구의 출력.</p>
+</li>
+</ul>
+</details>
+</details>
+</li>
+<li>
+<p><code>tool_call_id</code> (<code>string</code>)</p>
+<p>앞선 <code>assistant</code> 메시지의 <code>tool_calls[i]</code> 항목의 <code>id</code>와 일치해야 합니다. <code>role</code>이 <code>tool</code>일 때만 유효합니다.</p>
+</li>
+<li>
+<p><code>usage_metadata</code> (<code>object</code>)</p>
+<p>이 필드를 사용해 모델의 출력과 함께 토큰 수나 비용을 보냅니다. 자세한 내용은 <a href="#provide-token-and-cost-information">토큰과 비용 정보 제공하기</a>를 참고하세요.</p>
+</li>
+</ul>
+</li>
+</ul>
+</details>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:4"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><input id="__tabbed_1_3" name="__tabbed_1" type="radio"><input id="__tabbed_1_4" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">Text and reasoning</label><label for="__tabbed_1_2">Tool calls</label><label for="__tabbed_1_3">Multimodal</label><label for="__tabbed_1_4">Server-side tool calls</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="n">inputs</span> <span class="o">=</span> <span class="p">{</span>
+  <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+    <span class="p">{</span>
+      <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+      <span class="s2">"content"</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span>
+          <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"text"</span><span class="p">,</span>
+          <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"Hi, can you tell me the capital of France?"</span>
+        <span class="p">}</span>
+      <span class="p">]</span>
+    <span class="p">}</span>
+  <span class="p">]</span>
+<span class="p">}</span>
+
+<span class="n">outputs</span> <span class="o">=</span> <span class="p">{</span>
+  <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+    <span class="p">{</span>
+      <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span>
+      <span class="s2">"content"</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span>
+          <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"text"</span><span class="p">,</span>
+          <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"The capital of France is Paris."</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+          <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"reasoning"</span><span class="p">,</span>
+          <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"The user is asking about..."</span>
+        <span class="p">}</span>
+      <span class="p">]</span>
+    <span class="p">}</span>
+  <span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="nb">input</span> <span class="o">=</span> <span class="p">{</span>
+  <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+    <span class="p">{</span>
+      <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+      <span class="s2">"content"</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span>
+          <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"text"</span><span class="p">,</span>
+          <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"What's the weather in San Francisco?"</span>
+        <span class="p">}</span>
+      <span class="p">]</span>
+    <span class="p">}</span>
+  <span class="p">]</span>
+<span class="p">}</span>
+
+<span class="n">outputs</span> <span class="o">=</span> <span class="p">{</span>
+  <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+    <span class="p">{</span>
+      <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span>
+      <span class="s2">"content"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tool_call"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"get_weather"</span><span class="p">,</span> <span class="s2">"args"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"city"</span><span class="p">:</span> <span class="s2">"San Francisco"</span><span class="p">},</span> <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"call_1"</span><span class="p">}],</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+      <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"tool"</span><span class="p">,</span>
+      <span class="s2">"tool_call_id"</span><span class="p">:</span> <span class="s2">"call_1"</span><span class="p">,</span>
+      <span class="s2">"content"</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span>
+          <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"text"</span><span class="p">,</span>
+          <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"{</span><span class="se">\"</span><span class="s2">temperature</span><span class="se">\"</span><span class="s2">: </span><span class="se">\"</span><span class="s2">18°C</span><span class="se">\"</span><span class="s2">, </span><span class="se">\"</span><span class="s2">condition</span><span class="se">\"</span><span class="s2">: </span><span class="se">\"</span><span class="s2">Sunny</span><span class="se">\"</span><span class="s2">}"</span>
+        <span class="p">}</span>
+      <span class="p">]</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+      <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span>
+      <span class="s2">"content"</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span>
+          <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"text"</span><span class="p">,</span>
+          <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"The weather in San Francisco is 18°C and sunny."</span>
+        <span class="p">}</span>
+      <span class="p">]</span>
+    <span class="p">}</span>
+  <span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="n">inputs</span> <span class="o">=</span> <span class="p">{</span>
+  <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+    <span class="p">{</span>
+      <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+      <span class="s2">"content"</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span>
+          <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"text"</span><span class="p">,</span>
+          <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"What breed is this dog?"</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+          <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"image"</span><span class="p">,</span>
+          <span class="s2">"url"</span><span class="p">:</span> <span class="s2">"https://fastly.picsum.photos/id/237/200/300.jpg?hmac=TmmQSbShHz9CdQm0NkEjx1Dyh_Y984R9LpNrpvH2D_U"</span><span class="p">,</span>
+          <span class="c1"># alternative to a url, you can provide a base64 encoded image</span>
+          <span class="c1"># "base64": "&lt;base64 encoded image&gt;",</span>
+          <span class="s2">"mime_type"</span><span class="p">:</span> <span class="s2">"image/jpeg"</span><span class="p">,</span>
+        <span class="p">}</span>
+      <span class="p">]</span>
+    <span class="p">}</span>
+  <span class="p">]</span>
+<span class="p">}</span>
+
+<span class="n">outputs</span> <span class="o">=</span> <span class="p">{</span>
+  <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+    <span class="p">{</span>
+      <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span>
+      <span class="s2">"content"</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span>
+          <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"text"</span><span class="p">,</span>
+          <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"This looks like a Black Labrador."</span>
+        <span class="p">}</span>
+      <span class="p">]</span>
+    <span class="p">}</span>
+  <span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="nb">input</span> <span class="o">=</span> <span class="p">{</span>
+  <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+    <span class="p">{</span>
+      <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+      <span class="s2">"content"</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span>
+          <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"text"</span><span class="p">,</span>
+          <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"What is the price of AAPL?"</span>
+        <span class="p">}</span>
+      <span class="p">]</span>
+    <span class="p">}</span>
+  <span class="p">]</span>
+<span class="p">}</span>
+
+<span class="n">output</span> <span class="o">=</span> <span class="p">{</span>
+  <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+    <span class="p">{</span>
+      <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span>
+      <span class="s2">"content"</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span>
+          <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"server_tool_call"</span><span class="p">,</span>
+          <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"web_search"</span><span class="p">,</span>
+          <span class="s2">"args"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"query"</span><span class="p">:</span> <span class="s2">"price of AAPL"</span><span class="p">,</span>
+            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"search"</span>
+          <span class="p">},</span>
+          <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"call_1"</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+          <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"server_tool_result"</span><span class="p">,</span>
+          <span class="s2">"tool_call_id"</span><span class="p">:</span> <span class="s2">"call_1"</span><span class="p">,</span>
+          <span class="s2">"status"</span><span class="p">:</span> <span class="s2">"success"</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+          <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"text"</span><span class="p">,</span>
+          <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"The price of AAPL is $150.00"</span>
+        <span class="p">}</span>
+      <span class="p">]</span>
+    <span class="p">}</span>
+  <span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h2 id="convert-custom-io-formats-into-langsmith-compatible-formats">사용자 지정 I/O 형식을 LangSmith 호환 형식으로 변환하기<a class="anchor" href="#convert-custom-io-formats-into-langsmith-compatible-formats" aria-label="이 절의 링크">#</a></h2>
+<p>사용자 지정 입력 또는 출력 형식을 사용한다면 <a href="https://reference.langchain.com/python/langsmith/run_helpers/traceable"><code>@traceable</code> 데코레이터</a>(Python)나 <a href="https://reference.langchain.com/javascript/langsmith/traceable/traceable"><code>traceable</code> 함수</a>(TS)의 <code>process_inputs</code>/<code>processInputs</code>와 <code>process_outputs</code>/<code>processOutputs</code> 함수로 LangSmith 호환 형식으로 변환할 수 있습니다.</p>
+<p><code>process_inputs</code>/<code>processInputs</code>와 <code>process_outputs</code>/<code>processOutputs</code>는 특정 트레이스의 입력과 출력이 LangSmith에 기록되기 전에 변환하는 함수를 받습니다. 이 함수들은 트레이스의 입력과 출력에 접근할 수 있으며, 처리된 데이터를 담은 새 딕셔너리를 반환할 수 있습니다.</p>
+<p>다음은 <code>process_inputs</code>와 <code>process_outputs</code>를 사용해 사용자 지정 I/O 형식을 LangSmith 호환 형식으로 변환하는 기본 예제입니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">OriginalInputs</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Your app's custom request shape"""</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">OriginalOutputs</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Your app's custom response shape."""</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">LangSmithInputs</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The input format LangSmith expects."""</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">LangSmithOutputs</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The output format LangSmith expects."""</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">process_inputs</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Dict -&gt; OriginalInputs -&gt; LangSmithInputs -&gt; dict"""</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">process_outputs</span><span class="p">(</span><span class="n">output</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""OriginalOutputs -&gt; LangSmithOutputs -&gt; dict"""</span>
+
+<span class="nd">@traceable</span><span class="p">(</span><span class="n">run_type</span><span class="o">=</span><span class="s2">"llm"</span><span class="p">,</span> <span class="n">process_inputs</span><span class="o">=</span><span class="n">process_inputs</span><span class="p">,</span> <span class="n">process_outputs</span><span class="o">=</span><span class="n">process_outputs</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">chat_model</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Your app's model call. Keeps your custom I/O shape.</span>
+<span class="sd">    The decorators call process_* to log LangSmith-compatible format.</span>
+<span class="sd">    """</span>
+</code></pre></div>
+<h2 id="identify-a-custom-model-in-traces">트레이스에서 사용자 지정 모델 식별하기<a class="anchor" href="#identify-a-custom-model-in-traces" aria-label="이 절의 링크">#</a></h2>
+<p>사용자 지정 모델을 사용할 때는 트레이스를 보거나 <a href="filter-traces.html">필터링</a>할 때 모델을 식별할 수 있도록 다음 <code>metadata</code> 필드도 제공하는 것이 좋습니다.</p>
+<ul>
+<li><code>ls_provider</code>: 모델의 제공자. 예: <code>"openai"</code>, <code>"anthropic"</code>.</li>
+<li><code>ls_model_name</code>: 모델의 이름. 예: <code>"gpt-5.4-mini"</code>, <code>"claude-opus-4-8"</code>.</li>
+</ul>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:1"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">traceable</span>
+
+<span class="n">inputs</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"You are a helpful assistant."</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"I'd like to book a table for two."</span><span class="p">},</span>
+<span class="p">]</span>
+<span class="n">output</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"choices"</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span>
+            <span class="s2">"message"</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span>
+                <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Sure, what time would you like to book the table for?"</span>
+            <span class="p">}</span>
+        <span class="p">}</span>
+    <span class="p">]</span>
+<span class="p">}</span>
+
+<span class="nd">@traceable</span><span class="p">(</span>
+    <span class="n">run_type</span><span class="o">=</span><span class="s2">"llm"</span><span class="p">,</span>
+    <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"ls_provider"</span><span class="p">:</span> <span class="s2">"my_provider"</span><span class="p">,</span> <span class="s2">"ls_model_name"</span><span class="p">:</span> <span class="s2">"my_model"</span><span class="p">}</span>
+<span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">chat_model</span><span class="p">(</span><span class="n">messages</span><span class="p">:</span> <span class="nb">list</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">output</span>
+
+<span class="n">chat_model</span><span class="p">(</span><span class="n">inputs</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>사용자 지정 스트리밍 <code>chat_model</code>을 구현한다면 출력을 스트리밍하지 않는 버전과 같은 형식으로 "축약(reduce)"할 수 있습니다. 이 기능은 Python에서만 지원됩니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">_reduce_chunks</span><span class="p">(</span><span class="n">chunks</span><span class="p">:</span> <span class="nb">list</span><span class="p">):</span>
+    <span class="n">all_text</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="n">chunk</span><span class="p">[</span><span class="s2">"choices"</span><span class="p">][</span><span class="mi">0</span><span class="p">][</span><span class="s2">"message"</span><span class="p">][</span><span class="s2">"content"</span><span class="p">]</span> <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">chunks</span><span class="p">])</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"choices"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"message"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"content"</span><span class="p">:</span> <span class="n">all_text</span><span class="p">,</span> <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">}}]}</span>
+
+<span class="nd">@traceable</span><span class="p">(</span>
+    <span class="n">run_type</span><span class="o">=</span><span class="s2">"llm"</span><span class="p">,</span>
+    <span class="n">reduce_fn</span><span class="o">=</span><span class="n">_reduce_chunks</span><span class="p">,</span>
+    <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"ls_provider"</span><span class="p">:</span> <span class="s2">"my_provider"</span><span class="p">,</span> <span class="s2">"ls_model_name"</span><span class="p">:</span> <span class="s2">"my_model"</span><span class="p">}</span>
+<span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">my_streaming_chat_model</span><span class="p">(</span><span class="n">messages</span><span class="p">:</span> <span class="nb">list</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"Hello, "</span> <span class="o">+</span> <span class="n">messages</span><span class="p">[</span><span class="mi">1</span><span class="p">][</span><span class="s2">"content"</span><span class="p">]]:</span>
+        <span class="k">yield</span> <span class="p">{</span>
+            <span class="s2">"choices"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="p">{</span>
+                    <span class="s2">"message"</span><span class="p">:</span> <span class="p">{</span>
+                        <span class="s2">"content"</span><span class="p">:</span> <span class="n">chunk</span><span class="p">,</span>
+                        <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span>
+                    <span class="p">}</span>
+                <span class="p">}</span>
+            <span class="p">]</span>
+        <span class="p">}</span>
+
+<span class="nb">list</span><span class="p">(</span>
+    <span class="n">my_streaming_chat_model</span><span class="p">(</span>
+        <span class="p">[</span>
+            <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"You are a helpful assistant. Please greet the user."</span><span class="p">},</span>
+            <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">},</span>
+        <span class="p">],</span>
+    <span class="p">)</span>
+<span class="p">)</span>
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>LangSmith가 사용자 지정 LLM 트레이스의 모델을 식별하고 비용을 계산하려면 <code>metadata</code>에 <code>ls_model_name</code>을 설정해야 합니다. 설정하지 않아도 토큰 수는 기록될 수 있지만 비용은 추정되지 않습니다.</p>
+</div>
+<p><code>metadata</code> 필드 사용 방법은 <a href="add-metadata-tags.html">메타데이터와 태그 추가하기</a> 안내를 참고하세요. 사용자 지정 에이전트 실행이 Trajectory 보기에 표시되는 방식을 바꾸려면 <a href="view-traces.html#customize-the-trajectory-view">Trajectory 보기 사용자 지정하기</a>를 참고하세요.</p>
+<h2 id="provide-token-and-cost-information">토큰과 비용 정보 제공하기<a class="anchor" href="#provide-token-and-cost-information" aria-label="이 절의 링크">#</a></h2>
+<p>토큰 수가 있으면 비용을 계산할 수 있으며, LangSmith는 <a href="https://smith.langchain.com">LangSmith UI</a>에서 각 에이전트 환경의 <strong>Tracing</strong> 페이지에 비용을 표시합니다. 제공하는 방법은 두 가지입니다.</p>
+<ul>
+<li><strong>실행 트리에 <code>usage_metadata</code> 설정하기</strong>: <a href="annotate-code.html#use-traceable-traceable"><code>@traceable</code></a> 함수 안에서 <a href="access-current-span.html"><code>get_current_run_tree()</code> / <code>getCurrentRunTree()</code></a>를 호출하고 <code>usage_metadata</code> 필드를 설정합니다. 함수의 반환값은 바뀌지 않습니다.</li>
+<li><strong>출력에 <code>usage_metadata</code> 반환하기</strong>: 함수가 반환하는 딕셔너리에 최상위 키로 <code>usage_metadata</code>를 포함합니다.</li>
+</ul>
+<h3 id="supported-usage_metadata-fields">지원되는 <code>usage_metadata</code> 필드<a class="anchor" href="#supported-usage_metadata-fields" aria-label="이 절의 링크">#</a></h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>필드</th>
+<th>타입</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>input_tokens</code></td>
+<td><code>int</code></td>
+<td>전체 입력/프롬프트 토큰</td>
+</tr>
+<tr>
+<td><code>output_tokens</code></td>
+<td><code>int</code></td>
+<td>전체 출력/완성 토큰</td>
+</tr>
+<tr>
+<td><code>total_tokens</code></td>
+<td><code>int</code></td>
+<td>입력 + 출력의 합(선택 사항, 추론 가능)</td>
+</tr>
+<tr>
+<td><code>input_token_details</code></td>
+<td><code>object</code></td>
+<td>세부 내역: <code>cache_read</code>, <code>cache_creation</code>, <code>cache_read_over_200k</code>, <code>ephemeral_5m_input_tokens</code>, <code>ephemeral_1h_input_tokens</code>, <code>audio</code>, <code>text</code>, <code>image</code></td>
+</tr>
+<tr>
+<td><code>output_token_details</code></td>
+<td><code>object</code></td>
+<td>세부 내역: <code>reasoning</code>, <code>audio</code>, <code>text</code>, <code>image</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>비용을 직접 보내려면(비선형 요금의 경우) <code>input_cost</code>, <code>output_cost</code>, <code>total_cost</code> 필드도 포함할 수 있습니다. 모델 요금 설정과 UI에서 비용 보기에 대한 자세한 내용은 <a href="cost-tracking.html">비용 추적</a> 페이지를 참고하세요.</p>
+<h2 id="time-to-first-token">첫 토큰까지의 시간<a class="anchor" href="#time-to-first-token" aria-label="이 절의 링크">#</a></h2>
+<p><code>traceable</code>이나 SDK 래퍼 중 하나를 사용한다면 LangSmith가 스트리밍 LLM 실행의 첫 토큰까지의 시간(time-to-first-token)을 자동으로 채웁니다. 하지만 <a href="annotate-code.html#use-the-runtree-api"><code>RunTree</code> API</a>를 직접 사용한다면, 첫 토큰까지의 시간을 올바르게 채우기 위해 실행 트리에 <code>new_token</code> 이벤트를 추가해야 합니다.</p>
+<p>다음은 예제입니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:1"><input checked id="__tabbed_3_1" name="__tabbed_3" type="radio"><div class="tabbed-labels"><label for="__tabbed_3_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.run_trees</span><span class="w"> </span><span class="kn">import</span> <span class="n">RunTree</span>
+<span class="n">run_tree</span> <span class="o">=</span> <span class="n">RunTree</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"CustomChatModel"</span><span class="p">,</span>
+    <span class="n">run_type</span><span class="o">=</span><span class="s2">"llm"</span><span class="p">,</span>
+    <span class="n">inputs</span><span class="o">=</span><span class="p">{</span> <span class="o">...</span> <span class="p">}</span>
+<span class="p">)</span>
+<span class="n">run_tree</span><span class="o">.</span><span class="n">post</span><span class="p">()</span>
+<span class="n">llm_stream</span> <span class="o">=</span> <span class="o">...</span>
+<span class="n">first_token</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="k">for</span> <span class="n">token</span> <span class="ow">in</span> <span class="n">llm_stream</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">first_token</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+      <span class="n">first_token</span> <span class="o">=</span> <span class="n">token</span>
+      <span class="n">run_tree</span><span class="o">.</span><span class="n">add_event</span><span class="p">({</span>
+        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"new_token"</span>
+      <span class="p">})</span>
+<span class="n">run_tree</span><span class="o">.</span><span class="n">end</span><span class="p">(</span><span class="n">outputs</span><span class="o">=</span><span class="p">{</span> <span class="o">...</span> <span class="p">})</span>
+<span class="n">run_tree</span><span class="o">.</span><span class="n">patch</span><span class="p">()</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h2 id="related">관련 문서<a class="anchor" href="#related" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="annotate-code.html">사용자 지정 계측</a>: 핵심 <code>@traceable</code> 및 <code>RunTree</code> 패턴.</li>
+<li><a href="access-current-span.html">추적되는 함수 안에서 현재 실행(스팬)에 접근하기</a>: 런타임에 <code>get_current_run_tree()</code>로 <code>usage_metadata</code>와 기타 필드 설정하기.</li>
+<li><a href="trace-openai.html">OpenAI 애플리케이션 추적하기</a>: OpenAI 래퍼를 사용할 때의 자동 토큰 및 비용 추적.</li>
+<li><a href="trace-anthropic.html">Anthropic 애플리케이션 추적하기</a>: Anthropic 래퍼를 사용할 때의 자동 토큰 및 비용 추적.</li>
+<li><a href="integrations.html">통합 개요</a>: LangSmith 지원이 내장된 제공자와 프레임워크의 전체 목록.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/log-llm-trace" rel="noopener">https://docs.langchain.com/langsmith/log-llm-trace</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#messages-format">메시지 형식</a><a class="h2" href="#convert-custom-io-formats-into-langsmith-compatible-formats">사용자 지정 I/O 형식을 LangSmith 호환 형식으로 변환하기</a><a class="h2" href="#identify-a-custom-model-in-traces">트레이스에서 사용자 지정 모델 식별하기</a><a class="h2" href="#provide-token-and-cost-information">토큰과 비용 정보 제공하기</a><a class="h3" href="#supported-usage_metadata-fields">지원되는 usage_metadata 필드</a><a class="h2" href="#time-to-first-token">첫 토큰까지의 시간</a><a class="h2" href="#related">관련 문서</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trainer 메서드 서브클래싱 | Transformers 5.27.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="transformers/trainer_customize.html" data-col="transformers">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Transformers 5.27.1</span><span class="st ok">완료</span><a href="https://huggingface.co/docs/transformers/v5.27.1/en/trainer_customize" rel="noopener">영어 원문</a><a href="../markdown/transformers/trainer_customize.md">Markdown</a></div>
+<article><div><h1 id="subclassing-trainer-methods">Trainer 메서드 서브클래싱</h1>
+<p>전체 루프를 다시 작성하지 않고 학습 동작을 바꾸려면 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer"><code>Trainer</code></a> 메서드를 서브클래싱합니다. 서브클래싱은 순전파나 손실 계산 같은 <em>학습 루프</em>를 수정합니다.</p>
+<p>서브클래싱하기 전에, <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer"><code>Trainer</code></a>가 <em>무엇을</em> 계산하는지를 바꿔야 하는지, <em>언제</em> 그리고 <em>동작할지 말지</em>를 바꿔야 하는지 생각해 보세요. 시점과 조건 로직에는 대신 <a href="trainer_callbacks.html">콜백</a>을 사용하세요. 콜백은 일이 일어나는 시점(로깅, 평가, 조기 종료)을 제어하고, 서브클래싱은 일어나는 일(손실 계산, 데이터 불러오기, 최적화)을 바꿉니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>서브클래싱할 수 있는 메서드의 전체 목록은 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer"><code>Trainer</code></a> API 문서를 참고하세요. <code>_save_checkpoint</code>나 <code>_evaluate</code> 같은 비공개 메서드(<code>_</code> 접두사가 붙은 메서드)도 재정의할 수 있지만 예고 없이 변경될 수 있습니다.</p>
+</div>
+<h2 id="get_train_dataloader">get_train_dataloader<a class="anchor" href="#get_train_dataloader" aria-label="이 절의 링크">#</a></h2>
+<p>표준 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer.get_train_dataloader"><code>get_train_dataloader</code></a> 메서드는 배치 하나를 불러와 학습하고 버린 다음 다음 배치를 불러옵니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_train_dataloader</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_dataloader</span><span class="p">(</span>
+        <span class="n">batch_size</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_train_batch_size</span><span class="p">,</span>
+        <span class="o">...</span>
+<span class="p">)</span>
+</code></pre></div>
+<p><a href="https://huggingface.co/docs/trl/en/grpo_trainer">GRPO</a>는 완성을 생성한 다음 그것으로 학습하는 온라인 강화 학습 알고리즘입니다. 완성 생성은 자기회귀적이므로 매 단계 생성하면 비용이 큽니다. 512토큰 완성에는 순차적인 순전파가 약 512번 필요하지만 학습 단계에는 순전파가 한 번만 필요합니다. <code>GRPOTrainer</code>는 여러 단계의 생성을 배치로 묶기 위해 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer.get_train_dataloader"><code>get_train_dataloader</code></a>를 서브클래싱합니다.</p>
+<p><code>trl.GRPOTrainer.get_train_dataloader</code>는 배치 크기에 <code>steps_per_generation</code> 인수를 곱해 여러 학습 단계에 쓸 생성 프롬프트의 <em>배치들</em>을 한꺼번에 불러옵니다. <code>train_batch_size=4</code>이고 <code>steps_per_generation=8</code>이면 데이터로더는 크기가 32인 배치를 만들어 생성 비용을 8배 줄입니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_train_dataloader</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="n">dataloader_params</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"batch_size"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_train_batch_size</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">steps_per_generation</span><span class="p">,</span> <span class="c1"># this is the only change</span>
+        <span class="o">...</span>
+    <span class="p">}</span>
+</code></pre></div>
+<h2 id="compute-loss">손실 계산하기<a class="anchor" href="#compute-loss" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer.compute_loss"><code>compute_loss</code></a>는 모델이 계산한 교차 엔트로피 손실을 반환합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">compute_loss</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">inputs</span><span class="p">,</span> <span class="n">return_outputs</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">num_items_in_batch</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="o">...</span>
+    <span class="n">outputs</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="o">**</span><span class="n">inputs</span><span class="p">)</span>
+    <span class="o">...</span>
+    <span class="n">loss</span> <span class="o">=</span> <span class="n">outputs</span><span class="p">[</span><span class="s2">"loss"</span><span class="p">]</span> <span class="c1"># get loss from model</span>
+
+    <span class="k">return</span> <span class="p">(</span><span class="n">loss</span><span class="p">,</span> <span class="n">outputs</span><span class="p">)</span> <span class="k">if</span> <span class="n">return_outputs</span> <span class="k">else</span> <span class="n">loss</span>
+</code></pre></div>
+<p><a href="https://huggingface.co/docs/trl/en/dpo_trainer">DPO</a>는 참조 모델에 대비해 정책 모델이 거부된 응답보다 선택된 응답을 얼마나 강하게 선호하는지 측정합니다. <code>DPOTrainer</code>가 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer.compute_loss"><code>compute_loss</code></a>를 서브클래싱하는 이유는 손실 계산이 표준 교차 엔트로피와 다음과 같이 다르기 때문입니다.</p>
+<ul>
+<li>모델은 레이블을 전혀 보지 않으며, DPO가 로그 확률을 계산할 로짓만 반환합니다.</li>
+<li>선택된 응답과 거부된 응답을 이어 붙입니다.</li>
+<li>참조 모델이 자체 로그 확률을 계산합니다.</li>
+<li>손실은 <code>π_chosen</code>, <code>π_rejected</code>, <code>π_ref_chosen</code>, <code>π_ref_rejected</code>의 함수입니다.</li>
+</ul>
+<p>이 중 어느 것도 표준 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer.compute_loss"><code>Trainer.compute_loss</code></a> 메서드에 맞지 않습니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">compute_loss</span><span class="p">(</span>
+    <span class="bp">self</span><span class="p">,</span>
+    <span class="n">model</span><span class="p">:</span> <span class="n">PreTrainedModel</span> <span class="o">|</span> <span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">,</span>
+    <span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="n">Any</span><span class="p">],</span>
+    <span class="n">return_outputs</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="n">num_items_in_batch</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]:</span>
+    <span class="o">...</span>
+    <span class="n">outputs</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="o">**</span><span class="n">inputs</span><span class="p">)</span>
+    <span class="n">logits</span> <span class="o">=</span> <span class="n">outputs</span><span class="o">.</span><span class="n">logits</span>
+    <span class="n">logps</span> <span class="o">=</span> <span class="n">get_logps</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">inputs</span><span class="p">)</span>
+    <span class="n">chosen_logps</span><span class="p">,</span> <span class="n">rejected_logps</span> <span class="o">=</span> <span class="n">logps</span><span class="o">.</span><span class="n">chunk</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>  <span class="c1"># batch is [chosen, rejected]</span>
+    <span class="n">ref_logits</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ref_model</span><span class="p">(</span><span class="o">**</span><span class="n">inputs</span><span class="p">)</span><span class="o">.</span><span class="n">logits</span>
+    <span class="n">ref_logps</span> <span class="o">=</span> <span class="n">get_logps</span><span class="p">(</span><span class="n">ref_logits</span><span class="p">,</span> <span class="n">inputs</span><span class="p">)</span>
+    <span class="n">ref_chosen_logps</span><span class="p">,</span> <span class="n">ref_rejected_logps</span> <span class="o">=</span> <span class="n">ref_logps</span><span class="o">.</span><span class="n">chunk</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>  <span class="c1"># batch is [chosen, rejected]</span>
+    <span class="n">chosen_scores</span> <span class="o">=</span> <span class="n">chosen_logps</span> <span class="o">-</span> <span class="n">ref_chosen_logps</span>
+    <span class="n">rejected_scores</span> <span class="o">=</span> <span class="n">rejected_logps</span> <span class="o">-</span> <span class="n">ref_rejected_logps</span>
+    <span class="n">per_sequence_loss</span> <span class="o">=</span> <span class="o">-</span><span class="n">F</span><span class="o">.</span><span class="n">logsigmoid</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">beta</span> <span class="o">*</span> <span class="n">chosen_scores</span> <span class="o">-</span> <span class="n">rejected_scores</span><span class="p">)</span>
+    <span class="n">loss</span> <span class="o">=</span> <span class="n">per_sequence_loss</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">loss</span><span class="p">,</span> <span class="n">outputs</span><span class="p">)</span> <span class="k">if</span> <span class="n">return_outputs</span> <span class="k">else</span> <span class="n">loss</span>
+</code></pre></div>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>실제 예제를 더 보려면 TRL에서 <code>GRPOTrainer</code>와 <code>DPOTrainer</code>가 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer"><code>Trainer</code></a>를 확장하는 방법이나 <a href="https://github.com/axolotl-ai-cloud/axolotl/tree/main/src/axolotl/core/trainers">Axolotl</a>이 그 위에 사용자 정의 트레이너를 만드는 방법을 살펴보세요.</li>
+<li>학습 단계가 끝날 때 지표를 로깅하는 것처럼 학습 이벤트 중에 일어나는 일만 사용자 정의하면 된다면 <a href="trainer_callbacks.html">콜백</a> 가이드를 확인하세요.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://huggingface.co/docs/transformers/v5.27.1/en/trainer_customize" rel="noopener">https://huggingface.co/docs/transformers/v5.27.1/en/trainer_customize</a><br>라이선스: Apache-2.0 (<a href="../transformers/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#get_train_dataloader">get_train_dataloader</a><a class="h2" href="#compute-loss">손실 계산하기</a><a class="h2" href="#next-steps">다음 단계</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

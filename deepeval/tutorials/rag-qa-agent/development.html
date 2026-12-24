@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAG 에이전트 개발하기 | DeepEval 4.3.7 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="deepeval/tutorials/rag-qa-agent/development.html" data-col="deepeval">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>DeepEval 4.3.7</span><span class="st ok">완료</span><a href="https://deepeval.com/tutorials/rag-qa-agent/development" rel="noopener">영어 원문</a><a href="../../../markdown/deepeval/tutorials/rag-qa-agent/development.md">Markdown</a></div>
+<article><div><h1 id="developing-your-rag-agent">RAG 에이전트 개발하기</h1>
+<p>이 섹션에서는 오케스트레이션에 <code>langchain</code>을 사용해 <strong>RAG QA 에이전트</strong>를 만들어 보겠습니다. 이 RAG 애플리케이션은 두 가지 구성 요소로 이루어집니다.</p>
+<ul>
+<li>지식 베이스에서 데이터를 검색하는 <strong>검색기</strong></li>
+<li>검색된 컨텍스트에서 자연스러운 답을 생성하는 <strong>생성기</strong></li>
+</ul>
+<p>둘을 결합하면 RAG(<em>Retrieval-Augmented Generation</em>) 애플리케이션이 됩니다. <strong>생성 모델</strong>, <strong>벡터 저장소</strong>, <strong>임베딩 모델</strong>, <strong>청크 크기</strong> 같은 독립적인 변수를 사용해 유연성을 염두에 두고 구성 요소를 만들겠습니다. 이 변수들로 RAG 구성을 바꾸고 평가할 수 있습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>평가하려는 RAG 애플리케이션이 이미 있다면 <a href="https://deepeval.com/tutorials/rag-qa-agent/tutorial-rag-qa-evaluation"><strong>이 튜토리얼의 평가 섹션</strong></a>으로 건너뛰어도 됩니다.</p>
+</div>
+<h2 id="create-agent-and-load-data">에이전트 만들고 데이터 로드하기<a class="anchor" href="#create-agent-and-load-data" aria-label="이 절의 링크">#</a></h2>
+<p>검색과 생성을 결합해 사용자 쿼리에 답하는 <code>RAGAgent</code> 클래스를 만들겠습니다. 검색과 생성을 헬퍼 함수로 분리하면 각 부분을 독립적으로 평가하고 개선할 수 있습니다.</p>
+<p>데이터를 검색하기 전에 검색기가 접근할 수 있는 형식인 <strong>벡터 저장소</strong>에 저장해야 합니다. 이는 빠른 유사도 검색을 위해 <strong>벡터 임베딩</strong>(데이터의 수치 표현)을 저장하는 데이터베이스로, RAG 시스템에 필수적입니다.</p>
+<p>다른 모델과 저장소도 사용할 수 있지만, 여기에서는 <code>langchain</code>의 <code>OpenAIEmbeddings</code>와 <code>FAISS</code> 벡터 저장소를 사용해 지식 베이스를 만들겠습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.vectorstores</span><span class="w"> </span><span class="kn">import</span> <span class="n">FAISS</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.embeddings</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAIEmbeddings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.text_splitter</span><span class="w"> </span><span class="kn">import</span> <span class="n">RecursiveCharacterTextSplitter</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">RAGAgent</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">document_paths</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>
+        <span class="n">embedding_model</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">chunk_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">500</span><span class="p">,</span>
+        <span class="n">chunk_overlap</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">50</span><span class="p">,</span>
+        <span class="n">vector_store_class</span><span class="o">=</span><span class="n">FAISS</span><span class="p">,</span>
+        <span class="n">k</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2</span>
+    <span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">document_paths</span> <span class="o">=</span> <span class="n">document_paths</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">chunk_size</span> <span class="o">=</span> <span class="n">chunk_size</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">chunk_overlap</span> <span class="o">=</span> <span class="n">chunk_overlap</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">embedding_model</span> <span class="o">=</span> <span class="n">embedding_model</span> <span class="ow">or</span> <span class="n">OpenAIEmbeddings</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">vector_store_class</span> <span class="o">=</span> <span class="n">vector_store_class</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">k</span> <span class="o">=</span> <span class="n">k</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">vector_store</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load_vector_store</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_load_vector_store</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">documents</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">document_path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">document_paths</span><span class="p">:</span>
+            <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">document_path</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">file</span><span class="p">:</span>
+                <span class="n">raw_text</span> <span class="o">=</span> <span class="n">file</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
+
+            <span class="n">splitter</span> <span class="o">=</span> <span class="n">RecursiveCharacterTextSplitter</span><span class="p">(</span>
+                <span class="n">chunk_size</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">chunk_size</span><span class="p">,</span>
+                <span class="n">chunk_overlap</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">chunk_overlap</span>
+            <span class="p">)</span>
+            <span class="n">documents</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">splitter</span><span class="o">.</span><span class="n">create_documents</span><span class="p">([</span><span class="n">raw_text</span><span class="p">]))</span>
+
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">vector_store_class</span><span class="o">.</span><span class="n">from_documents</span><span class="p">(</span><span class="n">documents</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">embedding_model</span><span class="p">)</span>
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>위 코드를 수정해 원하는 임베딩 모델이나 벡터 저장소를 사용할 수 있습니다.</p>
+</div>
+<p>벡터 저장소를 출력해 제대로 저장되었는지 확인할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">document_paths</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"theranos_legacy.txt"</span><span class="p">]</span>
+<span class="n">agent</span> <span class="o">=</span> <span class="n">RAGAgent</span><span class="p">(</span><span class="n">document_paths</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">vector_store</span><span class="p">)</span>
+</code></pre></div>
+<p>✅ 완료되었습니다. 이제 벡터 저장소에서 관련 문서를 가져오는 <code>retrieve()</code> 메서드를 정의하겠습니다.</p>
+<h3 id="creating-retriever">검색기 만들기<a class="anchor" href="#creating-retriever" aria-label="이 절의 링크">#</a></h3>
+<p><strong>검색 증강 생성(RAG)</strong>에서 <strong>검색기</strong>는 지식 베이스, 즉 벡터 저장소에서 가장 관련 있는 정보를 찾습니다.
+이제 주어진 쿼리에 관련된 데이터를 가져오는 <code>retrieve()</code> 메서드를 <code>RAGAgent</code> 클래스에 추가하겠습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.vectorstores</span><span class="w"> </span><span class="kn">import</span> <span class="n">FAISS</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.embeddings</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAIEmbeddings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.text_splitter</span><span class="w"> </span><span class="kn">import</span> <span class="n">RecursiveCharacterTextSplitter</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">RAGAgent</span><span class="p">:</span>
+        <span class="o">...</span> <span class="c1"># Same functions from above</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">retrieve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="n">docs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">vector_store</span><span class="o">.</span><span class="n">similarity_search</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">k</span><span class="p">)</span>
+        <span class="n">context</span> <span class="o">=</span> <span class="p">[</span><span class="n">doc</span><span class="o">.</span><span class="n">page_content</span> <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">docs</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">context</span>
+</code></pre></div>
+<p>이렇게 하면 유사도 검색을 사용해, 제공한 <code>query</code>와 가장 관련 있는 문서 <code>k</code>개를 검색할 수 있습니다. 다음 코드로 검색기를 테스트할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">doc_path</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"theranos_legacy.txt"</span><span class="p">]</span>
+
+<span class="n">retriever</span> <span class="o">=</span> <span class="n">RAGAgent</span><span class="p">(</span><span class="n">doc_path</span><span class="p">)</span>
+<span class="n">retrieved_docs</span> <span class="o">=</span> <span class="n">retriever</span><span class="o">.</span><span class="n">retrieve</span><span class="p">(</span><span class="s2">"How many blood tests can you perform and how much blood do you need?"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">retrieved_docs</span><span class="p">)</span>
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><strong>Theranos</strong> 회사에 관한 모든 정보가 담긴 <code>theranos_legacy.txt</code>라는 파일을 만들어 두었습니다. 자신의 문서나 아래에 제공된 샘플 내용을 자유롭게 사용하세요.</p>
+<details class="note">
+<summary>theranos_legacy.txt의 내용을 보려면 여기를 클릭하세요</summary>
+<div class="language-text highlight"><span class="filename">theranos_legacy.txt</span><pre><span></span><code>Company Name: Theranos Technologies Inc.
+Founded: 2003
+Founder &amp; CEO: Sherlock Holmes
+Headquarters: Palo Alto, California
+Mission: To revolutionize blood diagnostics through rapid, portable testing solutions.
+
+Overview:
+Theranos Technologies Inc. is a medical technology company dedicated to transforming how blood diagnostics are performed.
+With its proprietary platform, Theranos enables comprehensive laboratory testing from a few drops of blood. This innovation
+reduces cost, increases accessibility, and accelerates clinical decision-making, putting real-time health information in the
+hands of patients and physicians alike.
+
+Flagship Product: NanoDrop 3000™
+The NanoDrop 3000 is a compact, portable diagnostic device capable of performing over 300 blood tests using just 1–2 microliters
+of capillary blood. The device integrates microfluidics, spectrometry, and Theranos’s patented NanoAnalysis Engine™ to provide
+lab-grade results in under 20 minutes.
+
+Key Features:
+- Sample volume: 1.2 microliters (average)
+- Test menu: 325+ assays including metabolic, hormonal, infectious, hematologic, and genomic panels
+- Results delivery: On-device display and synced via TheraCloud™ platform
+- Power: Rechargeable lithium-ion battery with 18-hour operation
+- Connectivity: Encrypted Wi-Fi, Bluetooth, and USB-C
+
+Technology Platform:
+Theranos’s diagnostics pipeline is powered by MicroVial Sensing (MVS), a next-gen detection framework combining nanophotonic arrays
+and adaptive sample calibration. The system processes micro-samples through proprietary capillary modules, ensuring high sensitivity
+and reproducibility across a broad spectrum of biomarkers.
+
+TheraCloud™ Health Portal:
+All NanoDrop 3000 tests are automatically uploaded to TheraCloud, Theranos’s secure web and mobile platform. Patients and providers
+can review full diagnostic panels, trend health data over time, and receive personalized insights based on AI-powered analytics.
+Integration with third-party systems like EPIC, Cerner, and Apple Health is supported via HL7 and FHIR protocols.
+
+Use Cases:
+- Primary care clinics: Rapid diagnostics during check-ups
+- Pharmacies: In-store wellness panels
+- Telemedicine: At-home blood testing for remote consultations
+- Clinical trials: Fast, decentralized biomarker screening
+- Emergency settings: Point-of-care triage
+
+Corporate Structure:
+Theranos employs over 1,800 staff across R&amp;D, diagnostics engineering, cloud systems, regulatory science, and clinical operations.
+The company maintains clinical partnerships with over 60 healthcare institutions and operates six high-throughput testing hubs
+in the U.S.
+
+Leadership:
+- Sherlock Holmes – Founder &amp; CEO
+- Dr. Linda Templeton – Chief Science Officer
+- Richard Parker – VP, Cloud Engineering
+- Dr. Helen Kelly – Director of Clinical Applications
+- Luthor Martin – General Counsel
+
+Selected Partnerships:
+- Walgreens Health
+- Cleveland Medical Research Institute
+- United Diagnostic Alliance
+- MedWorks Clinical Trials
+- TelePath Global (for remote care distribution)
+
+Recent Milestones:
+- FDA Emergency Use Approval granted for the COVID-19 MicroDrop Panel (2021)
+- Expanded test menu to include pharmacogenomic testing (Q3 2022)
+- Strategic licensing deal signed with Medix Korea for Asia-Pacific rollout
+- Completion of Series F funding round, raising $240M from Fidelity, BlackRock, and Sequoia Capital (Q1 2023)
+- Published real-world performance results in *Clinical Diagnostics Today*, Vol. 58, Issue 4
+
+FAQs:
+
+Q: How accurate are Theranos test results?
+A: Independent validation studies report sensitivity and specificity exceeding 94% for most core assays, with reproducibility between
+92–97% across sample types and environments.
+
+Q: What certifications does Theranos hold?
+A: Theranos labs are CLIA-certified and CAP-accredited. NanoDrop 3000 is CE-marked and pending full FDA 510(k) clearance for expanded
+panels.
+
+Q: Can Theranos tests be administered at home?
+A: Yes. Through our partnership with TheraDirect™, patients can request a NanoDrop Home Kit, available in select states with licensed
+telehealth coverage.
+
+Q: Where can I view the latest test menu?
+A: Visit theranos.com/products/nanodrop3000/testmenu or access via the TheraCloud mobile app.
+
+Media Contacts:
+press@theranos.com
+investorrelations@theranos.com
+
+Company Motto: “One Drop Changes Everything™”
+</code></pre></div>
+</details>
+</div>
+<p>위 코드를 실행하면 다음과 같은 내용이 표시됩니다.</p>
+<div class="language-text highlight"><pre><span></span><code>[
+  'The NanoDrop 3000 is a compact, portable diagnostic device capable of performing over 300 blood tests using just 1-2 microliters of capillary blood. The device integrates microfluidics, spectrometry, and Theranos’s patented NanoAnalysis Engine™ to provide lab-grade results in under 20 minutes.',
+  'Key Features:\n- Sample volume: 1.2 microliters (average)\n- Test menu: 325+ assays including metabolic, hormonal, infectious, hematologic, and genomic panels',
+]
+</code></pre></div>
+<p>✅ 검색기가 완료되었습니다. 이제 생성기를 만들 차례입니다.</p>
+<h3 id="creating-generator">생성기 만들기<a class="anchor" href="#creating-generator" aria-label="이 절의 링크">#</a></h3>
+<p><strong>RAG(Retrieval-Augmented Generation)</strong> 시스템에서 <strong>생성기</strong>는 사용자의 쿼리와 검색된 문서를 사용해 자연어 응답을 만듭니다.</p>
+<p>이제 <code>RAGAgent</code> 클래스에 <code>generate()</code> 메서드를 추가하겠습니다. 이 함수는 검색된 컨텍스트를 받아 OpenAI 언어 모델(<code>langchain</code> 사용)로 최종 답을 생성합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.vectorstores</span><span class="w"> </span><span class="kn">import</span> <span class="n">FAISS</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.embeddings</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAIEmbeddings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.text_splitter</span><span class="w"> </span><span class="kn">import</span> <span class="n">RecursiveCharacterTextSplitter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.llms</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAI</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">RAGAgent</span><span class="p">:</span>
+        <span class="o">...</span> <span class="c1"># Same methods as above</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">generate</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">retrieved_docs</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>
+        <span class="n">llm_model</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">prompt_template</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="p">):</span>
+        <span class="n">context</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">retrieved_docs</span><span class="p">)</span>
+        <span class="n">model</span> <span class="o">=</span> <span class="n">llm_model</span> <span class="ow">or</span> <span class="n">OpenAI</span><span class="p">(</span><span class="n">temperature</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">prompt</span> <span class="o">=</span> <span class="n">prompt_template</span> <span class="ow">or</span> <span class="p">(</span>
+            <span class="s2">"Answer the query using the context below.</span><span class="se">\n\n</span><span class="s2">Context:</span><span class="se">\n</span><span class="si">{context}</span><span class="se">\n\n</span><span class="s2">Query:</span><span class="se">\n</span><span class="si">{query}</span><span class="s2">"</span>
+            <span class="s2">"Only use information from the context. If nothing relevant is found, respond with: 'No relevant information available.'"</span>
+        <span class="p">)</span>
+        <span class="n">prompt</span> <span class="o">=</span> <span class="n">prompt</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">context</span><span class="o">=</span><span class="n">context</span><span class="p">,</span> <span class="n">query</span><span class="o">=</span><span class="n">query</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">model</span><span class="p">(</span><span class="n">prompt</span><span class="p">)</span>
+</code></pre></div>
+<p>이렇게 하면 검색된 문서를 바탕으로 쿼리에 대한 답을 생성할 수 있습니다. 생성기를 사용하는 방법은 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">doc_path</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"theranos_legacy.txt"</span><span class="p">]</span>
+<span class="n">query</span> <span class="o">=</span> <span class="s2">"How many blood tests can you perform and how much blood do you need?"</span>
+
+<span class="n">retriever</span> <span class="o">=</span> <span class="n">RAGAgent</span><span class="p">(</span><span class="n">doc_path</span><span class="p">)</span>
+<span class="n">retrieved_docs</span> <span class="o">=</span> <span class="n">retriever</span><span class="o">.</span><span class="n">retrieve</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
+<span class="n">generated_answer</span> <span class="o">=</span> <span class="n">retriever</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">retrieved_docs</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">generated_answer</span><span class="p">)</span>
+</code></pre></div>
+<p>위 코드를 실행하면 다음과 비슷한 출력이 나옵니다.</p>
+<div class="language-text highlight"><pre><span></span><code>The NanoDrop 3000 can perform over 325 blood tests using just 1-2 microliters of capillary blood.
+This enables comprehensive diagnostics with minimal sample volume.
+</code></pre></div>
+<p>✅ 생성기가 완료되었습니다. 이제 컨텍스트를 검색해 생성기로 보내 어떤 쿼리에든 답하는 최종 <code>answer()</code> 함수를 만들겠습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">RAGAgent</span><span class="p">:</span>
+        <span class="o">...</span> <span class="c1"># Same functions and imports</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">answer</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">llm_model</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">prompt_template</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="p">):</span>
+        <span class="n">retrieved_docs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">retrieve</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
+        <span class="n">generated_answer</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">retrieved_docs</span><span class="p">,</span> <span class="n">llm_model</span><span class="p">,</span> <span class="n">prompt_template</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">generated_answer</span><span class="p">,</span> <span class="n">retrieved_docs</span>
+</code></pre></div>
+<p>이제 쿼리를 보내 RAG QA 에이전트 전체를 테스트할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">document_paths</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"theranos_legacy.txt"</span><span class="p">]</span>
+<span class="n">query</span> <span class="o">=</span> <span class="s2">"What is the NanoDrop 3000, and what certifications does Theranos hold?"</span>
+
+<span class="n">retriever</span> <span class="o">=</span> <span class="n">RAGAgent</span><span class="p">(</span><span class="n">document_paths</span><span class="p">)</span>
+<span class="n">answer</span><span class="p">,</span> <span class="n">retrieved_docs</span> <span class="o">=</span> <span class="n">retriever</span><span class="o">.</span><span class="n">answer</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
+</code></pre></div>
+<p>🎉🥳 축하합니다! 완전한 RAG QA 에이전트를 만들었습니다. 이제 RAG 에이전트를 개선하는 방법을 알아보겠습니다.</p>
+<p>대부분의 LLM은 기본적으로 마크다운 형식으로 응답을 출력하므로 인용 같은 구조화된 데이터를 추출하기가 더 어렵습니다. 출력을 파싱해 UI에
+인용을 표시할 수 없으므로 이상적이지 않습니다. 아래는 LLM의 원시 출력을 사용했을 때의 모습을 보여 주는 예시입니다.</p>
+<!-- -->
+
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">UI</label><label for="__tabbed_1_2">Raw</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><img alt="인용 패널 없이 굵은 텍스트, 글머리 기호, 번호가 매겨진 인증 목록이 있는 마크다운 답을 표시하는 QA 에이전트 웹 앱" src="../../media/screenshots/example-apps/rag-qa-agent-markdown-output.webp" loading="lazy"></p>
+</div>
+<div class="tabbed-block">
+<div class="language-md highlight"><pre><span></span><code><span class="gs">**The NanoDrop 3000™**</span> is the flagship diagnostic device developed by Theranos Technologies. It is a compact, portable system capable of performing over <span class="gs">**325 blood tests**</span> using just <span class="gs">**1–2 microliters**</span> of capillary blood. The device delivers <span class="gs">**lab-grade results in under 20 minutes**</span> and features:
+
+<span class="k">*</span><span class="w"> </span>Integrated microfluidics, spectrometry, and the proprietary <span class="gs">**NanoAnalysis Engine™**</span>
+<span class="k">*</span><span class="w"> </span>An on-device display and secure syncing via the <span class="gs">**TheraCloud™**</span> platform
+<span class="k">*</span><span class="w"> </span><span class="gs">**Encrypted connectivity**</span> (Wi-Fi, Bluetooth, USB-C)
+<span class="k">*</span><span class="w"> </span><span class="gs">**Rechargeable lithium-ion battery**</span> with 18-hour operation
+
+<span class="gs">**Certifications held by Theranos**</span>:
+
+<span class="k">1.</span>  <span class="gs">**CLIA-certified**</span> (Clinical Laboratory Improvement Amendments)
+<span class="k">2.</span>  <span class="gs">**CAP-accredited**</span> (College of American Pathologists)
+<span class="k">3.</span>  <span class="gs">**CE-marked**</span> for European regulatory compliance
+<span class="k">4.</span>  <span class="gs">**FDA 510(k) clearance**</span> is currently <span class="gs">**pending**</span> for expanded test panels
+</code></pre></div>
+</div>
+</div>
+</div>
+<!-- -->
+
+<h2 id="updating-the-rag-agent">RAG 에이전트 업데이트하기<a class="anchor" href="#updating-the-rag-agent" aria-label="이 절의 링크">#</a></h2>
+<p><code>json</code> 형식으로 답을 출력하는 더 나은 프롬프트를 사용하면 에이전트의 응답을 개선할 수 있습니다. 이렇게 하면 필요에 따라 데이터를 더 쉽게 파싱하고 표시할 수 있습니다.</p>
+<p>다음 프롬프트 템플릿을 사용해 응답을 json으로 생성할 수 있습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>You are a helpful assistant. Use the context below to answer the user's query.
+Format your response strictly as a JSON object with the following structure:
+
+{
+  "answer": "&lt;a concise, complete answer to the user's query&gt;",
+  "citations": [
+    "&lt;relevant quoted snippet or summary from source 1&gt;",
+    "&lt;relevant quoted snippet or summary from source 2&gt;",
+    ...
+  ]
+}
+
+Only include information that appears in the provided context. Do not make anything up.
+Only respond in JSON — No explanations needed. Only use information from the context. If
+nothing relevant is found, respond with:
+
+{
+  "answer": "No relevant information available.",
+  "citations": []
+}
+
+Context:
+{context}
+
+Query:
+{query}
+</code></pre></div>
+<p><code>answer()</code> 함수를 업데이트해 출력을 <code>json</code>으로 파싱하고 <code>json</code> 객체를 반환할 수 있습니다. <code>answer()</code> 함수를 업데이트하는 방법은 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">RAGAgent</span><span class="p">:</span>
+    <span class="o">...</span> <span class="c1"># Same functions from above</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">answer</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="n">retrieved_docs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">retrieve</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
+        <span class="n">generated_answer</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">retrieved_docs</span><span class="p">)</span>
+
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">res</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">generated_answer</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">res</span>
+        <span class="k">except</span> <span class="n">json</span><span class="o">.</span><span class="n">JSONDecodeError</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="s2">"Invalid JSON returned from model"</span><span class="p">,</span> <span class="s2">"raw_output"</span><span class="p">:</span> <span class="n">generated_answer</span><span class="p">}</span>
+</code></pre></div>
+<p>이제 <code>RAGAgent</code>는 유효한 <code>json</code>을 출력하며, 이 출력을 사용해 UI를 렌더링하고, 웹 페이지를 만들고,
+원하는 방식으로 응답을 처리할 수 있습니다. 에이전트가 생성한 새 응답은 다음과 같습니다.</p>
+<!-- -->
+
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><input id="__tabbed_2_2" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">UI</label><label for="__tabbed_2_2">Raw</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><img alt="접힌 Citations (3) 패널 아래에 NanoDrop 3000에 대한 일반 텍스트 답을 표시하는, JSON 출력으로 렌더링한 QA 에이전트 웹 앱" src="../../media/screenshots/example-apps/rag-qa-agent-structured-output.webp" loading="lazy"></p>
+</div>
+<div class="tabbed-block">
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"answer"</span><span class="p">:</span><span class="w"> </span><span class="s2">"The NanoDrop 3000 is a compact, portable diagnostic device developed by Theranos Technologies. It can perform over 325 blood tests using just 1–2 microliters of capillary blood and delivers lab-grade results in under 20 minutes. Theranos holds CLIA certification, CAP accreditation, CE marking, and is awaiting FDA 510(k) clearance for expanded test panels."</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"citations"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="s2">"The NanoDrop 3000 is a compact, portable diagnostic device capable of performing over 300 blood tests using just 1–2 microliters of capillary blood."</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"Key Features: Sample volume: 1.2 microliters (average), Test menu: 325+ assays"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"Theranos labs are CLIA-certified and CAP-accredited. NanoDrop 3000 is CE-marked and pending full FDA 510(k) clearance for expanded panels."</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<!-- -->
+
+<p>이제 원하는 형식으로 출력을 생성하는 RAG 에이전트가 생겼습니다. 하지만 생성된 답은 얼마나 신뢰할 수 있을까요? 특히 <strong>Theranos</strong>처럼 악명 높은 회사라면
+에이전트가 생성한 답이 신뢰할 수 있는지 확인하는 것이 매우 중요합니다.</p>
+<p>다음 섹션에서는 <code>deepeval</code>을 사용해 <a href="https://deepeval.com/tutorials/rag-qa-agent/tutorial-rag-qa-evaluation">RAG QA 에이전트를 평가하는 방법</a>을 살펴보겠습니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://deepeval.com/tutorials/rag-qa-agent/development" rel="noopener">https://deepeval.com/tutorials/rag-qa-agent/development</a><br>라이선스: Apache-2.0 (<a href="../../../deepeval/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#create-agent-and-load-data">에이전트 만들고 데이터 로드하기</a><a class="h3" href="#creating-retriever">검색기 만들기</a><a class="h3" href="#creating-generator">생성기 만들기</a><a class="h2" href="#updating-the-rag-agent">RAG 에이전트 업데이트하기</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

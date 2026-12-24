@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIMBA | DeepEval 4.3.7 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="deepeval/docs/prompt-optimization-simba.html" data-col="deepeval">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>DeepEval 4.3.7</span><span class="st ok">완료</span><a href="https://deepeval.com/docs/prompt-optimization-simba" rel="noopener">영어 원문</a><a href="../../markdown/deepeval/docs/prompt-optimization-simba.md">Markdown</a></div>
+<article><div><h1 id="simba">SIMBA</h1>
+<p><strong>SIMBA(Stochastic Introspective Mini-Batch Ascent)</strong>는 같은 이름의 DSPy 최적화기를 응용한 <code>deepeval</code>의 프롬프트 최적화 알고리즘입니다. 분산이 큰 예시, 즉 정확히 같은 입력에 대해 모델이 때로는 성공하고 때로는 실패하는 사례를 찾아내고, 그 대비를 사용해 프롬프트의 지시를 다시 작성하거나 검증된 퓨샷 데모를 주입해 프롬프트를 개선합니다.</p>
+<p>핵심 통찰은 <strong>불확실성이 프롬프트의 잘못된 점을 가장 많이 드러낸다</strong>는 것입니다. 모델이 어떤 입력을 일관되게 통과하거나 일관되게 실패하면 진단 신호가 거의 없습니다. 그러나 같은 입력에서 실행마다 결과가 달라지면, 좋은 실행 추적과 나쁜 실행 추적의 차이가 프롬프트에서 무엇을 다르게 말해야 하는지 정확히 짚어 줍니다.</p>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>SIMBA라는 이름은 두 가지 특징에서 왔습니다. <strong>Stochastic</strong>(확률적)은 미니배치를 무작위로 샘플링하고 전략을 무작위로 선택한다는 뜻이고, <strong>Introspective</strong>(내성적)는 LLM을 사용해 대비되는 실행 추적을 분석하고 스스로를 다시 작성한다는 뜻입니다. 이 두 특징이 합쳐져, 단순한 지시 수정만으로는 충분하지 않은 복잡한 작업에서 특히 효과적입니다.</p>
+</div>
+<h2 id="optimize-prompts-with-simba">SIMBA로 프롬프트 최적화하기<a class="anchor" href="#optimize-prompts-with-simba" aria-label="이 절의 링크">#</a></h2>
+<p>SIMBA로 프롬프트를 최적화하려면 <code>optimize()</code> 메서드에 <code>SIMBA</code> 알고리즘 인스턴스를 제공합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnswerRelevancyMetric</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.prompt</span><span class="w"> </span><span class="kn">import</span> <span class="n">Prompt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.optimizer</span><span class="w"> </span><span class="kn">import</span> <span class="n">PromptOptimizer</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.optimizer.algorithms</span><span class="w"> </span><span class="kn">import</span> <span class="n">SIMBA</span>
+
+<span class="n">prompt</span> <span class="o">=</span> <span class="n">Prompt</span><span class="p">(</span><span class="n">text_template</span><span class="o">=</span><span class="s2">"You are a helpful assistant - now answer this. </span><span class="si">{input}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">model_callback</span><span class="p">(</span><span class="n">prompt</span><span class="p">:</span> <span class="n">Prompt</span><span class="p">,</span> <span class="n">golden</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">prompt_to_llm</span> <span class="o">=</span> <span class="n">prompt</span><span class="o">.</span><span class="n">interpolate</span><span class="p">(</span><span class="nb">input</span><span class="o">=</span><span class="n">golden</span><span class="o">.</span><span class="n">input</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">your_llm</span><span class="p">(</span><span class="n">prompt_to_llm</span><span class="p">)</span>
+
+<span class="n">optimizer</span> <span class="o">=</span> <span class="n">PromptOptimizer</span><span class="p">(</span>
+    <span class="n">algorithm</span><span class="o">=</span><span class="n">SIMBA</span><span class="p">(),</span>
+    <span class="n">model_callback</span><span class="o">=</span><span class="n">model_callback</span><span class="p">,</span>
+    <span class="n">metrics</span><span class="o">=</span><span class="p">[</span><span class="n">AnswerRelevancyMetric</span><span class="p">()],</span>
+<span class="p">)</span>
+
+<span class="n">optimized_prompt</span> <span class="o">=</span> <span class="n">optimizer</span><span class="o">.</span><span class="n">optimize</span><span class="p">(</span><span class="n">prompt</span><span class="o">=</span><span class="n">prompt</span><span class="p">,</span> <span class="n">goldens</span><span class="o">=</span><span class="n">goldens</span><span class="p">)</span>
+</code></pre></div>
+<p>완료 ✅. 방금 <code>SIMBA</code>를 사용해 프롬프트 최적화를 실행했습니다.</p>
+<h2 id="customize-simba">SIMBA 사용자 지정하기<a class="anchor" href="#customize-simba" aria-label="이 절의 링크">#</a></h2>
+<p><code>SIMBA</code> 생성자에 매개변수를 직접 전달해 SIMBA의 동작을 사용자 지정할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.optimizer.algorithms</span><span class="w"> </span><span class="kn">import</span> <span class="n">SIMBA</span>
+
+<span class="n">simba</span> <span class="o">=</span> <span class="n">SIMBA</span><span class="p">(</span>
+    <span class="n">iterations</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span>
+    <span class="n">minibatch_size</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
+    <span class="n">num_candidates</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+    <span class="n">num_samples</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+    <span class="n">minibatch_full_eval_steps</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+    <span class="n">random_state</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<p><code>SIMBA</code> 인스턴스를 만들 때 선택적 매개변수는 <strong>6개</strong>입니다.</p>
+<ul>
+<li>[선택 사항] <code>iterations</code>: 실행할 최적화 단계의 전체 수입니다. 단계마다 새 미니배치를 샘플링하고, 후보를 생성하고, 평가합니다. 기본값은 <code>8</code>입니다.</li>
+<li>[선택 사항] <code>minibatch_size</code>: 반복마다 샘플링하는 골든의 수입니다. 배치가 클수록 분산 신호를 더 많이 포착하지만 비용이 늘어납니다. 기본값은 <code>15</code>입니다.</li>
+<li>[선택 사항] <code>num_candidates</code>: 반복마다 내성 분석을 하고 후보를 생성할 어려운 예시(분산이 가장 큰 버킷)의 수입니다. 기본값은 <code>4</code>입니다.</li>
+<li>[선택 사항] <code>num_samples</code>: 분산을 측정할 때 골든마다 실행할 독립적인 궤적의 수입니다. 샘플이 많을수록 분산 추정치를 더 신뢰할 수 있지만 비용이 커집니다. 기본값은 <code>3</code>입니다.</li>
+<li>[선택 사항] <code>minibatch_full_eval_steps</code>: N번 반복할 때마다, 그리고 마지막 반복에서는 항상 전체 데이터셋 검증을 실행합니다. 기본값은 <code>4</code>입니다.</li>
+<li>[선택 사항] <code>random_state</code>: 재현성을 제어합니다. <code>int</code> 시드나 <code>random.Random</code> 인스턴스를 전달할 수 있습니다. 미니배치 샘플링, 전략 선택, 후보 순서에 영향을 줍니다.</li>
+</ul>
+<h2 id="how-does-simba-work">SIMBA는 어떻게 작동하나요?<a class="anchor" href="#how-does-simba-work" aria-label="이 절의 링크">#</a></h2>
+<p class="mmd wide"><img src="../../assets/mermaid/c5c28c267f61.svg" alt="다이어그램" loading="lazy"></p>
+<p>SIMBA는 설정할 수 있는 횟수(<code>iterations</code>)만큼 실행됩니다. 반복마다 모델이 가장 불확실해하는 예시를 겨냥하고, 그 불확실성에서 새 후보 프롬프트를 생성하고, 전체 데이터셋에서 현재 최고 프롬프트보다 성능이 좋으면 가장 좋은 후보를 수락합니다. 정확한 상위 수준 흐름은 다음과 같습니다.</p>
+<ol>
+<li><strong>궤적 샘플링</strong>: 골든마다 독립적인 추적을 여러 번 실행하고 점수 분산을 측정합니다</li>
+<li><strong>버킷 정렬</strong>: 변동성에 따라 예시의 순위를 매기며, 가장 불확실한 예시가 먼저 옵니다</li>
+<li><strong>내성 분석과 후보 생성</strong>: 분산이 가장 큰 예시마다 전략(다시 쓰기 또는 데모)을 적용해 새 후보 프롬프트를 만듭니다</li>
+<li><strong>미니배치 평가</strong>: 같은 미니배치에서 모든 후보의 점수를 매기고 가장 좋은 것을 고릅니다</li>
+<li><strong>주기적인 전체 검증</strong>: N번 반복할 때마다 가장 좋은 미니배치 후보를 전체 데이터셋에서 검증하고, 개선되면 수락합니다</li>
+<li><strong>최종 선택</strong>: 평균 실제 검증 점수가 가장 높은 프롬프트를 반환합니다</li>
+</ol>
+<p class="mmd"><img src="../../assets/mermaid/bb8cdbe0de65.svg" alt="다이어그램" loading="lazy"></p>
+<h3 id="step-1-trajectory-sampling">단계 1: 궤적 샘플링<a class="anchor" href="#step-1-trajectory-sampling" aria-label="이 절의 링크">#</a></h3>
+<p>반복을 시작할 때마다 SIMBA는 골든에서 무작위 미니배치를 뽑은 다음, 배치의 모든 예시에 대해 현재 최고 프롬프트를 <strong>독립적으로 <code>num_samples</code>번 실행</strong>합니다.</p>
+<p>각 실행은 다음을 기록합니다.</p>
+<ul>
+<li>모델의 실제 출력</li>
+<li>복합 지표 점수(제공한 지표들의 평균)</li>
+<li>점수를 잃은 이유를 설명하는 지표별 이유</li>
+</ul>
+<p>이 <code>num_samples</code>번의 실행이 골든마다 하나의 <strong>버킷</strong>을 이룹니다. SIMBA는 버킷마다 다음을 계산합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>통계</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>max_score</code></td>
+<td>이 골든의 모든 궤적 중 최고 점수</td>
+</tr>
+<tr>
+<td><code>min_score</code></td>
+<td>모든 궤적 중 최저 점수</td>
+</tr>
+<tr>
+<td><code>avg_score</code></td>
+<td>모든 궤적의 평균 점수</td>
+</tr>
+<tr>
+<td><code>max_to_avg_gap</code></td>
+<td><code>max_score - avg_score</code>. 주요 분산 신호</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="step-2-bucket-sorting">단계 2: 버킷 정렬<a class="anchor" href="#step-2-bucket-sorting" aria-label="이 절의 링크">#</a></h3>
+<p>버킷은 <strong><code>max_to_avg_gap</code>의 내림차순</strong>으로 정렬됩니다. 이렇게 하면 때로는 좋은 답을, 때로는 나쁜 답을 내는, 모델이 가장 일관되지 않은 예시가 드러납니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p><code>max_to_min_gap</code>이 아니라 <code>max_to_avg_gap</code>인 이유는 무엇일까요? 평균과의 차이는 이상치 궤적 하나에 더 견고합니다. 추적 하나만 우연히 점수가 높고 나머지는 모두 나빴다면, 최대-평균 차이는 좋은 결과가 일관된 신호가 아니라 요행이었음을 올바르게 반영합니다. DSPy SIMBA 논문은 <code>max_to_min_gap</code>과 <code>max_to_avg_gap</code>을 모두 보조 정렬 키로 사용하지만, deepeval의 SIMBA는 <code>max_to_avg_gap</code>을 주요 신호로 우선합니다.</p>
+</div>
+<p><strong>예시: <code>num_samples=3</code>, <code>minibatch_size=4</code>일 때의 버킷 순위</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>골든</th>
+<th>궤적 점수</th>
+<th>max</th>
+<th>avg</th>
+<th>max_to_avg_gap</th>
+<th>우선순위</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>G₁</td>
+<td>[1.0, 0.5, 0.5]</td>
+<td>1.0</td>
+<td>0.67</td>
+<td><strong>0.33</strong></td>
+<td>🥇 1위</td>
+</tr>
+<tr>
+<td>G₂</td>
+<td>[0.8, 0.7, 0.75]</td>
+<td>0.8</td>
+<td>0.75</td>
+<td>0.05</td>
+<td>🥉 3위</td>
+</tr>
+<tr>
+<td>G₃</td>
+<td>[0.9, 0.3, 0.6]</td>
+<td>0.9</td>
+<td>0.6</td>
+<td><strong>0.30</strong></td>
+<td>🥈 2위</td>
+</tr>
+<tr>
+<td>G₄</td>
+<td>[0.2, 0.2, 0.2]</td>
+<td>0.2</td>
+<td>0.2</td>
+<td>0.00</td>
+<td>4위</td>
+</tr>
+</tbody>
+</table></div>
+<p>이 예시에서는 다음과 같습니다.</p>
+<ul>
+<li><strong>G₁</strong>이 최우선입니다. 모델이 가끔 완전히 맞히지만(1.0) 대개는 그렇지 않습니다(0.5). 이 입력에 대해 프롬프트는 <em>거의</em> 다 왔으므로 고치면 가치가 큽니다.</li>
+<li><strong>G₃</strong>이 두 번째입니다. 0.9와 0.3 사이의 큰 분산은 실제 비일관성을 보여 줍니다.</li>
+<li><strong>G₂</strong>는 우선순위가 낮습니다. 모델이 일관되게 잘하고 있어(점수가 0.75 부근에 모임) 배울 여지가 많지 않습니다.</li>
+<li><strong>G₄</strong>는 우선순위가 가장 낮습니다. 모델이 일관되게 실패합니다. 장기적으로는 유용하지만, <em>배울</em> 성공한 추적이 없으므로 결정적 대체 경로에만 사용할 수 있습니다(아래 참고).</li>
+</ul>
+<h4 id="deterministic-fallback">결정적 대체<a class="anchor" href="#deterministic-fallback" aria-label="이 절의 링크">#</a></h4>
+<p><code>max_to_avg_gap == 0</code>이면(모든 궤적의 점수가 같으면) SIMBA는 모델이 이미 완벽했는지(<code>max_score &gt;= 0.99</code>) 확인합니다. 그렇다면 버킷을 건너뜁니다. 그렇지 않으면 골든의 <code>expected_output</code>이나 <code>expected_outcome</code>을, 모델의 실제(실패한) 출력과 대비할 합성 "완벽" 추적으로 대신 사용합니다. 정답을 사용할 수 없으면 버킷을 완전히 건너뜁니다.</p>
+<h3 id="step-3-introspection-candidate-generation">단계 3: 내성 분석과 후보 생성<a class="anchor" href="#step-3-introspection-candidate-generation" aria-label="이 절의 링크">#</a></h3>
+<p>상위 <code>num_candidates</code>개의 버킷마다 SIMBA는 두 가지 개선 전략 중 하나를 무작위로 골라 현재 최고 프롬프트에 적용합니다.</p>
+<h4 id="strategy-1-rule-prompt-rewrite">전략 1: 규칙(프롬프트 다시 쓰기)<a class="anchor" href="#strategy-1-rule-prompt-rewrite" aria-label="이 절의 링크">#</a></h4>
+<p>SIMBA는 버킷의 <strong>더 나쁜 추적</strong>과 <strong>더 좋은 추적</strong>을 <code>SIMBAProposer</code>에 전달하고, 이는 LLM을 호출해 전체 프롬프트를 깊이 있는 내성 분석으로 다시 작성합니다.</p>
+<p>LLM에는 다음이 제공됩니다.</p>
+<ul>
+<li>원본 프롬프트 지시</li>
+<li><strong>실패한 궤적</strong>: 입력 → 나쁜 출력 → 점수 → 지표 피드백</li>
+<li><strong>성공한 궤적</strong>: 입력 → 좋은 출력 → 점수 → 지표 피드백</li>
+</ul>
+<p>LLM은 근본 원인을 진단하는 <code>discussion</code> 필드를 만들어 냅니다. 이 필드는 두 결과를 가른 로직, 형식, 제약 조건 적용의 정확한 차이를 식별합니다. 그런 다음 실패를 구조적으로 막도록 프롬프트를 처음부터 다시 작성한 <code>revised_prompt</code>를 만들어 냅니다.</p>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>끝에 규칙을 덧붙이기만 하는 더 단순한 접근 방식과 달리, SIMBA의 다시 쓰기는 프롬프트를 <strong>전체적으로 재구성</strong>합니다. 목표는 나중에 생각난 듯 교정 사항을 덧붙이는 것이 아니라, 학습한 제약 조건을 핵심 지시에 자연스럽게 녹여 넣는 것입니다.</p>
+</div>
+<h4 id="strategy-2-demo-few-shot-injection">전략 2: 데모(퓨샷 주입)<a class="anchor" href="#strategy-2-demo-few-shot-injection" aria-label="이 절의 링크">#</a></h4>
+<p>SIMBA는 버킷에서 <strong>점수가 가장 높은 궤적</strong>을 가져와 형식을 갖춘 퓨샷 예시로 프롬프트에 직접 주입합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>[Example]
+Input: &lt;the golden's input&gt;
+Output: &lt;the best trajectory's output&gt;
+</code></pre></div>
+<p>이 예시는 시스템 메시지(리스트 형식 프롬프트의 경우)나 텍스트 템플릿의 끝(텍스트 프롬프트의 경우)에 덧붙습니다. 주입된 데모는 검증된 것입니다. <code>expected_output</code>이 아니라 지표에서 높은 점수를 얻은 실제 실행에서 나왔습니다.</p>
+<h4 id="strategy-selection">전략 선택<a class="anchor" href="#strategy-selection" aria-label="이 절의 링크">#</a></h4>
+<p>전략은 버킷마다 같은 확률로 <strong>무작위로</strong> 선택됩니다. 이 확률성은 의도된 것입니다. 최적화기가 한 가지 개선 메커니즘에 과적합되는 것을 막고, 반복에 걸쳐 지시 품질과 데모 품질을 모두 탐색하도록 보장합니다.</p>
+<h3 id="step-4-minibatch-evaluation">단계 4: 미니배치 평가<a class="anchor" href="#step-4-minibatch-evaluation" aria-label="이 절의 링크">#</a></h3>
+<p>(상위 버킷마다 하나씩) 최대 <code>num_candidates</code>개의 새 프롬프트 설정을 생성한 다음, SIMBA는 궤적 샘플링에 사용한 것과 <strong>같은 미니배치</strong>에서 모두 평가합니다. 미니배치 전체에 걸친 각 후보의 평균 지표 점수로 이번 반복의 승자를 결정합니다.</p>
+<p>이 단계에서 점수가 가장 높은 후보 하나만 전체 검증으로 넘어갑니다.</p>
+<h3 id="step-5-periodic-full-validation">단계 5: 주기적인 전체 검증<a class="anchor" href="#step-5-periodic-full-validation" aria-label="이 절의 링크">#</a></h3>
+<p><code>minibatch_full_eval_steps</code>번 반복할 때마다(그리고 마지막 반복에서는 항상) SIMBA는 가장 좋은 미니배치 후보를 <strong>전체 골든 데이터셋</strong>으로 검증합니다. 이 실제 점수는 검증 기록 보관소에 저장됩니다.</p>
+<p>전체 데이터셋 평균이 현재 <code>global_best_score</code>를 넘으면 후보를 <strong>수락</strong>합니다. 그러면 이후 모든 궤적을 샘플링하는 새 <code>current_best</code>가 됩니다. 그렇지 않으면 거부합니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>주기적인 전체 평가는 운 좋은 미니배치 승리와 진정한 프롬프트 개선을 구분해 줍니다. 작은 샘플에서 점수가 높은 후보는 단지 쉬운 배치를 만났을 수도 있습니다. 전체 데이터셋 점수만이 개선이 실제인지 확인해 줍니다.</p>
+</div>
+<p><strong>예시: <code>minibatch_full_eval_steps=4</code>로 8번 반복하는 동안의 수락 결정</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>반복</th>
+<th>전체 평가?</th>
+<th>전체 점수</th>
+<th>전역 최고</th>
+<th>결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>아니요</td>
+<td>—</td>
+<td>—</td>
+<td>보류</td>
+</tr>
+<tr>
+<td>2</td>
+<td>아니요</td>
+<td>—</td>
+<td>—</td>
+<td>보류</td>
+</tr>
+<tr>
+<td>3</td>
+<td>아니요</td>
+<td>—</td>
+<td>—</td>
+<td>보류</td>
+</tr>
+<tr>
+<td>4</td>
+<td>✅ 예</td>
+<td>0.71</td>
+<td>0.0 (루트)</td>
+<td>✅ 수락</td>
+</tr>
+<tr>
+<td>5</td>
+<td>아니요</td>
+<td>—</td>
+<td>0.71</td>
+<td>보류</td>
+</tr>
+<tr>
+<td>6</td>
+<td>아니요</td>
+<td>—</td>
+<td>0.71</td>
+<td>보류</td>
+</tr>
+<tr>
+<td>7</td>
+<td>아니요</td>
+<td>—</td>
+<td>0.71</td>
+<td>보류</td>
+</tr>
+<tr>
+<td>8 (마지막)</td>
+<td>✅ 예</td>
+<td>0.68</td>
+<td>0.71</td>
+<td>❌ 거부</td>
+</tr>
+</tbody>
+</table></div>
+<p>이 예시에서 반복 4의 후보는 루트를 이기므로 수락됩니다. 반복 8의 후보는 점수가 괜찮지만 반복 4에서 이미 수락된 결과를 개선하지 못하므로 거부됩니다.</p>
+<h3 id="step-6-final-selection">단계 6: 최종 선택<a class="anchor" href="#step-6-final-selection" aria-label="이 절의 링크">#</a></h3>
+<p>모든 반복이 끝나면 SIMBA는 전체 검증 기록 보관소(<code>pareto_score_table</code>)에 <strong>최종 점검</strong>을 수행합니다. 전체 데이터셋 평균 점수가 가장 높은 설정을 골라 최적화된 프롬프트로 반환합니다. 전체 평가가 한 번도 실행되지 않았다면(예: 모든 반복을 건너뛴 경우) 마지막 <code>current_best</code> 설정으로 대체합니다.</p>
+<h2 id="when-to-use-simba">SIMBA를 사용해야 하는 경우<a class="anchor" href="#when-to-use-simba" aria-label="이 절의 링크">#</a></h2>
+<p>SIMBA는 다음과 같은 경우에 특히 효과적입니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>시나리오</th>
+<th>SIMBA가 도움이 되는 이유</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>특정 입력에서 모델이 일관되지 않음</strong></td>
+<td>분산 탐색이 비일관성을 일으키는 예시를 직접 겨냥합니다</td>
+</tr>
+<tr>
+<td><strong>작업에 지시 개선과 퓨샷 예시가 모두 필요함</strong></td>
+<td>SIMBA는 둘을 동시에 최적화합니다</td>
+</tr>
+<tr>
+<td><strong>복잡한 다단계 작업이 있음</strong></td>
+<td>내성 분석에 기반한 다시 쓰기가 추론 경로를 전체적으로 재구성합니다</td>
+</tr>
+<tr>
+<td><strong>빠른 반복을 원함</strong></td>
+<td>미니배치 기반 평가가 반복당 비용을 낮게 유지합니다</td>
+</tr>
+<tr>
+<td><strong>정답 레이블을 사용할 수 있음</strong></td>
+<td>분산이 0인 실패 예시에 결정적 대체를 사용할 수 있습니다</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="simba-vs-other-algorithms">SIMBA와 다른 알고리즘 비교<a class="anchor" href="#simba-vs-other-algorithms" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>측면</th>
+<th>SIMBA</th>
+<th>GEPA</th>
+<th>MIPROv2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>탐색 전략</strong></td>
+<td>분산 기반 내성적 상승</td>
+<td>파레토 기반 진화</td>
+<td>베이지안 최적화(TPE)</td>
+</tr>
+<tr>
+<td><strong>피드백 신호</strong></td>
+<td>궤적 간 점수 분산</td>
+<td>실패/성공에 대한 LLM 진단</td>
+<td>(지시, 데모) 시행별 미니배치 점수</td>
+</tr>
+<tr>
+<td><strong>데모를 최적화하나?</strong></td>
+<td>✅ 예(데모 주입 전략)</td>
+<td>❌ 아니요</td>
+<td>✅ 예(부트스트랩된 데모 세트)</td>
+</tr>
+<tr>
+<td><strong>지시를 최적화하나?</strong></td>
+<td>✅ 예(규칙/다시 쓰기 전략)</td>
+<td>✅ 예(성찰적 변이)</td>
+<td>✅ 예(제안 단계)</td>
+</tr>
+<tr>
+<td><strong>후보 생성</strong></td>
+<td>반복마다 어려운 예시에서</td>
+<td>반복마다 성찰적 다시 쓰기로</td>
+<td>모두 사전에(제안 단계)</td>
+</tr>
+<tr>
+<td><strong>적합한 용도</strong></td>
+<td>일관되지 않은 모델 동작, 복잡한 작업</td>
+<td>다양한 문제 유형, 다목적</td>
+<td>큰 탐색 공간, 퓨샷 비중이 큰 작업</td>
+</tr>
+</tbody>
+</table></div>
+<p>모델이 실행마다 일관되지 않고 최적화기가 그 비일관성에서 직접 학습하기를 원한다면 <strong>SIMBA</strong>를 선택하세요.</p>
+<p>작업이 다양한 문제 유형에 걸쳐 있고, 최적화기가 하나로 수렴하지 않고 다양한 프롬프트 전략 풀을 유지해야 한다면 <strong>GEPA</strong>를 선택하세요.</p>
+<p>지시와 퓨샷 데모의 조합이 가장 중요한 요인이고, 그 결합 공간을 체계적으로 베이지안 탐색하기를 원한다면 <strong>MIPROv2</strong>를 선택하세요.</p>
+<h2 id="faqs">자주 묻는 질문<a class="anchor" href="#faqs" aria-label="이 절의 링크">#</a></h2>
+<details class="question">
+<summary>SIMBA는 무엇이며 언제 사용해야 하나요?</summary>
+<p><code>SIMBA</code>(Stochastic Introspective Mini-Batch Ascent)는 모델이 때로는 성공하고 때로는 실패하는 입력, 즉 분산이 큰 예시를 찾아내고, 그 대비를 사용해 지시를 다시 작성하거나 검증된 퓨샷 데모를 주입합니다. 모델이 실행마다 일관되지 않거나, 작업이 지시 개선과 데모 모두에서 이점을 얻을 때 사용하세요.</p>
+</details>
+<details class="question">
+<summary>SIMBA가 골든마다 여러 궤적을 실행하는 이유는 무엇인가요?</summary>
+<p><code>num_samples</code>(기본값 <code>3</code>)는 분산을 측정하기 위해 SIMBA가 골든마다 실행하는 독립적인 실행의 수를 설정합니다. 샘플이 많을수록 분산 추정치를 더 신뢰할 수 있지만 비용이 늘어납니다. 이 실행들은 버킷을 이루며, 버킷의 <code>max_to_avg_gap</code>이 어떤 예시에서 학습할지 고르는 주요 신호가 됩니다.</p>
+</details>
+<details class="question">
+<summary>SIMBA는 어떤 예시에서 학습할지 어떻게 고르나요?</summary>
+<p>버킷을 <code>max_to_avg_gap</code>(<code>max_score - avg_score</code>)의 내림차순으로 정렬해 가장 일관되지 않은 예시를 먼저 드러낸 다음, 상위 <code>num_candidates</code>개(기본값 <code>4</code>)의 버킷을 내성 분석합니다. 요행인 궤적 하나에 더 견고하므로 최대-최소 대신 평균과의 차이를 사용합니다.</p>
+</details>
+<details class="question">
+<summary>SIMBA는 퓨샷 데모를 최적화하나요?</summary>
+<p>네. SIMBA는 버킷마다 두 전략 중 하나를 무작위로 선택합니다. 규칙 전략은 실패한 추적과 성공한 추적을 바탕으로 프롬프트를 전체적으로 다시 작성하고, 데모 전략은 점수가 가장 높은 궤적을 검증된 퓨샷 예시로 주입합니다. 데모는 <code>expected_output</code>이 아니라 점수가 높은 실제 실행에서 나옵니다.</p>
+</details>
+<details class="question">
+<summary>골든의 모든 궤적이 같은 점수를 받으면 어떻게 되나요?</summary>
+<p><code>max_to_avg_gap == 0</code>이면 SIMBA는 모델이 이미 완벽했는지(<code>max_score</code>가 최소 <code>0.99</code>) 확인하고, 그렇다면 버킷을 건너뜁니다. 그렇지 않으면 골든의 <code>expected_output</code>이나 <code>expected_outcome</code>을 대비할 합성 완벽 추적으로 대신 사용합니다. 정답이 없으면 버킷을 건너뜁니다.</p>
+</details>
+<details class="question">
+<summary>SIMBA는 전체 데이터셋에서 후보를 얼마나 자주 검증하나요?</summary>
+<p><code>minibatch_full_eval_steps</code>번(기본값 <code>4</code>) 반복할 때마다, 그리고 마지막 반복에서는 항상 SIMBA는 가장 좋은 미니배치 후보에 대해 모든 골든으로 <code>score_pareto</code>를 실행합니다. 전체 데이터셋 평균이 전역 최고 점수를 넘을 때만 후보를 새 <code>current_best</code>로 수락하므로, 운 좋은 미니배치 승리와 진정한 개선이 구분됩니다.</p>
+</details></div></article>
+<div id="pn"></div><footer>원문: <a href="https://deepeval.com/docs/prompt-optimization-simba" rel="noopener">https://deepeval.com/docs/prompt-optimization-simba</a><br>라이선스: Apache-2.0 (<a href="../../deepeval/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#optimize-prompts-with-simba">SIMBA로 프롬프트 최적화하기</a><a class="h2" href="#customize-simba">SIMBA 사용자 지정하기</a><a class="h2" href="#how-does-simba-work">SIMBA는 어떻게 작동하나요?</a><a class="h3" href="#step-1-trajectory-sampling">단계 1: 궤적 샘플링</a><a class="h3" href="#step-2-bucket-sorting">단계 2: 버킷 정렬</a><a class="h3" href="#step-3-introspection-candidate-generation">단계 3: 내성 분석과 후보 생성</a><a class="h3" href="#step-4-minibatch-evaluation">단계 4: 미니배치 평가</a><a class="h3" href="#step-5-periodic-full-validation">단계 5: 주기적인 전체 검증</a><a class="h3" href="#step-6-final-selection">단계 6: 최종 선택</a><a class="h2" href="#when-to-use-simba">SIMBA를 사용해야 하는 경우</a><a class="h2" href="#simba-vs-other-algorithms">SIMBA와 다른 알고리즘 비교</a><a class="h2" href="#faqs">자주 묻는 질문</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

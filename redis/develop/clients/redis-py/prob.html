@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>확률적 데이터 타입 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/code.css"></head>
+<body data-up="../../../../" data-key="redis/develop/clients/redis-py/prob.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/clients/redis-py/prob/" rel="noopener">영어 원문</a><a href="../../../../markdown/redis/develop/clients/redis-py/prob.md">Markdown</a></div>
+<article><div><h1 id="probabilistic-data-types">확률적 데이터 타입</h1>
+<p>Redis에서 근사 계산을 사용하는 방법을 알아봅니다.</p>
+<p>Redis는 값을 정확하게가 아니라 근사적으로 계산할 수 있게 하는 여러
+<a href="../../data-types/probabilistic/index.html">확률적 데이터 타입</a>을
+지원합니다.
+이 타입은 두 가지 기본 범주로 나뉩니다.</p>
+<ul>
+<li><a href="#set-operations">집합 연산</a>: 이 타입을 사용하면 고유한 값의 집합에 있는
+    항목 수와 주어진 값이 집합의 멤버인지 여부를 (근사적으로) 계산할 수
+    있습니다.</li>
+<li><a href="#statistics">통계</a>: 이 타입은 목록에 있는 숫자 데이터 포인트의
+    분위수, 순위, 빈도 같은 통계의 근삿값을
+    제공합니다.</li>
+</ul>
+<p>이러한 근사 계산이 유용한 이유를 알아보기 위해, 하루 동안 웹사이트에
+접근한 고유 IP 주소의 수를 세는 작업을 생각해 보세요.</p>
+<p>각 IP 주소를 문자열로 제공하는 코드가 이미 있다고 가정하면,
+<a href="../../data-types/sets.html">집합</a>을 사용하여 Redis에 주소를
+기록할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">r</span><span class="o">.</span><span class="n">sadd</span><span class="p">(</span><span class="s2">"ip_tracker"</span><span class="p">,</span> <span class="n">new_ip_address</span><span class="p">)</span>
+</code></pre></div>
+<p>집합에는 각 키가 한 번만 들어갈 수 있으므로, 같은 주소가 하루 동안
+다시 나타나더라도 새 인스턴스는 집합을 변경하지 않습니다. 하루가
+끝나면 <code>scard()</code> 함수를 사용하여 고유한 주소의 정확한 수를
+얻을 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">num_distinct_ips</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">scard</span><span class="p">(</span><span class="s2">"ip_tracker"</span><span class="p">)</span>
+</code></pre></div>
+<p>이 방식은 단순하고 효과적이며 정확하지만, 웹사이트가 매우 바쁘면
+<code>ip_tracker</code> 집합이 매우 커져 많은 메모리를
+소비할 수 있습니다.</p>
+<p>사용량 통계를 제공할 때는 고유 IP 주소의 수를 천 단위나 그 이상으로
+반올림할 것이므로 정확히 맞추는 것은 중요하지 않습니다. 더 낮은
+메모리 소비를 위해 정확도를 어느 정도 포기할 수 있다면
+유용할 것입니다. 확률적 데이터 타입은 바로 이러한 종류의 절충을
+제공합니다. 구체적으로 아래에서 설명하는 것처럼
+<a href="#set-cardinality">HyperLogLog</a> 데이터 타입을 사용하여 집합에 있는 항목의 대략적인
+수를 셀 수 있습니다.</p>
+<p>일반적으로 확률적 데이터 타입을 사용하면 오차 범위가 제한된 근사를
+수행할 수 있으며, 동등한 정확한 계산보다 메모리 소비나 실행 시간이
+훨씬 적습니다.</p>
+<h2 id="set-operations">집합 연산<a class="anchor" href="#set-operations" aria-label="이 절의 링크">#</a></h2>
+<p>Redis는 다음과 같은 근사 집합 연산을 지원합니다.</p>
+<ul>
+<li><a href="#set-membership">멤버십</a>:
+    <a href="../../data-types/probabilistic/bloom-filter.html">블룸 필터</a>와
+    <a href="../../data-types/probabilistic/cuckoo-filter.html">쿠쿠 필터</a>
+    데이터 타입을 사용하면 주어진 항목이 집합의 멤버인지 여부를 추적할 수 있습니다.</li>
+<li><a href="#set-cardinality">카디널리티</a>:
+    <a href="../../data-types/probabilistic/hyperloglogs.html">HyperLogLog</a>
+    데이터 타입은 집합에 있는 항목 수, 즉 집합의 <em>카디널리티</em>에 대한
+    근삿값을 제공합니다.</li>
+</ul>
+<p>아래 절에서 이러한 연산을 더 자세히 설명합니다.</p>
+<h3 id="set-membership">집합 멤버십<a class="anchor" href="#set-membership" aria-label="이 절의 링크">#</a></h3>
+<p><a href="../../data-types/probabilistic/bloom-filter.html">블룸 필터</a>와
+<a href="../../data-types/probabilistic/cuckoo-filter.html">쿠쿠 필터</a>
+객체는 특정 항목이 집합에 추가되었는지 여부를 추적할 수 있는 집합
+멤버십 연산을 제공합니다. 이 두 타입은 메모리 사용량과 속도 면에서
+서로 다른 절충점을 제공하므로 사용 사례에 가장 적합한 것을
+선택할 수 있습니다. 두 타입 모두 집합에 항목이 있는 경우와 없는 경우
+사이에 비대칭이 있다는 점에 유의하세요. 항목이 없다고 보고되면 확실히
+없는 것이지만, 있다고 보고되면 실제로는 없을 가능성이
+조금 있습니다.</p>
+<p><a href="../../data-types/sets.html">집합</a>처럼 문자열을 직접 저장하는 대신,
+블룸 필터는 문자열의
+<a href="https://en.wikipedia.org/wiki/Hash_function">해시 값</a>이 있는지 여부를 기록합니다.
+이는 추가하는 항목 수와 관계없이 고정된 메모리 크기로
+집합의 멤버십을 매우 간결하게 표현합니다.
+다음 예제는 사용자 목록을 나타내는 블룸 필터에 몇 개의
+이름을 추가하고 목록에 사용자가 있는지 없는지 확인합니다.
+블룸 필터 명령에 접근하려면 <code>bf()</code> 메서드를 사용해야 한다는 점에 유의하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">res1</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">bf</span><span class="p">()</span><span class="o">.</span><span class="n">madd</span><span class="p">(</span><span class="s2">"recorded_users"</span><span class="p">,</span> <span class="s2">"andy"</span><span class="p">,</span> <span class="s2">"cameron"</span><span class="p">,</span> <span class="s2">"david"</span><span class="p">,</span> <span class="s2">"michelle"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res1</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; [1, 1, 1, 1]</span>
+
+<span class="n">res2</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">bf</span><span class="p">()</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="s2">"recorded_users"</span><span class="p">,</span> <span class="s2">"cameron"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res2</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 1</span>
+
+<span class="n">res3</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">bf</span><span class="p">()</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="s2">"recorded_users"</span><span class="p">,</span> <span class="s2">"kaitlyn"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res3</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 0</span>
+</code></pre></div>
+<p>기초: 블룸 필터를 사용하여 거짓 양성 가능성이 있는 메모리 효율적인 집합 멤버십 테스트하기</p>
+<p>쿠쿠 필터는 블룸 필터와 비슷한 기능을 갖추고 있지만, 아래 예제처럼
+집합에서 해시를 제거하는 삭제 연산도 지원합니다. 쿠쿠 필터 명령에
+접근하려면 <code>cf()</code> 메서드를 사용해야 한다는 점에
+유의하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">res4</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">cf</span><span class="p">()</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="s2">"other_users"</span><span class="p">,</span> <span class="s2">"paolo"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res4</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 1</span>
+
+<span class="n">res5</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">cf</span><span class="p">()</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="s2">"other_users"</span><span class="p">,</span> <span class="s2">"kaitlyn"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res5</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 1</span>
+
+<span class="n">res6</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">cf</span><span class="p">()</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="s2">"other_users"</span><span class="p">,</span> <span class="s2">"rachel"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res6</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 1</span>
+
+<span class="n">res7</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">cf</span><span class="p">()</span><span class="o">.</span><span class="n">mexists</span><span class="p">(</span><span class="s2">"other_users"</span><span class="p">,</span> <span class="s2">"paolo"</span><span class="p">,</span> <span class="s2">"rachel"</span><span class="p">,</span> <span class="s2">"andy"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res7</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; [1, 1, 0]</span>
+
+<span class="n">res8</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">cf</span><span class="p">()</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="s2">"other_users"</span><span class="p">,</span> <span class="s2">"paolo"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res8</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 1</span>
+
+<span class="n">res9</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">cf</span><span class="p">()</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="s2">"other_users"</span><span class="p">,</span> <span class="s2">"paolo"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res9</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 0</span>
+</code></pre></div>
+<p>기초: 쿠쿠 필터를 사용하여 삭제를 지원하고 블룸 필터보다 빠르게 조회하는 집합 멤버십 테스트하기</p>
+<p>이 두 데이터 타입 중 어느 것을 선택할지는 사용 사례에 따라 다릅니다.
+블룸 필터는 일반적으로 새 항목을 추가할 때 쿠쿠 필터보다 빠르고
+메모리 사용량도 더 적습니다. 쿠쿠 필터는 일반적으로 멤버십을
+확인할 때 더 빠르고 삭제 연산도 지원합니다. 두 타입에 대한 자세한 정보와
+비교는
+<a href="../../data-types/probabilistic/bloom-filter.html">블룸 필터</a>와
+<a href="../../data-types/probabilistic/cuckoo-filter.html">쿠쿠 필터</a>
+레퍼런스 페이지를 참고하세요.</p>
+<h3 id="set-cardinality">집합 카디널리티<a class="anchor" href="#set-cardinality" aria-label="이 절의 링크">#</a></h3>
+<p><a href="../../data-types/probabilistic/hyperloglogs.html">HyperLogLog</a>
+객체는 집합의 카디널리티를 계산합니다. 항목을 추가하면
+HyperLogLog는 고유한 집합 멤버의 수를 추적하지만, 멤버를
+가져오거나 어떤 항목이 추가되었는지 쿼리할 수는 없습니다.
+둘 이상의 HyperLogLog를 병합하여 이들이 나타내는 집합의
+<a href="https://en.wikipedia.org/wiki/Union_(set_theory)">합집합</a>의 카디널리티를
+구할 수도 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">res10</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">pfadd</span><span class="p">(</span><span class="s2">"group:1"</span><span class="p">,</span> <span class="s2">"andy"</span><span class="p">,</span> <span class="s2">"cameron"</span><span class="p">,</span> <span class="s2">"david"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res10</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 1</span>
+
+<span class="n">res11</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">pfcount</span><span class="p">(</span><span class="s2">"group:1"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res11</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 3</span>
+
+<span class="n">res12</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">pfadd</span><span class="p">(</span><span class="s2">"group:2"</span><span class="p">,</span> <span class="s2">"kaitlyn"</span><span class="p">,</span> <span class="s2">"michelle"</span><span class="p">,</span> <span class="s2">"paolo"</span><span class="p">,</span> <span class="s2">"rachel"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res12</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 1</span>
+
+<span class="n">res13</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">pfcount</span><span class="p">(</span><span class="s2">"group:2"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res13</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 4</span>
+
+<span class="n">res14</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">pfmerge</span><span class="p">(</span><span class="s2">"both_groups"</span><span class="p">,</span> <span class="s2">"group:1"</span><span class="p">,</span> <span class="s2">"group:2"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res14</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; True</span>
+
+<span class="n">res15</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">pfcount</span><span class="p">(</span><span class="s2">"both_groups"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res15</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 7</span>
+</code></pre></div>
+<p>기초: 고유한 항목 수를 메모리 효율적으로 세기 위해 HyperLogLog로 집합 카디널리티 추정하기</p>
+<p>HyperLogLog가 제공하는 주요 이점은 메모리 사용량이 매우
+적다는 것입니다. 최대 12KB의 메모리를 사용하여 1% 미만의 표준 오차로
+최대 2^64개의 항목을 셀 수 있습니다. 따라서 웹사이트에 접근하는
+고유 IP 주소의 총수나 하루 안에 구매하는
+고유 은행 카드 번호의 총수 같은 것을
+세는 데 매우 유용합니다.</p>
+<h2 id="statistics">통계<a class="anchor" href="#statistics" aria-label="이 절의 링크">#</a></h2>
+<p>Redis는 숫자 데이터 집합에 대한 여러 근사 통계 계산을
+지원합니다.</p>
+<ul>
+<li><a href="#frequency">빈도</a>:
+    <a href="../../data-types/probabilistic/count-min-sketch.html">Count-min 스케치</a>
+    데이터 타입을 사용하면 데이터 스트림에서 레이블이 있는 항목의 대략적인 빈도를 구할 수 있습니다.</li>
+<li><a href="#quantiles">분위수</a>:
+    <a href="../../data-types/probabilistic/t-digest.html">t-digest</a>
+    데이터 타입은 데이터 스트림에서 쿼리 값의 분위수를 추정합니다.</li>
+<li><a href="#ranking">순위</a>:
+    <a href="../../data-types/probabilistic/top-k.html">Top-K</a> 데이터 타입은
+    데이터 스트림에서 레이블이 있는 항목의 빈도별 순위를 추정합니다.</li>
+</ul>
+<p>아래 절에서 이러한 연산을 더 자세히 설명합니다.</p>
+<h3 id="frequency">빈도<a class="anchor" href="#frequency" aria-label="이 절의 링크">#</a></h3>
+<p><a href="../../data-types/probabilistic/count-min-sketch.html">Count-min 스케치</a>(CMS)
+객체는 문자열 레이블로 표현되는 관련 항목 집합의 개수를
+유지합니다. 개수는 근삿값이지만, 개수를 실제 값에 얼마나 가깝게
+유지할지(비율로)와 이 원하는 범위 안에 유지하지 못할
+허용 가능한 확률을 지정할 수
+있습니다. 예를 들어 개수가 실제 값의 0.1% 이내로 유지되고
+이 한도를 벗어날 확률이 0.05%가 되도록 요청할 수
+있습니다. 아래 예제는 Count-min 스케치 객체를 만들고
+데이터를 추가한 다음 쿼리하는 방법을 보여 줍니다.
+Count-min 스케치 명령에 접근하려면 <code>cms()</code> 메서드를 사용해야 한다는
+점에 유의하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Specify that you want to keep the counts within 0.01</span>
+<span class="c1"># (1%) of the true value with a 0.005 (0.5%) chance</span>
+<span class="c1"># of going outside this limit.</span>
+<span class="n">res16</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">cms</span><span class="p">()</span><span class="o">.</span><span class="n">initbyprob</span><span class="p">(</span><span class="s2">"items_sold"</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">,</span> <span class="mf">0.005</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res16</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; True</span>
+
+<span class="c1"># The parameters for `incrby()` are two lists. The count</span>
+<span class="c1"># for each item in the first list is incremented by the</span>
+<span class="c1"># value at the same index in the second list.</span>
+<span class="n">res17</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">cms</span><span class="p">()</span><span class="o">.</span><span class="n">incrby</span><span class="p">(</span>
+    <span class="s2">"items_sold"</span><span class="p">,</span>
+    <span class="p">[</span><span class="s2">"bread"</span><span class="p">,</span> <span class="s2">"tea"</span><span class="p">,</span> <span class="s2">"coffee"</span><span class="p">,</span> <span class="s2">"beer"</span><span class="p">],</span>  <span class="c1"># Items sold</span>
+    <span class="p">[</span><span class="mi">300</span><span class="p">,</span> <span class="mi">200</span><span class="p">,</span> <span class="mi">200</span><span class="p">,</span> <span class="mi">100</span><span class="p">]</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res17</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; [300, 200, 200, 100]</span>
+
+<span class="n">res18</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">cms</span><span class="p">()</span><span class="o">.</span><span class="n">incrby</span><span class="p">(</span>
+    <span class="s2">"items_sold"</span><span class="p">,</span>
+    <span class="p">[</span><span class="s2">"bread"</span><span class="p">,</span> <span class="s2">"coffee"</span><span class="p">],</span>
+    <span class="p">[</span><span class="mi">100</span><span class="p">,</span> <span class="mi">150</span><span class="p">]</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res18</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; [400, 350]</span>
+
+<span class="n">res19</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">cms</span><span class="p">()</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"items_sold"</span><span class="p">,</span> <span class="s2">"bread"</span><span class="p">,</span> <span class="s2">"tea"</span><span class="p">,</span> <span class="s2">"coffee"</span><span class="p">,</span> <span class="s2">"beer"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res19</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; [400, 200, 350, 100]</span>
+</code></pre></div>
+<p>기초: 데이터 스트림에 대한 메모리 효율적인 통계를 위해 Count-min 스케치로 대략적인 항목 빈도 추적하기</p>
+<p><a href="../../data-types/sorted-sets.html">정렬된 집합</a>으로
+정확한 개수를 유지하는 것에 비해 CMS를 사용할 때의 장점은
+항목 수가 많더라도 CMS의 메모리 사용량이 매우 적고 고정되어
+있다는 것입니다. CMS 객체를 사용하여 일일 판매 항목 수,
+사이트의 개별 웹 페이지 접근 수, 그 밖의 비슷한 통계를
+유지하세요.</p>
+<h4 id="choose-a-cell-size-and-decrement-counts">셀 크기 선택과 개수 감소<a class="anchor" href="#choose-a-cell-size-and-decrement-counts" aria-label="이 절의 링크">#</a></h4>
+<p>Redis 8.12 및 redis-py 8.2.0부터 Count-min 스케치에서 각 카운터의
+크기를 선택할 수 있습니다. 셀이 작으면 메모리를 덜 사용하지만 더 낮은
+개수에서 오버플로가 발생합니다. 크기를 선택하려면 바이트 수(<code>1</code>, <code>2</code>, <code>4</code> 또는 <code>8</code>)를
+<a href="https://redis.io/docs/latest/commands/cms.initbydim/"><code>initbydim()</code></a> 또는
+<a href="https://redis.io/docs/latest/commands/cms.initbyprob/"><code>initbyprob()</code></a>의
+<code>cell_size</code> 인수로 전달합니다. 기본값은 <code>4</code>입니다.
+<a href="https://redis.io/docs/latest/commands/cms.info"><code>info()</code></a>는 <code>cell_size</code>로 크기를 반환합니다.</p>
+<p><a href="https://redis.io/docs/latest/commands/cms.incrby/"><code>incrby()</code></a>는 개수를 낮추는
+음수 증분도 받습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">res1</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">cms</span><span class="p">()</span><span class="o">.</span><span class="n">initbydim</span><span class="p">(</span><span class="s2">"items"</span><span class="p">,</span> <span class="mi">2000</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res1</span><span class="p">)</span>
+<span class="c1"># &gt;&gt;&gt; True</span>
+
+<span class="n">info</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">cms</span><span class="p">()</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"items"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">cell_size</span><span class="p">)</span>
+<span class="c1"># &gt;&gt;&gt; 1</span>
+
+<span class="n">res2</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">cms</span><span class="p">()</span><span class="o">.</span><span class="n">incrby</span><span class="p">(</span><span class="s2">"items"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"bike:1"</span><span class="p">],</span> <span class="p">[</span><span class="mi">5</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res2</span><span class="p">)</span>
+<span class="c1"># &gt;&gt;&gt; [5]</span>
+
+<span class="c1"># A negative increment lowers the count.</span>
+<span class="n">res3</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">cms</span><span class="p">()</span><span class="o">.</span><span class="n">incrby</span><span class="p">(</span><span class="s2">"items"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"bike:1"</span><span class="p">],</span> <span class="p">[</span><span class="o">-</span><span class="mi">3</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res3</span><span class="p">)</span>
+<span class="c1"># &gt;&gt;&gt; [2]</span>
+</code></pre></div>
+<p>셀 크기와 음수 증분: 1바이트 카운터로 Count-min 스케치를 만들고, info()로 크기를 읽고, 음수 증분으로 개수 낮추기</p>
+<h3 id="quantiles">분위수<a class="anchor" href="#quantiles" aria-label="이 절의 링크">#</a></h3>
+<p><a href="https://en.wikipedia.org/wiki/Quantile">분위수</a>는 표본의 특정 비율이
+그 아래에 있는 값입니다. 예를 들어 사람들의 키 측정값 집합에서
+0.75 분위수는 전체 사람 키의 75%가 그 아래에 있는
+키 값입니다.
+<a href="https://en.wikipedia.org/wiki/Percentile">백분위수</a>는 비율을 백분율로
+표현한다는 점을 제외하면 분위수와 동일합니다.</p>
+<p><a href="../../data-types/probabilistic/t-digest.html">t-digest</a>
+객체는 집합의 각 값을 명시적으로 저장하지 않고도 추가된 값
+집합에서 분위수를 추정할 수 있습니다. 표본 수가 많을 때
+메모리를 크게 절약할 수 있습니다.</p>
+<p>아래 예제는 t-digest 객체에 데이터 표본을 추가하고
+최솟값과 최댓값, 0.75 분위수,
+그리고 사실상 분위수 함수의 역함수인
+<a href="https://en.wikipedia.org/wiki/Cumulative_distribution_function">누적 분포 함수</a>(CDF)
+같은 몇 가지 기본 통계를 얻는 방법을 보여 줍니다. 또한
+둘 이상의 t-digest 객체를 병합하여 결합된 데이터 집합을
+쿼리하는 방법도 보여 줍니다. t-digest 명령에 접근하려면
+<code>tdigest()</code> 메서드를 사용해야 한다는 점에 유의하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">res20</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">tdigest</span><span class="p">()</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="s2">"male_heights"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res20</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; True</span>
+
+<span class="n">res21</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">tdigest</span><span class="p">()</span><span class="o">.</span><span class="n">add</span><span class="p">(</span>
+    <span class="s2">"male_heights"</span><span class="p">,</span>
+    <span class="p">[</span><span class="mf">175.5</span><span class="p">,</span> <span class="mi">181</span><span class="p">,</span> <span class="mf">160.8</span><span class="p">,</span> <span class="mi">152</span><span class="p">,</span> <span class="mi">177</span><span class="p">,</span> <span class="mi">196</span><span class="p">,</span> <span class="mi">164</span><span class="p">]</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res21</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; OK</span>
+
+<span class="n">res22</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">tdigest</span><span class="p">()</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="s2">"male_heights"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res22</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 152.0</span>
+
+<span class="n">res23</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">tdigest</span><span class="p">()</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="s2">"male_heights"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res23</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 196.0</span>
+
+<span class="n">res24</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">tdigest</span><span class="p">()</span><span class="o">.</span><span class="n">quantile</span><span class="p">(</span><span class="s2">"male_heights"</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res24</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 181</span>
+
+<span class="c1"># Note that the CDF value for 181 is not exactly</span>
+<span class="c1"># 0.75. Both values are estimates.</span>
+<span class="n">res25</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">tdigest</span><span class="p">()</span><span class="o">.</span><span class="n">cdf</span><span class="p">(</span><span class="s2">"male_heights"</span><span class="p">,</span> <span class="mi">181</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res25</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; [0.7857142857142857]</span>
+
+<span class="n">res26</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">tdigest</span><span class="p">()</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="s2">"female_heights"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res26</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; True</span>
+
+<span class="n">res27</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">tdigest</span><span class="p">()</span><span class="o">.</span><span class="n">add</span><span class="p">(</span>
+    <span class="s2">"female_heights"</span><span class="p">,</span>
+    <span class="p">[</span><span class="mf">155.5</span><span class="p">,</span> <span class="mi">161</span><span class="p">,</span> <span class="mf">168.5</span><span class="p">,</span> <span class="mi">170</span><span class="p">,</span> <span class="mf">157.5</span><span class="p">,</span> <span class="mi">163</span><span class="p">,</span> <span class="mi">171</span><span class="p">]</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res27</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; OK</span>
+
+<span class="n">res28</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">tdigest</span><span class="p">()</span><span class="o">.</span><span class="n">quantile</span><span class="p">(</span><span class="s2">"female_heights"</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res28</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; [170]</span>
+
+<span class="n">res29</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">tdigest</span><span class="p">()</span><span class="o">.</span><span class="n">merge</span><span class="p">(</span>
+    <span class="s2">"all_heights"</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"male_heights"</span><span class="p">,</span> <span class="s2">"female_heights"</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res29</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; OK</span>
+
+<span class="n">res30</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">tdigest</span><span class="p">()</span><span class="o">.</span><span class="n">quantile</span><span class="p">(</span><span class="s2">"all_heights"</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res30</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; [175.5]</span>
+</code></pre></div>
+<p>기초: 큰 데이터 집합의 메모리 효율적인 통계 분석을 위해 t-digest로 분위수와 백분위수 추정하기</p>
+<p>t-digest 객체는 순위로 쿼리하는 것과 같은 여러 다른 관련 명령도
+지원합니다. 자세한 내용은
+<a href="../../data-types/probabilistic/t-digest.html">t-digest</a>
+레퍼런스를 참고하세요.</p>
+<h3 id="ranking">순위<a class="anchor" href="#ranking" aria-label="이 절의 링크">#</a></h3>
+<p><a href="../../data-types/probabilistic/top-k.html">Top-K</a>
+객체는 데이터 스트림에서 레이블이 있는 여러 항목의 순위를 빈도에
+따라 추정합니다. 예를 들어 웹사이트에서 가장 자주 접근한 상위 10개
+페이지나 가장 인기 있는 상위 5개 판매 항목을 추적하는 데
+사용할 수 있습니다.</p>
+<p>아래 예제는 상위 세 개의 항목을 추적하는(<code>topk().reserve()</code> 메서드의
+두 번째 매개변수) Top-K 객체에 여러 항목을 추가합니다. 또한
+상위 <em>k</em>개 항목을 나열하고 주어진 항목이 목록에 있는지 쿼리하는
+방법도 보여 줍니다. Top-K 명령에 접근하려면 <code>topk()</code> 메서드를
+사용해야 한다는 점에 유의하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># The `reserve()` method creates the Top-K object with</span>
+<span class="c1"># the given key. The parameters are the number of items</span>
+<span class="c1"># in the ranking and values for `width`, `depth`, and</span>
+<span class="c1"># `decay`, described in the Top-K reference page.</span>
+<span class="n">res31</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">topk</span><span class="p">()</span><span class="o">.</span><span class="n">reserve</span><span class="p">(</span><span class="s2">"top_3_songs"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">7</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mf">0.9</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res31</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; True</span>
+
+<span class="c1"># The parameters for `incrby()` are two lists. The count</span>
+<span class="c1"># for each item in the first list is incremented by the</span>
+<span class="c1"># value at the same index in the second list.</span>
+<span class="n">res32</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">topk</span><span class="p">()</span><span class="o">.</span><span class="n">incrby</span><span class="p">(</span>
+    <span class="s2">"top_3_songs"</span><span class="p">,</span>
+    <span class="p">[</span>
+        <span class="s2">"Starfish Trooper"</span><span class="p">,</span>
+        <span class="s2">"Only one more time"</span><span class="p">,</span>
+        <span class="s2">"Rock me, Handel"</span><span class="p">,</span>
+        <span class="s2">"How will anyone know?"</span><span class="p">,</span>
+        <span class="s2">"Average lover"</span><span class="p">,</span>
+        <span class="s2">"Road to everywhere"</span>
+    <span class="p">],</span>
+    <span class="p">[</span>
+        <span class="mi">3000</span><span class="p">,</span>
+        <span class="mi">1850</span><span class="p">,</span>
+        <span class="mi">1325</span><span class="p">,</span>
+        <span class="mi">3890</span><span class="p">,</span>
+        <span class="mi">4098</span><span class="p">,</span>
+        <span class="mi">770</span>
+    <span class="p">]</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res32</span><span class="p">)</span>
+<span class="c1"># &gt;&gt;&gt; [None, None, None, 'Rock me, Handel', 'Only one more time', None]</span>
+
+<span class="n">res33</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">topk</span><span class="p">()</span><span class="o">.</span><span class="n">list</span><span class="p">(</span><span class="s2">"top_3_songs"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res33</span><span class="p">)</span>
+<span class="c1"># &gt;&gt;&gt; ['Average lover', 'How will anyone know?', 'Starfish Trooper']</span>
+
+<span class="n">res34</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">topk</span><span class="p">()</span><span class="o">.</span><span class="n">query</span><span class="p">(</span>
+    <span class="s2">"top_3_songs"</span><span class="p">,</span> <span class="s2">"Starfish Trooper"</span><span class="p">,</span> <span class="s2">"Road to everywhere"</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res34</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; [1, 0]</span>
+</code></pre></div>
+<p>기초: 모든 항목을 저장하지 않고 효율적으로 순위를 매기기 위해 Top-K로 데이터 스트림에서 가장 빈번한 상위 K개 항목 추적하기</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/clients/redis-py/prob/" rel="noopener">https://redis.io/docs/latest/develop/clients/redis-py/prob/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#set-operations">집합 연산</a><a class="h3" href="#set-membership">집합 멤버십</a><a class="h3" href="#set-cardinality">집합 카디널리티</a><a class="h2" href="#statistics">통계</a><a class="h3" href="#frequency">빈도</a><a class="h3" href="#quantiles">분위수</a><a class="h3" href="#ranking">순위</a></nav></div>
+<script src="../../../../assets/app.js"></script><script src="../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

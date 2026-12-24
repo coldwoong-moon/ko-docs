@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>융합 매핑(실험적 기능) | Transformers 5.27.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="transformers/fusion_mapping.html" data-col="transformers">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Transformers 5.27.1</span><span class="st ok">완료</span><a href="https://huggingface.co/docs/transformers/v5.27.1/en/fusion_mapping" rel="noopener">영어 원문</a><a href="../markdown/transformers/fusion_mapping.md">Markdown</a></div>
+<article><div><h1 id="fusion-mapping-experimental-feature">융합 매핑(실험적 기능)</h1>
+<p>융합 매핑은 원래 체크포인트 형식을 유지하면서 불러올 때 모델 서브모듈을 대체하는 선택적인 방법을 제공합니다.</p>
+<p>다음을 기반으로 합니다.</p>
+<ul>
+<li>모델을 인스턴스화하기 전에 모듈 클래스를 바꾸는 <a href="monkey_patching.html">몽키 패치</a>.</li>
+<li>원래 런타임 레이아웃과 융합된 런타임 레이아웃 사이에서 가중치를 매핑하는 <a href="weightconverter.html">동적 가중치 불러오기</a>.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>융합 매핑은 실험적인 불러오기 기능입니다. 런타임 모듈 구조를 변경하며 모델 동작에 영향을 줄 수 있습니다. 융합된 런타임 레이아웃을 명시적으로 원할 때만 사용하세요.</p>
+</div>
+<h2 id="quick-start">빠른 시작<a class="anchor" href="#quick-start" aria-label="이 절의 링크">#</a></h2>
+<p><code>fusion_config</code>를 사용해 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/model#transformers.PreTrainedModel.from_pretrained"><code>from_pretrained</code></a>에서 융합을 활성화합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModelForImageTextToText</span>
+
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForImageTextToText</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+    <span class="s2">"Qwen/Qwen2-VL-2B-Instruct"</span><span class="p">,</span>
+    <span class="n">fusion_config</span><span class="o">=</span><span class="p">{</span><span class="s2">"patch_embeddings"</span><span class="p">:</span> <span class="kc">True</span><span class="p">},</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>기본적으로 융합은 적용되지 않습니다.
+모델 설정에 <code>fusion_config</code>가 저장되어 있으면 <code>from_pretrained()</code>가 자동으로 재사용합니다.</p>
+<h2 id="how-it-works">동작 방식<a class="anchor" href="#how-it-works" aria-label="이 절의 링크">#</a></h2>
+<p>융합은 이를 요청하는 <code>from_pretrained()</code> 호출마다 따로 설정됩니다.</p>
+<ol>
+<li><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/model#transformers.PreTrainedModel.from_pretrained"><code>from_pretrained</code></a>는 명시적인 <code>fusion_config</code> 인수를 사용하거나 <code>config.fusion_config</code>로 폴백합니다.</li>
+<li>융합 레지스트리가 요청된 융합 이름을 검증합니다.</li>
+<li>활성화된 각 융합은 대상 모델 클래스를 메타 초기화하고, 선택적으로 후보 모듈을 이름으로 걸러 내고, <code>is_fusable(...)</code>을 사용해 호환되는 모듈 클래스를 찾습니다.</li>
+<li>모델은 융합된 대체 클래스와 함께 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/monkey_patching#transformers.monkey_patching.apply_patches"><code>apply_patches</code></a> 안에서 초기화됩니다. 이 모델만 융합된 모듈을 갖습니다. 같은 프로세스에서 만든 다른 모델은 원래 클래스를 유지합니다.</li>
+<li>융합된 각 모듈은 자신의 형상에서 만든, 원래 체크포인트 레이아웃의 가중치를 매핑하는 <code>WeightTransform</code> 규칙을 제공하므로, 체크포인트를 불러올 때 융합된 런타임 레이아웃을 채울 수 있습니다.</li>
+<li>기본적으로 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/model#transformers.PreTrainedModel.save_pretrained"><code>save_pretrained</code></a>는 역변환 경로를 사용해 원래 체크포인트 레이아웃을 복원합니다. 대신 변환된 런타임 레이아웃을 유지하려면 <code>save_original_format=False</code>를 전달하세요.</li>
+</ol>
+<p>이렇게 하면 융합은 다른 런타임 모듈 구조를 사용하면서도 원래 체크포인트 형식에서 불러오고, 기본적으로 그 형식으로 다시 저장할 수 있습니다.</p>
+<p>참고: 융합은 클래스 전체를 대체하므로, 융합할 수 있는 클래스의 모든 모듈이 융합됩니다.</p>
+<h2 id="current-fusion-families">현재 융합 제품군<a class="anchor" href="#current-fusion-families" aria-label="이 절의 링크">#</a></h2>
+<p>현재 <code>fusion_config</code>는 하나의 융합 제품군을 지원합니다.</p>
+<ul>
+<li>
+<p><code>patch_embeddings</code>
+    다음으로 활성화합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">fusion_config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"patch_embeddings"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
+</code></pre></div>
+<p>효과:
+호환되는 <code>nn.Conv3d</code> 패치 임베딩 투영을 런타임에 동등한 평탄화된 <code>nn.Linear</code> 투영으로 대체합니다.</p>
+</li>
+</ul>
+<h2 id="extending-fusion-mapping">융합 매핑 확장하기<a class="anchor" href="#extending-fusion-mapping" aria-label="이 절의 링크">#</a></h2>
+<p>새 융합 제품군을 추가하려면 다음과 같이 합니다.</p>
+<ol>
+<li><code>is_fusable</code> 조건 함수를 추가합니다.
+    찾은 모듈이 융합과 호환되는지 결정합니다.</li>
+<li>선택적으로 <code>target_modules_patterns</code>를 추가합니다.
+    <code>is_fusable(...)</code> 전에 후보 모듈 이름을 미리 걸러 내 탐색 단계를 더 명시적으로 만듭니다.</li>
+<li><code>make_fused_class</code> 팩터리를 추가합니다.
+    호환되는 모듈 클래스의 런타임 대체 클래스를 반환합니다.</li>
+<li>융합된 레이아웃에 체크포인트 변환이 필요하면 <code>is_fused</code> 조건 함수와 <code>make_transforms</code> 팩터리를 추가합니다.
+    <code>is_fused</code>는 <code>make_fused_class</code>가 만든 모듈을 인식하고, <code>make_transforms</code>는 원래 레이아웃과 융합된 레이아웃 사이에서 융합된 모듈 하나의 가중치를 매핑하는 <code>WeightTransform</code> 규칙을 반환합니다.</li>
+<li><a href="https://github.com/huggingface/transformers/blob/main/src/transformers/fusion_mapping.py"><code>fusion_mapping.py</code></a>에 새 <code>ModuleFusionSpec</code>을 등록합니다.</li>
+</ol>
+<p>등록하면 <code>fusion_config</code>를 통해 새 융합을 사용할 수 있습니다.</p>
+<h2 id="internal-api">내부 API<a class="anchor" href="#internal-api" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/fusion_mapping#transformers.fusion_mapping.ModuleFusionSpec"><code>fusion_mapping.ModuleFusionSpec</code></a></p>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/fusion_mapping#transformers.fusion_mapping.PatchEmbeddingsFusionSpec"><code>fusion_mapping.PatchEmbeddingsFusionSpec</code></a></p>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/fusion_mapping#transformers.fusion_mapping.get_fusion_patch_mapping"><code>fusion_mapping.get_fusion_patch_mapping</code></a></p>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/fusion_mapping#transformers.fusion_mapping.get_fusion_weight_transforms"><code>fusion_mapping.get_fusion_weight_transforms</code></a></p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://huggingface.co/docs/transformers/v5.27.1/en/fusion_mapping" rel="noopener">https://huggingface.co/docs/transformers/v5.27.1/en/fusion_mapping</a><br>라이선스: Apache-2.0 (<a href="../transformers/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#quick-start">빠른 시작</a><a class="h2" href="#how-it-works">동작 방식</a><a class="h2" href="#current-fusion-families">현재 융합 제품군</a><a class="h2" href="#extending-fusion-mapping">융합 매핑 확장하기</a><a class="h2" href="#internal-api">내부 API</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

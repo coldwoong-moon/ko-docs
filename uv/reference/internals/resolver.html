@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>리졸버 | uv 0.14.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="uv/reference/internals/resolver.html" data-col="uv">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>uv 0.14.0</span><span class="st ok">완료</span><a href="https://docs.astral.sh/uv/reference/internals/resolver/" rel="noopener">영어 원문</a><a href="../../../markdown/uv/reference/internals/resolver.md">Markdown</a></div>
+<article><div><h1 id="resolver-internals">리졸버 내부 구조</h1>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>이 문서는 uv 리졸버의 내부 동작에 초점을 맞춥니다. uv 사용 방법은
+<a href="../../concepts/resolution.html">해결 개념</a> 문서를 참조하세요.</p>
+</div>
+<h2 id="resolver">리졸버<a class="anchor" href="#resolver" aria-label="이 절의 링크">#</a></h2>
+<p>교과서적인 정의에 따르면, 해결, 즉 주어진 요구 사항 집합에서 설치할 버전 집합을 찾는 것은
+<a href="https://en.wikipedia.org/wiki/Boolean_satisfiability_problem">SAT 문제</a>와 동등하며 따라서 NP-완전입니다. 최악의
+경우 모든 패키지의 모든 버전의 가능한 조합을 전부 시도해야 하며, 일반적이면서 빠른 알고리즘은 없습니다. 실제로 이는 여러
+이유로 오해의 소지가 있습니다:</p>
+<ul>
+<li>uv의 해결에서 가장 느린 부분은 캐시되어 있더라도 패키지와 버전 메타데이터를 불러오는 것입니다.</li>
+<li>가능한 해가 많지만 어떤 해는 다른 해보다 바람직합니다. 예를 들어 일반적으로 패키지의 최신 버전을 사용하는 것을
+  선호합니다.</li>
+<li>패키지 의존성은 복잡합니다. 예를 들어 버전을 임의의 불리언으로 포함/제외하는 것이 아니라 연속된 버전 범위가 있고, 인접한
+  릴리스는 요구 사항이 같거나 비슷한 경우가 많습니다.</li>
+<li>대부분의 해결에서 리졸버는 되돌아갈 필요가 없으며, 버전을 반복적으로 고르는 것으로 충분합니다. 이전 해결에서 얻은 버전
+  선호가 있다면 할 일이 거의 없습니다.</li>
+<li>해결이 실패하면 (SAT 솔버에서 보는 것처럼) 해가 없다는 메시지보다 더 많은 정보가 필요합니다. 리졸버는 사용자가 충돌을
+  제거할 수 있도록 어떤 패키지가 관련되어 있는지 알려 주는 이해하기 쉬운 오류 추적을 만들어야 합니다.</li>
+<li>성능과 사용자 경험에 가장 중요한 휴리스틱은 우선순위 지정을 통해 결정을 내리는 순서를 정하는 것입니다.</li>
+</ul>
+<p>uv는 점진적 버전 솔버인 <a href="https://nex3.medium.com/pubgrub-2fb6470504f">PubGrub</a>의 Rust 구현인
+<a href="https://github.com/pubgrub-rs/pubgrub">pubgrub-rs</a>를 사용합니다. uv의 PubGrub은 다음 단계로 작동합니다:</p>
+<ul>
+<li>어떤 패키지 버전이 선택되었고 어떤 패키지가 미결정인지 선언하는 부분 해로 시작합니다. 처음에는 가상 루트 패키지만
+  결정되어 있습니다.</li>
+<li>미결정 패키지에서 우선순위가 가장 높은 패키지를 선택합니다. 대략 URL(파일, git 등 포함)이 있는 패키지의 우선순위가 가장
+  높고, 그다음은 <code>==</code>처럼 더 정확한 지정자가 있는 패키지, 그다음은 덜 엄격한 지정자가 있는 패키지입니다. 각 범주
+  안에서는 패키지를 처음 본 순서(즉, 파일에서의 순서)로 정렬하므로 해결이 결정론적입니다.</li>
+<li>선택한 패키지의 버전을 고릅니다. 그 버전은 부분 해에 있는 요구 사항의 모든 지정자와 맞아야 하고, 이전에 호환되지 않는
+  것으로 표시되지 않았어야 합니다. 리졸버는 lockfile(<code>uv.lock</code> 또는 <code>-o requirements.txt</code>)의 버전과 현재 환경에
+  설치된 버전을 우선합니다. 버전은 (다른 <a href="../../concepts/resolution.html#resolution-strategy">해결 전략</a>을 사용하지
+  않는 한) 가장 높은 것부터 가장 낮은 것 순으로 확인합니다.</li>
+<li>선택한 패키지 버전의 모든 요구 사항을 미결정 패키지에 추가합니다. uv는 성능을 개선하기 위해 백그라운드에서 이들의
+  메타데이터를 미리 가져옵니다.</li>
+<li>충돌이 감지되지 않는 한 다음 패키지로 이 과정을 반복하며, 충돌이 감지되면 리졸버가 되돌아갑니다. 예를 들어 부분 해에
+  다른 패키지와 함께 <code>a 2</code>, 그다음 <code>b 2</code>가 있고 요구 사항이 <code>a 2 -&gt; c 1</code>과 <code>b 2 -&gt; c 2</code>라고 해 봅시다. 호환되는
+  <code>c</code> 버전을 찾을 수 없습니다. PubGrub은 이것이 <code>a 2</code>와 <code>b 2</code> 때문임을 알아내고 비호환성 <code>{a 2, b 2}</code>를 추가할 수
+  있습니다. 즉, 둘 중 하나를 고르면 다른 하나는 선택할 수 없습니다. 부분 해는 추적된 비호환성과 함께 <code>a 2</code>로 복원되고,
+  리졸버는 <code>b</code>의 새 버전을 고르려고 시도합니다.</li>
+</ul>
+<p>결국 리졸버는 모든 패키지에 대해 호환되는 버전을 고르거나(성공한 해결), 사용자가 요청한 버전을 정의하는 가상 "루트"
+패키지를 포함하는 비호환성을 만나게 됩니다. 루트 패키지와의 비호환성은 루트 의존성과 그 전이 의존성의 어떤 버전을 고르더라도
+항상 충돌이 있음을 나타냅니다. PubGrub에서 추적된 비호환성으로부터 관련된 패키지를 열거하는 오류 메시지를 구성합니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>PubGrub 알고리즘에 대한 자세한 내용은 <a href="https://pubgrub-rs-guide.pages.dev/internals/intro">PubGrub 알고리즘의 내부
+구조</a>를 참조하세요.</p>
+</div>
+<p>PubGrub의 기본 알고리즘 외에도, 두 패키지가 너무 많이 충돌했으면 되돌아가서 순서를 바꾸는 휴리스틱도 사용합니다.</p>
+<h2 id="forking">분기<a class="anchor" href="#forking" aria-label="이 절의 링크">#</a></h2>
+<p>Python 리졸버는 역사적으로 되돌아가기를 지원하지 않았으며, 되돌아가기를 지원하더라도 해결은 보통 특정한 아키텍처, 운영
+체제, Python 버전, Python 구현 하나로 된 단일 환경으로 제한되었습니다. 일부 패키지는 환경에 따라 모순되는 요구 사항을
+사용합니다. 예:</p>
+<div class="language-text highlight"><pre><span></span><code>numpy&gt;=2,&lt;3 ; python_version &gt;= "3.11"
+numpy&gt;=1.16,&lt;2 ; python_version &lt; "3.11"
+</code></pre></div>
+<p>Python은 각 패키지의 버전을 하나만 허용하므로, 단순한 리졸버라면 여기서 오류를 냅니다.
+<a href="https://github.com/python-poetry/poetry">Poetry</a>에서 영감을 받아 uv는 분기하는 리졸버를 사용합니다. 한 패키지에 대해
+마커가 다른 여러 요구 사항이 있을 때마다 해결을 나눕니다.</p>
+<p>위의 예에서 부분 해는 <code>python_version &gt;= "3.11"</code>용과 <code>python_version &lt; "3.11"</code>용의 두 해결로 나뉩니다.</p>
+<p>마커가 겹치거나 마커 공간의 일부가 빠져 있으면 리졸버는 추가로 나눕니다. 패키지마다 많은 분기가 있을 수 있습니다. 예를 들어
+다음이 주어지면:</p>
+<div class="language-text highlight"><pre><span></span><code>flask &gt; 1 ; sys_platform == 'darwin'
+flask &gt; 2 ; sys_platform == 'win32'
+flask
+</code></pre></div>
+<p><code>sys_platform == 'darwin'</code>, <code>sys_platform == 'win32'</code>,
+<code>sys_platform != 'darwin' and sys_platform != 'win32'</code>에 대한 분기가 각각 만들어집니다.</p>
+<p>분기는 중첩될 수 있습니다. 예를 들어 각 분기는 앞서 발생한 모든 분기에 의존합니다. 분기 수를 적게 유지하기 위해 패키지가
+동일한 분기는 병합됩니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>분기는 <code>uv lock -v</code>의 로그에서 <code>Splitting resolution on ...</code>,
+<code>Solving split ... (requires-python: ...)</code>, <code>Split ... resolution took ...</code>를 찾아 관찰할 수 있습니다.</p>
+</div>
+<p>분기하는 리졸버의 어려움 중 하나는 분할이 발생하는 위치가 패키지를 보는 순서에 따라 달라지고, 이 순서는 다시
+<code>uv.lock</code> 등에서 온 선호에 따라 달라진다는 것입니다. 따라서 리졸버가 특정 분기로 요구 사항을 해결하고 이를 lockfile에
+기록한 다음, 다시 호출되면 선호로 인해 분기 지점이 달라져 다른 해를 찾을 수 있습니다. 이를 피하기 위해 각 분기와 분기
+사이에서 달라지는 각 패키지의 <code>resolution-markers</code>를 lockfile에 기록합니다. 새로 해결을 수행할 때는 해결이 안정적이도록
+lockfile의 분기를 사용합니다. 요구 사항이 바뀌면 저장된 분기에 새 분기가 추가될 수 있습니다.</p>
+<h2 id="wheel-tags">wheel 태그<a class="anchor" href="#wheel-tags" aria-label="이 절의 링크">#</a></h2>
+<p>uv의 해결은 환경 마커에 대해서는 범용이지만, 이는 wheel 태그까지 확장되지 않습니다. wheel 태그는 Python 버전, Python
+구현, 운영 체제, 아키텍처를 나타낼 수 있습니다. 예를 들어
+<code>torch-2.4.0-cp312-cp312-manylinux2014_aarch64.whl</code>은 (<code>manylinux2014</code> 정책에 따라) <code>glibc&gt;=2.17</code>인 arm64
+Linux의 CPython 3.12와만 호환되는 반면, <code>tqdm-4.66.4-py3-none-any.whl</code>은 모든 운영 체제와 아키텍처에서 모든 Python 3
+버전과 인터프리터에서 작동합니다. 대부분의 프로젝트에는 호환되는 wheel이 없는 패키지를 설치하려고 할 때 사용할 수 있는
+보편적으로 호환되는 소스 배포판이 있지만, <code>torch</code> 같은 일부 패키지는 소스 배포판을 게시하지 않습니다. 이 경우 예를 들어
+Python 3.13이나 흔하지 않은 운영 체제 또는 아키텍처에 설치하면 일치하는 wheel이 없다는 오류와 함께 실패합니다.</p>
+<h2 id="marker-and-wheel-tag-filtering">마커와 wheel 태그 필터링<a class="anchor" href="#marker-and-wheel-tag-filtering" aria-label="이 절의 링크">#</a></h2>
+<p>모든 분기에서 어떤 마커가 가능한지 알 수 있습니다. 범용이 아닌 해결에서는 그 정확한 값을 압니다. 범용 모드에서는 적어도
+Python 요구 사항에 대한 제약을 압니다. 예를 들어 <code>requires-python = "&gt;=3.12"</code>는
+<code>importlib_metadata; python_version &lt; "3.10"</code>이 절대 설치될 수 없으므로 버릴 수 있음을 의미합니다. 추가로
+<code>tool.uv.environments</code>가 설정되어 있으면 그 환경과 겹치지 않는 마커가 있는 요구 사항을 걸러 낼 수 있습니다. 각 분기
+안에서는 분기 마커로도 추가로 필터링할 수 있습니다.</p>
+<p>마커 표현식에는 한 마커 필드의 값이 다른 필드의 값을 함의하는 중복이 있습니다. 내부적으로는 <code>python_version</code>과
+<code>python_full_version</code>, 그리고 <code>platform_system</code>과 <code>sys_platform</code>의 알려진 값을 공유되는 정규 표현으로 정규화하여
+서로 일치시킬 수 있게 합니다.</p>
+<p>로컬 태그가 있는 버전(예: <code>1.2.3+localtag</code>)을 선택했는데 그 wheel이 Windows, Linux, macOS 지원을 모두 포함하지 않고,
+누락된 플랫폼을 지원하는 태그 없는 기본 버전(예: <code>1.2.3</code>)이 있으면, 플랫폼에 따라 로컬 태그가 있는 버전과 없는 버전을 모두
+사용하여 플랫폼 지원을 확장하도록 분기합니다. 이는 torch처럼 서로 다른 하드웨어 가속기에 로컬 태그를 사용하는 패키지에
+도움이 됩니다. wheel 태그와 마커 사이에 1:1 매핑은 없지만, Windows, Linux, macOS를 포함한 잘 알려진 플랫폼에 대해서는
+매핑할 수 있습니다.</p>
+<h2 id="metadata-consistency">메타데이터 일관성<a class="anchor" href="#metadata-consistency" aria-label="이 절의 링크">#</a></h2>
+<p>uv는 poetry와 비슷하게, 소스 배포판에서 빌드된 wheel을 포함하여 특정 인덱스에 있는 한 패키지의 단일 버전에 속한
+wheel들의 의존성(<code>METADATA</code>의 <code>Requires-Dist</code>)이 같을 것을 요구합니다. 더 일반적으로, uv는 각 wheel의 dist-info
+디렉터리에 있는 <code>METADATA</code> 파일이 같다고 가정합니다.</p>
+<p>예를 들어 numpy 2.3.2에는 73개의 wheel이 있습니다. 이 가정이 없으면 uv는 메타데이터를 가져오기 위해 한 번이 아니라 73번의
+네트워크 요청을 해야 합니다. 메타데이터 일관성이 없을 때 생기는 또 다른 문제는 마커와 wheel 태그 사이에 1:1 매핑이 없다는
+것입니다. wheel 태그는 glibc 버전을 포함할 수 있지만 PEP 508 마커는 이를 표현할 수 없습니다. wheel마다 메타데이터가
+다르다면 범용 리졸버는 PEP 508 마커와 wheel 태그라는 두 차원을 동시에 추적해야 합니다. 이는 복잡성을 크게 높이며, 둘 사이의
+대응 관계도 제대로 명세되어 있지 않습니다. PEP 508 마커는 서로 다른 플랫폼 사이에 서로 다른 의존성을 허용하기 위해, 즉
+<code>project.[optional-]dependencies</code>처럼 모든 wheel에 대해 단일한 의존성 선언을 갖기 위해 특별히 도입되었습니다. 마커가
+충분하지 않다면 wheel 태그라는 병렬 체계를 사용하는 대신 PEP 508 마커를 확장해야 합니다.</p>
+<p>메타데이터 일관성의 또 다른 측면은 소스 배포판이 wheel과 같은 메타데이터를 가진 wheel로 빌드되어야 하고, wheel이 없으면 매번
+같은 메타데이터로 빌드되어야 한다는 것입니다. 이 가정이 깨지면 올바른 의존성 고정이 불가능해집니다. 패키지 A에 소스 배포판이
+있다고 해 봅시다. 해결 중에 A v1을 빌드하여 의존성 <code>B&gt;=2,&lt;3</code>을 얻습니다. <code>A==1</code>과 <code>B==2</code>를 고정합니다. 대상 머신에
+lockfile을 설치할 때 다시 빌드하여 의존성 <code>B&gt;=3,&lt;4</code>와 <code>C&gt;=1,&lt;2</code>를 얻습니다. lockfile 설치는 실패합니다. 바뀐 제약 때문에
+고정된 <code>B</code> 버전이 호환되지 않고 <code>C</code>에 대해 고정된 후보가 없기 때문입니다. 이후에 다시 해결하면 (lockfile이 사실상
+무시되므로) 재현성 문제이자 (<code>C</code>도 <code>B==3</code>도 검토되지 않았으므로) 보안 문제가 됩니다. 그런 일이 발생하면 설치 시 실패하게 할
+수도 있지만, 배포 중일 수도 있는 늦은 오류는 나쁜 사용자 경험입니다. uv가 설치 시 실패하는 경우는 이미 하나 있습니다. 소스
+배포판이 없고 현재 플랫폼과 호환되지 않는 플랫폼별 wheel만 있는 패키지입니다. uv에는 완화책으로
+<a href="../../concepts/resolution.html#required-environments">필수 환경</a>이 있지만, 이는 잘 알려지지 않은 구성 옵션을 필요로
+하며, 지원되는(또는 지원되지 않는) 환경에 대한 질문은 uv 사용자가 겪는 가장 흔한 문제 중 하나입니다. 소스 배포판에서 비슷한
+상황이 생기는 것은 피해야 합니다.</p>
+<p>이전 버전의 torch와 tensorflow에는 일관되지 않은 메타데이터가 있었지만, 최근 버전은 모두 메타데이터가 일관되며, 메타데이터가
+일관되지 않은 주요 패키지는 알려진 바가 없습니다. 하지만 Python 패키징 표준에는 메타데이터가 일관되어야 한다는 요구 사항이
+없으며, 이를 표준에서 강제하자는 요청은
+거부되었습니다(https://discuss.python.org/t/enforcing-consistent-metadata-for-packages/50008).</p>
+<p>torch 같은 다른 패키지의 네이티브 코드에 링크하는 네이티브 코드를 가진 패키지들이 있습니다. 이러한 패키지는 여러 범위의
+torch 버전에 대해 빌드하는 것을 지원할 수 있지만, 일단 빌드되면 특정 torch 버전으로 제한되며 런타임 torch 버전이 빌드 시점
+버전과 일치해야 합니다. pip부터 uv까지 모든 주요 패키지 관리자가 소스 배포판 빌드를 캐시하므로, 이는 현재 모든 패키지
+관리자에서 골칫거리입니다. uv는 <code>match-runtime = true</code>와 함께
+<a href="../../concepts/projects/config.html#augmenting-build-dependencies"> <code>tool.uv.extra-build-dependencies</code></a>를
+사용하여 이미 설치된 패키지의 버전에 따라 여러 빌드를 지원합니다. 이는 네이티브 표준 지원이 있다면 가능했을, 라이브러리
+개발자가 이 요구 사항을 선언하는 방식이 아니라, 영향을 받는 패키지마다 사용자 쪽에서 해야 하는 해결 방법입니다.</p>
+<h2 id="requires-python">Requires-python<a class="anchor" href="#requires-python" aria-label="이 절의 링크">#</a></h2>
+<p><code>requires-python = "&gt;=3.9"</code>인 해결을 포함된 Python 버전에 실제로 설치할 수 있도록, uv는 모든 의존성이 같은 최소 Python
+버전을 가질 것을 요구합니다. 더 높은 최소 Python 버전을 선언하는 패키지 버전(예: <code>requires-python = "&gt;=3.10"</code>)은 거부되는데,
+그 버전이 포함된 해결은 Python 3.9에 설치할 수 없기 때문입니다. 이렇게 하면 오래된 Python 버전을 사용할 때 더 새로운 Python
+구문이나 표준 라이브러리 기능을 요구하는 새 패키지 대신 이전 패키지를 설치할 수 있습니다.</p>
+<p>uv는 <code>requires-python</code>의 상한을 무시하며, ABI별 wheel만 있는 패키지는 특별히 처리합니다. 예를 들어 패키지가
+<code>requires-python = "&gt;=3.8,&lt;4"</code>를 선언하면 <code>&lt;4</code> 부분은 무시됩니다. 단점과 대안에 대한 자세한 논의는
+<a href="https://github.com/astral-sh/uv/issues/4022">#4022</a>와 이
+<a href="https://discuss.python.org/t/requires-python-upper-limits/12663">DPO 스레드</a>에 있으며, 이 섹션에서는 uv의 설계와
+가장 관련이 깊은 측면을 요약합니다.</p>
+<p>대부분의 프로젝트에서는 새 버전이 릴리스되기 전에 호환될지 판단할 수 없으므로, 더 새로운 버전을 미리 차단하면 사용자가 더 새로운
+Python 버전으로 업그레이드하거나 테스트하는 것을 막게 됩니다. 예외는 불안정한 C ABI나 바이트코드 형식 같은 CPython의 내부
+사항을 사용하는 패키지입니다.</p>
+<p>이전에 <code>requires-python</code> 상한을 사용하지 않던 프로젝트에 상한을 도입해도, 너무 최신인 Python 버전에서 프로젝트가 사용되는
+것을 막지는 못합니다. 리졸버는 실패하는 대신 상한이 없는 이전 버전을 골라 상한을 우회합니다.</p>
+<p>해결을 가능한 한 보편적으로 설치할 수 있도록, uv는 선택한 의존성 버전이 프로젝트의 <code>requires-python</code> 범위와 호환되도록
+합니다. 예를 들어 <code>requires-python = "&gt;=3.12"</code>인 프로젝트에서 uv는 <code>requires-python = "&gt;=3.13"</code>인 의존성 버전을
+사용하지 않습니다. 그러지 않으면 프로젝트가 지원한다고 선언한 Python 3.12에 해결을 설치할 수 없기 때문입니다. 같은 논리를
+상한에 적용하면, 프로젝트의 Python 버전 상한을 올릴 때 호환되는 의존성 버전이 줄어들며, 필요한 범위를 지원하는 의존성 버전이
+없으면 해결에 실패할 수도 있습니다. (Python 버전 하한을 올리면 반대의 효과가 있어, 지원되는 의존성 버전의 집합이 늘어나기만
+합니다.)</p>
+<p>이는 Conda와 다릅니다. Conda 솔버는 Python 버전도 결정하므로 대신 더 낮은 Python 버전을 선택할 수 있습니다. 또한 Conda는
+릴리스 후에 메타데이터를 변경할 수 있으므로 새 Python 버전에 대한 호환성을 업데이트할 수 있지만, PyPI의 메타데이터는 일단
+게시되면 변경할 수 없습니다.</p>
+<p>상한을 무시하는 것은 CPython의 버전에 종속적인 C API를 사용하는 numpy 같은 패키지에서 문제가 됩니다. 이 글을 쓰는 시점에 각
+numpy 릴리스는 4개의 Python 마이너 버전을 지원합니다. 예를 들어 numpy 2.0.0에는 CPython 3.9부터 3.12까지의 wheel이 있고
+<code>requires-python = "&gt;=3.9"</code>를 선언하며, numpy 2.1.0에는 CPython 3.10부터 3.13까지의 wheel이 있고
+<code>requires-python = "&gt;=3.10"</code>을 선언합니다. 즉, uv가 <code>requires-python = "&gt;=3.9"</code>인 프로젝트에서 <code>numpy&gt;=2,&lt;3</code> 요구
+사항을 해결하면 numpy 2.0.0을 선택하고, 그 lockfile은 Python 3.13 이상에 설치되지 않습니다. 이를 완화하기 위해 uv가 더
+새로운 Python 버전을 요구하는 버전을 거부할 때마다, 해결 마커를 그 Python 버전에서 나누어 분기합니다. 이 동작은
+<code>--fork-strategy</code>로 제어할 수 있습니다. 예시의 경우 numpy 2.1.0을 만나면 Python 버전 <code>&gt;=3.9,&lt;3.10</code>과 <code>&gt;=3.10</code>으로
+분기하여 서로 다른 두 numpy 버전을 해결합니다:</p>
+<div class="language-text highlight"><pre><span></span><code>numpy==2.0.0; python_version &gt;= "3.9" and python_version &lt; "3.10"
+numpy==2.1.0; python_version &gt;= "3.10"
+</code></pre></div>
+<p>uv가 상한을 고려하는 경우가 하나 있습니다. Python 3.13에만 배포되는 애플리케이션의 <code>requires-python = "==3.13.*"</code>처럼
+프로젝트가 Python 요구 사항에 상한을 사용하는 경우입니다. uv는 해결 자체에는 영향을 주지 않는 후처리 단계에서 범위를 벗어난
+wheel(예: <code>cp312</code>와 <code>cp314</code>)을 lockfile에서 제거합니다.</p>
+<h2 id="url-dependencies">URL 의존성<a class="anchor" href="#url-dependencies" aria-label="이 절의 링크">#</a></h2>
+<p>uv에서 의존성은 버전 지정자가 있는 패키지나 단순한 패키지 이름인 레지스트리 의존성이거나 URL 의존성입니다.
+<code>{name} @ {url}</code> 형식의 모든 요구 사항은 URL 의존성이며, <code>git</code>,<code>url</code>, <code>path</code>, <code>workspace</code> 소스가 있는 모든 의존성도
+마찬가지입니다.</p>
+<p>패키지에 URL이 선언되면 uv는 패키지를 이 URL과 이 URL이 함의하는 버전으로 고정합니다. 한 패키지에 충돌하는 두 URL이 있으면
+리졸버가 오류를 냅니다. URL은 정확한 <code>==</code> 고정과 비슷한 것으로만 선언할 수 있고 URL 목록으로는 선언할 수 없기 때문입니다.
+URL 목록은 대신 <a href="../../concepts/indexes.html#flat-indexes">플랫 인덱스</a>로 지원됩니다.</p>
+<p>uv는 URL이 직접 선언되거나(프로젝트, <a href="../../concepts/projects/workspaces.html">워크스페이스 멤버</a>,
+<a href="../../concepts/resolution.html#dependency-constraints">제약 조건</a>,
+<a href="../../concepts/resolution.html#dependency-overrides">재정의</a> 등 직접 탐색되는 모든 위치) 다른 URL 의존성에 의해
+선언될 것을 요구합니다. uv는 해결에 앞서 모든 URL 의존성과 그 전이 URL 의존성을 탐색하고, 모든 패키지를 해당 URL과 그것이
+함의하는 버전으로 고정합니다.</p>
+<p>uv는 인덱스 패키지의 URL을 허용하지 않습니다. 여기에는 두 가지 이유가 있습니다. 하나는 보안과 예측 가능성의 측면으로,
+레지스트리 배포판이 레지스트리가 아닌 배포판을 가리키는 것을 금지하며 어떤 URL에 접근할 수 있는지 감사하는 데 도움이 됩니다.
+예를 들어 인덱스 URL을 하나만 사용하고 URL 의존성이 없으면, uv는 인덱스 밖의 어떤 패키지도 설치하지 않습니다.</p>
+<p>다른 하나는 URL이 해결에 추가 버전을 더할 수 있다는 것입니다. 루트 패키지가 모두 레지스트리 의존성인 foo, bar, baz에 의존한다고
+해 봅시다. foo는 <code>bar &gt;= 2</code>에 의존하지만 인덱스에는 bar의 버전 1만 있습니다. 점진적 방식에서 이는 오류입니다. foo를 충족할
+수 없으므로 리졸버 오류가 발생합니다. 인덱스 패키지의 URL이 허용된다면, baz의 어떤 버전이 baz-core에 대한 의존성을 선언하고,
+baz-core의 어떤 버전이 <code>bar @ https://example.com/bar-2-py3-none-any.whl</code>을 선언하여, 요구 사항이 해결되게 하는 bar
+버전을 추가할 수도 있습니다. 의존성이 새 버전을 추가할 수 있다면, 리졸버에서 어떤 버전을 버리려고 할 때마다 모든 직접 및 전이
+의존성의 가능한 모든 버전을 살펴봐야 합니다. 이는 패키지의 버전 집합이 정적이라는 점진적 리졸버의 핵심 가정을 깨며, 도달할 수
+있는 모든 버전의 메타데이터를 항상 가져와야 하게 만듭니다.</p>
+<h2 id="prioritization">우선순위 지정<a class="anchor" href="#prioritization" aria-label="이 절의 링크">#</a></h2>
+<p>우선순위 지정은 성능과 더 나은 해결 모두에 중요합니다.</p>
+<p>나중에 버려야 할 버전을 많이 시도하면 해결이 느려집니다. 필요하지 않은 메타데이터를 읽어야 했고, 버려진 이 하위 트리에 대한
+많은 (충돌) 정보를 추적해야 하기 때문입니다.</p>
+<p>버전 제약이 여러 해를 허용하더라도 uv가 어떤 해를 선택해야 하는지에 대한 기대가 있습니다. 일반적으로 바람직한 해는 간접
+의존성보다 직접 의존성에 가장 높은 버전을 사용하는 것을 우선하고, 아주 오래된 버전으로 되돌아가는 것을 피하며, 대상 머신에
+설치할 수 있습니다.</p>
+<p>내부적으로 uv는 주어진 패키지 이름을 가진 각 패키지를 여러 가상 패키지로 표현합니다. 예를 들어 활성화된 extra마다, 의존성
+그룹에 대해, 또는 마커가 있는 경우에 대해 패키지가 하나씩 있습니다. PubGrub은 각 가상 패키지의 버전을 선택해야 하지만, uv의
+우선순위 지정은 패키지 이름 수준에서 작동합니다.</p>
+<p>패키지에 대한 요구 사항을 만날 때마다 이를 우선순위에 대응시킵니다. 루트 패키지와 URL 요구 사항의 우선순위가 가장 높고,
+그다음은 버전을 직접 결정할 수 있는 <code>==</code> 연산자가 있는 단일 버전 요구 사항, 그다음은 충돌이 심한 패키지(다음 단락), 마지막으로
+다른 모든 패키지입니다. 각 범주 안에서 패키지는 처음 만난 순서로 정렬되어, 워크스페이스 의존성을 포함한 직접 의존성을 전이
+의존성보다 우선하는 너비 우선 탐색이 됩니다.</p>
+<p>흔한 문제는 패키지 A의 우선순위가 패키지 B보다 높고 B는 A의 이전 버전과만 호환되는 경우입니다. 패키지 A의 최신 버전을
+결정합니다. B의 버전을 결정할 때마다 A와의 충돌 때문에 즉시 버려집니다. 가능한 범위를 모두 소진하거나(느림), A에 의존하지 않지만
+프로젝트와도 호환되지 않을 가능성이 높은 아주 오래된 버전을 고르거나(나쁨), 아주 오래된 버전의 빌드에 실패할 때까지(나쁨), B의
+가능한 모든 버전을 시도해야 합니다. 이러한 충돌이 다섯 번 발생하면 A와 B를 충돌이 심한 패키지용 특별 우선순위 수준으로
+설정하고, B가 A보다 먼저 결정되도록 합니다. 그런 다음 A를 결정하기 전 상태로 수동으로 되돌아가, 다음 반복에서는 A 대신 B를
+결정합니다. 실제 예가 포함된 더 자세한 설명은 <a href="https://github.com/astral-sh/uv/issues/8157">#8157</a>과
+<a href="https://github.com/astral-sh/uv/pull/9843">#9843</a>을 참조하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.astral.sh/uv/reference/internals/resolver/" rel="noopener">https://docs.astral.sh/uv/reference/internals/resolver/</a><br>라이선스: MIT 또는 Apache-2.0 (<a href="../../../uv/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#resolver">리졸버</a><a class="h2" href="#forking">분기</a><a class="h2" href="#wheel-tags">wheel 태그</a><a class="h2" href="#marker-and-wheel-tag-filtering">마커와 wheel 태그 필터링</a><a class="h2" href="#metadata-consistency">메타데이터 일관성</a><a class="h2" href="#requires-python">Requires-python</a><a class="h2" href="#url-dependencies">URL 의존성</a><a class="h2" href="#prioritization">우선순위 지정</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

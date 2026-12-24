@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>그래프를 평가하는 방법 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/evaluate-graph.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/evaluate-graph" rel="noopener">영어 원문</a><a href="../markdown/langsmith/evaluate-graph.md">Markdown</a></div>
+<article><div><h1 id="how-to-evaluate-a-graph">그래프를 평가하는 방법</h1>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p><a href="https://docs.langchain.com/oss/python/langgraph/overview">langgraph</a></p>
+</div>
+<p><code>langgraph</code>는 LLM으로 상태를 저장하는 다중 행위자 애플리케이션을 만드는 라이브러리로, 에이전트와 다중 에이전트 워크플로를 만드는 데 사용됩니다. 한 번의 호출에 많은 LLM 호출이 포함될 수 있고 어떤 LLM 호출이 이루어지는지가 앞선 호출의 출력에 따라 달라질 수 있으므로 <code>langgraph</code> 그래프를 평가하는 것은 어려울 수 있습니다. 이 안내에서는 그래프와 그래프 노드를 <code>evaluate()</code> / <code>aevaluate()</code>에 전달하는 방법에 집중합니다. 에이전트를 만들 때의 평가 기법과 모범 사례는 <a href="evaluation.html">LangSmith 평가 문서</a>를 참고하세요.</p>
+<h2 id="end-to-end-evaluations">엔드투엔드 평가<a class="anchor" href="#end-to-end-evaluations" aria-label="이 절의 링크">#</a></h2>
+<p>가장 일반적인 평가 유형은 각 예제 입력에 대한 최종 그래프 출력을 평가하는 엔드투엔드 평가입니다.</p>
+<h3 id="define-a-graph">그래프 정의하기<a class="anchor" href="#define-a-graph" aria-label="이 절의 링크">#</a></h3>
+<p>먼저 간단한 ReACT 에이전트를 만들어 보겠습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span><span class="p">,</span> <span class="n">Literal</span><span class="p">,</span> <span class="n">TypedDict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.prebuilt</span><span class="w"> </span><span class="kn">import</span> <span class="n">ToolNode</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">END</span><span class="p">,</span> <span class="n">START</span><span class="p">,</span> <span class="n">StateGraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph.message</span><span class="w"> </span><span class="kn">import</span> <span class="n">add_messages</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="c1"># Messages have the type "list". The 'add_messages' function</span>
+    <span class="c1"># in the annotation defines how this state key should be updated</span>
+    <span class="c1"># (in this case, it appends messages to the list, rather than overwriting them)</span>
+    <span class="n">messages</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">list</span><span class="p">,</span> <span class="n">add_messages</span><span class="p">]</span>
+
+<span class="c1"># Define the tools for the agent to use</span>
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">search</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Call to surf the web."""</span>
+    <span class="c1"># This is a placeholder, but don't tell the LLM that...</span>
+    <span class="k">if</span> <span class="s2">"sf"</span> <span class="ow">in</span> <span class="n">query</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">or</span> <span class="s2">"san francisco"</span> <span class="ow">in</span> <span class="n">query</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span>
+        <span class="k">return</span> <span class="s2">"It's 60 degrees and foggy."</span>
+    <span class="k">return</span> <span class="s2">"It's 90 degrees and sunny."</span>
+
+<span class="n">tools</span> <span class="o">=</span> <span class="p">[</span><span class="n">search</span><span class="p">]</span>
+<span class="n">tool_node</span> <span class="o">=</span> <span class="n">ToolNode</span><span class="p">(</span><span class="n">tools</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"claude-sonnet-4-6"</span><span class="p">)</span><span class="o">.</span><span class="n">bind_tools</span><span class="p">(</span><span class="n">tools</span><span class="p">)</span>
+
+<span class="c1"># Define the function that determines whether to continue or not</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">should_continue</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"tools"</span><span class="p">,</span> <span class="n">END</span><span class="p">]:</span>
+    <span class="n">messages</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s1">'messages'</span><span class="p">]</span>
+    <span class="n">last_message</span> <span class="o">=</span> <span class="n">messages</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+
+    <span class="c1"># If the LLM makes a tool call, then we route to the "tools" node</span>
+    <span class="k">if</span> <span class="n">last_message</span><span class="o">.</span><span class="n">tool_calls</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"tools"</span>
+
+    <span class="c1"># Otherwise, we stop (reply to the user)</span>
+    <span class="k">return</span> <span class="n">END</span>
+
+<span class="c1"># Define the function that calls the model</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">call_model</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">):</span>
+    <span class="n">messages</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s1">'messages'</span><span class="p">]</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">messages</span><span class="p">)</span>
+
+    <span class="c1"># We return a list, because this will get added to the existing list</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">response</span><span class="p">]}</span>
+
+<span class="c1"># Define a new graph</span>
+<span class="n">workflow</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+
+<span class="c1"># Define the two nodes we will cycle between</span>
+<span class="n">workflow</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"agent"</span><span class="p">,</span> <span class="n">call_model</span><span class="p">)</span>
+<span class="n">workflow</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"tools"</span><span class="p">,</span> <span class="n">tool_node</span><span class="p">)</span>
+
+<span class="c1"># Set the entrypoint as 'agent'</span>
+<span class="c1"># This means that this node is the first one called</span>
+<span class="n">workflow</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"agent"</span><span class="p">)</span>
+
+<span class="c1"># We now add a conditional edge</span>
+<span class="n">workflow</span><span class="o">.</span><span class="n">add_conditional_edges</span><span class="p">(</span>
+    <span class="c1"># First, we define the start node. We use 'agent'.</span>
+    <span class="c1"># This means these are the edges taken after the 'agent' node is called.</span>
+    <span class="s2">"agent"</span><span class="p">,</span>
+    <span class="c1"># Next, we pass in the function that will determine which node is called next.</span>
+    <span class="n">should_continue</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="c1"># We now add a normal edge from 'tools' to 'agent'.</span>
+<span class="c1"># This means that after 'tools' is called, 'agent' node is called next.</span>
+<span class="n">workflow</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"tools"</span><span class="p">,</span> <span class="s1">'agent'</span><span class="p">)</span>
+
+<span class="c1"># Finally, we compile it!</span>
+<span class="c1"># This compiles it into a LangChain Runnable,</span>
+<span class="c1"># meaning you can use it as you would any other runnable.</span>
+<span class="c1"># Note that we're (optionally) passing the memory when compiling the graph</span>
+<span class="n">app</span> <span class="o">=</span> <span class="n">workflow</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+</code></pre></div>
+<h3 id="create-a-dataset">데이터셋 만들기<a class="anchor" href="#create-a-dataset" aria-label="이 절의 링크">#</a></h3>
+<p>질문과 예상 응답으로 구성된 간단한 데이터셋을 만들어 보겠습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+
+<span class="n">questions</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"what's the weather in sf"</span><span class="p">,</span>
+    <span class="s2">"what's the weather in san fran"</span><span class="p">,</span>
+    <span class="s2">"what's the weather in tangier"</span>
+<span class="p">]</span>
+
+<span class="n">answers</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"It's 60 degrees and foggy."</span><span class="p">,</span>
+    <span class="s2">"It's 60 degrees and foggy."</span><span class="p">,</span>
+    <span class="s2">"It's 90 degrees and sunny."</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="n">ls_client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">()</span>
+<span class="n">dataset</span> <span class="o">=</span> <span class="n">ls_client</span><span class="o">.</span><span class="n">create_dataset</span><span class="p">(</span><span class="s2">"weather agent"</span><span class="p">)</span>
+<span class="n">ls_client</span><span class="o">.</span><span class="n">create_examples</span><span class="p">(</span>
+    <span class="n">inputs</span><span class="o">=</span><span class="p">[{</span><span class="s2">"question"</span><span class="p">:</span> <span class="n">q</span><span class="p">}</span> <span class="k">for</span> <span class="n">q</span> <span class="ow">in</span> <span class="n">questions</span><span class="p">],</span>
+    <span class="n">outputs</span><span class="o">=</span><span class="p">[{</span><span class="s2">"answer"</span><span class="p">:</span> <span class="n">a</span><span class="p">}</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">answers</span><span class="p">],</span>
+    <span class="n">dataset_id</span><span class="o">=</span><span class="n">dataset</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<h3 id="create-an-evaluator">평가자 만들기<a class="anchor" href="#create-an-evaluator" aria-label="이 절의 링크">#</a></h3>
+<p>그리고 간단한 평가자를 만듭니다.</p>
+<p><code>langsmith&gt;=0.2.0</code>이 필요합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">judge_llm</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"gpt-6.1-sol"</span><span class="p">)</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">correct</span><span class="p">(</span><span class="n">outputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">reference_outputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="n">instructions</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="s2">"Given an actual answer and an expected answer, determine whether"</span>
+        <span class="s2">" the actual answer contains all of the information in the"</span>
+        <span class="s2">" expected answer. Respond with 'CORRECT' if the actual answer"</span>
+        <span class="s2">" does contain all of the expected information and 'INCORRECT'"</span>
+        <span class="s2">" otherwise. Do not include anything else in your response."</span>
+    <span class="p">)</span>
+    <span class="c1"># Our graph outputs a State dictionary, which in this case means</span>
+    <span class="c1"># we'll have a 'messages' key and the final message should</span>
+    <span class="c1"># be our actual answer.</span>
+    <span class="n">actual_answer</span> <span class="o">=</span> <span class="n">outputs</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">content</span>
+    <span class="n">expected_answer</span> <span class="o">=</span> <span class="n">reference_outputs</span><span class="p">[</span><span class="s2">"answer"</span><span class="p">]</span>
+    <span class="n">user_msg</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"ACTUAL ANSWER: </span><span class="si">{</span><span class="n">actual_answer</span><span class="si">}</span><span class="s2">"</span>
+        <span class="sa">f</span><span class="s2">"</span><span class="se">\n\n</span><span class="s2">EXPECTED ANSWER: </span><span class="si">{</span><span class="n">expected_answer</span><span class="si">}</span><span class="s2">"</span>
+    <span class="p">)</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">judge_llm</span><span class="o">.</span><span class="n">ainvoke</span><span class="p">(</span>
+        <span class="p">[</span>
+            <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">instructions</span><span class="p">},</span>
+            <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">user_msg</span><span class="p">}</span>
+        <span class="p">]</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">content</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"CORRECT"</span>
+</code></pre></div>
+<h3 id="run-evaluations">평가 실행하기<a class="anchor" href="#run-evaluations" aria-label="이 절의 링크">#</a></h3>
+<p>이제 평가를 실행하고 결과를 살펴볼 수 있습니다. 예제에 저장된 형식의 입력을 받을 수 있도록 그래프 함수를 감싸기만 하면 됩니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>모든 그래프 노드가 동기 함수로 정의되어 있다면 <code>evaluate</code>나 <code>aevaluate</code>를 사용할 수 있습니다. 비동기로 정의된 노드가 하나라도 있으면 <code>aevaluate</code>를 사용해야 합니다</p>
+</div>
+<p><code>langsmith&gt;=0.2.0</code>이 필요합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">aevaluate</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">example_to_state</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+  <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">inputs</span><span class="p">[</span><span class="s1">'question'</span><span class="p">]}]}</span>
+
+<span class="c1"># We use LCEL declarative syntax here.</span>
+<span class="c1"># Remember that langgraph graphs are also langchain runnables.</span>
+<span class="n">target</span> <span class="o">=</span> <span class="n">example_to_state</span> <span class="o">|</span> <span class="n">app</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="n">experiment_results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">aevaluate</span><span class="p">(</span>
+        <span class="n">target</span><span class="p">,</span>
+        <span class="n">data</span><span class="o">=</span><span class="s2">"weather agent"</span><span class="p">,</span>
+        <span class="n">evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">correct</span><span class="p">],</span>
+        <span class="n">max_concurrency</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>  <span class="c1"># optional</span>
+        <span class="n">experiment_prefix</span><span class="o">=</span><span class="s2">"claude-sonnet-4-6-baseline"</span><span class="p">,</span>  <span class="c1"># optional</span>
+        <span class="n">metadata</span><span class="o">=</span><span class="p">{</span>  <span class="c1"># optional, used to populate model/prompt/tool columns in UI</span>
+            <span class="s2">"models"</span><span class="p">:</span> <span class="s2">"anthropic:claude-sonnet-4-6"</span><span class="p">,</span>
+            <span class="s2">"tools"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"search"</span><span class="p">,</span> <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Call to surf the web."</span><span class="p">}],</span>
+        <span class="p">},</span>
+    <span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">experiment_results</span><span class="p">)</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</code></pre></div>
+<h2 id="evaluating-intermediate-steps">중간 단계 평가하기<a class="anchor" href="#evaluating-intermediate-steps" aria-label="이 절의 링크">#</a></h2>
+<p>에이전트의 최종 출력뿐 아니라 거쳐 간 중간 단계를 평가하는 것도 유용한 경우가 많습니다. <code>langgraph</code>의 장점은 그래프의 출력이 상태 객체이고, 거쳐 간 중간 단계에 대한 정보를 이미 담고 있는 경우가 많다는 것입니다. 보통 상태의 메시지를 보는 것만으로 관심 있는 것을 평가할 수 있습니다. 예를 들어 메시지를 보고 모델이 첫 단계로 'search' 도구를 호출했는지 단언할 수 있습니다.</p>
+<p><code>langsmith&gt;=0.2.0</code>이 필요합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">right_tool</span><span class="p">(</span><span class="n">outputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="n">tool_calls</span> <span class="o">=</span> <span class="n">outputs</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">tool_calls</span>
+    <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">tool_calls</span> <span class="ow">and</span> <span class="n">tool_calls</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"search"</span><span class="p">)</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="n">experiment_results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">aevaluate</span><span class="p">(</span>
+        <span class="n">target</span><span class="p">,</span>
+        <span class="n">data</span><span class="o">=</span><span class="s2">"weather agent"</span><span class="p">,</span>
+        <span class="n">evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">correct</span><span class="p">,</span> <span class="n">right_tool</span><span class="p">],</span>
+        <span class="n">max_concurrency</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>  <span class="c1"># optional</span>
+        <span class="n">experiment_prefix</span><span class="o">=</span><span class="s2">"claude-sonnet-4-6-baseline"</span><span class="p">,</span>  <span class="c1"># optional</span>
+        <span class="n">metadata</span><span class="o">=</span><span class="p">{</span>  <span class="c1"># optional, used to populate model/prompt/tool columns in UI</span>
+            <span class="s2">"models"</span><span class="p">:</span> <span class="s2">"anthropic:claude-sonnet-4-6"</span><span class="p">,</span>
+            <span class="s2">"tools"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"search"</span><span class="p">,</span> <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Call to surf the web."</span><span class="p">}],</span>
+        <span class="p">},</span>
+    <span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">experiment_results</span><span class="p">)</span>
+</code></pre></div>
+<p>상태에 없는 중간 단계 정보에 접근해야 한다면 Run 객체를 살펴볼 수 있습니다. 이 객체에는 모든 노드 입력과 출력의 전체 트레이스가 들어 있습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>사용자 지정 평가자에 전달할 수 있는 인수에 대한 자세한 내용은 이 <a href="code-evaluator-sdk.html">사용 안내</a>를 참고하세요.</p>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.schemas</span><span class="w"> </span><span class="kn">import</span> <span class="n">Run</span><span class="p">,</span> <span class="n">Example</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">find_run</span><span class="p">(</span><span class="n">run</span><span class="p">:</span> <span class="n">Run</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Run</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="c1"># Node runs are nested a few levels below the root run</span>
+    <span class="c1"># (target -&gt; RunnableSequence -&gt; LangGraph -&gt; node), so search the whole tree</span>
+    <span class="k">if</span> <span class="n">run</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="n">name</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">run</span>
+    <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">run</span><span class="o">.</span><span class="n">child_runs</span> <span class="ow">or</span> <span class="p">[]:</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">found</span> <span class="o">:=</span> <span class="n">find_run</span><span class="p">(</span><span class="n">child</span><span class="p">,</span> <span class="n">name</span><span class="p">))</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">found</span>
+    <span class="k">return</span> <span class="kc">None</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">right_tool_from_run</span><span class="p">(</span><span class="n">run</span><span class="p">:</span> <span class="n">Run</span><span class="p">,</span> <span class="n">example</span><span class="p">:</span> <span class="n">Example</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="c1"># Get the first run of the "agent" node</span>
+    <span class="n">first_model_run</span> <span class="o">=</span> <span class="n">find_run</span><span class="p">(</span><span class="n">run</span><span class="p">,</span> <span class="s2">"agent"</span><span class="p">)</span>
+    <span class="n">tool_calls</span> <span class="o">=</span> <span class="n">first_model_run</span><span class="o">.</span><span class="n">outputs</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">tool_calls</span>
+    <span class="n">right_tool</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">tool_calls</span> <span class="ow">and</span> <span class="n">tool_calls</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"search"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"key"</span><span class="p">:</span> <span class="s2">"right_tool"</span><span class="p">,</span> <span class="s2">"score"</span><span class="p">:</span> <span class="n">right_tool</span><span class="p">}</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="n">experiment_results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">aevaluate</span><span class="p">(</span>
+        <span class="n">target</span><span class="p">,</span>
+        <span class="n">data</span><span class="o">=</span><span class="s2">"weather agent"</span><span class="p">,</span>
+        <span class="n">evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">correct</span><span class="p">,</span> <span class="n">right_tool_from_run</span><span class="p">],</span>
+        <span class="n">max_concurrency</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>  <span class="c1"># optional</span>
+        <span class="n">experiment_prefix</span><span class="o">=</span><span class="s2">"claude-sonnet-4-6-baseline"</span><span class="p">,</span>  <span class="c1"># optional</span>
+        <span class="n">metadata</span><span class="o">=</span><span class="p">{</span>  <span class="c1"># optional, used to populate model/prompt/tool columns in UI</span>
+            <span class="s2">"models"</span><span class="p">:</span> <span class="s2">"anthropic:claude-sonnet-4-6"</span><span class="p">,</span>
+            <span class="s2">"tools"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"search"</span><span class="p">,</span> <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Call to surf the web."</span><span class="p">}],</span>
+        <span class="p">},</span>
+    <span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">experiment_results</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="running-and-evaluating-individual-nodes">개별 노드 실행과 평가하기<a class="anchor" href="#running-and-evaluating-individual-nodes" aria-label="이 절의 링크">#</a></h2>
+<p>시간과 비용을 절약하기 위해 단일 노드를 직접 평가하고 싶을 때가 있습니다. <code>langgraph</code>에서는 이를 쉽게 할 수 있습니다. 각 노드의 기반 runnable은 <code>app.nodes[name].bound</code>에서 사용할 수 있습니다. 노드의 출력이 모델의 첫 응답이므로 출력에서 도구 호출을 직접 확인할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">right_tool_from_node</span><span class="p">(</span><span class="n">outputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="n">tool_calls</span> <span class="o">=</span> <span class="n">outputs</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">tool_calls</span>
+    <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">tool_calls</span> <span class="ow">and</span> <span class="n">tool_calls</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"search"</span><span class="p">)</span>
+
+<span class="n">node_target</span> <span class="o">=</span> <span class="n">example_to_state</span> <span class="o">|</span> <span class="n">app</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="s2">"agent"</span><span class="p">]</span><span class="o">.</span><span class="n">bound</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="n">node_experiment_results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">aevaluate</span><span class="p">(</span>
+        <span class="n">node_target</span><span class="p">,</span>
+        <span class="n">data</span><span class="o">=</span><span class="s2">"weather agent"</span><span class="p">,</span>
+        <span class="n">evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">right_tool_from_node</span><span class="p">],</span>
+        <span class="n">max_concurrency</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>  <span class="c1"># optional</span>
+        <span class="n">experiment_prefix</span><span class="o">=</span><span class="s2">"claude-sonnet-4-6-model-node"</span><span class="p">,</span>  <span class="c1"># optional</span>
+        <span class="n">metadata</span><span class="o">=</span><span class="p">{</span>  <span class="c1"># optional, used to populate model/prompt/tool columns in UI</span>
+            <span class="s2">"models"</span><span class="p">:</span> <span class="s2">"anthropic:claude-sonnet-4-6"</span><span class="p">,</span>
+            <span class="s2">"tools"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"search"</span><span class="p">,</span> <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Call to surf the web."</span><span class="p">}],</span>
+        <span class="p">},</span>
+    <span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">node_experiment_results</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="related">관련 문서<a class="anchor" href="#related" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="evaluation.html"><code>langgraph</code> 평가 문서</a></li>
+</ul>
+<h2 id="reference-code">참고 코드<a class="anchor" href="#reference-code" aria-label="이 절의 링크">#</a></h2>
+<details class="note">
+<summary>클릭해 전체 코드 조각 보기</summary>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span><span class="p">,</span> <span class="n">Literal</span><span class="p">,</span> <span class="n">TypedDict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.prebuilt</span><span class="w"> </span><span class="kn">import</span> <span class="n">ToolNode</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">END</span><span class="p">,</span> <span class="n">START</span><span class="p">,</span> <span class="n">StateGraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph.message</span><span class="w"> </span><span class="kn">import</span> <span class="n">add_messages</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span><span class="p">,</span> <span class="n">aevaluate</span>
+
+<span class="c1"># Define a graph</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="c1"># Messages have the type "list". The 'add_messages' function</span>
+    <span class="c1"># in the annotation defines how this state key should be updated</span>
+    <span class="c1"># (in this case, it appends messages to the list, rather than overwriting them)</span>
+    <span class="n">messages</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">list</span><span class="p">,</span> <span class="n">add_messages</span><span class="p">]</span>
+
+<span class="c1"># Define the tools for the agent to use</span>
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">search</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Call to surf the web."""</span>
+    <span class="c1"># This is a placeholder, but don't tell the LLM that...</span>
+    <span class="k">if</span> <span class="s2">"sf"</span> <span class="ow">in</span> <span class="n">query</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">or</span> <span class="s2">"san francisco"</span> <span class="ow">in</span> <span class="n">query</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span>
+        <span class="k">return</span> <span class="s2">"It's 60 degrees and foggy."</span>
+    <span class="k">return</span> <span class="s2">"It's 90 degrees and sunny."</span>
+
+<span class="n">tools</span> <span class="o">=</span> <span class="p">[</span><span class="n">search</span><span class="p">]</span>
+<span class="n">tool_node</span> <span class="o">=</span> <span class="n">ToolNode</span><span class="p">(</span><span class="n">tools</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"claude-sonnet-4-6"</span><span class="p">)</span><span class="o">.</span><span class="n">bind_tools</span><span class="p">(</span><span class="n">tools</span><span class="p">)</span>
+
+<span class="c1"># Define the function that determines whether to continue or not</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">should_continue</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"tools"</span><span class="p">,</span> <span class="n">END</span><span class="p">]:</span>
+    <span class="n">messages</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s1">'messages'</span><span class="p">]</span>
+    <span class="n">last_message</span> <span class="o">=</span> <span class="n">messages</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+
+    <span class="c1"># If the LLM makes a tool call, then we route to the "tools" node</span>
+    <span class="k">if</span> <span class="n">last_message</span><span class="o">.</span><span class="n">tool_calls</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"tools"</span>
+
+    <span class="c1"># Otherwise, we stop (reply to the user)</span>
+    <span class="k">return</span> <span class="n">END</span>
+
+<span class="c1"># Define the function that calls the model</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">call_model</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">):</span>
+    <span class="n">messages</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s1">'messages'</span><span class="p">]</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">messages</span><span class="p">)</span>
+    <span class="c1"># We return a list, because this will get added to the existing list</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">response</span><span class="p">]}</span>
+
+<span class="c1"># Define a new graph</span>
+<span class="n">workflow</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+
+<span class="c1"># Define the two nodes we will cycle between</span>
+<span class="n">workflow</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"agent"</span><span class="p">,</span> <span class="n">call_model</span><span class="p">)</span>
+<span class="n">workflow</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"tools"</span><span class="p">,</span> <span class="n">tool_node</span><span class="p">)</span>
+
+<span class="c1"># Set the entrypoint as 'agent'</span>
+<span class="c1"># This means that this node is the first one called</span>
+<span class="n">workflow</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"agent"</span><span class="p">)</span>
+
+<span class="c1"># We now add a conditional edge</span>
+<span class="n">workflow</span><span class="o">.</span><span class="n">add_conditional_edges</span><span class="p">(</span>
+    <span class="c1"># First, we define the start node. We use 'agent'.</span>
+    <span class="c1"># This means these are the edges taken after the 'agent' node is called.</span>
+    <span class="s2">"agent"</span><span class="p">,</span>
+    <span class="c1"># Next, we pass in the function that will determine which node is called next.</span>
+    <span class="n">should_continue</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="c1"># We now add a normal edge from 'tools' to 'agent'.</span>
+<span class="c1"># This means that after 'tools' is called, 'agent' node is called next.</span>
+<span class="n">workflow</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"tools"</span><span class="p">,</span> <span class="s1">'agent'</span><span class="p">)</span>
+
+<span class="c1"># Finally, we compile it!</span>
+<span class="c1"># This compiles it into a LangChain Runnable,</span>
+<span class="c1"># meaning you can use it as you would any other runnable.</span>
+<span class="c1"># Note that we're (optionally) passing the memory when compiling the graph</span>
+<span class="n">app</span> <span class="o">=</span> <span class="n">workflow</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="n">questions</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"what's the weather in sf"</span><span class="p">,</span>
+    <span class="s2">"what's the weather in san fran"</span><span class="p">,</span>
+    <span class="s2">"what's the weather in tangier"</span>
+<span class="p">]</span>
+
+<span class="n">answers</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"It's 60 degrees and foggy."</span><span class="p">,</span>
+    <span class="s2">"It's 60 degrees and foggy."</span><span class="p">,</span>
+    <span class="s2">"It's 90 degrees and sunny."</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="c1"># Create a dataset</span>
+<span class="n">ls_client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">()</span>
+<span class="n">dataset</span> <span class="o">=</span> <span class="n">ls_client</span><span class="o">.</span><span class="n">create_dataset</span><span class="p">(</span><span class="s2">"weather agent"</span><span class="p">)</span>
+<span class="n">ls_client</span><span class="o">.</span><span class="n">create_examples</span><span class="p">(</span>
+    <span class="n">inputs</span><span class="o">=</span><span class="p">[{</span><span class="s2">"question"</span><span class="p">:</span> <span class="n">q</span><span class="p">}</span> <span class="k">for</span> <span class="n">q</span> <span class="ow">in</span> <span class="n">questions</span><span class="p">],</span>
+    <span class="n">outputs</span><span class="o">=</span><span class="p">[{</span><span class="s2">"answer"</span><span class="p">:</span> <span class="n">a</span><span class="p">}</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">answers</span><span class="p">],</span>
+    <span class="n">dataset_id</span><span class="o">=</span><span class="n">dataset</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="c1"># Define evaluators</span>
+
+<span class="n">judge_llm</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"gpt-6.1-sol"</span><span class="p">)</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">correct</span><span class="p">(</span><span class="n">outputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">reference_outputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="n">instructions</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="s2">"Given an actual answer and an expected answer, determine whether"</span>
+        <span class="s2">" the actual answer contains all of the information in the"</span>
+        <span class="s2">" expected answer. Respond with 'CORRECT' if the actual answer"</span>
+        <span class="s2">" does contain all of the expected information and 'INCORRECT'"</span>
+        <span class="s2">" otherwise. Do not include anything else in your response."</span>
+    <span class="p">)</span>
+    <span class="c1"># Our graph outputs a State dictionary, which in this case means</span>
+    <span class="c1"># we'll have a 'messages' key and the final message should</span>
+    <span class="c1"># be our actual answer.</span>
+    <span class="n">actual_answer</span> <span class="o">=</span> <span class="n">outputs</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">content</span>
+    <span class="n">expected_answer</span> <span class="o">=</span> <span class="n">reference_outputs</span><span class="p">[</span><span class="s2">"answer"</span><span class="p">]</span>
+    <span class="n">user_msg</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"ACTUAL ANSWER: </span><span class="si">{</span><span class="n">actual_answer</span><span class="si">}</span><span class="s2">"</span>
+        <span class="sa">f</span><span class="s2">"</span><span class="se">\n\n</span><span class="s2">EXPECTED ANSWER: </span><span class="si">{</span><span class="n">expected_answer</span><span class="si">}</span><span class="s2">"</span>
+    <span class="p">)</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">judge_llm</span><span class="o">.</span><span class="n">ainvoke</span><span class="p">(</span>
+        <span class="p">[</span>
+            <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">instructions</span><span class="p">},</span>
+            <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">user_msg</span><span class="p">}</span>
+        <span class="p">]</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">content</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"CORRECT"</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">right_tool</span><span class="p">(</span><span class="n">outputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="n">tool_calls</span> <span class="o">=</span> <span class="n">outputs</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">tool_calls</span>
+    <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">tool_calls</span> <span class="ow">and</span> <span class="n">tool_calls</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"search"</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">example_to_state</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+  <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">inputs</span><span class="p">[</span><span class="s1">'question'</span><span class="p">]}]}</span>
+
+<span class="c1"># We use LCEL declarative syntax here.</span>
+<span class="c1"># Remember that langgraph graphs are also langchain runnables.</span>
+<span class="n">target</span> <span class="o">=</span> <span class="n">example_to_state</span> <span class="o">|</span> <span class="n">app</span>
+
+<span class="c1"># Run evaluation</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="n">experiment_results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">aevaluate</span><span class="p">(</span>
+        <span class="n">target</span><span class="p">,</span>
+        <span class="n">data</span><span class="o">=</span><span class="s2">"weather agent"</span><span class="p">,</span>
+        <span class="n">evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">correct</span><span class="p">,</span> <span class="n">right_tool</span><span class="p">],</span>
+        <span class="n">max_concurrency</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>  <span class="c1"># optional</span>
+        <span class="n">experiment_prefix</span><span class="o">=</span><span class="s2">"claude-sonnet-4-6-baseline"</span><span class="p">,</span>  <span class="c1"># optional</span>
+        <span class="n">metadata</span><span class="o">=</span><span class="p">{</span>  <span class="c1"># optional, used to populate model/prompt/tool columns in UI</span>
+            <span class="s2">"models"</span><span class="p">:</span> <span class="s2">"anthropic:claude-sonnet-4-6"</span><span class="p">,</span>
+            <span class="s2">"tools"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"search"</span><span class="p">,</span> <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Call to surf the web."</span><span class="p">}],</span>
+        <span class="p">},</span>
+    <span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">experiment_results</span><span class="p">)</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</code></pre></div>
+</details></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/evaluate-graph" rel="noopener">https://docs.langchain.com/langsmith/evaluate-graph</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#end-to-end-evaluations">엔드투엔드 평가</a><a class="h3" href="#define-a-graph">그래프 정의하기</a><a class="h3" href="#create-a-dataset">데이터셋 만들기</a><a class="h3" href="#create-an-evaluator">평가자 만들기</a><a class="h3" href="#run-evaluations">평가 실행하기</a><a class="h2" href="#evaluating-intermediate-steps">중간 단계 평가하기</a><a class="h2" href="#running-and-evaluating-individual-nodes">개별 노드 실행과 평가하기</a><a class="h2" href="#related">관련 문서</a><a class="h2" href="#reference-code">참고 코드</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

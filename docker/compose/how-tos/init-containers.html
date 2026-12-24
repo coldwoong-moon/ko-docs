@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compose에서 초기화 컨테이너 사용하기 | Docker, Docker Compose Engine 29.10.2, Compose 5.6.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="docker/compose/how-tos/init-containers.html" data-col="docker">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Docker, Docker Compose Engine 29.10.2, Compose 5.6.0</span><span class="st ok">완료</span><a href="https://docs.docker.com/compose/how-tos/init-containers/" rel="noopener">영어 원문</a><a href="../../../markdown/docker/compose/how-tos/init-containers.md">Markdown</a></div>
+<article><div><h1 id="use-init-containers-in-compose">Compose에서 초기화 컨테이너 사용하기</h1>
+<p><strong>요구 사항:</strong> Docker Compose <a href="https://github.com/docker/compose/releases/tag/v5.3.0">5.3.0</a> 이상</p>
+<p>초기화 컨테이너(init container)는 서비스의 주 컨테이너가 시작되기 전에 실행되는 수명이 짧은 컨테이너입니다. 순차적으로 실행되며, 각각 완료될 때까지 실행된 뒤 다음 컨테이너가 시작됩니다. 어느 단계든 0이 아닌 코드로 종료되면 서비스는 시작되지 않습니다.</p>
+<p>데이터베이스 마이그레이션 실행, 볼륨 권한 수정, 동적 구성 생성, 순서가 있는 일련의 전제 조건 실행처럼 애플리케이션이 부팅되기 전에 끝나야 하는 설정 작업에 사용하세요.</p>
+<p>Compose는 초기화 컨테이너를 <a href="../../reference/compose-file/services.html#pre_start"><code>pre_start</code></a> 수명 주기 훅으로 모델링합니다. 실행 중인 서비스 컨테이너 안에서 명령을 실행하는 <a href="../../reference/compose-file/services.html#post_start"><code>post_start</code></a>나 <a href="../../reference/compose-file/services.html#pre_stop"><code>pre_stop</code></a>과 달리, 각 <code>pre_start</code> 단계는 서비스 컨테이너가 만들어진 뒤 시작되기 전에 만들어지는 자체 임시 컨테이너에서 실행됩니다.</p>
+<h2 id="when-not-to-use-init-containers">초기화 컨테이너를 사용하지 말아야 할 때<a class="anchor" href="#when-not-to-use-init-containers" aria-label="이 절의 링크">#</a></h2>
+<p>정적 파일과 시크릿에는 네이티브 최상위 요소인 <a href="../../reference/compose-file/configs.html"><code>configs</code></a>와 <a href="../../reference/compose-file/secrets.html"><code>secrets</code></a>를 대신 사용하세요. Compose는 구성할 수 있는 대상 경로, 모드, UID, GID로 이들을 컨테이너에 직접 마운트합니다. 초기화 컨테이너가 필요하지 않습니다.</p>
+<p>예약된 백업, 종료 후 정리, 주기적인 유지 관리처럼 자체 수명 주기를 가진 백그라운드 작업에는 초기화 컨테이너가 맞지 않습니다. 이런 작업은 서비스 시작 전이 아니라 서비스 시작과 독립적으로 실행됩니다. 이런 작업을 실행하려면 <a href="jobs.html">작업</a>을 사용하세요.</p>
+<h2 id="how-pre_start-containers-run"><code>pre_start</code> 컨테이너의 실행 방식<a class="anchor" href="#how-pre_start-containers-run" aria-label="이 절의 링크">#</a></h2>
+<p>서비스의 <code>pre_start</code> 목록에 있는 각 단계는 다음과 같습니다.</p>
+<ul>
+<li>서비스 컨테이너가 만들어진 뒤 시작되기 전에 만들어지는 자체 임시 컨테이너에서 실행됩니다.</li>
+<li>기본적으로 서비스의 이미지를 상속합니다. 재정의하려면 <code>image</code>를 설정하세요. 훅 이미지는 새로 고침 간격(<code>daily</code>, <code>weekly</code>, <code>every_&lt;duration&gt;</code>)을 포함해 상위 서비스의 <code>pull_policy</code>를 따릅니다. 이는 서비스를 시작할 때와 <code>docker compose pull</code>을 실행할 때 적용됩니다.</li>
+<li>서비스와 같은 네트워크에 참여하므로 <a href="../../reference/compose-file/workload-spec.html#depends_on"><code>depends_on</code></a>에 선언된 서비스에 접근할 수 있습니다.</li>
+<li>서비스의 볼륨 마운트를 공유하므로 공유 볼륨에 쓴 파일은 서비스에서 즉시 볼 수 있습니다.</li>
+<li>다음 단계와 서비스 자체가 시작되려면 <code>0</code>으로 종료되어야 합니다. 0이 아닌 값으로 종료되면 해당 서비스와 이에 의존하는 모든 것의 시작이 중단됩니다.</li>
+</ul>
+<p><code>pre_start</code> 단계는 이전에 성공했고 정의가 바뀌지 않았거나 서비스 컨테이너가 <code>restart</code> 정책에 따라 다시 시작될 때는 이후의 <code>docker compose up</code> 실행에서 건너뜁니다. 정의가 바뀌었거나, 이전 실행이 실패했거나, <code>--force-recreate</code>로 서비스를 다시 만들면 다시 실행됩니다.</p>
+<h2 id="examples">예제<a class="anchor" href="#examples" aria-label="이 절의 링크">#</a></h2>
+<h3 id="run-a-database-migration-before-the-app-starts">앱이 시작되기 전에 데이터베이스 마이그레이션 실행하기<a class="anchor" href="#run-a-database-migration-before-the-app-starts" aria-label="이 절의 링크">#</a></h3>
+<p>다음 예에서 <code>app</code>은 <code>db</code>가 정상 상태가 될 때까지 기다린 다음, 앱의 이미지를 재사용하는 임시 컨테이너에서 <code>./manage.py migrate</code>를 실행합니다. 서비스 컨테이너는 마이그레이션이 <code>0</code>으로 종료된 뒤에만 시작됩니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">app</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myapp:latest</span>
+<span class="w">    </span><span class="nt">depends_on</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">db</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">service_healthy</span>
+<span class="w">    </span><span class="nt">pre_start</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"./manage.py"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"migrate"</span><span class="p p-Indicator">]</span>
+
+<span class="w">  </span><span class="nt">db</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postgres:18</span>
+<span class="w">    </span><span class="nt">healthcheck</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">test</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"CMD-SHELL"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"pg_isready</span><span class="nv"> </span><span class="s">-U</span><span class="nv"> </span><span class="s">$${POSTGRES_USER}</span><span class="nv"> </span><span class="s">-d</span><span class="nv"> </span><span class="s">$${POSTGRES_DB}"</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">interval</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10s</span>
+<span class="w">      </span><span class="nt">retries</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5</span>
+<span class="w">      </span><span class="nt">start_period</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30s</span>
+<span class="w">      </span><span class="nt">timeout</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10s</span>
+</code></pre></div>
+<p>마이그레이션이 실패하면 <code>app</code>은 시작되지 않으며 실패가 <code>docker compose up</code> 출력에 보고됩니다.</p>
+<h3 id="fix-volume-ownership-before-a-non-root-service-starts">루트가 아닌 서비스가 시작되기 전에 볼륨 소유권 수정하기<a class="anchor" href="#fix-volume-ownership-before-a-non-root-service-starts" aria-label="이 절의 링크">#</a></h3>
+<p>이름 있는 볼륨은 루트 소유로 만들어집니다. 서비스를 루트가 아닌 사용자로 실행할 때는 서비스가 볼륨을 마운트하기 전에 <code>pre_start</code> 단계로 소유권을 조정할 수 있습니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">app</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myapp:latest</span>
+<span class="w">    </span><span class="nt">user</span><span class="p">:</span><span class="w"> </span><span class="s">"1000:1000"</span>
+<span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">data:/data</span>
+<span class="w">    </span><span class="nt">pre_start</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">busybox</span>
+<span class="w">        </span><span class="nt">user</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">root</span>
+<span class="w">        </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sh -c 'chown -R 1000:1000 /data'</span>
+
+<span class="nt">volumes</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">data</span><span class="p">:</span>
+</code></pre></div>
+<p>서비스 자체는 사용자 <code>1000</code>으로 실행되지만 <code>pre_start</code> 단계는 다른 이미지(<code>busybox</code>)를 사용하고 <code>root</code>로 실행됩니다.</p>
+<h3 id="chain-multiple-setup-steps">여러 설정 단계 연결하기<a class="anchor" href="#chain-multiple-setup-steps" aria-label="이 절의 링크">#</a></h3>
+<p><code>pre_start</code> 단계는 선언된 순서대로 실행됩니다. 이전 단계가 <code>0</code>으로 종료된 뒤에만 다음 단계가 시작됩니다. 다음 예에서 애플리케이션은 시작하기 전에 마이그레이션이 끝나고 이어서 시드 데이터가 로드되기를 기다립니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">app</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myapp:latest</span>
+<span class="w">    </span><span class="nt">depends_on</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">db</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">service_healthy</span>
+<span class="w">    </span><span class="nt">pre_start</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"./manage.py"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"migrate"</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"./manage.py"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"loaddata"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"fixtures.json"</span><span class="p p-Indicator">]</span>
+
+<span class="w">  </span><span class="nt">db</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postgres:18</span>
+</code></pre></div>
+<p>각 단계는 자체 임시 컨테이너에서 실행됩니다. 두 번째 단계가 실패하면 첫 번째 단계는 롤백되지 않지만 <code>app</code>은 시작되지 않습니다.</p>
+<h3 id="replace-the-one-shot-service-pattern">일회성 서비스 패턴 대체하기<a class="anchor" href="#replace-the-one-shot-service-pattern" aria-label="이 절의 링크">#</a></h3>
+<p><code>pre_start</code> 이전에 "Y가 시작되기 전에 X를 실행"하는 것을 표현하는 일반적인 방법은 설정 작업을 <code>restart: "no"</code>인 서비스로 모델링하고, 주 서비스가 <code>condition: service_completed_successfully</code>로 그 서비스를 <code>depends_on</code>하게 하는 것이었습니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">migrate</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myapp:latest</span>
+<span class="w">    </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"./manage.py"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"migrate"</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">restart</span><span class="p">:</span><span class="w"> </span><span class="s">"no"</span>
+
+<span class="w">  </span><span class="nt">app</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myapp:latest</span>
+<span class="w">    </span><span class="nt">depends_on</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">migrate</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">service_completed_successfully</span>
+</code></pre></div>
+<p><code>pre_start</code>로 동등하게 표현하면 다음과 같습니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">app</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myapp:latest</span>
+<span class="w">    </span><span class="nt">pre_start</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"./manage.py"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"migrate"</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+<p><code>pre_start</code>가 더 나은 이유는 다음과 같습니다.</p>
+<ul>
+<li>설정 작업이 즉시 종료되는 동등한 서비스가 아니라 서비스의 하위 단계로 모델링됩니다.</li>
+<li>완료된 단계가 <code>docker compose ps</code>에 종료된 서비스로 나타나지 않습니다.</li>
+<li>여러 설정 단계를 연결하는 데 일회성 서비스 사이의 복잡한 <code>depends_on</code> 관계가 필요하지 않습니다.</li>
+<li>임시 컨테이너가 기본적으로 서비스의 이미지를 상속하므로 <code>image:</code> 선언을 중복할 필요가 없습니다.</li>
+</ul>
+<p>설정 작업이 여러 서비스가 의존하는 공통 관심사이거나 특정 서비스와 독립적으로 지정할 수 있어야 할 때는 일회성 서비스 패턴이 여전히 쓸모가 있습니다.</p>
+<h2 id="limitations">제한 사항<a class="anchor" href="#limitations" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><code>pre_start</code>는 복제본마다가 아니라 서비스 전체에 대해 한 번 실행됩니다(<code>per_replica: false</code>). 복제본별 실행(<code>per_replica: true</code>)은 아직 지원되지 않습니다.</li>
+<li>복제본 간에 공유되는 볼륨 마운트(이름 있는 볼륨, 바인드 마운트)는 <code>pre_start</code> 단계에서 접근할 수 있습니다. <code>tmpfs</code>나 익명 볼륨 같은 인스턴스별 마운트는 한 번의 공유 실행으로 처리할 수 없습니다.</li>
+<li>서비스를 확장해도 <code>pre_start</code>는 다시 트리거되지 않습니다. 단계는 정의가 바뀌었거나, 이전에 실패했거나, <code>--force-recreate</code>를 사용한 경우에만 다시 실행됩니다.</li>
+</ul>
+<h2 id="reference-and-additional-information">레퍼런스와 추가 정보<a class="anchor" href="#reference-and-additional-information" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="../../reference/compose-file/services.html#pre_start"><code>pre_start</code></a></li>
+<li><a href="../../reference/compose-file/services.html#post_start"><code>post_start</code></a></li>
+<li><a href="../../reference/compose-file/services.html#pre_stop"><code>pre_stop</code></a></li>
+<li><a href="../../reference/compose-file/workload-spec.html#depends_on"><code>depends_on</code></a></li>
+<li><a href="lifecycle.html">수명 주기 훅 사용하기</a></li>
+<li><a href="startup-order.html">시작 순서 제어하기</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.docker.com/compose/how-tos/init-containers/" rel="noopener">https://docs.docker.com/compose/how-tos/init-containers/</a><br>라이선스: Apache-2.0 (<a href="../../../docker/LICENSE.txt">전문</a>, <a href="../../../docker/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#when-not-to-use-init-containers">초기화 컨테이너를 사용하지 말아야 할 때</a><a class="h2" href="#how-pre_start-containers-run">pre_start 컨테이너의 실행 방식</a><a class="h2" href="#examples">예제</a><a class="h3" href="#run-a-database-migration-before-the-app-starts">앱이 시작되기 전에 데이터베이스 마이그레이션 실행하기</a><a class="h3" href="#fix-volume-ownership-before-a-non-root-service-starts">루트가 아닌 서비스가 시작되기 전에 볼륨 소유권 수정하기</a><a class="h3" href="#chain-multiple-setup-steps">여러 설정 단계 연결하기</a><a class="h3" href="#replace-the-one-shot-service-pattern">일회성 서비스 패턴 대체하기</a><a class="h2" href="#limitations">제한 사항</a><a class="h2" href="#reference-and-additional-information">레퍼런스와 추가 정보</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

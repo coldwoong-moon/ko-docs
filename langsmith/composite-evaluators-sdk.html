@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>복합 평가자 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/composite-evaluators-sdk.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/composite-evaluators-sdk" rel="noopener">영어 원문</a><a href="../markdown/langsmith/composite-evaluators-sdk.md">Markdown</a></div>
+<article><div><h1 id="how-to-create-a-composite-evaluator">복합 평가자 만들기</h1>
+<p><em>복합 평가자</em>는 여러 평가자 점수를 하나의 <a href="evaluation-concepts.html#evaluator-outputs">점수</a>로 결합하는 방법입니다. 애플리케이션의 여러 측면을 평가하고 그 결과를 하나로 합치려는 경우에 유용합니다.</p>
+<p>이 안내에서는 여러 평가자를 사용하고 <a href="https://reference.langchain.com/python/langsmith">LangSmith SDK</a>의 사용자 지정 집계 함수로 점수를 결합하는 평가를 설정하는 방법을 설명합니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>LangSmith UI에서 복합 평가자를 만들려면 <a href="composite-evaluators-ui.html">복합 평가자 만들기(UI)</a>를 참고하세요.</p>
+</div>
+<h2 id="prerequisites">사전 준비<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><code>langsmith&gt;=0.4.29</code>, <code>openai</code>, <code>python-dotenv</code>가 설치되어 있어야 합니다.</li>
+<li>환경이나 <code>.env</code> 파일에 <code>LANGSMITH_API_KEY</code>와 <code>OPENAI_API_KEY</code>가 설정되어 있어야 합니다. 예제는 <code>load_dotenv()</code>를 호출해 파일을 불러옵니다. 자세한 내용은 <a href="evaluation-quickstart.html">환경 변수 설정하기</a>를 참고하세요.</li>
+</ul>
+<h2 id="1-configure-evaluators-on-a-dataset">1. 데이터셋에 평가자 구성하기<a class="anchor" href="#1-configure-evaluators-on-a-dataset" aria-label="이 절의 링크">#</a></h2>
+<p>먼저 평가자를 구성합니다. 이 예제에서 애플리케이션은 블로그 소개 글로 트윗을 생성하고, 요약, 어조, 형식이라는 세 평가자로 출력을 평가합니다.</p>
+<p>평가자가 구성된 자체 데이터셋이 이미 있으면 이 단계를 건너뛸 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">dotenv</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dotenv</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAI</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+
+<span class="c1"># Load environment variables from .env file</span>
+<span class="n">load_dotenv</span><span class="p">()</span>
+
+<span class="c1"># Create a dataset. Only need to do this once.</span>
+<span class="n">client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">()</span>
+<span class="n">oai_client</span> <span class="o">=</span> <span class="n">OpenAI</span><span class="p">()</span>
+
+<span class="n">examples</span> <span class="o">=</span> <span class="p">[</span>
+  <span class="p">{</span>
+    <span class="s2">"inputs"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"blog_intro"</span><span class="p">:</span> <span class="s2">"Today we're excited to announce the general availability of LangSmith—our purpose-built infrastructure and management layer for deploying and scaling long-running, stateful agents. Since our beta last June, nearly 400 companies have used LangSmith to deploy their agents into production. Agent deployment is the next hard hurdle for shipping reliable agents, and LangSmith dramatically lowers this barrier with: 1-click deployment to go live in minutes, 30 API endpoints for designing custom user experiences that fit any interaction pattern, Horizontal scaling to handle bursty, long-running traffic, A persistence layer to support memory, conversational history, and async collaboration with human-in-the-loop or multi-agent workflows, Native Studio, the agent IDE, for easy debugging, visibility, and iteration "</span><span class="p">},</span>
+  <span class="p">},</span>
+  <span class="p">{</span>
+    <span class="s2">"inputs"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"blog_intro"</span><span class="p">:</span> <span class="s2">"Klarna has reshaped global commerce with its consumer-centric, AI-powered payment and shopping solutions. With over 85 million active users and 2.5 million daily transactions on its platform, Klarna is a fintech leader that simplifies shopping while empowering consumers with smarter, more flexible financial solutions. Klarna's flagship AI Assistant is revolutionizing the shopping and payments experience. Built on LangGraph and powered by LangSmith, the AI Assistant handles tasks ranging from customer payments, to refunds, to other payment escalations. With 2.5 million conversations to date, the AI Assistant is more than just a chatbot; it's a transformative agent that performs the work equivalent of 700 full-time staff, delivering results quickly and improving company efficiency."</span><span class="p">},</span>
+  <span class="p">},</span>
+<span class="p">]</span>
+
+<span class="n">dataset</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">create_dataset</span><span class="p">(</span><span class="n">dataset_name</span><span class="o">=</span><span class="s2">"Blog Intros"</span><span class="p">)</span>
+
+<span class="n">client</span><span class="o">.</span><span class="n">create_examples</span><span class="p">(</span>
+  <span class="n">dataset_id</span><span class="o">=</span><span class="n">dataset</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+  <span class="n">examples</span><span class="o">=</span><span class="n">examples</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="c1"># Define a target function. In this case, we're using a simple function that generates a tweet from a blog intro.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">generate_tweet</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="n">instructions</span> <span class="o">=</span> <span class="p">(</span>
+      <span class="s2">"Given the blog introduction, please generate a catchy yet professional tweet that can be used to promote the blog post on social media. Summarize the key point of the blog post in the tweet. Use emojis in a tasteful manner."</span>
+    <span class="p">)</span>
+    <span class="n">messages</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">instructions</span><span class="p">},</span>
+        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">inputs</span><span class="p">[</span><span class="s2">"blog_intro"</span><span class="p">]},</span>
+    <span class="p">]</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">oai_client</span><span class="o">.</span><span class="n">responses</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+        <span class="nb">input</span><span class="o">=</span><span class="n">messages</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"tweet"</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">output_text</span><span class="p">}</span>
+
+<span class="c1"># Define evaluators. In this case, we're using three evaluators: summary, formatting, and tone.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">summary</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">outputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Judge whether the tweet is a good summary of the blog intro."""</span>
+    <span class="n">instructions</span> <span class="o">=</span> <span class="s2">"Given the following text and summary, determine if the summary is a good summary of the text."</span>
+
+    <span class="k">class</span><span class="w"> </span><span class="nc">Response</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+        <span class="n">summary</span><span class="p">:</span> <span class="nb">bool</span>
+
+    <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Question: </span><span class="si">{</span><span class="n">inputs</span><span class="p">[</span><span class="s1">'blog_intro'</span><span class="p">]</span><span class="si">}</span><span class="se">\n</span><span class="s2">Answer: </span><span class="si">{</span><span class="n">outputs</span><span class="p">[</span><span class="s1">'tweet'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">oai_client</span><span class="o">.</span><span class="n">responses</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span>
+        <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+        <span class="nb">input</span><span class="o">=</span><span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">instructions</span><span class="p">,},</span> <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">msg</span><span class="p">}],</span>
+        <span class="n">text_format</span><span class="o">=</span><span class="n">Response</span>
+    <span class="p">)</span>
+
+    <span class="n">parsed_response</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">output_text</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">parsed_response</span><span class="p">[</span><span class="s2">"summary"</span><span class="p">]</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">formatting</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">outputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Judge whether the tweet is formatted for easy human readability."""</span>
+    <span class="n">instructions</span> <span class="o">=</span> <span class="s2">"Given the following text, determine if it is formatted well so that a human can easily read it. Pay particular attention to spacing and punctuation."</span>
+
+    <span class="k">class</span><span class="w"> </span><span class="nc">Response</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+        <span class="n">formatting</span><span class="p">:</span> <span class="nb">bool</span>
+
+    <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">outputs</span><span class="p">[</span><span class="s1">'tweet'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">oai_client</span><span class="o">.</span><span class="n">responses</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span>
+        <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+        <span class="nb">input</span><span class="o">=</span><span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">instructions</span><span class="p">,},</span> <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">msg</span><span class="p">}],</span>
+        <span class="n">text_format</span><span class="o">=</span><span class="n">Response</span>
+    <span class="p">)</span>
+
+    <span class="n">parsed_response</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">output_text</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">parsed_response</span><span class="p">[</span><span class="s2">"formatting"</span><span class="p">]</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">tone</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">outputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Judge whether the tweet's tone is informative, friendly, and engaging."""</span>
+    <span class="n">instructions</span> <span class="o">=</span> <span class="s2">"Given the following text, determine if the tweet is informative, yet friendly and engaging."</span>
+
+    <span class="k">class</span><span class="w"> </span><span class="nc">Response</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+        <span class="n">tone</span><span class="p">:</span> <span class="nb">bool</span>
+
+    <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">outputs</span><span class="p">[</span><span class="s1">'tweet'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">oai_client</span><span class="o">.</span><span class="n">responses</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span>
+        <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+        <span class="nb">input</span><span class="o">=</span><span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">instructions</span><span class="p">,},</span> <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">msg</span><span class="p">}],</span>
+        <span class="n">text_format</span><span class="o">=</span><span class="n">Response</span>
+    <span class="p">)</span>
+    <span class="n">parsed_response</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">output_text</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">parsed_response</span><span class="p">[</span><span class="s2">"tone"</span><span class="p">]</span>
+
+<span class="c1"># Calling evaluate() with the dataset, target function, and evaluators.</span>
+<span class="n">results</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span>
+    <span class="n">generate_tweet</span><span class="p">,</span>
+    <span class="n">data</span><span class="o">=</span><span class="n">dataset</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+    <span class="n">evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">summary</span><span class="p">,</span> <span class="n">tone</span><span class="p">,</span> <span class="n">formatting</span><span class="p">],</span>
+    <span class="n">experiment_prefix</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="c1"># Get the experiment name to be used in the next section</span>
+<span class="n">experiment_name</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">experiment_name</span>
+</code></pre></div>
+<h2 id="2-create-composite-feedback">2. 복합 피드백 만들기<a class="anchor" href="#2-create-composite-feedback" aria-label="이 절의 링크">#</a></h2>
+<p>사용자 지정 함수로 개별 평가자 점수를 집계하는 복합 피드백을 만듭니다. 이 예제에서는 개별 평가자 점수의 가중 평균을 사용합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dict</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dotenv</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dotenv</span>
+
+<span class="n">load_dotenv</span><span class="p">()</span>
+
+<span class="c1"># TODO: Replace with your experiment name. Can be found in UI or from the above client.evaluate() result</span>
+<span class="n">YOUR_EXPERIMENT_NAME</span> <span class="o">=</span> <span class="s2">"placeholder_experiment_name"</span>
+
+<span class="c1"># Set weights for the individual evaluator scores</span>
+<span class="n">DEFAULT_WEIGHTS</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"summary"</span><span class="p">:</span> <span class="mf">0.7</span><span class="p">,</span>
+    <span class="s2">"tone"</span><span class="p">:</span> <span class="mf">0.2</span><span class="p">,</span>
+    <span class="s2">"formatting"</span><span class="p">:</span> <span class="mf">0.1</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="n">WEIGHTED_FEEDBACK_NAME</span> <span class="o">=</span> <span class="s2">"weighted_summary"</span>
+
+<span class="c1"># Calculate weighted score for each run</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">calculate_weighted_score</span><span class="p">(</span><span class="n">feedback_stats</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">feedback_stats</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="s2">"nan"</span><span class="p">)</span>
+
+    <span class="c1"># Check if all required metrics are present and have data</span>
+    <span class="n">required_metrics</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">DEFAULT_WEIGHTS</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
+    <span class="n">available_metrics</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">feedback_stats</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">required_metrics</span><span class="o">.</span><span class="n">issubset</span><span class="p">(</span><span class="n">available_metrics</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="s2">"nan"</span><span class="p">)</span>
+
+    <span class="c1"># Calculate weighted score</span>
+    <span class="n">total_score</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="k">for</span> <span class="n">metric</span><span class="p">,</span> <span class="n">weight</span> <span class="ow">in</span> <span class="n">DEFAULT_WEIGHTS</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">metric_data</span> <span class="o">=</span> <span class="n">feedback_stats</span><span class="p">[</span><span class="n">metric</span><span class="p">]</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">metric_data</span><span class="o">.</span><span class="n">n</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">metric_data</span><span class="o">.</span><span class="n">avg</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">total_score</span> <span class="o">+=</span> <span class="n">metric_data</span><span class="o">.</span><span class="n">avg</span> <span class="o">*</span> <span class="n">weight</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="s2">"nan"</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">total_score</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="n">client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">()</span>
+    <span class="c1"># Look up the experiment by name. Its root runs carry the evaluator scores.</span>
+    <span class="n">experiment</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">read_project</span><span class="p">(</span><span class="n">project_name</span><span class="o">=</span><span class="n">YOUR_EXPERIMENT_NAME</span><span class="p">)</span>
+
+    <span class="c1"># Process each run and write feedback</span>
+    <span class="c1"># Note that experiment results need to finish processing before this should be called.</span>
+    <span class="k">async</span> <span class="k">for</span> <span class="n">run</span> <span class="ow">in</span> <span class="n">client</span><span class="o">.</span><span class="n">runs</span><span class="o">.</span><span class="n">query</span><span class="p">(</span>
+        <span class="n">project_ids</span><span class="o">=</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">experiment</span><span class="o">.</span><span class="n">id</span><span class="p">)],</span>
+        <span class="n">min_start_time</span><span class="o">=</span><span class="n">experiment</span><span class="o">.</span><span class="n">start_time</span><span class="p">,</span>
+        <span class="n">is_root</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">selects</span><span class="o">=</span><span class="p">[</span><span class="s2">"ID"</span><span class="p">,</span> <span class="s2">"FEEDBACK_STATS"</span><span class="p">],</span>
+    <span class="p">):</span>
+        <span class="k">if</span> <span class="n">run</span><span class="o">.</span><span class="n">feedback_stats</span><span class="p">:</span>
+            <span class="n">score</span> <span class="o">=</span> <span class="n">calculate_weighted_score</span><span class="p">(</span><span class="n">run</span><span class="o">.</span><span class="n">feedback_stats</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">score</span><span class="p">):</span>
+                <span class="n">client</span><span class="o">.</span><span class="n">create_feedback</span><span class="p">(</span>
+                    <span class="n">run_id</span><span class="o">=</span><span class="n">run</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+                    <span class="n">key</span><span class="o">=</span><span class="n">WEIGHTED_FEEDBACK_NAME</span><span class="p">,</span>
+                    <span class="n">score</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">score</span><span class="p">),</span>
+                    <span class="n">session_id</span><span class="o">=</span><span class="n">experiment</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+                <span class="p">)</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</code></pre></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/composite-evaluators-sdk" rel="noopener">https://docs.langchain.com/langsmith/composite-evaluators-sdk</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#prerequisites">사전 준비</a><a class="h2" href="#1-configure-evaluators-on-a-dataset">1. 데이터셋에 평가자 구성하기</a><a class="h2" href="#2-create-composite-feedback">2. 복합 피드백 만들기</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

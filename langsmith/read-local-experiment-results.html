@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>로컬에서 실험 결과 읽기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/read-local-experiment-results.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/read-local-experiment-results" rel="noopener">영어 원문</a><a href="../markdown/langsmith/read-local-experiment-results.md">Markdown</a></div>
+<article><div><h1 id="how-to-read-experiment-results-locally">로컬에서 실험 결과 읽기</h1>
+<p><a href="evaluation-concepts.html">평가</a>를 실행할 때 <a href="https://smith.langchain.com">LangSmith UI</a>에서 결과를 보는 대신 스크립트에서 프로그램으로 처리하고 싶을 수 있습니다. 다음과 같은 상황에 유용합니다.</p>
+<ul>
+<li><strong>CI/CD 파이프라인</strong>: 평가 점수가 임계값 아래로 떨어지면 빌드를 실패시키는 품질 게이트를 구현합니다.</li>
+<li><strong>로컬 디버깅</strong>: API 호출 없이 결과를 살펴보고 분석합니다.</li>
+<li><strong>사용자 지정 집계</strong>: 직접 작성한 로직으로 지표와 통계를 계산합니다.</li>
+<li><strong>통합 테스트</strong>: 평가 결과로 병합이나 배포 여부를 결정합니다.</li>
+</ul>
+<p>이 안내에서는 <a href="https://reference.langchain.com/python/langsmith/client/Client/evaluate"><code>Client.evaluate()</code></a>가 반환하는 <a href="https://reference.langchain.com/python/langsmith/schemas/ExperimentResults"><code>ExperimentResults</code></a> 객체에서 <a href="evaluation-concepts.html#experiment">실험</a> 결과를 순회하고 처리하는 방법을 보여 줍니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>이 페이지는 결과를 LangSmith에 업로드하면서 프로그램으로 처리하는 데 초점을 둡니다.</p>
+<p>(빠른 테스트나 검증을 위해) LangSmith에 아무것도 기록하지 <strong>않고</strong> 로컬에서 평가를 실행하려면 <code>upload_results=False</code>를 사용하는 <a href="local.html">로컬에서 평가 실행하기</a>를 참고하세요.</p>
+</div>
+<h2 id="iterate-over-evaluation-results">평가 결과 순회하기<a class="anchor" href="#iterate-over-evaluation-results" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://reference.langchain.com/python/langsmith/client/Client/evaluate"><code>evaluate()</code></a> 함수는 순회할 수 있는 <a href="https://reference.langchain.com/python/langsmith/schemas/ExperimentResults"><code>ExperimentResults</code></a> 객체를 반환합니다. <code>blocking</code> 매개변수는 결과를 사용할 수 있게 되는 시점을 제어합니다.</p>
+<ul>
+<li><code>blocking=False</code>: 결과가 생성되는 대로 내놓는 이터레이터를 즉시 반환합니다. 평가가 실행되는 동안 실시간으로 결과를 처리할 수 있습니다.</li>
+<li><code>blocking=True</code>(기본값): 모든 평가가 완료될 때까지 블로킹한 뒤 반환합니다. 결과를 순회할 때는 모든 데이터를 이미 사용할 수 있습니다.</li>
+</ul>
+<p>두 모드 모두 같은 <code>ExperimentResults</code> 타입을 반환합니다. 차이는 함수가 반환하기 전에 완료를 기다리는지 여부입니다. 스트리밍과 실시간 디버깅에는 <code>blocking=False</code>를, 전체 데이터셋이 필요한 일괄 처리에는 <code>blocking=True</code>를 사용하세요.</p>
+<p>다음 예제는 <code>blocking=False</code>를 보여 줍니다. 스트리밍되는 결과를 순회하며 리스트에 모은 다음 별도의 반복문에서 처리합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">()</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">target</span><span class="p">(</span><span class="n">inputs</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Your application or LLM chain"""</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"output"</span><span class="p">:</span> <span class="s2">"MY OUTPUT"</span><span class="p">}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">evaluator</span><span class="p">(</span><span class="n">run</span><span class="p">,</span> <span class="n">example</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Your evaluator function"""</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"key"</span><span class="p">:</span> <span class="s2">"randomness"</span><span class="p">,</span> <span class="s2">"score"</span><span class="p">:</span> <span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)}</span>
+
+<span class="c1"># Run evaluation with blocking=False to get an iterator</span>
+<span class="n">streamed_results</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span>
+    <span class="n">target</span><span class="p">,</span>
+    <span class="n">data</span><span class="o">=</span><span class="s2">"MY_DATASET_NAME"</span><span class="p">,</span>
+    <span class="n">evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">evaluator</span><span class="p">],</span>
+    <span class="n">blocking</span><span class="o">=</span><span class="kc">False</span>
+<span class="p">)</span>
+
+<span class="c1"># Collect results as they stream in</span>
+<span class="n">aggregated_results</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">streamed_results</span><span class="p">:</span>
+    <span class="n">aggregated_results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+
+<span class="c1"># Separate loop to avoid logging at the same time as logs from evaluate()</span>
+<span class="k">for</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">aggregated_results</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Input:"</span><span class="p">,</span> <span class="n">result</span><span class="p">[</span><span class="s2">"run"</span><span class="p">]</span><span class="o">.</span><span class="n">inputs</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Output:"</span><span class="p">,</span> <span class="n">result</span><span class="p">[</span><span class="s2">"run"</span><span class="p">]</span><span class="o">.</span><span class="n">outputs</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Evaluation Results:"</span><span class="p">,</span> <span class="n">result</span><span class="p">[</span><span class="s2">"evaluation_results"</span><span class="p">][</span><span class="s2">"results"</span><span class="p">])</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"--------------------------------"</span><span class="p">)</span>
+</code></pre></div>
+<p>다음과 같은 출력이 생성됩니다.</p>
+<div class="language-text highlight"><pre><span></span><code>Input: {'input': 'MY INPUT'}
+Output: {'output': 'MY OUTPUT'}
+Evaluation Results: [EvaluationResult(key='randomness', score=1, value=None, comment=None, correction=None, evaluator_info={}, feedback_config=None, source_run_id=UUID('7ebb4900-91c0-40b0-bb10-f2f6a451fd3c'), target_run_id=None, extra=None)]
+--------------------------------
+</code></pre></div>
+<h2 id="understand-the-result-structure">결과 구조 이해하기<a class="anchor" href="#understand-the-result-structure" aria-label="이 절의 링크">#</a></h2>
+<p>이터레이터의 각 결과에는 다음이 들어 있습니다.</p>
+<ul>
+<li>
+<p><code>result["run"]</code>: 대상 함수의 실행.</p>
+<ul>
+<li><code>result["run"].inputs</code>: <a href="evaluation-concepts.html#datasets">데이터셋</a> 예제의 입력.</li>
+<li><code>result["run"].outputs</code>: 대상 함수가 생성한 출력.</li>
+<li><code>result["run"].id</code>: 이 실행의 고유 ID.</li>
+</ul>
+</li>
+<li>
+<p><code>result["evaluation_results"]["results"]</code>: 평가자마다 하나씩 있는 <code>EvaluationResult</code> 객체의 리스트.</p>
+<ul>
+<li><code>key</code>: 지표 이름(평가자의 반환값에서 가져옴).</li>
+<li><code>score</code>: 숫자 점수(보통 0-1 또는 불리언).</li>
+<li><code>comment</code>: 선택적 설명 텍스트.</li>
+<li><code>source_run_id</code>: 평가자 실행의 ID.</li>
+</ul>
+</li>
+<li>
+<p><code>result["example"]</code>: 평가된 데이터셋 예제.</p>
+<ul>
+<li><code>result["example"].inputs</code>: 입력값.</li>
+<li><code>result["example"].outputs</code>: 참조 출력(있는 경우).</li>
+</ul>
+</li>
+</ul>
+<h2 id="examples">예제<a class="anchor" href="#examples" aria-label="이 절의 링크">#</a></h2>
+<h3 id="implement-a-quality-gate">품질 게이트 구현하기<a class="anchor" href="#implement-a-quality-gate" aria-label="이 절의 링크">#</a></h3>
+<p>이 예제는 평가 결과를 사용해 품질 임계값에 따라 CI/CD 빌드를 자동으로 통과시키거나 실패시킵니다. 스크립트는 결과를 순회하며 평균 정확도 점수를 계산하고, 정확도가 85% 아래로 떨어지면 0이 아닌 상태 코드로 종료합니다. 이렇게 하면 품질 기준을 충족하는 코드 변경을 배포할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">()</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">my_application</span><span class="p">(</span><span class="n">inputs</span><span class="p">):</span>
+    <span class="c1"># Your application logic</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"response"</span><span class="p">:</span> <span class="s2">"..."</span><span class="p">}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">accuracy_evaluator</span><span class="p">(</span><span class="n">run</span><span class="p">,</span> <span class="n">example</span><span class="p">):</span>
+    <span class="c1"># Your evaluation logic</span>
+    <span class="n">is_correct</span> <span class="o">=</span> <span class="n">run</span><span class="o">.</span><span class="n">outputs</span><span class="p">[</span><span class="s2">"response"</span><span class="p">]</span> <span class="o">==</span> <span class="n">example</span><span class="o">.</span><span class="n">outputs</span><span class="p">[</span><span class="s2">"expected"</span><span class="p">]</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"key"</span><span class="p">:</span> <span class="s2">"accuracy"</span><span class="p">,</span> <span class="s2">"score"</span><span class="p">:</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">is_correct</span> <span class="k">else</span> <span class="mi">0</span><span class="p">}</span>
+
+<span class="c1"># Run evaluation</span>
+<span class="n">results</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span>
+    <span class="n">my_application</span><span class="p">,</span>
+    <span class="n">data</span><span class="o">=</span><span class="s2">"my_test_dataset"</span><span class="p">,</span>
+    <span class="n">evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">accuracy_evaluator</span><span class="p">],</span>
+    <span class="n">blocking</span><span class="o">=</span><span class="kc">False</span>
+<span class="p">)</span>
+
+<span class="c1"># Calculate aggregate metrics</span>
+<span class="n">total_score</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="n">count</span> <span class="o">=</span> <span class="mi">0</span>
+
+<span class="k">for</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">results</span><span class="p">:</span>
+    <span class="n">eval_result</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"evaluation_results"</span><span class="p">][</span><span class="s2">"results"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">total_score</span> <span class="o">+=</span> <span class="n">eval_result</span><span class="o">.</span><span class="n">score</span>
+    <span class="n">count</span> <span class="o">+=</span> <span class="mi">1</span>
+
+<span class="n">average_accuracy</span> <span class="o">=</span> <span class="n">total_score</span> <span class="o">/</span> <span class="n">count</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Average accuracy: </span><span class="si">{</span><span class="n">average_accuracy</span><span class="si">:</span><span class="s2">.2%</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># Fail the build if accuracy is too low</span>
+<span class="k">if</span> <span class="n">average_accuracy</span> <span class="o">&lt;</span> <span class="mf">0.85</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"❌ Evaluation failed! Accuracy below 85% threshold."</span><span class="p">)</span>
+    <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"✅ Evaluation passed!"</span><span class="p">)</span>
+</code></pre></div>
+<h3 id="batch-processing-with-blockingtrue">blocking=True로 일괄 처리하기<a class="anchor" href="#batch-processing-with-blockingtrue" aria-label="이 절의 링크">#</a></h3>
+<p>전체 데이터셋이 필요한 작업(백분위수 계산, 점수순 정렬, 요약 보고서 생성 등)을 수행해야 한다면 <code>blocking=True</code>를 사용해 모든 평가가 완료될 때까지 기다린 뒤 처리하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Run evaluation and wait for all results</span>
+<span class="n">results</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span>
+    <span class="n">target</span><span class="p">,</span>
+    <span class="n">data</span><span class="o">=</span><span class="n">dataset</span><span class="p">,</span>
+    <span class="n">evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">evaluator</span><span class="p">],</span>
+    <span class="n">blocking</span><span class="o">=</span><span class="kc">True</span>  <span class="c1"># Wait for all evaluations to complete</span>
+<span class="p">)</span>
+
+<span class="c1"># Process all results after evaluation completes</span>
+<span class="k">for</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">results</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Input:"</span><span class="p">,</span> <span class="n">result</span><span class="p">[</span><span class="s2">"run"</span><span class="p">]</span><span class="o">.</span><span class="n">inputs</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Output:"</span><span class="p">,</span> <span class="n">result</span><span class="p">[</span><span class="s2">"run"</span><span class="p">]</span><span class="o">.</span><span class="n">outputs</span><span class="p">)</span>
+
+    <span class="c1"># Access individual evaluation results</span>
+    <span class="k">for</span> <span class="n">eval_result</span> <span class="ow">in</span> <span class="n">result</span><span class="p">[</span><span class="s2">"evaluation_results"</span><span class="p">][</span><span class="s2">"results"</span><span class="p">]:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">eval_result</span><span class="o">.</span><span class="n">key</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">eval_result</span><span class="o">.</span><span class="n">score</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<p><code>blocking=True</code>를 사용하면 모든 평가가 완료된 뒤에만 처리 코드가 실행되므로 출력이 평가 로그와 섞이지 않습니다.</p>
+<p>결과를 업로드하지 않고 평가를 실행하는 방법에 대한 자세한 내용은 <a href="local.html">로컬에서 평가 실행하기</a>를 참고하세요.</p>
+<h2 id="related">관련 문서<a class="anchor" href="#related" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="evaluate-llm-application.html">LLM 애플리케이션 평가하기</a></li>
+<li><a href="local.html">로컬에서 평가 실행하기</a></li>
+<li><a href="fetch-perf-metrics-experiment.html">실험의 성능 지표 가져오기</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/read-local-experiment-results" rel="noopener">https://docs.langchain.com/langsmith/read-local-experiment-results</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#iterate-over-evaluation-results">평가 결과 순회하기</a><a class="h2" href="#understand-the-result-structure">결과 구조 이해하기</a><a class="h2" href="#examples">예제</a><a class="h3" href="#implement-a-quality-gate">품질 게이트 구현하기</a><a class="h3" href="#batch-processing-with-blockingtrue">blocking=True로 일괄 처리하기</a><a class="h2" href="#related">관련 문서</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

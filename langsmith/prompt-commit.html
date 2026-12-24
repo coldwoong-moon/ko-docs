@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>프롬프트를 GitHub와 동기화하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/prompt-commit.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/prompt-commit" rel="noopener">영어 원문</a><a href="../markdown/langsmith/prompt-commit.md">Markdown</a></div>
+<article><div><h1 id="how-to-sync-prompts-with-github">프롬프트를 GitHub와 동기화하는 방법</h1>
+<p>LangSmith는 프롬프트를 만들고, 테스트하고, 반복 개선하는 협업 인터페이스를 제공합니다.</p>
+<p>런타임에 LangSmith에서 애플리케이션으로 <a href="manage-prompts-programmatically.html#pull-a-prompt">프롬프트를 동적으로 가져올</a> 수 있지만, 프롬프트를 자체 데이터베이스나 버전 관리 시스템과 동기화하고 싶을 수도 있습니다. 이런 워크플로를 지원하기 위해 LangSmith에서는 웹훅으로 프롬프트 업데이트 알림을 받을 수 있습니다.</p>
+<p><strong>프롬프트를 GitHub와 동기화하는 이유는 무엇인가요?</strong></p>
+<ul>
+<li><strong>버전 관리:</strong> 익숙한 시스템에서 애플리케이션 코드와 함께 프롬프트의 버전을 관리합니다.</li>
+<li><strong>CI/CD 통합:</strong> 중요한 프롬프트가 변경되면 자동화된 스테이징 또는 프로덕션 배포를 트리거합니다.</li>
+</ul>
+<p><img alt="프롬프트 웹훅 다이어그램" src="img/prompt-excalidraw.png.webp" loading="lazy"></p>
+<h2 id="prerequisites">사전 준비 사항<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<p>시작하기 전에 다음이 준비되어 있는지 확인하세요.</p>
+<ol>
+<li>
+<p><strong>GitHub 계정:</strong> 표준 GitHub 계정.</p>
+</li>
+<li>
+<p><strong>GitHub 저장소:</strong> LangSmith 프롬프트 매니페스트를 저장할 저장소를 새로 만들거나 기존 저장소를 선택합니다. 애플리케이션 코드와 같은 저장소일 수도 있고 프롬프트 전용 저장소일 수도 있습니다.</p>
+</li>
+<li>
+<p><strong>GitHub Personal Access Token(PAT):</strong></p>
+<ul>
+<li>LangSmith 웹훅은 GitHub와 직접 상호작용하지 않고, <em>직접 만든</em> 중개 서버를 호출합니다.</li>
+<li>이 서버가 인증하고 저장소에 커밋하려면 GitHub PAT가 필요합니다.</li>
+<li><code>repo</code> 범위를 포함해야 합니다(공개 저장소에는 <code>public_repo</code>로 충분합니다).</li>
+<li><strong>GitHub &gt; Settings &gt; Developer settings &gt; Personal access tokens &gt; Tokens (classic)</strong>으로 이동합니다.</li>
+<li><strong>Generate new token (classic)</strong>을 클릭합니다.</li>
+<li>이름을 지정하고(예: "LangSmith Prompt Sync"), 만료를 설정하고, 필요한 범위를 선택합니다.</li>
+<li><strong>Generate token</strong>을 클릭하고, 다시 표시되지 않으므로 <strong>즉시 복사합니다</strong>.</li>
+<li>토큰을 안전하게 저장하고 서버에 환경 변수로 제공합니다.</li>
+</ul>
+</li>
+</ol>
+<h2 id="understanding-langsmith-prompt-commits-and-webhooks">LangSmith의 "프롬프트 커밋"과 웹훅 이해하기<a class="anchor" href="#understanding-langsmith-prompt-commits-and-webhooks" aria-label="이 절의 링크">#</a></h2>
+<p>LangSmith에서 프롬프트의 변경 사항을 저장하면 사실상 새 버전, 즉 "프롬프트 커밋"을 만드는 것입니다. 이 커밋이 웹훅을 트리거할 수 있습니다.</p>
+<p>웹훅은 새 <strong>프롬프트 매니페스트</strong>가 담긴 JSON 페이로드를 보냅니다.</p>
+<details class="note">
+<summary>웹훅 페이로드 샘플</summary>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"prompt_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"f33dcb51-eb17-47a5-83ca-64ac8a027a29"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"prompt_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"My Prompt"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"commit_hash"</span><span class="p">:</span><span class="w"> </span><span class="s2">"commit_hash_1234567890"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"created_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2021-01-01T00:00:00Z"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"created_by"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Jane Doe"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"manifest"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"lc"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"constructor"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"langchain"</span><span class="p">,</span><span class="w"> </span><span class="s2">"schema"</span><span class="p">,</span><span class="w"> </span><span class="s2">"runnable"</span><span class="p">,</span><span class="w"> </span><span class="s2">"RunnableSequence"</span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"kwargs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"first"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"lc"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"constructor"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"langchain"</span><span class="p">,</span><span class="w"> </span><span class="s2">"prompts"</span><span class="p">,</span><span class="w"> </span><span class="s2">"chat"</span><span class="p">,</span><span class="w"> </span><span class="s2">"ChatPromptTemplate"</span><span class="p">],</span>
+<span class="w">        </span><span class="nt">"kwargs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"messages"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">            </span><span class="p">{</span>
+<span class="w">              </span><span class="nt">"lc"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">              </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"constructor"</span><span class="p">,</span>
+<span class="w">              </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">                </span><span class="s2">"langchain_core"</span><span class="p">,</span>
+<span class="w">                </span><span class="s2">"prompts"</span><span class="p">,</span>
+<span class="w">                </span><span class="s2">"chat"</span><span class="p">,</span>
+<span class="w">                </span><span class="s2">"SystemMessagePromptTemplate"</span>
+<span class="w">              </span><span class="p">],</span>
+<span class="w">              </span><span class="nt">"kwargs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="nt">"prompt"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                  </span><span class="nt">"lc"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">                  </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"constructor"</span><span class="p">,</span>
+<span class="w">                  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">                    </span><span class="s2">"langchain_core"</span><span class="p">,</span>
+<span class="w">                    </span><span class="s2">"prompts"</span><span class="p">,</span>
+<span class="w">                    </span><span class="s2">"prompt"</span><span class="p">,</span>
+<span class="w">                    </span><span class="s2">"PromptTemplate"</span>
+<span class="w">                  </span><span class="p">],</span>
+<span class="w">                  </span><span class="nt">"kwargs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="nt">"input_variables"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">                    </span><span class="nt">"template_format"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mustache"</span><span class="p">,</span>
+<span class="w">                    </span><span class="nt">"template"</span><span class="p">:</span><span class="w"> </span><span class="s2">"You are a chatbot."</span>
+<span class="w">                  </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">              </span><span class="p">}</span>
+<span class="w">            </span><span class="p">},</span>
+<span class="w">            </span><span class="p">{</span>
+<span class="w">              </span><span class="nt">"lc"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">              </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"constructor"</span><span class="p">,</span>
+<span class="w">              </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">                </span><span class="s2">"langchain_core"</span><span class="p">,</span>
+<span class="w">                </span><span class="s2">"prompts"</span><span class="p">,</span>
+<span class="w">                </span><span class="s2">"chat"</span><span class="p">,</span>
+<span class="w">                </span><span class="s2">"HumanMessagePromptTemplate"</span>
+<span class="w">              </span><span class="p">],</span>
+<span class="w">              </span><span class="nt">"kwargs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="nt">"prompt"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                  </span><span class="nt">"lc"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">                  </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"constructor"</span><span class="p">,</span>
+<span class="w">                  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">                    </span><span class="s2">"langchain_core"</span><span class="p">,</span>
+<span class="w">                    </span><span class="s2">"prompts"</span><span class="p">,</span>
+<span class="w">                    </span><span class="s2">"prompt"</span><span class="p">,</span>
+<span class="w">                    </span><span class="s2">"PromptTemplate"</span>
+<span class="w">                  </span><span class="p">],</span>
+<span class="w">                  </span><span class="nt">"kwargs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="nt">"input_variables"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"question"</span><span class="p">],</span>
+<span class="w">                    </span><span class="nt">"template_format"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mustache"</span><span class="p">,</span>
+<span class="w">                    </span><span class="nt">"template"</span><span class="p">:</span><span class="w"> </span><span class="s2">"{{question}}"</span>
+<span class="w">                  </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">              </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">          </span><span class="p">],</span>
+<span class="w">          </span><span class="nt">"input_variables"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"question"</span><span class="p">]</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"last"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"lc"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"constructor"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"langchain"</span><span class="p">,</span><span class="w"> </span><span class="s2">"schema"</span><span class="p">,</span><span class="w"> </span><span class="s2">"runnable"</span><span class="p">,</span><span class="w"> </span><span class="s2">"RunnableBinding"</span><span class="p">],</span>
+<span class="w">        </span><span class="nt">"kwargs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"bound"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">"lc"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"constructor"</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"langchain"</span><span class="p">,</span><span class="w"> </span><span class="s2">"chat_models"</span><span class="p">,</span><span class="w"> </span><span class="s2">"openai"</span><span class="p">,</span><span class="w"> </span><span class="s2">"ChatOpenAI"</span><span class="p">],</span>
+<span class="w">            </span><span class="nt">"kwargs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">              </span><span class="nt">"temperature"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">              </span><span class="nt">"top_p"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">              </span><span class="nt">"presence_penalty"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">              </span><span class="nt">"frequency_penalty"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">              </span><span class="nt">"model"</span><span class="p">:</span><span class="w"> </span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+<span class="w">              </span><span class="nt">"extra_headers"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">              </span><span class="nt">"openai_api_key"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"OPENAI_API_KEY"</span><span class="p">],</span>
+<span class="w">                </span><span class="nt">"lc"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">                </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"secret"</span>
+<span class="w">              </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">          </span><span class="p">},</span>
+<span class="w">          </span><span class="nt">"kwargs"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+</details>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>프롬프트 커밋에 대한 LangSmith 웹훅은 일반적으로 <strong>워크스페이스 수준</strong>에서 트리거된다는 점을 이해하는 것이 중요합니다. 즉, LangSmith 워크스페이스의 <em>어떤</em> 프롬프트든 수정되어 "프롬프트 커밋"이 저장되면 웹훅이 실행되어 그 프롬프트의 업데이트된 매니페스트를 보냅니다. 페이로드는 프롬프트 ID로 식별할 수 있습니다. 수신 서버는 이를 염두에 두고 설계해야 합니다.</p>
+</div>
+<h2 id="implementing-a-fastapi-server-for-webhook-reception">웹훅 수신용 FastAPI 서버 구현하기<a class="anchor" href="#implementing-a-fastapi-server-for-webhook-reception" aria-label="이 절의 링크">#</a></h2>
+<p>프롬프트가 업데이트될 때 LangSmith의 웹훅 알림을 효과적으로 처리하려면 중개 서버 애플리케이션이 필요합니다. 이 서버는 LangSmith가 보내는 HTTP POST 요청의 수신자 역할을 합니다. 이 안내에서는 시연을 위해 이 역할을 하는 간단한 FastAPI 애플리케이션을 만드는 방법을 설명합니다.</p>
+<p>공개적으로 접근할 수 있는 이 서버는 다음을 담당합니다.</p>
+<ol>
+<li><strong>웹훅 요청 수신:</strong> 들어오는 HTTP POST 요청을 수신합니다.</li>
+<li><strong>페이로드 파싱:</strong> 요청 본문에서 JSON 형식의 프롬프트 매니페스트를 추출하고 해석합니다.</li>
+<li><strong>GitHub에 커밋:</strong> 지정한 GitHub 저장소에 업데이트된 프롬프트 매니페스트를 담은 새 커밋을 프로그램으로 만듭니다. 이렇게 하면 프롬프트의 버전이 관리되고 LangSmith에서 이루어진 변경과 동기화된 상태가 유지됩니다.</li>
+</ol>
+<p>배포에는 <a href="https://render.com/">Render.com</a>(적절한 무료 등급 제공), Vercel, Fly.io 같은 플랫폼이나 다른 클라우드 제공자(AWS, GCP, Azure)를 사용해 FastAPI 애플리케이션을 호스팅하고 공개 URL을 얻을 수 있습니다.</p>
+<p>서버의 핵심 기능에는 웹훅을 수신하는 엔드포인트, 매니페스트를 파싱하는 로직, 커밋을 관리하기 위한 (Personal Access Token으로 인증하는) GitHub API와의 통합이 포함됩니다.</p>
+<details class="note">
+<summary>최소 FastAPI 서버 코드 ()</summary>
+<p><code>main.py</code></p>
+<p>이 서버는 LangSmith에서 들어오는 웹훅을 수신하고 받은 프롬프트 매니페스트를 GitHub 저장소에 커밋합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">base64</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">httpx</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">HTTPException</span><span class="p">,</span> <span class="n">Body</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span><span class="p">,</span> <span class="n">Field</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydantic_settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseSettings</span><span class="p">,</span> <span class="n">SettingsConfigDict</span>
+
+<span class="c1"># --- Configuration ---</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">AppConfig</span><span class="p">(</span><span class="n">BaseSettings</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Application configuration model.</span>
+<span class="sd">    Loads settings from environment variables.</span>
+<span class="sd">    """</span>
+    <span class="n">GITHUB_TOKEN</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">GITHUB_REPO_OWNER</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">GITHUB_REPO_NAME</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">GITHUB_FILE_PATH</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"prompt_manifest.json"</span>
+    <span class="n">GITHUB_BRANCH</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"main"</span>
+    <span class="n">model_config</span> <span class="o">=</span> <span class="n">SettingsConfigDict</span><span class="p">(</span>
+        <span class="n">env_file</span><span class="o">=</span><span class="s2">".env"</span><span class="p">,</span>
+        <span class="n">env_file_encoding</span><span class="o">=</span><span class="s1">'utf-8'</span><span class="p">,</span>
+        <span class="n">extra</span><span class="o">=</span><span class="s1">'ignore'</span>
+    <span class="p">)</span>
+
+<span class="n">settings</span> <span class="o">=</span> <span class="n">AppConfig</span><span class="p">()</span>
+
+<span class="c1"># --- Pydantic Models ---</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">WebhookPayload</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Defines the expected structure of the incoming webhook payload.</span>
+<span class="sd">    """</span>
+    <span class="n">prompt_id</span><span class="p">:</span> <span class="n">UUID</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span>
+        <span class="o">...</span><span class="p">,</span>
+        <span class="n">description</span><span class="o">=</span><span class="s2">"The unique identifier for the prompt."</span>
+    <span class="p">)</span>
+    <span class="n">prompt_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span>
+        <span class="o">...</span><span class="p">,</span>
+        <span class="n">description</span><span class="o">=</span><span class="s2">"The name/title of the prompt."</span>
+    <span class="p">)</span>
+    <span class="n">commit_hash</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span>
+        <span class="o">...</span><span class="p">,</span>
+        <span class="n">description</span><span class="o">=</span><span class="s2">"An identifier for the commit event that triggered the webhook."</span>
+    <span class="p">)</span>
+    <span class="n">created_at</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span>
+        <span class="o">...</span><span class="p">,</span>
+        <span class="n">description</span><span class="o">=</span><span class="s2">"Timestamp indicating when the event was created (ISO format preferred)."</span>
+    <span class="p">)</span>
+    <span class="n">created_by</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span>
+        <span class="o">...</span><span class="p">,</span>
+        <span class="n">description</span><span class="o">=</span><span class="s2">"The name of the user who created the event."</span>
+    <span class="p">)</span>
+    <span class="n">manifest</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span>
+        <span class="o">...</span><span class="p">,</span>
+        <span class="n">description</span><span class="o">=</span><span class="s2">"The main content or configuration data to be committed to GitHub."</span>
+    <span class="p">)</span>
+
+<span class="c1"># --- GitHub Helper Function ---</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">commit_manifest_to_github</span><span class="p">(</span><span class="n">payload</span><span class="p">:</span> <span class="n">WebhookPayload</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Helper function to commit the manifest directly to the configured branch.</span>
+<span class="sd">    """</span>
+    <span class="n">github_api_base_url</span> <span class="o">=</span> <span class="s2">"https://api.github.com"</span>
+    <span class="n">repo_file_url</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">github_api_base_url</span><span class="si">}</span><span class="s2">/repos/</span><span class="si">{</span><span class="n">settings</span><span class="o">.</span><span class="n">GITHUB_REPO_OWNER</span><span class="si">}</span><span class="s2">/"</span>
+        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">settings</span><span class="o">.</span><span class="n">GITHUB_REPO_NAME</span><span class="si">}</span><span class="s2">/contents/</span><span class="si">{</span><span class="n">settings</span><span class="o">.</span><span class="n">GITHUB_FILE_PATH</span><span class="si">}</span><span class="s2">"</span>
+    <span class="p">)</span>
+    <span class="n">headers</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"Authorization"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Bearer </span><span class="si">{</span><span class="n">settings</span><span class="o">.</span><span class="n">GITHUB_TOKEN</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="s2">"Accept"</span><span class="p">:</span> <span class="s2">"application/vnd.github.v3+json"</span><span class="p">,</span>
+        <span class="s2">"X-GitHub-Api-Version"</span><span class="p">:</span> <span class="s2">"2022-11-28"</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="n">manifest_json_string</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">payload</span><span class="o">.</span><span class="n">manifest</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+    <span class="n">content_base64</span> <span class="o">=</span> <span class="n">base64</span><span class="o">.</span><span class="n">b64encode</span><span class="p">(</span><span class="n">manifest_json_string</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s1">'utf-8'</span><span class="p">))</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s1">'utf-8'</span><span class="p">)</span>
+    <span class="n">commit_message</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"feat: Update </span><span class="si">{</span><span class="n">settings</span><span class="o">.</span><span class="n">GITHUB_FILE_PATH</span><span class="si">}</span><span class="s2"> via webhook - commit </span><span class="si">{</span><span class="n">payload</span><span class="o">.</span><span class="n">commit_hash</span><span class="si">}</span><span class="s2">"</span>
+    <span class="n">data_to_commit</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"message"</span><span class="p">:</span> <span class="n">commit_message</span><span class="p">,</span>
+        <span class="s2">"content"</span><span class="p">:</span> <span class="n">content_base64</span><span class="p">,</span>
+        <span class="s2">"branch"</span><span class="p">:</span> <span class="n">settings</span><span class="o">.</span><span class="n">GITHUB_BRANCH</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="k">async</span> <span class="k">with</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncClient</span><span class="p">()</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
+        <span class="n">current_file_sha</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">params_get</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"ref"</span><span class="p">:</span> <span class="n">settings</span><span class="o">.</span><span class="n">GITHUB_BRANCH</span><span class="p">}</span>
+            <span class="n">response_get</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">repo_file_url</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="n">headers</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="n">params_get</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">response_get</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">200</span><span class="p">:</span>
+                <span class="n">current_file_sha</span> <span class="o">=</span> <span class="n">response_get</span><span class="o">.</span><span class="n">json</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sha"</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="n">response_get</span><span class="o">.</span><span class="n">status_code</span> <span class="o">!=</span> <span class="mi">404</span><span class="p">:</span> <span class="c1"># If not 404 (not found), it's an unexpected error</span>
+                <span class="n">response_get</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+        <span class="k">except</span> <span class="n">httpx</span><span class="o">.</span><span class="n">HTTPStatusError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="n">error_detail</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"GitHub API error (GET file SHA): </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">response</span><span class="o">.</span><span class="n">status_code</span><span class="si">}</span><span class="s2"> - </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">response</span><span class="o">.</span><span class="n">text</span><span class="si">}</span><span class="s2">"</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[ERROR] </span><span class="si">{</span><span class="n">error_detail</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="n">status_code</span><span class="o">=</span><span class="n">e</span><span class="o">.</span><span class="n">response</span><span class="o">.</span><span class="n">status_code</span><span class="p">,</span> <span class="n">detail</span><span class="o">=</span><span class="n">error_detail</span><span class="p">)</span>
+        <span class="k">except</span> <span class="n">httpx</span><span class="o">.</span><span class="n">RequestError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="n">error_detail</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Network error connecting to GitHub (GET file SHA): </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[ERROR] </span><span class="si">{</span><span class="n">error_detail</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="n">status_code</span><span class="o">=</span><span class="mi">503</span><span class="p">,</span> <span class="n">detail</span><span class="o">=</span><span class="n">error_detail</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">current_file_sha</span><span class="p">:</span>
+            <span class="n">data_to_commit</span><span class="p">[</span><span class="s2">"sha"</span><span class="p">]</span> <span class="o">=</span> <span class="n">current_file_sha</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">response_put</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">repo_file_url</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="n">headers</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="n">data_to_commit</span><span class="p">)</span>
+            <span class="n">response_put</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+            <span class="k">return</span> <span class="n">response_put</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+        <span class="k">except</span> <span class="n">httpx</span><span class="o">.</span><span class="n">HTTPStatusError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="n">error_detail</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"GitHub API error (PUT content): </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">response</span><span class="o">.</span><span class="n">status_code</span><span class="si">}</span><span class="s2"> - </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">response</span><span class="o">.</span><span class="n">text</span><span class="si">}</span><span class="s2">"</span>
+            <span class="k">if</span> <span class="n">e</span><span class="o">.</span><span class="n">response</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">409</span><span class="p">:</span> <span class="c1"># Conflict</span>
+                <span class="n">error_detail</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"GitHub API conflict (PUT content): </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">response</span><span class="o">.</span><span class="n">text</span><span class="si">}</span><span class="s2">. "</span>
+                    <span class="s2">"This might be due to an outdated SHA or branch protection rules."</span>
+                <span class="p">)</span>
+            <span class="k">elif</span> <span class="n">e</span><span class="o">.</span><span class="n">response</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">422</span><span class="p">:</span> <span class="c1"># Unprocessable Entity</span>
+                <span class="n">error_detail</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"GitHub API Unprocessable Entity (PUT content): </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">response</span><span class="o">.</span><span class="n">text</span><span class="si">}</span><span class="s2">. "</span>
+                    <span class="sa">f</span><span class="s2">"Ensure the branch '</span><span class="si">{</span><span class="n">settings</span><span class="o">.</span><span class="n">GITHUB_BRANCH</span><span class="si">}</span><span class="s2">' exists and the payload is correctly formatted."</span>
+                <span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[ERROR] </span><span class="si">{</span><span class="n">error_detail</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="n">status_code</span><span class="o">=</span><span class="n">e</span><span class="o">.</span><span class="n">response</span><span class="o">.</span><span class="n">status_code</span><span class="p">,</span> <span class="n">detail</span><span class="o">=</span><span class="n">error_detail</span><span class="p">)</span>
+        <span class="k">except</span> <span class="n">httpx</span><span class="o">.</span><span class="n">RequestError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="n">error_detail</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Network error connecting to GitHub (PUT content): </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[ERROR] </span><span class="si">{</span><span class="n">error_detail</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="n">status_code</span><span class="o">=</span><span class="mi">503</span><span class="p">,</span> <span class="n">detail</span><span class="o">=</span><span class="n">error_detail</span><span class="p">)</span>
+
+<span class="c1"># --- FastAPI Application ---</span>
+<span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span>
+    <span class="n">title</span><span class="o">=</span><span class="s2">"Minimal Webhook to GitHub Commit Service"</span><span class="p">,</span>
+    <span class="n">description</span><span class="o">=</span><span class="s2">"Receives a webhook and commits its 'manifest' part directly to a GitHub repository."</span><span class="p">,</span>
+    <span class="n">version</span><span class="o">=</span><span class="s2">"0.1.0"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/webhook/commit"</span><span class="p">,</span> <span class="n">status_code</span><span class="o">=</span><span class="mi">201</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">"GitHub Webhooks"</span><span class="p">])</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">handle_webhook_direct_commit</span><span class="p">(</span><span class="n">payload</span><span class="p">:</span> <span class="n">WebhookPayload</span> <span class="o">=</span> <span class="n">Body</span><span class="p">(</span><span class="o">...</span><span class="p">)):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Webhook endpoint to receive events and commit DIRECTLY to the configured branch.</span>
+<span class="sd">    """</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">github_response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">commit_manifest_to_github</span><span class="p">(</span><span class="n">payload</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">"message"</span><span class="p">:</span> <span class="s2">"Webhook received and manifest committed directly to GitHub successfully."</span><span class="p">,</span>
+            <span class="s2">"github_commit_details"</span><span class="p">:</span> <span class="n">github_response</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"commit"</span><span class="p">,</span> <span class="p">{}),</span>
+            <span class="s2">"github_content_details"</span><span class="p">:</span> <span class="n">github_response</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"content"</span><span class="p">,</span> <span class="p">{})</span>
+        <span class="p">}</span>
+    <span class="k">except</span> <span class="n">HTTPException</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="c1"># Re-raise if it's an HTTPException from the helper</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="n">error_message</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"An unexpected error occurred: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[ERROR] </span><span class="si">{</span><span class="n">error_message</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="n">status_code</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span> <span class="n">detail</span><span class="o">=</span><span class="s2">"An internal server error occurred."</span><span class="p">)</span>
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/health"</span><span class="p">,</span> <span class="n">status_code</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">"Health"</span><span class="p">])</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">health_check</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    A simple health check endpoint.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"status"</span><span class="p">:</span> <span class="s2">"ok"</span><span class="p">,</span> <span class="s2">"message"</span><span class="p">:</span> <span class="s2">"Service is running."</span><span class="p">}</span>
+
+<span class="c1"># To run this server (save as main.py):</span>
+<span class="c1"># 1. Install dependencies: pip install fastapi uvicorn pydantic pydantic-settings httpx python-dotenv</span>
+<span class="c1"># 2. Create a .env file with your GitHub token and repo details.</span>
+<span class="c1"># 3. Run with Uvicorn: uvicorn main:app --reload</span>
+<span class="c1"># 4. Deploy to a public platform like Render.com.</span>
+</code></pre></div>
+<p><strong>이 서버의 주요 측면:</strong></p>
+<ul>
+<li><strong>구성(<code>.env</code>):</strong> <code>GITHUB_TOKEN</code>, <code>GITHUB_REPO_OWNER</code>, <code>GITHUB_REPO_NAME</code>이 담긴 <code>.env</code> 파일이 필요합니다. <code>GITHUB_FILE_PATH</code>(기본값: <code>LangSmith_prompt_manifest.json</code>)와 <code>GITHUB_BRANCH</code>(기본값: <code>main</code>)도 사용자 지정할 수 있습니다.</li>
+<li><strong>GitHub 상호작용:</strong> <code>commit_manifest_to_github</code> 함수는 (업데이트하기 위해) 현재 파일의 SHA를 가져온 다음 새 매니페스트 내용을 커밋하는 로직을 처리합니다.</li>
+<li><strong>웹훅 엔드포인트(<code>/webhook/commit</code>):</strong> LangSmith 웹훅이 대상으로 하는 URL 경로입니다.</li>
+<li><strong>오류 처리:</strong> GitHub API 상호작용에 대한 기본적인 오류 처리가 포함되어 있습니다.</li>
+</ul>
+<p><strong>이 서버를 선택한 플랫폼(예: Render)에 배포하고 공개 URL(예: <code>https://&lt;your-render-service&gt;.onrender.com</code>)을 적어 두세요.</strong></p>
+</details>
+<h2 id="configuring-the-webhook-in-langsmith">LangSmith에서 웹훅 구성하기<a class="anchor" href="#configuring-the-webhook-in-langsmith" aria-label="이 절의 링크">#</a></h2>
+<p>FastAPI 서버를 배포하고 공개 URL을 얻었으면 LangSmith에서 웹훅을 구성할 수 있습니다.</p>
+<ol>
+<li>
+<p>LangSmith 워크스페이스로 이동합니다.</p>
+</li>
+<li>
+<p><strong>Prompts</strong> 섹션으로 이동합니다. 여기에 프롬프트 목록이 표시됩니다.</p>
+<p><img alt="LangSmith Prompts 섹션" src="img/prompt-commit-main.png.webp" loading="lazy"></p>
+</li>
+<li>
+<p>Prompts 페이지 오른쪽 위의 <strong>+ Webhook</strong> 버튼을 클릭합니다.</p>
+</li>
+<li>
+<p>웹훅을 구성하는 양식이 표시됩니다.</p>
+<p><img alt="LangSmith 웹훅 구성 모달" src="img/prompt-commit-webhook.png.webp" loading="lazy"></p>
+<ul>
+<li><strong>Webhook URL:</strong> 배포한 FastAPI 서버 엔드포인트의 전체 공개 URL을 입력합니다. 예제 서버의 경우 <code>https://&lt;your-render-service&gt;.onrender.com/webhook/commit</code>입니다.</li>
+<li>
+<p><strong>Headers (Optional):</strong></p>
+<ul>
+<li>LangSmith가 각 웹훅 요청과 함께 보낼 사용자 지정 헤더를 추가할 수 있습니다.</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>웹훅 테스트:</strong> LangSmith는 "Send Test Notification" 버튼을 제공합니다. 이 버튼으로 서버에 샘플 페이로드를 보냅니다. 서버 로그(예: Render의 로그)를 확인해 요청을 받아 성공적으로 처리하는지 확인하세요(또는 문제를 디버그하세요).</p>
+</li>
+<li>
+<p>웹훅 구성을 <strong>저장</strong>합니다.</p>
+</li>
+</ol>
+<h2 id="the-workflow-in-action">실제 워크플로<a class="anchor" href="#the-workflow-in-action" aria-label="이 절의 링크">#</a></h2>
+<p><img alt="워크플로 다이어그램: 사용자가 LangSmith에 프롬프트를 저장하면 LangSmith가 FastAPI 서버로 웹훅을 보내고, 서버가 GitHub와 상호작용해 파일을 업데이트함" src="img/prompt-sequence-diagram.png.webp" loading="lazy"></p>
+<p>이제 모든 설정이 끝났으니 다음과 같은 일이 일어납니다.</p>
+<ol>
+<li>
+<p><strong>프롬프트 수정:</strong> 사용자(개발자 또는 비기술 팀원)가 LangSmith UI에서 프롬프트를 수정하고 저장해 새 "프롬프트 커밋"을 만듭니다.</p>
+</li>
+<li>
+<p><strong>웹훅 트리거:</strong> LangSmith가 이 새 프롬프트 커밋을 감지하고 구성된 웹훅을 트리거합니다.</p>
+</li>
+<li>
+<p><strong>HTTP 요청:</strong> LangSmith가 FastAPI 서버의 공개 URL(예: <code>https://&lt;your-render-service&gt;.onrender.com/webhook/commit</code>)로 HTTP POST 요청을 보냅니다. 이 요청의 본문에는 전체 워크스페이스의 JSON 프롬프트 매니페스트가 담깁니다.</p>
+</li>
+<li>
+<p><strong>서버의 페이로드 수신:</strong> FastAPI 서버의 엔드포인트가 요청을 받습니다.</p>
+</li>
+<li>
+<p><strong>GitHub 커밋:</strong> 서버가 요청 본문에서 JSON 매니페스트를 파싱합니다. 그런 다음 구성된 GitHub Personal Access Token, 저장소 소유자, 저장소 이름, 파일 경로, 브랜치를 사용해 다음을 수행합니다.</p>
+<ul>
+<li>지정된 브랜치의 저장소에 매니페스트 파일이 이미 있는지 확인해 그 SHA를 가져옵니다(기존 파일을 업데이트하는 데 필요합니다).</li>
+<li>최신 프롬프트 매니페스트로 새 커밋을 만듭니다. 파일을 만들거나, 이미 있으면 업데이트합니다. 커밋 메시지에는 LangSmith에서 온 업데이트라는 내용이 표시됩니다.</li>
+</ul>
+</li>
+<li>
+<p><strong>확인:</strong> GitHub 저장소에 새 커밋이 나타납니다.</p>
+<p><img alt="GitHub에 커밋된 매니페스트" src="img/prompt-commit-github.png.webp" loading="lazy"></p>
+</li>
+</ol>
+<p>이제 LangSmith 프롬프트를 GitHub와 성공적으로 동기화했습니다!</p>
+<h2 id="beyond-a-simple-commit">단순한 커밋을 넘어서<a class="anchor" href="#beyond-a-simple-commit" aria-label="이 절의 링크">#</a></h2>
+<p>예제 FastAPI 서버는 전체 프롬프트 매니페스트를 직접 커밋합니다. 하지만 이것은 출발점일 뿐입니다. 서버의 기능을 확장해 더 정교한 작업을 수행할 수 있습니다.</p>
+<ul>
+<li><strong>세분화된 커밋:</strong> 저장소에 더 세분화된 구조를 원한다면 매니페스트를 파싱해 개별 프롬프트 파일에 변경 사항을 커밋합니다.</li>
+<li><strong>CI/CD 트리거:</strong> 커밋하는 대신(또는 커밋과 함께) 서버가 CI/CD 파이프라인(예: Jenkins, GitHub Actions, GitLab CI)을 트리거해 스테이징 환경을 배포하거나, 테스트를 실행하거나, 새 애플리케이션 버전을 빌드하게 합니다.</li>
+<li><strong>데이터베이스/캐시 업데이트:</strong> 애플리케이션이 데이터베이스나 캐시에서 프롬프트를 불러온다면 이 저장소를 직접 업데이트합니다.</li>
+<li><strong>알림:</strong> 프롬프트 변경에 관한 알림을 Slack, 이메일 또는 다른 커뮤니케이션 채널로 보냅니다.</li>
+<li><strong>선택적 처리:</strong> LangSmith 페이로드의 메타데이터(예: 어떤 프롬프트가 누구에 의해 바뀌었는지 등, 사용할 수 있는 경우)를 바탕으로 서로 다른 로직을 적용할 수 있습니다.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/prompt-commit" rel="noopener">https://docs.langchain.com/langsmith/prompt-commit</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#prerequisites">사전 준비 사항</a><a class="h2" href="#understanding-langsmith-prompt-commits-and-webhooks">LangSmith의 &quot;프롬프트 커밋&quot;과 웹훅 이해하기</a><a class="h2" href="#implementing-a-fastapi-server-for-webhook-reception">웹훅 수신용 FastAPI 서버 구현하기</a><a class="h2" href="#configuring-the-webhook-in-langsmith">LangSmith에서 웹훅 구성하기</a><a class="h2" href="#the-workflow-in-action">실제 워크플로</a><a class="h2" href="#beyond-a-simple-commit">단순한 커밋을 넘어서</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

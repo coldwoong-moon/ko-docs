@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>다중 프로세스 모드 | Prometheus 3.17.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="prometheus/client_python/multiprocess/index.html" data-col="prometheus">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Prometheus 3.17.0</span><span class="st ok">완료</span><a href="https://prometheus.github.io/client_python/multiprocess/" rel="noopener">영어 원문</a><a href="../../../markdown/prometheus/client_python/multiprocess/index.md">Markdown</a></div>
+<article><div><h1 id="multiprocess-mode">다중 프로세스 모드</h1>
+<p>Prometheus 클라이언트 라이브러리는 메트릭이 워커 사이에 공유되는 스레드 모델을 전제로 합니다. 이는 대규모 워크로드를 처리하기 위해 스레드보다 프로세스를 두는 것이 일반적인 Python 같은 언어에서는 그다지 잘 작동하지 않습니다.</p>
+<p>이를 처리하기 위해 클라이언트 라이브러리를 다중 프로세스 모드로 둘 수 있습니다. 여기에는 여러 제한이 있습니다.</p>
+<ul>
+<li>레지스트리를 평소처럼 사용할 수 없습니다.<ul>
+<li>인스턴스화된 모든 메트릭이 수집됩니다.</li>
+<li>나중에 <code>MultiProcessCollector</code>가 사용하는 레지스트리에 메트릭을 등록하면 중복 메트릭이 내보내질 수 있습니다.</li>
+<li>메트릭 필터링은 생성자가 <code>support_collectors_without_names=True</code>로 호출된 경우에만 작동하며, 비효율적일 수 있습니다.</li>
+</ul>
+</li>
+<li>사용자 지정 수집기(예: cpu 및 메모리 메트릭)가 작동하지 않습니다.</li>
+<li>게이지에서 <code>set_function</code>을 사용할 수 없습니다.</li>
+<li>Info와 Enum 메트릭이 작동하지 않습니다.</li>
+<li>pushgateway를 사용할 수 없습니다.</li>
+<li>게이지에서 <code>pid</code> 레이블을 사용할 수 없습니다.</li>
+<li>예시(exemplar)가 지원되지 않습니다.</li>
+<li>레이블의 제거(remove)와 비우기(clear)는 현재 다중 프로세스 모드에서 지원되지 않습니다.</li>
+</ul>
+<p>작동시키려면 여러 단계가 필요합니다.</p>
+<p><strong>1. 배포</strong>:</p>
+<p><code>PROMETHEUS_MULTIPROC_DIR</code> 환경 변수를 클라이언트 라이브러리가 메트릭에 사용할 수 있는 디렉터리로 설정해야 합니다. 이 디렉터리는 존재해야 하며, 프로세스/Gunicorn 실행 사이에 메트릭이 만들어지기 전에 비워야 합니다. 이를 수행하기에 가장 간단한 곳은 시작 셸 스크립트입니다.</p>
+<div class="language-shell highlight"><pre><span></span><code>rm<span class="w"> </span>-rf<span class="w"> </span><span class="s2">"</span><span class="nv">$PROMETHEUS_MULTIPROC_DIR</span><span class="s2">"</span>
+mkdir<span class="w"> </span>-p<span class="w"> </span><span class="s2">"</span><span class="nv">$PROMETHEUS_MULTIPROC_DIR</span><span class="s2">"</span>
+<span class="nb">exec</span><span class="w"> </span>gunicorn<span class="w"> </span>...
+</code></pre></div>
+<p>이미 메트릭을 정의한 프로세스 안에서(예: Celery <code>worker_init</code> 시그널 핸들러에서) 디렉터리를 비우면 그 프로세스의 메트릭이 망가집니다. 레이블이 없는 메트릭은 메트릭이 정의되는 즉시(보통 임포트 시점) 값을 만들고, 그와 함께 그 메트릭 타입에 대한 프로세스의 <code>.db</code> 파일을 만듭니다. 파일이 삭제된 뒤에도 프로세스는 계속 그 파일에 쓰므로, 비운 뒤 처음 사용되는 레이블이 있는 메트릭을 포함해 그 프로세스에서 해당 타입의 모든 메트릭이 조용히 보고되지 않게 됩니다. Gunicorn 워커나 Celery prefork 풀처럼 비운 뒤에 포크된 프로세스는 새 파일을 열므로 영향을 받지 않지만, <code>threads</code> 또는 <code>solo</code> 풀을 실행하는 Celery 워커는 영향을 받습니다.</p>
+<p>이 환경 변수는 Python에서 직접 설정하지 말고 시작 셸 스크립트에서 설정해야 합니다(그렇지 않으면 자식 프로세스로 전파되지 않을 수 있음).</p>
+<p>참고: Linux용 Windows 하위 시스템(WSL)에서는 <code>PROMETHEUS_MULTIPROC_DIR</code>을 Windows에서 마운트된 경로(예: <code>/mnt/c/...</code>)가 아니라 Linux 네이티브 파일 시스템 경로(예: <code>/tmp</code> 또는 <code>/home/&lt;user&gt;</code>)로 설정하세요. Windows에서 마운트된 파일 시스템에서는 프로세스별 메트릭 파일이 잘못된 내부 오프셋으로 기록되어 수집기가 조용히 아무 데이터도 읽지 못할 수 있습니다.</p>
+<p>이 디렉터리에는 메모리 기반 파일 시스템을 선호하세요. <code>tmpfs</code> 마운트, <code>/dev/shm</code>, 또는 Kubernetes에서는 <code>medium: Memory</code>인 <code>emptyDir</code> 볼륨입니다. 모든 메트릭 업데이트는 이 디렉터리의 메모리 매핑 파일에 기록됩니다. 디스크 기반 파일 시스템에서는 디스크가 바쁜 동안 커널이 그 쓰기를 1초 이상 기다리게 할 수 있고, 스레드는 기다리는 동안 GIL을 보유하므로 프로세스의 모든 스레드가 멈춥니다. 메모리 기반 파일 시스템의 파일은 머신이나 컨테이너의 메모리에 포함됩니다.</p>
+<p><strong>2. 메트릭 수집기</strong>:</p>
+<p>애플리케이션은 새 <code>CollectorRegistry</code>를 초기화하고 그 안에 다중 프로세스 수집기를 저장해야 합니다. 메트릭이 <code>MultiProcessCollector</code>가 사용하는 수집기에 스스로 등록되는 것을 피하기 위해 요청 컨텍스트 안에서 이 레지스트리를 만드는 것이 모범 사례입니다. 메트릭이 등록된 레지스트리를 <code>MultiProcessCollector</code>가 사용하면, 다중 프로세스용 하나와 요청을 처리하는 프로세스용 하나로 중복 메트릭이 내보내질 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">prometheus_client</span><span class="w"> </span><span class="kn">import</span> <span class="n">multiprocess</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">prometheus_client</span><span class="w"> </span><span class="kn">import</span> <span class="n">generate_latest</span><span class="p">,</span> <span class="n">CollectorRegistry</span><span class="p">,</span> <span class="n">CONTENT_TYPE_LATEST</span><span class="p">,</span> <span class="n">Counter</span>
+
+<span class="n">MY_COUNTER</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span><span class="s1">'my_counter'</span><span class="p">,</span> <span class="s1">'Description of my counter'</span><span class="p">)</span>
+
+<span class="c1"># Expose metrics.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">app</span><span class="p">(</span><span class="n">environ</span><span class="p">,</span> <span class="n">start_response</span><span class="p">):</span>
+    <span class="n">registry</span> <span class="o">=</span> <span class="n">CollectorRegistry</span><span class="p">(</span><span class="n">support_collectors_without_names</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">multiprocess</span><span class="o">.</span><span class="n">MultiProcessCollector</span><span class="p">(</span><span class="n">registry</span><span class="p">)</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">generate_latest</span><span class="p">(</span><span class="n">registry</span><span class="p">)</span>
+    <span class="n">status</span> <span class="o">=</span> <span class="s1">'200 OK'</span>
+    <span class="n">response_headers</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="p">(</span><span class="s1">'Content-type'</span><span class="p">,</span> <span class="n">CONTENT_TYPE_LATEST</span><span class="p">),</span>
+        <span class="p">(</span><span class="s1">'Content-Length'</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)))</span>
+    <span class="p">]</span>
+    <span class="n">start_response</span><span class="p">(</span><span class="n">status</span><span class="p">,</span> <span class="n">response_headers</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">iter</span><span class="p">([</span><span class="n">data</span><span class="p">])</span>
+</code></pre></div>
+<p><strong>3. Gunicorn 설정</strong>:</p>
+<p><code>gunicorn</code> 설정 파일에는 다음 함수가 포함되어야 합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">prometheus_client</span><span class="w"> </span><span class="kn">import</span> <span class="n">multiprocess</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">child_exit</span><span class="p">(</span><span class="n">server</span><span class="p">,</span> <span class="n">worker</span><span class="p">):</span>
+    <span class="n">multiprocess</span><span class="o">.</span><span class="n">mark_process_dead</span><span class="p">(</span><span class="n">worker</span><span class="o">.</span><span class="n">pid</span><span class="p">)</span>
+</code></pre></div>
+<p><strong>4. 메트릭 튜닝(게이지)</strong>:</p>
+<p>다중 프로세스 애플리케이션에서 <code>Gauge</code>를 사용할 때는 각 프로세스가 보고한 메트릭을 어떻게 처리할지 결정해야 합니다. 게이지에는 실행할 수 있는 여러 모드가 있으며 <code>multiprocess_mode</code> 매개변수로 선택할 수 있습니다.</p>
+<ul>
+<li>'all': 기본값. (살아 있거나 죽은) 프로세스마다 시계열을 반환하며, 프로세스의 <code>pid</code>로 레이블됩니다(레이블은 내부적으로 추가됨).</li>
+<li>'min': (살아 있거나 죽은) 모든 프로세스 값의 최솟값인 단일 시계열을 반환합니다.</li>
+<li>'max': (살아 있거나 죽은) 모든 프로세스 값의 최댓값인 단일 시계열을 반환합니다.</li>
+<li>'sum': (살아 있거나 죽은) 모든 프로세스 값의 합계인 단일 시계열을 반환합니다.</li>
+<li>'mostrecent': (살아 있거나 죽은) 모든 프로세스 중 가장 최근 값인 단일 시계열을 반환합니다.</li>
+</ul>
+<p>모드 앞에 'live'를 붙이면 같은 결과를 반환하되 살아 있는 프로세스만 고려합니다(예: 'liveall, 'livesum', 'livemax', 'livemin', 'livemostrecent').</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">prometheus_client</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gauge</span>
+
+<span class="c1"># Example gauge</span>
+<span class="n">IN_PROGRESS</span> <span class="o">=</span> <span class="n">Gauge</span><span class="p">(</span><span class="s2">"inprogress_requests"</span><span class="p">,</span> <span class="s2">"help"</span><span class="p">,</span> <span class="n">multiprocess_mode</span><span class="o">=</span><span class="s1">'livesum'</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="api-reference">API 레퍼런스<a class="anchor" href="#api-reference" aria-label="이 절의 링크">#</a></h2>
+<h3 id="multiprocesscollectorregistry-pathnone"><code>MultiProcessCollector(registry, path=None)</code><a class="anchor" href="#multiprocesscollectorregistry-pathnone" aria-label="이 절의 링크">#</a></h3>
+<p>다중 프로세스 디렉터리의 모든 프로세스가 기록한 메트릭을 집계하는 수집기입니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>매개변수</th>
+<th>타입</th>
+<th>기본값</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>registry</code></td>
+<td><code>CollectorRegistry</code></td>
+<td>필수</td>
+<td>등록할 레지스트리. 중복 메트릭을 피하려면 요청 컨텍스트 안에서 만든 레지스트리를 전달합니다.</td>
+</tr>
+<tr>
+<td><code>path</code></td>
+<td><code>Optional[str]</code></td>
+<td><code>None</code></td>
+<td>프로세스별 메트릭 파일이 들어 있는 디렉터리의 경로. 기본값은 <code>PROMETHEUS_MULTIPROC_DIR</code> 환경 변수입니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>path</code>가 설정되지 않았거나 기존 디렉터리를 가리키지 않으면 <code>ValueError</code>를 발생시킵니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">prometheus_client</span><span class="w"> </span><span class="kn">import</span> <span class="n">multiprocess</span><span class="p">,</span> <span class="n">CollectorRegistry</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">app</span><span class="p">(</span><span class="n">environ</span><span class="p">,</span> <span class="n">start_response</span><span class="p">):</span>
+    <span class="n">registry</span> <span class="o">=</span> <span class="n">CollectorRegistry</span><span class="p">(</span><span class="n">support_collectors_without_names</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">multiprocess</span><span class="o">.</span><span class="n">MultiProcessCollector</span><span class="p">(</span><span class="n">registry</span><span class="p">)</span>
+    <span class="o">...</span>
+</code></pre></div>
+<p>환경 변수 대신 사용자 지정 경로를 사용하려면 다음과 같이 합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">collector</span> <span class="o">=</span> <span class="n">multiprocess</span><span class="o">.</span><span class="n">MultiProcessCollector</span><span class="p">(</span><span class="n">registry</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="s1">'/var/run/prom'</span><span class="p">)</span>
+</code></pre></div>
+<h3 id="mark_process_deadpid-pathnone"><code>mark_process_dead(pid, path=None)</code><a class="anchor" href="#mark_process_deadpid-pathnone" aria-label="이 절의 링크">#</a></h3>
+<p>죽은 프로세스의 프로세스별 메트릭 파일을 제거합니다. 오래된 <code>live*</code> 게이지 값이 쌓이는 것을 막으려면 워커가 종료될 때 프로세스 관리자에서 이를 호출하세요.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>매개변수</th>
+<th>타입</th>
+<th>기본값</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pid</code></td>
+<td><code>int</code></td>
+<td>필수</td>
+<td>종료된 프로세스의 PID.</td>
+</tr>
+<tr>
+<td><code>path</code></td>
+<td><code>Optional[str]</code></td>
+<td><code>None</code></td>
+<td>다중 프로세스 디렉터리의 경로. 기본값은 <code>PROMETHEUS_MULTIPROC_DIR</code> 환경 변수입니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>None</code>을 반환합니다. <code>live*</code> 게이지 모드(예: <code>livesum</code>, <code>liveall</code>)의 파일만 제거합니다. live가 아닌 모드의 파일은 그대로 남으므로 재시작 시 디렉터리를 비울 때까지 마지막 값이 계속 표시됩니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Gunicorn config</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">prometheus_client</span><span class="w"> </span><span class="kn">import</span> <span class="n">multiprocess</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">child_exit</span><span class="p">(</span><span class="n">server</span><span class="p">,</span> <span class="n">worker</span><span class="p">):</span>
+    <span class="n">multiprocess</span><span class="o">.</span><span class="n">mark_process_dead</span><span class="p">(</span><span class="n">worker</span><span class="o">.</span><span class="n">pid</span><span class="p">)</span>
+</code></pre></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://prometheus.github.io/client_python/multiprocess/" rel="noopener">https://prometheus.github.io/client_python/multiprocess/</a><br>라이선스: Apache-2.0 (<a href="../../../prometheus/LICENSE.txt">전문</a>, <a href="../../../prometheus/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#api-reference">API 레퍼런스</a><a class="h3" href="#multiprocesscollectorregistry-pathnone">MultiProcessCollector(registry, path=None)</a><a class="h3" href="#mark_process_deadpid-pathnone">mark_process_dead(pid, path=None)</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

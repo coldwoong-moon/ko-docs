@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MCP 서버 이해하기 | MCP 2.4.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/code.css"></head>
+<body data-up="../../../../" data-key="mcp/docs/2026-07-28/learn/server-concepts.html" data-col="mcp">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>MCP 2.4.1</span><span class="st ok">완료</span><a href="https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts" rel="noopener">영어 원문</a><a href="../../../../markdown/mcp/docs/2026-07-28/learn/server-concepts.md">Markdown</a></div>
+<article><div><h1 id="understanding-mcp-servers">MCP 서버 이해하기</h1>
+<p>MCP 서버는 표준화된 프로토콜 인터페이스를 통해 특정 기능을 AI 애플리케이션에 노출하는 프로그램입니다.</p>
+<p>일반적인 예로는 문서에 접근하기 위한 파일 시스템 서버, 데이터를 쿼리하기 위한 데이터베이스 서버, 코드를 관리하기 위한 GitHub 서버, 팀 커뮤니케이션을 위한 Slack 서버, 일정 관리를 위한 캘린더 서버가 있습니다.</p>
+<h2 id="core-server-features">핵심 서버 기능<a class="anchor" href="#core-server-features" aria-label="이 절의 링크">#</a></h2>
+<p>서버는 세 가지 구성 요소를 통해 기능을 제공합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>기능</th>
+<th>설명</th>
+<th>예시</th>
+<th>제어 주체</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>도구</strong></td>
+<td>LLM이 능동적으로 호출할 수 있는 함수로, LLM은 사용자 요청에 따라 언제 사용할지 결정합니다. 도구는 데이터베이스에 쓰거나, 외부 API를 호출하거나, 파일을 수정하거나, 그 밖의 로직을 실행할 수 있습니다.</td>
+<td>항공편 검색<br>메시지 전송<br>캘린더 일정 생성</td>
+<td>모델</td>
+</tr>
+<tr>
+<td><strong>리소스</strong></td>
+<td>파일 내용, 데이터베이스 스키마, API 문서처럼 컨텍스트로 사용할 정보에 읽기 전용으로 접근하게 해 주는 수동적인 데이터 소스입니다.</td>
+<td>문서 조회<br>지식 베이스 접근<br>캘린더 읽기</td>
+<td>애플리케이션</td>
+</tr>
+<tr>
+<td><strong>프롬프트</strong></td>
+<td>특정 도구와 리소스를 사용해 작업하도록 모델에 지시하는, 미리 만들어진 지침 템플릿입니다.</td>
+<td>휴가 계획하기<br>회의 요약하기<br>이메일 초안 작성하기</td>
+<td>사용자</td>
+</tr>
+</tbody>
+</table></div>
+<p>가상의 시나리오를 사용해 각 기능의 역할을 보여 주고, 이들이 어떻게 함께 동작하는지 살펴보겠습니다. <code>jsonrpc</code> 필드가 있는 예제는 완전한 메시지이고, 나머지는 발췌한 것입니다.</p>
+<p>모든 요청은 <code>_meta</code>에 <a href="architecture.html#statelessness-and-discovery">프로토콜 버전과 클라이언트 지원 기능</a>을 담으며, 모든 결과에는 <a href="../../../specification/2026-07-28/basic/index.html#responses"><code>resultType</code></a>이 있습니다.</p>
+<h3 id="tools">도구<a class="anchor" href="#tools" aria-label="이 절의 링크">#</a></h3>
+<p>도구를 사용하면 AI 모델이 작업을 수행할 수 있습니다. 각 도구는 타입이 지정된 입력과 출력을 가진 특정 작업을 정의합니다. 모델은 컨텍스트에 따라 도구 실행을 요청합니다.</p>
+<h4 id="how-tools-work">도구의 동작 방식<a class="anchor" href="#how-tools-work" aria-label="이 절의 링크">#</a></h4>
+<p>도구는 LLM이 호출할 수 있는, 스키마로 정의된 인터페이스입니다. MCP는 유효성 검사에 JSON Schema를 사용합니다. 각 도구는 입력과 출력이 명확하게 정의된 단일 작업을 수행합니다. 도구는 실행 전에 사용자 동의를 요구할 수 있으며, 이를 통해 사용자는 모델이 수행하는 작업에 대한 통제권을 유지할 수 있습니다.</p>
+<p><strong>프로토콜 작업:</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>메서드</th>
+<th>목적</th>
+<th>반환값</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tools/list</code></td>
+<td>사용 가능한 도구 탐색</td>
+<td>스키마가 포함된 도구 정의의 배열</td>
+</tr>
+<tr>
+<td><code>tools/call</code></td>
+<td>특정 도구 실행</td>
+<td>도구 실행 결과</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong><code>tools/list</code>가 반환하는 도구 정의의 예:</strong></p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"searchFlights"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Search Flights"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Search for available flights"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"inputSchema"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"object"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"properties"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"origin"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">,</span><span class="w"> </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Departure city"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"destination"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">,</span><span class="w"> </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Arrival city"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"date"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"format"</span><span class="p">:</span><span class="w"> </span><span class="s2">"date"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Travel date"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"origin"</span><span class="p">,</span><span class="w"> </span><span class="s2">"destination"</span><span class="p">,</span><span class="w"> </span><span class="s2">"date"</span><span class="p">]</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"outputSchema"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"object"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"properties"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"flights"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"array"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"items"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"object"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"properties"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">"flightNumber"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">            </span><span class="nt">"priceUsd"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"number"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">          </span><span class="p">},</span>
+<span class="w">          </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"flightNumber"</span><span class="p">,</span><span class="w"> </span><span class="s2">"priceUsd"</span><span class="p">]</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"flights"</span><span class="p">]</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h4 id="example-travel-booking">예제: 여행 예약<a class="anchor" href="#example-travel-booking" aria-label="이 절의 링크">#</a></h4>
+<p>도구를 사용하면 AI 애플리케이션이 사용자를 대신해 작업을 수행할 수 있습니다. 여행 계획 시나리오에서 AI 애플리케이션은 휴가 예약을 돕기 위해 여러 도구를 사용할 수 있습니다.</p>
+<p><strong>항공편 검색</strong></p>
+<p>여러 항공사를 조회해 구조화된 항공편 선택지를 반환합니다. <code>tools/call</code> 요청의 인수는 도구의 <code>inputSchema</code>를 따릅니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"jsonrpc"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"method"</span><span class="p">:</span><span class="w"> </span><span class="s2">"tools/call"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"searchFlights"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"arguments"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"origin"</span><span class="p">:</span><span class="w"> </span><span class="s2">"New York"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"destination"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Barcelona"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"date"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2027-06-15"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"_meta"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"io.modelcontextprotocol/protocolVersion"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-07-28"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"io.modelcontextprotocol/clientInfo"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"example-client"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"io.modelcontextprotocol/clientCapabilities"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"elicitation"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>결과의 <code>structuredContent</code>는 도구의 <code>outputSchema</code>를 따릅니다. 하위 호환성을 위해 결과에는 직렬화된 JSON이 텍스트로도 포함됩니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"jsonrpc"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"result"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"resultType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"complete"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"content"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"text"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"{\"flights\":[{\"flightNumber\":\"EX101\",\"priceUsd\":640}]}"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"structuredContent"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"flights"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"flightNumber"</span><span class="p">:</span><span class="w"> </span><span class="s2">"EX101"</span><span class="p">,</span><span class="w"> </span><span class="nt">"priceUsd"</span><span class="p">:</span><span class="w"> </span><span class="mi">640</span><span class="w"> </span><span class="p">}]</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"_meta"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"io.modelcontextprotocol/serverInfo"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"travel-server"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>다른 도구도 각자의 <code>name</code>과 <code>arguments</code>를 사용해 같은 방식으로 호출합니다.</p>
+<p><strong>캘린더 일정 차단</strong></p>
+<p>사용자의 캘린더에 여행 날짜를 표시합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"createCalendarEvent"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"arguments"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Barcelona Trip"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"startDate"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2027-06-15"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"endDate"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2027-06-22"</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><strong>이메일 알림</strong></p>
+<p>동료에게 자동 부재중 메시지를 보냅니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sendEmail"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"arguments"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"to"</span><span class="p">:</span><span class="w"> </span><span class="s2">"team@example.com"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"subject"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Out of Office"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"body"</span><span class="p">:</span><span class="w"> </span><span class="s2">"I am out of the office from June 15 to June 22."</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h4 id="user-interaction-model">사용자 상호작용 모델<a class="anchor" href="#user-interaction-model" aria-label="이 절의 링크">#</a></h4>
+<p>도구는 모델이 제어합니다. 즉, AI 모델이 자동으로 도구를 탐색하고 호출할 수 있습니다. 그러나 MCP는 여러 메커니즘을 통한 사람의 감독을 강조합니다.</p>
+<p>신뢰와 안전을 위해 애플리케이션은 다음과 같은 다양한 메커니즘으로 사용자 제어를 구현할 수 있습니다.</p>
+<ul>
+<li>UI에 사용 가능한 도구를 표시해, 특정 상호작용에서 도구를 사용할 수 있게 할지 사용자가 정하도록 하기</li>
+<li>개별 도구 실행에 대한 승인 대화 상자</li>
+<li>안전한 특정 작업을 미리 승인하기 위한 권한 설정</li>
+<li>모든 도구 실행과 그 결과를 보여 주는 활동 로그</li>
+</ul>
+<h3 id="resources">리소스<a class="anchor" href="#resources" aria-label="이 절의 링크">#</a></h3>
+<p>리소스는 AI 애플리케이션이 조회해 모델에 컨텍스트로 제공할 수 있는 정보에 대한 구조화된 접근을 제공합니다.</p>
+<h4 id="how-resources-work">리소스의 동작 방식<a class="anchor" href="#how-resources-work" aria-label="이 절의 링크">#</a></h4>
+<p>리소스는 파일, API, 데이터베이스, 그 밖에 AI가 컨텍스트를 이해하는 데 필요한 모든 소스의 데이터를 노출합니다. 애플리케이션은 이 정보에 직접 접근해 사용 방법을 결정할 수 있습니다. 관련 부분을 선택하거나, 임베딩으로 검색하거나, 전부 모델에 전달할 수 있습니다.</p>
+<p>각 리소스에는 고유한 URI(예: <code>file:///path/to/document.md</code>)가 있으며, 콘텐츠를 적절히 처리할 수 있도록 MIME 타입을 선언할 수 있습니다.</p>
+<p>리소스는 두 가지 탐색 패턴을 지원합니다.</p>
+<ul>
+<li><strong>직접 리소스</strong> - 특정 데이터를 가리키는 고정 URI입니다. 예: <code>calendar://events/2027-06</code> - 2027년 6월의 캘린더 일정 가능 여부를 반환합니다</li>
+<li><strong>리소스 템플릿</strong> - 유연한 쿼리를 위한 매개변수화된 URI입니다. 예: <code>travel://activities/{city}/{category}</code> - 도시와 카테고리별 활동을 반환합니다. 예를 들어 <code>travel://activities/Barcelona/museums</code>는 바르셀로나의 모든 박물관을 반환합니다</li>
+</ul>
+<p>리소스 템플릿에는 제목, 설명, 예상 MIME 타입 같은 메타데이터를 포함할 수 있어, 탐색할 수 있고 그 자체로 문서 역할을 합니다.</p>
+<p><strong>프로토콜 작업:</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>메서드</th>
+<th>목적</th>
+<th>반환값</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>resources/list</code></td>
+<td>사용 가능한 직접 리소스 나열</td>
+<td>리소스 설명자의 배열</td>
+</tr>
+<tr>
+<td><code>resources/templates/list</code></td>
+<td>리소스 템플릿 탐색</td>
+<td>리소스 템플릿 정의의 배열</td>
+</tr>
+<tr>
+<td><code>resources/read</code></td>
+<td>리소스 내용 조회</td>
+<td>메타데이터가 포함된 리소스 데이터</td>
+</tr>
+<tr>
+<td><code>completion/complete</code></td>
+<td>매개변수 값 제안</td>
+<td>제안된 값의 배열</td>
+</tr>
+<tr>
+<td><code>subscriptions/listen</code></td>
+<td>리소스 변경 모니터링</td>
+<td>업데이트 알림 스트림</td>
+</tr>
+</tbody>
+</table></div>
+<p>특정 리소스의 변경 사항을 지켜보려면, 클라이언트는 <code>resourceSubscriptions</code> 필터에 리소스 URI를 나열한 <a href="../../../specification/2026-07-28/basic/patterns/subscriptions.html"><code>subscriptions/listen</code></a> 요청을 보냅니다. 개별 리소스의 업데이트 알림을 지원하는 서버는 <code>resources</code> 지원 기능에 <code>"subscribe": true</code>를 선언합니다. 지켜보는 리소스가 바뀔 때마다 서버는 그 결과로 열린 스트림에 <code>notifications/resources/updated</code>를 전달합니다.</p>
+<h4 id="example-getting-travel-planning-context">예제: 여행 계획 컨텍스트 가져오기<a class="anchor" href="#example-getting-travel-planning-context" aria-label="이 절의 링크">#</a></h4>
+<p>여행 계획 예제를 이어서 보면, 리소스는 AI 애플리케이션이 관련 정보에 접근할 수 있게 합니다.</p>
+<ul>
+<li><strong>캘린더 데이터</strong>(<code>calendar://events/2027-06</code>) - 사용자의 일정이 비어 있는지 확인합니다</li>
+<li><strong>여행 문서</strong>(<code>file:///Documents/Travel/passport.pdf</code>) - 중요한 문서에 접근합니다</li>
+<li><strong>여행 선호 사항</strong>(<code>travel://preferences/europe</code>) - 선호하는 항공사와 호텔 유형을 조회합니다</li>
+<li><strong>이전 일정</strong>(<code>travel://past-trips/spain-2023</code>) - 과거 여행을 참고합니다</li>
+<li><strong>일기 예보</strong>(<code>weather://forecast/Barcelona/2027-06-15</code>) - 여행 날짜의 날씨를 조회합니다</li>
+</ul>
+<p>AI 애플리케이션은 이 리소스를 조회하고 처리 방법을 결정합니다. 임베딩이나 키워드 검색으로 데이터의 일부를 선택할 수도 있고, 원시 데이터를 모델에 직접 전달할 수도 있습니다.</p>
+<p>이 경우에는 캘린더 데이터, 날씨 정보, 여행 선호 사항, 과거 여행을 모델에 제공하므로, 모델은 일정이 비어 있는지 확인하고 날씨 패턴을 조회하며 사용자의 선호를 따를 수 있습니다.</p>
+<p>AI 애플리케이션은 <code>resources/read</code> 요청으로 각 리소스를 읽습니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"jsonrpc"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"method"</span><span class="p">:</span><span class="w"> </span><span class="s2">"resources/read"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"uri"</span><span class="p">:</span><span class="w"> </span><span class="s2">"calendar://events/2027-06"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"_meta"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"io.modelcontextprotocol/protocolVersion"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-07-28"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"io.modelcontextprotocol/clientInfo"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"example-client"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"io.modelcontextprotocol/clientCapabilities"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"elicitation"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>결과에는 리소스 내용과 두 개의 <a href="../../../specification/2026-07-28/server/utilities/caching.html">캐싱 힌트</a>가 들어 있습니다. <code>ttlMs</code>는 클라이언트가 결과를 신선하다고 볼 수 있는 시간(밀리초)이며, <code>cacheScope</code>가 <code>"private"</code>이면 캐시가 인가 컨텍스트를 넘어 결과를 공유해서는 안 된다는 뜻입니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"jsonrpc"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"result"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"resultType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"complete"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"contents"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"uri"</span><span class="p">:</span><span class="w"> </span><span class="s2">"calendar://events/2027-06"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"mimeType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"application/json"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"{\"busy\":[{\"startDate\":\"2027-06-03\",\"endDate\":\"2027-06-04\"}]}"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"ttlMs"</span><span class="p">:</span><span class="w"> </span><span class="mi">60000</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"cacheScope"</span><span class="p">:</span><span class="w"> </span><span class="s2">"private"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"_meta"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"io.modelcontextprotocol/serverInfo"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"calendar-email-server"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><strong>리소스 템플릿 예제:</strong></p>
+<p>날씨 서버의 예:</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"uriTemplate"</span><span class="p">:</span><span class="w"> </span><span class="s2">"weather://forecast/{city}/{date}"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"weather-forecast"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Weather Forecast"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Get weather forecast for any city and date"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"mimeType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"application/json"</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>여행 서버의 예:</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"uriTemplate"</span><span class="p">:</span><span class="w"> </span><span class="s2">"travel://flights/{origin}/{destination}"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"flight-search"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Flight Search"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Search available flights between two airports"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"mimeType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"application/json"</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>이러한 템플릿을 사용하면 유연하게 쿼리할 수 있습니다. 날씨 데이터의 경우 사용자는 임의의 도시와 날짜를 조합해 예보에 접근할 수 있습니다. 항공편의 경우 임의의 두 공항 사이의 노선을 검색할 수 있습니다.</p>
+<h4 id="parameter-completion">매개변수 자동 완성<a class="anchor" href="#parameter-completion" aria-label="이 절의 링크">#</a></h4>
+<p><code>completions</code> 지원 기능을 선언한 서버는 템플릿 매개변수의 값을 제안할 수 있습니다. 예를 들면 다음과 같습니다.</p>
+<ul>
+<li><code>weather://forecast/{city}/{date}</code>의 <code>city</code>에 "Par"를 입력하면 "Paris"나 "Park City"가 제안될 수 있습니다</li>
+<li><code>travel://flights/{origin}/{destination}</code>의 <code>origin</code>에 "JF"를 입력하면 "JFK"가 제안될 수 있습니다</li>
+</ul>
+<p>템플릿에 매개변수가 여러 개 있으면, 클라이언트는 서버가 제안을 좁힐 수 있도록 이미 정해진 값을 <code>context.arguments</code>에 포함하는 것이 좋습니다. 여기서 사용자는 <code>origin</code>으로 <code>JFK</code>를 선택하고 <code>destination</code>에 "Bar"를 입력했습니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"jsonrpc"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"method"</span><span class="p">:</span><span class="w"> </span><span class="s2">"completion/complete"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"ref"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ref/resource"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"uri"</span><span class="p">:</span><span class="w"> </span><span class="s2">"travel://flights/{origin}/{destination}"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"argument"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"destination"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Bar"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"context"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"arguments"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"origin"</span><span class="p">:</span><span class="w"> </span><span class="s2">"JFK"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"_meta"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"io.modelcontextprotocol/protocolVersion"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-07-28"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"io.modelcontextprotocol/clientInfo"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"example-client"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"io.modelcontextprotocol/clientCapabilities"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"elicitation"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>서버는 바르셀로나와 바베이도스의 공항 코드를 제안합니다. 두 곳 모두 JFK에서 출발하는 항공편이 있습니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"jsonrpc"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"result"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"resultType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"complete"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"completion"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"values"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"BCN"</span><span class="p">,</span><span class="w"> </span><span class="s2">"BGI"</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"total"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"hasMore"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"_meta"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"io.modelcontextprotocol/serverInfo"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"travel-server"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>이 시스템은 정확한 형식을 몰라도 유효한 값을 찾을 수 있도록 돕습니다.</p>
+<h4 id="user-interaction-model_1">사용자 상호작용 모델<a class="anchor" href="#user-interaction-model_1" aria-label="이 절의 링크">#</a></h4>
+<p>리소스는 애플리케이션이 주도하므로, 애플리케이션은 사용 가능한 컨텍스트를 조회하고 처리하고 표시하는 방식을 유연하게 정할 수 있습니다. 일반적인 상호작용 패턴은 다음과 같습니다.</p>
+<ul>
+<li>익숙한 폴더 형태의 구조로 리소스를 탐색하는 트리 보기 또는 목록 보기</li>
+<li>특정 리소스를 찾기 위한 검색 및 필터 인터페이스</li>
+<li>휴리스틱이나 AI 선택에 기반한 자동 컨텍스트 포함 또는 스마트 제안</li>
+<li>하나 또는 여러 리소스를 포함하기 위한 수동 선택 또는 일괄 선택 인터페이스</li>
+</ul>
+<p>애플리케이션은 필요에 맞는 어떤 인터페이스 패턴으로든 리소스 탐색을 자유롭게 구현할 수 있습니다. 프로토콜은 특정 UI 패턴을 강제하지 않으므로, 미리 보기 기능이 있는 리소스 선택기, 현재 대화 컨텍스트에 기반한 스마트 제안, 여러 리소스를 포함하기 위한 일괄 선택, 기존 파일 브라우저나 데이터 탐색기와의 통합이 모두 가능합니다.</p>
+<h3 id="prompts">프롬프트<a class="anchor" href="#prompts" aria-label="이 절의 링크">#</a></h3>
+<p>프롬프트는 재사용 가능한 템플릿을 제공합니다. MCP 서버 작성자는 프롬프트를 통해 특정 도메인을 위한 매개변수화된 프롬프트를 제공하거나, MCP 서버를 가장 잘 사용하는 방법을 보여 줄 수 있습니다.</p>
+<h4 id="how-prompts-work">프롬프트의 동작 방식<a class="anchor" href="#how-prompts-work" aria-label="이 절의 링크">#</a></h4>
+<p>프롬프트는 예상되는 입력과 상호작용 패턴을 정의하는 구조화된 템플릿입니다. 프롬프트는 사용자가 제어하므로, 자동으로 실행되지 않고 명시적으로 호출해야 합니다. 프롬프트는 사용 가능한 리소스와 도구를 참조해 컨텍스트를 인식하고 포괄적인 워크플로를 만들 수 있습니다. 리소스와 마찬가지로, 프롬프트도 사용자가 유효한 인수 값을 찾을 수 있도록 매개변수 자동 완성을 지원합니다.</p>
+<p><strong>프로토콜 작업:</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>메서드</th>
+<th>목적</th>
+<th>반환값</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>prompts/list</code></td>
+<td>사용 가능한 프롬프트 탐색</td>
+<td>각 프롬프트가 받는 인수를 포함한 프롬프트 정의의 배열</td>
+</tr>
+<tr>
+<td><code>prompts/get</code></td>
+<td>프롬프트 조회</td>
+<td>프롬프트 메시지의 배열</td>
+</tr>
+<tr>
+<td><code>completion/complete</code></td>
+<td>인수 값 제안</td>
+<td>제안된 값의 배열</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="example-streamlined-workflows">예제: 간소화된 워크플로<a class="anchor" href="#example-streamlined-workflows" aria-label="이 절의 링크">#</a></h4>
+<p>프롬프트는 일반적인 작업을 위한 구조화된 템플릿을 제공합니다. 여행 계획의 맥락에서는 다음과 같습니다.</p>
+<p><strong><code>prompts/list</code>가 반환하는 "Plan a vacation" 프롬프트:</strong></p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"plan-vacation"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Plan a vacation"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Guide through vacation planning process"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"arguments"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"origin"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"City to depart from"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"destination"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"City to visit"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"departureDate"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"First day of the trip, as YYYY-MM-DD"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"returnDate"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Last day of the trip, as YYYY-MM-DD"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"budget"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Total budget in USD"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"travelers"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Number of travelers"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"interests"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Comma-separated list of interests"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>프롬프트 인수에는 타입이 없습니다. 모든 값은 문자열로 전송되므로, 예상하는 형식은 <code>description</code>으로 지정하세요. <code>required</code>가 <code>true</code>가 아니면 인수는 선택 사항입니다.</p>
+<p>프롬프트 시스템을 사용하면 구조화되지 않은 자연어 입력 대신 다음이 가능합니다.</p>
+<ol>
+<li>"Plan a vacation" 템플릿 선택</li>
+<li>구조화된 입력: 뉴욕에서 바르셀로나까지, 6월 15~22일, $3000, 여행자 2명, 관심사는 해변, 건축, 음식</li>
+<li>템플릿에 기반한 일관된 워크플로 실행</li>
+</ol>
+<h4 id="user-interaction-model_2">사용자 상호작용 모델<a class="anchor" href="#user-interaction-model_2" aria-label="이 절의 링크">#</a></h4>
+<p>프롬프트는 사용자가 제어하므로 명시적으로 호출해야 합니다. 프로토콜은 구현자가 자신의 애플리케이션 안에서 자연스럽게 느껴지는 인터페이스를 자유롭게 설계할 수 있게 합니다. 주요 원칙은 다음과 같습니다.</p>
+<ul>
+<li>사용 가능한 프롬프트를 쉽게 찾을 수 있을 것</li>
+<li>각 프롬프트가 하는 일을 명확히 설명할 것</li>
+<li>유효성 검사를 포함해 자연스럽게 인수를 입력할 수 있을 것</li>
+<li>프롬프트의 바탕이 되는 템플릿을 투명하게 표시할 것</li>
+</ul>
+<p>애플리케이션은 보통 다음과 같은 다양한 UI 패턴으로 프롬프트를 노출합니다.</p>
+<ul>
+<li>슬래시 명령("/"를 입력하면 /plan-vacation 같은 사용 가능한 프롬프트 표시)</li>
+<li>검색해서 접근할 수 있는 명령 팔레트</li>
+<li>자주 사용하는 프롬프트를 위한 전용 UI 버튼</li>
+<li>관련 프롬프트를 제안하는 컨텍스트 메뉴</li>
+</ul>
+<h2 id="bringing-servers-together">서버를 함께 사용하기<a class="anchor" href="#bringing-servers-together" aria-label="이 절의 링크">#</a></h2>
+<p>MCP의 진정한 힘은 여러 서버가 함께 동작하며 통합된 인터페이스를 통해 각자의 특화된 기능을 결합할 때 나타납니다.</p>
+<h3 id="example-multi-server-travel-planning">예제: 여러 서버를 사용한 여행 계획<a class="anchor" href="#example-multi-server-travel-planning" aria-label="이 절의 링크">#</a></h3>
+<p>연결된 서버가 세 개 있는 개인화된 AI 여행 플래너 애플리케이션을 생각해 보세요.</p>
+<ul>
+<li><strong>여행 서버</strong> - 항공편, 호텔, 여행 일정을 처리합니다</li>
+<li><strong>날씨 서버</strong> - 기후 데이터와 예보를 제공합니다</li>
+<li><strong>캘린더/이메일 서버</strong> - 일정과 커뮤니케이션을 관리합니다</li>
+</ul>
+<h4 id="the-complete-flow">전체 흐름<a class="anchor" href="#the-complete-flow" aria-label="이 절의 링크">#</a></h4>
+<ol>
+<li>
+<p><strong>사용자가 매개변수와 함께 프롬프트를 호출합니다.</strong></p>
+<p>사용자가 "Plan a vacation"을 선택하고 인수를 입력합니다. 클라이언트는 여행 서버에 <code>prompts/get</code> 요청을 보냅니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"jsonrpc"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"method"</span><span class="p">:</span><span class="w"> </span><span class="s2">"prompts/get"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"plan-vacation"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"arguments"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"origin"</span><span class="p">:</span><span class="w"> </span><span class="s2">"New York"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"destination"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Barcelona"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"departureDate"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2027-06-15"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"returnDate"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2027-06-22"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"budget"</span><span class="p">:</span><span class="w"> </span><span class="s2">"3000"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"travelers"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"interests"</span><span class="p">:</span><span class="w"> </span><span class="s2">"beaches, architecture, food"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"_meta"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"io.modelcontextprotocol/protocolVersion"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-07-28"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"io.modelcontextprotocol/clientInfo"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"example-client"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"io.modelcontextprotocol/clientCapabilities"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"elicitation"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>서버는 AI 애플리케이션이 대화에 추가할 메시지를 반환합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"jsonrpc"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"result"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"resultType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"complete"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Guide through vacation planning process"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"messages"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"role"</span><span class="p">:</span><span class="w"> </span><span class="s2">"user"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"content"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"text"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Plan a vacation from New York to Barcelona for 2 travelers, from 2027-06-15 to 2027-06-22, with a total budget of $3000. Interests: beaches, architecture, food.\n\nUse the calendar, travel preferences, and past trips provided as context. Search for flights and hotels within the budget, and check the weather for the travel dates. Propose one package. After the user agrees, book it, add the trip to the calendar, and email a confirmation."</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"_meta"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"io.modelcontextprotocol/serverInfo"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"travel-server"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+</li>
+<li>
+<p><strong>사용자가 포함할 리소스를 선택합니다.</strong></p>
+<ul>
+<li><code>calendar://events/2027-06</code>(캘린더/이메일 서버)</li>
+<li><code>travel://preferences/europe</code>(여행 서버)</li>
+<li><code>travel://past-trips/spain-2023</code>(여행 서버)</li>
+</ul>
+</li>
+<li>
+<p><strong>AI가 도구를 사용해 요청을 처리합니다.</strong></p>
+<p>AI 애플리케이션은 먼저 선택된 모든 리소스를 읽어 모델을 위한 컨텍스트를 수집합니다. 캘린더에서 가능한 날짜를 파악하고, 여행 선호 사항에서 선호하는 항공사와 호텔 유형을 알아내며, 과거 여행에서 이전에 즐거웠던 장소를 찾습니다.</p>
+<p>그다음 모델은 이 컨텍스트를 사용해 여행 서버가 제공한 프롬프트를 따릅니다. AI 애플리케이션은 세 서버의 도구를 모두 모델에 노출하므로, 여행 서버의 프롬프트로 인해 모델이 날씨 서버의 <code>checkWeather</code>를 호출할 수도 있습니다.</p>
+<p>그 결과 모델은 일련의 도구를 호출합니다.</p>
+<ul>
+<li><code>searchFlights</code>(여행 서버) - 뉴욕발 바르셀로나행 항공편을 항공사에 조회합니다</li>
+<li><code>searchHotels</code>(여행 서버) - 지정된 예산 안에서 호텔을 찾습니다</li>
+<li><code>checkWeather</code>(날씨 서버) - 여행 날짜의 기후 예보를 조회합니다</li>
+</ul>
+<p>이어서 모델은 이 정보를 사용해 예약과 그다음 단계를 진행하며, 필요한 경우 AI 애플리케이션이 사용자에게 승인을 요청합니다.</p>
+<ul>
+<li><code>bookVacation</code>(여행 서버) - 항공편과 호텔을 예약합니다. 서버는 <a href="client-concepts.html#elicitation">사용자 입력 요청(elicitation)</a>을 통해 사용자에게 예약 확인을 요청합니다</li>
+<li><code>createCalendarEvent</code>(캘린더/이메일 서버) - 사용자의 캘린더에 여행을 추가합니다</li>
+<li><code>sendEmail</code>(캘린더/이메일 서버) - 여행 세부 정보가 담긴 확인 메일을 보냅니다</li>
+</ul>
+</li>
+</ol>
+<p><strong>결과:</strong> 사용자는 여러 MCP 서버를 통해 자신의 일정에 맞춘 바르셀로나 여행을 조사하고 예약했습니다. "Plan a vacation" 프롬프트는 AI가 서로 다른 서버에 걸쳐 리소스(캘린더 일정과 여행 이력)와 도구(항공편과 호텔 검색 및 예약, 캘린더 업데이트)를 결합해 컨텍스트를 수집하고 예약을 실행하도록 안내했습니다. 몇 시간이 걸릴 수도 있었던 작업이 MCP를 사용해 몇 분 만에 끝났습니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts" rel="noopener">https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts</a><br>라이선스: 문서 CC BY 4.0, 명세 Apache-2.0, 일부 MIT (<a href="../../../../mcp/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#core-server-features">핵심 서버 기능</a><a class="h3" href="#tools">도구</a><a class="h3" href="#resources">리소스</a><a class="h3" href="#prompts">프롬프트</a><a class="h2" href="#bringing-servers-together">서버를 함께 사용하기</a><a class="h3" href="#example-multi-server-travel-planning">예제: 여러 서버를 사용한 여행 계획</a></nav></div>
+<script src="../../../../assets/app.js"></script><script src="../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

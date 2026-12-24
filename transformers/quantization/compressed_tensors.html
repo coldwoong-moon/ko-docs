@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>compressed-tensors | Transformers 5.27.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="transformers/quantization/compressed_tensors.html" data-col="transformers">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Transformers 5.27.1</span><span class="st ok">완료</span><a href="https://huggingface.co/docs/transformers/v5.27.1/en/quantization/compressed_tensors" rel="noopener">영어 원문</a><a href="../../markdown/transformers/quantization/compressed_tensors.md">Markdown</a></div>
+<article><div><h1 id="compressed-tensors">compressed-tensors</h1>
+<p><a href="https://github.com/neuralmagic/compressed-tensors">compressed-tensors</a>는 <a href="https://github.com/huggingface/safetensors">safetensors</a> 파일을 압축된 텐서 데이터 타입으로 확장해, dense, int-quantized(int8), float-quantized(fp8), pack-quantized(int4 또는 int8로 양자화한 가중치를 int32로 패킹) 같은 다양한 양자화 형식을 저장하고 불러오는 통합 체크포인트 형식을 제공합니다.</p>
+<p>compressed-tensors는 <a href="https://huggingface.co/docs/peft">PEFT</a>를 사용한 파인튜닝을 지원하며 다음 기능도 포함합니다.</p>
+<ul>
+<li>fp8, int4, int8 가중치와 활성화 값 정밀도.</li>
+<li><a href="https://github.com/neuralmagic/compressed-tensors/blob/83b2e7a969d70606421a76b9a3d112646077c8de/src/compressed_tensors/quantization/quant_args.py#L43-L52">텐서, 채널, 그룹, 블록, 토큰</a>에 대한 양자화 스케일과 영점 전략.</li>
+<li>토큰별 동적 활성화 값 양자화(또는 모든 정적 전략).</li>
+<li><a href="https://pytorch.org/docs/stable/generated/torch.nn.Linear.html">nn.Linear</a> 모듈뿐만 아니라 임의의 모듈 양자화.</li>
+<li>이름이나 클래스로 특정 모듈을 대상으로 지정하는 기능.</li>
+</ul>
+<p>최신 안정 릴리스를 얻으려면 <a href="https://pypi.org/project/compressed-tensors">PyPI</a>에서 compressed-tensors를 설치하고(권장), 최신 기능을 얻으려면 소스에서 설치하세요.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">PyPI</label><label for="__tabbed_1_2">source code</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>compressed-tensors
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/neuralmagic/compressed-tensors
+<span class="nb">cd</span><span class="w"> </span>compressed-tensors
+pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>Hugging Face Hub에서 호환되는 모델을 찾으려면 compressed-tensors <a href="https://huggingface.co/models?other=compressed-tensors">태그</a>로 검색하세요.</p>
+<p>미리 양자화된 모델은 직접 불러올 수 있습니다. 모델을 compressed-tensors 형식으로 양자화하려면 <a href="https://github.com/vllm-project/llm-compressor">llm-compressor</a>를 참고하세요. 또는 모델을 독립적으로 만들어 compressed-tensors 설정과 함께 직렬화할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModelForCausalLM</span>
+
+<span class="n">ct_model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"nm-testing/Meta-Llama-3.1-8B-Instruct-FP8-hf"</span><span class="p">,</span> <span class="n">device_map</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
+
+<span class="c1"># measure memory usage</span>
+<span class="n">mem_params</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">([</span><span class="n">param</span><span class="o">.</span><span class="n">nelement</span><span class="p">()</span><span class="o">*</span><span class="n">param</span><span class="o">.</span><span class="n">element_size</span><span class="p">()</span> <span class="k">for</span> <span class="n">param</span> <span class="ow">in</span> <span class="n">ct_model</span><span class="o">.</span><span class="n">parameters</span><span class="p">()])</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">mem_params</span><span class="o">/</span><span class="mi">2</span><span class="o">**</span><span class="mi">30</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> GB"</span><span class="p">)</span>
+<span class="c1"># 8.4575 GB</span>
+</code></pre></div>
+<h2 id="loading-modes">불러오기 모드<a class="anchor" href="#loading-modes" aria-label="이 절의 링크">#</a></h2>
+<p>compressed-tensors 체크포인트는 가중치를 압축된 상태(fp8 또는 패킹된 int4/int8)로 저장합니다. 가중치를 실행하는 방식은 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/quantization#transformers.CompressedTensorsConfig"><code>CompressedTensorsConfig</code></a>의 두 인수로 정합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>구성</th>
+<th>불러온 후의 가중치</th>
+<th>실행</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>기본값</td>
+<td>compressed-tensors 형식으로 유지: 직렬화된 모든 텐서(<code>weight_packed</code>, <code>weight_scale</code>, <code>weight_zero_point</code>, ...)를 저장된 그대로 불러옴</td>
+<td>compressed-tensors가 레이어를 소유하고 첫 순전파에서 모델의 압축을 해제함</td>
+</tr>
+<tr>
+<td><code>dequantize=True</code></td>
+<td>불러오면서 모델 dtype(예: BF16)으로 압축 해제</td>
+<td><code>quantization_scheme</code>이 남지 않은 일반 밀집 모델이므로 w8a8 활성화 값도 양자화되지 않음. 그 dtype으로 파인튜닝하거나 저장할 수 있음</td>
+</tr>
+<tr>
+<td><code>use_optimized_inference=True</code></td>
+<td>양자화된 상태로 유지</td>
+<td>방식에 맞는 커널이 있는 레이어(현재 W8A8 fp8)는 커널로 실행됨. 추론 전용</td>
+</tr>
+</tbody>
+</table></div>
+<p>기본값에서는 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/model#transformers.PreTrainedModel.save_pretrained"><code>save_pretrained</code></a>가 압축된 텐서를 변경 없이 다시 기록하므로, 불러온 모델이 같은 compressed-tensors 형식으로 저장됩니다.</p>
+<h2 id="fp8-kernel-acceleration">FP8 커널 가속<a class="anchor" href="#fp8-kernel-acceleration" aria-label="이 절의 링크">#</a></h2>
+<p><code>use_optimized_inference=True</code>를 전달하면 가중치를 BF16으로 역양자화하는 대신, FP8 compressed-tensors 모델을 FP8로 유지하고 하드웨어 가속 FP8 커널로 행렬 곱셈을 실행합니다(<a href="https://pytorch.org/docs/stable/generated/torch.nn.functional.scaled_mm.html">torch.nn.functional.scaled_mm</a>이 <code>torch._scaled_mm_v2</code>를 호출하며, 이전 torch 버전에서는 <code>torch._scaled_mm</code>으로 대체됨). 추론 내내 가중치를 FP8로 유지하면 메모리 사용량이 줄고 계산 속도가 빨라집니다. 이 기능은 추론 전용이므로 파인튜닝할 때는 끄세요.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>디바이스</th>
+<th>커널</th>
+<th>비고</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Intel XPU</td>
+<td><code>torch.nn.functional.scaled_mm</code></td>
+<td>FP8을 지원하는 모든 XPU 디바이스</td>
+</tr>
+<tr>
+<td>NVIDIA CUDA(SM89+)</td>
+<td><code>torch.nn.functional.scaled_mm</code></td>
+<td>Ada Lovelace(L4, L40), Hopper(H100), Blackwell 이상</td>
+</tr>
+<tr>
+<td>Apple silicon(MPS)</td>
+<td><code>torch.nn.functional.scaled_mm</code></td>
+<td>torch &gt;= 2.15 필요</td>
+</tr>
+<tr>
+<td>CPU / CUDA SM80(A100) / torch &lt; 2.15인 MPS</td>
+<td>대체</td>
+<td><code>use_optimized_inference=True</code>가 무시되고 모델이 역양자화되어 실행됨</td>
+</tr>
+</tbody>
+</table></div>
+<p>FP8 커널 경로는 다음 양자화 레이아웃을 지원합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>전략</th>
+<th>예제 모델</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>채널별 동적</td>
+<td><a href="https://huggingface.co/RedHatAI/Meta-Llama-3.1-8B-Instruct-FP8-dynamic">RedHatAI/Meta-Llama-3.1-8B-Instruct-FP8-dynamic</a></td>
+</tr>
+<tr>
+<td>텐서별 정적</td>
+<td><a href="https://huggingface.co/RedHatAI/Meta-Llama-3.1-8B-Instruct-FP8">RedHatAI/Meta-Llama-3.1-8B-Instruct-FP8</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="loading-a-pre-quantized-fp8-model">미리 양자화된 FP8 모델 불러오기<a class="anchor" href="#loading-a-pre-quantized-fp8-model" aria-label="이 절의 링크">#</a></h3>
+<p>FP8 커널은 선택해야 사용됩니다. <code>use_optimized_inference=True</code>로 요청하면, 모델의 설정에 FP8 양자화가 지정되어 있고 지원되는 GPU가 있을 때 사용됩니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModelForCausalLM</span><span class="p">,</span> <span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">CompressedTensorsConfig</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+    <span class="s2">"RedHatAI/Meta-Llama-3.1-8B-Instruct-FP8-dynamic"</span><span class="p">,</span>
+    <span class="n">quantization_config</span><span class="o">=</span><span class="n">CompressedTensorsConfig</span><span class="p">(</span><span class="n">use_optimized_inference</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+    <span class="n">device_map</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"RedHatAI/Meta-Llama-3.1-8B-Instruct-FP8-dynamic"</span><span class="p">)</span>
+<span class="n">inputs</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">(</span><span class="s2">"Hello, how are you?"</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+<span class="n">outputs</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">inputs</span><span class="p">,</span> <span class="n">max_new_tokens</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">tokenizer</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">outputs</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">skip_special_tokens</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+</code></pre></div>
+<h3 id="dequantizing-at-load-time">불러올 때 역양자화하기<a class="anchor" href="#dequantizing-at-load-time" aria-label="이 절의 링크">#</a></h3>
+<p><code>use_optimized_inference=True</code>가 없으면 모델은 일반적인 compressed-tensors 경로를 따릅니다. 가중치는 압축된 상태로 남고 첫 순전파에서 compressed-tensors가 압축을 해제합니다. 대신 불러오는 동안 압축을 해제하려면 <code>dequantize=True</code>를 전달하세요. 모델을 파인튜닝하거나 원래 정밀도(예: BF16)로 저장할 때 필요한 방식입니다. 결과는 일반 밀집 모델이며, compressed-tensors 방식이 연결되지 않으므로 활성화 값 양자화(예: w8a8)도 제거됩니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModelForCausalLM</span><span class="p">,</span> <span class="n">CompressedTensorsConfig</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+    <span class="s2">"RedHatAI/Meta-Llama-3.1-8B-Instruct-FP8-dynamic"</span><span class="p">,</span>
+    <span class="n">quantization_config</span><span class="o">=</span><span class="n">CompressedTensorsConfig</span><span class="p">(</span><span class="n">dequantize</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+    <span class="n">device_map</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<h2 id="model-checkpoint">모델 체크포인트<a class="anchor" href="#model-checkpoint" aria-label="이 절의 링크">#</a></h2>
+<p>compressed-tensors 모델은 설정 항목으로 정의됩니다. 다음 예제는 <a href="https://huggingface.co/nm-testing/Meta-Llama-3.1-8B-Instruct-FP8-hf/blob/main/config.json">nm-testing/Meta-Llama-3.1-8B-Instruct-FP8-hf</a>의 <code>config.json</code> 파일에서 가져온 것입니다.</p>
+<p>압축 중과 압축 후 모두 유연하게 표현할 수 있도록 항목이 많지만, 불러오기와 추론에 필요한 항목은 몇 가지 핵심 항목으로 단순화할 수 있습니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="nt">"quantization_config"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nt">"config_groups"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"group_0"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"input_activations"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"num_bits"</span><span class="p">:</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"strategy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"tensor"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"float"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"targets"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"Linear"</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"weights"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"num_bits"</span><span class="p">:</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"strategy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"tensor"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"float"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"format"</span><span class="p">:</span><span class="w"> </span><span class="s2">"naive-quantized"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"ignore"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"lm_head"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"quant_method"</span><span class="p">:</span><span class="w"> </span><span class="s2">"compressed-tensors"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"quantization_status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"frozen"</span>
+<span class="p">},</span>
+</code></pre></div>
+<p>설정 파일은 정적 텐서별 전략을 사용해 가중치와 활성화 값을 fp8로 양자화하는 설정 그룹(<code>group_0</code>)의 양자화를 지정합니다. <code>ignore</code> 키에 나와 있듯이 <code>lm_head</code> 모듈은 양자화되지 않습니다.</p>
+<p>모델 가중치를 더 자세히 살펴보려면 모델 카드의 <a href="https://huggingface.co/nm-testing/Meta-Llama-3.1-8B-Instruct-FP8-hf?show_file_info=model.safetensors.index.json">safetensors 뷰어</a>에서 모든 <a href="https://pytorch.org/docs/stable/generated/torch.nn.Linear.html">nn.Linear</a> 모듈의 양자화된 가중치, 입력 스케일, 가중치 스케일을 확인하세요.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>텐서</th>
+<th>형상</th>
+<th>정밀도</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>model.layers.0.input_layernorm.weight</td>
+<td>[4 096]</td>
+<td>BF16</td>
+</tr>
+<tr>
+<td>model.layers.0.mlp.down_proj.input_scale</td>
+<td>[1]</td>
+<td>BF16</td>
+</tr>
+<tr>
+<td>model.layers.0.mlp.down_proj.weight</td>
+<td>[4 096, 14 336]</td>
+<td>F8_E4M3</td>
+</tr>
+<tr>
+<td>model.layers.0.mlp.down_proj.weight_scale</td>
+<td>[1]</td>
+<td>BF16</td>
+</tr>
+<tr>
+<td>model.layers.0.mlp.gate_proj.input_scale</td>
+<td>[1]</td>
+<td>BF16</td>
+</tr>
+<tr>
+<td>model.layers.0.mlp.gate_proj.weight</td>
+<td>[14 336, 4 096]</td>
+<td>F8_E4M3</td>
+</tr>
+<tr>
+<td>model.layers.0.mlp.gate_proj.weight_scale</td>
+<td>[1]</td>
+<td>BF16</td>
+</tr>
+<tr>
+<td>model.layers.0.mlp.up_proj.input_scale</td>
+<td>[1]</td>
+<td>BF16</td>
+</tr>
+<tr>
+<td>model.layers.0.mlp.up_proj.weight</td>
+<td>[14 336, 4 096]</td>
+<td>F8_E4M3</td>
+</tr>
+<tr>
+<td>model.layers.0.mlp.up_proj.weight_scale</td>
+<td>[1]</td>
+<td>BF16</td>
+</tr>
+<tr>
+<td>model.layers.0.post_attention_layernorm.weight</td>
+<td>[4 096]</td>
+<td>BF16</td>
+</tr>
+<tr>
+<td>model.layers.0.self_attn.k_proj.input_scale</td>
+<td>[1]</td>
+<td>BF16</td>
+</tr>
+<tr>
+<td>model.layers.0.self_attn.k_proj.weight</td>
+<td>[1 024, 4 096]</td>
+<td>F8_E4M3</td>
+</tr>
+<tr>
+<td>model.layers.0.self_attn.k_proj.weight_scale</td>
+<td>[1]</td>
+<td>BF16</td>
+</tr>
+<tr>
+<td>model.layers.0.self_attn.o_proj.input_scale</td>
+<td>[1]</td>
+<td>BF16</td>
+</tr>
+<tr>
+<td>model.layers.0.self_attn.o_proj.weight</td>
+<td>[4 096, 4 096]</td>
+<td>F8_E4M3</td>
+</tr>
+<tr>
+<td>model.layers.0.self_attn.o_proj.weight_scale</td>
+<td>[1]</td>
+<td>BF16</td>
+</tr>
+<tr>
+<td>model.layers.0.self_attn.q_proj.input_scale</td>
+<td>[1]</td>
+<td>BF16</td>
+</tr>
+<tr>
+<td>model.layers.0.self_attn.q_proj.weight</td>
+<td>[4 096, 4 096]</td>
+<td>F8_E4M3</td>
+</tr>
+<tr>
+<td>model.layers.0.self_attn.q_proj.weight_scale</td>
+<td>[1]</td>
+<td>BF16</td>
+</tr>
+<tr>
+<td>model.layers.0.self_attn.v_proj.input_scale</td>
+<td>[1]</td>
+<td>BF16</td>
+</tr>
+<tr>
+<td>model.layers.0.self_attn.v_proj.weight</td>
+<td>[1 024, 4 096]</td>
+<td>F8_E4M3</td>
+</tr>
+<tr>
+<td>model.layers.0.self_attn.v_proj.weight_scale</td>
+<td>[1]</td>
+<td>BF16</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>HFQuantizer</code> 통합으로 compressed-tensors 모델을 불러오면 대상 모듈이 compressed-tensors로 넘어갑니다. compressed-tensors는 확정된 <code>quantization_scheme</code>을 연결하고, <code>quantization_status</code>를 설정하고, 체크포인트에 저장된 매개변수(fp8의 <code>weight</code>와 <code>weight_scale</code>, 그리고 정적 전략에서는 <code>input_scale</code>)를 등록하고, 그 위에 자체 순전파를 설치합니다. 이 모듈들은 계속 <a href="https://pytorch.org/docs/stable/generated/torch.nn.Linear.html">nn.Linear</a> 인스턴스이므로 <code>print</code>에도 그렇게 표시됩니다. 최신 compressed-tensors 버전은 더 이상 이를 <code>CompressedLinear</code> 서브클래스로 감싸지 않습니다. <code>lm_head</code>처럼 <code>ignore</code>에 나열된 모듈은 그대로 둡니다.</p>
+<p><code>dequantize=False</code>(기본값)이면 불러오기가 끝난 후에도 가중치가 여전히 압축되어 있으며, 첫 순전파에서 compressed-tensors가 전체 모델의 압축을 해제합니다. <code>dequantize=True</code>는 대신 각 가중치를 불러오면서 압축을 해제하므로 밀집 가중치를 얻는 데 순전파가 필요 없고, 모듈은 <code>quantization_scheme</code>이 없는 일반 밀집 레이어입니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModelForCausalLM</span><span class="p">,</span> <span class="n">CompressedTensorsConfig</span>
+
+<span class="n">model_id</span> <span class="o">=</span> <span class="s2">"nm-testing/Meta-Llama-3.1-8B-Instruct-FP8-hf"</span>
+
+<span class="n">ct_model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+    <span class="n">model_id</span><span class="p">,</span>
+    <span class="n">quantization_config</span><span class="o">=</span><span class="n">CompressedTensorsConfig</span><span class="p">(</span><span class="n">dequantize</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+    <span class="n">device_map</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">q_proj</span> <span class="o">=</span> <span class="n">ct_model</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">layers</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">self_attn</span><span class="o">.</span><span class="n">q_proj</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">q_proj</span><span class="p">,</span> <span class="n">q_proj</span><span class="o">.</span><span class="n">quantization_status</span><span class="p">)</span>
+<span class="c1"># Linear(in_features=4096, out_features=4096, bias=False) QuantizationStatus.COMPRESSED</span>
+<span class="c1"># ^ compressed-tensors module: fp8 weight, weight_scale, and its own forward</span>
+
+<span class="n">ct_model</span><span class="p">(</span><span class="n">input_ids</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">]],</span> <span class="n">device</span><span class="o">=</span><span class="n">ct_model</span><span class="o">.</span><span class="n">device</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">q_proj</span><span class="p">,</span> <span class="n">q_proj</span><span class="o">.</span><span class="n">quantization_status</span><span class="p">)</span>
+<span class="c1"># Linear(in_features=4096, out_features=4096, bias=False) QuantizationStatus.DECOMPRESSED</span>
+<span class="c1"># ^ weight is BF16 now, decompressed by that forward pass</span>
+
+<span class="n">ct_model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+    <span class="n">model_id</span><span class="p">,</span>
+    <span class="n">quantization_config</span><span class="o">=</span><span class="n">CompressedTensorsConfig</span><span class="p">(</span><span class="n">dequantize</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+    <span class="n">device_map</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">ct_model</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">layers</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">self_attn</span><span class="o">.</span><span class="n">q_proj</span><span class="p">)</span>
+<span class="c1"># Linear(in_features=4096, out_features=4096, bias=False)      weight: BF16</span>
+</code></pre></div>
+<p><code>use_optimized_inference=True</code>이면 fp8 설정 그룹에 해당하는 레이어가 <code>CompressedTensorsFP8Linear</code>로 대체됩니다. 이 클래스는 행 단위 행렬 곱셈 커널이 기대하는 레이아웃으로 fp8 가중치와 스케일을 보관합니다. 이 가중치는 순전파를 포함해 계속 fp8로 유지됩니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModelForCausalLM</span><span class="p">,</span> <span class="n">CompressedTensorsConfig</span>
+
+<span class="n">ct_model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+    <span class="s2">"nm-testing/Meta-Llama-3.1-8B-Instruct-FP8-hf"</span><span class="p">,</span>
+    <span class="n">quantization_config</span><span class="o">=</span><span class="n">CompressedTensorsConfig</span><span class="p">(</span><span class="n">use_optimized_inference</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+    <span class="n">device_map</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">ct_model</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">layers</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">self_attn</span><span class="o">.</span><span class="n">q_proj</span><span class="p">)</span>
+<span class="c1"># CompressedTensorsFP8Linear(in_features=4096, out_features=4096, bias=False)      weight: F8_E4M3</span>
+</code></pre></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://huggingface.co/docs/transformers/v5.27.1/en/quantization/compressed_tensors" rel="noopener">https://huggingface.co/docs/transformers/v5.27.1/en/quantization/compressed_tensors</a><br>라이선스: Apache-2.0 (<a href="../../transformers/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#loading-modes">불러오기 모드</a><a class="h2" href="#fp8-kernel-acceleration">FP8 커널 가속</a><a class="h3" href="#loading-a-pre-quantized-fp8-model">미리 양자화된 FP8 모델 불러오기</a><a class="h3" href="#dequantizing-at-load-time">불러올 때 역양자화하기</a><a class="h2" href="#model-checkpoint">모델 체크포인트</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RedisVL MCP | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../../assets/style.css"><link rel="stylesheet" href="../../../../../assets/code.css"></head>
+<body data-up="../../../../../" data-key="redis/develop/ai/redisvl/concepts/mcp.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/ai/redisvl/concepts/mcp/" rel="noopener">영어 원문</a><a href="../../../../../markdown/redis/develop/ai/redisvl/concepts/mcp.md">Markdown</a></div>
+<article><div><h1 id="redisvl-mcp">RedisVL MCP</h1>
+<p>RedisVL에는 작고 결정적인 도구 계약을 통해 Redis 기반 검색 표면을 노출하는 MCP 서버가 포함되어 있습니다. 각 클라이언트가 Redis 쿼리 로직을 다시 구현하지 않고도 하나 이상의 기존 Redis 인덱스에서 데이터를 검색하거나 유지 관리하려는 AI 애플리케이션을 위해 설계되었습니다.</p>
+<h2 id="what-redisvl-mcp-does">RedisVL MCP가 하는 일<a class="anchor" href="#what-redisvl-mcp-does" aria-label="이 절의 링크">#</a></h2>
+<p>RedisVL MCP 서버는 MCP 클라이언트와 Redis 사이에 위치합니다.</p>
+<ol>
+<li>하나 이상의 기존 Redis Search 인덱스에 연결합니다.</li>
+<li>시작할 때 각 인덱스를 검사하고 스키마를 재구성합니다.</li>
+<li>구성된 검색 또는 upsert 동작에 필요할 때만 벡터 기능을 초기화합니다.</li>
+<li>인덱스 찾기, 검색, 그리고 선택적으로 upsert를 위한 안정적인 MCP 도구를 노출합니다.</li>
+</ol>
+<p>이렇게 하면 각 Redis 인덱스를 검색 동작의 단일 진실 공급원으로 유지하면서 MCP 클라이언트에 예측 가능한 인터페이스를 제공합니다.</p>
+<h2 id="how-redisvl-mcp-runs">RedisVL MCP의 실행 방식<a class="anchor" href="#how-redisvl-mcp-runs" aria-label="이 절의 링크">#</a></h2>
+<p>RedisVL MCP는 초점이 명확한 모델로 동작합니다.</p>
+<ul>
+<li>하나의 서버 프로세스가 하나 <em>또는 여러</em> 기존 Redis 인덱스에 바인딩하며, 각 인덱스는 논리 ID로 주소를 지정합니다.</li>
+<li>서버는 stdio(기본값), Streamable HTTP, SSE 전송을 지원합니다.</li>
+<li>검색 동작은 MCP 호출자가 아니라 인덱스별 구성이 소유합니다.</li>
+<li>벡터 검색과 서버 측 임베딩은 인덱스별로 명시적으로 구성하는 선택적 기능입니다.</li>
+<li>Upsert는 선택 사항이며, 읽기 전용 모드로 전역에서 또는 <code>read_only</code> 플래그로 인덱스별로 비활성화할 수 있습니다.</li>
+</ul>
+<p>단일 인덱스 서버는 여전히 가장 단순한 배포입니다. 정확히 하나의 인덱스가 구성되어 있으면 호출자는 인덱스 선택자를 완전히 생략할 수 있으며 모든 도구 호출이 해당 인덱스를 대상으로 합니다. 다중 인덱스 지원은 완전히 정형화되어 있으며, 단일 인덱스 계약을 변경하지 않고 검색 기능과 명시적 라우팅을 추가합니다.</p>
+<h2 id="config-owned-search-behavior">구성이 소유하는 검색 동작<a class="anchor" href="#config-owned-search-behavior" aria-label="이 절의 링크">#</a></h2>
+<p>MCP 호출자는 다음을 제어할 수 있습니다.</p>
+<ul>
+<li><code>query</code></li>
+<li><code>limit</code></li>
+<li><code>offset</code></li>
+<li><code>filter</code></li>
+<li><code>return_fields</code></li>
+</ul>
+<p>이러한 요청 시점 제어는 여전히 런타임 구성으로 제한됩니다. 특히
+깊은 페이징은 구성된 최대 결과 윈도로 제한되며, 이는
+<code>offset + limit</code>으로 강제됩니다.</p>
+<p>다중 인덱스 서버에서 호출자는 선택적 <code>index</code> 인수를 통해 <strong>대상 인덱스</strong>도 선택합니다(<a href="">인덱스 선택</a> 참고). 호출자가 선택하지 않는 것은 다음과 같습니다.</p>
+<ul>
+<li>검색이 <code>vector</code>, <code>fulltext</code>, <code>hybrid</code> 중 무엇인지</li>
+<li>하이브리드 융합이나 벡터 런타임 설정과 같은 쿼리 튜닝 매개변수</li>
+</ul>
+<p>이러한 동작은 <code>indexes.&lt;id&gt;.search</code> 아래의 인덱스별 서버 구성에 있습니다. 응답에는 정보용 메타데이터로 <code>search_type</code>이 포함되지만 요청 매개변수는 아닙니다.</p>
+<h2 id="single-and-multiple-index-bindings">단일 및 다중 인덱스 바인딩<a class="anchor" href="#single-and-multiple-index-bindings" aria-label="이 절의 링크">#</a></h2>
+<p>YAML 구성은 <code>indexes</code> 매핑을 사용합니다. 각 항목은 ID(예: <code>knowledge</code> 또는 <code>tickets</code>)를 키로 하는 논리 바인딩이며 <code>redis_name</code>을 통해 기존 Redis 인덱스를 가리킵니다. 매핑에는 항목이 하나 또는 여러 개 있을 수 있습니다. 각 바인딩은 시작할 때 독립적으로 검사하고, 검증하고, 자체 검색 구성, 런타임 제한, 선택적 벡터라이저를 받습니다. 시작은 전부 아니면 전무입니다. 어느 바인딩이라도 초기화에 실패하면 서버가 시작되지 않습니다.</p>
+<p>단일 바인딩 구성은 가장 단순한 경우이며 이전과 똑같이 동작합니다. 유일한 바인딩이 모든 호출의 암시적 대상입니다. 바인딩이 여러 개여도 서버는 하나의 프로세스와 엔드포인트로 유지되지만, 호출자는 호출마다 바인딩을 선택합니다.</p>
+<h2 id="index-selection-and-discovery">인덱스 선택과 검색<a class="anchor" href="#index-selection-and-discovery" aria-label="이 절의 링크">#</a></h2>
+<p>다중 인덱스 서버에서 모든 도구 호출은 어떤 논리 인덱스를 대상으로 하는지 밝혀야 합니다.</p>
+<ul>
+<li><code>search-records</code>와 <code>upsert-records</code>는 논리 ID를 지정하는 선택적 <code>index</code> 인수를 받습니다.</li>
+<li>정확히 하나의 인덱스가 구성되어 있으면 <code>index</code>를 생략할 수 있으며 유일한 바인딩으로 해석됩니다(하위 호환).</li>
+<li>여러 인덱스가 구성되어 있을 때 <code>index</code>를 생략하면 <code>invalid_request</code>이며, 호출자는 하나를 지정해야 합니다.</li>
+<li>알 수 없는 논리 ID는 <code>invalid_request</code>입니다.</li>
+<li>두 도구 모두 클라이언트가 라우팅을 확인할 수 있도록 해석된 <code>index</code>를 응답에 다시 표시합니다.</li>
+</ul>
+<p>클라이언트는 구성된 논리 ID를 추측할 수 없으므로, 다중 인덱스 서버는 <code>list-indexes</code> 검색 도구를 노출합니다. <strong>클라이언트는 먼저 <code>list-indexes</code>를 호출하여</strong> 사용 가능한 인덱스와 필터링 가능한 필드를 열거한 다음, 이후 호출에서 선택한 ID를 <code>index</code>로 전달해야 합니다.</p>
+<h2 id="schema-inspection-and-overrides">스키마 검사와 재정의<a class="anchor" href="#schema-inspection-and-overrides" aria-label="이 절의 링크">#</a></h2>
+<p>RedisVL MCP는 검사를 우선합니다.</p>
+<ul>
+<li>Redis 인덱스가 이미 존재해야 합니다</li>
+<li>서버는 시작할 때 Redis 메타데이터에서 스키마를 재구성합니다</li>
+<li>런타임 필드 매핑은 구성에 명시적으로 유지됩니다</li>
+</ul>
+<p>일부 환경에서는 벡터 필드 속성에 대한 Redis 메타데이터가 불완전할 수 있습니다. 이런 경우 <code>schema_overrides</code>가 이미 검색된 필드의 누락된 속성을 보완할 수 있습니다. 새 필드를 만들거나 검색된 필드의 정체성을 변경하지는 않습니다.</p>
+<p>시작 시에는 검사한 스키마가 구성된 검색 모드에 대해 MCP가 예약한
+점수 메타데이터 필드 이름과 충돌하지 않는지도 검증합니다.</p>
+<h2 id="read-only-and-read-write-modes">읽기 전용 모드와 읽기-쓰기 모드<a class="anchor" href="#read-only-and-read-write-modes" aria-label="이 절의 링크">#</a></h2>
+<p>RedisVL MCP는 기본적으로 <code>search-records</code>와 <code>list-indexes</code>를 등록합니다(기본 제공 도구를 의도적으로 끄는 방법은 <a href="">사용자 정의 도구 프로필</a> 참고).</p>
+<p>쓰기 가능 여부는 두 수준에서 강제됩니다.</p>
+<ul>
+<li><strong>전역 읽기 전용 모드</strong>는 모든 바인딩에서 쓰기를 비활성화합니다. CLI 플래그 <code>--read-only</code> 또는 환경 변수 <code>REDISVL_MCP_READ_ONLY=true</code>로 제어합니다.</li>
+<li><strong>인덱스별 읽기 전용</strong>은 <code>indexes.&lt;id&gt;.read_only: true</code>를 통해 단일 바인딩의 쓰기를 비활성화하며, 다른 바인딩은 쓰기 가능한 상태로 유지됩니다.</li>
+</ul>
+<p>이들은 각 바인딩의 <em>유효한</em> 쓰기 가능 여부로 결합됩니다. 전역 읽기 전용이 켜져 있거나 <strong>또는</strong> 해당 바인딩이 <code>read_only: true</code>를 설정하면 바인딩은 읽기 전용입니다. <code>upsert-records</code> 도구는 하나 이상의 바인딩이 쓰기 가능할 때만 등록되므로, 완전히 읽기 전용인 서버는 이를 전혀 공개하지 않습니다. 도구가 등록되어 있을 때 읽기 전용 바인딩에 대한 쓰기는 데이터가 변경되기 전에 <code>forbidden</code>으로 거부됩니다. <code>list-indexes</code>는 각 바인딩의 유효한 쓰기 가능 여부를 <code>upsert_available</code>로 보고합니다.</p>
+<p>Redis가 승인된 콘텐츠를 어시스턴트에 제공하고 다른 시스템이 수집을 소유할 때 읽기 전용 모드를 사용하세요. 어떤 바인딩도 쓰기를 받지 않아야 한다면 전역으로, 일부 인덱스만 쓰기 가능하다면 인덱스별로 사용합니다.</p>
+<h2 id="authentication-and-authorization">인증과 권한 부여<a class="anchor" href="#authentication-and-authorization" aria-label="이 절의 링크">#</a></h2>
+<p>HTTP 전송은 기존 ID 제공자가 발급한 JWT 베어러 토큰을 요구할 수 있습니다. 서버는 토큰 서명, 발급자, 대상을 검증하며, 범위 또는 역할 클레임으로 읽기와 쓰기를 구분하여 제한할 수 있습니다. 사용자 정의 도구 프로필은 모든 쿼리의 범위를 토큰에 담긴 테넌트로 지정할 수도 있습니다. <a href="">토큰 클레임을 사용한 테넌트 범위 지정</a>을 참고하세요. 서버가 하지 않는 것은 토큰 클레임을 Redis ACL 사용자나 별도의 인덱스에 매핑하는 것이며, 이는 여전히 게이트웨이의 관심사입니다. <code>stdio</code> 전송은 로컬이며 절대 인증되지 않습니다.</p>
+<p>구성과 게이트웨이 경계는 <a href="../user_guide/how_to_guides/mcp_authentication.html">RedisVL MCP 인증하기</a>를 참고하세요.</p>
+<h2 id="tool-surface">도구 표면<a class="anchor" href="#tool-surface" aria-label="이 절의 링크">#</a></h2>
+<p>RedisVL MCP는 최대 세 개의 기본 제공 도구와 구성된 <a href="">사용자 정의 도구 프로필</a> 및 <a href="">코드 도구</a>를 노출합니다.</p>
+<ul>
+<li><code>list-indexes</code>는 검색을 위해 구성된 논리 인덱스를 열거합니다</li>
+<li><code>search-records</code>는 서버가 소유하는 해당 인덱스의 검색 모드를 사용하여 선택한 인덱스를 검색합니다</li>
+<li><code>upsert-records</code>는 레코드를 검증하고 선택한 쓰기 가능 인덱스에 upsert하며, 해당 기능이 구성된 경우에만 임베딩합니다</li>
+</ul>
+<p>사용자 정의 도구를 구성했는지와 관계없이 <code>server.builtin_tools</code>로 셋 중 무엇이든 끌 수 있습니다. 읽기만 해야 하는 서버나 선별된 프로필만 제공하는 서버에 유용합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">server</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">builtin_tools</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">upsert-records</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">disabled</span>
+</code></pre></div>
+<p>위의 세 이름만 허용됩니다. 그 밖의 이름은 조용히 무시되지 않고 시작할 때 실패합니다.</p>
+<p>기본 제공 도구를 비활성화하면 나머지 표면이 공개하는 내용이 조정되므로, 게시된 계약이 서버가 제공하지 않는 것을 가리키는 일은 없습니다.</p>
+<ul>
+<li><code>upsert-records</code>가 비활성화되면 <code>list-indexes</code>는 모든 바인딩에 대해 <code>upsert_available: false</code>를 보고합니다. 쓰기 가능한 바인딩이라도 게시되지 않은 도구를 통해서는 기록할 수 없기 때문입니다.</li>
+<li><code>list-indexes</code>가 비활성화된 다중 인덱스 서버에서는 <code>index</code>가 필요한 모든 도구, 즉 <code>search-records</code>와 <code>upsert-records</code> 모두가 존재하지 않는 검색 도구에 미루지 않고 자체 설명에 사용 가능한 인덱스 ID를 적습니다. ID를 인라인으로 넣는 것은 이러한 형태를 권장하는 것이 아니라 대체 수단이므로, 해당 서버는 여전히 영향을 받는 도구의 이름이 담긴 시작 경고를 로깅합니다.</li>
+</ul>
+<p>도구가 전혀 없거나 다중 인덱스 서버에서 검색 기능이 비활성화되는 등 도구 집합을 사용할 수 없게 된 서버는 시작할 때 경고를 로깅합니다.</p>
+<p>도구는 프로세스마다 한 번 등록됩니다. <code>builtin_tools</code>는 다시 시작할 때 다시 읽지만 등록된 도구 집합은 다시 구축되지 않으므로, 편집한 구성으로 중지했다가 시작하면 이전 도구를 유지하고 이를 알리는 경고를 로깅합니다. 도구 표면을 변경하려면 새 프로세스를 시작하세요.</p>
+<p>이러한 기본 제공 도구는 안정적인 계약을 따릅니다(<a href="">사용자 정의 도구 프로필</a>에 언급된 부분에서는 프로필이 다르며, 특히 프로필은 객체 필터 형태만 받습니다).</p>
+<ul>
+<li>쿼리나 쓰기를 실행하기 전에 요청 검증이 이루어집니다</li>
+<li>해석된 논리 <code>index</code>는 모든 <code>search-records</code> 및 <code>upsert-records</code> 응답에 다시 표시됩니다</li>
+<li>필터는 원시 문자열이나 RedisVL 기반 JSON DSL을 지원합니다</li>
+<li>단일 인덱스 서버에서 <code>search-records</code>는 타입이 있는 JSON DSL 필터 필드, 객체 필터 <code>exists</code> 지원, 유효한 <code>return_fields</code>를 공개하여 검사한 스키마를 설명합니다. 다중 인덱스 서버에서는 이러한 힌트가 모호하므로, 설명은 대신 클라이언트에 <code>list-indexes</code>를 호출하고 <code>index</code>를 전달하도록 안내합니다</li>
+<li>오류 코드는 안정적인 MCP용 범주 집합에 매핑됩니다</li>
+</ul>
+<h3 id="list-indexes"><code>list-indexes</code><a class="anchor" href="#list-indexes" aria-label="이 절의 링크">#</a></h3>
+<p><code>list-indexes</code>는 클라이언트가 이후 호출을 라우팅할 수 있도록 구성된 바인딩마다 항목 하나를 반환합니다. 각 항목은 다음을 보고합니다.</p>
+<ul>
+<li>논리 <code>id</code></li>
+<li>선택적 <code>description</code>(구성된 경우에만)</li>
+<li>바인딩의 유효한 쓰기 가능 여부를 반영하는 <code>upsert_available</code></li>
+<li>인덱스에서 검색한 필터링 가능한 필드인 <code>fields</code></li>
+<li>명시적으로 구성한 런타임 제한만 나타내는 <code>limits</code></li>
+</ul>
+<p>검색 페이로드는 의도적으로 최소한으로 유지됩니다.</p>
+<ul>
+<li>기반 Redis 인덱스 이름(<code>redis_name</code>)은 <strong>절대</strong> 노출되지 않습니다</li>
+<li>벡터 필드와 구성된 임베딩 소스 텍스트 필드는 클라이언트가 필터링하는 필드가 아니라 구현 입력이므로 <code>fields</code>에서 <strong>생략됩니다</strong></li>
+<li><code>limits</code>는 명시적으로 설정한 값(<code>max_limit</code>이나 <code>max_upsert_records</code> 등)만 표시하며, 기본값은 반환하지 않습니다</li>
+</ul>
+<h2 id="custom-tool-profiles">사용자 정의 도구 프로필<a class="anchor" href="#custom-tool-profiles" aria-label="이 절의 링크">#</a></h2>
+<p>기본 제공 도구는 인덱스를 일반적인 방식으로 노출하므로 모델이 모든 호출에서 쿼리 엔지니어링을 하게 됩니다. 인덱스를 고르고, 스키마를 이해하고, 필터를 만들고, 반환 필드를 선택해야 합니다. <strong>프로필</strong>은 이러한 결정을 구성으로 옮깁니다. 프로필은 일부 인수를 미리 채우고 고정하고 나머지는 계속 노출하는 <code>search-records</code>이며, 원하는 이름과 설명으로 게시합니다.</p>
+<p>프로필은 순수한 구성입니다. 서버가 이미 로드하는 것과 같은 YAML에 <code>custom_tools</code> 항목을 추가하고 서버를 다시 시작하면 되며, 프로필에는 Python이 필요하지 않습니다. 프로필로 표현할 수 없는 로직에는 대신 <a href="">코드 도구</a>를 작성하세요.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">custom_tools</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">search-support-tickets</span>
+<span class="w">    </span><span class="nt">based_on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">search-records</span>
+<span class="w">    </span><span class="nt">index</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">support_tickets</span>
+<span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">&gt;</span>
+<span class="w">      </span><span class="no">Search historical customer support tickets by semantic similarity.</span>
+<span class="w">      </span><span class="no">Use this to find prior resolutions for a customer problem.</span>
+<span class="w">    </span><span class="nt">lock</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">return_fields</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">subject</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">resolution</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">created_at</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">filter</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> field</span><span class="p">:</span><span class="w"> </span><span class="nv">status</span><span class="p p-Indicator">,</span><span class="nt"> op</span><span class="p">:</span><span class="w"> </span><span class="nv">eq</span><span class="p p-Indicator">,</span><span class="nt"> value</span><span class="p">:</span><span class="w"> </span><span class="nv">resolved</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">params</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">limit</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> expose</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span><span class="nt"> max</span><span class="p">:</span><span class="w"> </span><span class="nv">20</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">filter</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> expose</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="w"> </span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p><code>lock</code>에는 작성자가 결정하는 것이, <code>params</code>에는 모델이 여전히 전달할 수 있는 것이 들어갑니다. <code>params</code>에 나열하지 않은 것은 모두 노출된 상태로 유지되므로, 필터만 잠그는 프로필은 기본 제공 도구 계약의 나머지를 유지합니다. <code>index</code>는 매개변수로 노출되지 않고 최상위 <code>index:</code> 키로 고정되며, 정확히 하나의 인덱스가 구성된 경우에만 생략할 수 있습니다.</p>
+<p><code>params.limit.max</code>는 결과 수를 제한합니다. 모델이 limit을 지정하든 생략하든 적용됩니다. 생략된 limit은 바인딩의 기본값으로 넘어가지 않고 상한이 적용됩니다. 상한을 넘는 명시적 요청은 거부됩니다. <code>limit</code>이 숨겨져 있으면(<code>expose: false</code>) 상한이 대신 고정된 결과 수가 됩니다. 상한은 바인딩 자체의 <code>runtime.max_limit</code>을 초과해서는 안 되며, 이는 시작할 때 확인합니다. 이는 접근 가능한 총 데이터가 아니라 페이지 크기를 제한한다는 점에 유의하세요. <code>offset</code>은 별도의 인수이므로 바인딩의 <code>max_result_window</code>까지는 여전히 페이징할 수 있습니다.</p>
+<p><code>suppress_schema_hints: true</code>는 도구 설명에서 자동 생성된 필드 힌트를 제거합니다. 이러한 힌트는 필터링하고 반환할 수 있는 필드를 열거하는데, 해당 인수를 잠그고 나면 불필요한 정보입니다. 또한 기본적으로 모델이 여전히 사용할 수 있는 인수에 대해서만 덧붙습니다.</p>
+<p>필터에 관해 혼동하기 쉬운 두 가지가 있습니다.</p>
+<ul>
+<li><code>lock.filter</code>는 JSON 필터 DSL의 일반적인 표현식입니다. <code>and</code>/<code>or</code>/<code>not</code> 연산자는 잠긴 필터 자체의 내용을 설명합니다.</li>
+<li>잠긴 필터가 모델이 제공한 필터와 결합되는 방식은 고정되어 있으며 구성할 수 없습니다. 실행되는 쿼리는 항상 <code>locked AND caller</code>입니다. 모델이 제공한 복합 표현식은 괄호로 묶여 렌더링되므로, 그 안의 <code>or</code>/<code>not</code>은 잠긴 AND <em>안에</em> 중첩되어 최상위 수준에 도달할 수 없습니다. 모델은 잠긴 범위 안에서 좁힐 수만 있고 절대 그 이상으로 넓힐 수 없습니다.</li>
+</ul>
+<p>이런 이유로 프로필은 모델에게서 <strong>객체</strong> 형태의 필터만 받습니다. 원시 필터 문자열은 DSL의 필드 검증을 우회하고 잠긴 표현식과 안전하게 합성할 방법이 없으므로, 공개된 스키마와 도구 자체 모두에서 거부됩니다.</p>
+<p>구조는 절반에 불과합니다. 중첩 보장은 모든 필터 <em>값</em>이 자체 절 안에 머무르는 동안에만 유지됩니다. 텍스트 <code>eq</code>/<code>ne</code> 값은 <code>Text</code> 필터 자체가 처리하며, 값 안의 <code>"</code>나 <code>\</code>가 일찍 닫을 수 없는 따옴표로 묶인 구문으로 렌더링하므로, 값에 있는 괄호나 <code>|</code>는 구문이 아니라 리터럴 텍스트입니다. 텍스트 <code>like</code> 값은 패턴이므로 라이브러리는 이를 원시 상태로 두고 대신 이 경계에서 이스케이프합니다. 절을 닫을 수 있는 구분자는 이스케이프하고 패턴 메타 문자는 이스케이프하지 않습니다. 태그 값은 구분자를 이스케이프하고 숫자 값은 타입을 검사합니다. 그래도 벗어날 수 있는 형태로 렌더링되는 호출자 필터는 결합하지 않고 거부합니다.</p>
+<p>프로필은 기본 제공 도구 호출로 해석될 뿐 그 이상은 아니므로, <code>search-records</code>에 이미 적용된 동시성 상한, 요청 타임아웃, 읽기 전용 정책, 인증 범위 지정, 오류 매핑을 상속합니다.</p>
+<p>거의 중복되는 도구를 추가하면 도구 선택이 쉬워지는 것이 아니라 어려워지므로, 선별된 프로필이 대체하는 기본 제공 도구는 <code>server.builtin_tools</code>로 끌 수 있습니다(<a href="">도구 표면</a> 참고).</p>
+<p>잘못된 구성은 첫 호출이 아니라 시작할 때 실패합니다. 확인 항목에는 다음이 포함됩니다. 기본 제공 도구와 충돌하거나 예약된 <code>redisvl-</code>/<code>redisvl_</code> 접두사를 사용하는 이름, 중복된 도구 이름, 누락되었거나 알 수 없는 <code>index</code>, 실제 인수가 아닌 <code>params</code> 키, <code>limit</code>이 아닌 것에 대한 <code>max</code> 또는 바인딩의 <code>max_limit</code>을 넘는 상한, <code>query</code> 숨기기, <code>return_fields</code>를 노출하면서 동시에 잠그기, 바인딩된 인덱스에 없는 필드를 지정하는 잠긴 필터나 프로젝션입니다. 인식되지 않는 키도 거부되므로, <code>lock</code>의 오타는 잠긴 것처럼 보이지만 아무것도 강제하지 않는 도구를 알림 없이 만들어 내는 대신 분명하게 실패합니다.</p>
+<h3 id="tenant-scoping-from-token-claims">토큰 클레임을 사용한 테넌트 범위 지정<a class="anchor" href="#tenant-scoping-from-token-claims" aria-label="이 절의 링크">#</a></h3>
+<p>여러 테넌트가 하나의 인덱스를 공유하고 <code>org_id</code> 같은 필드로 구분될 때, <code>search-records</code>를 노출하면 테넌트 경계는 모델이 필터 전달을 기억하는지에 달려 있게 됩니다. 필터를 한 번 잊으면 테넌트 간 읽기가 됩니다. 프로필은 이 조절 장치를 없앨 수 있습니다. <code>lock.inject</code>는 호출자의 검증된 토큰에서 테넌트를 읽어 프로필이 실행하는 모든 쿼리에 AND로 결합합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">custom_tools</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">search-customer-kb</span>
+<span class="w">    </span><span class="nt">index</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">customer_kb</span>
+<span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Search this customer's knowledge base.</span>
+<span class="w">    </span><span class="nt">lock</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">inject</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">field</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">org_id</span><span class="w">                      </span><span class="c1"># the tenant field in the index schema</span>
+<span class="w">          </span><span class="nt">from</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">claim</span><span class="w">                        </span><span class="c1"># the value comes from the verified token</span>
+<span class="w">          </span><span class="nt">claim</span><span class="p">:</span><span class="w"> </span><span class="s">"https://acme.example/org"</span><span class="w">  </span><span class="c1"># the claim name your identity provider emits</span>
+<span class="w">          </span><span class="nt">required</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+<p><code>field</code>와 <code>claim</code>은 독립적인 이름입니다. <code>field</code>는 인덱스 스키마에서 테넌트 열을 부르는 이름이고, <code>claim</code>은 ID 제공자가 부르는 이름입니다. <code>"https://acme.example/org": "acme"</code>가 담긴 토큰은 해당 호출자의 모든 쿼리를 <code>@org_id:{acme} AND &lt;everything else&gt;</code>로 실행하게 합니다.</p>
+<p>모델은 주입된 값을 설정할 수 없습니다. 해당 필드는 도구의 입력 스키마에 없고, 이를 지정하는 호출은 거부되며, 도구 설명에 덧붙는 필드 힌트에서도 제외됩니다. 완전히 숨겨지는 것은 아닙니다. <code>lock.return_fields</code>가 제외하지 않는 한 결과에 필드가 포함되며, <code>list-indexes</code>는 전체 스키마를 설명합니다. 모델이 그곳에서 보는 것은 항상 자신의 테넌트뿐입니다. 모델이 이 필드로 필터링하면 해당 절이 주입된 절과 AND로 결합되므로, 자신의 테넌트 안에서 좁힐 수 있고 다른 테넌트를 지정하면 아무것도 일치하지 않습니다. 프로필의 나머지는 이전과 같이 동작하므로, 다른 필드에 대한 정적 <code>lock.filter</code>와 모델이 제공한 필터는 모두 계속 적용됩니다.</p>
+<h4 id="what-counts-as-a-usable-claim">사용할 수 있는 클레임으로 인정되는 것<a class="anchor" href="#what-counts-as-a-usable-claim" aria-label="이 절의 링크">#</a></h4>
+<p>클레임은 비어 있지 않은 단일 문자열이어야 합니다. 그 외에는 <code>forbidden</code> 오류로 요청을 거부하고 쿼리를 실행하지 않습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>클레임 값</th>
+<th>거부되는 이유</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>없음, 또는 요청에 토큰이 없음</td>
+<td>범위를 지정할 테넌트가 없습니다.</td>
+</tr>
+<tr>
+<td><code>null</code></td>
+<td><code>*</code>로 렌더링되어 쿼리에서 테넌트 절이 완전히 제거됩니다.</td>
+</tr>
+<tr>
+<td><code>""</code></td>
+<td>빈 태그 값은 범위를 지정할 테넌트가 아닙니다.</td>
+</tr>
+<tr>
+<td><code>["acme", "victim"]</code> 같은 목록</td>
+<td>두 테넌트에 걸치는 합집합 <code>@org_id:{acme|victim}</code>으로 렌더링됩니다.</td>
+</tr>
+<tr>
+<td>객체, 숫자 또는 불리언</td>
+<td>테넌트 식별자가 아닙니다.</td>
+</tr>
+<tr>
+<td>공백으로 채워짐</td>
+<td>실제 테넌트 식별자일 수 없으며, 어떤 테넌트를 의미했는지 추측하는 것보다 거부하는 것이 안전합니다.</td>
+</tr>
+<tr>
+<td>제어 문자나 백틱을 포함함</td>
+<td>쿼리 파서는 이러한 문자에서 태그 항을 분할하므로, <code>acme</code> 뒤에 제어 문자가 오는 값은 테넌트 <code>acme</code>와 일치합니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p>단일 문자열 안의 <code>|</code>는 허용됩니다. 이스케이프되므로 Auth0 주체 <code>auth0|64f1c2</code> 같은 식별자는 자신의 문서와만 일치합니다.</p>
+<p>목록은 무엇으로 렌더링되는지가 아니라 타입 때문에 거부됩니다. 목록이 만들어 내는 합집합은 호출자가 정당하게 요청할 수 있는 합집합과 구분할 수 없으므로, 완성된 쿼리를 검사해서는 이를 잡아낼 수 없습니다.</p>
+<p><code>inject</code> 항목이 여러 개이면 모든 항목이 쿼리에 AND로 결합되며, 사용할 수 없는 클레임이 하나라도 있으면 해석된 항목으로 좁히는 대신 전체 요청을 거부합니다.</p>
+<h4 id="what-fails-at-startup">시작할 때 실패하는 것<a class="anchor" href="#what-fails-at-startup" aria-label="이 절의 링크">#</a></h4>
+<p>구성만으로 주입이 유지되지 않음을 알 수 있는 경우 시작할 때 이를 확인합니다.</p>
+<ul>
+<li>인증이 활성화되어 있지 않은 경우. 인증되지 않은 루프백 HTTP 바인드와 모든 <code>--allow-unauthenticated</code> 바인드를 포함하여 모든 전송에 해당합니다.</li>
+<li>인증이 구성되어 있지만 서버가 절대 인증되지 않는 <code>stdio</code>로 실행되는 경우(서버를 <code>rvl mcp</code>나 <code>run_async</code>로 시작할 때 확인합니다. <code>startup()</code>을 직접 호출하는 임베더는 확인하지 않으며, 대신 모든 호출이 요청 시점에 거부됩니다).</li>
+<li>Redis 인덱스에 테넌트 범위 없이도 접근할 수 있는 경우. <code>search-records</code>를 통하거나, 이에 대한 모든 바인딩이 읽기 전용이 아닌 경우 <code>upsert-records</code>를 통하거나, 정확히 같은 항목을 주입하지 않는 다른 사용자 정의 도구를 통하거나(다른 필드로, 또는 다른 클레임에서 가져온 같은 필드로 범위가 지정된 도구는 이 도구가 분리하는 테넌트에 걸쳐 읽기 때문), 이에 바인딩된 <a href="">코드 도구</a>를 통하는 경우입니다(서버는 코드 도구가 무엇을 쿼리하는지 볼 수 없기 때문). <code>redis_name</code>을 공유하는 바인딩은 하나의 인덱스로 칩니다.</li>
+<li>주입된 필드가 바인딩된 인덱스에 없거나, 태그 필드가 아니거나, <code>NOINDEX</code>로 선언된 경우.</li>
+<li><code>inject</code> 목록이 비어 있거나, 한 필드를 두 번 지정하거나, <code>lock.filter</code>도 제약하는 필드를 지정하는 경우.</li>
+<li><code>required</code>가 <code>true</code>가 아니거나 <code>from</code>이 <code>claim</code>이 아닌 경우.</li>
+</ul>
+<p>주입된 필드는 태그여야 합니다. 텍스트 동등성은 토큰화된 텍스트에 대한 구문 일치이고 텍스트는 구두점에서 토큰화되므로, 구문 <code>acme-corp</code>는 <code>acme-corp-eu</code>와도 일치합니다.</p>
+<p>도구 집합은 프로세스마다 한 번 등록됩니다. 다시 시작할 때 등록된 구성과 다른 구성을 로드하면 서버는 보통 경고를 로깅하고 이전 도구를 유지합니다. 변경 전후 어느 한쪽에라도 주입이 구성되어 있으면 대신 시작이 실패합니다. 이전 테넌트 범위 지정을 계속 유지하는 것은 로그 한 줄로 보고할 일이 아니기 때문입니다. 변경이 코드 도구나 이들이 해석되는 바인딩을 바꾸는 경우에도 시작이 실패합니다. 그렇지 않으면 운영자 코드가 이전 조합에 대해 계속 실행되기 때문입니다.</p>
+<h4 id="threat-model">위협 모델<a class="anchor" href="#threat-model" aria-label="이 절의 링크">#</a></h4>
+<p>보장은 좁습니다. 유효하게 서명된 토큰을 제시하는 클라이언트는 모델이 해당 토큰에 담긴 테넌트 범위를 넓히거나 벗어나게 할 수 없습니다. 신뢰 경계는 MCP 클라이언트가 아니라 ID 제공자이므로, 보장은 다음이 성립하는 동안에만 유지됩니다.</p>
+<ul>
+<li>토큰이 실제로 검증됩니다. 실제 서명 키와 비대칭 알고리즘을 사용하세요. 서버는 인증 없이 주입하는 프로필의 시작을 거부하지만, 어떤 알고리즘을 구성했는지는 확인하지 않습니다.</li>
+<li>ID 제공자가 클레임을 할당합니다. 테넌트가 자체 토큰을 발행하거나 클레임을 직접 설정할 수 있다면, 여기의 어떤 것도 다른 테넌트의 데이터를 읽는 것을 막지 못합니다.</li>
+<li>구성이 테넌트 데이터로 가는 모든 경로를 명시합니다. 시작 시 확인은 <code>redis_name</code>으로 바인딩을 비교하므로, 인덱스 별칭이나 같은 키 접두사에 대해 구축된 두 번째 인덱스는 보지 못합니다. 둘 다 같은 문서로 가는 또 다른 경로이며, 이에 대한 도구에는 같은 <code>lock.inject</code>가 필요합니다.</li>
+<li>신뢰할 수 있는 수집만 인덱스에 기록합니다. 쓰기가 다른 테넌트의 문서를 작성자 자신의 것으로 다시 태그할 수 있으므로, 서버는 범위가 지정된 쓰기 가능 인덱스에서 <code>upsert-records</code>를 거부합니다. 서버 외부에서 문서를 로드하는 것은 무엇이든 신뢰 경계 안에 있습니다.</li>
+<li>모든 문서에는 정확히 자신의 테넌트가 있습니다. 각 문서에 ID 제공자가 내보내는 그대로의 식별자로 태그로 인덱싱된 테넌트 필드를 표시하세요. Redis는 클레임이 아니라 저장된 값을 정규화합니다. 필드의 구분자(기본값 <code>,</code>)로 값을 분할하므로 <code>acme,victim</code>으로 표시된 문서는 두 테넌트에 모두 속하고, 앞뒤 공백을 제거하며, JSON 저장소에서는 배열의 모든 요소를 인덱싱합니다. 필드가 없는 문서는 어떤 테넌트와도 일치하지 않으므로, 공유되는 것이 아니라 보이지 않습니다.</li>
+<li>테넌트 식별자는 대소문자 이상의 차이가 있습니다. 태그 필드는 <code>CASESENSITIVE</code>로 선언하지 않는 한 대소문자를 접으며, 이는 유니코드 전체에 적용됩니다. <code>Acme</code>와 <code>acme</code>는 하나의 테넌트이고, 켈빈 기호와 <code>K</code>, 또는 악센트가 있는 문자의 합성형과 분해형도 마찬가지입니다. 서버는 주입된 필드가 대소문자를 구분하지 않으면 시작할 때 경고합니다.</li>
+</ul>
+<p>테넌트가 하나의 인덱스를 공유하는 경우 주입된 필터가 유일한 격리 경계입니다. 그 뒤에 Redis ACL이나 키 공간 분리가 없으므로, 필터 결합이나 클레임 검증의 결함은 완전한 테넌트 간 읽기가 됩니다. 심층 방어가 필요하다면 Redis 계층에서도 테넌트를 분리하세요.</p>
+<p><code>auth.required_claims</code>에 테넌트 클레임을 나열하는 것은 비용이 적게 드는 외부 계층입니다. 그러면 검증기가 도구를 실행하기 전에 클레임이 없는 토큰을 거부합니다. 이 확인은 클레임이 존재하는지만 확인합니다. 값은 여전히 모든 호출에서 프로필이 검증합니다.</p>
+<h2 id="code-tools">코드 도구<a class="anchor" href="#code-tools" aria-label="이 절의 링크">#</a></h2>
+<p><strong>코드 도구</strong>는 MCP 도구로 등록된 비동기 Python 함수입니다. 결과를 재순위화하거나, 일치 항목을 세거나, 여러 쿼리를 하나의 답으로 결합하는 것처럼 프로필로 표현할 수 없는 로직을 위한 것입니다. 등록하는 방법은 두 가지입니다. 자체 Python 프로세스에서 서버를 시작할 때는 서버 객체에 등록합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.mcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">MCPSettings</span><span class="p">,</span> <span class="n">RedisVLMCPServer</span><span class="p">,</span> <span class="n">ToolContext</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">CountQuery</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.query.filter</span><span class="w"> </span><span class="kn">import</span> <span class="n">Tag</span>
+
+<span class="n">server</span> <span class="o">=</span> <span class="n">RedisVLMCPServer</span><span class="p">(</span><span class="n">MCPSettings</span><span class="p">(</span><span class="n">config</span><span class="o">=</span><span class="s2">"/path/to/mcp_config.yaml"</span><span class="p">))</span>
+
+<span class="nd">@server</span><span class="o">.</span><span class="n">code_tool</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="s2">"tickets"</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">count_open_tickets</span><span class="p">(</span><span class="n">ctx</span><span class="p">:</span> <span class="n">ToolContext</span><span class="p">,</span> <span class="n">product</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Count open support tickets for a product."""</span>
+    <span class="n">open_for_product</span> <span class="o">=</span> <span class="p">(</span><span class="n">Tag</span><span class="p">(</span><span class="s2">"status"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"open"</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">Tag</span><span class="p">(</span><span class="s2">"product"</span><span class="p">)</span> <span class="o">==</span> <span class="n">product</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"open"</span><span class="p">:</span> <span class="k">await</span> <span class="n">ctx</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">CountQuery</span><span class="p">(</span><span class="n">open_for_product</span><span class="p">))}</span>
+</code></pre></div>
+<p>함수의 첫 번째 매개변수는 컨텍스트이고 나머지는 모델이 제공하는 도구의 인수입니다. 모델은 인수와 그 타입을 보지만 컨텍스트는 절대 보지 못합니다. docstring은 모델이 도구를 선택하는 기준이 되는 설명이므로, docstring이 없는 도구는 거부됩니다. 도구의 이름은 밑줄을 하이픈으로 바꾼 함수 이름(<code>count-open-tickets</code>)이거나 <code>name=</code>이며, <code>namespace=</code>는 앞에 접두사를 붙입니다. 프로필과 같은 이름 지정 규칙이 적용됩니다.</p>
+<p><code>index</code>는 도구가 작업하는 바인딩을 고정합니다. 정확히 하나의 인덱스가 구성된 경우에만 생략할 수 있으며, 모델은 절대 이를 선택하지 않습니다.</p>
+<p>서버가 <code>rvl mcp</code>에서 시작될 때는 구성에서 지정하지 않는 한 사용자의 코드가 실행되지 않습니다. 각 함수를 <code>redisvl.mcp</code>의 <code>@code_tool</code>(<code>code_tool</code>과 같은 인수를 받음)로 표시하고 구성에 모듈을 나열하세요.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">server</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">redis_url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">redis://localhost:6379</span>
+<span class="w">  </span><span class="nt">allow_code_tools</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">  </span><span class="nt">code_tool_modules</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">myapp.support_tools</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+<p>서버는 시작할 때 각 모듈을 가져와 <code>@code_tool</code>로 표시된 모든 함수를 등록합니다. 모듈을 가져오면 서버를 시작한 프로세스의 권한으로 코드가 실행되므로, <code>allow_code_tools</code>도 <code>true</code>가 아니면 <code>code_tool_modules</code>가 거부됩니다. 이 설정의 기본값은 <code>false</code>이며, 프로필만 사용하는 구성에서 Python이 실행되지 않게 합니다. 서버 프로세스가 모듈을 가져올 수 있어야 합니다. 설치된 패키지이거나 <code>PYTHONPATH</code>에 있는 디렉터리여야 합니다. <code>rvl</code>은 작업 디렉터리를 가져오기 경로에 추가하지 않습니다.</p>
+<h3 id="what-a-code-tool-can-reach">코드 도구가 접근할 수 있는 것<a class="anchor" href="#what-a-code-tool-can-reach" aria-label="이 절의 링크">#</a></h3>
+<p>코드 도구는 서버, 실제 <code>AsyncSearchIndex</code> 또는 Redis 클라이언트를 절대 받지 않습니다. 다음이 있는 <code>ToolContext</code>를 받습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>속성</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ctx.index</code></td>
+<td><code>query</code>, <code>batch_query</code>, <code>search</code>, <code>batch_search</code>, <code>aggregate</code>, <code>fetch</code>, <code>exists</code>, <code>info</code>를 제공하는 바인딩된 인덱스의 핸들. <code>writes=True</code>로 선언한 도구에는 <code>load</code>, <code>drop_documents</code>, <code>expire_documents</code>도 제공됩니다. <code>document_id(key)</code>는 검색 결과가 <code>id</code>로 담고 있는 전체 키를 다시 문서 ID로 바꿉니다.</td>
+</tr>
+<tr>
+<td><code>ctx.schema</code></td>
+<td>바인딩된 인덱스의 스키마.</td>
+</tr>
+<tr>
+<td><code>ctx.vectorizer</code> 및 <code>ctx.embed(text)</code></td>
+<td>바인딩의 벡터라이저(있는 경우)와 이를 사용하여 텍스트를 임베딩하는 도우미.</td>
+</tr>
+<tr>
+<td><code>ctx.claims</code></td>
+<td>현재 요청의 검증된 토큰 클레임의 읽기 전용 사본. 서버에 인증이 없거나 요청에 토큰이 없으면 <code>None</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>모든 호출은 바인딩된 인덱스 안에 머무릅니다. 검색과 집계는 해당 인덱스의 이름에 대해 실행되고, 레코드는 문서 ID로 주소를 지정하며, 인덱스가 이를 자체 접두사 아래의 키로 바꿉니다. 따라서 핸들의 어떤 것도 전체 Redis 키를 받지 않고, <code>load</code>는 문서 ID를 반환하며, <code>query</code>는 <code>FROM</code> 절이 자체 인덱스를 지정하는 <code>SQLQuery</code>를 거부합니다. 그렇지 않으면 둘 중 어느 것이든 테넌트 범위가 지정된 인덱스를 포함하여 다른 인덱스의 문서에 접근할 수 있습니다. 키 접두사가 다른 인덱스와 겹치는 인덱스는 키를 공유하며, 핸들은 이를 구분할 수 없습니다. 비어 있거나 <code>:</code> 같은 구분자 문자로만 이루어진 접두사는 문서 ID를 전체 Redis 키로 바꾸므로 모든 키에 접근할 수 있습니다. 접두사가 여러 개인 인덱스에서 문서 ID는 첫 번째 접두사 아래의 레코드만 가리킵니다.</p>
+<p>인덱스의 다른 모든 것에는 접근할 수 없습니다. 인덱스를 만들거나, 삭제하거나, 지우는 것, 다른 인덱스의 <code>info</code>, <code>paginate</code>, 그리고 요청 타임아웃으로 도중에 취소될 수 있는 필터 전체 대량 쓰기인 <code>update_by_filter</code>와 <code>drop_by_filter</code>가 여기에 해당합니다.</p>
+<p>서버는 작성자가 요청하지 않아도 기본 제공 도구와 같은 보호 장치를 적용합니다.</p>
+<ul>
+<li>모든 <code>ctx.index</code> 호출은 서버 전체 동시성 상한 아래의 슬롯 하나를 차지하며 바인딩의 <code>runtime.request_timeout_seconds</code>로 제한됩니다. 상한은 호출마다 차지하므로 여러 번 쿼리하는 도구가 스스로를 차단하는 일은 없습니다.</li>
+<li>전체 도구 호출도 같은 타임아웃으로 제한되므로 도구가 요청을 무한정 열어 둘 수 없습니다. 타임아웃은 재시도 가능한 <code>backend_unavailable</code> 오류를 반환합니다.</li>
+<li>호출자에게는 서버의 읽기 범위가 필요하며, 읽기와 쓰기를 모두 할 수 있는 핸들을 가진 <code>writes=True</code>로 선언한 도구에는 쓰기 범위도 필요합니다. 도구는 <code>scope=</code>로 추가 범위를 요구할 수 있고 호출자는 이것도 보유해야 하므로, 코드 도구는 기본 제공 도구보다 엄격할 수는 있지만 절대 느슨할 수 없습니다. 모든 범위와 마찬가지로 서버에 인증이 구성된 경우에만 강제됩니다.</li>
+<li>도구가 발생시킨 예외는 안정적인 MCP 오류가 됩니다. <code>ValueError</code>는 <code>invalid_request</code>가 되고, 검색, 집계, 가져오기, <code>drop_documents</code> 또는 <code>expire_documents</code>의 Redis 오류는 재시도 가능한 <code>backend_unavailable</code>이 되며, 그 밖의 대부분의 예외는 <code>internal_error</code>가 됩니다. <code>ctx.index.load</code>의 경우 스키마 검증에 실패한 레코드는 <code>invalid_request</code>, 끊어진 연결이나 타임아웃은 재시도 가능한 <code>backend_unavailable</code>, <code>WRONGTYPE</code> 응답 같은 그 밖의 실패는 재시도할 수 없는 <code>internal_error</code>입니다. <code>writes=True</code>로 선언한 도구의 경우 이들 모두가 도구가 실패하기 전에 일부 레코드를 기록했을 수 있다고 메시지에서 경고하기도 합니다. 코드와 메시지를 직접 선택하려면 <code>RedisVLMCPError</code>를 발생시키세요. 그러면 서버는 경고를 추가하지 않습니다.</li>
+</ul>
+<p>핸들은 샌드박스가 아니라 가드레일입니다. 코드 도구는 서버를 시작한 프로세스의 권한으로 실행되는 사용자 자신의 코드이며, Python은 여전히 비공개 속성에 접근할 수 있습니다. 핸들이 하는 일은 제한되고 정책을 확인하는 경로를 유일하게 분명한 경로로 만드는 것입니다.</p>
+<h3 id="what-fails-for-a-code-tool">코드 도구에서 실패하는 것<a class="anchor" href="#what-fails-for-a-code-tool" aria-label="이 절의 링크">#</a></h3>
+<p>함수는 데코레이터를 적용할 때 확인합니다. 비동기여야 하고, <code>ToolContext</code>를 첫 번째로 받아야 하고, 다른 모든 매개변수에 어노테이션이 있어야 하고, 설명이 있어야 합니다. 도구는 프로세스마다 한 번 등록되므로 서버가 시작된 후 도구를 등록하는 것은 거부됩니다.</p>
+<p><code>code_tool_modules</code>에 나열된 모듈을 가져올 수 없거나 <code>@code_tool</code> 함수를 정의하지 않으면 시작이 실패하므로, 모듈 이름을 잘못 적어도 도구가 더 적은 서버가 조용히 만들어지지 않습니다. 나머지는 시작할 때 로드된 구성에 대해 확인합니다. 여러 인덱스가 구성되어 있는데 누락되었거나 바인딩이 아닌 이름을 지정하는 <code>index</code>, 다른 사용자 정의 도구가 이미 사용하는 이름, 읽기 전용 바인딩이나 서버에서 <code>writes=True</code>로 선언한 도구, 프로필이 <code>lock.inject</code>로 범위를 지정한 Redis 인덱스의 코드 도구가 여기에 해당합니다. 코드 도구는 핸들이 허용하는 모든 쿼리를 실행할 수 있으므로 테넌트 범위를 적용한다는 것을 보여 주는 것이 없습니다. 다른 인덱스에 바인딩하거나 별도의 서버에서 제공하세요.</p>
+<h2 id="why-use-mcp-instead-of-direct-redisvl-calls">직접 RedisVL을 호출하는 대신 MCP를 사용하는 이유<a class="anchor" href="#why-use-mcp-instead-of-direct-redisvl-calls" aria-label="이 절의 링크">#</a></h2>
+<p>이미 MCP를 사용하는 에이전트 프레임워크나 어시스턴트를 위한 표준 도구 경계가 필요할 때는 RedisVL MCP를 사용하세요.</p>
+<p>애플리케이션이 인덱스 수명 주기, 검색 구성, 데이터 로드 또는 더 풍부한 RedisVL 기능을 Python에서 직접 소유해야 할 때는 직접 RedisVL 클라이언트 코드를 사용하세요.</p>
+<p>RedisVL MCP는 다음과 같은 경우에 적합합니다.</p>
+<ul>
+<li>여러 어시스턴트가 승인된 하나의 검색 표면을 공유해야 할 때</li>
+<li>배포 구성으로 검색 동작을 고정하고 싶을 때</li>
+<li>읽기 전용이거나 엄격하게 제어되는 쓰기 경계가 필요할 때</li>
+<li>모든 클라이언트에서 검색 로직을 다시 구축하지 않고 기존 Redis 인덱스를 재사용하고 싶을 때</li>
+</ul>
+<p>설정 단계, 구성, 명령, 예제는 <a href="../user_guide/how_to_guides/mcp.html">RedisVL MCP 실행하기</a>를 참고하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/ai/redisvl/concepts/mcp/" rel="noopener">https://redis.io/docs/latest/develop/ai/redisvl/concepts/mcp/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#what-redisvl-mcp-does">RedisVL MCP가 하는 일</a><a class="h2" href="#how-redisvl-mcp-runs">RedisVL MCP의 실행 방식</a><a class="h2" href="#config-owned-search-behavior">구성이 소유하는 검색 동작</a><a class="h2" href="#single-and-multiple-index-bindings">단일 및 다중 인덱스 바인딩</a><a class="h2" href="#index-selection-and-discovery">인덱스 선택과 검색</a><a class="h2" href="#schema-inspection-and-overrides">스키마 검사와 재정의</a><a class="h2" href="#read-only-and-read-write-modes">읽기 전용 모드와 읽기-쓰기 모드</a><a class="h2" href="#authentication-and-authorization">인증과 권한 부여</a><a class="h2" href="#tool-surface">도구 표면</a><a class="h3" href="#list-indexes">list-indexes</a><a class="h2" href="#custom-tool-profiles">사용자 정의 도구 프로필</a><a class="h3" href="#tenant-scoping-from-token-claims">토큰 클레임을 사용한 테넌트 범위 지정</a><a class="h2" href="#code-tools">코드 도구</a><a class="h3" href="#what-a-code-tool-can-reach">코드 도구가 접근할 수 있는 것</a><a class="h3" href="#what-fails-for-a-code-tool">코드 도구에서 실패하는 것</a><a class="h2" href="#why-use-mcp-instead-of-direct-redisvl-calls">직접 RedisVL을 호출하는 대신 MCP를 사용하는 이유</a></nav></div>
+<script src="../../../../../assets/app.js"></script><script src="../../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

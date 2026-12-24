@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>메모리 최적화 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/code.css"></head>
+<body data-up="../../../../" data-key="redis/develop/data-types/vector-sets/memory.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/data-types/vector-sets/memory/" rel="noopener">영어 원문</a><a href="../../../../markdown/redis/develop/data-types/vector-sets/memory.md">Markdown</a></div>
+<article><div><h1 id="memory-optimization">메모리 최적화</h1>
+<p>Redis 벡터 집합의 메모리 사용량을 최적화하는 방법 알아보기</p>
+<h2 id="overview">개요<a class="anchor" href="#overview" aria-label="이 절의 링크">#</a></h2>
+<p>Redis 벡터 집합은 효율적이지만 벡터 유사도 인덱싱과 그래프 순회에는 메모리 절충이 필요합니다. 이 가이드는 양자화, 그래프 튜닝, 속성 선택을 통해 메모리 사용을 관리하는 데 도움을 줍니다.</p>
+<h2 id="quantization-modes">양자화 모드<a class="anchor" href="#quantization-modes" aria-label="이 절의 링크">#</a></h2>
+<p>벡터 집합은 세 가지 양자화 수준을 지원합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>모드</th>
+<th>메모리 사용량</th>
+<th>재현율</th>
+<th>참고</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Q8</code></td>
+<td>4배 작음</td>
+<td>높음</td>
+<td>기본값, 빠르고 정확함</td>
+</tr>
+<tr>
+<td><code>BIN</code></td>
+<td>32배 작음</td>
+<td>낮음</td>
+<td>가장 빠름, 대략적인 검색에 가장 적합</td>
+</tr>
+<tr>
+<td><code>NOQUANT</code></td>
+<td>전체 크기</td>
+<td>가장 높음</td>
+<td>정밀도가 가장 좋고 가장 느림</td>
+</tr>
+</tbody>
+</table></div>
+<p>초고정밀도(<code>NOQUANT</code> 사용)나 초고효율(<code>BIN</code> 사용)이 필요한 사용 사례가 아니라면 <code>Q8</code>을 사용하세요.</p>
+<h2 id="graph-structure-memory">그래프 구조 메모리<a class="anchor" href="#graph-structure-memory" aria-label="이 절의 링크">#</a></h2>
+<p>HNSW 그래프는 노드마다 여러 연결을 저장합니다. 각 노드는 다음과 같습니다.</p>
+<ul>
+<li>평균 <code>M * 2 + M * 0.33</code>개의 포인터를 가집니다(기본값 M = 16).</li>
+<li>포인터를 각각 8바이트로 저장합니다.</li>
+<li>노드당 약 1.33개의 계층을 할당합니다.</li>
+</ul>
+<blockquote>
+<p>M = 64인 노드 하나는 링크만으로 약 1KB를 사용할 수 있습니다.</p>
+</blockquote>
+<p>메모리를 줄이는 방법은 다음과 같습니다.</p>
+<ul>
+<li><code>M</code>을 낮춰 노드당 연결을 줄입니다.</li>
+<li>재현율을 개선할 필요가 없다면 <code>M</code>에 불필요하게 큰 값을 사용하지 않습니다.</li>
+</ul>
+<h2 id="attribute-and-label-size">속성과 레이블 크기<a class="anchor" href="#attribute-and-label-size" aria-label="이 절의 링크">#</a></h2>
+<p>각 노드는 다음을 저장합니다.</p>
+<ul>
+<li>문자열 레이블(요소 이름)</li>
+<li>선택적인 JSON 속성 문자열</li>
+</ul>
+<p>팁은 다음과 같습니다.</p>
+<ul>
+<li>레이블에는 짧은 고정 길이 문자열을 사용합니다.</li>
+<li>속성 JSON은 최소한으로 평평하게 유지합니다. 예를 들어 중첩된 데이터 대신 <code>{"year":2020}</code>을 사용합니다.</li>
+</ul>
+<h2 id="vector-dimension">벡터 차원<a class="anchor" href="#vector-dimension" aria-label="이 절의 링크">#</a></h2>
+<p>고차원 벡터는 저장 공간을 늘립니다.</p>
+<ul>
+<li><code>FP32</code>에서 구성 요소 300개 = 벡터당 1200바이트</li>
+<li><code>Q8</code>에서 구성 요소 300개 = 벡터당 300바이트</li>
+</ul>
+<p><a href="https://redis.io/docs/latest/commands/vadd/"><code>VADD</code></a>를 실행할 때 <a href="https://en.wikipedia.org/wiki/Random_projection">무작위 투영</a>을 적용하는 <code>REDUCE</code> 옵션을 사용하여 이를 줄일 수 있습니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">redis-cli</label><label for="__tabbed_1_2">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-text highlight"><pre><span></span><code>&gt;VADD setNotReduced VALUES 300 ... element
+(integer) 1
+&gt; VDIM setNotReduced
+(integer) 300
+
+&gt;VADD setReduced REDUCE 100 VALUES 300 ... element
+(integer) 1
+&gt; VDIM setReduced
+(integer) 100
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Create a list of 300 arbitrary values.</span>
+<span class="n">values</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span> <span class="o">/</span> <span class="mi">299</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">300</span><span class="p">)]</span>
+
+<span class="n">res37</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">vset</span><span class="p">()</span><span class="o">.</span><span class="n">vadd</span><span class="p">(</span>
+    <span class="s2">"setNotReduced"</span><span class="p">,</span>
+    <span class="n">values</span><span class="p">,</span>
+    <span class="s2">"element"</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res37</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 1</span>
+
+<span class="n">res38</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">vset</span><span class="p">()</span><span class="o">.</span><span class="n">vdim</span><span class="p">(</span><span class="s2">"setNotReduced"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res38</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 300</span>
+
+<span class="n">res39</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">vset</span><span class="p">()</span><span class="o">.</span><span class="n">vadd</span><span class="p">(</span>
+    <span class="s2">"setReduced"</span><span class="p">,</span>
+    <span class="n">values</span><span class="p">,</span>
+    <span class="s2">"element"</span><span class="p">,</span>
+    <span class="n">reduce_dim</span><span class="o">=</span><span class="mi">100</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res39</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 1</span>
+
+<span class="n">res40</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">vset</span><span class="p">()</span><span class="o">.</span><span class="n">vdim</span><span class="p">(</span><span class="s2">"setReduced"</span><span class="p">)</span>  <span class="c1"># &gt;&gt;&gt; 100</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">res40</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>차원 축소: 검색 품질을 유지하면서 메모리 사용을 최적화해야 할 때 VADD의 REDUCE 옵션으로 무작위 투영을 적용하여 벡터 차원 줄이기</p>
+<p>이 예제는 300차원 벡터를 100차원으로 투영하여 재현율을 일부 희생하는 대신 크기를 줄이고 속도를 높입니다.</p>
+<h2 id="summary">요약<a class="anchor" href="#summary" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>전략</th>
+<th>효과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Q8</code> 사용</td>
+<td>대부분의 사용 사례에 가장 좋은 절충</td>
+</tr>
+<tr>
+<td><code>BIN</code> 사용</td>
+<td>최소 메모리, 가장 빠른 검색</td>
+</tr>
+<tr>
+<td><code>M</code> 낮추기</td>
+<td>HNSW 링크 그래프 크기 축소</td>
+</tr>
+<tr>
+<td>차원 줄이기</td>
+<td>벡터당 메모리 감소</td>
+</tr>
+<tr>
+<td>JSON 최소화</td>
+<td>더 작은 속성, 노드당 메모리 감소</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="see-also">함께 보기<a class="anchor" href="#see-also" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="performance.html">성능</a></li>
+<li><a href="scalability.html">확장성</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/data-types/vector-sets/memory/" rel="noopener">https://redis.io/docs/latest/develop/data-types/vector-sets/memory/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#overview">개요</a><a class="h2" href="#quantization-modes">양자화 모드</a><a class="h2" href="#graph-structure-memory">그래프 구조 메모리</a><a class="h2" href="#attribute-and-label-size">속성과 레이블 크기</a><a class="h2" href="#vector-dimension">벡터 차원</a><a class="h2" href="#summary">요약</a><a class="h2" href="#see-also">함께 보기</a></nav></div>
+<script src="../../../../assets/app.js"></script><script src="../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

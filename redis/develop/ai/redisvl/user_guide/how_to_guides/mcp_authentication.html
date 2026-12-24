@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RedisVL MCP 인증하기 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../../../assets/style.css"><link rel="stylesheet" href="../../../../../../assets/code.css"></head>
+<body data-up="../../../../../../" data-key="redis/develop/ai/redisvl/user_guide/how_to_guides/mcp_authentication.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/mcp_authentication/" rel="noopener">영어 원문</a><a href="../../../../../../markdown/redis/develop/ai/redisvl/user_guide/how_to_guides/mcp_authentication.md">Markdown</a></div>
+<article><div><h1 id="authenticate-redisvl-mcp">RedisVL MCP 인증하기</h1>
+<p>이 안내서에서는 RedisVL MCP 서버가 HTTP 전송에서 클라이언트를 인증하는 방법과
+읽기 및 쓰기 접근을 제어하는 방법을 설명합니다. 또한 RedisVL이 강제하는 것과
+게이트웨이나 정책 계층에 속하는 것 사이의 경계를 설명합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>인증은 HTTP 전송(<code>streamable-http</code>, <code>sse</code>)에만 적용됩니다.
+<code>stdio</code> 전송은 네트워크에 노출되지 않는 로컬 하위 프로세스이며 절대
+인증하지 않습니다.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>인증은 <strong>전송 보안</strong>(Host/Origin 검증)과는 별개의 문제입니다. 전송 보안은
+HTTP 전송에서 항상 켜져 있으며 인증과 독립적으로 DNS 리바인딩을
+방어합니다. <a href="mcp.html#transport-security-host-origin-validation">전송 보안</a>을
+참고하세요. 두 계층은 함께 적용됩니다. 인증은 <em>누가</em> 호출할 수 있는지
+결정하고, Host/Origin 보호 장치는 주장하는 authority가 허용 목록에 없는
+요청을 거부합니다.</p>
+</div>
+<h2 id="what-redisvl-enforces">RedisVL이 강제하는 것<a class="anchor" href="#what-redisvl-enforces" aria-label="이 절의 링크">#</a></h2>
+<p>RedisVL은 기존 ID 프로바이더(IdP)가 발급한 bearer <strong>JWT</strong>를 검증합니다.
+OAuth 인증 서버를 실행하지 않으며 토큰을 발급하지 않습니다.</p>
+<p>요청마다 다음을 확인합니다.</p>
+<ul>
+<li><strong>서명</strong>: JWKS 엔드포인트 또는 정적 공개 키로 확인합니다.</li>
+<li><strong>발급자</strong>(<code>iss</code>): 사용자의 IdP에서 발급한 토큰만 허용합니다.</li>
+<li><strong>대상</strong>(<code>aud</code>): 다른 서비스용으로 발급된 토큰을 이 서버에 재사용할 수
+    없게 합니다(RFC 8707).</li>
+<li><strong>만료</strong>: 과거의 <code>exp</code>가 있으면 거부하며, 토큰에는 <code>exp</code>와 <code>iat</code>가
+    있어야 합니다(<code>required_claims</code>로 구성 가능). 따라서 절대 만료되지 않을,
+    만료 시간이 없는 토큰은 거부됩니다.</li>
+<li><strong>필수 스코프</strong>: 연결하는 데 필요하며, (선택적으로) <code>search-records</code>를 호출하기 위한
+    <strong>읽기 스코프</strong>와 <code>upsert-records</code>를 호출하기 위한 <strong>쓰기 스코프</strong>가 있습니다.</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>이는 <strong>대략적인</strong> 인가입니다. 호출자가 연결할 수 있는지, 읽거나 쓸 수 있는지를 결정합니다. 토큰 클레임을 Redis ACL 사용자나 테넌트별 인덱스에 매핑하지는 <strong>않습니다</strong>. 사용자 정의 도구 프로필은 추가로 쿼리 범위를 테넌트 클레임으로 지정할 수 있습니다. <a href="">인가 경계</a>를 참고하세요.</p>
+</div>
+<h2 id="oauth-which-part-redisvl-handles">OAuth: RedisVL이 처리하는 부분<a class="anchor" href="#oauth-which-part-redisvl-handles" aria-label="이 절의 링크">#</a></h2>
+<p>OAuth 용어로 RedisVL MCP는 <strong>리소스 서버</strong>입니다. ID 프로바이더가 발급한
+액세스 토큰을 검증합니다. OAuth 로그인 흐름을 실행하지 않으며 토큰을
+발급하지 않습니다.</p>
+<p class="mmd wide"><img src="../../../../../../assets/mermaid/2f81b5f7d3bf.svg" alt="다이어그램" loading="lazy"></p>
+<p>1단계와 2단계(토큰 획득)는 클라이언트와 IdP가 처리합니다. RedisVL은
+3단계의 검증만 수행합니다. 그 결과는 다음과 같습니다.</p>
+<ul>
+<li>모든 OAuth 2.0 / OIDC 프로바이더(예: Auth0, Okta, Azure AD
+    / Entra, Cognito, Keycloak)와 함께 동작합니다. <code>jwks_uri</code>가 프로바이더를 가리키게 하고
+    그 토큰을 검증하면 됩니다.</li>
+<li>RedisVL은 대화형 "...(으)로 로그인" 흐름을 중개하지 않으며 토큰을
+    발행하지 않습니다.</li>
+</ul>
+<p>서버 자체가 대화형 브라우저 로그인을 진행하거나(OAuth 프록시), 토큰을
+발급하는 자체 인증 서버로 동작하기를 원하는 경우에만 토큰 검증 이상의 것이
+필요합니다. 둘 다 현재는 범위를 벗어납니다. 대화형 로그인이 필요해지면
+<code>auth.type</code> 스위치 뒤에 단일 범용 <code>oauth-proxy</code> 옵션을 추가할 수
+있습니다. 호출자가 이미 토큰을 보유하고 있는 엔터프라이즈 및 에이전트
+배포에서는 JWT 검증으로 충분합니다.</p>
+<h2 id="request-flow">요청 흐름<a class="anchor" href="#request-flow" aria-label="이 절의 링크">#</a></h2>
+<p class="mmd wide"><img src="../../../../../../assets/mermaid/dc1816d38c5f.svg" alt="다이어그램" loading="lazy"></p>
+<h2 id="configure-jwt-authentication">JWT 인증 구성하기<a class="anchor" href="#configure-jwt-authentication" aria-label="이 절의 링크">#</a></h2>
+<p>MCP 구성에 <code>server.auth</code> 블록을 추가합니다. 시크릿은 <code>${ENV}</code> 치환으로
+주입할 수 있습니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">server</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">redis_url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${REDIS_URL:-redis://localhost:6379}</span>
+<span class="w">  </span><span class="nt">auth</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">jwt</span>
+<span class="w">    </span><span class="nt">jwks_uri</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${MCP_JWKS_URI}</span><span class="w">          </span><span class="c1"># or set public_key for a static key</span>
+<span class="w">    </span><span class="nt">issuer</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${MCP_ISSUER}</span>
+<span class="w">    </span><span class="nt">audience</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">api://redisvl-mcp</span>
+<span class="w">    </span><span class="nt">required_scopes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">kb.read</span><span class="p p-Indicator">]</span><span class="w">         </span><span class="c1"># required to connect</span>
+<span class="w">    </span><span class="nt">required_claims</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">exp</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">iat</span><span class="p p-Indicator">]</span><span class="w">        </span><span class="c1"># claims every token must carry (default)</span>
+<span class="w">    </span><span class="nt">read_scope</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kb.search.read</span><span class="w">         </span><span class="c1"># required for search-records</span>
+<span class="w">    </span><span class="nt">write_scope</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kb.search.write</span><span class="w">       </span><span class="c1"># required for upsert-records</span>
+
+<span class="nt">indexes</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">knowledge</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">redis_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docs_index</span>
+<span class="w">    </span><span class="nt">search</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fulltext</span>
+<span class="w">    </span><span class="nt">runtime</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">text_field_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">content</span>
+</code></pre></div>
+<p>모든 필드는 YAML 블록보다 우선하는 <code>REDISVL_MCP_AUTH_*</code> 환경 변수로도
+설정할 수 있습니다.</p>
+<h2 id="choosing-the-authorization-claim">인가 클레임 선택하기<a class="anchor" href="#choosing-the-authorization-claim" aria-label="이 절의 링크">#</a></h2>
+<p>ID 프로바이더마다 인가 정보를 서로 다른 클레임에 담습니다. 기본 JWT 스코프
+클레임은 <code>scp</code>(또는 <code>scope</code>)입니다. 일부 엔터프라이즈 프로바이더는 대신
+표준 스코프 집합에 나타나지 않는 <strong><code>roles</code></strong> 클레임에 인가 정보를
+담습니다.</p>
+<p class="mmd"><img src="../../../../../../assets/mermaid/23b655f06d01.svg" alt="다이어그램" loading="lazy"></p>
+<p>읽기 및 쓰기 제어가 올바른 위치를 읽도록 인가 값을 담고 있는 클레임을
+설정합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">server</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">auth</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">jwt</span>
+<span class="w">    </span><span class="c1"># ...</span>
+<span class="w">    </span><span class="nt">authorization_claim</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">roles</span><span class="w">   </span><span class="c1"># default: scp</span>
+<span class="w">    </span><span class="nt">read_scope</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kb.search.read</span>
+<span class="w">    </span><span class="nt">write_scope</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kb.search.write</span>
+</code></pre></div>
+<p>그러면 <code>roles</code>에 <code>kb.search.read</code>가 있으므로 다음과 같은 토큰이 읽기 제어를
+통과합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"iss"</span><span class="p">:</span><span class="w">   </span><span class="s2">"https://your-idp.example/{tenant}/v2.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"aud"</span><span class="p">:</span><span class="w">   </span><span class="s2">"api://redisvl-mcp"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"sub"</span><span class="p">:</span><span class="w">   </span><span class="s2">"nitin"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"roles"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"kb.search.read"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"scp"</span><span class="p">:</span><span class="w">   </span><span class="s2">"kb.read"</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="the-authorization-boundary">인가 경계<a class="anchor" href="#the-authorization-boundary" aria-label="이 절의 링크">#</a></h2>
+<p>RedisVL MCP는 호출자를 인증하고, 읽기와 쓰기를 구분하여 제어하며, 사용자 정의 도구 프로필이 실행하는 모든 쿼리의 범위를 토큰에 담긴 테넌트로 지정할 수 있습니다. 토큰 클레임을 특정 Redis ACL 사용자나 테넌트별 인덱스로 변환하지는 <strong>않습니다</strong>. 모든 호출자는 시작할 때 설정된 서버의 Redis 연결을 공유합니다.</p>
+<p>RedisVL 안에서 테넌트별로 쿼리 범위를 지정하려면 프로필에 <code>lock.inject</code>를 추가하세요. <a href="mcp.html">RedisVL MCP 실행하기</a>의 클레임 주입을 사용한 테넌트 범위 지정을 참고하세요. 그러면 그 필터만이 테넌트를 분리하는 유일한 수단이 되므로, 이에 의존하기 전에 <a href="../../concepts/mcp.html">RedisVL MCP</a>의 위협 모델을 읽으세요.</p>
+<p>쿼리 필터가 아니라 Redis 자체가 강제하는 격리는 MCP 서버 앞의 <strong>게이트웨이나 정책 계층</strong>에 속합니다. 이 계층은 토큰을 검증하고, 클레임과 Redis ID의 바인딩을 조회하고, 일치하는 자격 증명을 주입합니다.</p>
+<p class="mmd wide"><img src="../../../../../../assets/mermaid/a83d7876a3fd.svg" alt="다이어그램" loading="lazy"></p>
+<p>인증, 읽기/쓰기 인가, 테넌트 범위 쿼리에는 RedisVL의 JWT 검증을 사용하세요. 테넌트별 Redis ACL 강제가 필요하면 그 위에 게이트웨이를 추가하세요.</p>
+<p>이러한 게이트웨이나 리버스 프록시가 연결을 종료하고 다시 쓴 <code>Host</code> 헤더를
+전달하는 경우, 프록시가 다시 쓴 <code>Host</code>가 Host/Origin 보호 장치에 의해
+거부되지 않도록 <code>server.transport_security.enabled: false</code>를 설정하세요(또는
+<code>server.transport_security.allowed_hosts</code>로 공개 호스트를 선언하세요).</p>
+<h2 id="see-also">함께 보기<a class="anchor" href="#see-also" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="mcp.html">RedisVL MCP 실행하기</a>: RedisVL MCP 서버를 실행하고 구성합니다.</li>
+<li><a href="../../concepts/mcp.html">RedisVL MCP</a>: 사용자 정의 도구 프로필, 테넌트 범위 지정, 위협 모델입니다.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/mcp_authentication/" rel="noopener">https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/mcp_authentication/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#what-redisvl-enforces">RedisVL이 강제하는 것</a><a class="h2" href="#oauth-which-part-redisvl-handles">OAuth: RedisVL이 처리하는 부분</a><a class="h2" href="#request-flow">요청 흐름</a><a class="h2" href="#configure-jwt-authentication">JWT 인증 구성하기</a><a class="h2" href="#choosing-the-authorization-claim">인가 클레임 선택하기</a><a class="h2" href="#the-authorization-boundary">인가 경계</a><a class="h2" href="#see-also">함께 보기</a></nav></div>
+<script src="../../../../../../assets/app.js"></script><script src="../../../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

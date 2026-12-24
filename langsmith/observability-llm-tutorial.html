@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>에이전트 추적하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/observability-llm-tutorial.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/observability-llm-tutorial" rel="noopener">영어 원문</a><a href="../markdown/langsmith/observability-llm-tutorial.md">Markdown</a></div>
+<article><div><h1 id="trace-an-agent">에이전트 추적하기</h1>
+<p>프로토타입, 베타 테스트, 프로덕션 단계에 걸쳐 에이전트에 LangSmith 관측을 추가합니다.</p>
+<p>이 튜토리얼에서는 검색 증강 생성(RAG)을 사용하는 고객 지원 챗봇을 만들고, 초기 프로토타입부터 프로덕션까지 각 개발 단계에서 LangSmith 관측을 추가합니다.</p>
+<p>튜토리얼을 마치면 다음을 할 수 있습니다.</p>
+<ul>
+<li>개별 LLM 호출과 전체 에이전트 파이프라인을 추적하기.</li>
+<li>사용자 피드백을 수집하고 쿼리하기.</li>
+<li>메타데이터를 기록하고 필터링과 A/B 테스트에 사용하기.</li>
+<li>모니터링 대시보드로 프로덕션 성능 추적하기.</li>
+</ul>
+<p>에이전트는 관련 문서 조각을 검색해 사용자 질문에 답하는 데 사용합니다. 이 튜토리얼에서는 검색기를 모의로 구현합니다. 실제 에이전트에서는 벡터 검색 같은 것으로 바꾸면 됩니다.</p>
+<h2 id="prerequisites">사전 준비<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<p>시작하기 전에 다음을 준비하세요.</p>
+<ul>
+<li><strong>LangSmith 계정</strong>: <a href="https://smith.langchain.com">smith.langchain.com</a>에서 가입하거나 로그인합니다.</li>
+<li><strong>LangSmith API 키</strong>: <a href="create-account-api-key.html">API 키 만들기</a> 안내를 따릅니다.</li>
+<li><strong>OpenAI API 키</strong>: <a href="https://platform.openai.com/account/api-keys">OpenAI 대시보드</a>에서 발급합니다.</li>
+<li><strong>LangSmith CLI</strong>(선택 사항): 터미널에서 트레이스를 살펴보려면 설치합니다. 방법은 <a href="langsmith-cli.html">LangSmith CLI</a>를 참고하세요.</li>
+</ul>
+<p>필요한 패키지를 설치합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:1"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>langsmith<span class="w"> </span>openai
+</code></pre></div>
+</div>
+</div>
+</div>
+<h2 id="prototyping">프로토타입 만들기<a class="anchor" href="#prototyping" aria-label="이 절의 링크">#</a></h2>
+<p>처음부터 관측을 설정해 두면 더 빠르게 반복할 수 있습니다. print 문을 추가하거나 디버거를 실행하지 않고도 모델에 정확히 무엇이 전송되는지, 무엇이 돌아오는지, 어디에서 시간이 쓰이는지 볼 수 있습니다.</p>
+<h3 id="set-up-your-environment">환경 설정하기<a class="anchor" href="#set-up-your-environment" aria-label="이 절의 링크">#</a></h3>
+<p>셸에서 다음 환경 변수를 설정합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">LANGSMITH_TRACING</span><span class="o">=</span><span class="nb">true</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">LANGSMITH_API_KEY</span><span class="o">=</span><span class="s2">"&lt;your-api-key&gt;"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">OPENAI_API_KEY</span><span class="o">=</span><span class="s2">"&lt;your-openai-api-key&gt;"</span>
+</code></pre></div>
+<p>트레이스를 보내기 전에 LangSmith에서 <a href="create-an-agent.html#name-an-agent-traced-from-outside-langsmith">에이전트를 만드세요</a>. 에이전트를 만들려면 <code>projects:create</code> 권한이 필요합니다.</p>
+<ol>
+<li><strong>All agents</strong>를 선택한 상태에서 <strong>+ Agent</strong>를 누르거나, <a href="https://docs.langchain.com/langsmith/navigate-agents">에이전트 전환기</a>의 검색 상자 옆에 있는 <strong>+</strong> 버튼을 눌러 새 에이전트 메뉴를 엽니다.</li>
+<li><strong>Connect</strong> &gt; <strong>Connect an existing agent</strong>를 선택합니다.</li>
+<li><strong>Connect an agent</strong> 대화 상자에서 <strong>Agent name</strong>과 <strong>Agent ID</strong>를 입력합니다.</li>
+<li><strong>Agent ID</strong>를 복사하고 환경을 <code>local</code>, <code>development</code>, <code>staging</code>, <code>production</code> 중에서 고릅니다.</li>
+<li>
+<p>에이전트를 실행하기 전에 <a href="log-traces-to-agent.html">에이전트 주소 지정</a>을 설정합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">LANGSMITH_AGENT_ID</span><span class="o">=</span><span class="s2">"&lt;your-agent-id&gt;"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">LANGSMITH_AGENT_ENVIRONMENT</span><span class="o">=</span><span class="s2">"local"</span>
+</code></pre></div>
+</li>
+</ol>
+<p>에이전트는 트레이스마다가 아니라 한 번만 만듭니다. 그런 다음 코드가 실행되는 환경에서 <code>LANGSMITH_PROJECT</code>, <code>LANGCHAIN_PROJECT</code>, <code>LANGCHAIN_SESSION</code>을 제거하세요. 에이전트 주소 지정과 충돌하기 때문입니다. SDK나 API로 에이전트를 만들려면 <a href="create-an-agent.html#create-an-agent-programmatically">프로그램으로 에이전트 만들기</a>를 참고하세요.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>다른 곳에서는 이 변수들이 <code>LANGCHAIN_*</code>로 표기된 것을 볼 수도 있습니다. 둘 다 동작하지만 <code>LANGSMITH_TRACING</code>과 <code>LANGSMITH_API_KEY</code>가 권장하는 이름입니다.</p>
+</div>
+<h3 id="trace-llm-calls">LLM 호출 추적하기<a class="anchor" href="#trace-llm-calls" aria-label="이 절의 링크">#</a></h3>
+<p>모델이 실제로 호출되는 OpenAI 호출을 추적하는 것부터 시작합니다. 앱이 보내는 프롬프트와 모델이 반환하는 응답을 바로 확인할 수 있습니다.</p>
+<p><a href="https://reference.langchain.com/python/langsmith/wrappers/_openai/wrap_openai"><code>wrap_openai</code></a>(Python) 또는 <a href="https://reference.langchain.com/javascript/langsmith/wrappers/wrapOpenAI"><code>wrapOpenAI</code></a>(TypeScript)로 OpenAI 클라이언트를 감쌉니다. 다음 코드로 <code>app.py</code>(또는 <code>app.ts</code>) 파일을 만듭니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:1"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAI</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.wrappers</span><span class="w"> </span><span class="kn">import</span> <span class="n">wrap_openai</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">wrap_openai</span><span class="p">(</span><span class="n">OpenAI</span><span class="p">())</span>
+
+<span class="n">docs</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"Acme Cloud supports unlimited users on Enterprise plans. Starter plans are limited to 5 users."</span><span class="p">,</span>
+    <span class="s2">"To reset your password, click 'Forgot password' on the login page and follow the instructions sent to your email."</span><span class="p">,</span>
+    <span class="s2">"API rate limits are 1,000 requests per hour on the Starter plan and 10,000 requests per hour on Enterprise."</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">retriever</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+    <span class="k">return</span> <span class="n">docs</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">support_bot</span><span class="p">(</span><span class="n">question</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">context</span> <span class="o">=</span> <span class="n">retriever</span><span class="p">(</span><span class="n">question</span><span class="p">)</span>
+    <span class="n">system_message</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="s2">"You are a helpful customer support agent. "</span>
+        <span class="s2">"Answer using only the information provided below:</span><span class="se">\n\n</span><span class="s2">"</span>
+        <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+        <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+        <span class="n">messages</span><span class="o">=</span><span class="p">[</span>
+            <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">system_message</span><span class="p">},</span>
+            <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">question</span><span class="p">},</span>
+        <span class="p">],</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">choices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">content</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">support_bot</span><span class="p">(</span><span class="s2">"How many users can I have on the Starter plan?"</span><span class="p">))</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p><code>support_bot("How many users can I have on the Starter plan?")</code>을 호출하면 OpenAI 호출의 트레이스가 만들어집니다.</p>
+<h3 id="trace-the-whole-pipeline">전체 파이프라인 추적하기<a class="anchor" href="#trace-the-whole-pipeline" aria-label="이 절의 링크">#</a></h3>
+<p>LLM 호출을 추적하는 것도 유용하지만, 검색을 포함한 전체 파이프라인을 추적하면 에이전트의 동작을 온전히 파악할 수 있습니다. 메인 함수에 <a href="https://reference.langchain.com/python/langsmith/run_helpers/traceable"><code>@traceable</code></a>(Python) 또는 <a href="https://reference.langchain.com/javascript/langsmith/traceable"><code>traceable</code></a>(TypeScript)을 추가합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:1"><input checked id="__tabbed_3_1" name="__tabbed_3" type="radio"><div class="tabbed-labels"><label for="__tabbed_3_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAI</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">traceable</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.wrappers</span><span class="w"> </span><span class="kn">import</span> <span class="n">wrap_openai</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">wrap_openai</span><span class="p">(</span><span class="n">OpenAI</span><span class="p">())</span>
+
+<span class="n">docs</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"Acme Cloud supports unlimited users on Enterprise plans. Starter plans are limited to 5 users."</span><span class="p">,</span>
+    <span class="s2">"To reset your password, click 'Forgot password' on the login page and follow the instructions sent to your email."</span><span class="p">,</span>
+    <span class="s2">"API rate limits are 1,000 requests per hour on the Starter plan and 10,000 requests per hour on Enterprise."</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">retriever</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+    <span class="k">return</span> <span class="n">docs</span>
+
+<span class="hll"><span class="nd">@traceable</span>
+</span><span class="k">def</span><span class="w"> </span><span class="nf">support_bot</span><span class="p">(</span><span class="n">question</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">context</span> <span class="o">=</span> <span class="n">retriever</span><span class="p">(</span><span class="n">question</span><span class="p">)</span>
+    <span class="n">system_message</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="s2">"You are a helpful customer support agent. "</span>
+        <span class="s2">"Answer using only the information provided below:</span><span class="se">\n\n</span><span class="s2">"</span>
+        <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+        <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+        <span class="n">messages</span><span class="o">=</span><span class="p">[</span>
+            <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">system_message</span><span class="p">},</span>
+            <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">question</span><span class="p">},</span>
+        <span class="p">],</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">choices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">content</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">support_bot</span><span class="p">(</span><span class="s2">"How many users can I have on the Starter plan?"</span><span class="p">))</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>이제 <code>support_bot("How many users can I have on the Starter plan?")</code>을 호출하면 전체 RAG 파이프라인의 트레이스가 만들어집니다.</p>
+<p><img alt="바깥쪽 에이전트 스팬과 중첩된 LLM 호출 스팬이 있는 트레이스를 보여 주는 LangSmith UI." src="img/trace-whole-pipeline.png.webp" loading="lazy"></p>
+<h3 id="check-your-traces-from-the-terminal">터미널에서 트레이스 확인하기<a class="anchor" href="#check-your-traces-from-the-terminal" aria-label="이 절의 링크">#</a></h3>
+<p><a href="langsmith-cli.html">LangSmith CLI</a>를 설치했다면 UI를 열지 않고도 에이전트 환경의 최근 트레이스를 나열할 수 있습니다. CLI의 <code>--project</code> 옵션에는 환경의 <a href="create-an-agent.html#use-an-environment-project"><code>tracer_session_name</code></a>을 지정합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>langsmith<span class="w"> </span>trace<span class="w"> </span>list<span class="w"> </span>--project<span class="w"> </span><span class="s2">"&lt;environment-tracer-session-name&gt;"</span><span class="w"> </span>--limit<span class="w"> </span><span class="m">5</span>
+</code></pre></div>
+<p>특정 트레이스의 전체 실행 계층과 입력/출력을 보려면 다음과 같이 합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>langsmith<span class="w"> </span>trace<span class="w"> </span>get<span class="w"> </span>&lt;trace-id&gt;<span class="w"> </span>--full
+</code></pre></div>
+<h2 id="beta-testing">베타 테스트<a class="anchor" href="#beta-testing" aria-label="이 절의 링크">#</a></h2>
+<p>프로토타입에서 앱이 잘 동작하면 소수의 실제 사용자에게 공개합니다. 이 단계에서는 사용자가 앱을 정확히 어떻게 사용할지 모르는 경우가 많으므로 더 풍부한 관측이 필요합니다. 앱이 무엇을 했는지뿐만 아니라 사용자가 어떻게 반응했는지도 이해해야 합니다.</p>
+<h3 id="collect-feedback">피드백 수집하기<a class="anchor" href="#collect-feedback" aria-label="이 절의 링크">#</a></h3>
+<p><a href="attach-user-feedback.html">사용자 피드백</a>을 특정 트레이스에 연결하면 어떤 응답이 도움이 되었고 어떤 응답이 그렇지 않았는지 알 수 있습니다. 이전 단계의 <code>app.py</code>(또는 <code>app.ts</code>)를 수정해 각 호출에 실행 ID를 추가하고 나중에 점수를 붙입니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:1"><input checked id="__tabbed_4_1" name="__tabbed_4" type="radio"><div class="tabbed-labels"><label for="__tabbed_4_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="hll"><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+</span><span class="hll"><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAI</span>
+<span class="hll"><span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span><span class="p">,</span> <span class="n">agent_address</span><span class="p">,</span> <span class="n">traceable</span><span class="p">,</span> <span class="n">uuid7</span>
+</span><span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.wrappers</span><span class="w"> </span><span class="kn">import</span> <span class="n">wrap_openai</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">wrap_openai</span><span class="p">(</span><span class="n">OpenAI</span><span class="p">())</span>
+
+<span class="n">docs</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"Acme Cloud supports unlimited users on Enterprise plans. Starter plans are limited to 5 users."</span><span class="p">,</span>
+    <span class="s2">"To reset your password, click 'Forgot password' on the login page and follow the instructions sent to your email."</span><span class="p">,</span>
+    <span class="s2">"API rate limits are 1,000 requests per hour on the Starter plan and 10,000 requests per hour on Enterprise."</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">retriever</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+    <span class="k">return</span> <span class="n">docs</span>
+
+<span class="nd">@traceable</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">support_bot</span><span class="p">(</span><span class="n">question</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">context</span> <span class="o">=</span> <span class="n">retriever</span><span class="p">(</span><span class="n">question</span><span class="p">)</span>
+    <span class="n">system_message</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="s2">"You are a helpful customer support agent. "</span>
+        <span class="s2">"Answer using only the information provided below:</span><span class="se">\n\n</span><span class="s2">"</span>
+        <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+        <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+        <span class="n">messages</span><span class="o">=</span><span class="p">[</span>
+            <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">system_message</span><span class="p">},</span>
+            <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">question</span><span class="p">},</span>
+        <span class="p">],</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">choices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">content</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+<span class="hll">    <span class="n">run_id</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">uuid7</span><span class="p">())</span>
+</span><span class="hll">    <span class="n">support_bot</span><span class="p">(</span>
+</span><span class="hll">        <span class="s2">"How many users can I have on the Starter plan?"</span><span class="p">,</span>
+</span><span class="hll">        <span class="n">langsmith_extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"run_id"</span><span class="p">:</span> <span class="n">run_id</span><span class="p">},</span>
+</span><span class="hll">    <span class="p">)</span>
+</span><span class="hll">    <span class="n">ls_client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">()</span>
+</span><span class="hll">    <span class="c1"># Feedback requires the session_id for the agent environment</span>
+</span><span class="hll">    <span class="n">address</span> <span class="o">=</span> <span class="n">agent_address</span><span class="p">(</span>
+</span><span class="hll">        <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"LANGSMITH_AGENT_ID"</span><span class="p">],</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"LANGSMITH_AGENT_ENVIRONMENT"</span><span class="p">]</span>
+</span><span class="hll">    <span class="p">)</span>
+</span><span class="hll">    <span class="n">resolved</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">ls_client</span><span class="o">.</span><span class="n">sessions</span><span class="o">.</span><span class="n">resolve</span><span class="p">(</span><span class="o">**</span><span class="n">address</span><span class="p">))</span>
+</span><span class="hll">    <span class="n">session_id</span> <span class="o">=</span> <span class="n">resolved</span><span class="o">.</span><span class="n">session_id</span>
+</span><span class="hll">    <span class="n">ls_client</span><span class="o">.</span><span class="n">create_feedback</span><span class="p">(</span>
+</span><span class="hll">        <span class="n">run_id</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"user-score"</span><span class="p">,</span> <span class="n">score</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">session_id</span><span class="o">=</span><span class="n">session_id</span>
+</span><span class="hll">    <span class="p">)</span>
+</span></code></pre></div>
+</div>
+</div>
+</div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>프로덕션에서는 이 두 부분이 서로 다른 곳에 있게 됩니다. <code>run_id</code>를 사용하는 <code>support_bot</code> 호출은 에이전트 코드에 남고, <code>create_feedback</code>은 사용자 피드백을 받는 엔드포인트(예: <code>/feedback</code> API 라우트)로 옮겨집니다. 피드백을 올바른 트레이스에 연결할 수 있도록 <code>run_id</code>를 한쪽에서 다른 쪽으로 전달합니다. 피드백에는 환경의 트레이스 저장소 UUID도 필요하므로 <code>run_id</code>와 함께 <code>session_id</code>를 전달하세요.</p>
+</div>
+<p>UI에서 실행을 살펴보면 <strong>Feedback</strong> 탭에 피드백이 나타납니다. 그런 다음 <strong>Runs</strong> 테이블의 필터링 컨트롤을 사용해 피드백 점수로 실행을 필터링할 수 있습니다.</p>
+<h3 id="log-metadata">메타데이터 기록하기<a class="anchor" href="#log-metadata" aria-label="이 절의 링크">#</a></h3>
+<p><a href="add-metadata-tags.html">메타데이터</a>를 사용하면 필터링과 비교에 유용한 어트리뷰트를 실행에 붙일 수 있습니다. 예를 들어 어떤 모델 버전을 사용했는지, 어떤 사용자가 요청했는지 등입니다.</p>
+<p>다음 예제는 검색기(<code>run_type="retriever"</code> 사용)와 메인 함수(모델 이름을 담은 <code>metadata</code> 어트리뷰트 사용)를 모두 추적합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:1"><input checked id="__tabbed_5_1" name="__tabbed_5" type="radio"><div class="tabbed-labels"><label for="__tabbed_5_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAI</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">traceable</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.wrappers</span><span class="w"> </span><span class="kn">import</span> <span class="n">wrap_openai</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">wrap_openai</span><span class="p">(</span><span class="n">OpenAI</span><span class="p">())</span>
+
+<span class="n">docs</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"Acme Cloud supports unlimited users on Enterprise plans. Starter plans are limited to 5 users."</span><span class="p">,</span>
+    <span class="s2">"To reset your password, click 'Forgot password' on the login page and follow the instructions sent to your email."</span><span class="p">,</span>
+    <span class="s2">"API rate limits are 1,000 requests per hour on the Starter plan and 10,000 requests per hour on Enterprise."</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="hll"><span class="nd">@traceable</span><span class="p">(</span><span class="n">run_type</span><span class="o">=</span><span class="s2">"retriever"</span><span class="p">)</span>
+</span><span class="k">def</span><span class="w"> </span><span class="nf">retriever</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+    <span class="k">return</span> <span class="n">docs</span>
+
+<span class="hll"><span class="nd">@traceable</span><span class="p">(</span><span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"llm"</span><span class="p">:</span> <span class="s2">"gpt-5.4-mini"</span><span class="p">})</span>
+</span><span class="k">def</span><span class="w"> </span><span class="nf">support_bot</span><span class="p">(</span><span class="n">question</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">context</span> <span class="o">=</span> <span class="n">retriever</span><span class="p">(</span><span class="n">question</span><span class="p">)</span>
+    <span class="n">system_message</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="s2">"You are a helpful customer support agent. "</span>
+        <span class="s2">"Answer using only the information provided below:</span><span class="se">\n\n</span><span class="s2">"</span>
+        <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+        <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+        <span class="n">messages</span><span class="o">=</span><span class="p">[</span>
+            <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">system_message</span><span class="p">},</span>
+            <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">question</span><span class="p">},</span>
+        <span class="p">],</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">choices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">content</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">support_bot</span><span class="p">(</span><span class="s2">"How many users can I have on the Starter plan?"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>두 메타데이터 값이 모두 트레이스에 나타납니다. <strong>Runs</strong> 테이블의 필터링 컨트롤을 사용해 메타데이터로 실행을 필터링할 수 있습니다.</p>
+<h2 id="production">프로덕션<a class="anchor" href="#production" aria-label="이 절의 링크">#</a></h2>
+<p>관측이 탄탄하게 갖춰졌다면 자신 있게 프로덕션에 배포할 수 있습니다. 프로덕션에서는 트래픽이 훨씬 많아 모든 트레이스를 하나하나 살펴볼 수 없습니다. LangSmith는 전체적인 동작을 이해하고 이상해 보이는 부분을 파고들 수 있도록 모니터링 도구를 제공합니다.</p>
+<h3 id="monitoring">모니터링<a class="anchor" href="#monitoring" aria-label="이 절의 링크">#</a></h3>
+<p>에이전트를 선택한 다음 사이드바에서 <strong>Monitoring</strong>을 선택합니다. <strong>Environments</strong>에서 <a href="agent-environments.html">환경</a>을 고릅니다. 차트는 트레이스 수, 지연 시간, 오류율, 피드백 점수, 비용 등 해당 환경의 지표를 시간에 따라 보여 줍니다. 사용 가능한 지표와 차트 설정은 <a href="dashboards.html">대시보드</a>를 참고하세요.</p>
+<p><img alt="트레이스 수 차트와 사용 가능한 탭이 있는 모니터링 페이지를 보여 주는 LangSmith UI." src="img/monitoring-page-light.png.webp" loading="lazy"></p>
+<h3 id="ab-testing">A/B 테스트<a class="anchor" href="#ab-testing" aria-label="이 절의 링크">#</a></h3>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>그룹화 기능을 사용하려면 해당 메타데이터 키에 서로 다른 값이 두 개 이상 있어야 합니다.</p>
+</div>
+<p><code>llm</code> 메타데이터 어트리뷰트를 기록해 왔으므로, 이 어트리뷰트로 모니터링 차트를 묶어 모델 성능을 시간에 따라 비교할 수 있습니다. UI 사이드바의 <strong>Monitoring</strong>에서 왼쪽 위의 <strong>Group by</strong>를 클릭하고, 드롭다운에서 <strong>Metadata</strong>를 선택한 다음 <code>llm</code>을 선택합니다. 차트가 해당 어트리뷰트로 묶인 결과를 보여 주도록 갱신됩니다. 그룹화와 사용자 지정 차트는 <a href="dashboards.html">대시보드</a>를 참고하세요.</p>
+<h3 id="drilldown">드릴다운<a class="anchor" href="#drilldown" aria-label="이 절의 링크">#</a></h3>
+<p>모니터링 차트에 예상하지 못한 것이 나타나면, 데이터 점을 클릭해 툴팁을 고정한 다음 지표 이름(예: <strong>Input</strong>)을 클릭해 해당 시간 구간으로 필터링된 실행 테이블로 이동하세요. 실행 검색과 필터링은 <a href="filter-traces.html">트레이스 필터링하기</a>를 참고하세요.</p>
+<p><img alt="Input Tokens 차트의 특정 지점이 강조된 모니터링 페이지를 보여 주는 LangSmith UI." src="img/drilldown-monitoring-light.png.webp" loading="lazy"></p>
+<h2 id="conclusion">마무리<a class="anchor" href="#conclusion" aria-label="이 절의 링크">#</a></h2>
+<p>이 튜토리얼에서는 전체 개발 수명 주기에 걸쳐 에이전트에 LangSmith 관측을 추가했습니다. 프로토타입 단계에서 빠른 반복을 돕는 추적 설정은 프로덕션에서도 계속 가치를 제공합니다. 개별 트레이스와 전체적인 성능 추세를 모두 볼 수 있습니다.</p>
+<p>더 알아보려면 다음을 참고하세요.</p>
+<ul>
+<li><a href="observability-concepts.html">관측 개념</a>: 용어와 핵심 개념.</li>
+<li><a href="integrations.html">추적 통합</a>: LangChain, LangGraph, Anthropic 및 기타 제공자.</li>
+<li><a href="rules.html">자동화</a>: 트레이스에서 자동으로 실행되는 규칙과 온라인 평가.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/observability-llm-tutorial" rel="noopener">https://docs.langchain.com/langsmith/observability-llm-tutorial</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#prerequisites">사전 준비</a><a class="h2" href="#prototyping">프로토타입 만들기</a><a class="h3" href="#set-up-your-environment">환경 설정하기</a><a class="h3" href="#trace-llm-calls">LLM 호출 추적하기</a><a class="h3" href="#trace-the-whole-pipeline">전체 파이프라인 추적하기</a><a class="h3" href="#check-your-traces-from-the-terminal">터미널에서 트레이스 확인하기</a><a class="h2" href="#beta-testing">베타 테스트</a><a class="h3" href="#collect-feedback">피드백 수집하기</a><a class="h3" href="#log-metadata">메타데이터 기록하기</a><a class="h2" href="#production">프로덕션</a><a class="h3" href="#monitoring">모니터링</a><a class="h3" href="#ab-testing">A/B 테스트</a><a class="h3" href="#drilldown">드릴다운</a><a class="h2" href="#conclusion">마무리</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>사용자 지정 | Docker, Docker Compose Engine 29.10.2, Compose 5.6.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="docker/compose/bridge/customize.html" data-col="docker">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Docker, Docker Compose Engine 29.10.2, Compose 5.6.0</span><span class="st ok">완료</span><a href="https://docs.docker.com/compose/bridge/customize/" rel="noopener">영어 원문</a><a href="../../../markdown/docker/compose/bridge/customize.md">Markdown</a></div>
+<article><div><h1 id="customize-compose-bridge">Compose Bridge 사용자 지정하기</h1>
+<p><strong>요구 사항:</strong> Docker Desktop 4.43.0 이상</p>
+<p>Compose Bridge가 Docker Compose 파일을 플랫폼별 형식으로 변환하는 방식을 사용자 지정할 수 있습니다.</p>
+<p>이 페이지에서는 Compose Bridge가 템플릿을 사용해 Kubernetes 매니페스트를 생성하는 방식, 특정 요구 사항과 필요에 맞게 이 템플릿을 사용자 지정하는 방법, 자체 변환을 만드는 방법을 설명합니다.</p>
+<h2 id="how-it-works">동작 방식<a class="anchor" href="#how-it-works" aria-label="이 절의 링크">#</a></h2>
+<p>Compose Bridge는 변환을 사용해 Compose 모델을 다른 형식으로 바꿀 수 있게 합니다.</p>
+<p>변환은 완전히 해석된 Compose 모델을 <code>/in/compose.yaml</code>로 받아 <code>/out</code> 아래에 어떤 대상 형식의 파일이든 만들 수 있는 Docker 이미지로 패키징됩니다.</p>
+<p>Compose Bridge에는 Go 템플릿을 사용하는 기본 Kubernetes 변환이 포함되어 있으며, 템플릿을 바꾸거나 확장해 사용자 지정할 수 있습니다.</p>
+<h3 id="template-syntax">템플릿 문법<a class="anchor" href="#template-syntax" aria-label="이 절의 링크">#</a></h3>
+<p>Compose Bridge는 템플릿을 사용해 Compose 구성 파일을 Kubernetes 매니페스트로 변환합니다. 템플릿은 <a href="https://pkg.go.dev/text/template">Go 템플릿 문법</a>을 사용하는 일반 텍스트 파일입니다. 로직과 데이터를 삽입할 수 있으므로 템플릿이 동적이고 Compose 모델에 맞게 조정될 수 있습니다.</p>
+<p>템플릿을 실행하면 Kubernetes 매니페스트의 표준 형식인 YAML 파일이 만들어져야 합니다. <code>---</code>로 구분하면 여러 파일을 생성할 수 있습니다.</p>
+<p>각 YAML 출력 파일은 사용자 지정 헤더 표기로 시작합니다. 예를 들면 다음과 같습니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="c1">#! manifest.yaml</span>
+</code></pre></div>
+<p>다음 예에서 템플릿은 <code>compose.yaml</code> 파일에 정의된 서비스를 순회합니다. 각 서비스마다 서비스 이름을 딴 전용 Kubernetes 매니페스트 파일이 지정된 구성과 함께 생성됩니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">range $name</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">$service</span><span class="w"> </span><span class="p p-Indicator">:</span><span class="nv">= .services</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<span class="nn">---</span>
+<span class="c1">#! {{ $name }}-manifest.yaml</span>
+<span class="c1"># Generated code, do not edit</span>
+<span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">value</span>
+<span class="c1">## ...</span>
+<span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">end</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+</code></pre></div>
+<h3 id="input-model">입력 모델<a class="anchor" href="#input-model" aria-label="이 절의 링크">#</a></h3>
+<p><code>docker compose config</code>를 실행해 입력 모델을 생성할 수 있습니다.</p>
+<p>이 표준 YAML 출력은 Compose Bridge 변환의 입력으로 사용됩니다. 템플릿 안에서는 점 표기법으로 <code>compose.yaml</code>의 데이터에 접근해 중첩된 데이터 구조를 탐색할 수 있습니다. 예를 들어 서비스의 배포 모드에 접근하려면 <code>service.deploy.mode</code>를 사용합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="c1"># iterate over a yaml sequence</span>
+<span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">range $name</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">$service</span><span class="w"> </span><span class="p p-Indicator">:</span><span class="nv">= .services</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<span class="w"> </span><span class="c1"># access a nested attribute using dot notation</span>
+<span class="w"> </span><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">if eq $service.deploy.mode "global"</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DaemonSet</span>
+<span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">{{ end }}</span>
+<span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">end</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+</code></pre></div>
+<p>Compose 모델의 전체 개요는 <a href="https://github.com/compose-spec/compose-go/blob/main/schema/compose-spec.json">Compose 명세 JSON 스키마</a>에서 확인할 수 있습니다. 이 스키마는 Compose 모델에서 가능한 모든 구성과 데이터 유형을 설명합니다.</p>
+<h3 id="helper-functions">도우미 함수<a class="anchor" href="#helper-functions" aria-label="이 절의 링크">#</a></h3>
+<p>Go 템플릿 문법의 일부로 Compose Bridge는 템플릿 안에서 데이터를 효율적으로 조작하도록 설계된 YAML 도우미 함수 집합을 제공합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>함수</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>seconds</code></td>
+<td><a href="../../reference/compose-file/extension.html#specifying-durations">기간</a>을 정수(초)로 변환합니다.</td>
+</tr>
+<tr>
+<td><code>uppercase</code></td>
+<td>문자열을 대문자로 변환합니다.</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td>각 단어의 첫 글자를 대문자로 바꿉니다.</td>
+</tr>
+<tr>
+<td><code>safe</code></td>
+<td>문자열을 안전한 식별자로 변환합니다(소문자가 아닌 문자를 <code>-</code>로 바꿉니다).</td>
+</tr>
+<tr>
+<td><code>truncate</code></td>
+<td>목록에서 처음 N개의 요소를 제거합니다.</td>
+</tr>
+<tr>
+<td><code>join</code></td>
+<td>구분자를 사용해 목록 요소를 하나의 문자열로 결합합니다.</td>
+</tr>
+<tr>
+<td><code>base64</code></td>
+<td>문자열을 base64로 인코딩합니다(Kubernetes 시크릿에 사용됩니다).</td>
+</tr>
+<tr>
+<td><code>map</code></td>
+<td><code>“value -&gt; newValue”</code> 문법으로 값을 매핑합니다.</td>
+</tr>
+<tr>
+<td><code>indent</code></td>
+<td>문자열 내용을 공백 N개만큼 들여씁니다.</td>
+</tr>
+<tr>
+<td><code>helmValue</code></td>
+<td>Helm 형식의 템플릿 값을 출력합니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p>다음 예에서 템플릿은 서비스에 상태 확인 간격이 지정되어 있는지 확인하고, <code>seconds</code> 함수를 적용해 이 간격을 초로 변환한 다음, 그 값을 <code>periodSeconds</code> 속성에 할당합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">if $service.healthcheck.interval</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<span class="w">            </span><span class="nt">periodSeconds</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">$service.healthcheck.interval | seconds</span><span class="w"> </span><span class="p p-Indicator">}}{{</span><span class="w"> </span><span class="nv">end</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">end</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+</code></pre></div>
+<h2 id="customize-the-default-templates">기본 템플릿 사용자 지정하기<a class="anchor" href="#customize-the-default-templates" aria-label="이 절의 링크">#</a></h2>
+<p>Kubernetes는 다재다능한 플랫폼이므로 Compose 개념을 Kubernetes 자원 정의로 매핑하는 방법이 많습니다. Compose Bridge를 사용하면 다양한 수준의 유연성과 노력으로 자체 인프라 결정과 선호에 맞게 변환을 사용자 지정할 수 있습니다.</p>
+<h3 id="modify-the-default-templates">기본 템플릿 수정하기<a class="anchor" href="#modify-the-default-templates" aria-label="이 절의 링크">#</a></h3>
+<p>기본 변환 <code>docker/compose-bridge-kubernetes</code>가 사용하는 템플릿을 추출할 수 있습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>compose<span class="w"> </span>bridge<span class="w"> </span>transformations<span class="w"> </span>create<span class="w"> </span>--from<span class="w"> </span>docker/compose-bridge-kubernetes<span class="w"> </span>my-template
+</code></pre></div>
+<p>템플릿은 템플릿 이름을 딴 디렉터리(이 경우 <code>my-template</code>)에 추출됩니다. 다음이 포함됩니다.</p>
+<ul>
+<li>템플릿을 배포하기 위한 자체 이미지를 만들 수 있는 Dockerfile</li>
+<li>템플릿 파일이 들어 있는 디렉터리</li>
+</ul>
+<p>필요에 따라 템플릿을 편집하거나, <a href="#add-your-own-templates">추가</a>하거나, 제거합니다.</p>
+<p>그런 다음 생성된 Dockerfile을 사용해 변경 사항을 새 변환 이미지로 패키징하고 Compose Bridge에서 사용할 수 있습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>build<span class="w"> </span>--tag<span class="w"> </span>mycompany/transform<span class="w"> </span>--push<span class="w"> </span>.
+</code></pre></div>
+<p>자신의 변환을 대체로 사용합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>compose<span class="w"> </span>bridge<span class="w"> </span>convert<span class="w"> </span>--transformations<span class="w"> </span>mycompany/transform<span class="w"> </span>
+</code></pre></div>
+<h4 id="model-runner-templates">Model Runner 템플릿<a class="anchor" href="#model-runner-templates" aria-label="이 절의 링크">#</a></h4>
+<p>기본 변환에는 LLM을 사용하는 애플리케이션을 위한 템플릿도 포함되어 있습니다.</p>
+<ul>
+<li><code>model-runner-deployment.tmpl</code>: Docker Model Runner의 Kubernetes 배포를 생성합니다. 복제본 수, 이미지 태그, 자원 요청과 제한, GPU 스케줄링 설정, 톨러레이션, 추가 환경 변수를 바꾸려면 사용자 지정하세요.</li>
+<li><code>model-runner-service.tmpl</code>: Docker Model Runner를 노출하는 서비스를 만듭니다. <code>ClusterIP</code>, <code>NodePort</code>, <code>LoadBalancer</code> 유형을 전환하거나, 포트를 조정하거나, 인그레스와 서비스 메시를 위한 애너테이션을 추가하려면 업데이트하세요.</li>
+<li><code>model-runner-pvc.tmpl</code>: 내려받은 모델을 저장하는 데 사용하는 영구 볼륨 클레임을 정의합니다. 스토리지 제공자가 요구하는 스토리지 크기, 스토리지 클래스, 접근 모드, 볼륨 애너테이션을 설정하려면 편집하세요.</li>
+<li><code>/overlays/model-runner/kustomization.yaml</code>: 독립 실행형 Kubernetes 클러스터에 Model Runner를 배포할 때 적용되는 Kustomize 오버레이입니다. 레이블과 애너테이션을 위한 패치를 추가하거나, <code>NetworkPolicies</code>를 연결하거나, 추가 매니페스트를 포함하려면 확장하세요.</li>
+<li><code>/overlays/desktop/deployment.tmpl</code>: 클러스터 안의 Model Runner를 축소된 상태로 유지하고 워크로드가 호스트 엔드포인트를 가리키게 하는 Desktop 전용 배포 템플릿입니다. Desktop 엔드포인트를 바꾸거나 호스트 서비스에 의존하는 대신 Desktop에 Model Runner를 배포하려면 조정하세요.</li>
+</ul>
+<p>일반적인 사용자 지정 시나리오는 다음과 같습니다.</p>
+<ul>
+<li><code>model-runner-deployment.tmpl</code>에 공급업체별 자원 요청, 제한, 노드 셀렉터를 추가해 GPU 지원을 활성화합니다.</li>
+<li><code>model-runner-pvc.tmpl</code>을 편집해 원하는 크기, 스토리지 클래스, 접근 모드를 설정하고 모델 아티팩트의 스토리지를 늘리거나 조정합니다.</li>
+<li><code>model-runner-service.tmpl</code>에서 서비스 유형을 전환하거나 model-runner 오버레이에 인그레스 애너테이션을 추가해 Model Runner를 클러스터 외부에 노출합니다.</li>
+<li><code>/overlays/model-runner/kustomization.yaml</code>을 통해 레이블, 애너테이션, NetworkPolicies를 추가해 클러스터 정책에 맞춥니다.</li>
+</ul>
+<p>자세한 내용은 <a href="use-model-runner.html">Model Runner 사용하기</a>를 참고하세요.</p>
+<h3 id="add-your-own-templates">자체 템플릿 추가하기<a class="anchor" href="#add-your-own-templates" aria-label="이 절의 링크">#</a></h3>
+<p>Compose Bridge의 기본 변환이 관리하지 않는 자원에는 자체 템플릿을 만들 수 있습니다.</p>
+<p><code>compose.yaml</code> 모델이 대상 매니페스트를 채우는 데 필요한 모든 구성 속성을 제공하지 않을 수 있습니다. 이런 경우 Compose 사용자 지정 확장을 활용해 애플리케이션을 더 잘 설명하고 특정 플랫폼에 종속되지 않는 변환을 제공할 수 있습니다.</p>
+<p>예를 들어 <code>compose.yaml</code> 파일의 서비스 정의에 <code>x-virtual-host</code> 메타데이터를 추가하면 다음 사용자 지정 속성을 사용해 Ingress 규칙을 만들 수 있습니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">$project</span><span class="w"> </span><span class="p p-Indicator">:</span><span class="nv">= .name</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<span class="c1">#! {{ $name }}-ingress.yaml</span>
+<span class="c1"># Generated code, do not edit</span>
+<span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">networking.k8s.io/v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Ingress</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">virtual-host-ingress</span>
+<span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">$project</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">rules</span><span class="p">:</span><span class="w">  </span>
+<span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">range $name</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">$service</span><span class="w"> </span><span class="p p-Indicator">:</span><span class="nv">= .services</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">range index $service "x-virtual-host"</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ . }}</span>
+<span class="w">    </span><span class="nt">http</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">paths</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="s">"/"</span>
+<span class="w">        </span><span class="nt">backend</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">service</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ name }}</span>
+<span class="w">            </span><span class="nt">port</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">number</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80</span><span class="w">  </span>
+<span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">end</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">end</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+</code></pre></div>
+<p>Docker 이미지로 패키징하고 나면 Compose 모델을 Kubernetes로 변환할 때 다른 변환과 함께 이 사용자 지정 템플릿을 사용할 수 있습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>compose<span class="w"> </span>bridge<span class="w"> </span>convert<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--transformation<span class="w"> </span>docker/compose-bridge-kubernetes<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--transformation<span class="w"> </span>mycompany/transform<span class="w"> </span>
+</code></pre></div>
+<h3 id="build-your-own-transformation">자체 변환 만들기<a class="anchor" href="#build-your-own-transformation" aria-label="이 절의 링크">#</a></h3>
+<p>Compose Bridge 템플릿을 사용하면 최소한의 변경으로 쉽게 사용자 지정할 수 있지만, 크게 변경하거나 기존 변환 도구를 활용하고 싶을 수도 있습니다.</p>
+<p>Compose Bridge 변환은 <code>/in/compose.yaml</code>에서 Compose 모델을 받아 <code>/out</code> 아래에 플랫폼 매니페스트를 만들도록 설계된 Docker 이미지입니다. 이 단순한 규약 덕분에 <a href="https://kompose.io/">Kompose</a>를 사용하는 대체 변환을 쉽게 묶을 수 있습니다.</p>
+<div class="language-Dockerfile highlight"><pre><span></span><code><span class="k">FROM</span><span class="w"> </span><span class="s">alpine</span>
+
+<span class="c"># Get kompose from github release page</span>
+<span class="k">RUN</span><span class="w"> </span>apk<span class="w"> </span>add<span class="w"> </span>--no-cache<span class="w"> </span>curl
+<span class="k">ARG</span><span class="w"> </span><span class="nv">VERSION</span><span class="o">=</span><span class="m">1</span>.32.0
+<span class="k">RUN</span><span class="w"> </span><span class="nv">ARCH</span><span class="o">=</span><span class="k">$(</span>uname<span class="w"> </span>-m<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s/armv7l/arm/g'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s/aarch64/arm64/g'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s/x86_64/amd64/g'</span><span class="k">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>curl<span class="w"> </span>-fsL<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="s2">"https://github.com/kubernetes/kompose/releases/download/v</span><span class="si">${</span><span class="nv">VERSION</span><span class="si">}</span><span class="s2">/kompose-linux-</span><span class="si">${</span><span class="nv">ARCH</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-o<span class="w"> </span>/usr/bin/kompose
+<span class="k">RUN</span><span class="w"> </span>chmod<span class="w"> </span>+x<span class="w"> </span>/usr/bin/kompose
+
+<span class="k">CMD</span><span class="w"> </span><span class="p">[</span><span class="s2">"/usr/bin/kompose"</span><span class="p">,</span><span class="w"> </span><span class="s2">"convert"</span><span class="p">,</span><span class="w"> </span><span class="s2">"-f"</span><span class="p">,</span><span class="w"> </span><span class="s2">"/in/compose.yaml"</span><span class="p">,</span><span class="w"> </span><span class="s2">"--out"</span><span class="p">,</span><span class="w"> </span><span class="s2">"/out"</span><span class="p">]</span>
+</code></pre></div>
+<p>이 Dockerfile은 Kompose를 묶고, Compose Bridge 변환 규약에 따라 이 도구를 실행하는 명령을 정의합니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.docker.com/compose/bridge/customize/" rel="noopener">https://docs.docker.com/compose/bridge/customize/</a><br>라이선스: Apache-2.0 (<a href="../../../docker/LICENSE.txt">전문</a>, <a href="../../../docker/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#how-it-works">동작 방식</a><a class="h3" href="#template-syntax">템플릿 문법</a><a class="h3" href="#input-model">입력 모델</a><a class="h3" href="#helper-functions">도우미 함수</a><a class="h2" href="#customize-the-default-templates">기본 템플릿 사용자 지정하기</a><a class="h3" href="#modify-the-default-templates">기본 템플릿 수정하기</a><a class="h3" href="#add-your-own-templates">자체 템플릿 추가하기</a><a class="h3" href="#build-your-own-transformation">자체 변환 만들기</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

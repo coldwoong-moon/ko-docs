@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MCP의 인가 이해하기 | MCP 2.4.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../../assets/style.css"><link rel="stylesheet" href="../../../../../assets/code.css"></head>
+<body data-up="../../../../../" data-key="mcp/docs/2026-07-28/tutorials/security/authorization.html" data-col="mcp">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>MCP 2.4.1</span><span class="st ok">완료</span><a href="https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/authorization" rel="noopener">영어 원문</a><a href="../../../../../markdown/mcp/docs/2026-07-28/tutorials/security/authorization.md">Markdown</a></div>
+<article><div><h1 id="understanding-authorization-in-mcp">MCP의 인가 이해하기</h1>
+<p>OAuth 2.1을 사용해 민감한 리소스와 작업을 보호하는 MCP 서버의 안전한 인가를 구현하는 방법을 알아봅니다</p>
+<p>Model Context Protocol(MCP)의 인가(authorization)는 MCP 서버가 노출하는 민감한 리소스와 작업에 대한 접근을 보호합니다. MCP 서버가 사용자 데이터나 관리 작업을 다룬다면, 인가를 통해 허용된 사용자만 엔드포인트에 접근하게 할 수 있습니다.</p>
+<p>MCP 인가는 <a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1-13">OAuth 2.1</a>을 따르며, 그 요구 사항을 충족하는 어떤 인가 시스템이나 신원 시스템과도 함께 동작합니다. 이 가이드에서는 흐름을 설명한 다음 작은 서버를 보호하는 방법을 보여 줍니다. 전체 요구 사항은 <a href="../../../../specification/2026-07-28/basic/authorization/index.html">인가 명세</a>에 있습니다.</p>
+<h2 id="when-should-you-use-authorization">인가를 사용해야 하는 경우<a class="anchor" href="#when-should-you-use-authorization" aria-label="이 절의 링크">#</a></h2>
+<p>MCP 서버에서 인가는 <strong>선택 사항</strong>입니다. 다음과 같은 경우에는 강력히 권장합니다.</p>
+<ul>
+<li>서버가 이메일, 문서, 데이터베이스 같은 사용자별 데이터를 다루는 경우</li>
+<li>누가 어떤 작업을 수행했는지 감사해야 하는 경우</li>
+<li>서버가 사용자 동의가 필요한 API에 대한 접근 권한을 부여하는 경우</li>
+<li>엄격한 접근 제어가 있는 엔터프라이즈 환경을 위해 개발하는 경우</li>
+<li>사용자별로 요청 속도를 제한하거나 사용량을 추적하려는 경우</li>
+</ul>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p><strong>로컬 MCP 서버의 인가</strong></p>
+<p>이 가이드의 OAuth 흐름은 HTTP 기반 트랜스포트를 위한 것입니다. <a href="../../../../specification/2026-07-28/basic/transports/stdio.html">stdio 트랜스포트</a>를 사용하는 서버는 대신 환경에서 자격 증명을 가져오는 것이 좋습니다. 이러한 서버는 로컬에서 실행되므로, 서버에 내장된 라이브러리의 자격 증명을 사용할 수도 있습니다.</p>
+</div>
+<h2 id="the-authorization-flow-step-by-step">인가 흐름: 단계별 설명<a class="anchor" href="#the-authorization-flow-step-by-step" aria-label="이 절의 링크">#</a></h2>
+<p>세 당사자가 참여합니다. <strong>MCP 서버</strong>는 OAuth 리소스 서버입니다. 이 역할에서는 액세스 토큰을 검증하며 발급하지는 않습니다. <strong>MCP 클라이언트</strong>는 사용자를 대신해 동작하는 OAuth 클라이언트입니다. <strong>인가 서버</strong>는 사용자를 인증하고 MCP 서버용 토큰을 발급합니다. 인가 서버는 별도의 서비스일 수도 있고 MCP 서버와 함께 호스팅될 수도 있습니다.</p>
+<p class="mmd wide"><img src="../../../../../assets/mermaid/f783ac51cef9.svg" alt="다이어그램" loading="lazy"></p>
+<h3 id="1-initial-request">1. 최초 요청<a class="anchor" href="#1-initial-request" aria-label="이 절의 링크">#</a></h3>
+<p>클라이언트가 유효한 토큰 없이 요청을 보내면 서버는 <code>401 Unauthorized</code>로 응답합니다. <code>WWW-Authenticate</code> 헤더는 <a href="https://datatracker.ietf.org/doc/html/rfc9728">보호된 리소스 메타데이터(PRM)</a> 문서를 가리킬 수 있습니다. 리소스에 접근하는 데 필요한 스코프도 명시하는 것이 좋습니다.</p>
+<div class="language-http highlight"><pre><span></span><code><span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span> <span class="m">401</span> <span class="ne">Unauthorized</span>
+<span class="na">WWW-Authenticate</span><span class="o">:</span> <span class="l">Bearer resource_metadata="https://your-server.com/.well-known/oauth-protected-resource/mcp",</span>
+                         <span class="l">scope="mcp:tools"</span>
+</code></pre></div>
+<p>클라이언트는 챌린지에 명시된 스코프를 요청하는 것이 좋습니다. 챌린지에 스코프가 없으면 PRM 문서의 <code>scopes_supported</code>에 있는 모든 스코프를 요청하는 것이 좋습니다. 그것도 없으면 <code>scope</code> 매개변수를 생략합니다. <a href="../../../../specification/2026-07-28/basic/authorization/index.html#scope-selection-strategy">스코프 선택 전략</a>을 참고하세요.</p>
+<p>서버는 <code>resource_metadata</code> 포인터를 포함하거나 잘 알려진(well-known) URI에서 PRM 문서를 제공해야 합니다. 둘 다 할 수도 있습니다. 포인터가 없으면 클라이언트는 먼저 <code>/.well-known/oauth-protected-resource</code> 뒤에 MCP 엔드포인트의 경로를 붙인 URL을 시도합니다. 그런 다음 경로가 없는 같은 URL을 시도합니다. <a href="../../../../specification/2026-07-28/basic/authorization/authorization-server-discovery.html#protected-resource-metadata-discovery-requirements">보호된 리소스 메타데이터 탐색 요구 사항</a>을 참고하세요.</p>
+<h3 id="2-protected-resource-metadata-discovery">2. 보호된 리소스 메타데이터 탐색<a class="anchor" href="#2-protected-resource-metadata-discovery" aria-label="이 절의 링크">#</a></h3>
+<p>클라이언트는 PRM 문서를 가져와 MCP 서버가 신뢰하는 인가 서버를 알아냅니다. <code>authorization_servers</code>에는 항목이 하나 이상 있어야 합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"resource"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://your-server.com/mcp"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"authorization_servers"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"https://auth.your-server.com"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"scopes_supported"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"mcp:tools"</span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><code>resource</code>는 MCP 서버를 식별합니다. 클라이언트가 연결하는 정확한 URL을 사용하세요. <a href="https://datatracker.ietf.org/doc/html/rfc9728#section-3.3">RFC 9728 섹션 3.3</a>에 따르면 클라이언트는 <code>resource</code>가 일치하지 않는 문서를 사용해서는 안 됩니다.</p>
+<h3 id="3-authorization-server-discovery">3. 인가 서버 탐색<a class="anchor" href="#3-authorization-server-discovery" aria-label="이 절의 링크">#</a></h3>
+<p>클라이언트는 인가 서버를 선택하고 그 메타데이터를 가져옵니다. 메타데이터는 <a href="https://datatracker.ietf.org/doc/html/rfc8414">OAuth 2.0 인가 서버 메타데이터</a> URL이나 <a href="https://openid.net/specs/openid-connect-discovery-1_0.html">OpenID Connect Discovery</a> URL에 있을 수 있습니다. 클라이언트는 둘 다 지원해야 하며, <a href="../../../../specification/2026-07-28/basic/authorization/authorization-server-discovery.html#authorization-server-metadata-discovery">명세에 정의된 순서</a>대로 URL을 시도해야 합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"issuer"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://auth.your-server.com"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"authorization_endpoint"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://auth.your-server.com/authorize"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"token_endpoint"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://auth.your-server.com/token"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"jwks_uri"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://auth.your-server.com/jwks"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"response_types_supported"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"code"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"grant_types_supported"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"authorization_code"</span><span class="p">,</span><span class="w"> </span><span class="s2">"refresh_token"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"token_endpoint_auth_methods_supported"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"none"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"code_challenge_methods_supported"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"S256"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"client_id_metadata_document_supported"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"authorization_response_iss_parameter_supported"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>클라이언트는 다음 두 값을 확인해야 합니다.</p>
+<ul>
+<li><code>issuer</code>는 메타데이터 URL을 만드는 데 사용한 발급자 식별자와 동일해야 합니다. 그렇지 않으면 클라이언트는 그 문서를 사용해서는 안 됩니다.</li>
+<li><code>code_challenge_methods_supported</code>가 있어야 합니다. 없으면 인가 서버가 PKCE를 지원하지 않는 것이므로 클라이언트는 진행을 거부해야 합니다.</li>
+</ul>
+<h3 id="4-client-registration">4. 클라이언트 등록<a class="anchor" href="#4-client-registration" aria-label="이 절의 링크">#</a></h3>
+<p>클라이언트에는 인가 서버가 받아들이는 클라이언트 ID가 필요합니다. 선택지는 <a href="#client-registration-approaches">클라이언트 등록 방식</a>에 요약되어 있습니다.</p>
+<h3 id="5-user-authorization">5. 사용자 인가<a class="anchor" href="#5-user-authorization" aria-label="이 절의 링크">#</a></h3>
+<p>클라이언트는 <code>authorization_endpoint</code>에서 브라우저를 엽니다. 요청에는 <a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1-13#section-7.5.2">PKCE</a>의 <code>code_challenge</code>와, MCP 서버의 URL로 설정된 <code>resource</code> 매개변수(<a href="https://datatracker.ietf.org/doc/html/rfc8707">RFC 8707</a>)가 포함됩니다.</p>
+<div class="language-http highlight"><pre><span></span><code><span class="err">GET /authorize?response_type=code</span>
+<span class="err">    &amp;client_id=https%3A%2F%2Fapp.example.com%2Foauth%2Fclient-metadata.json</span>
+<span class="err">    &amp;redirect_uri=http%3A%2F%2F127.0.0.1%3A8090%2Fcallback</span>
+<span class="err">    &amp;scope=mcp%3Atools</span>
+<span class="err">    &amp;resource=https%3A%2F%2Fyour-server.com%2Fmcp</span>
+<span class="err">    &amp;code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM</span>
+<span class="err">    &amp;code_challenge_method=S256</span>
+<span class="err">    &amp;state=af0ifjsldkj HTTP/1.1</span>
+<span class="err">Host: auth.your-server.com</span>
+</code></pre></div>
+<p>이 예제의 줄바꿈은 읽기 쉽게 하려고 넣은 것일 뿐입니다.</p>
+<p>사용자가 로그인하고 동의하면 인가 서버는 <code>code</code>와 <code>state</code>를 담아 클라이언트로 다시 리디렉션합니다. <a href="https://datatracker.ietf.org/doc/html/rfc9207">RFC 9207</a>을 지원하면 <code>iss</code>도 반환합니다.</p>
+<p>클라이언트는 브라우저를 열기 전에 검증된 메타데이터의 <code>issuer</code>를 기록해야 합니다. 코드를 교환하기 전에는 두 값 모두 정규화하지 않은 채 그 발급자와 비교해 <a href="../../../../specification/2026-07-28/basic/authorization/index.html#authorization-response-validation"><code>iss</code>를 검증</a>해야 합니다. 인가 서버가 <code>iss</code> 지원을 알린다면, 클라이언트는 이를 생략한 응답을 거부해야 합니다. 오류 응답에도 같은 검사가 적용됩니다. 검사에 실패하면 클라이언트는 그 오류에 따라 동작하거나 오류를 표시해서는 안 됩니다.</p>
+<p>클라이언트는 <code>state</code>가 없거나 자신이 보낸 값과 다른 응답도 버리는 것이 좋습니다.</p>
+<p>그런 다음 클라이언트는 코드, PKCE 검증값, 같은 <code>resource</code> 값을 <code>token_endpoint</code>로 보냅니다. 클라이언트는 액세스 토큰을 받으며, 인가 서버는 리프레시 토큰도 함께 반환할 수 있습니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"access_token"</span><span class="p">:</span><span class="w"> </span><span class="s2">"eyJhbGciOiJSUzI1NiIs..."</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"token_type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Bearer"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"expires_in"</span><span class="p">:</span><span class="w"> </span><span class="mi">3600</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"scope"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mcp:tools"</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="6-making-authenticated-requests">6. 인증된 요청 보내기<a class="anchor" href="#6-making-authenticated-requests" aria-label="이 절의 링크">#</a></h3>
+<p>클라이언트는 <strong>모든</strong> HTTP 요청의 <code>Authorization</code> 헤더에 액세스 토큰을 담아 보내며, URL에는 절대 넣지 않습니다.</p>
+<div class="language-http highlight"><pre><span></span><code><span class="nf">POST</span> <span class="nn">/mcp</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
+<span class="na">Host</span><span class="o">:</span> <span class="l">your-server.com</span>
+<span class="na">Authorization</span><span class="o">:</span> <span class="l">Bearer eyJhbGciOiJSUzI1NiIs...</span>
+<span class="na">Content-Type</span><span class="o">:</span> <span class="l">application/json</span>
+<span class="na">Accept</span><span class="o">:</span> <span class="l">application/json, text/event-stream</span>
+<span class="na">MCP-Protocol-Version</span><span class="o">:</span> <span class="l">2026-07-28</span>
+<span class="na">Mcp-Method</span><span class="o">:</span> <span class="l">tools/list</span>
+
+<span class="p">{</span>
+<span class="w">  </span><span class="nt">"jsonrpc"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"method"</span><span class="p">:</span><span class="w"> </span><span class="s2">"tools/list"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"_meta"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"io.modelcontextprotocol/protocolVersion"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-07-28"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"io.modelcontextprotocol/clientInfo"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ExampleClient"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"io.modelcontextprotocol/clientCapabilities"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>MCP 서버는 요청을 처리하기 전에 토큰을 검증하고 토큰이 이 서버용으로 발급되었는지 확인합니다. 유효하지 않거나 만료된 토큰에는 <code>401</code>을 반환합니다.</p>
+<p>토큰은 유효하지만 스코프가 부족하면, 서버는 <code>403 Forbidden</code>과 <code>insufficient_scope</code> 챌린지로 응답하는 것이 좋습니다.</p>
+<div class="language-http highlight"><pre><span></span><code><span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span> <span class="m">403</span> <span class="ne">Forbidden</span>
+<span class="na">WWW-Authenticate</span><span class="o">:</span> <span class="l">Bearer error="insufficient_scope",</span>
+                         <span class="l">scope="mcp:tools",</span>
+                         <span class="l">resource_metadata="https://your-server.com/.well-known/oauth-protected-resource/mcp"</span>
+</code></pre></div>
+<p>그러면 클라이언트는 <a href="../../../../specification/2026-07-28/basic/authorization/index.html#step-up-authorization-flow">단계적 인가 흐름</a>을 시작하는 것이 좋습니다. 챌린지에 있는 스코프를 이전에 요청했던 스코프와 함께 요청하며, 재시도 횟수를 제한하는 것이 좋습니다.</p>
+<h2 id="client-registration-approaches">클라이언트 등록 방식<a class="anchor" href="#client-registration-approaches" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>방식</th>
+<th>사용할 때</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>사전 등록</strong></td>
+<td>클라이언트가 이미 이 인가 서버의 자격 증명을 가지고 있을 때</td>
+</tr>
+<tr>
+<td><strong>클라이언트 ID 메타데이터 문서</strong></td>
+<td>클라이언트와 서버 사이에 사전 관계가 없을 때(가장 일반적)</td>
+</tr>
+</tbody>
+</table></div>
+<p>둘 다 지원하는 클라이언트는 이 순서대로 시도하는 것이 좋습니다. 둘 다 사용할 수 없으면, 인가 서버에 등록된 클라이언트의 클라이언트 ID와 (있는 경우) 클라이언트 시크릿을 입력하도록 사용자에게 요청하는 것이 좋습니다. <a href="../../../../specification/2026-07-28/basic/authorization/client-registration.html">클라이언트 등록</a>을 참고하세요.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>동적 클라이언트 등록(DCR)은 프로토콜 버전 <code>2026-07-28</code>부터 <a href="../../../../specification/2026-07-28/deprecated.html">사용 중단</a>되었습니다. 새 구현에서는 대신 <a href="#client-id-metadata-documents">클라이언트 ID 메타데이터 문서</a>(CIMD)를 사용하는 것이 좋습니다.</p>
+<p>기존 클라이언트는 사용자에게 클라이언트 ID와 시크릿을 요청하기 전에 <a href="../../../../specification/2026-07-28/basic/authorization/client-registration.html#dynamic-client-registration">DCR로 대체</a>할 수 있습니다. 이는 인가 서버가 CIMD를 지원하지 않고 <code>registration_endpoint</code>를 통해 런타임에 클라이언트가 등록할 수 있게 하는 경우에 해당합니다.</p>
+</div>
+<h3 id="client-id-metadata-documents">클라이언트 ID 메타데이터 문서<a class="anchor" href="#client-id-metadata-documents" aria-label="이 절의 링크">#</a></h3>
+<p><a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-client-id-metadata-document-00">클라이언트 ID 메타데이터 문서</a>(CIMD)를 사용하면 클라이언트는 HTTPS URL을 <code>client_id</code>로 사용하고 그 위치에 JSON 문서를 호스팅합니다. 인가 서버는 인가 요청을 받으면 이 문서를 가져와 유효성을 검사합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"client_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://app.example.com/oauth/client-metadata.json"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"client_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Example MCP Client"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"redirect_uris"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"http://127.0.0.1:8090/callback"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"grant_types"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"authorization_code"</span><span class="p">,</span><span class="w"> </span><span class="s2">"refresh_token"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"response_types"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"code"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"token_endpoint_auth_method"</span><span class="p">:</span><span class="w"> </span><span class="s2">"none"</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>URL은 <code>https</code>를 사용하고 <code>/oauth/client-metadata.json</code> 같은 경로를 포함해야 합니다. 문서에는 최소한 <code>client_id</code>, <code>client_name</code>, <code>redirect_uris</code>가 있어야 하며, <code>client_id</code>는 URL과 정확히 일치해야 합니다.</p>
+<p>인가 서버는 <code>"client_id_metadata_document_supported": true</code>로 지원을 알립니다. 클라이언트는 CIMD를 지원하는 모든 인가 서버에 같은 클라이언트 ID를 사용할 수 있습니다. MCP 서버가 인가 서버를 바꾸더라도 다시 등록할 필요가 없습니다.</p>
+<h3 id="pre-registration">사전 등록<a class="anchor" href="#pre-registration" aria-label="이 절의 링크">#</a></h3>
+<p>클라이언트 ID를 (필요하면 자격 증명과 함께) 미리 설정합니다. 이 값은 클라이언트에 내장하거나 사용자가 입력할 수 있습니다.</p>
+<p>자격 증명은 그것을 발급한 인가 서버에 속합니다. 클라이언트는 자격 증명을 <code>issuer</code>별로 저장해야 하며 다른 발급자에 절대 사용해서는 안 됩니다. <a href="../../../../specification/2026-07-28/basic/authorization/client-registration.html#authorization-server-binding">인가 서버 바인딩</a>을 참고하세요.</p>
+<h2 id="choosing-an-authorization-server">인가 서버 선택하기<a class="anchor" href="#choosing-an-authorization-server" aria-label="이 절의 링크">#</a></h2>
+<p>기존 신원 제공자나 인가 서버 제품을 사용하세요. 클라이언트 등록은 클라이언트와 인가 서버 사이에서 이루어지므로, MCP 서버에는 등록 코드가 필요하지 않습니다.</p>
+<p>선택하기 전에 다음 사항을 확인하세요.</p>
+<ul>
+<li><strong>대상(audience).</strong> MCP 서버는 자신을 위해 발급되지 않은 토큰을 거부해야 합니다. 클라이언트가 보낸 <code>resource</code> 값은 토큰의 대상, 즉 JWT의 <code>aud</code> 클레임이 되어야 합니다. 일부 제품은 이를 위한 설정이 필요하거나, 대신 스코프에 대상을 설정하게 합니다. 항상 자체 식별자를 사용하는 제품도 있습니다. 그런 경우에는 대상을 그 식별자와 비교하고, 서버의 URL은 PRM의 <code>resource</code>로 유지하세요. 식별자는 이 MCP 서버에만 속해야 하므로, 하나의 애플리케이션 등록을 여러 서버가 공유하지 마세요.</li>
+<li><strong>메타데이터.</strong> RFC 8414나 OpenID Connect Discovery를 통해 메타데이터를 제공해야 합니다. 메타데이터에는 <code>code_challenge_methods_supported</code>가 있어야 합니다. 실제 문서를 확인하세요. 일부 제품은 PKCE를 지원하면서도 이 값을 빠뜨리는데, 그러면 명세를 따르는 클라이언트는 연결을 거부합니다.</li>
+<li><strong>CIMD.</strong> <code>client_id_metadata_document_supported</code>로 알리는 CIMD를 지원하는 것이 좋습니다. 일부 제품에서는 이를 활성화하거나, 허용할 클라이언트 도메인을 나열해야 합니다.</li>
+<li><strong>토큰 형식.</strong> 아래 예제에는 서명된 JWT 액세스 토큰이 필요합니다. 그렇지 않으면 벤더 SDK나 인트로스펙션 엔드포인트 같은 다른 토큰 검증 방법이 필요합니다.</li>
+<li><strong>공개 클라이언트.</strong> 많은 MCP 클라이언트에는 시크릿이 없습니다. 인가 서버는 이러한 클라이언트를 받아들여야 하며, <code>token_endpoint_auth_methods_supported</code>에 <code>none</code>이 포함되어 있는 것이 좋습니다.</li>
+<li><strong>스코프.</strong> <code>mcp:tools</code> 같은 스코프를 정의하고, 연결할 클라이언트가 사용할 수 있게 하세요. 일부 제품은 스코프 이름에 접두사를 붙입니다. 그런 제품을 사용한다면 예제에서 <code>mcp:tools</code>를 사용하는 모든 곳에 전체 이름을 사용하세요. 스코프를 둘 이상 정의한다면 <a href="security_best_practices.html#scope-minimization">스코프 최소화</a>를 읽고, 기본적인 사용에 필요한 스코프만 <code>scopes_supported</code>에 나열하세요.</li>
+<li><strong>토큰 수명.</strong> 도난당한 토큰은 만료될 때까지 동작하므로 액세스 토큰의 수명은 짧은 것이 좋습니다. 인가 서버는 공개 클라이언트의 리프레시 토큰을 교체(rotate)해야 합니다.</li>
+<li><strong>응답의 발급자.</strong> 인가 응답에 <code>iss</code>를 반환하는 것이 좋습니다. 반환한다면 <code>authorization_response_iss_parameter_supported</code>를 알려야 합니다.</li>
+</ul>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p><strong>로컬에서 테스트하기</strong></p>
+<p>자신의 컴퓨터에서 인가 서버를 실행할 수 있습니다. 예를 들어 <a href="https://www.keycloak.org/securing-apps/mcp-authz-server">Keycloak</a>은 CIMD와 리소스 지시자(resource indicators)를 실험적으로 지원합니다. 둘 다 활성화하려면 <code>--features=cimd,resource-indicators</code>로 시작하세요. 그런 다음 CIMD용 클라이언트 정책을 만들고, 리소스 지시자 허용 목록에 서버의 URL을 추가해야 합니다.</p>
+</div>
+<h2 id="implementation-example">구현 예제<a class="anchor" href="#implementation-example" aria-label="이 절의 링크">#</a></h2>
+<p>아래 예제는 <code>add</code>라는 도구 하나가 있는 MCP 서버를 보호합니다. 각 서버는 <code>http://localhost:3000/mcp</code>에서 실행되고, <code>mcp:tools</code> 스코프를 요구하며, RS256으로 서명된 JWT 액세스 토큰을 받습니다. 실행하기 전에 다음 값을 변경하세요.</p>
+<ul>
+<li><code>ISSUER</code>는 인가 서버 메타데이터의 정확한 <code>issuer</code> 값입니다.</li>
+<li><code>METADATA_URL</code>은 그 메타데이터의 URL입니다. <code>https://auth.example.com/tenant1</code>처럼 발급자에 경로가 있으면, RFC 8414 URL은 <code>https://auth.example.com/.well-known/oauth-authorization-server/tenant1</code>이고 OpenID Connect URL은 보통 <code>https://auth.example.com/tenant1/.well-known/openid-configuration</code>입니다.</li>
+<li><code>RS256</code>(C#에서는 <code>RsaSha256</code>)은 서명 알고리즘입니다. 인가 서버가 다른 알고리즘을 사용하면 변경하세요. 그런 경우 Python에서는 게시된 키에 <code>alg</code> 값이 있어야 합니다.</li>
+<li><code>mcp:tools</code>는 필요한 스코프입니다.</li>
+<li>예상 대상은 서버 URL입니다. 인가 서버가 <code>aud</code>에 자체 식별자를 넣는다면 변경하세요. TypeScript와 Python에서는 <code>audience</code> 옵션이고, C#에서는 <code>ValidAudience</code>입니다.</li>
+</ul>
+<p>C# 예제에서는 처음 두 값의 이름이 <code>issuer</code>와 <code>metadataUrl</code>입니다. TypeScript와 Python 예제는 시작할 때 메타데이터를 가져오므로, 인가 서버에 연결할 수 없으면 종료됩니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><input id="__tabbed_1_3" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">TypeScript</label><label for="__tabbed_1_2">Python</label><label for="__tabbed_1_3">C#</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><a href="https://ts.sdk.modelcontextprotocol.io/v2/">TypeScript SDK</a> 패키지, JWT 라이브러리, Zod 4를 설치하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>@modelcontextprotocol/server@^2.3.0<span class="w"> </span>@modelcontextprotocol/express@^2.0.2<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>@modelcontextprotocol/node<span class="w"> </span>express<span class="w"> </span>jose<span class="w"> </span>zod@4
+npm<span class="w"> </span>install<span class="w"> </span>--save-dev<span class="w"> </span>tsx<span class="w"> </span>@types/express
+</code></pre></div>
+<p><code>package.json</code>에 <code>"type": "module"</code>을 설정하고 <code>server.ts</code>를 만드세요.</p>
+<div class="language-typescript highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">createMcpExpressApp</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">getOAuthProtectedResourceMetadataUrl</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">mcpAuthMetadataRouter</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">requireBearerAuth</span><span class="p">,</span>
+<span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@modelcontextprotocol/express"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">toNodeHandler</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@modelcontextprotocol/node"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">createMcpHandler</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">McpServer</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">OAuthError</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">OAuthErrorCode</span><span class="p">,</span>
+<span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@modelcontextprotocol/server"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">AuthInfo</span><span class="p">,</span><span class="w"> </span><span class="nx">OAuthMetadata</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@modelcontextprotocol/server"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createRemoteJWKSet</span><span class="p">,</span><span class="w"> </span><span class="nx">errors</span><span class="p">,</span><span class="w"> </span><span class="nx">jwtVerify</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"jose"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">z</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"zod"</span><span class="p">;</span>
+
+<span class="c1">// The authorization server's issuer identifier, and where it publishes metadata</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">ISSUER</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"https://auth.example.com"</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">METADATA_URL</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="s2">"https://auth.example.com/.well-known/oauth-authorization-server"</span><span class="p">;</span>
+
+<span class="c1">// The URL clients connect to, which is also the audience of their tokens</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">MCP_SERVER_URL</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">URL</span><span class="p">(</span><span class="s2">"http://localhost:3000/mcp"</span><span class="p">);</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">metadataResponse</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="nx">METADATA_URL</span><span class="p">);</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">metadataResponse</span><span class="p">.</span><span class="nx">ok</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="sb">`Metadata request failed: </span><span class="si">${</span><span class="nx">metadataResponse</span><span class="p">.</span><span class="nx">status</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="p">}</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">oauthMetadata</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">metadataResponse</span><span class="p">.</span><span class="nx">json</span><span class="p">())</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">OAuthMetadata</span><span class="p">;</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">oauthMetadata</span><span class="p">.</span><span class="nx">issuer</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="nx">ISSUER</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="sb">`Unexpected issuer: </span><span class="si">${</span><span class="nx">oauthMetadata</span><span class="p">.</span><span class="nx">issuer</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="p">}</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">jwks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createRemoteJWKSet</span><span class="p">(</span><span class="ow">new</span><span class="w"> </span><span class="nx">URL</span><span class="p">(</span><span class="nb">String</span><span class="p">(</span><span class="nx">oauthMetadata</span><span class="p">.</span><span class="nx">jwks_uri</span><span class="p">)));</span>
+
+<span class="c1">// Errors that mean the keys could not be fetched, not that the token is bad</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">JWKS_OUTAGE</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="s2">"ERR_JWKS_TIMEOUT"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"ERR_JWKS_INVALID"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"ERR_JOSE_GENERIC"</span><span class="p">,</span>
+<span class="p">];</span>
+
+<span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">verifyAccessToken</span><span class="p">(</span><span class="nx">token</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="nx">AuthInfo</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">payload</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">jwtVerify</span><span class="p">(</span><span class="nx">token</span><span class="p">,</span><span class="w"> </span><span class="nx">jwks</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">algorithms</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"RS256"</span><span class="p">],</span>
+<span class="w">      </span><span class="nx">issuer</span><span class="o">:</span><span class="w"> </span><span class="kt">ISSUER</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">audience</span><span class="o">:</span><span class="w"> </span><span class="kt">MCP_SERVER_URL.href</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">requiredClaims</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"exp"</span><span class="p">],</span>
+<span class="w">      </span><span class="nx">clockTolerance</span><span class="o">:</span><span class="w"> </span><span class="kt">30</span><span class="p">,</span>
+<span class="w">    </span><span class="p">});</span>
+
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">token</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">clientId</span><span class="o">:</span><span class="w"> </span><span class="kt">String</span><span class="p">(</span><span class="nx">payload</span><span class="p">.</span><span class="nx">client_id</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="nx">payload</span><span class="p">.</span><span class="nx">azp</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s2">""</span><span class="p">),</span>
+<span class="w">      </span><span class="nx">scopes</span><span class="o">:</span><span class="w"> </span><span class="kt">typeof</span><span class="w"> </span><span class="nx">payload</span><span class="p">.</span><span class="nx">scope</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"string"</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">payload</span><span class="p">.</span><span class="nx">scope</span><span class="p">.</span><span class="nx">split</span><span class="p">(</span><span class="s2">" "</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">      </span><span class="nx">expiresAt</span><span class="o">:</span><span class="w"> </span><span class="kt">payload.exp</span><span class="p">,</span>
+<span class="w">      </span><span class="c1">// jwtVerify has checked that the token's audience is this server</span>
+<span class="w">      </span><span class="nx">resource</span><span class="o">:</span><span class="w"> </span><span class="kt">MCP_SERVER_URL</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">extra</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">sub</span><span class="o">:</span><span class="w"> </span><span class="kt">payload.sub</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">};</span>
+<span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// requireBearerAuth answers 401 for an OAuthError with this code, and 500</span>
+<span class="w">    </span><span class="c1">// for any other exception.</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span>
+<span class="w">      </span><span class="nx">error</span><span class="w"> </span><span class="ow">instanceof</span><span class="w"> </span><span class="nx">errors</span><span class="p">.</span><span class="nx">JOSEError</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+<span class="w">      </span><span class="o">!</span><span class="nx">JWKS_OUTAGE</span><span class="p">.</span><span class="nx">includes</span><span class="p">(</span><span class="nx">error</span><span class="p">.</span><span class="nx">code</span><span class="p">)</span>
+<span class="w">    </span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">OAuthError</span><span class="p">(</span><span class="nx">OAuthErrorCode</span><span class="p">.</span><span class="nx">InvalidToken</span><span class="p">,</span><span class="w"> </span><span class="s2">"Invalid access token"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">error</span><span class="p">(</span><span class="s2">"Could not verify the token:"</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="p">);</span>
+<span class="w">    </span><span class="k">throw</span><span class="w"> </span><span class="nx">error</span><span class="p">;</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">createServer</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">server</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">McpServer</span><span class="p">({</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"math"</span><span class="p">,</span><span class="w"> </span><span class="nx">version</span><span class="o">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="w"> </span><span class="p">});</span>
+
+<span class="w">  </span><span class="nx">server</span><span class="p">.</span><span class="nx">registerTool</span><span class="p">(</span>
+<span class="w">    </span><span class="s2">"add"</span><span class="p">,</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s2">"Add two numbers together"</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">inputSchema</span><span class="o">:</span><span class="w"> </span><span class="kt">z.object</span><span class="p">({</span><span class="w"> </span><span class="nx">a</span><span class="o">:</span><span class="w"> </span><span class="kt">z.number</span><span class="p">(),</span><span class="w"> </span><span class="nx">b</span><span class="o">:</span><span class="w"> </span><span class="kt">z.number</span><span class="p">()</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="k">async</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span>
+<span class="w">      </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"text"</span><span class="p">,</span><span class="w"> </span><span class="nx">text</span><span class="o">:</span><span class="w"> </span><span class="kt">String</span><span class="p">(</span><span class="nx">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">    </span><span class="p">}),</span>
+<span class="w">  </span><span class="p">);</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">server</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">app</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createMcpExpressApp</span><span class="p">();</span>
+
+<span class="nx">app</span><span class="p">.</span><span class="nx">use</span><span class="p">(</span>
+<span class="w">  </span><span class="nx">mcpAuthMetadataRouter</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">oauthMetadata</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">resourceServerUrl</span><span class="o">:</span><span class="w"> </span><span class="kt">MCP_SERVER_URL</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">scopesSupported</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"mcp:tools"</span><span class="p">],</span>
+<span class="w">  </span><span class="p">}),</span>
+<span class="p">);</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">requireAuth</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">requireBearerAuth</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">verifier</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">verifyAccessToken</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">requiredScopes</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"mcp:tools"</span><span class="p">],</span>
+<span class="w">  </span><span class="nx">expectedResource</span><span class="o">:</span><span class="w"> </span><span class="kt">MCP_SERVER_URL</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">resourceMetadataUrl</span><span class="o">:</span><span class="w"> </span><span class="kt">getOAuthProtectedResourceMetadataUrl</span><span class="p">(</span><span class="nx">MCP_SERVER_URL</span><span class="p">),</span>
+<span class="p">});</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">toNodeHandler</span><span class="p">(</span><span class="nx">createMcpHandler</span><span class="p">(</span><span class="nx">createServer</span><span class="p">));</span>
+<span class="nx">app</span><span class="p">.</span><span class="nx">all</span><span class="p">(</span><span class="s2">"/mcp"</span><span class="p">,</span><span class="w"> </span><span class="nx">requireAuth</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ow">void</span><span class="w"> </span><span class="nx">handler</span><span class="p">(</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">,</span><span class="w"> </span><span class="nx">req</span><span class="p">.</span><span class="nx">body</span><span class="p">));</span>
+
+<span class="nx">app</span><span class="p">.</span><span class="nx">listen</span><span class="p">(</span><span class="mf">3000</span><span class="p">,</span><span class="w"> </span><span class="s2">"127.0.0.1"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="nx">error</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="sb">`MCP server listening on </span><span class="si">${</span><span class="nx">MCP_SERVER_URL</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="p">});</span>
+</code></pre></div>
+<ul>
+<li><code>mcpAuthMetadataRouter</code>는 <code>/.well-known/oauth-protected-resource/mcp</code>에서 PRM 문서를 제공합니다. 또한 MCP 서버에서 인가 서버 메타데이터를 찾는 이전 클라이언트를 위해 해당 메타데이터도 그대로 제공합니다.</li>
+<li><code>requireBearerAuth</code>는 모든 요청에서 검증기를 실행합니다. 토큰이 없거나 유효하지 않으면 <code>401</code> 챌린지로, 스코프가 없으면 <code>403</code> 챌린지로 응답합니다.</li>
+<li><code>jwtVerify</code>는 서명, 발급자, 대상, 수명을 검사합니다. <code>expectedResource</code>는 토큰을 살펴보지 않으므로 <code>audience</code> 옵션을 유지하세요. <code>expectedResource</code>는 검증기가 다른 리소스를 보고하거나 리소스를 보고하지 않으면 토큰을 거부합니다. 이 기능에는 <code>@modelcontextprotocol/express</code> 2.0.2가 필요하며, 이전 버전은 이를 무시합니다.</li>
+<li><code>createMcpExpressApp</code>은 localhost에 바인딩된 서버의 <code>Host</code>와 <code>Origin</code> 헤더를 검증합니다.</li>
+</ul>
+<p>서버를 실행하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>npx<span class="w"> </span>tsx<span class="w"> </span>server.ts
+</code></pre></div>
+<p>단일 도구에 스코프를 요구하려면 TypeScript SDK 문서의 <a href="https://ts.sdk.modelcontextprotocol.io/v2/serving/authorization">인가 요구하기</a>를 참고하세요.</p>
+</div>
+<div class="tabbed-block">
+<p><a href="https://py.sdk.modelcontextprotocol.io">Python SDK</a>, HTTPX2, 그리고 RS256에 필요한 <code>crypto</code> extra가 포함된 PyJWT를 설치하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"mcp&gt;=2.2"</span><span class="w"> </span><span class="s2">"httpx2&gt;=2.5"</span><span class="w"> </span><span class="s2">"pyjwt[crypto]&gt;=2.14"</span>
+</code></pre></div>
+<p><code>server.py</code>를 만드세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">httpx2</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">jwt</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">mcp.server</span><span class="w"> </span><span class="kn">import</span> <span class="n">MCPServer</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mcp.server.auth.provider</span><span class="w"> </span><span class="kn">import</span> <span class="n">AccessToken</span><span class="p">,</span> <span class="n">TokenVerifier</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mcp.server.auth.settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">AuthSettings</span>
+
+<span class="c1"># The authorization server's issuer identifier, and where it publishes metadata</span>
+<span class="n">ISSUER</span> <span class="o">=</span> <span class="s2">"https://auth.example.com"</span>
+<span class="n">METADATA_URL</span> <span class="o">=</span> <span class="s2">"https://auth.example.com/.well-known/oauth-authorization-server"</span>
+
+<span class="c1"># The URL clients connect to, which is also the audience of their tokens</span>
+<span class="n">MCP_SERVER_URL</span> <span class="o">=</span> <span class="s2">"http://localhost:3000/mcp"</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">JWTTokenVerifier</span><span class="p">(</span><span class="n">TokenVerifier</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">metadata</span> <span class="o">=</span> <span class="n">httpx2</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">METADATA_URL</span><span class="p">)</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">metadata</span><span class="p">[</span><span class="s2">"issuer"</span><span class="p">]</span> <span class="o">!=</span> <span class="n">ISSUER</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unexpected issuer: </span><span class="si">{</span><span class="n">metadata</span><span class="p">[</span><span class="s1">'issuer'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">jwks_client</span> <span class="o">=</span> <span class="n">jwt</span><span class="o">.</span><span class="n">PyJWKClient</span><span class="p">(</span><span class="n">metadata</span><span class="p">[</span><span class="s2">"jwks_uri"</span><span class="p">],</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">verify_token</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AccessToken</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="c1"># PyJWKClient blocks while it fetches keys, so keep it off the event loop</span>
+            <span class="n">signing_key</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">to_thread</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">jwks_client</span><span class="o">.</span><span class="n">get_signing_key_from_jwt</span><span class="p">,</span> <span class="n">token</span>
+            <span class="p">)</span>
+            <span class="n">claims</span> <span class="o">=</span> <span class="n">jwt</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span>
+                <span class="n">token</span><span class="p">,</span>
+                <span class="n">signing_key</span><span class="p">,</span>
+                <span class="n">algorithms</span><span class="o">=</span><span class="p">[</span><span class="s2">"RS256"</span><span class="p">],</span>
+                <span class="n">issuer</span><span class="o">=</span><span class="n">ISSUER</span><span class="p">,</span>
+                <span class="n">audience</span><span class="o">=</span><span class="n">MCP_SERVER_URL</span><span class="p">,</span>
+                <span class="n">leeway</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span>
+                <span class="n">options</span><span class="o">=</span><span class="p">{</span><span class="s2">"require"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"exp"</span><span class="p">]},</span>
+            <span class="p">)</span>
+        <span class="k">except</span> <span class="n">jwt</span><span class="o">.</span><span class="n">PyJWKClientConnectionError</span><span class="p">:</span>
+            <span class="c1"># An unreachable JWKS endpoint is an outage, not an invalid token</span>
+            <span class="k">raise</span>
+        <span class="k">except</span> <span class="n">jwt</span><span class="o">.</span><span class="n">PyJWTError</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+
+        <span class="n">scope</span> <span class="o">=</span> <span class="n">claims</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"scope"</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">AccessToken</span><span class="p">(</span>
+            <span class="n">token</span><span class="o">=</span><span class="n">token</span><span class="p">,</span>
+            <span class="n">client_id</span><span class="o">=</span><span class="n">claims</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"client_id"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">claims</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"azp"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">,</span>
+            <span class="n">scopes</span><span class="o">=</span><span class="n">scope</span><span class="o">.</span><span class="n">split</span><span class="p">()</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">scope</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="p">[],</span>
+            <span class="n">expires_at</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">claims</span><span class="p">[</span><span class="s2">"exp"</span><span class="p">]),</span>
+            <span class="c1"># jwt.decode has checked that the token's audience is this server</span>
+            <span class="n">resource</span><span class="o">=</span><span class="n">MCP_SERVER_URL</span><span class="p">,</span>
+            <span class="n">subject</span><span class="o">=</span><span class="n">claims</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sub"</span><span class="p">),</span>
+            <span class="n">claims</span><span class="o">=</span><span class="n">claims</span><span class="p">,</span>
+        <span class="p">)</span>
+
+
+<span class="n">mcp</span> <span class="o">=</span> <span class="n">MCPServer</span><span class="p">(</span>
+    <span class="s2">"Math"</span><span class="p">,</span>
+    <span class="n">token_verifier</span><span class="o">=</span><span class="n">JWTTokenVerifier</span><span class="p">(),</span>
+    <span class="c1"># model_validate keeps ISSUER as it is. AnyHttpUrl(ISSUER) would add a trailing</span>
+    <span class="c1"># slash, and the issuer is compared character by character.</span>
+    <span class="n">auth</span><span class="o">=</span><span class="n">AuthSettings</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span>
+        <span class="p">{</span>
+            <span class="s2">"issuer_url"</span><span class="p">:</span> <span class="n">ISSUER</span><span class="p">,</span>
+            <span class="s2">"resource_server_url"</span><span class="p">:</span> <span class="n">MCP_SERVER_URL</span><span class="p">,</span>
+            <span class="s2">"required_scopes"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"mcp:tools"</span><span class="p">],</span>
+            <span class="s2">"validate_token_resource"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+        <span class="p">}</span>
+    <span class="p">),</span>
+<span class="p">)</span>
+
+
+<span class="nd">@mcp</span><span class="o">.</span><span class="n">tool</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Add two numbers together."""</span>
+    <span class="k">return</span> <span class="n">a</span> <span class="o">+</span> <span class="n">b</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">mcp</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">transport</span><span class="o">=</span><span class="s2">"streamable-http"</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">3000</span><span class="p">)</span>
+</code></pre></div>
+<ul>
+<li>SDK는 <code>/.well-known/oauth-protected-resource/mcp</code>에서 PRM 문서를 제공하며 <code>AuthSettings</code>로부터 이를 만듭니다.</li>
+<li><code>verify_token</code>에서 <code>None</code>을 반환하면 <code>401</code> 챌린지가 생성됩니다. <code>required_scopes</code> 중 하나가 없는 토큰에는 <code>403</code> 챌린지를 반환합니다.</li>
+<li><code>jwt.decode</code>는 서명, 발급자, 대상, 수명을 검사합니다. <code>validate_token_resource</code>는 토큰을 살펴보지 않으므로 <code>audience</code> 인수를 유지하세요. 이 설정은 <code>AccessToken.resource</code>가 <code>resource_server_url</code>이 아니면 SDK가 토큰을 거부하게 합니다. 버전 2.2가 필요하며, 이전 버전은 이를 무시합니다.</li>
+<li>SDK는 챌린지에 <code>scope</code>를 넣지 않습니다. 클라이언트는 <code>401</code> 이후에는 대신 <code>scopes_supported</code>에서 스코프를 찾습니다. <code>403</code> 이후에는 일부 클라이언트가 이미 가진 스코프만 요청하므로, 단계적 인가로 부족한 스코프를 얻지 못할 수 있습니다.</li>
+</ul>
+<p>서버를 실행하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>python<span class="w"> </span>server.py
+</code></pre></div>
+<p>자세한 내용은 Python SDK 문서의 <a href="https://py.sdk.modelcontextprotocol.io/run/authorization/">인가</a>를 참고하세요.</p>
+</div>
+<div class="tabbed-block">
+<p>이 예제는 .NET 10에서 <a href="https://csharp.sdk.modelcontextprotocol.io">C# SDK</a>와 ASP.NET Core의 JWT bearer 인증을 사용합니다. <code>ProtectedMcpServer.csproj</code>를 만드세요.</p>
+<div class="language-xml highlight"><pre><span></span><code><span class="nt">&lt;Project</span><span class="w"> </span><span class="na">Sdk=</span><span class="s">"Microsoft.NET.Sdk.Web"</span><span class="nt">&gt;</span>
+
+<span class="w">  </span><span class="nt">&lt;PropertyGroup&gt;</span>
+<span class="w">    </span><span class="nt">&lt;TargetFramework&gt;</span>net10.0<span class="nt">&lt;/TargetFramework&gt;</span>
+<span class="w">    </span><span class="nt">&lt;Nullable&gt;</span>enable<span class="nt">&lt;/Nullable&gt;</span>
+<span class="w">    </span><span class="nt">&lt;ImplicitUsings&gt;</span>enable<span class="nt">&lt;/ImplicitUsings&gt;</span>
+<span class="w">  </span><span class="nt">&lt;/PropertyGroup&gt;</span>
+
+<span class="w">  </span><span class="nt">&lt;ItemGroup&gt;</span>
+<span class="w">    </span><span class="nt">&lt;PackageReference</span><span class="w"> </span><span class="na">Include=</span><span class="s">"Microsoft.AspNetCore.Authentication.JwtBearer"</span><span class="w"> </span><span class="na">Version=</span><span class="s">"10.0.14"</span><span class="w"> </span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="nt">&lt;PackageReference</span><span class="w"> </span><span class="na">Include=</span><span class="s">"ModelContextProtocol.AspNetCore"</span><span class="w"> </span><span class="na">Version=</span><span class="s">"2.4.0"</span><span class="w"> </span><span class="nt">/&gt;</span>
+<span class="w">  </span><span class="nt">&lt;/ItemGroup&gt;</span>
+
+<span class="nt">&lt;/Project&gt;</span>
+</code></pre></div>
+<p><code>Program.cs</code>를 만드세요.</p>
+<div class="language-csharp highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="nn">System.ComponentModel</span><span class="p">;</span>
+<span class="k">using</span><span class="w"> </span><span class="nn">Microsoft.AspNetCore.Authentication.JwtBearer</span><span class="p">;</span>
+<span class="k">using</span><span class="w"> </span><span class="nn">Microsoft.IdentityModel.Tokens</span><span class="p">;</span>
+<span class="k">using</span><span class="w"> </span><span class="nn">ModelContextProtocol.Server</span><span class="p">;</span>
+
+<span class="c1">// The authorization server's issuer identifier, and where it publishes metadata</span>
+<span class="kt">var</span><span class="w"> </span><span class="n">issuer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"https://auth.example.com"</span><span class="p">;</span>
+<span class="kt">var</span><span class="w"> </span><span class="n">metadataUrl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"https://auth.example.com/.well-known/oauth-authorization-server"</span><span class="p">;</span>
+
+<span class="c1">// The URL clients connect to, which is also the audience of their tokens</span>
+<span class="kt">var</span><span class="w"> </span><span class="n">mcpServerUrl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"http://localhost:3000/mcp"</span><span class="p">;</span>
+
+<span class="kt">var</span><span class="w"> </span><span class="n">serverOrigin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Uri</span><span class="p">(</span><span class="n">mcpServerUrl</span><span class="p">).</span><span class="n">GetLeftPart</span><span class="p">(</span><span class="n">UriPartial</span><span class="p">.</span><span class="n">Authority</span><span class="p">);</span>
+<span class="kt">var</span><span class="w"> </span><span class="n">mcpPath</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Uri</span><span class="p">(</span><span class="n">mcpServerUrl</span><span class="p">).</span><span class="n">AbsolutePath</span><span class="p">.</span><span class="n">TrimEnd</span><span class="p">(</span><span class="sc">'/'</span><span class="p">);</span>
+<span class="kt">var</span><span class="w"> </span><span class="n">resourceMetadataUrl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">$"{serverOrigin}/.well-known/oauth-protected-resource{mcpPath}"</span><span class="p">;</span>
+
+<span class="c1">// Browser origins and host names that the server doesn't reject</span>
+<span class="kt">string</span><span class="p">[]</span><span class="w"> </span><span class="n">allowedOrigins</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="n">serverOrigin</span><span class="p">];</span>
+<span class="kt">var</span><span class="w"> </span><span class="n">allowedHosts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"localhost;127.0.0.1;[::1]"</span><span class="p">;</span>
+
+<span class="kt">var</span><span class="w"> </span><span class="n">builder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">WebApplication</span><span class="p">.</span><span class="n">CreateBuilder</span><span class="p">(</span><span class="n">args</span><span class="p">);</span>
+<span class="n">builder</span><span class="p">.</span><span class="n">Configuration</span><span class="p">[</span><span class="s">"AllowedHosts"</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">allowedHosts</span><span class="p">;</span>
+
+<span class="n">builder</span><span class="p">.</span><span class="n">Services</span><span class="p">.</span><span class="n">AddAuthentication</span><span class="p">(</span><span class="n">JwtBearerDefaults</span><span class="p">.</span><span class="n">AuthenticationScheme</span><span class="p">)</span>
+<span class="p">.</span><span class="n">AddJwtBearer</span><span class="p">(</span><span class="n">options</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">options</span><span class="p">.</span><span class="n">MetadataAddress</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">metadataUrl</span><span class="p">;</span>
+<span class="w">    </span><span class="n">options</span><span class="p">.</span><span class="n">BackchannelTimeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TimeSpan</span><span class="p">.</span><span class="n">FromSeconds</span><span class="p">(</span><span class="mi">5</span><span class="p">);</span>
+<span class="w">    </span><span class="n">options</span><span class="p">.</span><span class="n">RefreshInterval</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TimeSpan</span><span class="p">.</span><span class="n">FromSeconds</span><span class="p">(</span><span class="mi">30</span><span class="p">);</span>
+<span class="w">    </span><span class="n">options</span><span class="p">.</span><span class="n">MapInboundClaims</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">false</span><span class="p">;</span>
+<span class="w">    </span><span class="n">options</span><span class="p">.</span><span class="n">TokenValidationParameters</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">TokenValidationParameters</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// ValidIssuer alone would also accept the issuer named in the metadata</span>
+<span class="w">        </span><span class="n">IssuerValidatorUsingConfiguration</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">tokenIssuer</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="n">configuration</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">            </span><span class="n">tokenIssuer</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">issuer</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">configuration</span><span class="o">?.</span><span class="n">Issuer</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">issuer</span>
+<span class="w">                </span><span class="o">?</span><span class="w"> </span><span class="n">tokenIssuer</span>
+<span class="w">                </span><span class="p">:</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">SecurityTokenInvalidIssuerException</span><span class="p">(</span><span class="s">"Unexpected issuer"</span><span class="p">),</span>
+<span class="w">        </span><span class="n">ValidAudience</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mcpServerUrl</span><span class="p">,</span>
+<span class="w">        </span><span class="n">IgnoreTrailingSlashWhenValidatingAudience</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">false</span><span class="p">,</span>
+<span class="w">        </span><span class="n">ClockSkew</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TimeSpan</span><span class="p">.</span><span class="n">FromSeconds</span><span class="p">(</span><span class="mi">30</span><span class="p">),</span>
+<span class="w">        </span><span class="n">NameClaimType</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"sub"</span><span class="p">,</span>
+<span class="w">        </span><span class="n">ValidAlgorithms</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="n">SecurityAlgorithms</span><span class="p">.</span><span class="n">RsaSha256</span><span class="p">],</span>
+<span class="w">    </span><span class="p">};</span>
+<span class="w">    </span><span class="n">options</span><span class="p">.</span><span class="n">Events</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">JwtBearerEvents</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// Point clients to the PRM document and name the scope they need</span>
+<span class="w">        </span><span class="n">OnChallenge</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">context</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">            </span><span class="n">context</span><span class="p">.</span><span class="n">HandleResponse</span><span class="p">();</span>
+<span class="w">            </span><span class="kt">var</span><span class="w"> </span><span class="n">error</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">context</span><span class="p">.</span><span class="n">AuthenticateFailure</span><span class="w"> </span><span class="k">is</span><span class="w"> </span><span class="k">null</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">""</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s">"error=\"invalid_token\", "</span><span class="p">;</span>
+<span class="w">            </span><span class="n">context</span><span class="p">.</span><span class="n">Response</span><span class="p">.</span><span class="n">StatusCode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">StatusCodes</span><span class="p">.</span><span class="n">Status401Unauthorized</span><span class="p">;</span>
+<span class="w">            </span><span class="n">context</span><span class="p">.</span><span class="n">Response</span><span class="p">.</span><span class="n">Headers</span><span class="p">.</span><span class="n">WWWAuthenticate</span><span class="w"> </span><span class="o">=</span>
+<span class="w">                </span><span class="s">$"Bearer {error}scope=\"mcp:tools\", resource_metadata=\"{resourceMetadataUrl}\""</span><span class="p">;</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">Task</span><span class="p">.</span><span class="n">CompletedTask</span><span class="p">;</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="c1">// If the signing keys were never downloaded, this throws and the client gets a 500</span>
+<span class="w">        </span><span class="n">OnAuthenticationFailed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">context</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">context</span><span class="p">.</span><span class="n">Options</span><span class="p">.</span><span class="n">ConfigurationManager</span><span class="o">!</span>
+<span class="w">            </span><span class="p">.</span><span class="n">GetConfigurationAsync</span><span class="p">(</span><span class="n">context</span><span class="p">.</span><span class="n">HttpContext</span><span class="p">.</span><span class="n">RequestAborted</span><span class="p">),</span>
+<span class="w">        </span><span class="c1">// Tell clients which scope they need when a valid token lacks it</span>
+<span class="w">        </span><span class="n">OnForbidden</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">context</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">            </span><span class="n">context</span><span class="p">.</span><span class="n">Response</span><span class="p">.</span><span class="n">Headers</span><span class="p">.</span><span class="n">WWWAuthenticate</span><span class="w"> </span><span class="o">=</span>
+<span class="w">                </span><span class="s">$"Bearer error=\"insufficient_scope\", scope=\"mcp:tools\", resource_metadata=\"{resourceMetadataUrl}\""</span><span class="p">;</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">Task</span><span class="p">.</span><span class="n">CompletedTask</span><span class="p">;</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">    </span><span class="p">};</span>
+<span class="p">})</span>
+<span class="p">.</span><span class="n">AddMcp</span><span class="p">(</span><span class="n">options</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">options</span><span class="p">.</span><span class="n">ResourceMetadata</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="p">()</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Resource</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mcpServerUrl</span><span class="p">,</span>
+<span class="w">        </span><span class="n">AuthorizationServers</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">issuer</span><span class="w"> </span><span class="p">},</span>
+<span class="w">        </span><span class="n">ScopesSupported</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s">"mcp:tools"</span><span class="p">],</span>
+<span class="w">    </span><span class="p">};</span>
+<span class="p">});</span>
+
+<span class="n">builder</span><span class="p">.</span><span class="n">Services</span><span class="p">.</span><span class="n">AddAuthorizationBuilder</span><span class="p">()</span>
+<span class="w">    </span><span class="p">.</span><span class="n">AddPolicy</span><span class="p">(</span><span class="s">"mcp:tools"</span><span class="p">,</span><span class="w"> </span><span class="n">policy</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">policy</span>
+<span class="w">        </span><span class="p">.</span><span class="n">RequireAuthenticatedUser</span><span class="p">()</span>
+<span class="w">        </span><span class="p">.</span><span class="n">RequireAssertion</span><span class="p">(</span><span class="n">context</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">context</span><span class="p">.</span><span class="n">User</span><span class="p">.</span><span class="n">FindAll</span><span class="p">(</span><span class="s">"scope"</span><span class="p">)</span>
+<span class="w">            </span><span class="p">.</span><span class="n">SelectMany</span><span class="p">(</span><span class="n">claim</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">claim</span><span class="p">.</span><span class="n">Value</span><span class="p">.</span><span class="n">Split</span><span class="p">(</span><span class="sc">' '</span><span class="p">))</span>
+<span class="w">            </span><span class="p">.</span><span class="n">Contains</span><span class="p">(</span><span class="s">"mcp:tools"</span><span class="p">)));</span>
+
+<span class="n">builder</span><span class="p">.</span><span class="n">Services</span><span class="p">.</span><span class="n">AddMcpServer</span><span class="p">()</span>
+<span class="w">    </span><span class="p">.</span><span class="n">WithHttpTransport</span><span class="p">()</span>
+<span class="w">    </span><span class="p">.</span><span class="n">WithTools</span><span class="o">&lt;</span><span class="n">MathTools</span><span class="o">&gt;</span><span class="p">();</span>
+
+<span class="kt">var</span><span class="w"> </span><span class="n">app</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">builder</span><span class="p">.</span><span class="n">Build</span><span class="p">();</span>
+
+<span class="c1">// Reject browser requests from other origins, which protects against DNS rebinding</span>
+<span class="n">app</span><span class="p">.</span><span class="n">Use</span><span class="p">(</span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="n">context</span><span class="p">,</span><span class="w"> </span><span class="n">next</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">var</span><span class="w"> </span><span class="n">origin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">context</span><span class="p">.</span><span class="n">Request</span><span class="p">.</span><span class="n">Headers</span><span class="p">.</span><span class="n">Origin</span><span class="p">.</span><span class="n">ToString</span><span class="p">();</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">origin</span><span class="p">.</span><span class="n">Length</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">context</span><span class="p">.</span><span class="n">Request</span><span class="p">.</span><span class="n">Path</span><span class="p">.</span><span class="n">StartsWithSegments</span><span class="p">(</span><span class="n">mcpPath</span><span class="p">)</span>
+<span class="w">        </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="n">allowedOrigins</span><span class="p">.</span><span class="n">Contains</span><span class="p">(</span><span class="n">origin</span><span class="p">))</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="n">context</span><span class="p">.</span><span class="n">Response</span><span class="p">.</span><span class="n">StatusCode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">StatusCodes</span><span class="p">.</span><span class="n">Status403Forbidden</span><span class="p">;</span>
+<span class="w">        </span><span class="k">return</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nf">next</span><span class="p">();</span>
+<span class="p">});</span>
+
+<span class="n">app</span><span class="p">.</span><span class="n">UseAuthentication</span><span class="p">();</span>
+<span class="n">app</span><span class="p">.</span><span class="n">UseAuthorization</span><span class="p">();</span>
+
+<span class="n">app</span><span class="p">.</span><span class="n">MapMcp</span><span class="p">(</span><span class="n">mcpPath</span><span class="p">).</span><span class="n">RequireAuthorization</span><span class="p">(</span><span class="s">"mcp:tools"</span><span class="p">);</span>
+
+<span class="n">app</span><span class="p">.</span><span class="n">Run</span><span class="p">(</span><span class="s">"http://localhost:3000"</span><span class="p">);</span>
+
+<span class="na">[McpServerToolType]</span>
+<span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">MathTools</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="na">[McpServerTool, Description("Add two numbers together.")]</span>
+<span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">Add</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li><code>AddMcp</code>는 <code>/.well-known/oauth-protected-resource/mcp</code>에서 PRM 문서를 제공합니다.</li>
+<li><code>AddJwtBearer</code>는 서명 키를 내려받고 서명, 발급자, 대상, 수명을 검증합니다. 기본적으로 토큰이 만료된 뒤 5분 동안은 토큰을 받아들이므로, 예제에서는 <code>ClockSkew</code>를 설정합니다. <code>Authority</code> 옵션은 OpenID Connect Discovery 메타데이터만 찾으므로, 예제에서는 <code>MetadataAddress</code>를 설정합니다.</li>
+<li><code>mcp:tools</code> 정책은 스코프를 강제합니다. <code>RequireAuthorization()</code>만 사용하면 유효한 토큰은 무엇이든 받아들입니다.</li>
+<li><code>OnChallenge</code>와 <code>OnForbidden</code>은 <code>401</code>과 <code>403</code> 챌린지를 작성합니다. SDK 자체의 <code>401</code> 챌린지에는 <code>scope</code>가 없고, 프록시 뒤에서는 <code>resource_metadata</code> URL이 잘못될 수 있습니다. <code>403</code> 챌린지는 보내지 않습니다.</li>
+<li>JWT bearer 인증은 HTTPS로만 메타데이터를 내려받습니다. 다른 URL을 사용하면 요청이 <code>500</code>으로 실패합니다. 로컬 인가 서버가 일반 HTTP를 사용한다면 <code>AddJwtBearer</code>에서 <code>options.RequireHttpsMetadata = false</code>를 설정하세요. 개발 환경에서만 이렇게 하세요.</li>
+<li><code>OnAuthenticationFailed</code>는 서버가 서명 키를 한 번도 내려받지 못했을 때 <code>500</code>으로 응답하게 합니다. 이것이 없으면 ASP.NET Core는 <code>401</code>로 응답합니다.</li>
+<li>ASP.NET Core는 12시간마다, 또는 알 수 없는 키를 발견했을 때 서명 키를 다시 내려받습니다. 내려받기가 끝날 때까지 알 수 없는 키에는 <code>401</code>로 응답합니다. 기본적으로 이 작업은 최대 5분에 한 번만 수행하므로, 새 키가 그 시간만큼 거부될 수 있습니다. 예제에서는 이 시간을 줄이기 위해 <code>RefreshInterval</code>을 설정합니다.</li>
+<li><a href="../../../../specification/2026-07-28/basic/transports/streamable-http.html">트랜스포트 명세</a>는 서버가 <code>Origin</code> 헤더를 검증하도록 요구합니다. SDK는 이를 수행하지 않으므로 예제에서는 미들웨어에서 처리합니다.</li>
+</ul>
+<p>서버를 실행하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>dotnet<span class="w"> </span>run
+</code></pre></div>
+<p><code>[Authorize]</code>를 사용한 도구별 인가는 C# SDK 문서의 <a href="https://csharp.sdk.modelcontextprotocol.io/concepts/identity/identity.html">신원과 역할 전파</a>를 참고하세요. 도구에 대한 <code>[Authorize]</code> 검사가 실패하면 <code>403</code> 챌린지 없이 JSON-RPC 오류를 반환하므로, 클라이언트는 이로부터 단계적 인가를 시작할 수 없습니다.</p>
+</div>
+</div>
+</div>
+<h3 id="opaque-tokens">불투명 토큰<a class="anchor" href="#opaque-tokens" aria-label="이 절의 링크">#</a></h3>
+<p>인가 서버가 불투명(opaque) 토큰을 발급한다면, SDK나 검증 API가 있는 경우 그것을 사용하세요. <a href="https://datatracker.ietf.org/doc/html/rfc7662">토큰 인트로스펙션</a>을 지원한다면 메타데이터에 <code>introspection_endpoint</code>로 엔드포인트가 나열됩니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>인트로스펙션 엔드포인트를 호출하려면 MCP 서버가 인가 서버에 자체 자격 증명을 가지고 있어야 하며, 자신을 위해 발급된 토큰을 조회할 권한이 있어야 합니다. 이 권한이 없으면 인가 서버가 오류를 반환하는 대신 유효한 토큰을 비활성으로 보고할 수 있습니다.</p>
+</div>
+<p>인트로스펙션을 사용할 때는 응답이 다음을 모두 충족하지 않으면 토큰을 거부하세요.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>필드</th>
+<th>요구 사항</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>active</code></td>
+<td><code>true</code>여야 합니다.</td>
+</tr>
+<tr>
+<td><code>aud</code></td>
+<td>있어야 하며, 예상 대상(보통 서버의 URL)을 포함해야 합니다.</td>
+</tr>
+<tr>
+<td><code>exp</code></td>
+<td>미래의 시각이어야 합니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p>스코프가 없다는 이유로 토큰을 거부하지 마세요. <code>scope</code> 값을 SDK에 전달하면, SDK가 부족한 스코프에 <code>403</code> 챌린지로 응답하므로 클라이언트가 이를 요청할 수 있습니다. 토큰을 거부하면 <code>401</code>이 생성됩니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>RFC 7662에서 <code>aud</code>, <code>scope</code>, <code>exp</code>는 선택 사항입니다. 인가 서버가 이를 반환하는지 확인하고, 빠진 것이 있으면 활성화하세요. 응답에 <code>aud</code>나 <code>exp</code>가 없는 토큰은 거부하세요.</p>
+</div>
+<p>인트로스펙션 엔드포인트에 연결할 수 없거나 오류를 반환하면, 클라이언트에 <code>5xx</code>로 응답하세요. <code>401</code>을 반환하면 클라이언트가 사용자를 다시 로그인하게 합니다. 여기에는 인트로스펙션 엔드포인트가 반환한 <code>401</code>도 포함되며, 이는 인가 서버가 MCP 서버의 자격 증명을 거부했다는 뜻입니다.</p>
+<p>토큰이나 결과를 캐시한다면 토큰을 암호화하고, 각 항목은 토큰이 만료되기 전에 삭제하세요.</p>
+<p>TypeScript SDK와 Python SDK에서는 검증기에서 토큰을 검증하세요. 위 예제처럼 <code>expectedResource</code>(TypeScript)나 <code>validate_token_resource</code>(Python)를 설정하면, SDK는 검증기가 반환한 <code>resource</code> 값을 서버의 URL과 비교합니다. 토큰의 대상은 확인하지 않으므로 <code>resource</code>를 반환하기 전에 <code>aud</code>를 확인하세요. 인트로스펙션이 실패하면 검증기에서 예외를 발생시키세요. 그러면 클라이언트는 <code>5xx</code>를 받습니다. TypeScript에서는 <code>OAuthError</code>가 아닌 오류를 발생시키세요. Python에서는 <code>None</code>을 반환하지 말고 예외를 발생시키세요.</p>
+<p>C#으로 작성한 MCP 서버에서는 인가 서버의 ASP.NET Core 라이브러리가 있으면 <code>AddJwtBearer</code> 대신 그것을 사용하세요. 그렇지 않고 인가 서버가 인트로스펙션을 지원한다면 <a href="https://www.nuget.org/packages/Duende.AspNetCore.Authentication.OAuth2Introspection"><code>Duende.AspNetCore.Authentication.OAuth2Introspection</code></a> 패키지의 <code>AddOAuth2Introspection</code>을 사용하세요. 이 핸들러를 사용할 때는 다음과 같이 하세요.</p>
+<ul>
+<li><code>OnTokenValidated</code> 이벤트에서 <code>aud</code>를 확인하세요. 핸들러는 이를 검증하지 않습니다.</li>
+<li><code>OnAuthenticationFailed</code>에서 <code>context.Error</code>를 확인하고, 토큰이 비활성인 경우가 아니라면 예외를 발생시켜 클라이언트가 <code>500</code>을 받게 하세요. 핸들러는 인트로스펙션 실패에 비활성 토큰과 똑같이 <code>401</code>로 응답합니다.</li>
+<li><code>401</code>과 <code>403</code> 챌린지는 <code>IAuthorizationMiddlewareResultHandler</code> 같은 다른 곳에서 작성하세요. 이 핸들러에는 <code>OnChallenge</code>나 <code>OnForbidden</code> 이벤트가 없으며, <code>401</code>에 <code>WWW-Authenticate</code> 헤더가 없습니다.</li>
+</ul>
+<h3 id="deploying-beyond-localhost">localhost를 넘어 배포하기<a class="anchor" href="#deploying-beyond-localhost" aria-label="이 절의 링크">#</a></h3>
+<p>서버 URL을 클라이언트가 연결하는 정확한 <code>https</code> URL로 변경하세요. 이 URL은 PRM의 <code>resource</code>와 예상 대상으로 사용됩니다. 경로가 <code>/mcp</code>가 아니라면 라우트도 변경하세요. TypeScript에서는 <code>app.all</code> 경로, Python에서는 <code>mcp.run</code>의 <code>streamable_http_path</code> 인수입니다. C# 예제는 URL에서 경로를 가져옵니다. TypeScript에서 <code>new URL()</code>은 경로가 없는 URL에 마지막 슬래시를 추가하므로, 토큰의 <code>aud</code>에도 슬래시가 포함되어야 합니다.</p>
+<p>클라이언트는 HTTPS로 서버에 접근해야 합니다. 예제는 일반 HTTP로 제공하므로, TLS를 종료하고 원래의 <code>Host</code> 헤더를 유지하는 리버스 프록시나 로드 밸런서 뒤에 두세요. 프록시가 같은 컴퓨터에서 실행된다면, 계속 localhost에서 수신하고 허용되는 호스트와 origin만 변경하세요.</p>
+<p>예제는 localhost에서만 수신하며 <code>Host</code> 헤더가 다른 요청을 거부합니다. 허용할 호스트와 브라우저 origin을 설정하세요.</p>
+<ul>
+<li><strong>TypeScript</strong>: <code>createMcpExpressApp</code>에 <code>host</code>, <code>allowedHosts</code>, <code>allowedOrigins</code>를 전달하고 <code>app.listen</code>에 지정한 주소를 변경하세요. 두 목록 모두 스킴이나 포트가 없는 호스트 이름을 받습니다. 연결하는 브라우저 클라이언트가 없으면 빈 <code>allowedOrigins</code> 목록을 전달하세요. 이 목록이 없으면 SDK가 <code>Origin</code>을 확인하지 않습니다. Express가 클라이언트에 스택 트레이스를 보내지 않도록 <code>NODE_ENV=production</code>을 설정하세요.</li>
+<li><strong>Python</strong>: <code>mcp.run</code>에 <code>host</code>와, <code>transport_security</code>로 <code>TransportSecuritySettings</code> 객체를 전달하세요. 이 클래스는 <code>mcp.server.transport_security</code>에서 임포트하고 <code>allowed_hosts</code>와 <code>allowed_origins</code>를 설정하세요. <code>host</code>를 변경하면서 이 설정을 빠뜨리면 SDK는 두 헤더를 모두 확인하지 않습니다. 호스트는 포트가 있으면 포트까지 포함해 <code>Host</code> 헤더와 정확히 일치해야 하고, origin에는 스킴이 포함되어야 합니다. 모든 포트를 허용하려면 항목을 <code>:*</code>로 끝내세요.</li>
+<li><strong>C#</strong>: <code>app.Run</code>에 지정한 URL을 <code>http://0.0.0.0:3000</code>처럼 수신할 주소로 변경하세요. 항목에 스킴이 포함되는 <code>allowedOrigins</code>와, 항목에 스킴이나 포트가 없는 <code>allowedHosts</code>를 변경하세요.</li>
+</ul>
+<p>origin을 허용한다고 해서 CORS가 활성화되지는 않습니다. 브라우저에서 실행되는 클라이언트에는 인증 전에 프리플라이트 요청에 응답하고 <code>WWW-Authenticate</code> 헤더를 노출하는 CORS 미들웨어도 필요합니다.</p>
+<p>이 프로토콜 리비전에는 세션이 없으므로, 서버가 이 리비전만 지원한다면 <code>Mcp-Session-Id</code> 헤더를 무시하세요. 이전 클라이언트도 받아들인다면, 세션 ID를 호출자가 누구인지에 대한 증명으로 절대 사용하지 마세요. 2025-11-25 문서의 <a href="https://modelcontextprotocol.io/docs/2025-11-25/tutorials/security/security_best_practices#session-hijacking">세션 하이재킹</a>을 참고하세요.</p>
+<h2 id="testing-the-server">서버 테스트하기<a class="anchor" href="#testing-the-server" aria-label="이 절의 링크">#</a></h2>
+<p>먼저 탐색을 확인하세요. 다음 요청에는 토큰이 필요하지 않습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>-i<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://localhost:3000/mcp
+curl<span class="w"> </span>http://localhost:3000/.well-known/oauth-protected-resource/mcp
+</code></pre></div>
+<p>첫 번째 명령은 <code>WWW-Authenticate</code> 헤더와 함께 <code>401</code>을 출력해야 합니다. 두 번째 명령은 서버의 URL과 발급자가 포함된 PRM 문서를 출력해야 합니다.</p>
+<p>또한 <code>METADATA_URL</code>을 열어 <code>code_challenge_methods_supported</code>가 포함되어 있는지 확인하세요. 이 값이 없어도 동작하는 클라이언트가 있고, 연결을 거부하는 클라이언트도 있습니다.</p>
+<p>그런 다음 Node.js 22.23.4+, 24.22.1+ 또는 26.12.1+가 필요한 <a href="../../tools/inspector/authorization.html">MCP Inspector</a>로 전체 흐름을 실행하세요. 아래 명령은 로그인 흐름을 실행하고 도구를 호출합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>npx<span class="w"> </span>@modelcontextprotocol/inspector<span class="w"> </span>--cli<span class="w"> </span>http://localhost:3000/mcp<span class="w"> </span>--transport<span class="w"> </span>http<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--protocol-era<span class="w"> </span>modern<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--client-metadata-url<span class="w"> </span>https://app.example.com/oauth/client-metadata.json<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--method<span class="w"> </span>tools/call<span class="w"> </span>--tool-name<span class="w"> </span>add<span class="w"> </span>--tool-arg<span class="w"> </span><span class="nv">a</span><span class="o">=</span><span class="m">2</span><span class="w"> </span><span class="nv">b</span><span class="o">=</span><span class="m">3</span>
+</code></pre></div>
+<p><code>--protocol-era modern</code>은 Inspector가 2026-07-28 프로토콜을 사용하게 합니다.</p>
+<p>기본적으로 Inspector의 리디렉션 URI는 <code>http://127.0.0.1:6276/oauth/callback</code>입니다(<code>--callback-url</code>로 변경할 수 있으며, 루프백 주소여야 합니다). <code>--client-metadata-url</code>은 직접 호스팅하는 메타데이터 문서의 URL이며, 문서의 <code>redirect_uris</code>에 이 리디렉션 URI가 있어야 합니다. 인가 서버가 이 문서를 가져올 수 있어야 합니다. 사전 등록된 클라이언트의 경우 리디렉션 URI를 등록하고 대신 <code>--client-id</code>를 사용하세요. 클라이언트에 시크릿이 있으면 <code>--client-secret</code>도 함께 사용하세요.</p>
+<p><a href="https://code.visualstudio.com">Visual Studio Code</a> 같은 클라이언트에서 연결할 수도 있습니다. 명령 팔레트에서 <strong>MCP: Add Server</strong>를 실행하고, HTTP를 선택한 뒤 <code>http://localhost:3000/mcp</code>를 입력하세요.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><strong>일반적인 문제</strong></p>
+<ul>
+<li><strong>인가 서버가 클라이언트 ID를 거부합니다.</strong> 인가 서버가 자신의 네트워크에서 <code>client_id</code> URL을 가져올 수 있어야 합니다. 신뢰할 수 있는 클라이언트 도메인 목록이 있다면, 목록에 URL의 호스트가 포함되어야 합니다.</li>
+<li><strong>메타데이터 문서가 유효하지 않습니다.</strong> <code>client_id</code>는 마지막 슬래시를 포함해 문서의 URL과 동일해야 합니다. 요청의 리디렉션 URI는 <code>redirect_uris</code>에 있어야 합니다. 인가 서버는 루프백 IP 주소의 경우 모든 포트를 허용하는 것이 좋지만, 포트까지 비교하는 서버도 있습니다.</li>
+<li><strong>인가 서버가 <code>resource</code> 값을 거부합니다.</strong> 경로와 마지막 슬래시를 포함해, 클라이언트가 보내는 그대로 서버의 URL을 등록하세요. 오류는 <code>invalid_target</code>일 수 있습니다.</li>
+<li><strong>로그인에 성공한 뒤 Inspector가 <code>auth_required</code>를 출력합니다.</strong> 서버가 새 토큰을 거부한 것입니다. 이 명령은 <code>401</code>과 <code>403</code>에 같은 메시지를 출력합니다. 어느 쪽인지 확인하려면 <code>curl -i -X POST http://localhost:3000/mcp -H "Content-Type: application/json" -H "Authorization: Bearer &lt;token&gt;"</code>으로 토큰을 보내세요.</li>
+<li><strong>설정을 고친 뒤에도 Inspector가 계속 실패합니다.</strong> Inspector는 실행 사이에 토큰과 클라이언트 세부 정보를 유지합니다. 이를 버리려면 <code>--relogin</code>을 추가하세요.</li>
+<li><strong>모든 토큰이 <code>401</code>을 받습니다.</strong> 테스트 토큰을 디코딩하세요. <code>iss</code>는 <code>ISSUER</code>와 정확히 같아야 하고, <code>aud</code>에는 정확한 예상 대상(예제에서는 <code>http://localhost:3000/mcp</code>)이 있어야 합니다. 토큰이 JWT가 아니라면 <a href="#opaque-tokens">불투명 토큰</a>을 참고하세요. 두 서버의 시계가 일치하는지도 확인하세요.</li>
+<li><strong>모든 토큰이 <code>403</code>을 받습니다.</strong> 응답에 <code>insufficient_scope</code> 오류가 있다면 토큰의 <code>scope</code> 클레임에 <code>mcp:tools</code>가 없는 것입니다. 일부 인가 서버는 <code>scp</code> 같은 클레임을 사용하거나 문자열 대신 배열을 사용합니다. 클레임을 읽는 코드를 변경하세요. 토큰이 클라이언트가 요청하는 것보다 짧은 이름을 사용한다면 그곳에서 전체 이름으로 변환하세요. 그런 오류가 없다면 <code>Host</code>나 <code>Origin</code> 헤더가 거부되었을 수 있습니다. 거부된 <code>Host</code>에 대해 Python SDK는 <code>421</code>로, ASP.NET Core는 <code>400</code>으로 응답합니다.</li>
+<li><strong>클라이언트가 흐름을 시작하기를 거부합니다.</strong> 인가 서버 메타데이터에 <code>code_challenge_methods_supported</code>가 있는지, <code>issuer</code>가 PRM 문서와 일치하는지 확인하세요.</li>
+</ul>
+</div>
+<h2 id="common-pitfalls-and-how-to-avoid-them">흔한 함정과 피하는 방법<a class="anchor" href="#common-pitfalls-and-how-to-avoid-them" aria-label="이 절의 링크">#</a></h2>
+<p>공격과 예방 방법은 <a href="security_best_practices.html">보안 모범 사례</a>를, 명세의 요구 사항은 <a href="../../../../specification/2026-07-28/basic/authorization/security-considerations.html">보안 고려 사항</a>을 읽어 보세요. 이 주제는 다음과 같은 경우에 가장 중요합니다.</p>
+<ul>
+<li><strong>서버가 다른 API를 호출하는 경우</strong>: API마다 별도의 토큰을 얻어야 합니다. <a href="security_best_practices.html#token-passthrough">토큰 패스스루</a>를 참고하세요.</li>
+<li><strong>서버가 하나의 정적 클라이언트 ID로 OAuth를 프록시하는 경우</strong>: MCP 클라이언트마다 사용자의 동의를 받아야 합니다. <a href="security_best_practices.html#confused-deputy-problem">혼동된 대리인 문제</a>를 참고하세요.</li>
+<li><strong>도구가 상태 핸들을 반환하는 경우</strong>: <a href="security_best_practices.html#state-handle-hijacking">상태 핸들 하이재킹</a>을 참고하세요.</li>
+<li><strong>클라이언트를 만드는 경우</strong>: <a href="security_best_practices.html#mix-up-attacks">혼합 공격(Mix-Up Attacks)</a>, <a href="security_best_practices.html#oauth-authorization-url-validation">OAuth 인가 URL 유효성 검사</a>, <a href="security_best_practices.html#server-side-request-forgery-ssrf">서버 측 요청 위조</a>를 참고하세요.</li>
+</ul>
+<p>아래 목록은 보호된 서버와 그 인가 서버에서 흔히 하는 그 밖의 실수를 다룹니다.</p>
+<ul>
+<li><strong>토큰 검증을 직접 작성하지 마세요</strong>. 서명 확인, 클레임 검증, 인가 결정에는 충분히 테스트된 라이브러리를 사용하세요.</li>
+<li><strong>항상 대상을 검증하세요</strong>. 인가 서버가 올바르게 서명한 토큰이라도 다른 서비스용일 수 있습니다. 대상을 서버의 URL이나, 인가 서버가 이 서버에만 사용하는 식별자와 정확히 비교하세요. <code>api</code>처럼 여러 서버가 공유하는 값은 받아들이지 마세요.</li>
+<li><strong>액세스 토큰만 받아들이세요</strong>. ID 토큰은 절대 받아들이지 마세요. 인가 서버가 <a href="https://datatracker.ietf.org/doc/html/rfc9068">RFC 9068</a>을 따른다면 토큰의 <code>typ</code> 헤더가 <code>at+jwt</code>나 <code>application/at+jwt</code>인지 확인하세요. 많은 인가 서버가 다른 값을 사용하므로 예제에서는 이를 확인하지 않습니다.</li>
+<li><strong>하나의 발급자만 받아들이세요</strong>. 서버가 멀티 테넌트로 설계된 것이 아니라면 다른 발급자나 테넌트의 토큰은 거부하세요.</li>
+<li><strong>완전한 챌린지를 반환하세요</strong>. SDK가 허용한다면 <code>401</code>과 <code>403</code> 챌린지에 <code>resource_metadata</code>와 <code>scope</code>를 포함하세요. 작업에 필요한 모든 스코프를 한 번에 나열하세요. 서버에는 리프레시 토큰이 필요하지 않으므로 챌린지와 <code>scopes_supported</code>에서 <code>offline_access</code>를 빼세요.</li>
+<li><strong>장애 시에는 <code>5xx</code>를 반환하세요</strong>. 서버가 JWKS나 인트로스펙션 엔드포인트에 연결할 수 없으면 TypeScript와 Python 예제처럼 <code>5xx</code> 상태를 반환하세요. C# 예제는 키를 한 번 내려받을 때까지만 이렇게 합니다. <code>401</code>은 사용자를 다시 로그인하게 만들지만 문제를 해결하지는 못합니다.</li>
+<li><strong>클라이언트와 서버의 자격 증명을 분리하세요</strong>. MCP 서버의 인트로스펙션 자격 증명을 최종 사용자 흐름에 사용하지 마세요.</li>
+<li><strong>자격 증명을 로그에 남기지 마세요</strong>. 로그에서 <code>Authorization</code> 헤더, 토큰, 인가 코드, 시크릿을 제거하세요. 클라이언트에는 일반적인 오류를 반환하고 세부 정보는 자체 로그에 보관하세요.</li>
+<li><strong>동적 클라이언트 등록을 제한하세요</strong>. 인가 서버가 열린 <code>registration_endpoint</code>로 <a href="#client-registration-approaches">DCR</a>을 지원한다면 누구나 클라이언트를 등록할 수 있습니다. 클라이언트가 DCR에 의존하지 않는다면 비활성화하세요. 그렇지 않다면 신뢰할 수 있는 호스트와 요청 속도 제한 같은 제어로 등록을 제한하세요.</li>
+</ul>
+<h2 id="related-standards-and-documentation">관련 표준과 문서<a class="anchor" href="#related-standards-and-documentation" aria-label="이 절의 링크">#</a></h2>
+<p>MCP 인가는 다음 명세를 기반으로 합니다.</p>
+<ul>
+<li><strong><a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1-13">OAuth 2.1</a></strong>: 핵심 인가 프레임워크</li>
+<li><strong><a href="https://datatracker.ietf.org/doc/html/rfc9728">RFC 9728</a></strong>: 보호된 리소스 메타데이터</li>
+<li><strong><a href="https://datatracker.ietf.org/doc/html/rfc8414">RFC 8414</a></strong>: 인가 서버 메타데이터</li>
+<li><strong><a href="https://openid.net/specs/openid-connect-discovery-1_0.html">OpenID Connect Discovery 1.0</a></strong>: RFC 8414의 대안</li>
+<li><strong><a href="https://datatracker.ietf.org/doc/html/rfc8707">RFC 8707</a></strong>: 리소스 지시자</li>
+<li><strong><a href="https://datatracker.ietf.org/doc/html/rfc9207">RFC 9207</a></strong>: 인가 서버 발급자 식별</li>
+<li><strong><a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-client-id-metadata-document-00">OAuth Client ID Metadata Document</a></strong>: URL 형태의 클라이언트 ID</li>
+<li><strong><a href="https://datatracker.ietf.org/doc/html/rfc6750">RFC 6750</a></strong>: Bearer 토큰 사용법</li>
+</ul>
+<p>자세한 내용은 다음을 참고하세요.</p>
+<ul>
+<li><a href="../../../../specification/2026-07-28/basic/authorization/index.html">인가 명세</a></li>
+<li><a href="security_best_practices.html">보안 모범 사례</a></li>
+<li><a href="../../../../extensions/auth/overview.html">인가 확장</a>: 머신 간 인가와 기업 관리형 인가</li>
+<li><a href="../../sdk.html">사용 가능한 MCP SDK</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/authorization" rel="noopener">https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/authorization</a><br>라이선스: 문서 CC BY 4.0, 명세 Apache-2.0, 일부 MIT (<a href="../../../../../mcp/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#when-should-you-use-authorization">인가를 사용해야 하는 경우</a><a class="h2" href="#the-authorization-flow-step-by-step">인가 흐름: 단계별 설명</a><a class="h3" href="#1-initial-request">1. 최초 요청</a><a class="h3" href="#2-protected-resource-metadata-discovery">2. 보호된 리소스 메타데이터 탐색</a><a class="h3" href="#3-authorization-server-discovery">3. 인가 서버 탐색</a><a class="h3" href="#4-client-registration">4. 클라이언트 등록</a><a class="h3" href="#5-user-authorization">5. 사용자 인가</a><a class="h3" href="#6-making-authenticated-requests">6. 인증된 요청 보내기</a><a class="h2" href="#client-registration-approaches">클라이언트 등록 방식</a><a class="h3" href="#client-id-metadata-documents">클라이언트 ID 메타데이터 문서</a><a class="h3" href="#pre-registration">사전 등록</a><a class="h2" href="#choosing-an-authorization-server">인가 서버 선택하기</a><a class="h2" href="#implementation-example">구현 예제</a><a class="h3" href="#opaque-tokens">불투명 토큰</a><a class="h3" href="#deploying-beyond-localhost">localhost를 넘어 배포하기</a><a class="h2" href="#testing-the-server">서버 테스트하기</a><a class="h2" href="#common-pitfalls-and-how-to-avoid-them">흔한 함정과 피하는 방법</a><a class="h2" href="#related-standards-and-documentation">관련 표준과 문서</a></nav></div>
+<script src="../../../../../assets/app.js"></script><script src="../../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

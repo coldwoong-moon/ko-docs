@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>트레이스 중첩 문제 해결하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/nest-traces.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/nest-traces" rel="noopener">영어 원문</a><a href="../markdown/langsmith/nest-traces.md">Markdown</a></div>
+<article><div><h1 id="troubleshoot-trace-nesting">트레이스 중첩 문제 해결하기</h1>
+<p>LangSmith SDK, LangGraph, LangChain으로 추적할 때는 올바른 컨텍스트가 자동으로 전파되어, 부모 트레이스 안에서 실행된 코드가 UI의 예상 위치에 렌더링되어야 합니다.</p>
+<p>자식 실행이 별도의 트레이스로 가서 최상위에 나타난다면 다음과 같은 알려진 "예외적인 경우" 중 하나 때문일 수 있습니다.</p>
+<h2 id="python">Python<a class="anchor" href="#python" aria-label="이 절의 링크">#</a></h2>
+<p>다음은 Python으로 개발할 때 트레이스가 "분리"되는 일반적인 원인입니다.</p>
+<h3 id="context-propagation-using-asyncio">asyncio를 사용한 컨텍스트 전파<a class="anchor" href="#context-propagation-using-asyncio" aria-label="이 절의 링크">#</a></h3>
+<p>3.11 미만의 Python 버전에서 비동기 호출을 사용하면(특히 스트리밍과 함께) 트레이스 중첩에 문제가 생길 수 있습니다. Python의 <code>asyncio</code>가 3.11 버전에서야 <a href="https://docs.python.org/3/library/asyncio-task.html#asyncio.create_task">컨텍스트 전달을 완전히 지원</a>하기 시작했기 때문입니다.</p>
+<h4 id="why">이유<a class="anchor" href="#why" aria-label="이 절의 링크">#</a></h4>
+<p>LangChain과 LangSmith SDK는 <a href="https://docs.python.org/3/library/contextvars.html">contextvars</a>를 사용해 추적 정보를 암묵적으로 전파합니다. Python 3.11 이상에서는 문제없이 동작합니다. 하지만 이전 버전(3.8, 3.9, 3.10)에서는 <code>asyncio</code> 태스크에 적절한 <code>contextvar</code> 지원이 없어 트레이스가 끊어질 수 있습니다.</p>
+<h4 id="to-resolve">해결 방법<a class="anchor" href="#to-resolve" aria-label="이 절의 링크">#</a></h4>
+<ol>
+<li>
+<p><strong>Python 버전 업그레이드(권장)</strong> 가능하면 컨텍스트가 자동으로 전파되도록 Python 3.11 이상으로 업그레이드하세요.</p>
+</li>
+<li>
+<p><strong>수동 컨텍스트 전파</strong> 업그레이드할 수 없다면 추적 컨텍스트를 직접 전파해야 합니다. 방법은 구성에 따라 다릅니다.</p>
+<p>a) <strong>LangGraph나 LangChain 사용</strong> 부모의 <code>config</code>를 자식 호출에 전달합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_core.runnables</span><span class="w"> </span><span class="kn">import</span> <span class="n">RunnableConfig</span><span class="p">,</span> <span class="n">RunnableLambda</span>
+
+<span class="nd">@RunnableLambda</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">my_child_runnable</span><span class="p">(</span>
+    <span class="n">inputs</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="c1"># The config arg (present in parent_runnable below) is optional</span>
+<span class="p">):</span>
+    <span class="k">yield</span> <span class="s2">"A"</span>
+    <span class="k">yield</span> <span class="s2">"response"</span>
+
+<span class="nd">@RunnableLambda</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">parent_runnable</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="n">RunnableConfig</span><span class="p">):</span>
+    <span class="k">async</span> <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">my_child_runnable</span><span class="o">.</span><span class="n">astream</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="n">config</span><span class="p">):</span>
+        <span class="k">yield</span> <span class="n">chunk</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">val</span> <span class="k">async</span> <span class="k">for</span> <span class="n">val</span> <span class="ow">in</span> <span class="n">parent_runnable</span><span class="o">.</span><span class="n">astream</span><span class="p">(</span><span class="s2">"call"</span><span class="p">)]</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</code></pre></div>
+<p>b) <strong>LangSmith 직접 사용</strong> 실행 트리를 직접 전달합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ls</span>
+
+<span class="nd">@ls</span><span class="o">.</span><span class="n">traceable</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">my_child_function</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+    <span class="k">yield</span> <span class="s2">"A"</span>
+    <span class="k">yield</span> <span class="s2">"response"</span>
+
+<span class="nd">@ls</span><span class="o">.</span><span class="n">traceable</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">parent_function</span><span class="p">(</span>
+    <span class="n">inputs</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="c1"># The run tree can be auto-populated by the decorator</span>
+    <span class="n">run_tree</span><span class="p">:</span> <span class="n">ls</span><span class="o">.</span><span class="n">RunTree</span><span class="p">,</span>
+<span class="p">):</span>
+    <span class="k">async</span> <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">my_child_function</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="n">langsmith_extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"parent"</span><span class="p">:</span> <span class="n">run_tree</span><span class="p">}):</span>
+        <span class="k">yield</span> <span class="n">chunk</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">val</span> <span class="k">async</span> <span class="k">for</span> <span class="n">val</span> <span class="ow">in</span> <span class="n">parent_function</span><span class="p">(</span><span class="s2">"call"</span><span class="p">)]</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</code></pre></div>
+<p>c) <strong>데코레이터가 적용된 코드와 LangGraph/LangChain 결합</strong> 여러 기법을 조합해 직접 넘겨줍니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ls</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_core.runnables</span><span class="w"> </span><span class="kn">import</span> <span class="n">RunnableConfig</span><span class="p">,</span> <span class="n">RunnableLambda</span>
+
+<span class="nd">@RunnableLambda</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">my_child_runnable</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+    <span class="k">yield</span> <span class="s2">"A"</span>
+    <span class="k">yield</span> <span class="s2">"response"</span>
+
+<span class="nd">@ls</span><span class="o">.</span><span class="n">traceable</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">my_child_function</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">run_tree</span><span class="p">:</span> <span class="n">ls</span><span class="o">.</span><span class="n">RunTree</span><span class="p">):</span>
+    <span class="k">with</span> <span class="n">ls</span><span class="o">.</span><span class="n">tracing_context</span><span class="p">(</span><span class="n">parent</span><span class="o">=</span><span class="n">run_tree</span><span class="p">):</span>
+        <span class="k">async</span> <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">my_child_runnable</span><span class="o">.</span><span class="n">astream</span><span class="p">(</span><span class="n">inputs</span><span class="p">):</span>
+            <span class="k">yield</span> <span class="n">chunk</span>
+
+<span class="nd">@RunnableLambda</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">parent_runnable</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="n">RunnableConfig</span><span class="p">):</span>
+    <span class="c1"># @traceable decorated functions can directly accept a RunnableConfig when passed in via "config"</span>
+    <span class="k">async</span> <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">my_child_function</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="n">langsmith_extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"config"</span><span class="p">:</span> <span class="n">config</span><span class="p">}):</span>
+        <span class="k">yield</span> <span class="n">chunk</span>
+
+<span class="nd">@ls</span><span class="o">.</span><span class="n">traceable</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">parent_function</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">run_tree</span><span class="p">:</span> <span class="n">ls</span><span class="o">.</span><span class="n">RunTree</span><span class="p">):</span>
+    <span class="c1"># You can set the tracing context manually</span>
+    <span class="k">with</span> <span class="n">ls</span><span class="o">.</span><span class="n">tracing_context</span><span class="p">(</span><span class="n">parent</span><span class="o">=</span><span class="n">run_tree</span><span class="p">):</span>
+        <span class="k">async</span> <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">parent_runnable</span><span class="o">.</span><span class="n">astream</span><span class="p">(</span><span class="n">inputs</span><span class="p">):</span>
+            <span class="k">yield</span> <span class="n">chunk</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">val</span> <span class="k">async</span> <span class="k">for</span> <span class="n">val</span> <span class="ow">in</span> <span class="n">parent_function</span><span class="p">(</span><span class="s2">"call"</span><span class="p">)]</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</code></pre></div>
+</li>
+</ol>
+<h3 id="context-propagation-using-threading">스레딩을 사용한 컨텍스트 전파<a class="anchor" href="#context-propagation-using-threading" aria-label="이 절의 링크">#</a></h3>
+<p>추적을 시작한 뒤 단일 트레이스 안에서 자식 작업에 병렬 처리를 적용하고 싶은 경우가 흔합니다. Python 표준 라이브러리의 <code>ThreadPoolExecutor</code>는 기본적으로 추적을 끊습니다.</p>
+<h4 id="why_1">이유<a class="anchor" href="#why_1" aria-label="이 절의 링크">#</a></h4>
+<p>Python의 contextvars는 새 스레드에서 빈 상태로 시작합니다. 트레이스의 연속성을 유지하는 두 가지 방법은 다음과 같습니다.</p>
+<h4 id="to-resolve_1">해결 방법<a class="anchor" href="#to-resolve_1" aria-label="이 절의 링크">#</a></h4>
+<ol>
+<li>
+<p><strong>LangSmith의 ContextThreadPoolExecutor 사용하기</strong></p>
+<p>LangSmith는 컨텍스트 전파를 자동으로 처리하는 <code>ContextThreadPoolExecutor</code>를 제공합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">ContextThreadPoolExecutor</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">traceable</span>
+
+<span class="nd">@traceable</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">outer_func</span><span class="p">():</span>
+    <span class="k">with</span> <span class="n">ContextThreadPoolExecutor</span><span class="p">()</span> <span class="k">as</span> <span class="n">executor</span><span class="p">:</span>
+        <span class="n">inputs</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">]</span>
+        <span class="n">r</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">executor</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">inner_func</span><span class="p">,</span> <span class="n">inputs</span><span class="p">))</span>
+
+<span class="nd">@traceable</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">inner_func</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+
+<span class="n">outer_func</span><span class="p">()</span>
+</code></pre></div>
+</li>
+<li>
+<p><strong>부모 실행 트리를 직접 제공하기</strong></p>
+<p>또는 부모 실행 트리를 내부 함수에 직접 전달할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">traceable</span><span class="p">,</span> <span class="n">get_current_run_tree</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">concurrent.futures</span><span class="w"> </span><span class="kn">import</span> <span class="n">ThreadPoolExecutor</span>
+
+<span class="nd">@traceable</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">outer_func</span><span class="p">():</span>
+    <span class="n">rt</span> <span class="o">=</span> <span class="n">get_current_run_tree</span><span class="p">()</span>
+    <span class="k">with</span> <span class="n">ThreadPoolExecutor</span><span class="p">()</span> <span class="k">as</span> <span class="n">executor</span><span class="p">:</span>
+        <span class="n">r</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span>
+            <span class="n">executor</span><span class="o">.</span><span class="n">map</span><span class="p">(</span>
+                <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">inner_func</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">langsmith_extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"parent"</span><span class="p">:</span> <span class="n">rt</span><span class="p">}),</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">]</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+
+<span class="nd">@traceable</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">inner_func</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+
+<span class="n">outer_func</span><span class="p">()</span>
+</code></pre></div>
+</li>
+</ol>
+<p>이 방법에서는 <code>get_current_run_tree()</code>로 현재 실행 트리를 얻고 <code>langsmith_extra</code> 매개변수로 내부 함수에 전달합니다.</p>
+<p>두 방법 모두 별도 스레드에서 실행되더라도 내부 함수 호출이 최초 트레이스 스택 아래에 올바르게 집계되도록 보장합니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/nest-traces" rel="noopener">https://docs.langchain.com/langsmith/nest-traces</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#python">Python</a><a class="h3" href="#context-propagation-using-asyncio">asyncio를 사용한 컨텍스트 전파</a><a class="h3" href="#context-propagation-using-threading">스레딩을 사용한 컨텍스트 전파</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

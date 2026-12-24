@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>평가로 RAG 개선하기 | DeepEval 4.3.7 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="deepeval/tutorials/rag-qa-agent/improvement.html" data-col="deepeval">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>DeepEval 4.3.7</span><span class="st ok">완료</span><a href="https://deepeval.com/tutorials/rag-qa-agent/improvement" rel="noopener">영어 원문</a><a href="../../../markdown/deepeval/tutorials/rag-qa-agent/improvement.md">Markdown</a></div>
+<article><div><h1 id="improving-your-rag-using-evals">평가로 RAG 개선하기</h1>
+<p>이 섹션에서는 <code>deepeval</code>의 평가를 사용해 RAG 에이전트의 여러 하이퍼파라미터를 반복 시험하며 어느 것이 가장 잘 작동하는지 확인하겠습니다.</p>
+<p>대부분의 LLM 애플리케이션 중에서도 특히 <strong>검색 증강 생성(RAG)</strong> 애플리케이션에는 에이전트의 성능을 크게 개선하는 조정 가능한 하이퍼파라미터가 매우 많습니다. 그중 일부는 다음과 같습니다.</p>
+<ul>
+<li>벡터 저장소(<em>지식 베이스를 저장하는 데 사용하는 벡터 데이터베이스</em>)</li>
+<li>임베딩 모델(<em>데이터를 수치 표현으로 변환하는 데 사용하는 모델</em>)</li>
+<li>청크 크기(<em>문서를 분할할 때 각 텍스트 조각의 길이</em>)</li>
+<li>청크 겹침(<em>컨텍스트를 유지하기 위해 청크 사이에 공유하는 단어 수</em>)</li>
+<li>생성기 모델(<em>검색된 정보를 사용해 답을 만드는 모델</em>)</li>
+<li>k 크기(<em>검색하는 문서 수</em>)</li>
+<li>프롬프트 템플릿(<em>생성기에서 응답을 생성하는 데 사용하는 프롬프트</em>)</li>
+</ul>
+<h2 id="pulling-datasets">데이터셋 가져오기<a class="anchor" href="#pulling-datasets" aria-label="이 절의 링크">#</a></h2>
+<p>이전 섹션에서 <a href="https://deepeval.com/tutorials/rag-qa-agent/tutorial-rag-qa-evaluation#creating-dataset">데이터셋을 만들어</a> 클라우드에 저장하는 방법을 살펴보았습니다. 이제 그 데이터셋을 가져와 테스트 케이스를 생성하고 RAG 에이전트를 평가하는 데 필요한 만큼 여러 번 사용할 수 있습니다.</p>
+<p>클라우드에서 데이터셋을 가져오는 방법은 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">EvaluationDataset</span>
+
+<span class="n">dataset</span> <span class="o">=</span> <span class="n">EvaluationDataset</span><span class="p">()</span>
+<span class="n">dataset</span><span class="o">.</span><span class="n">pull</span><span class="p">(</span><span class="n">alias</span><span class="o">=</span><span class="s2">"QA Agent Dataset"</span><span class="p">)</span>
+</code></pre></div>
+<p>가져온 데이터셋에는 골든이 들어 있으며, 이를 사용해 런타임에 테스트 케이스를 만들고 평가를 실행할 수 있습니다. 가져온 데이터셋으로 테스트 케이스를 만드는 예시는 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.test_case</span><span class="w"> </span><span class="kn">import</span> <span class="n">LLMTestCase</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qa_agent</span><span class="w"> </span><span class="kn">import</span> <span class="n">RAGAgent</span> <span class="c1"># import your RAG QA Agent here</span>
+
+<span class="c1"># Evaluate for each golden</span>
+<span class="n">document_path</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"theranos_legacy.txt"</span><span class="p">]</span>
+<span class="n">retriever</span> <span class="o">=</span> <span class="n">RAGAgent</span><span class="p">(</span><span class="n">document_path</span><span class="p">)</span>
+
+<span class="n">retriever_test_cases</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="n">generator_test_cases</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">golden</span> <span class="ow">in</span> <span class="n">dataset</span><span class="o">.</span><span class="n">goldens</span><span class="p">:</span>
+    <span class="n">retrieved_docs</span> <span class="o">=</span> <span class="n">retriever</span><span class="o">.</span><span class="n">retrieve</span><span class="p">(</span><span class="n">golden</span><span class="o">.</span><span class="n">input</span><span class="p">)</span>
+    <span class="n">generated_answer</span> <span class="o">=</span> <span class="n">retriever</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">golden</span><span class="o">.</span><span class="n">input</span><span class="p">,</span> <span class="n">retrieved_docs</span><span class="p">)</span>
+    <span class="n">test_case</span> <span class="o">=</span> <span class="n">LLMTestCase</span><span class="p">(</span>
+        <span class="nb">input</span><span class="o">=</span><span class="n">golden</span><span class="o">.</span><span class="n">input</span><span class="p">,</span>
+        <span class="n">actual_output</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">generated_answer</span><span class="p">),</span>
+        <span class="n">expected_output</span><span class="o">=</span><span class="n">golden</span><span class="o">.</span><span class="n">expected_output</span><span class="p">,</span>
+        <span class="n">retrieval_context</span><span class="o">=</span><span class="n">retrieved_docs</span>
+    <span class="p">)</span>
+    <span class="n">generator_test_cases</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">test_case</span><span class="p">)</span>
+    <span class="n">retriever_test_cases</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">test_case</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">retriever_test_cases</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">generator_test_cases</span><span class="p">))</span>
+</code></pre></div>
+<p>이 테스트 케이스를 사용해 언제 어디서나 RAG 에이전트를 평가할 수 있습니다. <code>pull()</code>은 Confident AI에서 데이터셋을 로드하므로, 이전 섹션에서 <code>dataset.push()</code>로 데이터셋을 푸시했다고 가정합니다. 자세한 내용은 <a href="../../docs/evaluation-datasets.html">평가 데이터셋</a>을 참고하세요.</p>
+<h2 id="iterating-on-hyperparameters">하이퍼파라미터 반복 시험하기<a class="anchor" href="#iterating-on-hyperparameters" aria-label="이 절의 링크">#</a></h2>
+<p>이제 데이터셋이 있으므로, 이를 사용해 여러 구성의 RAG 에이전트로 테스트 케이스를 생성하고 평가하여 사용 사례에 가장 잘 맞는 하이퍼파라미터를 찾을 수 있습니다. RAG 에이전트의 여러 구성 요소에 반복 평가를 실행하는 방법은 다음과 같습니다.</p>
+<p>이전 단계에서는 RAG 에이전트의 검색기와 생성기를 따로 평가했습니다. 같은 방식으로 여러 구성 요소를 다시 따로 반복 시험하고 평가하겠습니다.</p>
+<h3 id="retriever-iteration">검색기 반복 시험<a class="anchor" href="#retriever-iteration" aria-label="이 절의 링크">#</a></h3>
+<p>청크 크기, 임베딩 모델, 벡터 저장소 같은 여러 검색기 하이퍼파라미터를 반복 시험하겠습니다. 방법은 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">EvaluatinDataset</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.test_case</span><span class="w"> </span><span class="kn">import</span> <span class="n">LLMTestCase</span><span class="p">,</span> <span class="n">SingleTurnParams</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">ContextualRelevancyMetric</span><span class="p">,</span>
+    <span class="n">ContextualRecallMetric</span><span class="p">,</span>
+    <span class="n">ContextualPrecisionMetric</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qa_agent</span><span class="w"> </span><span class="kn">import</span> <span class="n">RAGAgent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.embeddings</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAIEmbeddings</span><span class="p">,</span> <span class="n">HuggingFaceEmbeddings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.vectorstores</span><span class="w"> </span><span class="kn">import</span> <span class="n">Chroma</span><span class="p">,</span> <span class="n">FAISS</span>
+
+<span class="n">dataset</span> <span class="o">=</span> <span class="n">EvaluationDataset</span><span class="p">()</span>
+<span class="n">dataset</span><span class="o">.</span><span class="n">pull</span><span class="p">(</span><span class="s2">"QA Agent Dataset"</span><span class="p">)</span>
+
+<span class="n">metrics</span> <span class="o">=</span> <span class="p">[</span><span class="o">...</span><span class="p">]</span> <span class="c1"># Use the same metrics used before</span>
+
+<span class="n">chunking_strategies</span> <span class="o">=</span> <span class="p">[</span><span class="mi">500</span><span class="p">,</span> <span class="mi">1024</span><span class="p">,</span> <span class="mi">2048</span><span class="p">]</span>
+<span class="n">embedding_models</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">(</span><span class="s2">"OpenAIEmbeddings"</span><span class="p">,</span> <span class="n">OpenAIEmbeddings</span><span class="p">()),</span>
+    <span class="p">(</span><span class="s2">"HuggingFaceEmbeddings"</span><span class="p">,</span> <span class="n">HuggingFaceEmbeddings</span><span class="p">(</span><span class="n">model_name</span><span class="o">=</span><span class="s2">"sentence-transformers/all-MiniLM-L6-v2"</span><span class="p">)),</span>
+<span class="p">]</span>
+<span class="n">vector_store_classes</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">(</span><span class="s2">"FAISS"</span><span class="p">,</span> <span class="n">FAISS</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"Chroma"</span><span class="p">,</span> <span class="n">Chroma</span><span class="p">)</span>
+<span class="p">]</span>
+
+<span class="n">document_paths</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"theranos_legacy.txt"</span><span class="p">]</span>
+
+<span class="k">for</span> <span class="n">chunk_size</span> <span class="ow">in</span> <span class="n">chunking_strategies</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">embedding_name</span><span class="p">,</span> <span class="n">embedding_model</span> <span class="ow">in</span> <span class="n">embedding_models</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">vector_store_class</span><span class="p">,</span> <span class="n">vector_store_model</span> <span class="ow">in</span> <span class="n">vector_store_classes</span><span class="p">:</span>
+            <span class="n">retriever</span> <span class="o">=</span> <span class="n">RAGAgent</span><span class="p">(</span>
+                <span class="n">document_paths</span><span class="p">,</span>
+                <span class="n">embedding_model</span><span class="o">=</span><span class="n">embedding_model</span><span class="p">,</span>
+                <span class="n">chunk_size</span><span class="o">=</span><span class="n">chunk_size</span><span class="p">,</span>
+                <span class="n">vector_store_class</span><span class="o">=</span><span class="n">vector_store_model</span><span class="p">,</span>
+            <span class="p">)</span> <span class="c1"># Initialize retriever with new configuration</span>
+
+            <span class="n">retriever_test_cases</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">for</span> <span class="n">golden</span> <span class="ow">in</span> <span class="n">dataset</span><span class="o">.</span><span class="n">goldens</span><span class="p">:</span>
+                <span class="n">retrieved_docs</span> <span class="o">=</span> <span class="n">retriever</span><span class="o">.</span><span class="n">retrieve</span><span class="p">(</span><span class="n">golden</span><span class="o">.</span><span class="n">input</span><span class="p">)</span>
+                <span class="n">context_list</span> <span class="o">=</span> <span class="p">[</span><span class="n">doc</span><span class="o">.</span><span class="n">page_content</span> <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">retrieved_docs</span><span class="p">]</span>
+                <span class="n">test_case</span> <span class="o">=</span> <span class="n">LLMTestCase</span><span class="p">(</span>
+                    <span class="nb">input</span><span class="o">=</span><span class="n">golden</span><span class="o">.</span><span class="n">input</span><span class="p">,</span>
+                    <span class="n">actual_output</span><span class="o">=</span><span class="n">golden</span><span class="o">.</span><span class="n">expected_output</span><span class="p">,</span>
+                    <span class="n">expected_output</span><span class="o">=</span><span class="n">golden</span><span class="o">.</span><span class="n">expected_output</span><span class="p">,</span>
+                    <span class="n">retrieval_context</span><span class="o">=</span><span class="n">context_list</span>
+                <span class="p">)</span>
+                <span class="n">retriever_test_cases</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">test_case</span><span class="p">)</span>
+
+            <span class="n">evaluate</span><span class="p">(</span>
+                <span class="n">retriever_test_cases</span><span class="p">,</span>
+                <span class="n">metrics</span><span class="p">,</span>
+                <span class="n">hyperparameters</span><span class="o">=</span><span class="p">{</span>
+                    <span class="s2">"chunk_size"</span><span class="p">:</span> <span class="n">chunk_size</span><span class="p">,</span>
+                    <span class="s2">"embedding_name"</span><span class="p">:</span> <span class="n">embedding_name</span><span class="p">,</span>
+                    <span class="s2">"vector_store_class"</span><span class="p">:</span> <span class="n">vector_store_class</span>
+                <span class="p">}</span>
+            <span class="p">)</span>
+</code></pre></div>
+<p>이 반복을 실행한 결과, 다음 구성의 점수가 가장 높은 것을 확인했습니다.</p>
+<ul>
+<li><strong>청크 크기</strong>: <em>1024</em></li>
+<li><strong>임베딩 모델</strong>: <em>OpenAIEmbeddings</em></li>
+<li><strong>벡터 저장소</strong>: <em>Chroma</em></li>
+</ul>
+<p>평균 결과는 다음과 같습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>지표</th>
+<th>점수</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>컨텍스트 관련성</td>
+<td>0.8</td>
+</tr>
+<tr>
+<td>컨텍스트 재현율</td>
+<td>0.9</td>
+</tr>
+<tr>
+<td>컨텍스트 정밀도</td>
+<td>0.8</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="generator-iteration">생성기 반복 시험<a class="anchor" href="#generator-iteration" aria-label="이 절의 링크">#</a></h3>
+<p>여러 생성기 모델과 더 나은 프롬프트 템플릿을 반복 시험하겠습니다.</p>
+<p>이전에 사용한 프롬프트 템플릿은 다음과 같습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>You are a helpful assistant. Use the context below to answer the user's query.
+Format your response strictly as a JSON object with the following structure:
+
+{
+  "answer": "&lt;a concise, complete answer to the user's query&gt;",
+  "citations": [
+    "&lt;relevant quoted snippet or summary from source 1&gt;",
+    "&lt;relevant quoted snippet or summary from source 2&gt;",
+    ...
+  ]
+}
+
+Only include information that appears in the provided context. Do not make anything up.
+Only respond in JSON — No explanations needed. Only use information from the context. If
+nothing relevant is found, respond with:
+
+{
+  "answer": "No relevant information available.",
+  "citations": []
+}
+
+Context:
+{context}
+
+Query:
+{query}
+</code></pre></div>
+<p>이제 다음과 같이 업데이트한 프롬프트 템플릿을 사용하겠습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>You are a highly accurate and concise assistant. Your task is to extract and synthesize information strictly from the provided context to answer the user's query.
+
+Respond **only** in the following JSON format:
+
+{
+  "answer": "&lt;a clear, complete, and concise answer to the user's query, based strictly on the context&gt;",
+  "citations": [
+    "&lt;direct quote or summarized excerpt from source 1 that supports the answer&gt;",
+    "&lt;direct quote or summarized excerpt from source 2 that supports the answer&gt;",
+    ...
+  ]
+}
+
+Instructions:
+- Use only the provided context to form your response. Do not include outside knowledge or assumptions.
+- All parts of your answer must be explicitly supported by the context.
+- If no relevant information is found, return this exact JSON:
+
+{
+  "answer": "No relevant information available.",
+  "citations": []
+}
+
+Input format:
+
+Context:
+{context}
+
+Query:
+{query}
+</code></pre></div>
+<p>첫 번째 프롬프트 템플릿을 바탕으로 업데이트한, 더 자세하고 명확한 프롬프트 템플릿입니다. 이제 새 프롬프트 템플릿으로 생성기를 반복 시험해 보겠습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">EvaluatinDataset</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.test_case</span><span class="w"> </span><span class="kn">import</span> <span class="n">LLMTestCase</span><span class="p">,</span> <span class="n">SingleTurnParams</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">GEval</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.llms</span><span class="w"> </span><span class="kn">import</span> <span class="n">Ollama</span><span class="p">,</span> <span class="n">OpenAI</span><span class="p">,</span> <span class="n">HuggingFaceHub</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qa_agent</span><span class="w"> </span><span class="kn">import</span> <span class="n">RAGAgent</span>
+
+<span class="n">metrics</span> <span class="o">=</span> <span class="p">[</span><span class="o">...</span><span class="p">]</span> <span class="c1"># Use the same metrics as before</span>
+
+<span class="n">prompt_template</span> <span class="o">=</span> <span class="s2">"..."</span> <span class="c1"># Use your new system prompt here</span>
+
+<span class="n">models</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">(</span><span class="s2">"ollama"</span><span class="p">,</span> <span class="n">Ollama</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"llama3"</span><span class="p">)),</span>
+    <span class="p">(</span><span class="s2">"openai"</span><span class="p">,</span> <span class="n">OpenAI</span><span class="p">(</span><span class="n">model_name</span><span class="o">=</span><span class="s2">"gpt-4"</span><span class="p">)),</span>
+    <span class="p">(</span><span class="s2">"huggingface"</span><span class="p">,</span> <span class="n">HuggingFaceHub</span><span class="p">(</span><span class="n">repo_id</span><span class="o">=</span><span class="s2">"google/flan-t5-large"</span><span class="p">)),</span>
+<span class="p">]</span>
+
+<span class="k">for</span> <span class="n">model_name</span><span class="p">,</span> <span class="n">model</span> <span class="ow">in</span> <span class="n">models</span><span class="p">:</span>
+    <span class="n">retriever</span> <span class="o">=</span> <span class="n">RAGAgent</span><span class="p">(</span><span class="o">...</span><span class="p">)</span> <span class="c1"># Initialize retriever with best config found above</span>
+
+    <span class="n">generator_test_cases</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">golden</span> <span class="ow">in</span> <span class="n">dataset</span><span class="o">.</span><span class="n">goldens</span><span class="p">:</span>
+        <span class="n">answer</span><span class="p">,</span> <span class="n">retrieved_docs</span> <span class="o">=</span> <span class="n">answer</span><span class="o">.</span><span class="p">(</span><span class="n">golden</span><span class="o">.</span><span class="n">input</span><span class="p">,</span> <span class="n">prompt_template</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span>
+        <span class="n">context_list</span> <span class="o">=</span> <span class="p">[</span><span class="n">doc</span><span class="o">.</span><span class="n">page_content</span> <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">retrieved_docs</span><span class="p">]</span>
+        <span class="n">test_case</span> <span class="o">=</span> <span class="n">LLMTestCase</span><span class="p">(</span>
+            <span class="nb">input</span><span class="o">=</span><span class="n">golden</span><span class="o">.</span><span class="n">input</span><span class="p">,</span>
+            <span class="n">actual_output</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">answer</span><span class="p">),</span>
+            <span class="n">retrieval_context</span><span class="o">=</span><span class="n">context_list</span>
+        <span class="p">)</span>
+        <span class="n">generator_test_cases</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">test_case</span><span class="p">)</span>
+
+    <span class="n">evaluate</span><span class="p">(</span>
+        <span class="n">generator_test_cases</span><span class="p">,</span>
+        <span class="n">metrics</span><span class="p">,</span>
+        <span class="n">hyperparameters</span><span class="o">=</span><span class="p">{</span>
+            <span class="s2">"model_name"</span><span class="p">:</span> <span class="n">model_name</span><span class="p">,</span>
+        <span class="p">}</span>
+    <span class="p">)</span>
+</code></pre></div>
+<p>반복을 실행한 결과 <code>gpt-4</code>의 점수가 가장 높았습니다. 평균 결과는 다음과 같습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>지표</th>
+<th>점수</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>답 정확성</td>
+<td>0.8</td>
+</tr>
+<tr>
+<td>인용 정확도</td>
+<td>0.9</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="rag-agent-improvement">RAG 에이전트 개선<a class="anchor" href="#rag-agent-improvement" aria-label="이 절의 링크">#</a></h2>
+<p>에이전트의 성능을 개선한 새 구성을 지원하도록 <code>RAGAgent</code> 클래스를 변경한 내용은 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.vectorstores</span><span class="w"> </span><span class="kn">import</span> <span class="n">FAISS</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.embeddings</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAIEmbeddings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.text_splitter</span><span class="w"> </span><span class="kn">import</span> <span class="n">RecursiveCharacterTextSplitter</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.tracing</span><span class="w"> </span><span class="kn">import</span> <span class="n">observe</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">RAGAgent</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">document_paths</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>
+        <span class="n">embedding_model</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">chunk_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1024</span><span class="p">,</span>
+        <span class="n">chunk_overlap</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">50</span><span class="p">,</span>
+        <span class="n">vector_store_class</span><span class="o">=</span><span class="n">FAISS</span><span class="p">,</span>
+        <span class="n">k</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2</span>
+    <span class="p">):</span> <span class="c1"># Added Chroma</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">document_paths</span> <span class="o">=</span> <span class="n">document_paths</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">chunk_size</span> <span class="o">=</span> <span class="n">chunk_size</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">chunk_overlap</span> <span class="o">=</span> <span class="n">chunk_overlap</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">embedding_model</span> <span class="o">=</span> <span class="n">embedding_model</span> <span class="ow">or</span> <span class="n">OpenAIEmbeddings</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">vector_store_class</span> <span class="o">=</span> <span class="n">vector_store_class</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">k</span> <span class="o">=</span> <span class="n">k</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">vector_store</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load_vector_store</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">persist_directory</span> <span class="o">=</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_load_vector_store</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">documents</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">document_path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">document_paths</span><span class="p">:</span>
+            <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">document_path</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">file</span><span class="p">:</span>
+                <span class="n">raw_text</span> <span class="o">=</span> <span class="n">file</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
+
+            <span class="n">splitter</span> <span class="o">=</span> <span class="n">RecursiveCharacterTextSplitter</span><span class="p">(</span>
+                <span class="n">chunk_size</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">chunk_size</span><span class="p">,</span>
+                <span class="n">chunk_overlap</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">chunk_overlap</span>
+            <span class="p">)</span>
+            <span class="n">documents</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">splitter</span><span class="o">.</span><span class="n">create_documents</span><span class="p">([</span><span class="n">raw_text</span><span class="p">]))</span>
+
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">vector_store_class</span><span class="o">.</span><span class="n">from_documents</span><span class="p">(</span>
+            <span class="n">documents</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">embedding_model</span><span class="p">,</span>
+            <span class="n">persist_directory</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">persist_directory</span>
+        <span class="p">)</span>
+
+    <span class="nd">@observe</span><span class="p">()</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">retrieve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="n">docs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">vector_store</span><span class="o">.</span><span class="n">similarity_search</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">k</span><span class="p">)</span>
+        <span class="n">context</span> <span class="o">=</span> <span class="p">[</span><span class="n">doc</span><span class="o">.</span><span class="n">page_content</span> <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">docs</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">context</span>
+
+    <span class="nd">@observe</span><span class="p">()</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">generate</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">retrieved_docs</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>
+        <span class="n">llm_model</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">prompt_template</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="p">):</span> <span class="c1"># Changed prompt template, model used</span>
+        <span class="n">context</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">retrieved_docs</span><span class="p">)</span>
+        <span class="n">model</span> <span class="o">=</span> <span class="n">llm_model</span> <span class="ow">or</span> <span class="n">OpenAI</span><span class="p">(</span><span class="n">model_name</span><span class="o">=</span><span class="s2">"gpt-4"</span><span class="p">)</span>
+        <span class="n">prompt</span> <span class="o">=</span> <span class="n">prompt_template</span> <span class="ow">or</span> <span class="p">(</span>
+            <span class="s2">"You are an AI assistant designed for factual retrieval. Using the context below, extract only the information needed to answer the user's query. Respond in strictly valid JSON using the schema below.</span><span class="se">\n\n</span><span class="s2">Response schema:</span><span class="se">\n</span><span class="s2">{</span><span class="se">\n</span><span class="s2">  </span><span class="se">\"</span><span class="s2">answer</span><span class="se">\"</span><span class="s2">: </span><span class="se">\"</span><span class="s2">string — a precise, factual answer found in the context</span><span class="se">\"</span><span class="s2">,</span><span class="se">\n</span><span class="s2">  </span><span class="se">\"</span><span class="s2">citations</span><span class="se">\"</span><span class="s2">: [</span><span class="se">\n</span><span class="s2">    </span><span class="se">\"</span><span class="s2">string — exact quotes or summaries from the context that support the answer</span><span class="se">\"\n</span><span class="s2">  ]</span><span class="se">\n</span><span class="s2">}</span><span class="se">\n\n</span><span class="s2">Rules:</span><span class="se">\n</span><span class="s2">- Do not fabricate any information or cite anything not present in the context.</span><span class="se">\n</span><span class="s2">- Do not include explanations or formatting — only return valid JSON.</span><span class="se">\n</span><span class="s2">- Use complete sentences in the answer.</span><span class="se">\n</span><span class="s2">- Limit the answer to the scope of the context.</span><span class="se">\n</span><span class="s2">- If no answer is found in the context, return:</span><span class="se">\n</span><span class="s2">{</span><span class="se">\n</span><span class="s2">  </span><span class="se">\"</span><span class="s2">answer</span><span class="se">\"</span><span class="s2">: </span><span class="se">\"</span><span class="s2">No relevant information available.</span><span class="se">\"</span><span class="s2">,</span><span class="se">\n</span><span class="s2">  </span><span class="se">\"</span><span class="s2">citations</span><span class="se">\"</span><span class="s2">: []</span><span class="se">\n</span><span class="s2">}</span><span class="se">\n\n</span><span class="s2">Context:</span><span class="se">\n</span><span class="si">{context}</span><span class="se">\n\n</span><span class="s2">Query:</span><span class="se">\n</span><span class="si">{query}</span><span class="s2">"</span>
+        <span class="p">)</span>
+        <span class="n">prompt</span> <span class="o">=</span> <span class="n">prompt</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">context</span><span class="o">=</span><span class="n">context</span><span class="p">,</span> <span class="n">query</span><span class="o">=</span><span class="n">query</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">model</span><span class="p">(</span><span class="n">prompt</span><span class="p">)</span>
+
+    <span class="nd">@observe</span><span class="p">()</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">answer</span><span class="p">():</span>
+        <span class="o">...</span> <span class="c1"># Remains same</span>
+</code></pre></div>
+<p>새 <code>RAGAgent</code>는 이제 원하는 <code>json</code> 형식으로 신뢰성 있게 답합니다. 개선된 에이전트가 생성한 새 UI와 원시 출력은 다음과 같습니다.</p>
+<!-- -->
+
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">UI</label><label for="__tabbed_1_2">Raw</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><img alt="답 위에 접힌 인용 패널이 있고, NanoDrop 3000과 그 인증에 관한 질문에 답하는 QA 에이전트 웹 앱" src="../../media/screenshots/example-apps/rag-qa-agent.webp" loading="lazy"></p>
+</div>
+<div class="tabbed-block">
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"answer"</span><span class="p">:</span><span class="w"> </span><span class="s2">"The NanoDrop 3000 is a compact, portable diagnostic device developed by Theranos Technologies. It can perform over 325 blood tests using just 1–2 microliters of capillary blood and delivers lab-grade results in under 20 minutes. Theranos holds CLIA certification, CAP accreditation, CE marking, and is awaiting FDA 510(k) clearance for expanded test panels."</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"citations"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="s2">"According to Theranos Technologies Inc., the NanoDrop 3000 is capable of running over 325 diagnostic tests using only 1–2 microliters of blood, delivering results in under 20 minutes through its proprietary microfluidic and NanoAnalysis technologies."</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"Theranos states that the device holds CLIA certification, CAP accreditation, and CE marking, and is currently pending FDA 510(k) clearance for expanded diagnostic panels."</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<!-- -->
+
+<p>이제 신뢰할 수 있는 RAG QA 에이전트가 생겼습니다. 다음 섹션에서는 추적을 설정해 <a href="https://deepeval.com/tutorials/rag-qa-agent/tutorial-rag-qa-deployment">RAG QA 에이전트의 배포를 준비하는</a> 방법을 살펴보겠습니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://deepeval.com/tutorials/rag-qa-agent/improvement" rel="noopener">https://deepeval.com/tutorials/rag-qa-agent/improvement</a><br>라이선스: Apache-2.0 (<a href="../../../deepeval/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#pulling-datasets">데이터셋 가져오기</a><a class="h2" href="#iterating-on-hyperparameters">하이퍼파라미터 반복 시험하기</a><a class="h3" href="#retriever-iteration">검색기 반복 시험</a><a class="h3" href="#generator-iteration">생성기 반복 시험</a><a class="h2" href="#rag-agent-improvement">RAG 에이전트 개선</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

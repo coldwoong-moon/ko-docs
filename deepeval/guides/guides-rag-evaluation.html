@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAG 평가 | DeepEval 4.3.7 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="deepeval/guides/guides-rag-evaluation.html" data-col="deepeval">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>DeepEval 4.3.7</span><span class="st ok">완료</span><a href="https://deepeval.com/guides/guides-rag-evaluation" rel="noopener">영어 원문</a><a href="../../markdown/deepeval/guides/guides-rag-evaluation.md">Markdown</a></div>
+<article><div><h1 id="rag-evaluation">RAG 평가</h1>
+<p>검색 증강 생성(Retrieval-Augmented Generation, RAG)은 외부 지식 베이스의 관련 정보를 추가로 사용해 LLM 출력을 풍부하게 하는 기법입니다. 이를 통해 LLM은 학습 데이터의 범위를 넘어서는 컨텍스트를 바탕으로 응답을 생성할 수 있습니다.</p>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>관련 컨텍스트를 검색하는 과정은 <strong>검색기(retriever)</strong> 가 수행하고, <strong>검색 컨텍스트</strong> 를 바탕으로 응답을 생성하는 과정은 <strong>생성기(generator)</strong> 가 수행합니다. 검색기와 생성기가 함께 <strong>RAG 파이프라인</strong> 을 이룹니다.</p>
+</div>
+<p>만족스러운 LLM 출력은 전적으로 검색기와 생성기의 품질에 달려 있으므로, RAG 평가는 RAG 파이프라인의 검색기와 생성기를 따로 평가하는 데 초점을 맞춥니다. 이렇게 하면 디버깅이 쉬워지고 구성 요소 수준에서 문제를 짚어낼 수 있습니다.</p>
+<p><img alt="검색기 다음에 생성기가 오는 RAG 파이프라인. 검색기에는 컨텍스트 재현율, 정밀도, 관련성을, 생성기에는 두 가지 지표를 나열함" src="../media/diagrams/in-house/rag/pipeline-metrics.svg" loading="lazy"></p>
+<h2 id="common-pitfalls-in-rag-pipelines">RAG 파이프라인의 흔한 함정<a class="anchor" href="#common-pitfalls-in-rag-pipelines" aria-label="이 절의 링크">#</a></h2>
+<p>RAG 파이프라인은 검색 단계와 생성 단계로 이루어지며, 여러분이 선택한 하이퍼파라미터의 영향을 받습니다. 하이퍼파라미터에는 검색에 사용할 임베딩 모델, 검색할 노드 수(이제부터는 간단히 "top-K"라고 부르겠습니다), LLM 온도, 프롬프트 템플릿 등이 포함됩니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>검색기는 검색 단계를, 생성기는 생성 단계를 담당한다는 점을 기억하세요. <strong>검색 컨텍스트</strong>(즉, 텍스트 청크의 리스트)는 검색기가 검색하는 것이고, <strong>LLM 출력</strong> 은 생성기가 생성하는 것입니다.</p>
+</div>
+<h3 id="retrieval">검색<a class="anchor" href="#retrieval" aria-label="이 절의 링크">#</a></h3>
+<p>검색 단계에는 일반적으로 다음이 포함됩니다.</p>
+<ol>
+<li>선택한 임베딩 모델(예: OpenAI의 <code>text-embedding-3-large</code> 모델)을 사용해 <strong>초기 입력을 임베딩으로 벡터화하기</strong>.</li>
+<li>벡터화된 지식 베이스가 들어 있는 벡터 저장소에서 (앞서 임베딩한 입력을 사용해) <strong>벡터 검색을 수행하여</strong>, 벡터 저장소에서 가장 "유사한" 벡터화된 텍스트 청크 상위 K개를 검색하기.</li>
+<li><strong>검색된 노드의 순위를 다시 매기기</strong>. 벡터 검색이 제공하는 초기 순위가 여러분의 특정 사용 사례에서 중요한 관련성과 항상 완벽하게 일치하지는 않을 수 있습니다.</li>
+</ol>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>"벡터 저장소"는 전용 벡터 데이터베이스(예: Pinecone)일 수도 있고, PostgresQL 같은 기존 데이터베이스의 벡터 확장(예: pgvector)일 수도 있습니다. 검색하기 전에 지식 베이스의 관련 문서를 청크로 나누고 벡터화하여 벡터 저장소를 <strong>반드시</strong> 채워야 합니다.</p>
+</div>
+<p>보시다시피 임베딩 모델 선택, top-K 등 조정해야 할 하이퍼파라미터가 꽤 많습니다. 다음은 검색 단계에서 RAG 평가가 답하고자 하는 질문입니다.</p>
+<ul>
+<li><strong>사용 중인 임베딩 모델이 도메인에 특화된 미묘한 차이를 포착하나요?</strong> (의료 사용 사례를 다루고 있다면 OpenAI가 제공하는 범용 임베딩 모델이 기대한 벡터 검색 결과를 내지 못할 수 있습니다.)</li>
+<li><strong>재순위 지정 모델이 검색된 노드의 순위를 "올바른" 순서로 매기나요?</strong></li>
+<li><strong>알맞은 양의 정보를 검색하고 있나요?</strong> 이는 텍스트 청크 크기, top-K 수 같은 하이퍼파라미터의 영향을 받습니다.</li>
+</ul>
+<p>RAG를 평가하는 방법을 보여 드리기 전에, RAG 파이프라인의 생성 단계에서 고려할 다른 하이퍼파라미터를 살펴보겠습니다.</p>
+<h3 id="generation">생성<a class="anchor" href="#generation" aria-label="이 절의 링크">#</a></h3>
+<p>검색 단계 다음에 오는 생성 단계에는 일반적으로 다음이 포함됩니다.</p>
+<ol>
+<li>초기 입력과 앞서 벡터로 가져온 검색 컨텍스트를 바탕으로 <strong>프롬프트 구성하기</strong>.</li>
+<li><strong>이 프롬프트를 LLM에 제공하기.</strong> 그러면 최종 증강 출력이 나옵니다.</li>
+</ol>
+<p>생성 단계는 표준화된 LLM 덕분에 보통 더 단순합니다. 마찬가지로, 다음은 생성 단계에서 RAG 평가가 답할 수 있는 질문입니다.</p>
+<ul>
+<li><strong>더 작고 빠르고 저렴한 LLM을 사용할 수 있나요?</strong> 여기에는 LLaMA-2, Mistral 7B 같은 오픈 소스 대안을 살펴보고 자체 버전을 미세 조정하는 일이 자주 포함됩니다.</li>
+<li><strong>온도가 더 높으면 결과가 더 좋아질까요?</strong></li>
+<li><strong>프롬프트 템플릿을 바꾸면 출력 품질에 어떤 영향을 주나요?</strong> 대부분의 LLM 실무자가 가장 많은 시간을 쓰는 부분입니다.</li>
+</ul>
+<p>보통은 <code>gpt-4-turbo</code>나 <code>claude-3-opus</code> 같은 최첨단 모델로 시작해 가능하면 더 작거나 미세 조정된 모델로 옮겨 가게 되며, LLM 실무자가 통제력을 잃는 지점은 수많은 프롬프트 템플릿 버전입니다.</p>
+<h2 id="evaluating-retrieval">검색 평가하기<a class="anchor" href="#evaluating-retrieval" aria-label="이 절의 링크">#</a></h2>
+<p><code>deepeval</code>은 검색을 평가하는 세 가지 LLM 평가 지표를 제공합니다.</p>
+<ul>
+<li>
+<p><a href="../docs/metrics-contextual-precision.html"><code>ContextualPrecisionMetric</code></a>: 검색기의 <strong>재순위 지정기</strong> 가 검색 컨텍스트에서 관련성이 더 높은 노드의 순위를 관련 없는 노드보다 높게 매기는지 평가합니다.</p>
+</li>
+<li>
+<p><a href="../docs/metrics-contextual-recall.html"><code>ContextualRecallMetric</code></a>: 검색기의 <strong>임베딩 모델</strong> 이 입력의 컨텍스트를 바탕으로 관련 정보를 정확하게 포착하고 검색할 수 있는지 평가합니다.</p>
+</li>
+<li>
+<p><a href="../docs/metrics-contextual-relevancy.html"><code>ContextualRelevancyMetric</code></a>: 검색기의 <strong>텍스트 청크 크기</strong> 와 <strong>top-K</strong> 가 관련 없는 내용을 많이 포함하지 않고 정보를 검색할 수 있는지 평가합니다.</p>
+</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>이 세 지표가 검색 컨텍스트의 품질에 영향을 주는 주요 하이퍼파라미터를 모두 다루는 것은 우연이 아닙니다. 포괄적인 평가 결과를 얻으려면 세 지표를 모두 함께 사용하는 것을 목표로 하세요.</p>
+</div>
+<p>검색기가 딱 알맞은 양의 정보를 올바른 순서로 검색할 수 있는지 확인하고 싶을 것이므로 <strong>이 세 지표의 조합이 필요합니다</strong>. 검색 단계의 RAG 평가는 생성기에 <strong>깨끗한 데이터</strong> 를 넣어 주는지 확인합니다.</p>
+<p><code>deepeval</code>에서 이 세 지표를 사용해 검색기를 쉽게 평가하는 방법은 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">ContextualPrecisionMetric</span><span class="p">,</span>
+    <span class="n">ContextualRecallMetric</span><span class="p">,</span>
+    <span class="n">ContextualRelevancyMetric</span>
+<span class="p">)</span>
+
+<span class="n">contextual_precision</span> <span class="o">=</span> <span class="n">ContextualPrecisionMetric</span><span class="p">()</span>
+<span class="n">contextual_recall</span> <span class="o">=</span> <span class="n">ContextualRecallMetric</span><span class="p">()</span>
+<span class="n">contextual_relevancy</span> <span class="o">=</span> <span class="n">ContextualRelevancyMetric</span><span class="p">()</span>
+</code></pre></div>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p><code>deepeval</code>의 모든 지표는 통과 <code>threshold</code>를 설정하고, <code>strict_mode</code>와 <code>include_reason</code>을 켜고, 말 그대로 <strong>모든</strong> LLM을 평가에 사용할 수 있게 해 줍니다. 계산에 사용하는 알고리즘을 포함한 각 지표의 자세한 내용은 개별 문서 페이지에서 알아볼 수 있습니다.</p>
+<ul>
+<li><a href="../docs/metrics-contextual-precision.html"><code>ContextualPrecisionMetric</code></a></li>
+<li><a href="../docs/metrics-contextual-recall.html"><code>ContextualRecallMetric</code></a></li>
+<li><a href="../docs/metrics-contextual-relevancy.html"><code>ContextualRelevancyMetric</code></a></li>
+</ul>
+</div>
+<p>그런 다음 테스트 케이스를 정의하세요. <code>deepeval</code>은 완성된 데이터셋으로 평가를 시작하거나, 평가 시점에 검색과 생성을 수행할 수 있는 유연성을 제공합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.test_case</span><span class="w"> </span><span class="kn">import</span> <span class="n">LLMTestCase</span>
+
+<span class="n">test_case</span> <span class="o">=</span> <span class="n">LLMTestCase</span><span class="p">(</span>
+    <span class="nb">input</span><span class="o">=</span><span class="s2">"I'm on an F-1 visa, how long can I stay in the US after graduation?"</span><span class="p">,</span>
+    <span class="n">actual_output</span><span class="o">=</span><span class="s2">"You can stay up to 30 days after completing your degree."</span><span class="p">,</span>
+    <span class="n">expected_output</span><span class="o">=</span><span class="s2">"You can stay up to 60 days after completing your degree."</span><span class="p">,</span>
+    <span class="n">retrieval_context</span><span class="o">=</span><span class="p">[</span>
+<span class="w">        </span><span class="sd">"""If you are in the U.S. on an F-1 visa, you are allowed to stay for 60 days after completing</span>
+<span class="sd">        your degree, unless you have applied for and been approved to participate in OPT."""</span>
+    <span class="p">]</span>
+<span class="p">)</span>
+</code></pre></div>
+<p><code>input</code>은 사용자 입력이고, <code>actual_output</code>은 RAG 파이프라인의 최종 생성 결과이며, <code>expected_output</code>은 이상적인 <code>actual_output</code>으로 기대하는 것이고, <code>retrieval_context</code>는 검색 단계에서 검색된 텍스트 청크입니다. <code>expected_output</code>은 <code>retrieval_context</code>에 어떤 정보가 들어 있어야 하는지에 대한 정답 역할을 하므로 필요합니다.</p>
+<div class="admonition caution">
+<p class="admonition-title">주의</p>
+<p>전체 프롬프트 템플릿을 입력으로 포함하면 <strong>안 되며</strong>, 대신 원시 사용자 입력만 포함해야 합니다. 프롬프트 템플릿은 우리가 최적화하려는 독립 변수이기 때문입니다. 자세히 알아보려면 <a href="../docs/evaluation-test-cases.html">테스트 케이스 섹션</a>을 방문하세요.</p>
+</div>
+<p>마지막으로, 각 지표를 단독으로 사용해 <code>test_case</code>를 측정하여 검색기를 평가할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="o">...</span>
+
+<span class="n">contextual_precision</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">test_case</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Score: "</span><span class="p">,</span> <span class="n">contextual_precision</span><span class="o">.</span><span class="n">score</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Reason: "</span><span class="p">,</span> <span class="n">contextual_precision</span><span class="o">.</span><span class="n">reason</span><span class="p">)</span>
+
+<span class="n">contextual_recall</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">test_case</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Score: "</span><span class="p">,</span> <span class="n">contextual_recall</span><span class="o">.</span><span class="n">score</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Reason: "</span><span class="p">,</span> <span class="n">contextual_recall</span><span class="o">.</span><span class="n">reason</span><span class="p">)</span>
+
+<span class="n">contextual_relevancy</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">test_case</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Score: "</span><span class="p">,</span> <span class="n">contextual_relevancy</span><span class="o">.</span><span class="n">score</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Reason: "</span><span class="p">,</span> <span class="n">contextual_relevancy</span><span class="o">.</span><span class="n">reason</span><span class="p">)</span>
+</code></pre></div>
+<p>또는 한꺼번에 평가할 수 있으며, 테스트 케이스가 많을 때 유용합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval</span><span class="w"> </span><span class="kn">import</span> <span class="n">evaluate</span>
+<span class="o">...</span>
+
+<span class="n">evaluate</span><span class="p">(</span>
+    <span class="n">test_cases</span><span class="o">=</span><span class="p">[</span><span class="n">test_case</span><span class="p">],</span>
+    <span class="n">metrics</span><span class="o">=</span><span class="p">[</span><span class="n">contextual_precision</span><span class="p">,</span> <span class="n">contextual_recall</span><span class="p">,</span> <span class="n">contextual_relevancy</span><span class="p">]</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>이 지표들을 사용하면 여러 하이퍼파라미터의 변경이 각 지표 점수에 어떤 영향을 주는지 쉽게 확인할 수 있습니다.</p>
+<h2 id="evaluating-generation">생성 평가하기<a class="anchor" href="#evaluating-generation" aria-label="이 절의 링크">#</a></h2>
+<p><code>deepeval</code>은 <strong>범용</strong> 생성을 평가하는 두 가지 LLM 평가 지표를 제공합니다.</p>
+<ul>
+<li><a href="../docs/metrics-answer-relevancy.html"><code>AnswerRelevancyMetric</code></a>: 생성기의 <strong>프롬프트 템플릿</strong> 이 <code>retrieval_context</code>를 바탕으로 관련성 있고 유용한 출력을 내도록 LLM에 지시할 수 있는지 평가합니다.</li>
+<li><a href="../docs/metrics-faithfulness.html"><code>FaithfulnessMetric</code></a>: 생성기에 사용된 <strong>LLM</strong> 이 환각을 일으키지 않고 <strong>또한</strong> <code>retrieval_context</code>에 제시된 사실 정보와 모순되지 않는 정보를 출력할 수 있는지 평가합니다.</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>실제로 생성기의 하이퍼파라미터는 검색기의 하이퍼파라미터만큼 명확하게 구분되지 않습니다.</p>
+</div>
+<p><em>(사용자 지정 기준으로 생성을 평가하려면 대신 모든 사용자 지정 사용 사례를 다루는 <a href="../docs/metrics-llm-evals.html"><code>GEval</code></a> 지표를 사용해야 합니다.)</em></p>
+<p>검색 지표와 마찬가지로, 이 점수들을 함께 사용하면 좋은 LLM 출력이 어떤 모습인지에 대한 사람의 기대와 가장 잘 맞습니다.</p>
+<p>시작하려면 지표를 정의하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnswerRelevancyMetric</span><span class="p">,</span> <span class="n">FaithfulnessMetric</span>
+
+<span class="n">answer_relevancy</span> <span class="o">=</span> <span class="n">AnswerRelevancyMetric</span><span class="p">()</span>
+<span class="n">faithfulness</span> <span class="o">=</span> <span class="n">FaithfulnessMetric</span><span class="p">()</span>
+</code></pre></div>
+<p>그런 다음 테스트 케이스를 만드세요(이전 섹션의 테스트 케이스를 그대로 재사용합니다).</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.test_case</span><span class="w"> </span><span class="kn">import</span> <span class="n">LLMTestCase</span>
+
+<span class="n">test_case</span> <span class="o">=</span> <span class="n">LLMTestCase</span><span class="p">(</span>
+    <span class="nb">input</span><span class="o">=</span><span class="s2">"I'm on an F-1 visa, gow long can I stay in the US after graduation?"</span><span class="p">,</span>
+    <span class="n">actual_output</span><span class="o">=</span><span class="s2">"You can stay up to 30 days after completing your degree."</span><span class="p">,</span>
+    <span class="n">expected_output</span><span class="o">=</span><span class="s2">"You can stay up to 60 days after completing your degree."</span><span class="p">,</span>
+    <span class="n">retrieval_context</span><span class="o">=</span><span class="p">[</span>
+<span class="w">        </span><span class="sd">"""If you are in the U.S. on an F-1 visa, you are allowed to stay for 60 days after completing</span>
+<span class="sd">        your degree, unless you have applied for and been approved to participate in OPT."""</span>
+    <span class="p">]</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>마지막으로 개별 평가를 실행하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="o">...</span>
+
+<span class="n">answer_relevancy</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">test_case</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Score: "</span><span class="p">,</span> <span class="n">answer_relevancy</span><span class="o">.</span><span class="n">score</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Reason: "</span><span class="p">,</span> <span class="n">answer_relevancy</span><span class="o">.</span><span class="n">reason</span><span class="p">)</span>
+
+<span class="n">faithfulness</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">test_case</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Score: "</span><span class="p">,</span> <span class="n">faithfulness</span><span class="o">.</span><span class="n">score</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Reason: "</span><span class="p">,</span> <span class="n">faithfulness</span><span class="o">.</span><span class="n">reason</span><span class="p">)</span>
+</code></pre></div>
+<p>또는 더 큰 데이터셋의 일부로 실행하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval</span><span class="w"> </span><span class="kn">import</span> <span class="n">evaluate</span>
+<span class="o">...</span>
+
+<span class="n">evaluate</span><span class="p">(</span>
+    <span class="n">test_cases</span><span class="o">=</span><span class="p">[</span><span class="n">test_case</span><span class="p">],</span>
+    <span class="n">metrics</span><span class="o">=</span><span class="p">[</span><span class="n">answer_relevancy</span><span class="p">,</span> <span class="n">faithfulness</span><span class="p">]</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>예제 테스트 케이스에서 <code>actual_output</code>이 실제로 <code>retrieval_context</code>의 정보와 모순된다는 것을 알아차릴 것입니다. 평가를 실행해 <code>FaithfulnessMetric</code>이 무엇을 출력하는지 확인해 보세요!</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>계산 방법을 알아보려면 각 지표의 문서 페이지를 방문하세요.</p>
+<ul>
+<li><a href="../docs/metrics-answer-relevancy.html"><code>AnswerRelevancyMetric</code></a></li>
+<li><a href="../docs/metrics-faithfulness.html"><code>FaithfulnessMetric</code></a></li>
+</ul>
+</div>
+<h3 id="beyond-generic-evaluation">범용 평가를 넘어서<a class="anchor" href="#beyond-generic-evaluation" aria-label="이 절의 링크">#</a></h3>
+<p>위에서 언급했듯이 이 RAG 지표들은 유용하지만 매우 범용적입니다. 예를 들어 RAG 기반 챗봇이 블랙 유머로 질문에 답하기를 원한다면 이를 어떻게 평가할 수 있을까요?</p>
+<p>여기에서 <strong>어떤</strong> 기준으로든 LLM 출력을 평가할 수 있는 <code>deepeval</code>의 <code>GEval</code> 지표를 활용할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">GEval</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.test_case</span><span class="w"> </span><span class="kn">import</span> <span class="n">SingleTurnParams</span>
+<span class="o">...</span>
+
+<span class="n">dark_humor</span> <span class="o">=</span> <span class="n">GEval</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"Dark Humor"</span><span class="p">,</span>
+    <span class="n">criteria</span><span class="o">=</span><span class="s2">"Determine how funny the dark humor in the actual output is"</span><span class="p">,</span>
+    <span class="n">evaluation_params</span><span class="o">=</span><span class="p">[</span><span class="n">SingleTurnParams</span><span class="o">.</span><span class="n">ACTUAL_OUTPUT</span><span class="p">],</span>
+<span class="p">)</span>
+
+<span class="n">dark_humor</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">test_case</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Score: "</span><span class="p">,</span> <span class="n">dark_humor</span><span class="o">.</span><span class="n">score</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Reason: "</span><span class="p">,</span> <span class="n">dark_humor</span><span class="o">.</span><span class="n">reason</span><span class="p">)</span>
+</code></pre></div>
+<p>이 지표를 자세히 알아보려면 <a href="../docs/metrics-llm-evals.html"><code>GEval</code> 페이지</a>를 방문하세요.</p>
+<h2 id="e2e-rag-evaluation">종단 간 RAG 평가<a class="anchor" href="#e2e-rag-evaluation" aria-label="이 절의 링크">#</a></h2>
+<p>검색 지표와 생성 지표를 결합하기만 하면 RAG 파이프라인을 종단 간으로 평가할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="o">...</span>
+
+<span class="n">evaluate</span><span class="p">(</span>
+    <span class="n">test_cases</span><span class="o">=</span><span class="n">test_cases</span><span class="p">,</span>
+    <span class="n">metrics</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">contextual_precision</span><span class="p">,</span>
+        <span class="n">contextual_recall</span><span class="p">,</span>
+        <span class="n">contextual_relevancy</span><span class="p">,</span>
+        <span class="n">answer_relevancy</span><span class="p">,</span>
+        <span class="n">faithfulness</span><span class="p">,</span>
+        <span class="c1"># Optionally include any custom metrics</span>
+        <span class="n">dark_humor</span>
+    <span class="p">]</span>
+<span class="p">)</span>
+</code></pre></div>
+<h2 id="unit-testing-rag-systems-in-cicd">CI/CD에서 RAG 시스템 단위 테스트하기<a class="anchor" href="#unit-testing-rag-systems-in-cicd" aria-label="이 절의 링크">#</a></h2>
+<p><code>deepeval</code>을 사용하면 CI 환경에서 RAG 애플리케이션을 쉽게 단위 테스트할 수 있습니다. 여기서는 GitHub Actions와 GitHub 워크플로를 예로 사용하겠습니다. 먼저 테스트 파일을 만드세요.</p>
+<div class="language-python highlight"><span class="filename">test_rag.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval</span><span class="w"> </span><span class="kn">import</span> <span class="n">assert_test</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">EvaluationDataset</span><span class="p">,</span> <span class="n">Golden</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.test_case</span><span class="w"> </span><span class="kn">import</span> <span class="n">LLMTestCase</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnswerRelevancyMetric</span>
+<span class="o">...</span>
+
+<span class="n">dataset</span> <span class="o">=</span> <span class="n">EvaluationDataset</span><span class="p">(</span><span class="n">goldens</span><span class="o">=</span><span class="p">[</span><span class="o">...</span><span class="p">])</span>
+<span class="k">for</span> <span class="n">goldens</span> <span class="ow">in</span> <span class="n">dataset</span><span class="o">.</span><span class="n">goldens</span><span class="p">:</span>
+  <span class="n">dataset</span><span class="o">.</span><span class="n">add_test_case</span><span class="p">(</span><span class="o">...</span><span class="p">)</span> <span class="c1"># convert golden to test case</span>
+
+<span class="nd">@pytest</span><span class="o">.</span><span class="n">mark</span><span class="o">.</span><span class="n">parametrize</span><span class="p">(</span>
+    <span class="s2">"test_case"</span><span class="p">,</span>
+    <span class="n">dataset</span><span class="o">.</span><span class="n">test_cases</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">test_rag</span><span class="p">(</span><span class="n">test_case</span><span class="p">:</span> <span class="n">LLMTestCase</span><span class="p">):</span>
+    <span class="c1"># metrics is the list of RAG metrics as shown in previous sections</span>
+    <span class="n">assert_test</span><span class="p">(</span><span class="n">test_case</span><span class="p">,</span> <span class="n">metrics</span><span class="p">)</span>
+</code></pre></div>
+<p>그런 다음 CLI에서 <code>deepeval test run</code>을 실행하기만 하면 됩니다(TypeScript에서는 스크립트를 직접 실행하세요).</p>
+<div class="language-bash highlight"><pre><span></span><code>deepeval<span class="w"> </span><span class="nb">test</span><span class="w"> </span>run<span class="w"> </span>test_rag.py
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>deepeval test run</code>이 제공하는 모든 것은 <a href="../docs/evaluation-flags-and-configs.html#flags-for-deepeval-test-run">여기(병렬화, 캐싱, 오류 처리 등 포함)</a>에서 알아볼 수 있습니다.</p>
+</div>
+<p>모든 지표를 포함했다면 GitHub 워크플로 <code>.YAML</code> 파일에 넣으세요.</p>
+<div class="language-yaml highlight"><span class="filename">.github/workflows/rag-testing.yml</span><pre><span></span><code><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">RAG Testing</span>
+
+<span class="nt">on</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">push</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">pull</span><span class="p">:</span>
+
+<span class="nt">jobs</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">test</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">runs-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ubuntu-latest</span>
+<span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
+<span class="w">        </span><span class="c1"># Some extra steps to setup and install dependencies,</span>
+<span class="w">        </span><span class="c1"># and set OPENAI_API_KEY if you're using GPT models for evaluation</span>
+
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Run deepeval tests</span>
+<span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">poetry run deepeval test run test_rag.py</span>
+</code></pre></div>
+<p><strong>이제 끝났습니다 🎉!</strong> CI/CD에서 RAG 애플리케이션을 자동으로 단위 테스트하는 워크플로를 설정했습니다.</p>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>병렬 처리와 캐싱 플래그를 포함해 파이프라인에서 <code>deepeval</code>을 실행하는 방법은 <a href="../docs/evaluation-unit-testing-in-ci-cd.html">CI/CD에서의 단위 테스트</a>를 참고하세요.</p>
+</div>
+<h2 id="multi-turn-rag-evaluation">멀티턴 RAG 평가<a class="anchor" href="#multi-turn-rag-evaluation" aria-label="이 절의 링크">#</a></h2>
+<p>위의 모든 내용은 쿼리 하나, 검색 하나, 생성 하나로 이루어진 단일 턴 RAG를 다룹니다. 하지만 많은 RAG 애플리케이션은 대화형입니다. 주문 세부 정보를 검색하는 고객 지원 챗봇, 여러 단계의 조사에 걸쳐 문서를 가져오는 연구 어시스턴트, 대화가 진행됨에 따라 관련 코드 조각을 가져오는 코딩 코파일럿이 그 예입니다.</p>
+<p>멀티턴 RAG에서는 검색이 <strong>턴마다</strong> 일어납니다. 사용자의 세 번째 질문은 첫 번째 턴에서 논의한 내용에 의존할 수 있으며, 이는 검색 쿼리 자체가 대화 기록에 의해 만들어진다는 뜻입니다. 그래서 단일 턴 지표로는 감지할 수 없는 고유한 실패 유형이 생깁니다.</p>
+<ul>
+<li><strong>컨텍스트 이탈</strong>: 대화가 원래 주제에서 멀어짐에 따라 검색기가 점점 더 관련 없는 문서를 가져옵니다</li>
+<li><strong>중복 검색</strong>: 새롭고 관련성 있는 정보를 검색하는 대신 같은 청크를 여러 턴에 걸쳐 반복해서 가져옵니다</li>
+<li><strong>턴 간 환각</strong>: 생성기가 서로 다른 턴의 검색 컨텍스트에서 온 정보를 섞어, 어느 한 컨텍스트로도 뒷받침되지 않는 주장을 만듭니다</li>
+</ul>
+<h3 id="multi-turn-rag-metrics">멀티턴 RAG 지표<a class="anchor" href="#multi-turn-rag-metrics" aria-label="이 절의 링크">#</a></h3>
+<p><code>deepeval</code>은 모든 단일 턴 RAG 지표의 멀티턴 버전을 제공합니다. 슬라이딩 윈도 방식을 사용해 주변 대화의 맥락 속에서 검색 품질을 평가합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>단일 턴 지표</th>
+<th>멀티턴 버전</th>
+<th>턴마다 평가하는 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ContextualPrecisionMetric</code></td>
+<td><code>TurnContextualPrecisionMetric</code></td>
+<td>검색 결과에서 관련 있는 컨텍스트의 순위가 더 높은지</td>
+</tr>
+<tr>
+<td><code>ContextualRecallMetric</code></td>
+<td><code>TurnContextualRecallMetric</code></td>
+<td>검색된 컨텍스트에 관련 정보가 모두 담겨 있는지</td>
+</tr>
+<tr>
+<td><code>ContextualRelevancyMetric</code></td>
+<td><code>TurnContextualRelevancyMetric</code></td>
+<td>검색된 컨텍스트가 사용자의 입력과 관련이 있는지</td>
+</tr>
+<tr>
+<td><code>FaithfulnessMetric</code></td>
+<td><code>TurnFaithfulnessMetric</code></td>
+<td>어시스턴트의 응답이 검색된 컨텍스트에 근거하는지</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="setting-up-multi-turn-rag-evaluation">멀티턴 RAG 평가 설정하기<a class="anchor" href="#setting-up-multi-turn-rag-evaluation" aria-label="이 절의 링크">#</a></h3>
+<p>멀티턴 RAG 평가는 <code>LLMTestCase</code> 대신 <code>ConversationalTestCase</code>를 사용합니다. 핵심적인 차이는 <code>retrieval_context</code>가 테스트 케이스 자체가 아니라 개별 <code>Turn</code>에 있다는 것입니다. 턴마다 자체 검색 단계가 있기 때문입니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval</span><span class="w"> </span><span class="kn">import</span> <span class="n">evaluate</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.test_case</span><span class="w"> </span><span class="kn">import</span> <span class="n">Turn</span><span class="p">,</span> <span class="n">ConversationalTestCase</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">TurnFaithfulnessMetric</span><span class="p">,</span>
+    <span class="n">TurnContextualRelevancyMetric</span><span class="p">,</span>
+    <span class="n">TurnContextualPrecisionMetric</span><span class="p">,</span>
+    <span class="n">TurnContextualRecallMetric</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">convo_test_case</span> <span class="o">=</span> <span class="n">ConversationalTestCase</span><span class="p">(</span>
+    <span class="n">expected_outcome</span><span class="o">=</span><span class="s2">"User understands the visa policy and OPT options"</span><span class="p">,</span>
+    <span class="n">turns</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">Turn</span><span class="p">(</span><span class="n">role</span><span class="o">=</span><span class="s2">"user"</span><span class="p">,</span> <span class="n">content</span><span class="o">=</span><span class="s2">"I'm on an F-1 visa, how long can I stay after graduation?"</span><span class="p">),</span>
+        <span class="n">Turn</span><span class="p">(</span>
+            <span class="n">role</span><span class="o">=</span><span class="s2">"assistant"</span><span class="p">,</span>
+            <span class="n">content</span><span class="o">=</span><span class="s2">"You can stay up to 60 days after completing your degree."</span><span class="p">,</span>
+            <span class="n">retrieval_context</span><span class="o">=</span><span class="p">[</span>
+                <span class="s2">"F-1 visa holders are allowed to stay for 60 days after completing their degree, unless approved for OPT."</span>
+            <span class="p">]</span>
+        <span class="p">),</span>
+        <span class="n">Turn</span><span class="p">(</span><span class="n">role</span><span class="o">=</span><span class="s2">"user"</span><span class="p">,</span> <span class="n">content</span><span class="o">=</span><span class="s2">"What is OPT and how do I apply?"</span><span class="p">),</span>
+        <span class="n">Turn</span><span class="p">(</span>
+            <span class="n">role</span><span class="o">=</span><span class="s2">"assistant"</span><span class="p">,</span>
+            <span class="n">content</span><span class="o">=</span><span class="s2">"OPT is Optional Practical Training. You can apply through your school's international office up to 90 days before graduation."</span><span class="p">,</span>
+            <span class="n">retrieval_context</span><span class="o">=</span><span class="p">[</span>
+                <span class="s2">"Optional Practical Training (OPT) allows F-1 students to work in their field of study for up to 12 months."</span><span class="p">,</span>
+                <span class="s2">"Students must apply for OPT through their designated school official (DSO) up to 90 days before their program end date."</span>
+            <span class="p">]</span>
+        <span class="p">),</span>
+    <span class="p">]</span>
+<span class="p">)</span>
+
+<span class="n">evaluate</span><span class="p">(</span>
+    <span class="n">test_cases</span><span class="o">=</span><span class="p">[</span><span class="n">convo_test_case</span><span class="p">],</span>
+    <span class="n">metrics</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">TurnFaithfulnessMetric</span><span class="p">(),</span>
+        <span class="n">TurnContextualRelevancyMetric</span><span class="p">(),</span>
+        <span class="n">TurnContextualPrecisionMetric</span><span class="p">(),</span>
+        <span class="n">TurnContextualRecallMetric</span><span class="p">(),</span>
+    <span class="p">]</span>
+<span class="p">)</span>
+</code></pre></div>
+<h3 id="using-simulation-for-multi-turn-rag">멀티턴 RAG에 시뮬레이션 사용하기<a class="anchor" href="#using-simulation-for-multi-turn-rag" aria-label="이 절의 링크">#</a></h3>
+<p>자동화된 벤치마크에는 <code>ConversationSimulator</code>를 사용하고, 지표가 필요한 데이터를 갖도록 모델 콜백에서 <code>retrieval_context</code>를 반환하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.test_case</span><span class="w"> </span><span class="kn">import</span> <span class="n">Turn</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.simulator</span><span class="w"> </span><span class="kn">import</span> <span class="n">ConversationSimulator</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">model_callback</span><span class="p">(</span><span class="nb">input</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">turns</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span> <span class="n">thread_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Turn</span><span class="p">:</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">your_rag_app</span><span class="p">(</span><span class="nb">input</span><span class="p">,</span> <span class="n">turns</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">Turn</span><span class="p">(</span>
+        <span class="n">role</span><span class="o">=</span><span class="s2">"assistant"</span><span class="p">,</span>
+        <span class="n">content</span><span class="o">=</span><span class="n">result</span><span class="p">[</span><span class="s2">"response"</span><span class="p">],</span>
+        <span class="n">retrieval_context</span><span class="o">=</span><span class="n">result</span><span class="p">[</span><span class="s2">"retrieved_chunks"</span><span class="p">],</span>
+    <span class="p">)</span>
+
+<span class="n">simulator</span> <span class="o">=</span> <span class="n">ConversationSimulator</span><span class="p">(</span><span class="n">model_callback</span><span class="o">=</span><span class="n">model_callback</span><span class="p">)</span>
+<span class="n">test_cases</span> <span class="o">=</span> <span class="n">simulator</span><span class="o">.</span><span class="n">simulate</span><span class="p">(</span><span class="n">conversational_goldens</span><span class="o">=</span><span class="p">[</span><span class="o">...</span><span class="p">])</span>
+</code></pre></div>
+<p>콜백이 <code>retrieval_context</code>가 있는 <code>Turn</code>을 반환하므로, 시뮬레이션된 <code>ConversationalTestCase</code>는 추가 연결 작업 없이 곧바로 멀티턴 RAG 지표에 사용할 수 있습니다.</p>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>시뮬레이션과 콜백 패턴을 더 깊이 알아보려면 <a href="guides-multi-turn-simulation.html">멀티턴 시뮬레이션 안내서</a>를 참고하세요. 사용할 수 있는 모든 멀티턴 지표는 <a href="guides-multi-turn-evaluation-metrics.html">멀티턴 평가 지표 안내서</a>를 참고하세요.</p>
+</div>
+<h2 id="optimizing-on-hyperparameters">하이퍼파라미터 최적화하기<a class="anchor" href="#optimizing-on-hyperparameters" aria-label="이 절의 링크">#</a></h2>
+<p><code>deepeval</code>에서는 텍스트 청크 크기, top-K, 임베딩 모델, LLM 등의 하이퍼파라미터를 각 테스트 실행에 연결할 수 있으므로, 하이퍼파라미터를 바꾸면 평가 결과가 어떻게 달라지는지 확인할 수 있습니다. 테스트 파일에 다음 몇 줄의 코드를 추가하면 테스트 실행마다 하이퍼파라미터를 기록하기 시작합니다.</p>
+<div class="language-python highlight"><span class="filename">test_rag.py</span><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">deepeval</span>
+
+<span class="o">...</span>
+
+<span class="nd">@deepeval</span><span class="o">.</span><span class="n">log_hyperparameters</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">custom_parameters</span><span class="p">():</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"model"</span><span class="p">:</span> <span class="s2">"gpt-4"</span><span class="p">,</span>
+        <span class="s2">"prompt template"</span><span class="p">:</span> <span class="s2">"..."</span><span class="p">,</span>
+        <span class="s2">"embedding model"</span><span class="p">:</span> <span class="s2">"text-embedding-3-large"</span><span class="p">,</span>
+        <span class="s2">"chunk size"</span><span class="p">:</span> <span class="mi">1000</span><span class="p">,</span>
+        <span class="s2">"k"</span><span class="p">:</span> <span class="mi">5</span><span class="p">,</span>
+        <span class="s2">"temperature"</span><span class="p">:</span> <span class="mi">0</span>
+    <span class="p">}</span>
+</code></pre></div>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>기록할 사용자 지정 매개변수가 없으면 빈 딕셔너리 <code>{}</code>를 반환하기만 하면 됩니다. 하이퍼파라미터는 각 테스트 실행과 함께 저장되며, SQLite <a href="../docs/evaluation-local-backend-storage.html">로컬 백엔드</a>를 사용하면 여러 실행에 걸쳐 구성별로 점수를 쿼리할 수 있습니다.</p>
+</div>
+<p><strong>축하합니다 🎉!</strong> RAG 평가에 관해 알아야 할 내용 대부분을 배웠습니다.</p>
+<p>추가 질문이 있으면 <a href="https://discord.com/invite/a3K9c8GRGt">DeepEval Discord 서버</a>에 와서 질문해 주세요. 언제든 환영합니다.</p>
+<h2 id="faqs">자주 묻는 질문<a class="anchor" href="#faqs" aria-label="이 절의 링크">#</a></h2>
+<details class="question">
+<summary>RAG 평가란 무엇인가요?</summary>
+<p>RAG 평가는 검색 증강 생성 파이프라인이 얼마나 잘 수행하는지 측정하는 과정입니다. 검색기(올바른 컨텍스트를 가져오는가?)와 생성기(그 컨텍스트를 사용해 충실하고 관련성 있는 답변을 만드는가?)를 모두 측정합니다. DeepEval은 이 계층들을 따로 평가하므로 구성 요소 수준에서 실패를 디버깅할 수 있습니다.</p>
+</details>
+<details class="question">
+<summary>RAG에는 어떤 지표를 사용해야 하나요?</summary>
+<p>검색기에는 <code>ContextualRelevancyMetric</code>, <code>ContextualPrecisionMetric</code>, <code>ContextualRecallMetric</code>을, 생성기에는 <code>AnswerRelevancyMetric</code>과 <code>FaithfulnessMetric</code>을 사용하세요. 다섯 가지를 모두 사용하면 구성 요소 수준을 빠짐없이 다룰 수 있습니다.</p>
+</details>
+<details class="question">
+<summary>RAG 트라이어드란 무엇인가요?</summary>
+<p>RAG 트라이어드는 <code>AnswerRelevancyMetric</code>, <code>FaithfulnessMetric</code>, <code>ContextualRelevancyMetric</code>으로 이루어진 무참조 지표 세 가지입니다. 레이블이 있는 <code>expected_output</code> 없이 RAG를 종단 간으로 평가할 수 있게 해 줍니다. 자세한 내용은 <a href="guides-rag-triad.html">RAG 트라이어드 안내서</a>를 참고하세요.</p>
+</details>
+<details class="question">
+<summary>RAG를 평가하려면 기대 출력이 필요한가요?</summary>
+<p>아니요. RAG 트라이어드를 사용하면 레이블 없이 RAG를 평가할 수 있습니다. <code>ContextualPrecisionMetric</code>과 <code>ContextualRecallMetric</code> 같은 참조 기반 지표에는 <code>expected_output</code>이 필요하지만, 이들은 선택 사항이며 더 엄격한 검색 평가를 원할 때 사용합니다.</p>
+</details>
+<details class="question">
+<summary>멀티턴 RAG는 어떻게 평가하나요?</summary>
+<p>검색이 있는 턴마다 자체 <code>retrieval_context</code>가 있는 <code>ConversationalTestCase</code>에 대해 멀티턴 RAG 지표인 <code>TurnFaithfulnessMetric</code>, <code>TurnContextualRelevancyMetric</code>, <code>TurnContextualPrecisionMetric</code>, <code>TurnContextualRecallMetric</code>을 사용하세요.</p>
+</details>
+<details class="question">
+<summary>CI/CD에서 RAG 평가를 실행할 수 있나요?</summary>
+<p>네. 테스트 파일에서 <code>assert_test</code>를 사용하고 CI 파이프라인에서 <code>deepeval test run</code>으로 실행하세요. 점수가 기준에 미달하면 빌드가 실패하므로 RAG의 회귀가 운영 환경에 도달하지 않습니다.</p>
+</details>
+<details class="question">
+<summary>평가를 사용해 RAG 하이퍼파라미터를 어떻게 조정하나요?</summary>
+<p>각 RAG 지표는 특정 하이퍼파라미터에 대응합니다. 컨텍스트 관련성은 청크 크기, top-K, 임베딩 모델에, 충실성은 LLM 선택에, 답변 관련성은 프롬프트 템플릿에 대응합니다. <code>@deepeval.log_hyperparameters</code>로 구성별 점수를 추적하세요. 각 테스트 실행과 함께 저장되므로 어떤 조합의 성능이 가장 좋은지 비교할 수 있습니다.</p>
+</details></div></article>
+<div id="pn"></div><footer>원문: <a href="https://deepeval.com/guides/guides-rag-evaluation" rel="noopener">https://deepeval.com/guides/guides-rag-evaluation</a><br>라이선스: Apache-2.0 (<a href="../../deepeval/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#common-pitfalls-in-rag-pipelines">RAG 파이프라인의 흔한 함정</a><a class="h3" href="#retrieval">검색</a><a class="h3" href="#generation">생성</a><a class="h2" href="#evaluating-retrieval">검색 평가하기</a><a class="h2" href="#evaluating-generation">생성 평가하기</a><a class="h3" href="#beyond-generic-evaluation">범용 평가를 넘어서</a><a class="h2" href="#e2e-rag-evaluation">종단 간 RAG 평가</a><a class="h2" href="#unit-testing-rag-systems-in-cicd">CI/CD에서 RAG 시스템 단위 테스트하기</a><a class="h2" href="#multi-turn-rag-evaluation">멀티턴 RAG 평가</a><a class="h3" href="#multi-turn-rag-metrics">멀티턴 RAG 지표</a><a class="h3" href="#setting-up-multi-turn-rag-evaluation">멀티턴 RAG 평가 설정하기</a><a class="h3" href="#using-simulation-for-multi-turn-rag">멀티턴 RAG에 시뮬레이션 사용하기</a><a class="h2" href="#optimizing-on-hyperparameters">하이퍼파라미터 최적화하기</a><a class="h2" href="#faqs">자주 묻는 질문</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

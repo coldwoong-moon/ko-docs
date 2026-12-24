@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Redis 시그널 처리 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/code.css"></head>
+<body data-up="../../../../" data-key="redis/operate/oss_and_stack/reference/signals.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/operate/oss_and_stack/reference/signals/" rel="noopener">영어 원문</a><a href="../../../../markdown/redis/operate/oss_and_stack/reference/signals.md">Markdown</a></div>
+<article><div><h1 id="redis-signal-handling">Redis 시그널 처리</h1>
+<p>Redis가 일반적인 Unix 시그널을 처리하는 방법</p>
+<p>이 문서는 Redis가 <code>SIGTERM</code>과 <code>SIGSEGV</code> 같은 다양한 POSIX 시그널에 어떻게 반응하는지에 대한 정보를 제공합니다.</p>
+<p>이 문서의 정보는 <strong>Redis 버전 2.6 이상에만 적용됩니다</strong>.</p>
+<h2 id="sigterm-and-sigint">SIGTERM과 SIGINT<a class="anchor" href="#sigterm-and-sigint" aria-label="이 절의 링크">#</a></h2>
+<p><code>SIGTERM</code>과 <code>SIGINT</code> 시그널은 Redis에 정상적으로 종료하라고 알립니다. 서버가 이 시그널을 받으면 즉시 종료하지 않습니다. 대신 <a href="https://redis.io/docs/latest/commands/shutdown/"><code>SHUTDOWN</code></a> 명령이 수행하는 것과 비슷한 종료를 예약합니다. 예약된 종료는 가능한 한 빨리, 구체적으로는 현재 실행 중인 명령이 (있는 경우) 끝나는 대로 시작되며, 0.1초 이하의 지연이 추가될 수 있습니다.</p>
+<p>서버가 오래 실행되는 Lua 스크립트에 의해 차단된 경우, 가능하면 <a href="https://redis.io/docs/latest/commands/script-kill/"><code>SCRIPT KILL</code></a>로 스크립트를 종료하세요. 예약된 종료는 스크립트가 강제로 종료되거나 저절로 끝난 직후에 실행됩니다.</p>
+<p>이 종료 과정에는 다음 작업이 포함됩니다.</p>
+<ul>
+<li>
+<p>복제에서 뒤처진 복제본이 있는 경우:</p>
+<ul>
+<li><a href="https://redis.io/docs/latest/commands/client-pause/"><code>CLIENT PAUSE</code></a>와 <code>WRITE</code> 옵션을 사용하여 쓰기를 시도하는 클라이언트를 일시 중지합니다.</li>
+<li>복제본이 마스터의 복제 오프셋을 따라잡을 때까지 구성된 <code>shutdown-timeout</code>(기본값 10초)까지 기다립니다.</li>
+</ul>
+</li>
+<li>
+<p>백그라운드 자식 프로세스가 RDB 파일을 저장하거나 AOF 재작성을 수행하고 있으면 자식 프로세스를 종료합니다.</p>
+</li>
+<li>AOF가 활성 상태이면 Redis는 AOF 파일 디스크립터에 대해 <code>fsync</code> 시스템 호출을 호출하여 버퍼를 디스크로 플러시합니다.</li>
+<li>Redis가 RDB 파일을 사용하여 디스크에 영속화하도록 구성된 경우 동기식(차단) 저장을 수행합니다. 저장이 동기식이므로 추가 메모리를 사용하지 않습니다.</li>
+<li>서버가 데몬화된 경우 PID 파일을 제거합니다.</li>
+<li>Unix 도메인 소켓이 활성화된 경우 제거합니다.</li>
+<li>서버가 종료 코드 0으로 종료됩니다.</li>
+</ul>
+<p>RDB 파일을 저장할 수 없으면 종료가 실패하고, 데이터 손실이 없도록 서버가 계속 실행됩니다.
+마찬가지로 사용자가 방금 AOF를 켜서 서버가 초기 AOF 파일을 만들기 위해 첫 번째 AOF 재작성을 트리거했지만 이 파일을 저장할 수 없는 경우에도, 종료가 실패하고 서버가 계속 실행됩니다.
+Redis 2.6.11부터는 새로운 <code>SIGTERM</code>을 받거나 <a href="https://redis.io/docs/latest/commands/shutdown/"><code>SHUTDOWN</code></a> 명령을 실행하지 않는 한 더 이상 종료를 시도하지 않습니다.</p>
+<p>Redis 7.0부터 서버는 종료하기 전에 구성 가능한 <code>shutdown-timeout</code>(기본값 10초)까지 뒤처진 복제본을 기다립니다.
+이는 저장 지점이 구성되지 않고 AOF가 비활성화된 상황에서 데이터 손실 위험을 최소화하기 위한 최선의 노력을 제공합니다.
+버전 7.0 이전에는 디스크 없는 설정에서 부하가 높은 마스터 노드를 종료하면 데이터 손실이 발생할 가능성이 더 높았습니다.
+이러한 설정에서 데이터 손실 위험을 최소화하려면, 마스터 노드를 종료하기 전에 수동 <a href="https://redis.io/docs/latest/commands/failover/"><code>FAILOVER</code></a>(또는 <a href="https://redis.io/docs/latest/commands/cluster-failover/"><code>CLUSTER FAILOVER</code></a>)를 트리거하여 마스터를 복제본으로 강등하고 복제본 중 하나를 새 마스터로 승격하세요.</p>
+<h2 id="sigsegv-sigbus-sigfpe-and-sigill">SIGSEGV, SIGBUS, SIGFPE, SIGILL<a class="anchor" href="#sigsegv-sigbus-sigfpe-and-sigill" aria-label="이 절의 링크">#</a></h2>
+<p>다음 시그널은 Redis 비정상 종료로 처리됩니다.</p>
+<ul>
+<li>SIGSEGV</li>
+<li>SIGBUS</li>
+<li>SIGFPE</li>
+<li>SIGILL</li>
+</ul>
+<p>이러한 시그널 중 하나가 트랩되면 Redis는 현재 작업을 모두 중지하고 다음 작업을 수행합니다.</p>
+<ul>
+<li>로그 파일에 버그 보고서를 추가합니다. 여기에는 스택 추적, 레지스터 덤프, 클라이언트 상태에 대한 정보가 포함됩니다.</li>
+<li>Redis 2.8부터는 비정상 종료된 시스템의 신뢰성에 대한 첫 번째 점검으로 빠른 메모리 테스트를 수행합니다.</li>
+<li>서버가 데몬화된 경우 PID 파일을 제거합니다.</li>
+<li>마지막으로 서버는 받은 시그널에 대한 자체 시그널 핸들러를 등록 해제하고 같은 시그널을 자신에게 다시 보내, 파일 시스템에 코어를 덤프하는 것과 같은 기본 동작이 수행되도록 합니다.</li>
+</ul>
+<h2 id="what-happens-when-a-child-process-gets-killed">자식 프로세스가 종료되면 어떻게 되나요<a class="anchor" href="#what-happens-when-a-child-process-gets-killed" aria-label="이 절의 링크">#</a></h2>
+<p>추가 전용 파일(Append Only File) 재작성을 수행하는 자식 프로세스가 시그널에 의해 종료되면, Redis는 이를 오류로 처리하고 (아마도 불완전하거나 손상된) AOF 파일을 버립니다. 나중에 다시 재작성을 시도합니다.</p>
+<p>RDB 저장을 수행하는 자식 프로세스가 종료되면 Redis는 이 조건을 더 심각한 오류로 처리합니다. AOF 파일 재작성 실패는 AOF 파일이 커지는 원인이 될 수 있지만, RDB 파일 생성 실패는 지속성을 떨어뜨리기 때문입니다.</p>
+<p>RDB 파일을 생성하는 자식 프로세스가 시그널에 의해 종료되거나 오류(0이 아닌 종료 코드)와 함께 종료되면, Redis는 더 이상 쓰기 명령을 받지 않는 특수한 오류 조건에 들어갑니다.</p>
+<ul>
+<li>Redis는 읽기 명령에 계속 응답합니다.</li>
+<li>Redis는 모든 쓰기 명령에 <code>MISCONFIG</code> 오류로 응답합니다.</li>
+</ul>
+<p>이 오류 조건은 RDB 파일을 성공적으로 만들 수 있을 때까지 지속됩니다.</p>
+<h2 id="kill-the-rdb-file-without-errors">오류 없이 RDB 파일 저장 종료하기<a class="anchor" href="#kill-the-rdb-file-without-errors" aria-label="이 절의 링크">#</a></h2>
+<p>때로는 오류를 생성하지 않고 RDB를 저장하는 자식 프로세스를 종료하고 싶을 수 있습니다. Redis 버전 2.6.10부터는 <code>SIGUSR1</code> 시그널을 사용하여 이렇게 할 수 있습니다. 이 시그널은 특별한 방식으로 처리됩니다. 다른 시그널과 마찬가지로 자식 프로세스를 종료하지만, 부모 프로세스는 이를 심각한 오류로 감지하지 않고 쓰기 요청을 계속 처리합니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/operate/oss_and_stack/reference/signals/" rel="noopener">https://redis.io/docs/latest/operate/oss_and_stack/reference/signals/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#sigterm-and-sigint">SIGTERM과 SIGINT</a><a class="h2" href="#sigsegv-sigbus-sigfpe-and-sigill">SIGSEGV, SIGBUS, SIGFPE, SIGILL</a><a class="h2" href="#what-happens-when-a-child-process-gets-killed">자식 프로세스가 종료되면 어떻게 되나요</a><a class="h2" href="#kill-the-rdb-file-without-errors">오류 없이 RDB 파일 저장 종료하기</a></nav></div>
+<script src="../../../../assets/app.js"></script><script src="../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>모델 중간 출력 추적 | Transformers 5.27.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="transformers/model_output_tracing.html" data-col="transformers">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Transformers 5.27.1</span><span class="st ok">완료</span><a href="https://huggingface.co/docs/transformers/v5.27.1/en/model_output_tracing" rel="noopener">영어 원문</a><a href="../markdown/transformers/model_output_tracing.md">Markdown</a></div>
+<article><div><h1 id="tracing-model-intermediate-outputs">모델 중간 출력 추적</h1>
+<p>예전에는 모든 모델의 <code>forward()</code> 메서드가 <code>output_attentions</code> 같은 <code>None</code> 플래그를 설정 기본값으로 직접 결정하고, 레이어별 어텐션 가중치와 은닉 상태를 튜플에 모으고, <code>return_dict=False</code>일 때 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/output#transformers.utils.ModelOutput"><code>ModelOutput</code></a> 데이터클래스를 일반 튜플로 변환해야 했습니다. 두 개의 데코레이터가 이 상용구를 모두 대체합니다.</p>
+<ul>
+<li><code>@capture_outputs</code>는 출력 플래그를 결정하고, 중간값을 수집하고, <code>return_dict</code> 변환을 처리합니다.</li>
+<li><code>@merge_with_config_defaults</code>는 설정에서 <code>use_cache</code>를 결정합니다. <a href="https://huggingface.co/docs/transformers/v5.27.1/en/model_doc/clip#transformers.CLIPModel"><code>CLIPModel</code></a>처럼 캐시하지 않는 모델에서는 생략하세요.</li>
+</ul>
+<p>이 데코레이터는 주로 새 모델을 통합할 때 접하게 됩니다. 단계별 가이드는 <a href="modular_transformers.html">🤗 Transformers에 모델 추가하기</a>를 참고하세요.</p>
+<h2 id="capture-only-the-hidden-states-you-need">필요한 은닉 상태만 캡처하기<a class="anchor" href="#capture-only-the-hidden-states-you-need" aria-label="이 절의 링크">#</a></h2>
+<p><code>output_hidden_states=True</code>는 순전파가 끝날 때까지 모든 레이어의 은닉 상태를 메모리에 유지합니다. 하나 또는 몇 개만 필요하면 대신 인덱스나 인덱스 리스트를 전달하세요. 인덱스는 <code>output_hidden_states=True</code>가 반환하는 튜플에서 선택하며, 인덱스 0은 임베딩 출력이고 음수 인덱스는 끝에서부터 셉니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModel</span><span class="p">,</span> <span class="n">AutoTokenizer</span>
+
+<span class="n">tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"Qwen/Qwen3-0.6B"</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModel</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"Qwen/Qwen3-0.6B"</span><span class="p">)</span>
+<span class="n">inputs</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">(</span><span class="s2">"Hello world"</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span>
+
+<span class="n">outputs</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="o">**</span><span class="n">inputs</span><span class="p">,</span> <span class="n">output_hidden_states</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">])</span>
+<span class="nb">len</span><span class="p">(</span><span class="n">outputs</span><span class="o">.</span><span class="n">hidden_states</span><span class="p">)</span>
+<span class="c1"># 29</span>
+<span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">h</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">outputs</span><span class="o">.</span><span class="n">hidden_states</span><span class="p">)</span> <span class="k">if</span> <span class="n">h</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">]</span>
+<span class="c1"># [0, 27]</span>
+</code></pre></div>
+<p>반환되는 튜플은 전체 길이를 유지하므로 <code>hidden_states[k]</code>는 <code>output_hidden_states=True</code>일 때와 같은 레이어를 가리킵니다. 선택하지 않은 은닉 상태는 <code>None</code>이고, 선택한 은닉 상태는 전체를 캡처했을 때와 동일합니다.</p>
+<ul>
+<li>음수 인덱스는 순전파 전에 <code>config.num_hidden_layers</code>에 임베딩 출력 몫으로 1을 더한 값을 기준으로 결정됩니다. 설정이 <code>num_hidden_layers</code>를 정의하지 않으면 음수 인덱스는 <code>ValueError</code>를 발생시킵니다. 이런 모델에는 양수 인덱스를 사용하세요.</li>
+<li>범위를 벗어난 인덱스는 오류 없이 버려지며 아무것도 선택하지 않습니다.</li>
+<li><code>config.output_hidden_states=True</code>는 여전히 모든 은닉 상태를 캡처합니다.</li>
+</ul>
+<div class="admonition caution">
+<p class="admonition-title">주의</p>
+<p>v5.17부터 v5.22까지는 리스트 인덱스 <code>k</code>가 레이어 <code>k</code>의 출력을 선택하고 임베딩 출력은 제외했습니다. 이제는 <code>hidden_states[k]</code>를 선택하므로, 해당 버전에 맞춰 작성한 양수 인덱스에는 1을 더하세요.</p>
+</div>
+<h2 id="declare-which-submodules-to-capture">캡처할 서브모듈 선언하기<a class="anchor" href="#declare-which-submodules-to-capture" aria-label="이 절의 링크">#</a></h2>
+<p>기본 모델의 <code>forward()</code> 메서드에 <code>@capture_outputs</code>를 적용하세요. 이 데코레이터는 다음을 수행하는 순전파 훅을 연결합니다.</p>
+<ul>
+<li>지정된 서브모듈 클래스가 관찰되고 있다는 사실을 알 필요 없이, 순전파 중에 그 출력을 가로챕니다.</li>
+<li>레이어별 어텐션 가중치와 은닉 상태를 튜플로 수집합니다.</li>
+<li>수집한 값을 반환되는 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/output#transformers.utils.ModelOutput"><code>ModelOutput</code></a> 데이터클래스에 주입합니다.</li>
+<li><code>return_dict=False</code>이면 데이터클래스를 일반 튜플로 변환합니다.</li>
+<li><code>None</code>이면 kwargs나 <code>self.config</code>에서 <code>output_attentions</code>와 <code>output_hidden_states</code>를 결정합니다.</li>
+</ul>
+<h2 id="map-output-fields-to-submodules">출력 필드를 서브모듈에 매핑하기<a class="anchor" href="#map-output-fields-to-submodules" aria-label="이 절의 링크">#</a></h2>
+<p><code>@capture_outputs</code>는 어떤 서브모듈이 어떤 출력을 만드는지 알아야 합니다. <code>PreTrainedModel</code> 서브클래스에 클래스 수준 딕셔너리 <code>_can_record_outputs</code>를 선언하세요. 각 키는 출력 필드 이름(<code>"hidden_states"</code>, <code>"attentions"</code>, <code>"cross_attentions"</code>)이고, 각 값은 모듈 클래스, 클래스 이름 문자열, <code>OutputRecorder</code> 인스턴스, 또는 한 키 아래에 여러 모듈 유형을 기록하기 위한 이들의 리스트입니다.</p>
+<h2 id="fine-grained-control-with-outputrecorder">OutputRecorder로 세밀하게 제어하기<a class="anchor" href="#fine-grained-control-with-outputrecorder" aria-label="이 절의 링크">#</a></h2>
+<p><code>OutputRecorder</code>는 <code>target_class</code>(출력을 수집할 <code>nn.Module</code> 서브클래스)와, 모듈의 출력 튜플에서 어떤 요소를 가져올지 선택하는 선택적 <code>index</code>를 받습니다. 특정 어트리뷰트 이름을 가진 모듈에만 훅을 연결하려면 <code>layer_name</code>을 전달하세요. 셀프 어텐션과 크로스 어텐션처럼 두 레이어가 같은 클래스를 공유하면 <code>layer_name</code>을 사용하세요. 설정이 레이어 수를 <code>num_hidden_layers</code>가 아닌 이름으로 저장하면, 음수 <code>output_hidden_states</code> 인덱스가 올바르게 결정되도록 <code>num_hidden_layers_key</code>를 그 어트리뷰트로 설정하세요.</p>
+<p>아래 예제는 출력을 제어하는 수준을 달리하며 두 데코레이터를 실제로 사용하는 모습을 보여 줍니다. 실제 참고 구현은 <a href="https://github.com/huggingface/transformers/blob/main/src/transformers/models/llama/modeling_llama.py">LlamaModel</a>을 살펴보세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">...processing_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">Unpack</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">...utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">TransformersKwargs</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">...utils.generic</span><span class="w"> </span><span class="kn">import</span> <span class="n">merge_with_config_defaults</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">...utils.output_capturing</span><span class="w"> </span><span class="kn">import</span> <span class="n">capture_outputs</span><span class="p">,</span> <span class="n">OutputRecorder</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">MyPreTrainedModel</span><span class="p">(</span><span class="n">PreTrainedModel</span><span class="p">):</span>
+    <span class="n">_can_record_outputs</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="c1"># Capture hidden_states: hook fires after each MyDecoderBlock forward,</span>
+        <span class="c1"># grabbing its first output (index 0 by default).</span>
+        <span class="s2">"hidden_states"</span><span class="p">:</span> <span class="n">MyDecoderBlock</span><span class="p">,</span>
+
+        <span class="c1"># Capture self-attention weights: hook fires after each MyAttention</span>
+        <span class="c1"># forward, grabbing its second output (index=1 by default).</span>
+        <span class="s2">"attentions"</span><span class="p">:</span> <span class="n">MyAttention</span><span class="p">,</span>
+
+        <span class="c1"># Capture cross-attention weights: same class, different submodule.</span>
+        <span class="c1"># layer_name targets the attribute `self.crossattention` inside the block.</span>
+        <span class="c1"># Captures second output as requested (index=1)</span>
+        <span class="s2">"cross_attentions"</span><span class="p">:</span> <span class="n">OutputRecorder</span><span class="p">(</span>
+            <span class="n">MyAttention</span><span class="p">,</span> <span class="n">layer_name</span><span class="o">=</span><span class="s2">"crossattention"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="mi">1</span>
+        <span class="p">),</span>
+    <span class="p">}</span>
+
+<span class="c1"># Now in base model's forward we need the decorators and `Unpack` `kwargs`</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">MyModel</span><span class="p">(</span><span class="n">MyPreTrainedModel</span><span class="p">):</span>
+
+    <span class="nd">@merge_with_config_defaults</span> <span class="c1"># ← resolves use_cache</span>
+    <span class="nd">@capture_outputs</span>            <span class="c1"># ← handles output collection + return_dict</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">input_ids</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">LongTensor</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">cache</span><span class="p">:</span> <span class="n">Cache</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Unpack</span><span class="p">[</span><span class="n">TransformersKwargs</span><span class="p">],</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BaseModelOutputWithPast</span><span class="p">:</span>
+
+        <span class="c1"># No manual collection needed. Just run your layers normally.</span>
+        <span class="n">hidden_states</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">embed_tokens</span><span class="p">(</span><span class="n">input_ids</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">layer</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="p">:</span>
+            <span class="n">hidden_states</span> <span class="o">=</span> <span class="n">layer</span><span class="p">(</span><span class="n">hidden_states</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+
+        <span class="c1"># Return the primary outputs. The decorator will fill in</span>
+        <span class="c1"># hidden_states/attentions/cross_attentions automatically.</span>
+        <span class="k">return</span> <span class="n">BaseModelOutputWithPast</span><span class="p">(</span>
+            <span class="n">last_hidden_state</span><span class="o">=</span><span class="n">hidden_states</span><span class="p">,</span>
+            <span class="n">cache</span><span class="o">=</span><span class="n">cache</span>
+        <span class="p">)</span>
+</code></pre></div>
+<h2 id="capture-only-the-hidden-states-a-method-uses">메서드가 사용하는 은닉 상태만 캡처하기<a class="anchor" href="#capture-only-the-hidden-states-a-method-uses" aria-label="이 절의 링크">#</a></h2>
+<p><code>get_image_features</code> 같은 특징 추출 메서드는 비전 타워 같은 하위 모델에서 하나 또는 몇 개의 은닉 상태를 읽는 경우가 많습니다. <code>output_hidden_states=True</code>를 요청하면 그중 몇 개만 사용하려고 모든 레이어를 살려 두게 됩니다. 대신 메서드에 <code>@select_hidden_states</code> 데코레이터를 붙이세요. 이 데코레이터는 <code>output_hidden_states</code>를 메서드가 사용하는 인덱스로 설정하고, kwargs를 받는 하위 모델의 <code>@capture_outputs</code>는 그것만 캡처합니다.</p>
+<p>인덱스를 담은 메서드 인수의 이름을 전달하세요. 데코레이터는 기본값을 포함해 인수의 값을 읽고 <code>output_hidden_states</code>로 전달합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">...utils.output_capturing</span><span class="w"> </span><span class="kn">import</span> <span class="n">select_hidden_states</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">MyVisionLanguageModel</span><span class="p">(</span><span class="n">MyPreTrainedModel</span><span class="p">):</span>
+
+    <span class="nd">@select_hidden_states</span><span class="p">(</span><span class="s2">"vision_feature_layer"</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_image_features</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">pixel_values</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
+        <span class="n">vision_feature_layer</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="mi">2</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Unpack</span><span class="p">[</span><span class="n">TransformersKwargs</span><span class="p">],</span>
+    <span class="p">):</span>
+        <span class="c1"># kwargs["output_hidden_states"] is now vision_feature_layer</span>
+        <span class="n">image_outputs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">vision_tower</span><span class="p">(</span><span class="n">pixel_values</span><span class="p">,</span> <span class="n">return_dict</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="n">image_features</span> <span class="o">=</span> <span class="n">image_outputs</span><span class="o">.</span><span class="n">hidden_states</span><span class="p">[</span><span class="n">vision_feature_layer</span><span class="p">]</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">multi_modal_projector</span><span class="p">(</span><span class="n">image_features</span><span class="p">)</span>
+</code></pre></div>
+<p>인수의 기본값이 <code>None</code>이고 설정에서 값을 가져온다면, 데코레이터가 결정된 값을 볼 수 있도록 <code>@select_hidden_states</code> 위에 <code>@merge_with_config_defaults</code>를 두세요. <a href="https://github.com/huggingface/transformers/blob/main/src/transformers/models/llava/modeling_llava.py">LlavaModel</a>은 <code>vision_feature_layer</code>에 이 방법을 사용합니다.</p>
+<p>인덱스가 인수가 아니라 모델에서 나온다면 모델을 받아 인덱스를 반환하는 함수를 전달하세요. <a href="https://github.com/huggingface/transformers/blob/main/src/transformers/models/clipseg/modeling_clipseg.py">CLIPSegForImageSegmentation</a>은 임베딩 출력을 건너뛰기 위해 <code>extract_layers</code>의 각 레이어에 1을 더합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="nd">@select_hidden_states</span><span class="p">(</span><span class="k">lambda</span> <span class="bp">self</span><span class="p">:</span> <span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">extract_layers</span><span class="p">])</span>
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>호출자가 <code>output_hidden_states</code>로 은닉 상태를 요청하면 그 요청이 우선하므로, <code>output_hidden_states=True</code>는 여전히 모든 은닉 상태를 반환합니다.</p>
+</div>
+<h2 id="patch-layer-classes">레이어 클래스 패치하기<a class="anchor" href="#patch-layer-classes" aria-label="이 절의 링크">#</a></h2>
+<p>출력 추적은 <code>_can_record_outputs</code>가 모델의 레이어가 인스턴스화하는 <em>정확한</em> 클래스를 가리키는 것에 의존합니다. 레이어 구현을 사용자 지정 어텐션 커널, 양자화된 전문가 레이어 또는 아키텍처 변형으로 바꾸면 이 포인터도 동기화된 상태를 유지해야 합니다. <a href="monkey_patching.html">패치 API</a>는 <code>_can_record_outputs</code>를 일관되게 유지하는 깔끔한 전역 레지스트리를 제공합니다.</p>
+<p><code>register_patch_mapping</code>은 원래 클래스 이름을 대체할 <code>nn.Module</code> 서브클래스에 매핑합니다. 키는 정확한 클래스 이름이나 정규식 패턴일 수 있습니다. 정확히 일치하는 것이 우선합니다. 패턴은 <code>re.search()</code>로 테스트하므로 고정되지 않은 패턴은 클래스 이름의 어디에서든 일치합니다. 같은 키를 두 번 등록하면 <code>overwrite=True</code>를 전달하지 않는 한 <code>ValueError</code>가 발생합니다.</p>
+<p><code>unregister_patch_mapping</code>으로 항목을 제거하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">transformers.monkey_patching</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_patch_mapping</span><span class="p">,</span> <span class="n">unregister_patch_mapping</span>
+
+<span class="c1"># Exact name – replaces only Qwen2MoeExperts</span>
+<span class="n">register_patch_mapping</span><span class="p">({</span><span class="s2">"Qwen2MoeExperts"</span><span class="p">:</span> <span class="n">SequentialExperts</span><span class="p">})</span>
+
+<span class="c1"># Regex – replaces every class whose name ends in "Attention"</span>
+<span class="n">register_patch_mapping</span><span class="p">({</span><span class="s2">".*Attention$"</span><span class="p">:</span> <span class="n">FusedAttention</span><span class="p">})</span>
+
+<span class="c1"># Anchored version – only matches Llama2Attention, Llama3Attention, …</span>
+<span class="n">register_patch_mapping</span><span class="p">({</span><span class="s2">"^Llama</span><span class="se">\\</span><span class="s2">d+Attention$"</span><span class="p">:</span> <span class="n">CustomLlamaAttention</span><span class="p">})</span>
+
+<span class="c1"># Same way, custom keys can be removed from the registry by passing the name that was registered</span>
+<span class="n">unregister_patch_mapping</span><span class="p">([</span><span class="s2">"Qwen2MoeExperts"</span><span class="p">,</span> <span class="s2">".*Attention$"</span><span class="p">])</span>
+</code></pre></div>
+<p>매핑을 등록하면 <code>patch_output_recorders</code>가 모든 서브모듈을 순회하며 각 <code>OutputRecorder.target_class</code>를 등록된 대체 클래스로 업데이트합니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/model#transformers.PreTrainedModel.from_pretrained"><code>from_pretrained</code></a> 메서드는 <code>patch_output_recorders</code>를 자동으로 호출합니다. 모델을 직접 생성할 때만 스스로 호출하면 됩니다.</p>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">transformers.monkey_patching</span><span class="w"> </span><span class="kn">import</span> <span class="n">patch_output_recorders</span>
+<span class="c1"># Built manually, outside from_pretrained</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">Qwen2MoeModel</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
+
+<span class="c1"># Without this, _can_record_outputs still points at the original Qwen2MoeExperts class</span>
+<span class="c1"># and hooks will never fire on CustomExperts instances.</span>
+<span class="n">patch_output_recorders</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
+</code></pre></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://huggingface.co/docs/transformers/v5.27.1/en/model_output_tracing" rel="noopener">https://huggingface.co/docs/transformers/v5.27.1/en/model_output_tracing</a><br>라이선스: Apache-2.0 (<a href="../transformers/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#capture-only-the-hidden-states-you-need">필요한 은닉 상태만 캡처하기</a><a class="h2" href="#declare-which-submodules-to-capture">캡처할 서브모듈 선언하기</a><a class="h2" href="#map-output-fields-to-submodules">출력 필드를 서브모듈에 매핑하기</a><a class="h2" href="#fine-grained-control-with-outputrecorder">OutputRecorder로 세밀하게 제어하기</a><a class="h2" href="#capture-only-the-hidden-states-a-method-uses">메서드가 사용하는 은닉 상태만 캡처하기</a><a class="h2" href="#patch-layer-classes">레이어 클래스 패치하기</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

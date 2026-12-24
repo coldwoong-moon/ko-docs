@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Go로 작성한 HTTP 서버 계측하기 | Prometheus 3.17.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="prometheus/tutorials/instrumenting_http_server_in_go.html" data-col="prometheus">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Prometheus 3.17.0</span><span class="st ok">완료</span><a href="https://prometheus.io/docs/tutorials/instrumenting_http_server_in_go/" rel="noopener">영어 원문</a><a href="../../markdown/prometheus/tutorials/instrumenting_http_server_in_go.md">Markdown</a></div>
+<article><div><h1 id="instrumenting-http-server-written-in-go">Go로 작성한 HTTP 서버 계측하기</h1>
+<p>이 튜토리얼에서는 간단한 Go HTTP 서버를 만들고, 서버가 처리한 총 요청 수를 세는 카운터 메트릭을 추가하여 계측합니다.</p>
+<p>다음은 응답으로 <code>pong</code>을 반환하는 <code>/ping</code> 엔드포인트가 있는 간단한 HTTP 서버입니다.</p>
+<div class="language-go highlight"><pre><span></span><code><span class="kn">package</span><span class="w"> </span><span class="nx">main</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="p">(</span>
+<span class="w">   </span><span class="s">"fmt"</span>
+<span class="w">   </span><span class="s">"net/http"</span>
+<span class="p">)</span>
+
+<span class="kd">func</span><span class="w"> </span><span class="nx">ping</span><span class="p">(</span><span class="nx">w</span><span class="w"> </span><span class="nx">http</span><span class="p">.</span><span class="nx">ResponseWriter</span><span class="p">,</span><span class="w"> </span><span class="nx">req</span><span class="w"> </span><span class="o">*</span><span class="nx">http</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">   </span><span class="nx">fmt</span><span class="p">.</span><span class="nx">Fprintf</span><span class="p">(</span><span class="nx">w</span><span class="p">,</span><span class="s">"pong"</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="kd">func</span><span class="w"> </span><span class="nx">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">   </span><span class="nx">http</span><span class="p">.</span><span class="nx">HandleFunc</span><span class="p">(</span><span class="s">"/ping"</span><span class="p">,</span><span class="w"> </span><span class="nx">ping</span><span class="p">)</span>
+
+<span class="w">   </span><span class="nx">http</span><span class="p">.</span><span class="nx">ListenAndServe</span><span class="p">(</span><span class="s">":8090"</span><span class="p">,</span><span class="w"> </span><span class="kc">nil</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>서버를 컴파일하고 실행합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>go<span class="w"> </span>build<span class="w"> </span>server.go
+./server
+</code></pre></div>
+<p>이제 브라우저에서 <code>http://localhost:8090/ping</code>을 열면 <code>pong</code>이 보여야 합니다.</p>
+<p><a href="../img/server.png.webp"><img alt="서버" src="../img/server.png.webp" loading="lazy"></a></p>
+<p>이제 ping 엔드포인트에 대한 요청 수를 계측하는 메트릭을 서버에 추가하겠습니다. 요청 수는 내려가지 않고 증가하기만 한다는 것을 알고 있으므로 카운터 메트릭 타입이 적합합니다.</p>
+<p>Prometheus 카운터를 만듭니다.</p>
+<div class="language-go highlight"><pre><span></span><code><span class="kd">type</span><span class="w"> </span><span class="nx">metrics</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">pingCounter</span><span class="w"> </span><span class="nx">prometheus</span><span class="p">.</span><span class="nx">Counter</span>
+<span class="p">}</span>
+
+<span class="kd">func</span><span class="w"> </span><span class="nx">newMetrics</span><span class="p">(</span><span class="nx">reg</span><span class="w"> </span><span class="nx">prometheus</span><span class="p">.</span><span class="nx">Registerer</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="nx">metrics</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">m</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">metrics</span><span class="p">{</span>
+<span class="w">        </span><span class="nx">pingCounter</span><span class="p">:</span><span class="w"> </span><span class="nx">promauto</span><span class="p">.</span><span class="nx">With</span><span class="p">(</span><span class="nx">reg</span><span class="p">).</span><span class="nx">NewCounter</span><span class="p">(</span>
+<span class="w">            </span><span class="nx">prometheus</span><span class="p">.</span><span class="nx">CounterOpts</span><span class="p">{</span>
+<span class="w">                </span><span class="nx">Name</span><span class="p">:</span><span class="w"> </span><span class="s">"ping_request_count"</span><span class="p">,</span>
+<span class="w">                </span><span class="nx">Help</span><span class="p">:</span><span class="w"> </span><span class="s">"Number of requests handled by the ping handler."</span><span class="p">,</span>
+<span class="w">            </span><span class="p">}),</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">m</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>다음으로 <code>m.pingCounter.Inc()</code>를 사용해 카운터의 값을 증가시키도록 ping 핸들러를 업데이트합니다.</p>
+<div class="language-go highlight"><pre><span></span><code><span class="kd">func</span><span class="w"> </span><span class="nx">ping</span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><span class="nx">metrics</span><span class="p">)</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">w</span><span class="w"> </span><span class="nx">http</span><span class="p">.</span><span class="nx">ResponseWriter</span><span class="p">,</span><span class="w"> </span><span class="nx">req</span><span class="w"> </span><span class="o">*</span><span class="nx">http</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">w</span><span class="w"> </span><span class="nx">http</span><span class="p">.</span><span class="nx">ResponseWriter</span><span class="p">,</span><span class="w"> </span><span class="nx">req</span><span class="w"> </span><span class="o">*</span><span class="nx">http</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nx">m</span><span class="p">.</span><span class="nx">pingCounter</span><span class="p">.</span><span class="nx">Inc</span><span class="p">()</span>
+<span class="w">        </span><span class="nx">fmt</span><span class="p">.</span><span class="nx">Fprintf</span><span class="p">(</span><span class="nx">w</span><span class="p">,</span><span class="w"> </span><span class="s">"pong"</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>그런 다음 Prometheus 레지스트리를 만들고, Go 런타임 및 프로세스 메트릭의 수집기와 카운터를 등록하고, 메트릭을 노출합니다.</p>
+<div class="language-go highlight"><pre><span></span><code><span class="kd">func</span><span class="w"> </span><span class="nx">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">reg</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">prometheus</span><span class="p">.</span><span class="nx">NewRegistry</span><span class="p">()</span>
+<span class="w">    </span><span class="nx">reg</span><span class="p">.</span><span class="nx">MustRegister</span><span class="p">(</span>
+<span class="w">        </span><span class="nx">collectors</span><span class="p">.</span><span class="nx">NewGoCollector</span><span class="p">(),</span>
+<span class="w">        </span><span class="nx">collectors</span><span class="p">.</span><span class="nx">NewProcessCollector</span><span class="p">(</span><span class="nx">collectors</span><span class="p">.</span><span class="nx">ProcessCollectorOpts</span><span class="p">{}),</span>
+<span class="w">    </span><span class="p">)</span>
+<span class="w">    </span><span class="nx">m</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">newMetrics</span><span class="p">(</span><span class="nx">reg</span><span class="p">)</span>
+
+<span class="w">    </span><span class="nx">http</span><span class="p">.</span><span class="nx">HandleFunc</span><span class="p">(</span><span class="s">"/ping"</span><span class="p">,</span><span class="w"> </span><span class="nx">ping</span><span class="p">(</span><span class="nx">m</span><span class="p">))</span>
+<span class="w">    </span><span class="nx">http</span><span class="p">.</span><span class="nx">Handle</span><span class="p">(</span><span class="s">"/metrics"</span><span class="p">,</span><span class="w"> </span><span class="nx">promhttp</span><span class="p">.</span><span class="nx">HandlerFor</span><span class="p">(</span><span class="nx">reg</span><span class="p">,</span><span class="w"> </span><span class="nx">promhttp</span><span class="p">.</span><span class="nx">HandlerOpts</span><span class="p">{}))</span>
+<span class="w">    </span><span class="nx">http</span><span class="p">.</span><span class="nx">ListenAndServe</span><span class="p">(</span><span class="s">":8090"</span><span class="p">,</span><span class="w"> </span><span class="kc">nil</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>사용자 지정 레지스트리는 빈 상태로 시작하므로 <code>reg.MustRegister</code>가 Go 런타임 및 프로세스 수집기를 추가합니다.
+<code>promauto.With(reg).NewCounter(...)</code>는 카운터를 만들고 <code>reg</code>에 등록합니다.
+메트릭을 노출하기 위해 Go Prometheus 클라이언트 라이브러리는 promhttp 패키지를 제공합니다.
+<code>promhttp.HandlerFor(reg, promhttp.HandlerOpts{})</code>는 <code>reg</code>에 등록된 메트릭을 노출하는 <code>http.Handler</code>를 제공합니다.</p>
+<p><code>server.go</code>를 계측이 완료된 전체 예제로 바꿉니다.</p>
+<div class="language-go highlight"><pre><span></span><code><span class="kn">package</span><span class="w"> </span><span class="nx">main</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="s">"fmt"</span>
+<span class="w">    </span><span class="s">"net/http"</span>
+
+<span class="w">    </span><span class="s">"github.com/prometheus/client_golang/prometheus"</span>
+<span class="w">    </span><span class="s">"github.com/prometheus/client_golang/prometheus/collectors"</span>
+<span class="w">    </span><span class="s">"github.com/prometheus/client_golang/prometheus/promauto"</span>
+<span class="w">    </span><span class="s">"github.com/prometheus/client_golang/prometheus/promhttp"</span>
+<span class="p">)</span>
+
+<span class="kd">type</span><span class="w"> </span><span class="nx">metrics</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">pingCounter</span><span class="w"> </span><span class="nx">prometheus</span><span class="p">.</span><span class="nx">Counter</span>
+<span class="p">}</span>
+
+<span class="kd">func</span><span class="w"> </span><span class="nx">newMetrics</span><span class="p">(</span><span class="nx">reg</span><span class="w"> </span><span class="nx">prometheus</span><span class="p">.</span><span class="nx">Registerer</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="nx">metrics</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">m</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">metrics</span><span class="p">{</span>
+<span class="w">        </span><span class="nx">pingCounter</span><span class="p">:</span><span class="w"> </span><span class="nx">promauto</span><span class="p">.</span><span class="nx">With</span><span class="p">(</span><span class="nx">reg</span><span class="p">).</span><span class="nx">NewCounter</span><span class="p">(</span>
+<span class="w">            </span><span class="nx">prometheus</span><span class="p">.</span><span class="nx">CounterOpts</span><span class="p">{</span>
+<span class="w">                </span><span class="nx">Name</span><span class="p">:</span><span class="w"> </span><span class="s">"ping_request_count"</span><span class="p">,</span>
+<span class="w">                </span><span class="nx">Help</span><span class="p">:</span><span class="w"> </span><span class="s">"Number of requests handled by the ping handler."</span><span class="p">,</span>
+<span class="w">            </span><span class="p">}),</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">m</span>
+<span class="p">}</span>
+
+<span class="kd">func</span><span class="w"> </span><span class="nx">ping</span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><span class="nx">metrics</span><span class="p">)</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">w</span><span class="w"> </span><span class="nx">http</span><span class="p">.</span><span class="nx">ResponseWriter</span><span class="p">,</span><span class="w"> </span><span class="nx">req</span><span class="w"> </span><span class="o">*</span><span class="nx">http</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">w</span><span class="w"> </span><span class="nx">http</span><span class="p">.</span><span class="nx">ResponseWriter</span><span class="p">,</span><span class="w"> </span><span class="nx">req</span><span class="w"> </span><span class="o">*</span><span class="nx">http</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nx">m</span><span class="p">.</span><span class="nx">pingCounter</span><span class="p">.</span><span class="nx">Inc</span><span class="p">()</span>
+<span class="w">        </span><span class="nx">fmt</span><span class="p">.</span><span class="nx">Fprintf</span><span class="p">(</span><span class="nx">w</span><span class="p">,</span><span class="w"> </span><span class="s">"pong"</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kd">func</span><span class="w"> </span><span class="nx">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">reg</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">prometheus</span><span class="p">.</span><span class="nx">NewRegistry</span><span class="p">()</span>
+<span class="w">    </span><span class="nx">reg</span><span class="p">.</span><span class="nx">MustRegister</span><span class="p">(</span>
+<span class="w">        </span><span class="nx">collectors</span><span class="p">.</span><span class="nx">NewGoCollector</span><span class="p">(),</span>
+<span class="w">        </span><span class="nx">collectors</span><span class="p">.</span><span class="nx">NewProcessCollector</span><span class="p">(</span><span class="nx">collectors</span><span class="p">.</span><span class="nx">ProcessCollectorOpts</span><span class="p">{}),</span>
+<span class="w">    </span><span class="p">)</span>
+<span class="w">    </span><span class="nx">m</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">newMetrics</span><span class="p">(</span><span class="nx">reg</span><span class="p">)</span>
+
+<span class="w">    </span><span class="nx">http</span><span class="p">.</span><span class="nx">HandleFunc</span><span class="p">(</span><span class="s">"/ping"</span><span class="p">,</span><span class="w"> </span><span class="nx">ping</span><span class="p">(</span><span class="nx">m</span><span class="p">))</span>
+<span class="w">    </span><span class="nx">http</span><span class="p">.</span><span class="nx">Handle</span><span class="p">(</span><span class="s">"/metrics"</span><span class="p">,</span><span class="w"> </span><span class="nx">promhttp</span><span class="p">.</span><span class="nx">HandlerFor</span><span class="p">(</span><span class="nx">reg</span><span class="p">,</span><span class="w"> </span><span class="nx">promhttp</span><span class="p">.</span><span class="nx">HandlerOpts</span><span class="p">{}))</span>
+<span class="w">    </span><span class="nx">http</span><span class="p">.</span><span class="nx">ListenAndServe</span><span class="p">(</span><span class="s">":8090"</span><span class="p">,</span><span class="w"> </span><span class="kc">nil</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>예제를 실행합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>go<span class="w"> </span>mod<span class="w"> </span>init<span class="w"> </span>prom_example
+go<span class="w"> </span>mod<span class="w"> </span>tidy
+go<span class="w"> </span>run<span class="w"> </span>server.go
+</code></pre></div>
+<p><code>http://localhost:8090/ping</code>에 세 번 요청한 뒤 <code>http://localhost:8090/metrics</code>에 요청하면 다음을 포함한 메트릭이 반환됩니다.</p>
+<p><a href="../img/ping_metric.png.webp"><img alt="go_threads, 값이 3인 ping_request_count, process_cpu_seconds_total을 보여 주는 메트릭 페이지" src="../img/ping_metric.png.webp" loading="lazy"></a></p>
+<p>여기서 <code>ping_request_count</code>는 <code>/ping</code> 엔드포인트가 3번 호출되었음을 보여 줍니다.</p>
+<p>Go 및 프로세스 수집기는 <code>go_threads</code>와 <code>process_cpu_seconds_total</code> 같은 메트릭도 노출합니다.
+사용할 수 있는 프로세스 메트릭은 운영 체제에 따라 다릅니다.</p>
+<p>첫 번째 메트릭 익스포터를 만들었습니다. 이제 서버에서 메트릭을 스크레이프하도록 Prometheus 설정을 업데이트하겠습니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">global</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">scrape_interval</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">15s</span>
+
+<span class="nt">scrape_configs</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">job_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">prometheus</span>
+<span class="w">    </span><span class="nt">static_configs</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">targets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"localhost:9090"</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">job_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">simple_server</span>
+<span class="w">    </span><span class="nt">static_configs</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">targets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"localhost:8090"</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+<p><code>prometheus --config.file=prometheus.yml</code></p>
+<a href="https://www.youtube.com/embed/yQIWgZoiW0o">영상 보기 (외부 링크)</a></div></article>
+<div id="pn"></div><footer>원문: <a href="https://prometheus.io/docs/tutorials/instrumenting_http_server_in_go/" rel="noopener">https://prometheus.io/docs/tutorials/instrumenting_http_server_in_go/</a><br>라이선스: Apache-2.0 (<a href="../../prometheus/LICENSE.txt">전문</a>, <a href="../../prometheus/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><div class="toc"></div></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>라우팅으로 여러 소스의 지식 베이스 만들기 | LangChain 1.7.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="langchain/multi-agent/router-knowledge-base.html" data-col="langchain">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangChain 1.7.1</span><span class="st ok">완료</span><a href="https://docs.langchain.com/oss/python/langchain/multi-agent/router-knowledge-base" rel="noopener">영어 원문</a><a href="../../markdown/langchain/multi-agent/router-knowledge-base.md">Markdown</a></div>
+<article><div><h1 id="build-a-multi-source-knowledge-base-with-routing">라우팅으로 여러 소스의 지식 베이스 만들기</h1>
+<h2 id="overview">개요<a class="anchor" href="#overview" aria-label="이 절의 링크">#</a></h2>
+<p><strong>라우터 패턴</strong>은 라우팅 단계가 입력을 분류해 특화된 에이전트로 보내고, 결과를 하나의 응답으로 종합하는 <a href="index.html">다중 에이전트</a> 아키텍처입니다. 이 패턴은 조직의 지식이 서로 다른 <strong>버티컬</strong>(각각 특화된 도구와 프롬프트를 갖춘 자체 에이전트가 필요한 별개의 지식 도메인)에 흩어져 있을 때 뛰어납니다.</p>
+<p>이 튜토리얼에서는 현실적인 기업 시나리오로 이러한 이점을 보여 주는 여러 소스의 지식 베이스 라우터를 만듭니다. 시스템은 세 전문가를 조율합니다.</p>
+<ul>
+<li>코드, 이슈, 풀 리퀘스트를 검색하는 <strong>GitHub 에이전트</strong>.</li>
+<li>내부 문서와 위키를 검색하는 <strong>Notion 에이전트</strong>.</li>
+<li>관련 스레드와 토론을 검색하는 <strong>Slack 에이전트</strong>.</li>
+</ul>
+<p>사용자가 "API 요청은 어떻게 인증하나요?"라고 물으면, 라우터는 쿼리를 소스별 하위 질문으로 분해하고, 관련 에이전트에 병렬로 라우팅하고, 결과를 일관된 답으로 종합합니다.</p>
+<p class="mmd wide"><img src="../../assets/mermaid/8ad5b646dc0d.svg" alt="다이어그램" loading="lazy"></p>
+<h3 id="why-use-a-router">왜 라우터를 사용하는가?<a class="anchor" href="#why-use-a-router" aria-label="이 절의 링크">#</a></h3>
+<p>라우터 패턴에는 여러 장점이 있습니다.</p>
+<ul>
+<li><strong>병렬 실행</strong>: 여러 소스를 동시에 쿼리해 순차적 접근법보다 지연 시간을 줄입니다.</li>
+<li><strong>특화된 에이전트</strong>: 각 버티컬에는 도메인에 최적화된, 초점이 분명한 도구와 프롬프트가 있습니다.</li>
+<li><strong>선택적 라우팅</strong>: 모든 쿼리에 모든 소스가 필요한 것은 아니므로 라우터가 관련 버티컬을 지능적으로 선택합니다.</li>
+<li><strong>맞춤형 하위 질문</strong>: 각 에이전트가 도메인에 맞춘 질문을 받으므로 결과 품질이 높아집니다.</li>
+<li><strong>깔끔한 종합</strong>: 여러 소스의 결과가 하나의 일관된 응답으로 결합됩니다.</li>
+</ul>
+<h3 id="concepts">개념<a class="anchor" href="#concepts" aria-label="이 절의 링크">#</a></h3>
+<p>다음 개념을 다룹니다.</p>
+<ul>
+<li><a href="index.html">다중 에이전트 시스템</a></li>
+<li>워크플로 오케스트레이션을 위한 <a href="https://docs.langchain.com/oss/python/langgraph/graph-api">StateGraph</a></li>
+<li>병렬 실행을 위한 <a href="https://docs.langchain.com/oss/python/langgraph/graph-api#send">Send API</a></li>
+</ul>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p><strong>라우터와 서브에이전트</strong>: <a href="subagents.html">서브에이전트 패턴</a>도 여러 에이전트로 라우팅할 수 있습니다. 특화된 전처리나 사용자 지정 라우팅 로직이 필요하거나 병렬 실행을 명시적으로 제어하고 싶을 때 라우터 패턴을 사용하세요. 어떤 에이전트를 호출할지 LLM이 동적으로 결정하게 하고 싶을 때는 서브에이전트 패턴을 사용하세요.</p>
+</div>
+<h2 id="setup">준비<a class="anchor" href="#setup" aria-label="이 절의 링크">#</a></h2>
+<h3 id="installation">설치<a class="anchor" href="#installation" aria-label="이 절의 링크">#</a></h3>
+<p>이 튜토리얼에는 <code>langchain</code>과 <code>langgraph</code> 패키지가 필요합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><input id="__tabbed_1_3" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">pip</label><label for="__tabbed_1_2">uv</label><label for="__tabbed_1_3">conda</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>langchain<span class="w"> </span>langgraph
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span>langchain<span class="w"> </span>langgraph
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>conda<span class="w"> </span>install<span class="w"> </span>langchain<span class="w"> </span>langgraph<span class="w"> </span>-c<span class="w"> </span>conda-forge
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>자세한 내용은 <a href="../install.html">설치 안내서</a>를 참고하세요.</p>
+<h3 id="langsmith">LangSmith<a class="anchor" href="#langsmith" aria-label="이 절의 링크">#</a></h3>
+<p>에이전트 안에서 일어나는 일을 살펴보려면 <a href="https://smith.langchain.com">LangSmith</a>를 설정하세요. 그런 다음 다음 환경 변수를 설정합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><input id="__tabbed_2_2" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">Shell</label><label for="__tabbed_2_2">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">LANGSMITH_TRACING</span><span class="o">=</span><span class="s2">"true"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">LANGSMITH_API_KEY</span><span class="o">=</span><span class="s2">"..."</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">getpass</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"LANGSMITH_TRACING"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"true"</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"LANGSMITH_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="n">getpass</span><span class="o">.</span><span class="n">getpass</span><span class="p">()</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h3 id="select-an-llm">LLM 선택하기<a class="anchor" href="#select-an-llm" aria-label="이 절의 링크">#</a></h3>
+<p>LangChain의 통합 모음에서 채팅 모델을 선택합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:8"><input checked id="__tabbed_3_1" name="__tabbed_3" type="radio"><input id="__tabbed_3_2" name="__tabbed_3" type="radio"><input id="__tabbed_3_3" name="__tabbed_3" type="radio"><input id="__tabbed_3_4" name="__tabbed_3" type="radio"><input id="__tabbed_3_5" name="__tabbed_3" type="radio"><input id="__tabbed_3_6" name="__tabbed_3" type="radio"><input id="__tabbed_3_7" name="__tabbed_3" type="radio"><input id="__tabbed_3_8" name="__tabbed_3" type="radio"><div class="tabbed-labels"><label for="__tabbed_3_1">OpenAI</label><label for="__tabbed_3_2">Anthropic</label><label for="__tabbed_3_3">Azure</label><label for="__tabbed_3_4">Google Gemini</label><label for="__tabbed_3_5">AWS Bedrock</label><label for="__tabbed_3_6">HuggingFace</label><label for="__tabbed_3_7">OpenRouter</label><label for="__tabbed_3_8">Vercel AI Gateway</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/openai">OpenAI 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:4"><input checked id="__tabbed_4_1" name="__tabbed_4" type="radio"><input id="__tabbed_4_2" name="__tabbed_4" type="radio"><input id="__tabbed_4_3" name="__tabbed_4" type="radio"><input id="__tabbed_4_4" name="__tabbed_4" type="radio"><div class="tabbed-labels"><label for="__tabbed_4_1">pip</label><label for="__tabbed_4_2">uv</label><label for="__tabbed_4_3">init_chat_model</label><label for="__tabbed_4_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENAI_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sk-..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"gpt-6.1-sol"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatOpenAI</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENAI_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sk-..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatOpenAI</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"gpt-6.1-sol"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/anthropic">Anthropic 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:4"><input checked id="__tabbed_5_1" name="__tabbed_5" type="radio"><input id="__tabbed_5_2" name="__tabbed_5" type="radio"><input id="__tabbed_5_3" name="__tabbed_5" type="radio"><input id="__tabbed_5_4" name="__tabbed_5" type="radio"><div class="tabbed-labels"><label for="__tabbed_5_1">pip</label><label for="__tabbed_5_2">uv</label><label for="__tabbed_5_3">init_chat_model</label><label for="__tabbed_5_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[anthropic]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[anthropic]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"ANTHROPIC_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sk-..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"claude-sonnet-4-6"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_anthropic</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatAnthropic</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"ANTHROPIC_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sk-..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatAnthropic</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"claude-sonnet-4-6"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/azure_chat_openai">Azure 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="6:4"><input checked id="__tabbed_6_1" name="__tabbed_6" type="radio"><input id="__tabbed_6_2" name="__tabbed_6" type="radio"><input id="__tabbed_6_3" name="__tabbed_6" type="radio"><input id="__tabbed_6_4" name="__tabbed_6" type="radio"><div class="tabbed-labels"><label for="__tabbed_6_1">pip</label><label for="__tabbed_6_2">uv</label><label for="__tabbed_6_3">init_chat_model</label><label for="__tabbed_6_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AZURE_OPENAI_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"..."</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AZURE_OPENAI_ENDPOINT"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"..."</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENAI_API_VERSION"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"2025-03-01-preview"</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span>
+    <span class="s2">"azure_openai:gpt-6.1-sol"</span><span class="p">,</span>
+    <span class="n">azure_deployment</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AZURE_OPENAI_DEPLOYMENT_NAME"</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">AzureChatOpenAI</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AZURE_OPENAI_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"..."</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AZURE_OPENAI_ENDPOINT"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"..."</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENAI_API_VERSION"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"2025-03-01-preview"</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">AzureChatOpenAI</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-6.1-sol"</span><span class="p">,</span>
+    <span class="n">azure_deployment</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AZURE_OPENAI_DEPLOYMENT_NAME"</span><span class="p">]</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/google_generative_ai">Google GenAI 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="7:4"><input checked id="__tabbed_7_1" name="__tabbed_7" type="radio"><input id="__tabbed_7_2" name="__tabbed_7" type="radio"><input id="__tabbed_7_3" name="__tabbed_7" type="radio"><input id="__tabbed_7_4" name="__tabbed_7" type="radio"><div class="tabbed-labels"><label for="__tabbed_7_1">pip</label><label for="__tabbed_7_2">uv</label><label for="__tabbed_7_3">init_chat_model</label><label for="__tabbed_7_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[google-genai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[google-genai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"GOOGLE_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"google_genai:gemini-4-hydrogen"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_google_genai</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatGoogleGenerativeAI</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"GOOGLE_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatGoogleGenerativeAI</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"gemini-4-hydrogen"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/bedrock">AWS Bedrock 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="8:4"><input checked id="__tabbed_8_1" name="__tabbed_8" type="radio"><input id="__tabbed_8_2" name="__tabbed_8" type="radio"><input id="__tabbed_8_3" name="__tabbed_8" type="radio"><input id="__tabbed_8_4" name="__tabbed_8" type="radio"><div class="tabbed-labels"><label for="__tabbed_8_1">pip</label><label for="__tabbed_8_2">uv</label><label for="__tabbed_8_3">init_chat_model</label><label for="__tabbed_8_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[aws]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[aws]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="c1"># Follow the steps here to configure your credentials:</span>
+<span class="c1"># https://docs.aws.amazon.com/bedrock/latest/userguide/getting-started.html</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span>
+    <span class="s2">"us.anthropic.claude-sonnet-4-6"</span><span class="p">,</span>
+    <span class="n">model_provider</span><span class="o">=</span><span class="s2">"bedrock_converse"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain_aws</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatBedrock</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatBedrock</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"us.anthropic.claude-sonnet-4-6"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/huggingface">HuggingFace 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="9:4"><input checked id="__tabbed_9_1" name="__tabbed_9" type="radio"><input id="__tabbed_9_2" name="__tabbed_9" type="radio"><input id="__tabbed_9_3" name="__tabbed_9" type="radio"><input id="__tabbed_9_4" name="__tabbed_9" type="radio"><div class="tabbed-labels"><label for="__tabbed_9_1">pip</label><label for="__tabbed_9_2">uv</label><label for="__tabbed_9_3">init_chat_model</label><label for="__tabbed_9_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[huggingface]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[huggingface]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"HUGGINGFACEHUB_API_TOKEN"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"hf_..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span>
+    <span class="s2">"microsoft/Phi-3-mini-4k-instruct"</span><span class="p">,</span>
+    <span class="n">model_provider</span><span class="o">=</span><span class="s2">"huggingface"</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="o">=</span><span class="mf">0.7</span><span class="p">,</span>
+    <span class="n">max_tokens</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_huggingface</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatHuggingFace</span><span class="p">,</span> <span class="n">HuggingFaceEndpoint</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"HUGGINGFACEHUB_API_TOKEN"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"hf_..."</span>
+
+<span class="n">llm</span> <span class="o">=</span> <span class="n">HuggingFaceEndpoint</span><span class="p">(</span>
+    <span class="n">repo_id</span><span class="o">=</span><span class="s2">"microsoft/Phi-3-mini-4k-instruct"</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="o">=</span><span class="mf">0.7</span><span class="p">,</span>
+    <span class="n">max_length</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatHuggingFace</span><span class="p">(</span><span class="n">llm</span><span class="o">=</span><span class="n">llm</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/openrouter">OpenRouter 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="10:4"><input checked id="__tabbed_10_1" name="__tabbed_10" type="radio"><input id="__tabbed_10_2" name="__tabbed_10" type="radio"><input id="__tabbed_10_3" name="__tabbed_10" type="radio"><input id="__tabbed_10_4" name="__tabbed_10" type="radio"><div class="tabbed-labels"><label for="__tabbed_10_1">pip</label><label for="__tabbed_10_2">uv</label><label for="__tabbed_10_3">init_chat_model</label><label for="__tabbed_10_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain-openrouter"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain-openrouter"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENROUTER_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sk-..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span>
+    <span class="s2">"auto"</span><span class="p">,</span>
+    <span class="n">model_provider</span><span class="o">=</span><span class="s2">"openrouter"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openrouter</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatOpenRouter</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENROUTER_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sk-..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatOpenRouter</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabbed-block">
+<p>👉 <a href="https://docs.langchain.com/oss/python/integrations/chat/vercel-ai-gateway">Vercel AI Gateway 채팅 모델 통합 문서</a>를 읽어 보세요</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="11:4"><input checked id="__tabbed_11_1" name="__tabbed_11" type="radio"><input id="__tabbed_11_2" name="__tabbed_11" type="radio"><input id="__tabbed_11_3" name="__tabbed_11" type="radio"><input id="__tabbed_11_4" name="__tabbed_11" type="radio"><div class="tabbed-labels"><label for="__tabbed_11_1">pip</label><label for="__tabbed_11_2">uv</label><label for="__tabbed_11_3">init_chat_model</label><label for="__tabbed_11_4">모델 클래스</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langchain[openai]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AI_GATEWAY_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"vck_..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span>
+    <span class="s2">"openai:anthropic/claude-sonnet-4-6"</span><span class="p">,</span>
+    <span class="n">base_url</span><span class="o">=</span><span class="s2">"https://ai-gateway.vercel.sh/v1"</span><span class="p">,</span>
+    <span class="n">api_key</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AI_GATEWAY_API_KEY"</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatOpenAI</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AI_GATEWAY_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"vck_..."</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ChatOpenAI</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"anthropic/claude-sonnet-4-6"</span><span class="p">,</span>
+    <span class="n">base_url</span><span class="o">=</span><span class="s2">"https://ai-gateway.vercel.sh/v1"</span><span class="p">,</span>
+    <span class="n">api_key</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AI_GATEWAY_API_KEY"</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<h2 id="1-define-state">1. 상태 정의하기<a class="anchor" href="#1-define-state" aria-label="이 절의 링크">#</a></h2>
+<p>먼저 상태 스키마를 정의합니다. 세 가지 타입을 사용합니다.</p>
+<ul>
+<li><strong><code>AgentInput</code></strong>: 각 서브에이전트에 전달되는 간단한 상태(쿼리만)</li>
+<li><strong><code>AgentOutput</code></strong>: 각 서브에이전트가 반환하는 결과(소스 이름 + 결과)</li>
+<li><strong><code>RouterState</code></strong>: 쿼리, 분류, 결과, 최종 답변을 추적하는 메인 워크플로 상태</li>
+</ul>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span><span class="p">,</span> <span class="n">Literal</span><span class="p">,</span> <span class="n">TypedDict</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">operator</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">AgentInput</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Simple input state for each subagent."""</span>
+    <span class="n">query</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">AgentOutput</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Output from each subagent."""</span>
+    <span class="n">source</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">result</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Classification</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A single routing decision: which agent to call with what query."""</span>
+    <span class="n">source</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"github"</span><span class="p">,</span> <span class="s2">"notion"</span><span class="p">,</span> <span class="s2">"slack"</span><span class="p">]</span>
+    <span class="n">query</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">RouterState</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">query</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">classifications</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Classification</span><span class="p">]</span>
+    <span class="n">results</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">AgentOutput</span><span class="p">],</span> <span class="n">operator</span><span class="o">.</span><span class="n">add</span><span class="p">]</span>  <span class="c1"># Reducer collects parallel results</span>
+    <span class="n">final_answer</span><span class="p">:</span> <span class="nb">str</span>
+</code></pre></div>
+<p><code>results</code> 필드는 <strong>리듀서</strong>(Python에서는 <code>operator.add</code>, JS에서는 concat 함수)를 사용해 병렬 에이전트 실행의 출력을 하나의 리스트로 모읍니다.</p>
+<h2 id="2-define-tools-for-each-vertical">2. 각 버티컬의 도구 정의하기<a class="anchor" href="#2-define-tools-for-each-vertical" aria-label="이 절의 링크">#</a></h2>
+<p>각 지식 도메인의 도구를 만듭니다. 프로덕션 시스템에서는 실제 API를 호출합니다. 이 튜토리얼에서는 모의 데이터를 반환하는 스텁 구현을 사용합니다. GitHub(코드, 이슈, PR 검색), Notion(문서 검색, 페이지 가져오기), Slack(메시지 검색, 스레드 가져오기)이라는 3개의 버티컬에 걸쳐 도구 7개를 정의합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">search_code</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">repo</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"main"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Search code in GitHub repositories."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Found code matching '</span><span class="si">{</span><span class="n">query</span><span class="si">}</span><span class="s2">' in </span><span class="si">{</span><span class="n">repo</span><span class="si">}</span><span class="s2">: authentication middleware in src/auth.py"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">search_issues</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Search GitHub issues and pull requests."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Found 3 issues matching '</span><span class="si">{</span><span class="n">query</span><span class="si">}</span><span class="s2">': #142 (API auth docs), #89 (OAuth flow), #203 (token refresh)"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">search_prs</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Search pull requests for implementation details."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"PR #156 added JWT authentication, PR #178 updated OAuth scopes"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">search_notion</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Search Notion workspace for documentation."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Found documentation: 'API Authentication Guide' - covers OAuth2 flow, API keys, and JWT tokens"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_page</span><span class="p">(</span><span class="n">page_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Get a specific Notion page by ID."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Page content: Step-by-step authentication setup instructions"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">search_slack</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Search Slack messages and threads."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Found discussion in #engineering: 'Use Bearer tokens for API auth, see docs for refresh flow'"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_thread</span><span class="p">(</span><span class="n">thread_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Get a specific Slack thread."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Thread discusses best practices for API key rotation"</span>
+</code></pre></div>
+<h2 id="3-create-specialized-agents">3. 특화된 에이전트 만들기<a class="anchor" href="#3-create-specialized-agents" aria-label="이 절의 링크">#</a></h2>
+<p>각 버티컬의 에이전트를 만듭니다. 각 에이전트에는 도메인별 도구와 지식 소스에 최적화된 프롬프트가 있습니다. 세 에이전트는 모두 같은 패턴을 따르며 도구와 시스템 프롬프트만 다릅니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"openai:gpt-6.1-sol"</span><span class="p">)</span>
+
+<span class="n">github_agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">search_code</span><span class="p">,</span> <span class="n">search_issues</span><span class="p">,</span> <span class="n">search_prs</span><span class="p">],</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="p">(</span>
+        <span class="s2">"You are a GitHub expert. Answer questions about code, "</span>
+        <span class="s2">"API references, and implementation details by searching "</span>
+        <span class="s2">"repositories, issues, and pull requests."</span>
+    <span class="p">),</span>
+<span class="p">)</span>
+
+<span class="n">notion_agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">search_notion</span><span class="p">,</span> <span class="n">get_page</span><span class="p">],</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="p">(</span>
+        <span class="s2">"You are a Notion expert. Answer questions about internal "</span>
+        <span class="s2">"processes, policies, and team documentation by searching "</span>
+        <span class="s2">"the organization's Notion workspace."</span>
+    <span class="p">),</span>
+<span class="p">)</span>
+
+<span class="n">slack_agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">search_slack</span><span class="p">,</span> <span class="n">get_thread</span><span class="p">],</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="p">(</span>
+        <span class="s2">"You are a Slack expert. Answer questions by searching "</span>
+        <span class="s2">"relevant threads and discussions where team members have "</span>
+        <span class="s2">"shared knowledge and solutions."</span>
+    <span class="p">),</span>
+<span class="p">)</span>
+</code></pre></div>
+<h2 id="4-build-the-router-workflow">4. 라우터 워크플로 만들기<a class="anchor" href="#4-build-the-router-workflow" aria-label="이 절의 링크">#</a></h2>
+<p>이제 StateGraph를 사용해 라우터 워크플로를 만듭니다. 워크플로에는 네 가지 주요 단계가 있습니다.</p>
+<ol>
+<li><strong>분류</strong>: 쿼리를 분석해 어떤 에이전트를 어떤 하위 질문으로 호출할지 결정합니다</li>
+<li><strong>라우팅</strong>: <code>Send</code>를 사용해 선택된 에이전트로 병렬 팬아웃합니다</li>
+<li><strong>에이전트 쿼리</strong>: 각 에이전트가 간단한 <code>AgentInput</code>을 받고 <code>AgentOutput</code>을 반환합니다</li>
+<li><strong>종합</strong>: 모은 결과를 일관된 응답으로 결합합니다</li>
+</ol>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span><span class="p">,</span> <span class="n">Field</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">StateGraph</span><span class="p">,</span> <span class="n">START</span><span class="p">,</span> <span class="n">END</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Send</span>
+
+<span class="n">router_llm</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"openai:gpt-5.4-mini"</span><span class="p">)</span>
+
+<span class="c1"># Define structured output schema for the classifier</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ClassificationResult</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<span class="hll"><span class="w">    </span><span class="sd">"""Result of classifying a user query into agent-specific sub-questions."""</span>
+</span>    <span class="n">classifications</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Classification</span><span class="p">]</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span>
+        <span class="n">description</span><span class="o">=</span><span class="s2">"List of agents to invoke with their targeted sub-questions"</span>
+    <span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">classify_query</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">RouterState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Classify query and determine which agents to invoke."""</span>
+    <span class="n">structured_llm</span> <span class="o">=</span> <span class="n">router_llm</span><span class="o">.</span><span class="n">with_structured_output</span><span class="p">(</span><span class="n">ClassificationResult</span><span class="p">)</span>
+
+<span class="hll">    <span class="n">result</span> <span class="o">=</span> <span class="n">structured_llm</span><span class="o">.</span><span class="n">invoke</span><span class="p">([</span>
+</span>        <span class="p">{</span>
+            <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span>
+            <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"""Analyze this query and determine which knowledge bases to consult.</span>
+<span class="s2">For each relevant source, generate a targeted sub-question optimized for that source.</span>
+
+<span class="s2">Available sources:</span>
+<span class="s2">- github: Code, API references, implementation details, issues, pull requests</span>
+<span class="s2">- notion: Internal documentation, processes, policies, team wikis</span>
+<span class="s2">- slack: Team discussions, informal knowledge sharing, recent conversations</span>
+
+<span class="s2">Return ONLY the sources that are relevant to the query. Each source should have</span>
+<span class="s2">a targeted sub-question optimized for that specific knowledge domain.</span>
+
+<span class="s2">Example for "How do I authenticate API requests?":</span>
+<span class="s2">- github: "What authentication code exists? Search for auth middleware, JWT handling"</span>
+<span class="s2">- notion: "What authentication documentation exists? Look for API auth guides"</span>
+<span class="s2">(slack omitted because it's not relevant for this technical question)"""</span>
+        <span class="p">},</span>
+        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"query"</span><span class="p">]}</span>
+    <span class="p">])</span>
+
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"classifications"</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">classifications</span><span class="p">}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">route_to_agents</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">RouterState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Send</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Fan out to agents based on classifications."""</span>
+    <span class="k">return</span> <span class="p">[</span>
+        <span class="n">Send</span><span class="p">(</span><span class="n">c</span><span class="p">[</span><span class="s2">"source"</span><span class="p">],</span> <span class="p">{</span><span class="s2">"query"</span><span class="p">:</span> <span class="n">c</span><span class="p">[</span><span class="s2">"query"</span><span class="p">]})</span>
+        <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">state</span><span class="p">[</span><span class="s2">"classifications"</span><span class="p">]</span>
+    <span class="p">]</span>
+<span class="hll">
+</span><span class="k">def</span><span class="w"> </span><span class="nf">query_github</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">AgentInput</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Query the GitHub agent."""</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">github_agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span>
+        <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"query"</span><span class="p">]}]</span>
+    <span class="p">})</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"results"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"source"</span><span class="p">:</span> <span class="s2">"github"</span><span class="p">,</span> <span class="s2">"result"</span><span class="p">:</span> <span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">content</span><span class="p">}]}</span>
+
+<span class="hll"><span class="k">def</span><span class="w"> </span><span class="nf">query_notion</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">AgentInput</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span class="w">    </span><span class="sd">"""Query the Notion agent."""</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">notion_agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span>
+        <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"query"</span><span class="p">]}]</span>
+    <span class="p">})</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"results"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"source"</span><span class="p">:</span> <span class="s2">"notion"</span><span class="p">,</span> <span class="s2">"result"</span><span class="p">:</span> <span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">content</span><span class="p">}]}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">query_slack</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">AgentInput</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="hll"><span class="w">    </span><span class="sd">"""Query the Slack agent."""</span>
+</span>    <span class="n">result</span> <span class="o">=</span> <span class="n">slack_agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span>
+        <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"query"</span><span class="p">]}]</span>
+    <span class="p">})</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"results"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"source"</span><span class="p">:</span> <span class="s2">"slack"</span><span class="p">,</span> <span class="s2">"result"</span><span class="p">:</span> <span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">content</span><span class="p">}]}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">synthesize_results</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">RouterState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Combine results from all agents into a coherent answer."""</span>
+<span class="hll">    <span class="k">if</span> <span class="ow">not</span> <span class="n">state</span><span class="p">[</span><span class="s2">"results"</span><span class="p">]:</span>
+</span>        <span class="k">return</span> <span class="p">{</span><span class="s2">"final_answer"</span><span class="p">:</span> <span class="s2">"No results found from any knowledge source."</span><span class="p">}</span>
+
+    <span class="c1"># Format results for synthesis</span>
+    <span class="n">formatted</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="sa">f</span><span class="s2">"**From </span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'source'</span><span class="p">]</span><span class="o">.</span><span class="n">title</span><span class="p">()</span><span class="si">}</span><span class="s2">:**</span><span class="se">\n</span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'result'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">state</span><span class="p">[</span><span class="s2">"results"</span><span class="p">]</span>
+    <span class="p">]</span>
+
+    <span class="n">synthesis_response</span> <span class="o">=</span> <span class="n">router_llm</span><span class="o">.</span><span class="n">invoke</span><span class="p">([</span>
+        <span class="p">{</span>
+            <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span>
+            <span class="s2">"content"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"""Synthesize these search results to answer the original question: "</span><span class="si">{</span><span class="n">state</span><span class="p">[</span><span class="s1">'query'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="s2">- Combine information from multiple sources without redundancy</span>
+<span class="s2">- Highlight the most relevant and actionable information</span>
+<span class="s2">- Note any discrepancies between sources</span>
+<span class="s2">- Keep the response concise and well-organized"""</span>
+        <span class="p">},</span>
+        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">formatted</span><span class="p">)}</span>
+    <span class="p">])</span>
+
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"final_answer"</span><span class="p">:</span> <span class="n">synthesis_response</span><span class="o">.</span><span class="n">content</span><span class="p">}</span>
+</code></pre></div>
+<h2 id="5-compile-the-workflow">5. 워크플로 컴파일하기<a class="anchor" href="#5-compile-the-workflow" aria-label="이 절의 링크">#</a></h2>
+<p>이제 노드를 에지로 연결해 워크플로를 조립합니다. 핵심은 라우팅 함수와 함께 <code>add_conditional_edges</code>를 사용해 병렬 실행을 가능하게 하는 것입니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">workflow</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">StateGraph</span><span class="p">(</span><span class="n">RouterState</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"classify"</span><span class="p">,</span> <span class="n">classify_query</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"github"</span><span class="p">,</span> <span class="n">query_github</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"notion"</span><span class="p">,</span> <span class="n">query_notion</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"slack"</span><span class="p">,</span> <span class="n">query_slack</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"synthesize"</span><span class="p">,</span> <span class="n">synthesize_results</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"classify"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_conditional_edges</span><span class="p">(</span><span class="s2">"classify"</span><span class="p">,</span> <span class="n">route_to_agents</span><span class="p">,</span> <span class="p">[</span><span class="s2">"github"</span><span class="p">,</span> <span class="s2">"notion"</span><span class="p">,</span> <span class="s2">"slack"</span><span class="p">])</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"github"</span><span class="p">,</span> <span class="s2">"synthesize"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"notion"</span><span class="p">,</span> <span class="s2">"synthesize"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"slack"</span><span class="p">,</span> <span class="s2">"synthesize"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"synthesize"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+<span class="p">)</span>
+</code></pre></div>
+<p><code>add_conditional_edges</code> 호출은 <code>route_to_agents</code> 함수를 통해 분류 노드를 에이전트 노드에 연결합니다. <code>route_to_agents</code>가 <code>Send</code> 객체를 여러 개 반환하면 해당 노드가 병렬로 실행됩니다.</p>
+<h2 id="6-use-the-router">6. 라우터 사용하기<a class="anchor" href="#6-use-the-router" aria-label="이 절의 링크">#</a></h2>
+<p>여러 지식 도메인에 걸친 쿼리로 라우터를 테스트합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">result</span> <span class="o">=</span> <span class="n">workflow</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span>
+    <span class="s2">"query"</span><span class="p">:</span> <span class="s2">"How do I authenticate API requests?"</span>
+<span class="p">})</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Original query:"</span><span class="p">,</span> <span class="n">result</span><span class="p">[</span><span class="s2">"query"</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Classifications:"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">result</span><span class="p">[</span><span class="s2">"classifications"</span><span class="p">]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">'source'</span><span class="p">]</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">'query'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span> <span class="o">+</span> <span class="s2">"="</span> <span class="o">*</span> <span class="mi">60</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Final Answer:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"final_answer"</span><span class="p">])</span>
+</code></pre></div>
+<p>예상 출력은 다음과 같습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>Original query: How do I authenticate API requests?
+
+Classifications:
+  github: What authentication code exists? Search for auth middleware, JWT handling
+  notion: What authentication documentation exists? Look for API auth guides
+
+============================================================
+
+Final Answer:
+To authenticate API requests, you have several options:
+
+1. **JWT Tokens**: The recommended approach for most use cases.
+   Implementation details are in `src/auth.py` (PR #156).
+
+2. **OAuth2 Flow**: For third-party integrations, follow the OAuth2
+   flow documented in Notion's 'API Authentication Guide'.
+
+3. **API Keys**: For server-to-server communication, use Bearer tokens
+   in the Authorization header.
+
+For token refresh handling, see issue #203 and PR #178 for the latest
+OAuth scope updates.
+</code></pre></div>
+<p>라우터는 쿼리를 분석하고, 분류해 어떤 에이전트를 호출할지 결정하고(GitHub와 Notion이며, 이 기술적인 질문에 Slack은 제외), 두 에이전트를 병렬로 쿼리하고, 결과를 일관된 답으로 종합했습니다.</p>
+<h2 id="7-understanding-the-architecture">7. 아키텍처 이해하기<a class="anchor" href="#7-understanding-the-architecture" aria-label="이 절의 링크">#</a></h2>
+<p>라우터 워크플로는 명확한 패턴을 따릅니다.</p>
+<h3 id="classification-phase">분류 단계<a class="anchor" href="#classification-phase" aria-label="이 절의 링크">#</a></h3>
+<p><code>classify_query</code> 함수는 <strong>구조화된 출력</strong>을 사용해 사용자의 쿼리를 분석하고 어떤 에이전트를 호출할지 결정합니다. 라우팅의 지능은 여기에 있습니다.</p>
+<ul>
+<li>유효한 출력을 보장하도록 Pydantic 모델(Python)이나 Zod 스키마(JS)를 사용합니다</li>
+<li>각각 <code>source</code>와 맞춤형 <code>query</code>가 있는 <code>Classification</code> 객체의 리스트를 반환합니다</li>
+<li>관련 있는 소스만 포함하고 관련 없는 소스는 생략합니다</li>
+</ul>
+<p>이 구조화된 접근법은 자유 형식 JSON 파싱보다 신뢰할 수 있으며 라우팅 로직을 명시적으로 만듭니다.</p>
+<h3 id="parallel-execution-with-send">send를 사용한 병렬 실행<a class="anchor" href="#parallel-execution-with-send" aria-label="이 절의 링크">#</a></h3>
+<p><code>route_to_agents</code> 함수는 분류를 <code>Send</code> 객체에 매핑합니다. 각 <code>Send</code>는 대상 노드와 전달할 상태를 지정합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Classifications: [{"source": "github", "query": "..."}, {"source": "notion", "query": "..."}]</span>
+<span class="c1"># Becomes:</span>
+<span class="p">[</span><span class="n">Send</span><span class="p">(</span><span class="s2">"github"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"query"</span><span class="p">:</span> <span class="s2">"..."</span><span class="p">}),</span> <span class="n">Send</span><span class="p">(</span><span class="s2">"notion"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"query"</span><span class="p">:</span> <span class="s2">"..."</span><span class="p">})]</span>
+<span class="c1"># Both agents execute simultaneously, each receiving only the query it needs</span>
+</code></pre></div>
+<p>각 에이전트 노드는 전체 라우터 상태가 아니라 <code>query</code> 필드만 있는 간단한 <code>AgentInput</code>을 받습니다. 덕분에 인터페이스가 깔끔하고 명시적으로 유지됩니다.</p>
+<h3 id="result-collection-with-reducers">리듀서로 결과 수집하기<a class="anchor" href="#result-collection-with-reducers" aria-label="이 절의 링크">#</a></h3>
+<p>에이전트 결과는 <strong>리듀서</strong>를 통해 메인 상태로 돌아옵니다. 각 에이전트는 다음을 반환합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="p">{</span><span class="s2">"results"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"source"</span><span class="p">:</span> <span class="s2">"github"</span><span class="p">,</span> <span class="s2">"result"</span><span class="p">:</span> <span class="s2">"..."</span><span class="p">}]}</span>
+</code></pre></div>
+<p>리듀서(Python에서는 <code>operator.add</code>)는 이 리스트들을 이어 붙여 모든 병렬 결과를 <code>state["results"]</code>에 모읍니다.</p>
+<h3 id="synthesis-phase">종합 단계<a class="anchor" href="#synthesis-phase" aria-label="이 절의 링크">#</a></h3>
+<p>모든 에이전트가 완료되면 <code>synthesize_results</code> 함수가 모은 결과를 순회합니다.</p>
+<ul>
+<li>모든 병렬 분기가 완료될 때까지 기다립니다(LangGraph가 자동으로 처리)</li>
+<li>사용자가 물은 것에 답하도록 원래 쿼리를 참조합니다</li>
+<li>중복 없이 모든 소스의 정보를 결합합니다</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><strong>부분 결과</strong>: 이 튜토리얼에서는 종합하기 전에 선택된 모든 에이전트가 완료되어야 합니다.</p>
+</div>
+<h2 id="8-complete-working-example">8. 완전히 작동하는 예제<a class="anchor" href="#8-complete-working-example" aria-label="이 절의 링크">#</a></h2>
+<p>모든 것을 실행할 수 있는 스크립트로 합치면 다음과 같습니다.</p>
+<details class="note">
+<summary>전체 코드 보기</summary>
+<div class="language-python highlight"><pre><span></span><code><span class="sd">"""</span>
+<span class="sd">Multi-Source Knowledge Router Example</span>
+
+<span class="sd">This example demonstrates the router pattern for multi-agent systems.</span>
+<span class="sd">A router classifies queries, routes them to specialized agents in parallel,</span>
+<span class="sd">and synthesizes results into a combined response.</span>
+<span class="sd">"""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">operator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span><span class="p">,</span> <span class="n">Literal</span><span class="p">,</span> <span class="n">TypedDict</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">StateGraph</span><span class="p">,</span> <span class="n">START</span><span class="p">,</span> <span class="n">END</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Send</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span><span class="p">,</span> <span class="n">Field</span>
+
+<span class="c1"># State definitions</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">AgentInput</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Simple input state for each subagent."""</span>
+    <span class="n">query</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">AgentOutput</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Output from each subagent."""</span>
+    <span class="n">source</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">result</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Classification</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A single routing decision: which agent to call with what query."""</span>
+    <span class="n">source</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"github"</span><span class="p">,</span> <span class="s2">"notion"</span><span class="p">,</span> <span class="s2">"slack"</span><span class="p">]</span>
+    <span class="n">query</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">RouterState</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">query</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">classifications</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Classification</span><span class="p">]</span>
+    <span class="n">results</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">AgentOutput</span><span class="p">],</span> <span class="n">operator</span><span class="o">.</span><span class="n">add</span><span class="p">]</span>
+    <span class="n">final_answer</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="c1"># Structured output schema for classifier</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ClassificationResult</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Result of classifying a user query into agent-specific sub-questions."""</span>
+    <span class="n">classifications</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Classification</span><span class="p">]</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span>
+        <span class="n">description</span><span class="o">=</span><span class="s2">"List of agents to invoke with their targeted sub-questions"</span>
+    <span class="p">)</span>
+
+<span class="c1"># Tools</span>
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">search_code</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">repo</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"main"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Search code in GitHub repositories."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Found code matching '</span><span class="si">{</span><span class="n">query</span><span class="si">}</span><span class="s2">' in </span><span class="si">{</span><span class="n">repo</span><span class="si">}</span><span class="s2">: authentication middleware in src/auth.py"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">search_issues</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Search GitHub issues and pull requests."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Found 3 issues matching '</span><span class="si">{</span><span class="n">query</span><span class="si">}</span><span class="s2">': #142 (API auth docs), #89 (OAuth flow), #203 (token refresh)"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">search_prs</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Search pull requests for implementation details."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"PR #156 added JWT authentication, PR #178 updated OAuth scopes"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">search_notion</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Search Notion workspace for documentation."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Found documentation: 'API Authentication Guide' - covers OAuth2 flow, API keys, and JWT tokens"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_page</span><span class="p">(</span><span class="n">page_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Get a specific Notion page by ID."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Page content: Step-by-step authentication setup instructions"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">search_slack</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Search Slack messages and threads."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Found discussion in #engineering: 'Use Bearer tokens for API auth, see docs for refresh flow'"</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_thread</span><span class="p">(</span><span class="n">thread_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Get a specific Slack thread."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Thread discusses best practices for API key rotation"</span>
+
+<span class="c1"># Models and agents</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"openai:gpt-6.1-sol"</span><span class="p">)</span>
+<span class="n">router_llm</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"openai:gpt-5.4-mini"</span><span class="p">)</span>
+
+<span class="n">github_agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">search_code</span><span class="p">,</span> <span class="n">search_issues</span><span class="p">,</span> <span class="n">search_prs</span><span class="p">],</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="p">(</span>
+        <span class="s2">"You are a GitHub expert. Answer questions about code, "</span>
+        <span class="s2">"API references, and implementation details by searching "</span>
+        <span class="s2">"repositories, issues, and pull requests."</span>
+    <span class="p">),</span>
+<span class="p">)</span>
+
+<span class="n">notion_agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">search_notion</span><span class="p">,</span> <span class="n">get_page</span><span class="p">],</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="p">(</span>
+        <span class="s2">"You are a Notion expert. Answer questions about internal "</span>
+        <span class="s2">"processes, policies, and team documentation by searching "</span>
+        <span class="s2">"the organization's Notion workspace."</span>
+    <span class="p">),</span>
+<span class="p">)</span>
+
+<span class="n">slack_agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">search_slack</span><span class="p">,</span> <span class="n">get_thread</span><span class="p">],</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="p">(</span>
+        <span class="s2">"You are a Slack expert. Answer questions by searching "</span>
+        <span class="s2">"relevant threads and discussions where team members have "</span>
+        <span class="s2">"shared knowledge and solutions."</span>
+    <span class="p">),</span>
+<span class="p">)</span>
+
+<span class="c1"># Workflow nodes</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">classify_query</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">RouterState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Classify query and determine which agents to invoke."""</span>
+    <span class="n">structured_llm</span> <span class="o">=</span> <span class="n">router_llm</span><span class="o">.</span><span class="n">with_structured_output</span><span class="p">(</span><span class="n">ClassificationResult</span><span class="p">)</span>
+
+    <span class="n">result</span> <span class="o">=</span> <span class="n">structured_llm</span><span class="o">.</span><span class="n">invoke</span><span class="p">([</span>
+        <span class="p">{</span>
+            <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span>
+            <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"""Analyze this query and determine which knowledge bases to consult.</span>
+<span class="s2">For each relevant source, generate a targeted sub-question optimized for that source.</span>
+
+<span class="s2">Available sources:</span>
+<span class="s2">- github: Code, API references, implementation details, issues, pull requests</span>
+<span class="s2">- notion: Internal documentation, processes, policies, team wikis</span>
+<span class="s2">- slack: Team discussions, informal knowledge sharing, recent conversations</span>
+
+<span class="s2">Return ONLY the sources that are relevant to the query."""</span>
+        <span class="p">},</span>
+        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"query"</span><span class="p">]}</span>
+    <span class="p">])</span>
+
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"classifications"</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">classifications</span><span class="p">}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">route_to_agents</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">RouterState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Send</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Fan out to agents based on classifications."""</span>
+    <span class="k">return</span> <span class="p">[</span>
+        <span class="n">Send</span><span class="p">(</span><span class="n">c</span><span class="p">[</span><span class="s2">"source"</span><span class="p">],</span> <span class="p">{</span><span class="s2">"query"</span><span class="p">:</span> <span class="n">c</span><span class="p">[</span><span class="s2">"query"</span><span class="p">]})</span>
+        <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">state</span><span class="p">[</span><span class="s2">"classifications"</span><span class="p">]</span>
+    <span class="p">]</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">query_github</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">AgentInput</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Query the GitHub agent."""</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">github_agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span>
+        <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"query"</span><span class="p">]}]</span>
+    <span class="p">})</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"results"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"source"</span><span class="p">:</span> <span class="s2">"github"</span><span class="p">,</span> <span class="s2">"result"</span><span class="p">:</span> <span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">content</span><span class="p">}]}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">query_notion</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">AgentInput</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Query the Notion agent."""</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">notion_agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span>
+        <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"query"</span><span class="p">]}]</span>
+    <span class="p">})</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"results"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"source"</span><span class="p">:</span> <span class="s2">"notion"</span><span class="p">,</span> <span class="s2">"result"</span><span class="p">:</span> <span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">content</span><span class="p">}]}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">query_slack</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">AgentInput</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Query the Slack agent."""</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">slack_agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span>
+        <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"query"</span><span class="p">]}]</span>
+    <span class="p">})</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"results"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"source"</span><span class="p">:</span> <span class="s2">"slack"</span><span class="p">,</span> <span class="s2">"result"</span><span class="p">:</span> <span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">content</span><span class="p">}]}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">synthesize_results</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">RouterState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Combine results from all agents into a coherent answer."""</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">state</span><span class="p">[</span><span class="s2">"results"</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"final_answer"</span><span class="p">:</span> <span class="s2">"No results found from any knowledge source."</span><span class="p">}</span>
+
+    <span class="n">formatted</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="sa">f</span><span class="s2">"**From </span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'source'</span><span class="p">]</span><span class="o">.</span><span class="n">title</span><span class="p">()</span><span class="si">}</span><span class="s2">:**</span><span class="se">\n</span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'result'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">state</span><span class="p">[</span><span class="s2">"results"</span><span class="p">]</span>
+    <span class="p">]</span>
+
+    <span class="n">synthesis_response</span> <span class="o">=</span> <span class="n">router_llm</span><span class="o">.</span><span class="n">invoke</span><span class="p">([</span>
+        <span class="p">{</span>
+            <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span>
+            <span class="s2">"content"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"""Synthesize these search results to answer the original question: "</span><span class="si">{</span><span class="n">state</span><span class="p">[</span><span class="s1">'query'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="s2">- Combine information from multiple sources without redundancy</span>
+<span class="s2">- Highlight the most relevant and actionable information</span>
+<span class="s2">- Note any discrepancies between sources</span>
+<span class="s2">- Keep the response concise and well-organized"""</span>
+        <span class="p">},</span>
+        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">formatted</span><span class="p">)}</span>
+    <span class="p">])</span>
+
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"final_answer"</span><span class="p">:</span> <span class="n">synthesis_response</span><span class="o">.</span><span class="n">content</span><span class="p">}</span>
+
+<span class="c1"># Build workflow</span>
+<span class="n">workflow</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">StateGraph</span><span class="p">(</span><span class="n">RouterState</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"classify"</span><span class="p">,</span> <span class="n">classify_query</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"github"</span><span class="p">,</span> <span class="n">query_github</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"notion"</span><span class="p">,</span> <span class="n">query_notion</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"slack"</span><span class="p">,</span> <span class="n">query_slack</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"synthesize"</span><span class="p">,</span> <span class="n">synthesize_results</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"classify"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_conditional_edges</span><span class="p">(</span><span class="s2">"classify"</span><span class="p">,</span> <span class="n">route_to_agents</span><span class="p">,</span> <span class="p">[</span><span class="s2">"github"</span><span class="p">,</span> <span class="s2">"notion"</span><span class="p">,</span> <span class="s2">"slack"</span><span class="p">])</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"github"</span><span class="p">,</span> <span class="s2">"synthesize"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"notion"</span><span class="p">,</span> <span class="s2">"synthesize"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"slack"</span><span class="p">,</span> <span class="s2">"synthesize"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"synthesize"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+<span class="p">)</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">workflow</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span>
+        <span class="s2">"query"</span><span class="p">:</span> <span class="s2">"How do I authenticate API requests?"</span>
+    <span class="p">})</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Original query:"</span><span class="p">,</span> <span class="n">result</span><span class="p">[</span><span class="s2">"query"</span><span class="p">])</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Classifications:"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">result</span><span class="p">[</span><span class="s2">"classifications"</span><span class="p">]:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">'source'</span><span class="p">]</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">'query'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span> <span class="o">+</span> <span class="s2">"="</span> <span class="o">*</span> <span class="mi">60</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Final Answer:"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"final_answer"</span><span class="p">])</span>
+</code></pre></div>
+</details>
+<h2 id="9-advanced-stateful-routers">9. 고급: 상태 유지 라우터<a class="anchor" href="#9-advanced-stateful-routers" aria-label="이 절의 링크">#</a></h2>
+<p>지금까지 만든 라우터는 <strong>무상태</strong>입니다(각 요청이 호출 사이의 메모리 없이 독립적으로 처리됨). 여러 턴 대화에는 <strong>상태 유지</strong> 접근법이 필요합니다.</p>
+<h3 id="tool-wrapper-approach">도구 래퍼 접근법<a class="anchor" href="#tool-wrapper-approach" aria-label="이 절의 링크">#</a></h3>
+<p>대화 메모리를 추가하는 가장 간단한 방법은 무상태 라우터를 대화형 에이전트가 호출할 수 있는 도구로 감싸는 것입니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemorySaver</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">search_knowledge_base</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Search across multiple knowledge sources (GitHub, Notion, Slack).</span>
+
+<span class="sd">    Use this to find information about code, documentation, or team discussions.</span>
+<span class="sd">    """</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">workflow</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"query"</span><span class="p">:</span> <span class="n">query</span><span class="p">})</span>
+    <span class="k">return</span> <span class="n">result</span><span class="p">[</span><span class="s2">"final_answer"</span><span class="p">]</span>
+
+<span class="n">conversational_agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">search_knowledge_base</span><span class="p">],</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="p">(</span>
+        <span class="s2">"You are a helpful assistant that answers questions about our organization. "</span>
+        <span class="s2">"Use the search_knowledge_base tool to find information across our code, "</span>
+        <span class="s2">"documentation, and team discussions."</span>
+    <span class="p">),</span>
+    <span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">(),</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>이 접근법은 라우터를 무상태로 유지하고 대화형 에이전트가 메모리와 컨텍스트를 처리하게 합니다. 사용자는 여러 턴 대화를 할 수 있고, 에이전트는 필요에 따라 라우터 도구를 호출합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="s2">"user-123"</span><span class="p">}}</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="n">conversational_agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"How do I authenticate API requests?"</span><span class="p">}]},</span>
+    <span class="n">config</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">content</span><span class="p">)</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="n">conversational_agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"What about rate limiting for those endpoints?"</span><span class="p">}]},</span>
+    <span class="n">config</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">content</span><span class="p">)</span>
+</code></pre></div>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>대부분의 사용 사례에는 도구 래퍼 접근법을 권장합니다. 라우터가 여러 소스의 쿼리를 처리하고 대화형 에이전트가 컨텍스트와 메모리를 처리하도록 깔끔하게 분리됩니다.</p>
+</div>
+<h3 id="full-persistence-approach">완전한 지속성 접근법<a class="anchor" href="#full-persistence-approach" aria-label="이 절의 링크">#</a></h3>
+<p>이전 검색 결과를 라우팅 결정에 사용하는 경우처럼 라우터 자체가 상태를 유지해야 하면, <a href="../short-term-memory.html">지속성</a>을 사용해 라우터 수준에서 메시지 이력을 저장하세요.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p><strong>상태 유지 라우터는 복잡도를 높입니다.</strong> 턴마다 다른 에이전트로 라우팅할 때 에이전트의 어조나 프롬프트가 다르면 대화가 일관되지 않게 느껴질 수 있습니다. 대신 여러 에이전트와의 여러 턴 대화에 더 명확한 의미 체계를 제공하는 <a href="handoffs.html">핸드오프 패턴</a>이나 <a href="subagents.html">서브에이전트 패턴</a>을 고려하세요.</p>
+</div>
+<h2 id="10-key-takeaways">10. 핵심 정리<a class="anchor" href="#10-key-takeaways" aria-label="이 절의 링크">#</a></h2>
+<p>라우터 패턴은 다음과 같은 경우에 뛰어납니다.</p>
+<ul>
+<li><strong>서로 다른 버티컬</strong>: 각각 특화된 도구와 프롬프트가 필요한 별개의 지식 도메인</li>
+<li><strong>병렬 쿼리 요구</strong>: 여러 소스를 동시에 쿼리하면 도움이 되는 질문</li>
+<li><strong>종합 요구 사항</strong>: 여러 소스의 결과를 일관된 응답으로 결합해야 하는 경우</li>
+</ul>
+<p>이 패턴에는 <strong>분해</strong>(쿼리를 분석하고 맞춤형 하위 질문 생성), <strong>라우팅</strong>(쿼리를 병렬로 실행), <strong>종합</strong>(결과 결합)의 세 단계가 있습니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p><strong>라우터 패턴을 사용할 시점</strong></p>
+<p>독립적인 지식 소스가 여러 개 있고, 지연 시간이 짧은 병렬 쿼리가 필요하고, 라우팅 로직을 명시적으로 제어하고 싶을 때 라우터 패턴을 사용하세요.</p>
+<p>동적 도구 선택이 있는 더 간단한 경우에는 <a href="subagents.html">서브에이전트 패턴</a>을 고려하세요. 에이전트가 사용자와 순차적으로 대화해야 하는 워크플로에는 <a href="handoffs.html">핸드오프</a>를 고려하세요.</p>
+</div>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>에이전트 사이의 대화를 위한 <a href="handoffs.html">핸드오프</a> 알아보기</li>
+<li>중앙 집중식 오케스트레이션을 위한 <a href="subagents-personal-assistant.html">서브에이전트 패턴</a> 살펴보기</li>
+<li>여러 패턴을 비교하는 <a href="index.html">다중 에이전트 개요</a> 읽기</li>
+<li><a href="https://smith.langchain.com">LangSmith</a>로 라우터 디버깅하고 모니터링하기</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/oss/python/langchain/multi-agent/router-knowledge-base" rel="noopener">https://docs.langchain.com/oss/python/langchain/multi-agent/router-knowledge-base</a><br>라이선스: MIT (<a href="../../langchain/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#overview">개요</a><a class="h3" href="#why-use-a-router">왜 라우터를 사용하는가?</a><a class="h3" href="#concepts">개념</a><a class="h2" href="#setup">준비</a><a class="h3" href="#installation">설치</a><a class="h3" href="#langsmith">LangSmith</a><a class="h3" href="#select-an-llm">LLM 선택하기</a><a class="h2" href="#1-define-state">1. 상태 정의하기</a><a class="h2" href="#2-define-tools-for-each-vertical">2. 각 버티컬의 도구 정의하기</a><a class="h2" href="#3-create-specialized-agents">3. 특화된 에이전트 만들기</a><a class="h2" href="#4-build-the-router-workflow">4. 라우터 워크플로 만들기</a><a class="h2" href="#5-compile-the-workflow">5. 워크플로 컴파일하기</a><a class="h2" href="#6-use-the-router">6. 라우터 사용하기</a><a class="h2" href="#7-understanding-the-architecture">7. 아키텍처 이해하기</a><a class="h3" href="#classification-phase">분류 단계</a><a class="h3" href="#parallel-execution-with-send">send를 사용한 병렬 실행</a><a class="h3" href="#result-collection-with-reducers">리듀서로 결과 수집하기</a><a class="h3" href="#synthesis-phase">종합 단계</a><a class="h2" href="#8-complete-working-example">8. 완전히 작동하는 예제</a><a class="h2" href="#9-advanced-stateful-routers">9. 고급: 상태 유지 라우터</a><a class="h3" href="#tool-wrapper-approach">도구 래퍼 접근법</a><a class="h3" href="#full-persistence-approach">완전한 지속성 접근법</a><a class="h2" href="#10-key-takeaways">10. 핵심 정리</a><a class="h2" href="#next-steps">다음 단계</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

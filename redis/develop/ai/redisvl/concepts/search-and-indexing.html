@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>검색과 인덱싱 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../../assets/style.css"><link rel="stylesheet" href="../../../../../assets/code.css"></head>
+<body data-up="../../../../../" data-key="redis/develop/ai/redisvl/concepts/search-and-indexing.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/ai/redisvl/concepts/search-and-indexing/" rel="noopener">영어 원문</a><a href="../../../../../markdown/redis/develop/ai/redisvl/concepts/search-and-indexing.md">Markdown</a></div>
+<article><div><h1 id="search-indexing">검색과 인덱싱</h1>
+<p>Redis의 벡터 검색은 전통적인 데이터베이스와 다르게 동작합니다. 기반 모델을 이해하면 더 나은 스키마를 설계하고 더 효과적인 쿼리를 작성하는 데 도움이 됩니다.</p>
+<h2 id="how-redis-indexes-work">Redis 인덱스의 동작 방식<a class="anchor" href="#how-redis-indexes-work" aria-label="이 절의 링크">#</a></h2>
+<p>Redis 검색 인덱스는 데이터와 나란히 존재하는 보조 구조입니다. 인덱스를 만드는 것은 Redis에 "이 접두사와 일치하는 모든 키를 감시하고, 이 특정 필드로 검색 가능한 구조를 만들어 줘"라고 알려 주는 것입니다.</p>
+<p>인덱스는 데이터를 저장하지 않고 참조합니다. 문서는 Redis Hash 또는 JSON 객체로 존재하고, 인덱스는 빠른 조회를 위한 포인터와 최적화된 구조를 유지합니다. 문서를 쓰면 Redis가 인덱스를 자동으로 업데이트합니다. 문서를 삭제하면 인덱스 항목이 제거됩니다.</p>
+<p>이 설계 덕분에 검색은 빠르고(인덱스가 쿼리에 최적화되어 있음) 쓰기는 효율적으로 유지됩니다(영향을 받는 인덱스 항목만 업데이트됨). 또한 같은 데이터에 대해 필드 구성이 다른 여러 인덱스를 둘 수 있습니다.</p>
+<h2 id="field-types-and-their-purpose">필드 타입과 목적<a class="anchor" href="#field-types-and-their-purpose" aria-label="이 절의 링크">#</a></h2>
+<p>각 필드 타입은 서로 다른 검색 사용 사례에 쓰입니다.</p>
+<p><strong>텍스트 필드</strong>는 전문 검색을 가능하게 합니다. Redis는 내용을 토큰화하고, 어간 추출을 적용하고("running"이 "run"과 일치), 역색인을 만듭니다. 텍스트 검색은 특정 단어나 구문을 포함하는 문서를 관련성 순으로 찾습니다.</p>
+<p><strong>태그 필드</strong>는 정확한 일치 필터링에 사용합니다. 텍스트 필드와 달리 태그는 토큰화하거나 어간 추출하지 않습니다. 태그 값은 원자적 단위로 취급됩니다. 정확한 일치가 필요한 카테고리, 상태, ID, 그 밖의 이산적인 값에 이상적입니다.</p>
+<p><strong>숫자 필드</strong>는 범위 쿼리와 정렬을 지원합니다. 경곗값보다 크거나, 작거나, 그 사이에 있는 값을 필터링할 수 있습니다. 숫자 필드는 결과를 정렬하는 데도 사용합니다.</p>
+<p><strong>지리 필드</strong>는 위치 기반 쿼리를 가능하게 합니다. 한 점의 반경 안이나 경계 상자 안에 있는 문서를 찾을 수 있습니다.</p>
+<p><strong>벡터 필드</strong>는 유사도 검색을 가능하게 합니다. 각 문서에는 임베딩 벡터가 있으며, 쿼리는 벡터가 쿼리 벡터에 가장 가까운 문서를 찾습니다. 이는 시맨틱 검색의 기반입니다.</p>
+<h2 id="vector-indexing-algorithms">벡터 인덱싱 알고리즘<a class="anchor" href="#vector-indexing-algorithms" aria-label="이 절의 링크">#</a></h2>
+<p>벡터 유사도 검색에는 특수한 데이터 구조가 필요합니다. Redis는 각각 절충점이 다른 세 가지 알고리즘을 제공합니다.</p>
+<p><strong>Flat 인덱싱</strong>은 쿼리 벡터를 인덱싱된 모든 벡터와 비교하여 정확한 최근접 이웃 검색을 수행합니다. 실제로 가장 가까운 일치 항목을 찾는 것이 보장되지만, 검색 시간은 데이터 집합 크기에 따라 선형으로 증가합니다. 정확한 결과가 중요한 작은 데이터 집합(벡터 약 10만 개 미만)에는 Flat 인덱싱을 사용하세요.</p>
+<p><strong>HNSW(Hierarchical Navigable Small World)</strong>는 다층 그래프 구조를 만드는 근사 알고리즘입니다. 쿼리는 이 그래프를 탐색하여 로그 시간에 근사 최근접 이웃을 찾습니다. HNSW는 보통 95-99%의 재현율을 달성하면서(즉 실제 최근접 이웃의 95-99%를 찾으면서) 큰 데이터 집합에서 Flat 검색보다 몇 자릿수 더 빠릅니다. 대부분의 애플리케이션에서 기본 선택입니다.</p>
+<p><strong>SVS(Scalable Vector Search)</strong>는 메모리 제약이 있는 매우 큰 데이터 집합을 위해 설계되었습니다. 재현율을 어느 정도 희생하고 메모리 사용량을 줄이는 벡터 압축 기법을 지원합니다. SVS는 벡터가 수백만 개이고 메모리가 제한 요소일 때 유용합니다.</p>
+<p>알고리즘은 인덱스를 만들 때 선택하며 인덱스를 다시 만들지 않고는 변경할 수 없습니다.</p>
+<h2 id="distance-metrics">거리 지표<a class="anchor" href="#distance-metrics" aria-label="이 절의 링크">#</a></h2>
+<p>벡터를 비교할 때는 두 벡터가 얼마나 "가까운지" 측정할 방법이 필요합니다. Redis는 세 가지 거리 지표를 지원합니다.</p>
+<p><strong>코사인 거리</strong>는 크기를 무시하고 벡터 사이의 각도를 측정합니다. 같은 방향을 가리키는 두 벡터의 거리는 0이고, 반대 방향이면 거리가 2입니다. 대부분의 임베딩 모델이 방향으로 의미를 인코딩하고 크기는 덜 중요한 벡터를 생성하므로 코사인이 널리 사용됩니다. 유사도는 1에서 거리를 뺀 값과 같습니다.</p>
+<p><strong>유클리드 거리(L2)</strong>는 벡터 끝점 사이의 직선 거리를 측정합니다. 코사인과 달리 크기를 고려합니다. 유클리드 거리의 범위는 0부터 무한대까지입니다.</p>
+<p><strong>내적(IP)</strong>은 두 벡터의 점곱입니다. 방향과 크기를 모두 결합합니다. 벡터가 정규화되면(크기 1) 내적은 코사인 유사도와 같습니다. 내적은 음수일 수 있으며 범위는 음의 무한대부터 양의 무한대까지입니다.</p>
+<p>임베딩 모델이 어떻게 학습되었는지에 따라 지표를 선택하세요. 대부분의 텍스트 임베딩 모델은 코사인을 사용합니다.</p>
+<h2 id="storage-hash-vs-json">저장소: Hash와 JSON 비교<a class="anchor" href="#storage-hash-vs-json" aria-label="이 절의 링크">#</a></h2>
+<p>Redis는 문서에 대해 두 가지 저장 형식을 제공합니다.</p>
+<p><strong>Hash 저장소</strong>는 각 필드가 최상위 키인 평평한 키-값 구조입니다. 단순하고 빠르며, 문서에 중첩 구조가 없을 때 잘 동작합니다. 스키마의 필드 이름은 해시 필드 이름에 직접 매핑됩니다.</p>
+<p><strong>JSON 저장소</strong>는 중첩된 문서를 지원합니다. 복잡한 객체를 저장하고 JSONPath 표현식을 사용하여 중첩 필드를 인덱싱할 수 있습니다. 데이터가 본래 계층적이거나 원본 문서 구조를 평평하게 만들지 않고 저장하고 싶을 때 유용합니다.</p>
+<p>이 선택은 데이터를 구성하는 방식과 스키마에서 필드를 참조하는 방식에 영향을 줍니다. Hash가 더 단순하고 JSON이 더 유연합니다.</p>
+<h2 id="index-lifecycle">인덱스 수명 주기<a class="anchor" href="#index-lifecycle" aria-label="이 절의 링크">#</a></h2>
+<p>인덱스의 수명 주기는 만들고, 사용하고, 결국 삭제하는 것으로 단순합니다.</p>
+<p><strong>인덱스를 만들면</strong> 스키마가 Redis에 등록됩니다. <code>create()</code> 메서드는 스키마 정의를 Redis에 보내고, Redis는 필요한 데이터 구조를 만듭니다. 같은 이름의 인덱스가 있으면 덮어쓰거나(선택적으로 기존 데이터 삭제) 오류를 발생시키도록 선택할 수 있습니다.</p>
+<p><code>exists()</code>로 <strong>존재 여부를 확인</strong>하면 인덱스가 Redis에 등록되어 있는지 알 수 있습니다. 이는 (오류를 피하기 위해) 만들기 전이나 (인덱스가 준비되었는지 확인하기 위해) 쿼리하기 전에 유용합니다.</p>
+<p><code>from_existing()</code>으로 <strong>기존 인덱스에 연결</strong>할 수 있습니다. 인덱스가 다른 애플리케이션, 이전 배포, CLI 등 다른 곳에서 만들어졌다면 이름으로 연결할 수 있습니다. RedisVL은 Redis에서 인덱스 메타데이터를 가져와 스키마를 자동으로 재구성합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Connect to an index that already exists in Redis</span>
+<span class="n">index</span> <span class="o">=</span> <span class="n">SearchIndex</span><span class="o">.</span><span class="n">from_existing</span><span class="p">(</span><span class="s2">"my-index"</span><span class="p">,</span> <span class="n">redis_url</span><span class="o">=</span><span class="s2">"redis://localhost:6379"</span><span class="p">)</span>
+</code></pre></div>
+<p><code>delete()</code>로 <strong>인덱스를 삭제</strong>하면 Redis에서 인덱스 정의가 제거됩니다. 기본적으로 인덱스와 연결된 모든 문서도 삭제됩니다. 인덱스 구조만 제거하고 문서를 유지하려면 <code>drop=False</code>를 전달하세요.</p>
+<p><code>clear()</code>로 <strong>데이터를 지우면</strong> 인덱스 자체를 삭제하지 않고 인덱스의 모든 문서를 제거합니다. 스키마는 그대로 유지되어 새 데이터를 받을 준비가 되어 있습니다.</p>
+<h2 id="search-visibility-after-writes">쓰기 후 검색 가시성<a class="anchor" href="#search-visibility-after-writes" aria-label="이 절의 링크">#</a></h2>
+<p>Redis 8.8 이상에서 <code>search-workers</code> 설정이 0이 아닌 배포는 검색 인덱싱에 백그라운드 워커를 사용합니다. 쓰기와 쿼리 부하가 동시에 있으면, 문서가 이미 Redis 키스페이스에 존재하지만 쓰기 직후에 수행한 검색에는 아직 보이지 않을 수 있습니다. 예를 들어 <code>load()</code> 직후의 쿼리는 일시적으로 로드한 것보다 적은 문서를 반환할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">index</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">records</span><span class="p">)</span>
+<span class="n">results</span> <span class="o">=</span> <span class="n">index</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>  <span class="c1"># may not include every newly loaded document yet</span>
+</code></pre></div>
+<p>이는 데이터 손실이 아니라 짧은 인덱싱 지연입니다. 인덱스가 따라잡은 후의 쿼리에서는 문서가 보입니다. <a href="https://github.com/redis/redis-vl-python/issues/662">Issue #662</a>에 보고된 측정값은 보통 1–3 ms 안에 수렴했지만, 이 관찰은 지연 시간을 보장하는 것이 아니며 그 시간은 워크로드와 서버 용량에 따라 달라질 수 있습니다.</p>
+<p>쓰기 후 읽기 검색 동작이 엄격하게 필요한 애플리케이션은 <code>--search-workers 0</code>으로 Redis를 시작할 수 있습니다. 이는 RedisVL 옵션이 아니라 Redis 서버 설정입니다. 인덱싱을 포그라운드에서 유지하지만 멀티스레드 백그라운드 인덱싱의 처리량 이점을 포기합니다.</p>
+<h2 id="index-commands-after-a-cluster-failover">클러스터 장애 조치 후의 인덱스 명령<a class="anchor" href="#index-commands-after-a-cluster-failover" aria-label="이 절의 링크">#</a></h2>
+<p>Redis Cluster에서 인덱스 명령에는 키가 없으므로, RedisVL은 이를 클라이언트의 기본 노드, 즉 redis-py가 연결할 때 선택하는 기본 노드(primary)로 보냅니다. 여기에는 <code>create()</code>, <code>delete()</code>, <code>exists()</code>, <code>info()</code>, <code>listall()</code>과 쿼리가 포함됩니다. redis-py는 키가 있는 명령이 <code>MOVED</code>로 리디렉션되거나 연결이 실패할 때만 장애 조치가 발생했음을 알게 됩니다. 그때까지 장애 조치 이후 인덱스 명령만 보낸 클라이언트는 이제 복제본이 된 강등된 노드로 계속 명령을 보냅니다.</p>
+<ul>
+<li><code>create()</code>와 <code>delete()</code>는 redis-py <code>ReadOnlyError</code>를 <code>__cause__</code>로 하는 <code>RedisSearchError</code>를 발생시킵니다.</li>
+<li><code>exists()</code>, <code>info()</code>, <code>listall()</code>과 쿼리는 복제본이 응답합니다. 복제는 비동기이므로 복제본의 사본이 새 기본 노드보다 뒤처질 수 있습니다. 새 인덱스가 없다고 보고되거나 삭제된 인덱스가 여전히 있다고 보고될 수 있습니다.</li>
+</ul>
+<p>이 상태는 클라이언트가 <code>load()</code>나 <code>fetch()</code> 같은 키가 있는 명령을 보내거나 다시 연결할 때까지 지속됩니다. 대부분의 애플리케이션은 키가 있는 명령을 끊임없이 보냅니다. 인덱스만 관리하는 프로세스는 다음과 같이 복구할 수 있습니다. <code>create()</code>나 <code>delete()</code>가 <code>ReadOnlyError</code>로 인한 <code>RedisSearchError</code>를 발생시키면 새 클러스터 클라이언트를 만들고 호출을 다시 시도합니다.</p>
+<h2 id="bulk-delete-and-update">대량 삭제와 업데이트<a class="anchor" href="#bulk-delete-and-update" aria-label="이 절의 링크">#</a></h2>
+<p>Redis에는 서버 측 "쿼리로 삭제/업데이트"가 없으므로, 많은 문서를 변경하려면 전통적으로 키를 스캔하고 직접 쓰기를 수행해야 합니다. RedisVL은 이 패턴을 필터 기반의 두 메서드로 감쌉니다(<code>SearchIndex</code>와 <code>AsyncSearchIndex</code> 모두에서 사용 가능).</p>
+<p><strong>필터로 삭제하기</strong>는 필터 표현식과 일치하는 모든 문서를 찾아 배치 단위로 비차단 <code>UNLINK</code>를 사용하여 제거합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.query.filter</span><span class="w"> </span><span class="kn">import</span> <span class="n">Tag</span><span class="p">,</span> <span class="n">Num</span>
+
+<span class="c1"># Remove every archived document from before 2020</span>
+<span class="n">index</span><span class="o">.</span><span class="n">drop_by_filter</span><span class="p">((</span><span class="n">Tag</span><span class="p">(</span><span class="s2">"status"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"archived"</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">Num</span><span class="p">(</span><span class="s2">"year"</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2020</span><span class="p">))</span>
+</code></pre></div>
+<p><strong>필터로 업데이트하기</strong>는 모든 일치 항목에 부분 필드 업데이트를 적용합니다. 언급하지 않은 필드는 그대로 유지됩니다. 해시 필드는 <code>HSET</code>으로 쓰고, JSON 문서는 <code>JSON.MERGE</code>로 루트에서 병합합니다(RFC 7396: 중첩 객체는 재귀적으로 병합되고, 배열은 전체가 교체되며, <code>None</code> 값은 해당 경로를 삭제합니다).</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Mark all draft documents as published, leaving other fields intact</span>
+<span class="n">index</span><span class="o">.</span><span class="n">update_by_filter</span><span class="p">(</span><span class="n">Tag</span><span class="p">(</span><span class="s2">"status"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"draft"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"status"</span><span class="p">:</span> <span class="s2">"published"</span><span class="p">})</span>
+</code></pre></div>
+<p><code>update_by_filter</code> 값에는 두 가지 주의 사항이 있습니다.</p>
+<ul>
+<li><strong>스키마 검증이 없습니다.</strong> <code>load()</code>와 달리 값은 있는 그대로 기록됩니다. 벡터/바이트를 미리 인코딩하고 스키마가 기대하는 대로 숫자 형식을 맞추세요. 그렇지 않으면 쿼리 결과가 손상될 수 있습니다.</li>
+<li><strong>JSON 키는 스키마 필드 이름이 아니라 문서 레이아웃과 일치해야 합니다.</strong> 값은 문서 루트(<code>$</code>)에서 병합됩니다. 필드가 중첩 경로(예: <code>$.metadata.status</code>)에서 인덱싱되면 그에 맞게 중첩된 매핑(<code>{"metadata": {"status": "published"}}</code>)을 전달하세요. 평평한 필드 이름을 전달하면 잘못된 경로에 쓰이고 인덱싱된 필드는 변경되지 않습니다. 정적 값만 지원됩니다(호출 가능 객체/표현식 변환 없음).</li>
+</ul>
+<p>두 메서드는 안전을 위한 같은 옵션을 공유하며 <code>BulkResult</code>를 반환합니다.</p>
+<ul>
+<li>반환 값에는 <code>matched</code>(필터와 일치하는 문서), <code>processed</code>(실제로 영향을 받은 문서), <code>completed</code>(폭주 방지 한도에 도달했거나 제거할 수 없는 배치를 만나 삭제가 일찍 중단되면 False, 업데이트에서는 항상 True), <code>dry_run</code>이 있습니다. <code>result.processed</code>, <code>result.completed</code> 등 필드를 명시적으로 읽으세요.</li>
+<li><code>dry_run=True</code>는 아무것도 변경하지 않고 (개수 쿼리를 통해) 얼마나 많은 문서가 <em>영향을 받을지</em> 보고합니다.</li>
+<li>모두 일치하는 필터(빈 문자열, <code>"*"</code>, <code>None</code> 또는 <code>Tag(f) == None</code>처럼 <code>*</code>로 렌더링되는 필터)는 <code>allow_all=True</code>를 전달하지 않으면 거부됩니다. 의도적으로 인덱스를 비우고 싶다면 <code>clear()</code>를 사용하세요. 이 보호 장치는 표준적인 모두 일치 형식만 잡아냅니다. 보안 통제가 아니라 편의를 위한 안전장치입니다.</li>
+<li>대규모 작업의 관찰 가능성을 위해 각 쓰기 배치 후에 <code>on_progress(processed, matched)</code>가 호출됩니다(동기적으로 실행되므로 코루틴을 전달하지 마세요. 여기서 예외를 발생시키면 실행이 중단됩니다). <code>update_by_filter</code>는 쓰기 전에 일치하는 모든 키를 찾으므로 진행 상황 콜백은 쓰기 단계가 시작된 후에만 시작된다는 점에 유의하세요. <code>batch_size</code>는 왕복당 처리하는 문서 수를 조정합니다.</li>
+</ul>
+<p>관련 도우미인 <code>drop_documents()</code>와 <code>drop_keys()</code>는 문서 ID 또는 전체 Redis 키로 삭제하며 큰 입력을 배치로 처리합니다. Redis Cluster에서 <code>drop_keys()</code>는 키별로 연결을 해제하므로 해시 슬롯 전반에서 동작하지만, <code>drop_documents()</code>는 대상 키가 해시 태그를 공유해야 하며 그렇지 않으면 <code>ValueError</code>를 발생시킵니다. 키별로 연결을 해제하면 한 키의 실패가 예외로 발생하지 않고 로깅되므로 잘못된 키 하나가 배치를 중단시키지 않습니다. 하지만 반환되는 수가 전달한 키의 수보다 적더라도 잡을 예외가 없을 수 있습니다. 개수만으로는 이를 단순히 존재하지 않았던 키와 구별할 수 없습니다.</p>
+<p><strong>내구성과 부분 실패.</strong> Redis에는 서버 측 쿼리 기반 삭제/업데이트가 없으므로, 이러한 작업은 단일 트랜잭션이 아니라 일련의 배치 쓰기로 실행됩니다. <strong>일치 집합 전체에 걸쳐 원자적이지 않으며</strong> 롤백도 없습니다. 원자성의 단위는 단일 문서입니다. 각 키는 하나의 <code>UNLINK</code>로 삭제되고 각 문서는 하나의 <code>HSET</code> 또는 <code>JSON.MERGE</code>로 업데이트되므로, 반쯤 삭제된 키나 반쯤 업데이트된 문서가 생기는 일은 없습니다. 그러나 배치는 점진적으로 적용되므로 실행 중에 크래시나 연결 오류가 발생하면 일부 문서는 변경되고 나머지는 그대로 남습니다.</p>
+<p>의도된 복구 방법은 단순히 <strong>같은 호출을 다시 실행하는 것</strong>입니다. 두 작업 모두 멱등적이므로 반복 실행은 아직 필요한 것만 제거(또는 다시 설정)하고 원하는 상태로 수렴합니다. 기본 제공되는 체크포인트나 재개 토큰은 없습니다. <code>on_progress</code>는 실시간 진행 상황을 보고하지만 재시작 지점은 아닙니다. <code>update_by_filter</code>는 쓰기 전에 키를 찾으므로 그 사이에 다른 클라이언트가 문서를 삭제할 수 있습니다. 각 쓰기는 키가 여전히 존재하는 경우에만 (원자적으로) 적용되므로 이러한 문서는 부분 문서로 <strong>다시 만들어지지 않고 건너뜁니다</strong>. 단지 <code>processed</code>에 집계되지 않을 뿐이며, 이 때문에 동시 삭제가 있으면 <code>processed</code>가 <code>matched</code>보다 작을 수 있습니다. 반대로 <code>processed</code>는 절대 이중으로 집계하지 않습니다. 문서는 <em>최대</em> 한 번만 기록되므로, 문서를 찾는 커서가 둘 이상의 페이지에서 같은 문서를 반환할 수 있더라도 <code>processed</code>는 <em>고유한</em> 문서를 셉니다. <code>matched</code>를 초과할 수 있는 것은 초기 집계 이후 일치 집합이 커진 경우, 즉 동시 삽입이 있었거나 서버 측 검색 시간 초과로 개수 쿼리 자체가 부분 합계를 반환한 경우뿐입니다. <em>최소</em> 한 번이라는 상응하는 보장은 없다는 점에 유의하세요. 커서는 일치한 것보다 적은 행을 반환할 수 있으며(커서 id를 0으로 보고하더라도 <a href="https://redis.io/docs/latest/develop/ai/search-and-query/advanced-concepts/aggregations/#cursor-api">부분 결과</a>이거나, Redis Software에서 슬롯 마이그레이션 중에 행이 누락된 경우), 커서가 반환하지 않은 문서는 절대 기록되지 않습니다. 따라서 <code>processed</code>가 <code>matched</code>에 못 미친다는 것 자체가 동시 삭제의 증거는 아닙니다. 이 보호 장치는 <em>동일성</em>이 아니라 <em>존재 여부</em>를 기반으로 한다는 점에 유의하세요. 실행 중에 키가 삭제되고 같은 키에 다른 문서가 다시 만들어지면 업데이트가 그 새 문서에 적용될 수 있습니다. 변경이 없는 파티션에 대해 실행하면(아래 참고) 이러한 동시성 문제를 모두 피할 수 있습니다.</p>
+<p><strong>대규모 운영 시 고려 사항.</strong> 이러한 작업은 배치당 한 번의 왕복을 수행하는 단일 스레드 포그라운드 작업이며, 일치 집합이 매우 크면 오래 실행되는 작업이 됩니다. 프로덕션에서 사용할 때는 다음을 염두에 두세요.</p>
+<ul>
+<li><strong>실시간 트래픽에 미치는 영향.</strong> 모든 삭제/업데이트는 검색 인덱스도 동기적으로 업데이트합니다. 쿼리를 처리하고 있는 노드에서 큰 대량 작업을 실행하면 CPU와 재인덱싱 대역폭을 두고 경합하여 쿼리 지연 시간이 늘어날 수 있습니다. 사용량이 적은 시간대를 선택하거나, 필터를 좁혀 여러 차례로 나누어 실행하세요.</li>
+<li><strong>메모리.</strong> <code>drop_by_filter</code>는 한 번에 한 배치의 키만 보관합니다(<code>O(batch_size)</code>). <code>update_by_filter</code>는 쓰기 전에 일치하는 <em>모든</em> 키를 찾아야 하므로(인덱스에 쓰는 동안에는 열린 집계 커서를 읽을 수 없음) 클라이언트 메모리가 일치 수에 따라 증가합니다. 대략 일치하는 키의 총 크기에, 중복을 제거하는 집합을 위해 그 3분의 1 정도를 더한 크기입니다(집계 커서가 둘 이상의 페이지에서 같은 문서를 반환할 수 있으므로 문서당 한 번의 쓰기를 보장하기 위해 키의 중복을 제거합니다). 40자 키 백만 개당 약 120 MB를 예산으로 잡으세요. 일치 집합이 매우 크면 한 번의 호출로 모두 업데이트하지 말고 필터를 분할하세요(아래 참고).</li>
+<li><strong>Redis Cluster.</strong> 슬롯을 넘나드는 다중 키 명령은 허용되지 않으므로 쓰기는 키별로 수행됩니다(슬롯을 넘나드는 파이프라이닝 없음). 일치 집합이 크면 Cluster에서 더 느릴 것으로 예상하세요.</li>
+<li><strong>재개 가능성.</strong> 체크포인트가 없으며 복구는 전체 재실행입니다. 매우 큰 코퍼스의 경우 (예를 들어 태그나 숫자 범위로) <strong>필터를 분할</strong>하고 파티션별로 처리하세요. 이는 대규모에서 권장하는 패턴입니다. 메모리와 실행당 시간을 제한하고, 각 호출을 독립적으로 재시도할 수 있게 하며, 사용량이 적은 시간대에 부하를 분산할 수 있게 합니다.</li>
+</ul>
+<h2 id="data-validation">데이터 검증<a class="anchor" href="#data-validation" aria-label="이 절의 링크">#</a></h2>
+<p>RedisVL은 데이터를 Redis에 로드하기 전에 스키마에 대해 검증할 수 있습니다. 이를 통해 타입 불일치, 누락된 필수 필드, 잘못된 값을 프로덕션에서 문제를 일으키기 전에 일찍 잡아냅니다.</p>
+<p>인덱스를 만들 때 <code>validate_on_load=True</code>를 설정하여 검증을 활성화합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">index</span> <span class="o">=</span> <span class="n">SearchIndex</span><span class="o">.</span><span class="n">from_dict</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">redis_url</span><span class="o">=</span><span class="s2">"redis://localhost:6379"</span><span class="p">,</span> <span class="n">validate_on_load</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+<p>검증이 활성화되면 <code>load()</code> 중에 각 객체를 스키마에 대해 확인합니다. 검증에 실패하면 어떤 필드가 왜 실패했는지에 대한 세부 정보와 함께 <code>SchemaValidationError</code>가 발생합니다.</p>
+<p>검증은 오버헤드를 추가하므로 보통 개발과 테스트 중에 활성화하고, 데이터 파이프라인을 신뢰할 수 있게 되면 프로덕션에서 비활성화합니다.</p>
+<h2 id="schema-evolution">스키마 발전<a class="anchor" href="#schema-evolution" aria-label="이 절의 링크">#</a></h2>
+<p>Redis는 기존 인덱스 스키마의 수정을 지원하지 않습니다. 인덱스를 만들면 필드 정의가 고정됩니다.</p>
+<p>스키마를 변경하려면 업데이트된 구성으로 새 인덱스를 만들고, 데이터를 새 인덱스에 다시 인덱싱하고, 새 인덱스를 사용하도록 애플리케이션을 업데이트한 다음, 이전 인덱스를 삭제합니다. 새로 만들고, 마이그레이션하고, 전환하고, 이전 것을 삭제하는 이 패턴은 프로덕션에서 스키마를 변경하는 표준 방식입니다.</p>
+<p>스키마를 미리 신중하게 계획하면 마이그레이션의 필요성이 줄지만, 요구 사항이 바뀔 때 사용할 수 있는 기능은 마련되어 있습니다.</p>
+<p>RedisVL에는 이제 이 수명 주기를 위한 전용 마이그레이션 워크플로가 포함되어 있습니다.</p>
+<ul>
+<li>벡터 양자화(<code>float32</code> → <code>float16</code>)를 포함하여 문서를 보존하는 재구축을 위한 <code>drop_recreate</code></li>
+</ul>
+<p>즉, 스키마 발전은 더 이상 수동 운영 패턴만이 아닙니다. 플래너, CLI, 검증 아티팩트를 갖춘 RedisVL의 제품 기능이기도 합니다.</p>
+<hr>
+<p><strong>관련 개념:</strong> <a href="field-attributes.html">필드 속성</a>에서 <code>sortable</code>과 <code>index_missing</code> 같은 필드 옵션을 구성하는 방법을 설명합니다. <a href="queries.html">쿼리 타입</a>에서 사용할 수 있는 다양한 쿼리 타입을 다룹니다. <a href="index-migrations.html">인덱스 마이그레이션</a>에서 마이그레이션 모드, 지원하는 변경, 아키텍처를 설명합니다.</p>
+<p><strong>자세히 알아보기:</strong> <a href="../user_guide/getting_started.html">시작하기</a>에서 첫 인덱스를 만드는 과정을 안내합니다. <a href="../user_guide/how_to_guides/hash_vs_json.html">저장소 타입 선택하기</a>에서 저장소 옵션을 깊이 있게 비교합니다. <a href="../user_guide/how_to_guides/complex_filtering.html">데이터 쿼리하고 필터링하기</a>에서 쿼리 구성을 다룹니다. <a href="../user_guide/how_to_guides/migrate-indexes.html">인덱스 마이그레이션하기</a>에서 마이그레이션 CLI를 실제로 사용하는 방법을 보여 줍니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/ai/redisvl/concepts/search-and-indexing/" rel="noopener">https://redis.io/docs/latest/develop/ai/redisvl/concepts/search-and-indexing/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#how-redis-indexes-work">Redis 인덱스의 동작 방식</a><a class="h2" href="#field-types-and-their-purpose">필드 타입과 목적</a><a class="h2" href="#vector-indexing-algorithms">벡터 인덱싱 알고리즘</a><a class="h2" href="#distance-metrics">거리 지표</a><a class="h2" href="#storage-hash-vs-json">저장소: Hash와 JSON 비교</a><a class="h2" href="#index-lifecycle">인덱스 수명 주기</a><a class="h2" href="#search-visibility-after-writes">쓰기 후 검색 가시성</a><a class="h2" href="#index-commands-after-a-cluster-failover">클러스터 장애 조치 후의 인덱스 명령</a><a class="h2" href="#bulk-delete-and-update">대량 삭제와 업데이트</a><a class="h2" href="#data-validation">데이터 검증</a><a class="h2" href="#schema-evolution">스키마 발전</a></nav></div>
+<script src="../../../../../assets/app.js"></script><script src="../../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

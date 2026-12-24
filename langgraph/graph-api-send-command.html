@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Send와 Command 사용하기 | LangGraph 1.3.6 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langgraph/graph-api-send-command.html" data-col="langgraph">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangGraph 1.3.6</span><span class="st ok">완료</span><a href="https://docs.langchain.com/oss/python/langgraph/graph-api-send-command" rel="noopener">영어 원문</a><a href="../markdown/langgraph/graph-api-send-command.md">Markdown</a></div>
+<article><div><h1 id="use-send-and-command">Send와 Command 사용하기</h1>
+<p>LangGraph에서 Send로 맵리듀스 워크플로를 만들고, Command로 상태 업데이트와 라우팅을 결합합니다.</p>
+<p><a href="https://reference.langchain.com/python/langgraph/types/Send"><code>Send</code></a>는 항목 수를 런타임에만 알 수 있을 때(맵리듀스) 항목마다 사용자 지정 입력으로 같은 노드를 한 번씩 실행합니다. <a href="https://reference.langchain.com/python/langgraph/types/Command"><code>Command</code></a>는 한 번의 반환으로 상태를 업데이트하고 다음 노드를 선택합니다. 일반적인 순차 실행, 분기, 루프는 <a href="graph-api-control-flow.html">제어 흐름</a>을 참고하세요. 개념은 Graph API 개요의 <a href="graph-api.html#send">Send</a>와 <a href="graph-api.html#command">Command</a>를 참고하세요.</p>
+<h2 id="use-send-for-map-reduce">맵리듀스에 Send 사용하기<a class="anchor" href="#use-send-for-map-reduce" aria-label="이 절의 링크">#</a></h2>
+<p><a href="graph-api.html#conditional-edges">조건부 에지</a>에서 하나 이상의 <code>Send</code> 객체를 반환합니다. 각 <code>Send</code>는 대상 노드의 이름을 지정하고 그 호출의 입력을 전달합니다. LangGraph는 이 호출들을 병렬로 실행합니다. 워커들이 같은 상태 키에 쓴다면 업데이트가 병합되도록 <a href="graph-api.html#reducers">리듀서</a>를 사용하세요(예: 리스트 이어 붙이기).</p>
+<p>아래 워커는 전체 그래프 상태를 받지 않습니다. <code>Send</code>가 그 실행의 입력으로 <code>{ "subject": ... }</code>를 전달하므로, 전체 상태에는 <code>subject</code>가 없어도 워커 스키마에는 <code>subject</code>가 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">operator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span><span class="p">,</span> <span class="n">TypedDict</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">END</span><span class="p">,</span> <span class="n">START</span><span class="p">,</span> <span class="n">StateGraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Send</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">OverallState</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">topic</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">subjects</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+    <span class="n">jokes</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">operator</span><span class="o">.</span><span class="n">add</span><span class="p">]</span>
+    <span class="n">best_selected_joke</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">JokeState</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">subject</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">generate_topics</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">OverallState</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"subjects"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"lions"</span><span class="p">,</span> <span class="s2">"elephants"</span><span class="p">,</span> <span class="s2">"penguins"</span><span class="p">]}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">generate_joke</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">JokeState</span><span class="p">):</span>
+    <span class="n">joke_map</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"lions"</span><span class="p">:</span> <span class="s2">"Why don't lions like fast food? Because they can't catch it!"</span><span class="p">,</span>
+        <span class="s2">"elephants"</span><span class="p">:</span> <span class="s2">"Why don't elephants use computers? They're afraid of the mouse!"</span><span class="p">,</span>
+        <span class="s2">"penguins"</span><span class="p">:</span> <span class="s2">"Why don't penguins like talking to strangers at parties? Because they find it hard to break the ice."</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"jokes"</span><span class="p">:</span> <span class="p">[</span><span class="n">joke_map</span><span class="p">[</span><span class="n">state</span><span class="p">[</span><span class="s2">"subject"</span><span class="p">]]]}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">continue_to_jokes</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">OverallState</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">Send</span><span class="p">(</span><span class="s2">"generate_joke"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"subject"</span><span class="p">:</span> <span class="n">s</span><span class="p">})</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">state</span><span class="p">[</span><span class="s2">"subjects"</span><span class="p">]]</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">best_joke</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">OverallState</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"best_selected_joke"</span><span class="p">:</span> <span class="s2">"penguins"</span><span class="p">}</span>
+
+<span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">OverallState</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"generate_topics"</span><span class="p">,</span> <span class="n">generate_topics</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"generate_joke"</span><span class="p">,</span> <span class="n">generate_joke</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"best_joke"</span><span class="p">,</span> <span class="n">best_joke</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"generate_topics"</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_conditional_edges</span><span class="p">(</span><span class="s2">"generate_topics"</span><span class="p">,</span> <span class="n">continue_to_jokes</span><span class="p">,</span> <span class="p">[</span><span class="s2">"generate_joke"</span><span class="p">])</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"generate_joke"</span><span class="p">,</span> <span class="s2">"best_joke"</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"best_joke"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
+<span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">display</span>
+
+<span class="n">display</span><span class="p">(</span><span class="n">Image</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">get_graph</span><span class="p">()</span><span class="o">.</span><span class="n">draw_mermaid_png</span><span class="p">()))</span>
+</code></pre></div>
+<p class="mmd wide"><img src="../assets/mermaid/8b3a8ebc08d3.svg" alt="다이어그램" loading="lazy"></p>
+<p>점선 에지는 <code>Send</code> 팬아웃입니다. 주제마다 <code>generate_joke</code>가 한 번씩 호출됩니다.</p>
+<p>노드 업데이트를 스트리밍합니다(이 예제에는 채팅 모델이 없으므로 순회할 메시지 토큰이 없습니다).</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">graph</span><span class="o">.</span><span class="n">stream</span><span class="p">({</span><span class="s2">"topic"</span><span class="p">:</span> <span class="s2">"animals"</span><span class="p">},</span> <span class="n">stream_mode</span><span class="o">=</span><span class="s2">"updates"</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>{'generate_topics': {'subjects': ['lions', 'elephants', 'penguins']}}
+{'generate_joke': {'jokes': ["Why don't lions like fast food? Because they can't catch it!"]}}
+{'generate_joke': {'jokes': ["Why don't elephants use computers? They're afraid of the mouse!"]}}
+{'generate_joke': {'jokes': ["Why don't penguins like talking to strangers at parties? Because they find it hard to break the ice."]}}
+{'best_joke': {'best_selected_joke': 'penguins'}}
+</code></pre></div>
+<h2 id="combine-control-flow-and-state-updates-with-command">Command로 제어 흐름과 상태 업데이트 결합하기<a class="anchor" href="#combine-control-flow-and-state-updates-with-command" aria-label="이 절의 링크">#</a></h2>
+<p>한 단계에서 상태 업데이트와 다음 실행 대상 선택을 모두 해야 할 때 노드에서 <a href="https://reference.langchain.com/python/langgraph/types/Command">Command</a>를 반환합니다. 라우팅만 필요하면 <a href="graph-api.html#conditional-edges">조건부 에지</a>를 우선하세요.</p>
+<p><code>Command</code> 반환의 형태는 다음과 같습니다(전체 그래프는 아래 참고).</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">my_node</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Command</span><span class="p">[</span><span class="n">Literal</span><span class="p">[</span><span class="s2">"my_other_node"</span><span class="p">]]:</span>
+    <span class="k">return</span> <span class="n">Command</span><span class="p">(</span>
+        <span class="c1"># state update</span>
+        <span class="n">update</span><span class="o">=</span><span class="p">{</span><span class="s2">"foo"</span><span class="p">:</span> <span class="s2">"bar"</span><span class="p">},</span>
+        <span class="c1"># control flow</span>
+        <span class="n">goto</span><span class="o">=</span><span class="s2">"my_other_node"</span><span class="p">,</span>
+    <span class="p">)</span>
+</code></pre></div>
+<p>처음부터 끝까지의 예제는 세 노드를 사용합니다. A를 거쳐 B 또는 C로 갑니다. 노드 A가 상태를 업데이트하고 <code>Command</code>로 다음 노드를 고르므로, 그래프에는 A, B, C 사이의 조건부 에지가 없습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span><span class="p">,</span> <span class="n">TypedDict</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">START</span><span class="p">,</span> <span class="n">StateGraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Command</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">foo</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">node_a</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Command</span><span class="p">[</span><span class="n">Literal</span><span class="p">[</span><span class="s2">"node_b"</span><span class="p">,</span> <span class="s2">"node_c"</span><span class="p">]]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Called A"</span><span class="p">)</span>
+    <span class="n">value</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">([</span><span class="s2">"b"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">])</span>
+    <span class="n">goto</span> <span class="o">=</span> <span class="s2">"node_b"</span> <span class="k">if</span> <span class="n">value</span> <span class="o">==</span> <span class="s2">"b"</span> <span class="k">else</span> <span class="s2">"node_c"</span>
+
+    <span class="k">return</span> <span class="n">Command</span><span class="p">(</span>
+        <span class="n">update</span><span class="o">=</span><span class="p">{</span><span class="s2">"foo"</span><span class="p">:</span> <span class="n">value</span><span class="p">},</span>
+        <span class="n">goto</span><span class="o">=</span><span class="n">goto</span><span class="p">,</span>
+    <span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">node_b</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Called B"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"foo"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"foo"</span><span class="p">]</span> <span class="o">+</span> <span class="s2">"b"</span><span class="p">}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">node_c</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Called C"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"foo"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"foo"</span><span class="p">]</span> <span class="o">+</span> <span class="s2">"c"</span><span class="p">}</span>
+</code></pre></div>
+<p><a href="https://reference.langchain.com/python/langgraph/graph/state/StateGraph"><code>StateGraph</code></a>를 구성합니다. 제어 흐름이 <code>node_a</code> 안에 있으므로 A, B, C 사이에 <a href="graph-api.html#conditional-edges">조건부 에지</a>가 없습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"node_a"</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">node_a</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">node_b</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">node_c</span><span class="p">)</span>
+<span class="c1"># No edges between nodes A, B, and C</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+</code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p><code>Command[Literal["node_b", "node_c"]]</code>처럼 반환 타입을 가능한 목적지와 함께 <a href="https://reference.langchain.com/python/langgraph/types/Command"><code>Command</code></a>로 어노테이션하세요. 이 선언은 그래프 렌더링에 필요하며, <code>node_a</code>가 <code>node_b</code>와 <code>node_c</code>로 이동할 수 있음을 LangGraph에 알려 줍니다.</p>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">display</span>
+
+<span class="n">display</span><span class="p">(</span><span class="n">Image</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">get_graph</span><span class="p">()</span><span class="o">.</span><span class="n">draw_mermaid_png</span><span class="p">()))</span>
+</code></pre></div>
+<p class="mmd wide"><img src="../assets/mermaid/589a49c8a65b.svg" alt="다이어그램" loading="lazy"></p>
+<p>점선 에지는 <code>node_a</code>에서 나가는 <code>Command</code> 경로입니다. 반복해서 호출하면 노드 A의 무작위 선택에 따라 서로 다른 경로(A → B 또는 A → C)로 갑니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"foo"</span><span class="p">:</span> <span class="s2">""</span><span class="p">})</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Called A
+Called C
+</code></pre></div>
+<h3 id="navigate-to-a-node-in-a-parent-graph">부모 그래프의 노드로 이동하기<a class="anchor" href="#navigate-to-a-node-in-a-parent-graph" aria-label="이 절의 링크">#</a></h3>
+<p><a href="use-subgraphs.html">서브그래프</a> 안의 노드에서 <code>graph=Command.PARENT</code>를 사용해 부모 그래프의 노드로 라우팅합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">my_node</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Command</span><span class="p">[</span><span class="n">Literal</span><span class="p">[</span><span class="s2">"other_subgraph"</span><span class="p">]]:</span>
+    <span class="k">return</span> <span class="n">Command</span><span class="p">(</span>
+        <span class="n">update</span><span class="o">=</span><span class="p">{</span><span class="s2">"foo"</span><span class="p">:</span> <span class="s2">"bar"</span><span class="p">},</span>
+        <span class="n">goto</span><span class="o">=</span><span class="s2">"other_subgraph"</span><span class="p">,</span>  <span class="c1"># node in the parent graph</span>
+        <span class="n">graph</span><span class="o">=</span><span class="n">Command</span><span class="o">.</span><span class="n">PARENT</span><span class="p">,</span>
+    <span class="p">)</span>
+</code></pre></div>
+<p>아래 예제는 노드 A를 단일 노드 서브그래프로 바꾸고, B와 C가 그대로 있는 부모 그래프에 추가합니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p><strong><code>Command.PARENT</code>를 사용한 상태 업데이트</strong>
+서브그래프 노드가 부모와 서브그래프의 <a href="graph-api.html#schema">상태 스키마</a>에 모두 있는 키를 업데이트할 때는 부모에서 그 키의 <a href="graph-api.html#reducers">리듀서</a>를 정의하세요. 아래 예제를 참고하세요.</p>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">operator</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span><span class="p">,</span> <span class="n">TypedDict</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">START</span><span class="p">,</span> <span class="n">StateGraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Command</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">foo</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">operator</span><span class="o">.</span><span class="n">add</span><span class="p">]</span>
+<span class="hll">
+</span><span class="k">def</span><span class="w"> </span><span class="nf">node_a</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Command</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Called A"</span><span class="p">)</span>
+    <span class="n">value</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">([</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">])</span>
+    <span class="n">goto</span> <span class="o">=</span> <span class="s2">"node_b"</span> <span class="k">if</span> <span class="n">value</span> <span class="o">==</span> <span class="s2">"a"</span> <span class="k">else</span> <span class="s2">"node_c"</span>
+
+    <span class="k">return</span> <span class="n">Command</span><span class="p">(</span>
+        <span class="n">update</span><span class="o">=</span><span class="p">{</span><span class="s2">"foo"</span><span class="p">:</span> <span class="n">value</span><span class="p">},</span>
+        <span class="n">goto</span><span class="o">=</span><span class="n">goto</span><span class="p">,</span>
+        <span class="c1"># Closest parent graph relative to this subgraph</span>
+        <span class="n">graph</span><span class="o">=</span><span class="n">Command</span><span class="o">.</span><span class="n">PARENT</span><span class="p">,</span>
+    <span class="p">)</span>
+<span class="hll">
+</span><span class="n">subgraph</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">node_a</span><span class="p">)</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"node_a"</span><span class="p">)</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">node_b</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Called B"</span><span class="p">)</span>
+    <span class="c1"># Reducer appends; do not manually concatenate onto state["foo"]</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"foo"</span><span class="p">:</span> <span class="s2">"b"</span><span class="p">}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">node_c</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Called C"</span><span class="p">)</span>
+<span class="hll">    <span class="k">return</span> <span class="p">{</span><span class="s2">"foo"</span><span class="p">:</span> <span class="s2">"c"</span><span class="p">}</span>
+</span>
+<span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"subgraph"</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"subgraph"</span><span class="p">,</span> <span class="n">subgraph</span><span class="p">)</span>
+<span class="hll"><span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">node_b</span><span class="p">)</span>
+</span><span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">node_c</span><span class="p">)</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"foo"</span><span class="p">:</span> <span class="s2">""</span><span class="p">})</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Called A
+Called C
+</code></pre></div>
+<h3 id="use-inside-tools">도구 안에서 사용하기<a class="anchor" href="#use-inside-tools" aria-label="이 절의 링크">#</a></h3>
+<p>턴 도중에 그래프 상태에 쓰려면(예: 고객 조회 결과) 도구에서 <code>Command(update=...)</code>를 반환합니다. 아래 코드 조각은 <code>get_user_info</code> / <code>getUserInfo</code>와 <code>messages</code>라는 이름의 메시지 이력 키가 있다고 가정합니다. 앱에서 임포트와 도우미를 완성하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.messages</span><span class="w"> </span><span class="kn">import</span> <span class="n">ToolMessage</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span><span class="p">,</span> <span class="n">ToolRuntime</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Command</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">lookup_user_info</span><span class="p">(</span><span class="n">runtime</span><span class="p">:</span> <span class="n">ToolRuntime</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Look up user information to better assist with questions."""</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="n">runtime</span><span class="o">.</span><span class="n">server_info</span><span class="o">.</span><span class="n">user</span> <span class="k">if</span> <span class="n">runtime</span><span class="o">.</span><span class="n">server_info</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="n">user_info</span> <span class="o">=</span> <span class="n">get_user_info</span><span class="p">(</span><span class="n">user</span><span class="o">.</span><span class="n">identity</span> <span class="k">if</span> <span class="n">user</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+<span class="hll">    <span class="k">return</span> <span class="n">Command</span><span class="p">(</span>
+</span>        <span class="n">update</span><span class="o">=</span><span class="p">{</span>
+            <span class="s2">"user_info"</span><span class="p">:</span> <span class="n">user_info</span><span class="p">,</span>
+            <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="n">ToolMessage</span><span class="p">(</span>
+                    <span class="s2">"Successfully looked up user information"</span><span class="p">,</span>
+                    <span class="n">tool_call_id</span><span class="o">=</span><span class="n">runtime</span><span class="o">.</span><span class="n">tool_call_id</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="p">],</span>
+        <span class="p">}</span>
+    <span class="p">)</span>
+</code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>도구에서 <a href="https://reference.langchain.com/python/langgraph/types/Command"><code>Command</code></a>를 반환할 때는 <code>Command.update</code>에 <code>messages</code>(또는 메시지 이력을 담은 상태 키)를 포함해야 하며, 그 리스트에는 <code>ToolMessage</code>가 들어 있어야 합니다. LLM 제공자는 도구 호출이 있는 AI 메시지 뒤에 도구 결과 메시지가 이어질 것을 요구합니다.</p>
+</div>
+<p><a href="https://reference.langchain.com/python/langgraph/types/Command"><code>Command</code></a>를 반환하는 도구에는 그 객체를 그래프 상태로 전파해 주는 미리 만들어진 <a href="https://reference.langchain.com/python/langgraph/agents/#langgraph.prebuilt.tool_node.ToolNode"><code>ToolNode</code></a>를 우선 사용하세요. 사용자 지정 도구 호출 노드에서는 도구가 반환한 <a href="https://reference.langchain.com/python/langgraph/types/Command"><code>Command</code></a>를 직접 전파해야 합니다.</p>
+<h2 id="resume-after-an-interrupt">인터럽트 뒤에 재개하기<a class="anchor" href="#resume-after-an-interrupt" aria-label="이 절의 링크">#</a></h2>
+<p><code>invoke</code> / <code>stream</code>의 입력으로 <code>Command</code>를 사용하는 것은 <a href="interrupts.html">인터럽트</a> 뒤에 재개할 때뿐입니다(<code>resume=...</code>, 재개하면서 선택적으로 <code>update</code>). 대화를 이어 가려고 <code>Command(update=...)</code>만 전달하지 마세요. 입력으로 쓴 모든 <code>Command</code>는 <code>START</code>가 아니라 최신 체크포인트에서 재개합니다. 새 턴을 시작하려면 일반 상태 업데이트를 전달하세요.</p>
+<p>전체 안티패턴 예제는 <a href="graph-api.html#input-to-invoke-or-stream">invoke 또는 stream의 입력</a>을, 인터럽트 패턴은 <a href="interrupts.html">인터럽트</a>를 참고하세요.</p>
+<h2 id="see-also">함께 보기<a class="anchor" href="#see-also" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>Graph API 개요의 <a href="graph-api.html#send">Send</a>와 <a href="graph-api.html#command">Command</a></li>
+<li><a href="interrupts.html">인터럽트</a></li>
+<li><a href="graph-api-control-flow.html">제어 흐름</a></li>
+<li><a href="use-subgraphs.html">서브그래프 사용하기</a></li>
+<li><a href="graph-api-nodes.html">노드 설정</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/oss/python/langgraph/graph-api-send-command" rel="noopener">https://docs.langchain.com/oss/python/langgraph/graph-api-send-command</a><br>라이선스: MIT (<a href="../langgraph/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#use-send-for-map-reduce">맵리듀스에 Send 사용하기</a><a class="h2" href="#combine-control-flow-and-state-updates-with-command">Command로 제어 흐름과 상태 업데이트 결합하기</a><a class="h3" href="#navigate-to-a-node-in-a-parent-graph">부모 그래프의 노드로 이동하기</a><a class="h3" href="#use-inside-tools">도구 안에서 사용하기</a><a class="h2" href="#resume-after-an-interrupt">인터럽트 뒤에 재개하기</a><a class="h2" href="#see-also">함께 보기</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

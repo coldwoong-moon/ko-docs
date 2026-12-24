@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>쌍별 평가자 | Arize Phoenix 23.3.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/code.css"></head>
+<body data-up="../../../../" data-key="phoenix/evaluation/server-evals/code-evaluators/pairwise.html" data-col="phoenix">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Arize Phoenix 23.3.0</span><span class="st ok">완료</span><a href="https://arize.com/docs/phoenix/evaluation/server-evals/code-evaluators/pairwise" rel="noopener">영어 원문</a><a href="../../../../markdown/phoenix/evaluation/server-evals/code-evaluators/pairwise.md">Markdown</a></div>
+<article><div><h1 id="pairwise-evaluator">쌍별 평가자</h1>
+<p>모델 출력과 참조 답변을 LLM 심사자로 블라인드 일대일 비교합니다.</p>
+<p><strong>쌍별 평가자</strong>는 모델의 <code>output</code>을 <code>reference</code> 답변과 일대일로 맞붙여 승자(또는 무승부)를 반환합니다. 이미 데이터셋 행에 있는, 좋다고 알려진 기준선에 비추어 새 프롬프트나 모델을 벤치마크할 때 사용하세요.</p>
+<p>아래 예제는 LLM 심사자에게 더 나은 후보를 고르도록 요청하지만, 심사자가 어느 쪽이 모델 출력이고 어느 쪽이 참조인지 볼 수 없도록 <strong>블라인드</strong> 처리합니다. 제시 순서는 입력에서 도출한 시드를 사용해 예제마다 무작위로 정해지며(따라서 실행을 재현할 수 있습니다), 심사자의 위치 기반 선택은 호출 이후 원래 레이블로 디코딩됩니다. 이는 심사자가 먼저 보는 응답을 체계적으로 선호하는 경향인 LLM 위치 편향을 완화합니다.</p>
+<p class="mmd wide"><img src="../../../../assets/mermaid/ffc8612faab0.svg" alt="다이어그램" loading="lazy"></p>
+<p>심사자는 어느 쪽이 모델 출력이고 어느 쪽이 참조인지 볼 수 없고 "Candidate 1"과 "Candidate 2"만 봅니다. 시드를 사용한 섞기는 예제마다 결정적이므로 같은 입력은 항상 같은 제시 순서를 만듭니다.</p>
+<h2 id="code">코드<a class="anchor" href="#code" aria-label="이 절의 링크">#</a></h2>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:1"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAI</span>
+
+<span class="n">_MODEL</span> <span class="o">=</span> <span class="s2">"gpt-6-luna"</span>
+<span class="n">_client</span> <span class="o">=</span> <span class="n">OpenAI</span><span class="p">(</span><span class="n">api_key</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENAI_API_KEY"</span><span class="p">])</span>
+
+<span class="n">_SYSTEM_PROMPT</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s2">"You are an impartial judge comparing two candidate responses. "</span>
+    <span class="s2">"Decide which candidate is the better answer. "</span>
+    <span class="s2">"Reply with strict JSON: "</span>
+    <span class="s1">'{"winner": "1" | "2" | "tie", "reason": "&lt;one-sentence justification&gt;"}.'</span>
+<span class="p">)</span>
+
+<span class="n">_USER_TEMPLATE</span> <span class="o">=</span> <span class="s2">"""Candidate 1:</span>
+<span class="si">{first}</span>
+
+<span class="s2">Candidate 2:</span>
+<span class="si">{second}</span><span class="s2">"""</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_seeded_flip</span><span class="p">(</span><span class="o">*</span><span class="n">parts</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return True if output and reference should be swapped before showing to the judge.</span>
+
+<span class="sd">    Seed is derived deterministically from the inputs so two runs on the same</span>
+<span class="sd">    example produce the same presentation order — important for reproducibility</span>
+<span class="sd">    and for caching at the LLM layer.</span>
+<span class="sd">    """</span>
+    <span class="n">digest</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="s2">"|"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span>
+    <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">digest</span><span class="p">[:</span><span class="mi">8</span><span class="p">],</span> <span class="mi">16</span><span class="p">)</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">==</span> <span class="mi">1</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="n">output</span><span class="p">,</span> <span class="n">reference</span><span class="p">):</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">output</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">reference</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">"label"</span><span class="p">:</span> <span class="s2">"missing"</span><span class="p">,</span>
+            <span class="s2">"score"</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">,</span>
+            <span class="s2">"explanation"</span><span class="p">:</span> <span class="s2">"Missing output or reference."</span><span class="p">,</span>
+        <span class="p">}</span>
+
+    <span class="n">flip</span> <span class="o">=</span> <span class="n">_seeded_flip</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">output</span><span class="p">),</span> <span class="nb">str</span><span class="p">(</span><span class="n">reference</span><span class="p">))</span>
+    <span class="n">first</span><span class="p">,</span> <span class="n">second</span> <span class="o">=</span> <span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="n">output</span><span class="p">)</span> <span class="k">if</span> <span class="n">flip</span> <span class="k">else</span> <span class="p">(</span><span class="n">output</span><span class="p">,</span> <span class="n">reference</span><span class="p">)</span>
+
+    <span class="n">response</span> <span class="o">=</span> <span class="n">_client</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+        <span class="n">model</span><span class="o">=</span><span class="n">_MODEL</span><span class="p">,</span>
+        <span class="n">temperature</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+        <span class="n">response_format</span><span class="o">=</span><span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"json_object"</span><span class="p">},</span>
+        <span class="n">messages</span><span class="o">=</span><span class="p">[</span>
+            <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">_SYSTEM_PROMPT</span><span class="p">},</span>
+            <span class="p">{</span>
+                <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+                <span class="s2">"content"</span><span class="p">:</span> <span class="n">_USER_TEMPLATE</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">first</span><span class="o">=</span><span class="n">first</span><span class="p">,</span> <span class="n">second</span><span class="o">=</span><span class="n">second</span><span class="p">),</span>
+            <span class="p">},</span>
+        <span class="p">],</span>
+    <span class="p">)</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">parsed</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">choices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">content</span><span class="p">)</span>
+    <span class="k">except</span> <span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">JSONDecodeError</span><span class="p">,</span> <span class="ne">AttributeError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">"label"</span><span class="p">:</span> <span class="s2">"invalid"</span><span class="p">,</span>
+            <span class="s2">"score"</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">,</span>
+            <span class="s2">"explanation"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Failed to parse judge response: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="p">}</span>
+
+    <span class="n">winner_position</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">parsed</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"winner"</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+    <span class="n">reason</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">parsed</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"reason"</span><span class="p">,</span> <span class="s2">""</span><span class="p">))[:</span><span class="mi">300</span><span class="p">]</span>
+
+    <span class="c1"># Decode position back to output / reference using the flip we applied.</span>
+    <span class="k">if</span> <span class="n">winner_position</span> <span class="o">==</span> <span class="s2">"tie"</span><span class="p">:</span>
+        <span class="n">label</span> <span class="o">=</span> <span class="s2">"tie"</span>
+    <span class="k">elif</span> <span class="n">winner_position</span> <span class="o">==</span> <span class="s2">"1"</span><span class="p">:</span>
+        <span class="n">label</span> <span class="o">=</span> <span class="s2">"reference"</span> <span class="k">if</span> <span class="n">flip</span> <span class="k">else</span> <span class="s2">"output"</span>
+    <span class="k">elif</span> <span class="n">winner_position</span> <span class="o">==</span> <span class="s2">"2"</span><span class="p">:</span>
+        <span class="n">label</span> <span class="o">=</span> <span class="s2">"output"</span> <span class="k">if</span> <span class="n">flip</span> <span class="k">else</span> <span class="s2">"reference"</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">"label"</span><span class="p">:</span> <span class="s2">"invalid"</span><span class="p">,</span>
+            <span class="s2">"score"</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">,</span>
+            <span class="s2">"explanation"</span><span class="p">:</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"Judge returned unexpected winner </span><span class="si">{</span><span class="n">winner_position</span><span class="si">!r}</span><span class="s2">; "</span>
+                <span class="sa">f</span><span class="s2">"expected '1', '2', or 'tie'."</span>
+            <span class="p">),</span>
+        <span class="p">}</span>
+
+    <span class="n">score</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"output"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"reference"</span><span class="p">:</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="s2">"tie"</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">}[</span><span class="n">label</span><span class="p">]</span>
+    <span class="n">output_position</span> <span class="o">=</span> <span class="s2">"2"</span> <span class="k">if</span> <span class="n">flip</span> <span class="k">else</span> <span class="s2">"1"</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"label"</span><span class="p">:</span> <span class="n">label</span><span class="p">,</span>
+        <span class="s2">"score"</span><span class="p">:</span> <span class="n">score</span><span class="p">,</span>
+        <span class="s2">"explanation"</span><span class="p">:</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Judge chose position </span><span class="si">{</span><span class="n">winner_position</span><span class="si">}</span><span class="s2"> "</span>
+            <span class="sa">f</span><span class="s2">"(output was shown as position </span><span class="si">{</span><span class="n">output_position</span><span class="si">}</span><span class="s2">). </span><span class="si">{</span><span class="n">reason</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">),</span>
+    <span class="p">}</span>
+</code></pre></div>
+<p><strong>샌드박스 의존성</strong>: 샌드박스 설정의 Dependencies 필드에 한 줄에 패키지 하나씩 붙여 넣으세요.</p>
+<div class="language-text highlight"><pre><span></span><code>openai
+</code></pre></div>
+</div>
+</div>
+</div>
+<p><code>flip</code> 결정은 설명에 기록되므로 트레이스에서 디코딩을 감사할 수 있습니다.</p>
+<h2 id="input-mapping">입력 매핑<a class="anchor" href="#input-mapping" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>매개변수</th>
+<th>바인딩 대상</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>output</code></td>
+<td>평가할 모델 출력. 보통 <code>output</code>입니다.</td>
+</tr>
+<tr>
+<td><code>reference</code></td>
+<td>비교할 경쟁 답변. 일반적으로 예제에 저장된 기준선이나 좋다고 알려진 응답이며, 보통 <code>reference</code>입니다.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="output-configuration">출력 설정<a class="anchor" href="#output-configuration" aria-label="이 절의 링크">#</a></h2>
+<p>범주형. 함수가 레이블과 함께 자체 숫자 점수를 반환하므로, 함수가 생성하는 값과 일치하도록 다음 레이블-점수 매핑을 설정하세요.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>레이블</th>
+<th>점수</th>
+<th>의미</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>output</code></td>
+<td><code>1.0</code></td>
+<td>모델 출력이 참조를 이깁니다.</td>
+</tr>
+<tr>
+<td><code>reference</code></td>
+<td><code>-1.0</code></td>
+<td>참조가 모델 출력을 이깁니다.</td>
+</tr>
+<tr>
+<td><code>tie</code></td>
+<td><code>0.0</code></td>
+<td>심사자가 우열을 가리지 못했습니다.</td>
+</tr>
+<tr>
+<td><code>missing</code></td>
+<td><code>0.0</code></td>
+<td>입력 중 하나가 비어 있었습니다.</td>
+</tr>
+<tr>
+<td><code>invalid</code></td>
+<td><code>0.0</code></td>
+<td>심사자가 형식이 잘못된 출력을 반환했습니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p>최적화 방향: <strong>maximize</strong>. <code>output</code>이 참조 기준선을 이기는 것이 바람직합니다.</p>
+<h2 id="runtime-requirements">런타임 요구 사항<a class="anchor" href="#runtime-requirements" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>설정</th>
+<th>값</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>샌드박스</td>
+<td>언어에 맞는 <strong>호스팅</strong> 백엔드. Python: <strong>E2B</strong>, <strong>Daytona — Python</strong>, <strong>Vercel Sandbox — Python</strong> 또는 <strong>Modal</strong>. TypeScript: <strong>Daytona — TypeScript</strong> 또는 <strong>Vercel Sandbox — TypeScript</strong>(로컬 Deno 샌드박스는 <code>--no-npm</code>으로 시작되어 <code>openai</code> 패키지를 설치할 수 없습니다).</td>
+</tr>
+<tr>
+<td>의존성</td>
+<td>Python: <code>openai</code>. TypeScript: <code>openai</code>(npm).</td>
+</tr>
+<tr>
+<td>인터넷 접근</td>
+<td><strong>필수</strong>. <strong>Allow Internet Access</strong>를 켜세요. 샌드박스가 <code>api.openai.com</code>에 접근할 수 있어야 합니다.</td>
+</tr>
+<tr>
+<td>환경 변수</td>
+<td><code>OPENAI_API_KEY</code>. <a href="../../../settings/secrets.html">Settings → Secrets</a>의 키에 대한 <strong>비밀 참조</strong>로 설정하는 것이 좋습니다.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>각 <code>evaluate(...)</code> 호출은 <code>gpt-6-luna</code>에 채팅 완성 요청을 <strong>한 번</strong> 보냅니다. 대규모로 실행할 때는 다음을 고려하세요.</p>
+<ul>
+<li>LLM 왕복과 콜드 스타트 패키지 설치를 여유 있게 감당하도록 샌드박스 설정의 <strong>Timeout</strong>을 늘리세요.</li>
+<li>심사자의 토큰당 비용을 주시하세요. 모든 쌍별 프롬프트에는 출력과 참조가 모두 포함되므로 토큰 수가 출력 길이에 따라 늘어납니다.</li>
+<li>중요도가 높은 평가에는 아래의 <strong>교환 후 확인</strong> 변형을 참고하세요. 비용은 두 배가 되지만, 무작위 순서로 전체에서 편향이 상쇄되기를 기대하는 대신 모든 예제에서 위치 편향을 제거합니다.</li>
+</ul>
+</div>
+<h2 id="variants">변형<a class="anchor" href="#variants" aria-label="이 절의 링크">#</a></h2>
+<h3 id="swap-and-confirm-position-bias-free">교환 후 확인(위치 편향 없음)<a class="anchor" href="#swap-and-confirm-position-bias-free" aria-label="이 절의 링크">#</a></h3>
+<p>위의 블라인드 처리는 예제마다 순서를 무작위로 정하므로 기대값에서는 위치 편향이 상쇄되지만, 개별 예제는 여전히 편향될 수 있습니다. 예제별로 편향을 제거하려면 심사자를 두 번(각 순서로 한 번씩) 호출하고 두 호출이 일치할 때만 승자를 반환하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="n">output</span><span class="p">,</span> <span class="n">reference</span><span class="p">):</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">output</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">reference</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"label"</span><span class="p">:</span> <span class="s2">"missing"</span><span class="p">,</span> <span class="s2">"score"</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">,</span> <span class="s2">"explanation"</span><span class="p">:</span> <span class="s2">"Missing input."</span><span class="p">}</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_ask</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">second</span><span class="p">):</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="n">_client</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+            <span class="n">model</span><span class="o">=</span><span class="n">_MODEL</span><span class="p">,</span>
+            <span class="n">temperature</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+            <span class="n">response_format</span><span class="o">=</span><span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"json_object"</span><span class="p">},</span>
+            <span class="n">messages</span><span class="o">=</span><span class="p">[</span>
+                <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">_SYSTEM_PROMPT</span><span class="p">},</span>
+                <span class="p">{</span>
+                    <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+                    <span class="s2">"content"</span><span class="p">:</span> <span class="n">_USER_TEMPLATE</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">first</span><span class="o">=</span><span class="n">first</span><span class="p">,</span> <span class="n">second</span><span class="o">=</span><span class="n">second</span><span class="p">),</span>
+                <span class="p">},</span>
+            <span class="p">],</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">choices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">content</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"winner"</span><span class="p">)</span>
+
+    <span class="n">pick_or</span> <span class="o">=</span> <span class="n">_ask</span><span class="p">(</span><span class="n">output</span><span class="p">,</span> <span class="n">reference</span><span class="p">)</span>  <span class="c1"># "1" = output, "2" = reference, "tie"</span>
+    <span class="n">pick_ro</span> <span class="o">=</span> <span class="n">_ask</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="n">output</span><span class="p">)</span>  <span class="c1"># "1" = reference, "2" = output, "tie"</span>
+
+    <span class="c1"># Translate both picks into output / reference / tie.</span>
+    <span class="n">vote_or</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"1"</span><span class="p">:</span> <span class="s2">"output"</span><span class="p">,</span> <span class="s2">"2"</span><span class="p">:</span> <span class="s2">"reference"</span><span class="p">,</span> <span class="s2">"tie"</span><span class="p">:</span> <span class="s2">"tie"</span><span class="p">}</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">pick_or</span><span class="p">,</span> <span class="s2">"invalid"</span><span class="p">)</span>
+    <span class="n">vote_ro</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"1"</span><span class="p">:</span> <span class="s2">"reference"</span><span class="p">,</span> <span class="s2">"2"</span><span class="p">:</span> <span class="s2">"output"</span><span class="p">,</span> <span class="s2">"tie"</span><span class="p">:</span> <span class="s2">"tie"</span><span class="p">}</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">pick_ro</span><span class="p">,</span> <span class="s2">"invalid"</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">vote_or</span> <span class="o">==</span> <span class="n">vote_ro</span> <span class="ow">and</span> <span class="n">vote_or</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"output"</span><span class="p">,</span> <span class="s2">"reference"</span><span class="p">,</span> <span class="s2">"tie"</span><span class="p">}:</span>
+        <span class="n">label</span> <span class="o">=</span> <span class="n">vote_or</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">label</span> <span class="o">=</span> <span class="s2">"tie"</span>  <span class="c1"># disagreement → call it a tie</span>
+
+    <span class="n">score</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"output"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"reference"</span><span class="p">:</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="s2">"tie"</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">,</span> <span class="s2">"invalid"</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">}[</span><span class="n">label</span><span class="p">]</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"label"</span><span class="p">:</span> <span class="n">label</span><span class="p">,</span>
+        <span class="s2">"score"</span><span class="p">:</span> <span class="n">score</span><span class="p">,</span>
+        <span class="s2">"explanation"</span><span class="p">:</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Order output,reference → </span><span class="si">{</span><span class="n">pick_or</span><span class="si">}</span><span class="s2">; "</span>
+            <span class="sa">f</span><span class="s2">"order reference,output → </span><span class="si">{</span><span class="n">pick_ro</span><span class="si">}</span><span class="s2">; final = </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">."</span>
+        <span class="p">),</span>
+    <span class="p">}</span>
+</code></pre></div>
+<p>API 호출 비용이 2배가 되지만 각 예제의 평결은 기반 모델의 위치 편향과 무관해집니다.</p>
+<h3 id="other-directions">다른 방향<a class="anchor" href="#other-directions" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li><strong>다중 기준 심사</strong>: 심사자에게 여러 축(정확성, 간결성, 형식)으로 채점하도록 요청하고 축별 평결을 결합합니다. 트레이스에 내역이 표시되도록 구조화된 <code>explanation</code>을 반환하세요.</li>
+<li><strong>임베딩 기반 쌍별 비교</strong>: LLM 호출을 OpenAI 임베딩이나 <a href="scikit-learn.html">scikit-learn</a>을 사용한 <code>output</code>과 <code>reference</code> 사이의 코사인 유사도로 대체합니다. 더 저렴하고 결정적이지만, 자유 텍스트 답변에서 LLM 심사자처럼 의미적 동등성을 포착하지는 못합니다.</li>
+</ul>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="../code-evaluators.html">코드 평가자</a>: 이 코드로 Phoenix에서 코드 평가자를 만듭니다.</li>
+<li><a href="../../../datasets-and-experiments/how-to-experiments/how-to-dataset-evaluators.html">데이터셋 평가자</a>: 데이터셋에 평가자를 연결해 각 실험을 평가합니다.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://arize.com/docs/phoenix/evaluation/server-evals/code-evaluators/pairwise" rel="noopener">https://arize.com/docs/phoenix/evaluation/server-evals/code-evaluators/pairwise</a><br>라이선스: Elastic License 2.0 (<a href="../../../../phoenix/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#code">코드</a><a class="h2" href="#input-mapping">입력 매핑</a><a class="h2" href="#output-configuration">출력 설정</a><a class="h2" href="#runtime-requirements">런타임 요구 사항</a><a class="h2" href="#variants">변형</a><a class="h3" href="#swap-and-confirm-position-bias-free">교환 후 확인(위치 편향 없음)</a><a class="h3" href="#other-directions">다른 방향</a><a class="h2" href="#next-steps">다음 단계</a></nav></div>
+<script src="../../../../assets/app.js"></script><script src="../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

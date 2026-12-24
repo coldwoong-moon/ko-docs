@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>예제를 원본 스팬에 연결하기(REST) | Arize Phoenix 23.3.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="phoenix/datasets-and-experiments/how-to-datasets/linking-examples-to-spans.html" data-col="phoenix">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Arize Phoenix 23.3.0</span><span class="st ok">완료</span><a href="https://arize.com/docs/phoenix/datasets-and-experiments/how-to-datasets/linking-examples-to-spans" rel="noopener">영어 원문</a><a href="../../../markdown/phoenix/datasets-and-experiments/how-to-datasets/linking-examples-to-spans.md">Markdown</a></div>
+<article><div><h1 id="linking-examples-to-their-source-span-rest">예제를 원본 스팬에 연결하기(REST)</h1>
+<p>예제 메타데이터나 원본 스팬 링크를 통해 Phoenix의 REST API로 데이터셋 예제를 출처인 스팬과 트레이스에 다시 연결한 다음, 그 스팬에 평가를 기록합니다.</p>
+<p>Phoenix로 트레이스에서 데이터셋을 만들면 각 예제에는 보통 출처인 <strong>스팬</strong>(그리고 트레이스)에
+대한 참조가 있습니다. REST API로 예제에서 그 참조를 읽고, 트레이스와 세션을 확인하고,
+평가를 스팬에 다시 기록해 관측 가능성 루프를 완성할 수
+있습니다.</p>
+<p>예제가 원본 스팬을 참조하는 방법은 두 가지이며 읽는 방법이 서로 다릅니다.</p>
+<ul>
+<li><strong><code>metadata</code></strong>: 일반적인 경우입니다. 대부분의 데이터셋 구축 흐름(UI의 <em>From Spans</em> 작업,
+    오류 및 트레이스 분석 도구, 자체 스크립트)은 예제의 <code>metadata</code> 안에 자신이 선택한
+    키(<code>trace_id</code>, <code>span_id</code>, <code>root_span_id</code>, …)로 스팬 ID와 트레이스 ID를 기록합니다.
+    이 ID로 예제를 <em>필터링할 수 있게</em> 만드는 유일한 방법이기도 합니다.</li>
+<li><strong><code>source</code></strong>: 명시적인 스팬 링크로 예제가 만들어졌을 때만 Phoenix가 채우는
+    일급 객체(<code>span_id</code> + <code>span_node_id</code>)입니다
+    (<a href="#create-examples-with-a-span-link">스팬 링크로 예제 만들기</a> 참고).</li>
+</ul>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>어느 방법도 예제 엔드포인트에서 <code>trace_id</code>나 <code>session_id</code>를 필터링할 수 있는 최상위 필드로
+노출하지 않습니다. 데이터셋이 <code>metadata</code>에 저장한 <code>trace_id</code>를 읽거나 스팬에서 도출해야
+합니다(<a href="#resolve-the-trace-and-session">트레이스와 세션 확인하기</a> 참고).</p>
+</div>
+<p>아래 예제는 Phoenix의 REST API에 대한 <code>curl</code> 요청입니다. 두 가지는 설정에 따라 다릅니다.</p>
+<ul>
+<li><strong>Base URL</strong> 모든 요청은 Phoenix 서버가 실행 중인 주소로 시작합니다.
+    자신의 머신에서 Phoenix를 실행할 때 기본값은 <code>http://localhost:6006</code>입니다. Phoenix가
+    다른 곳에서 호스팅되면 해당 호스트와 포트로 바꾸세요. Phoenix가 서빙되는 방식과
+    이 URL을 찾는 방법은 <a href="https://arize.com/docs/phoenix/self-hosting">셀프 호스팅</a>을 참고하세요.</li>
+<li><strong>인증</strong> 로컬 Phoenix에는 기본적으로 인증이 없으므로 이 예제는 자격 증명을 보내지
+    않습니다. Phoenix에 인증이 필요하면 <a href="../../settings/api-keys.html">API 키를 만들고</a>
+    모든 요청에 <code>api_key</code> 헤더로 전달하세요: <code>-H 'api_key: &lt;your-api-key&gt;'</code>.</li>
+</ul>
+<h2 id="read-the-linkage-from-an-example">예제에서 연결 정보 읽기<a class="anchor" href="#read-the-linkage-from-an-example" aria-label="이 절의 링크">#</a></h2>
+<p><code>GET /v1/datasets/{id}/examples</code>는 모든 예제를 <code>input</code>, <code>output</code>, <code>metadata</code>,
+그리고 있는 경우 <code>source</code> 객체와 함께 반환합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span><span class="s1">'http://localhost:6006/v1/datasets/&lt;dataset_id&gt;/examples'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s1">'accept: application/json'</span>
+</code></pre></div>
+<p><strong>대부분의 데이터셋은 <code>metadata</code>에 연결 정보를 담습니다.</strong> 예를 들어 오류 트레이스 분석으로
+만든 데이터셋은 자체 키로 ID를 저장합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"RGF0YXNldEV4YW1wbGU6Mjk="</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"input"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"user_message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"find me a toy for a toddler"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"output"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"expected_behavior"</span><span class="p">:</span><span class="w"> </span><span class="s2">"…"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"metadata"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"trace_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"502470b1b7580b8df6e0d2f302348247"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"root_span_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"49b2b80dd2fbc9d2"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"error_span_ids"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"a5e5366a5604abb6"</span><span class="p">]</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>정확한 키는 데이터셋을 만든 주체에 따라 다릅니다. 예제 하나를 살펴보고 찾은 키를
+사용하세요. <code>metadata</code>는 있는 그대로 반환되므로 거기에 저장된 ID는 필터링할 수 있는 링크
+역할도 합니다. 클라이언트 측에서 일치시키거나, 저장된 <code>trace_id</code>로 스팬 목록을 미리
+필터링할 수 있습니다(<a href="#resolve-the-trace-and-session">아래</a> 참고).</p>
+<p><strong>명시적인 스팬 링크로 예제가 만들어졌다면 <code>source</code> 객체도 반환됩니다.</strong></p>
+<div class="language-json highlight"><pre><span></span><code><span class="nt">"source"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nt">"span_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"67f6740bbe1ddc3f"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"span_node_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"U3Bhbjox"</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li><strong><code>source.span_id</code></strong>는 <a href="https://opentelemetry.io/docs/concepts/signals/traces/#span-context">OpenTelemetry 스팬 ID</a>로,
+    Phoenix(그리고 같은 트레이스를 보내는 다른 모든 OTel 백엔드)의 스팬으로 돌아가는
+    조인 키입니다.</li>
+<li><strong><code>source.span_node_id</code></strong>는 GraphQL API가 사용하는 스팬의 Phoenix 전역 ID입니다.</li>
+</ul>
+<p>저장된 스팬 링크가 없는 예제는 <code>source</code>를 생략하거나 <code>null</code>로 반환합니다. 이 경우
+<code>metadata</code>를 사용하세요.</p>
+<h2 id="resolve-the-trace-and-session">트레이스와 세션 확인하기<a class="anchor" href="#resolve-the-trace-and-session" aria-label="이 절의 링크">#</a></h2>
+<p>이제 (<code>metadata</code>나 <code>source</code>에서 얻은) 스팬 ID 또는 트레이스 ID가 있습니다. <code>trace_id</code>,
+<code>session.id</code>, 어트리뷰트를 포함한 전체 스팬을 읽으려면 <code>GET /v1/projects/{project}/spans</code>로
+프로젝트의 스팬을 나열하세요.</p>
+<p><strong><code>trace_id</code>가 있으면</strong>(보통 <code>metadata</code>에 있음) 이것으로 필터링합니다. 해당 트레이스의
+스팬만 담긴 작고 직접적인 결과가 반환됩니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span><span class="s1">'http://localhost:6006/v1/projects/&lt;project-name-or-id&gt;/spans?trace_id=502470b1b7580b8df6e0d2f302348247'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s1">'accept: application/json'</span>
+</code></pre></div>
+<p>반환된 각 스팬에는 <code>context.trace_id</code>, <code>context.span_id</code>, 그리고 <code>attributes</code>(설정된 경우
+OpenInference <code>session.id</code>가 있는 곳)가 있습니다. 정확한 스팬을 찾으려면 스팬 ID를
+<code>context.span_id</code>와 대조하세요.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>이 엔드포인트는 <strong>프로젝트 범위</strong>이지만, 예제의 <code>metadata</code>와 <code>source</code>는 <code>span_id</code>/<code>trace_id</code>만
+기록하고 스팬이 어느 프로젝트에 있는지는 기록하지 <strong>않습니다</strong>. 잘못된 프로젝트를 조회하면
+오류가 아니라 스팬이 없는 <code>200 OK</code>가 반환됩니다. 트레이스가 캡처된 프로젝트를 사용하세요.
+프로젝트를 모르면 <code>GET /v1/projects</code>로 프로젝트를 나열하고 트레이스가 나올 때까지 하나씩
+검색하세요.</p>
+</div>
+<p><strong><code>span_id</code>만 있으면</strong>(예: <code>source</code>에서 얻은 경우), 이 엔드포인트는 <code>trace_id</code>, 시간 범위,
+이름, 스팬 종류, 어트리뷰트로 필터링하지만 단일 <code>span_id</code>로는 필터링하지 <strong>않는다는</strong> 점에
+유의하세요. 트레이스 ID가 없으면 프로젝트의 스팬을 페이지별로 넘기면서(응답에
+<code>next_cursor</code>가 포함됨) 직접 <code>context.span_id</code>를 대조해야 하므로, 먼저 시간 범위로 좁히세요.
+모든 필터와 커서 기반 페이지 매김은
+<a href="https://arize.com/docs/phoenix/sdk-api-reference/rest-api/api-reference/spans/list-spans-with-simple-filters-no-dsl">스팬 나열</a>
+레퍼런스를 참고하세요.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>REST만 사용하는 워크플로에서 예제를 <strong><code>trace_id</code>나 <code>session_id</code>로 조회할 수 있게</strong> 하려면,
+(위의 데이터셋처럼) 생성 시점에 각 예제의 <code>metadata</code>에 그 ID를 저장하세요. <code>metadata</code>는
+있는 그대로 반환되므로 두 번째 조회 없이 필터링할 수 있는 링크가 됩니다. GraphQL API도
+<code>DatasetExample → span → context.traceId</code>와 <code>session.id</code> 어트리뷰트를 직접 노출합니다.</p>
+</div>
+<h2 id="log-evaluations-onto-the-span">스팬에 평가 기록하기<a class="anchor" href="#log-evaluations-onto-the-span" aria-label="이 절의 링크">#</a></h2>
+<p>(<code>metadata</code>, <code>source</code> 또는 스팬 목록에서) 스팬의 OpenTelemetry <code>span_id</code>를 얻은 뒤에는
+<code>POST /v1/span_annotations</code>로 평가 결과를 첨부합니다. 자동화된 평가에는 <code>annotator_kind</code>를
+<code>LLM</code>이나 <code>CODE</code>로 설정하세요(수동 검토에는 <code>HUMAN</code>을 사용합니다).</p>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>-X<span class="w"> </span><span class="s1">'POST'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s1">'http://localhost:6006/v1/span_annotations?sync=false'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s1">'accept: application/json'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{</span>
+<span class="s1">    "data": [</span>
+<span class="s1">      {</span>
+<span class="s1">        "span_id": "49b2b80dd2fbc9d2",</span>
+<span class="s1">        "name": "correctness",</span>
+<span class="s1">        "annotator_kind": "LLM",</span>
+<span class="s1">        "result": {</span>
+<span class="s1">          "label": "correct",</span>
+<span class="s1">          "score": 1,</span>
+<span class="s1">          "explanation": "The answer matches the reference output."</span>
+<span class="s1">        }</span>
+<span class="s1">      }</span>
+<span class="s1">    ]</span>
+<span class="s1">  }'</span>
+</code></pre></div>
+<p><code>identifier</code>를 전달하면 반복 호출에서 주석을 업서트하므로 중복을 만들지 않고 평가자를 다시
+실행할 수 있습니다. 전체 주석 페이로드와 클라이언트/SDK 예제는
+<a href="../../tracing/how-to-tracing/feedback-and-annotations/capture-feedback.html">클라이언트로 주석 달기</a>를 참고하세요.</p>
+<h2 id="create-examples-with-a-span-link">스팬 링크로 예제 만들기<a class="anchor" href="#create-examples-with-a-span-link" aria-label="이 절의 링크">#</a></h2>
+<p>REST로 데이터셋을 만들고 있으며 (<code>metadata</code>에 ID를 저장하는 대신) 일급 <code>source</code> 링크를
+원하면, <strong>업로드</strong> 엔드포인트에 <code>inputs</code>/<code>outputs</code>와 나란한 <code>span_ids</code> 배열을 전달하세요.
+Phoenix가 각 예제에 링크를 저장하므로 이후에 읽을 때 <code>source</code> 객체가
+반환됩니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>-X<span class="w"> </span><span class="s1">'POST'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s1">'http://localhost:6006/v1/datasets/upload?sync=true'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s1">'accept: application/json'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{</span>
+<span class="s1">    "action": "create",</span>
+<span class="s1">    "name": "qa-from-traces",</span>
+<span class="s1">    "inputs":  [{"question": "What is Phoenix?"}],</span>
+<span class="s1">    "outputs": [{"answer": "An open-source observability tool."}],</span>
+<span class="s1">    "metadata": [{}],</span>
+<span class="s1">    "span_ids": ["67f6740bbe1ddc3f"]</span>
+<span class="s1">  }'</span>
+</code></pre></div>
+<p><code>span_ids</code> 항목은 <a href="https://opentelemetry.io/docs/concepts/signals/traces/#span-context">OpenTelemetry 스팬 ID</a>
+(16진수, <code>0x</code> 접두사 없음)로, 추적 UI의 스팬에서 보는 것과 같은 ID입니다. 원본 스팬이 없는
+예제에는 <code>null</code>을 사용하세요. UI, CSV, pandas DataFrame 등 데이터셋을 만드는 다른 방법은
+<a href="creating-datasets.html">데이터셋 만들기</a>를 참고하세요.
+이 문서의 <a href="creating-datasets.html#from-spans">스팬에서 만들기</a>
+흐름도 <code>source</code> 링크를 생성합니다. 전체 요청 스키마는
+<a href="https://arize.com/docs/phoenix/sdk-api-reference/rest-api/api-reference/datasets/upload-dataset-from-json-csv-or-pyarrow">데이터셋 업로드</a>
+레퍼런스를 참고하세요.</p>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="../../prompt-engineering/overview-prompts.html">프롬프트</a>: 애플리케이션의 프롬프트를 버전으로 관리하고, 테스트하고, 개선합니다.</li>
+<li><a href="https://arize.com/docs/phoenix/sdk-api-reference/rest-api/api-reference/datasets/get-examples-from-a-dataset">데이터셋에서 예제 가져오기</a>: 예제 엔드포인트와 <code>source</code> 필드에 대한 REST 레퍼런스입니다.</li>
+<li><a href="https://arize.com/docs/phoenix/sdk-api-reference/rest-api/api-reference/spans/create-span-annotations">스팬 주석 만들기</a>: 스팬에 평가를 기록하기 위한 REST 레퍼런스입니다.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://arize.com/docs/phoenix/datasets-and-experiments/how-to-datasets/linking-examples-to-spans" rel="noopener">https://arize.com/docs/phoenix/datasets-and-experiments/how-to-datasets/linking-examples-to-spans</a><br>라이선스: Elastic License 2.0 (<a href="../../../phoenix/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#read-the-linkage-from-an-example">예제에서 연결 정보 읽기</a><a class="h2" href="#resolve-the-trace-and-session">트레이스와 세션 확인하기</a><a class="h2" href="#log-evaluations-onto-the-span">스팬에 평가 기록하기</a><a class="h2" href="#create-examples-with-a-span-link">스팬 링크로 예제 만들기</a><a class="h2" href="#next-steps">다음 단계</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

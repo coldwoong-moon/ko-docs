@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Actions Runner Controller | GitHub Actions  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="github-actions/concepts/runners/actions-runner-controller.html" data-col="github-actions">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>GitHub Actions </span><span class="st ok">완료</span><a href="https://docs.github.com/en/actions/concepts/runners/actions-runner-controller" rel="noopener">영어 원문</a><a href="../../../markdown/github-actions/concepts/runners/actions-runner-controller.md">Markdown</a></div>
+<article><div><h1 id="actions-runner-controller">Actions Runner Controller</h1>
+<p>러너를 직접 호스팅하고 GitHub Actions 워크플로에서 작업을 실행하는 환경을 사용자 지정할 수 있습니다.</p>
+<h2 id="about-actions-runner-controller">Actions Runner Controller 소개<a class="anchor" href="#about-actions-runner-controller" aria-label="이 절의 링크">#</a></h2>
+<p>Actions Runner Controller(ARC)는 GitHub Actions용 자체 호스팅 러너를 오케스트레이션하고 확장하는 Kubernetes 오퍼레이터입니다. 자세한 내용은 Kubernetes 문서의 <a href="https://kubernetes.io/docs/concepts/extend-kubernetes/operator/">Operator pattern</a>을 참고하세요.</p>
+<p>ARC를 사용하면 리포지토리, 조직, 엔터프라이즈에서 실행 중인 워크플로 수에 따라 자동으로 확장되는 러너 스케일 세트를 만들 수 있습니다. 제어되는 러너는 임시(ephemeral)이고 컨테이너 기반일 수 있으므로, 새 러너 인스턴스를 빠르고 깔끔하게 늘리거나 줄일 수 있습니다. 자동 확장에 대한 자세한 내용은 <a href="../../reference/runners/self-hosted-runners.html">자체 호스팅 러너 레퍼런스</a>를 참고하세요.</p>
+<p>다음 다이어그램은 ARC의 자동 확장 러너 스케일 세트 모드의 아키텍처를 보여 줍니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>다음 다이어그램을 더 크게 보려면 Actions Runner Controller 리포지토리의 <a href="https://github.com/actions/actions-runner-controller/blob/master/docs/gha-runner-scale-set-controller/README.md#how-it-works">Autoscaling Runner Scale Sets mode</a> 문서를 참고하세요.</p>
+</div>
+<p><img alt="ARC의 자동 확장 러너 ScaleSet 모드를 보여 주는 다이어그램." src="../../img/help/actions/arc-diagram.png.webp" loading="lazy"></p>
+<ol>
+<li>제공된 Helm 차트로 Actions Runner Controller를 설치하면 지정한 네임스페이스에 컨트롤러 매니저 파드가 배포됩니다. 제공된 Helm 차트나 사용자 지정한 매니페스트 파일을 통해 새 AutoScalingRunnerSet 리소스가 배포됩니다. AutoScalingRunnerSet Controller는 GitHub의 API를 호출해 러너 스케일 세트가 속할 러너 그룹 ID를 가져옵니다.</li>
+<li>AutoScalingRunnerSet Controller는 Runner ScaleSet Listener 리소스를 만들기 전에 API를 한 번 더 호출해 GitHub Actions 서비스에서 러너 스케일 세트를 가져오거나 만듭니다.</li>
+<li>AutoScalingListener Controller가 Runner ScaleSet Listener 파드를 배포합니다. 이 파드에서 리스너 애플리케이션은 GitHub Actions Service에 연결해 인증하고 HTTPS 롱 폴 연결을 맺습니다. 리스너는 GitHub Actions Service에서 <code>Job Available</code> 메시지를 받을 때까지 유휴 상태로 있습니다.</li>
+<li>리포지토리에서 워크플로 실행이 트리거되면, GitHub Actions Service는 <code>runs-on</code> 키가 러너 스케일 세트의 이름이나 러너 스케일 세트 또는 자체 호스팅 러너의 레이블과 일치하는 러너 또는 러너 스케일 세트로 개별 작업 실행을 전달합니다.</li>
+<li>Runner ScaleSet Listener는 <code>Job Available</code> 메시지를 받으면 원하는 수까지 확장할 수 있는지 확인합니다. 확장할 수 있으면 Runner ScaleSet Listener가 메시지를 확인 응답합니다.</li>
+<li>Runner ScaleSet Listener는 Service Account와 그 계정에 바인딩된 Role을 사용해 Kubernetes API로 HTTPS 호출을 보내, 원하는 레플리카 수로 Ephemeral RunnerSet 리소스를 패치합니다.</li>
+<li>Ephemeral RunnerSet은 새 러너를 만들려고 시도하고, EphemeralRunner Controller는 이 러너들을 등록하기 위한 JIT(Just-in-Time) 구성 토큰을 요청합니다. 컨트롤러는 러너 파드를 만들려고 시도합니다. 파드의 상태가 <code>failed</code>이면 컨트롤러가 최대 5번까지 재시도합니다. 24시간이 지나도 작업을 수락하는 러너가 없으면 GitHub Actions Service가 작업의 할당을 해제합니다.</li>
+<li>러너 파드가 만들어지면 파드의 러너 애플리케이션은 JIT 구성 토큰을 사용해 GitHub Actions Service에 자신을 등록합니다. 그런 다음 실행에 필요한 작업 세부 정보를 받기 위해 또 다른 HTTPS 롱 폴 연결을 맺습니다.</li>
+<li>GitHub Actions Service는 러너 등록을 확인하고 작업 실행 세부 정보를 전달합니다.</li>
+<li>작업이 실행되는 동안 러너는 로그와 작업 실행 상태를 GitHub Actions Service에 계속 전달합니다.</li>
+<li>러너가 작업을 성공적으로 완료하면 EphemeralRunner Controller는 GitHub Actions Service에 러너를 삭제할 수 있는지 확인합니다. 삭제할 수 있으면 Ephemeral RunnerSet이 러너를 삭제합니다.</li>
+</ol>
+<h2 id="actions-runner-controller-components">Actions Runner Controller 구성 요소<a class="anchor" href="#actions-runner-controller-components" aria-label="이 절의 링크">#</a></h2>
+<p>ARC는 여러 리소스로 이루어지며, 그중 일부는 ARC 전용으로 만들어집니다. ARC 배포는 이러한 리소스를 Kubernetes 클러스터에 적용합니다. 적용하면 자체 호스팅 러너의 컨테이너가 들어 있는 파드 모음이 만들어집니다. ARC를 사용하면 GitHub가 이 러너 컨테이너를 자체 호스팅 러너로 취급하고 필요에 따라 작업을 할당할 수 있습니다.</p>
+<p>ARC가 배포하는 각 리소스에는 다음으로 구성된 이름이 부여됩니다.</p>
+<ul>
+<li>설치 이름: Helm 차트를 설치할 때 지정하는 설치 이름입니다.</li>
+<li>리소스 식별 접미사: 리소스 유형을 식별하는 문자열입니다. 이 값은 구성할 수 없습니다.</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>리소스 이름의 길이 제한은 Kubernetes 버전마다 다릅니다. 리소스 이름의 길이 제한은 설치 이름의 길이와 리소스 식별 접미사의 길이를 더해 계산합니다. 리소스 이름이 예약된 길이보다 길면 오류가 발생합니다.</p>
+</div>
+<h3 id="resources-deployed-by-gha-runner-scale-set-controller"><code>gha-runner-scale-set-controller</code>가 배포하는 리소스<a class="anchor" href="#resources-deployed-by-gha-runner-scale-set-controller" aria-label="이 절의 링크">#</a></h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>템플릿</th>
+<th>리소스 종류</th>
+<th>이름</th>
+<th>예약된 길이</th>
+<th>설명</th>
+<th>비고</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>deployment.yaml</code></td>
+<td>Deployment</td>
+<td>INSTALLATION_NAME-gha-rs-controller</td>
+<td>18</td>
+<td>controller-manager를 실행하는 리소스</td>
+<td>이 리소스가 만드는 파드에는 ReplicaSet 접미사와 Pod 접미사가 붙습니다.</td>
+</tr>
+<tr>
+<td><code>serviceaccount.yaml</code></td>
+<td>ServiceAccount</td>
+<td>INSTALLATION_NAME-gha-rs-controller</td>
+<td>18</td>
+<td><code>values.yaml</code>의 <code>serviceAccount.create</code>가 true로 설정되면 만들어집니다.</td>
+<td>이름은 <code>values.yaml</code>에서 사용자 지정할 수 있습니다.</td>
+</tr>
+<tr>
+<td><code>manager_cluster_role.yaml</code></td>
+<td>ClusterRole</td>
+<td>INSTALLATION_NAME-gha-rs-controller</td>
+<td>18</td>
+<td>컨트롤러 매니저용 ClusterRole</td>
+<td><code>flags.watchSingleNamespace</code> 값이 비어 있으면 만들어집니다.</td>
+</tr>
+<tr>
+<td><code>manager_cluster_role_binding.yaml</code></td>
+<td>ClusterRoleBinding</td>
+<td>INSTALLATION_NAME-gha-rs-controller</td>
+<td>18</td>
+<td>컨트롤러 매니저용 ClusterRoleBinding</td>
+<td><code>flags.watchSingleNamespace</code> 값이 비어 있으면 만들어집니다.</td>
+</tr>
+<tr>
+<td><code>manager_single_namespace_controller_role.yaml</code></td>
+<td>Role</td>
+<td>INSTALLATION_NAME-gha-rs-controller-single-namespace</td>
+<td>35</td>
+<td>컨트롤러 매니저용 Role</td>
+<td><code>flags.watchSingleNamespace</code> 값이 설정되면 만들어집니다.</td>
+</tr>
+<tr>
+<td><code>manager_single_namespace_controller_role_binding.yaml</code></td>
+<td>RoleBinding</td>
+<td>INSTALLATION_NAME-gha-rs-controller-single-namespace</td>
+<td>35</td>
+<td>컨트롤러 매니저용 RoleBinding</td>
+<td><code>flags.watchSingleNamespace</code> 값이 설정되면 만들어집니다.</td>
+</tr>
+<tr>
+<td><code>manager_single_namespace_watch_role.yaml</code></td>
+<td>Role</td>
+<td>INSTALLATION_NAME-gha-rs-controller-single-namespace-watch</td>
+<td>41</td>
+<td>구성된 네임스페이스의 컨트롤러 매니저용 Role</td>
+<td><code>flags.watchSingleNamespace</code> 값이 설정되면 만들어집니다.</td>
+</tr>
+<tr>
+<td><code>manager_single_namespace_watch_role_binding.yaml</code></td>
+<td>RoleBinding</td>
+<td>INSTALLATION_NAME-gha-rs-controller-single-namespace-watch</td>
+<td>41</td>
+<td>구성된 네임스페이스의 컨트롤러 매니저용 RoleBinding</td>
+<td><code>flags.watchSingleNamespace</code> 값이 설정되면 만들어집니다.</td>
+</tr>
+<tr>
+<td><code>manager_listener_role.yaml</code></td>
+<td>Role</td>
+<td>INSTALLATION_NAME-gha-rs-controller-listener</td>
+<td>26</td>
+<td>리스너용 Role</td>
+<td>항상 만들어집니다.</td>
+</tr>
+<tr>
+<td><code>manager_listener_role_binding.yaml</code></td>
+<td>RoleBinding</td>
+<td>INSTALLATION_NAME-gha-rs-controller-listener</td>
+<td>26</td>
+<td>리스너용 RoleBinding</td>
+<td>항상 만들어지며, 리스너 역할을 <code>serviceaccount.yaml</code>로 만들거나 <code>values.yaml</code>로 구성한 서비스 계정에 바인딩합니다.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="resources-deployed-by-gha-runner-scale-set"><code>gha-runner-scale-set</code>이 배포하는 리소스<a class="anchor" href="#resources-deployed-by-gha-runner-scale-set" aria-label="이 절의 링크">#</a></h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>템플릿</th>
+<th>리소스 종류</th>
+<th>이름</th>
+<th>예약된 길이</th>
+<th>설명</th>
+<th>비고</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>autoscalingrunnerset.yaml</code></td>
+<td>AutoscalingRunnerSet</td>
+<td>INSTALLATION_NAME</td>
+<td>0</td>
+<td>스케일 세트를 다루는 최상위 리소스</td>
+<td>이름의 길이는 45자로 제한됩니다.</td>
+</tr>
+<tr>
+<td><code>no_permission_service_account.yaml</code></td>
+<td>ServiceAccount</td>
+<td>INSTALLATION_NAME-gha-rs-no-permission</td>
+<td>21</td>
+<td>러너 컨테이너에 마운트되는 서비스 계정</td>
+<td>컨테이너 모드가 "kubernetes"가 아니고 <code>template.spec.serviceAccountName</code>이 지정되지 않으면 만들어집니다.</td>
+</tr>
+<tr>
+<td><code>githubsecret.yaml</code></td>
+<td>Secret</td>
+<td>INSTALLATION_NAME-gha-rs-github-secret</td>
+<td>20</td>
+<td>GitHub API에 인증하는 데 필요한 값이 들어 있는 시크릿</td>
+<td><code>githubConfigSecret</code>이 객체이면 만들어집니다. 문자열을 제공하면 이 시크릿은 만들어지지 않습니다.</td>
+</tr>
+<tr>
+<td><code>manager_role.yaml</code></td>
+<td>Role</td>
+<td>INSTALLATION_NAME-gha-rs-manager</td>
+<td>15</td>
+<td>매니저가 자동 확장 러너 세트의 네임스페이스에 있는 리소스를 조정(reconcile)할 수 있도록 제공되는 Role</td>
+<td>항상 만들어집니다.</td>
+</tr>
+<tr>
+<td><code>manager_role_binding.yaml</code></td>
+<td>RoleBinding</td>
+<td>INSTALLATION_NAME-gha-rs-manager</td>
+<td>15</td>
+<td>manager_role을 매니저 서비스 계정에 바인딩합니다.</td>
+<td>항상 만들어집니다.</td>
+</tr>
+<tr>
+<td><code>kube_mode_role.yaml</code></td>
+<td>Role</td>
+<td>INSTALLATION_NAME-gha-rs-kube-mode</td>
+<td>17</td>
+<td>훅에 필요한 권한을 제공하는 Role</td>
+<td>컨테이너 모드가 "kubernetes"로 설정되고 <code>template.spec.serviceAccount</code>가 제공되지 않으면 만들어집니다.</td>
+</tr>
+<tr>
+<td><code>kube_mode_serviceaccount.yaml</code></td>
+<td>ServiceAccount</td>
+<td>INSTALLATION_NAME-gha-rs-kube-mode</td>
+<td>17</td>
+<td>러너 파드에 바인딩되는 서비스 계정입니다.</td>
+<td>컨테이너 모드가 "kubernetes"로 설정되고 <code>template.spec.serviceAccount</code>가 제공되지 않으면 만들어집니다.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="about-custom-resources">사용자 지정 리소스 소개<a class="anchor" href="#about-custom-resources" aria-label="이 절의 링크">#</a></h3>
+<p>ARC는 여러 사용자 지정 리소스 정의(CRD)로 이루어집니다. 사용자 지정 리소스에 대한 자세한 내용은 Kubernetes 문서의 <a href="https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/">Custom Resources</a>를 참고하세요. ARC에 사용되는 사용자 지정 리소스 정의의 목록은 다음 API 스키마 정의에서 확인할 수 있습니다.</p>
+<ul>
+<li><a href="https://pkg.go.dev/github.com/actions/actions-runner-controller/apis/actions.github.com/v1alpha1">actions.github.com/v1alpha1</a></li>
+<li><a href="https://pkg.go.dev/github.com/actions/actions-runner-controller/apis/actions.summerwind.net/v1alpha1">actions.summerwind.net/v1alpha1</a></li>
+</ul>
+<p>사용자 지정 리소스는 Kubernetes API의 확장이므로 기본 Kubernetes 설치에서는 사용할 수 없습니다. ARC를 사용하려면 이러한 사용자 지정 리소스를 설치해야 합니다. 사용자 지정 리소스를 설치하는 방법에 대한 자세한 내용은 <a href="../../tutorials/use-actions-runner-controller/get-started.html">Actions Runner Controller 시작하기</a>를 참고하세요.</p>
+<p>사용자 지정 리소스를 설치하면 Kubernetes 클러스터에 ARC를 배포할 수 있습니다. ARC 배포에 대한 정보는 <a href="../../how-tos/manage-runners/use-actions-runner-controller/deploy-runner-scale-sets.html">Actions Runner Controller로 러너 스케일 세트 배포하기</a>를 참고하세요.</p>
+<h3 id="about-the-runner-container-image">러너 컨테이너 이미지 소개<a class="anchor" href="#about-the-runner-container-image" aria-label="이 절의 링크">#</a></h3>
+<p>GitHub는 <a href="https://github.com/actions/runner/pkgs/container/actions-runner">최소 러너 컨테이너 이미지</a>를 유지 관리합니다. 러너 바이너리가 릴리스될 때마다 새 이미지가 게시됩니다. 가장 최신 이미지에는 러너 바이너리 버전과 <code>latest</code>가 태그로 붙습니다.</p>
+<p>이 이미지에는 컨테이너 런타임과 러너 바이너리에 필요한 최소한의 패키지만 들어 있습니다. 추가 소프트웨어를 설치하려면 자체 러너 이미지를 만들 수 있습니다. ARC의 러너 이미지를 기본 이미지로 사용하거나, 해당하는 설정 액션을 사용할 수 있습니다. 예를 들어 Java에는 <code>actions/setup-java</code>를, Node에는 <code>actions/setup-node</code>를 사용합니다.</p>
+<p>ARC 러너 이미지의 정의는 <a href="https://github.com/actions/runner/blob/main/images/Dockerfile">이 Dockerfile</a>에서 확인할 수 있습니다. 현재 기본 이미지를 보려면 러너 이미지 Dockerfile에서 <code>FROM</code> 줄을 확인한 다음, <a href="https://github.com/dotnet/dotnet-docker/tree/main/src/runtime-deps"><code>dotnet/dotnet-docker</code></a> 리포지토리에서 해당 태그를 검색하세요.</p>
+<p>예를 들어 러너 이미지 Dockerfile의 <code>FROM</code> 줄이 <code>mcr.microsoft.com/dotnet/runtime-deps:8.0-jammy AS build</code>이면, 기본 이미지는 <a href="https://github.com/dotnet/dotnet-docker/blob/main/src/runtime-deps/8.0/jammy/amd64/Dockerfile"><code>https://github.com/dotnet/dotnet-docker/blob/main/src/runtime-deps/8.0/jammy/amd64/Dockerfile</code></a>에서 찾을 수 있습니다.</p>
+<h4 id="creating-your-own-runner-image">자체 러너 이미지 만들기<a class="anchor" href="#creating-your-own-runner-image" aria-label="이 절의 링크">#</a></h4>
+<p>요구 사항에 맞는 자체 러너 이미지를 만들 수 있습니다. 러너 이미지는 다음 조건을 충족해야 합니다.</p>
+<ul>
+<li>
+<p>자체 호스팅 러너 애플리케이션을 실행할 수 있는 기본 이미지를 사용합니다. <a href="../../how-tos/manage-runners/self-hosted-runners/index.html">자체 호스팅 러너 관리하기</a>를 참고하세요.</p>
+</li>
+<li>
+<p><a href="https://github.com/actions/runner/releases">러너 바이너리</a>는 <code>/home/runner/</code> 아래에 두고 <code>/home/runner/run.sh</code>로 시작해야 합니다.</p>
+</li>
+<li>Kubernetes 모드를 사용한다면 <a href="https://github.com/actions/runner-container-hooks/releases">러너 컨테이너 훅</a>을 <code>/home/runner/k8s</code> 아래에 두어야 합니다.</li>
+</ul>
+<p>다음 예제 Dockerfile로 자체 러너 이미지를 만들기 시작할 수 있습니다.</p>
+<div class="language-dockerfile highlight"><pre><span></span><code><span class="k">FROM</span><span class="w"> </span><span class="s">mcr.microsoft.com/dotnet/runtime-deps:6.0</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="s">build</span>
+
+<span class="c"># Replace value with the latest runner release version</span>
+<span class="c"># source: https://github.com/actions/runner/releases</span>
+<span class="c"># ex: 2.303.0</span>
+<span class="k">ARG</span><span class="w"> </span><span class="nv">RUNNER_VERSION</span><span class="o">=</span><span class="s2">""</span>
+<span class="k">ARG</span><span class="w"> </span><span class="nv">RUNNER_ARCH</span><span class="o">=</span><span class="s2">"x64"</span>
+<span class="c"># Replace value with the latest runner-container-hooks release version</span>
+<span class="c"># source: https://github.com/actions/runner-container-hooks/releases</span>
+<span class="c"># ex: 0.3.1</span>
+<span class="k">ARG</span><span class="w"> </span><span class="nv">RUNNER_CONTAINER_HOOKS_VERSION</span><span class="o">=</span><span class="s2">""</span>
+
+<span class="k">ENV</span><span class="w"> </span><span class="nv">DEBIAN_FRONTEND</span><span class="o">=</span>noninteractive
+<span class="k">ENV</span><span class="w"> </span><span class="nv">RUNNER_MANUALLY_TRAP_SIG</span><span class="o">=</span><span class="m">1</span>
+<span class="k">ENV</span><span class="w"> </span><span class="nv">ACTIONS_RUNNER_PRINT_LOG_TO_STDOUT</span><span class="o">=</span><span class="m">1</span>
+
+<span class="k">RUN</span><span class="w"> </span>apt<span class="w"> </span>update<span class="w"> </span>-y<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>curl<span class="w"> </span>unzip<span class="w"> </span>-y
+
+<span class="k">RUN</span><span class="w"> </span>adduser<span class="w"> </span>--disabled-password<span class="w"> </span>--gecos<span class="w"> </span><span class="s2">""</span><span class="w"> </span>--uid<span class="w"> </span><span class="m">1001</span><span class="w"> </span>runner<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="o">&amp;&amp;</span><span class="w"> </span>groupadd<span class="w"> </span>docker<span class="w"> </span>--gid<span class="w"> </span><span class="m">123</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="o">&amp;&amp;</span><span class="w"> </span>usermod<span class="w"> </span>-aG<span class="w"> </span>sudo<span class="w"> </span>runner<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="o">&amp;&amp;</span><span class="w"> </span>usermod<span class="w"> </span>-aG<span class="w"> </span>docker<span class="w"> </span>runner<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"%sudo ALL=(ALL:ALL) NOPASSWD:ALL"</span><span class="w"> </span>&gt;<span class="w"> </span>/etc/sudoers<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Defaults env_keep += \"DEBIAN_FRONTEND\""</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>/etc/sudoers
+
+<span class="k">WORKDIR</span><span class="w"> </span><span class="s">/home/runner</span>
+
+<span class="k">RUN</span><span class="w"> </span>curl<span class="w"> </span>-f<span class="w"> </span>-L<span class="w"> </span>-o<span class="w"> </span>runner.tar.gz<span class="w"> </span>https://github.com/actions/runner/releases/download/v<span class="si">${</span><span class="nv">RUNNER_VERSION</span><span class="si">}</span>/actions-runner-linux-<span class="si">${</span><span class="nv">RUNNER_ARCH</span><span class="si">}</span>-<span class="si">${</span><span class="nv">RUNNER_VERSION</span><span class="si">}</span>.tar.gz<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="o">&amp;&amp;</span><span class="w"> </span>tar<span class="w"> </span>xzf<span class="w"> </span>./runner.tar.gz<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="o">&amp;&amp;</span><span class="w"> </span>rm<span class="w"> </span>runner.tar.gz
+
+<span class="k">RUN</span><span class="w"> </span>curl<span class="w"> </span>-f<span class="w"> </span>-L<span class="w"> </span>-o<span class="w"> </span>runner-container-hooks.zip<span class="w"> </span>https://github.com/actions/runner-container-hooks/releases/download/v<span class="si">${</span><span class="nv">RUNNER_CONTAINER_HOOKS_VERSION</span><span class="si">}</span>/actions-runner-hooks-k8s-<span class="si">${</span><span class="nv">RUNNER_CONTAINER_HOOKS_VERSION</span><span class="si">}</span>.zip<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="o">&amp;&amp;</span><span class="w"> </span>unzip<span class="w"> </span>./runner-container-hooks.zip<span class="w"> </span>-d<span class="w"> </span>./k8s<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="o">&amp;&amp;</span><span class="w"> </span>rm<span class="w"> </span>runner-container-hooks.zip
+
+<span class="k">USER</span><span class="w"> </span><span class="s">runner</span>
+</code></pre></div>
+<h2 id="software-installed-in-the-arc-runner-image">ARC 러너 이미지에 설치된 소프트웨어<a class="anchor" href="#software-installed-in-the-arc-runner-image" aria-label="이 절의 링크">#</a></h2>
+<p>ARC <a href="https://github.com/actions/runner/pkgs/container/actions-runner">러너 이미지</a>에는 다음 소프트웨어가 포함되어 있습니다.</p>
+<ul>
+<li><a href="https://github.com/actions/runner">러너 바이너리</a></li>
+<li><a href="https://github.com/actions/runner-container-hooks">러너 컨테이너 훅</a></li>
+<li>Docker(Docker-in-Docker 모드에 필요)</li>
+</ul>
+<p>자세한 내용은 Actions 리포지토리의 <a href="https://github.com/actions/runner/blob/main/images/Dockerfile">ARC의 러너 이미지 Dockerfile</a>을 참고하세요.</p>
+<h2 id="assets-and-releases">자산과 릴리스<a class="anchor" href="#assets-and-releases" aria-label="이 절의 링크">#</a></h2>
+<p>ARC는 Helm 차트 두 개와 컨테이너 이미지 한 개로 릴리스됩니다. Helm 차트는 Open Container Initiative(OCI) 패키지로만 게시됩니다. ARC는 tarball이나 GitHub Pages를 통한 Helm 리포지토리를 제공하지 않습니다.</p>
+<p>ARC의 Helm 차트와 컨테이너 이미지의 최신 릴리스는 GitHub Packages에서 찾을 수 있습니다.</p>
+<ul>
+<li><a href="https://github.com/actions/actions-runner-controller/pkgs/container/actions-runner-controller-charts%2Fgha-runner-scale-set-controller"><code>gha-runner-scale-set-controller</code> Helm 차트</a></li>
+<li><a href="https://github.com/actions/actions-runner-controller/pkgs/container/actions-runner-controller-charts%2Fgha-runner-scale-set"><code>gha-runner-scale-set</code> Helm 차트</a></li>
+<li><a href="https://github.com/actions/actions-runner-controller/pkgs/container/gha-runner-scale-set-controller"><code>gha-runner-scale-set-controller</code> 컨테이너 이미지</a></li>
+</ul>
+<p>지원되는 러너 이미지는 별도의 컨테이너 이미지로 릴리스되며, GitHub Packages의 <a href="https://github.com/actions/runner/pkgs/container/actions-runner"><code>actions-runner</code></a>에서 찾을 수 있습니다.</p>
+<h2 id="legal-notice">법적 고지<a class="anchor" href="#legal-notice" aria-label="이 절의 링크">#</a></h2>
+<p>일부 내용은 Apache-2.0 라이선스에 따라 https://github.com/actions/actions-runner-controller/ 에서 가져와 수정했습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>Copyright 2019 Moto Ishizawa
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+</code></pre></div>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<p>ARC가 처음이라면 <a href="../../tutorials/use-actions-runner-controller/get-started.html">Actions Runner Controller 시작하기</a>를 참고해 기본 기능을 사용해 보세요.</p>
+<p>ARC로 워크플로를 실행할 준비가 되면 <a href="../../how-tos/manage-runners/use-actions-runner-controller/use-arc-in-a-workflow.html">워크플로에서 Actions Runner Controller 러너 사용하기</a>를 참고하세요.</p>
+<p>러너 스케일 세트의 설치 이름을 사용하거나, <a href="https://github.com/actions/actions-runner-controller/blob/master/charts/gha-runner-scale-set/values.yaml"><code>values.yaml</code></a> 파일의 <code>runnerScaleSetName</code> 필드 값을 정의해 <code>runs-on</code> 대상으로 사용할 수 있습니다. 작업을 더 유연하게 라우팅하기 위해 스케일 세트에 여러 레이블을 할당할 수도 있습니다. 러너 스케일 세트의 레이블을 구성하려면 <code>values.yaml</code> 파일에서 <code>scaleSetLabels</code> 값을 설정합니다. <a href="../../how-tos/manage-runners/self-hosted-runners/use-in-a-workflow.html">워크플로에서 자체 호스팅 러너 사용하기</a>를 참고하세요.</p>
+<p>필요에 따라 러너를 정적으로 또는 동적으로 확장할 수 있습니다. <a href="../../how-tos/manage-runners/use-actions-runner-controller/deploy-runner-scale-sets.html">Actions Runner Controller로 러너 스케일 세트 배포하기</a>를 참고하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.github.com/en/actions/concepts/runners/actions-runner-controller" rel="noopener">https://docs.github.com/en/actions/concepts/runners/actions-runner-controller</a><br>라이선스: CC BY 4.0 (<a href="../../../github-actions/LICENSE.txt">전문</a>, <a href="../../../github-actions/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#about-actions-runner-controller">Actions Runner Controller 소개</a><a class="h2" href="#actions-runner-controller-components">Actions Runner Controller 구성 요소</a><a class="h3" href="#resources-deployed-by-gha-runner-scale-set-controller">gha-runner-scale-set-controller가 배포하는 리소스</a><a class="h3" href="#resources-deployed-by-gha-runner-scale-set">gha-runner-scale-set이 배포하는 리소스</a><a class="h3" href="#about-custom-resources">사용자 지정 리소스 소개</a><a class="h3" href="#about-the-runner-container-image">러너 컨테이너 이미지 소개</a><a class="h2" href="#software-installed-in-the-arc-runner-image">ARC 러너 이미지에 설치된 소프트웨어</a><a class="h2" href="#assets-and-releases">자산과 릴리스</a><a class="h2" href="#legal-notice">법적 고지</a><a class="h2" href="#next-steps">다음 단계</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

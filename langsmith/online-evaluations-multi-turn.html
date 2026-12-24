@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>멀티턴 평가자 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/online-evaluations-multi-turn.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/online-evaluations-multi-turn" rel="noopener">영어 원문</a><a href="../markdown/langsmith/online-evaluations-multi-turn.md">Markdown</a></div>
+<article><div><h1 id="set-up-multi-turn-online-evaluators">멀티턴 온라인 평가자 설정하기</h1>
+<p>멀티턴 온라인 평가자를 사용하면 개별 주고받기만이 아니라 사람과 에이전트 사이의 전체 대화를 평가할 수 있습니다. 이 평가자는 스레드의 모든 턴에 걸쳐 처음부터 끝까지의 상호작용 품질을 측정합니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>모델, API 키, 프롬프트를 설정하지 않고 LangChain이 관리하는 스레드 수준 판정자를 사용하려면 <a href="tuned-evaluators.html">LangChain Tuned Evaluators</a>를 참고하세요.</p>
+</div>
+<p>LLM 대신 직접 작성한 Python 또는 JavaScript 코드로 스레드에 점수를 매기려면 고급 코드 평가자를 사용하세요. 자세한 내용은 <a href="advanced-code-evaluators.html#evaluate-threads">스레드 평가하기</a>를 참고하세요.</p>
+<p>멀티턴 평가로 다음을 측정할 수 있습니다.</p>
+<ol>
+<li>의미적 의도: 사용자가 하려던 일.</li>
+<li>의미적 결과: 실제로 일어난 일과 작업의 성공 여부.</li>
+<li>궤적: 도구 호출의 궤적을 포함해 대화가 전개된 방식.</li>
+</ol>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>온라인 평가자는 기본적으로 트레이스 보존을 연장합니다. 에이전트 환경이 기본 보존을 사용한다면 <a href="evaluators.html#manage-evaluator-trace-retention">개별 평가자에 대해 제외</a>할 수 있습니다. 다른 작업이 여전히 해당 트레이스를 연장할 수 있습니다. <a href="https://docs.langchain.com/langsmith/data-purging-compliance#disable-extended-trace-retention">조직이나 워크스페이스에 대해 확장 보존이 비활성화</a>되어 있으면, 저장된 환경 기본값과 관계없이 새로운 보존 업그레이드 없이 평가가 계속됩니다.</p>
+</div>
+<h2 id="how-it-works">동작 방식<a class="anchor" href="#how-it-works" aria-label="이 절의 링크">#</a></h2>
+<p>멀티턴 온라인 평가자는 다음과 같은 평가 수명 주기를 따릅니다.</p>
+<ol>
+<li><strong>트레이스 수집</strong>: 대화의 각 턴이 별도의 실행으로 추적되고 공유 스레드 ID로 스레드에 연결됩니다.</li>
+<li><strong>유휴 시간 감지</strong>: 스레드의 마지막 트레이스가 수집된 뒤 LangSmith는 설정된 유휴 시간이 지나기를 기다립니다. 이 유휴 기간은 대화가 완료되어 평가할 준비가 되었음을 나타냅니다.</li>
+<li><strong>메시지 조립</strong>: LangSmith는 스레드의 각 트레이스에서 <code>messages</code>를 모아 하나의 대화 기록으로 조립합니다. 각 트레이스에 최신 메시지만 있으면 LangSmith가 여러 턴의 메시지를 이어 붙입니다. 각 트레이스에 전체 기록이 있으면 LangSmith가 그것을 그대로 사용합니다. 스레드의 연속된 트레이스는 이전 기록을 다시 보내는 경우가 많으므로, LangSmith는 겹치는 메시지의 중복을 제거해 각 메시지가 한 번만 나타나게 합니다. 결과는 OpenAI 채팅 형식(<code>{"role": ..., "content": ...}</code>)의 단일 메시지 리스트이며, 프롬프트의 <code>all_messages</code> 변수가 이 값으로 해석됩니다.</li>
+<li><strong>LLM-as-a-judge 평가</strong>: 조립된 대화가 설정한 LLM-as-a-judge 프롬프트에 전달됩니다. 평가자는 의미적 의도, 결과, 궤적 등 설정한 기준에 따라 전체 스레드에 점수를 매깁니다.</li>
+<li><strong>피드백 기록</strong>: 평가자가 설정한 피드백 키를 사용해 스레드에 연결된 피드백을 LangSmith에 기록합니다.</li>
+</ol>
+<p>이러한 수명 주기에 따라 멀티턴 평가자는 트레이스마다가 아니라 완료된 스레드마다 한 번 실행됩니다. 트레이스별 평가를 원하면 <a href="online-evaluations-llm-as-judge.html">실행 수준 온라인 평가자</a>를 사용하세요.</p>
+<h2 id="prerequisites">사전 준비<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>에이전트 환경에서 <a href="threads.html">스레드</a>를 사용하고 있어야 합니다.</li>
+<li>
+<p>스레드에 있는 각 트레이스의 최상위 입력과 출력에는 메시지 리스트가 들어 있는 <code>messages</code> 키가 있어야 합니다. <a href="log-llm-trace.html#messages-format">LangChain</a>, <a href="https://platform.openai.com/docs/api-reference/chat/create">OpenAI Chat Completions</a>, <a href="https://platform.claude.com/docs/en/api/messages">Anthropic Messages</a> 형식의 메시지를 지원합니다.</p>
+<ul>
+<li>각 트레이스의 최상위 입력과 출력에 대화의 최신 메시지만 있으면 LangSmith가 여러 턴의 메시지를 자동으로 결합해 스레드로 만듭니다.</li>
+<li>각 트레이스의 최상위 입력과 출력에 전체 대화 기록이 있으면 LangSmith가 그것을 그대로 사용합니다.</li>
+</ul>
+</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>트레이스가 위 형식을 따르지 않으면 스레드 수준 평가자가 동작하지 않습니다. 각 트레이스의 최상위 입력과 출력에 <code>messages</code> 리스트가 포함되도록 LangSmith로 추적하는 방식을 업데이트해야 합니다.</p>
+<p>자세한 내용은 <a href="#troubleshooting">문제 해결</a> 절을 참고하세요.</p>
+</div>
+<h2 id="configuration">설정<a class="anchor" href="#configuration" aria-label="이 절의 링크">#</a></h2>
+<p>멀티턴 온라인 평가자를 만들려면 다음을 수행합니다.</p>
+<ol>
+<li>에이전트를 선택하고 <strong>Tracing</strong>으로 이동해 환경을 선택합니다.</li>
+<li><strong>Online Evaluators</strong> 탭을 클릭한 다음 <strong>+ Evaluator</strong>를 클릭하고, <strong>Create from scratch</strong> 아래에서 <strong>LLM-as-a-Judge Evaluator</strong>를 선택합니다.</li>
+<li>평가자의 이름을 지정합니다.</li>
+<li><strong>Trigger On</strong> 아래에서 <strong>Threads</strong>를 선택합니다. 패널에 검색 창 대신 필터 빌더가 표시되면 <strong>Source</strong> 아래에서 선택합니다.</li>
+<li>
+<p><strong>Filters</strong> 또는 <strong>Sampling Rate</strong>를 적용합니다.</p>
+<p>필터나 샘플링을 사용해 평가자 비용을 제어하세요. 예를 들어 턴 수가 <em>N</em> 미만인 스레드만 평가하거나 전체 스레드의 10%를 샘플링합니다.</p>
+<p>필터 컨트롤은 패널에 표시되는 환경에 따라 다릅니다.</p>
+<ul>
+<li><strong>검색 창</strong>(<strong>Trigger On</strong>): <a href="#evaluate-trajectories">궤적 평가자</a>를 사용할 수 있거나 평가자가 <code>trajectory</code> 변수를 사용하면, <strong>Threads</strong>에는 <strong>Is Trace</strong>, <strong>Run Name</strong>, <strong>Run Type</strong>, <strong>Metadata</strong> 필드만 있는 필터 빌더가 표시됩니다. 그렇지 않으면 <strong>Threads</strong>에 검색 창이 표시됩니다. <a href="#filter-threads-with-the-search-bar">검색 창으로 스레드 필터링하기</a>를 참고하세요.</li>
+<li><strong>필터 빌더</strong>(<strong>Source</strong>): <strong>Trace Count</strong>로 필터링해 스레드 길이를 제한합니다. 평가자가 <code>trajectory</code> 변수를 사용하면 빌더는 <strong>Is Trace</strong>, <strong>Run Name</strong>, <strong>Run Type</strong>, <strong>Metadata</strong> 필드만 제공합니다.</li>
+</ul>
+</li>
+<li>
+<p>나머지 설정을 구성합니다.</p>
+<ul>
+<li><a href="#check-the-idle-time">유휴 시간 확인하기</a></li>
+<li><a href="#configure-your-model">모델 선택하기</a></li>
+<li><a href="#configure-your-llm-as-a-judge-prompt">LLM-as-a-judge 프롬프트 작성하기</a></li>
+<li><a href="#set-up-your-feedback-configuration">피드백 설정하기</a></li>
+</ul>
+</li>
+<li>
+<p><strong>Create</strong>를 클릭합니다. 평가자가 <strong>Online Evaluators</strong> 탭에 표시됩니다. 그 이후에 만들어진 새 스레드에서 유휴 시간이 지나면 평가자를 테스트할 수 있습니다.</p>
+</li>
+</ol>
+<h3 id="check-the-idle-time">유휴 시간 확인하기<a class="anchor" href="#check-the-idle-time" aria-label="이 절의 링크">#</a></h3>
+<p><strong>Advanced</strong> 아래의 <strong>Thread Idle Time</strong>에는 환경의 유휴 시간이 표시됩니다. 유휴 시간은 스레드의 마지막 트레이스 이후 스레드가 완료되어 평가할 준비가 되었다고 간주하기까지의 시간입니다. 이 값에는 앱에서 예상되는 사용자 상호작용의 길이를 반영해야 합니다. 유휴 시간의 기본값은 10분이며 2분 미만으로 설정할 수 없습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>유휴 시간은 에이전트 환경에 설정됩니다. 이 값은 해당 환경의 모든 스레드 수준 평가자와 항목 유형이 <strong>Threads</strong>인 모든 <a href="rules.html#set-the-thread-idle-time">자동화 규칙</a>에 적용됩니다. 변경하려면 값 옆이나 환경의 <strong>Tracing</strong> 페이지에서 <strong>Edit tracing settings</strong> 아이콘을 클릭하세요.</p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>평가자를 처음 테스트할 때는 최솟값 2분을 지키는 범위에서 유휴 시간을 짧게 설정해 결과를 빠르게 확인하세요. 검증이 끝나면 예상되는 사용자 상호작용의 길이에 맞게 늘립니다.</p>
+</div>
+<h3 id="configure-your-model">모델 설정하기<a class="anchor" href="#configure-your-model" aria-label="이 절의 링크">#</a></h3>
+<p>평가자의 제공자와 모델을 선택합니다. 스레드는 길어지기 쉬우므로 한도에 걸리지 않도록 컨텍스트 윈도우가 큰 모델을 사용하세요. 예를 들어 OpenAI의 GPT-5.4 mini와 Gemini 2.5 Flash는 모두 1M 토큰이 넘는 컨텍스트 윈도우를 갖추고 있습니다.</p>
+<h3 id="configure-your-llm-as-a-judge-prompt">LLM-as-a-judge 프롬프트 설정하기<a class="anchor" href="#configure-your-llm-as-a-judge-prompt" aria-label="이 절의 링크">#</a></h3>
+<p>평가할 내용을 정의합니다. 평가자는 이 프롬프트를 스레드에 적용합니다. <code>all_messages</code> 변수가 조립된 대화의 어느 부분을 평가자에 전달할지도 설정할 수 있습니다.</p>
+<ul>
+<li>All messages: 전체 대화를 OpenAI 채팅 형식(<code>{"role": ..., "content": ...}</code>)의 JSON 메시지 객체 리스트로 보냅니다. 각 메시지는 들여쓰기한 JSON으로 렌더링되고 빈 줄로 구분됩니다.</li>
+<li>Human and AI pairs: 사용자와 어시스턴트 메시지만 <code>&lt;user&gt;...&lt;/user&gt;</code>와 <code>&lt;assistant&gt;...&lt;/assistant&gt;</code> 형식으로 보내며 시스템 메시지, 도구 호출, 기타 역할은 제외합니다.</li>
+<li>First human and last AI: 첫 번째 사용자 메시지와 마지막 어시스턴트 답변만 보냅니다.</li>
+</ul>
+<h3 id="set-up-your-feedback-configuration">피드백 설정하기<a class="anchor" href="#set-up-your-feedback-configuration" aria-label="이 절의 링크">#</a></h3>
+<p>피드백 키의 이름과 수집할 피드백의 형식을 설정하고, 필요하면 피드백에 대한 추론을 활성화합니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>스레드 수준 평가자와 실행 수준 평가자에 같은 피드백 키를 사용하면 둘을 구별하기 어려울 수 있으므로 <strong>권장하지 않습니다</strong>.</p>
+</div>
+<h3 id="filter-threads-with-the-search-bar">검색 창으로 스레드 필터링하기<a class="anchor" href="#filter-threads-with-the-search-bar" aria-label="이 절의 링크">#</a></h3>
+<p><strong>Threads</strong>에 검색 창이 표시되면 각 필터 조건은 범위 선택기에서 고른 <a href="filter-traces.html#choose-what-a-filter-matches">범위</a>에 적용됩니다. 궤적 평가자를 사용할 수 없는 곳과 <a href="tuned-evaluators.html">LangChain Tuned Evaluators</a>에서 이렇게 동작합니다. 검색 창은 세 가지 범위를 제공합니다.</p>
+<ul>
+<li><strong>Thread</strong>: <code>turn_count</code>, <code>total_tokens</code>, <code>total_cost</code>, <code>thread_duration</code>, <code>num_errored_turns</code>처럼 스레드 전체의 어트리뷰트와 일치시킵니다. 전체 목록은 <a href="filter-traces.html#thread-fields">스레드 필드</a>를 참고하세요.</li>
+<li><strong>Root run</strong>: 스레드에 있는 각 트레이스의 진입 실행과 일치시킵니다.</li>
+<li><strong>Any run</strong>: 스레드의 모든 실행과 일치시킵니다.</li>
+</ul>
+<p>예를 들어 턴이 10개 미만인 스레드만 평가하려면 <strong>+ Filter</strong>를 클릭하고 <strong>Thread</strong> 범위에 <code>turn_count:&lt;10</code>을 추가합니다. 실패한 도구 호출도 있어야 한다는 조건을 더하려면 검색 창 오른쪽의 <strong>Add filter scope</strong> 아이콘을 클릭하고 <strong>Any run</strong> 범위에 <code>run_type:tool AND status:error</code>를 추가합니다. 행은 <code>AND</code>로 결합됩니다. 구문은 <a href="filter-traces.html#query-syntax">쿼리 구문</a>을 참고하세요.</p>
+<p><strong>Thread</strong> 범위의 필터를 사용하면 평가자의 백필이 꺼지므로 평가자는 새 스레드에만 적용됩니다.</p>
+<p><a href="trace-query-syntax.html#filter-query-language">필터 빌더 구문</a>을 사용하는 필터가 있는 스레드 수준 평가자를 열면, LangSmith가 <strong>Trace Count</strong> 조건은 <strong>Thread</strong> 범위의 <code>turn_count</code> 절로, 나머지 조건은 <strong>Any run</strong> 범위로 변환합니다. 이 변환은 조건이 <code>AND</code>로 연결된 경우에 동작합니다. <code>OR</code>나 <code>NOT</code>을 사용해 <strong>Trace Count</strong>와 다른 조건을 섞은 필터는 변환되지 않으며, 평가자는 원래 필터를 그대로 둔 채 필터 빌더를 유지합니다.</p>
+<h2 id="evaluate-trajectories">궤적 평가하기<a class="anchor" href="#evaluate-trajectories" aria-label="이 절의 링크">#</a></h2>
+<p><code>trajectory</code>는 <code>all_messages</code>, <code>human_ai_pairs</code>, <code>first_human_last_ai</code>와 함께 스레드 평가자가 사용할 수 있는 변수 중 하나입니다. 이 변수는 대화의 <a href="observability-concepts.html#trajectories">궤적</a>, 즉 도구 호출과 그 결과를 포함해 처음부터 끝까지의 메시지를 순서대로 담은 평탄한 리스트로 해석됩니다. 에이전트가 올바른 도구를 선택했는지, 계획을 따랐는지, 불필요한 단계 없이 목표에 도달했는지처럼 에이전트가 택한 경로에 점수를 매길 때 사용하세요.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><a href="https://docs.langchain.com/langsmith/cloud">LangSmith Cloud</a>에서 <code>trajectory</code> 변수는 GCP US, GCP EU, GCP APAC, AWS US 리전에서 사용할 수 있습니다.</p>
+<p><a href="https://docs.langchain.com/langsmith/byoc">BYOC</a>에서 <code>trajectory</code> 변수는 SmithDB에 트레이스를 저장하고 쿼리하는 데이터 플레인에서 사용할 수 있습니다.</p>
+<p><a href="https://docs.langchain.com/langsmith/self-hosted">셀프 호스팅</a> 설치에서는 <a href="https://docs.langchain.com/langsmith/self-host-smithdb-install#step-6-switch-queries-to-smithdb">쿼리를 SmithDB로 전환</a>한 뒤 LangSmith v0.17 이상에서 <code>trajectory</code> 변수를 지원합니다. <a href="https://docs.langchain.com/langsmith/self-host-smithdb-features">SmithDB 기능 제공 현황</a>을 참고하세요.</p>
+</div>
+<p>변수에 따라 판정자가 받는 내용이 다릅니다.</p>
+<ul>
+<li><strong><code>all_messages</code>, <code>human_ai_pairs</code>, <code>first_human_last_ai</code></strong>는 스레드에 있는 각 루트 실행의 입력과 출력으로 조립한 대화로 해석됩니다. 중간 모델 호출, 도구 호출, 도구 결과처럼 자식 실행에서 일어나는 작업은 루트 실행 자체의 입력이나 출력에 들어 있지 않으면 포함되지 않습니다. human_ai_pairs와 first_human_last_ai는 사용자와 어시스턴트 메시지만으로 범위를 더 좁힙니다.</li>
+<li><strong><code>trajectory</code></strong>는 각 트레이스 안의 모델 및 도구 호출로 만든 궤적으로 해석됩니다. 다른 보기에서 생략되는 도구 호출과 도구 결과가 보존됩니다.</li>
+</ul>
+<p>각 변수가 해석되는 메시지 형태는 <a href="prompt-template-format.html#thread-message-variables">스레드 메시지 변수</a>를 참고하세요.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>궤적은 루트 실행과 자식 실행을 모두 포함하므로 일반적으로 다른 보기보다 큽니다. <a href="#configure-your-model">모델 설정하기</a>에서 설명한 대로 컨텍스트 윈도우가 큰 모델을 선택하고, 평가당 토큰 사용량이 더 많을 것으로 예상하세요.</p>
+</div>
+<h3 id="use-the-trajectory-variable">trajectory 변수 사용하기<a class="anchor" href="#use-the-trajectory-variable" aria-label="이 절의 링크">#</a></h3>
+<p>위의 <a href="#configuration">설정</a> 단계를 따릅니다. 다음 두 가지가 달라집니다.</p>
+<ol>
+<li><strong>Trigger On</strong> 아래에서 <strong>Threads</strong>를 선택합니다. 이 변수는 데이터셋이 아니라 에이전트 환경에서 실행되는 평가자에서만 사용할 수 있습니다.</li>
+<li>프롬프트에서 <code>{{trajectory}}</code>를 참조하고 이 변수를 <code>trajectory</code> 소스에 매핑합니다. 변수 이름은 반드시 <code>trajectory</code>여야 합니다. 이름이 다른 변수가 이 소스를 가리키면 거부됩니다. 미리 채워진 기본 프롬프트와 매핑에는 이미 이렇게 되어 있으므로 새 평가자에서는 변경할 필요가 없습니다.</li>
+</ol>
+<p><strong>Trigger On</strong>을 <strong>Runs</strong>와 <strong>Threads</strong> 사이에서 전환하면 기본 프롬프트가 다시 채워지지만, 이는 프롬프트를 편집하지 않은 동안에만 해당합니다. 프롬프트를 편집한 뒤에는 편집한 버전이 유지되며 변수를 직접 매핑해야 합니다.</p>
+<p><code>{{trajectory}}</code>는 <code>{{all_messages}}</code>, <code>{{human_ai_pairs}}</code>, <code>{{first_human_last_ai}}</code>와 함께 나타날 수 없습니다. trajectory 소스를 매핑하면 변수 소스 드롭다운에서 다른 소스가 비활성화되고, 다른 소스 중 하나를 매핑하면 trajectory 소스가 비활성화됩니다. 어느 경우든 드롭다운에 trajectory 변수와 trajectory가 아닌 변수를 함께 사용할 수 없다는 설명이 표시됩니다. 둘을 섞은 평가자를 저장하려고 해도 같은 방식으로 실패합니다.</p>
+<p>평가자가 완료되면 LangSmith는 설정한 피드백 키 아래에 스레드의 가장 최근 루트 실행에 대한 피드백을 기록하고, 그 피드백을 스레드에 연결합니다. 나중에 찾으려면 <a href="threads.html#view-feedback">피드백 보기</a>를 참고하세요.</p>
+<p>수정해서 쓸 수 있는 완전한 프롬프트는 <a href="prompt-template-format.html#example-with-trajectory-context">궤적 컨텍스트를 사용한 예제</a>를 참고하세요.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>이 선택은 평가자를 만들 때 고정됩니다. 기존 평가자를 <code>trajectory</code>와 다른 스레드 변수 사이에서 옮기려면 평가자를 삭제하고 새로 만드세요.</p>
+</div>
+<h3 id="settings-and-constraints">설정과 제약 조건<a class="anchor" href="#settings-and-constraints" aria-label="이 절의 링크">#</a></h3>
+<p><code>trajectory</code>를 사용하는 평가자는 다음 설정을 지원합니다.</p>
+<ul>
+<li><strong>필터</strong>: 필터 빌더를 사용해 평가자를 실행할 스레드를 제한합니다.</li>
+<li><strong>샘플링 비율</strong>: 필터와 일치하는 스레드 중 일정 비율을 평가합니다.</li>
+<li><strong>유휴 시간</strong>: 에이전트 환경의 스레드 유휴 시간으로, 해당 환경의 모든 스레드 수준 평가자에 적용됩니다.</li>
+</ul>
+<p>다음 옵션은 사용할 수 없으며, 이 중 하나라도 포함한 설정은 거부됩니다.</p>
+<ul>
+<li>데이터셋과 실험을 소스로 사용하기.</li>
+<li>기존 스레드에 대한 백필.</li>
+<li>퓨샷 예제, 확장 통계, 데이터셋 교정.</li>
+<li>같은 자동화 규칙의 코드 평가자, 그리고 스레드를 주석 대기열에 추가하는 것과 같은 평가자가 아닌 작업.</li>
+</ul>
+<p>궤적은 실행이 아니므로 실행 수준 필드를 읽는 옵션은 사용할 수 없습니다.</p>
+<h2 id="limits">제한<a class="anchor" href="#limits" aria-label="이 절의 링크">#</a></h2>
+<p>현재 스레드 수준 처리에 적용되는 제한은 다음과 같습니다(변경될 수 있음). 이 제한은 멀티턴 온라인 평가자와 항목 유형이 <strong>Threads</strong>인 <a href="rules.html#set-the-item-type-to-runs-or-threads">자동화 규칙</a>에 적용됩니다. 제한에 걸린다면 문의해 주세요.</p>
+<ul>
+<li><strong>실행은 1주 이내의 것이어야 함</strong>: 스레드가 유휴 상태가 되면 지난 7일 안의 실행만 평가 대상이 됩니다.</li>
+<li><strong>한 번에 최대 500개의 스레드 처리</strong>: 한 번의 실행에서 일치하는 스레드를 가장 최근에 활동한 순서로 최대 500개까지 처리합니다.</li>
+</ul>
+<h2 id="troubleshooting">문제 해결<a class="anchor" href="#troubleshooting" aria-label="이 절의 링크">#</a></h2>
+<p><strong>평가자의 상태 확인하기</strong></p>
+<p>평가자가 마지막으로 실행된 시점을 확인하려면 <strong>Tracing</strong> 페이지에서 에이전트 환경의 <strong>Online Evaluators</strong> 탭을 열고, 평가자 행의 <strong>Logs</strong>를 클릭해 실행 이력을 봅니다.</p>
+<p><strong>평가자에 전송된 데이터 살펴보기</strong></p>
+<p>평가자에 전송된 데이터를 살펴보려면 <strong>Tracing</strong> 페이지에서 에이전트 환경의 <strong>Online Evaluators</strong> 탭을 열고 평가자를 클릭한 다음 <strong>Traces</strong> 탭을 클릭합니다. 이 탭에는 <a href="evaluators.html#trace-evaluator-runs">평가자의 추적을 켠</a> 경우에만 트레이스가 표시됩니다. 새 평가자는 추적이 꺼진 상태로 시작합니다.</p>
+<p>이 탭에서 LLM-as-a-judge 평가자에 전달된 입력을 볼 수 있습니다. 메시지가 올바르게 전달되지 않으면 입력에 빈 값이 표시됩니다. 메시지가 <a href="#prerequisites">예상 형식</a> 중 하나로 되어 있지 않을 때 이런 일이 발생할 수 있습니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/online-evaluations-multi-turn" rel="noopener">https://docs.langchain.com/langsmith/online-evaluations-multi-turn</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#how-it-works">동작 방식</a><a class="h2" href="#prerequisites">사전 준비</a><a class="h2" href="#configuration">설정</a><a class="h3" href="#check-the-idle-time">유휴 시간 확인하기</a><a class="h3" href="#configure-your-model">모델 설정하기</a><a class="h3" href="#configure-your-llm-as-a-judge-prompt">LLM-as-a-judge 프롬프트 설정하기</a><a class="h3" href="#set-up-your-feedback-configuration">피드백 설정하기</a><a class="h3" href="#filter-threads-with-the-search-bar">검색 창으로 스레드 필터링하기</a><a class="h2" href="#evaluate-trajectories">궤적 평가하기</a><a class="h3" href="#use-the-trajectory-variable">trajectory 변수 사용하기</a><a class="h3" href="#settings-and-constraints">설정과 제약 조건</a><a class="h2" href="#limits">제한</a><a class="h2" href="#troubleshooting">문제 해결</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

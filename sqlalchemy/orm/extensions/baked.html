@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>베이크드 쿼리(Baked Query) | SQLAlchemy 2.1.10 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="sqlalchemy/orm/extensions/baked.html" data-col="sqlalchemy">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>SQLAlchemy 2.1.10</span><span class="st ok">완료</span><a href="https://docs.sqlalchemy.org/en/21/orm/extensions/baked.html" rel="noopener">영어 원문</a><a href="../../../markdown/sqlalchemy/orm/extensions/baked.md">Markdown</a></div>
+<article><div><section id="module-sqlalchemy.ext.baked">
+<span id="baked-queries"></span><span id="baked-toplevel"></span><h1>베이크드 쿼리(Baked Query)</h1>
+<p><code class="docutils literal notranslate"><span class="pre">baked</span></code>는 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.query.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a> 객체의 다른 생성 패턴을 제공하며, 객체의 구성과 문자열 컴파일 단계를 캐시할 수 있게 합니다. 즉 두 번 이상 사용되는 특정 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.query.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a> 구성 시나리오에서, 최초 구성부터 SQL 문자열 생성까지 쿼리를 만드는 데 관여하는 모든 Python 함수 호출이 쿼리를 구성하고 실행할 때마다 발생하는 것이 아니라 <strong>한 번만</strong> 발생합니다.</p>
+<p>이 시스템의 근거는 <strong>SQL이 내보내지기 전에</strong> 일어나는 모든 일에 대한 Python 인터프리터의 오버헤드를 크게 줄이는 것입니다. “베이크드” 시스템의 캐싱은 어떤 식으로도 SQL 호출을 줄이거나 데이터베이스의 <strong>반환 결과</strong>를 캐시하지 <strong>않습니다</strong>. SQL 호출과 결과 집합 자체를 캐시하는 방법을 보여 주는 기법은 <a class="reference internal" href="../examples.html#examples-caching"><span class="std std-ref">Dogpile 캐싱</span></a>에서 볼 수 있습니다.</p>
+<div class="deprecated">
+<p><span class="versionmodified deprecated">버전 1.4부터 폐지됨: </span>SQLAlchemy 1.4와 2.0은 <a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery" title="sqlalchemy.ext.baked.BakedQuery"><code class="xref py py-class docutils literal notranslate"><span class="pre">BakedQuery</span></code></a> 시스템이 필요 없는 완전히 새로운 직접 쿼리 캐싱 시스템을 갖추고 있습니다. 이제 <a class="reference internal" href="../../core/connections.html#sql-caching"><span class="std std-ref">SQL 컴파일 캐싱</span></a>에서 설명하는 시스템을 사용하여, 사용자가 아무 조치를 취하지 않아도 모든 Core 및 ORM 쿼리에 대해 캐싱이 투명하게 활성화됩니다.</p>
+</div>
+<div class="admonition deepalchemy">
+<p class="admonition-title">Deep Alchemy</p>
+<p><a class="reference internal" href="#module-sqlalchemy.ext.baked" title="sqlalchemy.ext.baked"><code class="xref py py-mod docutils literal notranslate"><span class="pre">sqlalchemy.ext.baked</span></code></a> 확장은 <strong>초보자용이 아닙니다</strong>. 올바르게 사용하려면 SQLAlchemy, 데이터베이스 드라이버, 백엔드 데이터베이스가 서로 어떻게 상호작용하는지 높은 수준에서 잘 이해하고 있어야 합니다. 이 확장은 보통은 필요하지 않은 매우 특정한 종류의 최적화를 제공합니다. 위에서 언급했듯이 이 확장은 <strong>쿼리를 캐시하지 않으며</strong>, SQL 자체의 문자열 구성만 캐시합니다.</p>
+</div>
+<section id="synopsis">
+<h2>개요<a class="anchor" href="#synopsis" aria-label="이 절의 링크">#</a></h2>
+<p>베이크드 시스템의 사용은 특정 일련의 쿼리 객체를 위한 저장소를 나타내는, 이른바 “베이커리”를 생성하는 것으로 시작합니다:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy.ext</span><span class="w"> </span><span class="kn">import</span> <span class="n">baked</span>
+
+<span class="n">bakery</span> <span class="o">=</span> <span class="n">baked</span><span class="o">.</span><span class="n">bakery</span><span class="p">()</span></pre></div>
+</div>
+<p>위의 “베이커리”는 기본적으로 요소 200개인 LRU 캐시에 캐시된 데이터를 저장합니다. ORM 쿼리는 일반적으로 호출된 ORM 쿼리에 대한 항목 하나와, SQL 문자열에 대한 데이터베이스 방언별 항목 하나씩을 포함한다는 점에 유의하세요.</p>
+<p>베이커리를 사용하면 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.query.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a> 객체의 구성을 일련의 Python 콜러블(일반적으로 람다)로 지정하여 객체를 만들어 갈 수 있습니다. 간결하게 사용할 수 있도록 <code class="docutils literal notranslate"><span class="pre">+=</span></code> 연산자를 재정의하므로, 일반적인 쿼리 구성은 다음과 같습니다:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">bindparam</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">search_for_user</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="n">username</span><span class="p">,</span> <span class="n">email</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="n">baked_query</span> <span class="o">=</span> <span class="n">bakery</span><span class="p">(</span><span class="k">lambda</span> <span class="n">session</span><span class="p">:</span> <span class="n">session</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">User</span><span class="p">))</span>
+    <span class="n">baked_query</span> <span class="o">+=</span> <span class="k">lambda</span> <span class="n">q</span><span class="p">:</span> <span class="n">q</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">User</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="n">bindparam</span><span class="p">(</span><span class="s2">"username"</span><span class="p">))</span>
+
+    <span class="n">baked_query</span> <span class="o">+=</span> <span class="k">lambda</span> <span class="n">q</span><span class="p">:</span> <span class="n">q</span><span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="n">User</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">email</span><span class="p">:</span>
+        <span class="n">baked_query</span> <span class="o">+=</span> <span class="k">lambda</span> <span class="n">q</span><span class="p">:</span> <span class="n">q</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">User</span><span class="o">.</span><span class="n">email</span> <span class="o">==</span> <span class="n">bindparam</span><span class="p">(</span><span class="s2">"email"</span><span class="p">))</span>
+
+    <span class="n">result</span> <span class="o">=</span> <span class="n">baked_query</span><span class="p">(</span><span class="n">session</span><span class="p">)</span><span class="o">.</span><span class="n">params</span><span class="p">(</span><span class="n">username</span><span class="o">=</span><span class="n">username</span><span class="p">,</span> <span class="n">email</span><span class="o">=</span><span class="n">email</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+
+    <span class="k">return</span> <span class="n">result</span></pre></div>
+</div>
+<p>다음은 위 코드에 관한 몇 가지 관찰입니다.</p>
+<ol class="arabic simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">baked_query</span></code> 객체는 <a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery" title="sqlalchemy.ext.baked.BakedQuery"><code class="xref py py-class docutils literal notranslate"><span class="pre">BakedQuery</span></code></a>의 인스턴스입니다. 이 객체는 본질적으로 실제 ORM <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.query.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a> 객체를 위한 “빌더”이지만, 그 자체가 <em>실제</em> <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.query.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a> 객체는 아닙니다.</p></li>
+<li><p>실제 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.query.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a> 객체는 함수의 맨 끝에서 <code class="xref py py-meth docutils literal notranslate"><span class="pre">Result.all()</span></code>이 호출될 때까지 전혀 만들어지지 않습니다.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">baked_query</span></code> 객체에 추가되는 단계는 모두 Python 함수, 일반적으로 람다로 표현됩니다. <a class="reference internal" href="#sqlalchemy.ext.baked.bakery" title="sqlalchemy.ext.baked.bakery"><code class="xref py py-func docutils literal notranslate"><span class="pre">bakery()</span></code></a> 함수에 전달되는 첫 번째 람다는 <a class="reference internal" href="../session_api.html#sqlalchemy.orm.Session" title="sqlalchemy.orm.Session"><code class="xref py py-class docutils literal notranslate"><span class="pre">Session</span></code></a>을 인수로 받습니다. 나머지 람다는 각각 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.query.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a>를 인수로 받습니다.</p></li>
+<li><p>위 코드에서 애플리케이션이 <code class="docutils literal notranslate"><span class="pre">search_for_user()</span></code>를 여러 번 호출하고 각 호출에서 완전히 새로운 <a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery" title="sqlalchemy.ext.baked.BakedQuery"><code class="xref py py-class docutils literal notranslate"><span class="pre">BakedQuery</span></code></a> 객체를 만들더라도, <em>모든 람다는 한 번만 호출됩니다</em>. 이 쿼리가 베이커리에 캐시되어 있는 한 각 람다는 <strong>절대로</strong> 두 번 호출되지 않습니다.</p></li>
+<li><p>캐싱은 캐시 키를 구성하기 위해 <strong>람다 객체 자체</strong>에 대한 참조를 저장하는 방식으로 이루어집니다. 즉 Python 인터프리터가 이러한 함수에 Python 내부 아이덴티티를 할당한다는 사실이, 이후의 실행에서 쿼리를 식별하는 방법을 결정합니다. <code class="docutils literal notranslate"><span class="pre">email</span></code> 매개변수가 지정된 <code class="docutils literal notranslate"><span class="pre">search_for_user()</span></code> 호출에서는 콜러블 <code class="docutils literal notranslate"><span class="pre">lambda</span> <span class="pre">q:</span> <span class="pre">q.filter(User.email</span> <span class="pre">==</span> <span class="pre">bindparam('email'))</span></code>이 조회되는 캐시 키의 일부가 되고, <code class="docutils literal notranslate"><span class="pre">email</span></code>이 <code class="docutils literal notranslate"><span class="pre">None</span></code>이면 이 콜러블은 캐시 키의 일부가 되지 않습니다.</p></li>
+<li><p>람다는 모두 한 번만 호출되므로, 호출마다 바뀔 수 있는 변수를 람다 <strong>안에서</strong> 참조하지 않는 것이 매우 중요합니다. 대신 이러한 값이 SQL 문자열에 바인딩될 값이라고 가정하면, <a class="reference internal" href="../../core/sqlelement.html#sqlalchemy.sql.expression.bindparam" title="sqlalchemy.sql.expression.bindparam"><code class="xref py py-func docutils literal notranslate"><span class="pre">bindparam()</span></code></a>을 사용하여 명명된 매개변수를 구성하고 나중에 <code class="xref py py-meth docutils literal notranslate"><span class="pre">Result.params()</span></code>를 사용하여 실제 값을 적용합니다.</p></li>
+</ol>
+</section>
+<section id="performance">
+<h2>성능<a class="anchor" href="#performance" aria-label="이 절의 링크">#</a></h2>
+<p>베이크드 쿼리는 아마 조금 이상하고, 조금 어색하고, 조금 장황해 보일 것입니다. 그러나 애플리케이션에서 여러 번 호출되는 쿼리에서 얻는 Python 성능상의 절감은 매우 극적입니다. <a class="reference internal" href="../examples.html#examples-performance"><span class="std std-ref">성능</span></a>에서 시연하는 예제 모음 <code class="docutils literal notranslate"><span class="pre">short_selects</span></code>는 다음의 일반 쿼리처럼 각각 하나의 행만 반환하는 쿼리의 비교를 보여 줍니다:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">session</span> <span class="o">=</span> <span class="n">Session</span><span class="p">(</span><span class="n">bind</span><span class="o">=</span><span class="n">engine</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">id_</span> <span class="ow">in</span> <span class="n">random</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="n">n</span><span class="p">):</span>
+    <span class="n">session</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">Customer</span><span class="p">)</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">Customer</span><span class="o">.</span><span class="n">id</span> <span class="o">==</span> <span class="n">id_</span><span class="p">)</span><span class="o">.</span><span class="n">one</span><span class="p">()</span></pre></div>
+</div>
+<p>이를 동등한 “베이크드” 쿼리와 비교합니다:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">bakery</span> <span class="o">=</span> <span class="n">baked</span><span class="o">.</span><span class="n">bakery</span><span class="p">()</span>
+<span class="n">s</span> <span class="o">=</span> <span class="n">Session</span><span class="p">(</span><span class="n">bind</span><span class="o">=</span><span class="n">engine</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">id_</span> <span class="ow">in</span> <span class="n">random</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="n">n</span><span class="p">):</span>
+    <span class="n">q</span> <span class="o">=</span> <span class="n">bakery</span><span class="p">(</span><span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">Customer</span><span class="p">))</span>
+    <span class="n">q</span> <span class="o">+=</span> <span class="k">lambda</span> <span class="n">q</span><span class="p">:</span> <span class="n">q</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">Customer</span><span class="o">.</span><span class="n">id</span> <span class="o">==</span> <span class="n">bindparam</span><span class="p">(</span><span class="s2">"id"</span><span class="p">))</span>
+    <span class="n">q</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="o">.</span><span class="n">params</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">id_</span><span class="p">)</span><span class="o">.</span><span class="n">one</span><span class="p">()</span></pre></div>
+</div>
+<p>각 블록을 10000번 호출하는 반복에서 Python 함수 호출 횟수의 차이는 다음과 같습니다.</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>test_baked_query : test a baked query of the full entity.
+                   (10000 iterations); total fn calls 1951294
+
+test_orm_query :   test a straight ORM query of the full entity.
+                   (10000 iterations); total fn calls 7900535</pre></div>
+</div>
+<p>강력한 노트북에서 초 단위로는 다음과 같은 결과가 나옵니다.</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>test_baked_query : test a baked query of the full entity.
+                   (10000 iterations); total time 2.174126 sec
+
+test_orm_query :   test a straight ORM query of the full entity.
+                   (10000 iterations); total time 7.958516 sec</pre></div>
+</div>
+<p>이 테스트는 매우 의도적으로 하나의 행만 반환하는 쿼리를 사용한다는 점에 유의하세요. 많은 행을 반환하는 쿼리에서는 행을 가져오는 데 소요되는 시간에 비례하여 베이크드 쿼리의 성능상 이점이 미치는 영향이 점점 줄어듭니다. <strong>베이크드 쿼리 기능은 쿼리 자체를 구성하는 데에만 적용되며 결과를 가져오는 데에는 적용되지 않는다</strong>는 점을 명심해야 합니다. 베이크드 기능을 사용한다고 해서 애플리케이션이 훨씬 빨라진다는 보장은 전혀 없습니다. 이는 이러한 특정 형태의 오버헤드에 영향을 받는 것으로 측정된 애플리케이션에만 유용할 가능성이 있는 기능입니다.</p>
+<aside class="topic">
+<p class="topic-title">두 번 재고 한 번에 자르기</p>
+<p>SQLAlchemy 애플리케이션을 프로파일링하는 방법에 관한 배경 설명은 <a class="reference internal" href="../../faq/performance.html#faq-performance"><span class="std std-ref">성능</span></a> 절을 참고하세요. 애플리케이션의 성능을 개선하려고 할 때는 성능 측정 기법을 사용하는 것이 필수적입니다.</p>
+</aside>
+</section>
+<section id="rationale">
+<h2>근거<a class="anchor" href="#rationale" aria-label="이 절의 링크">#</a></h2>
+<p>위의 “람다” 접근 방식은 더 전통적인 “매개변수화된” 접근 방식의 상위 집합입니다. <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.query.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a>를 한 번만 만든 다음 재사용을 위해 딕셔너리에 저장하는 간단한 시스템을 만들고 싶다고 가정해 보겠습니다. 이는 지금도 쿼리를 구성한 다음 <code class="docutils literal notranslate"><span class="pre">my_cached_query</span> <span class="pre">=</span> <span class="pre">query.with_session(None)</span></code>을 호출하여 <a class="reference internal" href="../session_api.html#sqlalchemy.orm.Session" title="sqlalchemy.orm.Session"><code class="xref py py-class docutils literal notranslate"><span class="pre">Session</span></code></a>을 제거하면 가능합니다:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">my_simple_cache</span> <span class="o">=</span> <span class="p">{}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">lookup</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="n">id_argument</span><span class="p">):</span>
+    <span class="k">if</span> <span class="s2">"my_key"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">my_simple_cache</span><span class="p">:</span>
+        <span class="n">query</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">Model</span><span class="p">)</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">Model</span><span class="o">.</span><span class="n">id</span> <span class="o">==</span> <span class="n">bindparam</span><span class="p">(</span><span class="s2">"id"</span><span class="p">))</span>
+        <span class="n">my_simple_cache</span><span class="p">[</span><span class="s2">"my_key"</span><span class="p">]</span> <span class="o">=</span> <span class="n">query</span><span class="o">.</span><span class="n">with_session</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">query</span> <span class="o">=</span> <span class="n">my_simple_cache</span><span class="p">[</span><span class="s2">"my_key"</span><span class="p">]</span><span class="o">.</span><span class="n">with_session</span><span class="p">(</span><span class="n">session</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">query</span><span class="o">.</span><span class="n">params</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">id_argument</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span></pre></div>
+</div>
+<p>위 접근 방식이 주는 성능상의 이점은 매우 적습니다. <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.query.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a>를 재사용하면 <code class="docutils literal notranslate"><span class="pre">session.query(Model)</span></code> 생성자 안의 Python 작업과 <code class="docutils literal notranslate"><span class="pre">filter(Model.id</span> <span class="pre">==</span> <span class="pre">bindparam('id'))</span></code> 호출을 절약하여, Core 표현식을 구성하고 이를 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query.filter" title="sqlalchemy.orm.Query.filter"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Query.filter()</span></code></a>에 보내는 작업을 건너뛰게 됩니다. 그러나 이 접근 방식은 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query.all" title="sqlalchemy.orm.Query.all"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Query.all()</span></code></a>이 호출될 때마다 여전히 전체 <a class="reference internal" href="../../core/selectable.html#sqlalchemy.sql.expression.Select" title="sqlalchemy.sql.expression.Select"><code class="xref py py-class docutils literal notranslate"><span class="pre">Select</span></code></a> 객체를 다시 생성하고, 또한 이 완전히 새로운 <a class="reference internal" href="../../core/selectable.html#sqlalchemy.sql.expression.Select" title="sqlalchemy.sql.expression.Select"><code class="xref py py-class docutils literal notranslate"><span class="pre">Select</span></code></a>를 매번 문자열 컴파일 단계로 보냅니다. 위와 같은 단순한 경우에는 이것이 아마 오버헤드의 약 70%를 차지할 것입니다.</p>
+<p>추가 오버헤드를 줄이려면 더 특화된 로직, 즉 select 객체의 구성과 SQL의 구성을 메모이제이션할 방법이 필요합니다. 위키의 <a class="reference external" href="https://bitbucket.org/zzzeek/sqlalchemy/wiki/UsageRecipes/BakedQuery">BakedQuery</a> 절에 이 기능의 전신인 예제가 있지만, 그 시스템에서는 쿼리의 <em>구성</em>을 캐시하지 않습니다. 모든 오버헤드를 제거하려면 쿼리의 구성과 SQL 컴파일을 모두 캐시해야 합니다. 이런 방식으로 레시피를 응용하여, 쿼리의 SQL을 미리 컴파일하고 최소한의 오버헤드로 호출할 수 있는 새 객체를 생성하는 <code class="docutils literal notranslate"><span class="pre">.bake()</span></code> 메서드를 만들었다고 가정해 보겠습니다. 예제는 다음과 같이 됩니다:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">my_simple_cache</span> <span class="o">=</span> <span class="p">{}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">lookup</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="n">id_argument</span><span class="p">):</span>
+    <span class="k">if</span> <span class="s2">"my_key"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">my_simple_cache</span><span class="p">:</span>
+        <span class="n">query</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">Model</span><span class="p">)</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">Model</span><span class="o">.</span><span class="n">id</span> <span class="o">==</span> <span class="n">bindparam</span><span class="p">(</span><span class="s2">"id"</span><span class="p">))</span>
+        <span class="n">my_simple_cache</span><span class="p">[</span><span class="s2">"my_key"</span><span class="p">]</span> <span class="o">=</span> <span class="n">query</span><span class="o">.</span><span class="n">with_session</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span><span class="o">.</span><span class="n">bake</span><span class="p">()</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">query</span> <span class="o">=</span> <span class="n">my_simple_cache</span><span class="p">[</span><span class="s2">"my_key"</span><span class="p">]</span><span class="o">.</span><span class="n">with_session</span><span class="p">(</span><span class="n">session</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">query</span><span class="o">.</span><span class="n">params</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">id_argument</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span></pre></div>
+</div>
+<p>위에서 성능 문제는 해결했지만, 여전히 이 문자열 캐시 키를 다루어야 합니다.</p>
+<p>“베이커리” 접근 방식을 사용하면 위 내용을 “람다 쌓기” 접근 방식보다 덜 특이해 보이고, 단순한 “쿼리 재사용” 접근 방식을 간단히 개선한 것에 더 가까운 방식으로 재구성할 수 있습니다:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">bakery</span> <span class="o">=</span> <span class="n">baked</span><span class="o">.</span><span class="n">bakery</span><span class="p">()</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">lookup</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="n">id_argument</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">create_model_query</span><span class="p">(</span><span class="n">session</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">session</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">Model</span><span class="p">)</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">Model</span><span class="o">.</span><span class="n">id</span> <span class="o">==</span> <span class="n">bindparam</span><span class="p">(</span><span class="s2">"id"</span><span class="p">))</span>
+
+    <span class="n">parameterized_query</span> <span class="o">=</span> <span class="n">bakery</span><span class="o">.</span><span class="n">bake</span><span class="p">(</span><span class="n">create_model_query</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">parameterized_query</span><span class="p">(</span><span class="n">session</span><span class="p">)</span><span class="o">.</span><span class="n">params</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">id_argument</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span></pre></div>
+</div>
+<p>위에서는 단순한 “쿼리 캐시” 시스템과 매우 비슷한 방식으로 “베이크드” 시스템을 사용합니다. 그러나 코드가 두 줄 더 적고, “my_key”라는 캐시 키를 만들 필요가 없으며, 쿼리의 생성자부터 filter 호출, <a class="reference internal" href="../../core/selectable.html#sqlalchemy.sql.expression.Select" title="sqlalchemy.sql.expression.Select"><code class="xref py py-class docutils literal notranslate"><span class="pre">Select</span></code></a> 객체의 생성, 문자열 컴파일 단계까지 Python 호출 작업을 100% 캐시하는 사용자 정의 “bake” 함수와 같은 기능도 포함합니다.</p>
+<p>위 내용에서 “조회할 때 쿼리의 구조에 관해 조건부 결정을 내려야 한다면 어떻게 될까?”라고 자문해 보면, 바로 여기서 “베이크드”가 왜 이런 방식인지 분명해지기를 바랍니다. 매개변수화된 쿼리를 정확히 하나의 함수로부터 구성하는 대신(처음에는 baked가 이렇게 동작할 것이라고 생각했습니다), <em>임의 개수의</em> 함수로부터 구성할 수 있습니다. 조건에 따라 쿼리에 추가 절이 필요한 경우의 단순한 예제를 생각해 보겠습니다:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">my_simple_cache</span> <span class="o">=</span> <span class="p">{}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">lookup</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="n">id_argument</span><span class="p">,</span> <span class="n">include_frobnizzle</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">include_frobnizzle</span><span class="p">:</span>
+        <span class="n">cache_key</span> <span class="o">=</span> <span class="s2">"my_key_with_frobnizzle"</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">cache_key</span> <span class="o">=</span> <span class="s2">"my_key_without_frobnizzle"</span>
+
+    <span class="k">if</span> <span class="n">cache_key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">my_simple_cache</span><span class="p">:</span>
+        <span class="n">query</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">Model</span><span class="p">)</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">Model</span><span class="o">.</span><span class="n">id</span> <span class="o">==</span> <span class="n">bindparam</span><span class="p">(</span><span class="s2">"id"</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">include_frobnizzle</span><span class="p">:</span>
+            <span class="n">query</span> <span class="o">=</span> <span class="n">query</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">Model</span><span class="o">.</span><span class="n">frobnizzle</span> <span class="o">==</span> <span class="kc">True</span><span class="p">)</span>
+
+        <span class="n">my_simple_cache</span><span class="p">[</span><span class="n">cache_key</span><span class="p">]</span> <span class="o">=</span> <span class="n">query</span><span class="o">.</span><span class="n">with_session</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span><span class="o">.</span><span class="n">bake</span><span class="p">()</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">query</span> <span class="o">=</span> <span class="n">my_simple_cache</span><span class="p">[</span><span class="n">cache_key</span><span class="p">]</span><span class="o">.</span><span class="n">with_session</span><span class="p">(</span><span class="n">session</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">query</span><span class="o">.</span><span class="n">params</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">id_argument</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span></pre></div>
+</div>
+<p>이제 “단순한” 매개변수화 시스템은 “include_frobnizzle” 플래그가 전달되었는지 여부를 고려하는 캐시 키를 생성하는 일도 맡아야 합니다. 이 플래그가 있다는 것은 생성되는 SQL이 완전히 달라진다는 의미이기 때문입니다. 쿼리 구성의 복잡성이 커질수록 이러한 쿼리를 캐시하는 작업이 매우 빠르게 부담스러워진다는 것은 분명할 것입니다. 위 예제를 다음과 같이 “베이커리”를 직접 사용하도록 변환할 수 있습니다:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">bakery</span> <span class="o">=</span> <span class="n">baked</span><span class="o">.</span><span class="n">bakery</span><span class="p">()</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">lookup</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="n">id_argument</span><span class="p">,</span> <span class="n">include_frobnizzle</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">create_model_query</span><span class="p">(</span><span class="n">session</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">session</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">Model</span><span class="p">)</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">Model</span><span class="o">.</span><span class="n">id</span> <span class="o">==</span> <span class="n">bindparam</span><span class="p">(</span><span class="s2">"id"</span><span class="p">))</span>
+
+    <span class="n">parameterized_query</span> <span class="o">=</span> <span class="n">bakery</span><span class="o">.</span><span class="n">bake</span><span class="p">(</span><span class="n">create_model_query</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">include_frobnizzle</span><span class="p">:</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">include_frobnizzle_in_query</span><span class="p">(</span><span class="n">query</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">query</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">Model</span><span class="o">.</span><span class="n">frobnizzle</span> <span class="o">==</span> <span class="kc">True</span><span class="p">)</span>
+
+        <span class="n">parameterized_query</span> <span class="o">=</span> <span class="n">parameterized_query</span><span class="o">.</span><span class="n">with_criteria</span><span class="p">(</span>
+            <span class="n">include_frobnizzle_in_query</span>
+        <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">parameterized_query</span><span class="p">(</span><span class="n">session</span><span class="p">)</span><span class="o">.</span><span class="n">params</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">id_argument</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span></pre></div>
+</div>
+<p>위에서도 쿼리 객체뿐 아니라 SQL을 생성하기 위해 수행해야 하는 모든 작업을 캐시합니다. 또한 우리가 가한 모든 구조적 수정을 정확히 고려하는 캐시 키를 생성하는지 더 이상 신경 쓸 필요가 없습니다. 이제 이는 실수할 가능성 없이 자동으로 처리됩니다.</p>
+<p>이 코드 예제는 단순한 예제보다 몇 줄 더 짧고, 캐시 키를 다룰 필요가 없으며, 이른바 “베이크드” 기능 전체의 막대한 성능 이점을 누립니다. 하지만 여전히 조금 장황합니다! 그래서 <a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery.add_criteria" title="sqlalchemy.ext.baked.BakedQuery.add_criteria"><code class="xref py py-meth docutils literal notranslate"><span class="pre">BakedQuery.add_criteria()</span></code></a> 및 <a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery.with_criteria" title="sqlalchemy.ext.baked.BakedQuery.with_criteria"><code class="xref py py-meth docutils literal notranslate"><span class="pre">BakedQuery.with_criteria()</span></code></a>와 같은 메서드를 연산자로 줄이고, 오로지 장황함을 줄이는 수단으로서 단순한 람다의 사용을 권장합니다(물론 필수는 아닙니다!):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">bakery</span> <span class="o">=</span> <span class="n">baked</span><span class="o">.</span><span class="n">bakery</span><span class="p">()</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">lookup</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="n">id_argument</span><span class="p">,</span> <span class="n">include_frobnizzle</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="n">parameterized_query</span> <span class="o">=</span> <span class="n">bakery</span><span class="o">.</span><span class="n">bake</span><span class="p">(</span>
+        <span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">Model</span><span class="p">)</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">Model</span><span class="o">.</span><span class="n">id</span> <span class="o">==</span> <span class="n">bindparam</span><span class="p">(</span><span class="s2">"id"</span><span class="p">))</span>
+    <span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">include_frobnizzle</span><span class="p">:</span>
+        <span class="n">parameterized_query</span> <span class="o">+=</span> <span class="k">lambda</span> <span class="n">q</span><span class="p">:</span> <span class="n">q</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">Model</span><span class="o">.</span><span class="n">frobnizzle</span> <span class="o">==</span> <span class="kc">True</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">parameterized_query</span><span class="p">(</span><span class="n">session</span><span class="p">)</span><span class="o">.</span><span class="n">params</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">id_argument</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span></pre></div>
+</div>
+<p>위의 접근 방식은 구현하기 더 간단하고 코드 흐름이 캐시하지 않는 쿼리 함수의 모습과 훨씬 더 비슷하므로, 코드를 이식하기가 더 쉽습니다.</p>
+<p>위 설명은 본질적으로 현재의 “베이크드” 접근 방식에 도달하기까지 사용된 설계 과정을 요약한 것입니다. “일반적인” 접근 방식에서 시작하여, 캐시 키의 구성과 관리, 모든 중복 Python 실행의 제거, 조건부로 구성되는 쿼리라는 추가 문제를 해결해야 했으며, 이것이 최종 접근 방식으로 이어졌습니다.</p>
+</section>
+<section id="special-query-techniques">
+<h2>특수 쿼리 기법<a class="anchor" href="#special-query-techniques" aria-label="이 절의 링크">#</a></h2>
+<p>이 절에서는 특정 쿼리 상황을 위한 몇 가지 기법을 설명합니다.</p>
+<section id="using-in-expressions">
+<span id="baked-in"></span><h3>IN 표현식 사용하기<a class="anchor" href="#using-in-expressions" aria-label="이 절의 링크">#</a></h3>
+<p>SQLAlchemy의 <a class="reference internal" href="../../core/sqlelement.html#sqlalchemy.sql.expression.ColumnOperators.in_" title="sqlalchemy.sql.expression.ColumnOperators.in_"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ColumnOperators.in_()</span></code></a> 메서드는 과거부터 메서드에 전달된 항목 리스트를 기반으로 가변적인 바인딩 매개변수 집합을 렌더링합니다. 해당 리스트의 길이는 호출마다 바뀔 수 있으므로 이는 베이크드 쿼리에서 동작하지 않습니다. 이 문제를 해결하기 위해 <a class="reference internal" href="../../core/sqlelement.html#sqlalchemy.sql.expression.bindparam.params.expanding" title="sqlalchemy.sql.expression.bindparam"><code class="xref py py-paramref docutils literal notranslate"><span class="pre">bindparam.expanding</span></code></a> 매개변수는 베이크드 쿼리 안에 안전하게 캐시할 수 있는, 늦게 렌더링되는 IN 표현식을 지원합니다. 실제 요소 리스트는 문 컴파일 시점이 아니라 문 실행 시점에 렌더링됩니다:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">bakery</span> <span class="o">=</span> <span class="n">baked</span><span class="o">.</span><span class="n">bakery</span><span class="p">()</span>
+
+<span class="n">baked_query</span> <span class="o">=</span> <span class="n">bakery</span><span class="p">(</span><span class="k">lambda</span> <span class="n">session</span><span class="p">:</span> <span class="n">session</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">User</span><span class="p">))</span>
+<span class="n">baked_query</span> <span class="o">+=</span> <span class="k">lambda</span> <span class="n">q</span><span class="p">:</span> <span class="n">q</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">User</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">in_</span><span class="p">(</span><span class="n">bindparam</span><span class="p">(</span><span class="s2">"username"</span><span class="p">,</span> <span class="n">expanding</span><span class="o">=</span><span class="kc">True</span><span class="p">)))</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="n">baked_query</span><span class="o">.</span><span class="n">with_session</span><span class="p">(</span><span class="n">session</span><span class="p">)</span><span class="o">.</span><span class="n">params</span><span class="p">(</span><span class="n">username</span><span class="o">=</span><span class="p">[</span><span class="s2">"ed"</span><span class="p">,</span> <span class="s2">"fred"</span><span class="p">])</span><span class="o">.</span><span class="n">all</span><span class="p">()</span></pre></div>
+</div>
+<div class="admonition seealso">
+<p class="admonition-title">더 보기</p>
+<p><a class="reference internal" href="../../core/sqlelement.html#sqlalchemy.sql.expression.bindparam.params.expanding" title="sqlalchemy.sql.expression.bindparam"><code class="xref py py-paramref docutils literal notranslate"><span class="pre">bindparam.expanding</span></code></a></p>
+<p><a class="reference internal" href="../../core/sqlelement.html#sqlalchemy.sql.expression.ColumnOperators.in_" title="sqlalchemy.sql.expression.ColumnOperators.in_"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ColumnOperators.in_()</span></code></a></p>
+</div>
+</section>
+<section id="using-subqueries">
+<h3>서브쿼리 사용하기<a class="anchor" href="#using-subqueries" aria-label="이 절의 링크">#</a></h3>
+<p><a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a> 객체를 사용할 때는 하나의 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a> 객체를 사용하여 다른 객체 안에 서브쿼리를 생성해야 하는 경우가 많습니다. <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a>가 현재 베이크드 형태인 경우, <a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery.to_query" title="sqlalchemy.ext.baked.BakedQuery.to_query"><code class="xref py py-meth docutils literal notranslate"><span class="pre">BakedQuery.to_query()</span></code></a> 메서드라는 중간 메서드를 사용하여 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a> 객체를 가져올 수 있습니다. 이 메서드에는 베이크드 쿼리의 특정 단계를 생성하는 데 사용되는 람다 콜러블의 인수인 <a class="reference internal" href="../session_api.html#sqlalchemy.orm.Session" title="sqlalchemy.orm.Session"><code class="xref py py-class docutils literal notranslate"><span class="pre">Session</span></code></a> 또는 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a>가 전달됩니다:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">bakery</span> <span class="o">=</span> <span class="n">baked</span><span class="o">.</span><span class="n">bakery</span><span class="p">()</span>
+
+<span class="c1"># a baked query that will end up being used as a subquery</span>
+<span class="n">my_subq</span> <span class="o">=</span> <span class="n">bakery</span><span class="p">(</span><span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">User</span><span class="o">.</span><span class="n">id</span><span class="p">))</span>
+<span class="n">my_subq</span> <span class="o">+=</span> <span class="k">lambda</span> <span class="n">q</span><span class="p">:</span> <span class="n">q</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">User</span><span class="o">.</span><span class="n">id</span> <span class="o">==</span> <span class="n">Address</span><span class="o">.</span><span class="n">user_id</span><span class="p">)</span>
+
+<span class="c1"># select a correlated subquery in the top columns list,</span>
+<span class="c1"># we have the "session" argument, pass that</span>
+<span class="n">my_q</span> <span class="o">=</span> <span class="n">bakery</span><span class="p">(</span><span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">Address</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">my_subq</span><span class="o">.</span><span class="n">to_query</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="o">.</span><span class="n">as_scalar</span><span class="p">()))</span>
+
+<span class="c1"># use a correlated subquery in some of the criteria, we have</span>
+<span class="c1"># the "query" argument, pass that.</span>
+<span class="n">my_q</span> <span class="o">+=</span> <span class="k">lambda</span> <span class="n">q</span><span class="p">:</span> <span class="n">q</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">my_subq</span><span class="o">.</span><span class="n">to_query</span><span class="p">(</span><span class="n">q</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">())</span></pre></div>
+</div>
+</section>
+<section id="using-the-before-compile-event">
+<span id="baked-with-before-compile"></span><h3>before_compile 이벤트 사용하기<a class="anchor" href="#using-the-before-compile-event" aria-label="이 절의 링크">#</a></h3>
+<p>SQLAlchemy 1.3.11부터는 특정 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a>에 <a class="reference internal" href="../events.html#sqlalchemy.orm.QueryEvents.before_compile" title="sqlalchemy.orm.QueryEvents.before_compile"><code class="xref py py-meth docutils literal notranslate"><span class="pre">QueryEvents.before_compile()</span></code></a> 이벤트를 사용할 때, 이벤트 훅이 전달된 것과 다른 새 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a> 객체를 반환하면 베이크드 쿼리 시스템이 해당 쿼리를 캐시하지 않습니다. 이는 특정 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a>가 사용될 때마다 <a class="reference internal" href="../events.html#sqlalchemy.orm.QueryEvents.before_compile" title="sqlalchemy.orm.QueryEvents.before_compile"><code class="xref py py-meth docutils literal notranslate"><span class="pre">QueryEvents.before_compile()</span></code></a> 훅을 호출하여, 매번 쿼리를 다르게 변경하는 훅을 수용하기 위한 것입니다. <a class="reference internal" href="../events.html#sqlalchemy.orm.QueryEvents.before_compile" title="sqlalchemy.orm.QueryEvents.before_compile"><code class="xref py py-meth docutils literal notranslate"><span class="pre">QueryEvents.before_compile()</span></code></a>이 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.Query"><code class="xref py py-meth docutils literal notranslate"><span class="pre">sqlalchemy.orm.Query()</span></code></a> 객체를 변경할 수 있으면서도 결과를 캐시할 수 있게 하려면, <code class="docutils literal notranslate"><span class="pre">bake_ok=True</span></code> 플래그를 전달하여 이벤트를 등록할 수 있습니다:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nd">@event</span><span class="o">.</span><span class="n">listens_for</span><span class="p">(</span><span class="n">Query</span><span class="p">,</span> <span class="s2">"before_compile"</span><span class="p">,</span> <span class="n">retval</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">bake_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">my_event</span><span class="p">(</span><span class="n">query</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">desc</span> <span class="ow">in</span> <span class="n">query</span><span class="o">.</span><span class="n">column_descriptions</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">desc</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="ow">is</span> <span class="n">User</span><span class="p">:</span>
+            <span class="n">entity</span> <span class="o">=</span> <span class="n">desc</span><span class="p">[</span><span class="s2">"entity"</span><span class="p">]</span>
+            <span class="n">query</span> <span class="o">=</span> <span class="n">query</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">entity</span><span class="o">.</span><span class="n">deleted</span> <span class="o">==</span> <span class="kc">False</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">query</span></pre></div>
+</div>
+<p>위 전략은 특정 매개변수나 변경되는 외부 상태에 의존하지 않고, 주어진 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a>를 매번 정확히 같은 방식으로 수정하는 이벤트에 적합합니다.</p>
+</section>
+</section>
+<section id="disabling-baked-queries-session-wide">
+<h2>세션 전체에서 베이크드 쿼리 비활성화하기<a class="anchor" href="#disabling-baked-queries-session-wide" aria-label="이 절의 링크">#</a></h2>
+<p><a class="reference internal" href="../session_api.html#sqlalchemy.orm.Session.params.enable_baked_queries" title="sqlalchemy.orm.Session"><code class="xref py py-paramref docutils literal notranslate"><span class="pre">Session.enable_baked_queries</span></code></a> 플래그를 False로 설정할 수 있으며, 그러면 모든 베이크드 쿼리가 해당 <a class="reference internal" href="../session_api.html#sqlalchemy.orm.Session" title="sqlalchemy.orm.Session"><code class="xref py py-class docutils literal notranslate"><span class="pre">Session</span></code></a>에서 사용될 때 캐시를 사용하지 않습니다:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">session</span> <span class="o">=</span> <span class="n">Session</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">enable_baked_queries</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span></pre></div>
+</div>
+<p>모든 세션 플래그와 마찬가지로 <a class="reference internal" href="../session_api.html#sqlalchemy.orm.sessionmaker" title="sqlalchemy.orm.sessionmaker"><code class="xref py py-class docutils literal notranslate"><span class="pre">sessionmaker</span></code></a>와 같은 팩토리 객체와 <a class="reference internal" href="../session_api.html#sqlalchemy.orm.sessionmaker.configure" title="sqlalchemy.orm.sessionmaker.configure"><code class="xref py py-meth docutils literal notranslate"><span class="pre">sessionmaker.configure()</span></code></a>와 같은 메서드에서도 이 플래그를 받습니다.</p>
+<p>이 플래그의 직접적인 근거는, 사용자 정의 베이크드 쿼리의 캐시 키 충돌이나 그 밖의 베이크드 쿼리 문제로 인한 것일 수 있는 문제를 겪는 애플리케이션이 이 동작을 꺼서, 베이크드 쿼리를 문제의 원인으로 식별하거나 배제할 수 있게 하는 것입니다.</p>
+</section>
+<section id="lazy-loading-integration">
+<h2>지연 로딩 통합<a class="anchor" href="#lazy-loading-integration" aria-label="이 절의 링크">#</a></h2>
+<div class="versionchanged">
+<p><span class="versionmodified changed">버전 1.4에서 변경: </span>SQLAlchemy 1.4부터 “베이크드 쿼리” 시스템은 더 이상 관계 로딩 시스템의 일부가 아닙니다. 대신 <a class="reference internal" href="../../core/connections.html#sql-caching"><span class="std std-ref">네이티브 캐싱</span></a> 시스템이 사용됩니다.</p>
+</div>
+</section>
+<section id="api-documentation">
+<h2>API 문서<a class="anchor" href="#api-documentation" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table class="longtable docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head">객체 이름</th>
+<th class="head">설명</th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="autosummary-name"><p><a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery"><span class="sig-name descname">BakedQuery</span></a></p></td>
+<td><p><a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.query.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a> 객체를 위한 빌더 객체입니다.</p></td>
+</tr>
+<tr class="row-odd"><td class="autosummary-name"><p><a class="reference internal" href="#sqlalchemy.ext.baked.bakery"><span class="sig-name descname">bakery</span></a></p></td>
+<td><p>새 베이커리를 생성합니다.</p></td>
+</tr>
+<tr class="row-even"><td class="autosummary-name"><p><a class="reference internal" href="#sqlalchemy.ext.baked.Bakery"><span class="sig-name descname">Bakery</span></a></p></td>
+<td><p><a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery" title="sqlalchemy.ext.baked.BakedQuery"><code class="xref py py-class docutils literal notranslate"><span class="pre">BakedQuery</span></code></a>를 반환하는 콜러블입니다.</p></td>
+</tr>
+</tbody>
+</table></div>
+<dl class="py function">
+<dt class="sig sig-object py" id="sqlalchemy.ext.baked.bakery">
+<em class="property"><span class="pre">function</span> </em><span class="sig-prename descclassname"><span class="pre">sqlalchemy.ext.baked.</span></span><span class="sig-name descname"><span class="pre">bakery</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">200</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">_size_alert</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>새 베이커리를 생성합니다.</p>
+<dl class="field-list simple">
+<dt class="field-odd">반환<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#sqlalchemy.ext.baked.Bakery" title="sqlalchemy.ext.baked.Bakery"><code class="xref py py-class docutils literal notranslate"><span class="pre">Bakery</span></code></a>의 인스턴스입니다</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="sqlalchemy.ext.baked.BakedQuery">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">sqlalchemy.ext.baked.</span></span><span class="sig-name descname"><span class="pre">BakedQuery</span></span></dt>
+<dd><p><a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.query.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a> 객체를 위한 빌더 객체입니다.</p>
+<div class="tw"><table class="longtable docutils class-members align-default">
+<thead>
+<tr class="row-odd"><th class="head">Member Name</th>
+<th class="head">설명</th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="autosummary-name"><p><a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery.add_criteria"><span class="sig-name descname">add_criteria</span></a>()</p></td>
+<td><p>이 <a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery" title="sqlalchemy.ext.baked.BakedQuery"><code class="xref py py-class docutils literal notranslate"><span class="pre">BakedQuery</span></code></a>에 기준 함수를 추가합니다.</p></td>
+</tr>
+<tr class="row-odd"><td class="autosummary-name"><p><a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery.bakery"><span class="sig-name descname">bakery</span></a>()</p></td>
+<td><p>새 베이커리를 생성합니다.</p></td>
+</tr>
+<tr class="row-even"><td class="autosummary-name"><p><a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery.for_session"><span class="sig-name descname">for_session</span></a>()</p></td>
+<td><p>이 <a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery" title="sqlalchemy.ext.baked.BakedQuery"><code class="xref py py-class docutils literal notranslate"><span class="pre">BakedQuery</span></code></a>에 대한 <code class="xref py py-class docutils literal notranslate"><span class="pre">Result</span></code> 객체를 반환합니다.</p></td>
+</tr>
+<tr class="row-odd"><td class="autosummary-name"><p><a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery.spoil"><span class="sig-name descname">spoil</span></a>()</p></td>
+<td><p>이 BakedQuery 객체에서 발생할 모든 쿼리 캐싱을 취소합니다.</p></td>
+</tr>
+<tr class="row-even"><td class="autosummary-name"><p><a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery.to_query"><span class="sig-name descname">to_query</span></a>()</p></td>
+<td><p>서브쿼리로 사용할 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a> 객체를 반환합니다.</p></td>
+</tr>
+<tr class="row-odd"><td class="autosummary-name"><p><a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery.with_criteria"><span class="sig-name descname">with_criteria</span></a>()</p></td>
+<td><p>이 객체에서 복제한 <a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery" title="sqlalchemy.ext.baked.BakedQuery"><code class="xref py py-class docutils literal notranslate"><span class="pre">BakedQuery</span></code></a>에 기준 함수를 추가합니다.</p></td>
+</tr>
+</tbody>
+</table></div>
+<dl class="py method">
+<dt class="sig sig-object py" id="sqlalchemy.ext.baked.BakedQuery.add_criteria">
+<em class="property"><span class="pre">method</span> </em><a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery"><code class="docutils literal notranslate"><span class="pre">sqlalchemy.ext.baked.BakedQuery.</span></code></a><span class="sig-name descname"><span class="pre">add_criteria</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fn</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>이 <a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery" title="sqlalchemy.ext.baked.BakedQuery"><code class="xref py py-class docutils literal notranslate"><span class="pre">BakedQuery</span></code></a>에 기준 함수를 추가합니다.</p>
+<p>이는 <code class="docutils literal notranslate"><span class="pre">+=</span></code> 연산자를 사용하여 <a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery" title="sqlalchemy.ext.baked.BakedQuery"><code class="xref py py-class docutils literal notranslate"><span class="pre">BakedQuery</span></code></a>를 제자리에서 수정하는 것과 동등합니다.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="sqlalchemy.ext.baked.BakedQuery.bakery">
+<em class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></em><a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery"><code class="docutils literal notranslate"><span class="pre">sqlalchemy.ext.baked.BakedQuery.</span></code></a><span class="sig-name descname"><span class="pre">bakery</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">200</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">_size_alert</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>새 베이커리를 생성합니다.</p>
+<dl class="field-list simple">
+<dt class="field-odd">반환<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#sqlalchemy.ext.baked.Bakery" title="sqlalchemy.ext.baked.Bakery"><code class="xref py py-class docutils literal notranslate"><span class="pre">Bakery</span></code></a>의 인스턴스입니다</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="sqlalchemy.ext.baked.BakedQuery.for_session">
+<em class="property"><span class="pre">method</span> </em><a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery"><code class="docutils literal notranslate"><span class="pre">sqlalchemy.ext.baked.BakedQuery.</span></code></a><span class="sig-name descname"><span class="pre">for_session</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">session</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>이 <a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery" title="sqlalchemy.ext.baked.BakedQuery"><code class="xref py py-class docutils literal notranslate"><span class="pre">BakedQuery</span></code></a>에 대한 <code class="xref py py-class docutils literal notranslate"><span class="pre">Result</span></code> 객체를 반환합니다.</p>
+<p>이는 <a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery" title="sqlalchemy.ext.baked.BakedQuery"><code class="xref py py-class docutils literal notranslate"><span class="pre">BakedQuery</span></code></a>를 Python 콜러블로 호출하는 것과 동등합니다. 예: <code class="docutils literal notranslate"><span class="pre">result</span> <span class="pre">=</span> <span class="pre">my_baked_query(session)</span></code>.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="sqlalchemy.ext.baked.BakedQuery.spoil">
+<em class="property"><span class="pre">method</span> </em><a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery"><code class="docutils literal notranslate"><span class="pre">sqlalchemy.ext.baked.BakedQuery.</span></code></a><span class="sig-name descname"><span class="pre">spoil</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">full</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>이 BakedQuery 객체에서 발생할 모든 쿼리 캐싱을 취소합니다.</p>
+<p>BakedQuery는 계속 정상적으로 사용할 수 있지만, 추가되는 생성 함수는 캐시되지 않으며 호출할 때마다 매번 호출됩니다.</p>
+<p>이는 캐시할 수 없는 값에 의존하는 변형처럼, 베이크드 쿼리를 구성하는 특정 단계 때문에 쿼리를 캐시할 수 없게 되는 경우를 지원하기 위한 것입니다.</p>
+<dl class="field-list simple">
+<dt class="field-odd">매개변수<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="target" id="sqlalchemy.ext.baked.BakedQuery.spoil.params.full"></span><strong>full</strong> – False이면 spoil 단계 이후에 이 <a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery" title="sqlalchemy.ext.baked.BakedQuery"><code class="xref py py-class docutils literal notranslate"><span class="pre">BakedQuery</span></code></a> 객체에 추가된 함수만 캐시되지 않으며, 이 시점까지의 <a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery" title="sqlalchemy.ext.baked.BakedQuery"><code class="xref py py-class docutils literal notranslate"><span class="pre">BakedQuery</span></code></a> 상태는 캐시에서 가져옵니다. True이면 전체 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a> 객체가 매번 처음부터 구성되며, 호출할 때마다 모든 생성 함수가 호출됩니다.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="sqlalchemy.ext.baked.BakedQuery.to_query">
+<em class="property"><span class="pre">method</span> </em><a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery"><code class="docutils literal notranslate"><span class="pre">sqlalchemy.ext.baked.BakedQuery.</span></code></a><span class="sig-name descname"><span class="pre">to_query</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">query_or_session</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>서브쿼리로 사용할 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a> 객체를 반환합니다.</p>
+<p>이 메서드는 이를 둘러싼 <a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery" title="sqlalchemy.ext.baked.BakedQuery"><code class="xref py py-class docutils literal notranslate"><span class="pre">BakedQuery</span></code></a>의 단계를 생성하는 데 사용되는 람다 콜러블 안에서 사용해야 합니다. 매개변수는 일반적으로 람다에 전달된 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a> 객체여야 합니다:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">sub_bq</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bakery</span><span class="p">(</span><span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">User</span><span class="o">.</span><span class="n">name</span><span class="p">))</span>
+<span class="n">sub_bq</span> <span class="o">+=</span> <span class="k">lambda</span> <span class="n">q</span><span class="p">:</span> <span class="n">q</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">User</span><span class="o">.</span><span class="n">id</span> <span class="o">==</span> <span class="n">Address</span><span class="o">.</span><span class="n">user_id</span><span class="p">)</span><span class="o">.</span><span class="n">correlate</span><span class="p">(</span><span class="n">Address</span><span class="p">)</span>
+
+<span class="n">main_bq</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bakery</span><span class="p">(</span><span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">Address</span><span class="p">))</span>
+<span class="n">main_bq</span> <span class="o">+=</span> <span class="k">lambda</span> <span class="n">q</span><span class="p">:</span> <span class="n">q</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">sub_bq</span><span class="o">.</span><span class="n">to_query</span><span class="p">(</span><span class="n">q</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">())</span></pre></div>
+</div>
+<p>서브쿼리가 <a class="reference internal" href="../session_api.html#sqlalchemy.orm.Session" title="sqlalchemy.orm.Session"><code class="xref py py-class docutils literal notranslate"><span class="pre">Session</span></code></a>에 대한 첫 번째 콜러블에서 사용되는 경우에는 <a class="reference internal" href="../session_api.html#sqlalchemy.orm.Session" title="sqlalchemy.orm.Session"><code class="xref py py-class docutils literal notranslate"><span class="pre">Session</span></code></a>도 받습니다:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">sub_bq</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bakery</span><span class="p">(</span><span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">User</span><span class="o">.</span><span class="n">name</span><span class="p">))</span>
+<span class="n">sub_bq</span> <span class="o">+=</span> <span class="k">lambda</span> <span class="n">q</span><span class="p">:</span> <span class="n">q</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">User</span><span class="o">.</span><span class="n">id</span> <span class="o">==</span> <span class="n">Address</span><span class="o">.</span><span class="n">user_id</span><span class="p">)</span><span class="o">.</span><span class="n">correlate</span><span class="p">(</span><span class="n">Address</span><span class="p">)</span>
+
+<span class="n">main_bq</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bakery</span><span class="p">(</span>
+    <span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">Address</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">sub_bq</span><span class="o">.</span><span class="n">to_query</span><span class="p">(</span><span class="n">q</span><span class="p">)</span><span class="o">.</span><span class="n">scalar_subquery</span><span class="p">())</span>
+<span class="p">)</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">매개변수<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="target" id="sqlalchemy.ext.baked.BakedQuery.to_query.params.query_or_session"></span><strong>query_or_session</strong> – 이를 둘러싼 <a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery" title="sqlalchemy.ext.baked.BakedQuery"><code class="xref py py-class docutils literal notranslate"><span class="pre">BakedQuery</span></code></a> 콜러블의 컨텍스트 안에 있다고 가정되는 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a> 객체 또는 <a class="reference internal" href="../session_api.html#sqlalchemy.orm.Session" title="sqlalchemy.orm.Session"><code class="xref py py-class docutils literal notranslate"><span class="pre">Session</span></code></a> 객체입니다.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="sqlalchemy.ext.baked.BakedQuery.with_criteria">
+<em class="property"><span class="pre">method</span> </em><a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery"><code class="docutils literal notranslate"><span class="pre">sqlalchemy.ext.baked.BakedQuery.</span></code></a><span class="sig-name descname"><span class="pre">with_criteria</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fn</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>이 객체에서 복제한 <a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery" title="sqlalchemy.ext.baked.BakedQuery"><code class="xref py py-class docutils literal notranslate"><span class="pre">BakedQuery</span></code></a>에 기준 함수를 추가합니다.</p>
+<p>이는 <code class="docutils literal notranslate"><span class="pre">+</span></code> 연산자를 사용하여 수정 사항이 적용된 새 <a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery" title="sqlalchemy.ext.baked.BakedQuery"><code class="xref py py-class docutils literal notranslate"><span class="pre">BakedQuery</span></code></a>를 생성하는 것과 동등합니다.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="sqlalchemy.ext.baked.Bakery">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">sqlalchemy.ext.baked.</span></span><span class="sig-name descname"><span class="pre">Bakery</span></span></dt>
+<dd><p><a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery" title="sqlalchemy.ext.baked.BakedQuery"><code class="xref py py-class docutils literal notranslate"><span class="pre">BakedQuery</span></code></a>를 반환하는 콜러블입니다.</p>
+<p>이 객체는 클래스 메서드 <a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery.bakery" title="sqlalchemy.ext.baked.BakedQuery.bakery"><code class="xref py py-meth docutils literal notranslate"><span class="pre">BakedQuery.bakery()</span></code></a>에서 반환됩니다. “캐시”를 쉽게 검사할 수 있도록 객체로 존재합니다.</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">sqlalchemy.ext.baked.</span></span><span class="sig-name descname"><span class="pre">Result</span></span></dt>
+<dd><p><a class="reference internal" href="../session_api.html#sqlalchemy.orm.Session" title="sqlalchemy.orm.Session"><code class="xref py py-class docutils literal notranslate"><span class="pre">Session</span></code></a>에 대해 <a class="reference internal" href="#sqlalchemy.ext.baked.BakedQuery" title="sqlalchemy.ext.baked.BakedQuery"><code class="xref py py-class docutils literal notranslate"><span class="pre">BakedQuery</span></code></a>를 호출합니다.</p>
+<p><code class="xref py py-class docutils literal notranslate"><span class="pre">Result</span></code> 객체는 대상 <a class="reference internal" href="../session_api.html#sqlalchemy.orm.Session" title="sqlalchemy.orm.Session"><code class="xref py py-class docutils literal notranslate"><span class="pre">Session</span></code></a>에 대해 실제 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.query.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a> 객체가 생성되거나 캐시에서 조회된 다음, 결과를 얻기 위해 호출되는 곳입니다.</p>
+<dl class="py method">
+<dt class="sig sig-object py">
+<em class="property"><span class="pre">method</span> </em><a class="reference internal" href="#sqlalchemy.ext.baked.Result"><code class="docutils literal notranslate"><span class="pre">sqlalchemy.ext.baked.Result.</span></code></a><span class="sig-name descname"><span class="pre">all</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span></dt>
+<dd><p>모든 행을 반환합니다.</p>
+<p><a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query.all" title="sqlalchemy.orm.Query.all"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Query.all()</span></code></a>과 동등합니다.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<em class="property"><span class="pre">method</span> </em><a class="reference internal" href="#sqlalchemy.ext.baked.Result"><code class="docutils literal notranslate"><span class="pre">sqlalchemy.ext.baked.Result.</span></code></a><span class="sig-name descname"><span class="pre">count</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span></dt>
+<dd><p>‘count’를 반환합니다.</p>
+<p><a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query.count" title="sqlalchemy.orm.Query.count"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Query.count()</span></code></a>와 동등합니다.</p>
+<p>원본 문의 구조와 관계없이 정확한 개수를 보장하기 위해 서브쿼리를 사용한다는 점에 유의하세요.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<em class="property"><span class="pre">method</span> </em><a class="reference internal" href="#sqlalchemy.ext.baked.Result"><code class="docutils literal notranslate"><span class="pre">sqlalchemy.ext.baked.Result.</span></code></a><span class="sig-name descname"><span class="pre">first</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span></dt>
+<dd><p>첫 번째 행을 반환합니다.</p>
+<p><a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query.first" title="sqlalchemy.orm.Query.first"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Query.first()</span></code></a>와 동등합니다.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<em class="property"><span class="pre">method</span> </em><a class="reference internal" href="#sqlalchemy.ext.baked.Result"><code class="docutils literal notranslate"><span class="pre">sqlalchemy.ext.baked.Result.</span></code></a><span class="sig-name descname"><span class="pre">get</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ident</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>아이덴티티를 기준으로 객체를 조회합니다.</p>
+<p><a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query.get" title="sqlalchemy.orm.Query.get"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Query.get()</span></code></a>과 동등합니다.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<em class="property"><span class="pre">method</span> </em><a class="reference internal" href="#sqlalchemy.ext.baked.Result"><code class="docutils literal notranslate"><span class="pre">sqlalchemy.ext.baked.Result.</span></code></a><span class="sig-name descname"><span class="pre">one</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span></dt>
+<dd><p>정확히 하나의 결과를 반환하거나 예외를 발생시킵니다.</p>
+<p><a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query.one" title="sqlalchemy.orm.Query.one"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Query.one()</span></code></a>과 동등합니다.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<em class="property"><span class="pre">method</span> </em><a class="reference internal" href="#sqlalchemy.ext.baked.Result"><code class="docutils literal notranslate"><span class="pre">sqlalchemy.ext.baked.Result.</span></code></a><span class="sig-name descname"><span class="pre">one_or_none</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span></dt>
+<dd><p>한 개 또는 0개의 결과를 반환하거나, 행이 여러 개이면 예외를 발생시킵니다.</p>
+<p><a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query.one_or_none" title="sqlalchemy.orm.Query.one_or_none"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Query.one_or_none()</span></code></a>과 동등합니다.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<em class="property"><span class="pre">method</span> </em><a class="reference internal" href="#sqlalchemy.ext.baked.Result"><code class="docutils literal notranslate"><span class="pre">sqlalchemy.ext.baked.Result.</span></code></a><span class="sig-name descname"><span class="pre">params</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kw</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>문자열 SQL 문에 치환될 매개변수를 지정합니다.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<em class="property"><span class="pre">method</span> </em><a class="reference internal" href="#sqlalchemy.ext.baked.Result"><code class="docutils literal notranslate"><span class="pre">sqlalchemy.ext.baked.Result.</span></code></a><span class="sig-name descname"><span class="pre">scalar</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span></dt>
+<dd><p>첫 번째 결과의 첫 번째 요소를 반환하거나, 행이 없으면 None을 반환합니다. 여러 행이 반환되면 MultipleResultsFound를 발생시킵니다.</p>
+<p><a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query.scalar" title="sqlalchemy.orm.Query.scalar"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Query.scalar()</span></code></a>와 동등합니다.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<em class="property"><span class="pre">method</span> </em><a class="reference internal" href="#sqlalchemy.ext.baked.Result"><code class="docutils literal notranslate"><span class="pre">sqlalchemy.ext.baked.Result.</span></code></a><span class="sig-name descname"><span class="pre">with_post_criteria</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fn</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>캐시 이후에 적용될 기준 함수를 추가합니다.</p>
+<p>캐시에서 조회된 뒤 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a> 객체에 대해 실행될 함수를 추가합니다. 현재 여기에는 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query.params" title="sqlalchemy.orm.Query.params"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Query.params()</span></code></a> 및 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query.execution_options" title="sqlalchemy.orm.Query.execution_options"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Query.execution_options()</span></code></a> 메서드<strong>만</strong> 포함됩니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p><code class="xref py py-meth docutils literal notranslate"><span class="pre">Result.with_post_criteria()</span></code> 함수는 쿼리의 SQL 문 객체가 캐시에서 조회된 <strong>이후에</strong> <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query" title="sqlalchemy.orm.Query"><code class="xref py py-class docutils literal notranslate"><span class="pre">Query</span></code></a> 객체에 적용됩니다. <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query.params" title="sqlalchemy.orm.Query.params"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Query.params()</span></code></a> 및 <a class="reference internal" href="../queryguide/query.html#sqlalchemy.orm.Query.execution_options" title="sqlalchemy.orm.Query.execution_options"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Query.execution_options()</span></code></a> 메서드만 사용해야 합니다.</p>
+</div>
+</dd></dl>
+
+</dd></dl>
+
+</section>
+</section>
+</div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.sqlalchemy.org/en/21/orm/extensions/baked.html" rel="noopener">https://docs.sqlalchemy.org/en/21/orm/extensions/baked.html</a><br>라이선스: MIT (<a href="../../../sqlalchemy/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#synopsis">개요</a><a class="h2" href="#performance">성능</a><a class="h2" href="#rationale">근거</a><a class="h2" href="#special-query-techniques">특수 쿼리 기법</a><a class="h3" href="#using-in-expressions">IN 표현식 사용하기</a><a class="h3" href="#using-subqueries">서브쿼리 사용하기</a><a class="h3" href="#using-the-before-compile-event">before_compile 이벤트 사용하기</a><a class="h2" href="#disabling-baked-queries-session-wide">세션 전체에서 베이크드 쿼리 비활성화하기</a><a class="h2" href="#lazy-loading-integration">지연 로딩 통합</a><a class="h2" href="#api-documentation">API 문서</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

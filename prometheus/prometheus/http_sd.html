@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HTTP 서비스 디스커버리 작성 | Prometheus 3.17.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="prometheus/prometheus/http_sd.html" data-col="prometheus">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Prometheus 3.17.0</span><span class="st ok">완료</span><a href="https://prometheus.io/docs/prometheus/latest/http_sd/" rel="noopener">영어 원문</a><a href="../../markdown/prometheus/prometheus/http_sd.md">Markdown</a></div>
+<article><div><h1 id="writing-http-service-discovery">HTTP 서비스 디스커버리 작성</h1>
+<p>Prometheus는 HTTP 엔드포인트를 통해 타깃을 발견할 수 있게 하는 범용 <a href="configuration/configuration.html#http_sd_config">HTTP 서비스 디스커버리</a>를 제공합니다.</p>
+<p>HTTP 서비스 디스커버리는 지원되는 서비스 디스커버리 메커니즘을 보완하며, <a href="../guides/file-sd.html#use-file-based-service-discovery-to-discover-scrape-targets">파일 기반 서비스 디스커버리</a>의 대안입니다.</p>
+<h2 id="comparison-between-file-based-sd-and-http-sd">파일 기반 SD와 HTTP SD의 비교<a class="anchor" href="#comparison-between-file-based-sd-and-http-sd" aria-label="이 절의 링크">#</a></h2>
+<p>다음은 두 가지 범용 서비스 디스커버리 구현을 비교한 표입니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>항목</th>
+<th>파일 SD</th>
+<th>HTTP SD</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>이벤트 기반</td>
+<td>예, inotify를 통해</td>
+<td>아니요</td>
+</tr>
+<tr>
+<td>업데이트 빈도</td>
+<td>즉시, inotify 덕분</td>
+<td>refresh_interval에 따름</td>
+</tr>
+<tr>
+<td>형식</td>
+<td>YAML 또는 JSON</td>
+<td>JSON</td>
+</tr>
+<tr>
+<td>전송</td>
+<td>로컬 파일</td>
+<td>HTTP/HTTPS</td>
+</tr>
+<tr>
+<td>보안</td>
+<td>파일 기반 보안</td>
+<td>TLS, 기본 인증, Authorization 헤더, OAuth2</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="requirements-of-http-sd-endpoints">HTTP SD 엔드포인트의 요구 사항<a class="anchor" href="#requirements-of-http-sd-endpoints" aria-label="이 절의 링크">#</a></h2>
+<p>HTTP SD 엔드포인트를 구현한다면 알아 두어야 할 몇 가지 요구 사항이 있습니다.</p>
+<p>응답은 수정 없이 있는 그대로 사용됩니다. 각 새로 고침 간격(기본값: 1분)마다 Prometheus는 HTTP SD 엔드포인트에 GET 요청을 수행합니다. GET 요청에는 새로 고침 간격이 담긴 <code>X-Prometheus-Refresh-Interval-Seconds</code> HTTP 헤더가 포함됩니다.</p>
+<p>SD 엔드포인트는 HTTP 헤더 <code>Content-Type: application/json</code>과 함께 HTTP 200 응답으로 답해야 합니다. 응답은 UTF-8 형식이어야 합니다. 전송할 타깃이 없는 경우에도 빈 목록 <code>[]</code>과 함께 HTTP 200을 내보내야 합니다. 타깃 목록에는 순서가 없습니다.</p>
+<p>Prometheus는 타깃 목록을 캐시합니다. 업데이트된 타깃 목록을 가져오는 동안 오류가 발생하면 Prometheus는 현재 타깃 목록을 계속 사용합니다. 타깃 목록은 재시작하면 저장되지 않습니다. <code>prometheus_sd_refresh_failures_total</code> 카운터 메트릭은 새로 고침 실패 횟수를 추적하고, <code>prometheus_sd_refresh_duration_seconds</code> 서머리는 HTTP SD 새로 고침 시도나 성능을 추적하는 데 사용할 수 있습니다. 이 메트릭들은 스크레이프 작업이 제거된 경우처럼 더 이상 이를 업데이트하는 HTTP SD 설정이 없으면 Prometheus 설정을 다시 로드할 때 제거됩니다.</p>
+<p>스크레이프할 때마다 전체 타깃 목록을 반환해야 합니다. 증분 업데이트는 지원되지 않습니다. Prometheus 인스턴스는 자신의 호스트 이름을 보내지 않으며, SD 엔드포인트가 SD 요청이 재시작 후 첫 번째 요청인지 알 수 있는 방법은 없습니다.</p>
+<p>HTTP SD의 URL은 비밀로 간주되지 않습니다. 인증과 API 키는 적절한 인증 메커니즘으로 전달해야 합니다. Prometheus는 TLS 인증, 기본 인증, OAuth2, Authorization 헤더를 지원합니다.</p>
+<h2 id="http_sd-format">HTTP_SD 형식<a class="anchor" href="#http_sd-format" aria-label="이 절의 링크">#</a></h2>
+<div class="language-json highlight"><pre><span></span><code><span class="p">[</span>
+<span class="w">  </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"targets"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="s2">"&lt;host&gt;"</span><span class="p">,</span><span class="w"> </span><span class="err">...</span><span class="w"> </span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"labels"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"&lt;labelname&gt;"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;labelvalue&gt;"</span><span class="p">,</span><span class="w"> </span><span class="err">...</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="err">...</span>
+<span class="p">]</span>
+</code></pre></div>
+<p>예는 다음과 같습니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"targets"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"10.0.10.2:9100"</span><span class="p">,</span><span class="w"> </span><span class="s2">"10.0.10.3:9100"</span><span class="p">,</span><span class="w"> </span><span class="s2">"10.0.10.4:9100"</span><span class="p">,</span><span class="w"> </span><span class="s2">"10.0.10.5:9100"</span><span class="p">],</span>
+<span class="w">        </span><span class="nt">"labels"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">"__meta_datacenter"</span><span class="p">:</span><span class="w"> </span><span class="s2">"london"</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"__meta_prometheus_job"</span><span class="p">:</span><span class="w"> </span><span class="s2">"node"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"targets"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"10.0.40.2:9100"</span><span class="p">,</span><span class="w"> </span><span class="s2">"10.0.40.3:9100"</span><span class="p">],</span>
+<span class="w">        </span><span class="nt">"labels"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">"__meta_datacenter"</span><span class="p">:</span><span class="w"> </span><span class="s2">"london"</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"__meta_prometheus_job"</span><span class="p">:</span><span class="w"> </span><span class="s2">"alertmanager"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"targets"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"10.0.40.2:9093"</span><span class="p">,</span><span class="w"> </span><span class="s2">"10.0.40.3:9093"</span><span class="p">],</span>
+<span class="w">        </span><span class="nt">"labels"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">"__meta_datacenter"</span><span class="p">:</span><span class="w"> </span><span class="s2">"newyork"</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"__meta_prometheus_job"</span><span class="p">:</span><span class="w"> </span><span class="s2">"alertmanager"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">]</span>
+</code></pre></div>
+<h2 id="http-sd-integrations">HTTP SD 통합<a class="anchor" href="#http-sd-integrations" aria-label="이 절의 링크">#</a></h2>
+<p>기존 HTTP SD 통합 목록은 Prometheus 문서의 <a href="../operating/integrations.html#http-service-discovery">통합 페이지</a>에서 볼 수 있습니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://prometheus.io/docs/prometheus/latest/http_sd/" rel="noopener">https://prometheus.io/docs/prometheus/latest/http_sd/</a><br>라이선스: Apache-2.0 (<a href="../../prometheus/LICENSE.txt">전문</a>, <a href="../../prometheus/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#comparison-between-file-based-sd-and-http-sd">파일 기반 SD와 HTTP SD의 비교</a><a class="h2" href="#requirements-of-http-sd-endpoints">HTTP SD 엔드포인트의 요구 사항</a><a class="h2" href="#http_sd-format">HTTP_SD 형식</a><a class="h2" href="#http-sd-integrations">HTTP SD 통합</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>파이프라인 모드 지원 | Psycopg 3.3.11 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="psycopg/advanced/pipeline.html" data-col="psycopg">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Psycopg 3.3.11</span><span class="st ok">완료</span><a href="https://www.psycopg.org/psycopg3/docs/advanced/pipeline.html" rel="noopener">영어 원문</a><a href="../../markdown/psycopg/advanced/pipeline.md">Markdown</a></div>
+<article><div><section id="pipeline-mode-support">
+<span id="pipeline-mode"></span><h1>파이프라인 모드 지원</h1>
+<div class="versionadded">
+<p><span class="versionmodified added">버전 3.1에 추가.</span></p>
+</div>
+<p><em>파이프라인 모드</em>를 사용하면 PostgreSQL 클라이언트 애플리케이션이 이전에 보낸 쿼리의 결과를 읽지 않고도 쿼리를 보낼 수 있습니다. 파이프라인 모드를 활용하면 여러 쿼리/결과를 한 번의 네트워크 왕복으로 보내고 받을 수 있으므로 클라이언트가 서버를 기다리는 시간이 줄어듭니다. 파이프라인 모드는 애플리케이션의 성능을 크게 높일 수 있습니다.</p>
+<p>파이프라인 모드는 서버가 멀리 있을 때, 즉 네트워크 지연 시간(‘핑 시간’)이 길 때 가장 유용하며, 작은 작업을 빠르게 연달아 많이 수행할 때도 유용합니다. 각 쿼리의 실행 시간이 클라이언트/서버 왕복 시간의 여러 배라면 파이프라인 명령의 이점은 보통 더 적습니다. 왕복 시간이 300ms인 서버에서 문 100개로 이루어진 작업을 실행하면 파이프라이닝 없이는 네트워크 지연만으로 30초가 걸립니다. 파이프라이닝을 사용하면 서버의 결과를 기다리는 데 0.3초밖에 쓰지 않을 수 있습니다.</p>
+<p>서버는 클라이언트가 보낸 순서대로 문을 실행하고 결과를 반환합니다. 서버는 파이프라인의 끝을 기다리지 않고 즉시 파이프라인의 명령을 실행하기 시작합니다. 결과는 서버 측에서 버퍼링된다는 점에 유의하세요. 서버는 <a class="reference internal" href="#pipeline-sync"><span class="std std-ref">동기화 지점</span></a>이 설정되면 그 버퍼를 플러시합니다.</p>
+<div class="admonition seealso">
+<p class="admonition-title">더 보기</p>
+<p>다음 항목에 대한 PostgreSQL 문서에는</p>
+<ul class="simple">
+<li><p><a class="reference external" href="https://www.postgresql.org/docs/current/libpq-pipeline-mode.html">pipeline mode</a></p></li>
+<li><p><a class="reference external" href="https://www.postgresql.org/docs/current/protocol-flow.html#PROTOCOL-FLOW-EXT-QUERY">extended query message flow</a></p></li>
+</ul>
+<p>파이프라인 모드가 언제 가장 유용한지, 오류 관리와 트랜잭션과의 상호 작용은 어떤지에 대한 자세한 내용이 많이 있습니다.</p>
+</div>
+<section id="client-server-messages-flow">
+<h2>클라이언트-서버 메시지 흐름<a class="anchor" href="#client-server-messages-flow" aria-label="이 절의 링크">#</a></h2>
+<p>파이프라인 모드가 어떻게 동작하는지 더 잘 이해하려면 <a class="reference external" href="https://www.postgresql.org/docs/current/protocol-flow.html">PostgreSQL 클라이언트-서버 메시지 흐름</a>을 자세히 살펴보아야 합니다.</p>
+<p>일반적인 쿼리에서 클라이언트는 각 문을 요청 메시지의 스트림으로 서버에 전송하고, 지금까지 보낸 메시지를 처리하라고 알리는 <strong>Sync</strong> 메시지로 끝맺습니다. 서버는 문을 실행하고 결과를 메시지 스트림으로 돌려보내며, 이제 새 쿼리를 보내도 된다고 클라이언트에 알리는 <strong>ReadyForQuery</strong>로 끝맺습니다.</p>
+<p>예를 들어 다음 문(결과를 반환하지 않음)은:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"INSERT INTO mytable (data) VALUES (</span><span class="si">%s</span><span class="s2">)"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"hello"</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>다음 두 그룹의 메시지를 만듭니다.</p>
+<div class="tw"><table class="docutils align-left">
+<thead>
+<tr class="row-odd"><th class="head"><p>방향</p></th>
+<th class="head"><p>메시지</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Python</p>
+<p>▶</p>
+<p>PostgreSQL</p>
+</td>
+<td><ul class="simple">
+<li><p>Parse <code class="docutils literal notranslate"><span class="pre">INSERT</span> <span class="pre">INTO</span> <span class="pre">...</span> <span class="pre">(VALUE</span> <span class="pre">$1)</span></code> (<a class="reference internal" href="prepare.html#prepared-statements"><span class="std std-ref">문이 준비되어 있으면</span></a> 생략)</p></li>
+<li><p>Bind <code class="docutils literal notranslate"><span class="pre">'hello'</span></code></p></li>
+<li><p>Describe</p></li>
+<li><p>Execute</p></li>
+<li><p>Sync</p></li>
+</ul>
+</td>
+</tr>
+<tr class="row-odd"><td><p>PostgreSQL</p>
+<p>◀</p>
+<p>Python</p>
+</td>
+<td><ul class="simple">
+<li><p>ParseComplete</p></li>
+<li><p>BindComplete</p></li>
+<li><p>NoData</p></li>
+<li><p>CommandComplete <code class="docutils literal notranslate"><span class="pre">INSERT</span> <span class="pre">0</span> <span class="pre">1</span></code></p></li>
+<li><p>ReadyForQuery</p></li>
+</ul>
+</td>
+</tr>
+</tbody>
+</table></div>
+<p>그리고 다음 쿼리는:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"SELECT data FROM mytable WHERE id = </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>두 그룹의 메시지를 만듭니다.</p>
+<div class="tw"><table class="docutils align-left">
+<thead>
+<tr class="row-odd"><th class="head"><p>방향</p></th>
+<th class="head"><p>메시지</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Python</p>
+<p>▶</p>
+<p>PostgreSQL</p>
+</td>
+<td><ul class="simple">
+<li><p>Parse <code class="docutils literal notranslate"><span class="pre">SELECT</span> <span class="pre">data</span> <span class="pre">FROM</span> <span class="pre">mytable</span> <span class="pre">WHERE</span> <span class="pre">id</span> <span class="pre">=</span> <span class="pre">$1</span></code></p></li>
+<li><p>Bind <code class="docutils literal notranslate"><span class="pre">1</span></code></p></li>
+<li><p>Describe</p></li>
+<li><p>Execute</p></li>
+<li><p>Sync</p></li>
+</ul>
+</td>
+</tr>
+<tr class="row-odd"><td><p>PostgreSQL</p>
+<p>◀</p>
+<p>Python</p>
+</td>
+<td><ul class="simple">
+<li><p>ParseComplete</p></li>
+<li><p>BindComplete</p></li>
+<li><p>RowDescription <code class="docutils literal notranslate"><span class="pre">data</span></code></p></li>
+<li><p>DataRow <code class="docutils literal notranslate"><span class="pre">hello</span></code></p></li>
+<li><p>CommandComplete <code class="docutils literal notranslate"><span class="pre">SELECT</span> <span class="pre">1</span></code></p></li>
+<li><p>ReadyForQuery</p></li>
+</ul>
+</td>
+</tr>
+</tbody>
+</table></div>
+<p>연달아 전송되는 두 문은 통신 오버헤드를 구간마다 한 번씩, 모두 네 번 지불합니다.</p>
+<p>파이프라인 모드를 사용하면 클라이언트가 여러 작업을 더 긴 메시지 스트림으로 결합해 서버에 보내고, 둘 이상의 응답을 한 묶음으로 받을 수 있습니다. 위의 두 작업을 파이프라인에서 실행하면:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">with</span> <span class="n">conn</span><span class="o">.</span><span class="n">pipeline</span><span class="p">():</span>
+    <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"INSERT INTO mytable (data) VALUES (</span><span class="si">%s</span><span class="s2">)"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"hello"</span><span class="p">])</span>
+    <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"SELECT data FROM mytable WHERE id = </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>클라이언트와 서버 사이에 한 번만 왕복하게 됩니다.</p>
+<div class="tw"><table class="docutils align-left">
+<thead>
+<tr class="row-odd"><th class="head"><p>방향</p></th>
+<th class="head"><p>메시지</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Python</p>
+<p>▶</p>
+<p>PostgreSQL</p>
+</td>
+<td><ul class="simple">
+<li><p>Parse <code class="docutils literal notranslate"><span class="pre">INSERT</span> <span class="pre">INTO</span> <span class="pre">...</span> <span class="pre">(VALUE</span> <span class="pre">$1)</span></code></p></li>
+<li><p>Bind <code class="docutils literal notranslate"><span class="pre">'hello'</span></code></p></li>
+<li><p>Describe</p></li>
+<li><p>Execute</p></li>
+<li><p>Parse <code class="docutils literal notranslate"><span class="pre">SELECT</span> <span class="pre">data</span> <span class="pre">FROM</span> <span class="pre">mytable</span> <span class="pre">WHERE</span> <span class="pre">id</span> <span class="pre">=</span> <span class="pre">$1</span></code></p></li>
+<li><p>Bind <code class="docutils literal notranslate"><span class="pre">1</span></code></p></li>
+<li><p>Describe</p></li>
+<li><p>Execute</p></li>
+<li><p>Sync (한 번만 전송)</p></li>
+</ul>
+</td>
+</tr>
+<tr class="row-odd"><td><p>PostgreSQL</p>
+<p>◀</p>
+<p>Python</p>
+</td>
+<td><ul class="simple">
+<li><p>ParseComplete</p></li>
+<li><p>BindComplete</p></li>
+<li><p>NoData</p></li>
+<li><p>CommandComplete <code class="docutils literal notranslate"><span class="pre">INSERT</span> <span class="pre">0</span> <span class="pre">1</span></code></p></li>
+<li><p>ParseComplete</p></li>
+<li><p>BindComplete</p></li>
+<li><p>RowDescription <code class="docutils literal notranslate"><span class="pre">data</span></code></p></li>
+<li><p>DataRow <code class="docutils literal notranslate"><span class="pre">hello</span></code></p></li>
+<li><p>CommandComplete <code class="docutils literal notranslate"><span class="pre">SELECT</span> <span class="pre">1</span></code></p></li>
+<li><p>ReadyForQuery (한 번만 전송)</p></li>
+</ul>
+</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section id="pipeline-mode-usage">
+<span id="pipeline-usage"></span><h2>파이프라인 모드 사용법<a class="anchor" href="#pipeline-mode-usage" aria-label="이 절의 링크">#</a></h2>
+<p>Psycopg는 <a class="reference internal" href="../api/connections.html#psycopg.Connection.pipeline" title="psycopg.Connection.pipeline"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Connection.pipeline()</span></code></a> 메서드로 파이프라인 모드를 지원합니다. 이 메서드는 컨텍스트 관리자입니다. <code class="docutils literal notranslate"><span class="pre">with</span></code> 블록에 진입하면 <a class="reference internal" href="../api/objects.html#psycopg.Pipeline" title="psycopg.Pipeline"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Pipeline</span></code></a> 객체를 얻습니다. 블록이 끝나면 연결은 일반 작업 모드로 돌아갑니다.</p>
+<p>파이프라인 블록 안에서는 평소처럼 하나 이상의 커서를 사용해 <a class="reference internal" href="../api/connections.html#psycopg.Connection.execute" title="psycopg.Connection.execute"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Connection.execute()</span></code></a>, <a class="reference internal" href="../api/cursors.html#psycopg.Cursor.execute" title="psycopg.Cursor.execute"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Cursor.execute()</span></code></a>, <a class="reference internal" href="../api/cursors.html#psycopg.Cursor.executemany" title="psycopg.Cursor.executemany"><code class="xref py py-obj docutils literal notranslate"><span class="pre">executemany()</span></code></a>로 여러 작업을 실행할 수 있습니다.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">conn</span><span class="o">.</span><span class="n">pipeline</span><span class="p">():</span>
+<span class="gp">... </span>    <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"INSERT INTO mytable VALUES (</span><span class="si">%s</span><span class="s2">)"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"hello"</span><span class="p">])</span>
+<span class="gp">... </span>    <span class="k">with</span> <span class="n">conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span> <span class="k">as</span> <span class="n">cur</span><span class="p">:</span>
+<span class="gp">... </span>        <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"INSERT INTO othertable VALUES (</span><span class="si">%s</span><span class="s2">)"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"world"</span><span class="p">])</span>
+<span class="gp">... </span>        <span class="n">cur</span><span class="o">.</span><span class="n">executemany</span><span class="p">(</span>
+<span class="gp">... </span>            <span class="s2">"INSERT INTO elsewhere VALUES (</span><span class="si">%s</span><span class="s2">)"</span><span class="p">,</span>
+<span class="gp">... </span>            <span class="p">[(</span><span class="s2">"one"</span><span class="p">,),</span> <span class="p">(</span><span class="s2">"two"</span><span class="p">,),</span> <span class="p">(</span><span class="s2">"four"</span><span class="p">,)])</span>
+</pre></div>
+</div>
+<p>일반 모드와 달리 Psycopg는 서버에서 각 쿼리의 결과를 받을 때까지 기다리지 않습니다. 클라이언트는 서버가 출력 버퍼를 플러시할 때 결과를 묶음으로 받습니다. 같은 파이프라인에서 둘 이상의 커서를 사용하면 둘 이상의 결과를 받을 수 있습니다.</p>
+<p>문에서 오류가 발생하면 서버는 현재 트랜잭션을 중단하고 다음 <a class="reference internal" href="#pipeline-sync"><span class="std std-ref">동기화 지점</span></a>까지 큐에 있는 이후 명령을 실행하지 않습니다. 이러한 명령마다 <a class="reference internal" href="../api/errors.html#psycopg.errors.PipelineAborted" title="psycopg.errors.PipelineAborted"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PipelineAborted</span></code></a> 예외가 발생합니다. 쿼리 처리는 동기화 지점 이후에 다시 시작됩니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>파이프라인 모드에서 사용할 수 없는 기능은 다음과 같습니다.</p>
+<ul class="simple">
+<li><p>PostgreSQL은 파이프라인 모드에서 COPY를 지원하지 않습니다.</p></li>
+<li><p><a class="reference internal" href="../api/cursors.html#psycopg.Cursor.stream" title="psycopg.Cursor.stream"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Cursor.stream()</span></code></a>은 파이프라인 모드에서 의미가 없습니다(묶음 처리의 정반대 역할을 하기 때문입니다!).</p></li>
+<li><p><a class="reference internal" href="../api/cursors.html#psycopg.ServerCursor" title="psycopg.ServerCursor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ServerCursor</span></code></a>는 현재 파이프라인 모드에서 구현되어 있지 않습니다.</p></li>
+<li><p><a class="reference internal" href="../basic/from_pg2.html#multi-statements"><span class="std std-ref">같은 쿼리에서 여러 문</span></a>을 실행할 수 없습니다.</p></li>
+</ul>
+</div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>Psycopg 3.1부터 <a class="reference internal" href="../api/cursors.html#psycopg.Cursor.executemany" title="psycopg.Cursor.executemany"><code class="xref py py-obj docutils literal notranslate"><span class="pre">executemany()</span></code></a>는 내부적으로 파이프라인 모드를 사용합니다. 따라서 <code class="xref py py-obj docutils literal notranslate"><span class="pre">executemany()</span></code>를 한 번 호출하기 위해 파이프라인 블록을 다룰 필요는 없습니다.</p>
+</div>
+</section>
+<section id="synchronization-points">
+<span id="pipeline-sync"></span><h2>동기화 지점<a class="anchor" href="#synchronization-points" aria-label="이 절의 링크">#</a></h2>
+<p>Psycopg가 동기화 지점을 설정하면 쿼리 결과가 클라이언트로 플러시될 수 있습니다. 다음 경우에 동기화 지점이 설정됩니다.</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="../api/objects.html#psycopg.Pipeline.sync" title="psycopg.Pipeline.sync"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Pipeline.sync()</span></code></a> 메서드를 사용할 때</p></li>
+<li><p><a class="reference internal" href="../api/connections.html#psycopg.Connection.commit" title="psycopg.Connection.commit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Connection.commit()</span></code></a>이나 <a class="reference internal" href="../api/connections.html#psycopg.Connection.rollback" title="psycopg.Connection.rollback"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rollback()</span></code></a>을 호출할 때</p></li>
+<li><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">Pipeline</span></code> 블록이 끝날 때</p></li>
+<li><p>중첩된 <code class="xref py py-obj docutils literal notranslate"><span class="pre">Pipeline</span></code> 블록을 열 때(경우에 따라)</p></li>
+<li><p><a class="reference internal" href="../api/cursors.html#psycopg.Cursor.fetchone" title="psycopg.Cursor.fetchone"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Cursor.fetchone()</span></code></a> 같은 가져오기 메서드를 사용할 때(쿼리를 플러시하기만 하고 Sync를 보내지 않으며 파이프라인 상태 오류를 초기화하지 않습니다)</p></li>
+</ul>
+<p>예를 들어 출력 버퍼가 가득 찼을 때처럼 서버가 스스로 플러시를 수행할 수도 있습니다.</p>
+<p><a class="reference internal" href="../basic/transactions.html#autocommit"><span class="std std-ref">autocommit</span></a>에서도 서버는 파이프라인 모드로 전송된 문을 암시적 트랜잭션으로 감싸며, 이 트랜잭션은 Sync를 받아야만 커밋된다는 점에 유의하세요. 따라서 한 그룹의 문에서 실패가 일어나면 이전 Sync 이후에 실행된 문의 효과가 무효화될 수 있고, 실패는 다음 Sync까지 전파됩니다.</p>
+<p>예를 들어 다음 블록에서는:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">psycopg</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">autocommit</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">conn</span><span class="p">:</span>
+<span class="gp">... </span>    <span class="k">with</span> <span class="n">conn</span><span class="o">.</span><span class="n">pipeline</span><span class="p">()</span> <span class="k">as</span> <span class="n">p</span><span class="p">,</span> <span class="n">conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span> <span class="k">as</span> <span class="n">cur</span><span class="p">:</span>
+<span class="gp">... </span>        <span class="k">try</span><span class="p">:</span>
+<span class="gp">... </span>            <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"INSERT INTO mytable (data) VALUES (</span><span class="si">%s</span><span class="s2">)"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"one"</span><span class="p">])</span>
+<span class="gp">... </span>            <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"INSERT INTO no_such_table (data) VALUES (</span><span class="si">%s</span><span class="s2">)"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"two"</span><span class="p">])</span>
+<span class="gp">... </span>            <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"INSERT INTO mytable (data) VALUES (</span><span class="si">%s</span><span class="s2">)"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"three"</span><span class="p">])</span>
+<span class="gp">... </span>            <span class="n">p</span><span class="o">.</span><span class="n">sync</span><span class="p">()</span>
+<span class="gp">... </span>        <span class="k">except</span> <span class="n">psycopg</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">UndefinedTable</span><span class="p">:</span>
+<span class="gp">... </span>            <span class="k">pass</span>
+<span class="gp">... </span>        <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"INSERT INTO mytable (data) VALUES (</span><span class="si">%s</span><span class="s2">)"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"four"</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>블록에 <code class="docutils literal notranslate"><span class="pre">two</span></code> 삽입으로 인한 오류 <code class="docutils literal notranslate"><span class="pre">relation</span> <span class="pre">"no_such_table"</span> <span class="pre">does</span> <span class="pre">not</span> <span class="pre">exist</span></code>가 생기지만, 아마 <code class="xref py py-obj docutils literal notranslate"><span class="pre">sync()</span></code> 호출에서 발생할 것입니다. 블록이 끝나면 테이블에는 다음 내용이 들어 있습니다.</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>=# SELECT * FROM mytable;
++----+------+
+| id | data |
++----+------+
+|  2 | four |
++----+------+
+(1 row)
+</pre></div>
+</div>
+<p>그 이유는 다음과 같습니다.</p>
+<ul class="simple">
+<li><p>시퀀스의 값 1은 문 <code class="docutils literal notranslate"><span class="pre">one</span></code>이 소비하지만, 같은 암시적 트랜잭션에서 일어난 오류 때문에 레코드는 버려집니다.</p></li>
+<li><p>문 <code class="docutils literal notranslate"><span class="pre">three</span></code>는 파이프라인이 중단되어 실행되지 않습니다(따라서 시퀀스 항목을 소비하지 않습니다).</p></li>
+<li><p>문 <code class="docutils literal notranslate"><span class="pre">four</span></code>는 Sync가 실패한 트랜잭션을 끝낸 뒤에 성공적으로 실행됩니다.</p></li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>서버 오류로 인한 예외가 정확히 어느 Python 문에서 발생하는지는 다소 임의적입니다. 서버가 버퍼에 있는 결과를 언제 플러시하는지에 따라 달라집니다.</p>
+<p>문 그룹이 서버에서 원자적으로 적용되게 하려면 <a class="reference internal" href="../api/connections.html#psycopg.Connection.commit" title="psycopg.Connection.commit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">commit()</span></code></a>이나 <a class="reference internal" href="../api/connections.html#psycopg.Connection.transaction" title="psycopg.Connection.transaction"><code class="xref py py-obj docutils literal notranslate"><span class="pre">transaction()</span></code></a> 같은 트랜잭션 메서드를 사용하세요. 이 메서드들은 파이프라인도 동기화하고, 지금까지 실행된 명령에 오류가 있었다면 예외를 발생시킵니다.</p>
+</div>
+</section>
+<section id="the-fine-print">
+<h2>작은 글씨로 된 주의 사항<a class="anchor" href="#the-fine-print" aria-label="이 절의 링크">#</a></h2>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>파이프라인 모드는 실험적인 기능입니다.</p>
+<p>이 모드의 동작, 특히 오류 상황과 동시성과 관련된 동작은 일반적인 요청-응답 메시지 패턴만큼 충분히 검토되지 않았으며, 비동기적인 특성 때문에 본질적으로 더 복잡합니다.</p>
+<p>경험과 피드백(환영합니다)이 더 쌓이면서, 현재의 인터페이스나 동작을 바꿀 수밖에 없는 버그와 단점이 발견될 수 있습니다.</p>
+</div>
+<p>파이프라인 모드는 현재 지원되는 모든 PostgreSQL 버전에서 사용할 수 있지만, 이를 활용하려면 클라이언트가 PostgreSQL 14 이상의 libpq를 사용해야 합니다. <a class="reference internal" href="../api/objects.html#psycopg.Capabilities.has_pipeline" title="psycopg.Capabilities.has_pipeline"><code class="xref py py-obj docutils literal notranslate"><span class="pre">has_pipeline</span></code></a> 기능 확인을 사용해 클라이언트에 올바른 라이브러리가 있는지 확인할 수 있습니다.</p>
+</section>
+</section>
+</div></article>
+<div id="pn"></div><footer>원문: <a href="https://www.psycopg.org/psycopg3/docs/advanced/pipeline.html" rel="noopener">https://www.psycopg.org/psycopg3/docs/advanced/pipeline.html</a><br>라이선스: LGPL-3.0 (<a href="../../psycopg/LICENSE.txt">전문</a>, <a href="../../psycopg/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#client-server-messages-flow">클라이언트-서버 메시지 흐름</a><a class="h2" href="#pipeline-mode-usage">파이프라인 모드 사용법</a><a class="h2" href="#synchronization-points">동기화 지점</a><a class="h2" href="#the-fine-print">작은 글씨로 된 주의 사항</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

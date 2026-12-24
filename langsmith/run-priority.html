@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>실행 우선순위 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/run-priority.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/run-priority" rel="noopener">영어 원문</a><a href="../markdown/langsmith/run-priority.md">Markdown</a></div>
+<article><div><h1 id="prioritize-runs">실행 우선순위 지정하기</h1>
+<p>긴급한 실행이 먼저 시작되도록 각 스레드에 우선순위를 설정합니다.</p>
+<p>실행 우선순위는 대기 중인 실행 가운데 어떤 것이 먼저 시작될지 결정하므로, 대화형 채팅 같은 긴급한 작업이 예약된 작업 같은 백그라운드 작업보다 먼저 시작됩니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>실행 우선순위는 베타 단계이며 Python 그래프에서만 사용할 수 있습니다.</p>
+</div>
+<h2 id="why-use-run-priority">실행 우선순위를 사용하는 이유<a class="anchor" href="#why-use-run-priority" aria-label="이 절의 링크">#</a></h2>
+<p>Agent Server 배포는 여러 그래프를 제공할 수 있으며, 모든 실행은 하나의 큐와 하나의 워커 슬롯 풀을 공유합니다. 실행 우선순위가 없으면 큐는 선착순으로 동작하므로, 백그라운드 실행이 몰리면 대화형 채팅이 그 뒤에서 기다리게 됩니다.</p>
+<p>실행 우선순위를 사용하면 서버에서 실행되는 Python 함수에서 각 스레드의 우선순위를 설정합니다. 모든 워커 슬롯이 사용 중이면 가장 긴급한 우선순위의 대기 실행이 다음에 시작됩니다. 이미 슬롯을 차지한 실행은 슬롯을 유지합니다.</p>
+<p><img alt="모든 워커 슬롯이 사용 중일 때 두 규칙에 따른 같은 대기열. 선착순에서는 우선순위 -5인 채팅 실행이 줄 맨 뒤에서 우선순위 5인 배치 실행 아홉 개 뒤에 기다립니다. 실행 우선순위를 사용하면 채팅 실행이 줄 맨 앞으로 이동해 다음에 비는 슬롯을 차지합니다." src="img/run-priority-waiting-line.png.webp" loading="lazy"></p>
+<h2 id="configure-run-priority">실행 우선순위 구성하기<a class="anchor" href="#configure-run-priority" aria-label="이 절의 링크">#</a></h2>
+<h3 id="step-0-configure-dependencies-to-support-run-priority">0단계. 실행 우선순위를 지원하도록 의존성 구성하기<a class="anchor" href="#step-0-configure-dependencies-to-support-run-priority" aria-label="이 절의 링크">#</a></h3>
+<p>실행 우선순위에는 Agent Server 0.18.0 이상(<code>langgraph-api&gt;=0.18.0</code>)과 새 빌드의 기본값인 <code>langgraph-sdk&gt;=0.4.12</code>가 필요합니다. 이미지를 직접 빌드한다면 <code>langgraph-cli&gt;=0.4.38</code>을 사용하세요. 이전 버전은 오류 없이 <code>priority</code> 섹션을 무시합니다.</p>
+<h3 id="step-1-write-a-priority-function">1단계. 우선순위 함수 작성하기<a class="anchor" href="#step-1-write-a-priority-function" aria-label="이 절의 링크">#</a></h3>
+<p><code>langgraph.json</code> 옆에 <code>priority.py</code>를 만들고, <a href="https://reference.langchain.com/python/langgraph-sdk/priority/Priority">Priority</a> 인스턴스의 <code>@priority.assign</code>으로 비동기 함수를 데코레이트합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">Priority</span>
+
+<span class="n">priority</span> <span class="o">=</span> <span class="n">Priority</span><span class="p">()</span>
+
+<span class="nd">@priority</span><span class="o">.</span><span class="n">assign</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">assign</span><span class="p">(</span><span class="n">ctx</span><span class="p">:</span> <span class="n">Priority</span><span class="o">.</span><span class="n">types</span><span class="o">.</span><span class="n">PriorityContext</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">ctx</span><span class="o">.</span><span class="n">cron_id</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"priority"</span><span class="p">:</span> <span class="mi">3</span><span class="p">}</span>  <span class="c1"># Scheduled jobs wait behind other runs</span>
+    <span class="k">if</span> <span class="n">ctx</span><span class="o">.</span><span class="n">assistant_metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"workload"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"chat"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"priority"</span><span class="p">:</span> <span class="o">-</span><span class="mi">3</span><span class="p">}</span>  <span class="c1"># Interactive chat starts first</span>
+    <span class="k">return</span> <span class="kc">None</span>  <span class="c1"># Every other run uses the default priority, 0</span>
+</code></pre></div>
+<p>함수는 다음 필드가 있는 <a href="https://reference.langchain.com/python/langgraph-sdk/priority/types/PriorityContext">PriorityContext</a>를 받습니다.</p>
+<ul>
+<li><strong><code>user</code>와 <code>permissions</code></strong>: 인증된 사용자와 그 권한입니다. 크론이 시작한 실행의 경우 크론의 소유자입니다.</li>
+<li><strong><code>thread_id</code>와 <code>thread_metadata</code></strong>: 스레드와 그 메타데이터로, 실행이 추가하는 메타데이터를 포함합니다. 스레드가 없는 실행에서는 <code>thread_id</code>가 <code>None</code>입니다.</li>
+<li><strong><code>assistant_id</code>, <code>graph_id</code>, <code>assistant_metadata</code></strong>: 어시스턴트, 그 그래프, 어시스턴트의 메타데이터입니다.</li>
+<li><strong><code>run_metadata</code></strong>: 실행의 메타데이터입니다.</li>
+<li><strong><code>cron_id</code></strong>: 실행을 시작한 크론의 ID 또는 <code>None</code>입니다.</li>
+</ul>
+<p>함수는 <a href="https://reference.langchain.com/python/langgraph-sdk/priority/types/PrioritySettings">PrioritySettings</a> 딕셔너리를 반환하거나, 기본값을 사용하려면 <code>None</code>을 반환합니다.</p>
+<ul>
+<li><strong><code>priority</code></strong>: -5에서 5까지의 정수입니다. 기본값은 0입니다.</li>
+<li><strong><code>fairness_group</code></strong>: 최대 256자의 문자열입니다. 기본값은 <code>"default"</code>입니다. 사용자 지정 암호화를 사용하더라도 서버는 이를 스레드에 암호화하지 않고 저장하므로, 개인 데이터 대신 불투명한 ID를 사용하세요. 향후 공정성을 지원하기 위해 계획된 필드이며 현재는 실행 순서에 영향을 주지 않습니다.</li>
+</ul>
+<h3 id="step-2-add-the-function-to-langgraphjson">2단계. <code>langgraph.json</code>에 함수 추가하기<a class="anchor" href="#step-2-add-the-function-to-langgraphjson" aria-label="이 절의 링크">#</a></h3>
+<p><code>path</code>가 <code>Priority</code> 인스턴스를 가리키는 <code>priority</code> 섹션을 추가합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"dependencies"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"."</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"graphs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"agent"</span><span class="p">:</span><span class="w"> </span><span class="s2">"./agent.py:graph"</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"priority"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"path"</span><span class="p">:</span><span class="w"> </span><span class="s2">"./priority.py:priority"</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="step-3-rebuild-and-redeploy">3단계. 다시 빌드하고 배포하기<a class="anchor" href="#step-3-rebuild-and-redeploy" aria-label="이 절의 링크">#</a></h3>
+<p><a href="deploy-overview.html">호스팅 환경</a>에서 평소 하던 대로 다시 빌드하고 배포합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>LangSmith Cloud에서는 GCP US 리전의 배포가 <code>priority</code> 섹션을 적용합니다. 다른 Cloud 리전의 배포는 아직 적용하지 않습니다.</p>
+</div>
+<h2 id="best-practices">모범 사례<a class="anchor" href="#best-practices" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><strong>우선순위 사이에 여유 두기</strong>: 대화형 작업에는 -3, 기본값에는 0, 백그라운드 작업에는 3처럼 간격을 둔 몇 개의 값으로 시작하세요. 그러면 필요가 바뀔 때 위아래로 우선순위를 추가할 수 있습니다.</li>
+<li><strong>함수를 가볍게 유지하기</strong>: 함수는 비동기여야 하며, 스레드의 첫 실행이 만들어지기 전에 API 서버에서 실행됩니다. 네트워크 요청 같은 느린 호출을 피하세요. 동기 HTTP 요청 같은 블로킹 호출은 그 서버의 모든 요청을 멈추게 합니다.</li>
+<li><strong>직접 제어하는 값을 기준으로 우선순위 정하기</strong>: 실행의 우선순위를 설정하는 API 필드는 없습니다. 함수가 호출자가 보내는 메타데이터를 읽으면 호출자가 결과에 영향을 줄 수 있으므로, 직접 제어하는 인증된 사용자나 어시스턴트 메타데이터를 사용하는 편이 좋습니다.</li>
+</ul>
+<h2 id="faq">자주 묻는 질문<a class="anchor" href="#faq" aria-label="이 절의 링크">#</a></h2>
+<h3 id="how-does-run-priority-work">실행 우선순위는 어떻게 동작하나요?<a class="anchor" href="#how-does-run-priority-work" aria-label="이 절의 링크">#</a></h3>
+<p>우선순위는 -5에서 5까지의 정수입니다. -5가 가장 먼저, 5가 가장 나중에 시작되며 0이 기본값입니다. 워커 슬롯이 비면 가장 긴급한 우선순위의 대기 실행이 시작되고, 우선순위가 같은 실행은 실행 예정 시점이 된 순서대로 시작됩니다. 우선순위는 모든 워커 슬롯이 사용 중일 때만 의미가 있습니다. 슬롯이 비어 있으면 우선순위와 관계없이 실행이 바로 시작됩니다.</p>
+<p>우선순위 함수는 스레드의 첫 실행 시점에 스레드의 우선순위를 한 번 설정하며, 그 스레드의 이후 모든 실행이 이 값을 사용합니다. 이미 있는 스레드는 함수를 배포한 뒤 다음 실행에서 우선순위를 받으며, 함수의 새 버전은 아직 실행되지 않은 스레드에만 적용됩니다. 우선순위는 스레드에서 실행이 처리되는 방식을 바꾸지 않습니다. 스레드는 여전히 오래된 것부터 한 번에 하나씩 실행하며, 진행 중인 실행이 중지되는 일은 없습니다.</p>
+<p>나중으로 예약된 실행은 예정 시각부터 자신의 우선순위로 경쟁합니다. 우선순위는 시간이 지나도 높아지지 않으므로, 더 긴급한 우선순위의 부하가 계속되면 덜 긴급한 우선순위의 실행이 무기한 기다릴 수 있습니다. 우선순위 함수가 없으면 모든 실행의 우선순위는 0이며 이전과 같은 순서로 시작됩니다.</p>
+<h3 id="what-happens-if-the-priority-function-fails">우선순위 함수가 실패하면 어떻게 되나요?<a class="anchor" href="#what-happens-if-the-priority-function-fails" aria-label="이 절의 링크">#</a></h3>
+<p>함수가 예외를 발생시키거나, 알 수 없는 키 또는 -5에서 5를 벗어난 우선순위처럼 유효하지 않은 결과를 반환하면 서버는 실행을 만들지 않고 500 오류를 반환합니다. 직접 정한 상태 코드로 실행을 거부하려면 <a href="https://reference.langchain.com/python/langgraph-sdk/auth/exceptions/HTTPException">HTTPException</a>을 발생시키세요. 어느 경우든 아무것도 저장되지 않으므로 스레드의 다음 실행에서 함수가 다시 호출됩니다.</p>
+<h3 id="how-do-i-verify-that-run-priority-is-on">실행 우선순위가 켜져 있는지 어떻게 확인하나요?<a class="anchor" href="#how-do-i-verify-that-run-priority-is-on" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li><strong>서버 로그</strong>: 시작할 때 서버가 <code>Loaded priority callback from path ...</code>를 기록합니다. 함수를 불러올 수 없으면 서버가 시작되지 않으므로, 잘못된 경로는 매 실행이 아니라 배포 시점에 드러납니다.</li>
+<li><strong>스레드</strong>: 스레드의 첫 실행 이후 스레드를 읽으면 <code>run_priority</code>와 <code>fairness_group</code>이 반환됩니다.</li>
+</ul>
+<p><code>langgraph dev</code>는 우선순위 함수를 호출하고 결과를 저장하지만, 도착한 순서대로 실행을 시작합니다. 우선순위 순서대로 실행이 시작되는 것을 보려면 배포에서 테스트하세요.</p>
+<h3 id="how-do-i-monitor-run-priority">실행 우선순위를 어떻게 모니터링하나요?<a class="anchor" href="#how-do-i-monitor-run-priority" aria-label="이 절의 링크">#</a></h3>
+<p>우선순위 함수가 구성되어 있는 동안 서버는 -5에서 5까지의 <code>priority</code> 레이블과 함께 다음 큐 지표를 보고합니다.</p>
+<ul>
+<li><code>lg_api_num_startable_runs</code>: 지금 시작할 수 있는 실행으로, 진행 중인 실행이 없는 스레드에서 각 스레드의 가장 오래된 실행 예정 실행입니다.</li>
+<li><code>lg_api_startable_runs_wait_time_max</code>와 <code>lg_api_startable_runs_wait_time_med</code>: 그 실행들이 실행 예정 시점부터 기다린 시간의 최댓값과 중앙값(초)입니다.</li>
+<li><code>lg_api_num_running_runs_by_priority</code>: 진행 중인 실행입니다.</li>
+</ul>
+<p>덜 긴급한 우선순위에서 대기 시간이 늘어나면, 더 긴급한 우선순위의 지속적인 부하 뒤에서 기다리는 실행이 있다는 뜻입니다.</p>
+<h3 id="how-do-i-turn-off-run-priority">실행 우선순위를 어떻게 끄나요?<a class="anchor" href="#how-do-i-turn-off-run-priority" aria-label="이 절의 링크">#</a></h3>
+<p><code>langgraph.json</code>에서 <code>priority</code> 섹션을 제거한 다음 다시 빌드하고 배포합니다. 그러면 모든 새 실행의 우선순위가 0이 됩니다. 이미 기다리고 있던 실행은 만들어질 때의 우선순위를 유지합니다. 스레드는 저장된 우선순위를 유지하며, 함수를 다시 추가하면 다시 적용됩니다.</p>
+<h2 id="see-also">함께 보기<a class="anchor" href="#see-also" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="cli.html#configuration-file">설정 파일 레퍼런스</a></li>
+<li><a href="https://reference.langchain.com/python/langgraph-sdk/priority/Priority"><code>Priority</code> 레퍼런스</a></li>
+<li><a href="use-threads.html">스레드 사용하기</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/run-priority" rel="noopener">https://docs.langchain.com/langsmith/run-priority</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#why-use-run-priority">실행 우선순위를 사용하는 이유</a><a class="h2" href="#configure-run-priority">실행 우선순위 구성하기</a><a class="h3" href="#step-0-configure-dependencies-to-support-run-priority">0단계. 실행 우선순위를 지원하도록 의존성 구성하기</a><a class="h3" href="#step-1-write-a-priority-function">1단계. 우선순위 함수 작성하기</a><a class="h3" href="#step-2-add-the-function-to-langgraphjson">2단계. langgraph.json에 함수 추가하기</a><a class="h3" href="#step-3-rebuild-and-redeploy">3단계. 다시 빌드하고 배포하기</a><a class="h2" href="#best-practices">모범 사례</a><a class="h2" href="#faq">자주 묻는 질문</a><a class="h3" href="#how-does-run-priority-work">실행 우선순위는 어떻게 동작하나요?</a><a class="h3" href="#what-happens-if-the-priority-function-fails">우선순위 함수가 실패하면 어떻게 되나요?</a><a class="h3" href="#how-do-i-verify-that-run-priority-is-on">실행 우선순위가 켜져 있는지 어떻게 확인하나요?</a><a class="h3" href="#how-do-i-monitor-run-priority">실행 우선순위를 어떻게 모니터링하나요?</a><a class="h3" href="#how-do-i-turn-off-run-priority">실행 우선순위를 어떻게 끄나요?</a><a class="h2" href="#see-also">함께 보기</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

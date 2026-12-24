@@ -1,0 +1,36 @@
+<!-- 원문: https://docs.sqlalchemy.org/en/21/core/index.html | SQLAlchemy 2.1.10 | 라이선스: MIT | 번역 상태: 완료 -->
+
+# SQLAlchemy Core
+
+SQLAlchemy의 폭넓은 SQL 렌더링 엔진, DBAPI 통합, 트랜잭션 통합, 스키마 기술 서비스가 여기에 문서화되어 있습니다. ORM의 도메인 중심 사용 방식과 대조적으로, SQL 표현식 언어는 스키마 중심의 사용 패러다임을 제공합니다.
+
+- [SQL 문과 표현식 API](expression_api.md)
+  - [열 요소와 표현식](sqlelement.md)
+  - [연산자 레퍼런스](operators.md)
+  - [SELECT 및 관련 구성 요소](selectable.md)
+  - [삽입, 업데이트, 삭제](dml.md)
+  - [SQL 및 제네릭 함수](functions.md)
+  - [사용자 정의 SQL 구성 요소와 컴파일 확장](compiler.md)
+  - [표현식 직렬화 확장](serializer.md)
+  - [SQL 표현식 언어의 기초 구성 요소](foundation.md)
+  - [방문자 및 순회 유틸리티](visitors.md)
+- [스키마 정의 언어](schema.md)
+  - [MetaData로 데이터베이스 기술하기](metadata.md)
+  - [데이터베이스 객체 리플렉션](reflection.md)
+  - [열 INSERT/UPDATE 기본값](defaults.md)
+  - [제약 조건과 인덱스 정의하기](constraints.md)
+  - [DDL 사용자 정의하기](ddl.md)
+- [SQL 데이터 타입 객체](types.md)
+  - [타입 계층](type_basics.md)
+  - [사용자 정의 타입](custom_types.md)
+  - [기본 타입 API](type_api.md)
+- [엔진과 연결 사용](engines_connections.md)
+  - [엔진 구성](engines.md)
+  - [엔진과 연결 다루기](connections.md)
+  - [연결 풀링](pooling.md)
+  - [Core 이벤트](events.md)
+- [Core API 기초](api_basics.md)
+  - [이벤트](event.md)
+  - [런타임 검사 API](inspection.md)
+  - [Core 예외](exceptions.md)
+  - [Core 내부](internals.md)

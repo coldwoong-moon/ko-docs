@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>03. 가지치기 | FAISS 1.16.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="faiss/contrib/optimal_kmeans/03_pruned.html" data-col="faiss">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>FAISS 1.16.1</span><span class="st ok">완료</span><a href="https://github.com/facebookresearch/faiss/blob/v1.16.1/contrib/optimal_kmeans/03_pruned.md" rel="noopener">영어 원문</a><a href="../../../markdown/faiss/contrib/optimal_kmeans/03_pruned.md">Markdown</a></div>
+<article><div><h1 id="3-pruning-version-cpruned">3. 가지치기(버전 <code>"C,pruned"</code>)</h1>
+<p>2장의 결합은 3<sup>n</sup>개 후보를 모두 평가합니다. k-means 테이블에서는
+거의 모든 후보가 최적값보다 훨씬 위에 있습니다. 이 장에서는 대부분을 평가하지 않고
+건너뛰면서도(점이 n = 24개이면 1000개 중 1개 미만을 평가합니다) 여전히 같은 테이블을
+반환합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">cost</span><span class="p">,</span> <span class="n">assign</span> <span class="o">=</span> <span class="n">optimal_kmeans</span><span class="p">(</span><span class="n">xt</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s2">"C,pruned"</span><span class="p">)</span>
+</code></pre></div>
+<p>코드는 <code>faiss/impl/optimal_kmeans/BlockCombiner-inl.h</code>(엔진)이며, <code>params.pruned</code>가
+설정되어 있으면 <code>optimal_kmeans_combine_block</code>이 호출합니다. 플래그가 없는 버전 <code>"C"</code>도
+같은 엔진을 거치며, 모든 쌍을 밀집 방식으로 평가합니다(3.7절).</p>
+<h2 id="31-the-idea-lower-bounds-against-upper-bounds">3.1 아이디어: 상한과 비교하는 하한<a class="anchor" href="#31-the-idea-lower-bounds-against-upper-bounds" aria-label="이 절의 링크">#</a></h2>
+<p>이것은 논문 부록 O.3의 가지치기입니다. 건너뛰기 검사는 식 (31), 3.2절의 추측
+패스는 식 (32), 3.3절의 오프셋은 식 (33)입니다.
+논문은 가지치기가 작업을 100배에서 2700배 줄인다고 보고합니다.</p>
+<p>블록의 출력 그룹 z 하나와 그 누적기 엔트리 <code>acc[z]</code>를 생각해 봅시다. 후보
+<code>(x, z ^ x)</code>는 비용 <code>a[x] + b[z ^ x]</code>가 <code>acc[z]</code> 이하일 때에만 엔트리를 바꿀 수 있습니다. 따라서
+후보 집합 전체의 비용에 대한 <strong>하한</strong>을 알고 있고 이 하한이
+<code>acc[z]</code>보다 크면, 집합 전체를 건너뛸 수 있습니다.</p>
+<p>집합은 트리로 구성합니다. z의 가장 높은 점이 A로 가는지, B로 가는지, z에 아예 없는지를
+결정하면 가지가 3개 생기고, 가장 높은 점 4개를 결정하면 가지가
+3<sup>4</sup> = 81개 생기는 식입니다. 수준 k의 <strong>노드</strong>는 k보다 위에 있는 모든 점에
+대한 선택, 즉 x의 상위 비트 <code>u</code>와 y = z ^ x의 상위 비트 <code>v</code>입니다(u &amp; v = 0). 그 아래에는
+이 선택과 일치하는 모든 후보가 있습니다. 노드의 하한은</p>
+<div class="language-text highlight"><pre><span></span><code>min of a over the 2^k entries below u  +  min of b over the 2^k entries below v
+</code></pre></div>
+<p>이며, 이를 <code>u | v</code> 아래의 출력 z 중 가장 큰 <code>acc[z]</code>와 비교해야 합니다. 최솟값과
+최댓값은 <strong>트리</strong>로 미리 계산합니다. 수준 4는 연속된 엔트리 16개마다의 최솟값을,
+수준 8은 수준 4 값 16개의 최솟값을 담는 식입니다.</p>
+<p>L = 8인 예에서, 루트 노드에는 수준 4에 자식이 81개 있습니다(점 4개 결정). 하한이
+출력 16개 모두보다 큰 자식은 그 후보 81개와 함께 버립니다. 남은
+자식은 평가합니다. 즉 후보 81개를 출력 16개와 비교합니다(<strong>바닥 검사</strong>).</p>
+<p>한계는 검색 전에 <code>acc</code>가 이미 최적값에 가까울 때에만 유용합니다.
+3.2절과 3.3절은 한계를 조이고, 3.4 – 3.6절은 검색이며, 3.7절은 가지치기가
+도움이 되지 않는 쌍을 처리합니다.</p>
+<h2 id="32-the-guess-pass">3.2 추측 패스<a class="anchor" href="#32-the-guess-pass" aria-label="이 절의 링크">#</a></h2>
+<p>검색 전에, 좋을 가능성이 큰 후보 몇 개로 누적기를 개선합니다. 그룹 S와
+그 점 하나 p에 대해, (이미 누적기의 <code>z ^ bit</code>에 있는) <code>S \ {p}</code>의 가장 좋은 분할을
+가져와 p를 양쪽 중 한쪽에 다시 넣습니다. S에 있는 블록의 가장 높은 점
+<code>guess_bits</code>개에 대해, 점마다 후보가 2개입니다. 이는 결합의 일반적인
+후보이므로 결과는 바뀌지 않으며, <code>acc</code>를 일찍 작게 만들 뿐입니다.
+k-means 테이블에서는 이 패스 뒤에 대부분의 엔트리가 최적값에 있습니다.</p>
+<h2 id="33-offsets">3.3 오프셋<a class="anchor" href="#33-offsets" aria-label="이 절의 링크">#</a></h2>
+<p>k-means 테이블에서는 점이 더 많은 그룹의 비용이 더 크며, 대략 점마다 일정한 양만큼
+커집니다. 그러면 3.1절의 단순한 최솟값은 매우 약합니다. 엔트리 16개에 대한 a의 최솟값은
+점이 가장 적은 엔트리인데, 점이 많은 출력의 <code>acc</code>는 훨씬 더 큽니다.
+이를 해결하기 위해 각 블록 점 i에 <strong>오프셋</strong> w<sub>i</sub>를 줍니다. 이는 대략
+점 i를 더하는 평균 비용이며(<code>acc</code>에 맞춰 구함), W(x)는 x의 점들의 오프셋
+합입니다. W(z) = W(x) + W(z ^ x)이므로 다음 검사는</p>
+<div class="language-text highlight"><pre><span></span><code>a[x] + b[y] &gt; acc[z]
+</code></pre></div>
+<p>다음과 같습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>(a[x] - W(x)) + (b[y] - W(y)) &gt; acc[z] - W(z)
+</code></pre></div>
+<p>그리고 트리는 <code>a - W</code>의 최솟값과 <code>acc - W</code>의 최댓값을 저장합니다. 이 값들은 훨씬
+평평하므로 한계가 훨씬 빡빡합니다.</p>
+<p>오프셋은 2<sup>e − 21</sup>의 배수로 반올림하며, 여기서 2<sup>e</sup>는 오프셋 절댓값의
+합보다 큽니다. 그러면 모든 W(x)가 float32로 정확히 계산됩니다.</p>
+<h2 id="34-rounding">3.4 반올림<a class="anchor" href="#34-rounding" aria-label="이 절의 링크">#</a></h2>
+<p>검사는 이길 후보를 절대 건너뛰어서는 안 됩니다. 후보는 가장 가까운 값으로 반올림한
+float32 합이므로(1장), 한계는 <strong>방향 있는 반올림</strong>으로 계산합니다.</p>
+<ul>
+<li><code>a - W</code>의 최솟값은 내림하고(<code>rd</code>), 두 최솟값의 합도 내림합니다.</li>
+<li>상한은 올림한 <code>U = ru(nextup(acc) - W)</code>이며, <code>nextup(acc)</code>는 <code>acc</code>보다 큰
+    다음 float입니다.</li>
+</ul>
+<p><code>lo = rd(minA' + minB') &gt; U</code>이면 모든 후보의 정확한 합은 <code>nextup(acc)</code> 이상이므로, 반올림한
+값도 <code>nextup(acc)</code> 이상, 즉 <code>acc</code>보다 크고, 따라서 건너뛸 수 있습니다. 방향 있는 반올림은
+프로세서의 반올림 모드를 바꾸지 않고 수행합니다. 가장 가까운 값으로 반올림한 합과
+고전적인 TwoSum 공식으로 계산한 정확한 오차의 부호를 사용합니다(<code>add_rd</code>,
+<code>add_ru</code>). +inf로의 오버플로는 가장 큰 float로 내림됩니다.</p>
+<h2 id="35-ties">3.5 동점<a class="anchor" href="#35-ties" aria-label="이 절의 링크">#</a></h2>
+<p><code>acc[z]</code>와 같은 후보는 분할이 더 작으면 이깁니다(1장의 사전식
+규칙). 따라서 건너뛰기 검사는 두 부분으로 이루어집니다. <code>Us = ru(acc - W)</code>일 때,</p>
+<ul>
+<li><code>lo &gt; max U</code>: 모든 후보가 <code>acc</code>보다 크므로 건너뜁니다.</li>
+<li><code>lo ≥ max Us</code>이고 노드 아래의 모든 출력 분할이 노드의 가장 작은 분할 이하:
+    모든 후보가 <code>acc</code> 이상이고 동점이면 질 것이므로 건너뜁니다.</li>
+</ul>
+<p>노드의 가장 작은 분할은 <code>u</code> 아래를 0으로 채운 것이므로, 트리는 누적기 분할의
+최댓값도 담습니다.</p>
+<p>검색하는 동안 <code>acc</code>는 감소합니다. <code>acc</code>의 트리는 업데이트마다 다시 만들지 않습니다.
+이전 한계가 더 크므로 여전히 유효하기 때문입니다(덜 건너뛸 뿐입니다). 트리는
+업데이트 2<sup>Lp − rebuild_shift</sup>번 뒤에 다시 만듭니다.</p>
+<h2 id="36-the-search">3.6 검색<a class="anchor" href="#36-the-search" aria-label="이 절의 링크">#</a></h2>
+<p>각 쌍(2.3절)에 대해 검색은 한 번에 점 4개씩 깊이 우선으로 진행합니다. 수준 k의 남은 노드는
+수준 k − 4의 자식 81개를 수준 k − 4의 트리와 비교해 검사하고, 남은 자식으로
+내려갑니다. 수준 4에서는 바닥 검사가 노드의 후보 81개를 평가하고
+<code>acc</code> 이하인 것을 누적기에 병합합니다. L이 4의 배수가 아니면 첫
+단계에서 가장 높은 점 L mod 4개를 하나씩 결정합니다.</p>
+<p>쌍 자체를 슬라이스 전체의 최솟값으로 먼저 검사합니다. 대부분의 블록에서
+많은 쌍을 검색 없이 건너뜁니다. 남은 쌍은 가장 유망한 것부터, 즉 많은 누적기
+엔트리의 현재 분할을 담고 있는 것부터 처리합니다.</p>
+<p><strong>대칭 결합</strong>(A = B, 1장: 두 배로 만드는 k → 2k)에는 모든 후보가
+두 번 있습니다. (x, y)와 (y, x)는 비용이 같고, 분할이 더 작은 쪽이 이깁니다.
+<code>l_hi &gt; r_hi</code>인 쌍은 건너뜁니다. 쌍 (0, 0)에서 검색은 결정된 가장 높은 점이
+B로 가는 자식만 남깁니다(<strong>거울</strong> 규칙).</p>
+<h2 id="37-dense-pairs">3.7 밀집 쌍<a class="anchor" href="#37-dense-pairs" aria-label="이 절의 링크">#</a></h2>
+<p>많은 후보가 <code>acc</code>보다 작으면(추측이 나쁘거나 테이블이 k-means와 비슷하지 않은 경우),
+검색 비용이 모두 평가하는 비용보다 큽니다. 각 쌍에서 무작위 수준 4 노드
+<code>samples</code>개를 평가합니다. 그 후보 중 <code>dense_rate</code>보다 큰 비율이
+<code>acc</code>보다 작으면 그 쌍은 <strong>밀집</strong>입니다. 모든 후보를 트리 없이 출력 16개짜리 타일로
+(타일당 후보 81개) 평가합니다.</p>
+<p>밀집 쌍이 있으면 가장 유망한 쌍을 먼저 단독으로 처리한 다음(첫
+<strong>단계</strong>), 개선된 누적기에 대해 밀집 쌍을 다시 표집합니다. 그러면 대개
+더 이상 밀집이 아닙니다.</p>
+<p><code>pruned</code>가 없는 버전 <code>"C"</code>는 모든 쌍에 밀집 경로를 사용합니다(추측 패스 없음,
+트리 없음). 이는 2장의 단순한 루프보다 2.4배 빠릅니다(n = 20, 결합 한 번:
+5.0 s 대신 2.1 s).</p>
+<h2 id="38-regions-and-items">3.8 영역과 항목<a class="anchor" href="#38-regions-and-items" aria-label="이 절의 링크">#</a></h2>
+<p>엔진은 출력을 2<sup>Lp</sup>개 엔트리로 된 <strong>영역</strong> 단위로 처리하고
+(<code>region_level</code>. 기본적으로 블록 전체가 영역 하나이며 Lp = L), 작업은
+<strong>항목</strong> 단위로 처리합니다. 항목은 영역 하나와 수준 Lp의 노드 범위입니다. <code>acc</code>의 트리는 영역마다
+만듭니다. 같은 영역의 여러 항목은 영역의 비공개 사본에서 작업하고, 마지막에
+사전식 규칙으로 병합하므로 결과는 순서에 의존하지 않습니다.
+이 장에서는 항목이 차례로 실행되고, 5장에서는 스레드에서 실행됩니다.
+엔진의 인터페이스(<code>optimal_kmeans_block_combiner</code>가 만드는
+<code>OptimalKMeansBlockCombiner</code>)는 다음과 같습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>setup()                  guess pass, offsets, trees, pairs
+while n = next_phase():  items of the next phase (0: done)
+    run_items(i0, i1)    any order, from any thread
+finish()                 statistics
+</code></pre></div>
+<h2 id="39-parameters">3.9 매개변수<a class="anchor" href="#39-parameters" aria-label="이 절의 링크">#</a></h2>
+<p><code>"C,pruned"</code>의 <code>options</code>는 <code>OptimalKMeansCombineParams</code>의 필드입니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>옵션</th>
+<th>기본값</th>
+<th>의미</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>guess_bits</code></td>
+<td>3</td>
+<td>추측 패스: 그룹마다 빼는 점의 수(0: 추측 패스 없음)</td>
+</tr>
+<tr>
+<td><code>dense_rate</code></td>
+<td>0.3</td>
+<td>표집한 후보 중 <code>acc</code>보다 작은 비율이 이보다 크면 쌍이 밀집(≥ 1: 밀집 없음, 0: 하나라도 있으면 밀집)</td>
+</tr>
+<tr>
+<td><code>samples</code></td>
+<td>32</td>
+<td>쌍마다 표집하는 수준 4 노드</td>
+</tr>
+<tr>
+<td><code>rebuild_shift</code></td>
+<td>3</td>
+<td>업데이트 2<sup>Lp − rebuild_shift</sup>번 뒤에 <code>acc</code>의 트리를 다시 만듦</td>
+</tr>
+<tr>
+<td><code>region_level</code></td>
+<td>0</td>
+<td>출력 2<sup>region_level</sup>개짜리 영역(4의 배수), 0: 블록 전체</td>
+</tr>
+</tbody>
+</table></div>
+<p>어느 것도 결과를 바꾸지 않으며 속도만 바꿉니다. <code>OptimalKMeansStats</code>에는 각 단계의
+카운터가 추가됩니다: <code>guess_candidates</code>, <code>guess_improved</code>, <code>pairs_skipped</code>, <code>pairs_dense</code>,
+<code>pairs_pruned</code>, <code>nodes_tested</code>, <code>nodes_kept</code>, <code>bottom_nodes</code>, <code>bottom_passes</code>, <code>items</code>.</p>
+<h2 id="310-speed">3.10 속도<a class="anchor" href="#310-speed" aria-label="이 절의 링크">#</a></h2>
+<p>Intel Xeon Platinum 8562Y+의 코어 하나, d = 8인 무작위 점(가우시안 클러스터 4개):</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>n</th>
+<th>k</th>
+<th><code>"C"</code></th>
+<th><code>"C,pruned"</code></th>
+<th>평가된 후보</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>16</td>
+<td>4</td>
+<td>0.03 s</td>
+<td>0.006 s</td>
+<td>2.8 %</td>
+</tr>
+<tr>
+<td>20</td>
+<td>4</td>
+<td>2.0 s</td>
+<td>0.12 s</td>
+<td>1.1 %</td>
+</tr>
+<tr>
+<td>24</td>
+<td>4</td>
+<td>≈ 165 s (외삽)</td>
+<td>0.96 s</td>
+<td>0.058 %</td>
+</tr>
+<tr>
+<td>24</td>
+<td>8</td>
+<td></td>
+<td>3.4 s</td>
+<td>0.22 %</td>
+</tr>
+<tr>
+<td>26</td>
+<td>5</td>
+<td></td>
+<td>14 s</td>
+<td>0.096 %</td>
+</tr>
+</tbody>
+</table></div>
+<p>평가된 후보의 비율은 n에 따라 감소하므로 속도 향상은 n에 따라 커집니다.</p>
+<p>추측 패스는 매우 중요합니다. 추측 패스가 없으면(<code>guess_bits=0</code>) 한계가 +inf에서 시작하므로
+n = 24, k = 8에 3.4 s가 아니라 412 s가 걸립니다. 1비트나 2비트이면 82 s와
+33 s가 걸립니다. 3비트보다 많으면 추측 패스 자체가 느려지면서(추측마다
+2<sup>n</sup>개 엔트리 테이블에서 임의 읽기를 2번 합니다) 가지치기의 이득은 거의 없습니다. 4비트이면 3.7 s,
+8비트이면 4.3 s입니다.</p>
+<h2 id="311-tests">3.11 테스트<a class="anchor" href="#311-tests" aria-label="이 절의 링크">#</a></h2>
+<p><code>tests/test_optimal_kmeans.py</code>의 <code>TestPruned</code> 클래스: <code>pruned</code>를 사용한 <code>TestCpp</code>의 모든
+테스트와, <code>reference.combine</code>과 대조하는 다음 테스트:</p>
+<ul>
+<li>대칭이거나 아닌 블록 크기 L = 1, 4, 5, n − 3, n − 1, n(4 미만, 4의 배수 사이, 테이블 전체).</li>
+<li>정확한 동점과 부호 있는 0이 있는 테이블, k-means와 비슷한 테이블, 공통 부분이 큰
+    테이블(합의 반올림이 결정함), 합이 +inf로 오버플로하는 매우 큰 값.</li>
+<li>각 경로를 강제하는 매개변수 집합: 밀집 없음, 항상 밀집, 영역마다 항목이 여러 개인
+    작은 영역, 쌍마다 다시 만드는 트리, 추측 패스 없음.</li>
+<li>잘못된 분할과 함께 최적값에서 시작하거나(동점), 그보다 낮은 값에서 시작하는 누적기.</li>
+<li><code>"py"</code>와 대조하는 <code>optimal_kmeans(version="C,pruned")</code>, 중복된 점도 포함.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://github.com/facebookresearch/faiss/blob/v1.16.1/contrib/optimal_kmeans/03_pruned.md" rel="noopener">https://github.com/facebookresearch/faiss/blob/v1.16.1/contrib/optimal_kmeans/03_pruned.md</a><br>라이선스: MIT (<a href="../../../faiss/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#31-the-idea-lower-bounds-against-upper-bounds">3.1 아이디어: 상한과 비교하는 하한</a><a class="h2" href="#32-the-guess-pass">3.2 추측 패스</a><a class="h2" href="#33-offsets">3.3 오프셋</a><a class="h2" href="#34-rounding">3.4 반올림</a><a class="h2" href="#35-ties">3.5 동점</a><a class="h2" href="#36-the-search">3.6 검색</a><a class="h2" href="#37-dense-pairs">3.7 밀집 쌍</a><a class="h2" href="#38-regions-and-items">3.8 영역과 항목</a><a class="h2" href="#39-parameters">3.9 매개변수</a><a class="h2" href="#310-speed">3.10 속도</a><a class="h2" href="#311-tests">3.11 테스트</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

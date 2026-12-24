@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM 메시지 기록 관리하기 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../../../assets/style.css"><link rel="stylesheet" href="../../../../../../assets/code.css"></head>
+<body data-up="../../../../../../" data-key="redis/develop/ai/redisvl/user_guide/how_to_guides/message_history.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/message_history/" rel="noopener">영어 원문</a><a href="../../../../../../markdown/redis/develop/ai/redisvl/user_guide/how_to_guides/message_history.md">Markdown</a></div>
+<article><div><h1 id="manage-llm-message-history">LLM 메시지 기록 관리하기</h1>
+<p>대규모 언어 모델은 본질적으로 상태를 유지하지 않으며 이전 상호 작용에 대해 알지 못합니다. 이는 컨텍스트에 의존하는 긴 대화를 나눌 때 문제가 됩니다. 해결책은 LLM을 호출할 때마다 대화 기록을 저장하고 가져오는 것입니다.</p>
+<p>이 안내서에서는 Redis를 사용하여 대화 메시지 기록을 구조화하고, 저장하고, 가져오는 방법을 보여 줍니다.</p>
+<h2 id="prerequisites">필수 조건<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<p>시작하기 전에 다음을 갖추었는지 확인하세요.</p>
+<ul>
+<li>RedisVL 설치: <code>pip install redisvl</code></li>
+<li>실행 중인 Redis 인스턴스(<a href="https://redis.io/downloads/">Redis 8+</a> 또는 <a href="https://redis.io/cloud">Redis Cloud</a>)</li>
+</ul>
+<h2 id="what-youll-learn">배울 내용<a class="anchor" href="#what-youll-learn" aria-label="이 절의 링크">#</a></h2>
+<p>이 안내서를 마치면 다음을 할 수 있습니다.</p>
+<ul>
+<li><code>MessageHistory</code>로 대화 메시지 저장하고 가져오기</li>
+<li>세션 태그로 여러 사용자와 대화 관리하기</li>
+<li>관련성 기반 컨텍스트 검색에 <code>SemanticMessageHistory</code> 사용하기</li>
+<li>대화 기록에서 잘못되었거나 원하지 않는 메시지 제거하기</li>
+</ul>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.extensions.message_history</span><span class="w"> </span><span class="kn">import</span> <span class="n">MessageHistory</span>
+
+<span class="n">chat_history</span> <span class="o">=</span> <span class="n">MessageHistory</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'student tutor'</span><span class="p">)</span>
+</code></pre></div>
+<p>일반적인 LLM API에 맞추기 위해 Redis는 <code>role</code>과 <code>content</code> 필드로 메시지를 저장합니다.
+지원하는 역할은 "system", "user", "llm"입니다.</p>
+<p>메시지를 한 번에 하나씩 또는 한꺼번에 저장할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">chat_history</span><span class="o">.</span><span class="n">add_message</span><span class="p">({</span><span class="s2">"role"</span><span class="p">:</span><span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span><span class="s2">"You are a helpful geography tutor, giving simple and short answers to questions about European countries."</span><span class="p">})</span>
+<span class="n">chat_history</span><span class="o">.</span><span class="n">add_messages</span><span class="p">([</span>
+    <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span><span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span><span class="s2">"What is the capital of France?"</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span><span class="s2">"llm"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span><span class="s2">"The capital is Paris."</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span><span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span><span class="s2">"And what is the capital of Spain?"</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span><span class="s2">"llm"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span><span class="s2">"The capital is Madrid."</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span><span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span><span class="s2">"What is the population of Great Britain?"</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span><span class="s2">"llm"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span><span class="s2">"As of 2023 the population of Great Britain is approximately 67 million people."</span><span class="p">},]</span>
+    <span class="p">)</span>
+</code></pre></div>
+<p>언제든지 대화의 최근 기록을 가져올 수 있습니다. 기록은 입력 시간 순으로 정렬됩니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">context</span> <span class="o">=</span> <span class="n">chat_history</span><span class="o">.</span><span class="n">get_recent</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">context</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>{'role': 'llm', 'content': 'The capital is Paris.'}
+{'role': 'user', 'content': 'And what is the capital of Spain?'}
+{'role': 'llm', 'content': 'The capital is Madrid.'}
+{'role': 'user', 'content': 'What is the population of Great Britain?'}
+{'role': 'llm', 'content': 'As of 2023 the population of Great Britain is approximately 67 million people.'}
+</code></pre></div>
+<p>많은 LLM 흐름에서 대화는 일련의 프롬프트와 응답 쌍으로 진행됩니다. MessageHistory는 이를 효율적으로 추가하는 편의 함수 <code>store()</code>를 제공합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">prompt</span> <span class="o">=</span> <span class="s2">"what is the size of England compared to Portugal?"</span>
+<span class="n">response</span> <span class="o">=</span> <span class="s2">"England is larger in land area than Portal by about 15000 square miles."</span>
+<span class="n">chat_history</span><span class="o">.</span><span class="n">store</span><span class="p">(</span><span class="n">prompt</span><span class="p">,</span> <span class="n">response</span><span class="p">)</span>
+
+<span class="n">context</span> <span class="o">=</span> <span class="n">chat_history</span><span class="o">.</span><span class="n">get_recent</span><span class="p">(</span><span class="n">top_k</span><span class="o">=</span><span class="mi">6</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">context</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>{'role': 'user', 'content': 'And what is the capital of Spain?'}
+{'role': 'llm', 'content': 'The capital is Madrid.'}
+{'role': 'user', 'content': 'What is the population of Great Britain?'}
+{'role': 'llm', 'content': 'As of 2023 the population of Great Britain is approximately 67 million people.'}
+{'role': 'user', 'content': 'what is the size of England compared to Portugal?'}
+{'role': 'llm', 'content': 'England is larger in land area than Portal by about 15000 square miles.'}
+</code></pre></div>
+<h2 id="managing-multiple-users-and-conversations">여러 사용자와 대화 관리하기<a class="anchor" href="#managing-multiple-users-and-conversations" aria-label="이 절의 링크">#</a></h2>
+<p>여러 대화를 동시에 처리해야 하는 애플리케이션을 위해 Redis는 대화를 분리해서 유지하도록 메시지에 태그를 지정하는 것을 지원합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">chat_history</span><span class="o">.</span><span class="n">add_message</span><span class="p">({</span><span class="s2">"role"</span><span class="p">:</span><span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span><span class="s2">"You are a helpful algebra tutor, giving simple answers to math problems."</span><span class="p">},</span> <span class="n">session_tag</span><span class="o">=</span><span class="s1">'student two'</span><span class="p">)</span>
+<span class="n">chat_history</span><span class="o">.</span><span class="n">add_messages</span><span class="p">([</span>
+    <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span><span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span><span class="s2">"What is the value of x in the equation 2x + 3 = 7?"</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span><span class="s2">"llm"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span><span class="s2">"The value of x is 2."</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span><span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span><span class="s2">"What is the value of y in the equation 3y - 5 = 7?"</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span><span class="s2">"llm"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span><span class="s2">"The value of y is 4."</span><span class="p">}],</span>
+    <span class="n">session_tag</span><span class="o">=</span><span class="s1">'student two'</span>
+    <span class="p">)</span>
+
+<span class="k">for</span> <span class="n">math_message</span> <span class="ow">in</span> <span class="n">chat_history</span><span class="o">.</span><span class="n">get_recent</span><span class="p">(</span><span class="n">session_tag</span><span class="o">=</span><span class="s1">'student two'</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">math_message</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>{'role': 'system', 'content': 'You are a helpful algebra tutor, giving simple answers to math problems.'}
+{'role': 'user', 'content': 'What is the value of x in the equation 2x + 3 = 7?'}
+{'role': 'llm', 'content': 'The value of x is 2.'}
+{'role': 'user', 'content': 'What is the value of y in the equation 3y - 5 = 7?'}
+{'role': 'llm', 'content': 'The value of y is 4.'}
+</code></pre></div>
+<h2 id="semantic-message-history">시맨틱 메시지 기록<a class="anchor" href="#semantic-message-history" aria-label="이 절의 링크">#</a></h2>
+<p>대화가 길어지면 메시지 목록이 계속 늘어납니다. LLM은 상태를 유지하지 않으므로, LLM이 올바른 컨텍스트를 갖도록 이후 호출마다 이 대화 기록을 계속 전달해야 합니다.</p>
+<p>일반적인 흐름은 다음과 같습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>while True:
+    prompt = input('enter your next question')
+    context = chat_history.get_recent()
+    response = LLM_api_call(prompt=prompt, context=context)
+    chat_history.store(prompt, response)
+</code></pre></div>
+<p>이 방식은 동작하지만, 컨텍스트가 계속 늘어나면 LLM 토큰 수도 늘어나 지연 시간과 비용이 증가합니다.</p>
+<p>대화 기록을 자를 수 있지만, 그러면 앞부분에 나타난 관련 정보를 잃을 수 있습니다.</p>
+<p>더 나은 해결책은 이후 호출마다 관련 있는 대화 컨텍스트만 전달하는 것입니다.</p>
+<p>이를 위해 RedisVL에는 벡터 유사도 검색을 사용하여 대화에서 의미상 관련된 부분만 반환하는 <code>SemanticMessageHistory</code>가 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.extensions.message_history</span><span class="w"> </span><span class="kn">import</span> <span class="n">SemanticMessageHistory</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.utils.vectorize</span><span class="w"> </span><span class="kn">import</span> <span class="n">HFTextVectorizer</span>
+
+<span class="n">semantic_history</span> <span class="o">=</span> <span class="n">SemanticMessageHistory</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s1">'tutor'</span><span class="p">,</span>
+    <span class="n">vectorizer</span><span class="o">=</span><span class="n">HFTextVectorizer</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s1">'sentence-transformers/all-mpnet-base-v2'</span><span class="p">),</span>
+<span class="p">)</span>
+
+<span class="n">semantic_history</span><span class="o">.</span><span class="n">add_messages</span><span class="p">(</span><span class="n">chat_history</span><span class="o">.</span><span class="n">get_recent</span><span class="p">(</span><span class="n">top_k</span><span class="o">=</span><span class="mi">8</span><span class="p">))</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="n">prompt</span> <span class="o">=</span> <span class="s2">"what have I learned about the size of England?"</span>
+<span class="n">semantic_history</span><span class="o">.</span><span class="n">set_distance_threshold</span><span class="p">(</span><span class="mf">0.35</span><span class="p">)</span>
+<span class="n">context</span> <span class="o">=</span> <span class="n">semantic_history</span><span class="o">.</span><span class="n">get_relevant</span><span class="p">(</span><span class="n">prompt</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">context</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>{'role': 'user', 'content': 'what is the size of England compared to Portugal?'}
+</code></pre></div>
+<p>컨텍스트에 포함되는 데 필요한 의미 유사도의 정도를 조정할 수 있습니다.</p>
+<p>거리 임곗값을 0.0에 가깝게 설정하면 의미가 정확히 일치해야 하고, 거리 임곗값 2.0은 모든 것을 포함합니다(Redis COSINE 거리 범위는 [0-2]입니다).</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">semantic_history</span><span class="o">.</span><span class="n">set_distance_threshold</span><span class="p">(</span><span class="mf">0.7</span><span class="p">)</span>
+
+<span class="n">larger_context</span> <span class="o">=</span> <span class="n">semantic_history</span><span class="o">.</span><span class="n">get_relevant</span><span class="p">(</span><span class="n">prompt</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">larger_context</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>{'role': 'user', 'content': 'what is the size of England compared to Portugal?'}
+{'role': 'llm', 'content': 'England is larger in land area than Portal by about 15000 square miles.'}
+{'role': 'user', 'content': 'What is the population of Great Britain?'}
+{'role': 'llm', 'content': 'As of 2023 the population of Great Britain is approximately 67 million people.'}
+{'role': 'user', 'content': 'And what is the capital of Spain?'}
+</code></pre></div>
+<h2 id="conversation-control">대화 제어<a class="anchor" href="#conversation-control" aria-label="이 절의 링크">#</a></h2>
+<p>LLM은 가끔 환각을 일으킬 수 있으며, 이런 경우 잘못된 정보가 컨텍스트로 계속 전달되지 않도록 대화 기록에서 이를 제거하는 것이 유용할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">semantic_history</span><span class="o">.</span><span class="n">store</span><span class="p">(</span>
+    <span class="n">prompt</span><span class="o">=</span><span class="s2">"what is the smallest country in Europe?"</span><span class="p">,</span>
+    <span class="n">response</span><span class="o">=</span><span class="s2">"Monaco is the smallest country in Europe at 0.78 square miles."</span> <span class="c1"># Incorrect. Vatican City is the smallest country in Europe</span>
+<span class="p">)</span>
+
+<span class="c1"># get the key of the incorrect message</span>
+<span class="n">context</span> <span class="o">=</span> <span class="n">semantic_history</span><span class="o">.</span><span class="n">get_recent</span><span class="p">(</span><span class="n">top_k</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">raw</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">bad_key</span> <span class="o">=</span> <span class="n">context</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s1">'entry_id'</span><span class="p">]</span>
+<span class="n">semantic_history</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="n">bad_key</span><span class="p">)</span>
+
+<span class="n">corrected_context</span> <span class="o">=</span> <span class="n">semantic_history</span><span class="o">.</span><span class="n">get_recent</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">corrected_context</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>{'role': 'user', 'content': 'What is the population of Great Britain?'}
+{'role': 'llm', 'content': 'As of 2023 the population of Great Britain is approximately 67 million people.'}
+{'role': 'user', 'content': 'what is the size of England compared to Portugal?'}
+{'role': 'llm', 'content': 'England is larger in land area than Portal by about 15000 square miles.'}
+{'role': 'user', 'content': 'what is the smallest country in Europe?'}
+</code></pre></div>
+<h2 id="retrieving-message-counts">메시지 수 가져오기<a class="anchor" href="#retrieving-message-counts" aria-label="이 절의 링크">#</a></h2>
+<p>세션에 저장된 메시지의 총수를 가져오려면 <code>.count()</code> 메서드를 사용합니다.
+선택적으로 <code>session_tag</code> 인수를 전달하여 다른 대화 세션의 수를 가져올 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Total messages in the session: </span><span class="si">{</span><span class="n">chat_history</span><span class="o">.</span><span class="n">count</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Total messages in the session: 7
+</code></pre></div>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<p>이제 메시지 기록 관리를 이해했으므로 다음 관련 안내서를 살펴보세요.</p>
+<ul>
+<li><a href="llmcache.html">LLM 응답 캐싱하기</a> - 시맨틱 캐싱으로 API 비용 줄이기</li>
+<li><a href="semantic_router.html">SemanticRouter로 쿼리 라우팅하기</a> - 사용자 쿼리를 라우트로 분류하기</li>
+<li><a href="vectorizers.html">벡터라이저로 임베딩 만들기</a> - 다양한 임베딩 프로바이더 사용하기</li>
+</ul>
+<h2 id="cleanup">정리<a class="anchor" href="#cleanup" aria-label="이 절의 링크">#</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span class="n">chat_history</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+<span class="n">semantic_history</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+</code></pre></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/message_history/" rel="noopener">https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/message_history/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#prerequisites">필수 조건</a><a class="h2" href="#what-youll-learn">배울 내용</a><a class="h2" href="#managing-multiple-users-and-conversations">여러 사용자와 대화 관리하기</a><a class="h2" href="#semantic-message-history">시맨틱 메시지 기록</a><a class="h2" href="#conversation-control">대화 제어</a><a class="h2" href="#retrieving-message-counts">메시지 수 가져오기</a><a class="h2" href="#next-steps">다음 단계</a><a class="h2" href="#cleanup">정리</a></nav></div>
+<script src="../../../../../../assets/app.js"></script><script src="../../../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

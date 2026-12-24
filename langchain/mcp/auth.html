@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>인증 | LangChain 1.7.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="langchain/mcp/auth.html" data-col="langchain">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangChain 1.7.1</span><span class="st ok">완료</span><a href="https://docs.langchain.com/oss/python/langchain/mcp/auth" rel="noopener">영어 원문</a><a href="../../markdown/langchain/mcp/auth.md">Markdown</a></div>
+<article><div><h1 id="authentication">인증</h1>
+<p>LangChain에서 베어러 토큰, OAuth 2.1, 사용자별 자격 증명으로 MCP 연결을 인증합니다.</p>
+<p>대부분의 원격 MCP 서버에는 인증이 필요합니다. <a href="https://reference.langchain.com/python/langchain/mcp/adapter/MCPAdapter"><code>MCPAdapter</code></a>는 인증을 FastMCP에 위임하므로 <code>fastmcp.Client</code>가 받는 자격 증명이면 무엇이든 작동합니다. 정적 <a href="#bearer-token">베어러 토큰</a>, 전체 <a href="#oauth-authentication">OAuth 2.1</a> 흐름, 임의의 <a href="https://www.python-httpx.org/advanced/authentication/"><code>httpx.Auth</code></a>를 사용할 수 있습니다. 미리 만든 클라이언트에 자격 증명을 전달하고 그 클라이언트를 어댑터에 넘기세요. 하나의 에이전트가 여러 서버와 통신할 때는 <a href="#per-server-authentication">서버별 인증</a>을 사용하고, 배포 환경에서는 각 실행이 호출자로서 서버에 접근하도록 <a href="#per-user-authentication">사용자별 인증</a>을 사용하세요.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>langchain.mcp</code> 네임스페이스에는 <code>langchain[mcp]&gt;=1.4.0</code>이 필요하며 베타입니다. API가 변경될 수 있습니다.</p>
+</div>
+<h2 id="bearer-token">베어러 토큰<a class="anchor" href="#bearer-token" aria-label="이 절의 링크">#</a></h2>
+<p>가장 간단한 경우로, 미리 발급한 토큰을 <code>Authorization: Bearer &lt;token&gt;</code> 헤더에 추가하고 서버가 이를 검증합니다. 발견, 브라우저, 갱신 과정이 없습니다. 토큰을 클라이언트의 <code>auth</code>로 전달합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">fastmcp.client</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.mcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">MCPAdapter</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">load_tools_with_bearer</span><span class="p">(</span><span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+    <span class="c1"># `auth` accepts a bearer-token string, the literal "oauth" (full OAuth 2.1</span>
+    <span class="c1"># with dynamic client registration), or any `httpx.Auth`.</span>
+    <span class="k">async</span> <span class="k">with</span> <span class="n">MCPAdapter</span><span class="p">(</span><span class="n">Client</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">auth</span><span class="o">=</span><span class="n">token</span><span class="p">))</span> <span class="k">as</span> <span class="n">adapter</span><span class="p">:</span>
+        <span class="k">return</span> <span class="k">await</span> <span class="n">adapter</span><span class="o">.</span><span class="n">list_tools</span><span class="p">()</span>
+</code></pre></div>
+<p><code>auth</code> 인수는 베어러 토큰 문자열, 리터럴 <code>"oauth"</code>, 임의의 <code>httpx.Auth</code>를 받습니다. <code>MCPConfig</code> 묶음에서는 각 서버가 같은 키를 받습니다.</p>
+<h2 id="oauth-authentication">OAuth 인증<a class="anchor" href="#oauth-authentication" aria-label="이 절의 링크">#</a></h2>
+<p>자체 자격 증명을 발급하는 서버에는 리터럴 문자열 <code>"oauth"</code>를 전달합니다. FastMCP는 발견, <a href="https://modelcontextprotocol.io/specification/draft/basic/authorization">동적 클라이언트 등록</a>, 브라우저 리디렉션, 토큰 교환으로 이루어진 전체 OAuth 2.1 흐름을 실행합니다. 동적 클라이언트 등록이란 클라이언트 ID를 미리 발급받는 대신 클라이언트가 런타임에 스스로 등록하는 것입니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">load_tools_with_oauth</span><span class="p">(</span><span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+    <span class="c1"># "oauth" runs discovery, dynamic client registration, the browser redirect,</span>
+    <span class="c1"># and the token exchange. Pass `OAuth(..., token_storage=...)` to persist</span>
+    <span class="c1"># tokens across runs instead of repeating the browser step each time.</span>
+    <span class="k">async</span> <span class="k">with</span> <span class="n">MCPAdapter</span><span class="p">(</span><span class="n">Client</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">auth</span><span class="o">=</span><span class="s2">"oauth"</span><span class="p">))</span> <span class="k">as</span> <span class="n">adapter</span><span class="p">:</span>
+        <span class="k">return</span> <span class="k">await</span> <span class="n">adapter</span><span class="o">.</span><span class="n">list_tools</span><span class="p">()</span>
+</code></pre></div>
+<p>기본적으로 토큰은 메모리에 보관되므로 실행할 때마다 브라우저 단계를 반복합니다. 실행에 걸쳐 토큰을 유지하려면 토큰 저장소가 있는 미리 만든 <code>OAuth</code> 제공자를 전달하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">fastmcp.client</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastmcp.client.auth</span><span class="w"> </span><span class="kn">import</span> <span class="n">OAuth</span>
+
+<span class="n">oauth</span> <span class="o">=</span> <span class="n">OAuth</span><span class="p">(</span><span class="n">mcp_url</span><span class="o">=</span><span class="s2">"https://example.com/mcp"</span><span class="p">,</span> <span class="n">token_storage</span><span class="o">=...</span><span class="p">)</span>
+<span class="n">client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">(</span><span class="s2">"https://example.com/mcp"</span><span class="p">,</span> <span class="n">auth</span><span class="o">=</span><span class="n">oauth</span><span class="p">)</span>
+</code></pre></div>
+<p>FastMCP는 흔히 쓰이는 ID 제공자(Auth0, WorkOS, Okta 등)를 위한 제공자를 함께 제공하며, 클라이언트가 실행하는 흐름은 모두 동일합니다. FastMCP 문서의 <a href="https://gofastmcp.com/clients/auth/oauth">OAuth 인증</a>을 참고하세요.</p>
+<h2 id="per-server-authentication">서버별 인증<a class="anchor" href="#per-server-authentication" aria-label="이 절의 링크">#</a></h2>
+<p>하나의 에이전트가 여러 서버와 통신할 때 각 서버에 자체 자격 증명이 필요할 수 있습니다. <a href="connections.html#independent-connections-with-clientgroup"><code>ClientGroup</code></a>으로 각 서버에 자체 연결을 제공하고 클라이언트마다 <code>auth</code>를 설정해 모든 서버가 독립적으로 인증하게 하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">fastmcp.client.group</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClientGroup</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">load_with_per_server_auth</span><span class="p">(</span>
+    <span class="n">billing_url</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">docs_token</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">docs_url</span><span class="p">:</span> <span class="nb">str</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+    <span class="c1"># Each server carries its own credential. A `ClientGroup` keeps one</span>
+    <span class="c1"># connection per server, so each authenticates independently.</span>
+    <span class="n">group</span> <span class="o">=</span> <span class="n">ClientGroup</span><span class="p">(</span>
+        <span class="p">{</span>
+            <span class="s2">"billing"</span><span class="p">:</span> <span class="n">Client</span><span class="p">(</span><span class="n">billing_url</span><span class="p">,</span> <span class="n">auth</span><span class="o">=</span><span class="s2">"oauth"</span><span class="p">),</span>
+            <span class="s2">"docs"</span><span class="p">:</span> <span class="n">Client</span><span class="p">(</span><span class="n">docs_url</span><span class="p">,</span> <span class="n">auth</span><span class="o">=</span><span class="n">docs_token</span><span class="p">),</span>
+        <span class="p">}</span>
+    <span class="p">)</span>
+    <span class="k">async</span> <span class="k">with</span> <span class="n">MCPAdapter</span><span class="p">(</span><span class="n">group</span><span class="p">)</span> <span class="k">as</span> <span class="n">adapter</span><span class="p">:</span>
+        <span class="k">return</span> <span class="k">await</span> <span class="n">adapter</span><span class="o">.</span><span class="n">list_tools</span><span class="p">()</span>
+</code></pre></div>
+<h2 id="per-user-authentication">사용자별 인증<a class="anchor" href="#per-user-authentication" aria-label="이 절의 링크">#</a></h2>
+<p>배포 환경에서는 각 실행이 하나의 공유 자격 증명이 아니라 실행을 시작한 사용자로서 MCP 서버에 접근해야 합니다. 이 패턴은 두 부분으로 이루어집니다.</p>
+<ol>
+<li><strong>LangSmith Agent Server에서 호출자를 인증합니다.</strong> <a href="https://docs.langchain.com/langsmith/auth">사용자 지정 인증 핸들러</a>가 들어오는 요청에서 사용자 ID를 확인하고, 각 실행은 런타임에서 이를 읽습니다.</li>
+<li><strong>그 사용자를 위한 자격 증명을 발급하거나 교환합니다.</strong> <a href="connections.html#scale-a-deployment">그래프 팩토리</a> 안에서 사용자의 ID를 읽고 사용자별 토큰으로 MCP 클라이언트를 만들어, 연결에 그 사용자의 권한이 담기게 합니다.</li>
+</ol>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">fastmcp.client</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastmcp.client.auth</span><span class="w"> </span><span class="kn">import</span> <span class="n">BearerAuth</span>
+
+<span class="n">CONFIG</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"mcpServers"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"docs"</span><span class="p">:</span> <span class="p">{</span> <span class="s2">"url"</span><span class="p">:</span> <span class="s2">"https://example.com/mcp"</span> <span class="p">}</span>
+    <span class="p">}</span>
+<span class="p">}</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">make_graph</span><span class="p">(</span><span class="n">runtime</span><span class="p">):</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="n">runtime</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">identity</span> <span class="k">if</span> <span class="n">runtime</span><span class="o">.</span><span class="n">user</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">"anonymous"</span>
+    <span class="n">auth</span> <span class="o">=</span> <span class="n">BearerAuth</span><span class="p">(</span><span class="n">token_for</span><span class="p">(</span><span class="n">user</span><span class="p">))</span>  <span class="c1"># exchange for a per-user token</span>
+    <span class="k">async</span> <span class="k">with</span> <span class="n">MCPAdapter</span><span class="p">(</span><span class="n">Client</span><span class="p">(</span><span class="n">CONFIG</span><span class="p">,</span> <span class="n">auth</span><span class="o">=</span><span class="n">auth</span><span class="p">))</span> <span class="k">as</span> <span class="n">adapter</span><span class="p">:</span>
+        <span class="n">tools</span> <span class="o">=</span> <span class="k">await</span> <span class="n">adapter</span><span class="o">.</span><span class="n">list_tools</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">create_agent</span><span class="p">(</span><span class="s2">"claude-sonnet-5"</span><span class="p">,</span> <span class="n">tools</span><span class="p">)</span>
+</code></pre></div>
+<p>프로덕션에서 <code>token_for</code>는 배포에 이미 있는 것을 대신합니다. 세션을 사용자별 토큰으로 교환하는 OAuth 게이트웨이일 수도 있고, ID마다 인가 코드 흐름을 실행하는 <code>fastmcp.client.auth</code> 제공자일 수도 있습니다. <a href="connections.html#caching">캐싱된 응답</a>은 검증된 ID를 키로 사용해 사용자별로 격리하세요. 그러면 한 사용자가 다른 사용자의 캐싱된 도구 목록을 보는 일이 없습니다.</p>
+<h2 id="see-also">함께 보기<a class="anchor" href="#see-also" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="https://gofastmcp.com/clients/auth/oauth">FastMCP OAuth 인증</a></li>
+<li><a href="https://gofastmcp.com/clients/auth/bearer">FastMCP 베어러 토큰 인증</a></li>
+<li><a href="https://gofastmcp.com/clients/auth/client-credentials">FastMCP 머신 간 인증</a></li>
+<li><a href="https://gofastmcp.com/clients/client-groups">FastMCP 클라이언트 그룹</a>: 서버별 인증을 위한 독립적인 연결</li>
+<li><a href="https://gofastmcp.com/servers/auth/authentication">FastMCP 서버 인증 제공자</a></li>
+<li><a href="https://modelcontextprotocol.io/specification/draft/basic/authorization">MCP 인가 명세</a></li>
+<li><a href="https://docs.langchain.com/langsmith/auth">Agent Server의 사용자 지정 인증</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/oss/python/langchain/mcp/auth" rel="noopener">https://docs.langchain.com/oss/python/langchain/mcp/auth</a><br>라이선스: MIT (<a href="../../langchain/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#bearer-token">베어러 토큰</a><a class="h2" href="#oauth-authentication">OAuth 인증</a><a class="h2" href="#per-server-authentication">서버별 인증</a><a class="h2" href="#per-user-authentication">사용자별 인증</a><a class="h2" href="#see-also">함께 보기</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

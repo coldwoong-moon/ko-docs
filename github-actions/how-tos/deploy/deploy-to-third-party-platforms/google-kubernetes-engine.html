@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Google Kubernetes Engine | GitHub Actions  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/code.css"></head>
+<body data-up="../../../../" data-key="github-actions/how-tos/deploy/deploy-to-third-party-platforms/google-kubernetes-engine.html" data-col="github-actions">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>GitHub Actions </span><span class="st ok">완료</span><a href="https://docs.github.com/en/actions/how-tos/deploy/deploy-to-third-party-platforms/google-kubernetes-engine" rel="noopener">영어 원문</a><a href="../../../../markdown/github-actions/how-tos/deploy/deploy-to-third-party-platforms/google-kubernetes-engine.md">Markdown</a></div>
+<article><div><h1 id="deploying-to-google-kubernetes-engine">Google Kubernetes Engine에 배포하기</h1>
+<p>지속적 배포(CD) 워크플로의 일부로 프로젝트를 Google Kubernetes Engine(GKE)에 배포하는 방법을 알아보세요.</p>
+<h2 id="prerequisites">사전 요구 사항<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<p>워크플로를 만들기 전에 Kubernetes 프로젝트에 대해 다음 단계를 완료해야 합니다. 이 가이드에서는 프로젝트의 루트에 <code>Dockerfile</code>과 Kubernetes Deployment 구성 파일이 이미 있다고 가정합니다.</p>
+<h3 id="creating-a-gke-cluster">GKE 클러스터 만들기<a class="anchor" href="#creating-a-gke-cluster" aria-label="이 절의 링크">#</a></h3>
+<p>GKE 클러스터를 만들려면 먼저 <code>gcloud</code> CLI를 사용해 인증해야 합니다. 이 단계에 대한 자세한 내용은 다음 문서를 참고하세요.</p>
+<ul>
+<li><a href="https://cloud.google.com/sdk/gcloud/reference/auth/login"><code>gcloud auth login</code></a></li>
+<li><a href="https://cloud.google.com/sdk/gcloud/reference"><code>gcloud</code> CLI</a></li>
+<li><a href="https://cloud.google.com/sdk/gcloud#the_gcloud_cli_and_cloud_sdk"><code>gcloud</code> CLI and Cloud SDK</a></li>
+</ul>
+<p>예를 들면 다음과 같습니다.</p>
+<div class="language-shell highlight"><pre><span></span><code>$<span class="w"> </span>gcloud<span class="w"> </span>container<span class="w"> </span>clusters<span class="w"> </span>create<span class="w"> </span><span class="nv">$GKE_CLUSTER</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--project<span class="o">=</span><span class="nv">$GKE_PROJECT</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--zone<span class="o">=</span><span class="nv">$GKE_ZONE</span>
+</code></pre></div>
+<h3 id="enabling-the-apis">API 활성화하기<a class="anchor" href="#enabling-the-apis" aria-label="이 절의 링크">#</a></h3>
+<p>Kubernetes Engine과 Container Registry API를 활성화합니다. 예를 들면 다음과 같습니다.</p>
+<div class="language-shell highlight"><pre><span></span><code>$<span class="w"> </span>gcloud<span class="w"> </span>services<span class="w"> </span><span class="nb">enable</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>containerregistry.googleapis.com<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>container.googleapis.com
+</code></pre></div>
+<h3 id="configuring-a-service-account-and-storing-its-credentials">서비스 계정 구성 및 자격 증명 저장하기<a class="anchor" href="#configuring-a-service-account-and-storing-its-credentials" aria-label="이 절의 링크">#</a></h3>
+<p>이 절차에서는 GKE 통합을 위한 서비스 계정을 만드는 방법을 보여 줍니다. 계정을 만들고, 역할을 추가하고, 키를 가져와 <code>GKE_SA_KEY</code>라는 base64로 인코딩된 암호화된 리포지토리 시크릿으로 저장하는 방법을 설명합니다.</p>
+<ol>
+<li>
+<p>새 서비스 계정을 만듭니다.</p>
+<div class="language-shell highlight"><pre><span></span><code>gcloud<span class="w"> </span>iam<span class="w"> </span>service-accounts<span class="w"> </span>create<span class="w"> </span><span class="nv">$SA_NAME</span>
+</code></pre></div>
+</li>
+<li>
+<p>방금 만든 서비스 계정의 이메일 주소를 가져옵니다.</p>
+<div class="language-shell highlight"><pre><span></span><code>gcloud<span class="w"> </span>iam<span class="w"> </span>service-accounts<span class="w"> </span>list
+</code></pre></div>
+</li>
+<li>
+<p>서비스 계정에 역할을 추가합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>요구 사항에 맞게 더 제한적인 역할을 적용하세요.</p>
+</div>
+<div class="language-shell highlight"><pre><span></span><code>gcloud<span class="w"> </span>projects<span class="w"> </span>add-iam-policy-binding<span class="w"> </span><span class="nv">$GKE_PROJECT</span><span class="w"> </span><span class="se">\</span>
+<span class="w"> </span>--member<span class="o">=</span>serviceAccount:<span class="nv">$SA_EMAIL</span><span class="w"> </span><span class="se">\</span>
+<span class="w"> </span>--role<span class="o">=</span>roles/container.admin
+gcloud<span class="w"> </span>projects<span class="w"> </span>add-iam-policy-binding<span class="w"> </span><span class="nv">$GKE_PROJECT</span><span class="w"> </span><span class="se">\</span>
+<span class="w"> </span>--member<span class="o">=</span>serviceAccount:<span class="nv">$SA_EMAIL</span><span class="w"> </span><span class="se">\</span>
+<span class="w"> </span>--role<span class="o">=</span>roles/storage.admin
+gcloud<span class="w"> </span>projects<span class="w"> </span>add-iam-policy-binding<span class="w"> </span><span class="nv">$GKE_PROJECT</span><span class="w"> </span><span class="se">\</span>
+<span class="w"> </span>--member<span class="o">=</span>serviceAccount:<span class="nv">$SA_EMAIL</span><span class="w"> </span><span class="se">\</span>
+<span class="w"> </span>--role<span class="o">=</span>roles/container.clusterViewer
+</code></pre></div>
+</li>
+<li>
+<p>서비스 계정의 JSON 키 파일을 다운로드합니다.</p>
+<div class="language-shell highlight"><pre><span></span><code>gcloud<span class="w"> </span>iam<span class="w"> </span>service-accounts<span class="w"> </span>keys<span class="w"> </span>create<span class="w"> </span>key.json<span class="w"> </span>--iam-account<span class="o">=</span><span class="nv">$SA_EMAIL</span>
+</code></pre></div>
+</li>
+<li>
+<p>서비스 계정 키를 <code>GKE_SA_KEY</code>라는 시크릿으로 저장합니다.</p>
+<div class="language-shell highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">GKE_SA_KEY</span><span class="o">=</span><span class="k">$(</span>cat<span class="w"> </span>key.json<span class="w"> </span><span class="p">|</span><span class="w"> </span>base64<span class="k">)</span>
+</code></pre></div>
+<p>시크릿을 저장하는 방법에 대한 자세한 내용은 <a href="../../write-workflows/choose-what-workflows-do/use-secrets.html">GitHub Actions에서 시크릿 사용하기</a>를 참고하세요.</p>
+</li>
+</ol>
+<h3 id="storing-your-project-name">프로젝트 이름 저장하기<a class="anchor" href="#storing-your-project-name" aria-label="이 절의 링크">#</a></h3>
+<p>프로젝트의 이름을 <code>GKE_PROJECT</code>라는 시크릿으로 저장합니다. 시크릿을 저장하는 방법에 대한 자세한 내용은 <a href="../../write-workflows/choose-what-workflows-do/use-secrets.html">GitHub Actions에서 시크릿 사용하기</a>를 참고하세요.</p>
+<h3 id="optional-configuring-kustomize">(선택 사항) kustomize 구성하기<a class="anchor" href="#optional-configuring-kustomize" aria-label="이 절의 링크">#</a></h3>
+<p>Kustomize는 YAML 사양을 관리하는 데 사용하는 선택적 도구입니다. <code>kustomization</code> 파일을 만든 후 아래 워크플로를 사용해 이미지의 필드를 동적으로 설정하고 그 결과를 <code>kubectl</code>로 파이프할 수 있습니다. 자세한 내용은 <a href="https://github.com/kubernetes-sigs/kustomize#usage">kustomize 사용법</a>을 참고하세요.</p>
+<h3 id="optional-configure-a-deployment-environment">(선택 사항) 배포 환경 구성하기<a class="anchor" href="#optional-configure-a-deployment-environment" aria-label="이 절의 링크">#</a></h3>
+<p>환경은 <code>production</code>, <code>staging</code>, <code>development</code>와 같은 일반적인 배포 대상을 설명하는 데 사용합니다. GitHub Actions 워크플로가 환경에 배포하면 그 환경이 리포지토리의 기본 페이지에 표시됩니다. 환경을 사용해 작업을 진행하기 전에 승인을 요구하거나, 워크플로를 트리거할 수 있는 브랜치를 제한하거나, 사용자 지정 배포 보호 규칙으로 배포를 통제하거나, 시크릿 접근을 제한할 수 있습니다. 환경을 만드는 방법에 대한 자세한 내용은 <a href="../configure-and-manage-deployments/manage-environments.html">배포용 환경 관리하기</a>를 참고하세요.</p>
+<h2 id="creating-the-workflow">워크플로 만들기<a class="anchor" href="#creating-the-workflow" aria-label="이 절의 링크">#</a></h2>
+<p>사전 요구 사항을 완료하면 워크플로를 만들 수 있습니다.</p>
+<p>다음 예제 워크플로는 컨테이너 이미지를 빌드하고 GCR에 푸시하는 방법을 보여 줍니다. 그런 다음 Kubernetes 도구(예: <code>kubectl</code>과 <code>kustomize</code>)를 사용해 이미지를 클러스터 배포로 가져옵니다.</p>
+<p><code>env</code> 키에서 <code>GKE_CLUSTER</code>의 값을 클러스터의 이름으로, <code>GKE_ZONE</code>을 클러스터 영역으로, <code>DEPLOYMENT_NAME</code>을 배포의 이름으로, <code>IMAGE</code>를 이미지의 이름으로 변경하세요.</p>
+<p>배포 환경을 구성한 경우 <code>environment</code>의 값을 환경의 이름으로 변경하세요. 환경을 구성하지 않았거나, 워크플로가 비공개 리포지토리에 있고 GitHub Enterprise Cloud를 사용하지 않는 경우 <code>environment</code> 키를 삭제하세요.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="c1"># This workflow uses actions that are not certified by GitHub.</span>
+<span class="c1"># They are provided by a third-party and are governed by</span>
+<span class="c1"># separate terms of service, privacy policy, and support</span>
+<span class="c1"># documentation.</span>
+
+<span class="c1"># GitHub recommends pinning actions to a commit SHA.</span>
+<span class="c1"># To get a newer version, you will need to update the SHA.</span>
+<span class="c1"># You can also reference a tag or branch, but the action may change without warning.</span>
+
+<span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Build and Deploy to GKE</span>
+
+<span class="nt">on</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">push</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">branches</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">main</span>
+
+<span class="nt">env</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">PROJECT_ID</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ secrets.GKE_PROJECT }}</span>
+<span class="w">  </span><span class="nt">GKE_CLUSTER</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cluster-1</span><span class="w">    </span><span class="c1"># Add your cluster name here.</span>
+<span class="w">  </span><span class="nt">GKE_ZONE</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">us-central1-c</span><span class="w">   </span><span class="c1"># Add your cluster zone here.</span>
+<span class="w">  </span><span class="nt">DEPLOYMENT_NAME</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gke-test</span><span class="w"> </span><span class="c1"># Add your deployment name here.</span>
+<span class="w">  </span><span class="nt">IMAGE</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">static-site</span>
+
+<span class="nt">jobs</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">setup-build-publish-deploy</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Setup, Build, Publish, and Deploy</span>
+<span class="w">    </span><span class="nt">runs-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ubuntu-latest</span>
+<span class="w">    </span><span class="nt">environment</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">production</span>
+
+<span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Checkout</span>
+<span class="w">      </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v6</span>
+
+<span class="w">    </span><span class="c1"># Setup gcloud CLI</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">google-github-actions/setup-gcloud@1bee7de035d65ec5da40a31f8589e240eba8fde5</span>
+<span class="w">      </span><span class="nt">with</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">service_account_key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ secrets.GKE_SA_KEY }}</span>
+<span class="w">        </span><span class="nt">project_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ secrets.GKE_PROJECT }}</span>
+
+<span class="w">    </span><span class="c1"># Configure Docker to use the gcloud command-line tool as a credential</span>
+<span class="w">    </span><span class="c1"># helper for authentication</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|-</span>
+<span class="w">        </span><span class="no">gcloud --quiet auth configure-docker</span>
+
+<span class="w">    </span><span class="c1"># Get the GKE credentials so we can deploy to the cluster</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">google-github-actions/get-gke-credentials@db150f2cc60d1716e61922b832eae71d2a45938f</span>
+<span class="w">      </span><span class="nt">with</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">cluster_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ env.GKE_CLUSTER }}</span>
+<span class="w">        </span><span class="nt">location</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ env.GKE_ZONE }}</span>
+<span class="w">        </span><span class="nt">credentials</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ secrets.GKE_SA_KEY }}</span>
+
+<span class="w">    </span><span class="c1"># Build the Docker image</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Build</span>
+<span class="w">      </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|-</span>
+<span class="w">        </span><span class="no">docker build \</span>
+<span class="w">          </span><span class="no">--tag "gcr.io/$PROJECT_ID/$IMAGE:$GITHUB_SHA" \</span>
+<span class="w">          </span><span class="no">--build-arg GITHUB_SHA="$GITHUB_SHA" \</span>
+<span class="w">          </span><span class="no">--build-arg GITHUB_REF="$GITHUB_REF" \</span>
+<span class="w">          </span><span class="no">.</span>
+
+<span class="w">    </span><span class="c1"># Push the Docker image to Google Container Registry</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Publish</span>
+<span class="w">      </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|-</span>
+<span class="w">        </span><span class="no">docker push "gcr.io/$PROJECT_ID/$IMAGE:$GITHUB_SHA"</span>
+
+<span class="w">    </span><span class="c1"># Set up kustomize</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Set up Kustomize</span>
+<span class="w">      </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|-</span>
+<span class="w">        </span><span class="no">curl -sfLo kustomize https://github.com/kubernetes-sigs/kustomize/releases/download/v3.1.0/kustomize_3.1.0_linux_amd64</span>
+<span class="w">        </span><span class="no">chmod u+x ./kustomize</span>
+
+<span class="w">    </span><span class="c1"># Deploy the Docker image to the GKE cluster</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Deploy</span>
+<span class="w">      </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|-</span>
+<span class="w">        </span><span class="no">./kustomize edit set image gcr.io/PROJECT_ID/IMAGE:TAG=gcr.io/$PROJECT_ID/$IMAGE:$GITHUB_SHA</span>
+<span class="w">        </span><span class="no">./kustomize build . | kubectl apply -f -</span>
+<span class="w">        </span><span class="no">kubectl rollout status deployment/$DEPLOYMENT_NAME</span>
+<span class="w">        </span><span class="no">kubectl get services -o wide</span>
+</code></pre></div>
+<h2 id="further-reading">더 읽을거리<a class="anchor" href="#further-reading" aria-label="이 절의 링크">#</a></h2>
+<p>이 예제에서 사용한 도구에 대한 자세한 내용은 다음 문서를 참고하세요.</p>
+<ul>
+<li>전체 워크플로 템플릿은 <a href="https://github.com/actions/starter-workflows/blob/main/deployments/google.yml">"Build and Deploy to GKE" 워크플로</a>를 참고하세요.</li>
+<li>Kubernetes YAML 사용자 지정 엔진: <a href="https://kustomize.io/">Kustomize</a></li>
+<li>Google Kubernetes Engine 문서의 <a href="https://cloud.google.com/kubernetes-engine/docs/tutorials/hello-app">Deploying a containerized web application</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.github.com/en/actions/how-tos/deploy/deploy-to-third-party-platforms/google-kubernetes-engine" rel="noopener">https://docs.github.com/en/actions/how-tos/deploy/deploy-to-third-party-platforms/google-kubernetes-engine</a><br>라이선스: CC BY 4.0 (<a href="../../../../github-actions/LICENSE.txt">전문</a>, <a href="../../../../github-actions/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#prerequisites">사전 요구 사항</a><a class="h3" href="#creating-a-gke-cluster">GKE 클러스터 만들기</a><a class="h3" href="#enabling-the-apis">API 활성화하기</a><a class="h3" href="#configuring-a-service-account-and-storing-its-credentials">서비스 계정 구성 및 자격 증명 저장하기</a><a class="h3" href="#storing-your-project-name">프로젝트 이름 저장하기</a><a class="h3" href="#optional-configuring-kustomize">(선택 사항) kustomize 구성하기</a><a class="h3" href="#optional-configure-a-deployment-environment">(선택 사항) 배포 환경 구성하기</a><a class="h2" href="#creating-the-workflow">워크플로 만들기</a><a class="h2" href="#further-reading">더 읽을거리</a></nav></div>
+<script src="../../../../assets/app.js"></script><script src="../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

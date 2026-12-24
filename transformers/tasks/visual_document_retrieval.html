@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시각적 문서 검색 | Transformers 5.27.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="transformers/tasks/visual_document_retrieval.html" data-col="transformers">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Transformers 5.27.1</span><span class="st ok">완료</span><a href="https://huggingface.co/docs/transformers/v5.27.1/en/tasks/visual_document_retrieval" rel="noopener">영어 원문</a><a href="../../markdown/transformers/tasks/visual_document_retrieval.md">Markdown</a></div>
+<article><div><h1 id="visual-document-retrieval">시각적 문서 검색</h1>
+<p>문서에 텍스트 외에 차트, 표, 시각 자료가 있으면 멀티모달 데이터가 포함될 수 있습니다. 텍스트 검색 모델만으로는 시각 데이터를 처리할 수 없고 이미지 검색 모델은 세밀함과 문서 처리 기능이 부족하므로, 이런 문서에서 정보를 검색하기는 어렵습니다.</p>
+<p>시각적 문서 검색은 멀티모달 검색 증강 생성(RAG)을 포함해 모든 유형의 문서에서 정보를 검색하는 데 도움이 됩니다. 이런 모델은 (이미지로 된) 문서와 텍스트를 받아 둘 사이의 유사도 점수를 계산합니다.</p>
+<p>이 가이드는 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/model_doc/colpali">ColPali</a>로 문서를 인덱싱하고 검색하는 방법을 보여 줍니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>대규모 사용 사례에서는 벡터 데이터베이스로 문서를 인덱싱하고 검색하는 것이 좋을 수 있습니다.</p>
+</div>
+<p>Transformers와 Datasets가 설치되어 있는지 확인하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-q<span class="w"> </span>datasets<span class="w"> </span>transformers
+</code></pre></div>
+<p>UFO 목격과 관련된 문서 데이터세트를 인덱싱합니다. 관심 있는 열이 누락된 예는 걸러 냅니다. 이 데이터세트에는 여러 열이 있으며, 문서의 짧은 요약이 담긴 <code>specific_detail_query</code> 열과 문서가 담긴 <code>image</code> 열을 사용합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dataset</span>
+
+<span class="n">dataset</span> <span class="o">=</span> <span class="n">load_dataset</span><span class="p">(</span><span class="s2">"davanstrien/ufo-ColPali"</span><span class="p">)</span>
+<span class="n">dataset</span> <span class="o">=</span> <span class="n">dataset</span><span class="p">[</span><span class="s2">"train"</span><span class="p">]</span>
+<span class="n">dataset</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="k">lambda</span> <span class="n">example</span><span class="p">:</span> <span class="n">example</span><span class="p">[</span><span class="s2">"specific_detail_query"</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">dataset</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Dataset({
+    features: ['image', 'raw_queries', 'broad_topical_query', 'broad_topical_explanation', 'specific_detail_query', 'specific_detail_explanation', 'visual_element_query', 'visual_element_explanation', 'parsed_into_json'],
+    num_rows: 2172
+})
+</code></pre></div>
+<p>모델과 토크나이저를 불러옵니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">ColPaliForRetrieval</span><span class="p">,</span> <span class="n">ColPaliProcessor</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">accelerate</span><span class="w"> </span><span class="kn">import</span> <span class="n">Accelerator</span>
+
+<span class="n">device</span> <span class="o">=</span> <span class="n">Accelerator</span><span class="p">()</span><span class="o">.</span><span class="n">device</span>
+
+<span class="n">model_name</span> <span class="o">=</span> <span class="s2">"vidore/colpali-v1.2-hf"</span>
+
+<span class="n">processor</span> <span class="o">=</span> <span class="n">ColPaliProcessor</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">model_name</span><span class="p">)</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">ColPaliForRetrieval</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+    <span class="n">model_name</span><span class="p">,</span>
+    <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bfloat16</span><span class="p">,</span>
+    <span class="n">device_map</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span>
+<span class="p">)</span><span class="o">.</span><span class="n">eval</span><span class="p">()</span>
+</code></pre></div>
+<p>텍스트 쿼리를 프로세서에 전달하고 모델에서 인덱싱된 텍스트 임베딩을 반환합니다. 이미지-텍스트 검색을 하려면 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/model_doc/colpali#transformers.ColPaliProcessor"><code>ColPaliProcessor</code></a>의 <code>text</code> 매개변수를 <code>images</code> 매개변수로 바꾸어 이미지를 전달하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">inputs</span> <span class="o">=</span> <span class="n">processor</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">"a document about Mars expedition"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">():</span>
+  <span class="n">text_embeds</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="o">**</span><span class="n">inputs</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">embeddings</span>
+</code></pre></div>
+<p>이미지는 오프라인으로 인덱싱하고, 추론 중에는 쿼리 텍스트 임베딩을 반환해 가장 가까운 이미지 임베딩을 얻습니다.</p>
+<p>아래와 같이 <code>map</code>으로 이미지와 이미지 임베딩을 데이터세트에 써서 저장합니다. 인덱싱된 임베딩이 담긴 <code>embeddings</code> 열을 추가합니다. ColPali 임베딩은 저장 공간을 많이 차지하므로 가속기에서 제거하고 CPU에 NumPy 벡터로 저장하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">ds_with_embeddings</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="k">lambda</span> <span class="n">example</span><span class="p">:</span> <span class="p">{</span><span class="s1">'embeddings'</span><span class="p">:</span> <span class="n">model</span><span class="p">(</span><span class="o">**</span><span class="n">processor</span><span class="p">(</span><span class="n">images</span><span class="o">=</span><span class="n">example</span><span class="p">[</span><span class="s2">"image"</span><span class="p">])</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">),</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">embeddings</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()})</span>
+</code></pre></div>
+<p>온라인 추론을 위해 이미지 임베딩을 배치로 검색하고 가장 관련성이 높은 이미지 k개를 가져오는 함수를 만듭니다. 아래 함수는 주어진 인덱싱된 데이터세트, 텍스트 임베딩, 상위 결과 수, 배치 크기에 대해 데이터세트의 인덱스와 점수를 반환합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">find_top_k_indices_batched</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="n">text_embedding</span><span class="p">,</span> <span class="n">processor</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">4</span><span class="p">):</span>
+    <span class="n">scores_and_indices</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="k">for</span> <span class="n">start_idx</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">dataset</span><span class="p">),</span> <span class="n">batch_size</span><span class="p">):</span>
+
+        <span class="n">end_idx</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">start_idx</span> <span class="o">+</span> <span class="n">batch_size</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">dataset</span><span class="p">))</span>
+        <span class="n">batch</span> <span class="o">=</span> <span class="n">dataset</span><span class="p">[</span><span class="n">start_idx</span><span class="p">:</span><span class="n">end_idx</span><span class="p">]</span>        
+        <span class="n">batch_embeddings</span> <span class="o">=</span> <span class="p">[</span><span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">emb</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span> <span class="k">for</span> <span class="n">emb</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">[</span><span class="s2">"embeddings"</span><span class="p">]]</span>
+        <span class="n">scores</span> <span class="o">=</span> <span class="n">processor</span><span class="o">.</span><span class="n">score_retrieval</span><span class="p">(</span><span class="n">text_embedding</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="s2">"cpu"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">),</span> <span class="n">batch_embeddings</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">scores</span><span class="p">,</span> <span class="s2">"tolist"</span><span class="p">):</span>
+            <span class="n">scores</span> <span class="o">=</span> <span class="n">scores</span><span class="o">.</span><span class="n">tolist</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">score</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">scores</span><span class="p">):</span>
+            <span class="n">scores_and_indices</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">score</span><span class="p">,</span> <span class="n">start_idx</span> <span class="o">+</span> <span class="n">i</span><span class="p">))</span>
+
+    <span class="n">sorted_results</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">scores_and_indices</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="o">-</span><span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+
+    <span class="n">topk</span> <span class="o">=</span> <span class="n">sorted_results</span><span class="p">[:</span><span class="n">k</span><span class="p">]</span>
+    <span class="n">indices</span> <span class="o">=</span> <span class="p">[</span><span class="n">idx</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">idx</span> <span class="ow">in</span> <span class="n">topk</span><span class="p">]</span>
+    <span class="n">scores</span> <span class="o">=</span> <span class="p">[</span><span class="n">score</span> <span class="k">for</span> <span class="n">score</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">topk</span><span class="p">]</span>
+
+    <span class="k">return</span> <span class="n">indices</span><span class="p">,</span> <span class="n">scores</span>
+</code></pre></div>
+<p>텍스트 임베딩을 생성하고 위의 함수에 전달해 데이터세트 인덱스와 점수를 반환합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">():</span>
+  <span class="n">text_embeds</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="o">**</span><span class="n">processor</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">"a document about Mars expedition"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">device</span><span class="p">),</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">embeddings</span>
+<span class="n">indices</span><span class="p">,</span> <span class="n">scores</span> <span class="o">=</span> <span class="n">find_top_k_indices_batched</span><span class="p">(</span><span class="n">ds_with_embeddings</span><span class="p">,</span> <span class="n">text_embeds</span><span class="p">,</span> <span class="n">processor</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">indices</span><span class="p">,</span> <span class="n">scores</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>([440, 442, 443],
+ [14.370786666870117,
+  13.675487518310547,
+  12.9899320602417])
+</code></pre></div>
+<p>이미지를 표시해 화성과 관련된 문서를 확인합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">indices</span><span class="p">:</span>
+  <span class="n">display</span><span class="p">(</span><span class="n">dataset</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">"image"</span><span class="p">])</span>
+</code></pre></div>
+<p><img alt="Document 1" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/doc_1.png" loading="lazy">
+<img alt="Document 2" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/doc_2.png" loading="lazy">
+<img alt="Document 3" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/doc_3.png" loading="lazy"></p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://huggingface.co/docs/transformers/v5.27.1/en/tasks/visual_document_retrieval" rel="noopener">https://huggingface.co/docs/transformers/v5.27.1/en/tasks/visual_document_retrieval</a><br>라이선스: Apache-2.0 (<a href="../../transformers/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><div class="toc"></div></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

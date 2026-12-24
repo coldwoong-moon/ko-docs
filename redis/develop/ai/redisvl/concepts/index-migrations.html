@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>인덱스 마이그레이션 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../../assets/style.css"><link rel="stylesheet" href="../../../../../assets/code.css"></head>
+<body data-up="../../../../../" data-key="redis/develop/ai/redisvl/concepts/index-migrations.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/ai/redisvl/concepts/index-migrations/" rel="noopener">영어 원문</a><a href="../../../../../markdown/redis/develop/ai/redisvl/concepts/index-migrations.md">Markdown</a></div>
+<article><div><h1 id="index-migrations">인덱스 마이그레이션</h1>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>인덱스 마이그레이터는 <strong>실험적</strong> 기능입니다. API, CLI 명령, 디스크 형식(계획, 체크포인트, 백업)은 향후 릴리스에서 변경될 수 있습니다. 프로덕션 인덱스에 적용하기 전에 마이그레이션 계획을 신중하게 검토하세요.</p>
+</div>
+<p>Redis Search 인덱스는 변경할 수 없습니다. 인덱스 스키마를 변경하려면 기존 인덱스를 삭제하고 새 인덱스를 만들어야 합니다. RedisVL은 데이터를 보존하면서 이 과정을 자동화하는 마이그레이션 워크플로를 제공합니다.</p>
+<p>이 페이지에서는 마이그레이션의 동작 방식과 지원하는 변경을 설명합니다. 단계별 안내는 <a href="../user_guide/how_to_guides/migrate-indexes.html">마이그레이션 안내서</a>를 참고하세요.</p>
+<h2 id="supported-and-blocked-changes">지원하는 변경과 차단된 변경<a class="anchor" href="#supported-and-blocked-changes" aria-label="이 절의 링크">#</a></h2>
+<p>마이그레이터는 스키마 변경을 두 가지 범주로 분류합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>변경</th>
+<th>상태</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>필드 추가 또는 제거</td>
+<td>지원</td>
+</tr>
+<tr>
+<td>필드 이름 변경</td>
+<td>지원</td>
+</tr>
+<tr>
+<td>필드 옵션 변경(sortable, separator)</td>
+<td>지원</td>
+</tr>
+<tr>
+<td>키 접두사 변경</td>
+<td>지원</td>
+</tr>
+<tr>
+<td>인덱스 이름 변경</td>
+<td>지원</td>
+</tr>
+<tr>
+<td>벡터 알고리즘 변경(FLAT, HNSW, SVS-VAMANA)</td>
+<td>지원</td>
+</tr>
+<tr>
+<td>거리 지표 변경(COSINE, L2, IP)</td>
+<td>지원</td>
+</tr>
+<tr>
+<td>알고리즘 매개변수 튜닝(M, EF_CONSTRUCTION)</td>
+<td>지원</td>
+</tr>
+<tr>
+<td>벡터 양자화(float32에서 float16/bfloat16/int8/uint8로)</td>
+<td>지원</td>
+</tr>
+<tr>
+<td>벡터 차원 변경</td>
+<td>차단</td>
+</tr>
+<tr>
+<td>저장소 타입 변경(hash에서 JSON으로)</td>
+<td>차단</td>
+</tr>
+<tr>
+<td>새 벡터 필드 추가</td>
+<td>차단</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>참고:</strong> INT8 및 UINT8 벡터 데이터 타입에는 Redis 8.0 이상이 필요합니다. SVS-VAMANA 알고리즘에는 Redis 8.2 이상과 Intel AVX-512 하드웨어가 필요합니다.</p>
+<p><strong>지원하는</strong> 변경은 <code>rvl migrate</code>를 사용하여 자동으로 적용할 수 있습니다. 마이그레이터가 인덱스 재구축과 필요한 데이터 변환을 처리합니다.</p>
+<p><strong>차단된</strong> 변경은 호환되지 않는 데이터 형식이나 누락된 데이터와 관련되므로 수동 개입이 필요합니다. 마이그레이터는 이러한 변경을 거부하고 이유를 설명합니다.</p>
+<h2 id="how-the-migrator-works">마이그레이터의 동작 방식<a class="anchor" href="#how-the-migrator-works" aria-label="이 절의 링크">#</a></h2>
+<p>마이그레이터는 계획을 먼저 세우는 워크플로를 사용합니다.</p>
+<ol>
+<li><strong>계획</strong>: 현재 스키마를 수집하고, 변경 사항을 분류하고, 마이그레이션 계획을 생성합니다</li>
+<li><strong>검토</strong>: 변경하기 전에 계획을 살펴봅니다</li>
+<li><strong>적용</strong>: 인덱스를 삭제하고, 필요하면 데이터를 변환하고, 새 스키마로 다시 만듭니다</li>
+<li><strong>검증</strong>: 결과가 예상과 일치하는지 확인합니다</li>
+</ol>
+<p>이렇게 분리하면 변경이 이루어지기 전에 무슨 일이 일어날지 항상 알 수 있습니다.</p>
+<h2 id="migration-mode-drop_recreate">마이그레이션 모드: drop_recreate<a class="anchor" href="#migration-mode-drop_recreate" aria-label="이 절의 링크">#</a></h2>
+<p><code>drop_recreate</code> 모드는 문서를 보존하면서 인덱스를 제자리에서 다시 만듭니다.</p>
+<p>과정은 다음과 같습니다.</p>
+<ol>
+<li>인덱스 구조만 삭제합니다(문서는 Redis에 남음)</li>
+<li>데이터 타입 변경의 경우 벡터를 대상 정밀도로 다시 인코딩합니다</li>
+<li>새 스키마로 인덱스를 다시 만듭니다</li>
+<li>Redis가 기존 문서를 다시 인덱싱할 때까지 기다립니다</li>
+<li>결과를 검증합니다</li>
+</ol>
+<p><strong>절충점</strong>: 재구축하는 동안 인덱스를 사용할 수 없습니다. 적용하기 전에 마이그레이션 계획을 신중하게 검토하세요.</p>
+<h2 id="index-only-vs-document-dependent-changes">인덱스 전용 변경과 문서 의존 변경 비교<a class="anchor" href="#index-only-vs-document-dependent-changes" aria-label="이 절의 링크">#</a></h2>
+<p>스키마 변경은 저장된 데이터를 수정해야 하는지에 따라 두 가지 범주로 나뉩니다.</p>
+<p><strong>인덱스 전용 변경</strong>은 데이터 자체가 아니라 Redis Search가 데이터를 인덱싱하는 방식에 영향을 줍니다.</p>
+<ul>
+<li>알고리즘 변경: 저장된 벡터 바이트는 동일합니다. 인덱스 구조만 다릅니다.</li>
+<li>거리 지표 변경: 벡터는 같고 유사도 계산이 다릅니다.</li>
+<li>필드 추가 또는 제거: 문서에는 이미 데이터가 들어 있습니다. 인덱스가 그 데이터의 인덱싱을 시작하거나 중단할 뿐입니다.</li>
+</ul>
+<p>이러한 변경은 인덱스를 다시 만들기만 하면 되므로 빠르게 완료됩니다.</p>
+<p><strong>문서 의존 변경</strong>에는 저장된 데이터의 수정이 필요합니다.</p>
+<ul>
+<li>데이터 타입 변경(float32에서 float16으로): 저장된 벡터 바이트를 다시 인코딩해야 합니다.</li>
+<li>필드 이름 변경: 모든 문서에서 저장된 필드 이름을 업데이트해야 합니다.</li>
+<li>차원 변경: 다른 모델로 벡터를 다시 임베딩해야 합니다.</li>
+</ul>
+<p>마이그레이터는 데이터 타입 변경과 필드 이름 변경을 자동으로 처리합니다. 차원 변경은 다른 모델로 다시 임베딩해야 하므로(애플리케이션 수준의 로직) 차단됩니다.</p>
+<h2 id="vector-quantization">벡터 양자화<a class="anchor" href="#vector-quantization" aria-label="이 절의 링크">#</a></h2>
+<p>벡터 정밀도를 float32에서 float16으로 변경하면 정밀도가 약간 손실되는 대신 메모리 사용량이 줄어듭니다. 마이그레이터는 다음과 같이 이를 자동으로 처리합니다.</p>
+<ol>
+<li>Redis에서 모든 벡터 읽기</li>
+<li>대상 정밀도로 변환하기</li>
+<li>업데이트된 벡터 다시 쓰기</li>
+<li>새 스키마로 인덱스 다시 만들기</li>
+</ol>
+<p>일반적인 감소량은 다음과 같습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>지표</th>
+<th>값</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>인덱스 크기 감소</td>
+<td>~50%</td>
+</tr>
+<tr>
+<td>메모리 감소</td>
+<td>~35%</td>
+</tr>
+</tbody>
+</table></div>
+<p>양자화 시간은 문서 수에 비례합니다. 그에 맞게 가동 중단 시간을 계획하세요.</p>
+<h2 id="vector-backups-mandatory-for-quantization">벡터 백업(양자화 시 필수)<a class="anchor" href="#vector-backups-mandatory-for-quantization" aria-label="이 절의 링크">#</a></h2>
+<p>양자화는 모든 벡터의 원시 바이트를 제자리에서 변경합니다. 마이그레이션이
+도중에 중단되거나 변환된 바이트가 애플리케이션에 적합하지 않은 것으로
+밝혀지면, 양자화된 값에서 원래 정밀도를 복구할 방법이
+없습니다. 이러한 마이그레이션을 안전하게 실행할 수 있도록 마이그레이터는
+양자화 단계가 필요하면 <strong>데이터를 변경하기 전에 항상 벡터 백업을
+기록합니다</strong>.</p>
+<p>이를 거부할 방법은 없습니다. 이전의 <code>--keep-backup</code> 플래그와 백업 없이
+양자화를 허용하던 모든 코드 경로는 제거되었습니다.</p>
+<h3 id="where-backups-are-written">백업이 기록되는 위치<a class="anchor" href="#where-backups-are-written" aria-label="이 절의 링크">#</a></h3>
+<p><code>--backup-dir &lt;dir&gt;</code>(CLI) 또는 <code>backup_dir="&lt;dir&gt;"</code>(Python API)을 전달하여
+위치를 선택합니다. 제공하지 않거나 빈 문자열을 전달하면 마이그레이터는
+데이터를 건드리기 전에 <code>ValueError</code>를 발생시킵니다.
+이 인수는 모든 마이그레이션 적용에 필수입니다. 양자화 마이그레이션은
+그곳에 <code>.header</code>와 <code>.data</code> 백업 파일을 기록합니다. 다중 워커 양자화는
+원본 인덱스가 삭제된 후 실행기가 워커 샤드에서 재개할 수 있게 하는
+<code>.manifest</code> 파일도 기록합니다. 인덱스 전용 마이그레이션은 확인된
+디렉터리를 보고서에 기록하지만 벡터 백업 파일은
+기록하지 않습니다.</p>
+<p>벡터 바이트를 변경하는 각 해시 인덱스는 다음과 같은 백업 파일을 생성합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>&lt;backup-dir&gt;/
+  migration_backup_&lt;index_name&gt;.header   # JSON: phase, progress counters, field metadata
+  migration_backup_&lt;index_name&gt;.data     # Binary: length-prefixed batches of original vectors
+  migration_backup_&lt;index_name&gt;.manifest # JSON: multi-worker shard resume metadata, when workers &gt; 1
+</code></pre></div>
+<p>마이그레이션 보고서에는 확인된 <code>backup_dir</code>과 실행에 사용된 백업 파일
+접두사가 기록됩니다. 인덱스 전용 마이그레이션과 JSON 데이터 타입 변경의
+경우에도 디렉터리는 여전히 검증되고 기록되지만 벡터 백업 파일은
+기록되지 않습니다. 배치 체크포인트 상태에도 <code>backup_dir</code>이 기록되므로
+<code>batch-resume</code>이 같은 복구 위치를 사용하는지 확인할 수 있습니다.</p>
+<p>디스크 사용량은 대략 <code>num_docs × dims × bytes_per_element</code>입니다. 768차원
+float32 벡터가 있는 문서 100만 개의 경우 약
+2.9 GB입니다.</p>
+<h3 id="what-backups-enable">백업으로 가능한 것<a class="anchor" href="#what-backups-enable" aria-label="이 절의 링크">#</a></h3>
+<ol>
+<li><strong>크래시에 안전한 재개.</strong> 마이그레이션 도중에 실행기가 죽으면(프로세스
+    종료, 네트워크 끊김, OOM), 같은 <code>--backup-dir</code>로 같은 명령을 다시
+    실행하면 됩니다. 헤더 파일을 읽어 부분 진행 상황을 감지하고, 이미
+    성공적으로 변환된 키를 다시 양자화하는 대신 마지막으로 완료된 배치부터
+    재개합니다. 헤더가 이미 <code>completed</code>이면 실행기는 라이브 인덱스가 이미
+    대상 스키마와 일치하는 경우에만 이를 아무 작업도 하지 않는 재개로
+    처리합니다. 라이브 인덱스가 원본 스키마로 롤백되었다면 완료된 백업은
+    새 실행에 맞지 않는 오래된 것이므로 실행기가 새 백업을 만듭니다.</li>
+<li><strong>수동 롤백.</strong> 데이터 파일에는 양자화 전의 원본 벡터 바이트가
+    들어 있습니다. 마이그레이션 후 변경을 되돌려야 하면 롤백 CLI(<code>rvl migrate rollback</code>)나
+    Python API를 사용하여 해당 바이트를 복원할 수
+    있습니다.</li>
+</ol>
+<h3 id="retention">보존<a class="anchor" href="#retention" aria-label="이 절의 링크">#</a></h3>
+<p>백업 파일은 마이그레이션이 성공한 후에도 <strong>디스크에 보존됩니다</strong>.
+정리는 이제 새 벡터를 확인하고 롤백이 더 이상 필요하지 않게 된 후에만
+운영자가 의도적으로 수행하는 작업입니다. 작업이 끝나면 백업 디렉터리를
+수동으로 삭제하세요.</p>
+<h2 id="shared-keys-and-overlapping-indexes">공유 키와 겹치는 인덱스<a class="anchor" href="#shared-keys-and-overlapping-indexes" aria-label="이 절의 링크">#</a></h2>
+<p>해시 벡터 양자화는 Redis 문서 키에 저장된 벡터 바이트를 다시 씁니다.
+이는 양자화하는 문서가 여전히 이전 벡터 데이터 타입을 기대하는 다른
+라이브 RediSearch 인덱스에서 함께 인덱싱되지 않는 경우에만
+지원됩니다.</p>
+<p>같은 Redis 키가 여러 인덱스에 포함되어 있으면, 한 인덱스를 위해 양자화할 때
+다른 모든 인덱스가 보는 바이트가 변경됩니다. 다른 인덱스는 동시에
+마이그레이션되지 않으므로, 저장된 벡터 바이트가 더 이상 스키마와 일치하지 않아
+문서가 그 인덱스에서 사라지거나 다시 인덱싱되지 못할 수 있습니다.
+마이그레이터는 해시 벡터 데이터 타입 변경에 대해 이 토폴로지를
+지원하지 않습니다.</p>
+<p>양자화 마이그레이션을 적용하기 전에 마이그레이션하는 인덱스의 키스페이스가
+변경할 벡터 필드에 대해 독점적인지 확인하세요. 문서를 여러 인덱스를 통해
+검색할 수 있어야 한다면 대신 애플리케이션 수준에서 조율된 마이그레이션을
+사용하세요. 새로운 물리적 키나 새 벡터 필드를 만들고, 영향을 받는 모든
+인덱스 스키마를 함께 마이그레이션한 다음, 검증 후 트래픽을
+전환합니다.</p>
+<p>배치 마이그레이션의 경우 <code>batch-plan</code>은 적용 가능한 모든 인덱스에 대해
+보수적인 접두사 중첩 확인을 수행합니다. 키 접두사가 겹치는 두
+인덱스(<code>FT.CREATE PREFIX</code> 의미와 같이 한 접두사가 다른 접두사의 리터럴 문자열
+접두사인 경우)는 거부됩니다. 배치 양자화 마이그레이션이 배치의 앞선
+인덱스에서 이미 양자화한 벡터를 다시 읽을 수 있기 때문입니다. 오류에는
+충돌하는 인덱스와 겹치는 구체적인 접두사 쌍의 이름이
+표시됩니다.</p>
+<p>배치 중첩 확인은 계획 시점에만 이루어지므로, 배치가 거부되면 데이터는
+변경되지 않습니다. 접두사가 겹치지 않는 그룹으로 인덱스를 나누고 그룹마다
+하나의 배치 계획을 만들어 해결하세요. 다른 이유(예: 필드가 없어
+<code>applicable: false</code>인 경우)로 건너뛴 인덱스는 확인에
+참여하지 않습니다.</p>
+<h2 id="why-some-changes-are-blocked">일부 변경이 차단되는 이유<a class="anchor" href="#why-some-changes-are-blocked" aria-label="이 절의 링크">#</a></h2>
+<h3 id="vector-dimension-changes">벡터 차원 변경<a class="anchor" href="#vector-dimension-changes" aria-label="이 절의 링크">#</a></h3>
+<p>벡터 차원은 임베딩 모델에 따라 결정됩니다. 한 모델의 384차원 벡터는 다른 모델의 벡터를 기대하는 768차원 인덱스와 수학적으로 호환되지 않습니다. 임베딩의 크기를 조정할 방법은 없습니다.</p>
+<p><strong>해결 방법</strong>: 새 모델을 사용하여 문서를 다시 임베딩하고 새 인덱스에 로드하세요.</p>
+<h3 id="storage-type-changes">저장소 타입 변경<a class="anchor" href="#storage-type-changes" aria-label="이 절의 링크">#</a></h3>
+<p>Hash와 JSON은 데이터 레이아웃이 다릅니다. Hash는 평평한 키-값 쌍을 저장합니다. JSON은 중첩 구조를 저장합니다. 둘 사이를 변환하려면 스키마를 이해하고 각 문서를 재구성해야 합니다.</p>
+<p><strong>해결 방법</strong>: 데이터를 내보내고, 새 형식으로 변환하고, 새 인덱스에 다시 로드하세요.</p>
+<h3 id="adding-a-vector-field">벡터 필드 추가<a class="anchor" href="#adding-a-vector-field" aria-label="이 절의 링크">#</a></h3>
+<p>벡터 필드를 추가하면 기존의 모든 문서에 해당 필드의 벡터가 필요합니다. 마이그레이터는 어떤 임베딩 모델을 사용할지, 어떤 콘텐츠를 임베딩할지 알 수 없으므로 이러한 벡터를 생성할 수 없습니다.</p>
+<p><strong>해결 방법</strong>: 애플리케이션을 사용하여 문서에 벡터를 추가한 다음 마이그레이션을 실행하세요.</p>
+<h2 id="downtime-considerations">가동 중단 시간 고려 사항<a class="anchor" href="#downtime-considerations" aria-label="이 절의 링크">#</a></h2>
+<p><code>drop_recreate</code>를 사용하면 삭제 시점부터 재인덱싱이 완료될 때까지 인덱스를 사용할 수 없습니다.</p>
+<p><strong>매우 중요</strong>: 가동 중단 시간에는 읽기와 쓰기를 모두 일시 중지해야 합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>요구 사항</th>
+<th>이유</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>읽기 일시 중지</strong></td>
+<td>마이그레이션 중에는 인덱스를 사용할 수 없습니다</td>
+</tr>
+<tr>
+<td><strong>쓰기 일시 중지</strong></td>
+<td>Redis는 인덱스를 동기적으로 업데이트합니다. 마이그레이션 중의 쓰기는 벡터 재인코딩과 충돌하거나 누락될 수 있습니다</td>
+</tr>
+</tbody>
+</table></div>
+<p>다음에 대비하세요.</p>
+<ul>
+<li>마이그레이션 기간 동안의 검색 사용 불가</li>
+<li>인덱싱이 진행되는 동안의 부분 결과</li>
+<li>재인덱싱 과정의 리소스 사용</li>
+<li>벡터 데이터 타입을 변경하는 경우의 양자화 시간</li>
+</ul>
+<p>소요 시간은 문서 수, 필드 수, 벡터 차원에 따라 달라집니다. 큰 인덱스의 경우 트래픽이 적은 시간대에 마이그레이션을 실행하는 것을 고려하세요.</p>
+<h2 id="sync-vs-async-execution">동기 실행과 비동기 실행 비교<a class="anchor" href="#sync-vs-async-execution" aria-label="이 절의 링크">#</a></h2>
+<p>마이그레이터는 동기 실행 모드와 비동기 실행 모드를 모두 제공합니다.</p>
+<h3 id="what-becomes-async-and-what-stays-sync">비동기가 되는 것과 동기로 유지되는 것<a class="anchor" href="#what-becomes-async-and-what-stays-sync" aria-label="이 절의 링크">#</a></h3>
+<p>마이그레이션 워크플로에는 구별되는 단계가 있습니다. 각 모드가 영향을 주는 부분은 다음과 같습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>단계</th>
+<th>동기 모드</th>
+<th>비동기 모드</th>
+<th>참고</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>계획 생성</strong></td>
+<td><code>MigrationPlanner.create_plan()</code></td>
+<td><code>AsyncMigrationPlanner.create_plan()</code></td>
+<td>Redis에서 인덱스 메타데이터를 읽음</td>
+</tr>
+<tr>
+<td><strong>스키마 스냅샷</strong></td>
+<td>동기 Redis 호출</td>
+<td>비동기 Redis 호출</td>
+<td>단일 <code>FT.INFO</code> 명령</td>
+</tr>
+<tr>
+<td><strong>열거</strong></td>
+<td>FT.AGGREGATE(또는 SCAN 폴백)</td>
+<td>FT.AGGREGATE(또는 SCAN 폴백)</td>
+<td>삭제 전, 양자화가 필요한 경우에만</td>
+</tr>
+<tr>
+<td><strong>인덱스 삭제</strong></td>
+<td><code>index.delete()</code></td>
+<td><code>await index.delete()</code></td>
+<td>단일 <code>FT.DROPINDEX</code> 명령</td>
+</tr>
+<tr>
+<td><strong>양자화</strong></td>
+<td>순차 HGET + HSET</td>
+<td>순차 HGET + 배치 HSET</td>
+<td>미리 열거한 키 사용</td>
+</tr>
+<tr>
+<td><strong>인덱스 생성</strong></td>
+<td><code>index.create()</code></td>
+<td><code>await index.create()</code></td>
+<td>단일 <code>FT.CREATE</code> 명령</td>
+</tr>
+<tr>
+<td><strong>준비 상태 폴링</strong></td>
+<td><code>time.sleep()</code> 루프</td>
+<td><code>asyncio.sleep()</code> 루프</td>
+<td>인덱싱될 때까지 <code>FT.INFO</code> 폴링</td>
+</tr>
+<tr>
+<td><strong>검증</strong></td>
+<td>동기 Redis 호출</td>
+<td>비동기 Redis 호출</td>
+<td>스키마와 문서 수 확인</td>
+</tr>
+<tr>
+<td><strong>CLI 상호 작용</strong></td>
+<td>항상 동기</td>
+<td>항상 동기</td>
+<td>사용자 프롬프트, 파일 I/O</td>
+</tr>
+<tr>
+<td><strong>YAML 읽기/쓰기</strong></td>
+<td>항상 동기</td>
+<td>항상 동기</td>
+<td>로컬 파일 시스템만</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="when-to-use-sync-default">동기를 사용하는 경우(기본값)<a class="anchor" href="#when-to-use-sync-default" aria-label="이 절의 링크">#</a></h3>
+<p>동기 실행은 더 단순하며 대부분의 마이그레이션에 충분합니다.</p>
+<ul>
+<li>중소 규모 인덱스(문서 10만 개 미만)</li>
+<li>인덱스 전용 변경(알고리즘, 거리 지표, 필드 옵션)</li>
+<li>차단되어도 괜찮은 대화형 CLI 사용</li>
+</ul>
+<p>양자화가 없는 마이그레이션에서 Redis 작업은 빠른 단일 명령입니다. 동기 모드는 의미 있는 오버헤드를 추가하지 않습니다.</p>
+<h3 id="when-to-use-async">비동기를 사용하는 경우<a class="anchor" href="#when-to-use-async" aria-label="이 절의 링크">#</a></h3>
+<p>비동기 실행(<code>--async</code> 플래그)은 다음과 같은 특정 시나리오에서 이점을 제공합니다.</p>
+<p><strong>큰 양자화 작업(벡터 100만 개 이상)</strong></p>
+<p>float32를 float16으로 변환하려면 모든 벡터를 읽고, 변환하고, 다시 써야 합니다. 비동기 실행기는 다음과 같이 동작합니다.</p>
+<ul>
+<li>인덱스별 열거를 위해 <code>FT.AGGREGATE WITHCURSOR</code>를 사용하여 문서를 열거합니다(인덱싱 실패가 있는 경우에만 <code>SCAN</code>으로 폴백)</li>
+<li><code>HSET</code> 작업을 배치로 파이프라이닝합니다(Redis에는 파이프라인당 100-1000개 작업이 최적)</li>
+<li>다른 작업이 진행될 수 있도록 배치 사이에 이벤트 루프에 양보합니다</li>
+</ul>
+<p><strong>큰 키스페이스(키 4천만 개 이상)</strong></p>
+<p>Redis 인스턴스에 키가 많고 인덱스에 인덱싱 실패가 있으면(SCAN 폴백 필요), 비동기 모드는 배치 사이에 양보합니다.</p>
+<p><strong>비동기 애플리케이션 통합</strong></p>
+<p>애플리케이션이 asyncio를 사용한다면 마이그레이션을 직접 통합할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.migration</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncMigrationPlanner</span><span class="p">,</span> <span class="n">AsyncMigrationExecutor</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">migrate</span><span class="p">():</span>
+    <span class="n">planner</span> <span class="o">=</span> <span class="n">AsyncMigrationPlanner</span><span class="p">()</span>
+    <span class="n">plan</span> <span class="o">=</span> <span class="k">await</span> <span class="n">planner</span><span class="o">.</span><span class="n">create_plan</span><span class="p">(</span><span class="s2">"myindex"</span><span class="p">,</span> <span class="n">redis_url</span><span class="o">=</span><span class="s2">"redis://localhost:6379"</span><span class="p">)</span>
+
+    <span class="n">executor</span> <span class="o">=</span> <span class="n">AsyncMigrationExecutor</span><span class="p">()</span>
+    <span class="n">report</span> <span class="o">=</span> <span class="k">await</span> <span class="n">executor</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span>
+        <span class="n">plan</span><span class="p">,</span>
+        <span class="n">redis_url</span><span class="o">=</span><span class="s2">"redis://localhost:6379"</span><span class="p">,</span>
+        <span class="n">backup_dir</span><span class="o">=</span><span class="s2">"/tmp/migration_backups"</span><span class="p">,</span>
+    <span class="p">)</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">migrate</span><span class="p">())</span>
+</code></pre></div>
+<h3 id="why-async-helps-with-quantization">비동기가 양자화에 도움이 되는 이유<a class="anchor" href="#why-async-helps-with-quantization" aria-label="이 절의 링크">#</a></h3>
+<p>마이그레이터는 최적화된 열거 전략을 사용합니다.</p>
+<ol>
+<li><strong>인덱스 기반 열거</strong>: <code>FT.AGGREGATE WITHCURSOR</code>를 사용하여 (전체 키스페이스가 아니라) 인덱싱된 문서만 열거합니다</li>
+<li><strong>안전을 위한 폴백</strong>: 인덱스에 인덱싱 실패가 있으면(<code>hash_indexing_failures &gt; 0</code>) 완전성을 보장하기 위해 <code>SCAN</code>으로 폴백합니다</li>
+<li><strong>삭제 전 열거</strong>: 인덱스가 아직 존재하는 동안 문서 목록을 수집한 다음 삭제하고 양자화합니다</li>
+</ol>
+<p>이 최적화는 (접두사와 일치하는 키 중 작은 비율만 인덱싱된) 희소한 인덱스에서 10-1000배의 속도 향상을 제공합니다.</p>
+<p><strong>동기 양자화:</strong></p>
+<div class="language-text highlight"><pre><span></span><code>enumerate keys (FT.AGGREGATE or SCAN) -&gt; store list
+for each batch of 500 keys:
+    for each key:
+        HGET field (blocks)
+        convert array
+        pipeline.HSET(field, new_bytes)
+    pipeline.execute() (blocks)
+</code></pre></div>
+<p><strong>비동기 양자화:</strong></p>
+<div class="language-text highlight"><pre><span></span><code>enumerate keys (FT.AGGREGATE or SCAN) -&gt; store list
+for each batch of 500 keys:
+    for each key:
+        await HGET field (yields)
+        convert array
+        pipeline.HSET(field, new_bytes)
+    await pipeline.execute() (yields)
+</code></pre></div>
+<p>각 <code>await</code>는 다른 코루틴이 실행될 수 있는 양보 지점입니다. 벡터가 수백만 개인 경우 애플리케이션이 멈추는 것을 방지합니다.</p>
+<h3 id="what-async-does-not-improve">비동기가 개선하지 않는 것<a class="anchor" href="#what-async-does-not-improve" aria-label="이 절의 링크">#</a></h3>
+<p>비동기 실행은 다음을 줄이지 않습니다.</p>
+<ul>
+<li><strong>총 마이그레이션 시간</strong>: 작업은 같고 스케줄링만 다릅니다</li>
+<li><strong>Redis 서버 부하</strong>: 서버에서 같은 명령이 실행됩니다</li>
+<li><strong>가동 중단 시간</strong>: 재구축하는 동안 인덱스를 사용할 수 없는 것은 같습니다</li>
+<li><strong>네트워크 왕복</strong>: Redis 호출 수가 같습니다</li>
+</ul>
+<p>이점은 더 빠른 마이그레이션이 아니라 애플리케이션의 응답성입니다.</p>
+<h2 id="learn-more">자세히 알아보기<a class="anchor" href="#learn-more" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="../user_guide/how_to_guides/migrate-indexes.html">마이그레이션 안내서</a>: 단계별 안내</li>
+<li><a href="search-and-indexing.html">검색과 인덱싱</a>: Redis Search 인덱스의 동작 방식</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/ai/redisvl/concepts/index-migrations/" rel="noopener">https://redis.io/docs/latest/develop/ai/redisvl/concepts/index-migrations/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#supported-and-blocked-changes">지원하는 변경과 차단된 변경</a><a class="h2" href="#how-the-migrator-works">마이그레이터의 동작 방식</a><a class="h2" href="#migration-mode-drop_recreate">마이그레이션 모드: drop_recreate</a><a class="h2" href="#index-only-vs-document-dependent-changes">인덱스 전용 변경과 문서 의존 변경 비교</a><a class="h2" href="#vector-quantization">벡터 양자화</a><a class="h2" href="#vector-backups-mandatory-for-quantization">벡터 백업(양자화 시 필수)</a><a class="h3" href="#where-backups-are-written">백업이 기록되는 위치</a><a class="h3" href="#what-backups-enable">백업으로 가능한 것</a><a class="h3" href="#retention">보존</a><a class="h2" href="#shared-keys-and-overlapping-indexes">공유 키와 겹치는 인덱스</a><a class="h2" href="#why-some-changes-are-blocked">일부 변경이 차단되는 이유</a><a class="h3" href="#vector-dimension-changes">벡터 차원 변경</a><a class="h3" href="#storage-type-changes">저장소 타입 변경</a><a class="h3" href="#adding-a-vector-field">벡터 필드 추가</a><a class="h2" href="#downtime-considerations">가동 중단 시간 고려 사항</a><a class="h2" href="#sync-vs-async-execution">동기 실행과 비동기 실행 비교</a><a class="h3" href="#what-becomes-async-and-what-stays-sync">비동기가 되는 것과 동기로 유지되는 것</a><a class="h3" href="#when-to-use-sync-default">동기를 사용하는 경우(기본값)</a><a class="h3" href="#when-to-use-async">비동기를 사용하는 경우</a><a class="h3" href="#why-async-helps-with-quantization">비동기가 양자화에 도움이 되는 이유</a><a class="h3" href="#what-async-does-not-improve">비동기가 개선하지 않는 것</a><a class="h2" href="#learn-more">자세히 알아보기</a></nav></div>
+<script src="../../../../../assets/app.js"></script><script src="../../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

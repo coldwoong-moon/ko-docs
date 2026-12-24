@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>검색 결과 재순위화하기 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../../../assets/style.css"><link rel="stylesheet" href="../../../../../../assets/code.css"></head>
+<body data-up="../../../../../../" data-key="redis/develop/ai/redisvl/user_guide/how_to_guides/rerankers.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/rerankers/" rel="noopener">영어 원문</a><a href="../../../../../../markdown/redis/develop/ai/redisvl/user_guide/how_to_guides/rerankers.md">Markdown</a></div>
+<article><div><h1 id="rerank-search-results">검색 결과 재순위화하기</h1>
+<p>이 안내서에서는 RedisVL을 사용하여 쿼리 관련성을 기반으로 검색 결과(문서, 청크 또는 레코드)를 재순위화하는 방법을 보여 줍니다. RedisVL은 <a href="https://huggingface.co/cross-encoder">Hugging Face</a>의 크로스 인코더, <a href="https://docs.cohere.com/docs/rerank-2">Cohere Rerank API</a>, <a href="https://docs.voyageai.com/docs/reranker">VoyageAI Rerank API</a>를 통한 재순위화를 지원합니다.</p>
+<h2 id="prerequisites">필수 조건<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<p>시작하기 전에 다음을 갖추었는지 확인하세요.</p>
+<ul>
+<li>RedisVL 설치: <code>pip install redisvl</code></li>
+<li>실행 중인 Redis 인스턴스(<a href="https://redis.io/downloads/">Redis 8+</a> 또는 <a href="https://redis.io/cloud">Redis Cloud</a>)</li>
+</ul>
+<h2 id="what-youll-learn">배울 내용<a class="anchor" href="#what-youll-learn" aria-label="이 절의 링크">#</a></h2>
+<p>이 안내서를 마치면 다음을 할 수 있습니다.</p>
+<ul>
+<li>HuggingFace 크로스 인코더를 사용하여 검색 결과 재순위화하기</li>
+<li>검색 결과에 Cohere Rerank API 사용하기</li>
+<li>결과 재순위화에 VoyageAI Rerank API 사용하기</li>
+<li>재순위화 후 반환되는 결과 수 제어하기</li>
+</ul>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># import necessary modules</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+</code></pre></div>
+<h2 id="simple-reranking">간단한 재순위화<a class="anchor" href="#simple-reranking" aria-label="이 절의 링크">#</a></h2>
+<p>재순위화는 전통적인(어휘) 검색 또는 시맨틱 검색 전략으로 생성된 검색 결과의
+관련성을 높여 줍니다.</p>
+<p>간단한 예로 아래의 구절과 사용자 쿼리를 살펴보세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">query</span> <span class="o">=</span> <span class="s2">"What is the capital of the United States?"</span>
+<span class="n">docs</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"Carson City is the capital city of the American state of Nevada. At the 2010 United States Census, Carson City had a population of 55,274."</span><span class="p">,</span>
+    <span class="s2">"The Commonwealth of the Northern Mariana Islands is a group of islands in the Pacific Ocean that are a political division controlled by the United States. Its capital is Saipan."</span><span class="p">,</span>
+    <span class="s2">"Charlotte Amalie is the capital and largest city of the United States Virgin Islands. It has about 20,000 people. The city is on the island of Saint Thomas."</span><span class="p">,</span>
+    <span class="s2">"Washington, D.C. (also known as simply Washington or D.C., and officially as the District of Columbia) is the capital of the United States. It is a federal district. The President of the USA and many major national government offices are in the territory. This makes it the political center of the United States of America."</span><span class="p">,</span>
+    <span class="s2">"Capital punishment (the death penalty) has existed in the United States since before the United States was a country. As of 2017, capital punishment is legal in 30 of the 50 states. The federal government (including the United States military) also uses capital punishment."</span>
+<span class="p">]</span>
+</code></pre></div>
+<p>재순위화의 목표는 초기 검색 결과의 품질을 더 세밀하게 개선하는 것입니다.
+RedisVL에서 초기 결과는 보통 전문 검색이나 벡터 검색 같은 검색 작업에서
+반환되는 결과입니다.</p>
+<h3 id="using-the-cross-encoder-reranker">크로스 인코더 리랭커 사용하기<a class="anchor" href="#using-the-cross-encoder-reranker" aria-label="이 절의 링크">#</a></h3>
+<p>크로스 인코더 리랭커를 사용하려면 적절한 모델을 전달하여 <code>HFCrossEncoderReranker</code> 인스턴스를 초기화합니다(모델을 제공하지 않으면 <code>cross-encoder/ms-marco-MiniLM-L-6-v2</code> 모델을 사용합니다).</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.utils.rerank</span><span class="w"> </span><span class="kn">import</span> <span class="n">HFCrossEncoderReranker</span>
+
+<span class="n">cross_encoder_reranker</span> <span class="o">=</span> <span class="n">HFCrossEncoderReranker</span><span class="p">(</span><span class="s2">"BAAI/bge-reranker-base"</span><span class="p">)</span>
+</code></pre></div>
+<h3 id="rerank-documents-with-hfcrossencoderreranker">HFCrossEncoderReranker로 문서 재순위화하기<a class="anchor" href="#rerank-documents-with-hfcrossencoderreranker" aria-label="이 절의 링크">#</a></h3>
+<p>얻은 리랭커 인스턴스로 초기 쿼리와의 관련성을 기반으로 문서 목록의
+순위를 다시 매기고 자를 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">results</span><span class="p">,</span> <span class="n">scores</span> <span class="o">=</span> <span class="n">cross_encoder_reranker</span><span class="o">.</span><span class="n">rank</span><span class="p">(</span><span class="n">query</span><span class="o">=</span><span class="n">query</span><span class="p">,</span> <span class="n">docs</span><span class="o">=</span><span class="n">docs</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="k">for</span> <span class="n">result</span><span class="p">,</span> <span class="n">score</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">scores</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">score</span><span class="p">,</span> <span class="s2">" -- "</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>0.07461103051900864  --  {'content': 'Washington, D.C. (also known as simply Washington or D.C., and officially as the District of Columbia) is the capital of the United States. It is a federal district. The President of the USA and many major national government offices are in the territory. This makes it the political center of the United States of America.'}
+0.052202966064214706  --  {'content': 'Charlotte Amalie is the capital and largest city of the United States Virgin Islands. It has about 20,000 people. The city is on the island of Saint Thomas.'}
+0.3802356719970703  --  {'content': 'Carson City is the capital city of the American state of Nevada. At the 2010 United States Census, Carson City had a population of 55,274.'}
+</code></pre></div>
+<h3 id="using-the-cohere-reranker">Cohere 리랭커 사용하기<a class="anchor" href="#using-the-cohere-reranker" aria-label="이 절의 링크">#</a></h3>
+<p>Cohere 리랭커를 초기화하려면 cohere 라이브러리를 설치하고 올바른 Cohere API 키를 제공해야 합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="ch">#!pip install cohere</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">getpass</span>
+
+<span class="c1"># setup the API Key</span>
+<span class="n">api_key</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"COHERE_API_KEY"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">getpass</span><span class="o">.</span><span class="n">getpass</span><span class="p">(</span><span class="s2">"Enter your Cohere API key: "</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.utils.rerank</span><span class="w"> </span><span class="kn">import</span> <span class="n">CohereReranker</span>
+
+<span class="n">cohere_reranker</span> <span class="o">=</span> <span class="n">CohereReranker</span><span class="p">(</span><span class="n">limit</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">api_config</span><span class="o">=</span><span class="p">{</span><span class="s2">"api_key"</span><span class="p">:</span> <span class="n">api_key</span><span class="p">})</span>
+</code></pre></div>
+<h3 id="rerank-documents-with-coherereranker">CohereReranker로 문서 재순위화하기<a class="anchor" href="#rerank-documents-with-coherereranker" aria-label="이 절의 링크">#</a></h3>
+<p>다음 예제는 <code>CohereReranker</code>를 사용하여 초기 쿼리와의 관련성을 기반으로
+문서 목록의 순위를 다시 매기고 자릅니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">results</span><span class="p">,</span> <span class="n">scores</span> <span class="o">=</span> <span class="n">cohere_reranker</span><span class="o">.</span><span class="n">rank</span><span class="p">(</span><span class="n">query</span><span class="o">=</span><span class="n">query</span><span class="p">,</span> <span class="n">docs</span><span class="o">=</span><span class="n">docs</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="k">for</span> <span class="n">result</span><span class="p">,</span> <span class="n">score</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">scores</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">score</span><span class="p">,</span> <span class="s2">" -- "</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>0.9990564  --  Washington, D.C. (also known as simply Washington or D.C., and officially as the District of Columbia) is the capital of the United States. It is a federal district. The President of the USA and many major national government offices are in the territory. This makes it the political center of the United States of America.
+0.7516481  --  Capital punishment (the death penalty) has existed in the United States since before the United States was a country. As of 2017, capital punishment is legal in 30 of the 50 states. The federal government (including the United States military) also uses capital punishment.
+0.08882029  --  The Commonwealth of the Northern Mariana Islands is a group of islands in the Pacific Ocean that are a political division controlled by the United States. Its capital is Saipan.
+</code></pre></div>
+<h3 id="working-with-semi-structured-documents">반구조화 문서로 작업하기<a class="anchor" href="#working-with-semi-structured-documents" aria-label="이 절의 링크">#</a></h3>
+<p>초기 결과 집합에는 재순위화 관련성을 조정하는 데 사용할 수 있는 다른 메타데이터와 구성 요소가 포함된 경우가 많습니다. 이를 활용하려면 <code>rank_by</code> 인수를 설정하고 이러한 추가 필드가 있는 문서를 제공합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">docs</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">{</span>
+        <span class="s2">"source"</span><span class="p">:</span> <span class="s2">"wiki"</span><span class="p">,</span>
+        <span class="s2">"passage"</span><span class="p">:</span> <span class="s2">"Carson City is the capital city of the American state of Nevada. At the 2010 United States Census, Carson City had a population of 55,274."</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"source"</span><span class="p">:</span> <span class="s2">"encyclopedia"</span><span class="p">,</span>
+        <span class="s2">"passage"</span><span class="p">:</span> <span class="s2">"The Commonwealth of the Northern Mariana Islands is a group of islands in the Pacific Ocean that are a political division controlled by the United States. Its capital is Saipan."</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"source"</span><span class="p">:</span> <span class="s2">"textbook"</span><span class="p">,</span>
+        <span class="s2">"passage"</span><span class="p">:</span> <span class="s2">"Charlotte Amalie is the capital and largest city of the United States Virgin Islands. It has about 20,000 people. The city is on the island of Saint Thomas."</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"source"</span><span class="p">:</span> <span class="s2">"textbook"</span><span class="p">,</span>
+        <span class="s2">"passage"</span><span class="p">:</span> <span class="s2">"Washington, D.C. (also known as simply Washington or D.C., and officially as the District of Columbia) is the capital of the United States. It is a federal district. The President of the USA and many major national government offices are in the territory. This makes it the political center of the United States of America."</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"source"</span><span class="p">:</span> <span class="s2">"wiki"</span><span class="p">,</span>
+        <span class="s2">"passage"</span><span class="p">:</span> <span class="s2">"Capital punishment (the death penalty) has existed in the United States since before the United States was a country. As of 2017, capital punishment is legal in 30 of the 50 states. The federal government (including the United States military) also uses capital punishment."</span>
+    <span class="p">}</span>
+<span class="p">]</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="n">results</span><span class="p">,</span> <span class="n">scores</span> <span class="o">=</span> <span class="n">cohere_reranker</span><span class="o">.</span><span class="n">rank</span><span class="p">(</span><span class="n">query</span><span class="o">=</span><span class="n">query</span><span class="p">,</span> <span class="n">docs</span><span class="o">=</span><span class="n">docs</span><span class="p">,</span> <span class="n">rank_by</span><span class="o">=</span><span class="p">[</span><span class="s2">"passage"</span><span class="p">,</span> <span class="s2">"source"</span><span class="p">])</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="k">for</span> <span class="n">result</span><span class="p">,</span> <span class="n">score</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">scores</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">score</span><span class="p">,</span> <span class="s2">" -- "</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>0.9988121  --  {'source': 'textbook', 'passage': 'Washington, D.C. (also known as simply Washington or D.C., and officially as the District of Columbia) is the capital of the United States. It is a federal district. The President of the USA and many major national government offices are in the territory. This makes it the political center of the United States of America.'}
+0.5974905  --  {'source': 'wiki', 'passage': 'Capital punishment (the death penalty) has existed in the United States since before the United States was a country. As of 2017, capital punishment is legal in 30 of the 50 states. The federal government (including the United States military) also uses capital punishment.'}
+0.059101548  --  {'source': 'encyclopedia', 'passage': 'The Commonwealth of the Northern Mariana Islands is a group of islands in the Pacific Ocean that are a political division controlled by the United States. Its capital is Saipan.'}
+</code></pre></div>
+<h3 id="using-the-voyageai-reranker">VoyageAI 리랭커 사용하기<a class="anchor" href="#using-the-voyageai-reranker" aria-label="이 절의 링크">#</a></h3>
+<p>VoyageAI 리랭커를 초기화하려면 voyaeai 라이브러리를 설치하고 올바른 VoyageAI API 키를 제공해야 합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="ch">#!pip install voyageai</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">getpass</span>
+
+<span class="c1"># setup the API Key</span>
+<span class="n">api_key</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"VOYAGE_API_KEY"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">getpass</span><span class="o">.</span><span class="n">getpass</span><span class="p">(</span><span class="s2">"Enter your VoyageAI API key: "</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.utils.rerank</span><span class="w"> </span><span class="kn">import</span> <span class="n">VoyageAIReranker</span>
+
+<span class="n">reranker</span> <span class="o">=</span> <span class="n">VoyageAIReranker</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"rerank-2.5"</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">api_config</span><span class="o">=</span><span class="p">{</span><span class="s2">"api_key"</span><span class="p">:</span> <span class="n">api_key</span><span class="p">})</span>
+<span class="c1"># Please check the available models at https://docs.voyageai.com/docs/reranker</span>
+</code></pre></div>
+<h3 id="rerank-documents-with-voyageaireranker">VoyageAIReranker로 문서 재순위화하기<a class="anchor" href="#rerank-documents-with-voyageaireranker" aria-label="이 절의 링크">#</a></h3>
+<p>다음 예제는 <code>VoyageAIReranker</code>를 사용하여 초기 쿼리와의 관련성을 기반으로
+문서 목록의 순위를 다시 매기고 자릅니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">results</span><span class="p">,</span> <span class="n">scores</span> <span class="o">=</span> <span class="n">reranker</span><span class="o">.</span><span class="n">rank</span><span class="p">(</span><span class="n">query</span><span class="o">=</span><span class="n">query</span><span class="p">,</span> <span class="n">docs</span><span class="o">=</span><span class="n">docs</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="k">for</span> <span class="n">result</span><span class="p">,</span> <span class="n">score</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">scores</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">score</span><span class="p">,</span> <span class="s2">" -- "</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>0.796875  --  Washington, D.C. (also known as simply Washington or D.C., and officially as the District of Columbia) is the capital of the United States. It is a federal district. The President of the USA and many major national government offices are in the territory. This makes it the political center of the United States of America.
+0.578125  --  Charlotte Amalie is the capital and largest city of the United States Virgin Islands. It has about 20,000 people. The city is on the island of Saint Thomas.
+0.5625  --  Carson City is the capital city of the American state of Nevada. At the 2010 United States Census, Carson City had a population of 55,274.
+</code></pre></div>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<p>이제 재순위화를 이해했으므로 다음 관련 안내서를 살펴보세요.</p>
+<ul>
+<li><a href="vectorizers.html">벡터라이저로 임베딩 만들기</a> - 다양한 프로바이더를 사용하여 임베딩 생성하기</li>
+<li><a href="complex_filtering.html">데이터 쿼리하고 필터링하기</a> - 검색을 위한 복잡한 필터 표현식 만들기</li>
+<li><a href="advanced_queries.html">고급 쿼리 타입 사용하기</a> - HybridQuery와 다른 쿼리 타입 알아보기</li>
+</ul>
+<h2 id="cleanup">정리<a class="anchor" href="#cleanup" aria-label="이 절의 링크">#</a></h2>
+<p>이 안내서는 영속 인덱스를 만들지 않으므로 정리할 필요가 없습니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/rerankers/" rel="noopener">https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/rerankers/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#prerequisites">필수 조건</a><a class="h2" href="#what-youll-learn">배울 내용</a><a class="h2" href="#simple-reranking">간단한 재순위화</a><a class="h3" href="#using-the-cross-encoder-reranker">크로스 인코더 리랭커 사용하기</a><a class="h3" href="#rerank-documents-with-hfcrossencoderreranker">HFCrossEncoderReranker로 문서 재순위화하기</a><a class="h3" href="#using-the-cohere-reranker">Cohere 리랭커 사용하기</a><a class="h3" href="#rerank-documents-with-coherereranker">CohereReranker로 문서 재순위화하기</a><a class="h3" href="#working-with-semi-structured-documents">반구조화 문서로 작업하기</a><a class="h3" href="#using-the-voyageai-reranker">VoyageAI 리랭커 사용하기</a><a class="h3" href="#rerank-documents-with-voyageaireranker">VoyageAIReranker로 문서 재순위화하기</a><a class="h2" href="#next-steps">다음 단계</a><a class="h2" href="#cleanup">정리</a></nav></div>
+<script src="../../../../../../assets/app.js"></script><script src="../../../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

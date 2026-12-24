@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>상태 정의와 업데이트 | LangGraph 1.3.6 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langgraph/graph-api-state.html" data-col="langgraph">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangGraph 1.3.6</span><span class="st ok">완료</span><a href="https://docs.langchain.com/oss/python/langgraph/graph-api-state" rel="noopener">영어 원문</a><a href="../markdown/langgraph/graph-api-state.md">Markdown</a></div>
+<article><div><h1 id="define-and-update-state">상태 정의와 업데이트</h1>
+<p>LangGraph Graph API에서 그래프 상태 스키마, 리듀서, 메시지, 비공개 상태를 정의합니다.</p>
+<p><a href="graph-api.html#state">상태</a>는 노드가 읽고 쓰는 공유 스키마입니다. <a href="graph-api.html#reducers">리듀서</a>는 각 업데이트가 현재 값에 병합되는 방식을 제어합니다. 이 페이지에서는 다음을 다룹니다.</p>
+<ol>
+<li>상태를 사용해 그래프의 <a href="graph-api.html#schema">스키마</a>를 정의하는 방법</li>
+<li>리듀서를 사용해 상태 업데이트가 처리되는 방식을 제어하는 방법</li>
+</ol>
+<h2 id="define-state">상태 정의하기<a class="anchor" href="#define-state" aria-label="이 절의 링크">#</a></h2>
+<p>LangGraph의 <a href="graph-api.html#state">상태</a>는 <code>TypedDict</code>, <code>Pydantic</code> 모델, 데이터클래스가 될 수 있습니다. 아래 예제는 <code>TypedDict</code>를 사용합니다. 대부분의 그래프에는 이 형태를 우선하고, 입력에 대한 런타임 검증이 필요하면 <a href="#use-pydantic-models-for-graph-state">그래프 상태에 Pydantic 모델 사용하기</a>를 참고하세요.</p>
+<p>기본적으로 그래프는 입력과 출력에 같은 스키마를 사용하며, 상태가 그 스키마를 결정합니다. 입력 스키마와 출력 스키마를 따로 두려면 <a href="#define-input-and-output-schemas">입력 및 출력 스키마 정의하기</a>를 참고하세요.</p>
+<p><a href="graph-api.html#working-with-messages-in-graph-state">messages</a> 필드로 시작합니다. 이 형태는 많은 LLM 애플리케이션에 알맞습니다. 자세한 내용은 <a href="graph-api.html#working-with-messages-in-graph-state">그래프 상태에서 메시지 다루기</a>를 참고하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.messages</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnyMessage</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedDict</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">messages</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">AnyMessage</span><span class="p">]</span>
+    <span class="n">extra_field</span><span class="p">:</span> <span class="nb">int</span>
+</code></pre></div>
+<p>이 상태는 <a href="https://docs.langchain.com/oss/python/langchain/messages">메시지</a> 객체의 리스트와 추가 정수 필드를 추적합니다. 아직 리듀서가 없으므로 <code>messages</code>를 업데이트하는 노드는 전체 리스트를 반환해야 합니다.</p>
+<p>체크포인터가 있으면 상태 필드는 기본적으로 같은 스레드의 실행에 걸쳐 유지됩니다. 다른 수명이 필요하면 <code>langgraph.channels</code>의 채널 타입으로 필드에 어노테이션을 붙입니다.</p>
+<ul>
+<li><code>Annotated[str, UntrackedValue]</code>는 현재 실행의 단계들 사이에서 값을 유지하지만 체크포인트에는 저장하지 않습니다. 체크포인트에서 재개할 때 다시 만들어야 합니다.</li>
+<li><code>Annotated[str, EphemeralValue]</code>는 다음 단계까지 값을 유지하고, 그 단계가 필드에 쓰지 않으면 값을 비웁니다. 이 비우기는 체크포인터 유무와 관계없이 일어납니다. 값이 있는 동안에는 체크포인트가 그 값을 저장하고 복원할 수 있습니다.</li>
+</ul>
+<h2 id="update-state">상태 업데이트하기<a class="anchor" href="#update-state" aria-label="이 절의 링크">#</a></h2>
+<p><a href="graph-api.html#nodes">노드</a> 하나로 그래프를 만듭니다. 노드는 그래프 상태를 읽고 업데이트를 반환하는 Python 함수입니다. 첫 번째 인수는 항상 상태입니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.messages</span><span class="w"> </span><span class="kn">import</span> <span class="n">AIMessage</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">node</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">):</span>
+    <span class="n">messages</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">]</span>
+    <span class="n">new_message</span> <span class="o">=</span> <span class="n">AIMessage</span><span class="p">(</span><span class="s2">"Hello!"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="n">messages</span> <span class="o">+</span> <span class="p">[</span><span class="n">new_message</span><span class="p">],</span> <span class="s2">"extra_field"</span><span class="p">:</span> <span class="mi">10</span><span class="p">}</span>
+</code></pre></div>
+<p>이 노드는 반환값에서 이어 붙이는 방식으로 메시지를 추가하고(아직 리듀서 없음) <code>extra_field</code>를 설정합니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>노드는 상태를 직접 변경하지 말고 상태에 대한 업데이트를 반환해야 합니다.</p>
+</div>
+<p>이 노드로 간단한 그래프를 정의합니다. <a href="graph-api.html#stategraph"><code>StateGraph</code></a>로 이 상태에서 작동하는 그래프를 만들고 <a href="graph-api.html#nodes"><code>add_node</code></a>로 그래프를 채웁니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">StateGraph</span>
+
+<span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">set_entry_point</span><span class="p">(</span><span class="s2">"node"</span><span class="p">)</span>
+<span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+</code></pre></div>
+<p>LangGraph는 그래프를 시각화하는 내장 유틸리티를 제공합니다. 자세한 내용은 <a href="graph-api-visualize.html">그래프 시각화하기</a>를 참고하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">display</span>
+
+<span class="n">display</span><span class="p">(</span><span class="n">Image</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">get_graph</span><span class="p">()</span><span class="o">.</span><span class="n">draw_mermaid_png</span><span class="p">()))</span>
+</code></pre></div>
+<p class="mmd"><img src="../assets/mermaid/76d6823ac894.svg" alt="다이어그램" loading="lazy"></p>
+<p>이 그래프는 노드 하나를 실행합니다. 호출해 보겠습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.messages</span><span class="w"> </span><span class="kn">import</span> <span class="n">HumanMessage</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">HumanMessage</span><span class="p">(</span><span class="s2">"Hi"</span><span class="p">)]})</span>
+<span class="n">result</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>{'messages': [HumanMessage(content='Hi'), AIMessage(content='Hello!')], 'extra_field': 10}
+</code></pre></div>
+<p>다음 사항에 유의하세요.</p>
+<ul>
+<li>호출은 상태의 키 하나를 업데이트하면서 시작했습니다.</li>
+<li>호출 결과에는 전체 상태가 들어 있습니다.</li>
+</ul>
+<p>보기 좋은 출력으로 <a href="https://docs.langchain.com/oss/python/langchain/messages">메시지</a> 내용을 살펴봅니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">]:</span>
+    <span class="n">message</span><span class="o">.</span><span class="n">pretty_print</span><span class="p">()</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>================================ Human Message ================================
+
+Hi
+================================== Ai Message ==================================
+
+Hello!
+</code></pre></div>
+<h2 id="process-state-updates-with-reducers">리듀서로 상태 업데이트 처리하기<a class="anchor" href="#process-state-updates-with-reducers" aria-label="이 절의 링크">#</a></h2>
+<p>상태의 각 키에는 노드의 업데이트가 적용되는 방식을 제어하는 자체 <a href="graph-api.html#reducers">리듀서</a> 함수를 둘 수 있습니다. 리듀서를 지정하지 않으면 그 키의 업데이트가 이전 값을 대체합니다.</p>
+<p><code>TypedDict</code> 상태 스키마에서는 필드에 리듀서 함수로 어노테이션을 붙여 리듀서를 정의합니다.</p>
+<p>앞의 예제에서 노드는 이어 붙인 전체 리스트를 반환해 <code>"messages"</code>를 업데이트했습니다. 업데이트가 자동으로 추가되도록 리듀서를 추가합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="n">left</span><span class="p">,</span> <span class="n">right</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Can also import `add` from the `operator` built-in."""</span>
+    <span class="k">return</span> <span class="n">left</span> <span class="o">+</span> <span class="n">right</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">messages</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">AnyMessage</span><span class="p">],</span> <span class="n">add</span><span class="p">]</span>
+    <span class="n">extra_field</span><span class="p">:</span> <span class="nb">int</span>
+</code></pre></div>
+<p>그러면 노드는 새 메시지만 반환하면 됩니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">node</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">):</span>
+    <span class="n">new_message</span> <span class="o">=</span> <span class="n">AIMessage</span><span class="p">(</span><span class="s2">"Hello!"</span><span class="p">)</span>
+<span class="hll">    <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">new_message</span><span class="p">],</span> <span class="s2">"extra_field"</span><span class="p">:</span> <span class="mi">10</span><span class="p">}</span>
+</span></code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">START</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">node</span><span class="p">)</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"node"</span><span class="p">)</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">HumanMessage</span><span class="p">(</span><span class="s2">"Hi"</span><span class="p">)]})</span>
+
+<span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">]:</span>
+    <span class="n">message</span><span class="o">.</span><span class="n">pretty_print</span><span class="p">()</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>================================ Human Message ================================
+
+Hi
+================================== Ai Message ==================================
+
+Hello!
+</code></pre></div>
+<h3 id="messagesstate">MessagesState<a class="anchor" href="#messagesstate" aria-label="이 절의 링크">#</a></h3>
+<p>실제로 메시지 리스트에는 단순히 이어 붙이는 것 이상이 필요합니다.</p>
+<ul>
+<li>상태에 있는 기존 메시지를 ID로 업데이트합니다.</li>
+<li><code>{"role": "user", "content": "..."}</code> 같은 단축 <a href="graph-api.html#serialization">메시지 형식</a>을 받습니다.</li>
+</ul>
+<p>LangGraph에는 이런 경우를 처리하는 내장 리듀서 <a href="https://reference.langchain.com/python/langgraph/graph/message/add_messages"><code>add_messages</code></a>가 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph.message</span><span class="w"> </span><span class="kn">import</span> <span class="n">add_messages</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">messages</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">AnyMessage</span><span class="p">],</span> <span class="n">add_messages</span><span class="p">]</span>
+<span class="hll">    <span class="n">extra_field</span><span class="p">:</span> <span class="nb">int</span>
+</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">node</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">):</span>
+    <span class="n">new_message</span> <span class="o">=</span> <span class="n">AIMessage</span><span class="p">(</span><span class="s2">"Hello!"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">new_message</span><span class="p">],</span> <span class="s2">"extra_field"</span><span class="p">:</span> <span class="mi">10</span><span class="p">}</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">node</span><span class="p">)</span><span class="o">.</span><span class="n">set_entry_point</span><span class="p">(</span><span class="s2">"node"</span><span class="p">)</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="hll"><span class="n">input_message</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Hi"</span><span class="p">}</span>
+</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">input_message</span><span class="p">]})</span>
+
+<span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">]:</span>
+    <span class="n">message</span><span class="o">.</span><span class="n">pretty_print</span><span class="p">()</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>================================ Human Message ================================
+
+Hi
+================================== Ai Message ==================================
+
+Hello!
+</code></pre></div>
+<p>이 형태는 <a href="https://docs.langchain.com/oss/python/langchain/models">채팅 모델</a>을 사용하는 애플리케이션에 알맞습니다. 편의를 위해 미리 만들어진 <code>MessagesState</code>의 서브클래스를 만들 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">MessagesState</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">MessagesState</span><span class="p">):</span>
+    <span class="n">extra_field</span><span class="p">:</span> <span class="nb">int</span>
+</code></pre></div>
+<h2 id="resetting-a-reducer-field">리듀서 필드 초기화하기<a class="anchor" href="#resetting-a-reducer-field" aria-label="이 절의 링크">#</a></h2>
+<p>리듀서에서 흔히 혼동하는 점은, 병합 리듀서에서는 빈 값을 반환해도 필드가 비워지지 않는다는 것입니다. 리듀서는 오른쪽 인수를 왼쪽 인수에 병합하므로, 빈 업데이트가 병합되고 이전에 누적된 값은 유지됩니다.</p>
+<p>이 패턴은 재시도 사이에 비워야 하는 오류 버퍼나 재시도 카운터에서 중요합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">operator</span><span class="w"> </span><span class="kn">import</span> <span class="n">add</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedDict</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">errors</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">add</span><span class="p">]</span>
+
+<span class="c1"># node A returns {"errors": ["bad sql"]}</span>
+<span class="c1"># node B returns {"errors": []}</span>
+<span class="c1"># state["errors"] is still ["bad sql"]; the empty list is merged in, not cleared</span>
+</code></pre></div>
+<p>병합 리듀서를 유지하면서 필드를 비우려면 업데이트를 <a href="https://reference.langchain.com/python/langgraph/types/"><code>Overwrite</code></a>로 감쌉니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">operator</span><span class="w"> </span><span class="kn">import</span> <span class="n">add</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Overwrite</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedDict</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">errors</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">add</span><span class="p">]</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">clear_errors</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">):</span>
+    <span class="c1"># Bypass the merging reducer and clear the field</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"errors"</span><span class="p">:</span> <span class="n">Overwrite</span><span class="p">([])}</span>
+</code></pre></div>
+<p>자세한 내용은 <a href="#bypass-reducers-with-overwrite">Overwrite로 리듀서 우회하기</a>를 참고하세요.</p>
+<h2 id="bypass-reducers-with-overwrite"><code>Overwrite</code>로 리듀서 우회하기<a class="anchor" href="#bypass-reducers-with-overwrite" aria-label="이 절의 링크">#</a></h2>
+<p>경우에 따라 리듀서를 우회해 상태 값을 직접 덮어쓰고 싶을 수 있습니다. 노드가 <code>Overwrite</code>로 감싼 값을 반환하면 리듀서를 거치지 않고 채널이 그 값으로 직접 설정됩니다.</p>
+<p>누적된 상태를 기존 값과 병합하지 않고 초기화하거나 대체하고 싶을 때 유용합니다.</p>
+<p>LangGraph는 이를 위해 <a href="https://reference.langchain.com/python/langgraph/types/"><code>Overwrite</code></a> 타입을 제공합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">operator</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">END</span><span class="p">,</span> <span class="n">START</span><span class="p">,</span> <span class="n">StateGraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Overwrite</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span><span class="p">,</span> <span class="n">TypedDict</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">messages</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">list</span><span class="p">,</span> <span class="n">operator</span><span class="o">.</span><span class="n">add</span><span class="p">]</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">add_message</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"first message"</span><span class="p">]}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">replace_messages</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">):</span>
+    <span class="c1"># Bypass the reducer and replace the entire messages list</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="n">Overwrite</span><span class="p">([</span><span class="s2">"replacement message"</span><span class="p">])}</span>
+
+<span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"add_message"</span><span class="p">,</span> <span class="n">add_message</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"replace_messages"</span><span class="p">,</span> <span class="n">replace_messages</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"add_message"</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"add_message"</span><span class="p">,</span> <span class="s2">"replace_messages"</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"replace_messages"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"initial"</span><span class="p">]})</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">])</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>['replacement message']
+</code></pre></div>
+<p>특별한 키 <code>"__overwrite__"</code>를 사용하는 JSON 형식을 쓸 수도 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">replace_messages</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"__overwrite__"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"replacement message"</span><span class="p">]}}</span>
+</code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>노드들이 병렬로 실행될 때 한 슈퍼스텝에서 같은 상태 키에 <code>Overwrite</code>를 사용할 수 있는 노드는 하나뿐입니다. 같은 슈퍼스텝에서 여러 노드가 같은 키를 덮어쓰려 하면 <code>InvalidUpdateError</code>가 발생합니다. <code>Overwrite</code>는 그 슈퍼스텝에서 다른 노드가 같은 키에 쓴 일반 업데이트도 버립니다. 그 키에는 <code>Overwrite</code> 값만 남습니다.</p>
+</div>
+<h2 id="define-input-and-output-schemas">입력 및 출력 스키마 정의하기<a class="anchor" href="#define-input-and-output-schemas" aria-label="이 절의 링크">#</a></h2>
+<p>기본적으로 <code>StateGraph</code>는 하나의 스키마로 작동하며 모든 노드가 그 스키마로 통신합니다. 입력 스키마와 출력 스키마를 따로 정의할 수도 있습니다.</p>
+<p>별도의 스키마를 지정해도 노드 사이의 통신에는 여전히 내부 스키마가 사용됩니다. 입력 스키마는 제공된 입력을 검증합니다. 출력 스키마는 내부 데이터를 필터링해 <code>invoke</code>가 출력 스키마의 필드만 반환하게 합니다.</p>
+<p>별도의 입력 및 출력 스키마를 정의합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">END</span><span class="p">,</span> <span class="n">START</span><span class="p">,</span> <span class="n">StateGraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedDict</span>
+
+<span class="c1"># Define the schema for the input</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">InputState</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">question</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="c1"># Define the schema for the output</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">OutputState</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">answer</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="c1"># Define the overall schema, combining both input and output</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">OverallState</span><span class="p">(</span><span class="n">InputState</span><span class="p">,</span> <span class="n">OutputState</span><span class="p">):</span>
+    <span class="k">pass</span>
+
+<span class="c1"># Define the node that processes the input and generates an answer</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">answer_node</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">InputState</span><span class="p">):</span>
+    <span class="c1"># Example answer and an extra key</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"answer"</span><span class="p">:</span> <span class="s2">"bye"</span><span class="p">,</span> <span class="s2">"question"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"question"</span><span class="p">]}</span>
+
+<span class="c1"># Build the graph with input and output schemas specified</span>
+<span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">OverallState</span><span class="p">,</span> <span class="n">input_schema</span><span class="o">=</span><span class="n">InputState</span><span class="p">,</span> <span class="n">output_schema</span><span class="o">=</span><span class="n">OutputState</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">answer_node</span><span class="p">)</span>  <span class="c1"># Add the answer node</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"answer_node"</span><span class="p">)</span>  <span class="c1"># Define the starting edge</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"answer_node"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>  <span class="c1"># Define the ending edge</span>
+<span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>  <span class="c1"># Compile the graph</span>
+
+<span class="c1"># Invoke the graph with an input and print the result</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"question"</span><span class="p">:</span> <span class="s2">"hi"</span><span class="p">}))</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>{'answer': 'bye'}
+</code></pre></div>
+<p>invoke의 출력에는 출력 스키마만 포함되는 것을 확인할 수 있습니다.</p>
+<h2 id="pass-private-state-between-nodes">노드 사이에 비공개 상태 전달하기<a class="anchor" href="#pass-private-state-between-nodes" aria-label="이 절의 링크">#</a></h2>
+<p>노드에 그래프의 주요 입력이나 출력 스키마에 나타나지 않아야 하는 중간 데이터가 필요할 때가 있습니다. 필요한 노드만 읽을 수 있도록 그 데이터를 비공개로 유지하세요.</p>
+<p>다음 순차 그래프에는 세 개의 노드가 있습니다. 비공개 데이터는 처음 두 단계 사이에서 전달됩니다. 세 번째 단계는 공개된 전체 상태만 봅니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">END</span><span class="p">,</span> <span class="n">START</span><span class="p">,</span> <span class="n">StateGraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedDict</span>
+
+<span class="c1"># The overall state of the graph (this is the public state shared across nodes)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">OverallState</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">a</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="c1"># Output from node_1 contains private data that is not part of the overall state</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Node1Output</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">private_data</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="c1"># The private data is only shared between node_1 and node_2</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">node_1</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">OverallState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Node1Output</span><span class="p">:</span>
+    <span class="n">output</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"private_data"</span><span class="p">:</span> <span class="s2">"set by node_1"</span><span class="p">}</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Entered node `node_1`:</span><span class="se">\n\t</span><span class="s2">Input: </span><span class="si">{</span><span class="n">state</span><span class="si">}</span><span class="s2">.</span><span class="se">\n\t</span><span class="s2">Returned: </span><span class="si">{</span><span class="n">output</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">output</span>
+
+<span class="c1"># Node 2 input only requests the private data available after node_1</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Node2Input</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">private_data</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">node_2</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">Node2Input</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">OverallState</span><span class="p">:</span>
+    <span class="n">output</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"a"</span><span class="p">:</span> <span class="s2">"set by node_2"</span><span class="p">}</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Entered node `node_2`:</span><span class="se">\n\t</span><span class="s2">Input: </span><span class="si">{</span><span class="n">state</span><span class="si">}</span><span class="s2">.</span><span class="se">\n\t</span><span class="s2">Returned: </span><span class="si">{</span><span class="n">output</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">output</span>
+
+<span class="c1"># Node 3 only has access to the overall state (no access to private data from node_1)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">node_3</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">OverallState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">OverallState</span><span class="p">:</span>
+    <span class="n">output</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"a"</span><span class="p">:</span> <span class="s2">"set by node_3"</span><span class="p">}</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Entered node `node_3`:</span><span class="se">\n\t</span><span class="s2">Input: </span><span class="si">{</span><span class="n">state</span><span class="si">}</span><span class="s2">.</span><span class="se">\n\t</span><span class="s2">Returned: </span><span class="si">{</span><span class="n">output</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">output</span>
+
+<span class="c1"># Connect nodes in a sequence</span>
+<span class="c1"># node_2 accepts private data from node_1, whereas</span>
+<span class="c1"># node_3 does not see the private data.</span>
+<span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">OverallState</span><span class="p">)</span><span class="o">.</span><span class="n">add_sequence</span><span class="p">([</span><span class="n">node_1</span><span class="p">,</span> <span class="n">node_2</span><span class="p">,</span> <span class="n">node_3</span><span class="p">])</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"node_1"</span><span class="p">)</span>
+<span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="c1"># Invoke the graph with the initial state</span>
+<span class="n">response</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="s2">"a"</span><span class="p">:</span> <span class="s2">"set at start"</span><span class="p">,</span>
+    <span class="p">}</span>
+<span class="p">)</span>
+
+<span class="nb">print</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Output of graph invocation: </span><span class="si">{</span><span class="n">response</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Entered node `node_1`:
+    Input: {'a': 'set at start'}.
+    Returned: {'private_data': 'set by node_1'}
+Entered node `node_2`:
+    Input: {'private_data': 'set by node_1'}.
+    Returned: {'a': 'set by node_2'}
+Entered node `node_3`:
+    Input: {'a': 'set by node_2'}.
+    Returned: {'a': 'set by node_3'}
+
+Output of graph invocation: {'a': 'set by node_3'}
+</code></pre></div>
+<h2 id="private-channels-and-streaming">비공개 채널과 스트리밍<a class="anchor" href="#private-channels-and-streaming" aria-label="이 절의 링크">#</a></h2>
+<p>입력, 출력, 비공개 스키마는 각 노드가 읽는 것과 <code>invoke</code>가 반환하는 것을 제한합니다. <a href="streaming.html">스트리밍</a>에서 채널을 숨기지는 <strong>않습니다</strong>.</p>
+<p>값 스트리밍(Python의 <code>stream_mode="values"</code>, JavaScript의 <code>streamMode: "values"</code>)은 기본적으로 비공개 채널을 포함한 <strong>모든</strong> 상태 채널을 내보냅니다. 값 스트리밍은 출력 스키마가 아니라 전체 상태를 사용합니다. 비공개 채널은 <code>invoke</code> 출력에는 없지만 스트림에는 보일 수 있습니다.</p>
+<p>이 예제는 별도의 입력, 출력, 전체, 비공개 스키마를 사용합니다. <code>invoke</code>는 출력 스키마만 반환합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedDict</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">END</span><span class="p">,</span> <span class="n">START</span><span class="p">,</span> <span class="n">StateGraph</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">InputState</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">user_input</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">OutputState</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">graph_output</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">OverallState</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">foo</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">user_input</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">graph_output</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">PrivateState</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">bar</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">node_1</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">InputState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">OverallState</span><span class="p">:</span>
+    <span class="c1"># Write to OverallState</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"foo"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"user_input"</span><span class="p">]</span> <span class="o">+</span> <span class="s2">" name"</span><span class="p">}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">node_2</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">OverallState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PrivateState</span><span class="p">:</span>
+    <span class="c1"># Read from OverallState, write to PrivateState</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"bar"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"foo"</span><span class="p">]</span> <span class="o">+</span> <span class="s2">" is"</span><span class="p">}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">node_3</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">PrivateState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">OutputState</span><span class="p">:</span>
+    <span class="c1"># Read from PrivateState, write to OutputState</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"graph_output"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"bar"</span><span class="p">]</span> <span class="o">+</span> <span class="s2">" Lance"</span><span class="p">}</span>
+
+<span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">OverallState</span><span class="p">,</span> <span class="n">input_schema</span><span class="o">=</span><span class="n">InputState</span><span class="p">,</span> <span class="n">output_schema</span><span class="o">=</span><span class="n">OutputState</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"node_1"</span><span class="p">,</span> <span class="n">node_1</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"node_2"</span><span class="p">,</span> <span class="n">node_2</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"node_3"</span><span class="p">,</span> <span class="n">node_3</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"node_1"</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"node_1"</span><span class="p">,</span> <span class="s2">"node_2"</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"node_2"</span><span class="p">,</span> <span class="s2">"node_3"</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"node_3"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+<span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"user_input"</span><span class="p">:</span> <span class="s2">"My"</span><span class="p">})</span>
+<span class="c1"># {'graph_output': 'My name is Lance'}</span>
+</code></pre></div>
+<ul>
+<li>
+<p><strong><a href="https://smith.langchain.com/public/41f85ed0-ee89-4948-9681-6f6dbc843829/r">예제 트레이스 보기</a></strong></p>
+<p>이 예제의 공개 LangSmith 실행을 엽니다.</p>
+</li>
+</ul>
+<p><code>stream_mode="values"</code>로 스트리밍하면 비공개 <code>bar</code> 채널이 여전히 포함됩니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">graph</span><span class="o">.</span><span class="n">stream</span><span class="p">({</span><span class="s2">"user_input"</span><span class="p">:</span> <span class="s2">"My"</span><span class="p">},</span> <span class="n">stream_mode</span><span class="o">=</span><span class="s2">"values"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">chunk</span><span class="p">[</span><span class="s2">"data"</span><span class="p">])</span>
+<span class="c1"># {'user_input': 'My'}</span>
+<span class="c1"># {'foo': 'My name', 'user_input': 'My'}</span>
+<span class="c1"># {'foo': 'My name', 'user_input': 'My', 'bar': 'My name is'}        # &lt;-- private channel</span>
+<span class="c1"># {'foo': 'My name', 'user_input': 'My', 'graph_output': 'My name is Lance', 'bar': 'My name is'}</span>
+</code></pre></div>
+<ul>
+<li>
+<p><strong><a href="https://smith.langchain.com/public/2dc9199f-8d0b-464e-9b16-8b9553d1ffd3/r">예제 트레이스 보기</a></strong></p>
+<p>이 예제의 공개 LangSmith 실행을 엽니다.</p>
+</li>
+</ul>
+<p>스트리밍되는 값을 특정 채널(예: 출력 스키마)로 제한하려면 <code>graph.stream</code>에 <code>output_keys</code>를 전달합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">graph</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"user_input"</span><span class="p">:</span> <span class="s2">"My"</span><span class="p">},</span>
+    <span class="n">stream_mode</span><span class="o">=</span><span class="s2">"values"</span><span class="p">,</span>
+<span class="hll">    <span class="n">output_keys</span><span class="o">=</span><span class="p">[</span><span class="s2">"graph_output"</span><span class="p">],</span>
+</span>    <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+<span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">chunk</span><span class="p">[</span><span class="s2">"data"</span><span class="p">])</span>
+<span class="c1"># {'graph_output': 'My name is Lance'}</span>
+</code></pre></div>
+<p>(누적된 전체 상태가 아니라) 각 단계에서 노드가 만든 채널만 필요하면 <code>stream_mode="updates"</code>를 대신 사용하세요. <a href="streaming.html">스트리밍</a>을 참고하세요.</p>
+<h2 id="use-pydantic-models-for-graph-state">그래프 상태에 pydantic 모델 사용하기<a class="anchor" href="#use-pydantic-models-for-graph-state" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://reference.langchain.com/python/langgraph/graph/state/StateGraph">StateGraph</a>는 노드가 접근하고 업데이트할 수 있는 상태의 형태를 지정하는 <a href="https://reference.langchain.com/python/langchain/middleware/#langchain.agents.middleware.AgentMiddleware.state_schema"><code>state_schema</code></a> 인수를 받습니다.</p>
+<p>이 페이지의 예제 대부분은 <code>state_schema</code>에 Python 고유의 <code>TypedDict</code>나 <a href="https://docs.python.org/3/library/dataclasses.html"><code>dataclass</code></a>를 사용합니다. <a href="https://reference.langchain.com/python/langchain/middleware/#langchain.agents.middleware.AgentMiddleware.state_schema"><code>state_schema</code></a>는 어떤 <a href="https://docs.python.org/3/library/stdtypes.html#type-objects">타입</a>이든 될 수 있습니다.</p>
+<p><strong>입력</strong>에 대한 런타임 검증이 필요하면 <a href="https://reference.langchain.com/python/langchain/middleware/#langchain.agents.middleware.AgentMiddleware.state_schema"><code>state_schema</code></a>에 <a href="https://docs.pydantic.dev/latest/api/base_model/">Pydantic BaseModel</a>을 사용하세요.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><strong>알려진 제한 사항</strong></p>
+<ul>
+<li>그래프의 출력은 Pydantic 모델의 인스턴스가 <strong>아닙니다</strong>.</li>
+<li>런타임 검증은 그래프의 첫 번째 노드에 대한 입력에서만 이루어지며, 이후 노드나 출력에서는 이루어지지 않습니다.</li>
+<li>Pydantic의 검증 오류 트레이스에는 어느 노드에서 오류가 발생했는지 표시되지 않습니다.</li>
+<li>Pydantic의 재귀 검증은 느릴 수 있습니다. 성능에 민감한 애플리케이션에서는 <code>dataclass</code>를 우선하세요.</li>
+</ul>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">END</span><span class="p">,</span> <span class="n">START</span><span class="p">,</span> <span class="n">StateGraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span>
+
+<span class="c1"># The overall state of the graph (this is the public state shared across nodes)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">OverallState</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+    <span class="n">a</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">node</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">OverallState</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"a"</span><span class="p">:</span> <span class="s2">"goodbye"</span><span class="p">}</span>
+
+<span class="c1"># Build the state graph</span>
+<span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">OverallState</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>  <span class="c1"># node_1 is the first node</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"node"</span><span class="p">)</span>  <span class="c1"># Start the graph with node_1</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"node"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>  <span class="c1"># End the graph after node_1</span>
+<span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="c1"># Test the graph with a valid input</span>
+<span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"a"</span><span class="p">:</span> <span class="s2">"hello"</span><span class="p">})</span>
+</code></pre></div>
+<p><strong>유효하지 않은</strong> 입력으로 그래프를 호출합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">try</span><span class="p">:</span>
+    <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"a"</span><span class="p">:</span> <span class="mi">123</span><span class="p">})</span>  <span class="c1"># Should be a string</span>
+<span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"An exception was raised because `a` is an integer rather than a string."</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>An exception was raised because `a` is an integer rather than a string.
+1 validation error for OverallState
+a
+  Input should be a valid string [type=string_type, input_value=123, input_type=int]
+    For further information visit https://errors.pydantic.dev/2.9/v/string_type
+</code></pre></div>
+<p>Pydantic 모델 상태의 추가 기능은 다음과 같습니다.</p>
+<details class="note">
+<summary>직렬화 동작</summary>
+<p>Pydantic 모델을 상태 스키마로 사용할 때 직렬화는 특히 다음 경우에 중요합니다.</p>
+<ul>
+<li>Pydantic 객체를 입력으로 전달할 때</li>
+<li>그래프에서 출력을 받을 때</li>
+<li>중첩된 Pydantic 모델을 다룰 때</li>
+</ul>
+<p>다음 예제는 이런 동작을 보여 줍니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">END</span><span class="p">,</span> <span class="n">START</span><span class="p">,</span> <span class="n">StateGraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">NestedModel</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+    <span class="n">value</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">ComplexState</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+    <span class="n">text</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">count</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">nested</span><span class="p">:</span> <span class="n">NestedModel</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">process_node</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">ComplexState</span><span class="p">):</span>
+    <span class="c1"># Node receives a validated Pydantic object</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Input state type: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">state</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Nested type: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">nested</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="c1"># Return a dictionary update</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"text"</span><span class="p">:</span> <span class="n">state</span><span class="o">.</span><span class="n">text</span> <span class="o">+</span> <span class="s2">" processed"</span><span class="p">,</span> <span class="s2">"count"</span><span class="p">:</span> <span class="n">state</span><span class="o">.</span><span class="n">count</span> <span class="o">+</span> <span class="mi">1</span><span class="p">}</span>
+
+<span class="c1"># Build the graph</span>
+<span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">ComplexState</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"process"</span><span class="p">,</span> <span class="n">process_node</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"process"</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"process"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
+<span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="c1"># Create a Pydantic instance for input</span>
+<span class="n">input_state</span> <span class="o">=</span> <span class="n">ComplexState</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">"hello"</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">nested</span><span class="o">=</span><span class="n">NestedModel</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="s2">"test"</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Input object type: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">input_state</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># Invoke graph with a Pydantic instance</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">input_state</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Output type: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">result</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Output content: </span><span class="si">{</span><span class="n">result</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># Convert back to Pydantic model if needed</span>
+<span class="n">output_model</span> <span class="o">=</span> <span class="n">ComplexState</span><span class="p">(</span><span class="o">**</span><span class="n">result</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Converted back to Pydantic: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">output_model</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+</details>
+<details class="note">
+<summary>런타임 타입 변환</summary>
+<p>Pydantic은 특정 데이터 타입에 대해 런타임 타입 변환을 수행합니다. 도움이 될 수 있지만, 고려하지 않으면 예상하지 못한 값이 나올 수도 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">END</span><span class="p">,</span> <span class="n">START</span><span class="p">,</span> <span class="n">StateGraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">CoercionExample</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+    <span class="c1"># Pydantic will coerce string numbers to integers</span>
+    <span class="n">number</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="c1"># Pydantic will parse string booleans to bool</span>
+    <span class="n">flag</span><span class="p">:</span> <span class="nb">bool</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">inspect_node</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">CoercionExample</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"number: </span><span class="si">{</span><span class="n">state</span><span class="o">.</span><span class="n">number</span><span class="si">}</span><span class="s2"> (type: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">number</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"flag: </span><span class="si">{</span><span class="n">state</span><span class="o">.</span><span class="n">flag</span><span class="si">}</span><span class="s2"> (type: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">flag</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{}</span>
+
+<span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">CoercionExample</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"inspect"</span><span class="p">,</span> <span class="n">inspect_node</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"inspect"</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"inspect"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
+<span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="c1"># Demonstrate coercion with string inputs that will be converted</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"number"</span><span class="p">:</span> <span class="s2">"42"</span><span class="p">,</span> <span class="s2">"flag"</span><span class="p">:</span> <span class="s2">"true"</span><span class="p">})</span>
+
+<span class="c1"># This would fail with a validation error</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"number"</span><span class="p">:</span> <span class="s2">"not-a-number"</span><span class="p">,</span> <span class="s2">"flag"</span><span class="p">:</span> <span class="s2">"true"</span><span class="p">})</span>
+<span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Expected validation error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+</details>
+<details class="note">
+<summary>메시지 모델 다루기</summary>
+<p>상태 스키마에서 LangChain 메시지 타입을 다룰 때는 직렬화가 중요합니다. 메시지 객체가 네트워크로 전송될 때 제대로 직렬화되고 역직렬화되도록 (<code>BaseMessage</code>가 아니라) <code>AnyMessage</code>를 사용하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">List</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.messages</span><span class="w"> </span><span class="kn">import</span> <span class="n">AIMessage</span><span class="p">,</span> <span class="n">AnyMessage</span><span class="p">,</span> <span class="n">HumanMessage</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">END</span><span class="p">,</span> <span class="n">START</span><span class="p">,</span> <span class="n">StateGraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">ChatState</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+    <span class="n">messages</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">AnyMessage</span><span class="p">]</span>
+    <span class="n">context</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">add_message</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">ChatState</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="n">state</span><span class="o">.</span><span class="n">messages</span> <span class="o">+</span> <span class="p">[</span><span class="n">AIMessage</span><span class="p">(</span><span class="n">content</span><span class="o">=</span><span class="s2">"Hello there!"</span><span class="p">)]}</span>
+
+<span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">ChatState</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"add_message"</span><span class="p">,</span> <span class="n">add_message</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"add_message"</span><span class="p">)</span>
+<span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"add_message"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
+<span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+<span class="c1"># Create input with a message</span>
+<span class="n">initial_state</span> <span class="o">=</span> <span class="n">ChatState</span><span class="p">(</span>
+    <span class="n">messages</span><span class="o">=</span><span class="p">[</span><span class="n">HumanMessage</span><span class="p">(</span><span class="n">content</span><span class="o">=</span><span class="s2">"Hi"</span><span class="p">)],</span> <span class="n">context</span><span class="o">=</span><span class="s2">"Customer support chat"</span>
+<span class="p">)</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">initial_state</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Output: </span><span class="si">{</span><span class="n">result</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># Convert back to Pydantic model to see message types</span>
+<span class="n">output_model</span> <span class="o">=</span> <span class="n">ChatState</span><span class="p">(</span><span class="o">**</span><span class="n">result</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">msg</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">output_model</span><span class="o">.</span><span class="n">messages</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Message </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> - </span><span class="si">{</span><span class="n">msg</span><span class="o">.</span><span class="n">content</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+</details>
+<h2 id="see-also">함께 보기<a class="anchor" href="#see-also" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="graph-api.html#state">Graph API 개요</a></li>
+<li><a href="graph-api.html#working-with-messages-in-graph-state">그래프 상태에서 메시지 다루기</a></li>
+<li><a href="streaming.html">스트리밍</a></li>
+<li><a href="use-graph-api.html">Graph API 사용하기</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/oss/python/langgraph/graph-api-state" rel="noopener">https://docs.langchain.com/oss/python/langgraph/graph-api-state</a><br>라이선스: MIT (<a href="../langgraph/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#define-state">상태 정의하기</a><a class="h2" href="#update-state">상태 업데이트하기</a><a class="h2" href="#process-state-updates-with-reducers">리듀서로 상태 업데이트 처리하기</a><a class="h3" href="#messagesstate">MessagesState</a><a class="h2" href="#resetting-a-reducer-field">리듀서 필드 초기화하기</a><a class="h2" href="#bypass-reducers-with-overwrite">Overwrite로 리듀서 우회하기</a><a class="h2" href="#define-input-and-output-schemas">입력 및 출력 스키마 정의하기</a><a class="h2" href="#pass-private-state-between-nodes">노드 사이에 비공개 상태 전달하기</a><a class="h2" href="#private-channels-and-streaming">비공개 채널과 스트리밍</a><a class="h2" href="#use-pydantic-models-for-graph-state">그래프 상태에 pydantic 모델 사용하기</a><a class="h2" href="#see-also">함께 보기</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

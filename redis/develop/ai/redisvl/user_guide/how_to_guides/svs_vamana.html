@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SVS-VAMANA로 인덱스 최적화하기 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../../../assets/style.css"><link rel="stylesheet" href="../../../../../../assets/code.css"></head>
+<body data-up="../../../../../../" data-key="redis/develop/ai/redisvl/user_guide/how_to_guides/svs_vamana.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/svs_vamana/" rel="noopener">영어 원문</a><a href="../../../../../../markdown/redis/develop/ai/redisvl/user_guide/how_to_guides/svs_vamana.md">Markdown</a></div>
+<article><div><h1 id="optimize-indexes-with-svs-vamana">SVS-VAMANA로 인덱스 최적화하기</h1>
+<p>이 안내서에서는 메모리 사용량을 줄이는 압축 방법에 최적화된 그래프 기반 벡터 검색 알고리즘인 SVS-VAMANA(VAMANA 그래프 알고리즘을 사용한 Scalable Vector Search)를 다룹니다. 이 알고리즘은 Vamana 그래프 알고리즘과 고급 압축 기법(LVQ와 LeanVec)을 결합하며 Intel 하드웨어에 최적화되어 있습니다.</p>
+<h2 id="prerequisites">필수 조건<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<p>시작하기 전에 다음을 갖추었는지 확인하세요.</p>
+<ul>
+<li>RedisVL 설치: <code>pip install redisvl</code></li>
+<li>Redis &gt;= 8.2.0 및 Redis Search &gt;= 2.8.10인 실행 중인 Redis 인스턴스(<a href="https://redis.io/downloads/">Redis 8+</a> 또는 <a href="https://redis.io/cloud">Redis Cloud</a>)</li>
+</ul>
+<p><strong>참고:</strong> SVS-VAMANA는 FLOAT16과 FLOAT32 데이터 타입만 지원합니다.</p>
+<h2 id="what-youll-learn">배울 내용<a class="anchor" href="#what-youll-learn" aria-label="이 절의 링크">#</a></h2>
+<p>이 안내서를 마치면 다음을 할 수 있습니다.</p>
+<ul>
+<li>벡터 검색에 SVS-VAMANA를 언제 사용할지 이해하기</li>
+<li>메모리 최적화를 위한 압축 설정 구성하기</li>
+<li>자동 최적화에 CompressionAdvisor 사용하기</li>
+<li>메모리 사용량, 속도, 검색 품질 사이에서 절충하기</li>
+</ul>
+<p><strong>SVS-VAMANA는 다음을 제공합니다.</strong></p>
+<ul>
+<li>그래프 기반 알고리즘을 사용한 <strong>빠른 근사 최근접 이웃 검색</strong></li>
+<li>메모리를 최대 87.5% 절약하는 <strong>벡터 압축</strong>(LVQ, LeanVec)</li>
+<li><strong>차원 축소</strong>(선택 사항, LeanVec 사용 시)</li>
+<li>CompressionAdvisor를 통한 <strong>자동 성능 최적화</strong></li>
+</ul>
+<p><strong>다음과 같은 경우 SVS-VAMANA를 사용하세요.</strong></p>
+<ul>
+<li>메모리 비용이 큰 대규모 데이터 집합</li>
+<li>메모리 기반 요금제를 사용하는 클라우드 배포</li>
+<li>90-95%의 재현율이 허용되는 경우</li>
+<li>LeanVec 압축을 사용하는 고차원 벡터(1024차원 초과)</li>
+</ul>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Import necessary modules</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.index</span><span class="w"> </span><span class="kn">import</span> <span class="n">SearchIndex</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">VectorQuery</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">CompressionAdvisor</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.redis.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">array_to_buffer</span>
+
+<span class="c1"># Set random seed for reproducible results</span>
+<span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Redis connection</span>
+<span class="n">REDIS_URL</span> <span class="o">=</span> <span class="s2">"redis://localhost:6379"</span>
+</code></pre></div>
+<h2 id="quick-start-with-compressionadvisor">CompressionAdvisor로 빠르게 시작하기<a class="anchor" href="#quick-start-with-compressionadvisor" aria-label="이 절의 링크">#</a></h2>
+<p>SVS-VAMANA를 시작하는 가장 쉬운 방법은 벡터 차원과 성능 우선순위에 따라 최적의 구성을 자동으로 추천하는 <code>CompressionAdvisor</code> 유틸리티를 사용하는 것입니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Get recommended configuration for common embedding dimensions</span>
+<span class="n">dims</span> <span class="o">=</span> <span class="mi">1024</span>  <span class="c1"># Common embedding dimensions (works reliably with SVS-VAMANA)</span>
+
+<span class="n">config</span> <span class="o">=</span> <span class="n">CompressionAdvisor</span><span class="o">.</span><span class="n">recommend</span><span class="p">(</span>
+    <span class="n">dims</span><span class="o">=</span><span class="n">dims</span><span class="p">,</span>
+    <span class="n">priority</span><span class="o">=</span><span class="s2">"balanced"</span>  <span class="c1"># Options: "memory", "speed", "balanced"</span>
+<span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Recommended Configuration:"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">config</span><span class="o">.</span><span class="n">model_dump</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># Estimate memory savings</span>
+<span class="n">savings</span> <span class="o">=</span> <span class="n">CompressionAdvisor</span><span class="o">.</span><span class="n">estimate_memory_savings</span><span class="p">(</span>
+    <span class="n">config</span><span class="o">.</span><span class="n">compression</span><span class="p">,</span>
+    <span class="n">dims</span><span class="p">,</span>
+    <span class="n">config</span><span class="o">.</span><span class="n">reduce</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Estimated Memory Savings: </span><span class="si">{</span><span class="n">savings</span><span class="si">}</span><span class="s2">%"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Recommended Configuration:
+  algorithm: svs-vamana
+  datatype: float16
+  compression: LeanVec4x8
+  reduce: 512
+  graph_max_degree: 64
+  construction_window_size: 300
+  search_window_size: 30
+
+Estimated Memory Savings: 81.2%
+</code></pre></div>
+<h2 id="creating-an-svs-vamana-index">SVS-VAMANA 인덱스 만들기<a class="anchor" href="#creating-an-svs-vamana-index" aria-label="이 절의 링크">#</a></h2>
+<p>추천된 구성을 사용하여 인덱스를 만들어 보겠습니다. 텍스트 콘텐츠와 벡터 임베딩이 있는 간단한 스키마를 사용합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Create index schema with recommended SVS-VAMANA configuration</span>
+<span class="n">config_dict</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">model_dump</span><span class="p">(</span><span class="n">exclude_none</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">schema</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"index"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"svs_demo"</span><span class="p">,</span>
+        <span class="s2">"prefix"</span><span class="p">:</span> <span class="s2">"doc"</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"fields"</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"content"</span><span class="p">,</span> <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"text"</span><span class="p">},</span>
+        <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"category"</span><span class="p">,</span> <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tag"</span><span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"embedding"</span><span class="p">,</span>
+            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"vector"</span><span class="p">,</span>
+            <span class="s2">"attrs"</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">"dims"</span><span class="p">:</span> <span class="n">dims</span><span class="p">,</span>
+                <span class="o">**</span><span class="n">config_dict</span><span class="p">,</span>  <span class="c1"># Use the recommended configuration</span>
+                <span class="s2">"distance_metric"</span><span class="p">:</span> <span class="s2">"cosine"</span>
+            <span class="p">}</span>
+        <span class="p">}</span>
+    <span class="p">]</span>
+<span class="p">}</span>
+
+<span class="c1"># Create the index</span>
+<span class="n">index</span> <span class="o">=</span> <span class="n">SearchIndex</span><span class="o">.</span><span class="n">from_dict</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">redis_url</span><span class="o">=</span><span class="n">REDIS_URL</span><span class="p">)</span>
+<span class="n">index</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"✅ Created SVS-VAMANA index: </span><span class="si">{</span><span class="n">index</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   Algorithm: </span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">algorithm</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   Compression: </span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">compression</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   Dimensions: </span><span class="si">{</span><span class="n">dims</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">reduce</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   Reduced to: </span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">reduce</span><span class="si">}</span><span class="s2"> dimensions"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>✅ Created SVS-VAMANA index: svs_demo
+   Algorithm: svs-vamana
+   Compression: LeanVec4x8
+   Dimensions: 1024
+   Reduced to: 512 dimensions
+</code></pre></div>
+<h2 id="loading-sample-data">샘플 데이터 로드하기<a class="anchor" href="#loading-sample-data" aria-label="이 절의 링크">#</a></h2>
+<p>SVS-VAMANA 검색 기능을 보여 주기 위해 임베딩이 있는 샘플 문서를 만들어 보겠습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Generate sample data</span>
+<span class="n">sample_documents</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">{</span><span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Machine learning algorithms for data analysis"</span><span class="p">,</span> <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"technology"</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Natural language processing and text understanding"</span><span class="p">,</span> <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"technology"</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Computer vision and image recognition systems"</span><span class="p">,</span> <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"technology"</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Delicious pasta recipes from Italy"</span><span class="p">,</span> <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"food"</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Traditional French cooking techniques"</span><span class="p">,</span> <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"food"</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Healthy meal planning and nutrition"</span><span class="p">,</span> <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"food"</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Travel guide to European destinations"</span><span class="p">,</span> <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"travel"</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Adventure hiking in mountain regions"</span><span class="p">,</span> <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"travel"</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Cultural experiences in Asian cities"</span><span class="p">,</span> <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"travel"</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Financial planning for retirement"</span><span class="p">,</span> <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"finance"</span><span class="p">},</span>
+<span class="p">]</span>
+
+<span class="c1"># Generate random embeddings for demonstration</span>
+<span class="c1"># In practice, you would use a real embedding model</span>
+<span class="n">data_to_load</span> <span class="o">=</span> <span class="p">[]</span>
+
+<span class="c1"># Use reduced dimensions if LeanVec compression is applied</span>
+<span class="n">vector_dims</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">reduce</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">reduce</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">dims</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Creating vectors with </span><span class="si">{</span><span class="n">vector_dims</span><span class="si">}</span><span class="s2"> dimensions (reduced from </span><span class="si">{</span><span class="n">dims</span><span class="si">}</span><span class="s2"> if applicable)"</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">doc</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">sample_documents</span><span class="p">):</span>
+    <span class="c1"># Create a random vector with some category-based clustering</span>
+    <span class="n">base_vector</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="n">vector_dims</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+
+    <span class="c1"># Add some category-based similarity (optional, for demo purposes)</span>
+    <span class="n">category_offset</span> <span class="o">=</span> <span class="nb">hash</span><span class="p">(</span><span class="n">doc</span><span class="p">[</span><span class="s2">"category"</span><span class="p">])</span> <span class="o">%</span> <span class="mi">100</span> <span class="o">/</span> <span class="mf">1000.0</span>
+    <span class="n">base_vector</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+=</span> <span class="n">category_offset</span>
+
+    <span class="c1"># Convert to the datatype specified in config</span>
+    <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">datatype</span> <span class="o">==</span> <span class="s2">"float16"</span><span class="p">:</span>
+        <span class="n">base_vector</span> <span class="o">=</span> <span class="n">base_vector</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float16</span><span class="p">)</span>
+
+    <span class="n">data_to_load</span><span class="o">.</span><span class="n">append</span><span class="p">({</span>
+        <span class="s2">"content"</span><span class="p">:</span> <span class="n">doc</span><span class="p">[</span><span class="s2">"content"</span><span class="p">],</span>
+        <span class="s2">"category"</span><span class="p">:</span> <span class="n">doc</span><span class="p">[</span><span class="s2">"category"</span><span class="p">],</span>
+        <span class="s2">"embedding"</span><span class="p">:</span> <span class="n">array_to_buffer</span><span class="p">(</span><span class="n">base_vector</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">config</span><span class="o">.</span><span class="n">datatype</span><span class="p">)</span>
+    <span class="p">})</span>
+
+<span class="c1"># Load data into the index</span>
+<span class="n">index</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">data_to_load</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"✅ Loaded </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">data_to_load</span><span class="p">)</span><span class="si">}</span><span class="s2"> documents into the index"</span><span class="p">)</span>
+
+<span class="c1"># Wait a moment for indexing to complete</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+<span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+
+<span class="c1"># Verify the data was loaded</span>
+<span class="n">info</span> <span class="o">=</span> <span class="n">index</span><span class="o">.</span><span class="n">info</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   Index now contains </span><span class="si">{</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'num_docs'</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="si">}</span><span class="s2"> documents"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Creating vectors with 512 dimensions (reduced from 1024 if applicable)
+✅ Loaded 10 documents into the index
+   Index now contains 0 documents
+</code></pre></div>
+<h2 id="performing-vector-searches">벡터 검색 수행하기<a class="anchor" href="#performing-vector-searches" aria-label="이 절의 링크">#</a></h2>
+<p>이제 SVS-VAMANA 인덱스를 사용하여 벡터 유사도 검색을 수행해 보겠습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Create a query vector (in practice, this would be an embedding of your query text)</span>
+<span class="c1"># Important: Query vector must match the index datatype and dimensions</span>
+<span class="n">vector_dims</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">reduce</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">reduce</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">dims</span>
+<span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">datatype</span> <span class="o">==</span> <span class="s2">"float16"</span><span class="p">:</span>
+    <span class="n">query_vector</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="n">vector_dims</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float16</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">query_vector</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="n">vector_dims</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+
+<span class="c1"># Perform a vector similarity search</span>
+<span class="n">query</span> <span class="o">=</span> <span class="n">VectorQuery</span><span class="p">(</span>
+    <span class="n">vector</span><span class="o">=</span><span class="n">query_vector</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span>
+    <span class="n">vector_field_name</span><span class="o">=</span><span class="s2">"embedding"</span><span class="p">,</span>
+    <span class="n">return_fields</span><span class="o">=</span><span class="p">[</span><span class="s2">"content"</span><span class="p">,</span> <span class="s2">"category"</span><span class="p">],</span>
+    <span class="n">num_results</span><span class="o">=</span><span class="mi">5</span>
+<span class="p">)</span>
+
+<span class="n">results</span> <span class="o">=</span> <span class="n">index</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"🔍 Vector Search Results:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"="</span> <span class="o">*</span> <span class="mi">50</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">result</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+    <span class="n">distance</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'vector_distance'</span><span class="p">,</span> <span class="s1">'N/A'</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">. [</span><span class="si">{</span><span class="n">result</span><span class="p">[</span><span class="s1">'category'</span><span class="p">]</span><span class="si">}</span><span class="s2">] </span><span class="si">{</span><span class="n">result</span><span class="p">[</span><span class="s1">'content'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   Distance: </span><span class="si">{</span><span class="n">distance</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">distance</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">))</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"   Distance: </span><span class="si">{</span><span class="n">distance</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">()</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>🔍 Vector Search Results:
+==================================================
+</code></pre></div>
+<h2 id="runtime-parameters-for-performance-tuning">성능 튜닝을 위한 런타임 매개변수<a class="anchor" href="#runtime-parameters-for-performance-tuning" aria-label="이 절의 링크">#</a></h2>
+<p>SVS-VAMANA는 인덱스를 다시 만들지 않고 쿼리 시점에 조정할 수 있는 런타임 매개변수를 지원합니다. 이러한 매개변수를 사용하면 검색 속도와 정확도 사이의 절충을 미세 조정할 수 있습니다.</p>
+<p><strong>사용 가능한 런타임 매개변수:</strong></p>
+<ul>
+<li><strong><code>search_window_size</code></strong>: KNN 검색 중 검색 윈도우의 크기를 제어합니다(높을수록 재현율이 좋고 검색이 느림)</li>
+<li><strong><code>epsilon</code></strong>: 범위 쿼리의 근사 계수입니다(기본값: 0.01)</li>
+<li><strong><code>use_search_history</code></strong>: 검색 버퍼를 사용할지 여부입니다(OFF/ON/AUTO, 기본값: AUTO)</li>
+<li><strong><code>search_buffer_capacity</code></strong>: 2단계 압축을 위한 튜닝 매개변수입니다(기본값: search_window_size)</li>
+</ul>
+<p>이러한 매개변수가 검색 성능에 어떤 영향을 주는지 살펴보겠습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Example 1: Basic query with default parameters</span>
+<span class="n">basic_query</span> <span class="o">=</span> <span class="n">VectorQuery</span><span class="p">(</span>
+    <span class="n">vector</span><span class="o">=</span><span class="n">query_vector</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span>
+    <span class="n">vector_field_name</span><span class="o">=</span><span class="s2">"embedding"</span><span class="p">,</span>
+    <span class="n">return_fields</span><span class="o">=</span><span class="p">[</span><span class="s2">"content"</span><span class="p">,</span> <span class="s2">"category"</span><span class="p">],</span>
+    <span class="n">num_results</span><span class="o">=</span><span class="mi">5</span>
+<span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"🔍 Basic Query (default parameters):"</span><span class="p">)</span>
+<span class="n">results</span> <span class="o">=</span> <span class="n">index</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">basic_query</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Found </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="p">)</span><span class="si">}</span><span class="s2"> results</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># Example 2: Query with tuned runtime parameters for higher recall</span>
+<span class="n">tuned_query</span> <span class="o">=</span> <span class="n">VectorQuery</span><span class="p">(</span>
+    <span class="n">vector</span><span class="o">=</span><span class="n">query_vector</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span>
+    <span class="n">vector_field_name</span><span class="o">=</span><span class="s2">"embedding"</span><span class="p">,</span>
+    <span class="n">return_fields</span><span class="o">=</span><span class="p">[</span><span class="s2">"content"</span><span class="p">,</span> <span class="s2">"category"</span><span class="p">],</span>
+    <span class="n">num_results</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+    <span class="n">search_window_size</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span>      <span class="c1"># Larger window for better recall</span>
+    <span class="n">use_search_history</span><span class="o">=</span><span class="s1">'ON'</span><span class="p">,</span>    <span class="c1"># Use search history</span>
+    <span class="n">search_buffer_capacity</span><span class="o">=</span><span class="mi">50</span>   <span class="c1"># Larger buffer capacity</span>
+<span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"🎯 Tuned Query (higher recall parameters):"</span><span class="p">)</span>
+<span class="n">results</span> <span class="o">=</span> <span class="n">index</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">tuned_query</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Found </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="p">)</span><span class="si">}</span><span class="s2"> results"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Note: Higher search_window_size improves recall but may increase latency"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>🔍 Basic Query (default parameters):
+Found 0 results
+
+🎯 Tuned Query (higher recall parameters):
+Found 0 results
+
+Note: Higher search_window_size improves recall but may increase latency
+</code></pre></div>
+<h3 id="range-queries-with-svs-vamana">SVS-VAMANA를 사용한 범위 쿼리<a class="anchor" href="#range-queries-with-svs-vamana" aria-label="이 절의 링크">#</a></h3>
+<p>범위 쿼리는 특정 거리 임곗값 안에 있는 모든 벡터를 찾습니다. 범위 쿼리에서는 <code>epsilon</code> 매개변수를 사용하여 근사 계수를 제어할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">VectorRangeQuery</span>
+
+<span class="c1"># Range query with epsilon parameter for approximation control</span>
+<span class="c1"># Note: search_window_size and use_search_history are only supported for KNN queries (VectorQuery),</span>
+<span class="c1"># not for range queries (VectorRangeQuery). Use epsilon to control the approximation factor.</span>
+<span class="n">range_query</span> <span class="o">=</span> <span class="n">VectorRangeQuery</span><span class="p">(</span>
+    <span class="n">vector</span><span class="o">=</span><span class="n">query_vector</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span>
+    <span class="n">vector_field_name</span><span class="o">=</span><span class="s2">"embedding"</span><span class="p">,</span>
+    <span class="n">return_fields</span><span class="o">=</span><span class="p">[</span><span class="s2">"content"</span><span class="p">,</span> <span class="s2">"category"</span><span class="p">],</span>
+    <span class="n">distance_threshold</span><span class="o">=</span><span class="mf">0.3</span><span class="p">,</span>
+    <span class="n">epsilon</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span>               <span class="c1"># Approximation factor for range queries</span>
+<span class="p">)</span>
+
+<span class="n">results</span> <span class="o">=</span> <span class="n">index</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">range_query</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"🎯 Range Query Results: Found </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="p">)</span><span class="si">}</span><span class="s2"> vectors within distance threshold 0.3"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">result</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">results</span><span class="p">[:</span><span class="mi">3</span><span class="p">],</span> <span class="mi">1</span><span class="p">):</span>
+    <span class="n">distance</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'vector_distance'</span><span class="p">,</span> <span class="s1">'N/A'</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">. </span><span class="si">{</span><span class="n">result</span><span class="p">[</span><span class="s1">'content'</span><span class="p">][:</span><span class="mi">50</span><span class="p">]</span><span class="si">}</span><span class="s2">... (distance: </span><span class="si">{</span><span class="n">distance</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>🎯 Range Query Results: Found 0 vectors within distance threshold 0.3
+</code></pre></div>
+<h2 id="understanding-compression-types">압축 유형 이해하기<a class="anchor" href="#understanding-compression-types" aria-label="이 절의 링크">#</a></h2>
+<p>SVS-VAMANA는 메모리 사용량과 검색 품질 사이에서 절충하는 여러 압축 알고리즘을 지원합니다. 사용할 수 있는 옵션을 살펴보겠습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Compare different compression priorities</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Compression Recommendations for Different Priorities:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"="</span> <span class="o">*</span> <span class="mi">60</span><span class="p">)</span>
+
+<span class="n">priorities</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"memory"</span><span class="p">,</span> <span class="s2">"speed"</span><span class="p">,</span> <span class="s2">"balanced"</span><span class="p">]</span>
+<span class="k">for</span> <span class="n">priority</span> <span class="ow">in</span> <span class="n">priorities</span><span class="p">:</span>
+    <span class="n">config</span> <span class="o">=</span> <span class="n">CompressionAdvisor</span><span class="o">.</span><span class="n">recommend</span><span class="p">(</span><span class="n">dims</span><span class="o">=</span><span class="n">dims</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="n">priority</span><span class="p">)</span>
+    <span class="n">savings</span> <span class="o">=</span> <span class="n">CompressionAdvisor</span><span class="o">.</span><span class="n">estimate_memory_savings</span><span class="p">(</span>
+        <span class="n">config</span><span class="o">.</span><span class="n">compression</span><span class="p">,</span>
+        <span class="n">dims</span><span class="p">,</span>
+        <span class="n">config</span><span class="o">.</span><span class="n">reduce</span>
+    <span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="si">{</span><span class="n">priority</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span><span class="si">}</span><span class="s2"> Priority:"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  Compression: </span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">compression</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  Datatype: </span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">datatype</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">reduce</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  Dimensionality reduction: </span><span class="si">{</span><span class="n">dims</span><span class="si">}</span><span class="s2"> → </span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">reduce</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  Search window size: </span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">search_window_size</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  Memory savings: </span><span class="si">{</span><span class="n">savings</span><span class="si">}</span><span class="s2">%"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Compression Recommendations for Different Priorities:
+============================================================
+
+MEMORY Priority:
+  Compression: LeanVec4x8
+  Datatype: float16
+  Dimensionality reduction: 1024 → 512
+  Search window size: 20
+  Memory savings: 81.2%
+
+SPEED Priority:
+  Compression: LeanVec4x8
+  Datatype: float16
+  Dimensionality reduction: 1024 → 256
+  Search window size: 40
+  Memory savings: 90.6%
+
+BALANCED Priority:
+  Compression: LeanVec4x8
+  Datatype: float16
+  Dimensionality reduction: 1024 → 512
+  Search window size: 30
+  Memory savings: 81.2%
+</code></pre></div>
+<h2 id="compression-types-explained">압축 유형 설명<a class="anchor" href="#compression-types-explained" aria-label="이 절의 링크">#</a></h2>
+<p>SVS-VAMANA는 여러 압축 알고리즘을 제공합니다.</p>
+<h3 id="lvq-learned-vector-quantization">LVQ(Learned Vector Quantization)<a class="anchor" href="#lvq-learned-vector-quantization" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li><strong>LVQ4</strong>: 차원당 4비트(메모리 87.5% 절약)</li>
+<li><strong>LVQ4x4</strong>: 차원당 8비트(메모리 75% 절약)</li>
+<li><strong>LVQ4x8</strong>: 차원당 12비트(메모리 62.5% 절약)</li>
+<li><strong>LVQ8</strong>: 차원당 8비트(메모리 75% 절약)</li>
+</ul>
+<h3 id="leanvec-compression-dimensionality-reduction">LeanVec(압축 + 차원 축소)<a class="anchor" href="#leanvec-compression-dimensionality-reduction" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li><strong>LeanVec4x8</strong>: 차원당 12비트 + 차원 축소</li>
+<li><strong>LeanVec8x8</strong>: 차원당 16비트 + 차원 축소</li>
+</ul>
+<p>CompressionAdvisor는 벡터 차원과 우선순위에 따라 가장 좋은 압축 유형을 자동으로 선택합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Demonstrate compression savings for different vector dimensions</span>
+<span class="n">test_dimensions</span> <span class="o">=</span> <span class="p">[</span><span class="mi">384</span><span class="p">,</span> <span class="mi">768</span><span class="p">,</span> <span class="mi">1024</span><span class="p">,</span> <span class="mi">1536</span><span class="p">,</span> <span class="mi">3072</span><span class="p">]</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Memory Savings by Vector Dimension:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"="</span> <span class="o">*</span> <span class="mi">50</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'Dims'</span><span class="si">:</span><span class="s2">&lt;6</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">'Compression'</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">'Savings'</span><span class="si">:</span><span class="s2">&lt;8</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">'Strategy'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">50</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">dims</span> <span class="ow">in</span> <span class="n">test_dimensions</span><span class="p">:</span>
+    <span class="n">config</span> <span class="o">=</span> <span class="n">CompressionAdvisor</span><span class="o">.</span><span class="n">recommend</span><span class="p">(</span><span class="n">dims</span><span class="o">=</span><span class="n">dims</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="s2">"balanced"</span><span class="p">)</span>
+    <span class="n">savings</span> <span class="o">=</span> <span class="n">CompressionAdvisor</span><span class="o">.</span><span class="n">estimate_memory_savings</span><span class="p">(</span>
+        <span class="n">config</span><span class="o">.</span><span class="n">compression</span><span class="p">,</span>
+        <span class="n">dims</span><span class="p">,</span>
+        <span class="n">config</span><span class="o">.</span><span class="n">reduce</span>
+    <span class="p">)</span>
+
+    <span class="n">strategy</span> <span class="o">=</span> <span class="s2">"LeanVec"</span> <span class="k">if</span> <span class="n">dims</span> <span class="o">&gt;=</span> <span class="mi">1024</span> <span class="k">else</span> <span class="s2">"LVQ"</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">dims</span><span class="si">:</span><span class="s2">&lt;6</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">compression</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">savings</span><span class="si">:</span><span class="s2">&gt;6.1f</span><span class="si">}</span><span class="s2">% </span><span class="si">{</span><span class="n">strategy</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Memory Savings by Vector Dimension:
+==================================================
+Dims   Compression  Savings  Strategy
+--------------------------------------------------
+384    LVQ4x4         75.0% LVQ
+768    LVQ4x4         75.0% LVQ
+1024   LeanVec4x8     81.2% LeanVec
+1536   LeanVec4x8     81.2% LeanVec
+3072   LeanVec4x8     81.2% LeanVec
+</code></pre></div>
+<h2 id="hybrid-queries-with-svs-vamana">SVS-VAMANA를 사용한 하이브리드 쿼리<a class="anchor" href="#hybrid-queries-with-svs-vamana" aria-label="이 절의 링크">#</a></h2>
+<p>SVS-VAMANA를 다른 Redis 검색 기능과 결합하면 벡터 유사도 검색을 수행하면서 메타데이터로 필터링하는 강력한 하이브리드 쿼리를 만들 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Perform a hybrid search: vector similarity + category filter</span>
+<span class="n">hybrid_query</span> <span class="o">=</span> <span class="n">VectorQuery</span><span class="p">(</span>
+    <span class="n">vector</span><span class="o">=</span><span class="n">query_vector</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span>
+    <span class="n">vector_field_name</span><span class="o">=</span><span class="s2">"embedding"</span><span class="p">,</span>
+    <span class="n">return_fields</span><span class="o">=</span><span class="p">[</span><span class="s2">"content"</span><span class="p">,</span> <span class="s2">"category"</span><span class="p">],</span>
+    <span class="n">num_results</span><span class="o">=</span><span class="mi">3</span>
+<span class="p">)</span>
+
+<span class="c1"># Add a filter to only search within "technology" category</span>
+<span class="n">hybrid_query</span><span class="o">.</span><span class="n">set_filter</span><span class="p">(</span><span class="s2">"@category:</span><span class="si">{technology}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">filtered_results</span> <span class="o">=</span> <span class="n">index</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">hybrid_query</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"🔍 Hybrid Search Results (Technology category only):"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"="</span> <span class="o">*</span> <span class="mi">55</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">result</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">filtered_results</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+    <span class="n">distance</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'vector_distance'</span><span class="p">,</span> <span class="s1">'N/A'</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">. [</span><span class="si">{</span><span class="n">result</span><span class="p">[</span><span class="s1">'category'</span><span class="p">]</span><span class="si">}</span><span class="s2">] </span><span class="si">{</span><span class="n">result</span><span class="p">[</span><span class="s1">'content'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   Distance: </span><span class="si">{</span><span class="n">distance</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">distance</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">))</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"   Distance: </span><span class="si">{</span><span class="n">distance</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">()</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>🔍 Hybrid Search Results (Technology category only):
+=======================================================
+</code></pre></div>
+<h2 id="performance-monitoring">성능 모니터링<a class="anchor" href="#performance-monitoring" aria-label="이 절의 링크">#</a></h2>
+<p>SVS-VAMANA 인덱스의 성능 특성을 이해하기 위해 인덱스 통계를 살펴보겠습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Get detailed index information</span>
+<span class="n">info</span> <span class="o">=</span> <span class="n">index</span><span class="o">.</span><span class="n">info</span><span class="p">()</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"📊 Index Statistics:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"="</span> <span class="o">*</span> <span class="mi">30</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Documents: </span><span class="si">{</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'num_docs'</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># Handle vector_index_sz_mb which might be a string</span>
+<span class="n">vector_size</span> <span class="o">=</span> <span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'vector_index_sz_mb'</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+<span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">vector_size</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">vector_size</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">vector_size</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+        <span class="n">vector_size</span> <span class="o">=</span> <span class="mf">0.0</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Vector index size: </span><span class="si">{</span><span class="n">vector_size</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> MB"</span><span class="p">)</span>
+
+<span class="c1"># Handle total_indexing_time which might also be a string</span>
+<span class="n">indexing_time</span> <span class="o">=</span> <span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'total_indexing_time'</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+<span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">indexing_time</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">indexing_time</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">indexing_time</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+        <span class="n">indexing_time</span> <span class="o">=</span> <span class="mf">0.0</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Total indexing time: </span><span class="si">{</span><span class="n">indexing_time</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> seconds"</span><span class="p">)</span>
+
+<span class="c1"># Calculate memory efficiency</span>
+<span class="k">if</span> <span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'num_docs'</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">vector_size</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+    <span class="n">mb_per_doc</span> <span class="o">=</span> <span class="n">vector_size</span> <span class="o">/</span> <span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'num_docs'</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Memory per document: </span><span class="si">{</span><span class="n">mb_per_doc</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> MB"</span><span class="p">)</span>
+
+    <span class="c1"># Estimate for larger datasets</span>
+    <span class="k">for</span> <span class="n">scale</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">1000</span><span class="p">,</span> <span class="mi">10000</span><span class="p">,</span> <span class="mi">100000</span><span class="p">]:</span>
+        <span class="n">estimated_mb</span> <span class="o">=</span> <span class="n">mb_per_doc</span> <span class="o">*</span> <span class="n">scale</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Estimated size for </span><span class="si">{</span><span class="n">scale</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> docs: </span><span class="si">{</span><span class="n">estimated_mb</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> MB"</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Memory efficiency calculation requires documents and vector index size &gt; 0"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>📊 Index Statistics:
+==============================
+Documents: 0
+Vector index size: 0.00 MB
+Total indexing time: 0.27 seconds
+Memory efficiency calculation requires documents and vector index size &gt; 0
+</code></pre></div>
+<h2 id="advanced-manual-configuration">고급 수동 구성<a class="anchor" href="#advanced-manual-configuration" aria-label="이 절의 링크">#</a></h2>
+<p>SVS-VAMANA 매개변수를 완전히 제어하고 싶은 고급 사용자는 CompressionAdvisor를 사용하는 대신 알고리즘을 수동으로 구성할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Example of manual SVS-VAMANA configuration</span>
+<span class="n">manual_schema</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"index"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"svs_manual"</span><span class="p">,</span>
+        <span class="s2">"prefix"</span><span class="p">:</span> <span class="s2">"manual"</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"fields"</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"content"</span><span class="p">,</span> <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"text"</span><span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"embedding"</span><span class="p">,</span>
+            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"vector"</span><span class="p">,</span>
+            <span class="s2">"attrs"</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">"dims"</span><span class="p">:</span> <span class="mi">768</span><span class="p">,</span>
+                <span class="s2">"algorithm"</span><span class="p">:</span> <span class="s2">"svs-vamana"</span><span class="p">,</span>
+                <span class="s2">"datatype"</span><span class="p">:</span> <span class="s2">"float32"</span><span class="p">,</span>
+                <span class="s2">"distance_metric"</span><span class="p">:</span> <span class="s2">"cosine"</span><span class="p">,</span>
+
+                <span class="c1"># Graph construction parameters</span>
+                <span class="s2">"graph_max_degree"</span><span class="p">:</span> <span class="mi">64</span><span class="p">,</span>           <span class="c1"># Higher = better recall, more memory</span>
+                <span class="s2">"construction_window_size"</span><span class="p">:</span> <span class="mi">300</span><span class="p">,</span>  <span class="c1"># Higher = better quality, slower build</span>
+
+                <span class="c1"># Search parameters</span>
+                <span class="s2">"search_window_size"</span><span class="p">:</span> <span class="mi">40</span><span class="p">,</span>         <span class="c1"># Higher = better recall, slower search</span>
+
+                <span class="c1"># Compression settings</span>
+                <span class="s2">"compression"</span><span class="p">:</span> <span class="s2">"LVQ4x4"</span><span class="p">,</span>          <span class="c1"># Choose compression type</span>
+                <span class="s2">"training_threshold"</span><span class="p">:</span> <span class="mi">10000</span><span class="p">,</span>      <span class="c1"># Min vectors before compression training</span>
+            <span class="p">}</span>
+        <span class="p">}</span>
+    <span class="p">]</span>
+<span class="p">}</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Manual SVS-VAMANA Configuration:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"="</span> <span class="o">*</span> <span class="mi">40</span><span class="p">)</span>
+<span class="n">vector_attrs</span> <span class="o">=</span> <span class="n">manual_schema</span><span class="p">[</span><span class="s2">"fields"</span><span class="p">][</span><span class="mi">1</span><span class="p">][</span><span class="s2">"attrs"</span><span class="p">]</span>
+<span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">vector_attrs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="k">if</span> <span class="n">key</span> <span class="o">!=</span> <span class="s2">"dims"</span><span class="p">:</span>  <span class="c1"># Skip dims as it's obvious</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># Calculate memory savings for this configuration</span>
+<span class="n">manual_savings</span> <span class="o">=</span> <span class="n">CompressionAdvisor</span><span class="o">.</span><span class="n">estimate_memory_savings</span><span class="p">(</span>
+    <span class="s2">"LVQ4x4"</span><span class="p">,</span> <span class="mi">768</span><span class="p">,</span> <span class="kc">None</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Estimated memory savings: </span><span class="si">{</span><span class="n">manual_savings</span><span class="si">}</span><span class="s2">%"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Manual SVS-VAMANA Configuration:
+========================================
+  algorithm: svs-vamana
+  datatype: float32
+  distance_metric: cosine
+  graph_max_degree: 64
+  construction_window_size: 300
+  search_window_size: 40
+  compression: LVQ4x4
+  training_threshold: 10000
+
+Estimated memory savings: 75.0%
+</code></pre></div>
+<h2 id="best-practices-and-tips">모범 사례와 팁<a class="anchor" href="#best-practices-and-tips" aria-label="이 절의 링크">#</a></h2>
+<h3 id="when-to-use-svs-vamana">SVS-VAMANA를 사용하는 경우<a class="anchor" href="#when-to-use-svs-vamana" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li>메모리 효율성이 중요한 <strong>큰 데이터 집합</strong>(벡터 1만 개 초과)</li>
+<li>압축의 이점이 있는 <strong>고차원 벡터</strong>(512차원 초과)</li>
+<li>속도와 메모리 절약을 위해 재현율이 약간 떨어지는 것을 허용할 수 있는 <strong>애플리케이션</strong></li>
+</ul>
+<h3 id="parameter-tuning-guidelines">매개변수 튜닝 지침<a class="anchor" href="#parameter-tuning-guidelines" aria-label="이 절의 링크">#</a></h3>
+<p><strong>인덱스 시점 매개변수</strong>(인덱스를 만들 때 설정):</p>
+<ul>
+<li>압축과 데이터 타입에 대해 <strong>CompressionAdvisor의 추천으로 시작</strong>하세요</li>
+<li>고차원 벡터(1024차원 이상)에는 <strong>LeanVec을 사용</strong>하세요</li>
+<li>저차원 벡터(1024차원 미만)에는 <strong>LVQ를 사용</strong>하세요</li>
+<li><strong>graph_max_degree</strong>: 값이 높을수록 재현율이 개선되지만 메모리 사용량이 늘어납니다</li>
+<li><strong>construction_window_size</strong>: 값이 높을수록 인덱스 품질이 개선되지만 구축 시간이 느려집니다</li>
+</ul>
+<p><strong>런타임 매개변수</strong>(인덱스를 다시 만들지 않고 쿼리 시점에 조정 가능):</p>
+<ul>
+<li><strong>search_window_size</strong>: 20으로 시작하고, 재현율을 높이려면 40-100으로 늘리세요</li>
+<li><strong>epsilon</strong>: 범위 쿼리에는 0.01-0.05를 사용하세요(높을수록 빠르지만 정확도가 떨어짐)</li>
+<li><strong>use_search_history</strong>: 더 나은 재현율을 위해 'AUTO'(기본값) 또는 'ON'을 사용하세요</li>
+<li><strong>search_buffer_capacity</strong>: 보통 search_window_size와 같게 설정합니다</li>
+</ul>
+<h3 id="performance-considerations">성능 고려 사항<a class="anchor" href="#performance-considerations" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li><strong>인덱스 구축 시간</strong>은 construction_window_size가 높을수록 늘어납니다</li>
+<li><strong>검색 지연 시간</strong>은 search_window_size가 높을수록 늘어납니다(쿼리 시점에 튜닝 가능!)</li>
+<li><strong>메모리 사용량</strong>은 압축이 더 강할수록 줄어듭니다</li>
+<li><strong>재현율 품질</strong>은 압축이 더 강하거나 search_window_size가 낮을수록 떨어질 수 있습니다</li>
+</ul>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<p>이제 SVS-VAMANA 최적화를 이해했으므로 다음 관련 안내서를 살펴보세요.</p>
+<ul>
+<li><a href="../getting_started.html">시작하기</a> - RedisVL 인덱스의 기초 알아보기</li>
+<li><a href="hash_vs_json.html">저장소 타입 선택하기</a> - Hash와 JSON 저장소의 차이 이해하기</li>
+<li><a href="complex_filtering.html">데이터 쿼리하고 필터링하기</a> - 필터를 적용하여 검색 결과 좁히기</li>
+</ul>
+<h2 id="cleanup">정리<a class="anchor" href="#cleanup" aria-label="이 절의 링크">#</a></h2>
+<p>이 데모에서 만든 인덱스를 정리합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Clean up demo indices</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">index</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Cleaned up svs_demo index"</span><span class="p">)</span>
+<span class="k">except</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"- svs_demo index was already deleted or doesn't exist"</span><span class="p">)</span>
+</code></pre></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/svs_vamana/" rel="noopener">https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/svs_vamana/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#prerequisites">필수 조건</a><a class="h2" href="#what-youll-learn">배울 내용</a><a class="h2" href="#quick-start-with-compressionadvisor">CompressionAdvisor로 빠르게 시작하기</a><a class="h2" href="#creating-an-svs-vamana-index">SVS-VAMANA 인덱스 만들기</a><a class="h2" href="#loading-sample-data">샘플 데이터 로드하기</a><a class="h2" href="#performing-vector-searches">벡터 검색 수행하기</a><a class="h2" href="#runtime-parameters-for-performance-tuning">성능 튜닝을 위한 런타임 매개변수</a><a class="h3" href="#range-queries-with-svs-vamana">SVS-VAMANA를 사용한 범위 쿼리</a><a class="h2" href="#understanding-compression-types">압축 유형 이해하기</a><a class="h2" href="#compression-types-explained">압축 유형 설명</a><a class="h3" href="#lvq-learned-vector-quantization">LVQ(Learned Vector Quantization)</a><a class="h3" href="#leanvec-compression-dimensionality-reduction">LeanVec(압축 + 차원 축소)</a><a class="h2" href="#hybrid-queries-with-svs-vamana">SVS-VAMANA를 사용한 하이브리드 쿼리</a><a class="h2" href="#performance-monitoring">성능 모니터링</a><a class="h2" href="#advanced-manual-configuration">고급 수동 구성</a><a class="h2" href="#best-practices-and-tips">모범 사례와 팁</a><a class="h3" href="#when-to-use-svs-vamana">SVS-VAMANA를 사용하는 경우</a><a class="h3" href="#parameter-tuning-guidelines">매개변수 튜닝 지침</a><a class="h3" href="#performance-considerations">성능 고려 사항</a><a class="h2" href="#next-steps">다음 단계</a><a class="h2" href="#cleanup">정리</a></nav></div>
+<script src="../../../../../../assets/app.js"></script><script src="../../../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

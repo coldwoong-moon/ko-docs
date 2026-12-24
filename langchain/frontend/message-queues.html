@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>메시지 대기열 | LangChain 1.7.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="langchain/frontend/message-queues.html" data-col="langchain">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangChain 1.7.1</span><span class="st ok">완료</span><a href="https://docs.langchain.com/oss/python/langchain/frontend/message-queues" rel="noopener">영어 원문</a><a href="../../markdown/langchain/frontend/message-queues.md">Markdown</a></div>
+<article><div><h1 id="message-queues">메시지 대기열</h1>
+<p>에이전트가 순차적으로 처리하는 동안 여러 메시지를 대기열에 넣고 관리합니다</p>
+<p>메시지 대기열을 사용하면 사용자가 에이전트의 현재 메시지 처리가 끝나기를 기다리지 않고 여러 메시지를 빠르게 연달아 보낼 수 있습니다. 각 메시지는 즉시 접수되어 활성 스레드의 대기열에 들어가고 순차적으로 처리되므로, 대기 중인 작업을 완전히 파악하고 제어할 수 있습니다.</p>
+<p><a href="https://docs.langchain.com/oss/python/langchain/frontend/message-queues">대화형 예제(원문 페이지): message-queues</a></p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>이 기능에는 <a href="https://docs.langchain.com/oss/python/langgraph/local-server">LangGraph Agent Server</a>가 필요합니다. 이 패턴을 사용하려면 <code>langgraph dev</code>로 에이전트를 로컬에서 실행하거나 <a href="https://docs.langchain.com/langsmith/deploy-overview">LangSmith에 배포</a>하세요.</p>
+</div>
+<h2 id="why-message-queues">왜 메시지 대기열인가?<a class="anchor" href="#why-message-queues" aria-label="이 절의 링크">#</a></h2>
+<p>일반적인 채팅 인터페이스에서 사용자는 다른 메시지를 보내기 전에 에이전트가 응답을 마칠 때까지 기다려야 합니다. 이는 여러 시나리오에서 불편을 만듭니다.</p>
+<ul>
+<li><strong>일괄 질문</strong>: 사용자가 각 답변을 기다리지 않고 관련된 질문 다섯 개를 한꺼번에 묻고 싶어 합니다</li>
+<li><strong>후속 질문 연결</strong>: 에이전트가 아직 작업하는 동안 설명이나 추가 컨텍스트를 제출합니다</li>
+<li><strong>자동화된 테스트 시퀀스</strong>: 에이전트 동작을 검증하기 위해 프로그램으로 일련의 프롬프트를 보냅니다</li>
+<li><strong>데이터 입력 워크플로</strong>: 구조화된 입력을 차례로 넣어 처리합니다</li>
+</ul>
+<p>메시지 대기열은 모든 제출을 즉시 접수하고 순서대로 처리해 이 문제를 해결합니다.</p>
+<p>이는 겉모습만 바꾸는 채팅 기능이 아니라 에이전트 UX 프리미티브입니다. 기본적으로 대기열은
+서버에 있으므로, 대기 중인 메시지는 새로 고침해도 유지되고 다른 탭에도 표시됩니다. UI는
+대기 중인 작업을 보여 주고, 오래된 요청을 취소하고, 현재 실행이 계속되는 동안 입력창을 활성
+상태로 유지할 수 있습니다.</p>
+<h2 id="how-it-works">작동 방식<a class="anchor" href="#how-it-works" aria-label="이 절의 링크">#</a></h2>
+<p>실행이 스트리밍되는 동안 제출된 메시지는 대기열에서 기다리다가 현재 실행이 끝나면
+시작됩니다. 기본적으로 대기 중인 각 메시지는 서버의 스레드 대기열에 있는 대기 중인
+실행입니다. 대신 대기열을 페이지에 두려면 <code>useStream</code>에 <code>queue: "local"</code>을 전달하세요. 이
+대기열은 새로 고침하면 사라집니다.</p>
+<p>현재 실행을 중지하고 새 메시지를 즉시 시작하려면 그 제출에
+<code>multitaskStrategy: "interrupt"</code>를 전달하세요. 그러면 서버가 스레드의 대기열에 있는
+실행도 취소합니다.</p>
+<p><code>useSubmissionQueue(stream)</code>으로 대기열 상태를 읽습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>속성</th>
+<th>타입</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue.entries</code></td>
+<td><code>readonly SubmissionQueueEntry[]</code></td>
+<td>대기 중인 대기열 항목(오래된 순)</td>
+</tr>
+<tr>
+<td><code>queue.size</code></td>
+<td><code>number</code></td>
+<td>현재 대기열에 있는 항목 수</td>
+</tr>
+<tr>
+<td><code>queue.cancel(id)</code></td>
+<td><code>(id: string) =&gt; Promise&lt;boolean&gt;</code></td>
+<td>항목 하나를 제거하고 서버에서 해당 실행을 취소합니다. 그 ID의 항목이 없으면 <code>false</code>로 이행됩니다</td>
+</tr>
+<tr>
+<td><code>queue.clear()</code></td>
+<td><code>() =&gt; Promise&lt;void&gt;</code></td>
+<td>모든 항목을 제거하고 해당 실행을 취소합니다. 현재 실행은 계속됩니다</td>
+</tr>
+</tbody>
+</table></div>
+<p>각 <a href="https://reference.langchain.com/javascript/langchain-react/SubmissionQueueEntry">SubmissionQueueEntry</a> 객체에는 다음이 들어 있습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>필드</th>
+<th>타입</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td><code>string</code></td>
+<td>이 대기열 항목의 고유 식별자</td>
+</tr>
+<tr>
+<td><code>runId</code></td>
+<td><code>string | undefined</code></td>
+<td>항목이 서버의 대기열에서 기다리게 된 뒤의, 대기 중인 실행의 ID</td>
+</tr>
+<tr>
+<td><code>values</code></td>
+<td><code>object</code></td>
+<td>제출된 입력 값(메시지 포함)</td>
+</tr>
+<tr>
+<td><code>options</code></td>
+<td><code>object</code></td>
+<td>제출과 함께 전달된 추가 옵션</td>
+</tr>
+<tr>
+<td><code>createdAt</code></td>
+<td><code>Date</code></td>
+<td>항목이 만들어진 시각</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="setting-up-usestream"><code>useStream</code> 설정하기<a class="anchor" href="#setting-up-usestream" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://reference.langchain.com/javascript/langchain-react/index/useStream"><code>useStream</code></a>을 에이전트에 연결한 다음 스트림을 <code>useSubmissionQueue</code>에 전달합니다.
+실행이 진행되는 동안 메시지를 보내려면 <code>stream.submit()</code>을 호출하세요. 각 메시지는 활성 실행
+뒤에서 기다립니다. 대기 중인 작업을 렌더링하려면 <code>queue.entries</code>와 <code>queue.size</code>를 읽고,
+처리가 시작되기 전에 항목을 제거하려면 <code>queue.cancel()</code>이나 <code>queue.clear()</code>를
+사용하세요.</p>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>코드 예제는 타입 안전한 스트림 상태를 위해 <code>useStream&lt;typeof myAgent&gt;</code>를 사용합니다. <a href="overview.html#type-inference">Python</a> 또는 <a href="https://docs.langchain.com/oss/javascript/langchain/frontend/overview#type-inference">JavaScript</a> 백엔드의 타입 추론을 참고하세요.</p>
+</div>
+<div class="language-tsx highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useStream</span><span class="p">,</span><span class="w"> </span><span class="nx">useSubmissionQueue</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@langchain/react"</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">Chat</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">stream</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useStream</span><span class="p">&lt;</span><span class="nt">typeof</span><span class="w"> </span><span class="na">myAgent</span><span class="p">&gt;({</span>
+<span class="w">    </span><span class="nx">apiUrl</span><span class="o">:</span><span class="w"> </span><span class="s2">"http://localhost:2024"</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">assistantId</span><span class="o">:</span><span class="w"> </span><span class="s2">"simple_agent"</span><span class="p">,</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">queue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useSubmissionQueue</span><span class="p">(</span><span class="nx">stream</span><span class="p">);</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">handleSubmit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">text</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">stream</span><span class="p">.</span><span class="nx">submit</span><span class="p">({</span>
+<span class="w">      </span><span class="nx">messages</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"human"</span><span class="p">,</span><span class="w"> </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="kt">text</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">  </span><span class="p">};</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">MessageList</span><span class="w"> </span><span class="na">messages</span><span class="o">=</span><span class="p">{</span><span class="nx">stream</span><span class="p">.</span><span class="nx">messages</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">queue</span><span class="p">.</span><span class="nx">size</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">QueueList</span><span class="w"> </span><span class="na">queue</span><span class="o">=</span><span class="p">{</span><span class="nx">queue</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;}</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">ChatInput</span><span class="w"> </span><span class="na">onSubmit</span><span class="o">=</span><span class="p">{</span><span class="nx">handleSubmit</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="displaying-the-queue">대기열 표시하기<a class="anchor" href="#displaying-the-queue" aria-label="이 절의 링크">#</a></h2>
+<p>대기 중인 각 메시지를 취소 버튼과 함께 보여 주는 <code>QueueList</code> 컴포넌트를 만듭니다. 사용자가 무엇이 기다리고 있는지 볼 수 있고 더 이상 필요하지 않은 항목을 제거할 수 있습니다.</p>
+<div class="language-tsx highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">UseSubmissionQueueReturn</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@langchain/react"</span><span class="p">;</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">QueuedInput</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">messages</span><span class="o">?:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">content?</span><span class="o">:</span><span class="w"> </span><span class="kt">unknown</span><span class="w"> </span><span class="p">}[]</span><span class="w"> </span><span class="p">};</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">QueueList</span><span class="p">({</span><span class="w"> </span><span class="nx">queue</span><span class="w"> </span><span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">queue</span><span class="o">:</span><span class="w"> </span><span class="kt">UseSubmissionQueueReturn</span><span class="p">&lt;</span><span class="nt">QueuedInput</span><span class="p">&gt;</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"queue-panel"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"queue-header"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">span</span><span class="p">&gt;</span><span class="nx">Queued</span><span class="w"> </span><span class="nx">messages</span><span class="w"> </span><span class="p">({</span><span class="nx">queue</span><span class="p">.</span><span class="nx">size</span><span class="p">})&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">queue</span><span class="p">.</span><span class="nx">clear</span><span class="p">()}&gt;</span><span class="nx">Clear</span><span class="w"> </span><span class="nx">all</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">ul</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"queue-entries"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">queue</span><span class="p">.</span><span class="nx">entries</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">entry</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="kd">const</span><span class="w"> </span><span class="nx">content</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">entry</span><span class="p">.</span><span class="nx">values</span><span class="o">?</span><span class="p">.</span><span class="nx">messages</span><span class="o">?</span><span class="p">.</span><span class="nx">at</span><span class="p">(</span><span class="o">-</span><span class="mf">1</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="nx">content</span><span class="p">;</span>
+<span class="w">          </span><span class="kd">const</span><span class="w"> </span><span class="nx">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">typeof</span><span class="w"> </span><span class="nx">content</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"string"</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">content</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"Pending..."</span><span class="p">;</span>
+<span class="w">          </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">            </span><span class="p">&lt;</span><span class="nt">li</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">entry</span><span class="p">.</span><span class="nx">id</span><span class="p">}</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"queue-entry"</span><span class="p">&gt;</span>
+<span class="w">              </span><span class="p">&lt;</span><span class="nt">span</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"queue-text"</span><span class="p">&gt;{</span><span class="nx">text</span><span class="p">}&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<span class="w">              </span><span class="p">&lt;</span><span class="nt">span</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"queue-time"</span><span class="p">&gt;</span>
+<span class="w">                </span><span class="p">{</span><span class="nx">entry</span><span class="p">.</span><span class="nx">createdAt</span><span class="p">.</span><span class="nx">toLocaleTimeString</span><span class="p">()}</span>
+<span class="w">              </span><span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<span class="w">              </span><span class="p">&lt;</span><span class="nt">button</span>
+<span class="w">                </span><span class="na">className</span><span class="o">=</span><span class="s">"queue-cancel"</span>
+<span class="w">                </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">queue</span><span class="p">.</span><span class="nx">cancel</span><span class="p">(</span><span class="nx">entry</span><span class="p">.</span><span class="nx">id</span><span class="p">)}</span>
+<span class="w">              </span><span class="p">&gt;</span>
+<span class="w">                </span><span class="nx">Cancel</span>
+<span class="w">              </span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">            </span><span class="p">&lt;/</span><span class="nt">li</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">);</span>
+<span class="w">        </span><span class="p">})}</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">ul</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>사용자가 전체 메시지를 읽지 않고도 취소할 항목을 빠르게 찾을 수 있도록 대기 중인 각 메시지의 앞부분 몇 글자를 미리 보기로 표시하세요.</p>
+</div>
+<h2 id="cancelling-queued-messages">대기 중인 메시지 취소하기<a class="anchor" href="#cancelling-queued-messages" aria-label="이 절의 링크">#</a></h2>
+<p>취소에는 두 가지 수준이 있습니다.</p>
+<h3 id="cancel-a-single-entry">항목 하나 취소하기<a class="anchor" href="#cancel-a-single-entry" aria-label="이 절의 링크">#</a></h3>
+<p>ID로 대기열에서 특정 메시지를 제거하며, 서버에서 해당 실행도 취소합니다. 에이전트는 이를 건너뛰고 다음 항목으로 넘어갑니다. 그 ID의 항목이 없으면 <code>cancel</code>은 <code>false</code>로 이행됩니다.</p>
+<div class="language-ts highlight"><pre><span></span><code><span class="k">await</span><span class="w"> </span><span class="nx">queue</span><span class="p">.</span><span class="nx">cancel</span><span class="p">(</span><span class="nx">entryId</span><span class="p">);</span>
+</code></pre></div>
+<h3 id="clear-the-entire-queue">대기열 전체 비우기<a class="anchor" href="#clear-the-entire-queue" aria-label="이 절의 링크">#</a></h3>
+<p>대기 중인 모든 메시지를 한꺼번에 제거합니다. 사용자가 맥락을 바꾸거나 새로 시작하고 싶을 때 유용합니다.</p>
+<div class="language-ts highlight"><pre><span></span><code><span class="k">await</span><span class="w"> </span><span class="nx">queue</span><span class="p">.</span><span class="nx">clear</span><span class="p">();</span>
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>대기열 항목을 취소하면 <strong>아직 처리가 시작되지 않은</strong> 메시지에만 영향을 줍니다. 에이전트가
+이미 메시지를 처리하고 있으면 대기열에서 취소해도 효과가 없습니다. 현재 실행을 중단하려면
+<code>stream.stop()</code>을 사용하세요.</p>
+</div>
+<h2 id="chaining-follow-up-submissions-with-oncreated"><code>onCreated</code>로 후속 제출 연결하기<a class="anchor" href="#chaining-follow-up-submissions-with-oncreated" aria-label="이 절의 링크">#</a></h2>
+<p><code>useStream</code>의 <code>onCreated</code> 옵션은 훅이 시작한 실행을 서버가 접수하면 실행의 <code>runId</code>와 함께 호출됩니다. 여기에서 후속 메시지를 제출하면 다음 질문이 이전 제출의 접수에 의존하는 여러 단계의 워크플로를 만들 수 있습니다.</p>
+<div class="language-tsx highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useRef</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useStream</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@langchain/react"</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">Chat</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">followUps</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useRef</span><span class="p">&lt;</span><span class="nt">string</span><span class="err">[]</span><span class="p">&gt;([]);</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">stream</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useStream</span><span class="p">&lt;</span><span class="nt">typeof</span><span class="w"> </span><span class="na">myAgent</span><span class="p">&gt;({</span>
+<span class="w">    </span><span class="nx">apiUrl</span><span class="o">:</span><span class="w"> </span><span class="s2">"http://localhost:2024"</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">assistantId</span><span class="o">:</span><span class="w"> </span><span class="s2">"simple_agent"</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">onCreated</span><span class="p">({</span><span class="w"> </span><span class="nx">runId</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s2">"Run created:"</span><span class="p">,</span><span class="w"> </span><span class="nx">runId</span><span class="p">);</span>
+<span class="w">      </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="nx">text</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="nx">followUps</span><span class="p">.</span><span class="nx">current</span><span class="p">.</span><span class="nx">splice</span><span class="p">(</span><span class="mf">0</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="ow">void</span><span class="w"> </span><span class="nx">stream</span><span class="p">.</span><span class="nx">submit</span><span class="p">({</span><span class="w"> </span><span class="nx">messages</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"human"</span><span class="p">,</span><span class="w"> </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="kt">text</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">});</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">  </span><span class="p">});</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">askWithFollowUp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">followUps</span><span class="p">.</span><span class="nx">current</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"Give me a simple analogy."</span><span class="p">];</span>
+<span class="w">    </span><span class="ow">void</span><span class="w"> </span><span class="nx">stream</span><span class="p">.</span><span class="nx">submit</span><span class="p">({</span>
+<span class="w">      </span><span class="nx">messages</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"human"</span><span class="p">,</span><span class="w"> </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="s2">"What is quantum computing?"</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">  </span><span class="p">};</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">askWithFollowUp</span><span class="p">}&gt;</span><span class="nx">Ask</span><span class="w"> </span><span class="nx">about</span><span class="w"> </span><span class="nx">quantum</span><span class="w"> </span><span class="nx">computing</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>이 패턴은 자연스럽게 대기열을 채웁니다. 첫 번째 메시지는 즉시 처리되기 시작하고, 후속
+메시지는 그 뒤의 대기열에 들어갑니다.</p>
+<h2 id="starting-a-new-thread">새 스레드 시작하기<a class="anchor" href="#starting-a-new-thread" aria-label="이 절의 링크">#</a></h2>
+<p>사용자가 새 대화를 시작하고 싶어 하면 스트림에 전달하는 반응형 <code>threadId</code>를 업데이트하세요.
+<code>null</code>을 전달하면 현재 스레드 바인딩이 해제됩니다. 다음 제출은 새 스레드를 만듭니다. 스레드를
+전환하면 이 페이지가 이전 스레드의 대기열에 넣은 메시지가 삭제되고 서버에서 해당 실행이
+취소됩니다.</p>
+<div class="language-tsx highlight"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">NewThreadButton</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">threadId</span><span class="p">,</span><span class="w"> </span><span class="nx">setThreadId</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">&lt;</span><span class="nt">string</span><span class="w"> </span><span class="err">|</span><span class="w"> </span><span class="na">null</span><span class="p">&gt;(</span><span class="kc">null</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">stream</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useStream</span><span class="p">&lt;</span><span class="nt">typeof</span><span class="w"> </span><span class="na">myAgent</span><span class="p">&gt;({</span>
+<span class="w">    </span><span class="nx">apiUrl</span><span class="o">:</span><span class="w"> </span><span class="s2">"http://localhost:2024"</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">assistantId</span><span class="o">:</span><span class="w"> </span><span class="s2">"simple_agent"</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">threadId</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">onThreadId</span><span class="o">:</span><span class="w"> </span><span class="kt">setThreadId</span><span class="p">,</span>
+<span class="w">  </span><span class="p">});</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setThreadId</span><span class="p">(</span><span class="kc">null</span><span class="p">)}&gt;</span>
+<span class="w">      </span><span class="nx">New</span><span class="w"> </span><span class="nx">conversation</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="best-practices">모범 사례<a class="anchor" href="#best-practices" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><strong>대기열 크기 제한하기</strong>: 대기열 크기에 대한 클라이언트 측의 엄격한 제한은 없지만,
+    대기열이 매우 크면 사용자 경험이 나빠질 수 있습니다. 대기열이 합리적인 임계값(예: 10개
+    항목)을 넘으면 경고를 표시하는 것을
+    고려하세요.</li>
+<li><strong>대기열 위치 보여 주기</strong>: 사용자가 처리 순서를 알 수 있도록 대기 중인 각 항목에 번호를 매기세요.</li>
+<li><strong>입력 포커스 유지하기</strong>: 사용자가 다음 메시지를 바로 입력할 수 있도록 제출한 뒤에도 입력 필드의 포커스를 유지하세요.</li>
+<li><strong>전환에 애니메이션 적용하기</strong>: 항목의 처리가 시작되면 대기열 패널에서 메시지 목록으로 매끄럽게 옮기세요.</li>
+<li><strong>오류를 적절히 처리하기</strong>: 대기 중인 메시지가 실패하면 이후 대기열 항목을 막지 않고 오류를 드러내세요.</li>
+<li><strong>빠른 제출 디바운스하기</strong>: 자동화된 제출이나 프로그램을 통한 제출에서는 서버에 부담을 주지 않도록 메시지 사이에 약간의 지연을 추가하세요.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/oss/python/langchain/frontend/message-queues" rel="noopener">https://docs.langchain.com/oss/python/langchain/frontend/message-queues</a><br>라이선스: MIT (<a href="../../langchain/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#why-message-queues">왜 메시지 대기열인가?</a><a class="h2" href="#how-it-works">작동 방식</a><a class="h2" href="#setting-up-usestream">useStream 설정하기</a><a class="h2" href="#displaying-the-queue">대기열 표시하기</a><a class="h2" href="#cancelling-queued-messages">대기 중인 메시지 취소하기</a><a class="h3" href="#cancel-a-single-entry">항목 하나 취소하기</a><a class="h3" href="#clear-the-entire-queue">대기열 전체 비우기</a><a class="h2" href="#chaining-follow-up-submissions-with-oncreated">onCreated로 후속 제출 연결하기</a><a class="h2" href="#starting-a-new-thread">새 스레드 시작하기</a><a class="h2" href="#best-practices">모범 사례</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

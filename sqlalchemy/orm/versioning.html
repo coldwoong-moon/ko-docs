@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>버전 카운터 구성하기 | SQLAlchemy 2.1.10 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="sqlalchemy/orm/versioning.html" data-col="sqlalchemy">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>SQLAlchemy 2.1.10</span><span class="st ok">완료</span><a href="https://docs.sqlalchemy.org/en/21/orm/versioning.html" rel="noopener">영어 원문</a><a href="../../markdown/sqlalchemy/orm/versioning.md">Markdown</a></div>
+<article><div><section id="configuring-a-version-counter">
+<span id="mapper-version-counter"></span><h1>버전 카운터 구성하기</h1>
+<p><a class="reference internal" href="mapping_api.html#sqlalchemy.orm.Mapper" title="sqlalchemy.orm.Mapper"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapper</span></code></a>는 <a class="reference internal" href="../glossary.html#term-version-id-column"><span class="xref std std-term">버전 ID 열</span></a>의 관리를 지원합니다. 이는 매핑된 테이블에 대한 <code class="docutils literal notranslate"><span class="pre">UPDATE</span></code>가 일어날 때마다 값을 증가시키거나 달리 업데이트하는 단일 테이블 열입니다. ORM이 행에 대해 <code class="docutils literal notranslate"><span class="pre">UPDATE</span></code>나 <code class="docutils literal notranslate"><span class="pre">DELETE</span></code>를 내보낼 때마다 이 값을 검사하여 메모리에 있는 값이 데이터베이스 값과 일치하는지 확인합니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>버전 관리 기능은 객체의 <strong>메모리 내</strong> 레코드 비교에 의존하므로, ORM이 개별 메모리 내 행을 데이터베이스로 플러시하는 <a class="reference internal" href="session_api.html#sqlalchemy.orm.Session.flush" title="sqlalchemy.orm.Session.flush"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Session.flush()</span></code></a> 과정에만 적용됩니다. <a class="reference internal" href="queryguide/query.html#sqlalchemy.orm.Query.update" title="sqlalchemy.orm.Query.update"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Query.update()</span></code></a> 메서드나 <a class="reference internal" href="queryguide/query.html#sqlalchemy.orm.Query.delete" title="sqlalchemy.orm.Query.delete"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Query.delete()</span></code></a> 메서드로 여러 행 UPDATE 또는 DELETE를 수행할 때는 적용되지 <strong>않습니다</strong>. 이 메서드는 UPDATE 또는 DELETE 문만 내보낼 뿐, 영향을 받는 행의 내용에 직접 접근할 수 없기 때문입니다.</p>
+</div>
+<p>이 기능의 목적은 두 개의 동시 트랜잭션이 거의 같은 시점에 같은 행을 수정하는 것을 감지하거나, 새로 고치지 않고 이전 트랜잭션의 데이터를 재사용할 수 있는 시스템에서 “오래된” 행의 사용을 막는 장치를 제공하는 것입니다(예를 들어 <a class="reference internal" href="session_api.html#sqlalchemy.orm.Session" title="sqlalchemy.orm.Session"><code class="xref py py-class docutils literal notranslate"><span class="pre">Session</span></code></a>에 <code class="docutils literal notranslate"><span class="pre">expire_on_commit=False</span></code>를 설정하면 이전 트랜잭션의 데이터를 재사용할 수 있습니다).</p>
+<aside class="topic">
+<p class="topic-title">동시 트랜잭션 업데이트</p>
+<p>트랜잭션 안에서 동시 업데이트를 감지하는 경우, 보통 데이터베이스의 트랜잭션 격리 수준이 <a class="reference internal" href="../glossary.html#term-repeatable-read"><span class="xref std std-term">repeatable read</span></a> 수준보다 낮습니다. 그렇지 않으면 로컬에서 업데이트한 값과 충돌하는, 동시 업데이트가 만든 새 행 값이 트랜잭션에 노출되지 않습니다. 이 경우 SQLAlchemy 버전 관리 기능은 보통 트랜잭션 내 충돌 감지에는 유용하지 않지만, 트랜잭션 간의 오래된 데이터 감지에는 여전히 사용할 수 있습니다.</p>
+<p>반복 가능한 읽기를 강제하는 데이터베이스는 보통 동시 업데이트로부터 대상 행을 잠갔거나, 트랜잭션이 커밋될 때 오류를 내보내는 어떤 형태의 다중 버전 동시성 제어를 사용합니다. SQLAlchemy의 version_id_col은 이러한 격리 수준이 설정되지 않았을 수 있는 트랜잭션 안에서 특정 테이블에 대한 버전 추적을 가능하게 하는 대안입니다.</p>
+<div class="admonition seealso">
+<p class="admonition-title">더 보기</p>
+<p><a class="reference external" href="https://www.postgresql.org/docs/current/static/transaction-iso.html#XACT-REPEATABLE-READ">Repeatable Read 격리 수준</a> - 오류 조건에 대한 설명을 포함한 PostgreSQL의 반복 가능한 읽기 구현입니다.</p>
+</div>
+</aside>
+<section id="simple-version-counting">
+<h2>간단한 버전 카운팅<a class="anchor" href="#simple-version-counting" aria-label="이 절의 링크">#</a></h2>
+<p>버전을 추적하는 가장 간단한 방법은 매핑된 테이블에 정수 열을 추가한 다음, 매퍼 옵션 안에서 <code class="docutils literal notranslate"><span class="pre">version_id_col</span></code>로 설정하는 것입니다:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">User</span><span class="p">(</span><span class="n">Base</span><span class="p">):</span>
+    <span class="n">__tablename__</span> <span class="o">=</span> <span class="s2">"user"</span>
+
+    <span class="nb">id</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">Integer</span><span class="p">,</span> <span class="n">primary_key</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">version_id</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">Integer</span><span class="p">,</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">String</span><span class="p">(</span><span class="mi">50</span><span class="p">),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+    <span class="n">__mapper_args__</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"version_id_col"</span><span class="p">:</span> <span class="n">version_id</span><span class="p">}</span></pre></div>
+</div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code class="docutils literal notranslate"><span class="pre">version_id</span></code> 열을 NOT NULL로 만들 것을 <strong>강력히 권장합니다</strong>. 버전 관리 기능은 버전 열의 NULL 값을 <strong>지원하지 않습니다</strong>.</p>
+</div>
+<p>위에서 <code class="docutils literal notranslate"><span class="pre">User</span></code> 매핑은 <code class="docutils literal notranslate"><span class="pre">version_id</span></code> 열을 사용하여 정수 버전을 추적합니다. <code class="docutils literal notranslate"><span class="pre">User</span></code> 타입의 객체가 처음 플러시되면 <code class="docutils literal notranslate"><span class="pre">version_id</span></code> 열에 “1”이라는 값이 주어집니다. 그 후 테이블에 대한 UPDATE는 항상 다음과 비슷한 방식으로 실행됩니다.</p>
+<div class="highlight-sql notranslate"><div class="highlight"><pre><span></span><span class="k">UPDATE</span><span class="w"> </span><span class="k">user</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">version_id</span><span class="o">=</span><span class="p">:</span><span class="n">version_id</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="o">=</span><span class="p">:</span><span class="n">name</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="k">user</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">user_id</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="k">user</span><span class="p">.</span><span class="n">version_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">user_version_id</span>
+<span class="c1">-- {"name": "new name", "version_id": 2, "user_id": 1, "user_version_id": 1}</span></pre></div>
+</div>
+<p>위의 UPDATE 문은 <code class="docutils literal notranslate"><span class="pre">user.id</span> <span class="pre">=</span> <span class="pre">1</span></code>과 일치할 뿐 아니라 <code class="docutils literal notranslate"><span class="pre">user.version_id</span> <span class="pre">=</span> <span class="pre">1</span></code>도 충족하는 행을 업데이트합니다. 여기서 “1”은 이 객체에 사용한 것으로 알려진 마지막 버전 식별자입니다. 다른 곳의 트랜잭션이 행을 독립적으로 수정했다면 이 버전 ID는 더 이상 일치하지 않으며, UPDATE 문은 일치한 행이 없다고 보고합니다. SQLAlchemy가 검사하는 것이 바로 이 조건, 즉 UPDATE(또는 DELETE) 문에 정확히 한 행이 일치했는지입니다. 일치하는 행이 없으면 가지고 있는 데이터의 버전이 오래되었다는 뜻이며 <a class="reference internal" href="exceptions.html#sqlalchemy.orm.exc.StaleDataError" title="sqlalchemy.orm.exc.StaleDataError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">StaleDataError</span></code></a>가 발생합니다.</p>
+</section>
+<section id="custom-version-counters-types">
+<span id="custom-version-counter"></span><h2>사용자 정의 버전 카운터 / 타입<a class="anchor" href="#custom-version-counters-types" aria-label="이 절의 링크">#</a></h2>
+<p>버전 관리에 다른 종류의 값이나 카운터를 사용할 수 있습니다. 흔한 타입으로는 날짜와 GUID가 있습니다. 다른 타입이나 카운터 방식을 사용할 때, SQLAlchemy는 버전 생성 콜러블을 받는 <code class="docutils literal notranslate"><span class="pre">version_id_generator</span></code> 인수로 이를 위한 훅을 제공합니다. 이 콜러블에는 현재 알려진 버전의 값이 전달되며, 다음 버전을 반환해야 합니다.</p>
+<p>예를 들어 무작위로 생성한 GUID를 사용하여 <code class="docutils literal notranslate"><span class="pre">User</span></code> 클래스의 버전을 추적하고 싶다면 다음과 같이 할 수 있습니다(일부 백엔드는 네이티브 GUID 타입을 지원하지만 여기서는 간단한 문자열을 사용합니다):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">uuid</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">User</span><span class="p">(</span><span class="n">Base</span><span class="p">):</span>
+    <span class="n">__tablename__</span> <span class="o">=</span> <span class="s2">"user"</span>
+
+    <span class="nb">id</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">Integer</span><span class="p">,</span> <span class="n">primary_key</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">version_uuid</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">String</span><span class="p">(</span><span class="mi">32</span><span class="p">),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">String</span><span class="p">(</span><span class="mi">50</span><span class="p">),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+    <span class="n">__mapper_args__</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"version_id_col"</span><span class="p">:</span> <span class="n">version_uuid</span><span class="p">,</span>
+        <span class="s2">"version_id_generator"</span><span class="p">:</span> <span class="k">lambda</span> <span class="n">version</span><span class="p">:</span> <span class="n">uuid</span><span class="o">.</span><span class="n">uuid4</span><span class="p">()</span><span class="o">.</span><span class="n">hex</span><span class="p">,</span>
+    <span class="p">}</span></pre></div>
+</div>
+<p>영속화 엔진은 <code class="docutils literal notranslate"><span class="pre">User</span></code> 객체가 INSERT나 UPDATE의 대상이 될 때마다 <code class="docutils literal notranslate"><span class="pre">uuid.uuid4()</span></code>를 호출합니다. 이 경우 <code class="docutils literal notranslate"><span class="pre">uuid4()</span></code> 함수는 사전 값 없이 식별자를 생성하므로, 버전 생성 함수는 들어오는 <code class="docutils literal notranslate"><span class="pre">version</span></code> 값을 무시할 수 있습니다. 숫자나 특수 문자 체계 같은 순차적인 버전 방식을 사용한다면, 주어진 <code class="docutils literal notranslate"><span class="pre">version</span></code>을 활용하여 다음 값을 결정할 수 있습니다.</p>
+<div class="admonition seealso">
+<p class="admonition-title">더 보기</p>
+<p><a class="reference internal" href="../core/custom_types.html#custom-guid-type"><span class="std std-ref">백엔드에 독립적인 GUID 타입</span></a></p>
+</div>
+</section>
+<section id="server-side-version-counters">
+<span id="server-side-version-counter"></span><h2>서버 측 버전 카운터<a class="anchor" href="#server-side-version-counters" aria-label="이 절의 링크">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">version_id_generator</span></code>는 데이터베이스가 생성하는 값에 의존하도록 구성할 수도 있습니다. 이 경우 데이터베이스에는 행이 INSERT의 대상이 될 때와 UPDATE의 대상이 될 때 새 식별자를 생성하는 수단이 필요합니다. UPDATE의 경우, 해당 데이터베이스가 다른 네이티브 버전 식별자를 지원하지 않는 한 보통 업데이트 트리거가 필요합니다. 특히 PostgreSQL 데이터베이스는 UPDATE 버전 관리를 제공하는 <a class="reference external" href="https://www.postgresql.org/docs/current/static/ddl-system-columns.html">xmin</a>이라는 시스템 열을 지원합니다. 다음과 같이 PostgreSQL <code class="docutils literal notranslate"><span class="pre">xmin</span></code> 열을 활용하여 <code class="docutils literal notranslate"><span class="pre">User</span></code> 클래스의 버전을 관리할 수 있습니다:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">FetchedValue</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">User</span><span class="p">(</span><span class="n">Base</span><span class="p">):</span>
+    <span class="n">__tablename__</span> <span class="o">=</span> <span class="s2">"user"</span>
+
+    <span class="nb">id</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">Integer</span><span class="p">,</span> <span class="n">primary_key</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">String</span><span class="p">(</span><span class="mi">50</span><span class="p">),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">xmin</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="s2">"xmin"</span><span class="p">,</span> <span class="n">String</span><span class="p">,</span> <span class="n">system</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">server_default</span><span class="o">=</span><span class="n">FetchedValue</span><span class="p">())</span>
+
+    <span class="n">__mapper_args__</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"version_id_col"</span><span class="p">:</span> <span class="n">xmin</span><span class="p">,</span> <span class="s2">"version_id_generator"</span><span class="p">:</span> <span class="kc">False</span><span class="p">}</span></pre></div>
+</div>
+<p>위의 매핑을 사용하면 ORM은 버전 ID 카운터의 새 값을 자동으로 제공하는 데 <code class="docutils literal notranslate"><span class="pre">xmin</span></code> 열에 의존합니다.</p>
+<aside class="topic">
+<p class="topic-title">시스템 열을 참조하는 테이블 만들기</p>
+<p>위의 상황에서 <code class="docutils literal notranslate"><span class="pre">xmin</span></code>은 PostgreSQL이 제공하는 시스템 열이므로, <code class="docutils literal notranslate"><span class="pre">system=True</span></code> 인수를 사용하여 <code class="docutils literal notranslate"><span class="pre">CREATE</span> <span class="pre">TABLE</span></code> 문에서 생략되는 시스템 제공 열로 표시합니다. 이 열의 데이터 타입은 대체로 문자열처럼 동작하는 <code class="docutils literal notranslate"><span class="pre">xid</span></code>라는 내부 PostgreSQL 타입이므로 <a class="reference internal" href="../core/type_basics.html#sqlalchemy.types.String" title="sqlalchemy.types.String"><code class="xref py py-class docutils literal notranslate"><span class="pre">String</span></code></a> 데이터 타입을 사용합니다.</p>
+</aside>
+<p>일반적으로 ORM은 INSERT나 UPDATE를 내보낼 때 데이터베이스가 생성한 값을 적극적으로 가져오지 않습니다. <code class="docutils literal notranslate"><span class="pre">eager_defaults</span></code> <a class="reference internal" href="mapping_api.html#sqlalchemy.orm.Mapper" title="sqlalchemy.orm.Mapper"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapper</span></code></a> 플래그를 설정하지 않는 한, 이러한 열을 “만료된” 상태로 두고 다음에 접근할 때 가져옵니다. 그러나 서버 측 버전 열을 사용할 때는 ORM이 새로 생성된 값을 적극적으로 가져와야 합니다. 동시 트랜잭션이 다시 업데이트하기 <em>전에</em> 버전 카운터가 설정되도록 하기 위해서입니다. 이렇게 값을 가져오는 일은 <a class="reference internal" href="../glossary.html#term-RETURNING"><span class="xref std std-term">RETURNING</span></a>을 사용하여 INSERT 또는 UPDATE 문 안에서 동시에 수행하는 것이 가장 좋습니다. 그렇지 않고 나중에 SELECT 문을 내보내면, 가져오기 전에 버전 카운터가 바뀔 수 있는 잠재적인 경쟁 조건이 여전히 존재합니다.</p>
+<p>대상 데이터베이스가 RETURNING을 지원하면 <code class="docutils literal notranslate"><span class="pre">User</span></code> 클래스에 대한 INSERT 문은 다음과 같습니다.</p>
+<div class="highlight-sql notranslate"><div class="highlight"><pre><span></span><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="ss">"user"</span><span class="w"> </span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="o">%</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="k">RETURNING</span><span class="w"> </span><span class="ss">"user"</span><span class="p">.</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="ss">"user"</span><span class="p">.</span><span class="n">xmin</span>
+<span class="c1">-- {'name': 'ed'}</span></pre></div>
+</div>
+<p>위에서 ORM은 새로 생성된 기본 키 값과 서버가 생성한 버전 식별자를 하나의 문으로 얻을 수 있습니다. 백엔드가 RETURNING을 지원하지 않으면 <strong>모든</strong> INSERT와 UPDATE마다 추가 SELECT를 내보내야 하므로 훨씬 비효율적이며, 버전 카운터를 놓칠 가능성도 생깁니다.</p>
+<div class="highlight-sql notranslate"><div class="highlight"><pre><span></span><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="ss">"user"</span><span class="w"> </span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="o">%</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="n">s</span><span class="p">)</span>
+<span class="c1">-- {'name': 'ed'}</span>
+
+<span class="k">SELECT</span><span class="w"> </span><span class="ss">"user"</span><span class="p">.</span><span class="n">version_id</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">user_version_id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="ss">"user"</span><span class="w"> </span><span class="k">where</span>
+<span class="ss">"user"</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">param_1</span>
+<span class="c1">-- {"param_1": 1}</span></pre></div>
+</div>
+<p>서버 측 버전 카운터는 반드시 필요할 때만, 그리고 <a class="reference internal" href="../glossary.html#term-RETURNING"><span class="xref std std-term">RETURNING</span></a>을 지원하는 백엔드에서만 사용할 것을 <em>강력히 권장합니다</em>. 현재 PostgreSQL, Oracle Database, MariaDB 10.5, SQLite 3.35, SQL Server가 이를 지원합니다.</p>
+</section>
+<section id="programmatic-or-conditional-version-counters">
+<h2>프로그래밍 방식 또는 조건부 버전 카운터<a class="anchor" href="#programmatic-or-conditional-version-counters" aria-label="이 절의 링크">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">version_id_generator</span></code>를 False로 설정하면, 다른 매핑된 어트리뷰트를 할당하는 것과 같은 방식으로 객체의 버전 식별자를 프로그래밍 방식으로(그리고 조건부로) 설정할 수도 있습니다. 예를 들어 UUID 예제를 사용하면서 <code class="docutils literal notranslate"><span class="pre">version_id_generator</span></code>를 <code class="docutils literal notranslate"><span class="pre">False</span></code>로 설정하면 원하는 때에 버전 식별자를 설정할 수 있습니다:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">uuid</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">User</span><span class="p">(</span><span class="n">Base</span><span class="p">):</span>
+    <span class="n">__tablename__</span> <span class="o">=</span> <span class="s2">"user"</span>
+
+    <span class="nb">id</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">Integer</span><span class="p">,</span> <span class="n">primary_key</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">version_uuid</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">String</span><span class="p">(</span><span class="mi">32</span><span class="p">),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">String</span><span class="p">(</span><span class="mi">50</span><span class="p">),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+    <span class="n">__mapper_args__</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"version_id_col"</span><span class="p">:</span> <span class="n">version_uuid</span><span class="p">,</span> <span class="s2">"version_id_generator"</span><span class="p">:</span> <span class="kc">False</span><span class="p">}</span>
+
+
+<span class="n">u1</span> <span class="o">=</span> <span class="n">User</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"u1"</span><span class="p">,</span> <span class="n">version_uuid</span><span class="o">=</span><span class="n">uuid</span><span class="o">.</span><span class="n">uuid4</span><span class="p">()</span><span class="o">.</span><span class="n">hex</span><span class="p">)</span>
+
+<span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">u1</span><span class="p">)</span>
+
+<span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+
+<span class="n">u1</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="s2">"u2"</span>
+<span class="n">u1</span><span class="o">.</span><span class="n">version_uuid</span> <span class="o">=</span> <span class="n">uuid</span><span class="o">.</span><span class="n">uuid4</span><span class="p">()</span><span class="o">.</span><span class="n">hex</span>
+
+<span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span></pre></div>
+</div>
+<p>버전 카운터를 증가시키지 않고 <code class="docutils literal notranslate"><span class="pre">User</span></code> 객체를 업데이트할 수도 있습니다. 카운터의 값은 바뀌지 않으며, UPDATE 문은 여전히 이전 값과 비교하여 검사합니다. 특정 부류의 UPDATE만 동시성 문제에 민감한 방식에서 유용할 수 있습니다:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># will leave version_uuid unchanged</span>
+<span class="n">u1</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="s2">"u3"</span>
+<span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span></pre></div>
+</div>
+</section>
+</section>
+</div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.sqlalchemy.org/en/21/orm/versioning.html" rel="noopener">https://docs.sqlalchemy.org/en/21/orm/versioning.html</a><br>라이선스: MIT (<a href="../../sqlalchemy/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#simple-version-counting">간단한 버전 카운팅</a><a class="h2" href="#custom-version-counters-types">사용자 정의 버전 카운터 / 타입</a><a class="h2" href="#server-side-version-counters">서버 측 버전 카운터</a><a class="h2" href="#programmatic-or-conditional-version-counters">프로그래밍 방식 또는 조건부 버전 카운터</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>원격 쓰기 튜닝 | Prometheus 3.17.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="prometheus/practices/remote_write.html" data-col="prometheus">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Prometheus 3.17.0</span><span class="st ok">완료</span><a href="https://prometheus.io/docs/practices/remote_write/" rel="noopener">영어 원문</a><a href="../../markdown/prometheus/practices/remote_write.md">Markdown</a></div>
+<article><div><h1 id="remote-write-tuning">원격 쓰기 튜닝</h1>
+<p>Prometheus는 원격 쓰기에 합리적인 기본값을 구현하지만, 많은 사용자는 요구 사항이 다르며 원격 설정을 최적화하고 싶어 합니다.</p>
+<p>이 페이지는 <a href="../prometheus/configuration/configuration.html#remote_write">원격 쓰기 설정</a>을 통해 사용할 수 있는 튜닝 매개변수를 설명합니다.</p>
+<h2 id="remote-write-characteristics">원격 쓰기의 특성<a class="anchor" href="#remote-write-characteristics" aria-label="이 절의 링크">#</a></h2>
+<p>각 원격 쓰기 대상은 큐를 시작합니다. 이 큐는 미리 쓰기 로그(WAL)에서 읽어 샘플을 샤드가 소유한 메모리 내 큐에 쓰고, 샤드는 설정된 엔드포인트로 요청을 보냅니다. 데이터의 흐름은 다음과 같습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>      |--&gt;  queue (shard_1)   --&gt; remote endpoint
+WAL --|--&gt;  queue (shard_...) --&gt; remote endpoint
+      |--&gt;  queue (shard_n)   --&gt; remote endpoint
+</code></pre></div>
+<p>한 샤드가 밀려 큐가 가득 차면 Prometheus는 WAL에서 모든 샤드로 읽는 것을 차단합니다. 원격 엔드포인트가 2시간 넘게 중단된 상태로 남아 있지 않는 한, 실패는 데이터 손실 없이 재시도됩니다. 2시간이 지나면 WAL이 컴팩션되고 전송되지 않은 데이터는 손실됩니다.</p>
+<p>작동 중에 Prometheus는 들어오는 샘플 비율, 아직 전송되지 않은 샘플 수, 각 샘플을 보내는 데 걸린 시간을 기준으로 사용할 최적의 샤드 수를 지속적으로 계산합니다.</p>
+<h3 id="resource-usage">리소스 사용량<a class="anchor" href="#resource-usage" aria-label="이 절의 링크">#</a></h3>
+<p>원격 쓰기를 사용하면 Prometheus의 메모리 사용량이 늘어납니다. 대부분의 사용자는 메모리 사용량이 약 25% 증가했다고 보고하지만, 그 수치는 데이터의 형태에 따라 달라집니다. 원격 쓰기 코드는 WAL의 각 시계열에 대해 시계열 ID에서 레이블 값으로의 매핑을 캐시하므로, 시계열 변동이 많으면 메모리 사용량이 크게 증가합니다.</p>
+<p>시계열 캐시 외에도 각 샤드와 그 큐가 메모리 사용량을 늘립니다. 샤드 메모리는 <code>number of shards * (capacity + max_samples_per_send)</code>에 비례합니다. 튜닝할 때는 의도치 않게 메모리가 부족해지는 것을 피하기 위해 <code>capacity</code>와 <code>max_samples_per_send</code>를 늘리면서 <code>max_shards</code>를 줄이는 것을 고려하세요. 기본값인 <code>capacity: 10000</code>과 <code>max_samples_per_send: 2000</code>은 샤드 메모리 사용량을 샤드당 2MB 미만으로 제한합니다.</p>
+<p>원격 쓰기는 CPU와 네트워크 사용량도 늘립니다. 그러나 위와 같은 이유로 얼마나 늘어날지는 예측하기 어렵습니다. Prometheus 서버가 원격 쓰기로 샘플을 보내는 데 뒤처진다면(<code>prometheus_remote_storage_samples_pending</code>) CPU와 네트워크 포화를 확인하는 것이 일반적으로 좋은 관행입니다.</p>
+<h2 id="parameters">매개변수<a class="anchor" href="#parameters" aria-label="이 절의 링크">#</a></h2>
+<p>관련된 모든 매개변수는 원격 쓰기 설정의 <code>queue_config</code> 섹션에 있습니다.</p>
+<h3 id="capacity"><code>capacity</code><a class="anchor" href="#capacity" aria-label="이 절의 링크">#</a></h3>
+<p>capacity는 WAL에서 읽는 것을 차단하기 전에 샤드마다 메모리에 큐로 쌓는 샘플 수를 제어합니다. WAL이 차단되면 어떤 샤드에도 샘플을 추가할 수 없고 모든 처리가 중단됩니다.</p>
+<p>capacity는 대부분의 경우 다른 샤드를 차단하지 않을 만큼 충분히 높아야 하지만, 너무 크면 메모리를 과도하게 소비하고 재샤딩 중에 큐를 비우는 시간이 길어질 수 있습니다. capacity를 <code>max_samples_per_send</code>의 3~10배로 설정하는 것이 좋습니다.</p>
+<h3 id="max_shards"><code>max_shards</code><a class="anchor" href="#max_shards" aria-label="이 절의 링크">#</a></h3>
+<p>max shards는 Prometheus가 각 원격 쓰기 큐에 사용할 최대 샤드 수, 즉 병렬성을 설정합니다. Prometheus는 너무 많은 샤드를 사용하지 않으려 하지만, 큐가 뒤처지면 원격 쓰기 구성 요소가 처리량을 높이기 위해 max shards까지 샤드 수를 늘립니다. 매우 느린 엔드포인트에 원격 쓰기를 하는 것이 아니라면 <code>max_shards</code>를 기본값보다 높여야 할 가능성은 낮습니다. 그러나 원격 엔드포인트를 압도할 가능성이 있거나 데이터가 밀렸을 때 메모리 사용량을 줄이려면 max shards를 줄여야 할 수도 있습니다.</p>
+<h3 id="min_shards"><code>min_shards</code><a class="anchor" href="#min_shards" aria-label="이 절의 링크">#</a></h3>
+<p>min shards는 Prometheus가 사용하는 최소 샤드 수를 설정하며, 원격 쓰기가 시작될 때 사용되는 샤드 수입니다. 원격 쓰기가 뒤처지면 Prometheus가 자동으로 샤드 수를 확장하므로 대부분의 사용자는 이 매개변수를 조정할 필요가 없습니다. 그러나 min shards를 늘리면 Prometheus가 필요한 샤드 수를 계산하는 초기에 뒤처지는 것을 피할 수 있습니다.</p>
+<h3 id="max_samples_per_send"><code>max_samples_per_send</code><a class="anchor" href="#max_samples_per_send" aria-label="이 절의 링크">#</a></h3>
+<p>max samples per send는 사용 중인 백엔드에 따라 조정할 수 있습니다. 많은 시스템은 지연 시간이 크게 늘지 않으면서 배치당 더 많은 샘플을 보낼 때 매우 잘 작동합니다. 다른 백엔드는 각 요청에 많은 수의 샘플을 보내려고 하면 문제가 생깁니다. 기본값은 대부분의 시스템에서 작동할 만큼 작습니다.</p>
+<h3 id="batch_send_deadline"><code>batch_send_deadline</code><a class="anchor" href="#batch_send_deadline" aria-label="이 절의 링크">#</a></h3>
+<p>batch send deadline은 단일 샤드의 전송 사이 최대 시간을 설정합니다. 큐에 쌓인 샤드가 <code>max_samples_per_send</code>에 도달하지 않았더라도 요청이 전송됩니다. 지연 시간에 민감하지 않은 저용량 시스템에서는 요청 효율을 높이기 위해 batch send deadline을 늘릴 수 있습니다.</p>
+<h3 id="min_backoff"><code>min_backoff</code><a class="anchor" href="#min_backoff" aria-label="이 절의 링크">#</a></h3>
+<p>min backoff는 실패한 요청을 재시도하기 전에 기다리는 최소 시간을 제어합니다. 백오프를 늘리면 원격 엔드포인트가 다시 온라인이 될 때 요청이 분산됩니다. 백오프 간격은 실패한 요청마다 두 배가 되며 <code>max_backoff</code>까지 늘어납니다.</p>
+<h3 id="max_backoff"><code>max_backoff</code><a class="anchor" href="#max_backoff" aria-label="이 절의 링크">#</a></h3>
+<p>max backoff는 실패한 요청을 재시도하기 전에 기다리는 최대 시간을 제어합니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://prometheus.io/docs/practices/remote_write/" rel="noopener">https://prometheus.io/docs/practices/remote_write/</a><br>라이선스: Apache-2.0 (<a href="../../prometheus/LICENSE.txt">전문</a>, <a href="../../prometheus/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#remote-write-characteristics">원격 쓰기의 특성</a><a class="h3" href="#resource-usage">리소스 사용량</a><a class="h2" href="#parameters">매개변수</a><a class="h3" href="#capacity">capacity</a><a class="h3" href="#max_shards">max_shards</a><a class="h3" href="#min_shards">min_shards</a><a class="h3" href="#max_samples_per_send">max_samples_per_send</a><a class="h3" href="#batch_send_deadline">batch_send_deadline</a><a class="h3" href="#min_backoff">min_backoff</a><a class="h3" href="#max_backoff">max_backoff</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

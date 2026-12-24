@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>토큰 풀링 인식 학습 | Sentence Transformers 6.3.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../../assets/style.css"><link rel="stylesheet" href="../../../../../assets/code.css"></head>
+<body data-up="../../../../../" data-key="sentence-transformers/examples/multi_vector_encoder/training/token_pooling/README.html" data-col="sentence-transformers">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Sentence Transformers 6.3.0</span><span class="st ok">완료</span><a href="https://www.sbert.net/examples/multi_vector_encoder/training/token_pooling/README.html" rel="noopener">영어 원문</a><a href="../../../../../markdown/sentence-transformers/examples/multi_vector_encoder/training/token_pooling/README.md">Markdown</a></div>
+<article><div><h1 id="token-pooling-aware-training">토큰 풀링 인식 학습</h1>
+<p>토큰 풀링은 비슷한 토큰 벡터를 병합해 다중 벡터 검색 인덱스를 더 작게 만듭니다. 풀링 인식 학습은 이 벡터들이 병합될 때 유용한 정보를 보존하도록 인코더를 가르쳐, 압축된 표현이 검색에 계속 효과적이도록 돕습니다.</p>
+<p>방법과 실험에 관한 더 자세한 설명은 <a href="https://huggingface.co/blog/token-pooling">토큰 풀링 인식 학습 블로그 글</a>을 참고하세요.</p>
+<h2 id="token-pooling">토큰 풀링<a class="anchor" href="#token-pooling" aria-label="이 절의 링크">#</a></h2>
+<p><code>HierarchicalTokenPooling</code>은 Ward 클러스터링으로 비슷한 토큰 임베딩을 묶고 각 군집을 정규화된 평균으로 대체합니다. 각 벡터의 차원을 줄이는 <a href="../matryoshka/README.html">마트료시카 절단</a>과 달리 풀링은 벡터의 수를 줄입니다. 기본적으로 쿼리는 풀링하지 않습니다. 인코더는 여전히 전체 백본을 실행하며, 저장하고 점수를 계산할 문서 벡터가 줄어드는 데서 절감 효과가 나옵니다.</p>
+<h3 id="choosing-a-pooling-budget">풀링 예산 선택하기<a class="anchor" href="#choosing-a-pooling-budget" aria-label="이 절의 링크">#</a></h3>
+<p><code>HierarchicalTokenPooling</code>은 세 가지 제어 방법을 제공합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>제어</th>
+<th>효과</th>
+<th>사용할 때</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>max_tokens=16</code></td>
+<td>보호된 토큰을 포함해 최대 16개의 벡터를 유지합니다.<br>더 짧은 문서는 기존 벡터를 유지합니다.</td>
+<td>문서별 상한이 필요할 때.</td>
+</tr>
+<tr>
+<td><code>pool_factor=4</code></td>
+<td>각 문서 벡터의 약 4분의 1을<br>유지합니다.</td>
+<td>문서 길이에 비례하는<br>압축이 필요할 때.</td>
+</tr>
+<tr>
+<td><code>distance_threshold</code></td>
+<td>공통 Ward 거리 임계값까지 병합합니다.<br>벡터 수는 임베딩의 기하 구조에 따라 달라집니다.</td>
+<td>적응형 압축이 필요할 때.<br>평균 벡터 예산에 맞게 보정하세요.</td>
+</tr>
+</tbody>
+</table></div>
+<p>한 번에 하나의 제어 방법만 설정하세요. 기본적으로 첫 번째 토큰은 병합되지 않도록 보호되며, 모든 출력 벡터는 정규화됩니다. 짧은 문서 때문에 평균 벡터 수가 고정 상한보다 낮아질 수 있습니다.</p>
+<h3 id="calibrating-adaptive-pooling">적응형 풀링 보정하기<a class="anchor" href="#calibrating-adaptive-pooling" aria-label="이 절의 링크">#</a></h3>
+<p>적응형 풀링은 임베딩의 기하 구조에 따라 벡터를 배분하며, 풀링 인식 학습 없이도 유용할 수 있습니다. 거리 임계값을 직접 고르는 대신, <code>calibration_documents</code>에 있는 대표 샘플을 사용해 목표 평균 벡터 수에 맞게 보정하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">sentence_transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">MultiVectorEncoder</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sentence_transformers.multi_vector_encoder.modules</span><span class="w"> </span><span class="kn">import</span> <span class="n">HierarchicalTokenPooling</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">MultiVectorEncoder</span><span class="p">(</span><span class="s2">"lightonai/LateOn"</span><span class="p">)</span>
+<span class="n">calibration_embeddings</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">encode_document</span><span class="p">(</span><span class="n">calibration_documents</span><span class="p">)</span>
+<span class="n">threshold</span> <span class="o">=</span> <span class="n">HierarchicalTokenPooling</span><span class="o">.</span><span class="n">calibrate_distance_threshold</span><span class="p">(</span><span class="n">calibration_embeddings</span><span class="p">,</span> <span class="n">target_tokens</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="n">pooling</span> <span class="o">=</span> <span class="n">HierarchicalTokenPooling</span><span class="p">(</span><span class="n">distance_threshold</span><span class="o">=</span><span class="n">threshold</span><span class="p">)</span>
+
+<span class="c1"># Apply pooling, targeting an average of 16 vectors per document</span>
+<span class="n">document_embeddings</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">encode_document</span><span class="p">(</span><span class="n">documents_to_index</span><span class="p">,</span> <span class="n">token_pooling</span><span class="o">=</span><span class="n">pooling</span><span class="p">)</span>
+</code></pre></div>
+<p>보정에는 문서 임베딩만 필요합니다. 개별 문서의 벡터는 16개보다 많거나 적을 수 있으며, 다른 말뭉치에서는 평균이 달라질 수 있습니다. 목표에 압축이 필요하지 않으면 보정은 <code>None</code>을 반환합니다.</p>
+<details class="note">
+<summary>고정 상한의 저장량과 맞추기</summary>
+<p>공정하게 비교하려면 최댓값보다 낮을 수 있는, 고정 상한의 실제 평균 개수를 목표로 하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">fixed_embeddings</span> <span class="o">=</span> <span class="n">HierarchicalTokenPooling</span><span class="p">(</span><span class="n">max_tokens</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span><span class="o">.</span><span class="n">pool</span><span class="p">(</span><span class="n">calibration_embeddings</span><span class="p">)</span>
+<span class="n">target_tokens</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">len</span><span class="p">,</span> <span class="n">fixed_embeddings</span><span class="p">))</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">fixed_embeddings</span><span class="p">)</span>
+<span class="n">threshold</span> <span class="o">=</span> <span class="n">HierarchicalTokenPooling</span><span class="o">.</span><span class="n">calibrate_distance_threshold</span><span class="p">(</span><span class="n">calibration_embeddings</span><span class="p">,</span> <span class="n">target_tokens</span><span class="o">=</span><span class="n">target_tokens</span><span class="p">)</span>
+<span class="n">pooling</span> <span class="o">=</span> <span class="n">HierarchicalTokenPooling</span><span class="p">(</span><span class="n">distance_threshold</span><span class="o">=</span><span class="n">threshold</span><span class="p">)</span>
+</code></pre></div>
+<p>아래의 보정된 결과는 상한 64, 32, 16에서 각 말뭉치의 평균 개수와 일치합니다.</p>
+</details>
+<h2 id="training">학습<a class="anchor" href="#training" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/multi_vector_encoder/training/token_pooling/training_cached_contrastive.py">training_cached_contrastive.py</a>는 일반 검색 손실과 각 문서 벡터의 약 4분의 1을 사용하는 손실을 평균합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">sentence_transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">MultiVectorEncoder</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sentence_transformers.multi_vector_encoder.losses</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">CachedMultiVectorMultipleNegativesRankingLoss</span><span class="p">,</span>
+    <span class="n">MultiVectorTokenPoolingLoss</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sentence_transformers.multi_vector_encoder.modules</span><span class="w"> </span><span class="kn">import</span> <span class="n">HierarchicalTokenPooling</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">MultiVectorEncoder</span><span class="p">(</span><span class="s2">"answerdotai/ModernBERT-base"</span><span class="p">)</span>
+<span class="n">pooling</span> <span class="o">=</span> <span class="n">HierarchicalTokenPooling</span><span class="p">(</span><span class="n">pool_factor</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+<span class="n">loss</span> <span class="o">=</span> <span class="n">CachedMultiVectorMultipleNegativesRankingLoss</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">mini_batch_size</span><span class="o">=</span><span class="mi">64</span><span class="p">)</span>
+<span class="n">loss</span> <span class="o">=</span> <span class="n">MultiVectorTokenPoolingLoss</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">,</span>
+    <span class="n">loss</span><span class="p">,</span>
+    <span class="n">token_poolings</span><span class="o">=</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="n">pooling</span><span class="p">],</span>
+    <span class="n">weights</span><span class="o">=</span><span class="p">[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+<p><code>CachedMultiVectorMultipleNegativesRankingLoss</code>는 각 쿼리가 관련 문서의 점수를 네거티브보다 높게 매기도록 가르칩니다. 그레이디언트 캐싱은 각 쿼리를 학습 예 256개 전체의 문서와 비교하면서 한 번에 입력 64개를 처리합니다.</p>
+<p><a href="https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#multivectortokenpoolingloss"><code>MultiVectorTokenPoolingLoss</code></a>는 이 목표를 <code>token_poolings</code>의 각 항목에 적용합니다. 여기서 <code>None</code>은 원래 임베딩을 사용하고 <code>pooling</code>은 계수 4 변형을 제공합니다. 가중치로 두 손실을 평균합니다. 변형들은 인코더의 임베딩을 재사용하므로, 풀러마다 별도의 인코더 패스 없이 클러스터링과 점수 계산 작업만 추가됩니다.</p>
+<p>입력 임베딩을 통한 그레이디언트를 보존한다면 사용자 지정 <code>BaseTokenPooling</code> 구현을 사용할 수 있습니다. <code>HierarchicalTokenPooling</code>은 스트레이트 스루 추정기를 사용해 Ward의 이산적인 할당을 미분하지 않고 군집 구성원에게 그레이디언트를 되돌려 보냅니다.</p>
+<p>호환되는 <code>kernels</code> 패키지가 설치되어 있으면 학습 및 평가 스크립트가 커널을 자동으로 활성화합니다. 지원되는 하드웨어에서 MaxSim 점수 계산과 Ward 클러스터링을 가속하려면 <code>pip install "sentence-transformers[kernels]"</code>로 선택적 의존성을 설치하세요. 특히 <a href="https://huggingface.co/kernels/sentence-transformers/ward-clustering">Ward 클러스터링 커널</a>은 속도를 크게 높일 수 있습니다.</p>
+<p>스크립트는 새로운 128차원 투영을 갖춘 <code>answerdotai/ModernBERT-base</code>에서 시작합니다. 짧은 쿼리는 컨텍스트가 반영된 쿼리 벡터를 추가로 제공하도록 최소 32개의 토큰 위치로 확장됩니다. 기존 검색 모델을 파인튜닝하거나 계수 4 풀러를 배포 설정으로 바꿀 수도 있습니다.</p>
+<p>조건을 맞춰 비교하려면 두 변형을 모두 실행하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>examples.multi_vector_encoder.training.token_pooling.training_cached_contrastive<span class="w"> </span>--baseline
+python<span class="w"> </span>-m<span class="w"> </span>examples.multi_vector_encoder.training.token_pooling.training_cached_contrastive
+</code></pre></div>
+<p><code>--baseline</code>은 손실만 바꾸고 초기화, 데이터, 최적화 설정은 똑같이 유지합니다. 학습 중에 MS MARCO NanoBEIR 평가가 검증 손실과 함께 풀링하지 않은 검색과 계수 4 검색을 추적합니다. 구성을 바꾸려면 스크립트를 수정하세요. 스크립트는 최종 인코더를 저장하고 <code>hf auth login</code> 자격 증명을 사용해 Hub 업로드를 시도합니다.</p>
+<h2 id="using-the-trained-model">학습된 모델 사용하기<a class="anchor" href="#using-the-trained-model" aria-label="이 절의 링크">#</a></h2>
+<p>문서를 인코딩할 때 풀러를 전달하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">sentence_transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">MultiVectorEncoder</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sentence_transformers.multi_vector_encoder.modules</span><span class="w"> </span><span class="kn">import</span> <span class="n">HierarchicalTokenPooling</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">MultiVectorEncoder</span><span class="p">(</span><span class="s2">"tomaarsen/mve-ModernBERT-base-token-pooling"</span><span class="p">)</span>
+<span class="n">pooling</span> <span class="o">=</span> <span class="n">HierarchicalTokenPooling</span><span class="p">(</span><span class="n">pool_factor</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+
+<span class="n">queries</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Which planet is known as the Red Planet?"</span><span class="p">]</span>
+<span class="n">documents</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"Venus is often called Earth's twin because of its similar size and proximity."</span><span class="p">,</span>
+    <span class="s2">"Mars, known for its reddish appearance, is often referred to as the Red Planet."</span><span class="p">,</span>
+    <span class="s2">"Jupiter, the largest planet in our solar system, has a prominent red spot."</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="n">query_embeddings</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">encode_query</span><span class="p">(</span><span class="n">queries</span><span class="p">)</span>
+<span class="n">document_embeddings</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">encode_document</span><span class="p">(</span><span class="n">documents</span><span class="p">,</span> <span class="n">token_pooling</span><span class="o">=</span><span class="n">pooling</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">([</span><span class="nb">len</span><span class="p">(</span><span class="n">embedding</span><span class="p">)</span> <span class="k">for</span> <span class="n">embedding</span> <span class="ow">in</span> <span class="n">document_embeddings</span><span class="p">])</span>
+<span class="c1"># [5, 6, 5]</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">similarity</span><span class="p">(</span><span class="n">query_embeddings</span><span class="p">,</span> <span class="n">document_embeddings</span><span class="p">))</span>
+<span class="c1"># tensor([[16.0037, 25.9879, 22.8159]], device='cuda:0')</span>
+
+<span class="c1"># For comparison, the same model without token pooling:</span>
+<span class="c1"># [18, 21, 19]</span>
+<span class="c1"># tensor([[16.6115, 27.6060, 24.1766]], device='cuda:0')</span>
+</code></pre></div>
+<p>풀링하면 순위를 유지하면서 전체 벡터가 58개에서 16개로 줄어듭니다. Mars의 점수가 가장 높고 Jupiter와 Venus가 그 뒤를 잇습니다. 쿼리 임베딩은 변하지 않습니다.</p>
+<p>추론할 때 풀링 설정을 바꿀 수 있습니다. 반복해서 사용하려면 <code>MultiVectorEncoder</code> 생성자에 <code>token_pooling=pooling</code>을 전달해 런타임 기본값으로 만드세요. 풀러의 <code>tasks</code>가 어떤 입력을 압축할지 제어합니다.</p>
+<h2 id="evaluation-results">평가 결과<a class="anchor" href="#evaluation-results" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://github.com/huggingface/sentence-transformers/blob/v6.3.0/examples/multi_vector_encoder/training/token_pooling/evaluate_token_pooling.py">evaluate_token_pooling.py</a>는 풀링하지 않은 검색, 벡터 상한 64, 32, 16, 8, 4, 풀링 계수 2~6을 사용해 NanoBEIR 데이터세트 13개 전체에서 아무 다중 벡터 모델이나 평가합니다. 설정을 수정해 배포 예산에 맞는 값을 찾아보세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>examples.multi_vector_encoder.training.token_pooling.evaluate_token_pooling<span class="w"> </span>tomaarsen/mve-ModernBERT-base-token-pooling
+python<span class="w"> </span>-m<span class="w"> </span>examples.multi_vector_encoder.training.token_pooling.evaluate_token_pooling<span class="w"> </span>tomaarsen/mve-ModernBERT-base-token-pooling-baseline
+</code></pre></div>
+<p>아래 두 모델은 같은 MS MARCO 트리플렛 120,000개로 시드 42를 사용해 학습했으며, 손실만 다릅니다. 점수는 FP32 추론으로 얻은 평균 nDCG@10(%)입니다. 평균 벡터 수는 차원과 정밀도를 바꾸지 않은 상태에서 평가 말뭉치 전체의 문서 벡터 평균 개수입니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>추론 시 풀링</th>
+<th style="text-align: right;">평균 벡터 수</th>
+<th style="text-align: right;">일반 모델</th>
+<th style="text-align: right;">풀링 인식 모델</th>
+<th style="text-align: right;">향상(점)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>풀링 안 함</td>
+<td style="text-align: right;">193.22</td>
+<td style="text-align: right;">51.84</td>
+<td style="text-align: right;">52.39</td>
+<td style="text-align: right;">+0.55</td>
+</tr>
+<tr>
+<td><code>pool_factor=2</code></td>
+<td style="text-align: right;">96.86</td>
+<td style="text-align: right;">50.10</td>
+<td style="text-align: right;">51.74</td>
+<td style="text-align: right;">+1.64</td>
+</tr>
+<tr>
+<td><code>pool_factor=3</code></td>
+<td style="text-align: right;">64.74</td>
+<td style="text-align: right;">49.70</td>
+<td style="text-align: right;">51.45</td>
+<td style="text-align: right;">+1.76</td>
+</tr>
+<tr>
+<td><code>pool_factor=4</code></td>
+<td style="text-align: right;">48.68</td>
+<td style="text-align: right;">49.03</td>
+<td style="text-align: right;">51.23</td>
+<td style="text-align: right;">+2.20</td>
+</tr>
+<tr>
+<td><code>pool_factor=5</code></td>
+<td style="text-align: right;">39.04</td>
+<td style="text-align: right;">48.13</td>
+<td style="text-align: right;">50.28</td>
+<td style="text-align: right;">+2.15</td>
+</tr>
+<tr>
+<td><code>pool_factor=6</code></td>
+<td style="text-align: right;">32.62</td>
+<td style="text-align: right;">47.07</td>
+<td style="text-align: right;">49.85</td>
+<td style="text-align: right;">+2.78</td>
+</tr>
+<tr>
+<td><code>max_tokens=64</code></td>
+<td style="text-align: right;">54.76</td>
+<td style="text-align: right;">49.27</td>
+<td style="text-align: right;">50.89</td>
+<td style="text-align: right;">+1.63</td>
+</tr>
+<tr>
+<td><code>max_tokens=32</code></td>
+<td style="text-align: right;">29.58</td>
+<td style="text-align: right;">48.25</td>
+<td style="text-align: right;">50.12</td>
+<td style="text-align: right;">+1.87</td>
+</tr>
+<tr>
+<td><code>max_tokens=16</code></td>
+<td style="text-align: right;">15.60</td>
+<td style="text-align: right;">46.61</td>
+<td style="text-align: right;">49.26</td>
+<td style="text-align: right;">+2.65</td>
+</tr>
+<tr>
+<td><code>max_tokens=8</code></td>
+<td style="text-align: right;">7.99</td>
+<td style="text-align: right;">43.12</td>
+<td style="text-align: right;">46.61</td>
+<td style="text-align: right;">+3.48</td>
+</tr>
+<tr>
+<td><code>max_tokens=4</code></td>
+<td style="text-align: right;">4.00</td>
+<td style="text-align: right;">37.22</td>
+<td style="text-align: right;">43.00</td>
+<td style="text-align: right;">+5.78</td>
+</tr>
+<tr>
+<td><code>distance_threshold</code>(보정됨)</td>
+<td style="text-align: right;">54.76</td>
+<td style="text-align: right;">50.10</td>
+<td style="text-align: right;">51.24</td>
+<td style="text-align: right;">+1.14</td>
+</tr>
+<tr>
+<td><code>distance_threshold</code>(보정됨)</td>
+<td style="text-align: right;">29.58</td>
+<td style="text-align: right;">48.38</td>
+<td style="text-align: right;">50.96</td>
+<td style="text-align: right;">+2.58</td>
+</tr>
+<tr>
+<td><code>distance_threshold</code>(보정됨)</td>
+<td style="text-align: right;">15.60</td>
+<td style="text-align: right;">47.23</td>
+<td style="text-align: right;">49.63</td>
+<td style="text-align: right;">+2.41</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../../../docs/img/mve_token_pooling_results.png.webp" alt="Ordinary versus pooling-aware training with proportional token pooling" width="800" loading="lazy"></p>
+<p>학습에 사용한 <code>pool_factor=4</code>에서 풀링 인식 학습은 풀링하지 않은 검색에 비해 문서 벡터를 4분의 1로 줄이면서 nDCG@10을 49.03에서 51.23으로 높입니다. 각 모델 자체의 풀링하지 않은 평균 nDCG@10을 기준으로 측정한 점수 유지율은 94.6%에서 97.8%로 올라갑니다.</p>
+<p>향상 효과는 다른 설정에도 이어집니다. 문서당 벡터 29.58개의 적응형 풀링은 벡터를 84.7% 적게 저장하면서 풀링 인식 모델의 풀링하지 않은 점수의 97.3%를 유지합니다. 보정된 각 임계값은 말뭉치 전체에서 공유되며, 해당하는 고정 상한의 평균 저장량과 일치합니다.</p>
+<p><code>MultiVectorTokenPoolingLoss</code> 손실 래퍼는 어떤 다중 벡터 손실이든 감쌀 수 있으므로, 이 모델들은 더 강력한 학습 레시피를 적용할 여지가 있는 예시용 모델입니다.</p>
+<h2 id="combining-compression-techniques">압축 기법 결합하기<a class="anchor" href="#combining-compression-techniques" aria-label="이 절의 링크">#</a></h2>
+<p>인덱스를 더 작게 만들려면 다음 순서로 옵션을 고려하세요.</p>
+<ol>
+<li><a href="https://github.com/lightonai/fast-plaid">Fast-PLAID</a> 등을 사용한 4비트, 2비트 또는 1비트 양자화.</li>
+<li>토큰 풀링. 선택적으로 풀링 인식 파인튜닝을 함께 사용합니다.</li>
+<li>각 벡터의 차원을 줄이는 <a href="../matryoshka/README.html">마트료시카 토큰 임베딩</a>. 선택적으로 파인튜닝을 함께 사용합니다.</li>
+</ol>
+<p>차원이 128보다 큰 모델에서는 마트료시카 절단과 파인튜닝을 더 먼저 고려하세요. <code>MultiVectorMatryoshkaLoss</code>를 <code>MultiVectorTokenPoolingLoss</code>로 감싸면 인코더 임베딩을 재사용하면서 더 작은 차원과 더 적은 벡터를 모두 대상으로 학습할 수 있습니다. 최종 조합은 반드시 사용하는 검색 엔진과 말뭉치에서 평가하세요.</p>
+<h2 id="references">참고 자료<a class="anchor" href="#references" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="https://stefan-jo.github.io/learn-to-pool">Learn to Pool</a></li>
+<li><a href="https://huggingface.co/blog/lightonai/lateon-hpool-regularization">LightOn의 풀링 정규화 연구</a></li>
+<li><a href="https://www.sbert.net/docs/package_reference/multi_vector_encoder/losses.html#multivectortokenpoolingloss">MultiVectorTokenPoolingLoss API</a></li>
+</ul>
+<h2 id="see-also">함께 보기<a class="anchor" href="#see-also" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="../matryoshka/README.html">마트료시카 학습</a></li>
+<li><a href="https://github.com/lightonai/fast-plaid">Fast-PLAID(인덱스 양자화)</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://www.sbert.net/examples/multi_vector_encoder/training/token_pooling/README.html" rel="noopener">https://www.sbert.net/examples/multi_vector_encoder/training/token_pooling/README.html</a><br>라이선스: Apache-2.0 (<a href="../../../../../sentence-transformers/LICENSE.txt">전문</a>, <a href="../../../../../sentence-transformers/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#token-pooling">토큰 풀링</a><a class="h3" href="#choosing-a-pooling-budget">풀링 예산 선택하기</a><a class="h3" href="#calibrating-adaptive-pooling">적응형 풀링 보정하기</a><a class="h2" href="#training">학습</a><a class="h2" href="#using-the-trained-model">학습된 모델 사용하기</a><a class="h2" href="#evaluation-results">평가 결과</a><a class="h2" href="#combining-compression-techniques">압축 기법 결합하기</a><a class="h2" href="#references">참고 자료</a><a class="h2" href="#see-also">함께 보기</a></nav></div>
+<script src="../../../../../assets/app.js"></script><script src="../../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>추론을 위한 텐서 병렬 처리 | Transformers 5.27.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="transformers/perf_infer_gpu_multi.html" data-col="transformers">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Transformers 5.27.1</span><span class="st ok">완료</span><a href="https://huggingface.co/docs/transformers/v5.27.1/en/perf_infer_gpu_multi" rel="noopener">영어 원문</a><a href="../markdown/transformers/perf_infer_gpu_multi.md">Markdown</a></div>
+<article><div><h1 id="tensor-parallelism-for-inference">추론을 위한 텐서 병렬 처리</h1>
+<p><a href="perf_train_gpu_many.html#tensor-parallelism">텐서 병렬 처리</a>는 모델 레이어를 조각으로 나누어 여러 하드웨어 가속기가 동시에 작업하게 합니다. 이를 통해 단일 GPU의 메모리 용량을 넘는 모델을 실행하고 더 높은 처리량을 얻을 수 있습니다. GPU가 레이어마다 부분 결과를 교환하므로 노드 내부 통신이 빨라야 합니다.</p>
+<p>모델의 설정에 <code>base_model_tp_plan</code>이 정의되어 있으면 텐서 병렬 처리를 지원합니다. 불러온 모델은 <code>supports_tp_plan</code> 프로퍼티로 확인하세요.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModelForCausalLM</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"meta-llama/Meta-Llama-3-8B-Instruct"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">supports_tp_plan</span><span class="p">)</span>
+</code></pre></div>
+<p>이 가이드에서는 Transformers에서 텐서 병렬 처리를 활성화하는 방법과 사용할 수 있는 분할 전략을 다룹니다.</p>
+<h2 id="partitioning-a-model">모델 분할하기<a class="anchor" href="#partitioning-a-model" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/expert_parallelism#transformers.DistributedConfig"><code>DistributedConfig</code></a>의 <code>tp_size</code>로 텐서 병렬 처리에 사용할 디바이스 수를 설정합니다.</p>
+<ul>
+<li>모델에 미리 정의된 계획을 사용하려면 <code>DistributedConfig(tp_size=N)</code>으로 설정합니다.</li>
+<li>수동 <code>tp_plan</code>을 정의하고 <code>tp_size</code>와 함께 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/expert_parallelism#transformers.DistributedConfig"><code>DistributedConfig</code></a>에 전달합니다.</li>
+</ul>
+<p>미리 정의된 계획을 명시적으로 요청하려면 <code>tp_plan="auto"</code>로 설정할 수도 있습니다. <code>tp_size</code>를 생략하고 <code>tp_plan</code>을 설정하면 <code>tp_size</code>는 <code>WORLD_SIZE</code>를 다른 병렬 크기로 나눈 값으로 정해집니다. <code>tp_plan</code>을 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/model#transformers.PreTrainedModel.from_pretrained"><code>from_pretrained</code></a>에 직접 전달하는 것은 사용 중단되었으며 v5.18에서 제거될 예정입니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">auto plan</label><label for="__tabbed_1_2">manual plan</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-py highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModelForCausalLM</span><span class="p">,</span> <span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">DistributedConfig</span>
+
+<span class="c1"># model_id = "meta-llama/Llama-4-Scout-17B-16E-Instruct" # better to visualize all the possible strategies</span>
+<span class="n">distributed_config</span> <span class="o">=</span> <span class="n">DistributedConfig</span><span class="p">(</span><span class="n">tp_size</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+    <span class="s2">"meta-llama/Meta-Llama-3-8B-Instruct"</span><span class="p">,</span>
+    <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bfloat16</span><span class="p">,</span>
+    <span class="n">distributed_config</span><span class="o">=</span><span class="n">distributed_config</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">tp_plan</span><span class="p">)</span>
+
+<span class="n">tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"meta-llama/Meta-Llama-3-8B-Instruct"</span><span class="p">)</span>
+<span class="n">prompt</span> <span class="o">=</span> <span class="s2">"Can I help"</span>
+<span class="n">inputs</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">(</span><span class="n">prompt</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">input_ids</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+
+<span class="c1"># distributed run</span>
+<span class="n">outputs</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">inputs</span><span class="p">)</span>
+</code></pre></div>
+<p><a href="https://pytorch.org/docs/stable/elastic/run.html">torchrun</a>으로 추론 스크립트를 실행합니다. GPU마다 프로세스 하나를 사용하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>torchrun<span class="w"> </span>--nproc-per-node<span class="w"> </span><span class="m">4</span><span class="w"> </span>demo.py
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p><code>tp_plan</code>에 각 레이어의 텐서 병렬 처리 계획을 정의하고 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/expert_parallelism#transformers.DistributedConfig"><code>DistributedConfig</code></a>를 통해 전달합니다. 아래 예제는 열 분할과 행 분할을 사용합니다. 지원되는 다른 전략은 <a href="#partitioning-strategies">분할 전략</a> 절을 참고하세요.</p>
+<p>수동으로 분할하려면 모델 아키텍처와 전략 간의 상호 작용을 깊이 이해해야 합니다. 분할을 잘못 선택하면 모델이 느려지고, 실패하거나 잘못된 결과를 만듭니다. <a href="https://huggingface.co/spaces/nanotron/ultrascale-playbook?section=tensor_parallelism">Ultra-Scale Playbook</a>에서 분할 전략을 자세히 설명합니다.</p>
+<p>키는 모듈 또는 매개변수 이름이며, <code>*</code>는 레이어 인덱스를 나타냅니다. 인식할 수 없는 전략 이름을 사용하면 지원되는 이름을 나열한 <code>ValueError</code>가 발생합니다. 아무것과도 일치하지 않은 계획 규칙과 어떤 규칙도 적용되지 않은 매개변수에 대해서는 Transformers가 경고를 기록합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModelForCausalLM</span><span class="p">,</span> <span class="n">DistributedConfig</span>
+
+<span class="n">tp_plan</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"model.layers.*.self_attn.q_proj"</span><span class="p">:</span> <span class="s2">"colwise"</span><span class="p">,</span>
+    <span class="s2">"model.layers.*.self_attn.k_proj"</span><span class="p">:</span> <span class="s2">"colwise"</span><span class="p">,</span>
+    <span class="s2">"model.layers.*.self_attn.v_proj"</span><span class="p">:</span> <span class="s2">"colwise"</span><span class="p">,</span>
+    <span class="s2">"model.layers.*.self_attn.o_proj"</span><span class="p">:</span> <span class="s2">"rowwise"</span><span class="p">,</span>
+    <span class="o">...</span>
+<span class="p">}</span>
+
+<span class="n">distributed_config</span> <span class="o">=</span> <span class="n">DistributedConfig</span><span class="p">(</span><span class="n">tp_size</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">tp_plan</span><span class="o">=</span><span class="n">tp_plan</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+    <span class="s2">"meta-llama/Meta-Llama-3-8B-Instruct"</span><span class="p">,</span>
+    <span class="n">dtype</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span>
+    <span class="n">distributed_config</span><span class="o">=</span><span class="n">distributed_config</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">tp_plan</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h2 id="partitioning-strategies">분할 전략<a class="anchor" href="#partitioning-strategies" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://github.com/huggingface/transformers/blob/main/src/transformers/distributed/parallel_utils.py">distributed/parallel_utils.py</a>에 정의된 <code>ParallelInterface</code>인 <code>ALL_PARALLEL_STYLES</code>는 계획에서 사용할 수 있는 각 전략 이름을 구성된 전략 인스턴스에 매핑합니다. 모델을 샤딩하기 위해 직접 다루지는 않지만, 사용할 수 있는 이름의 기준이 되는 목록입니다. <a href="https://github.com/huggingface/transformers/blob/main/src/transformers/distributed/tensor_parallel.py">distributed/tensor_parallel.py</a>는 텐서 병렬 처리 전략을 여기에 등록합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="n">ALL_PARALLEL_STYLES</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"embedding_rowwise"</span><span class="p">,</span> <span class="n">EmbeddingParallel</span><span class="p">(</span><span class="n">shard_dim</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
+<span class="n">ALL_PARALLEL_STYLES</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"embedding_colwise"</span><span class="p">,</span> <span class="n">EmbeddingParallel</span><span class="p">(</span><span class="n">shard_dim</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+<span class="n">ALL_PARALLEL_STYLES</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"colwise_gather_output"</span><span class="p">,</span> <span class="n">ColwiseParallel</span><span class="p">(</span><span class="n">input_layouts</span><span class="o">=</span><span class="n">Replicate</span><span class="p">(),</span> <span class="n">output_layouts</span><span class="o">=</span><span class="n">Replicate</span><span class="p">()))</span>
+<span class="n">ALL_PARALLEL_STYLES</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"colwise_rep"</span><span class="p">,</span> <span class="n">ColwiseParallel</span><span class="p">(</span><span class="n">input_layouts</span><span class="o">=</span><span class="n">Replicate</span><span class="p">(),</span> <span class="n">output_layouts</span><span class="o">=</span><span class="n">Replicate</span><span class="p">()))</span>
+<span class="n">ALL_PARALLEL_STYLES</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"colwise"</span><span class="p">,</span> <span class="n">ColwiseParallel</span><span class="p">(</span><span class="n">input_layouts</span><span class="o">=</span><span class="n">Replicate</span><span class="p">(),</span> <span class="n">output_layouts</span><span class="o">=</span><span class="n">Shard</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)))</span>
+<span class="n">ALL_PARALLEL_STYLES</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"rowwise"</span><span class="p">,</span> <span class="n">RowwiseParallel</span><span class="p">(</span><span class="n">input_layouts</span><span class="o">=</span><span class="n">Shard</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">),</span> <span class="n">output_layouts</span><span class="o">=</span><span class="n">Replicate</span><span class="p">()))</span>
+<span class="n">ALL_PARALLEL_STYLES</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"rowwise_split_input"</span><span class="p">,</span> <span class="n">RowwiseParallel</span><span class="p">(</span><span class="n">input_layouts</span><span class="o">=</span><span class="n">Replicate</span><span class="p">(),</span> <span class="n">output_layouts</span><span class="o">=</span><span class="n">Replicate</span><span class="p">()))</span>
+<span class="n">ALL_PARALLEL_STYLES</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"rowwise_rep"</span><span class="p">,</span> <span class="n">RowwiseParallel</span><span class="p">(</span><span class="n">input_layouts</span><span class="o">=</span><span class="n">Replicate</span><span class="p">(),</span> <span class="n">output_layouts</span><span class="o">=</span><span class="n">Replicate</span><span class="p">()))</span>
+<span class="n">ALL_PARALLEL_STYLES</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"packed_colwise"</span><span class="p">,</span> <span class="n">PackedColwiseParallel</span><span class="p">())</span>
+<span class="n">ALL_PARALLEL_STYLES</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"packed_rowwise"</span><span class="p">,</span> <span class="n">PackedRowwiseParallel</span><span class="p">())</span>
+<span class="n">ALL_PARALLEL_STYLES</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"sequence_parallel"</span><span class="p">,</span> <span class="n">SequenceParallel</span><span class="p">(</span><span class="n">use_local_output</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+<span class="n">ALL_PARALLEL_STYLES</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"replicated_with_grad_allreduce"</span><span class="p">,</span> <span class="n">ReplicatedWithGradAllReduce</span><span class="p">())</span>
+<span class="n">ALL_PARALLEL_STYLES</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"mla_kv_a_proj"</span><span class="p">,</span> <span class="n">MlaKvAProjParallel</span><span class="p">())</span>
+<span class="n">ALL_PARALLEL_STYLES</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"all_reduce"</span><span class="p">,</span> <span class="n">AllReduceParallel</span><span class="p">())</span>
+<span class="n">ALL_PARALLEL_STYLES</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"moe_tp_experts"</span><span class="p">,</span> <span class="n">MoeExpertsParallel</span><span class="p">())</span>
+<span class="n">ALL_PARALLEL_STYLES</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"local_params"</span><span class="p">,</span> <span class="n">LocalParamsParallel</span><span class="p">())</span>
+</code></pre></div>
+<p>모든 텐서 병렬 처리 전략은 이 파일에 있는 <code>TensorParallelLayer</code>의 서브클래스입니다. <code>ep_dispatch_experts</code> 같은 전문가 병렬 처리 전략은 <a href="https://github.com/huggingface/transformers/blob/main/src/transformers/distributed/expert_parallel.py">distributed/expert_parallel.py</a>에 있으며, 같은 훅을 갖는 <code>ExpertParallelLayer</code>를 서브클래싱하고 같은 <code>ALL_PARALLEL_STYLES</code>에 등록됩니다. 가장 자주 사용할 두 전략인 <code>ColwiseParallel</code>과 <code>RowwiseParallel</code>은 <code>input_layouts</code>와 <code>output_layouts</code> 배치를 받으며, 이 덕분에 클래스 하나로 여러 계획 이름을 처리합니다. <code>colwise</code>는 뒤따르는 <code>rowwise</code> 레이어가 사용하도록 출력을 마지막 차원에서 샤딩된 상태로 두고, <code>colwise_gather_output</code>은 출력을 all-gather해 전체 텐서로 되돌립니다.</p>
+<p>아래 표는 각 전략을 설명합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>전략</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ColwiseParallel</code></td>
+<td>선형 가중치를 출력 특성 차원(2D <code>nn.Linear</code> 가중치에서는 <code>Shard(0)</code>)에서 샤딩하고 1D 편향을 샤딩합니다. 입력을 <code>Replicate()</code>로 재분배한 다음 출력을 <code>output_layouts</code>에 배치합니다.</td>
+</tr>
+<tr>
+<td><code>RowwiseParallel</code></td>
+<td>선형 가중치를 입력 특성 차원(<code>Shard(-1)</code>)에서 샤딩하고, 축소 후에 더해지는 편향은 복제합니다. 각 랭크의 순전파는 합계에서 자신의 몫을 담은 <code>Partial()</code> 출력을 만들고, <code>transform_output_post_forward</code>가 이를 <code>output_layouts</code>로 재분배합니다. <code>Replicate()</code>로 축소하면 all-reduce를, <code>Shard(1)</code>로 축소하면 reduce-scatter를 실행합니다.</td>
+</tr>
+<tr>
+<td><code>EmbeddingParallel</code></td>
+<td>토큰 ID를 복제한 상태로 <code>nn.Embedding</code>을 샤딩합니다. <code>shard_dim=0</code>(<code>embedding_rowwise</code>, 일반적인 선택)은 어휘를 샤딩하고 각 랭크의 부분 조회 결과를 all-reduce해 전체 출력을 만듭니다. <code>shard_dim=1</code>(<code>embedding_colwise</code>)은 은닉 차원을 샤딩하고 각 랭크의 출력 조각을 all-gather합니다.</td>
+</tr>
+<tr>
+<td><code>PackedColwiseParallel</code></td>
+<td><code>up_proj</code>와 <code>gate_proj</code>를 <code>gate_up_proj</code>로 패킹한 것처럼 융합된 가중치를 위한 <code>ColwiseParallel</code>의 변형입니다. 가중치에 패킹된 레이어 수가 두 개가 아니면 <code>split_factor</code>를 사용하세요.</td>
+</tr>
+<tr>
+<td><code>PackedRowwiseParallel</code></td>
+<td>마지막 차원을 따라 패킹된 가중치를 위한 행 단위 버전입니다. 1D 매개변수를 복제합니다.</td>
+</tr>
+<tr>
+<td><code>SequenceParallel</code></td>
+<td>모듈의 매개변수를 복제하고 입력을 <code>sequence_dim</code>(기본값 <code>1</code>)에서 샤딩합니다. <code>LayerNorm</code>과 <code>RMSNorm</code>처럼 토큰별로 동작하는 정규화에 사용합니다.</td>
+</tr>
+<tr>
+<td><code>ReplicatedWithGradAllReduce</code></td>
+<td>매개변수를 복제하지만 기울기는 all-reduce합니다. 열 단위 레이어와 행 단위 레이어 사이에 있으면서 샤딩된 축을 따라 정규화해 각 랭크가 자신의 헤드만 보는 정규화에 필요합니다.</td>
+</tr>
+<tr>
+<td><code>AllReduceParallel</code></td>
+<td>모듈의 <code>Partial()</code> 순전파 출력을 <code>Replicate()</code>로 all-reduce합니다. 계산이 부분 합으로 끝나는 모듈의 동기화 지점으로 사용하세요.</td>
+</tr>
+<tr>
+<td><code>MlaKvAProjParallel</code></td>
+<td>DeepSeek-V2 방식 MLA 어텐션의 <code>kv_a_proj_with_mqa</code> 출력을 나누고, <code>kv_b_proj</code>를 우회해 그대로 두면 부분 기울기만 갖게 되는 RoPE 절반의 기울기를 all-reduce합니다. 모델 설정에 <code>qk_rope_head_dim</code>이 필요합니다.</td>
+</tr>
+<tr>
+<td><code>MoeExpertsParallel</code></td>
+<td>텐서 병렬 처리 MoE 전문가입니다. 순전파에서 전문가 출력을 all-reduce하고, 은닉 상태와 라우팅 가중치에 대한 역전파 all-reduce를 추가합니다.</td>
+</tr>
+<tr>
+<td><code>LocalParamsParallel</code></td>
+<td>자신의 샤딩된 매개변수를 로컬 텐서로 사용해 모듈의 순전파를 실행합니다. 어텐션 싱크처럼 자체 계획 항목으로 샤딩되는 순수 <code>nn.Parameter</code>를 소유한 모듈에 사용하세요.</td>
+</tr>
+<tr>
+<td><code>MoEParamShard</code></td>
+<td>주어진 배치로 MoE 전문가 가중치를 샤딩합니다. <code>grouped_gemm</code> 이름의 바탕이 되며, 이때 <code>shards_expert_dim=True</code>는 <code>module.num_experts</code>도 랭크별 전문가 수로 다시 씁니다.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="packed-strategies">패킹 전략<a class="anchor" href="#packed-strategies" aria-label="이 절의 링크">#</a></h3>
+<p>가중치 패킹은 여러 선형 레이어를 더 큰 단일 레이어로 결합합니다. <code>PackedColwiseParallel</code>과 <code>PackedRowwiseParallel</code> 전략은 패킹된 가중치를 올바르게 샤딩합니다. 기본 <code>ColwiseParallel</code>이나 <code>RowwiseParallel</code> 전략은 패킹된 가중치를 잘못 샤딩합니다.</p>
+<p>아래 예제는 <code>up_proj</code>와 <code>gate_proj</code>를 단일 <code>gate_up_proj</code> 모듈로 패킹하며, <code>gate_up_proj</code>를 샤딩하려면 <code>packed_rowwise</code> 전략이 필요합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Llama4TextExperts</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
+    <span class="o">...</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">gate_up_proj</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Parameter</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">num_experts</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">hidden_size</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">expert_dim</span><span class="p">))</span>
+</code></pre></div>
+<p><code>forward</code> 패스에서 배치 행렬 곱셈을 사용해 <code>gate_up_proj</code> 모듈의 출력을 계산합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">hidden_states</span><span class="p">):</span>
+    <span class="o">...</span>
+    <span class="n">gate_up</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">bmm</span><span class="p">(</span><span class="n">hidden_states</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">gate_up_proj</span><span class="p">)</span> <span class="c1"># Compute the output of the gate_up_proj module</span>
+    <span class="n">gate</span><span class="p">,</span> <span class="n">up</span> <span class="o">=</span> <span class="n">gate_up</span><span class="o">.</span><span class="n">chunk</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span> <span class="c1"># Split the output into gate and up</span>
+</code></pre></div>
+<p>일반 <code>Shard</code>는 해당 차원을 연속된 블록으로 나누므로, 한 랭크가 각각의 조각이 아니라 <code>gate</code>의 끝부분과 <code>up</code>의 앞부분을 받게 됩니다. 패킹 전략은 <code>split_factor</code>(기본값 <code>2</code>)와 함께 <code>_StridedShard</code>를 사용해 분할을 교차 배치하므로, 모든 랭크가 양쪽 절반에서 서로 대응하는 조각을 받고 샤딩 후에도 <code>chunk</code>가 올바르게 맞습니다.</p>
+<h2 id="custom-partitioning-strategies">사용자 정의 분할 전략<a class="anchor" href="#custom-partitioning-strategies" aria-label="이 절의 링크">#</a></h2>
+<p>사용자 정의 분할 전략을 만들려면 <a href="https://github.com/huggingface/transformers/blob/main/src/transformers/distributed/tensor_parallel.py">distributed/tensor_parallel.py</a>의 <code>TensorParallelLayer</code>를 상속합니다. 모든 훅의 기본값은 아무 작업도 하지 않으므로 전략에 필요한 훅만 재정의하세요.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>훅</th>
+<th>목적</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>validate_param</code></td>
+<td>가중치를 불러오기 전에 이 전략으로 샤딩할 수 없는 매개변수를 거부합니다.</td>
+</tr>
+<tr>
+<td><code>shard_param</code></td>
+<td>로더가 이 랭크에 속하는 샤드를 알 수 있도록 매개변수 하나를 <code>DTensor</code> 자리 표시자로 대체합니다.</td>
+</tr>
+<tr>
+<td><code>transform_inputs_pre_forward</code></td>
+<td>모듈의 입력을 순전파가 기대하는 레이아웃으로 재분배합니다.</td>
+</tr>
+<tr>
+<td><code>context_around_forward</code></td>
+<td>예를 들어 로컬 텐서를 커널에 노출하기 위해 순전파를 컨텍스트 관리자로 감쌉니다.</td>
+</tr>
+<tr>
+<td><code>transform_output_post_forward</code></td>
+<td>모듈의 출력을 재분배하거나 축소합니다.</td>
+</tr>
+<tr>
+<td><code>should_use_local_tensors</code></td>
+<td>이 모듈의 순전파에 <code>DTensor</code>가 아닌 일반 텐서가 필요하다고 알립니다.</td>
+</tr>
+<tr>
+<td><code>install_forward</code></td>
+<td><code>module.forward</code>를 완전히 대체합니다. 역전파 훅을 등록하는 <code>ReplicatedWithGradAllReduce</code>처럼 위의 훅으로 충분하지 않을 때만 재정의하세요.</td>
+</tr>
+</tbody>
+</table></div>
+<p>아래 예제는 <code>ColwiseParallel</code>을 간추린 버전을 단계별로 살펴봅니다.</p>
+<ol>
+<li>
+<p><code>TensorParallelLayer</code>를 상속하고 전략이 사용할 배치를 저장합니다. 베이스 클래스에는 <code>__init__</code>이 정의되어 있지 않으므로 <code>super()</code>를 호출할 대상이 없습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">ColwiseParallel</span><span class="p">(</span><span class="n">TensorParallelLayer</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">input_layouts</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">output_layouts</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">use_local_output</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">input_layouts</span> <span class="o">=</span> <span class="n">input_layouts</span> <span class="ow">or</span> <span class="n">Replicate</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">output_layouts</span> <span class="o">=</span> <span class="n">output_layouts</span> <span class="k">if</span> <span class="n">output_layouts</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">Shard</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">use_local_output</span> <span class="o">=</span> <span class="n">use_local_output</span>
+</code></pre></div>
+</li>
+<li>
+<p><code>shard_param</code>을 구현해 매개변수 하나를 <code>DTensor</code> 자리 표시자로 감쌉니다. 메타 텐서에서 실행되므로 <code>distribute_tensor</code>는 메타데이터만 만들고 데이터를 옮기지 않습니다. 아직 분산할 전체 텐서가 없으므로 <code>src_data_rank=None</code>을 전달합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">shard_param</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">module</span><span class="p">,</span> <span class="n">param</span><span class="p">,</span> <span class="n">mesh</span><span class="p">):</span>
+    <span class="n">meta</span> <span class="o">=</span> <span class="n">module</span><span class="o">.</span><span class="n">_parameters</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">param</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">meta</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span>
+    <span class="c1"># Output features live on dim 0 for a 2D weight and dim -1 for a 1D bias</span>
+    <span class="n">placement</span> <span class="o">=</span> <span class="n">Shard</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">module</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">Embedding</span><span class="p">)</span> <span class="k">else</span> <span class="n">Shard</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">ndim</span> <span class="o">-</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="n">module</span><span class="o">.</span><span class="n">_parameters</span><span class="p">[</span><span class="n">param</span><span class="p">]</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">Parameter</span><span class="p">(</span>
+        <span class="n">distribute_tensor</span><span class="p">(</span><span class="n">meta</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="p">[</span><span class="n">placement</span><span class="p">],</span> <span class="n">src_data_rank</span><span class="o">=</span><span class="kc">None</span><span class="p">),</span>
+        <span class="n">requires_grad</span><span class="o">=</span><span class="n">meta</span><span class="o">.</span><span class="n">requires_grad</span><span class="p">,</span>
+    <span class="p">)</span>
+</code></pre></div>
+</li>
+<li>
+<p>입력과 출력 변환을 구현합니다. <code>install_forward</code>가 모듈의 원래 순전파 앞뒤에서 이를 호출하므로, 레이아웃 간에 텐서를 옮기기만 하면 됩니다. 열 단위 분할은 복제된 입력을 기대하고 마지막 차원에서 샤딩된 출력을 만듭니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">transform_inputs_pre_forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">module</span><span class="p">,</span> <span class="n">args</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">,</span> <span class="n">mesh</span><span class="p">):</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">args</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">DTensor</span><span class="p">):</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="n">DTensor</span><span class="o">.</span><span class="n">from_local</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">input_layouts</span><span class="p">],</span> <span class="n">run_check</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">x</span><span class="o">.</span><span class="n">placements</span> <span class="o">!=</span> <span class="p">(</span><span class="n">Replicate</span><span class="p">(),):</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="n">x</span><span class="o">.</span><span class="n">redistribute</span><span class="p">(</span><span class="n">placements</span><span class="o">=</span><span class="p">[</span><span class="n">Replicate</span><span class="p">()])</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">x</span><span class="p">,)</span> <span class="o">+</span> <span class="n">args</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">kwargs</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">transform_output_post_forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">module</span><span class="p">,</span> <span class="n">output</span><span class="p">,</span> <span class="n">mesh</span><span class="p">):</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">output</span><span class="p">,</span> <span class="n">DTensor</span><span class="p">):</span>
+        <span class="n">output</span> <span class="o">=</span> <span class="n">DTensor</span><span class="o">.</span><span class="n">from_local</span><span class="p">(</span><span class="n">output</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="p">[</span><span class="n">Shard</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)],</span> <span class="n">run_check</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">output</span><span class="o">.</span><span class="n">placements</span> <span class="o">!=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">output_layouts</span><span class="p">,):</span>
+        <span class="n">output</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">redistribute</span><span class="p">(</span><span class="n">placements</span><span class="o">=</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">output_layouts</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">output</span><span class="o">.</span><span class="n">to_local</span><span class="p">()</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">use_local_output</span> <span class="k">else</span> <span class="n">output</span>
+</code></pre></div>
+<p>제공되는 <code>ColwiseParallel</code>은 여기에 더해, 일반 <code>nn.Linear</code> 추론과 로컬 텐서가 필요한 양자화된 모듈에서 <code>DTensor</code> 왕복을 건너뛰는 빠른 경로를 추가합니다. 전략에 같은 처리가 필요하면 복사하기 전에 소스를 읽어 보세요.</p>
+</li>
+<li>
+<p><code>tp_plan</code>에서 이름으로 지정할 수 있도록 전략을 등록합니다. 등록할 때는 전략 인스턴스를 전달하므로 <code>__init__</code>에 전달한 배치가 이름과 함께 저장됩니다. 아래의 <code>()</code>에 주의하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModelForCausalLM</span><span class="p">,</span> <span class="n">DistributedConfig</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers.distributed.parallel_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">ALL_PARALLEL_STYLES</span>
+
+<span class="n">ALL_PARALLEL_STYLES</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"colwise_custom"</span><span class="p">,</span> <span class="n">ColwiseParallel</span><span class="p">())</span>
+<span class="n">tp_plan</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"model.layers.*.self_attn.q_proj"</span><span class="p">:</span> <span class="s2">"colwise_custom"</span><span class="p">,</span>
+    <span class="o">...</span>
+<span class="p">}</span>
+<span class="n">distributed_config</span> <span class="o">=</span> <span class="n">DistributedConfig</span><span class="p">(</span><span class="n">tp_size</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">tp_plan</span><span class="o">=</span><span class="n">tp_plan</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+    <span class="s2">"meta-llama/Meta-Llama-3-8B-Instruct"</span><span class="p">,</span>
+    <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bfloat16</span><span class="p">,</span>
+    <span class="n">distributed_config</span><span class="o">=</span><span class="n">distributed_config</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+</li>
+</ol>
+<h2 id="benchmarks">벤치마크<a class="anchor" href="#benchmarks" aria-label="이 절의 링크">#</a></h2>
+<p>텐서 병렬 처리는 특히 배치 크기가 크거나 시퀀스가 길 때 추론 속도를 크게 높입니다.</p>
+<p>이 차트는 시퀀스 길이가 512인 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/model_doc/llama">Llama</a>에서 순전파 한 번의 예상 속도 향상을 보여 줍니다.</p>
+<p><img alt="" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/transformers/Meta-Llama-3-8B-Instruct%2C%20seqlen%20%3D%20512%2C%20python%2C%20w_%20compile.png" loading="lazy"></p>
+<h2 id="design-implementation">설계 구현<a class="anchor" href="#design-implementation" aria-label="이 절의 링크">#</a></h2>
+<p>Transformers는 프레임워크에 구애받지 않는 방식으로 텐서 병렬 처리를 구현합니다. <a href="https://docs.pytorch.org/tutorials/beginner/dist_overview.html">torch.distributed</a>의 <a href="https://docs.pytorch.org/tutorials/recipes/distributed_device_mesh.html">DeviceMesh</a>와 <a href="https://docs.pytorch.org/docs/stable/distributed.tensor.html">DTensor</a>를 사용해 간단하고 확장 가능한 인터페이스를 제공합니다.</p>
+<h3 id="devicemesh">DeviceMesh<a class="anchor" href="#devicemesh" aria-label="이 절의 링크">#</a></h3>
+<p><code>DeviceMesh</code>는 서로 통신하는 디바이스의 다차원 격자를 만듭니다. 병렬화 전략마다 필요한 통신 패턴이 다릅니다. 이러한 패턴을 처리하려면 여러 하위 메시가 있는 <code>DeviceMesh</code>를 만드세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">torch.distributed.device_mesh</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_device_mesh</span>
+
+<span class="c1"># Create a 1D mesh of 4 accelerators</span>
+<span class="n">device_type</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">accelerator</span><span class="o">.</span><span class="n">current_accelerator</span><span class="p">()</span><span class="o">.</span><span class="n">type</span>
+<span class="n">device_mesh</span> <span class="o">=</span> <span class="n">init_device_mesh</span><span class="p">(</span><span class="n">device_type</span><span class="p">,</span> <span class="p">(</span><span class="mi">4</span><span class="p">,),</span> <span class="n">mesh_dim_names</span><span class="o">=</span><span class="p">[</span><span class="s2">"tp"</span><span class="p">])</span>
+</code></pre></div>
+<p>대부분의 <code>torch.distributed</code> 병렬화 전략은 메시 자체나 하위 메시에 적용됩니다. 메시는 통신 패턴을 자동으로 처리합니다.</p>
+<h3 id="dtensor">DTensor<a class="anchor" href="#dtensor" aria-label="이 절의 링크">#</a></h3>
+<p><code>DTensor</code>(분산 텐서)는 일반적인 텐서 연산 위에서 분산 로직을 처리합니다. 텐서 병렬 처리에서 모델 가중치는 <code>DTensor</code>로 저장되며, 이 덕분에 전략은 통신을 명시적인 집합 연산 대신 레이아웃의 변경으로 나타낼 수 있습니다.</p>
+<p><code>placements</code> 어트리뷰트는 텐서가 <code>DeviceMesh</code>의 디바이스에 어떻게 배치되는지 PyTorch에 알려 줍니다. 다음 값을 받습니다.</p>
+<ul>
+<li>
+<p><code>Shard(dimension)</code>은 <code>DTensor</code>를 생성할 때 사용한 <code>DeviceMesh</code>에 걸쳐 주어진 차원을 따라 해당 텐서를 나눕니다. 열 단위 분할은 가중치의 출력 특성 차원과 편향의 유일한 차원을 샤딩합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">weight</span> <span class="o">=</span> <span class="n">DTensor</span><span class="o">.</span><span class="n">from_local</span><span class="p">(</span><span class="n">weight</span><span class="p">,</span> <span class="n">device_mesh</span><span class="p">[</span><span class="s2">"tp"</span><span class="p">],</span> <span class="n">placements</span><span class="o">=</span><span class="p">[</span><span class="n">Shard</span><span class="p">(</span><span class="mi">0</span><span class="p">)])</span> <span class="c1"># Shard the output features</span>
+<span class="n">bias</span> <span class="o">=</span> <span class="n">DTensor</span><span class="o">.</span><span class="n">from_local</span><span class="p">(</span><span class="n">bias</span><span class="p">,</span> <span class="n">device_mesh</span><span class="p">[</span><span class="s2">"tp"</span><span class="p">],</span> <span class="n">placements</span><span class="o">=</span><span class="p">[</span><span class="n">Shard</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)])</span> <span class="c1"># Shard the ONLY dimension</span>
+</code></pre></div>
+<p>행 단위 분할은 대신 입력 특성 차원을 샤딩하고 편향을 복제합니다. 편향은 모든 랭크에서 더하는 것이 아니라 축소 후에 한 번 더하기 때문입니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">weight</span> <span class="o">=</span> <span class="n">DTensor</span><span class="o">.</span><span class="n">from_local</span><span class="p">(</span><span class="n">weight</span><span class="p">,</span> <span class="n">device_mesh</span><span class="p">[</span><span class="s2">"tp"</span><span class="p">],</span> <span class="n">placements</span><span class="o">=</span><span class="p">[</span><span class="n">Shard</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)])</span> <span class="c1"># Shard the input features</span>
+<span class="n">bias</span> <span class="o">=</span> <span class="n">DTensor</span><span class="o">.</span><span class="n">from_local</span><span class="p">(</span><span class="n">bias</span><span class="p">,</span> <span class="n">device_mesh</span><span class="p">[</span><span class="s2">"tp"</span><span class="p">],</span> <span class="n">placements</span><span class="o">=</span><span class="p">[</span><span class="n">Replicate</span><span class="p">()])</span> <span class="c1"># Replicate bias across all GPUs</span>
+</code></pre></div>
+</li>
+<li>
+<p><code>Replicate()</code>는 <code>DTensor</code>를 <code>DeviceMesh</code>에 복제해 각 디바이스에 텐서의 전체 사본을 만듭니다.</p>
+</li>
+<li>
+<p><code>Partial()</code>은 텐서를 축소 대기 중으로 표시합니다. 행 단위 레이어의 순전파 출력은 <code>Partial()</code>이며, 이를 <code>Replicate()</code>로 재분배할 때 all-reduce가 실행됩니다.</p>
+</li>
+</ul>
+<h2 id="resources">자료<a class="anchor" href="#resources" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>
+<p><a href="https://huggingface.co/spaces/nanotron/ultrascale-playbook?section=tensor_parallelism">Ultra-Scale Playbook</a>의 텐서 병렬 처리 절에서 더 자세한 내용을 제공합니다.</p>
+</li>
+<li>
+<p>전문가 혼합(MoE) 모델을 사용한다면 <a href="expert_parallelism.html">전문가 병렬 처리</a> 가이드를 확인하세요. 이런 모델은 텐서 병렬 처리와 전문가 병렬 처리를 지원합니다.</p>
+</li>
+<li>
+<p>텐서 병렬 처리를 빠르게 훑어보고 열 병렬 구성과 행 병렬 구성이 어떻게 다른지 알아보려면 <a href="https://huggingface.co/blog/qgallouedec/tp">Tensor Parallelism (TP) in Transformers: 5 Minutes to Understand</a> 블로그 글을 읽어 보세요.</p>
+</li>
+<li>
+<p>학습 환경에서 사용하는 방법은 <a href="tensor_parallelism.html">텐서 병렬 처리</a> 학습 가이드를 참고하세요.</p>
+</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://huggingface.co/docs/transformers/v5.27.1/en/perf_infer_gpu_multi" rel="noopener">https://huggingface.co/docs/transformers/v5.27.1/en/perf_infer_gpu_multi</a><br>라이선스: Apache-2.0 (<a href="../transformers/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#partitioning-a-model">모델 분할하기</a><a class="h2" href="#partitioning-strategies">분할 전략</a><a class="h3" href="#packed-strategies">패킹 전략</a><a class="h2" href="#custom-partitioning-strategies">사용자 정의 분할 전략</a><a class="h2" href="#benchmarks">벤치마크</a><a class="h2" href="#design-implementation">설계 구현</a><a class="h3" href="#devicemesh">DeviceMesh</a><a class="h3" href="#dtensor">DTensor</a><a class="h2" href="#resources">자료</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

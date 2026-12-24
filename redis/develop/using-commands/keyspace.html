@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>키와 값 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="redis/develop/using-commands/keyspace.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/using-commands/keyspace/" rel="noopener">영어 원문</a><a href="../../../markdown/redis/develop/using-commands/keyspace.md">Markdown</a></div>
+<article><div><h1 id="keys-and-values">키와 값</h1>
+<p>Redis에서 키 관리하기: 키 만료, 스캔, 키 공간 변경과 쿼리</p>
+<p>Redis 데이터베이스에 저장하는 모든 데이터 객체에는 고유한 <em>키</em>가 있습니다. 키는 해당 객체를 가져오거나 데이터를 수정하기 위해 Redis 명령에 전달하는 문자열입니다. 특정 키와 연결된 데이터 객체를 <em>값</em>이라고 하며, 이 둘을 합쳐 <em>키-값 쌍</em>이라고 합니다.</p>
+<h2 id="content-of-keys">키의 내용<a class="anchor" href="#content-of-keys" aria-label="이 절의 링크">#</a></h2>
+<p>키는 일반적으로 데이터 모델 안에서 의미가 있는 텍스트 이름입니다. 프로그래밍 언어의 변수 이름과 달리 Redis 키의 형식에는 제한이 거의 없으므로, 공백이나 구두점 문자가 있는 키도 대체로 괜찮습니다(예: "1st Attempt", "% of price in $"). 데이터베이스 안에서 Redis는 키의 네임스페이스나 다른 범주를 지원하지 않으므로 이름 충돌을 피하도록 주의해야 합니다(예외는 <a href="#logical-databases">논리적 데이터베이스</a> 참고). 하지만 콜론 ":" 문자를 사용하여 키를 여러 부분으로 나누는 관례가 있습니다(예: "person:1", "person:2", "office:London", "office:NewYork:1"). 이를 키를 범주로 모으는 간단한 방법으로 사용할 수 있습니다.</p>
+<p>키는 보통 텍스트이지만 Redis는 실제로 <em>바이너리 안전</em> 키를 구현하므로 JPEG 파일이나 앱의 구조체 값처럼 어떤 바이트 시퀀스든 유효한 키로 사용할 수 있습니다. 빈 문자열도 Redis에서 유효한 키입니다.</p>
+<p>키에 대해 염두에 둘 점이 몇 가지 더 있습니다.</p>
+<ul>
+<li>매우 긴 키는 좋지 않습니다. 예를 들어 1024바이트짜리 키는 메모리 면에서뿐 아니라, 데이터셋에서 키를 조회할 때 비용이 큰 키 비교가 여러 번 필요할 수 있으므로 좋지 않습니다. 큰 값이 존재하는지 확인하는 것이 목적이라 하더라도, 특히 메모리와 대역폭 관점에서 (예를 들어 SHA1로) 해시하는 것이 더 좋습니다.</li>
+<li>매우 짧은 키도 좋지 않은 경우가 많습니다. "user:1000:followers"라고 쓸 수 있는데 키를 "u1000flw"로 쓰는 것은 별 의미가 없습니다. 전자가 더 읽기 쉽고, 추가되는 공간은 키 객체 자체와 값 객체가 사용하는 공간에 비해 미미합니다. 짧은 키가 메모리를 조금 덜 사용하는 것은 분명하지만 적절한 균형을 찾아야 합니다.</li>
+<li>스키마를 일관되게 지키세요. 예를 들어 "user:1000"처럼 "object-type:id"가 좋습니다. 여러 단어로 된 필드에는 "comment:4321:reply.to"나 "comment:4321:reply-to"처럼 점이나 대시를 자주 사용합니다.</li>
+<li>허용되는 최대 키 크기는 512MB입니다.</li>
+</ul>
+<h3 id="hashtags">해시 태그<a class="anchor" href="#hashtags" aria-label="이 절의 링크">#</a></h3>
+<p>Redis는 <a href="https://en.wikipedia.org/wiki/Hash_table">해싱</a>을 사용하여 키와 연결된 값을 매우 효율적으로 가져옵니다. 해싱은 키의 원시 바이트 값을 결합하여 정수 <em>인덱스</em> 번호를 만드는 과정입니다. 그런 다음 인덱스를 사용하여 키의 값이 저장된 <em>해시 슬롯</em>을 찾습니다.</p>
+<p>보통 해시 인덱스를 계산할 때 전체 키를 사용하지만, 키의 일부만 해시해야 하는 상황이 있습니다. 중괄호 쌍 <code>{...}</code>을 사용하여 <em>해시 태그</em>를 만들어 해시할 키의 부분을 선택할 수 있습니다. 예를 들어 키 <code>person:1</code>과 <code>person:2</code>는 서로 다른 해시 인덱스를 만들지만, <code>{person}:1</code>과 <code>{person}:2</code>는 중괄호 안의 <code>person</code> 해시 태그 부분만 해시 계산에 사용되므로 같은 인덱스를 만듭니다.</p>
+<p>해시 태그의 흔한 용도는 <em>클러스터링된</em> 데이터베이스에서 <a href="https://redis.io/docs/latest/operate/rs/databases/durability-ha/clustering/">다중 키 연산</a>을 가능하게 하는 것입니다(자세한 내용은 <a href="https://redis.io/docs/latest/operate/rs/databases/durability-ha/clustering/#multikey-operations">데이터베이스 클러스터링</a> 참고). Redis는 모든 키가 같은 해시 인덱스를 만들지 않는 한 클러스터링된 데이터베이스에서 대부분의 다중 키 연산을 허용하지 않습니다. 예를 들어 <a href="https://redis.io/docs/latest/commands/sinter/">SINTER</a> 명령은 서로 다른 두 <a href="../data-types/sets.html">집합</a> 값의 <a href="https://en.wikipedia.org/wiki/Intersection_(set_theory)">교집합</a>을 찾습니다. 따라서 다음 명령은</p>
+<div class="language-bash highlight"><pre><span></span><code>SINTER<span class="w"> </span>group:1<span class="w"> </span>group:2
+</code></pre></div>
+<p>클러스터링된 데이터베이스에서 동작하지 않지만</p>
+<div class="language-bash highlight"><pre><span></span><code>SINTER<span class="w"> </span><span class="o">{</span>group<span class="o">}</span>:1<span class="w"> </span><span class="o">{</span>group<span class="o">}</span>:2
+</code></pre></div>
+<p>위 명령은 해시 태그가 두 키의 해시 인덱스를 같게 보장하므로 동작합니다.</p>
+<p>키가 어떤 해시 슬롯에 매핑되는지 확인하려면 클러스터가 활성화된 서버에서 <a href="https://redis.io/docs/latest/commands/cluster-keyslot/"><code>CLUSTER KEYSLOT</code></a>을 실행합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>&gt; CLUSTER KEYSLOT {person}:1
+(integer) 1838
+&gt; CLUSTER KEYSLOT {person}:2
+(integer) 1838
+&gt; CLUSTER KEYSLOT person:1
+(integer) 1603
+</code></pre></div>
+<p><a href="multi-key-operations.html">다중 키 연산</a> 페이지에 키가 같은 슬롯에 있어야 하는 명령이 나열되어 있습니다.</p>
+<p>해시 태그는 특정한 경우에 유용하지만 일반적으로 습관처럼 사용해서는 안 된다는 점에 유의하세요. 너무 많은 키가 같은 해시 슬롯에 매핑되면 결국 데이터베이스의 성능이 나빠집니다. 해시 태그를 사용하는 방법에 대한 자세한 내용은 <a href="https://redis.io/docs/latest/operate/rs/databases/durability-ha/clustering/">데이터베이스 클러스터링</a>을 참고하세요.</p>
+<h2 id="values">값<a class="anchor" href="#values" aria-label="이 절의 링크">#</a></h2>
+<p>키에 저장된 값은 <a href="../data-types/strings/index.html">문자열</a>, <a href="../data-types/hashes.html">해시</a>, <a href="../data-types/lists.html">리스트</a>, <a href="../data-types/sets.html">집합</a>, <a href="../data-types/sorted-sets.html">정렬 집합</a>, <a href="../data-types/streams/index.html">스트림</a> 같은 Redis <a href="../data-types/index.html">데이터 타입</a> 중 무엇이든 될 수 있습니다. 각 키는 한 가지 타입의 값 하나를 담으며, 그 타입의 명령을 사용하여 값을 읽고 변경합니다. 다른 타입을 담은 키에 명령을 실행하면 Redis는 <code>WRONGTYPE</code> 오류를 반환합니다. 키가 무엇을 담고 있는지 확인하려면 <a href="https://redis.io/docs/latest/commands/type/"><code>TYPE</code></a>을 사용합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>&gt; rpush mylist a b c
+(integer) 3
+&gt; get mylist
+(error) WRONGTYPE Operation against a key holding the wrong kind of value
+</code></pre></div>
+<p><a href="https://redis.io/docs/latest/commands/set/"><code>SET</code></a>은 예외입니다. 키가 이전에 어떤 타입을 담고 있었든 덮어씁니다.</p>
+<p>리스트, 집합, 정렬 집합, 해시에 첫 번째 요소를 추가하면 Redis가 키를 만들고, 마지막 요소를 제거하면 키를 삭제합니다. 빈 모음을 먼저 만들 필요는 전혀 없습니다.</p>
+<p>값에는 타입에 따라 크기 제한이 있습니다.</p>
+<ul>
+<li>문자열은 최대 512MB입니다.</li>
+<li>리스트, 집합, 해시는 최대 2^32 - 1(4,294,967,295)개의 요소를 담을 수 있습니다.</li>
+</ul>
+<p>자세한 내용은 각 데이터 타입의 페이지를 참고하세요.</p>
+<h2 id="altering-and-querying-the-key-space">키 공간 변경하고 쿼리하기<a class="anchor" href="#altering-and-querying-the-key-space" aria-label="이 절의 링크">#</a></h2>
+<p>특정 타입에 정의되지 않았지만 키 공간과 상호작용하는 데 유용하여 모든 타입의 키에 사용할 수 있는 명령이 있습니다.</p>
+<p>예를 들어 <a href="https://redis.io/docs/latest/commands/exists/"><code>EXISTS</code></a> 명령은 주어진 키가 데이터베이스에 있는지 여부를 1 또는 0으로 반환하고, <a href="https://redis.io/docs/latest/commands/del/"><code>DEL</code></a> 명령은 값이 무엇이든 키와 연결된 값을 삭제합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>&gt; set mykey hello
+OK
+&gt; exists mykey
+(integer) 1
+&gt; del mykey
+(integer) 1
+&gt; exists mykey
+(integer) 0
+</code></pre></div>
+<p>예제에서 <a href="https://redis.io/docs/latest/commands/del/"><code>DEL</code></a> 자체도 키가 제거되었는지(있었는지) 아닌지(그 이름의 키가 없었는지)에 따라 1 또는 0을 반환하는 것을 볼 수 있습니다.</p>
+<p>키 공간과 관련된 명령은 많지만, 위의 두 명령과 지정한 키에 저장된 값의 종류를 반환하는 <a href="https://redis.io/docs/latest/commands/type/"><code>TYPE</code></a> 명령이 핵심입니다.</p>
+<div class="language-text highlight"><pre><span></span><code>&gt; set mykey x
+OK
+&gt; type mykey
+string
+&gt; del mykey
+(integer) 1
+&gt; type mykey
+none
+</code></pre></div>
+<p>모든 타입의 키에 동작하는 다른 명령은 다음과 같습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>작업</th>
+<th>명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>키 이름 바꾸기</td>
+<td><a href="https://redis.io/docs/latest/commands/rename/"><code>RENAME</code></a>은 대상 키를 덮어씁니다. <a href="https://redis.io/docs/latest/commands/renamenx/"><code>RENAMENX</code></a>는 새 이름이 없을 때만 이름을 바꿉니다.</td>
+</tr>
+<tr>
+<td>키 복사하기</td>
+<td><a href="https://redis.io/docs/latest/commands/copy/"><code>COPY</code></a>는 값을 새 키로 복사하며, 선택적으로 다른 데이터베이스에 복사할 수 있습니다.</td>
+</tr>
+<tr>
+<td>블로킹 없이 키 삭제하기</td>
+<td><a href="https://redis.io/docs/latest/commands/unlink/"><code>UNLINK</code></a>는 키를 즉시 제거하지만 메모리는 백그라운드에서 해제하므로 큰 값에는 <a href="https://redis.io/docs/latest/commands/del/"><code>DEL</code></a>보다 좋습니다.</td>
+</tr>
+<tr>
+<td>키 고르기</td>
+<td><a href="https://redis.io/docs/latest/commands/randomkey/"><code>RANDOMKEY</code></a>는 현재 데이터베이스에서 임의의 키 이름을 반환합니다.</td>
+</tr>
+<tr>
+<td>키 수 세기</td>
+<td><a href="https://redis.io/docs/latest/commands/dbsize/"><code>DBSIZE</code></a>는 현재 데이터베이스의 키 수를 반환합니다.</td>
+</tr>
+<tr>
+<td>키 살펴보기</td>
+<td><a href="https://redis.io/docs/latest/commands/memory-usage/"><code>MEMORY USAGE</code></a>는 키와 값이 사용하는 바이트 수를 추정합니다. <a href="https://redis.io/docs/latest/commands/object-encoding/"><code>OBJECT ENCODING</code></a>은 Redis가 값을 내부적으로 저장하는 방식을 보여 줍니다.</td>
+</tr>
+<tr>
+<td>키가 얼마나 최근에 사용되었는지 확인하기</td>
+<td><a href="https://redis.io/docs/latest/commands/object-idletime/"><code>OBJECT IDLETIME</code></a>과 <a href="https://redis.io/docs/latest/commands/object-freq/"><code>OBJECT FREQ</code></a>는 <a href="../reference/eviction/index.html">제거 정책</a>에 따라 접근 정보를 보고합니다. <a href="https://redis.io/docs/latest/commands/touch/"><code>TOUCH</code></a>는 키의 마지막 접근 시간을 업데이트합니다.</td>
+</tr>
+<tr>
+<td>키 내보내고 가져오기</td>
+<td><a href="https://redis.io/docs/latest/commands/dump/"><code>DUMP</code></a>는 값을 직렬화하고 <a href="https://redis.io/docs/latest/commands/restore/"><code>RESTORE</code></a>는 예를 들어 다른 서버에서 값을 다시 만듭니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p>클러스터링된 데이터베이스에서 <code>RENAME</code>과 <code>COPY</code> 같은 명령은 두 키가 모두 같은 해시 슬롯에 있어야 합니다. 이렇게 하려면 <a href="#hashtags">해시 태그</a>를 사용하세요.</p>
+<h2 id="logical-databases">논리적 데이터베이스<a class="anchor" href="#logical-databases" aria-label="이 절의 링크">#</a></h2>
+<p>Redis 서버에는 번호가 매겨진 데이터베이스가 여러 개 있을 수 있습니다. 새 연결은 데이터베이스 0을 사용합니다. 서로 다른 데이터베이스의 키는 독립적이므로 같은 키 이름이 각각에 존재할 수 있습니다.</p>
+<ul>
+<li><a href="https://redis.io/docs/latest/commands/select/"><code>SELECT</code></a>는 현재 연결의 데이터베이스를 전환합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/move/"><code>MOVE</code></a>는 키를 다른 데이터베이스로 옮기고, <code>DB</code> 옵션이 있는 <a href="https://redis.io/docs/latest/commands/copy/"><code>COPY</code></a>는 키를 복사합니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/swapdb/"><code>SWAPDB</code></a>는 두 데이터베이스의 내용을 맞바꿉니다.</li>
+<li><a href="https://redis.io/docs/latest/commands/flushdb/"><code>FLUSHDB</code></a>는 현재 데이터베이스의 모든 키를 삭제합니다.</li>
+</ul>
+<p>데이터베이스는 한 애플리케이션 안에서 키를 구분하는 데 사용하세요. 같은 서버에서 관련 없는 애플리케이션을 실행하는 데 사용하지 마세요. Redis Cluster는 데이터베이스 0만 지원하고 Redis Software는 여러 데이터베이스를 지원하지 않으므로, <code>app1:user:1000</code> 같은 키 이름 접두사가 키를 그룹화하는 이식성 있는 방법입니다.</p>
+<h2 id="key-expiration">키 만료<a class="anchor" href="#key-expiration" aria-label="이 절의 링크">#</a></h2>
+<p>더 나아가기 전에, 저장하는 값의 타입과 관계없이 동작하는 중요한 Redis 기능인 키 만료를 살펴봐야 합니다. 키 만료를 사용하면 "TTL(time to live)"이라고도 하는 키의 타임아웃을 설정할 수 있습니다. TTL이 지나면 키는 자동으로 제거됩니다.</p>
+<p>키 만료에 대한 몇 가지 중요한 사항은 다음과 같습니다.</p>
+<ul>
+<li>초 또는 밀리초 정밀도로 설정할 수 있습니다.</li>
+<li>하지만 만료 시간의 해상도는 항상 1밀리초입니다.</li>
+<li>만료에 대한 정보는 복제되고 디스크에 영속화되며, Redis 서버가 중지되어 있는 동안에도 시간은 사실상 흘러갑니다(즉 Redis는 키가 만료될 날짜를 저장합니다).</li>
+</ul>
+<p>키의 만료를 설정하려면 <a href="https://redis.io/docs/latest/commands/expire/"><code>EXPIRE</code></a> 명령을 사용합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>&gt; set key some-value
+OK
+&gt; expire key 5
+(integer) 1
+&gt; get key (immediately)
+"some-value"
+&gt; get key (after some time)
+(nil)
+</code></pre></div>
+<p>두 번째 <a href="https://redis.io/docs/latest/commands/get/"><code>GET</code></a> 호출이 5초 넘게 지연되었으므로 두 호출 사이에 키가 사라졌습니다. 위 예제에서는 <a href="https://redis.io/docs/latest/commands/expire/"><code>EXPIRE</code></a>를 사용하여 만료를 설정했습니다(<a href="https://redis.io/docs/latest/commands/persist/"><code>PERSIST</code></a>를 사용하여 만료를 제거하고 키를 영구히 유지할 수 있듯이, 이미 만료가 있는 키에 다른 만료를 설정하는 데도 사용할 수 있습니다). 하지만 다른 Redis 명령을 사용하여 만료가 있는 키를 만들 수도 있습니다. 예를 들어 <a href="https://redis.io/docs/latest/commands/set/"><code>SET</code></a> 옵션을 사용합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>&gt; set key 100 ex 10
+OK
+&gt; ttl key
+(integer) 9
+</code></pre></div>
+<p>위 예제는 문자열 값이 <code>100</code>이고 만료가 10초인 키를 설정합니다. 그 후 <a href="https://redis.io/docs/latest/commands/ttl/"><code>TTL</code></a> 명령을 호출하여 키의 남은 TTL을 확인합니다.</p>
+<p>밀리초 단위로 만료를 설정하고 확인하려면 <a href="https://redis.io/docs/latest/commands/pexpire/"><code>PEXPIRE</code></a>와 <a href="https://redis.io/docs/latest/commands/pttl/"><code>PTTL</code></a> 명령, 그리고 <a href="https://redis.io/docs/latest/commands/set/"><code>SET</code></a> 옵션의 전체 목록을 확인하세요.</p>
+<h3 id="expiration-commands">만료 명령<a class="anchor" href="#expiration-commands" aria-label="이 절의 링크">#</a></h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>작업</th>
+<th>명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>현재를 기준으로 타임아웃 설정하기</td>
+<td><a href="https://redis.io/docs/latest/commands/expire/"><code>EXPIRE</code></a>(초)와 <a href="https://redis.io/docs/latest/commands/pexpire/"><code>PEXPIRE</code></a>(밀리초). <code>NX</code>, <code>XX</code>, <code>GT</code>, <code>LT</code> 옵션은 키의 현재 만료에 따라 변경을 조건부로 만듭니다.</td>
+</tr>
+<tr>
+<td>절대 만료 시각 설정하기</td>
+<td><a href="https://redis.io/docs/latest/commands/expireat/"><code>EXPIREAT</code></a>와 <a href="https://redis.io/docs/latest/commands/pexpireat/"><code>PEXPIREAT</code></a>는 Unix 타임스탬프를 받습니다.</td>
+</tr>
+<tr>
+<td>쓰면서 타임아웃 설정하기</td>
+<td><code>EX</code>, <code>PX</code>, <code>EXAT</code>, <code>PXAT</code>가 있는 <a href="https://redis.io/docs/latest/commands/set/"><code>SET</code></a>. <a href="https://redis.io/docs/latest/commands/getex/"><code>GETEX</code></a>는 문자열을 읽고 만료를 설정합니다.</td>
+</tr>
+<tr>
+<td>남은 시간 확인하기</td>
+<td><a href="https://redis.io/docs/latest/commands/ttl/"><code>TTL</code></a>과 <a href="https://redis.io/docs/latest/commands/pttl/"><code>PTTL</code></a>은 키에 만료가 없으면 -1을, 키가 없으면 -2를 반환합니다. <a href="https://redis.io/docs/latest/commands/expiretime/"><code>EXPIRETIME</code></a>과 <a href="https://redis.io/docs/latest/commands/pexpiretime/"><code>PEXPIRETIME</code></a>은 절대 만료 시각을 반환합니다.</td>
+</tr>
+<tr>
+<td>타임아웃 제거하기</td>
+<td><a href="https://redis.io/docs/latest/commands/persist/"><code>PERSIST</code></a>는 키를 영구적으로 만듭니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="https://redis.io/docs/latest/commands/set/"><code>SET</code></a>과 <a href="https://redis.io/docs/latest/commands/del/"><code>DEL</code></a>처럼 키를 덮어쓰는 명령은 만료도 지웁니다. 기존 만료를 유지하려면 <code>SET</code>에 <code>KEEPTTL</code>을 전달하세요. <a href="https://redis.io/docs/latest/commands/incr/"><code>INCR</code></a>, <a href="https://redis.io/docs/latest/commands/lpush/"><code>LPUSH</code></a>, <a href="https://redis.io/docs/latest/commands/hset/"><code>HSET</code></a>처럼 값을 교체하지 않고 변경하는 명령은 만료를 그대로 둡니다.</p>
+<p>전체 키 대신 해시의 개별 필드를 만료시키려면 <a href="https://redis.io/docs/latest/commands/hexpire/"><code>HEXPIRE</code></a>를 참고하세요.</p>
+<h3 id="how-redis-expires-keys">Redis가 키를 만료시키는 방식<a class="anchor" href="#how-redis-expires-keys" aria-label="이 절의 링크">#</a></h3>
+<p>Redis는 두 가지 방식으로 만료된 키를 제거합니다.</p>
+<ul>
+<li><strong>수동적</strong>: 명령이 만료된 키에 접근하면 Redis는 키를 삭제하고 없는 것으로 처리합니다.</li>
+<li><strong>능동적</strong>: Redis는 만료가 있는 키를 주기적으로 표본 추출하여 만료된 키를 삭제하므로, 아무도 읽지 않는 키도 사라집니다.</li>
+</ul>
+<p>따라서 만료된 키는 타임아웃 후 잠시 메모리에 남아 있을 수 있지만 읽히는 일은 없습니다. Redis는 만료를 절대 Unix 타임스탬프로 저장하고 RDB와 AOF 파일에 저장하므로 서버가 중지되어 있는 동안에도 시간은 계속 흘러갑니다. 복제본은 스스로 키를 만료시키지 않습니다. 키가 만료되면 프라이머리가 복제본에 <a href="https://redis.io/docs/latest/commands/del/"><code>DEL</code></a> 명령을 보냅니다. 복제본이 프라이머리로 승격되면 스스로 키를 만료시키기 시작합니다. 자세한 내용은 <a href="https://redis.io/docs/latest/commands/expire/#appendix-redis-expires"><code>EXPIRE</code></a> 명령 페이지를 참고하세요.</p>
+<p>키가 만료되거나 변경될 때 반응하려면 <a href="../pubsub/keyspace-notifications.html">키스페이스 알림</a>을 참고하세요.</p>
+<h3 id="expiration-and-eviction">만료와 제거<a class="anchor" href="#expiration-and-eviction" aria-label="이 절의 링크">#</a></h3>
+<p>만료와 제거(eviction)는 다릅니다. 만료는 TTL을 지정한 키를 그 시간이 지났을 때 삭제합니다. <a href="../reference/eviction/index.html">제거</a>는 메모리 사용량이 <code>maxmemory</code> 한도에 도달했을 때 <code>maxmemory-policy</code> 설정에 따라 서버가 선택한 키를 삭제합니다. 정책에 따라 제거는 모든 키를 대상으로 하거나 만료가 있는 키만 대상으로 할 수 있습니다.</p>
+<h2 id="navigating-the-keyspace">키스페이스 탐색하기<a class="anchor" href="#navigating-the-keyspace" aria-label="이 절의 링크">#</a></h2>
+<h3 id="scan">Scan<a class="anchor" href="#scan" aria-label="이 절의 링크">#</a></h3>
+<p>Redis 데이터베이스의 키를 효율적인 방식으로 점진적으로 반복하려면 <a href="https://redis.io/docs/latest/commands/scan/"><code>SCAN</code></a> 명령을 사용할 수 있습니다.</p>
+<p><a href="https://redis.io/docs/latest/commands/scan/"><code>SCAN</code></a>은 호출마다 적은 수의 요소만 반환하는 점진적 반복이 가능하므로, 큰 키 모음이나 요소 모음에 대해 호출하면 서버를 오랫동안(심지어 몇 초 동안) 블로킹할 수 있는 <a href="https://redis.io/docs/latest/commands/keys/"><code>KEYS</code></a>나 <a href="https://redis.io/docs/latest/commands/smembers/"><code>SMEMBERS</code></a> 같은 명령의 단점 없이 프로덕션에서 사용할 수 있습니다.</p>
+<p>하지만 <a href="https://redis.io/docs/latest/commands/smembers/"><code>SMEMBERS</code></a> 같은 블로킹 명령은 주어진 순간에 집합에 속한 모든 요소를 제공할 수 있는 반면, <a href="https://redis.io/docs/latest/commands/scan/"><code>SCAN</code></a> 계열 명령은 점진적으로 반복하는 모음이 반복 과정 중에 변경될 수 있으므로 반환되는 요소에 대해 제한적인 보장만 제공합니다.</p>
+<p><code>MATCH</code> 옵션(glob 방식 패턴, <a href="#keys">Keys</a>에서 설명)과 <code>TYPE</code> 옵션으로 <code>SCAN</code>이 반환하는 키를 필터링할 수 있습니다. <code>COUNT</code> 옵션은 Redis가 호출마다 수행하는 작업량을 설정합니다. 예를 들어 이름이 <code>user:</code>로 시작하는 해시를 찾으려면 다음과 같이 합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>&gt; SCAN 0 MATCH user:* COUNT 100 TYPE hash
+</code></pre></div>
+<p>커서 <code>0</code>으로 시작하여 커서가 다시 <code>0</code>이 될 때까지 이전 응답의 커서로 <code>SCAN</code>을 계속 호출합니다. 반복이 끝나지 않았더라도 호출이 키를 반환하지 않을 수 있고 <code>SCAN</code>이 같은 키를 두 번 이상 반환할 수도 있으므로 코드에서 두 경우를 모두 처리해야 합니다. 자세한 내용은 <a href="https://redis.io/docs/latest/commands/scan/"><code>SCAN</code></a>을 참고하세요.</p>
+<h3 id="keys">Keys<a class="anchor" href="#keys" aria-label="이 절의 링크">#</a></h3>
+<p>키스페이스를 반복하는 또 다른 방법은 <a href="https://redis.io/docs/latest/commands/keys/"><code>KEYS</code></a> 명령을 사용하는 것입니다. 하지만 <a href="https://redis.io/docs/latest/commands/keys/"><code>KEYS</code></a>는 모든 키가 반환될 때까지 Redis 서버를 블로킹하므로 주의해서 사용해야 합니다.</p>
+<p><strong>경고</strong>: <a href="https://redis.io/docs/latest/commands/keys/"><code>KEYS</code></a>는 프로덕션 환경에서 극도로 주의해서만 사용해야 하는 명령으로 생각하세요.</p>
+<p><a href="https://redis.io/docs/latest/commands/keys/"><code>KEYS</code></a>는 큰 데이터베이스에서 실행하면 성능을 망칠 수 있습니다. 이 명령은 디버깅과 키스페이스 레이아웃 변경 같은 특수 작업을 위한 것입니다. 일반 애플리케이션 코드에서 <a href="https://redis.io/docs/latest/commands/keys/"><code>KEYS</code></a>를 사용하지 마세요. 키스페이스의 일부에서 키를 찾는 방법을 찾고 있다면 <a href="https://redis.io/docs/latest/commands/scan/"><code>SCAN</code></a>이나 <a href="../data-types/sets.html">집합</a>을 사용하는 것을 고려하세요.</p>
+<p>지원되는 glob 방식 패턴은 다음과 같습니다.</p>
+<ul>
+<li><code>h?llo</code>는 <code>hello</code>, <code>hallo</code>, <code>hxllo</code>와 일치합니다</li>
+<li><code>h*llo</code>는 <code>hllo</code>와 <code>heeeello</code>와 일치합니다</li>
+<li><code>h[ae]llo</code>는 <code>hello</code>와 <code>hallo,</code>와 일치하지만 <code>hillo</code>와는 일치하지 않습니다</li>
+<li><code>h[^e]llo</code>는 <code>hallo</code>, <code>hbllo</code> 등과 일치하지만 <code>hello</code>와는 일치하지 않습니다</li>
+<li><code>h[a-b]llo</code>는 <code>hallo</code>와 <code>hbllo</code>와 일치합니다</li>
+</ul>
+<p>특수 문자를 문자 그대로 일치시키려면 <code>\</code>로 이스케이프합니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/using-commands/keyspace/" rel="noopener">https://redis.io/docs/latest/develop/using-commands/keyspace/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../redis/LICENSE.txt">전문</a>, <a href="../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#content-of-keys">키의 내용</a><a class="h3" href="#hashtags">해시 태그</a><a class="h2" href="#values">값</a><a class="h2" href="#altering-and-querying-the-key-space">키 공간 변경하고 쿼리하기</a><a class="h2" href="#logical-databases">논리적 데이터베이스</a><a class="h2" href="#key-expiration">키 만료</a><a class="h3" href="#expiration-commands">만료 명령</a><a class="h3" href="#how-redis-expires-keys">Redis가 키를 만료시키는 방식</a><a class="h3" href="#expiration-and-eviction">만료와 제거</a><a class="h2" href="#navigating-the-keyspace">키스페이스 탐색하기</a><a class="h3" href="#scan">Scan</a><a class="h3" href="#keys">Keys</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

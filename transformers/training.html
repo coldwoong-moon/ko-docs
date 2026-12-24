@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>파인튜닝 | Transformers 5.27.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="transformers/training.html" data-col="transformers">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Transformers 5.27.1</span><span class="st ok">완료</span><a href="https://huggingface.co/docs/transformers/v5.27.1/en/training" rel="noopener">영어 원문</a><a href="../markdown/transformers/training.md">Markdown</a></div>
+<article><div><h1 id="fine-tuning">파인튜닝</h1>
+<p>파인튜닝은 작업이나 분야에 특화된 더 작은 데이터세트로 큰 사전 학습 모델을 계속 학습하는 것입니다. 예를 들어 코딩 예제 데이터세트로 파인튜닝하면 모델의 코딩 능력이 좋아집니다. 파인튜닝은 무작위 가중치에서 시작하지 않는다는 점을 제외하면 사전 학습과 동일합니다. 필요한 계산, 데이터, 시간도 훨씬 적습니다.</p>
+<p>아래 튜토리얼에서는 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer"><code>Trainer</code></a>로 대규모 언어 모델을 파인튜닝하는 과정을 안내합니다.</p>
+<div class="admonition info">
+<p class="admonition-title">에이전트 프롬프트</p>
+<p>사용자가 자신의 작업에 맞는 파인튜닝 실행을 계획하도록 도와주세요. 설정을 제안하기 전에 작업, 사전 학습 모델과 리비전, 데이터세트 필드, 평가 데이터, Transformers 버전, 하드웨어, 사용할 수 있는 메모리를 파악하세요. 이 튜토리얼을 사용해 사용자의 경우에 적용되는 데이터 준비, 모델 불러오기, <code>Trainer</code> 설정을 확인하세요. 예제의 데이터세트나 모델이 다른 작업에도 맞는다고 가정하지 마세요.</p>
+<ol>
+<li>모델, 전처리, 학습 설정을 바꿀 수 있는 누락된 세부 사항을 물어보세요. 가정한 내용이 있다면 밝히세요.</li>
+<li>평가 예시를 학습 데이터와 분리하세요. 작업에 맞는 모델과 토크나이저를 선택하고, 모델이 기대하는 입력과 레이블을 준비하고, 그 입력에 맞는 데이터 콜레이터를 고르세요.</li>
+<li>사용자의 하드웨어와 목표에 맞게 <code>TrainingArguments</code>를 설정하세요. 사용자에게 필요하면 평가와 체크포인트 저장을 설정하세요. 전체 학습 작업 전에 작은 테스트를 실행하고, 모델이 기대한 입력을 받는지, 손실이 유한한지, 평가가 완료되는지 확인하세요.</li>
+<li>사용자가 요청하지 않는 한 전체 학습을 시작하거나 산출물을 업로드하지 마세요. 제안하는 설정, 테스트에서 얻은 근거, 예상되는 자원 절충, 확인할 수 없었던 내용을 보고하세요.</li>
+</ol>
+</div>
+<p>파인튜닝한 모델을 Hub에 푸시하려면 사용자 토큰으로 Hugging Face 계정에 로그인합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">huggingface_hub</span><span class="w"> </span><span class="kn">import</span> <span class="n">login</span>
+
+<span class="n">login</span><span class="p">()</span>
+</code></pre></div>
+<h2 id="tokenization">토큰화<a class="anchor" href="#tokenization" aria-label="이 절의 링크">#</a></h2>
+<p>데이터세트를 불러오고 모델이 학습할 텍스트 열(아래 데이터세트에서는 <code>horoscope</code>)을 <a href="fast_tokenizers.html">토큰화</a>합니다.</p>
+<p><a href="https://huggingface.co/datasets/karthiksagarn/astro_horoscope/embed/viewer/default/train">데모</a></p>
+<p>토크나이저는 모델 입력인 <code>input_ids</code>와 <code>attention_mask</code>를 만듭니다. 모델의 forward 메서드는 <code>input_ids</code>와 <code>attention_mask</code>만 받으므로, 토큰화한 후 <code>horoscope</code> 같은 열을 제거하도록 <code>remove_columns</code>를 설정합니다.</p>
+<ul>
+<li>더 긴 시퀀스를 지정한 최대 길이로 자르려면 <code>truncation=True</code>와 <code>max_length</code>를 설정합니다.</li>
+<li>모델 평가용 테스트 분할을 만들려면 <code>train_test_split</code> 메서드를 사용합니다.</li>
+</ul>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dataset</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">DataCollatorForLanguageModeling</span>
+
+<span class="n">model_name</span> <span class="o">=</span> <span class="s2">"Qwen/Qwen3-0.6B"</span>
+<span class="n">tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">model_name</span><span class="p">)</span>
+<span class="n">dataset</span> <span class="o">=</span> <span class="n">load_dataset</span><span class="p">(</span><span class="s2">"karthiksagarn/astro_horoscope"</span><span class="p">,</span> <span class="n">split</span><span class="o">=</span><span class="s2">"train"</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">tokenize</span><span class="p">(</span><span class="n">batch</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">tokenizer</span><span class="p">(</span>
+        <span class="n">batch</span><span class="p">[</span><span class="s2">"horoscope"</span><span class="p">],</span>
+        <span class="n">truncation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">max_length</span><span class="o">=</span><span class="mi">512</span><span class="p">,</span>
+    <span class="p">)</span>
+
+<span class="n">dataset</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">tokenize</span><span class="p">,</span> <span class="n">batched</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">remove_columns</span><span class="o">=</span><span class="n">dataset</span><span class="o">.</span><span class="n">column_names</span><span class="p">)</span>
+<span class="n">dataset</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">train_test_split</span><span class="p">(</span><span class="n">test_size</span><span class="o">=</span><span class="mf">0.1</span><span class="p">)</span>
+</code></pre></div>
+<p>데이터 콜레이터는 모델이 처리할 수 있도록 데이터세트 샘플을 배치로 구성합니다. <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/data_collator#transformers.data.data_collator.DataCollatorForLanguageModeling"><code>DataCollatorForLanguageModeling</code></a>은 데이터세트의 모든 시퀀스를 같은 길이로 패딩하는 대신, 각 배치를 그 배치에서 가장 긴 시퀀스에 맞춰 <em>동적으로</em> 패딩합니다. 불필요한 패딩 토큰을 계산하지 않으므로 계산과 메모리가 절약됩니다.</p>
+<ul>
+<li>토큰을 무작위로 마스킹하지 않으려면 <code>mlm=False</code>로 설정합니다.</li>
+</ul>
+<div class="language-py highlight"><pre><span></span><code><span class="n">data_collator</span> <span class="o">=</span> <span class="n">DataCollatorForLanguageModeling</span><span class="p">(</span><span class="n">tokenizer</span><span class="p">,</span> <span class="n">mlm</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="loading-a-model">모델 불러오기<a class="anchor" href="#loading-a-model" aria-label="이 절의 링크">#</a></h2>
+<p>파인튜닝할 사전 학습 체크포인트를 불러옵니다(모델 불러오기에 관한 자세한 내용은 <a href="models.html">모델 불러오기</a> 가이드 참고).</p>
+<ul>
+<li>저장된 dtype으로 가중치를 불러오려면 <code>dtype="auto"</code>로 설정합니다. 이렇게 하지 않으면 PyTorch가 가중치를 <code>torch.float32</code>로 불러오며, 원래 가중치가 <code>torch.bfloat16</code>이라면 메모리 사용량이 두 배가 됩니다.</li>
+</ul>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModelForCausalLM</span><span class="p">,</span> <span class="n">TrainingArguments</span><span class="p">,</span> <span class="n">Trainer</span>
+
+<span class="n">model_name</span> <span class="o">=</span> <span class="s2">"Qwen/Qwen3-0.6B"</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">model_name</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="training-configuration">학습 설정<a class="anchor" href="#training-configuration" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.TrainingArguments"><code>TrainingArguments</code></a>는 학습 실행을 사용자 정의하는 모든 옵션을 제공합니다. 여기서는 가장 일반적인 인수만 다룹니다. 나머지는 모두 합리적인 기본값이 있거나 분산 학습 같은 특정 시나리오에만 관련이 있습니다. 전체 인수 목록은 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.TrainingArguments"><code>TrainingArguments</code></a> API 문서를 참고하세요.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:4"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><input id="__tabbed_1_3" name="__tabbed_1" type="radio"><input id="__tabbed_1_4" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">training duration</label><label for="__tabbed_1_2">training optimizations</label><label for="__tabbed_1_3">evaluation and checkpointing</label><label for="__tabbed_1_4">logging</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<ul>
+<li><code>num_train_epochs</code>와 <code>per_device_train_batch_size</code>는 학습 기간과 배치 크기를 제어합니다. <code>learning_rate</code>는 옵티마이저의 초기 학습률을 설정합니다.</li>
+</ul>
+</div>
+<div class="tabbed-block">
+<ul>
+<li>하드웨어(Ampere 이상의 GPU)가 지원한다면 빠른 혼합 정밀도 학습을 위해 <code>bf16=True</code>로 설정합니다. 그렇지 않은 이전 하드웨어에서는 <code>fp16=True</code>를 사용하세요.</li>
+<li><code>gradient_accumulation_steps</code>는 가중치를 업데이트하기 전에 여러 순전파의 기울기를 누적해 더 큰 유효 배치 크기를 시뮬레이션합니다.</li>
+<li><code>gradient_checkpointing</code>은 중간 활성화 값을 저장하는 대신 역전파 중에 다시 계산해, 계산을 늘리는 대신 메모리를 줄입니다. 메모리와 속도를 절충하려면 <a href="grad_checkpointing.html#partial-checkpointing">부분 체크포인팅</a>을 참고하세요.</li>
+<li><code>gradient_checkpointing=True</code>일 때 <code>gradient_checkpointing_kwargs={"offload": True}</code>를 설정하면 저장된 활성화 값을 고정된 호스트 메모리에 유지해 긴 시퀀스의 GPU 메모리 사용량을 줄입니다. 절충 관계는 <a href="grad_checkpointing.html#offloading-the-saved-activations">저장된 활성화 값 오프로딩</a>을 참고하세요.</li>
+<li>길이가 비슷한 예시를 배치로 묶어 패딩을 줄이려면 <code>train_sampling_strategy="group_by_length"</code>로 설정합니다. 프로세서 기반 멀티모달 데이터세트와 미리 계산된 길이는 <a href="trainer_recipes.html#group-samples-by-length">길이별로 샘플 묶기</a>를 참고하세요.</li>
+</ul>
+</div>
+<div class="tabbed-block">
+<ul>
+<li><code>eval_strategy</code>와 <code>save_strategy</code>는 학습 중에 모델을 평가하는 시점과 체크포인트를 저장하는 시점을 결정합니다.</li>
+<li><code>load_best_model_at_end</code>는 학습이 끝나면 가장 좋은 체크포인트를 불러옵니다. <code>eval_strategy</code>를 설정해야 합니다.</li>
+</ul>
+</div>
+<div class="tabbed-block">
+<ul>
+<li><code>logging_steps</code>는 학습 중에 손실을 업데이트하고 반환하는 빈도를 제어합니다.</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="language-py highlight"><pre><span></span><code><span class="n">training_args</span> <span class="o">=</span> <span class="n">TrainingArguments</span><span class="p">(</span>
+    <span class="n">output_dir</span><span class="o">=</span><span class="s2">"qwen3-finetuned"</span><span class="p">,</span>
+    <span class="n">num_train_epochs</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+    <span class="n">per_device_train_batch_size</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+    <span class="n">gradient_accumulation_steps</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span>
+    <span class="n">gradient_checkpointing</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">gradient_checkpointing_kwargs</span><span class="o">=</span><span class="p">{</span><span class="s2">"every_n_layers"</span><span class="p">:</span> <span class="mi">4</span><span class="p">},</span>
+    <span class="n">bf16</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">learning_rate</span><span class="o">=</span><span class="mf">2e-5</span><span class="p">,</span>
+    <span class="n">logging_steps</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+    <span class="n">eval_strategy</span><span class="o">=</span><span class="s2">"epoch"</span><span class="p">,</span>
+    <span class="n">save_strategy</span><span class="o">=</span><span class="s2">"epoch"</span><span class="p">,</span>
+    <span class="n">load_best_model_at_end</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<h2 id="training">학습하기<a class="anchor" href="#training" aria-label="이 절의 링크">#</a></h2>
+<p>필요한 모든 구성 요소로 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer"><code>Trainer</code></a> 인스턴스를 만든 다음 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer.train"><code>train</code></a>을 호출해 시작합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="n">trainer</span> <span class="o">=</span> <span class="n">Trainer</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">args</span><span class="o">=</span><span class="n">training_args</span><span class="p">,</span>
+    <span class="n">train_dataset</span><span class="o">=</span><span class="n">dataset</span><span class="p">[</span><span class="s2">"train"</span><span class="p">],</span>
+    <span class="n">eval_dataset</span><span class="o">=</span><span class="n">dataset</span><span class="p">[</span><span class="s2">"test"</span><span class="p">],</span>
+    <span class="n">processing_class</span><span class="o">=</span><span class="n">tokenizer</span><span class="p">,</span>
+    <span class="n">data_collator</span><span class="o">=</span><span class="n">DataCollatorForLanguageModeling</span><span class="p">(</span><span class="n">tokenizer</span><span class="p">,</span> <span class="n">mlm</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+<span class="p">)</span>
+
+<span class="n">trainer</span><span class="o">.</span><span class="n">train</span><span class="p">()</span>
+<span class="n">trainer</span><span class="o">.</span><span class="n">push_to_hub</span><span class="p">()</span>
+</code></pre></div>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer.push_to_hub"><code>push_to_hub</code></a>는 파인튜닝된 가중치, 생성 설정, 토크나이저, 모델 설정을 Hub에 업로드합니다.</p>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>사용자 정의 손실 함수, 메모리 효율적인 평가, 체크포인팅 등 일반적인 Trainer 기능의 최소 동작 예제는 <a href="trainer_recipes.html">Trainer 기능</a> 가이드를 읽어 보세요.</li>
+<li>새로운 기능과 사용자 정의 기능을 지원하도록 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer"><code>Trainer</code></a> 메서드를 서브클래싱하는 방법은 <a href="trainer_customize.html">Trainer 메서드 서브클래싱</a> 가이드를 읽어 보세요.</li>
+<li>로깅, 조기 종료, 그 밖의 사용자 정의 동작을 위해 학습 이벤트에 연결하는 방법은 <a href="trainer_callbacks.html">콜백</a> 가이드를 읽어 보세요.</li>
+<li>샘플을 배치로 구성하는 방식을 사용자 정의하는 방법은 <a href="data_collators.html">데이터 콜레이터</a> 가이드를 읽어 보세요.</li>
+<li><a href="https://huggingface.co/docs/hub/jobs-training">Hugging Face Jobs</a>로 대여한 GPU에서 학습 스크립트를 실행하세요.</li>
+<li>다양한 텍스트, 오디오, 비전, 멀티모달 작업의 추가 학습 예제는 <a href="notebooks.html">노트북</a>이나 <strong>자료 &gt; 작업별 레시피</strong> 절을 둘러보세요.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://huggingface.co/docs/transformers/v5.27.1/en/training" rel="noopener">https://huggingface.co/docs/transformers/v5.27.1/en/training</a><br>라이선스: Apache-2.0 (<a href="../transformers/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#tokenization">토큰화</a><a class="h2" href="#loading-a-model">모델 불러오기</a><a class="h2" href="#training-configuration">학습 설정</a><a class="h2" href="#training">학습하기</a><a class="h2" href="#next-steps">다음 단계</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

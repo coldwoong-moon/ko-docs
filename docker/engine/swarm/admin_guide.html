@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docker Engine Swarm 관리와 유지 관리하기 | Docker, Docker Compose Engine 29.10.2, Compose 5.6.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="docker/engine/swarm/admin_guide.html" data-col="docker">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Docker, Docker Compose Engine 29.10.2, Compose 5.6.0</span><span class="st ok">완료</span><a href="https://docs.docker.com/engine/swarm/admin_guide/" rel="noopener">영어 원문</a><a href="../../../markdown/docker/engine/swarm/admin_guide.md">Markdown</a></div>
+<article><div><h1 id="administer-and-maintain-a-swarm-of-docker-engines">Docker Engine Swarm 관리와 유지 관리하기</h1>
+<p>Docker Engine의 Swarm을 실행할 때 매니저 노드는 Swarm을 관리하고 Swarm 상태를 저장하는 핵심 구성 요소입니다. Swarm을 올바르게 배포하고 유지 관리하려면 매니저 노드의 몇 가지 주요 기능을 이해하는 것이 중요합니다.</p>
+<p>Docker Swarm 모드의 간략한 개요와 매니저 노드와 워커 노드의 차이점은 <a href="how-swarm-mode-works/nodes.html">노드의 동작 방식</a>을 참고하세요.</p>
+<h2 id="operate-manager-nodes-in-a-swarm">Swarm에서 매니저 노드 운영하기<a class="anchor" href="#operate-manager-nodes-in-a-swarm" aria-label="이 절의 링크">#</a></h2>
+<p>Swarm 매니저 노드는 <a href="raft.html">Raft 합의 알고리즘</a>을 사용해 Swarm 상태를 관리합니다. Swarm을 관리하려면 Raft의 몇 가지 일반적인 개념만 이해하면 됩니다.</p>
+<p>매니저 노드 수에는 제한이 없습니다. 매니저 노드를 몇 개 구현할지는 성능과 내결함성 사이의 절충입니다. Swarm에 매니저 노드를 추가하면 Swarm의 내결함성이 높아집니다. 그러나 매니저 노드가 늘어나면 Swarm 상태를 업데이트하는 제안을 더 많은 노드가 확인해야 하므로 쓰기 성능이 떨어집니다. 즉 네트워크 왕복 트래픽이 더 많아집니다.</p>
+<p>Raft에서는 노드 추가나 제거처럼 제안된 Swarm 업데이트에 대해 쿼럼이라고도 하는 과반수의 매니저가 동의해야 합니다. 멤버십 작업에는 상태 복제와 같은 제약이 적용됩니다.</p>
+<h3 id="maintain-the-quorum-of-managers">매니저의 쿼럼 유지하기<a class="anchor" href="#maintain-the-quorum-of-managers" aria-label="이 절의 링크">#</a></h3>
+<p>Swarm이 매니저의 쿼럼을 잃으면 Swarm은 관리 작업을 수행할 수 없습니다. Swarm에 매니저가 여러 개 있다면 항상 두 개보다 많이 두세요. 쿼럼을 유지하려면 매니저의 과반수를 사용할 수 있어야 합니다. 매니저 수는 홀수가 좋습니다. 그다음 짝수로 늘려도 쿼럼을 유지하기가 더 쉬워지지 않기 때문입니다. 예를 들어 매니저가 3개이든 4개이든, 쿼럼을 유지하면서 잃을 수 있는 매니저는 여전히 1개뿐입니다. 매니저가 5개이거나 6개이면 여전히 2개만 잃을 수 있습니다.</p>
+<p>Swarm이 매니저의 쿼럼을 잃더라도 기존 워커 노드의 Swarm 태스크는 계속 실행됩니다. 그러나 Swarm 노드를 추가, 업데이트, 제거할 수 없으며, 새 태스크나 기존 태스크를 시작, 중지, 이동, 업데이트할 수 없습니다.</p>
+<p>매니저의 쿼럼을 잃은 경우의 문제 해결 단계는 <a href="#recover-from-losing-the-quorum">쿼럼 손실에서 복구하기</a>를 참고하세요.</p>
+<h2 id="configure-the-manager-to-advertise-on-a-static-ip-address">고정 IP 주소로 알리도록 매니저 구성하기<a class="anchor" href="#configure-the-manager-to-advertise-on-a-static-ip-address" aria-label="이 절의 링크">#</a></h2>
+<p>Swarm을 시작할 때 Swarm의 다른 매니저 노드에 주소를 알리려면 <code>--advertise-addr</code> 플래그를 지정해야 합니다. 자세한 내용은 <a href="swarm-mode.html#configure-the-advertise-address">Swarm 모드에서 Docker Engine 실행하기</a>를 참고하세요. 매니저 노드는 인프라의 안정적인 구성 요소여야 하므로, 머신을 재부팅할 때 Swarm이 불안정해지지 않도록 알림 주소에 <em>고정 IP 주소</em>를 사용해야 합니다.</p>
+<p>전체 Swarm이 다시 시작되고 이후 모든 매니저 노드가 새 IP 주소를 받으면 어떤 노드도 기존 매니저에 연결할 방법이 없습니다. 따라서 노드들이 서로의 이전 IP 주소로 연결하려고 시도하는 동안 Swarm은 멈춘 상태가 됩니다.</p>
+<p>워커 노드에는 동적 IP 주소를 사용해도 됩니다.</p>
+<h2 id="add-manager-nodes-for-fault-tolerance">내결함성을 위해 매니저 노드 추가하기<a class="anchor" href="#add-manager-nodes-for-fault-tolerance" aria-label="이 절의 링크">#</a></h2>
+<p>매니저 노드 장애를 견디려면 Swarm에 매니저를 홀수로 유지해야 합니다. 매니저 수가 홀수이면 네트워크 분할로 네트워크가 두 집합으로 나뉘었을 때 요청을 처리할 쿼럼을 계속 사용할 수 있을 가능성이 더 높아집니다. 네트워크 분할이 두 개보다 많이 발생하면 쿼럼 유지가 보장되지 않습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th style="text-align: center;">Swarm 크기</th>
+<th style="text-align: center;">과반수</th>
+<th style="text-align: center;">내결함성</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">0</td>
+</tr>
+<tr>
+<td style="text-align: center;">2</td>
+<td style="text-align: center;">2</td>
+<td style="text-align: center;">0</td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>3</strong></td>
+<td style="text-align: center;">2</td>
+<td style="text-align: center;"><strong>1</strong></td>
+</tr>
+<tr>
+<td style="text-align: center;">4</td>
+<td style="text-align: center;">3</td>
+<td style="text-align: center;">1</td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>5</strong></td>
+<td style="text-align: center;">3</td>
+<td style="text-align: center;"><strong>2</strong></td>
+</tr>
+<tr>
+<td style="text-align: center;">6</td>
+<td style="text-align: center;">4</td>
+<td style="text-align: center;">2</td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>7</strong></td>
+<td style="text-align: center;">4</td>
+<td style="text-align: center;"><strong>3</strong></td>
+</tr>
+<tr>
+<td style="text-align: center;">8</td>
+<td style="text-align: center;">5</td>
+<td style="text-align: center;">3</td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>9</strong></td>
+<td style="text-align: center;">5</td>
+<td style="text-align: center;"><strong>4</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>예를 들어 <em>5개 노드</em>로 된 Swarm에서 <em>3개 노드</em>를 잃으면 쿼럼이 없습니다. 따라서 사용할 수 없는 매니저 노드 중 하나를 복구하거나 재해 복구 명령으로 Swarm을 복구할 때까지 노드를 추가하거나 제거할 수 없습니다. <a href="#recover-from-disaster">재해에서 복구하기</a>를 참고하세요.</p>
+<p>Swarm을 매니저 노드 하나로 축소할 수는 있지만 마지막 매니저 노드를 강등할 수는 없습니다. 이렇게 하면 Swarm에 대한 접근이 유지되고 Swarm이 요청을 계속 처리할 수 있습니다. 매니저 하나로 축소하는 것은 안전하지 않은 작업이며 권장하지 않습니다. 강등 작업 중에 마지막 노드가 예기치 않게 Swarm을 떠나면, 노드를 재부팅하거나 <code>--force-new-cluster</code>로 다시 시작할 때까지 Swarm을 사용할 수 없게 됩니다.</p>
+<p>Swarm 멤버십은 <code>docker swarm</code>과 <code>docker node</code> 하위 시스템으로 관리합니다. 워커 노드를 추가하고 워커 노드를 매니저로 승격하는 방법에 대한 자세한 내용은 <a href="join-nodes.html">Swarm에 노드 추가하기</a>를 참고하세요.</p>
+<h3 id="distribute-manager-nodes">매니저 노드 분산하기<a class="anchor" href="#distribute-manager-nodes" aria-label="이 절의 링크">#</a></h3>
+<p>매니저 노드를 홀수로 유지하는 것 외에도, 매니저를 배치할 때 데이터센터 토폴로지에 주의를 기울이세요. 최적의 내결함성을 위해서는 매니저 노드를 최소 3개의 가용 영역에 분산해 머신 집합 전체의 장애나 일반적인 유지 관리 시나리오를 견딜 수 있게 하세요. 이런 영역 중 하나에서 장애가 발생해도 Swarm은 요청을 처리하고 워크로드를 재조정하는 데 사용할 매니저 노드의 쿼럼을 유지해야 합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th style="text-align: center;">Swarm 매니저 노드</th>
+<th style="text-align: center;">분할(가용 영역 3개 기준)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;">3</td>
+<td style="text-align: center;">1-1-1</td>
+</tr>
+<tr>
+<td style="text-align: center;">5</td>
+<td style="text-align: center;">2-2-1</td>
+</tr>
+<tr>
+<td style="text-align: center;">7</td>
+<td style="text-align: center;">3-2-2</td>
+</tr>
+<tr>
+<td style="text-align: center;">9</td>
+<td style="text-align: center;">3-3-3</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="run-manager-only-nodes">매니저 전용 노드 실행하기<a class="anchor" href="#run-manager-only-nodes" aria-label="이 절의 링크">#</a></h3>
+<p>기본적으로 매니저 노드는 워커 노드 역할도 합니다. 즉 스케줄러가 매니저 노드에 태스크를 할당할 수 있습니다. 작고 중요하지 않은 Swarm에서는 CPU와 메모리에 자원 제약을 사용해 서비스를 스케줄링하는 한 매니저에 태스크를 할당해도 비교적 위험이 낮습니다.</p>
+<p>그러나 매니저 노드는 Raft 합의 알고리즘을 사용해 데이터를 일관된 방식으로 복제하므로 자원 고갈에 민감합니다. Swarm의 매니저를 Swarm 하트비트나 리더 선출 같은 Swarm 작업을 막을 수 있는 프로세스로부터 격리해야 합니다.</p>
+<p>매니저 노드 작업이 방해받지 않도록 매니저 노드를 드레인해 워커 노드로 사용할 수 없게 만들 수 있습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>node<span class="w"> </span>update<span class="w"> </span>--availability<span class="w"> </span>drain<span class="w"> </span>&lt;NODE&gt;
+</code></pre></div>
+<p>노드를 드레인하면 스케줄러는 해당 노드에서 실행 중인 모든 태스크를 Swarm에서 사용할 수 있는 다른 워커 노드에 재할당합니다. 또한 스케줄러가 해당 노드에 태스크를 할당하지 못하게 합니다.</p>
+<h2 id="add-worker-nodes-for-load-balancing">부하 분산을 위해 워커 노드 추가하기<a class="anchor" href="#add-worker-nodes-for-load-balancing" aria-label="이 절의 링크">#</a></h2>
+<p><a href="join-nodes.html">Swarm에 노드를 추가</a>해 Swarm의 부하를 분산하세요. 워커 노드가 서비스의 요구 사항에 부합하는 한, 복제 서비스 태스크는 시간이 지남에 따라 Swarm 전체에 최대한 고르게 분산됩니다. 특정 CPU 수나 메모리 양이 있는 노드처럼 특정 유형의 노드에서만 서비스를 실행하도록 제한하는 경우, 이런 요구 사항을 충족하지 않는 워커 노드는 이 태스크를 실행할 수 없다는 점을 기억하세요.</p>
+<h2 id="monitor-swarm-health">Swarm 상태 모니터링하기<a class="anchor" href="#monitor-swarm-health" aria-label="이 절의 링크">#</a></h2>
+<p><code>/nodes</code> HTTP 엔드포인트를 통해 docker <code>nodes</code> API를 JSON 형식으로 쿼리해 매니저 노드의 상태를 모니터링할 수 있습니다. 자세한 내용은 <a href="https://docs.docker.com/reference/api/engine/version/v1.57/#tag-Node">nodes API 문서</a>를 참고하세요.</p>
+<p>명령줄에서 <code>docker node inspect &lt;id-node&gt;</code>를 실행해 노드를 쿼리합니다. 예를 들어 매니저로서 노드에 도달할 수 있는지 쿼리하려면 다음을 실행합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>node<span class="w"> </span>inspect<span class="w"> </span>manager1<span class="w"> </span>--format<span class="w"> </span><span class="s2">"{{ .ManagerStatus.Reachability }}"</span>
+<span class="go">reachable</span>
+</code></pre></div>
+<p>태스크를 받아들이는 워커로서 노드의 상태를 쿼리하려면 다음을 실행합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>node<span class="w"> </span>inspect<span class="w"> </span>manager1<span class="w"> </span>--format<span class="w"> </span><span class="s2">"{{ .Status.State }}"</span>
+<span class="go">ready</span>
+</code></pre></div>
+<p>이 명령에서 <code>manager1</code>이 매니저로서는 <code>reachable</code> 상태이고 워커로서는 <code>ready</code> 상태임을 알 수 있습니다.</p>
+<p><code>unreachable</code> 상태는 다른 매니저 노드에서 이 특정 매니저 노드에 도달할 수 없다는 뜻입니다. 이 경우 도달할 수 없는 매니저를 복원하기 위한 조치를 취해야 합니다.</p>
+<ul>
+<li>데몬을 다시 시작하고 매니저가 다시 도달 가능한 상태가 되는지 확인합니다.</li>
+<li>머신을 재부팅합니다.</li>
+<li>다시 시작과 재부팅이 모두 효과가 없으면 다른 매니저 노드를 추가하거나 워커를 매니저 노드로 승격해야 합니다. 또한 <code>docker node demote &lt;NODE&gt;</code>와 <code>docker node rm &lt;id-node&gt;</code>를 사용해 매니저 집합에서 장애가 발생한 노드 항목을 깔끔하게 제거해야 합니다.</li>
+</ul>
+<p>또는 매니저 노드에서 <code>docker node ls</code>로 Swarm 상태의 개요를 확인할 수도 있습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>node<span class="w"> </span>ls
+<span class="go">ID                           HOSTNAME  MEMBERSHIP  STATUS  AVAILABILITY  MANAGER STATUS</span>
+<span class="go">1mhtdwhvsgr3c26xxbnzdc3yp    node05    Accepted    Ready   Active</span>
+<span class="go">516pacagkqp2xc3fk9t1dhjor    node02    Accepted    Ready   Active        Reachable</span>
+<span class="go">9ifojw8of78kkusuc4a6c23fx *  node01    Accepted    Ready   Active        Leader</span>
+<span class="go">ax11wdpwrrb6db3mfjydscgk7    node04    Accepted    Ready   Active</span>
+<span class="go">bb1nrq2cswhtbg4mrsqnlx1ck    node03    Accepted    Ready   Active        Reachable</span>
+<span class="go">di9wxgz8dtuh9d2hn089ecqkf    node06    Accepted    Ready   Active</span>
+</code></pre></div>
+<h2 id="troubleshoot-a-manager-node">매니저 노드 문제 해결하기<a class="anchor" href="#troubleshoot-a-manager-node" aria-label="이 절의 링크">#</a></h2>
+<p>다른 노드에서 <code>raft</code> 디렉터리를 복사해 매니저 노드를 다시 시작해서는 절대 안 됩니다. 데이터 디렉터리는 노드 ID마다 고유합니다. 노드는 노드 ID를 한 번만 사용해 Swarm에 참가할 수 있습니다. 노드 ID 공간은 전역적으로 고유해야 합니다.</p>
+<p>매니저 노드를 클러스터에 깔끔하게 다시 참가시키려면 다음과 같이 합니다.</p>
+<ol>
+<li><code>docker node demote &lt;NODE&gt;</code>를 사용해 노드를 워커로 강등합니다.</li>
+<li><code>docker node rm &lt;NODE&gt;</code>를 사용해 Swarm에서 노드를 제거합니다.</li>
+<li><code>docker swarm join</code>을 사용해 새로운 상태로 노드를 Swarm에 다시 참가시킵니다.</li>
+</ol>
+<p>매니저 노드를 Swarm에 참가시키는 방법에 대한 자세한 내용은 <a href="join-nodes.html">Swarm에 노드 참가시키기</a>를 참고하세요.</p>
+<h2 id="forcibly-remove-a-node">노드 강제로 제거하기<a class="anchor" href="#forcibly-remove-a-node" aria-label="이 절의 링크">#</a></h2>
+<p>대부분의 경우 <code>docker node rm</code> 명령으로 Swarm에서 노드를 제거하기 전에 노드를 종료해야 합니다. 노드에 도달할 수 없거나, 노드가 응답하지 않거나, 침해된 경우 <code>--force</code> 플래그를 전달해 노드를 종료하지 않고 강제로 제거할 수 있습니다. 예를 들어 <code>node9</code>가 침해된 경우 다음과 같이 합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>node<span class="w"> </span>rm<span class="w"> </span>node9
+
+<span class="go">Error response from daemon: rpc error: code = 9 desc = node node9 is not down and can't be removed</span>
+
+<span class="gp">$ </span>docker<span class="w"> </span>node<span class="w"> </span>rm<span class="w"> </span>--force<span class="w"> </span>node9
+
+<span class="go">Node node9 removed from swarm</span>
+</code></pre></div>
+<p>매니저 노드를 강제로 제거하기 전에 먼저 워커 역할로 강등해야 합니다. 매니저를 강등하거나 제거하는 경우 매니저 노드 수가 항상 홀수인지 확인하세요.</p>
+<h2 id="back-up-the-swarm">Swarm 백업하기<a class="anchor" href="#back-up-the-swarm" aria-label="이 절의 링크">#</a></h2>
+<p>Docker 매니저 노드는 Swarm 상태와 매니저 로그를 <code>/var/lib/docker/swarm/</code> 디렉터리에 저장합니다. 이 데이터에는 Raft 로그를 암호화하는 데 사용하는 키가 포함됩니다. 이 키가 없으면 Swarm을 복원할 수 없습니다.</p>
+<p>어떤 매니저에서든 Swarm을 백업할 수 있습니다. 다음 절차를 사용하세요.</p>
+<ol>
+<li>
+<p>Swarm에 자동 잠금이 활성화되어 있으면 백업에서 Swarm을 복원하는 데 잠금 해제 키가 필요합니다. 필요하면 잠금 해제 키를 가져와 안전한 위치에 저장하세요. 확실하지 않으면 <a href="swarm_manager_locking.html">암호화 키를 보호하기 위해 Swarm 잠그기</a>를 읽어 보세요.</p>
+</li>
+<li>
+<p>백업 중에 데이터가 변경되지 않도록 데이터를 백업하기 전에 매니저에서 Docker를 중지합니다. 매니저가 실행되는 동안 백업("핫" 백업)할 수도 있지만, 권장하지 않으며 복원할 때 결과를 예측하기가 더 어렵습니다. 매니저가 내려가 있는 동안 다른 노드는 이 백업에 포함되지 않는 Swarm 데이터를 계속 생성합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>Swarm 매니저의 쿼럼을 반드시 유지하세요. 매니저가 종료되어 있는 동안에는 노드를 더 잃을 경우 쿼럼을 잃을 위험이 커집니다. 실행하는 매니저 수는 절충의 문제입니다. 백업을 위해 정기적으로 매니저를 내린다면, 백업이 실행되는 동안 서비스를 중단하지 않고 매니저를 하나 더 잃을 수 있도록 매니저가 5개인 Swarm을 실행하는 것을 고려하세요.</p>
+</div>
+</li>
+<li>
+<p>전체 <code>/var/lib/docker/swarm</code> 디렉터리를 백업합니다.</p>
+</li>
+<li>
+<p>매니저를 다시 시작합니다.</p>
+</li>
+</ol>
+<p>복원하려면 <a href="#restore-from-a-backup">백업에서 복원하기</a>를 참고하세요.</p>
+<h2 id="recover-from-disaster">재해에서 복구하기<a class="anchor" href="#recover-from-disaster" aria-label="이 절의 링크">#</a></h2>
+<h3 id="restore-from-a-backup">백업에서 복원하기<a class="anchor" href="#restore-from-a-backup" aria-label="이 절의 링크">#</a></h3>
+<p><a href="#back-up-the-swarm">Swarm 백업하기</a>에 설명된 대로 Swarm을 백업한 다음, 다음 절차를 사용해 새 Swarm에 데이터를 복원합니다.</p>
+<ol>
+<li>
+<p>복원할 Swarm의 대상 호스트 머신에서 Docker를 종료합니다.</p>
+</li>
+<li>
+<p>새 Swarm에서 <code>/var/lib/docker/swarm</code> 디렉터리의 내용을 제거합니다.</p>
+</li>
+<li>
+<p>백업의 내용으로 <code>/var/lib/docker/swarm</code> 디렉터리를 복원합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>새 노드는 디스크 스토리지에 이전 노드와 같은 암호화 키를 사용합니다. 현재로서는 디스크 스토리지 암호화 키를 변경할 수 없습니다.</p>
+<p>자동 잠금이 활성화된 Swarm의 경우 잠금 해제 키도 이전 Swarm과 같으며, Swarm을 복원하려면 잠금 해제 키가 필요합니다.</p>
+</div>
+</li>
+<li>
+<p>새 노드에서 Docker를 시작합니다. 필요하면 Swarm의 잠금을 해제합니다. 이 노드가 이전 Swarm에 속했던, 아마도 더 이상 존재하지 않을 노드에 연결하려고 시도하지 않도록 다음 명령을 사용해 Swarm을 다시 초기화합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>swarm<span class="w"> </span>init<span class="w"> </span>--force-new-cluster
+</code></pre></div>
+</li>
+<li>
+<p>Swarm의 상태가 예상대로인지 확인합니다. 애플리케이션별 테스트를 실행하거나, 단순히 <code>docker service ls</code>의 출력을 확인해 예상한 모든 서비스가 있는지 살펴볼 수 있습니다.</p>
+</li>
+<li>
+<p>자동 잠금을 사용한다면 <a href="swarm_manager_locking.html#rotate-the-unlock-key">잠금 해제 키를 교체</a>합니다.</p>
+</li>
+<li>
+<p>매니저 노드와 워커 노드를 추가해 새 Swarm을 운영 용량까지 끌어올립니다.</p>
+</li>
+<li>
+<p>새 Swarm에서 이전 백업 체계를 다시 시행합니다.</p>
+</li>
+</ol>
+<h3 id="recover-from-losing-the-quorum">쿼럼 손실에서 복구하기<a class="anchor" href="#recover-from-losing-the-quorum" aria-label="이 절의 링크">#</a></h3>
+<p>Swarm은 장애에 대한 복원력이 있으며, 일시적인 노드 장애(머신 재부팅 또는 다시 시작되는 충돌)나 다른 일시적 오류가 몇 번 발생하든 복구할 수 있습니다. 그러나 쿼럼을 잃으면 Swarm은 자동으로 복구할 수 없습니다. 기존 워커 노드의 태스크는 계속 실행되지만, 서비스를 확장하거나 업데이트하는 것, 노드를 Swarm에 참가시키거나 제거하는 것을 포함한 관리 작업은 수행할 수 없습니다. 복구하는 가장 좋은 방법은 사라진 매니저 노드를 다시 온라인 상태로 만드는 것입니다. 이것이 불가능하면 Swarm을 복구하는 몇 가지 옵션을 계속 읽어 보세요.</p>
+<p>매니저가 <code>N</code>개인 Swarm에서는 매니저 노드의 쿼럼(과반수)을 항상 사용할 수 있어야 합니다. 예를 들어 매니저가 5개인 Swarm에서는 최소 3개가 작동하며 서로 통신해야 합니다. 다시 말해 Swarm은 최대 <code>(N-1)/2</code>개의 영구적인 장애를 견딜 수 있으며, 이를 초과하면 Swarm 관리와 관련된 요청을 처리할 수 없습니다. 이런 유형의 장애에는 데이터 손상이나 하드웨어 장애가 포함됩니다.</p>
+<p>매니저의 쿼럼을 잃으면 Swarm을 관리할 수 없습니다. 쿼럼을 잃은 상태에서 Swarm에 관리 작업을 수행하려고 하면 다음과 같은 오류가 발생합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>Error response from daemon: rpc error: code = 4 desc = context deadline exceeded
+</code></pre></div>
+<p>쿼럼 손실에서 복구하는 가장 좋은 방법은 장애가 발생한 노드를 다시 온라인 상태로 만드는 것입니다. 그렇게 할 수 없다면 이 상태에서 복구하는 유일한 방법은 매니저 노드에서 <code>--force-new-cluster</code> 작업을 사용하는 것입니다. 이 작업은 명령을 실행한 매니저를 제외한 모든 매니저를 제거합니다. 이제 매니저가 하나뿐이므로 쿼럼이 달성됩니다. 원하는 매니저 수가 될 때까지 노드를 매니저로 승격하세요.</p>
+<p>복구할 노드에서 다음을 실행합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>swarm<span class="w"> </span>init<span class="w"> </span>--force-new-cluster<span class="w"> </span>--advertise-addr<span class="w"> </span>node01:2377
+</code></pre></div>
+<p><code>--force-new-cluster</code> 플래그와 함께 <code>docker swarm init</code> 명령을 실행하면, 명령을 실행한 Docker Engine이 서비스를 관리하고 실행할 수 있는 단일 노드 Swarm의 매니저 노드가 됩니다. 이 매니저는 서비스와 태스크에 관한 이전 정보를 모두 가지고 있으며, 워커 노드는 여전히 Swarm에 속해 있고, 서비스도 계속 실행됩니다. 이전의 태스크 분산을 달성하고, 고가용성을 유지하며 쿼럼 손실을 방지할 만큼 충분한 매니저를 확보하려면 매니저 노드를 추가하거나 다시 추가해야 합니다.</p>
+<h2 id="force-the-swarm-to-rebalance">Swarm을 강제로 재조정하기<a class="anchor" href="#force-the-swarm-to-rebalance" aria-label="이 절의 링크">#</a></h2>
+<p>일반적으로 Swarm이 태스크를 재조정하도록 강제할 필요는 없습니다. Swarm에 새 노드를 추가하거나 한동안 사용할 수 없었던 노드가 Swarm에 다시 연결되어도, Swarm은 유휴 노드에 워크로드를 자동으로 할당하지 않습니다. 이는 설계상의 결정입니다. Swarm이 균형을 위해 주기적으로 태스크를 다른 노드로 옮기면 그 태스크를 사용하는 클라이언트가 중단을 겪게 됩니다. 목표는 Swarm 전체의 균형을 위해 실행 중인 서비스를 중단시키는 일을 피하는 것입니다. 새 태스크가 시작되거나 실행 중인 태스크가 있는 노드를 사용할 수 없게 되면, 그 태스크는 덜 바쁜 노드에 할당됩니다. 최종 사용자에 대한 중단을 최소화하면서 결과적으로 균형을 이루는 것이 목표입니다.</p>
+<p><code>docker service update</code> 명령에 <code>--force</code> 또는 <code>-f</code> 플래그를 사용하면 서비스가 사용 가능한 워커 노드에 태스크를 다시 분산하도록 강제할 수 있습니다. 이렇게 하면 서비스 태스크가 다시 시작됩니다. 클라이언트 애플리케이션이 중단될 수 있습니다. 구성해 두었다면 서비스는 <a href="swarm-tutorial/rolling-update.html">롤링 업데이트</a>를 사용합니다.</p>
+<p>이전 버전을 사용하고 있고, 워커 사이에 부하를 고르게 분산하고 싶으며, 실행 중인 태스크가 중단되어도 괜찮다면, 서비스를 일시적으로 확장해 Swarm이 재조정되도록 강제할 수 있습니다. <code>docker service inspect --pretty &lt;servicename&gt;</code>을 사용하면 서비스에 구성된 규모를 볼 수 있습니다. <code>docker service scale</code>을 사용하면 태스크 수가 가장 적은 노드가 새 워크로드를 받을 대상이 됩니다. Swarm에 부하가 적은 노드가 여러 개 있을 수 있습니다. 모든 노드에서 원하는 균형을 이루려면 서비스를 조금씩 몇 차례 확장해야 할 수 있습니다.</p>
+<p>부하가 만족스럽게 분산되면 서비스를 원래 규모로 다시 축소할 수 있습니다. <code>docker service ps</code>를 사용해 노드 전체에서 서비스의 현재 균형을 평가할 수 있습니다.</p>
+<p><a href="https://docs.docker.com/reference/cli/docker/service/scale/"><code>docker service scale</code></a>과 <a href="https://docs.docker.com/reference/cli/docker/service/ps/"><code>docker service ps</code></a>도 참고하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.docker.com/engine/swarm/admin_guide/" rel="noopener">https://docs.docker.com/engine/swarm/admin_guide/</a><br>라이선스: Apache-2.0 (<a href="../../../docker/LICENSE.txt">전문</a>, <a href="../../../docker/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#operate-manager-nodes-in-a-swarm">Swarm에서 매니저 노드 운영하기</a><a class="h3" href="#maintain-the-quorum-of-managers">매니저의 쿼럼 유지하기</a><a class="h2" href="#configure-the-manager-to-advertise-on-a-static-ip-address">고정 IP 주소로 알리도록 매니저 구성하기</a><a class="h2" href="#add-manager-nodes-for-fault-tolerance">내결함성을 위해 매니저 노드 추가하기</a><a class="h3" href="#distribute-manager-nodes">매니저 노드 분산하기</a><a class="h3" href="#run-manager-only-nodes">매니저 전용 노드 실행하기</a><a class="h2" href="#add-worker-nodes-for-load-balancing">부하 분산을 위해 워커 노드 추가하기</a><a class="h2" href="#monitor-swarm-health">Swarm 상태 모니터링하기</a><a class="h2" href="#troubleshoot-a-manager-node">매니저 노드 문제 해결하기</a><a class="h2" href="#forcibly-remove-a-node">노드 강제로 제거하기</a><a class="h2" href="#back-up-the-swarm">Swarm 백업하기</a><a class="h2" href="#recover-from-disaster">재해에서 복구하기</a><a class="h3" href="#restore-from-a-backup">백업에서 복원하기</a><a class="h3" href="#recover-from-losing-the-quorum">쿼럼 손실에서 복구하기</a><a class="h2" href="#force-the-swarm-to-rebalance">Swarm을 강제로 재조정하기</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

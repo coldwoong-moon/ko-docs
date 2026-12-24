@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>단일 홉 쿼리 테스트셋 | Ragas 0.4.4 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="ragas/howtos/applications/singlehop_testset_gen.html" data-col="ragas">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Ragas 0.4.4</span><span class="st ok">완료</span><a href="https://docs.ragas.io/en/stable/howtos/applications/singlehop_testset_gen/" rel="noopener">영어 원문</a><a href="../../../markdown/ragas/howtos/applications/singlehop_testset_gen.md">Markdown</a></div>
+<article><div><h1 id="generating-a-synthetic-test-set-for-rag-based-question-answering-with-ragas">Ragas로 RAG 기반 질의응답용 합성 테스트셋 생성하기</h1>
+<h2 id="overview">개요<a class="anchor" href="#overview" aria-label="이 절의 링크">#</a></h2>
+<p>이 튜토리얼에서는 <strong>Ragas의 테스트셋 생성 모듈</strong>을 살펴보며 <strong>검색 증강 생성(RAG) 기반 질의응답 봇</strong>을 위한 <strong>합성 테스트셋</strong>을 만듭니다. 목표는 다음을 포함한 다양한 주제에 대한 고객 쿼리에 답할 수 있는 <strong>Ragas 항공사 어시스턴트</strong>를 설계하는 것입니다.</p>
+<ul>
+<li>항공편 예약</li>
+<li>항공편 변경 및 취소</li>
+<li>수하물 정책</li>
+<li>예약 조회</li>
+<li>항공편 지연</li>
+<li>기내 서비스</li>
+<li>특별 지원</li>
+</ul>
+<p>합성 데이터셋이 가능한 한 <strong>현실적이고 다양하도록</strong> <strong>여러 고객 페르소나</strong>를 만듭니다. 각 페르소나는 서로 다른 여행자 유형과 행동을 나타내며, <strong>포괄적이고 대표성 있는 테스트셋</strong>을 만드는 데 도움이 됩니다. 이 접근 방식을 사용하면 RAG 모델의 효과와 견고성을 철저히 평가할 수 있습니다.</p>
+<p>시작해 보겠습니다!</p>
+<h2 id="download-and-load-documents">문서를 다운로드하고 불러오기<a class="anchor" href="#download-and-load-documents" aria-label="이 절의 링크">#</a></h2>
+<p>아래 명령을 실행해 더미 Ragas Airline 데이터셋을 다운로드하고 LangChain으로 문서를 불러옵니다.</p>
+<div class="language-sh highlight"><pre><span></span><code>!<span class="w"> </span>git<span class="w"> </span>clone<span class="w"> </span>https://huggingface.co/datasets/vibrantlabsai/ragas-airline-dataset
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain_community.document_loaders</span><span class="w"> </span><span class="kn">import</span> <span class="n">DirectoryLoader</span>
+
+<span class="n">path</span> <span class="o">=</span> <span class="s2">"ragas-airline-dataset"</span>
+<span class="n">loader</span> <span class="o">=</span> <span class="n">DirectoryLoader</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">glob</span><span class="o">=</span><span class="s2">"**/*.md"</span><span class="p">)</span>
+<span class="n">docs</span> <span class="o">=</span> <span class="n">loader</span><span class="o">.</span><span class="n">load</span><span class="p">()</span>
+</code></pre></div>
+<h2 id="set-up-the-llm-and-embedding-model">LLM과 임베딩 모델 설정하기<a class="anchor" href="#set-up-the-llm-and-embedding-model" aria-label="이 절의 링크">#</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ragas.llms</span><span class="w"> </span><span class="kn">import</span> <span class="n">LangchainLLMWrapper</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.embeddings</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAIEmbeddings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatOpenAI</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">openai</span>
+
+
+<span class="n">generator_llm</span> <span class="o">=</span> <span class="n">LangchainLLMWrapper</span><span class="p">(</span><span class="n">ChatOpenAI</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"gpt-4o-mini"</span><span class="p">))</span>
+<span class="n">openai_client</span> <span class="o">=</span> <span class="n">openai</span><span class="o">.</span><span class="n">OpenAI</span><span class="p">()</span>
+<span class="n">generator_embeddings</span> <span class="o">=</span> <span class="n">OpenAIEmbeddings</span><span class="p">(</span>
+    <span class="n">client</span><span class="o">=</span><span class="n">openai_client</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="s2">"text-embedding-3-small"</span>
+<span class="p">)</span>
+</code></pre></div>
+<h2 id="create-knowledge-graph">지식 그래프 만들기<a class="anchor" href="#create-knowledge-graph" aria-label="이 절의 링크">#</a></h2>
+<p>문서로 기본 지식 그래프를 만듭니다.</p>
+<p></p><div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ragas.testset.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">KnowledgeGraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.testset.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">Node</span><span class="p">,</span> <span class="n">NodeType</span>
+
+
+<span class="n">kg</span> <span class="o">=</span> <span class="n">KnowledgeGraph</span><span class="p">()</span>
+
+<span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">docs</span><span class="p">:</span>
+    <span class="n">kg</span><span class="o">.</span><span class="n">nodes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+        <span class="n">Node</span><span class="p">(</span>
+            <span class="nb">type</span><span class="o">=</span><span class="n">NodeType</span><span class="o">.</span><span class="n">DOCUMENT</span><span class="p">,</span>
+            <span class="n">properties</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"page_content"</span><span class="p">:</span> <span class="n">doc</span><span class="o">.</span><span class="n">page_content</span><span class="p">,</span>
+                <span class="s2">"document_metadata"</span><span class="p">:</span> <span class="n">doc</span><span class="o">.</span><span class="n">metadata</span><span class="p">,</span>
+            <span class="p">},</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+
+<span class="n">kg</span>
+</code></pre></div>
+출력
+<div class="language-text highlight"><pre><span></span><code>KnowledgeGraph(nodes: 8, relationships: 0)
+</code></pre></div>
+<h2 id="setup-the-transforms">변환 설정하기<a class="anchor" href="#setup-the-transforms" aria-label="이 절의 링크">#</a></h2>
+<p>이 튜토리얼에서는 노드만으로 구성된 지식 그래프를 사용해 단일 홉 쿼리 데이터셋을 만듭니다. 그래프를 보강하고 쿼리 생성을 개선하기 위해 세 가지 핵심 변환을 적용합니다.</p>
+<ul>
+<li><strong>제목 추출:</strong> 언어 모델을 사용해 각 문서에서 명확한 섹션 제목을 추출합니다(예: <em>flight cancellations.md</em>의 “Airline Initiated Cancellations”). 이 제목들은 특정 주제를 분리해 내고, 초점이 분명한 질문을 생성하기 위한 직접적인 맥락을 제공합니다.</li>
+<li><strong>제목 기준 분할:</strong> 추출된 제목을 바탕으로 문서를 다루기 쉬운 하위 섹션으로 나눕니다. 이렇게 하면 노드의 수가 늘어나고 더 세밀하고 맥락에 맞는 쿼리 생성이 보장됩니다.</li>
+<li><strong>핵심 구절 추출:</strong> 의미적 씨앗 역할을 하는 핵심 주제 구절(예: 주요 좌석 정보)을 식별해 생성되는 쿼리의 다양성과 관련성을 풍부하게 합니다.</li>
+</ul>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ragas.testset.transforms</span><span class="w"> </span><span class="kn">import</span> <span class="n">apply_transforms</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.testset.transforms</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">HeadlinesExtractor</span><span class="p">,</span>
+    <span class="n">HeadlineSplitter</span><span class="p">,</span>
+    <span class="n">KeyphrasesExtractor</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">headline_extractor</span> <span class="o">=</span> <span class="n">HeadlinesExtractor</span><span class="p">(</span><span class="n">llm</span><span class="o">=</span><span class="n">generator_llm</span><span class="p">,</span> <span class="n">max_num</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+<span class="n">headline_splitter</span> <span class="o">=</span> <span class="n">HeadlineSplitter</span><span class="p">(</span><span class="n">max_tokens</span><span class="o">=</span><span class="mi">1500</span><span class="p">)</span>
+<span class="n">keyphrase_extractor</span> <span class="o">=</span> <span class="n">KeyphrasesExtractor</span><span class="p">(</span><span class="n">llm</span><span class="o">=</span><span class="n">generator_llm</span><span class="p">)</span>
+
+<span class="n">transforms</span> <span class="o">=</span> <span class="p">[</span><span class="n">headline_extractor</span><span class="p">,</span> <span class="n">headline_splitter</span><span class="p">,</span> <span class="n">keyphrase_extractor</span><span class="p">]</span>
+
+<span class="n">apply_transforms</span><span class="p">(</span><span class="n">kg</span><span class="p">,</span> <span class="n">transforms</span><span class="o">=</span><span class="n">transforms</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Applying HeadlinesExtractor: 100%|██████████| 8/8 [00:00&lt;?, ?it/s]
+Applying HeadlineSplitter: 100%|██████████| 8/8 [00:00&lt;?, ?it/s]
+Applying KeyphrasesExtractor: 100%|██████████| 25/25 [00:00&lt;?, ?it/s]
+</code></pre></div>
+<h2 id="configuring-personas-for-query-generation">쿼리 생성을 위한 페르소나 구성하기<a class="anchor" href="#configuring-personas-for-query-generation" aria-label="이 절의 링크">#</a></h2>
+<p>페르소나는 맥락과 관점을 제공해 생성된 쿼리가 자연스럽고, 사용자에 특화되고, 다양하도록 보장합니다. 쿼리를 여러 사용자 관점에 맞추면 테스트셋이 폭넓은 시나리오를 다루게 됩니다.</p>
+<ul>
+<li><strong>첫 탑승객:</strong> 명확한 안내가 필요한 초보자에 맞춰 상세하고 단계적인 안내를 구하는 쿼리를 생성합니다.</li>
+<li><strong>상용 고객:</strong> 경험 많은 여행자를 위해 간결하고 효율성에 초점을 맞춘 쿼리를 만듭니다.</li>
+<li><strong>화난 비즈니스석 탑승객:</strong> 높은 기대와 즉각적인 해결 요구를 반영해 비판적이고 다급한 어조의 쿼리를 만들어 냅니다.</li>
+</ul>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ragas.testset.persona</span><span class="w"> </span><span class="kn">import</span> <span class="n">Persona</span>
+
+<span class="n">persona_first_time_flier</span> <span class="o">=</span> <span class="n">Persona</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"First Time Flier"</span><span class="p">,</span>
+    <span class="n">role_description</span><span class="o">=</span><span class="s2">"Is flying for the first time and may feel anxious. Needs clear guidance on flight procedures, safety protocols, and what to expect throughout the journey."</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">persona_frequent_flier</span> <span class="o">=</span> <span class="n">Persona</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"Frequent Flier"</span><span class="p">,</span>
+    <span class="n">role_description</span><span class="o">=</span><span class="s2">"Travels regularly and values efficiency and comfort. Interested in loyalty programs, express services, and a seamless travel experience."</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">persona_angry_business_flier</span> <span class="o">=</span> <span class="n">Persona</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"Angry Business Class Flier"</span><span class="p">,</span>
+    <span class="n">role_description</span><span class="o">=</span><span class="s2">"Demands top-tier service and is easily irritated by any delays or issues. Expects immediate resolutions and is quick to express frustration if standards are not met."</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">personas</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">persona_first_time_flier</span><span class="p">,</span>
+    <span class="n">persona_frequent_flier</span><span class="p">,</span>
+    <span class="n">persona_angry_business_flier</span><span class="p">,</span>
+<span class="p">]</span>
+</code></pre></div>
+<h2 id="query-generation-using-synthesizers">합성기를 사용한 쿼리 생성<a class="anchor" href="#query-generation-using-synthesizers" aria-label="이 절의 링크">#</a></h2>
+<p>합성기는 보강된 노드와 페르소나를 쿼리로 변환하는 역할을 합니다. 노드 프로퍼티(예: "entities" 또는 "keyphrases")를 선택하고, 이를 페르소나, 스타일, 쿼리 길이와 짝지은 다음, LLM을 사용해 노드의 내용을 바탕으로 쿼리와 답변의 쌍을 생성합니다.</p>
+<p>쿼리 분포를 정의하기 위해 <code>SingleHopSpecificQuerySynthesizer</code> 인스턴스 두 개를 사용합니다.</p>
+<ul>
+<li><strong>제목 기반 합성기</strong>: 추출된 문서 제목을 사용해 쿼리를 생성하며, 특정 섹션을 참조하는 구조화된 질문이 만들어집니다.</li>
+<li><strong>핵심 구절 기반 합성기</strong>: 핵심 개념을 중심으로 쿼리를 구성하며, 더 폭넓고 주제 중심적인 질문을 생성합니다.</li>
+</ul>
+<p>두 합성기의 가중치는 같으므로(각각 0.5) 구체적인 쿼리와 개념적인 쿼리가 균형 있게 섞이며, 결과적으로 테스트셋의 다양성이 높아집니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ragas.testset.synthesizers.single_hop.specific</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">SingleHopSpecificQuerySynthesizer</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">query_distibution</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">(</span>
+        <span class="n">SingleHopSpecificQuerySynthesizer</span><span class="p">(</span><span class="n">llm</span><span class="o">=</span><span class="n">generator_llm</span><span class="p">,</span> <span class="n">property_name</span><span class="o">=</span><span class="s2">"headlines"</span><span class="p">),</span>
+        <span class="mf">0.5</span><span class="p">,</span>
+    <span class="p">),</span>
+    <span class="p">(</span>
+        <span class="n">SingleHopSpecificQuerySynthesizer</span><span class="p">(</span>
+            <span class="n">llm</span><span class="o">=</span><span class="n">generator_llm</span><span class="p">,</span> <span class="n">property_name</span><span class="o">=</span><span class="s2">"keyphrases"</span>
+        <span class="p">),</span>
+        <span class="mf">0.5</span><span class="p">,</span>
+    <span class="p">),</span>
+<span class="p">]</span>
+</code></pre></div>
+<h2 id="testset-generation">테스트셋 생성<a class="anchor" href="#testset-generation" aria-label="이 절의 링크">#</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ragas.testset</span><span class="w"> </span><span class="kn">import</span> <span class="n">TestsetGenerator</span>
+
+<span class="n">generator</span> <span class="o">=</span> <span class="n">TestsetGenerator</span><span class="p">(</span>
+    <span class="n">llm</span><span class="o">=</span><span class="n">generator_llm</span><span class="p">,</span>
+    <span class="n">embedding_model</span><span class="o">=</span><span class="n">generator_embeddings</span><span class="p">,</span>
+    <span class="n">knowledge_graph</span><span class="o">=</span><span class="n">kg</span><span class="p">,</span>
+    <span class="n">persona_list</span><span class="o">=</span><span class="n">personas</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>이제 테스트셋을 생성할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">testset</span> <span class="o">=</span> <span class="n">generator</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">testset_size</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">query_distribution</span><span class="o">=</span><span class="n">query_distibution</span><span class="p">)</span>
+<span class="n">testset</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+</code></pre></div>
+<p></p><div class="language-text highlight"><pre><span></span><code>Generating Scenarios: 100%|██████████| 2/2 [00:00&lt;?, ?it/s]
+Generating Samples: 100%|██████████| 10/10 [00:00&lt;?, ?it/s]
+</code></pre></div>
+출력
+<!-- output -->
+<div><div class="tw"><table border="1"><thead><tr style="text-align: right;"><th></th><th>user_input</th><th>reference_contexts</th><th>reference</th><th>synthesizer_name</th></tr></thead><tbody><tr><th>0</th><td>Wut do I do if my baggage is Delayed, Lost, or...</td><td>[Baggage Policies\n\nThis section provides a d...</td><td>If your baggage is delayed, lost, or damaged, ...</td><td>single_hop_specifc_query_synthesizer</td></tr><tr><th>1</th><td>Wht asistance is provided by the airline durin...</td><td>[Flight Delays\n\nFlight delays can be caused ...</td><td>Depending on the length of the delay, Ragas Ai...</td><td>single_hop_specifc_query_synthesizer</td></tr><tr><th>2</th><td>What is Step 1: Check Fare Rules in the contex...</td><td>[Flight Cancellations\n\nFlight cancellations ...</td><td>Step 1: Check Fare Rules involves logging into...</td><td>single_hop_specifc_query_synthesizer</td></tr><tr><th>3</th><td>How can I access my booking online with Ragas ...</td><td>[Managing Reservations\n\nManaging your reserv...</td><td>To access your booking online with Ragas Airli...</td><td>single_hop_specifc_query_synthesizer</td></tr><tr><th>4</th><td>What assistance does Ragas Airlines provide fo...</td><td>[Special Assistance\n\nRagas Airlines provides...</td><td>Ragas Airlines provides special assistance ser...</td><td>single_hop_specifc_query_synthesizer</td></tr><tr><th>5</th><td>What steps should I take if my baggage is dela...</td><td>[Baggage Policies This section provides a deta...</td><td>If your baggage is delayed, lost, or damaged w...</td><td>single_hop_specifc_query_synthesizer</td></tr><tr><th>6</th><td>How can I resubmit the claim for my baggage is...</td><td>[Potential Issues and Resolutions for Baggage ...</td><td>To resubmit the claim for your baggage issue, ...</td><td>single_hop_specifc_query_synthesizer</td></tr><tr><th>7</th><td>Wut are the main causes of flight delays and h...</td><td>[Flight Delays Flight delays can be caused by ...</td><td>Flight delays can be caused by weather conditi...</td><td>single_hop_specifc_query_synthesizer</td></tr><tr><th>8</th><td>How can I request reimbursement for additional...</td><td>[2. Additional Expenses Incurred Due to Delay ...</td><td>To request reimbursement for additional expens...</td><td>single_hop_specifc_query_synthesizer</td></tr><tr><th>9</th><td>What are passenger-initiated cancelations?</td><td>[Flight Cancellations Flight cancellations can...</td><td>Passenger-initiated cancellations occur when a...</td><td>single_hop_specifc_query_synthesizer</td></tr></tbody></table></div></div>
+
+<h2 id="final-thoughts">마치며<a class="anchor" href="#final-thoughts" aria-label="이 절의 링크">#</a></h2>
+<p>이 튜토리얼에서는 Ragas 라이브러리를 사용한 테스트셋 생성을 주로 단일 홉 쿼리에 초점을 맞춰 살펴보았습니다. 다음 튜토리얼에서는 다중 홉 쿼리를 깊이 다루며, 이 개념들을 확장해 더 풍부한 테스트셋 시나리오를 만들어 보겠습니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.ragas.io/en/stable/howtos/applications/singlehop_testset_gen/" rel="noopener">https://docs.ragas.io/en/stable/howtos/applications/singlehop_testset_gen/</a><br>라이선스: Apache-2.0 (<a href="../../../ragas/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#overview">개요</a><a class="h2" href="#download-and-load-documents">문서를 다운로드하고 불러오기</a><a class="h2" href="#set-up-the-llm-and-embedding-model">LLM과 임베딩 모델 설정하기</a><a class="h2" href="#create-knowledge-graph">지식 그래프 만들기</a><a class="h2" href="#setup-the-transforms">변환 설정하기</a><a class="h2" href="#configuring-personas-for-query-generation">쿼리 생성을 위한 페르소나 구성하기</a><a class="h2" href="#query-generation-using-synthesizers">합성기를 사용한 쿼리 생성</a><a class="h2" href="#testset-generation">테스트셋 생성</a><a class="h2" href="#final-thoughts">마치며</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

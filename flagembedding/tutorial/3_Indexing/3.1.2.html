@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Faiss GPU | FlagEmbedding, BGE-M3 1.4.2 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="flagembedding/tutorial/3_Indexing/3.1.2.html" data-col="flagembedding">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>FlagEmbedding, BGE-M3 1.4.2</span><span class="st ok">완료</span><a href="https://bge-model.com/tutorial/3_Indexing/3.1.2.html" rel="noopener">영어 원문</a><a href="../../../markdown/flagembedding/tutorial/3_Indexing/3.1.2.md">Markdown</a></div>
+<article><div><h1 id="faiss-gpu">Faiss GPU</h1>
+<p>지난 튜토리얼에서는 faiss-cpu로 인덱싱하는 기초를 살펴보았습니다. 그러나 연구와 산업의 사용 사례에서는 인덱싱할 데이터세트가 극도로 크고 검색 빈도도 매우 높을 수 있습니다. 이 튜토리얼에서는 Faiss와 GPU를 거의 매끄럽게 결합하는 방법을 알아봅니다.</p>
+<h2 id="1-installation">1. 설치<a class="anchor" href="#1-installation" aria-label="이 절의 링크">#</a></h2>
+<p>Faiss의 최신 업데이트는 conda에서 관리되며, gpu 버전은 Linux x86_64만 지원합니다.</p>
+<p>conda 가상 환경을 만들고 다음을 실행합니다.</p>
+<p><code>conda install -c pytorch -c nvidia faiss-gpu=1.8.0</code></p>
+<p>make sure you select that conda env as the kernel for this notebook. After installation, restart the kernal.</p>
+<p>If your system does not satisfy the requirement, install faiss-cpu and just skip the steps with gpu related codes.</p>
+<h2 id="2-data-preparation">2. Data Preparation<a class="anchor" href="#2-data-preparation" aria-label="이 절의 링크">#</a></h2>
+<p>First let's create two datasets with "fake embeddings" of corpus and queries:</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">faiss</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="n">dim</span> <span class="o">=</span> <span class="mi">768</span>
+<span class="n">corpus_size</span> <span class="o">=</span> <span class="mi">1000</span>
+<span class="c1"># np.random.seed(111)</span>
+
+<span class="n">corpus</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">random</span><span class="p">((</span><span class="n">corpus_size</span><span class="p">,</span> <span class="n">dim</span><span class="p">))</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s1">'float32'</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="3-create-index-on-cpu">3. CPU에서 인덱스 생성<a class="anchor" href="#3-create-index-on-cpu" aria-label="이 절의 링크">#</a></h2>
+<h3 id="option-1">옵션 1<a class="anchor" href="#option-1" aria-label="이 절의 링크">#</a></h3>
+<p>Faiss는 직접 초기화할 수 있는 다양한 인덱스를 제공합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># first build a flat index (on CPU)</span>
+<span class="n">index</span> <span class="o">=</span> <span class="n">faiss</span><span class="o">.</span><span class="n">IndexFlatIP</span><span class="p">(</span><span class="n">dim</span><span class="p">)</span>
+</code></pre></div>
+<h3 id="option-2">옵션 2<a class="anchor" href="#option-2" aria-label="이 절의 링크">#</a></h3>
+<p>기본 인덱스 클래스 외에 index_factory 함수로 복합 Faiss 인덱스를 만들 수도 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">index</span> <span class="o">=</span> <span class="n">faiss</span><span class="o">.</span><span class="n">index_factory</span><span class="p">(</span><span class="n">dim</span><span class="p">,</span> <span class="s2">"Flat"</span><span class="p">,</span> <span class="n">faiss</span><span class="o">.</span><span class="n">METRIC_L2</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="4-build-gpu-index-and-search">4. GPU 인덱스 구축과 검색<a class="anchor" href="#4-build-gpu-index-and-search" aria-label="이 절의 링크">#</a></h2>
+<p>모든 GPU 인덱스는 <code>StandardGpuResources</code> 객체로 만듭니다. 이 객체는 사용 중인 각 GPU에 필요한 모든 자원을 담고 있습니다. 기본적으로 전체 VRAM의 18%를 임시 작업 공간으로 할당합니다.</p>
+<p>cpu에서 gpu로 인덱스를 만들 때 <code>GpuClonerOptions</code>와 <code>GpuMultipleClonerOptions</code> 객체는 선택 사항입니다. GPU가 객체를 저장하는 방식을 조정하는 데 사용합니다.</p>
+<h3 id="single-gpu">단일 GPU<a class="anchor" href="#single-gpu" aria-label="이 절의 링크">#</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># use a single GPU</span>
+<span class="n">rs</span> <span class="o">=</span> <span class="n">faiss</span><span class="o">.</span><span class="n">StandardGpuResources</span><span class="p">()</span>
+<span class="n">co</span> <span class="o">=</span> <span class="n">faiss</span><span class="o">.</span><span class="n">GpuClonerOptions</span><span class="p">()</span>
+
+<span class="c1"># then make it to gpu index</span>
+<span class="n">index_gpu</span> <span class="o">=</span> <span class="n">faiss</span><span class="o">.</span><span class="n">index_cpu_to_gpu</span><span class="p">(</span><span class="n">provider</span><span class="o">=</span><span class="n">rs</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">index</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">co</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="o">%%</span><span class="n">time</span>
+<span class="n">index_gpu</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">corpus</span><span class="p">)</span>
+<span class="n">D</span><span class="p">,</span> <span class="n">I</span> <span class="o">=</span> <span class="n">index_gpu</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">corpus</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>CPU times: user 5.31 ms, sys: 6.26 ms, total: 11.6 ms
+Wall time: 8.94 ms
+</code></pre></div>
+<h3 id="all-available-gpus">사용 가능한 모든 GPU<a class="anchor" href="#all-available-gpus" aria-label="이 절의 링크">#</a></h3>
+<p>시스템에 GPU가 여러 개 있다면 Faiss에서 사용 가능한 모든 GPU를 쓸 수 있습니다. 인덱스를 GPU에 샤딩할지 복제할지 등 사용 방식은 <code>GpuMultipleClonerOptions</code>로 제어합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># cloner options for multiple GPUs</span>
+<span class="n">co</span> <span class="o">=</span> <span class="n">faiss</span><span class="o">.</span><span class="n">GpuMultipleClonerOptions</span><span class="p">()</span>
+
+<span class="n">index_gpu</span> <span class="o">=</span> <span class="n">faiss</span><span class="o">.</span><span class="n">index_cpu_to_all_gpus</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="n">index</span><span class="p">,</span> <span class="n">co</span><span class="o">=</span><span class="n">co</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="o">%%</span><span class="n">time</span>
+<span class="n">index_gpu</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">corpus</span><span class="p">)</span>
+<span class="n">D</span><span class="p">,</span> <span class="n">I</span> <span class="o">=</span> <span class="n">index_gpu</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">corpus</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>CPU times: user 29.8 ms, sys: 26.8 ms, total: 56.6 ms
+Wall time: 33.9 ms
+</code></pre></div>
+<h3 id="multiple-gpus">여러 GPU<a class="anchor" href="#multiple-gpus" aria-label="이 절의 링크">#</a></h3>
+<p>전부는 아니지만 여러 GPU를 사용하는 옵션도 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">ngpu</span> <span class="o">=</span> <span class="mi">4</span>
+<span class="n">resources</span> <span class="o">=</span> <span class="p">[</span><span class="n">faiss</span><span class="o">.</span><span class="n">StandardGpuResources</span><span class="p">()</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">ngpu</span><span class="p">)]</span>
+</code></pre></div>
+<p>GpuResources와 장치의 벡터를 만든 다음 index_cpu_to_gpu_multiple() 함수에 전달합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">vres</span> <span class="o">=</span> <span class="n">faiss</span><span class="o">.</span><span class="n">GpuResourcesVector</span><span class="p">()</span>
+<span class="n">vdev</span> <span class="o">=</span> <span class="n">faiss</span><span class="o">.</span><span class="n">Int32Vector</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">res</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">ngpu</span><span class="p">),</span> <span class="n">resources</span><span class="p">):</span>
+    <span class="n">vdev</span><span class="o">.</span><span class="n">push_back</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+    <span class="n">vres</span><span class="o">.</span><span class="n">push_back</span><span class="p">(</span><span class="n">res</span><span class="p">)</span>
+<span class="n">index_gpu</span> <span class="o">=</span> <span class="n">faiss</span><span class="o">.</span><span class="n">index_cpu_to_gpu_multiple</span><span class="p">(</span><span class="n">vres</span><span class="p">,</span> <span class="n">vdev</span><span class="p">,</span> <span class="n">index</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="o">%%</span><span class="n">time</span>
+<span class="n">index_gpu</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">corpus</span><span class="p">)</span>
+<span class="n">D</span><span class="p">,</span> <span class="n">I</span> <span class="o">=</span> <span class="n">index_gpu</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">corpus</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>CPU times: user 3.49 ms, sys: 13.4 ms, total: 16.9 ms
+Wall time: 9.03 ms
+</code></pre></div>
+<h2 id="5-results">5. 결과<a class="anchor" href="#5-results" aria-label="이 절의 링크">#</a></h2>
+<p>세 가지 방법 모두 같은 결과를 내야 합니다. 간단히 점검해 보겠습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># The nearest neighbor of each vector in the corpus is itself</span>
+<span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">corpus</span><span class="p">[:]</span> <span class="o">==</span> <span class="n">corpus</span><span class="p">[</span><span class="n">I</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]])</span>
+</code></pre></div>
+<p>대응하는 거리는 0이어야 합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="nb">print</span><span class="p">(</span><span class="n">D</span><span class="p">[:</span><span class="mi">3</span><span class="p">])</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>[[  0.       111.30057  113.2251   113.342316]
+ [  0.       111.158875 111.742325 112.09038 ]
+ [  0.       116.44429  116.849915 117.30502 ]]
+</code></pre></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://bge-model.com/tutorial/3_Indexing/3.1.2.html" rel="noopener">https://bge-model.com/tutorial/3_Indexing/3.1.2.html</a><br>라이선스: MIT (<a href="../../../flagembedding/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#1-installation">1. 설치</a><a class="h2" href="#2-data-preparation">2. Data Preparation</a><a class="h2" href="#3-create-index-on-cpu">3. CPU에서 인덱스 생성</a><a class="h3" href="#option-1">옵션 1</a><a class="h3" href="#option-2">옵션 2</a><a class="h2" href="#4-build-gpu-index-and-search">4. GPU 인덱스 구축과 검색</a><a class="h3" href="#single-gpu">단일 GPU</a><a class="h3" href="#all-available-gpus">사용 가능한 모든 GPU</a><a class="h3" href="#multiple-gpus">여러 GPU</a><a class="h2" href="#5-results">5. 결과</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

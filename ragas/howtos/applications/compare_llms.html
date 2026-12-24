@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ragas 평가를 사용해 LLM 비교하기 | Ragas 0.4.4 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="ragas/howtos/applications/compare_llms.html" data-col="ragas">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Ragas 0.4.4</span><span class="st ok">완료</span><a href="https://docs.ragas.io/en/stable/howtos/applications/compare_llms/" rel="noopener">영어 원문</a><a href="../../../markdown/ragas/howtos/applications/compare_llms.md">Markdown</a></div>
+<article><div><h1 id="compare-llms-using-ragas-evaluations">Ragas 평가를 사용해 LLM 비교하기</h1>
+<p>검색 증강 생성(RAG) 시스템에 사용하는 LLM은 생성된 출력의 품질에 큰 영향을 줍니다. 여러 LLM이 생성한 결과를 평가하면 특정 사용 사례에 어떤 LLM이 적합한지 가늠할 수 있습니다.</p>
+<p>이 튜토리얼 노트북은 Ragas 라이브러리를 사용해 자신의 데이터에 가장 적합한 LLM을 비교하고 선택하는 방법을 단계별로 안내합니다.</p>
+<figure>
+<img alt="Compare LLMs" src="../../_static/imgs/compare-llms-front.jpeg.webp" width="800" loading="lazy">
+
+<figcaption>LLM 비교하기</figcaption>
+</figure>
+<h2 id="create-synthetic-test-data">합성 테스트 데이터 만들기<a class="anchor" href="#create-synthetic-test-data" aria-label="이 절의 링크">#</a></h2>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>Ragas는 자신의 데이터셋으로도 동작합니다. 자신의 데이터셋을 ragas와 함께 사용하는 방법은 <a href="https://docs.ragas.io/en/stable/howtos/applications/data_preparation/">데이터 준비</a>를 참고하세요.</p>
+</div>
+<p>Ragas는 검색 및 생성 작업에 특화된 평가 데이터셋을 만들 수 있는 독특한 테스트 생성 패러다임을 제공합니다. 전통적인 QA 생성기와 달리 Ragas는 문서 말뭉치에서 매우 다양하고 까다로운 테스트 케이스를 생성할 수 있습니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>동작 방식에 대한 자세한 내용은 <a href="../../concepts/index.html">테스트셋 생성</a>을 참고하세요.</p>
+</div>
+<p>이 튜토리얼 노트북에서는 RAG를 만들기 위해 대규모 언어 모델과 관련된 Arxiv의 논문을 사용합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>더 나은 결과를 얻으려면 테스트셋 생성기로 50개 이상의 샘플 집합을 생성하세요</p>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">llama_index</span><span class="w"> </span><span class="kn">import</span> <span class="n">download_loader</span><span class="p">,</span> <span class="n">SimpleDirectoryReader</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.testset</span><span class="w"> </span><span class="kn">import</span> <span class="n">TestsetGenerator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.testset.generator</span><span class="w"> </span><span class="kn">import</span> <span class="n">TestsetGenerator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.testset.evolutions</span><span class="w"> </span><span class="kn">import</span> <span class="n">simple</span><span class="p">,</span> <span class="n">reasoning</span><span class="p">,</span> <span class="n">multi_context</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatOpenAI</span><span class="p">,</span> <span class="n">OpenAIEmbeddings</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENAI_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"Your OPEN AI key"</span>
+
+<span class="c1"># load documents</span>
+<span class="n">reader</span> <span class="o">=</span> <span class="n">SimpleDirectoryReader</span><span class="p">(</span><span class="s2">"./arxiv-papers/"</span><span class="p">,</span> <span class="n">num_files_limit</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span>
+<span class="n">documents</span> <span class="o">=</span> <span class="n">reader</span><span class="o">.</span><span class="n">load_data</span><span class="p">()</span>
+
+<span class="c1"># generator with openai models</span>
+<span class="n">generator_llm</span> <span class="o">=</span> <span class="n">ChatOpenAI</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"gpt-4o-mini"</span><span class="p">)</span>
+<span class="n">critic_llm</span> <span class="o">=</span> <span class="n">ChatOpenAI</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"gpt-4o"</span><span class="p">)</span>
+<span class="n">embeddings</span> <span class="o">=</span> <span class="n">OpenAIEmbeddings</span><span class="p">()</span>
+
+<span class="n">generator</span> <span class="o">=</span> <span class="n">TestsetGenerator</span><span class="o">.</span><span class="n">from_langchain</span><span class="p">(</span><span class="n">generator_llm</span><span class="p">,</span> <span class="n">critic_llm</span><span class="p">,</span> <span class="n">embeddings</span><span class="p">)</span>
+
+<span class="n">distributions</span> <span class="o">=</span> <span class="p">{</span><span class="n">simple</span><span class="p">:</span> <span class="mf">0.5</span><span class="p">,</span> <span class="n">multi_context</span><span class="p">:</span> <span class="mf">0.4</span><span class="p">,</span> <span class="n">reasoning</span><span class="p">:</span> <span class="mf">0.1</span><span class="p">}</span>
+
+<span class="c1"># generate testset</span>
+<span class="n">testset</span> <span class="o">=</span> <span class="n">generator</span><span class="o">.</span><span class="n">generate_with_llama_index_docs</span><span class="p">(</span><span class="n">documents</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="n">distributions</span><span class="p">)</span>
+<span class="n">testset</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+</code></pre></div>
+<p align="left">
+<img src="../../_static/imgs/compare-llms-testset.png.webp" alt="test-outputs" width="800" height="600" loading="lazy">
+</p>
+
+<div class="language-python highlight"><pre><span></span><code><span class="n">test_questions</span> <span class="o">=</span> <span class="n">test_df</span><span class="p">[</span><span class="s2">"question"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+<span class="n">test_answers</span> <span class="o">=</span> <span class="p">[[</span><span class="n">item</span><span class="p">]</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">test_df</span><span class="p">[</span><span class="s2">"answer"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">tolist</span><span class="p">()]</span>
+</code></pre></div>
+<h2 id="build-your-rag">RAG 만들기<a class="anchor" href="#build-your-rag" aria-label="이 절의 링크">#</a></h2>
+<p>여기서는 llama-index를 사용해 준비한 문서로 기본적인 RAG 파이프라인을 만듭니다. 여기서의 목표는 파이프라인에서 각 테스트 질문에 대한 검색된 컨텍스트와 생성된 답변을 수집하는 것입니다. Ragas는 다양한 RAG 프레임워크와 통합되어 있어 ragas로 더 쉽게 평가할 수 있습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>langchain을 사용해 평가하는 방법은 <a href="../integrations/langchain.html">langchain-tutorial</a>을 참고하세요</p>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">nest_asyncio</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">llama_index</span><span class="w"> </span><span class="kn">import</span> <span class="n">VectorStoreIndex</span><span class="p">,</span> <span class="n">SimpleDirectoryReader</span><span class="p">,</span> <span class="n">ServiceContext</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">llama_index.llms</span><span class="w"> </span><span class="kn">import</span> <span class="n">HuggingFaceInferenceAPI</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">llama_index.embeddings</span><span class="w"> </span><span class="kn">import</span> <span class="n">HuggingFaceInferenceAPIEmbedding</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="n">nest_asyncio</span><span class="o">.</span><span class="n">apply</span><span class="p">()</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">build_query_engine</span><span class="p">(</span><span class="n">llm</span><span class="p">):</span>
+    <span class="n">vector_index</span> <span class="o">=</span> <span class="n">VectorStoreIndex</span><span class="o">.</span><span class="n">from_documents</span><span class="p">(</span>
+        <span class="n">documents</span><span class="p">,</span>
+        <span class="n">service_context</span><span class="o">=</span><span class="n">ServiceContext</span><span class="o">.</span><span class="n">from_defaults</span><span class="p">(</span><span class="n">chunk_size</span><span class="o">=</span><span class="mi">512</span><span class="p">,</span> <span class="n">llm</span><span class="o">=</span><span class="n">llm</span><span class="p">),</span>
+        <span class="n">embed_model</span><span class="o">=</span><span class="n">HuggingFaceInferenceAPIEmbedding</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="n">query_engine</span> <span class="o">=</span> <span class="n">vector_index</span><span class="o">.</span><span class="n">as_query_engine</span><span class="p">(</span><span class="n">similarity_top_k</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">query_engine</span>
+
+
+<span class="c1"># Function to evaluate as Llama index does not support async evaluation for HFInference API</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">generate_responses</span><span class="p">(</span><span class="n">query_engine</span><span class="p">,</span> <span class="n">test_questions</span><span class="p">,</span> <span class="n">test_answers</span><span class="p">):</span>
+    <span class="n">responses</span> <span class="o">=</span> <span class="p">[</span><span class="n">query_engine</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">q</span><span class="p">)</span> <span class="k">for</span> <span class="n">q</span> <span class="ow">in</span> <span class="n">test_questions</span><span class="p">]</span>
+
+    <span class="n">answers</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">contexts</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">responses</span><span class="p">:</span>
+        <span class="n">answers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">response</span><span class="p">)</span>
+        <span class="n">contexts</span><span class="o">.</span><span class="n">append</span><span class="p">([</span><span class="n">c</span><span class="o">.</span><span class="n">node</span><span class="o">.</span><span class="n">get_content</span><span class="p">()</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">r</span><span class="o">.</span><span class="n">source_nodes</span><span class="p">])</span>
+    <span class="n">dataset_dict</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"question"</span><span class="p">:</span> <span class="n">test_questions</span><span class="p">,</span>
+        <span class="s2">"answer"</span><span class="p">:</span> <span class="n">answers</span><span class="p">,</span>
+        <span class="s2">"contexts"</span><span class="p">:</span> <span class="n">contexts</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="k">if</span> <span class="n">test_answers</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">dataset_dict</span><span class="p">[</span><span class="s2">"ground_truth"</span><span class="p">]</span> <span class="o">=</span> <span class="n">test_answers</span>
+    <span class="n">ds</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">from_dict</span><span class="p">(</span><span class="n">dataset_dict</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">ds</span>
+</code></pre></div>
+<h2 id="import-metrics-from-ragas">ragas에서 지표 임포트하기<a class="anchor" href="#import-metrics-from-ragas" aria-label="이 절의 링크">#</a></h2>
+<p>여기서는 검색기 구성 요소를 평가하는 데 필요한 지표를 임포트합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas</span><span class="w"> </span><span class="kn">import</span> <span class="n">evaluate</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">faithfulness</span><span class="p">,</span>
+    <span class="n">answer_relevancy</span><span class="p">,</span>
+    <span class="n">answer_correctness</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">metrics</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">faithfulness</span><span class="p">,</span>
+    <span class="n">answer_relevancy</span><span class="p">,</span>
+    <span class="n">answer_correctness</span><span class="p">,</span>
+<span class="p">]</span>
+</code></pre></div>
+<h2 id="evaluate-zephyr-7b-alpha-llm">Zephyr 7B Alpha LLM 평가하기<a class="anchor" href="#evaluate-zephyr-7b-alpha-llm" aria-label="이 절의 링크">#</a></h2>
+<p>첫 번째 LLM으로는 HuggingFace <a href="https://huggingface.co/HuggingFaceH4/zephyr-7b-alpha">zephyr-7b-alpha</a>를 사용합니다. HuggingFaceInferenceAPI를 사용해 이 모델로 답변을 생성합니다. HuggingFaceInferenceAPI는 무료로 사용할 수 있으며 토큰은 <a href="https://huggingface.co/docs/hub/security-tokens">HuggingFaceToken</a>을 사용해 설정할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Use zephyr model using HFInference API</span>
+<span class="n">zephyr_llm</span> <span class="o">=</span> <span class="n">HuggingFaceInferenceAPI</span><span class="p">(</span>
+    <span class="n">model_name</span><span class="o">=</span><span class="s2">"HuggingFaceH4/zephyr-7b-alpha"</span><span class="p">,</span> <span class="n">token</span><span class="o">=</span><span class="s2">"Your Hugging Face token"</span>
+<span class="p">)</span>
+<span class="n">query_engine1</span> <span class="o">=</span> <span class="n">build_query_engine</span><span class="p">(</span><span class="n">zephyr_llm</span><span class="p">)</span>
+<span class="n">result_ds</span> <span class="o">=</span> <span class="n">generate_responses</span><span class="p">(</span><span class="n">query_engine1</span><span class="p">,</span> <span class="n">test_questions</span><span class="p">,</span> <span class="n">test_answers</span><span class="p">)</span>
+<span class="n">result_zephyr</span> <span class="o">=</span> <span class="n">evaluate</span><span class="p">(</span>
+    <span class="n">result_ds</span><span class="p">,</span>
+    <span class="n">metrics</span><span class="o">=</span><span class="n">metrics</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">result_zephyr</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="p">{</span><span class="s2">"faithfulness"</span><span class="p">:</span> <span class="mf">0.8365</span><span class="p">,</span> <span class="s2">"answer_relevancy"</span><span class="p">:</span> <span class="mf">0.8831</span><span class="p">,</span> <span class="s2">"answer_correctness"</span><span class="p">:</span> <span class="mf">0.6605</span><span class="p">}</span>
+</code></pre></div>
+<h2 id="evaluate-falcon-7b-instruct-llm">Falcon-7B-Instruct LLM 평가하기<a class="anchor" href="#evaluate-falcon-7b-instruct-llm" aria-label="이 절의 링크">#</a></h2>
+<p>평가할 두 번째 모델로는 <a href="https://huggingface.co/tiiuae/falcon-7b-instruct">Falcon-7B-Instruct</a>를 사용합니다. 이 모델도 HuggingFaceInferenceAPI와 함께 사용할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">falcon_llm</span> <span class="o">=</span> <span class="n">HuggingFaceInferenceAPI</span><span class="p">(</span>
+    <span class="n">model_name</span><span class="o">=</span><span class="s2">"tiiuae/falcon-7b-instruct"</span><span class="p">,</span> <span class="n">token</span><span class="o">=</span><span class="s2">"Your Huggingface token"</span>
+<span class="p">)</span>
+<span class="n">query_engine2</span> <span class="o">=</span> <span class="n">build_query_engine</span><span class="p">(</span><span class="n">falcon_llm</span><span class="p">)</span>
+<span class="n">result_ds_falcon</span> <span class="o">=</span> <span class="n">generate_responses</span><span class="p">(</span><span class="n">query_engine2</span><span class="p">,</span> <span class="n">test_questions</span><span class="p">,</span> <span class="n">test_answers</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">evaluate</span><span class="p">(</span>
+    <span class="n">result_ds_falcon</span><span class="p">,</span>
+    <span class="n">metrics</span><span class="o">=</span><span class="n">metrics</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">result</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="p">{</span><span class="s2">"faithfulness"</span><span class="p">:</span> <span class="mf">0.6909</span><span class="p">,</span> <span class="s2">"answer_relevancy"</span><span class="p">:</span> <span class="mf">0.8651</span><span class="p">,</span> <span class="s2">"answer_correctness"</span><span class="p">:</span> <span class="mf">0.5850</span><span class="p">}</span>
+</code></pre></div>
+<h2 id="compare-scores">점수 비교하기<a class="anchor" href="#compare-scores" aria-label="이 절의 링크">#</a></h2>
+<p>평가 결과를 보면, 제 데이터셋에 적용했을 때 제 RAG 파이프라인에서 HuggingFace zephyr-7b-alpha 모델의 <code>faithfulness</code>, <code>answer_correctness</code>, <code>answer_relevancy</code> 지표가 falcon-7b-instruct 모델보다 약간 더 뛰어나다는 것이 분명합니다.</p>
+<p>전체 Colab 노트북은 <a href="https://colab.research.google.com/drive/10dNeU56XLOGUJ9gRuBFryyRwoy70rIeS?usp=sharing">여기</a>를 참고하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">analysis</span><span class="p">(</span><span class="n">zephyr_df</span><span class="p">,</span> <span class="n">falcon_df</span><span class="p">):</span>
+    <span class="n">sns</span><span class="o">.</span><span class="n">set_style</span><span class="p">(</span><span class="s2">"whitegrid"</span><span class="p">)</span>
+    <span class="n">fig</span><span class="p">,</span> <span class="n">axs</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">col</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">zephyr_df</span><span class="o">.</span><span class="n">columns</span><span class="p">):</span>
+        <span class="n">sns</span><span class="o">.</span><span class="n">kdeplot</span><span class="p">(</span>
+            <span class="n">data</span><span class="o">=</span><span class="p">[</span><span class="n">zephyr_df</span><span class="p">[</span><span class="n">col</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">falcon_df</span><span class="p">[</span><span class="n">col</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">],</span>
+            <span class="n">legend</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+            <span class="n">ax</span><span class="o">=</span><span class="n">axs</span><span class="p">[</span><span class="n">i</span><span class="p">],</span>
+            <span class="n">fill</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">axs</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">col</span><span class="si">}</span><span class="s2"> scores distribution"</span><span class="p">)</span>
+        <span class="n">axs</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">labels</span><span class="o">=</span><span class="p">[</span><span class="s2">"zephyr"</span><span class="p">,</span> <span class="s2">"falcon"</span><span class="p">])</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+
+<span class="n">result_zephyr_df</span> <span class="o">=</span> <span class="n">result_zephyr</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+<span class="n">result_falcon_df</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+<span class="n">analysis</span><span class="p">(</span>
+    <span class="n">result_zephyr_df</span><span class="p">[[</span><span class="s2">"faithfulness"</span><span class="p">,</span> <span class="s2">"answer_relevancy"</span><span class="p">,</span> <span class="s2">"answer_correctness"</span><span class="p">]],</span>
+    <span class="n">result_falcon_df</span><span class="p">[[</span><span class="s2">"faithfulness"</span><span class="p">,</span> <span class="s2">"answer_relevancy"</span><span class="p">,</span> <span class="s2">"answer_correctness"</span><span class="p">]],</span>
+<span class="p">)</span>
+</code></pre></div>
+<h3 id="score-distribution-analysis">점수 분포 분석<a class="anchor" href="#score-distribution-analysis" aria-label="이 절의 링크">#</a></h3>
+<figure>
+<img alt="Compare LLMs" src="../../_static/imgs/compare-llm-result.png.webp" width="800" loading="lazy">
+
+<figcaption>LLM 비교하기</figcaption>
+</figure></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.ragas.io/en/stable/howtos/applications/compare_llms/" rel="noopener">https://docs.ragas.io/en/stable/howtos/applications/compare_llms/</a><br>라이선스: Apache-2.0 (<a href="../../../ragas/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#create-synthetic-test-data">합성 테스트 데이터 만들기</a><a class="h2" href="#build-your-rag">RAG 만들기</a><a class="h2" href="#import-metrics-from-ragas">ragas에서 지표 임포트하기</a><a class="h2" href="#evaluate-zephyr-7b-alpha-llm">Zephyr 7B Alpha LLM 평가하기</a><a class="h2" href="#evaluate-falcon-7b-instruct-llm">Falcon-7B-Instruct LLM 평가하기</a><a class="h2" href="#compare-scores">점수 비교하기</a><a class="h3" href="#score-distribution-analysis">점수 분포 분석</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

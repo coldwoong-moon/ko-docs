@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>관찰 가능성 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/code.css"></head>
+<body data-up="../../../../" data-key="redis/develop/clients/redis-py/observability.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/clients/redis-py/observability/" rel="noopener">영어 원문</a><a href="../../../../markdown/redis/develop/clients/redis-py/observability.md">Markdown</a></div>
+<article><div><h1 id="observability">관찰 가능성</h1>
+<p>최적화와 디버깅을 위해 클라이언트의 활동을 모니터링합니다.</p>
+<p><code>redis-py</code>는 메트릭을 수집하기 위한 <a href="https://opentelemetry.io/">OpenTelemetry</a>(OTel)
+계측을 기본으로 지원합니다. 이는 문제를 진단하고 애플리케이션의 성능과
+연결 복원력을 개선하는 데 매우 유용할 수 있습니다.
+Redis 클라이언트 관찰 가능성에 대한 소개와 사용 가능한 메트릭에 대한
+레퍼런스 안내는
+<a href="https://redis.io/docs/latest/develop/clients/observability/">관찰 가능성 개요</a>를
+참고하세요.</p>
+<p>이 페이지에서는 로컬 <a href="https://grafana.com/">Grafana</a> 인스턴스에 대한
+예제 구성을 사용하여 <code>redis-py</code>에서 OTel 계측을 활성화하고 사용하는 방법을
+설명합니다. 적합한 Grafana 대시보드를 설정하는 방법은 GitHub의
+<a href="https://github.com/redis-developer/redis-client-observability">관찰 가능성 데모 리포지토리</a>를
+참고하세요.</p>
+<h2 id="installation">설치<a class="anchor" href="#installation" aria-label="이 절의 링크">#</a></h2>
+<p>다음 명령으로 <code>redis-py</code>의 OTel 지원을 설치합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>redis<span class="o">[</span>otel<span class="o">]</span>
+</code></pre></div>
+<h2 id="import">가져오기<a class="anchor" href="#import" aria-label="이 절의 링크">#</a></h2>
+<p>먼저 필요한 OTel 및 Redis 모듈을 가져옵니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># OpenTelemetry metrics API</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">opentelemetry</span><span class="w"> </span><span class="kn">import</span> <span class="n">metrics</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">opentelemetry.sdk.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">MeterProvider</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">opentelemetry.sdk.metrics.export</span><span class="w"> </span><span class="kn">import</span> <span class="n">PeriodicExportingMetricReader</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">opentelemetry.exporter.otlp.proto.http.metric_exporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">OTLPMetricExporter</span>
+
+<span class="c1"># Redis observability API</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redis.observability.providers</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_observability_instance</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redis.observability.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">OTelConfig</span><span class="p">,</span> <span class="n">MetricGroup</span>
+
+<span class="c1"># Redis client</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">redis</span>
+</code></pre></div>
+<p>기초: Redis 관찰 가능성, OpenTelemetry 메트릭, Redis 작업에 필요한 라이브러리 가져오기</p>
+<h2 id="configure-the-meter-provider">미터 프로바이더 구성하기<a class="anchor" href="#configure-the-meter-provider" aria-label="이 절의 링크">#</a></h2>
+<p>OTel은 <a href="https://opentelemetry.io/docs/concepts/signals/metrics/#meter-provider">미터 프로바이더</a>를
+사용하여 메트릭 정보를 수집하는 객체를 만듭니다. 아래 예제는
+10초마다 메트릭을 로컬 Grafana 인스턴스로 내보내도록 미터 프로바이더를
+구성하지만, 다른 내보내기 옵션에 대한 자세한 내용은
+<a href="https://opentelemetry.io/docs/languages/python/">OpenTelemetry Python 문서</a>를 참고하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">exporter</span> <span class="o">=</span> <span class="n">OTLPMetricExporter</span><span class="p">(</span><span class="n">endpoint</span><span class="o">=</span><span class="s2">"http://localhost:4318/v1/metrics"</span><span class="p">)</span>
+<span class="n">reader</span> <span class="o">=</span> <span class="n">PeriodicExportingMetricReader</span><span class="p">(</span><span class="n">exporter</span><span class="o">=</span><span class="n">exporter</span><span class="p">,</span> <span class="n">export_interval_millis</span><span class="o">=</span><span class="mi">10000</span><span class="p">)</span>
+<span class="n">provider</span> <span class="o">=</span> <span class="n">MeterProvider</span><span class="p">(</span><span class="n">metric_readers</span><span class="o">=</span><span class="p">[</span><span class="n">reader</span><span class="p">])</span>
+<span class="n">metrics</span><span class="o">.</span><span class="n">set_meter_provider</span><span class="p">(</span><span class="n">provider</span><span class="p">)</span>
+</code></pre></div>
+<p>기초: 10초마다 메트릭을 로컬 Grafana 인스턴스로 내보내도록 미터 프로바이더 구성하기</p>
+<h2 id="configure-the-redis-client">Redis 클라이언트 구성하기<a class="anchor" href="#configure-the-redis-client" aria-label="이 절의 링크">#</a></h2>
+<p>애플리케이션당 한 번만 OTel용 클라이언트 라이브러리를 구성합니다. 이렇게 하면
+만드는 모든 Redis 연결에서 OTel이 활성화됩니다. 아래 예제는 초기화 중에
+<code>OTelConfig</code> 객체를 통해 관찰 가능성 인스턴스에 전달할 수 있는
+옵션을 보여 줍니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">otel</span> <span class="o">=</span> <span class="n">get_observability_instance</span><span class="p">()</span>
+<span class="n">otel</span><span class="o">.</span><span class="n">init</span><span class="p">(</span><span class="n">OTelConfig</span><span class="p">(</span>
+    <span class="c1"># Metric groups to enable (default: CONNECTION_BASIC | RESILIENCY)</span>
+    <span class="n">metric_groups</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">MetricGroup</span><span class="o">.</span><span class="n">CONNECTION_BASIC</span><span class="p">,</span>    <span class="c1"># Connection creation time, relaxed timeout</span>
+        <span class="n">MetricGroup</span><span class="o">.</span><span class="n">CONNECTION_ADVANCED</span><span class="p">,</span> <span class="c1"># Connection wait time, timeouts, closed connections</span>
+        <span class="n">MetricGroup</span><span class="o">.</span><span class="n">COMMAND</span><span class="p">,</span>             <span class="c1"># Command execution duration</span>
+        <span class="n">MetricGroup</span><span class="o">.</span><span class="n">RESILIENCY</span><span class="p">,</span>          <span class="c1"># Error counts, maintenance notifications</span>
+        <span class="n">MetricGroup</span><span class="o">.</span><span class="n">PUBSUB</span><span class="p">,</span>              <span class="c1"># PubSub message counts</span>
+        <span class="n">MetricGroup</span><span class="o">.</span><span class="n">STREAMING</span><span class="p">,</span>           <span class="c1"># Stream message lag</span>
+        <span class="n">MetricGroup</span><span class="o">.</span><span class="n">CSC</span><span class="p">,</span>                 <span class="c1"># Client Side Caching metrics</span>
+    <span class="p">],</span>
+
+    <span class="c1"># Filter which commands to track</span>
+    <span class="n">include_commands</span><span class="o">=</span><span class="p">[</span><span class="s1">'GET'</span><span class="p">,</span> <span class="s1">'SET'</span><span class="p">,</span> <span class="s1">'HGET'</span><span class="p">],</span>  <span class="c1"># Only track these commands</span>
+    <span class="c1"># OR</span>
+    <span class="n">exclude_commands</span><span class="o">=</span><span class="p">[</span><span class="s1">'DEBUG'</span><span class="p">,</span> <span class="s1">'SLOWLOG'</span><span class="p">],</span>    <span class="c1"># Track all except these</span>
+
+    <span class="c1"># Privacy controls</span>
+    <span class="n">hide_pubsub_channel_names</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>  <span class="c1"># Hide channel names in PubSub metrics</span>
+    <span class="n">hide_stream_names</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>          <span class="c1"># Hide stream names in streaming metrics</span>
+
+    <span class="c1"># Custom histogram buckets</span>
+    <span class="n">buckets_operation_duration</span><span class="o">=</span><span class="p">[</span>
+        <span class="mf">0.0001</span><span class="p">,</span> <span class="mf">0.00025</span><span class="p">,</span> <span class="mf">0.0005</span><span class="p">,</span> <span class="mf">0.001</span><span class="p">,</span> <span class="mf">0.0025</span><span class="p">,</span> <span class="mf">0.005</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">,</span> <span class="mf">0.025</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span>
+        <span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">,</span>
+    <span class="p">],</span>
+    <span class="n">buckets_stream_processing_duration</span><span class="o">=</span><span class="p">[</span>
+        <span class="mf">0.0001</span><span class="p">,</span> <span class="mf">0.00025</span><span class="p">,</span> <span class="mf">0.0005</span><span class="p">,</span> <span class="mf">0.001</span><span class="p">,</span> <span class="mf">0.0025</span><span class="p">,</span> <span class="mf">0.005</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">,</span> <span class="mf">0.025</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span>
+        <span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">,</span>
+    <span class="p">],</span>
+    <span class="n">buckets_connection_create_time</span><span class="o">=</span><span class="p">[</span>
+        <span class="mf">0.0001</span><span class="p">,</span> <span class="mf">0.00025</span><span class="p">,</span> <span class="mf">0.0005</span><span class="p">,</span> <span class="mf">0.001</span><span class="p">,</span> <span class="mf">0.0025</span><span class="p">,</span> <span class="mf">0.005</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">,</span> <span class="mf">0.025</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span>
+        <span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">,</span>
+    <span class="p">],</span>
+    <span class="n">buckets_connection_wait_time</span><span class="o">=</span><span class="p">[</span>
+        <span class="mf">0.0001</span><span class="p">,</span> <span class="mf">0.00025</span><span class="p">,</span> <span class="mf">0.0005</span><span class="p">,</span> <span class="mf">0.001</span><span class="p">,</span> <span class="mf">0.0025</span><span class="p">,</span> <span class="mf">0.005</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">,</span> <span class="mf">0.025</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span>
+        <span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">,</span>
+    <span class="p">],</span>
+<span class="p">))</span>
+</code></pre></div>
+<p>기초: 메트릭 그룹 목록과 선택적 명령 필터링 및 개인 정보 보호 제어로 Redis 관찰 가능성 구성하기</p>
+<p><code>OTelConfig</code>에 사용할 수 있는 옵션은 아래 표에 설명되어 있습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>옵션</th>
+<th>타입</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>metric_groups</code></td>
+<td><code>List[MetricGroup]</code></td>
+<td>활성화할 메트릭 그룹의 목록입니다. 기본적으로 <code>CONNECTION_BASIC</code>과 <code>RESILIENCY</code>만 활성화됩니다. 사용 가능한 그룹의 목록은 <a href="https://redis.io/docs/latest/develop/clients/observability/#redis-metric-groups">Redis 메트릭 그룹</a>을 참고하세요.</td>
+</tr>
+<tr>
+<td><code>include_commands</code></td>
+<td><code>List[str]</code></td>
+<td>추적할 Redis 명령의 목록입니다. 설정하면 이 명령만 추적합니다. Redis 명령 이름과 Python 메서드 이름이 다른 경우 Python 메서드 이름이 아니라 Redis 명령 이름을 사용해야 한다는 점에 유의하세요.</td>
+</tr>
+<tr>
+<td><code>exclude_commands</code></td>
+<td><code>List[str]</code></td>
+<td>추적에서 제외할 Redis 명령의 목록입니다. 설정하면 이 명령을 제외한 모든 명령을 추적합니다. Redis 명령 이름과 Python 메서드 이름이 다른 경우 Python 메서드 이름이 아니라 Redis 명령 이름을 사용해야 한다는 점에 유의하세요.</td>
+</tr>
+<tr>
+<td><code>hide_pubsub_channel_names</code></td>
+<td><code>bool</code></td>
+<td>true이면 pub/sub 메트릭의 채널 이름을 숨깁니다.</td>
+</tr>
+<tr>
+<td><code>hide_stream_names</code></td>
+<td><code>bool</code></td>
+<td>true이면 스트리밍 메트릭의 스트림 이름을 숨깁니다.</td>
+</tr>
+<tr>
+<td><code>buckets_operation_duration</code></td>
+<td><code>List[float]</code></td>
+<td><a href="https://redis.io/docs/latest/develop/clients/observability/#metric-db.client.operation.duration"><code>operation.duration</code></a> 히스토그램의 버킷 경계 목록입니다(아래 <a href="#custom-histogram-buckets">사용자 정의 히스토그램 버킷</a> 참고).</td>
+</tr>
+<tr>
+<td><code>buckets_stream_processing_duration</code></td>
+<td><code>List[float]</code></td>
+<td><a href="https://redis.io/docs/latest/develop/clients/observability/#metric-redis.client.stream.lag"><code>stream.lag</code></a> 히스토그램의 버킷 경계 목록입니다(아래 <a href="#custom-histogram-buckets">사용자 정의 히스토그램 버킷</a> 참고).</td>
+</tr>
+<tr>
+<td><code>buckets_connection_create_time</code></td>
+<td><code>List[float]</code></td>
+<td><a href="https://redis.io/docs/latest/develop/clients/observability/#metric-db.client.connection.create_time"><code>connection.create.time</code></a> 히스토그램의 버킷 경계 목록입니다(아래 <a href="#custom-histogram-buckets">사용자 정의 히스토그램 버킷</a> 참고).</td>
+</tr>
+<tr>
+<td><code>buckets_connection_wait_time</code></td>
+<td><code>List[float]</code></td>
+<td><a href="https://redis.io/docs/latest/develop/clients/observability/#metric-db.client.connection.wait_time"><code>connection.wait.time</code></a> 히스토그램의 버킷 경계 목록입니다(아래 <a href="#custom-histogram-buckets">사용자 정의 히스토그램 버킷</a> 참고).</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="custom-histogram-buckets">사용자 정의 히스토그램 버킷<a class="anchor" href="#custom-histogram-buckets" aria-label="이 절의 링크">#</a></h3>
+<p>히스토그램 메트릭에는 합리적인 기본 버킷 집합이 정의되어 있지만,
+필요에 맞게 버킷 경계를 사용자 정의할 수 있습니다(버킷은 히스토그램의
+각 막대에 대해 집계되는 데이터 값의 범위입니다). <code>OTelConfig</code> 객체를 만들 때
+증가하는 float 값의 목록을 <code>buckets_xxx</code> 옵션에 전달합니다.
+목록의 첫 번째 값과 마지막 값은 각각 히스토그램의 하한과 상한이며,
+그 사이의 값은 버킷 경계를 정의합니다.</p>
+<h2 id="use-redis">Redis 사용하기<a class="anchor" href="#use-redis" aria-label="이 절의 링크">#</a></h2>
+<p>클라이언트를 구성하면 만드는 모든 Redis 연결이 자동으로 계측되고
+수집된 메트릭이 구성한 대상으로
+내보내집니다.</p>
+<p>아래 예제는 가장 간단한 Redis 연결과 몇 가지 명령을 보여 주지만,
+더 현실적인 방식으로 다양한 명령을 호출하는 예제는
+<a href="https://github.com/redis-developer/redis-client-observability">관찰 가능성 데모 리포지토리</a>를
+참고하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">r</span> <span class="o">=</span> <span class="n">redis</span><span class="o">.</span><span class="n">Redis</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s1">'localhost'</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">6379</span><span class="p">)</span>
+<span class="n">r</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s1">'key'</span><span class="p">,</span> <span class="s1">'value'</span><span class="p">)</span>  <span class="c1"># Metrics collected automatically</span>
+<span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'key'</span><span class="p">)</span>
+</code></pre></div>
+<p>기초: 자동 계측과 함께 Redis 사용하기</p>
+<h2 id="shutdown">종료<a class="anchor" href="#shutdown" aria-label="이 절의 링크">#</a></h2>
+<p>애플리케이션을 종료할 때는 대기 중인 모든 메트릭이 내보내지도록
+<code>shutdown()</code> 메서드를 호출해야 합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">otel</span><span class="o">.</span><span class="n">shutdown</span><span class="p">()</span>
+</code></pre></div>
+<p>기초: Redis 관찰 가능성 종료하기</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/clients/redis-py/observability/" rel="noopener">https://redis.io/docs/latest/develop/clients/redis-py/observability/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#installation">설치</a><a class="h2" href="#import">가져오기</a><a class="h2" href="#configure-the-meter-provider">미터 프로바이더 구성하기</a><a class="h2" href="#configure-the-redis-client">Redis 클라이언트 구성하기</a><a class="h3" href="#custom-histogram-buckets">사용자 정의 히스토그램 버킷</a><a class="h2" href="#use-redis">Redis 사용하기</a><a class="h2" href="#shutdown">종료</a></nav></div>
+<script src="../../../../assets/app.js"></script><script src="../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

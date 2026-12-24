@@ -1,0 +1,288 @@
+<!-- 원문: https://py.sdk.modelcontextprotocol.io/handlers/dependencies/ | MCP 2.4.1 | 라이선스: 문서 CC BY 4.0, 명세 Apache-2.0, 일부 MIT | 번역 상태: 완료 -->
+
+# 의존성
+
+도구의 인자는 모델이 채웁니다. 하지만 모델에 맡기지 않는 것이 좋은 값도 있습니다. 보유한 기록에서 조회한 가격, 사람만 할 수 있는 확인, 그 밖에 모델이 지어내면 틀릴 수 있는 모든 값이 여기에 해당합니다.
+
+**의존성**은 직접 작성한 함수가 채우는 매개변수입니다. 매개변수에 어노테이션을 달고 함수를 지정하면, 도구가 실행되기 전에 SDK가 그 함수를 호출합니다.
+
+## 의존성 선언하기
+
+매개변수의 타입을 `Annotated[...]`로 감싸고 `Resolve(fn)`을 추가하세요.
+
+```python title="server.py" hl_lines="18-19 23"
+from typing import Annotated
+
+from pydantic import BaseModel
+
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Resolve
+
+mcp = MCPServer("Bookshop")
+
+INVENTORY = {"Dune": 7, "Neuromancer": 0}
+
+
+class Stock(BaseModel):
+    title: str
+    copies: int
+
+
+async def check_stock(title: str) -> Stock:
+    return Stock(title=title, copies=INVENTORY.get(title, 0))
+
+
+@mcp.tool()
+async def reserve_book(title: str, stock: Annotated[Stock, Resolve(check_stock)]) -> str:
+    """Reserve a copy of a book."""
+    if stock.copies == 0:
+        return f"{title!r} is out of stock."
+    return f"Reserved {title!r} ({stock.copies - 1} copies left)."
+```
+
+* `check_stock`은 **리졸버**입니다. SDK가 `reserve_book`보다 먼저 실행하는 평범한 함수이며, 반환값이 `stock` 인자가 됩니다.
+* 리졸버의 `title` 매개변수는 도구의 `title` 인자와 같은 값이며, **이름으로** 연결됩니다. 리졸버는 도구 본문이 받을 검증된 값을 그대로 받습니다.
+* 도구 본문은 `Stock`이 이미 준비된 상태에서 시작합니다. 도구 안에는 조회 코드도, 값이 없을 때를 대비하는 사전 처리도 없습니다.
+
+!!! info "Info"
+    FastAPI를 써 봤다면 `Depends`와 같다고 보면 됩니다. 방식도 이유도 같습니다. 함수는 필요한 것을
+    선언하고, 프레임워크는 이를 제공하며, 연결 정보는 타입 어노테이션에 담깁니다.
+
+### 모델에 보이지 않는 매개변수
+
+다음은 `tools/list`가 알려 주는 `reserve_book`의 입력 스키마입니다.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "title": {"type": "string"}
+  },
+  "required": ["title"]
+}
+```
+
+속성은 하나뿐입니다. **[Context](context.md)**에서 다룬 `Context`와 마찬가지로, 리졸버가 채우는 매개변수는 개발자와 SDK 사이의 약속입니다. `stock`은 스키마에 없고, 모델에 알려지지도 않으며, 클라이언트가 `stock` 값을 보내더라도 무시됩니다. 도구가 받을 수 있는 값은 리졸버의 값뿐입니다.
+
+이 마지막 부분이 핵심입니다. 모델이 전달할 수 없는 매개변수는 모델이 틀릴 수도 없습니다.
+
+### 직접 해 보기
+
+MCP Inspector로 서버를 실행하세요.
+
+```console
+uv run mcp dev server.py
+```
+
+`reserve_book` 폼에는 `title` 필드 하나만 있습니다. `stock`은 어디에도 없습니다. `Dune`을 넣어 호출하세요.
+
+```text
+Reserved 'Dune' (6 copies left).
+```
+
+도구 본문은 아무것도 조회하지 않았습니다. `check_stock`이 먼저 실행되었고, 반환된 `Stock`이 인자로 전달되었습니다. `Neuromancer`로 호출해 보면 같은 리졸버가 도구에 0을 넘깁니다.
+
+!!! tip "Tip"
+    도구 본문에서 그냥 `check_stock(title)`을 호출해도 됩니다. 헬퍼 호출만으로는 부족한 값이라면
+    의존성으로 선언하세요. 재고가 필요한 도구는 모두 같은 매개변수를 선언하고,
+    선언한 곳이 아무리 많아도 SDK는 리졸버를 호출당 최대 한 번만 실행합니다. 나머지는 이어지는
+    절에서 다룹니다. 서로 의존하는 리졸버와 사용자에게 질문하는 리졸버입니다.
+
+## 의존성의 의존성
+
+리졸버도 같은 어노테이션으로 자체 의존성을 선언할 수 있습니다.
+
+```python title="server.py" hl_lines="22 29-30"
+from typing import Annotated
+
+from pydantic import BaseModel
+
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Resolve
+
+mcp = MCPServer("Bookshop")
+
+INVENTORY = {"Dune": 7, "Neuromancer": 0}
+
+
+class Stock(BaseModel):
+    title: str
+    copies: int
+
+
+async def check_stock(title: str) -> Stock:
+    return Stock(title=title, copies=INVENTORY.get(title, 0))
+
+
+async def estimate_delivery(stock: Annotated[Stock, Resolve(check_stock)]) -> str:
+    return "tomorrow" if stock.copies > 0 else "in 2-3 weeks"
+
+
+@mcp.tool()
+async def order_book(
+    title: str,
+    stock: Annotated[Stock, Resolve(check_stock)],
+    delivery: Annotated[str, Resolve(estimate_delivery)],
+) -> str:
+    """Order a book from the shop."""
+    if stock.copies == 0:
+        return f"{title!r} is on backorder; it would arrive {delivery}."
+    return f"Ordered {title!r}; it arrives {delivery}."
+```
+
+* `estimate_delivery`는 `check_stock`에 의존합니다. SDK는 그래프를 순서대로 실행합니다. 재고 확인, 배송 예상, 도구 순입니다.
+* `stock`과 `delivery` 모두 결국 `check_stock`이 필요하지만, 실행은 **호출당 한 번**뿐입니다. 재고를 한 번 조회해 두 곳에서 사용합니다.
+* 따로 등록할 것은 없습니다. 어노테이션이 **곧** 그래프입니다.
+
+!!! check "Check"
+    호출당 한 번이라는 말을 그냥 믿지 마세요. `check_stock`에 `print`를 넣고 Inspector에서
+    `order_book`을 호출해 보세요. 호출마다 한 줄만 출력됩니다. 사용하는 곳은 둘이지만 조회는 한 번입니다.
+
+SDK는 도구가 호출될 때가 아니라 등록될 때 그래프를 분석합니다. 분류할 수 없는 매개변수(`Context`도, `Resolve(...)`도, 도구 인자의 이름도 아닌 매개변수)가 있거나 리졸버가 순환하면 시작 시점에 `InvalidSignature`가 발생합니다. 서버는 클라이언트가 연결하기도 전에 실패하며, 오류에는 문제가 된 매개변수나 리졸버의 이름이 표시됩니다.
+
+리졸버의 매개변수는 도구의 매개변수와 똑같은 방식으로 채워집니다. 또 다른 `Resolve(...)`, 이름으로 연결되는 도구의 인자, `Context`(`ctx.headers`, lifespan 객체 등 전부)를 받을 수 있습니다.
+
+!!! warning "Warning"
+    HTTP 트랜스포트에서는 `Context`에 `ctx.headers`가 포함됩니다. 헤더는 도구 인자와 마찬가지로
+    **클라이언트가 제공하는 입력**입니다. 로케일이나 기능 플래그에는 써도 되지만 신원으로 써서는 안 됩니다. 호출자가
+    누구인지는 누구나 설정할 수 있는 헤더가 아니라 인가 계층(**[인가](../run/authorization.md)**)에서 확인합니다.
+
+!!! tip "Tip"
+    **호출당 한 번**은 말 그대로입니다. 다음 `tools/call`에서는 `check_stock`이 다시 실행됩니다. 데이터베이스 풀이나
+    HTTP 클라이언트처럼 요청이 끝난 뒤에도 유지할 리소스는 **[lifespan](lifespan.md)**에 두며,
+    리졸버는 `ctx.request_context.lifespan_context`로 접근할 수 있습니다.
+
+## 꼭 필요할 때만 질문하기
+
+리졸버가 답을 꼭 알아야 하는 것은 아닙니다. `Elicit(message, Model)`을 반환하면 SDK가 사용자에게 묻습니다. **[사용자 입력 요청(elicitation)](elicitation.md)** 과정을 SDK가 대신 실행해 줍니다.
+
+```python title="server.py" hl_lines="26-32 39"
+from typing import Annotated
+
+from pydantic import BaseModel, Field
+
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Elicit, Resolve
+
+mcp = MCPServer("Bookshop")
+
+INVENTORY = {"Dune": 7, "Neuromancer": 0}
+
+
+class Stock(BaseModel):
+    title: str
+    copies: int
+
+
+class Backorder(BaseModel):
+    confirm: bool = Field(description="Order anyway and wait?")
+
+
+async def check_stock(title: str) -> Stock:
+    return Stock(title=title, copies=INVENTORY.get(title, 0))
+
+
+async def confirm_backorder(
+    title: str,
+    stock: Annotated[Stock, Resolve(check_stock)],
+) -> Backorder | Elicit[Backorder]:
+    if stock.copies > 0:
+        return Backorder(confirm=True)  # in stock: nothing to ask
+    return Elicit(f"{title!r} is out of stock (2-3 weeks). Order anyway?", Backorder)
+
+
+@mcp.tool()
+async def order_book(
+    title: str,
+    stock: Annotated[Stock, Resolve(check_stock)],
+    backorder: Annotated[Backorder, Resolve(confirm_backorder)],
+) -> str:
+    """Order a book from the shop."""
+    if not backorder.confirm:
+        return "No order placed."
+    if stock.copies == 0:
+        return f"Backordered {title!r}; it ships in 2-3 weeks."
+    return f"Ordered {title!r}."
+```
+
+* 재고가 있으면 `confirm_backorder`가 `Backorder`를 바로 반환합니다. **질문도, 왕복도 없습니다.** 사용자의 답이 필요할 때만 사용자에게 묻습니다.
+* 재고가 없으면 SDK가 사용자 입력 요청을 보내고, 답을 `Backorder` 기준으로 검증한 뒤 주입합니다. 리졸버는 프로토콜을 전혀 다루지 않습니다.
+* 도구는 `backorder.confirm`을 다른 인자와 똑같이 읽습니다. **아니요**라는 답도 답입니다. 사용자 입력 요청은 `confirm=False`로 수락되고, 도구는 실행되며, 주문은 이루어지지 않습니다. 이제 질문은 도구 본문의 부수적인 코드가 아니라 사전 조건입니다.
+
+사용자가 질문을 거절하거나 취소해서 아예 답하지 않는다면 다음과 같이 동작합니다.
+
+!!! check "Check"
+    `Neuromancer`로 `order_book`을 실행하고 질문을 거절해 보세요. 어노테이션을
+    `Annotated[Backorder, Resolve(...)]`로 작성했다면 도구 본문은 실행되지 않고, 모델이 읽을 수 있는
+    오류 결과와 함께 호출이 실패합니다.
+
+    ```text
+    Error executing tool order_book: Resolver for parameter 'backorder' could not resolve: elicitation was decline
+    ```
+
+사전 조건에는 이 기본 동작이 알맞습니다. 답이 없으면 주문도 없습니다. 예약 주문은 건너뛰되 다른 책을 추천하는 것처럼 거절을 도구에서 직접 처리하고 싶다면, 어노테이션을 `ElicitationResult[Backorder]`로 바꾸세요. 그러면 도구가 수락/거절/취소 결과 전체를 받아 분기할 수 있습니다. **[사용자 입력 요청](elicitation.md)**에서는 이 형태와 함께 스키마 규칙, 세 가지 답, 클라이언트 쪽 처리 등 질문에 관한 나머지 내용을 모두 설명합니다.
+
+!!! info "Info"
+    프레임워크는 협상된 프로토콜 버전에 따라 질문의 전송 방식을 고르며, 위 코드는
+    어느 쪽에서나 똑같습니다. **2026-07-28** 이상 버전에서는 질문이
+    다중 왕복 `tools/call`에 담겨 전달됩니다. 서버가 질문을 반환하면 클라이언트의 `elicitation_callback`이
+    답하고, `Client`가 호출을 자동으로 재시도합니다(**[다중 왕복 요청](multi-round-trip.md)**).
+    **2025-11-25** 이하 버전에서는 호출 도중에 동기식 사용자 입력 요청을 보냅니다. 각 질문은
+    호출당 정확히 한 번만 합니다. 이 보장은 리졸버가 아니라 질문에 적용됩니다.
+    다중 왕복 방식에서는 질문 뒤에 호출이 재개될 때마다 어떤 리졸버든 다시 실행될 수 있으므로,
+    `return Elicit(...)` 앞의 코드는 그 라운드마다 실행됩니다. 이때 반복된 질문은
+    사용자에게 다시 묻지 않고 기록된 답으로 처리됩니다. 기록된 답은
+    리졸버가 질문할 때만 참조됩니다. `check_stock`처럼 질문 **없이** 답하는 리졸버는
+    항상 직접 계산한 값을 제공합니다. 각 답은 해당 질문과 대조되므로,
+    사용자에게 입력을 요청하는 리졸버는 도구의 인자와 이전 답을 바탕으로 질문을
+    결정론적으로 만들어야 합니다. 호출마다 생성되는 값(`default_factory`로 만든 ID,
+    타임스탬프)은 라운드마다 다시 만들어지므로, 답과 연결할 질문에 포함해서는
+    안 됩니다. 이렇게 매번 바뀌는 데이터로 질문을 만들면 기록된 답이 모두 오래된 답으로 보이기 때문에,
+    클라이언트의 라운드 제한으로 호출이 끝날 때까지 서버가 라운드마다 다시 질문합니다.
+
+## 사용자 대신 클라이언트에 질문하기
+
+사용자 입력 요청은 리졸버가 할 수 있는 세 가지 질문 중 하나이며, 다중 왕복 흐름은 이 세 가지 외의 질문을 허용하지 않습니다. 나머지 두 가지는 사용자가 아니라 **클라이언트**로 전달됩니다. 클라이언트를 통해 LLM을 호출하려면(`sampling/createMessage` 요청) `Sample(...)`을, 클라이언트의 현재 루트를 가져오려면 `ListRoots()`를 반환하세요. 둘 다 수락/거절 결과는 없습니다. 값을 사용하는 쪽에서는 결과 타입인 `CreateMessageResult`(요청에 `tools`나 `tool_choice`가 있으면 `CreateMessageResultWithTools`) 또는 `ListRootsResult`를 어노테이션에 직접 지정합니다.
+
+```python title="server.py" hl_lines="10-15 21"
+from typing import Annotated
+
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Resolve, Sample
+from mcp.types import CreateMessageResult, SamplingMessage, TextContent
+
+mcp = MCPServer("Bookshop")
+
+
+def suggest_title(genre: str) -> Sample:
+    prompt = f"Suggest one {genre} book title. Answer with the title only."
+    return Sample(
+        [SamplingMessage(role="user", content=TextContent(type="text", text=prompt))],
+        max_tokens=50,
+    )
+
+
+@mcp.tool()
+async def recommend_book(
+    genre: str,
+    suggestion: Annotated[CreateMessageResult, Resolve(suggest_title)],
+) -> str:
+    """Recommend a book in the given genre."""
+    title = suggestion.content.text if suggestion.content.type == "text" else "the classics"
+    return f"Today's {genre} pick: {title}"
+```
+
+* 프레임워크는 두 질문을 `Elicit`과 똑같은 방식으로 전달합니다. **2026-07-28** 버전에서는 다중 왕복 `tools/call`에 담아 보내고, **2025-11-25** 버전에서는 독립된 서버->클라이언트 요청으로 보냅니다. 지원 기능이 선언되어 있지 않으면 `-32021` 프로토콜 오류로 호출이 거부됩니다(`sampling`, `roots`, 폼 모드 `elicitation`, 요청에 `tools`나 `tool_choice`가 있으면 `sampling.tools`).
+* 위 정보 상자에서 질문에 관해 설명한 내용은 모두 그대로 적용됩니다. `Sample` 요청은 렌더링된 내용이 정확히 일치해야 기록된 결과와 연결되므로, 도구의 인자와 이전 답을 바탕으로 결정론적으로 만드세요. 그러면 클라이언트는 LLM 호출 비용을 라운드마다가 아니라 도구 호출당 한 번만 부담합니다. 기록된 결과는 호출이 끝날 때까지 `request_state`에 담겨 전달되므로, completion이 아주 크면 남은 왕복이 모두 무거워집니다.
+* 독립된 샘플링 및 루트 **기능**은 2026-07-28 사양부터 지원 중단 예정(deprecated)입니다(SEP-2577). 클라이언트의 모델이 필요한 새 서버는 이 전달 방식으로 요청하며, 그렇지 않은 서버는 LLM provider와 직접 연동하는 것이 좋습니다. `"none"` 이외의 `include_context` 값도 지원 중단 예정이므로 사용을 피하세요.
+
+## 요약
+
+* 도구 매개변수에 `Annotated[T, Resolve(fn)]`을 달면 SDK가 `fn`을 실행하고 반환값을 주입합니다.
+* 리졸버가 채우는 매개변수는 모델에 보이지 않으며 클라이언트가 전달할 수도 없습니다. 가격, 신원, 권한처럼 모델이 지어내서는 안 되는 값은 여기에 둡니다.
+* 리졸버의 매개변수도 같은 방식으로 채워집니다. `Context`, 또 다른 `Resolve(...)`, 이름으로 연결되는 도구 인자 중 하나입니다. 사용하는 곳이 아무리 많아도 그래프는 각 리졸버를 라운드당 최대 한 번만 실행합니다. 각 질문은 정확히 한 번만 하며, 질문 뒤에 호출이 재개되면 어떤 리졸버든 다시 실행될 수 있습니다.
+* 잘못된 그래프는 호출 도중이 아니라 등록 시점에 `InvalidSignature`로 실패합니다.
+* 꼭 필요할 때만 `Elicit(message, Model)`을 반환해 사용자에게 질문하세요. 감싸지 않은 어노테이션을 쓰면 거절 시 호출이 중단되고, `ElicitationResult[T]`를 쓰면 도구에서 분기할 수 있습니다.
+* 클라이언트에 LLM completion이나 루트 목록을 요청하려면 `Sample(...)`이나 `ListRoots()`를 반환하세요. 결과가 그대로 주입됩니다.
+
+서버가 시작할 때 한 번 만드는 상태와 핸들러가 그 상태에 접근하는 방법은 **[lifespan](lifespan.md)** 페이지에서 다룹니다.

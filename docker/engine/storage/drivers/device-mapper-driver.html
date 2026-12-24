@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Device Mapper 스토리지 드라이버(사용 중단) | Docker, Docker Compose Engine 29.10.2, Compose 5.6.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/code.css"></head>
+<body data-up="../../../../" data-key="docker/engine/storage/drivers/device-mapper-driver.html" data-col="docker">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Docker, Docker Compose Engine 29.10.2, Compose 5.6.0</span><span class="st ok">완료</span><a href="https://docs.docker.com/engine/storage/drivers/device-mapper-driver/" rel="noopener">영어 원문</a><a href="../../../../markdown/docker/engine/storage/drivers/device-mapper-driver.md">Markdown</a></div>
+<article><div><h1 id="device-mapper-storage-driver-deprecated">Device Mapper 스토리지 드라이버(사용 중단)</h1>
+<blockquote>
+<p><strong>사용 중단</strong></p>
+<p>Device Mapper 드라이버는 <a href="https://docs.docker.com/engine/deprecated/#device-mapper-storage-driver">사용 중단</a>되었으며 Docker Engine v25.0에서 제거되었습니다. Device Mapper를 사용하고 있다면 Docker Engine v25.0으로 업그레이드하기 전에 지원되는 스토리지 드라이버로 마이그레이션해야 합니다. 지원되는 스토리지 드라이버는 <a href="select-storage-driver.html">Docker 스토리지 드라이버</a> 페이지를 읽어 보세요.</p>
+</blockquote>
+<p>Device Mapper는 Linux의 여러 고급 볼륨 관리 기술을 뒷받침하는 커널 기반 프레임워크입니다. Docker의 <code>devicemapper</code> 스토리지 드라이버는 이 프레임워크의 씬 프로비저닝과 스냅숏 기능을 활용해 이미지와 컨테이너를 관리합니다. 이 문서에서는 Device Mapper 스토리지 드라이버를 <code>devicemapper</code>로, 커널 프레임워크를 <em>Device Mapper</em>로 지칭합니다.</p>
+<p>지원되는 시스템에서는 <code>devicemapper</code> 지원이 Linux 커널에 포함되어 있습니다. 그러나 Docker에서 사용하려면 특정한 구성이 필요합니다.</p>
+<p><code>devicemapper</code> 드라이버는 Docker 전용 블록 장치를 사용하며 파일 수준이 아니라 블록 수준에서 동작합니다. 이런 장치는 Docker 호스트에 물리 스토리지를 추가해 확장할 수 있으며, 운영 체제(OS) 수준에서 파일 시스템을 사용하는 것보다 성능이 좋습니다.</p>
+<h2 id="prerequisites">사전 요구 사항<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><code>devicemapper</code>는 CentOS, Fedora, SLES 15, Ubuntu, Debian, RHEL에서 실행되는 Docker Engine - Community에서 지원됩니다.</li>
+<li><code>devicemapper</code>를 사용하려면 <code>lvm2</code>와 <code>device-mapper-persistent-data</code> 패키지를 설치해야 합니다.</li>
+<li>스토리지 드라이버를 변경하면 이미 만든 컨테이너에 로컬 시스템에서 접근할 수 없게 됩니다. 나중에 다시 만들 필요가 없도록 <code>docker save</code>를 사용해 컨테이너를 저장하고 기존 이미지를 Docker Hub나 비공개 저장소로 푸시하세요.</li>
+</ul>
+<h2 id="configure-docker-with-the-devicemapper-storage-driver"><code>devicemapper</code> 스토리지 드라이버로 Docker 구성하기<a class="anchor" href="#configure-docker-with-the-devicemapper-storage-driver" aria-label="이 절의 링크">#</a></h2>
+<p>이 절차를 따르기 전에 먼저 모든 <a href="#prerequisites">사전 요구 사항</a>을 충족해야 합니다.</p>
+<h3 id="configure-loop-lvm-mode-for-testing">테스트용으로 <code>loop-lvm</code> 모드 구성하기<a class="anchor" href="#configure-loop-lvm-mode-for-testing" aria-label="이 절의 링크">#</a></h3>
+<p>이 구성은 테스트에만 적합합니다. <code>loop-lvm</code> 모드는 로컬 디스크의 파일을 실제 물리 디스크나 블록 장치인 것처럼 읽고 쓸 수 있게 하는 '루프백' 메커니즘을 활용합니다. 그러나 루프백 메커니즘이 추가되고 OS 파일 시스템 계층과 상호 작용하므로 IO 작업이 느리고 자원을 많이 소모할 수 있습니다. 루프백 장치를 사용하면 경쟁 조건이 발생할 수도 있습니다. 그러나 <code>loop-lvm</code> 모드를 설정하면 <code>direct-lvm</code> 모드를 활성화하는 데 필요한 더 복잡한 설정을 시도하기 전에 기본적인 문제(누락된 사용자 공간 패키지, 커널 드라이버 등)를 파악하는 데 도움이 될 수 있습니다. 따라서 <code>loop-lvm</code> 모드는 <code>direct-lvm</code>을 구성하기 전에 기초적인 테스트를 수행하는 데만 사용해야 합니다.</p>
+<p>프로덕션 시스템의 경우 <a href="#configure-direct-lvm-mode-for-production">프로덕션용 direct-lvm 모드 구성하기</a>를 참고하세요.</p>
+<ol>
+<li>
+<p>Docker를 중지합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>systemctl<span class="w"> </span>stop<span class="w"> </span>docker
+</code></pre></div>
+</li>
+<li>
+<p><code>/etc/docker/daemon.json</code>을 편집합니다. 아직 없으면 만듭니다. 파일이 비어 있었다고 가정하고 다음 내용을 추가합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"storage-driver"</span><span class="p">:</span><span class="w"> </span><span class="s2">"devicemapper"</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>각 스토리지 드라이버의 모든 스토리지 옵션은 <a href="https://docs.docker.com/reference/cli/dockerd/#options-per-storage-driver">데몬 레퍼런스 문서</a>를 참고하세요.</p>
+<p><code>daemon.json</code> 파일에 형식이 잘못된 JSON이 있으면 Docker가 시작되지 않습니다.</p>
+</li>
+<li>
+<p>Docker를 시작합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>systemctl<span class="w"> </span>start<span class="w"> </span>docker
+</code></pre></div>
+</li>
+<li>
+<p>데몬이 <code>devicemapper</code> 스토리지 드라이버를 사용하고 있는지 확인합니다. <code>docker info</code> 명령을 사용하고 <code>Storage Driver</code>를 찾습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>info
+
+<span class="go">  Containers: 0</span>
+<span class="go">    Running: 0</span>
+<span class="go">    Paused: 0</span>
+<span class="go">    Stopped: 0</span>
+<span class="go">  Images: 0</span>
+<span class="go">  Server Version: 17.03.1-ce</span>
+<span class="go">  Storage Driver: devicemapper</span>
+<span class="go">  Pool Name: docker-202:1-8413957-pool</span>
+<span class="go">  Pool Blocksize: 65.54 kB</span>
+<span class="go">  Base Device Size: 10.74 GB</span>
+<span class="go">  Backing Filesystem: xfs</span>
+<span class="go">  Data file: /dev/loop0</span>
+<span class="go">  Metadata file: /dev/loop1</span>
+<span class="go">  Data Space Used: 11.8 MB</span>
+<span class="go">  Data Space Total: 107.4 GB</span>
+<span class="go">  Data Space Available: 7.44 GB</span>
+<span class="go">  Metadata Space Used: 581.6 KB</span>
+<span class="go">  Metadata Space Total: 2.147 GB</span>
+<span class="go">  Metadata Space Available: 2.147 GB</span>
+<span class="go">  Thin Pool Minimum Free Space: 10.74 GB</span>
+<span class="go">  Udev Sync Supported: true</span>
+<span class="go">  Deferred Removal Enabled: false</span>
+<span class="go">  Deferred Deletion Enabled: false</span>
+<span class="go">  Deferred Deleted Device Count: 0</span>
+<span class="go">  Data loop file: /var/lib/docker/devicemapper/data</span>
+<span class="go">  Metadata loop file: /var/lib/docker/devicemapper/metadata</span>
+<span class="go">  Library Version: 1.02.135-RHEL7 (2016-11-16)</span>
+<span class="go">&lt;...&gt;</span>
+</code></pre></div>
+<p>이 호스트는 프로덕션 시스템에서 지원되지 <strong>않는</strong> <code>loop-lvm</code> 모드로 실행되고 있습니다. 이는 <code>Data loop file</code>과 <code>Metadata loop file</code>이 <code>/var/lib/docker/devicemapper</code> 아래의 파일에 있다는 사실로 알 수 있습니다. 이 파일은 루프백으로 마운트된 희소 파일입니다. 프로덕션 시스템의 경우 <a href="#configure-direct-lvm-mode-for-production">프로덕션용 direct-lvm 모드 구성하기</a>를 참고하세요.</p>
+</li>
+</ol>
+<h3 id="configure-direct-lvm-mode-for-production">프로덕션용 direct-lvm 모드 구성하기<a class="anchor" href="#configure-direct-lvm-mode-for-production" aria-label="이 절의 링크">#</a></h3>
+<p><code>devicemapper</code> 스토리지 드라이버를 사용하는 프로덕션 호스트는 <code>direct-lvm</code> 모드를 사용해야 합니다. 이 모드는 블록 장치를 사용해 씬 풀을 만듭니다. 루프백 장치를 사용하는 것보다 빠르고, 시스템 자원을 더 효율적으로 사용하며, 필요에 따라 블록 장치를 확장할 수 있습니다. 다만 <code>loop-lvm</code> 모드보다 더 많은 설정이 필요합니다.</p>
+<p><a href="#prerequisites">사전 요구 사항</a>을 충족한 다음 아래 단계에 따라 <code>devicemapper</code> 스토리지 드라이버를 <code>direct-lvm</code> 모드로 사용하도록 Docker를 구성합니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>스토리지 드라이버를 변경하면 이미 만든 컨테이너에 로컬 시스템에서 접근할 수 없게 됩니다. 나중에 다시 만들 필요가 없도록 <code>docker save</code>를 사용해 컨테이너를 저장하고 기존 이미지를 Docker Hub나 비공개 저장소로 푸시하세요.</p>
+</div>
+<h4 id="allow-docker-to-configure-direct-lvm-mode">Docker가 direct-lvm 모드를 구성하게 하기<a class="anchor" href="#allow-docker-to-configure-direct-lvm-mode" aria-label="이 절의 링크">#</a></h4>
+<p>Docker가 블록 장치를 대신 관리하게 해 <code>direct-lvm</code> 모드 구성을 단순화할 수 있습니다. <strong>이 방법은 새로 설정하는 Docker에만 적합합니다.</strong> 블록 장치는 하나만 사용할 수 있습니다. 블록 장치를 여러 개 사용해야 한다면 대신 <a href="#configure-direct-lvm-mode-manually">direct-lvm 모드를 수동으로 구성</a>하세요. 다음과 같은 새 구성 옵션을 사용할 수 있습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th style="text-align: left;">옵션</th>
+<th style="text-align: left;">설명</th>
+<th style="text-align: left;">필수 여부</th>
+<th style="text-align: left;">기본값</th>
+<th style="text-align: left;">예</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>dm.directlvm_device</code></td>
+<td style="text-align: left;"><code>direct-lvm</code>용으로 구성할 블록 장치의 경로입니다.</td>
+<td style="text-align: left;">예</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>dm.directlvm_device="/dev/xvdf"</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>dm.thinp_percent</code></td>
+<td style="text-align: left;">전달된 블록 장치에서 스토리지로 사용할 공간의 백분율입니다.</td>
+<td style="text-align: left;">아니요</td>
+<td style="text-align: left;">95</td>
+<td style="text-align: left;"><code>dm.thinp_percent=95</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>dm.thinp_metapercent</code></td>
+<td style="text-align: left;">전달된 블록 장치에서 메타데이터 스토리지로 사용할 공간의 백분율입니다.</td>
+<td style="text-align: left;">아니요</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;"><code>dm.thinp_metapercent=1</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>dm.thinp_autoextend_threshold</code></td>
+<td style="text-align: left;">lvm이 씬 풀을 자동으로 확장해야 하는 임계값으로, 전체 스토리지 공간에 대한 백분율입니다.</td>
+<td style="text-align: left;">아니요</td>
+<td style="text-align: left;">80</td>
+<td style="text-align: left;"><code>dm.thinp_autoextend_threshold=80</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>dm.thinp_autoextend_percent</code></td>
+<td style="text-align: left;">자동 확장이 트리거될 때 씬 풀을 늘릴 백분율입니다.</td>
+<td style="text-align: left;">아니요</td>
+<td style="text-align: left;">20</td>
+<td style="text-align: left;"><code>dm.thinp_autoextend_percent=20</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>dm.directlvm_device_force</code></td>
+<td style="text-align: left;">블록 장치에 파일 시스템이 이미 있어도 포맷할지 여부입니다. <code>false</code>로 설정되어 있고 파일 시스템이 있으면 오류를 로그에 기록하고 파일 시스템을 그대로 둡니다.</td>
+<td style="text-align: left;">아니요</td>
+<td style="text-align: left;">false</td>
+<td style="text-align: left;"><code>dm.directlvm_device_force=true</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>daemon.json</code> 파일을 편집해 적절한 옵션을 설정한 다음 Docker를 다시 시작해 변경 사항을 적용합니다. 다음 <code>daemon.json</code> 구성은 위 표의 모든 옵션을 설정합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"storage-driver"</span><span class="p">:</span><span class="w"> </span><span class="s2">"devicemapper"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"storage-opts"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="s2">"dm.directlvm_device=/dev/xdf"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"dm.thinp_percent=95"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"dm.thinp_metapercent=1"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"dm.thinp_autoextend_threshold=80"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"dm.thinp_autoextend_percent=20"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"dm.directlvm_device_force=false"</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>각 스토리지 드라이버의 모든 스토리지 옵션은 <a href="https://docs.docker.com/reference/cli/dockerd/#options-per-storage-driver">데몬 레퍼런스 문서</a>를 참고하세요.</p>
+<p>변경 사항을 적용하려면 Docker를 다시 시작합니다. Docker가 블록 장치를 구성하는 명령을 대신 호출합니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>Docker가 블록 장치를 준비한 후에 이 값을 변경하는 것은 지원되지 않으며 오류가 발생합니다.</p>
+</div>
+<p>여전히 <a href="#manage-devicemapper">정기적인 유지 관리 작업을 수행</a>해야 합니다.</p>
+<h4 id="configure-direct-lvm-mode-manually">direct-lvm 모드를 수동으로 구성하기<a class="anchor" href="#configure-direct-lvm-mode-manually" aria-label="이 절의 링크">#</a></h4>
+<p>아래 절차는 스토리지 풀의 기반으로 사용할 씬 풀로 구성된 논리 볼륨을 만듭니다. 작업을 완료하기에 충분한 여유 공간이 있는 예비 블록 장치가 <code>/dev/xvdf</code>에 있다고 가정합니다. 장치 식별자와 볼륨 크기는 환경에 따라 다를 수 있으므로 절차 전체에서 자신의 값으로 바꾸어야 합니다. 또한 이 절차에서는 Docker 데몬이 <code>stopped</code> 상태라고 가정합니다.</p>
+<ol>
+<li>
+<p>사용할 블록 장치를 확인합니다. 장치는 <code>/dev/</code> 아래에 있으며(예: <code>/dev/xvdf</code>), 호스트가 실행하는 워크로드의 이미지와 컨테이너 레이어를 저장하기에 충분한 여유 공간이 있어야 합니다. SSD가 이상적입니다.</p>
+</li>
+<li>
+<p>Docker를 중지합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>systemctl<span class="w"> </span>stop<span class="w"> </span>docker
+</code></pre></div>
+</li>
+<li>
+<p>다음 패키지를 설치합니다.</p>
+<ul>
+<li>
+<p><strong>RHEL / CentOS</strong>: <code>device-mapper-persistent-data</code>, <code>lvm2</code>와 모든 의존성</p>
+</li>
+<li>
+<p><strong>Ubuntu / Debian / SLES 15</strong>: <code>thin-provisioning-tools</code>, <code>lvm2</code>와 모든 의존성</p>
+</li>
+</ul>
+</li>
+<li>
+<p><code>pvcreate</code> 명령을 사용해 1단계의 블록 장치에 물리 볼륨을 만듭니다. <code>/dev/xvdf</code>를 자신의 장치 이름으로 바꾸세요.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>다음 몇 단계는 데이터를 파괴하므로 올바른 장치를 지정했는지 확인하세요.</p>
+</div>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>pvcreate<span class="w"> </span>/dev/xvdf
+
+<span class="go">Physical volume "/dev/xvdf" successfully created.</span>
+</code></pre></div>
+</li>
+<li>
+<p><code>vgcreate</code> 명령을 사용해 같은 장치에 <code>docker</code> 볼륨 그룹을 만듭니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>vgcreate<span class="w"> </span>docker<span class="w"> </span>/dev/xvdf
+
+<span class="go">Volume group "docker" successfully created</span>
+</code></pre></div>
+</li>
+<li>
+<p><code>lvcreate</code> 명령을 사용해 <code>thinpool</code>과 <code>thinpoolmeta</code>라는 논리 볼륨 두 개를 만듭니다. 마지막 매개변수는 공간이 부족해질 때 임시방편으로 데이터나 메타데이터를 자동 확장할 수 있도록 허용할 여유 공간의 양을 지정합니다. 다음은 권장 값입니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>lvcreate<span class="w"> </span>--wipesignatures<span class="w"> </span>y<span class="w"> </span>-n<span class="w"> </span>thinpool<span class="w"> </span>docker<span class="w"> </span>-l<span class="w"> </span><span class="m">95</span>%VG
+
+<span class="go">Logical volume "thinpool" created.</span>
+
+<span class="gp">$ </span>sudo<span class="w"> </span>lvcreate<span class="w"> </span>--wipesignatures<span class="w"> </span>y<span class="w"> </span>-n<span class="w"> </span>thinpoolmeta<span class="w"> </span>docker<span class="w"> </span>-l<span class="w"> </span><span class="m">1</span>%VG
+
+<span class="go">Logical volume "thinpoolmeta" created.</span>
+</code></pre></div>
+</li>
+<li>
+<p><code>lvconvert</code> 명령을 사용해 볼륨을 씬 풀과 씬 풀의 메타데이터 저장 위치로 변환합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>lvconvert<span class="w"> </span>-y<span class="w"> </span><span class="se">\</span>
+--zero<span class="w"> </span>n<span class="w"> </span><span class="se">\</span>
+-c<span class="w"> </span>512K<span class="w"> </span><span class="se">\</span>
+--thinpool<span class="w"> </span>docker/thinpool<span class="w"> </span><span class="se">\</span>
+--poolmetadata<span class="w"> </span>docker/thinpoolmeta
+
+<span class="go">WARNING: Converting logical volume docker/thinpool and docker/thinpoolmeta to</span>
+<span class="go">thin pool's data and metadata volumes with metadata wiping.</span>
+<span class="go">THIS WILL DESTROY CONTENT OF LOGICAL VOLUME (filesystem etc.)</span>
+<span class="go">Converted docker/thinpool to thin pool.</span>
+</code></pre></div>
+</li>
+<li>
+<p><code>lvm</code> 프로필을 통해 씬 풀의 자동 확장을 구성합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>vi<span class="w"> </span>/etc/lvm/profile/docker-thinpool.profile
+</code></pre></div>
+</li>
+<li>
+<p><code>thin_pool_autoextend_threshold</code>와 <code>thin_pool_autoextend_percent</code> 값을 지정합니다.</p>
+<p><code>thin_pool_autoextend_threshold</code>는 <code>lvm</code>이 사용 가능한 공간을 자동 확장하려고 시도하기 전까지 사용된 공간의 백분율입니다(100 = 비활성화, 권장하지 않음).</p>
+<p><code>thin_pool_autoextend_percent</code>는 자동으로 확장할 때 장치에 추가할 공간의 양입니다(0 = 비활성화).</p>
+<p>아래 예는 디스크 사용량이 80%에 도달하면 용량을 20% 더 추가합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>activation {
+  thin_pool_autoextend_threshold=80
+  thin_pool_autoextend_percent=20
+}
+</code></pre></div>
+<p>파일을 저장합니다.</p>
+</li>
+<li>
+<p><code>lvchange</code> 명령을 사용해 LVM 프로필을 적용합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>lvchange<span class="w"> </span>--metadataprofile<span class="w"> </span>docker-thinpool<span class="w"> </span>docker/thinpool
+
+<span class="go">Logical volume docker/thinpool changed.</span>
+</code></pre></div>
+</li>
+<li>
+<p>논리 볼륨의 모니터링이 활성화되어 있는지 확인합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>lvs<span class="w"> </span>-o+seg_monitor
+
+<span class="go">LV       VG     Attr       LSize  Pool Origin Data%  Meta%  Move Log Cpy%Sync Convert Monitor</span>
+<span class="go">thinpool docker twi-a-t--- 95.00g             0.00   0.01                             not monitored</span>
+</code></pre></div>
+<p>위와 같이 <code>Monitor</code> 열의 출력에 볼륨이 <code>not monitored</code>로 표시되면 모니터링을 명시적으로 활성화해야 합니다. 이 단계를 수행하지 않으면 적용된 프로필의 설정과 관계없이 논리 볼륨이 자동으로 확장되지 않습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>lvchange<span class="w"> </span>--monitor<span class="w"> </span>y<span class="w"> </span>docker/thinpool
+</code></pre></div>
+<p><code>sudo lvs -o+seg_monitor</code> 명령을 다시 실행해 모니터링이 활성화되었는지 다시 확인합니다. 이제 <code>Monitor</code> 열에 논리 볼륨이 <code>monitored</code>로 표시되어야 합니다.</p>
+</li>
+<li>
+<p>이전에 이 호스트에서 Docker를 실행한 적이 있거나 <code>/var/lib/docker/</code>가 있다면, Docker가 새 LVM 풀을 사용해 이미지와 컨테이너의 내용을 저장할 수 있도록 다른 곳으로 옮깁니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>su<span class="w"> </span>-
+<span class="gp"># </span>mkdir<span class="w"> </span>/var/lib/docker.bk
+<span class="gp"># </span>mv<span class="w"> </span>/var/lib/docker/*<span class="w"> </span>/var/lib/docker.bk
+<span class="gp"># </span><span class="nb">exit</span>
+</code></pre></div>
+<p>다음 단계 중 하나가 실패해 복원해야 하면 <code>/var/lib/docker</code>를 제거하고 <code>/var/lib/docker.bk</code>로 교체하면 됩니다.</p>
+</li>
+<li>
+<p><code>/etc/docker/daemon.json</code>을 편집하고 <code>devicemapper</code> 스토리지 드라이버에 필요한 옵션을 구성합니다. 이전에 파일이 비어 있었다면 이제 다음 내용이 들어 있어야 합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">    </span><span class="nt">"storage-driver"</span><span class="p">:</span><span class="w"> </span><span class="s2">"devicemapper"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"storage-opts"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="s2">"dm.thinpooldev=/dev/mapper/docker-thinpool"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"dm.use_deferred_removal=true"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"dm.use_deferred_deletion=true"</span>
+<span class="w">    </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+</li>
+<li>
+<p>Docker를 시작합니다.</p>
+<p><strong>systemd</strong>:</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>systemctl<span class="w"> </span>start<span class="w"> </span>docker
+</code></pre></div>
+<p><strong>service</strong>:</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>service<span class="w"> </span>docker<span class="w"> </span>start
+</code></pre></div>
+</li>
+<li>
+<p><code>docker info</code>를 사용해 Docker가 새 구성을 사용하고 있는지 확인합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>info
+
+<span class="go">Containers: 0</span>
+<span class="go"> Running: 0</span>
+<span class="go"> Paused: 0</span>
+<span class="go"> Stopped: 0</span>
+<span class="go">Images: 0</span>
+<span class="go">Server Version: 17.03.1-ce</span>
+<span class="go">Storage Driver: devicemapper</span>
+<span class="go"> Pool Name: docker-thinpool</span>
+<span class="go"> Pool Blocksize: 524.3 kB</span>
+<span class="go"> Base Device Size: 10.74 GB</span>
+<span class="go"> Backing Filesystem: xfs</span>
+<span class="go"> Data file:</span>
+<span class="go"> Metadata file:</span>
+<span class="go"> Data Space Used: 19.92 MB</span>
+<span class="go"> Data Space Total: 102 GB</span>
+<span class="go"> Data Space Available: 102 GB</span>
+<span class="go"> Metadata Space Used: 147.5 kB</span>
+<span class="go"> Metadata Space Total: 1.07 GB</span>
+<span class="go"> Metadata Space Available: 1.069 GB</span>
+<span class="go"> Thin Pool Minimum Free Space: 10.2 GB</span>
+<span class="go"> Udev Sync Supported: true</span>
+<span class="go"> Deferred Removal Enabled: true</span>
+<span class="go"> Deferred Deletion Enabled: true</span>
+<span class="go"> Deferred Deleted Device Count: 0</span>
+<span class="go"> Library Version: 1.02.135-RHEL7 (2016-11-16)</span>
+<span class="go">&lt;...&gt;</span>
+</code></pre></div>
+<p>Docker가 올바르게 구성되었다면 <code>Data file</code>과 <code>Metadata file</code>이 비어 있고 풀 이름은 <code>docker-thinpool</code>입니다.</p>
+</li>
+<li>
+<p>구성이 올바른지 확인한 다음에는 이전 구성이 들어 있는 <code>/var/lib/docker.bk</code> 디렉터리를 제거해도 됩니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>rm<span class="w"> </span>-rf<span class="w"> </span>/var/lib/docker.bk
+</code></pre></div>
+</li>
+</ol>
+<h2 id="manage-devicemapper">devicemapper 관리하기<a class="anchor" href="#manage-devicemapper" aria-label="이 절의 링크">#</a></h2>
+<h3 id="monitor-the-thin-pool">씬 풀 모니터링하기<a class="anchor" href="#monitor-the-thin-pool" aria-label="이 절의 링크">#</a></h3>
+<p>LVM 자동 확장에만 의존하지 마세요. 볼륨 그룹은 자동으로 확장되지만 볼륨은 여전히 가득 찰 수 있습니다. <code>lvs</code>나 <code>lvs -a</code>를 사용해 볼륨의 여유 공간을 모니터링할 수 있습니다. Nagios 같은 OS 수준의 모니터링 도구를 사용하는 것도 고려하세요.</p>
+<p>LVM 로그를 보려면 <code>journalctl</code>을 사용할 수 있습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>journalctl<span class="w"> </span>-fu<span class="w"> </span>dm-event.service
+</code></pre></div>
+<p>씬 풀에서 문제가 반복해서 발생하면 <code>/etc/docker/daemon.json</code>에서 스토리지 옵션 <code>dm.min_free_space</code>를 값(백분율을 나타냄)으로 설정할 수 있습니다. 예를 들어 <code>10</code>으로 설정하면 여유 공간이 10%이거나 10%에 가까울 때 작업이 경고와 함께 실패하게 됩니다. <a href="https://docs.docker.com/reference/cli/dockerd/#daemon-storage-driver">Engine 데몬 레퍼런스의 스토리지 드라이버 옵션</a>을 참고하세요.</p>
+<h3 id="increase-capacity-on-a-running-device">실행 중인 장치의 용량 늘리기<a class="anchor" href="#increase-capacity-on-a-running-device" aria-label="이 절의 링크">#</a></h3>
+<p>실행 중인 씬 풀 장치에서 풀의 용량을 늘릴 수 있습니다. 데이터의 논리 볼륨이 가득 차고 볼륨 그룹이 최대 용량에 도달했을 때 유용합니다. 구체적인 절차는 <a href="#resize-a-loop-lvm-thin-pool">loop-lvm 씬 풀</a>을 사용하는지 <a href="#resize-a-direct-lvm-thin-pool">direct-lvm 씬 풀</a>을 사용하는지에 따라 다릅니다.</p>
+<h4 id="resize-a-loop-lvm-thin-pool">loop-lvm 씬 풀 크기 조정하기<a class="anchor" href="#resize-a-loop-lvm-thin-pool" aria-label="이 절의 링크">#</a></h4>
+<p><code>loop-lvm</code> 씬 풀의 크기를 조정하는 가장 쉬운 방법은 <a href="#use-the-device_tool-utility">device_tool 유틸리티를 사용</a>하는 것이지만, 대신 <a href="#use-operating-system-utilities">운영 체제 유틸리티를 사용</a>할 수도 있습니다.</p>
+<h5 id="use-the-device_tool-utility">device_tool 유틸리티 사용하기<a class="anchor" href="#use-the-device_tool-utility" aria-label="이 절의 링크">#</a></h5>
+<p>커뮤니티에서 기여한 <code>device_tool.go</code>라는 스크립트를 <a href="https://github.com/moby/moby/tree/master/contrib/docker-device-tool">moby/moby</a> Github 저장소에서 사용할 수 있습니다. 이 도구를 사용하면 위의 긴 과정을 거치지 않고 <code>loop-lvm</code> 씬 풀의 크기를 조정할 수 있습니다. 이 도구가 반드시 동작한다는 보장은 없지만, <code>loop-lvm</code>은 비프로덕션 시스템에서만 사용해야 합니다.</p>
+<p><code>device_tool</code>을 사용하지 않으려면 대신 <a href="#use-operating-system-utilities">씬 풀의 크기를 수동으로 조정</a>할 수 있습니다.</p>
+<ol>
+<li>
+<p>도구를 사용하려면 Github 저장소를 복제하고 <code>contrib/docker-device-tool</code>로 이동한 다음 <code>README.md</code>의 지침에 따라 도구를 컴파일합니다.</p>
+</li>
+<li>
+<p>도구를 사용합니다. 다음 예는 씬 풀의 크기를 200GB로 조정합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>./device_tool<span class="w"> </span>resize<span class="w"> </span>200GB
+</code></pre></div>
+</li>
+</ol>
+<h5 id="use-operating-system-utilities">운영 체제 유틸리티 사용하기<a class="anchor" href="#use-operating-system-utilities" aria-label="이 절의 링크">#</a></h5>
+<p><a href="#use-the-device_tool-utility">device-tool 유틸리티를 사용</a>하지 않으려면 다음 절차에 따라 <code>loop-lvm</code> 씬 풀의 크기를 수동으로 조정할 수 있습니다.</p>
+<p><code>loop-lvm</code> 모드에서는 루프백 장치 하나를 데이터 저장에, 다른 하나를 메타데이터 저장에 사용합니다. <code>loop-lvm</code> 모드는 성능과 안정성에 상당한 단점이 있으므로 테스트용으로만 지원됩니다.</p>
+<p><code>loop-lvm</code> 모드를 사용하고 있다면 <code>docker info</code>의 출력에 <code>Data loop file</code>과 <code>Metadata loop file</code>의 파일 경로가 표시됩니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>info<span class="w"> </span><span class="p">|</span>grep<span class="w"> </span><span class="s1">'loop file'</span>
+
+<span class="go"> Data loop file: /var/lib/docker/devicemapper/data</span>
+<span class="go"> Metadata loop file: /var/lib/docker/devicemapper/metadata</span>
+</code></pre></div>
+<p>씬 풀의 크기를 늘리려면 다음 단계를 따르세요. 이 예에서 씬 풀은 100GB이며 200GB로 늘립니다.</p>
+<ol>
+<li>
+<p>장치의 크기를 나열합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>ls<span class="w"> </span>-lh<span class="w"> </span>/var/lib/docker/devicemapper/
+
+<span class="go">total 1175492</span>
+<span class="go">-rw------- 1 root root 100G Mar 30 05:22 data</span>
+<span class="go">-rw------- 1 root root 2.0G Mar 31 11:17 metadata</span>
+</code></pre></div>
+</li>
+<li>
+<p><code>truncate</code> 명령을 사용해 <code>data</code> 파일의 크기를 200G로 늘립니다. 이 명령은 파일의 크기를 늘리는 데 <strong>또는</strong> 줄이는 데 사용됩니다. 크기를 줄이는 것은 데이터를 파괴하는 작업이라는 점에 유의하세요.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>truncate<span class="w"> </span>-s<span class="w"> </span>200G<span class="w"> </span>/var/lib/docker/devicemapper/data
+</code></pre></div>
+</li>
+<li>
+<p>파일 크기가 변경되었는지 확인합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>ls<span class="w"> </span>-lh<span class="w"> </span>/var/lib/docker/devicemapper/
+
+<span class="go">total 1.2G</span>
+<span class="go">-rw------- 1 root root 200G Apr 14 08:47 data</span>
+<span class="go">-rw------- 1 root root 2.0G Apr 19 13:27 metadata</span>
+</code></pre></div>
+</li>
+<li>
+<p>루프백 파일이 디스크에서는 변경되었지만 메모리에서는 변경되지 않았습니다. 메모리에 있는 루프백 장치의 크기를 GB 단위로 나열합니다. 장치를 다시 로드한 다음 크기를 다시 나열합니다. 다시 로드한 후에는 크기가 200GB입니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span><span class="nb">echo</span><span class="w"> </span>$<span class="o">[</span><span class="w"> </span><span class="k">$(</span>sudo<span class="w"> </span>blockdev<span class="w"> </span>--getsize64<span class="w"> </span>/dev/loop0<span class="k">)</span><span class="w"> </span>/<span class="w"> </span><span class="m">1024</span><span class="w"> </span>/<span class="w"> </span><span class="m">1024</span><span class="w"> </span>/<span class="w"> </span><span class="m">1024</span><span class="w"> </span><span class="o">]</span>
+
+<span class="go">100</span>
+
+<span class="gp">$ </span>sudo<span class="w"> </span>losetup<span class="w"> </span>-c<span class="w"> </span>/dev/loop0
+
+<span class="gp">$ </span><span class="nb">echo</span><span class="w"> </span>$<span class="o">[</span><span class="w"> </span><span class="k">$(</span>sudo<span class="w"> </span>blockdev<span class="w"> </span>--getsize64<span class="w"> </span>/dev/loop0<span class="k">)</span><span class="w"> </span>/<span class="w"> </span><span class="m">1024</span><span class="w"> </span>/<span class="w"> </span><span class="m">1024</span><span class="w"> </span>/<span class="w"> </span><span class="m">1024</span><span class="w"> </span><span class="o">]</span>
+
+<span class="go">200</span>
+</code></pre></div>
+</li>
+<li>
+<p>devicemapper 씬 풀을 다시 로드합니다.</p>
+<p>a. 먼저 풀 이름을 가져옵니다. 풀 이름은 <code>:</code>으로 구분된 첫 번째 필드입니다. 이 명령은 풀 이름을 추출합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>dmsetup<span class="w"> </span>status<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="s1">' thin-pool '</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>awk<span class="w"> </span>-F<span class="w"> </span><span class="s1">': '</span><span class="w"> </span><span class="o">{</span><span class="s1">'print $1'</span><span class="o">}</span>
+<span class="go">docker-8:1-123141-pool</span>
+</code></pre></div>
+<p>b. 씬 풀의 device mapper 테이블을 덤프합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>dmsetup<span class="w"> </span>table<span class="w"> </span>docker-8:1-123141-pool
+<span class="go">0 209715200 thin-pool 7:1 7:0 128 32768 1 skip_block_zeroing</span>
+</code></pre></div>
+<p>c. 출력의 두 번째 필드를 사용해 씬 풀의 전체 섹터 수를 계산합니다. 숫자는 512-k 섹터로 표시됩니다. 100G 파일에는 512-k 섹터가 209715200개 있습니다. 이 숫자를 200G로 두 배 늘리면 512-k 섹터는 419430400개가 됩니다.</p>
+<p>d. 다음 세 가지 <code>dmsetup</code> 명령을 사용해 새 섹터 수로 씬 풀을 다시 로드합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>dmsetup<span class="w"> </span><span class="nb">suspend</span><span class="w"> </span>docker-8:1-123141-pool
+<span class="gp">$ </span>sudo<span class="w"> </span>dmsetup<span class="w"> </span>reload<span class="w"> </span>docker-8:1-123141-pool<span class="w"> </span>--table<span class="w"> </span><span class="s1">'0 419430400 thin-pool 7:1 7:0 128 32768 1 skip_block_zeroing'</span>
+<span class="gp">$ </span>sudo<span class="w"> </span>dmsetup<span class="w"> </span>resume<span class="w"> </span>docker-8:1-123141-pool
+</code></pre></div>
+</li>
+</ol>
+<h4 id="resize-a-direct-lvm-thin-pool">direct-lvm 씬 풀 크기 조정하기<a class="anchor" href="#resize-a-direct-lvm-thin-pool" aria-label="이 절의 링크">#</a></h4>
+<p><code>direct-lvm</code> 씬 풀을 확장하려면 먼저 Docker 호스트에 새 블록 장치를 연결하고 커널이 할당한 이름을 기록해야 합니다. 이 예에서 새 블록 장치는 <code>/dev/xvdg</code>입니다.</p>
+<p>이 절차에 따라 <code>direct-lvm</code> 씬 풀을 확장하되, 블록 장치와 그 밖의 매개변수를 상황에 맞게 바꾸세요.</p>
+<ol>
+<li>
+<p>볼륨 그룹에 관한 정보를 수집합니다.</p>
+<p><code>pvdisplay</code> 명령을 사용해 씬 풀이 현재 사용 중인 물리 블록 장치와 볼륨 그룹의 이름을 찾습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>pvdisplay<span class="w"> </span><span class="p">|</span>grep<span class="w"> </span><span class="s1">'VG Name'</span>
+
+<span class="go">PV Name               /dev/xvdf</span>
+<span class="go">VG Name               docker</span>
+</code></pre></div>
+<p>다음 단계에서 블록 장치나 볼륨 그룹 이름을 적절하게 바꾸세요.</p>
+</li>
+<li>
+<p>이전 단계의 <code>VG Name</code>과 <strong>새</strong> 블록 장치의 이름으로 <code>vgextend</code> 명령을 사용해 볼륨 그룹을 확장합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>vgextend<span class="w"> </span>docker<span class="w"> </span>/dev/xvdg
+
+<span class="go">Physical volume "/dev/xvdg" successfully created.</span>
+<span class="go">Volume group "docker" successfully extended</span>
+</code></pre></div>
+</li>
+<li>
+<p><code>docker/thinpool</code> 논리 볼륨을 확장합니다. 이 명령은 자동 확장 없이 볼륨의 100%를 바로 사용합니다. 대신 메타데이터 씬 풀을 확장하려면 <code>docker/thinpool_tmeta</code>를 사용하세요.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>lvextend<span class="w"> </span>-l+100%FREE<span class="w"> </span>-n<span class="w"> </span>docker/thinpool
+
+<span class="go">Size of logical volume docker/thinpool_tdata changed from 95.00 GiB (24319 extents) to 198.00 GiB (50688 extents).</span>
+<span class="go">Logical volume docker/thinpool_tdata successfully resized.</span>
+</code></pre></div>
+</li>
+<li>
+<p><code>docker info</code> 출력의 <code>Data Space Available</code> 필드를 사용해 새 씬 풀 크기를 확인합니다. 대신 <code>docker/thinpool_tmeta</code> 논리 볼륨을 확장했다면 <code>Metadata Space Available</code>을 찾으세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>Storage<span class="w"> </span>Driver:<span class="w"> </span>devicemapper
+<span class="w"> </span>Pool<span class="w"> </span>Name:<span class="w"> </span>docker-thinpool
+<span class="w"> </span>Pool<span class="w"> </span>Blocksize:<span class="w"> </span><span class="m">524</span>.3<span class="w"> </span>kB
+<span class="w"> </span>Base<span class="w"> </span>Device<span class="w"> </span>Size:<span class="w"> </span><span class="m">10</span>.74<span class="w"> </span>GB
+<span class="w"> </span>Backing<span class="w"> </span>Filesystem:<span class="w"> </span>xfs
+<span class="w"> </span>Data<span class="w"> </span>file:
+<span class="w"> </span>Metadata<span class="w"> </span>file:
+<span class="w"> </span>Data<span class="w"> </span>Space<span class="w"> </span>Used:<span class="w"> </span><span class="m">212</span>.3<span class="w"> </span>MB
+<span class="w"> </span>Data<span class="w"> </span>Space<span class="w"> </span>Total:<span class="w"> </span><span class="m">212</span>.6<span class="w"> </span>GB
+<span class="w"> </span>Data<span class="w"> </span>Space<span class="w"> </span>Available:<span class="w"> </span><span class="m">212</span>.4<span class="w"> </span>GB
+<span class="w"> </span>Metadata<span class="w"> </span>Space<span class="w"> </span>Used:<span class="w"> </span><span class="m">286</span>.7<span class="w"> </span>kB
+<span class="w"> </span>Metadata<span class="w"> </span>Space<span class="w"> </span>Total:<span class="w"> </span><span class="m">1</span>.07<span class="w"> </span>GB
+<span class="w"> </span>Metadata<span class="w"> </span>Space<span class="w"> </span>Available:<span class="w"> </span><span class="m">1</span>.069<span class="w"> </span>GB
+&lt;...&gt;
+</code></pre></div>
+</li>
+</ol>
+<h3 id="activate-the-devicemapper-after-reboot">재부팅 후 <code>devicemapper</code> 활성화하기<a class="anchor" href="#activate-the-devicemapper-after-reboot" aria-label="이 절의 링크">#</a></h3>
+<p>호스트를 재부팅한 후 <code>docker</code> 서비스가 시작되지 않으면 "Non existing device" 오류가 있는지 찾아보세요. 다음 명령으로 논리 볼륨을 다시 활성화해야 합니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>lvchange<span class="w"> </span>-ay<span class="w"> </span>docker/thinpool
+</code></pre></div>
+<h2 id="how-the-devicemapper-storage-driver-works"><code>devicemapper</code> 스토리지 드라이버의 동작 방식<a class="anchor" href="#how-the-devicemapper-storage-driver-works" aria-label="이 절의 링크">#</a></h2>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p><code>/var/lib/docker/</code> 안의 파일이나 디렉터리를 직접 조작하지 마세요. 이 파일과 디렉터리는 Docker가 관리합니다.</p>
+</div>
+<p><code>lsblk</code> 명령을 사용하면 운영 체제 관점에서 장치와 풀을 볼 수 있습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>sudo<span class="w"> </span>lsblk
+
+<span class="go">NAME                    MAJ:MIN RM  SIZE RO TYPE MOUNTPOINT</span>
+<span class="go">xvda                    202:0    0    8G  0 disk</span>
+<span class="go">└─xvda1                 202:1    0    8G  0 part /</span>
+<span class="go">xvdf                    202:80   0  100G  0 disk</span>
+<span class="go">├─docker-thinpool_tmeta 253:0    0 1020M  0 lvm</span>
+<span class="go">│ └─docker-thinpool     253:2    0   95G  0 lvm</span>
+<span class="go">└─docker-thinpool_tdata 253:1    0   95G  0 lvm</span>
+<span class="go">  └─docker-thinpool     253:2    0   95G  0 lvm</span>
+</code></pre></div>
+<p><code>mount</code> 명령을 사용하면 Docker가 사용하는 마운트 지점을 볼 수 있습니다.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>mount<span class="w"> </span><span class="p">|</span>grep<span class="w"> </span>devicemapper
+<span class="go">/dev/xvda1 on /var/lib/docker/devicemapper type xfs (rw,relatime,seclabel,attr2,inode64,noquota)</span>
+</code></pre></div>
+<p><code>devicemapper</code>를 사용하면 Docker는 이미지와 레이어 내용을 씬 풀에 저장하고, <code>/var/lib/docker/devicemapper/</code>의 하위 디렉터리 아래에 마운트해 컨테이너에 노출합니다.</p>
+<h3 id="image-and-container-layers-on-disk">디스크의 이미지와 컨테이너 레이어<a class="anchor" href="#image-and-container-layers-on-disk" aria-label="이 절의 링크">#</a></h3>
+<p><code>/var/lib/docker/devicemapper/metadata/</code> 디렉터리에는 Devicemapper 구성 자체와 존재하는 각 이미지 및 컨테이너 레이어에 관한 메타데이터가 들어 있습니다. <code>devicemapper</code> 스토리지 드라이버는 스냅숏을 사용하며, 이 메타데이터에는 그 스냅숏에 관한 정보가 포함됩니다. 이 파일은 JSON 형식입니다.</p>
+<p><code>/var/lib/docker/devicemapper/mnt/</code> 디렉터리에는 존재하는 각 이미지 및 컨테이너 레이어의 마운트 지점이 들어 있습니다. 이미지 레이어 마운트 지점은 비어 있지만, 컨테이너의 마운트 지점은 컨테이너 안에서 보이는 그대로 컨테이너의 파일 시스템을 보여 줍니다.</p>
+<h3 id="image-layering-and-sharing">이미지 레이어링과 공유<a class="anchor" href="#image-layering-and-sharing" aria-label="이 절의 링크">#</a></h3>
+<p><code>devicemapper</code> 스토리지 드라이버는 포맷된 파일 시스템 대신 전용 블록 장치를 사용하며, 쓰기 시 복사(CoW) 작업에서 최대 성능을 내기 위해 블록 수준에서 파일을 처리합니다.</p>
+<h4 id="snapshots">스냅숏<a class="anchor" href="#snapshots" aria-label="이 절의 링크">#</a></h4>
+<p><code>devicemapper</code>의 또 다른 기능은 스냅숏(<em>씬 장치</em> 또는 <em>가상 장치</em>라고도 함)을 사용한다는 점입니다. 스냅숏은 각 레이어에서 생긴 차이점을 매우 작고 가벼운 씬 풀로 저장합니다. 스냅숏에는 여러 장점이 있습니다.</p>
+<ul>
+<li>
+<p>컨테이너 사이에서 공통으로 공유되는 레이어는 쓰기 가능한 경우가 아니면 디스크에 한 번만 저장됩니다. 예를 들어 모두 <code>alpine</code>을 기반으로 하는 서로 다른 이미지가 10개 있다면 <code>alpine</code> 이미지와 그 부모 이미지는 디스크에 각각 한 번만 저장됩니다.</p>
+</li>
+<li>
+<p>스냅숏은 쓰기 시 복사(CoW) 전략의 구현입니다. 즉 주어진 파일이나 디렉터리는 컨테이너가 수정하거나 삭제할 때만 그 컨테이너의 쓰기 가능한 레이어로 복사됩니다.</p>
+</li>
+<li>
+<p><code>devicemapper</code>는 블록 수준에서 동작하므로 쓰기 가능한 레이어에 있는 여러 블록을 동시에 수정할 수 있습니다.</p>
+</li>
+<li>
+<p>스냅숏은 표준 OS 수준 백업 유틸리티로 백업할 수 있습니다. <code>/var/lib/docker/devicemapper/</code>의 사본을 만들기만 하면 됩니다.</p>
+</li>
+</ul>
+<h4 id="devicemapper-workflow">Devicemapper 워크플로<a class="anchor" href="#devicemapper-workflow" aria-label="이 절의 링크">#</a></h4>
+<p><code>devicemapper</code> 스토리지 드라이버로 Docker를 시작하면 이미지 및 컨테이너 레이어와 관련된 모든 객체가 <code>/var/lib/docker/devicemapper/</code>에 저장됩니다. 이 디렉터리는 하나 이상의 블록 수준 장치, 즉 루프백 장치(테스트 전용)나 물리 디스크로 지원됩니다.</p>
+<ul>
+<li>
+<p><em>베이스 장치(base device)</em>는 가장 낮은 수준의 객체입니다. 이것이 씬 풀 자체입니다. <code>docker info</code>를 사용해 살펴볼 수 있습니다. 베이스 장치에는 파일 시스템이 들어 있습니다. 이 베이스 장치는 모든 이미지 및 컨테이너 레이어의 출발점입니다. 베이스 장치는 Docker 레이어가 아니라 Device Mapper의 구현 세부 사항입니다.</p>
+</li>
+<li>
+<p>베이스 장치와 각 이미지 또는 컨테이너 레이어에 관한 메타데이터는 <code>/var/lib/docker/devicemapper/metadata/</code>에 JSON 형식으로 저장됩니다. 이런 레이어는 쓰기 시 복사 스냅숏이므로 부모 레이어와 달라지기 전까지는 비어 있습니다.</p>
+</li>
+<li>
+<p>각 컨테이너의 쓰기 가능한 레이어는 <code>/var/lib/docker/devicemapper/mnt/</code>의 마운트 지점에 마운트됩니다. 각 읽기 전용 이미지 레이어와 중지된 각 컨테이너에는 빈 디렉터리가 있습니다.</p>
+</li>
+</ul>
+<p>각 이미지 레이어는 그 아래 레이어의 스냅숏입니다. 각 이미지의 가장 낮은 레이어는 풀에 있는 베이스 장치의 스냅숏입니다. 컨테이너를 실행하면 그 컨테이너는 기반이 되는 이미지의 스냅숏입니다. 다음 예는 실행 중인 컨테이너가 두 개 있는 Docker 호스트를 보여 줍니다. 첫 번째는 <code>ubuntu</code> 컨테이너이고 두 번째는 <code>busybox</code> 컨테이너입니다.</p>
+<p><img alt="Ubuntu와 busybox 이미지 레이어" src="images/two_dm_container.webp" loading="lazy"></p>
+<h2 id="how-container-reads-and-writes-work-with-devicemapper"><code>devicemapper</code>에서 컨테이너의 읽기와 쓰기가 동작하는 방식<a class="anchor" href="#how-container-reads-and-writes-work-with-devicemapper" aria-label="이 절의 링크">#</a></h2>
+<h3 id="reading-files">파일 읽기<a class="anchor" href="#reading-files" aria-label="이 절의 링크">#</a></h3>
+<p><code>devicemapper</code>에서는 읽기가 블록 수준에서 일어납니다. 아래 다이어그램은 예시 컨테이너에서 단일 블록(<code>0x44f</code>)을 읽는 대략적인 과정을 보여 줍니다.</p>
+<p><img alt="devicemapper로 블록 읽기" src="images/dm_container.webp" loading="lazy"></p>
+<p>애플리케이션이 컨테이너의 블록 <code>0x44f</code>에 대한 읽기 요청을 합니다. 컨테이너는 이미지의 씬 스냅숏이므로 그 블록을 가지고 있지 않지만, 블록이 존재하는 가장 가까운 부모 이미지의 블록을 가리키는 포인터를 가지고 있어 거기에서 블록을 읽습니다. 이제 블록은 컨테이너의 메모리에 존재합니다.</p>
+<h3 id="writing-files">파일 쓰기<a class="anchor" href="#writing-files" aria-label="이 절의 링크">#</a></h3>
+<p><strong>새 파일 쓰기</strong>: <code>devicemapper</code> 드라이버에서 컨테이너에 새 데이터를 쓰는 작업은 <em>요청 시 할당(allocate-on-demand)</em> 작업으로 이루어집니다. 새 파일의 각 블록은 컨테이너의 쓰기 가능한 레이어에 할당되고 그곳에 블록이 기록됩니다.</p>
+<p><strong>기존 파일 업데이트</strong>: 파일의 관련 블록을 그 블록이 있는 가장 가까운 레이어에서 읽습니다. 컨테이너가 파일을 쓸 때는 수정된 블록만 컨테이너의 쓰기 가능한 레이어에 기록됩니다.</p>
+<p><strong>파일이나 디렉터리 삭제</strong>: 컨테이너의 쓰기 가능한 레이어에서 파일이나 디렉터리를 삭제하거나 이미지 레이어가 부모 레이어에 있는 파일을 삭제하면, <code>devicemapper</code> 스토리지 드라이버는 그 파일이나 디렉터리에 대한 이후의 읽기 시도를 가로채 파일이나 디렉터리가 존재하지 않는다고 응답합니다.</p>
+<p><strong>파일을 쓴 다음 삭제</strong>: 컨테이너가 파일에 쓰고 나중에 그 파일을 삭제하면 이 모든 작업은 컨테이너의 쓰기 가능한 레이어에서 일어납니다. 이 경우 <code>direct-lvm</code>을 사용하고 있다면 블록이 해제됩니다. <code>loop-lvm</code>을 사용한다면 블록이 해제되지 않을 수 있습니다. 이는 프로덕션에서 <code>loop-lvm</code>을 사용하지 말아야 할 또 다른 이유입니다.</p>
+<h2 id="device-mapper-and-docker-performance">Device Mapper와 Docker 성능<a class="anchor" href="#device-mapper-and-docker-performance" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>
+<p><strong><code>allocate-on demand</code>의 성능 영향</strong>:</p>
+<p><code>devicemapper</code> 스토리지 드라이버는 <code>allocate-on-demand</code> 작업을 사용해 씬 풀에서 컨테이너의 쓰기 가능한 레이어로 새 블록을 할당합니다. 각 블록은 64KB이므로 이것이 쓰기에 사용되는 최소 공간입니다.</p>
+</li>
+<li>
+<p><strong>쓰기 시 복사의 성능 영향</strong>: 컨테이너가 특정 블록을 처음 수정할 때 그 블록은 컨테이너의 쓰기 가능한 레이어에 기록됩니다. 이런 쓰기는 파일이 아니라 블록 수준에서 일어나므로 성능 영향이 최소화됩니다. 그러나 많은 수의 블록을 쓰면 여전히 성능에 부정적인 영향을 줄 수 있으며, 이 시나리오에서는 <code>devicemapper</code> 스토리지 드라이버가 실제로 다른 스토리지 드라이버보다 성능이 나쁠 수 있습니다. 쓰기 작업이 많은 워크로드에는 스토리지 드라이버를 완전히 우회하는 데이터 볼륨을 사용해야 합니다.</p>
+</li>
+</ul>
+<h3 id="performance-best-practices">성능 모범 사례<a class="anchor" href="#performance-best-practices" aria-label="이 절의 링크">#</a></h3>
+<p><code>devicemapper</code> 스토리지 드라이버를 사용할 때 성능을 극대화하려면 다음 사항을 염두에 두세요.</p>
+<ul>
+<li>
+<p><strong><code>direct-lvm</code> 사용하기</strong>: <code>loop-lvm</code> 모드는 성능이 좋지 않으므로 프로덕션에서 절대 사용해서는 안 됩니다.</p>
+</li>
+<li>
+<p><strong>빠른 스토리지 사용하기</strong>: SSD(Solid-state drives)는 회전식 디스크보다 읽기와 쓰기가 빠릅니다.</p>
+</li>
+<li>
+<p><strong>메모리 사용량</strong>: <code>devicemapper</code>는 일부 다른 스토리지 드라이버보다 더 많은 메모리를 사용합니다. 실행된 각 컨테이너는 같은 파일의 블록이 동시에 얼마나 많이 수정되는지에 따라 파일의 사본을 하나 이상 메모리에 로드합니다. 이런 메모리 압박 때문에 <code>devicemapper</code> 스토리지 드라이버는 고밀도 사용 사례의 특정 워크로드에 적합하지 않을 수 있습니다.</p>
+</li>
+<li>
+<p><strong>쓰기 작업이 많은 워크로드에는 볼륨 사용하기</strong>: 볼륨은 쓰기 작업이 많은 워크로드에서 가장 좋고 예측 가능한 성능을 제공합니다. 스토리지 드라이버를 우회하므로 씬 프로비저닝과 쓰기 시 복사로 인한 잠재적 오버헤드가 발생하지 않기 때문입니다. 볼륨에는 컨테이너 사이에서 데이터를 공유할 수 있고, 볼륨을 사용하는 실행 중인 컨테이너가 없어도 데이터가 유지되는 등 다른 장점도 있습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>devicemapper</code>와 <code>json-file</code> 로그 드라이버를 사용할 때 컨테이너가 생성한 로그 파일은 여전히 Docker의 dataroot 디렉터리(기본값은 <code>/var/lib/docker</code>)에 저장됩니다. 컨테이너가 로그 메시지를 많이 생성하면 디스크 사용량이 늘어나거나 디스크가 가득 차 시스템을 관리하지 못하게 될 수 있습니다. 컨테이너 로그를 외부에 저장하도록 <a href="../../logging/configure.html">로그 드라이버</a>를 구성할 수 있습니다.</p>
+</div>
+</li>
+</ul>
+<h2 id="related-information">관련 정보<a class="anchor" href="#related-information" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="../volumes.html">볼륨</a></li>
+<li><a href="index.html">이미지, 컨테이너, 스토리지 드라이버 이해하기</a></li>
+<li><a href="select-storage-driver.html">스토리지 드라이버 선택하기</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.docker.com/engine/storage/drivers/device-mapper-driver/" rel="noopener">https://docs.docker.com/engine/storage/drivers/device-mapper-driver/</a><br>라이선스: Apache-2.0 (<a href="../../../../docker/LICENSE.txt">전문</a>, <a href="../../../../docker/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#prerequisites">사전 요구 사항</a><a class="h2" href="#configure-docker-with-the-devicemapper-storage-driver">devicemapper 스토리지 드라이버로 Docker 구성하기</a><a class="h3" href="#configure-loop-lvm-mode-for-testing">테스트용으로 loop-lvm 모드 구성하기</a><a class="h3" href="#configure-direct-lvm-mode-for-production">프로덕션용 direct-lvm 모드 구성하기</a><a class="h2" href="#manage-devicemapper">devicemapper 관리하기</a><a class="h3" href="#monitor-the-thin-pool">씬 풀 모니터링하기</a><a class="h3" href="#increase-capacity-on-a-running-device">실행 중인 장치의 용량 늘리기</a><a class="h3" href="#activate-the-devicemapper-after-reboot">재부팅 후 devicemapper 활성화하기</a><a class="h2" href="#how-the-devicemapper-storage-driver-works">devicemapper 스토리지 드라이버의 동작 방식</a><a class="h3" href="#image-and-container-layers-on-disk">디스크의 이미지와 컨테이너 레이어</a><a class="h3" href="#image-layering-and-sharing">이미지 레이어링과 공유</a><a class="h2" href="#how-container-reads-and-writes-work-with-devicemapper">devicemapper에서 컨테이너의 읽기와 쓰기가 동작하는 방식</a><a class="h3" href="#reading-files">파일 읽기</a><a class="h3" href="#writing-files">파일 쓰기</a><a class="h2" href="#device-mapper-and-docker-performance">Device Mapper와 Docker 성능</a><a class="h3" href="#performance-best-practices">성능 모범 사례</a><a class="h2" href="#related-information">관련 정보</a></nav></div>
+<script src="../../../../assets/app.js"></script><script src="../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

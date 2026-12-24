@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LlamaIndex를 사용한 RAG | FlagEmbedding, BGE-M3 1.4.2 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="flagembedding/tutorial/6_RAG/6.3.html" data-col="flagembedding">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>FlagEmbedding, BGE-M3 1.4.2</span><span class="st ok">완료</span><a href="https://bge-model.com/tutorial/6_RAG/6.3.html" rel="noopener">영어 원문</a><a href="../../../markdown/flagembedding/tutorial/6_RAG/6.3.md">Markdown</a></div>
+<article><div><h1 id="rag-with-llamaindex">LlamaIndex를 사용한 RAG</h1>
+<p>LlamaIndex는 데이터 소스와 LLM의 연결을 돕는 매우 인기 있는 프레임워크입니다. RAG 프레임워크를 만들 때도 최우선으로 꼽히는 선택지입니다. 이 튜토리얼에서는 LlamaIndex로 bge-base-en-v1.5와 GPT-4o-mini를 결합해 RAG 응용을 만드는 방법을 살펴봅니다.</p>
+<h2 id="0-preparation">0. 준비<a class="anchor" href="#0-preparation" aria-label="이 절의 링크">#</a></h2>
+<p>먼저 환경에 필요한 패키지를 설치합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="o">%</span><span class="n">pip</span> <span class="n">install</span> <span class="n">llama</span><span class="o">-</span><span class="n">index</span><span class="o">-</span><span class="n">llms</span><span class="o">-</span><span class="n">openai</span> <span class="n">llama</span><span class="o">-</span><span class="n">index</span><span class="o">-</span><span class="n">embeddings</span><span class="o">-</span><span class="n">huggingface</span> <span class="n">llama</span><span class="o">-</span><span class="n">index</span><span class="o">-</span><span class="n">vector</span><span class="o">-</span><span class="n">stores</span><span class="o">-</span><span class="n">faiss</span>
+<span class="o">%</span><span class="n">pip</span> <span class="n">install</span> <span class="n">llama_index</span> 
+</code></pre></div>
+<p>그런 다음 아래에 OpenAI API 키를 입력합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># For openai key</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENAI_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"YOUR_API_KEY"</span>
+</code></pre></div>
+<p>BGE-M3는 매우 강력한 임베딩 모델입니다. 'M3'가 무엇을 뜻하는지 알고 싶습니다.</p>
+<p>먼저 GPT에게 질문해 보겠습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">llama_index.llms.openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAI</span>
+
+<span class="c1"># non-streaming</span>
+<span class="n">response</span> <span class="o">=</span> <span class="n">OpenAI</span><span class="p">()</span><span class="o">.</span><span class="n">complete</span><span class="p">(</span><span class="s2">"What does M3-Embedding stands for?"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">response</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>M3-Embedding stands for Multimodal Multiscale Embedding. It is a technique used in machine learning and data analysis to embed high-dimensional data into a lower-dimensional space while preserving the structure and relationships within the data. This technique is particularly useful for analyzing complex datasets that contain multiple modalities or scales of information.
+</code></pre></div>
+<p>BGE-M3의 GitHub <a href="https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/BGE_M3">저장소</a>에 있는 설명을 확인하면 GPT가 환각을 일으키고 있음이 분명합니다. RAG 파이프라인을 만들어 문제를 해결해 봅시다!</p>
+<h2 id="1-data">1. 데이터<a class="anchor" href="#1-data" aria-label="이 절의 링크">#</a></h2>
+<p>먼저 BGE-M3 <a href="https://arxiv.org/pdf/2402.03216">논문</a>을 디렉터리에 내려받고 <code>SimpleDirectoryReader</code>로 불러옵니다.</p>
+<p><code>SimpleDirectoryReader</code>는 해당 디렉터리의 모든 문서를 읽을 수 있으며 흔히 쓰이는 여러 <a href="https://docs.llamaindex.ai/en/stable/module_guides/loading/simpledirectoryreader/#supported-file-types">파일 형식</a>을 지원합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">llama_index.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleDirectoryReader</span>
+
+<span class="n">reader</span> <span class="o">=</span> <span class="n">SimpleDirectoryReader</span><span class="p">(</span><span class="s2">"data"</span><span class="p">)</span>
+<span class="c1"># reader = SimpleDirectoryReader("DIR_TO_FILE")</span>
+<span class="n">documents</span> <span class="o">=</span> <span class="n">reader</span><span class="o">.</span><span class="n">load_data</span><span class="p">()</span>
+</code></pre></div>
+<p><code>Settings</code> 객체는 RAG 파이프라인의 전역 설정입니다. 어트리뷰트에는 기본 설정(OpenAI의 GPT와 임베딩 모델)이 있으며 사용자가 수정할 수 있습니다. 모델처럼 큰 어트리뷰트는 사용할 때만 불러옵니다.</p>
+<p>여기서는 <code>node_parser</code>를 선택한 매개변수의 <code>SentenceSplitter()</code>로 지정하고, 임베딩 모델로 오픈 소스 <code>bge-base-en-v1.5</code>를, llm으로 <code>gpt-4o-mini</code>를 사용합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">llama_index.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">Settings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">llama_index.core.node_parser</span><span class="w"> </span><span class="kn">import</span> <span class="n">SentenceSplitter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">llama_index.embeddings.huggingface</span><span class="w"> </span><span class="kn">import</span> <span class="n">HuggingFaceEmbedding</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">llama_index.llms.openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAI</span>
+
+<span class="c1"># set the parser with parameters</span>
+<span class="n">Settings</span><span class="o">.</span><span class="n">node_parser</span> <span class="o">=</span> <span class="n">SentenceSplitter</span><span class="p">(</span>
+    <span class="n">chunk_size</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span>    <span class="c1"># Maximum size of chunks to return</span>
+    <span class="n">chunk_overlap</span><span class="o">=</span><span class="mi">150</span><span class="p">,</span>  <span class="c1"># number of overlap characters between chunks</span>
+<span class="p">)</span>
+
+<span class="c1"># set the specific embedding model</span>
+<span class="n">Settings</span><span class="o">.</span><span class="n">embed_model</span> <span class="o">=</span> <span class="n">HuggingFaceEmbedding</span><span class="p">(</span><span class="n">model_name</span><span class="o">=</span><span class="s2">"BAAI/bge-base-en-v1.5"</span><span class="p">)</span>
+
+<span class="c1"># set the llm we want to use</span>
+<span class="n">Settings</span><span class="o">.</span><span class="n">llm</span> <span class="o">=</span> <span class="n">OpenAI</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"gpt-4o-mini"</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="2-indexing">2. 인덱싱<a class="anchor" href="#2-indexing" aria-label="이 절의 링크">#</a></h2>
+<p>인덱싱은 RAG에서 가장 중요한 부분 중 하나입니다. LlamaIndex는 수많은 벡터 데이터베이스를 통합합니다. 여기서는 Faiss를 예로 사용합니다.</p>
+<p>먼저 Faiss 인덱스를 초기화하는 데 필요한 임베딩의 차원을 확인합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">embedding</span> <span class="o">=</span> <span class="n">Settings</span><span class="o">.</span><span class="n">embed_model</span><span class="o">.</span><span class="n">get_text_embedding</span><span class="p">(</span><span class="s2">"Hello world"</span><span class="p">)</span>
+<span class="n">dim</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">embedding</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">dim</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>768
+</code></pre></div>
+<p>그런 다음 Faiss와 문서로 인덱스를 만듭니다. 여기서 LlamaIndex가 Faiss 함수 호출을 캡슐화해 줍니다. Faiss를 더 알고 싶다면 <a href="https://github.com/FlagOpen/FlagEmbedding/tree/master/Tutorials/3_Indexing">Faiss와 인덱싱</a> 튜토리얼을 참고하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">faiss</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">llama_index.vector_stores.faiss</span><span class="w"> </span><span class="kn">import</span> <span class="n">FaissVectorStore</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">llama_index.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">StorageContext</span><span class="p">,</span> <span class="n">VectorStoreIndex</span>
+
+<span class="c1"># init Faiss and create a vector store</span>
+<span class="n">faiss_index</span> <span class="o">=</span> <span class="n">faiss</span><span class="o">.</span><span class="n">IndexFlatL2</span><span class="p">(</span><span class="n">dim</span><span class="p">)</span>
+<span class="n">vector_store</span> <span class="o">=</span> <span class="n">FaissVectorStore</span><span class="p">(</span><span class="n">faiss_index</span><span class="o">=</span><span class="n">faiss_index</span><span class="p">)</span>
+
+<span class="c1"># customize the storage context using our vector store</span>
+<span class="n">storage_context</span> <span class="o">=</span> <span class="n">StorageContext</span><span class="o">.</span><span class="n">from_defaults</span><span class="p">(</span>
+    <span class="n">vector_store</span><span class="o">=</span><span class="n">vector_store</span>
+<span class="p">)</span>
+
+<span class="c1"># use the loaded documents to build the index</span>
+<span class="n">index</span> <span class="o">=</span> <span class="n">VectorStoreIndex</span><span class="o">.</span><span class="n">from_documents</span><span class="p">(</span>
+    <span class="n">documents</span><span class="p">,</span> <span class="n">storage_context</span><span class="o">=</span><span class="n">storage_context</span>
+<span class="p">)</span>
+</code></pre></div>
+<h2 id="3-retrieve-and-generate">3. 검색과 생성<a class="anchor" href="#3-retrieve-and-generate" aria-label="이 절의 링크">#</a></h2>
+<p>잘 구성한 인덱스가 있으니 이제 작업을 수행할 쿼리 엔진을 만들 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">query_engine</span> <span class="o">=</span> <span class="n">index</span><span class="o">.</span><span class="n">as_query_engine</span><span class="p">()</span>
+</code></pre></div>
+<p>다음 셀은 파이프라인의 Q&amp;A에 쓰이는 기본 프롬프트 템플릿을 표시합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># check the default promt template</span>
+<span class="n">prompt_template</span> <span class="o">=</span> <span class="n">query_engine</span><span class="o">.</span><span class="n">get_prompts</span><span class="p">()[</span><span class="s1">'response_synthesizer:text_qa_template'</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">prompt_template</span><span class="o">.</span><span class="n">get_template</span><span class="p">())</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Context information is below.
+---------------------
+{context_str}
+---------------------
+Given the context information and not prior knowledge, answer the query.
+Query: {query_str}
+Answer: 
+</code></pre></div>
+<p>(선택 사항) 사용 사례에 맞게 프롬프트를 수정할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">llama_index.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">PromptTemplate</span>
+
+<span class="n">template</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">You are a Q&amp;A chat bot.</span>
+<span class="s2">Use the given context only, answer the question.</span>
+
+<span class="s2">&lt;context&gt;</span>
+<span class="si">{context_str}</span>
+<span class="s2">&lt;/context&gt;</span>
+
+<span class="s2">Question: </span><span class="si">{query_str}</span>
+<span class="s2">"""</span>
+
+<span class="n">new_template</span> <span class="o">=</span> <span class="n">PromptTemplate</span><span class="p">(</span><span class="n">template</span><span class="p">)</span>
+<span class="n">query_engine</span><span class="o">.</span><span class="n">update_prompts</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"response_synthesizer:text_qa_template"</span><span class="p">:</span> <span class="n">new_template</span><span class="p">}</span>
+<span class="p">)</span>
+
+<span class="n">prompt_template</span> <span class="o">=</span> <span class="n">query_engine</span><span class="o">.</span><span class="n">get_prompts</span><span class="p">()[</span><span class="s1">'response_synthesizer:text_qa_template'</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">prompt_template</span><span class="o">.</span><span class="n">get_template</span><span class="p">())</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>You are a Q&amp;A chat bot.
+Use the given context only, answer the question.
+
+&lt;context&gt;
+{context_str}
+&lt;/context&gt;
+
+Question: {query_str}
+</code></pre></div>
+<p>마지막으로 RAG 응용이 쿼리에 어떤 성능을 보이는지 확인합니다!</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">response</span> <span class="o">=</span> <span class="n">query_engine</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"What does M3-Embedding stands for?"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">response</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>M3-Embedding stands for Multi-Linguality, Multi-Functionality, and Multi-Granularity.
+</code></pre></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://bge-model.com/tutorial/6_RAG/6.3.html" rel="noopener">https://bge-model.com/tutorial/6_RAG/6.3.html</a><br>라이선스: MIT (<a href="../../../flagembedding/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#0-preparation">0. 준비</a><a class="h2" href="#1-data">1. 데이터</a><a class="h2" href="#2-indexing">2. 인덱싱</a><a class="h2" href="#3-retrieve-and-generate">3. 검색과 생성</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

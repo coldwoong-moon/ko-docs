@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM 추적 | DeepEval 4.3.7 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="deepeval/docs/evaluation-llm-tracing.html" data-col="deepeval">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>DeepEval 4.3.7</span><span class="st ok">완료</span><a href="https://deepeval.com/docs/evaluation-llm-tracing" rel="noopener">영어 원문</a><a href="../../markdown/deepeval/docs/evaluation-llm-tracing.md">Markdown</a></div>
+<article><div><h1 id="llm-tracing">LLM 추적</h1>
+<p>LLM 애플리케이션을 추적하면 처음부터 끝까지 전체 실행이 기록됩니다. 이를 통해 애플리케이션이 아무리 복잡해져도 AI 에이전트가 거친 전체 궤적을 평가하고, 개별 구성 요소를 디버깅하고, 모든 <a href="evaluation-test-cases.html#what-is-an-llm-interaction">LLM 상호 작용</a>을 모니터링할 수 있습니다.</p>
+<h2 id="quick-summary">빠른 요약<a class="anchor" href="#quick-summary" aria-label="이 절의 링크">#</a></h2>
+<p>LLM 추적은 여러 개별 스팬으로 이루어집니다. <strong>스팬</strong>은 평가나 디버깅을 위해 사용자가 유연하게 정의하는 범위입니다. 애플리케이션의 전체 <strong>추적</strong>에는 하나 이상의 스팬이 들어 있습니다.</p>
+<p><img alt="중첩된 에이전트, 검색기, 임베딩, LLM, 도구 호출 스팬이 있는 단일 LLM 추적으로, 그중 세 개가 LLM 테스트 케이스와 지표에 매핑된 그림" src="../media/diagrams/in-house/tracing/trace-span-tree.webp" loading="lazy"></p>
+<p>가장 중요한 것은 추적과 스팬이 <code>deepeval</code>의 평가 범위에 어떻게 매핑되는지 이해하는 것입니다.</p>
+<ul>
+<li><strong>추적</strong>은 전체 실행을 포착합니다. 최상위 <a href="evaluation-test-cases.html"><code>LLMTestCase</code></a> 필드는 <a href="evaluation-end-to-end-llm-evals.html">종단 간 평가</a>를 지원하고, 순서가 있는 스팬 트리는 <a href="evaluation-trajectory-based-llm-evals.html">궤적 기반 평가</a>를 지원합니다.</li>
+<li><strong>스팬</strong>은 <a href="evaluation-component-level-llm-evals.html">구성 요소 수준 평가</a>를 위한 <code>LLMTestCase</code>입니다. 같은 매개변수가 적용되지만, 검색기, 도구, LLM 호출, 에이전트 단계 같은 <strong>그 한 구성 요소 안에서</strong> 일어난 일을 설명합니다.</li>
+</ul>
+<p>따라서 같은 추적이 관찰 가능한 결과, 전체 에이전트 궤적, 선택한 개별 구성 요소라는 세 가지 평가 범위를 담을 수 있습니다. 단위 테스트 방식의 평가에 이미 사용하는 기본 요소(<code>LLMTestCase</code>, <a href="metrics-introduction.html">지표</a>, 골든)가 이 모든 범위에서 동작합니다.</p>
+<details class="note">
+<summary>deepeval의 추적이 왜 비침습적인지 알아보기</summary>
+<p><code>deepeval</code>의 추적은 <strong>비침습적</strong>입니다. <strong>최소한의 코드 변경</strong>만 필요하며 LLM 애플리케이션에 <strong>지연 시간을 추가하지 않습니다</strong>. 또한 다음과 같은 특징이 있습니다.</p>
+<ul>
+<li>
+<p><strong>이미 아는 개념을 사용합니다</strong>: LLM 앱에서 구성 요소 하나를 추적하는 데는 평균적으로 코드 3줄이 필요하며, 이미 익숙한 것과 같은 <code>LLMTestCase</code>와 <a href="metrics-introduction.html">지표</a>를 사용합니다.</p>
+</li>
+<li>
+<p><strong>운영 코드에 영향을 주지 않습니다</strong>: 추적이 운영 환경의 LLM 호출에 영향을 줄까 걱정된다면, 그렇지 않습니다. 추적을 위해 추가하는 <code>@observe</code> 데코레이터는 평가 중에 명시적으로 호출할 때만 실행되기 때문입니다.</p>
+</li>
+<li>
+<p><strong>특정 방식을 강요하지 않습니다</strong>: <code>deepeval</code>은 무엇을 "구성 요소"로 보는지 상관하지 않습니다. 사실 평가를 위해 그 범위 안에서 <code>LLMTestCase</code>를 설정할 수만 있다면, 구성 요소는 어떤 범위의 무엇이든 될 수 있습니다.</p>
+</li>
+</ul>
+<p>추적은 원할 때만 실행되며 코드 3줄이면 됩니다.</p>
+<!-- -->
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">Python</label><label for="__tabbed_1_2">TypeScript</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.tracing</span><span class="w"> </span><span class="kn">import</span> <span class="n">observe</span><span class="p">,</span> <span class="n">update_current_span</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnswerRelevancyMetric</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAI</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">OpenAI</span><span class="p">()</span>
+
+<span class="nd">@observe</span><span class="p">(</span><span class="n">metrics</span><span class="o">=</span><span class="p">[</span><span class="n">AnswerRelevancyMetric</span><span class="p">()])</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_res</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+        <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-4o"</span><span class="p">,</span>
+        <span class="n">messages</span><span class="o">=</span><span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">query</span><span class="p">}]</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">choices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">content</span>
+
+    <span class="n">update_current_span</span><span class="p">(</span><span class="nb">input</span><span class="o">=</span><span class="n">query</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="n">response</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">response</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-typescript highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">observe</span><span class="p">,</span><span class="w"> </span><span class="nx">updateCurrentSpan</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"deepeval/tracing"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">AnswerRelevancyMetric</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"deepeval/metrics"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">OpenAI</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"openai"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">client</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">OpenAI</span><span class="p">();</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">getRes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">observe</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">metrics</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="ow">new</span><span class="w"> </span><span class="nx">AnswerRelevancyMetric</span><span class="p">()],</span>
+<span class="w">  </span><span class="nx">fn</span><span class="o">:</span><span class="w"> </span><span class="kt">async</span><span class="w"> </span><span class="p">(</span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">response</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span>
+<span class="w">      </span><span class="k">await</span><span class="w"> </span><span class="nx">client</span><span class="p">.</span><span class="nx">chat</span><span class="p">.</span><span class="nx">completions</span><span class="p">.</span><span class="nx">create</span><span class="p">({</span>
+<span class="w">        </span><span class="nx">model</span><span class="o">:</span><span class="w"> </span><span class="s2">"gpt-4o"</span><span class="p">,</span>
+<span class="w">        </span><span class="nx">messages</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">role</span><span class="o">:</span><span class="w"> </span><span class="s2">"user"</span><span class="p">,</span><span class="w"> </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="kt">query</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">      </span><span class="p">})</span>
+<span class="w">    </span><span class="p">).</span><span class="nx">choices</span><span class="p">[</span><span class="mf">0</span><span class="p">].</span><span class="nx">message</span><span class="p">.</span><span class="nx">content</span><span class="p">;</span>
+
+<span class="w">    </span><span class="nx">updateCurrentSpan</span><span class="p">({</span><span class="w"> </span><span class="nx">input</span><span class="o">:</span><span class="w"> </span><span class="kt">query</span><span class="p">,</span><span class="w"> </span><span class="nx">output</span><span class="o">:</span><span class="w"> </span><span class="kt">response</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">response</span><span class="p">;</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">});</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<!-- -->
+</details>
+<h2 id="why-tracing">왜 추적하나요?<a class="anchor" href="#why-tracing" aria-label="이 절의 링크">#</a></h2>
+<p>추적은 에이전트를 실행하고, 추적을 조사하고, 실패한 스팬을 찾고, 프롬프트나 코드를 고치고, 평가를 다시 실행하는 로컬 평가 루프를 사용자와 코딩 에이전트 모두가 맥락 전환 없이 이끌 수 있는 것으로 바꿔 줍니다.</p>
+<p><a href="https://deepeval.com/docs/evaluation-llm-tracing">코딩 에이전트 터미널 그림(deepeval.com)</a></p>
+<p>구체적으로 LLM 애플리케이션을 추적하면 다음을 할 수 있습니다.</p>
+<ul>
+<li>
+<p><strong>테스트 케이스를 동적으로 생성하기:</strong> 많은 구성 요소가 상위 단계의 출력에 의존합니다. 추적을 사용하면 데이터가 시스템을 흐르는 동안 런타임에 <code>LLMTestCase</code>를 정의할 수 있습니다.</p>
+</li>
+<li>
+<p><strong>정밀하게 디버깅하기:</strong> 도구 호출이든, 중간 출력이든, 컨텍스트 검색 단계든 어디에서 왜 실패하는지 정확히 확인합니다.</p>
+</li>
+<li>
+<p><strong>특정 구성 요소에 맞춘 지표 실행하기:</strong> 앱을 재구성하지 않고도 에이전트, 도구, 검색기, LLM에 <code>LLMTestCase</code>를 연결하고 답변 관련성이나 컨텍스트 정밀도 같은 지표를 적용합니다.</p>
+</li>
+<li>
+<p><strong>전체 에이전트 궤적 평가하기:</strong> <code>evals_iterator()</code>에 궤적 지표를 전달해 계획, 모델 호출, 도구, 핸드오프, 중간 단계가 함께 어떻게 동작하는지 분석합니다.</p>
+</li>
+<li>
+<p><strong>추적 데이터로 종단 간 평가 실행하기:</strong> 추적의 관찰 가능한 입력과 출력에만 점수를 매기면 될 때는 블랙박스 지표를 사용합니다.</p>
+</li>
+</ul>
+<div class="admonition info">
+<p class="admonition-title">궤적 기반 평가에는 추적이 필요합니다</p>
+<p>출력만으로는 에이전트가 계획을 따랐는지, 효율적인 경로를 선택했는지, 실패한 단계에서 회복했는지 알 수 없습니다. 추적은 순서가 있는 실행 경로를 보존하므로, 실행이 끝난 뒤 <a href="evaluation-trajectory-based-llm-evals.html">궤적 지표</a>가 이를 평가할 수 있습니다.</p>
+</div>
+<h2 id="setup-your-first-trace">첫 추적 설정하기<a class="anchor" href="#setup-your-first-trace" aria-label="이 절의 링크">#</a></h2>
+<p>LLM 앱에 추적을 설정하려면 두 가지 핵심 개념을 이해해야 합니다.</p>
+<ul>
+<li><strong>추적(trace)</strong>: 앱의 전체 실행이며, 순서가 있는 스팬이 실행이 거친 궤적을 이룹니다.</li>
+<li><strong>스팬(span)</strong>: LLM 호출, 도구 호출, 문서 검색 같은 특정 구성 요소 또는 작업 단위입니다.</li>
+</ul>
+<p>추적은 계정 없이 로컬에서 동작합니다. 추적을 Confident AI로도 보내려면 로그인하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>deepeval<span class="w"> </span>login
+</code></pre></div>
+<p>마지막으로 앱을 계측할 방법을 고르세요. <code>deepeval</code>은 널리 쓰이는 에이전트 프레임워크를 위한 <strong>일급 통합</strong>도 제공하며, 이를 사용하면 설정 없이 또는 한 줄의 설정만으로 <code>deepeval</code>이 추적을 만듭니다.</p>
+<!-- -->
+
+<div class="tabbed-set tabbed-alternate" data-tabs="2:12"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><input id="__tabbed_2_2" name="__tabbed_2" type="radio"><input id="__tabbed_2_3" name="__tabbed_2" type="radio"><input id="__tabbed_2_4" name="__tabbed_2" type="radio"><input id="__tabbed_2_5" name="__tabbed_2" type="radio"><input id="__tabbed_2_6" name="__tabbed_2" type="radio"><input id="__tabbed_2_7" name="__tabbed_2" type="radio"><input id="__tabbed_2_8" name="__tabbed_2" type="radio"><input id="__tabbed_2_9" name="__tabbed_2" type="radio"><input id="__tabbed_2_10" name="__tabbed_2" type="radio"><input id="__tabbed_2_11" name="__tabbed_2" type="radio"><input id="__tabbed_2_12" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">Manual Instrumentation</label><label for="__tabbed_2_2">LangChain</label><label for="__tabbed_2_3">LangGraph</label><label for="__tabbed_2_4">OpenAI</label><label for="__tabbed_2_5">Pydantic AI</label><label for="__tabbed_2_6">AgentCore</label><label for="__tabbed_2_7">Strands</label><label for="__tabbed_2_8">Anthropic</label><label for="__tabbed_2_9">LlamaIndex</label><label for="__tabbed_2_10">OpenAI Agents</label><label for="__tabbed_2_11">Google ADK</label><label for="__tabbed_2_12">CrewAI</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>LLM 앱의 어떤 함수든 <code>@observe</code>로 감싸세요. 각 호출은 <strong>스팬</strong>이 되고, 가장 바깥쪽 호출은 <strong>추적</strong>이 됩니다. <code>@observe</code>가 붙은 함수들이 서로 호출하면 스팬이 자연스럽게 중첩됩니다.</p>
+<!-- -->
+<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked id="__tabbed_3_1" name="__tabbed_3" type="radio"><input id="__tabbed_3_2" name="__tabbed_3" type="radio"><div class="tabbed-labels"><label for="__tabbed_3_1">Python</label><label for="__tabbed_3_2">TypeScript</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><span class="filename">main.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAI</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.tracing</span><span class="w"> </span><span class="kn">import</span> <span class="n">observe</span>
+
+<span class="nd">@observe</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">retriever</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+    <span class="c1"># Your retrieval logic</span>
+    <span class="k">return</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"Context for the given </span><span class="si">{</span><span class="n">query</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span>
+
+<span class="nd">@observe</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">llm_app</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">context</span> <span class="o">=</span> <span class="n">retriever</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">OpenAI</span><span class="p">()</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+        <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-4o"</span><span class="p">,</span>
+        <span class="n">messages</span><span class="o">=</span><span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">query</span><span class="si">}</span><span class="se">\n\n</span><span class="si">{</span><span class="n">context</span><span class="si">}</span><span class="s2">"</span><span class="p">}],</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">choices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">content</span>
+
+<span class="n">llm_app</span><span class="p">(</span><span class="s2">"Who founded DeepEval?"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-typescript highlight"><span class="filename">main.ts</span><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">observe</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"deepeval/tracing"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">OpenAI</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"openai"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">retriever</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">observe</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">fn</span><span class="o">:</span><span class="w"> </span><span class="kt">async</span><span class="w"> </span><span class="p">(</span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// Your retrieval logic</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">[</span><span class="sb">`Context for the given </span><span class="si">${</span><span class="nx">query</span><span class="si">}</span><span class="sb">`</span><span class="p">];</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">});</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">llmApp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">observe</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">fn</span><span class="o">:</span><span class="w"> </span><span class="kt">async</span><span class="w"> </span><span class="p">(</span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">context</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">retriever</span><span class="p">(</span><span class="nx">query</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">response</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">OpenAI</span><span class="p">().</span><span class="nx">chat</span><span class="p">.</span><span class="nx">completions</span><span class="p">.</span><span class="nx">create</span><span class="p">({</span>
+<span class="w">      </span><span class="nx">model</span><span class="o">:</span><span class="w"> </span><span class="s2">"gpt-4o"</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">messages</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">role</span><span class="o">:</span><span class="w"> </span><span class="s2">"user"</span><span class="p">,</span><span class="w"> </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">query</span><span class="si">}</span><span class="sb">\n\n</span><span class="si">${</span><span class="nx">context</span><span class="si">}</span><span class="sb">`</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">response</span><span class="p">.</span><span class="nx">choices</span><span class="p">[</span><span class="mf">0</span><span class="p">].</span><span class="nx">message</span><span class="p">.</span><span class="nx">content</span><span class="p">;</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">});</span>
+
+<span class="k">await</span><span class="w"> </span><span class="nx">llmApp</span><span class="p">(</span><span class="s2">"Who founded DeepEval?"</span><span class="p">);</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<!-- -->
+<p><code>@observe</code>는 몇 가지 선택적 매개변수를 받습니다.</p>
+<ul>
+<li>[선택 사항] <code>metrics</code>: <a href="evaluation-component-level-llm-evals.html">구성 요소 수준 평가</a>를 위해 연결할 <code>BaseMetric</code>의 리스트입니다.</li>
+<li>[선택 사항] <code>name</code>: 추적 트리에서 이 스팬을 표시하는 이름입니다(기본값은 함수 이름).</li>
+<li>[선택 사항] <code>type</code>: 스팬을 분류합니다. <a href="#classify-spans-by-type">유형별로 스팬 분류하기</a>를 참고하세요.</li>
+</ul>
+</div>
+<div class="tabbed-block">
+<p><code>create_agent</code>로 에이전트를 만들고 <code>invoke</code> 메서드에 <code>deepeval</code>의 <code>CallbackHandler</code>를 전달합니다.</p>
+<div class="language-python highlight"><span class="filename">langchain_agent.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.integrations.langchain</span><span class="w"> </span><span class="kn">import</span> <span class="n">CallbackHandler</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">multiply</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Multiply two numbers."""</span>
+    <span class="k">return</span> <span class="n">a</span> <span class="o">*</span> <span class="n">b</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"openai:gpt-4o-mini"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">multiply</span><span class="p">],</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="s2">"Be concise."</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"What is 3 * 12?"</span><span class="p">}]},</span>
+    <span class="n">config</span><span class="o">=</span><span class="p">{</span><span class="s2">"callbacks"</span><span class="p">:</span> <span class="p">[</span><span class="n">CallbackHandler</span><span class="p">()]},</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>전체 기능은 <a href="../integrations/frameworks/langchain.html">LangChain 통합</a>을 참고하세요.</p>
+</div>
+<div class="tabbed-block">
+<p><code>StateGraph</code>(LangGraph의 핵심 추상화)를 구성하고 <code>invoke</code> 메서드에 <code>deepeval</code>의 <code>CallbackHandler</code>를 전달합니다.</p>
+<div class="language-python highlight"><span class="filename">langgraph_agent.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">StateGraph</span><span class="p">,</span> <span class="n">MessagesState</span><span class="p">,</span> <span class="n">START</span><span class="p">,</span> <span class="n">END</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.integrations.langchain</span><span class="w"> </span><span class="kn">import</span> <span class="n">CallbackHandler</span>
+
+<span class="n">llm</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"openai:gpt-4o-mini"</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">chatbot</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">MessagesState</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">llm</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">])]}</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">StateGraph</span><span class="p">(</span><span class="n">MessagesState</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">chatbot</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"chatbot"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"chatbot"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+<span class="p">)</span>
+
+<span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"What is 3 * 12?"</span><span class="p">}]},</span>
+    <span class="n">config</span><span class="o">=</span><span class="p">{</span><span class="s2">"callbacks"</span><span class="p">:</span> <span class="p">[</span><span class="n">CallbackHandler</span><span class="p">()]},</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>전체 기능은 <a href="../integrations/frameworks/langgraph.html">LangGraph 통합</a>을 참고하세요.</p>
+</div>
+<div class="tabbed-block">
+<p><code>from openai import OpenAI</code>를 <code>from deepeval.openai import OpenAI</code>로 그대로 바꿉니다. 모든 <code>chat.completions.create(...)</code>, <code>chat.completions.parse(...)</code>, <code>responses.create(...)</code> 호출이 자동으로 LLM 스팬이 됩니다.</p>
+<!-- -->
+<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked id="__tabbed_4_1" name="__tabbed_4" type="radio"><input id="__tabbed_4_2" name="__tabbed_4" type="radio"><div class="tabbed-labels"><label for="__tabbed_4_1">Python</label><label for="__tabbed_4_2">TypeScript</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><span class="filename">openai_app.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAI</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">OpenAI</span><span class="p">()</span>
+<span class="n">client</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-4o"</span><span class="p">,</span>
+    <span class="n">messages</span><span class="o">=</span><span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Hello"</span><span class="p">}],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-typescript highlight"><span class="filename">openai_app.ts</span><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">instrumentOpenAI</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"deepeval/openai"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">OpenAI</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"openai"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">client</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">OpenAI</span><span class="p">();</span>
+<span class="nx">instrumentOpenAI</span><span class="p">(</span><span class="nx">client</span><span class="p">);</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">client</span><span class="p">.</span><span class="nx">chat</span><span class="p">.</span><span class="nx">completions</span><span class="p">.</span><span class="nx">create</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">model</span><span class="o">:</span><span class="w"> </span><span class="s2">"gpt-4o"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">messages</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">role</span><span class="o">:</span><span class="w"> </span><span class="s2">"user"</span><span class="p">,</span><span class="w"> </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="s2">"Hello"</span><span class="w"> </span><span class="p">}],</span>
+<span class="p">});</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<!-- -->
+<p>(비동기, 스트리밍, 도구 호출을 포함한) 전체 기능은 <a href="../integrations/frameworks/openai.html">OpenAI 통합</a>을 참고하세요.</p>
+</div>
+<div class="tabbed-block">
+<p><code>Agent</code>의 <code>instrument</code> 키워드에 <code>DeepEvalInstrumentationSettings()</code>를 전달합니다.</p>
+<div class="language-python highlight"><span class="filename">pydanticai.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pydantic_ai</span><span class="w"> </span><span class="kn">import</span> <span class="n">Agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.integrations.pydantic_ai</span><span class="w"> </span><span class="kn">import</span> <span class="n">DeepEvalInstrumentationSettings</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">Agent</span><span class="p">(</span>
+    <span class="s2">"openai:gpt-4.1"</span><span class="p">,</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="s2">"Be concise."</span><span class="p">,</span>
+    <span class="n">instrument</span><span class="o">=</span><span class="n">DeepEvalInstrumentationSettings</span><span class="p">(),</span>
+<span class="p">)</span>
+
+<span class="n">agent</span><span class="o">.</span><span class="n">run_sync</span><span class="p">(</span><span class="s2">"Greetings, AI Agent."</span><span class="p">)</span>
+</code></pre></div>
+<p>전체 기능은 <a href="../integrations/frameworks/pydanticai.html">Pydantic AI 통합</a>을 참고하세요.</p>
+</div>
+<div class="tabbed-block">
+<p>AgentCore 앱을 만들기 전에 <code>instrument_agentcore()</code>를 호출합니다. 같은 호출이 AgentCore 안에서 실행되는 <a href="https://strandsagents.com/">Strands</a> 에이전트도 계측합니다.</p>
+<div class="language-python highlight"><span class="filename">agentcore_agent.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">bedrock_agentcore</span><span class="w"> </span><span class="kn">import</span> <span class="n">BedrockAgentCoreApp</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">strands</span><span class="w"> </span><span class="kn">import</span> <span class="n">Agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.integrations.agentcore</span><span class="w"> </span><span class="kn">import</span> <span class="n">instrument_agentcore</span>
+
+<span class="n">instrument_agentcore</span><span class="p">()</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">BedrockAgentCoreApp</span><span class="p">()</span>
+<span class="n">agent</span> <span class="o">=</span> <span class="n">Agent</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"amazon.nova-lite-v1:0"</span><span class="p">)</span>
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">entrypoint</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">invoke</span><span class="p">(</span><span class="n">payload</span><span class="p">,</span> <span class="n">context</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"result"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">agent</span><span class="p">(</span><span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"prompt"</span><span class="p">)))}</span>
+</code></pre></div>
+<p>(Strands 전용 스팬을 포함한) 전체 기능은 <a href="https://deepeval.com/integrations/frameworks/agentcore">AgentCore 통합</a>을 참고하세요.</p>
+</div>
+<div class="tabbed-block">
+<p>Strands 에이전트를 만들거나 호출하기 전에 <code>instrument_strands()</code>를 호출합니다. Strands를 직접 실행하는 경우(스크립트, 서비스, 노트북)에 사용하세요. 가장 바깥쪽 경계가 AgentCore 앱 진입점이라면 대신 AgentCore 탭을 사용하세요.</p>
+<div class="language-python highlight"><span class="filename">strands_agent.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">strands</span><span class="w"> </span><span class="kn">import</span> <span class="n">Agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">strands.models.openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAIModel</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.integrations.strands</span><span class="w"> </span><span class="kn">import</span> <span class="n">instrument_strands</span>
+
+<span class="n">instrument_strands</span><span class="p">()</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">Agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">OpenAIModel</span><span class="p">(</span><span class="n">model_id</span><span class="o">=</span><span class="s2">"gpt-4o-mini"</span><span class="p">),</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="s2">"You are a helpful assistant."</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">agent</span><span class="p">(</span><span class="s2">"Help me return my order."</span><span class="p">)</span>
+</code></pre></div>
+<p>전체 기능은 <a href="https://deepeval.com/integrations/frameworks/strands">Strands 통합</a>을 참고하세요.</p>
+</div>
+<div class="tabbed-block">
+<p><code>from anthropic import Anthropic</code>을 <code>from deepeval.anthropic import Anthropic</code>으로 그대로 바꿉니다. 모든 <code>messages.create(...)</code> 호출이 자동으로 LLM 스팬이 됩니다.</p>
+<div class="language-python highlight"><span class="filename">anthropic_app.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.anthropic</span><span class="w"> </span><span class="kn">import</span> <span class="n">Anthropic</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">Anthropic</span><span class="p">()</span>
+<span class="n">client</span><span class="o">.</span><span class="n">messages</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"claude-sonnet-4-5"</span><span class="p">,</span>
+    <span class="n">max_tokens</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span>
+    <span class="n">messages</span><span class="o">=</span><span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Hello"</span><span class="p">}],</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>(비동기, 스트리밍, 도구 사용을 포함한) 전체 기능은 <a href="../integrations/frameworks/anthropic.html">Anthropic 통합</a>을 참고하세요.</p>
+</div>
+<div class="tabbed-block">
+<p>LlamaIndex의 계측 디스패처에 <code>deepeval</code>의 이벤트 핸들러를 등록합니다.</p>
+<div class="language-python highlight"><span class="filename">llamaindex.py</span><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">llama_index.llms.openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAI</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">llama_index.core.agent</span><span class="w"> </span><span class="kn">import</span> <span class="n">FunctionAgent</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">llama_index.core.instrumentation</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">instrument</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.integrations.llama_index</span><span class="w"> </span><span class="kn">import</span> <span class="n">instrument_llama_index</span>
+
+<span class="n">instrument_llama_index</span><span class="p">(</span><span class="n">instrument</span><span class="o">.</span><span class="n">get_dispatcher</span><span class="p">())</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">multiply</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">a</span> <span class="o">*</span> <span class="n">b</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">FunctionAgent</span><span class="p">(</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">multiply</span><span class="p">],</span>
+    <span class="n">llm</span><span class="o">=</span><span class="n">OpenAI</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"gpt-4o-mini"</span><span class="p">),</span>
+    <span class="n">system_prompt</span><span class="o">=</span><span class="s2">"You are a helpful calculator."</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"What is 8 multiplied by 6?"</span><span class="p">))</span>
+</code></pre></div>
+<p>전체 기능은 <a href="https://deepeval.com/integrations/frameworks/llamaindex">LlamaIndex 통합</a>을 참고하세요.</p>
+</div>
+<div class="tabbed-block">
+<p><code>DeepEvalTracingProcessor</code>를 한 번 등록한 다음, <code>deepeval</code>의 <code>Agent</code>와 <code>function_tool</code> 심으로 에이전트를 만듭니다.</p>
+<div class="language-python highlight"><span class="filename">openai_agents.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">Runner</span><span class="p">,</span> <span class="n">add_trace_processor</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.openai_agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">Agent</span><span class="p">,</span> <span class="n">DeepEvalTracingProcessor</span><span class="p">,</span> <span class="n">function_tool</span>
+
+<span class="n">add_trace_processor</span><span class="p">(</span><span class="n">DeepEvalTracingProcessor</span><span class="p">())</span>
+
+<span class="nd">@function_tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_weather</span><span class="p">(</span><span class="n">city</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"It's always sunny in </span><span class="si">{</span><span class="n">city</span><span class="si">}</span><span class="s2">!"</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">Agent</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"weather_agent"</span><span class="p">,</span>
+    <span class="n">instructions</span><span class="o">=</span><span class="s2">"Answer weather questions concisely."</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">get_weather</span><span class="p">],</span>
+<span class="p">)</span>
+
+<span class="n">Runner</span><span class="o">.</span><span class="n">run_sync</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="s2">"What's the weather in Paris?"</span><span class="p">)</span>
+</code></pre></div>
+<p>전체 기능은 <a href="../integrations/frameworks/openai-agents.html">OpenAI Agents 통합</a>을 참고하세요.</p>
+</div>
+<div class="tabbed-block">
+<p><code>LlmAgent</code>를 만들기 전에 <code>instrument_google_adk()</code>를 한 번 호출합니다.</p>
+<div class="language-python highlight"><span class="filename">google_adk.py</span><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">google.adk.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">LlmAgent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">google.adk.runners</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemoryRunner</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">google.genai</span><span class="w"> </span><span class="kn">import</span> <span class="n">types</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.integrations.google_adk</span><span class="w"> </span><span class="kn">import</span> <span class="n">instrument_google_adk</span>
+
+<span class="n">instrument_google_adk</span><span class="p">()</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">LlmAgent</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"gemini-2.0-flash"</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"assistant"</span><span class="p">,</span> <span class="n">instruction</span><span class="o">=</span><span class="s2">"Be concise."</span><span class="p">)</span>
+<span class="n">runner</span> <span class="o">=</span> <span class="n">InMemoryRunner</span><span class="p">(</span><span class="n">agent</span><span class="o">=</span><span class="n">agent</span><span class="p">,</span> <span class="n">app_name</span><span class="o">=</span><span class="s2">"deepeval-quickstart"</span><span class="p">)</span>
+</code></pre></div>
+<p>전체 기능은 <a href="https://deepeval.com/integrations/frameworks/google-adk">Google ADK 통합</a>을 참고하세요.</p>
+</div>
+<div class="tabbed-block">
+<p><code>instrument_crewai()</code>를 한 번 호출한 다음, <code>deepeval</code>의 <code>Crew</code>, <code>Agent</code>, <code>@tool</code> 심으로 크루를 만듭니다.</p>
+<div class="language-python highlight"><span class="filename">crewai.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">crewai</span><span class="w"> </span><span class="kn">import</span> <span class="n">Task</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.integrations.crewai</span><span class="w"> </span><span class="kn">import</span> <span class="n">instrument_crewai</span><span class="p">,</span> <span class="n">Crew</span><span class="p">,</span> <span class="n">Agent</span>
+
+<span class="n">instrument_crewai</span><span class="p">()</span>
+
+<span class="n">coder</span> <span class="o">=</span> <span class="n">Agent</span><span class="p">(</span>
+    <span class="n">role</span><span class="o">=</span><span class="s2">"Consultant"</span><span class="p">,</span>
+    <span class="n">goal</span><span class="o">=</span><span class="s2">"Write a clear, concise explanation."</span><span class="p">,</span>
+    <span class="n">backstory</span><span class="o">=</span><span class="s2">"An expert consultant with a keen eye for software trends."</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">task</span> <span class="o">=</span> <span class="n">Task</span><span class="p">(</span>
+    <span class="n">description</span><span class="o">=</span><span class="s2">"Explain the latest trends in AI."</span><span class="p">,</span>
+    <span class="n">agent</span><span class="o">=</span><span class="n">coder</span><span class="p">,</span>
+    <span class="n">expected_output</span><span class="o">=</span><span class="s2">"A clear and concise explanation."</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">crew</span> <span class="o">=</span> <span class="n">Crew</span><span class="p">(</span><span class="n">agents</span><span class="o">=</span><span class="p">[</span><span class="n">coder</span><span class="p">],</span> <span class="n">tasks</span><span class="o">=</span><span class="p">[</span><span class="n">task</span><span class="p">])</span>
+<span class="n">crew</span><span class="o">.</span><span class="n">kickoff</span><span class="p">()</span>
+</code></pre></div>
+<p>전체 기능은 <a href="https://deepeval.com/integrations/frameworks/crewai">CrewAI 통합</a>을 참고하세요.</p>
+</div>
+</div>
+</div>
+<!-- -->
+
+<p>🎉🥳 <strong>축하합니다!</strong> 이제 계측한 앱을 호출하면 추적이 만들어집니다. 이 페이지의 나머지에서는 테스트 케이스 연결, 유형별 스팬 분류, 메타데이터 추가 등 추적으로 할 수 있는 일을 다룹니다.</p>
+<div class="admonition caution">
+<p class="admonition-title">주의</p>
+<p>이 문서의 나머지 예제는 수동으로 계측한 AI 에이전트에서 작업을 수행하는 방법을 보여 주지만, <strong>모든 통합</strong>에서도 똑같이 할 수 있습니다. 사용하는 통합에서 하는 방법은 <a href="../integrations/index.html">여기를 클릭</a>해 알아보세요.</p>
+</div>
+<h2 id="set-test-cases-on-traces-and-spans">추적과 스팬에 테스트 케이스 설정하기<a class="anchor" href="#set-test-cases-on-traces-and-spans" aria-label="이 절의 링크">#</a></h2>
+<p>이것은 <strong>이 페이지에서 가장 중요한 개념</strong>입니다. 추적은 최상위 테스트 케이스와 순서가 있는 스팬 트리를 모두 보존하며, 모든 스팬은 자체 구성 요소 테스트 케이스를 담을 수 있습니다.</p>
+<ul>
+<li><strong>추적 = 종단 간 결과 + 에이전트 궤적</strong>: 추적 수준의 <code>LLMTestCase</code>는 사용자가 무엇을 물었고 앱이 최종적으로 무엇을 만들어 냈는지 설명하고, 중첩된 스팬은 그 사이에 거친 경로를 보존합니다. 전자는 <a href="evaluation-end-to-end-llm-evals.html">종단 간 평가</a>에, 순서가 있는 전체 추적은 <a href="evaluation-trajectory-based-llm-evals.html">궤적 기반 평가</a>에 사용하세요. 추적 수준 필드는 <code>update_current_trace</code>로 설정합니다.</li>
+<li><strong>스팬 = 구성 요소 수준 <code>LLMTestCase</code></strong>: 매개변수는 같지만 검색기, 도구, 단일 LLM 호출 같은 <strong>그 한 구성 요소 안에서</strong> 일어난 일로 범위가 제한됩니다. <a href="evaluation-component-level-llm-evals.html">구성 요소 수준 평가</a>에 사용합니다. <code>update_current_span</code>으로 설정합니다.</li>
+</ul>
+<p>두 함수는 <strong>같은</strong> <code>LLMTestCase</code> 매개변수를 받으며, 둘 다 <code>@observe</code>가 붙은 코드 안 어디에서나 호출할 수 있습니다. 전형적인 패턴은 개별적으로 평가하려는 구성 요소 안에서 스팬 수준 테스트 케이스를 설정하고, 그 스팬에서 추적 수준 데이터가 쌓이게 하고, 궤적 지표를 위해 전체 스팬 순서를 유지하는 것입니다.</p>
+<!-- -->
+
+<div class="tabbed-set tabbed-alternate" data-tabs="5:2"><input checked id="__tabbed_5_1" name="__tabbed_5" type="radio"><input id="__tabbed_5_2" name="__tabbed_5" type="radio"><div class="tabbed-labels"><label for="__tabbed_5_1">Python</label><label for="__tabbed_5_2">TypeScript</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><span class="filename">main.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAI</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.tracing</span><span class="w"> </span><span class="kn">import</span> <span class="n">observe</span><span class="p">,</span> <span class="n">update_current_trace</span><span class="p">,</span> <span class="n">update_current_span</span>
+
+<span class="nd">@observe</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">retriever</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+    <span class="n">chunks</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"List"</span><span class="p">,</span> <span class="s2">"of"</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">,</span> <span class="s2">"chunks"</span><span class="p">]</span>
+    <span class="n">update_current_span</span><span class="p">(</span><span class="nb">input</span><span class="o">=</span><span class="n">query</span><span class="p">,</span> <span class="n">retrieval_context</span><span class="o">=</span><span class="n">chunks</span><span class="p">)</span>   <span class="c1"># span test case</span>
+    <span class="n">update_current_trace</span><span class="p">(</span><span class="n">retrieval_context</span><span class="o">=</span><span class="n">chunks</span><span class="p">)</span>               <span class="c1"># contributes to trace test case</span>
+    <span class="k">return</span> <span class="n">chunks</span>
+
+<span class="nd">@observe</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">llm_app</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">chunks</span> <span class="o">=</span> <span class="n">retriever</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
+    <span class="n">res</span> <span class="o">=</span> <span class="n">OpenAI</span><span class="p">()</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+        <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-4o"</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">query</span><span class="si">}</span><span class="se">\n\n</span><span class="si">{</span><span class="n">chunks</span><span class="si">}</span><span class="s2">"</span><span class="p">}],</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">choices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">content</span>
+
+    <span class="n">update_current_span</span><span class="p">(</span><span class="nb">input</span><span class="o">=</span><span class="n">query</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="n">res</span><span class="p">)</span>       <span class="c1"># span test case</span>
+    <span class="n">update_current_trace</span><span class="p">(</span><span class="nb">input</span><span class="o">=</span><span class="n">query</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="n">res</span><span class="p">)</span>      <span class="c1"># finishes trace test case</span>
+    <span class="k">return</span> <span class="n">res</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-typescript highlight"><span class="filename">main.ts</span><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">observe</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">updateCurrentTrace</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">updateCurrentSpan</span><span class="p">,</span>
+<span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"deepeval/tracing"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">OpenAI</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"openai"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">retriever</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">observe</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">fn</span><span class="o">:</span><span class="w"> </span><span class="kt">async</span><span class="w"> </span><span class="p">(</span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">chunks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"List"</span><span class="p">,</span><span class="w"> </span><span class="s2">"of"</span><span class="p">,</span><span class="w"> </span><span class="s2">"text"</span><span class="p">,</span><span class="w"> </span><span class="s2">"chunks"</span><span class="p">];</span>
+<span class="w">    </span><span class="nx">updateCurrentSpan</span><span class="p">({</span><span class="w"> </span><span class="nx">input</span><span class="o">:</span><span class="w"> </span><span class="kt">query</span><span class="p">,</span><span class="w"> </span><span class="nx">retrievalContext</span><span class="o">:</span><span class="w"> </span><span class="kt">chunks</span><span class="w"> </span><span class="p">});</span><span class="w">   </span><span class="c1">// span test case</span>
+<span class="w">    </span><span class="nx">updateCurrentTrace</span><span class="p">({</span><span class="w"> </span><span class="nx">retrievalContext</span><span class="o">:</span><span class="w"> </span><span class="kt">chunks</span><span class="w"> </span><span class="p">});</span><span class="w">                </span><span class="c1">// contributes to trace test case</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">chunks</span><span class="p">;</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">});</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">llmApp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">observe</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">fn</span><span class="o">:</span><span class="w"> </span><span class="kt">async</span><span class="w"> </span><span class="p">(</span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">chunks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">retriever</span><span class="p">(</span><span class="nx">query</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span>
+<span class="w">      </span><span class="k">await</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">OpenAI</span><span class="p">().</span><span class="nx">chat</span><span class="p">.</span><span class="nx">completions</span><span class="p">.</span><span class="nx">create</span><span class="p">({</span>
+<span class="w">        </span><span class="nx">model</span><span class="o">:</span><span class="w"> </span><span class="s2">"gpt-4o"</span><span class="p">,</span>
+<span class="w">        </span><span class="nx">messages</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">role</span><span class="o">:</span><span class="w"> </span><span class="s2">"user"</span><span class="p">,</span><span class="w"> </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">query</span><span class="si">}</span><span class="sb">\n\n</span><span class="si">${</span><span class="nx">chunks</span><span class="si">}</span><span class="sb">`</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">      </span><span class="p">})</span>
+<span class="w">    </span><span class="p">).</span><span class="nx">choices</span><span class="p">[</span><span class="mf">0</span><span class="p">].</span><span class="nx">message</span><span class="p">.</span><span class="nx">content</span><span class="p">;</span>
+
+<span class="w">    </span><span class="nx">updateCurrentSpan</span><span class="p">({</span><span class="w"> </span><span class="nx">input</span><span class="o">:</span><span class="w"> </span><span class="kt">query</span><span class="p">,</span><span class="w"> </span><span class="nx">output</span><span class="o">:</span><span class="w"> </span><span class="kt">res</span><span class="w"> </span><span class="p">});</span><span class="w">    </span><span class="c1">// span test case</span>
+<span class="w">    </span><span class="nx">updateCurrentTrace</span><span class="p">({</span><span class="w"> </span><span class="nx">input</span><span class="o">:</span><span class="w"> </span><span class="kt">query</span><span class="p">,</span><span class="w"> </span><span class="nx">output</span><span class="o">:</span><span class="w"> </span><span class="kt">res</span><span class="w"> </span><span class="p">});</span><span class="w">   </span><span class="c1">// finishes trace test case</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">res</span><span class="p">;</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">});</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<!-- -->
+
+<p>서로 다른 스팬에서 두 함수 중 하나를 <strong>여러 번</strong> 호출할 수 있습니다. 값은 호출 전반에 걸쳐 병합되며, 나중 호출이 이전 호출을 재정의합니다.</p>
+<p>덕분에 데이터가 앱을 흐르는 동안 추적 수준 테스트 케이스가 점진적으로 만들어질 수 있습니다. 검색기 스팬은 <code>retrieval_context</code>를, 생성기 스팬은 <code>output</code>을 제공하며, 실행이 끝날 때쯤에는 완전한 <code>LLMTestCase</code>와 평가할 수 있는 에이전트 궤적을 갖게 됩니다.</p>
+<h2 id="map-test-case-parameters-to-traces-and-spans">테스트 케이스 매개변수를 추적과 스팬에 매핑하기<a class="anchor" href="#map-test-case-parameters-to-traces-and-spans" aria-label="이 절의 링크">#</a></h2>
+<p><code>update_current_trace</code>와 <code>update_current_span</code>은 모두 같은 <code>LLMTestCase</code> 매개변수 집합을 키워드 인수로 풀어서 받습니다. 이름은 <a href="evaluation-test-cases.html"><code>LLMTestCase</code></a>와 일대일로 대응합니다. 이름이 바뀐 것은 <code>actual_output</code>뿐이며, 추적/스팬에서는 단순히 <code>output</code>이 됩니다(더 짧을 뿐 같은 필드입니다).</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th><code>LLMTestCase</code> 매개변수</th>
+<th><code>update_current_trace</code> / <code>update_current_span</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>input</code></td>
+<td><code>input</code></td>
+</tr>
+<tr>
+<td><code>actual_output</code></td>
+<td><code>output</code></td>
+</tr>
+<tr>
+<td><code>expected_output</code></td>
+<td><code>expected_output</code></td>
+</tr>
+<tr>
+<td><code>retrieval_context</code></td>
+<td><code>retrieval_context</code></td>
+</tr>
+<tr>
+<td><code>context</code></td>
+<td><code>context</code></td>
+</tr>
+<tr>
+<td><code>tools_called</code></td>
+<td><code>tools_called</code></td>
+</tr>
+<tr>
+<td><code>expected_tools</code></td>
+<td><code>expected_tools</code></td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td><code>tags</code> <em>(추적 전용)</em></td>
+</tr>
+<tr>
+<td><code>metadata</code></td>
+<td><code>metadata</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="admonition tip">
+<p class="admonition-title">평가에 <code>tags</code>와 <code>metadata</code> 사용하기</p>
+<p><code>tags</code>와 <code>metadata</code>는 필터링과 시각화만을 위한 것이 아닙니다. <a href="metrics-llm-evals.html"><code>GEval</code></a> 같은 사용자 지정 지표가 읽을 수 있는 실제 테스트 케이스 필드입니다. 평가 기준이 사용자 등급이나 검색 소스 등에 따라 달라진다면, <code>tags</code> / <code>metadata</code>로 추적/스팬에 설정하고 <code>GEval</code> 기준에서 참조하세요.</p>
+</div>
+<h2 id="prettifying-traces-for-coding-agents">코딩 에이전트를 위해 추적 다듬기<a class="anchor" href="#prettifying-traces-for-coding-agents" aria-label="이 절의 링크">#</a></h2>
+<p>추적은 사람만 읽는 것이 아닙니다. 로컬에서 평가를 실행하다 지표가 실패하면, <strong>Claude Code, Codex, Cursor</strong> 같은 코딩 에이전트도 실패한 추적을 컨텍스트로 불러와 어떤 프롬프트, 검색기, 도구가 실제로 회귀를 일으켰는지 알아냅니다.</p>
+<p>추적 트리가 자신을 더 잘 설명할수록 에이전트가 함수 이름에서 추측할 일이 줄고, 일반적인 수정 대신 실제 수정을 더 빨리 제안할 수 있습니다.</p>
+<h3 id="trace-name">추적 이름<a class="anchor" href="#trace-name" aria-label="이 절의 링크">#</a></h3>
+<p>기본적으로 추적에는 이름이 없습니다. 실패한 실행이 "<code>llm_app</code> failed at <code>retrieve</code>" 대신 "Customer support flow failed at retriever"로 읽히도록 런타임에 <code>update_current_trace(name=...)</code>로 이름을 설정하세요.</p>
+<!-- -->
+
+<div class="tabbed-set tabbed-alternate" data-tabs="6:2"><input checked id="__tabbed_6_1" name="__tabbed_6" type="radio"><input id="__tabbed_6_2" name="__tabbed_6" type="radio"><div class="tabbed-labels"><label for="__tabbed_6_1">Python</label><label for="__tabbed_6_2">TypeScript</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.tracing</span><span class="w"> </span><span class="kn">import</span> <span class="n">observe</span><span class="p">,</span> <span class="n">update_current_trace</span>
+
+<span class="nd">@observe</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">llm_app</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+    <span class="n">update_current_trace</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Customer support flow"</span><span class="p">)</span>
+    <span class="c1"># ...</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-typescript highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">observe</span><span class="p">,</span><span class="w"> </span><span class="nx">updateCurrentTrace</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"deepeval/tracing"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">llmApp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">observe</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">fn</span><span class="o">:</span><span class="w"> </span><span class="kt">async</span><span class="w"> </span><span class="p">(</span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">updateCurrentTrace</span><span class="p">({</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"Customer support flow"</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="c1">// ...</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">});</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<!-- -->
+
+<p>스팬 이름의 기본값은 데코레이터가 붙은 함수의 이름이며 보통 충분히 설명적입니다. 그러나 함수 이름이 스팬이 실제로 하는 일을 반영하지 않는다면 언제든 <code>update_current_span(name=...)</code>으로 재정의할 수 있습니다.</p>
+<h3 id="span-types">스팬 유형<a class="anchor" href="#span-types" aria-label="이 절의 링크">#</a></h3>
+<p><code>@observe</code>의 <code>type</code> 매개변수는 평가 입력이 아니라 <strong>레이블</strong>입니다. 점수에는 영향을 주지 <strong>않으며</strong>, <code>metrics</code>는 스팬의 범위에만 관심이 있습니다. 이 매개변수는 추적 트리를 일반적인 호출 그래프에서 유형이 있는 그래프로 바꿔 줍니다. 따라서 "이 <code>retriever</code> 스팬이 입력 <code>X</code>에 대해 청크 0개를 반환했다"를 읽는 코딩 에이전트는 함수 이름에서 역할을 추론하지 않고도 바로 이해합니다.</p>
+<p>네 가지 내장 유형과 사용자 지정 대체 유형이 있습니다. 각 유형은 몇 가지 유형별 키워드 인수를 받습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th><code>type</code></th>
+<th>용도</th>
+<th>유형별 키워드 인수</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"llm"</code></td>
+<td>언어 모델 호출</td>
+<td><code>model</code>, <code>cost_per_input_token</code>, <code>cost_per_output_token</code>(데코레이터); <code>update_llm_span</code>을 통한 <code>input_token_count</code>, <code>output_token_count</code></td>
+</tr>
+<tr>
+<td><code>"retriever"</code></td>
+<td>벡터 저장소에서 청크를 가져옴</td>
+<td><code>embedder</code>(데코레이터); <code>update_retriever_span</code>을 통한 <code>top_k</code>, <code>chunk_size</code></td>
+</tr>
+<tr>
+<td><code>"tool"</code></td>
+<td>LLM/에이전트가 호출하는 함수</td>
+<td><code>description</code></td>
+</tr>
+<tr>
+<td><code>"agent"</code></td>
+<td>자율적인 의사 결정 단계</td>
+<td><code>available_tools</code>, <code>handoff_agents</code></td>
+</tr>
+<tr>
+<td>그 밖의 모든 것(기본값)</td>
+<td>사용자 지정(묶기 또는 범용)</td>
+<td>없음</td>
+</tr>
+</tbody>
+</table></div>
+<!-- -->
+
+<div class="tabbed-set tabbed-alternate" data-tabs="7:2"><input checked id="__tabbed_7_1" name="__tabbed_7" type="radio"><input id="__tabbed_7_2" name="__tabbed_7" type="radio"><div class="tabbed-labels"><label for="__tabbed_7_1">Python</label><label for="__tabbed_7_2">TypeScript</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.tracing</span><span class="w"> </span><span class="kn">import</span> <span class="n">observe</span>
+
+<span class="nd">@observe</span><span class="p">(</span><span class="nb">type</span><span class="o">=</span><span class="s2">"retriever"</span><span class="p">,</span> <span class="n">embedder</span><span class="o">=</span><span class="s2">"text-embedding-3-small"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">retrieve</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span> <span class="o">...</span>
+
+<span class="nd">@observe</span><span class="p">(</span><span class="nb">type</span><span class="o">=</span><span class="s2">"llm"</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-4o"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">generate</span><span class="p">(</span><span class="n">prompt</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span> <span class="o">...</span>
+
+<span class="nd">@observe</span><span class="p">(</span><span class="nb">type</span><span class="o">=</span><span class="s2">"tool"</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"Search the web for a query."</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">web_search</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span> <span class="o">...</span>
+
+<span class="nd">@observe</span><span class="p">(</span><span class="nb">type</span><span class="o">=</span><span class="s2">"agent"</span><span class="p">,</span> <span class="n">available_tools</span><span class="o">=</span><span class="p">[</span><span class="s2">"search"</span><span class="p">,</span> <span class="s2">"calculator"</span><span class="p">])</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">supervisor_agent</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span> <span class="o">...</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-typescript highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">observe</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"deepeval/tracing"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">retrieve</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">observe</span><span class="p">({</span>
+<span class="w">  </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"retriever"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">embedder</span><span class="o">:</span><span class="w"> </span><span class="s2">"text-embedding-3-small"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">fn</span><span class="o">:</span><span class="w"> </span><span class="kt">async</span><span class="w"> </span><span class="p">(</span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* ... */</span><span class="w"> </span><span class="p">},</span>
+<span class="p">});</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">generate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">observe</span><span class="p">({</span>
+<span class="w">  </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"llm"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">model</span><span class="o">:</span><span class="w"> </span><span class="s2">"gpt-4o"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">fn</span><span class="o">:</span><span class="w"> </span><span class="kt">async</span><span class="w"> </span><span class="p">(</span><span class="nx">prompt</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* ... */</span><span class="w"> </span><span class="p">},</span>
+<span class="p">});</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">webSearch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">observe</span><span class="p">({</span>
+<span class="w">  </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"tool"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s2">"Search the web for a query."</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">fn</span><span class="o">:</span><span class="w"> </span><span class="kt">async</span><span class="w"> </span><span class="p">(</span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* ... */</span><span class="w"> </span><span class="p">},</span>
+<span class="p">});</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">supervisorAgent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">observe</span><span class="p">({</span>
+<span class="w">  </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"agent"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">availableTools</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"search"</span><span class="p">,</span><span class="w"> </span><span class="s2">"calculator"</span><span class="p">],</span>
+<span class="w">  </span><span class="nx">fn</span><span class="o">:</span><span class="w"> </span><span class="kt">async</span><span class="w"> </span><span class="p">(</span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* ... */</span><span class="w"> </span><span class="p">},</span>
+<span class="p">});</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<!-- -->
+
+<div class="admonition tip">
+<p class="admonition-title">스팬 유형은 그대로 이어집니다</p>
+<p>추적을 <a href="#evaluating-production-traces">Confident AI</a>로도 보낸다면 스팬 유형이 그대로 이어집니다. LLM 스팬에는 모델 + 토큰 비용이, 검색기 스팬에는 청크 크기와 top-k가, 도구 스팬에는 도구 설명이 표시됩니다. 같은 <code>type</code> 매개변수를 쓰며 추가 코드가 필요 없습니다.</p>
+</div>
+<h2 id="reference-goldens-at-runtime">런타임에 골든 참조하기<a class="anchor" href="#reference-goldens-at-runtime" aria-label="이 절의 링크">#</a></h2>
+<p><code>deepeval</code>에서 <strong>골든</strong>은 실제 출력과 기대 출력을 비교하는 등 지표가 사용하는 참조 테스트 케이스입니다. 평가 중에 활성 골든을 읽어 그 <code>expected_output</code>을 스팬이나 추적에 전달할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_current_golden</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.tracing</span><span class="w"> </span><span class="kn">import</span> <span class="n">observe</span><span class="p">,</span> <span class="n">update_current_span</span><span class="p">,</span> <span class="n">update_current_trace</span>
+
+<span class="nd">@observe</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">tool</span><span class="p">(</span><span class="nb">input</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="o">...</span>  <span class="c1"># produce your model or tool output</span>
+
+    <span class="n">golden</span> <span class="o">=</span> <span class="n">get_current_golden</span><span class="p">()</span>                  <span class="c1"># active golden for this test</span>
+    <span class="n">expected</span> <span class="o">=</span> <span class="n">golden</span><span class="o">.</span><span class="n">expected_output</span> <span class="k">if</span> <span class="n">golden</span> <span class="k">else</span> <span class="kc">None</span>
+
+    <span class="c1"># set on the span (component-level)</span>
+    <span class="n">update_current_span</span><span class="p">(</span><span class="nb">input</span><span class="o">=</span><span class="nb">input</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="n">result</span><span class="p">,</span> <span class="n">expected_output</span><span class="o">=</span><span class="n">expected</span><span class="p">)</span>
+
+    <span class="c1"># or set on the trace (end-to-end)</span>
+    <span class="n">update_current_trace</span><span class="p">(</span><span class="nb">input</span><span class="o">=</span><span class="nb">input</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="n">result</span><span class="p">,</span> <span class="n">expected_output</span><span class="o">=</span><span class="n">expected</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">result</span>
+</code></pre></div>
+<p>데이터셋의 <code>expected_output</code>을 사용하지 않으려면 대신 직접 만든 문자열을 전달하세요.</p>
+<hr>
+<h2 id="flushing-traces-before-shutdown">종료 전에 추적 플러시하기<a class="anchor" href="#flushing-traces-before-shutdown" aria-label="이 절의 링크">#</a></h2>
+<p>추적은 백그라운드 스레드에서 묶음으로 Confident AI에 내보내지므로, 마지막으로 추적된 호출 직후 종료되는 프로세스는 추적을 보내기 전에 끝날 수 있습니다. 추적이 전송되기를 기다리려면 <code>flush_traces()</code>를 호출하세요.</p>
+<div class="language-python highlight"><span class="filename">main.py</span><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">deepeval</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="n">run_agent</span><span class="p">()</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">deepeval</span><span class="o">.</span><span class="n">flush_traces</span><span class="p">(</span><span class="n">timeout</span><span class="o">=</span><span class="mf">30.0</span><span class="p">):</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"Some traces were not sent before shutdown"</span><span class="p">)</span>
+</code></pre></div>
+<p>보낼 것이 남아 있지 않으면 <code>True</code>를, 추적이 아직 대기 중인 상태로 <code>timeout</code>(기본값 30초)이 지나면 <code>False</code>를 반환합니다. <code>async</code> 코드에서는 기다리는 동안 이벤트 루프가 계속 실행되도록 <code>a_flush_traces()</code>를 사용하세요.</p>
+<div class="language-python highlight"><span class="filename">main.py</span><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">deepeval</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="k">await</span> <span class="n">run_agent</span><span class="p">()</span>
+
+    <span class="k">await</span> <span class="n">deepeval</span><span class="o">.</span><span class="n">a_flush_traces</span><span class="p">(</span><span class="n">timeout</span><span class="o">=</span><span class="mf">30.0</span><span class="p">)</span>
+</code></pre></div>
+<p>이는 수명이 짧은 작업, 서버리스 핸들러, 필요에 따라 제거되는 샌드박스에 알맞은 도구입니다. 대기 중인 추적은 인터프리터가 종료될 때도 전송되지만, 그 경우에는 전송이 완료되었는지 알 방법이 없습니다.</p>
+<h2 id="evaluating-production-traces">운영 추적 평가하기<a class="anchor" href="#evaluating-production-traces" aria-label="이 절의 링크">#</a></h2>
+<p>위의 모든 것은 완전히 로컬에서 실행되며 계정이 필요하지 않습니다. 앱이 서비스되기 시작하면 같은 추적을 <a href="https://www.confident-ai.com/products/llm-observability">Confident AI</a>로 보낼 수 있습니다. Confident AI는 아직 아무도 평가를 작성하지 않은 실패한 운영 추적을 드러내고, 실패 유형으로 묶고, 추적 전반에 걸친 사용자 감정과 행동을 보여 줍니다.</p>
+<p><a href="https://www.confident-ai.com/docs/llm-tracing/introduction">Confident AI를 위한 LLM 추적 설정 방법 알아보기</a>: @observe가 붙은 앱에서 추적을 실시간으로 스트리밍합니다.</p>
+<p><strong>추가 코드 없이</strong> 이를 얻을 수 있습니다. 로그인하기만 하면 됩니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>deepeval<span class="w"> </span>login
+</code></pre></div>
+<p>로그인하면 <code>@observe</code>가 붙은 같은 앱이 추적을 실시간으로 스트리밍합니다. 실패한 추적은 적절한 주석자에게 전달되어 다음 평가를 위한 골든이 될 수 있으며, 추적이 들어오는 대로 전체 궤적이나 개별 스팬에 <a href="https://www.confident-ai.com/docs/llm-tracing/online-evals">온라인 평가</a>가 실행됩니다.</p>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<p>추적이 생겼으니 이제 관찰 가능한 결과를 종단 간으로, 또는 전체 에이전트 궤적이나 개별 구성 요소를 평가할 수 있습니다.</p>
+<ul>
+<li>
+<p><a href="evaluation-end-to-end-llm-evals.html"><strong>종단 간 평가</strong></a>: 관찰 가능한 입력과 출력을 블랙박스로 보고 점수를 매깁니다.</p>
+</li>
+<li>
+<p><a href="evaluation-trajectory-based-llm-evals.html"><strong>궤적 기반 평가</strong></a>: AI 에이전트가 거친, 순서가 있는 전체 경로에 점수를 매깁니다.</p>
+</li>
+<li>
+<p><a href="evaluation-component-level-llm-evals.html"><strong>구성 요소 수준 평가</strong></a>: 추적 안에서 선택한 스팬에 점수를 매깁니다.</p>
+</li>
+</ul>
+<h2 id="faqs">자주 묻는 질문<a class="anchor" href="#faqs" aria-label="이 절의 링크">#</a></h2>
+<details class="question">
+<summary>추적이란 무엇이며 왜 평가에 사용하나요?</summary>
+<p>추적은 LLM 앱의 실행을 스팬(검색기, 도구, LLM 호출, 에이전트)의 트리로 기록합니다. 순서가 있는 이 트리로 전체 에이전트 경로에 대한 <a href="evaluation-trajectory-based-llm-evals.html">궤적 기반 평가</a>를 할 수 있고, 개별 스팬은 중간값을 위로 끌어올리려고 코드를 다시 작성하지 않아도 <a href="evaluation-component-level-llm-evals.html">구성 요소 수준 평가</a>를 지원합니다.</p>
+</details>
+<details class="question">
+<summary>추적을 설정하는 데 코드가 얼마나 필요한가요?</summary>
+<p>보통 구성 요소마다 <code>@observe</code> 데코레이터 하나면 됩니다. 함수 안에서 <code>update_current_span()</code>으로 지표와 테스트 케이스를 추가하면 나머지는 <code>deepeval</code>이 처리합니다.</p>
+</details>
+<details class="question">
+<summary>반드시 <code>@observe</code>를 사용해야 하나요, 아니면 사용 중인 프레임워크에서 추적이 자동으로 동작하나요?</summary>
+<p>둘 다입니다. <code>@observe</code>를 사용한 수동 계측 외에도, <code>deepeval</code>은 프레임워크가 내보내는 스팬을 자동으로 추적하는 LangChain, LangGraph, LlamaIndex, Pydantic AI, CrewAI 등을 위한 기본 <a href="../integrations/index.html">통합</a>을 제공합니다. 보통 설정 호출 한 번으로 전체 궤적과 개별 구성 요소가 모두 보존됩니다.</p>
+</details>
+<details class="question">
+<summary>추적하면 운영 환경에서 지표가 실행되나요?</summary>
+<p>기본적으로는 아닙니다. <code>evaluate()</code>나 <code>assert_test()</code> 밖에서 <code>@observe</code>가 붙은 앱을 실행하면 지표가 실행되지 않습니다.</p>
+</details>
+<details class="question">
+<summary>추적을 사용하려면 계정이 필요한가요?</summary>
+<p>아니요. 스팬, 스팬의 테스트 케이스, 스팬 유형, 메타데이터, 토큰 비용 등 모든 것이 완전히 로컬에서 실행됩니다. 계정은 추적을 Confident AI로 보내려는 경우에만 필요합니다.</p>
+</details>
+<details class="question">
+<summary>이 추적으로 운영 환경의 실패를 잡아낼 수 있나요?</summary>
+<p>네. <a href="https://www.confident-ai.com/products/llm-observability">Confident AI</a>에 로그인하면 추가 코드 없이 같은 추적이 전송됩니다. 아직 아무도 평가를 작성하지 않은 실패한 운영 추적을 드러내고, 적절한 주석자에게 전달하고, 다음 평가를 위한 골든으로 바꿉니다. 선택 사항이며 이것이 없어도 로컬 추적은 똑같이 동작합니다.</p>
+</details></div></article>
+<div id="pn"></div><footer>원문: <a href="https://deepeval.com/docs/evaluation-llm-tracing" rel="noopener">https://deepeval.com/docs/evaluation-llm-tracing</a><br>라이선스: Apache-2.0 (<a href="../../deepeval/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#quick-summary">빠른 요약</a><a class="h2" href="#why-tracing">왜 추적하나요?</a><a class="h2" href="#setup-your-first-trace">첫 추적 설정하기</a><a class="h2" href="#set-test-cases-on-traces-and-spans">추적과 스팬에 테스트 케이스 설정하기</a><a class="h2" href="#map-test-case-parameters-to-traces-and-spans">테스트 케이스 매개변수를 추적과 스팬에 매핑하기</a><a class="h2" href="#prettifying-traces-for-coding-agents">코딩 에이전트를 위해 추적 다듬기</a><a class="h3" href="#trace-name">추적 이름</a><a class="h3" href="#span-types">스팬 유형</a><a class="h2" href="#reference-goldens-at-runtime">런타임에 골든 참조하기</a><a class="h2" href="#flushing-traces-before-shutdown">종료 전에 추적 플러시하기</a><a class="h2" href="#evaluating-production-traces">운영 추적 평가하기</a><a class="h2" href="#next-steps">다음 단계</a><a class="h2" href="#faqs">자주 묻는 질문</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

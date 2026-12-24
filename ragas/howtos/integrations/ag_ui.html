@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AG-UI | Ragas 0.4.4 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="ragas/howtos/integrations/ag_ui.html" data-col="ragas">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Ragas 0.4.4</span><span class="st ok">완료</span><a href="https://docs.ragas.io/en/stable/howtos/integrations/ag_ui/" rel="noopener">영어 원문</a><a href="../../../markdown/ragas/howtos/integrations/ag_ui.md">Markdown</a></div>
+<article><div><h1 id="ag-ui">AG-UI</h1>
+<p><a href="https://docs.ag-ui.com/">AG-UI</a>는 에이전트의 업데이트를 사용자 인터페이스로 스트리밍하기 위한 이벤트 기반 프로토콜입니다. 이 프로토콜은 메시지, 도구 호출, 상태 이벤트를 표준화하므로 여러 에이전트 런타임을 시각적 프런트엔드에 쉽게 연결할 수 있습니다. <code>ragas.integrations.ag_ui</code> 모듈은 이런 이벤트 스트림을 Ragas 메시지 객체로 변환하고, 최신 <code>@experiment</code> 데코레이터 패턴을 사용해 실제 AG-UI 엔드포인트에 대한 실험을 실행하도록 도와줍니다.</p>
+<p>이 안내서는 (예를 들어 Google ADK, PydanticAI, CrewAI로 만든) AG-UI 호환 에이전트가 이미 실행 중이고 Ragas에서 데이터셋을 만드는 데 익숙하다고 가정합니다.</p>
+<h2 id="install-the-integration">통합 설치하기<a class="anchor" href="#install-the-integration" aria-label="이 절의 링크">#</a></h2>
+<p>AG-UI 도우미는 선택적 extra에 들어 있습니다. 평가자 LLM에 필요한 의존성과 함께 설치하세요. Jupyter나 IPython 안에서 실행할 때는 노트북의 이벤트 루프를 재사용할 수 있도록 <code>nest_asyncio</code>를 포함하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"ragas[ag-ui]"</span><span class="w"> </span>python-dotenv<span class="w"> </span>nest_asyncio
+</code></pre></div>
+<p>평가자 LLM 자격 증명을 구성합니다. 예를 들어 OpenAI 모델을 사용한다면 다음과 같이 합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># .env</span>
+<span class="nv">OPENAI_API_KEY</span><span class="o">=</span>sk-...
+</code></pre></div>
+<p>예제를 실행하기 전에 Python 안에서 환경 변수를 불러옵니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">dotenv</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dotenv</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">nest_asyncio</span>
+
+<span class="n">load_dotenv</span><span class="p">()</span>
+
+<span class="c1"># If you're inside Jupyter/IPython, patch the running event loop once.</span>
+<span class="n">nest_asyncio</span><span class="o">.</span><span class="n">apply</span><span class="p">()</span>
+</code></pre></div>
+<h2 id="build-an-experiment-dataset">실험 데이터셋 만들기<a class="anchor" href="#build-an-experiment-dataset" aria-label="이 절의 링크">#</a></h2>
+<p><code>Dataset</code>에는 단일 턴 또는 멀티턴 샘플을 담을 수 있습니다. AG-UI에서는 자유 형식 응답이 있는 단일 질문과 도구 호출이 포함된 더 긴 대화, 두 패턴을 모두 테스트할 수 있습니다.</p>
+<h3 id="single-turn-samples">단일 턴 샘플<a class="anchor" href="#single-turn-samples" aria-label="이 절의 링크">#</a></h3>
+<p>최종 답변 텍스트만 채점하면 될 때는 <code>user_input</code>과 <code>reference</code> 열로 <code>Dataset.from_pandas()</code>를 사용하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
+
+<span class="n">scientist_questions</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">from_pandas</span><span class="p">(</span>
+    <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+        <span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s2">"user_input"</span><span class="p">:</span> <span class="s2">"Who originated the theory of relativity?"</span><span class="p">,</span>
+                <span class="s2">"reference"</span><span class="p">:</span> <span class="s2">"Albert Einstein originated the theory of relativity."</span><span class="p">,</span>
+            <span class="p">},</span>
+            <span class="p">{</span>
+                <span class="s2">"user_input"</span><span class="p">:</span> <span class="s2">"Who discovered penicillin and when?"</span><span class="p">,</span>
+                <span class="s2">"reference"</span><span class="p">:</span> <span class="s2">"Alexander Fleming discovered penicillin in 1928."</span><span class="p">,</span>
+            <span class="p">},</span>
+        <span class="p">]</span>
+    <span class="p">),</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"scientist_questions"</span><span class="p">,</span>
+    <span class="n">backend</span><span class="o">=</span><span class="s2">"inmemory"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<h3 id="multi-turn-samples-with-tool-expectations">도구 기대값이 있는 멀티턴 샘플<a class="anchor" href="#multi-turn-samples-with-tool-expectations" aria-label="이 절의 링크">#</a></h3>
+<p>에이전트가 도구를 올바르게 호출하고 사용자의 목표를 달성하는지처럼 에이전트의 중간 동작을 채점하려면, 대화 리스트를 <code>user_input</code>으로 사용하세요. 기대되는 도구 호출을 JSON으로 제공하고, 목표 정확도 평가를 위해 선택적으로 참조 결과를 제공하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.messages</span><span class="w"> </span><span class="kn">import</span> <span class="n">HumanMessage</span>
+
+<span class="n">weather_queries</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">from_pandas</span><span class="p">(</span>
+    <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+        <span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s2">"user_input"</span><span class="p">:</span> <span class="p">[</span><span class="n">HumanMessage</span><span class="p">(</span><span class="n">content</span><span class="o">=</span><span class="s2">"What's the weather in Paris?"</span><span class="p">)],</span>
+                <span class="s2">"reference_tool_calls"</span><span class="p">:</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span>
+                    <span class="p">[{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"get_weather"</span><span class="p">,</span> <span class="s2">"args"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"location"</span><span class="p">:</span> <span class="s2">"Paris"</span><span class="p">}}]</span>
+                <span class="p">),</span>
+                <span class="c1"># Expected outcome for AgentGoalAccuracyWithReference</span>
+                <span class="s2">"reference"</span><span class="p">:</span> <span class="s2">"The user received the current weather conditions for Paris."</span><span class="p">,</span>
+            <span class="p">},</span>
+            <span class="p">{</span>
+                <span class="s2">"user_input"</span><span class="p">:</span> <span class="p">[</span>
+                    <span class="n">HumanMessage</span><span class="p">(</span><span class="n">content</span><span class="o">=</span><span class="s2">"Is it raining in London right now?"</span><span class="p">)</span>
+                <span class="p">],</span>
+                <span class="s2">"reference_tool_calls"</span><span class="p">:</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span>
+                    <span class="p">[{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"get_weather"</span><span class="p">,</span> <span class="s2">"args"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"location"</span><span class="p">:</span> <span class="s2">"London"</span><span class="p">}}]</span>
+                <span class="p">),</span>
+                <span class="s2">"reference"</span><span class="p">:</span> <span class="s2">"The user received the current weather conditions for London."</span><span class="p">,</span>
+            <span class="p">},</span>
+        <span class="p">]</span>
+    <span class="p">),</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"weather_queries"</span><span class="p">,</span>
+    <span class="n">backend</span><span class="o">=</span><span class="s2">"inmemory"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<h3 id="loading-from-csv">CSV에서 불러오기<a class="anchor" href="#loading-from-csv" aria-label="이 절의 링크">#</a></h3>
+<p>더 큰 데이터셋의 경우 테스트 케이스를 CSV 파일에 저장하고 Dataset API로 불러오세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ragas.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
+
+<span class="n">dataset</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"scientist_biographies"</span><span class="p">,</span>
+    <span class="n">backend</span><span class="o">=</span><span class="s2">"local/csv"</span><span class="p">,</span>
+    <span class="n">root_dir</span><span class="o">=</span><span class="s2">"./test_data"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<h2 id="choose-metrics-and-evaluator-model">지표와 평가자 모델 선택하기<a class="anchor" href="#choose-metrics-and-evaluator-model" aria-label="이 절의 링크">#</a></h2>
+<p>이 통합은 어떤 Ragas 지표와도 동작합니다. 최신 컬렉션 지표 전체를 활용하려면(그리고 사용자 지정 검사를 섞으려면) 평가자 프롬프트용으로 Instructor 호환 LLM을 만들고 임베딩에는 동기 OpenAI 클라이언트를 사용하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncOpenAI</span><span class="p">,</span> <span class="n">OpenAI</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.llms</span><span class="w"> </span><span class="kn">import</span> <span class="n">llm_factory</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.embeddings</span><span class="w"> </span><span class="kn">import</span> <span class="n">embedding_factory</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">DiscreteMetric</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.metrics.collections</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">AgentGoalAccuracyWithReference</span><span class="p">,</span>
+    <span class="n">AnswerRelevancy</span><span class="p">,</span>
+    <span class="n">FactualCorrectness</span><span class="p">,</span>
+    <span class="n">ToolCallF1</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">async_llm_client</span> <span class="o">=</span> <span class="n">AsyncOpenAI</span><span class="p">()</span>
+<span class="n">evaluator_llm</span> <span class="o">=</span> <span class="n">llm_factory</span><span class="p">(</span><span class="s2">"gpt-4o-mini"</span><span class="p">,</span> <span class="n">client</span><span class="o">=</span><span class="n">async_llm_client</span><span class="p">)</span>
+
+<span class="c1"># AnswerRelevancy's embeddings still run synchronously, so pair it with a sync client.</span>
+<span class="n">embedding_client</span> <span class="o">=</span> <span class="n">OpenAI</span><span class="p">()</span>
+<span class="n">evaluator_embeddings</span> <span class="o">=</span> <span class="n">embedding_factory</span><span class="p">(</span>
+    <span class="s2">"openai"</span><span class="p">,</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"text-embedding-3-small"</span><span class="p">,</span>
+    <span class="n">client</span><span class="o">=</span><span class="n">embedding_client</span><span class="p">,</span>
+    <span class="n">interface</span><span class="o">=</span><span class="s2">"modern"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">conciseness_metric</span> <span class="o">=</span> <span class="n">DiscreteMetric</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"conciseness"</span><span class="p">,</span>
+    <span class="n">allowed_values</span><span class="o">=</span><span class="p">[</span><span class="s2">"verbose"</span><span class="p">,</span> <span class="s2">"concise"</span><span class="p">],</span>
+    <span class="n">prompt</span><span class="o">=</span><span class="p">(</span>
+        <span class="s2">"Is the response concise and efficiently conveys information?</span><span class="se">\n\n</span><span class="s2">"</span>
+        <span class="s2">"Response: </span><span class="si">{response}</span><span class="se">\n\n</span><span class="s2">"</span>
+        <span class="s2">"Answer with only 'verbose' or 'concise'."</span>
+    <span class="p">),</span>
+<span class="p">)</span>
+
+<span class="c1"># Metrics for single-turn Q&amp;A evaluation</span>
+<span class="n">qa_metrics</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">FactualCorrectness</span><span class="p">(</span><span class="n">llm</span><span class="o">=</span><span class="n">evaluator_llm</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"f1"</span><span class="p">,</span> <span class="n">atomicity</span><span class="o">=</span><span class="s2">"high"</span><span class="p">,</span> <span class="n">coverage</span><span class="o">=</span><span class="s2">"high"</span><span class="p">),</span>
+    <span class="n">AnswerRelevancy</span><span class="p">(</span><span class="n">llm</span><span class="o">=</span><span class="n">evaluator_llm</span><span class="p">,</span> <span class="n">embeddings</span><span class="o">=</span><span class="n">evaluator_embeddings</span><span class="p">,</span> <span class="n">strictness</span><span class="o">=</span><span class="mi">2</span><span class="p">),</span>
+    <span class="n">conciseness_metric</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="c1"># Metrics for multi-turn agent evaluation</span>
+<span class="c1"># - ToolCallF1: Rule-based metric for tool call accuracy</span>
+<span class="c1"># - AgentGoalAccuracyWithReference: LLM-based metric for goal achievement</span>
+<span class="n">tool_metrics</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">ToolCallF1</span><span class="p">(),</span>
+    <span class="n">AgentGoalAccuracyWithReference</span><span class="p">(</span><span class="n">llm</span><span class="o">=</span><span class="n">evaluator_llm</span><span class="p">),</span>
+<span class="p">]</span>
+</code></pre></div>
+<h2 id="run-experiments-with-experiment">@experiment로 실험 실행하기<a class="anchor" href="#run-experiments-with-experiment" aria-label="이 절의 링크">#</a></h2>
+<p>AG-UI 통합은 엔드포인트를 호출하고 각 행을 에이전트의 응답으로 보강하는 <code>run_ag_ui_row()</code>를 제공합니다. 이를 <code>@experiment</code> 데코레이터와 결합해 평가 파이프라인을 만드세요.</p>
+<blockquote>
+<p>⚠️ 엔드포인트는 AG-UI SSE 스트림을 노출해야 합니다. 흔히 쓰는 경로로는 <code>/chat</code>, <code>/agent</code>, <code>/agentic_chat</code>이 있습니다.</p>
+</blockquote>
+<h3 id="basic-single-turn-evaluation">기본 단일 턴 평가<a class="anchor" href="#basic-single-turn-evaluation" aria-label="이 절의 링크">#</a></h3>
+<p>Jupyter나 IPython에서는 "event loop is already running" 오류를 피하기 위해 <code>asyncio.run</code> 대신 (<code>nest_asyncio.apply()</code> 이후에) 최상위 <code>await</code>를 사용하세요. 스크립트에서는 <code>asyncio.run</code>을 그대로 사용해도 됩니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ragas</span><span class="w"> </span><span class="kn">import</span> <span class="n">experiment</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.integrations.ag_ui</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_ag_ui_row</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.metrics.collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">FactualCorrectness</span>
+
+
+<span class="nd">@experiment</span><span class="p">()</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">factual_experiment</span><span class="p">(</span><span class="n">row</span><span class="p">):</span>
+    <span class="c1"># Call AG-UI endpoint and get enriched row</span>
+    <span class="n">enriched</span> <span class="o">=</span> <span class="k">await</span> <span class="n">run_ag_ui_row</span><span class="p">(</span><span class="n">row</span><span class="p">,</span> <span class="s2">"http://localhost:8000/chat"</span><span class="p">)</span>
+
+    <span class="c1"># Score with metrics</span>
+    <span class="n">score</span> <span class="o">=</span> <span class="k">await</span> <span class="n">FactualCorrectness</span><span class="p">(</span><span class="n">llm</span><span class="o">=</span><span class="n">evaluator_llm</span><span class="p">)</span><span class="o">.</span><span class="n">ascore</span><span class="p">(</span>
+        <span class="n">response</span><span class="o">=</span><span class="n">enriched</span><span class="p">[</span><span class="s2">"response"</span><span class="p">],</span>
+        <span class="n">reference</span><span class="o">=</span><span class="n">row</span><span class="p">[</span><span class="s2">"reference"</span><span class="p">],</span>
+    <span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">{</span><span class="o">**</span><span class="n">enriched</span><span class="p">,</span> <span class="s2">"factual_correctness"</span><span class="p">:</span> <span class="n">score</span><span class="o">.</span><span class="n">value</span><span class="p">}</span>
+
+
+<span class="c1"># Run the experiment against the dataset</span>
+<span class="c1"># In Jupyter/IPython (after calling nest_asyncio.apply())</span>
+<span class="n">factual_result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">factual_experiment</span><span class="o">.</span><span class="n">arun</span><span class="p">(</span>
+    <span class="n">scientist_questions</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"scientist_qa_eval"</span>
+<span class="p">)</span>
+
+<span class="c1"># In a standalone script, use:</span>
+<span class="c1"># factual_result = asyncio.run(factual_experiment.arun(scientist_questions, name="scientist_qa_eval"))</span>
+
+<span class="n">factual_result</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+</code></pre></div>
+<p>결과 데이터프레임에는 샘플별 점수, 에이전트의 원시 응답, 검색된 컨텍스트(도구 결과)가 포함됩니다. 결과는 실험 프레임워크가 자동으로 저장하며, pandas를 통해 CSV로 내보낼 수 있습니다.</p>
+<h3 id="multi-turn-tool-evaluation">멀티턴 도구 평가<a class="anchor" href="#multi-turn-tool-evaluation" aria-label="이 절의 링크">#</a></h3>
+<p>멀티턴 데이터셋과 도구 평가에서는 메시지와 참조 도구 호출을 지표에 직접 전달합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas</span><span class="w"> </span><span class="kn">import</span> <span class="n">experiment</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.integrations.ag_ui</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_ag_ui_row</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.messages</span><span class="w"> </span><span class="kn">import</span> <span class="n">ToolCall</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.metrics.collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">AgentGoalAccuracyWithReference</span><span class="p">,</span> <span class="n">ToolCallF1</span>
+
+
+<span class="nd">@experiment</span><span class="p">()</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">tool_experiment</span><span class="p">(</span><span class="n">row</span><span class="p">):</span>
+    <span class="c1"># Call AG-UI endpoint and get enriched row</span>
+    <span class="n">enriched</span> <span class="o">=</span> <span class="k">await</span> <span class="n">run_ag_ui_row</span><span class="p">(</span><span class="n">row</span><span class="p">,</span> <span class="s2">"http://localhost:8000/chat"</span><span class="p">)</span>
+
+    <span class="c1"># Parse reference_tool_calls from JSON string (e.g., from CSV)</span>
+    <span class="n">ref_tool_calls_raw</span> <span class="o">=</span> <span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"reference_tool_calls"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ref_tool_calls_raw</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="n">ref_tool_calls</span> <span class="o">=</span> <span class="p">[</span><span class="n">ToolCall</span><span class="p">(</span><span class="o">**</span><span class="n">tc</span><span class="p">)</span> <span class="k">for</span> <span class="n">tc</span> <span class="ow">in</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">ref_tool_calls_raw</span><span class="p">)]</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">ref_tool_calls</span> <span class="o">=</span> <span class="n">ref_tool_calls_raw</span> <span class="ow">or</span> <span class="p">[]</span>
+
+    <span class="c1"># Score with tool metrics using the modern collections API</span>
+    <span class="n">f1_result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">ToolCallF1</span><span class="p">()</span><span class="o">.</span><span class="n">ascore</span><span class="p">(</span>
+        <span class="n">user_input</span><span class="o">=</span><span class="n">enriched</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">],</span>
+        <span class="n">reference_tool_calls</span><span class="o">=</span><span class="n">ref_tool_calls</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">goal_result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">AgentGoalAccuracyWithReference</span><span class="p">(</span><span class="n">llm</span><span class="o">=</span><span class="n">evaluator_llm</span><span class="p">)</span><span class="o">.</span><span class="n">ascore</span><span class="p">(</span>
+        <span class="n">user_input</span><span class="o">=</span><span class="n">enriched</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">],</span>
+        <span class="n">reference</span><span class="o">=</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"reference"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
+    <span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="o">**</span><span class="n">enriched</span><span class="p">,</span>
+        <span class="s2">"tool_call_f1"</span><span class="p">:</span> <span class="n">f1_result</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+        <span class="s2">"agent_goal_accuracy"</span><span class="p">:</span> <span class="n">goal_result</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+    <span class="p">}</span>
+
+
+<span class="c1"># Run the experiment</span>
+<span class="c1"># In Jupyter/IPython</span>
+<span class="n">tool_result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">tool_experiment</span><span class="o">.</span><span class="n">arun</span><span class="p">(</span><span class="n">weather_queries</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"weather_tool_eval"</span><span class="p">)</span>
+
+<span class="c1"># Or in a script</span>
+<span class="c1"># tool_result = asyncio.run(tool_experiment.arun(weather_queries, name="weather_tool_eval"))</span>
+
+<span class="n">tool_result</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+</code></pre></div>
+<p>요청이 실패하면 실험은 오류를 기록하고 해당 샘플에 대해 자리 표시자 값을 반환하므로, 나머지 샘플로 실험을 계속할 수 있습니다.</p>
+<h2 id="working-directly-with-ag-ui-events">AG-UI 이벤트 직접 다루기<a class="anchor" href="#working-directly-with-ag-ui-events" aria-label="이 절의 링크">#</a></h2>
+<p>때로는 기록된 실행이나 스테이징 환경 등에서 이벤트 로그를 따로 수집해 오프라인으로 평가하고 싶을 수 있습니다. 변환 도우미는 <code>run_ag_ui_row()</code>가 사용하는 것과 같은 파싱 로직을 제공합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ragas.integrations.ag_ui</span><span class="w"> </span><span class="kn">import</span> <span class="n">convert_to_ragas_messages</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ag_ui.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">TextMessageChunkEvent</span>
+
+<span class="n">events</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">TextMessageChunkEvent</span><span class="p">(</span>
+        <span class="n">message_id</span><span class="o">=</span><span class="s2">"assistant-1"</span><span class="p">,</span>
+        <span class="n">role</span><span class="o">=</span><span class="s2">"assistant"</span><span class="p">,</span>
+        <span class="n">delta</span><span class="o">=</span><span class="s2">"Hello from AG-UI!"</span><span class="p">,</span>
+        <span class="n">timestamp</span><span class="o">=</span><span class="s2">"2024-12-01T00:00:00Z"</span><span class="p">,</span>
+    <span class="p">)</span>
+<span class="p">]</span>
+
+<span class="n">ragas_messages</span> <span class="o">=</span> <span class="n">convert_to_ragas_messages</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">metadata</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+<p>이미 <code>MessagesSnapshotEvent</code>가 있다면 스트리밍 재구성을 건너뛰고 <code>convert_messages_snapshot</code>을 호출할 수 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ragas.integrations.ag_ui</span><span class="w"> </span><span class="kn">import</span> <span class="n">convert_messages_snapshot</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ag_ui.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">MessagesSnapshotEvent</span><span class="p">,</span> <span class="n">UserMessage</span><span class="p">,</span> <span class="n">AssistantMessage</span>
+
+<span class="n">snapshot</span> <span class="o">=</span> <span class="n">MessagesSnapshotEvent</span><span class="p">(</span>
+    <span class="n">messages</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">UserMessage</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">"msg-1"</span><span class="p">,</span> <span class="n">content</span><span class="o">=</span><span class="s2">"Hello?"</span><span class="p">),</span>
+        <span class="n">AssistantMessage</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">"msg-2"</span><span class="p">,</span> <span class="n">content</span><span class="o">=</span><span class="s2">"Hi! How can I help you today?"</span><span class="p">),</span>
+    <span class="p">]</span>
+<span class="p">)</span>
+
+<span class="n">ragas_messages</span> <span class="o">=</span> <span class="n">convert_messages_snapshot</span><span class="p">(</span><span class="n">snapshot</span><span class="p">)</span>
+</code></pre></div>
+<p>변환된 메시지는 사용자 지정 평가 워크플로를 만드는 데 사용하거나 지표 채점 함수에 직접 전달할 수 있습니다.</p>
+<h2 id="extraction-helpers">추출 도우미<a class="anchor" href="#extraction-helpers" aria-label="이 절의 링크">#</a></h2>
+<p>이 통합은 메시지에서 특정 데이터를 추출하는 도우미 함수를 제공합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ragas.integrations.ag_ui</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">extract_response</span><span class="p">,</span>  <span class="c1"># Get concatenated AI response text</span>
+    <span class="n">extract_tool_calls</span><span class="p">,</span>  <span class="c1"># Get all tool calls from AI messages</span>
+    <span class="n">extract_contexts</span><span class="p">,</span>  <span class="c1"># Get tool results/contexts</span>
+<span class="p">)</span>
+
+<span class="n">messages</span> <span class="o">=</span> <span class="n">convert_to_ragas_messages</span><span class="p">(</span><span class="n">events</span><span class="p">)</span>
+
+<span class="n">response</span> <span class="o">=</span> <span class="n">extract_response</span><span class="p">(</span><span class="n">messages</span><span class="p">)</span>  <span class="c1"># "Hello! The weather is sunny."</span>
+<span class="n">tool_calls</span> <span class="o">=</span> <span class="n">extract_tool_calls</span><span class="p">(</span>
+    <span class="n">messages</span>
+<span class="p">)</span>  <span class="c1"># [ToolCall(name="get_weather", args={"location": "SF"})]</span>
+<span class="n">contexts</span> <span class="o">=</span> <span class="n">extract_contexts</span><span class="p">(</span><span class="n">messages</span><span class="p">)</span>  <span class="c1"># ["Sunny, 72F in San Francisco"]</span>
+</code></pre></div>
+<h2 id="tips-for-production-experiments">운영 환경 실험을 위한 팁<a class="anchor" href="#tips-for-production-experiments" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><strong>사용자 지정 헤더</strong>: <code>run_ag_ui_row()</code>의 <code>extra_headers</code> 매개변수로 인증 토큰이나 테넌트 ID를 전달하세요.</li>
+<li><strong>타임아웃</strong>: 에이전트가 오래 걸리는 도구 호출을 수행한다면 <code>timeout</code> 매개변수를 조정하세요.</li>
+<li><strong>메타데이터 디버깅</strong>: 더 쉽게 추적할 수 있도록 <code>metadata=True</code>를 설정해 모든 메시지에 AG-UI 실행, 스레드, 메시지 ID를 유지하세요.</li>
+<li><strong>실험 이름 지정</strong>: 결과를 쉽게 식별할 수 있도록 <code>.arun()</code>에 설명적인 <code>name</code> 인수를 사용하세요.</li>
+</ul>
+<p>운영 환경의 전체 예제는 <code>examples/ragas_examples/ag_ui_agent_experiments/experiments.py</code>를 참고하세요. 다음을 제공합니다.</p>
+<ul>
+<li>엔드포인트 구성을 위한 CLI 인수</li>
+<li>CSV 기반 테스트 데이터셋</li>
+<li>적절한 로깅과 오류 처리</li>
+<li>타임스탬프가 붙은 결과 출력</li>
+</ul>
+<p>대화형으로 따라 할 수 있는 노트북도 <code>howtos/integrations/ag_ui.ipynb</code>에 있습니다.</p>
+<h2 id="api-reference">API 레퍼런스<a class="anchor" href="#api-reference" aria-label="이 절의 링크">#</a></h2>
+<h3 id="primary-api">기본 API<a class="anchor" href="#primary-api" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li><strong><code>run_ag_ui_row(row, endpoint_url, ...)</code></strong> - AG-UI 엔드포인트에 단일 행을 실행하고, 응답, 메시지, tool_calls, 컨텍스트로 보강된 데이터를 반환합니다.</li>
+</ul>
+<h3 id="conversion-functions">변환 함수<a class="anchor" href="#conversion-functions" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li><strong><code>convert_to_ragas_messages(events, metadata=False)</code></strong> - AG-UI 이벤트 시퀀스를 Ragas 메시지로 변환합니다</li>
+<li><strong><code>convert_messages_snapshot(snapshot, metadata=False)</code></strong> - AG-UI 메시지 스냅샷을 Ragas 메시지로 변환합니다</li>
+<li><strong><code>convert_messages_to_ag_ui(messages)</code></strong> - Ragas 메시지를 AG-UI 형식으로 변환합니다</li>
+</ul>
+<h3 id="extraction-helpers_1">추출 도우미<a class="anchor" href="#extraction-helpers_1" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li><strong><code>extract_response(messages)</code></strong> - 이어 붙인 AI 응답 텍스트를 추출합니다</li>
+<li><strong><code>extract_tool_calls(messages)</code></strong> - AI 메시지에서 모든 도구 호출을 추출합니다</li>
+<li><strong><code>extract_contexts(messages)</code></strong> - 메시지에서 도구 결과/컨텍스트를 추출합니다</li>
+</ul>
+<h3 id="low-level">저수준<a class="anchor" href="#low-level" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li><strong><code>call_ag_ui_endpoint(endpoint_url, user_input, ...)</code></strong> - AG-UI 엔드포인트를 호출하고 스트리밍 이벤트를 수집합니다</li>
+<li><strong><code>AGUIEventCollector</code></strong> - 스트리밍 이벤트에서 메시지를 수집하고 재구성합니다</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.ragas.io/en/stable/howtos/integrations/ag_ui/" rel="noopener">https://docs.ragas.io/en/stable/howtos/integrations/ag_ui/</a><br>라이선스: Apache-2.0 (<a href="../../../ragas/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#install-the-integration">통합 설치하기</a><a class="h2" href="#build-an-experiment-dataset">실험 데이터셋 만들기</a><a class="h3" href="#single-turn-samples">단일 턴 샘플</a><a class="h3" href="#multi-turn-samples-with-tool-expectations">도구 기대값이 있는 멀티턴 샘플</a><a class="h3" href="#loading-from-csv">CSV에서 불러오기</a><a class="h2" href="#choose-metrics-and-evaluator-model">지표와 평가자 모델 선택하기</a><a class="h2" href="#run-experiments-with-experiment">@experiment로 실험 실행하기</a><a class="h3" href="#basic-single-turn-evaluation">기본 단일 턴 평가</a><a class="h3" href="#multi-turn-tool-evaluation">멀티턴 도구 평가</a><a class="h2" href="#working-directly-with-ag-ui-events">AG-UI 이벤트 직접 다루기</a><a class="h2" href="#extraction-helpers">추출 도우미</a><a class="h2" href="#tips-for-production-experiments">운영 환경 실험을 위한 팁</a><a class="h2" href="#api-reference">API 레퍼런스</a><a class="h3" href="#primary-api">기본 API</a><a class="h3" href="#conversion-functions">변환 함수</a><a class="h3" href="#extraction-helpers_1">추출 도우미</a><a class="h3" href="#low-level">저수준</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

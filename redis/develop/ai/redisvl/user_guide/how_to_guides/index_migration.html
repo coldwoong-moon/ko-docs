@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>인덱스 마이그레이션하기: 벡터 양자화, 재개, 백업, 마법사 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../../../assets/style.css"><link rel="stylesheet" href="../../../../../../assets/code.css"></head>
+<body data-up="../../../../../../" data-key="redis/develop/ai/redisvl/user_guide/how_to_guides/index_migration.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/index_migration/" rel="noopener">영어 원문</a><a href="../../../../../../markdown/redis/develop/ai/redisvl/user_guide/how_to_guides/index_migration.md">Markdown</a></div>
+<article><div><h1 id="migrate-an-index-vector-quantization-resume-backup-and-wizard">인덱스 마이그레이션하기: 벡터 양자화, 재개, 백업, 마법사</h1>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>인덱스 마이그레이터는 <strong>실험적</strong> 기능입니다. API, CLI 명령,
+디스크 형식(계획, 백업)은 향후 릴리스에서 변경될 수 있습니다. 프로덕션
+인덱스에 적용하기 전에 마이그레이션 계획을 신중하게 검토하세요.</p>
+</div>
+<p>이 안내서에서는 프로그래밍 방식 API를 사용하여 <strong>벡터 양자화</strong> 마이그레이션
+(<code>float32</code> -&gt; <code>float16</code>)을 처음부터 끝까지 안내합니다. 다음 방법을
+배웁니다.</p>
+<ul>
+<li>변경 사항을 설명하는 스키마 패치 만들기</li>
+<li>마이그레이션 <strong>계획</strong>을 생성하고 검토하기(읽기 전용)</li>
+<li>필수 디스크 백업과 함께 마이그레이션 <strong>적용</strong>하기</li>
+<li><strong>백업이 있는 위치</strong>를 찾고 진행 상황 헤더 살펴보기</li>
+<li><strong>크래시에 안전한 재개</strong>를 이해하고 마이그레이션을 안전하게 다시 실행하기</li>
+<li><strong>백업에서 원본 벡터 다시 로드하기</strong>(롤백)</li>
+<li><strong>마법사</strong>를 통해 같은 마이그레이션을 만들고 적용하기</li>
+</ul>
+<p>개념적 배경은
+<a href="../../concepts/index-migrations.html">인덱스 마이그레이션</a>과
+<a href="migrate-indexes.html">인덱스 마이그레이션하기 방법 안내</a>를 참고하세요.</p>
+<p><strong>필수 조건:</strong> <code>redis://localhost:6379</code>에서 실행 중인 Redis 8.0 이상(또는 Redis Stack)과
+설치된 <code>redisvl</code>.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">glob</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">yaml</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.index</span><span class="w"> </span><span class="kn">import</span> <span class="n">SearchIndex</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.redis.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">array_to_buffer</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">VectorQuery</span>
+
+<span class="n">REDIS_URL</span> <span class="o">=</span> <span class="s2">"redis://localhost:6379"</span>
+<span class="n">INDEX_NAME</span> <span class="o">=</span> <span class="s2">"products"</span>
+<span class="n">DIMS</span> <span class="o">=</span> <span class="mi">8</span>
+<span class="n">N_DOCS</span> <span class="o">=</span> <span class="mi">600</span>
+
+<span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">delete_matching</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="n">pattern</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">500</span><span class="p">):</span>
+    <span class="n">deleted</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">batch</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">client</span><span class="o">.</span><span class="n">scan_iter</span><span class="p">(</span><span class="n">match</span><span class="o">=</span><span class="n">pattern</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="n">batch_size</span><span class="p">):</span>
+        <span class="n">batch</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">batch</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">batch_size</span><span class="p">:</span>
+            <span class="n">deleted</span> <span class="o">+=</span> <span class="n">client</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="o">*</span><span class="n">batch</span><span class="p">)</span>
+            <span class="n">batch</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="n">batch</span><span class="p">:</span>
+        <span class="n">deleted</span> <span class="o">+=</span> <span class="n">client</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="o">*</span><span class="n">batch</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">deleted</span>
+</code></pre></div>
+<h2 id="1-create-a-source-index-with-float32-vectors">1. float32 벡터로 원본 인덱스 만들기<a class="anchor" href="#1-create-a-source-index-with-float32-vectors" aria-label="이 절의 링크">#</a></h2>
+<p><code>embedding</code> 필드에 전체 정밀도의 <code>float32</code> 벡터를 저장하는 작은 Hash 인덱스로
+시작한 다음 임의의 데이터를 로드합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">schema</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"index"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"name"</span><span class="p">:</span> <span class="n">INDEX_NAME</span><span class="p">,</span>
+        <span class="s2">"prefix"</span><span class="p">:</span> <span class="s2">"product"</span><span class="p">,</span>
+        <span class="s2">"storage_type"</span><span class="p">:</span> <span class="s2">"hash"</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"fields"</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"name"</span><span class="p">,</span> <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"text"</span><span class="p">},</span>
+        <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"category"</span><span class="p">,</span> <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tag"</span><span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"embedding"</span><span class="p">,</span>
+            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"vector"</span><span class="p">,</span>
+            <span class="s2">"attrs"</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">"algorithm"</span><span class="p">:</span> <span class="s2">"flat"</span><span class="p">,</span>
+                <span class="s2">"dims"</span><span class="p">:</span> <span class="n">DIMS</span><span class="p">,</span>
+                <span class="s2">"distance_metric"</span><span class="p">:</span> <span class="s2">"cosine"</span><span class="p">,</span>
+                <span class="s2">"datatype"</span><span class="p">:</span> <span class="s2">"float32"</span><span class="p">,</span>
+            <span class="p">},</span>
+        <span class="p">},</span>
+    <span class="p">],</span>
+<span class="p">}</span>
+
+<span class="n">index</span> <span class="o">=</span> <span class="n">SearchIndex</span><span class="o">.</span><span class="n">from_dict</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">redis_url</span><span class="o">=</span><span class="n">REDIS_URL</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">index</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+    <span class="n">index</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">stale_keys</span> <span class="o">=</span> <span class="n">delete_matching</span><span class="p">(</span><span class="n">index</span><span class="o">.</span><span class="n">client</span><span class="p">,</span> <span class="s2">"product:*"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">stale_keys</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Removed </span><span class="si">{</span><span class="n">stale_keys</span><span class="si">}</span><span class="s2"> stale demo key(s)"</span><span class="p">)</span>
+<span class="n">index</span><span class="o">.</span><span class="n">create</span><span class="p">()</span>
+
+<span class="n">vectors</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">rand</span><span class="p">(</span><span class="n">N_DOCS</span><span class="p">,</span> <span class="n">DIMS</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+<span class="n">data</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">{</span>
+        <span class="s2">"name"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"product </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"electronics"</span> <span class="k">if</span> <span class="n">i</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="s2">"books"</span><span class="p">,</span>
+        <span class="s2">"embedding"</span><span class="p">:</span> <span class="n">array_to_buffer</span><span class="p">(</span><span class="n">vectors</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">),</span>
+    <span class="p">}</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">N_DOCS</span><span class="p">)</span>
+<span class="p">]</span>
+<span class="n">keys</span> <span class="o">=</span> <span class="n">index</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Loaded </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">keys</span><span class="p">)</span><span class="si">}</span><span class="s2"> documents into '</span><span class="si">{</span><span class="n">INDEX_NAME</span><span class="si">}</span><span class="s2">'"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Loaded 600 documents into 'products'
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="err">!</span><span class="n">rvl</span> <span class="n">index</span> <span class="n">listall</span> <span class="o">--</span><span class="n">url</span> <span class="n">redis</span><span class="p">:</span><span class="o">//</span><span class="n">localhost</span><span class="p">:</span><span class="mi">6379</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Indices:
+1. products
+</code></pre></div>
+<h2 id="2-describe-the-change-with-a-schema-patch">2. 스키마 패치로 변경 사항 설명하기<a class="anchor" href="#2-describe-the-change-with-a-schema-patch" aria-label="이 절의 링크">#</a></h2>
+<p><strong>스키마 패치</strong>는 변경되는 것만 나열합니다. 여기에서는 <code>embedding</code> 필드의
+데이터 타입을 <code>float32</code>에서 <code>float16</code>으로 업데이트합니다(메모리 2배
+감소). 플래너가 읽을 수 있는 YAML 파일에 이를 기록합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">patch</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"version"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+    <span class="s2">"changes"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"update_fields"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"embedding"</span><span class="p">,</span> <span class="s2">"attrs"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"datatype"</span><span class="p">:</span> <span class="s2">"float16"</span><span class="p">}},</span>
+        <span class="p">]</span>
+    <span class="p">},</span>
+<span class="p">}</span>
+
+<span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s2">"schema_patch.yaml"</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+    <span class="n">yaml</span><span class="o">.</span><span class="n">safe_dump</span><span class="p">(</span><span class="n">patch</span><span class="p">,</span> <span class="n">f</span><span class="p">,</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="nb">open</span><span class="p">(</span><span class="s2">"schema_patch.yaml"</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">())</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>version: 1
+changes:
+  update_fields:
+  - name: embedding
+    attrs:
+      datatype: float16
+</code></pre></div>
+<h2 id="3-create-a-migration-plan-read-only">3. 마이그레이션 계획 만들기(읽기 전용)<a class="anchor" href="#3-create-a-migration-plan-read-only" aria-label="이 절의 링크">#</a></h2>
+<p><code>create_plan</code>은 라이브 인덱스의 스냅샷을 만들고, 패치와 비교하고,
+<code>MigrationPlan</code>을 반환합니다. <strong>데이터는 수정되지 않습니다.</strong> 적용하기 전에
+경고와 분류된 변경 사항을 검토하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.migration</span><span class="w"> </span><span class="kn">import</span> <span class="n">MigrationPlanner</span><span class="p">,</span> <span class="n">MigrationExecutor</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.migration.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_yaml</span>
+
+<span class="n">planner</span> <span class="o">=</span> <span class="n">MigrationPlanner</span><span class="p">()</span>
+<span class="n">plan</span> <span class="o">=</span> <span class="n">planner</span><span class="o">.</span><span class="n">create_plan</span><span class="p">(</span>
+    <span class="n">index_name</span><span class="o">=</span><span class="n">INDEX_NAME</span><span class="p">,</span>
+    <span class="n">schema_patch_path</span><span class="o">=</span><span class="s2">"schema_patch.yaml"</span><span class="p">,</span>
+    <span class="n">redis_url</span><span class="o">=</span><span class="n">REDIS_URL</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Index:     "</span><span class="p">,</span> <span class="n">plan</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">index_name</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Mode:      "</span><span class="p">,</span> <span class="n">plan</span><span class="o">.</span><span class="n">mode</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Requested: "</span><span class="p">,</span> <span class="n">plan</span><span class="o">.</span><span class="n">requested_changes</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Warnings:  "</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">plan</span><span class="o">.</span><span class="n">warnings</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"  -"</span><span class="p">,</span> <span class="n">w</span><span class="p">)</span>
+
+<span class="c1"># Plans can be persisted to YAML and reloaded later (or via the CLI)</span>
+<span class="n">write_yaml</span><span class="p">(</span><span class="n">plan</span><span class="o">.</span><span class="n">model_dump</span><span class="p">(),</span> <span class="s2">"migration_plan.yaml"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Saved plan to migration_plan.yaml"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Index:      products
+Mode:       drop_recreate
+Requested:  {'version': 1, 'changes': {'add_fields': [], 'remove_fields': [], 'update_fields': [{'name': 'embedding', 'attrs': {'datatype': 'float16'}, 'options': {}}], 'rename_fields': [], 'index': {}}}
+Warnings:  
+  - Index downtime is required
+
+Saved plan to migration_plan.yaml
+</code></pre></div>
+<h2 id="4-apply-the-migration-with-a-mandatory-backup">4. 필수 백업과 함께 마이그레이션 적용하기<a class="anchor" href="#4-apply-the-migration-with-a-mandatory-backup" aria-label="이 절의 링크">#</a></h2>
+<p>실행기는 마이그레이션을 적용하기 전에 <code>backup_dir</code>을 요구합니다. 양자화의
+경우 원본 벡터를 변경하기 전에 디스크에 기록합니다. <code>backup_dir</code>을 생략하거나
+만들거나 쓸 수 없는 경로를 전달하면, 인덱스를 건드리기 전에
+마이그레이션이 실패합니다. 반환된 보고서에는 확인된 백업 디렉터리와
+사용된 백업 파일 접두사가 기록됩니다.</p>
+<p>각 단계를 지켜보기 위해 <code>progress_callback</code>도 전달합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>이 작업은 인덱스 정의를 삭제하고 다시 만듭니다. 문서는 보존되며
+인덱스 구조와 벡터 인코딩만 변경됩니다. 마이그레이션하는 동안에는
+쓰기를 일시 중지하세요.</p>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span class="n">BACKUP_DIR</span> <span class="o">=</span> <span class="s2">"./migration_backups"</span>
+
+<span class="c1"># The migration does not start without a usable backup directory.</span>
+<span class="n">executor</span> <span class="o">=</span> <span class="n">MigrationExecutor</span><span class="p">()</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">executor</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">plan</span><span class="p">,</span> <span class="n">redis_url</span><span class="o">=</span><span class="n">REDIS_URL</span><span class="p">,</span> <span class="n">backup_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Missing backup_dir is rejected before migration:"</span><span class="p">,</span> <span class="n">exc</span><span class="p">)</span>
+
+<span class="n">BAD_BACKUP_DIR</span> <span class="o">=</span> <span class="s2">"./not_a_backup_dir"</span>
+<span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="n">BAD_BACKUP_DIR</span><span class="p">):</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">rmdir</span><span class="p">(</span><span class="n">BAD_BACKUP_DIR</span><span class="p">)</span>
+<span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">BAD_BACKUP_DIR</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+    <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">"this file intentionally blocks directory creation"</span><span class="p">)</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">executor</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">plan</span><span class="p">,</span> <span class="n">redis_url</span><span class="o">=</span><span class="n">REDIS_URL</span><span class="p">,</span> <span class="n">backup_dir</span><span class="o">=</span><span class="n">BAD_BACKUP_DIR</span><span class="p">)</span>
+<span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Invalid backup_dir is rejected before migration:"</span><span class="p">,</span> <span class="n">exc</span><span class="p">)</span>
+<span class="k">finally</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">BAD_BACKUP_DIR</span><span class="p">):</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">BAD_BACKUP_DIR</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">on_progress</span><span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="n">detail</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">] </span><span class="si">{</span><span class="n">detail</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">''</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">report</span> <span class="o">=</span> <span class="n">executor</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span>
+    <span class="n">plan</span><span class="p">,</span>
+    <span class="n">redis_url</span><span class="o">=</span><span class="n">REDIS_URL</span><span class="p">,</span>
+    <span class="n">backup_dir</span><span class="o">=</span><span class="n">BACKUP_DIR</span><span class="p">,</span>
+    <span class="n">batch_size</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
+    <span class="n">num_workers</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+    <span class="n">progress_callback</span><span class="o">=</span><span class="n">on_progress</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Result:           "</span><span class="p">,</span> <span class="n">report</span><span class="o">.</span><span class="n">result</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Total duration:   "</span><span class="p">,</span> <span class="n">report</span><span class="o">.</span><span class="n">timings</span><span class="o">.</span><span class="n">total_migration_duration_seconds</span><span class="p">,</span> <span class="s2">"s"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Quantize duration:"</span><span class="p">,</span> <span class="n">report</span><span class="o">.</span><span class="n">timings</span><span class="o">.</span><span class="n">quantize_duration_seconds</span><span class="p">,</span> <span class="s2">"s"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Schema match:     "</span><span class="p">,</span> <span class="n">report</span><span class="o">.</span><span class="n">validation</span><span class="o">.</span><span class="n">schema_match</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Doc count match:  "</span><span class="p">,</span> <span class="n">report</span><span class="o">.</span><span class="n">validation</span><span class="o">.</span><span class="n">doc_count_match</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Backup dir:       "</span><span class="p">,</span> <span class="n">report</span><span class="o">.</span><span class="n">backup</span><span class="o">.</span><span class="n">backup_dir</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Backup prefixes:  "</span><span class="p">,</span> <span class="n">report</span><span class="o">.</span><span class="n">backup</span><span class="o">.</span><span class="n">backup_paths</span><span class="p">)</span>
+
+<span class="n">BACKUP_PREFIX</span> <span class="o">=</span> <span class="n">report</span><span class="o">.</span><span class="n">backup</span><span class="o">.</span><span class="n">backup_paths</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Missing backup_dir is rejected before migration: A backup directory is required to apply migrations. Provide --backup-dir or backup_dir=...; migrations are not started without a backup directory.
+Invalid backup_dir is rejected before migration: Could not create or access backup directory './not_a_backup_dir': [Errno 17] File exists: 'not_a_backup_dir'. A writable backup directory is required to safely migrate.
+[enumerate] Enumerating indexed documents...
+[enumerate] found 600 documents (0.003s)
+[dump] Backing up original vectors...
+[dump] 100/600 docs
+[dump] 200/600 docs
+[dump] 300/600 docs
+[dump] 400/600 docs
+[dump] 500/600 docs
+[dump] 600/600 docs
+[dump] done (0.009s)
+[drop] Dropping index definition...
+[drop] done (0.001s)
+[quantize] Re-encoding vectors from backup...
+[quantize] 100/600 docs
+[quantize] 200/600 docs
+[quantize] 300/600 docs
+[quantize] 400/600 docs
+[quantize] 500/600 docs
+[quantize] 600/600 docs
+[quantize] done (600 docs in 0.009s)
+[create] Creating index with new schema...
+
+[create] done (0.004s)
+[index] Waiting for re-indexing...
+[index] 22/115 docs (19%)
+
+[index] 600/600 docs (100%)
+[index] done (0.508s)
+[validate] Validating migration...
+[validate] done (0.01s)
+
+Result:            succeeded
+Total duration:    0.554 s
+Quantize duration: 0.009 s
+Schema match:      True
+Doc count match:   True
+Backup dir:        /Users/nitin.kanukolanu/workspace/redis-vl-python/docs/user_guide/migration_backups
+Backup prefixes:   ['/Users/nitin.kanukolanu/workspace/redis-vl-python/docs/user_guide/migration_backups/migration_backup_products_0a3e27b8']
+</code></pre></div>
+<h2 id="5-where-is-the-backup-and-whats-in-it">5. 백업은 어디에 있고 무엇이 들어 있나요?<a class="anchor" href="#5-where-is-the-backup-and-whats-in-it" aria-label="이 절의 링크">#</a></h2>
+<p>백업은 <code>report.backup.backup_dir</code> 아래에 기록됩니다. 단일 워커 Hash 양자화
+마이그레이션의 경우 인덱스마다 두 개의 파일이 있습니다.</p>
+<ul>
+<li><code>migration_backup_&lt;index&gt;_&lt;hash&gt;.header</code> -- JSON: 단계 + 진행 상황 카운터</li>
+<li><code>migration_backup_&lt;index&gt;_&lt;hash&gt;.data</code> -- 바이너리: 배치로 묶은 원본 벡터</li>
+</ul>
+<p><code>&lt;hash&gt;</code> 접미사는 인덱스 이름의 짧은 다이제스트로, 충돌을 방지합니다.
+<code>report.backup.backup_paths</code>는 <code>.header</code>나 <code>.data</code> 없이 경로 접두사를
+저장합니다. 다중 워커 마이그레이션은 워커마다 접두사를 하나씩
+기록합니다.</p>
+<p>감사하거나 롤백할 수 있도록 백업은 <strong>성공한 후에도 보존됩니다</strong>.
+더 이상 필요하지 않으면 수동으로 삭제하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">glob</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">backup</span><span class="o">.</span><span class="n">backup_dir</span><span class="p">,</span> <span class="s1">'*'</span><span class="p">))):</span>
+    <span class="n">size</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">getsize</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">  (</span><span class="si">{</span><span class="n">size</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> bytes)"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>/Users/nitin.kanukolanu/workspace/redis-vl-python/docs/user_guide/migration_backups/migration_backup_products_0a3e27b8.data  (47,730 bytes)
+/Users/nitin.kanukolanu/workspace/redis-vl-python/docs/user_guide/migration_backups/migration_backup_products_0a3e27b8.header  (209 bytes)
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.migration.backup</span><span class="w"> </span><span class="kn">import</span> <span class="n">VectorBackup</span>
+
+<span class="c1"># load() takes the path prefix, without .header or .data.</span>
+<span class="n">backup</span> <span class="o">=</span> <span class="n">VectorBackup</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">BACKUP_PREFIX</span><span class="p">)</span>
+<span class="n">h</span> <span class="o">=</span> <span class="n">backup</span><span class="o">.</span><span class="n">header</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"backup prefix:             "</span><span class="p">,</span> <span class="n">BACKUP_PREFIX</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"index_name:                "</span><span class="p">,</span> <span class="n">h</span><span class="o">.</span><span class="n">index_name</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"phase:                     "</span><span class="p">,</span> <span class="n">h</span><span class="o">.</span><span class="n">phase</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"batch_size:                "</span><span class="p">,</span> <span class="n">h</span><span class="o">.</span><span class="n">batch_size</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"dump_completed_batches:    "</span><span class="p">,</span> <span class="n">h</span><span class="o">.</span><span class="n">dump_completed_batches</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"quantize_completed_batches:"</span><span class="p">,</span> <span class="n">h</span><span class="o">.</span><span class="n">quantize_completed_batches</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>backup prefix:              /Users/nitin.kanukolanu/workspace/redis-vl-python/docs/user_guide/migration_backups/migration_backup_products_0a3e27b8
+index_name:                 products
+phase:                      completed
+batch_size:                 100
+dump_completed_batches:     6
+quantize_completed_batches: 6
+</code></pre></div>
+<h2 id="6-crash-safe-resume-and-checkpointing">6. 크래시에 안전한 재개와 체크포인트<a class="anchor" href="#6-crash-safe-resume-and-checkpointing" aria-label="이 절의 링크">#</a></h2>
+<p>크래시, 네트워크 끊김 또는 <code>Ctrl+C</code>로 마이그레이션이 중단되면 같은
+<code>backup_dir</code>로 같은 명령을 다시 실행하기만 하면 됩니다. 실행기는 백업
+헤더를 로드하고, 계획된 원본 인덱스에 속하는지 검증하고, 완료되지 않은
+다음 배치부터 계속합니다.</p>
+<p>헤더는 단일 인덱스 마이그레이션의 체크포인트입니다.</p>
+<ul>
+<li><code>phase</code>는 이전 실행이 멈춘 지점을 보여 줍니다: <code>dump</code>, <code>ready</code>, <code>active</code> 또는 <code>completed</code></li>
+<li><code>dump_completed_batches</code>는 <code>.data</code>에 안전하게 기록된 원본 벡터 배치 수를 셉니다</li>
+<li><code>quantize_completed_batches</code>는 이미 다시 인코딩되어 Redis에 다시 쓰인 배치 수를 셉니다</li>
+</ul>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># Re-running the same CLI command resumes automatically:</span>
+rvl<span class="w"> </span>migrate<span class="w"> </span>apply<span class="w"> </span>--plan<span class="w"> </span>migration_plan.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--backup-dir<span class="w"> </span>./migration_backups<span class="w"> </span>--url<span class="w"> </span>redis://localhost:6379
+</code></pre></div>
+<p>배치 마이그레이션은 같은 인덱스별 백업 헤더에 더해, 현재 인덱스, 완료된
+인덱스, 실패한 인덱스, <code>backup_dir</code>을 기록하는 배치 상태 YAML 파일을
+사용합니다. 체크포인트와 백업 파일이 함께 유지되도록 재개 시 다른 백업
+디렉터리는 거부됩니다.</p>
+<p><code>phase</code>가 <code>completed</code>이면, 라이브 인덱스가 이미 대상 스키마와 일치하는 경우
+다시 실행해도 안전합니다. 실행기는 완료된 백업을 감지하고, 완료된 작업을
+건너뛰고, 이미 만들어진 인덱스를 그대로 둡니다. 롤백하여 라이브 인덱스가
+다시 원본 스키마로 돌아갔다면, 이전에 완료된 백업은 새 마이그레이션 실행에
+맞지 않는 오래된 것입니다. 실행기는 그 체크포인트를 버리고 새 백업을
+기록합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">skip</span> <span class="o">=</span> <span class="n">backup</span><span class="o">.</span><span class="n">header</span><span class="o">.</span><span class="n">quantize_completed_batches</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Checkpoint says </span><span class="si">{</span><span class="n">skip</span><span class="si">}</span><span class="s2"> batch(es) were already quantized."</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Current phase: </span><span class="si">{</span><span class="n">backup</span><span class="o">.</span><span class="n">header</span><span class="o">.</span><span class="n">phase</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Re-running apply with the same backup_dir to exercise resume detection..."</span><span class="p">)</span>
+<span class="n">resume_report</span> <span class="o">=</span> <span class="n">executor</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span>
+    <span class="n">plan</span><span class="p">,</span>
+    <span class="n">redis_url</span><span class="o">=</span><span class="n">REDIS_URL</span><span class="p">,</span>
+    <span class="n">backup_dir</span><span class="o">=</span><span class="n">BACKUP_DIR</span><span class="p">,</span>
+    <span class="n">batch_size</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
+    <span class="n">num_workers</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+    <span class="n">progress_callback</span><span class="o">=</span><span class="n">on_progress</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Resume result:     "</span><span class="p">,</span> <span class="n">resume_report</span><span class="o">.</span><span class="n">result</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Resume backup dir: "</span><span class="p">,</span> <span class="n">resume_report</span><span class="o">.</span><span class="n">backup</span><span class="o">.</span><span class="n">backup_dir</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Resume prefixes:   "</span><span class="p">,</span> <span class="n">resume_report</span><span class="o">.</span><span class="n">backup</span><span class="o">.</span><span class="n">backup_paths</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Checkpoint says 6 batch(es) were already quantized.
+Current phase: completed
+
+Re-running apply with the same backup_dir to exercise resume detection...
+[enumerate] skipped (resume from backup)
+[drop] skipped (already dropped)
+[quantize] skipped (already completed)
+[create] Creating index with new schema...
+[create] done (0.004s)
+[index] Waiting for re-indexing...
+[index] 600/600 docs (100%)
+[index] done (0.001s)
+[validate] Validating migration...
+[validate] done (0.008s)
+Resume result:      succeeded
+Resume backup dir:  /Users/nitin.kanukolanu/workspace/redis-vl-python/docs/user_guide/migration_backups
+Resume prefixes:    ['/Users/nitin.kanukolanu/workspace/redis-vl-python/docs/user_guide/migration_backups/migration_backup_products_0a3e27b8']
+</code></pre></div>
+<h2 id="7-verify-the-quantized-index">7. 양자화된 인덱스 확인하기<a class="anchor" href="#7-verify-the-quantized-index" aria-label="이 절의 링크">#</a></h2>
+<p>문서는 보존되었고 <code>embedding</code> 필드는 이제 <code>float16</code>입니다.
+라이브 인덱스에 다시 연결하고 (새 데이터 타입에 맞게 쿼리 벡터를
+인코딩하여) 벡터 쿼리를 실행합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">restored</span> <span class="o">=</span> <span class="n">SearchIndex</span><span class="o">.</span><span class="n">from_existing</span><span class="p">(</span><span class="n">INDEX_NAME</span><span class="p">,</span> <span class="n">redis_url</span><span class="o">=</span><span class="n">REDIS_URL</span><span class="p">)</span>
+<span class="n">emb</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">restored</span><span class="o">.</span><span class="n">schema</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()[</span><span class="s1">'fields'</span><span class="p">]</span> <span class="k">if</span> <span class="n">f</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'embedding'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"embedding datatype now:"</span><span class="p">,</span> <span class="n">emb</span><span class="p">[</span><span class="s1">'attrs'</span><span class="p">][</span><span class="s1">'datatype'</span><span class="p">])</span>
+
+<span class="n">q</span> <span class="o">=</span> <span class="n">VectorQuery</span><span class="p">(</span>
+    <span class="n">vector</span><span class="o">=</span><span class="n">vectors</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span>
+    <span class="n">vector_field_name</span><span class="o">=</span><span class="s2">"embedding"</span><span class="p">,</span>
+    <span class="n">return_fields</span><span class="o">=</span><span class="p">[</span><span class="s2">"name"</span><span class="p">,</span> <span class="s2">"category"</span><span class="p">],</span>
+    <span class="n">dtype</span><span class="o">=</span><span class="s2">"float16"</span><span class="p">,</span>
+    <span class="n">num_results</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">restored</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">q</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span> <span class="s2">"| category:"</span><span class="p">,</span> <span class="n">r</span><span class="p">[</span><span class="s2">"category"</span><span class="p">],</span> <span class="s2">"| dist:"</span><span class="p">,</span> <span class="n">r</span><span class="p">[</span><span class="s2">"vector_distance"</span><span class="p">])</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>embedding datatype now: float16
+product 0 | category: electronics | dist: 0
+product 223 | category: books | dist: 0.0458984375
+product 23 | category: books | dist: 0.04736328125
+</code></pre></div>
+<h2 id="8-recover-original-vectors-from-the-backup-rollback">8. 백업에서 원본 벡터 복구하기(롤백)<a class="anchor" href="#8-recover-original-vectors-from-the-backup-rollback" aria-label="이 절의 링크">#</a></h2>
+<p>백업에는 원본 <code>float32</code> 바이트가 들어 있으므로 마이그레이션 전의 벡터
+데이터를 복구할 수 있습니다. CLI는 한 줄 명령을 제공합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>rvl<span class="w"> </span>migrate<span class="w"> </span>rollback<span class="w"> </span>--backup-dir<span class="w"> </span>./migration_backups<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--index<span class="w"> </span>products<span class="w"> </span>--url<span class="w"> </span>redis://localhost:6379
+</code></pre></div>
+<p>다음은 이에 해당하는 <strong>Python API</strong>입니다. 백업 배치를 순회하면서 <code>HSET</code>으로
+원본 바이트를 다시 씁니다. 롤백은 <strong>데이터만</strong> 복원하므로, 이후 인덱스
+인코딩이 복원된 벡터와 다시 일치하도록 원본 인덱스 정의를 다시
+만드세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">client</span> <span class="o">=</span> <span class="n">restored</span><span class="o">.</span><span class="n">client</span>
+
+<span class="n">restored_count</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="k">for</span> <span class="n">batch_keys</span><span class="p">,</span> <span class="n">originals</span> <span class="ow">in</span> <span class="n">backup</span><span class="o">.</span><span class="n">iter_batches</span><span class="p">():</span>
+    <span class="n">pipe</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">pipeline</span><span class="p">(</span><span class="n">transaction</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">batch_keys</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">originals</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">field_name</span><span class="p">,</span> <span class="n">original_bytes</span> <span class="ow">in</span> <span class="n">originals</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">pipe</span><span class="o">.</span><span class="n">hset</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">field_name</span><span class="p">,</span> <span class="n">original_bytes</span><span class="p">)</span>
+                <span class="n">restored_count</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="n">pipe</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Restored original bytes for </span><span class="si">{</span><span class="n">restored_count</span><span class="si">}</span><span class="s2"> vector field(s)"</span><span class="p">)</span>
+
+<span class="c1"># Recreate the ORIGINAL float32 index definition over the restored data</span>
+<span class="n">original_index</span> <span class="o">=</span> <span class="n">SearchIndex</span><span class="o">.</span><span class="n">from_dict</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">redis_url</span><span class="o">=</span><span class="n">REDIS_URL</span><span class="p">)</span>
+<span class="n">original_index</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">drop</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="n">check</span> <span class="o">=</span> <span class="n">SearchIndex</span><span class="o">.</span><span class="n">from_existing</span><span class="p">(</span><span class="n">INDEX_NAME</span><span class="p">,</span> <span class="n">redis_url</span><span class="o">=</span><span class="n">REDIS_URL</span><span class="p">)</span>
+<span class="n">emb</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">check</span><span class="o">.</span><span class="n">schema</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()[</span><span class="s1">'fields'</span><span class="p">]</span> <span class="k">if</span> <span class="n">f</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'embedding'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"embedding datatype after rollback:"</span><span class="p">,</span> <span class="n">emb</span><span class="p">[</span><span class="s1">'attrs'</span><span class="p">][</span><span class="s1">'datatype'</span><span class="p">])</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Restored original bytes for 600 vector field(s)
+embedding datatype after rollback: float32
+</code></pre></div>
+<h2 id="9-build-and-apply-a-migration-with-the-wizard">9. 마법사로 마이그레이션 만들고 적용하기<a class="anchor" href="#9-build-and-apply-a-migration-with-the-wizard" aria-label="이 절의 링크">#</a></h2>
+<p>탐색적인 작업에서는 <code>MigrationWizard</code>가 같은 스키마 패치와 마이그레이션 계획을
+대화형으로 만들 수 있습니다. 노트북에서는 셀이 차단되지 않고 실행될 수 있도록
+답변을 스크립트로 작성합니다. 아래 순서의 의미는 다음과 같습니다. 필드를
+업데이트하고, <code>embedding</code>을 선택하고, 현재 알고리즘을 유지하고, 데이터 타입을
+<code>float16</code>으로 변경하고, 거리 지표를 유지한 다음 마칩니다.</p>
+<p>마법사는 여전히 패치와 계획만 만듭니다. 계획을 적용하는 것은 별도로 검토하는
+단계로 남아 있으며 <code>backup_dir</code>도 여전히 필요합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">builtins</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">copy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">contextmanager</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.migration</span><span class="w"> </span><span class="kn">import</span> <span class="n">MigrationWizard</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.migration.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">wait_for_index_ready</span>
+
+<span class="n">WIZARD_INDEX_NAME</span> <span class="o">=</span> <span class="s2">"wizard_products"</span>
+<span class="n">WIZARD_PREFIX</span> <span class="o">=</span> <span class="s2">"wizard_product"</span>
+<span class="n">WIZARD_PATCH_PATH</span> <span class="o">=</span> <span class="s2">"wizard_schema_patch.yaml"</span>
+<span class="n">WIZARD_PLAN_PATH</span> <span class="o">=</span> <span class="s2">"wizard_migration_plan.yaml"</span>
+<span class="n">WIZARD_TARGET_SCHEMA_PATH</span> <span class="o">=</span> <span class="s2">"wizard_target_schema.yaml"</span>
+<span class="n">WIZARD_BACKUP_DIR</span> <span class="o">=</span> <span class="s2">"./wizard_migration_backups"</span>
+
+<span class="n">wizard_schema</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span>
+<span class="n">wizard_schema</span><span class="p">[</span><span class="s2">"index"</span><span class="p">][</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">=</span> <span class="n">WIZARD_INDEX_NAME</span>
+<span class="n">wizard_schema</span><span class="p">[</span><span class="s2">"index"</span><span class="p">][</span><span class="s2">"prefix"</span><span class="p">]</span> <span class="o">=</span> <span class="n">WIZARD_PREFIX</span>
+
+<span class="c1"># Start from a clean wizard demo index and keyspace.</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">existing_wizard_index</span> <span class="o">=</span> <span class="n">SearchIndex</span><span class="o">.</span><span class="n">from_existing</span><span class="p">(</span>
+        <span class="n">WIZARD_INDEX_NAME</span><span class="p">,</span> <span class="n">redis_url</span><span class="o">=</span><span class="n">REDIS_URL</span>
+    <span class="p">)</span>
+    <span class="n">existing_wizard_index</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+    <span class="k">pass</span>
+<span class="n">delete_matching</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">WIZARD_PREFIX</span><span class="si">}</span><span class="s2">:*"</span><span class="p">)</span>
+
+<span class="n">wizard_index</span> <span class="o">=</span> <span class="n">SearchIndex</span><span class="o">.</span><span class="n">from_dict</span><span class="p">(</span><span class="n">wizard_schema</span><span class="p">,</span> <span class="n">redis_url</span><span class="o">=</span><span class="n">REDIS_URL</span><span class="p">)</span>
+<span class="n">wizard_index</span><span class="o">.</span><span class="n">create</span><span class="p">()</span>
+<span class="n">wizard_index</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">id_field</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<span class="n">wait_for_index_ready</span><span class="p">(</span><span class="n">wizard_index</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Loaded </span><span class="si">{</span><span class="n">N_DOCS</span><span class="si">}</span><span class="s2"> documents into '</span><span class="si">{</span><span class="n">WIZARD_INDEX_NAME</span><span class="si">}</span><span class="s2">'"</span><span class="p">)</span>
+
+<span class="nd">@contextmanager</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">scripted_inputs</span><span class="p">(</span><span class="n">answers</span><span class="p">):</span>
+    <span class="n">original_input</span> <span class="o">=</span> <span class="n">builtins</span><span class="o">.</span><span class="n">input</span>
+    <span class="n">iterator</span> <span class="o">=</span> <span class="nb">iter</span><span class="p">(</span><span class="n">answers</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">fake_input</span><span class="p">(</span><span class="n">prompt</span><span class="o">=</span><span class="s2">""</span><span class="p">):</span>
+        <span class="n">answer</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">iterator</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prompt</span><span class="si">}{</span><span class="n">answer</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">answer</span>
+
+    <span class="n">builtins</span><span class="o">.</span><span class="n">input</span> <span class="o">=</span> <span class="n">fake_input</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">yield</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">builtins</span><span class="o">.</span><span class="n">input</span> <span class="o">=</span> <span class="n">original_input</span>
+
+<span class="n">wizard_answers</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"2"</span><span class="p">,</span>          <span class="c1"># Update field</span>
+    <span class="s2">"embedding"</span><span class="p">,</span>  <span class="c1"># Select the vector field</span>
+    <span class="s2">""</span><span class="p">,</span>           <span class="c1"># Keep algorithm</span>
+    <span class="s2">"float16"</span><span class="p">,</span>    <span class="c1"># Quantize datatype</span>
+    <span class="s2">""</span><span class="p">,</span>           <span class="c1"># Keep distance metric</span>
+    <span class="s2">"8"</span><span class="p">,</span>          <span class="c1"># Finish</span>
+<span class="p">]</span>
+
+<span class="k">with</span> <span class="n">scripted_inputs</span><span class="p">(</span><span class="n">wizard_answers</span><span class="p">):</span>
+    <span class="n">wizard_plan</span> <span class="o">=</span> <span class="n">MigrationWizard</span><span class="p">()</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
+        <span class="n">index_name</span><span class="o">=</span><span class="n">WIZARD_INDEX_NAME</span><span class="p">,</span>
+        <span class="n">redis_url</span><span class="o">=</span><span class="n">REDIS_URL</span><span class="p">,</span>
+        <span class="n">plan_out</span><span class="o">=</span><span class="n">WIZARD_PLAN_PATH</span><span class="p">,</span>
+        <span class="n">patch_out</span><span class="o">=</span><span class="n">WIZARD_PATCH_PATH</span><span class="p">,</span>
+        <span class="n">target_schema_out</span><span class="o">=</span><span class="n">WIZARD_TARGET_SCHEMA_PATH</span><span class="p">,</span>
+    <span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Wizard patch:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">open</span><span class="p">(</span><span class="n">WIZARD_PATCH_PATH</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Wizard plan mode:"</span><span class="p">,</span> <span class="n">wizard_plan</span><span class="o">.</span><span class="n">mode</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Wizard warnings:"</span><span class="p">,</span> <span class="n">wizard_plan</span><span class="o">.</span><span class="n">warnings</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Loaded 600 documents into 'wizard_products'
+Building a migration plan for index 'wizard_products'
+Current schema:
+- Index name: wizard_products
+- Storage type: hash
+  - name (text)
+  - category (tag)
+  - embedding (vector)
+
+Choose an action:
+1. Add field        (text, tag, numeric, geo)
+2. Update field     (sortable, weight, separator, vector config)
+3. Remove field
+4. Rename field     (rename field in all documents)
+5. Rename index     (change index name)
+6. Change prefix    (rename all keys)
+7. Preview patch    (show pending changes as YAML)
+8. Finish
+Enter a number: 2
+Updatable fields:
+1. name (text)
+2. category (tag)
+3. embedding (vector)
+Select a field to update by number or name: embedding
+Current vector config for 'embedding':
+  algorithm: FLAT
+  datatype: float32
+  distance_metric: cosine
+  dims: 8 (cannot be changed)
+
+Leave blank to keep current value.
+  Algorithm: vector search method (FLAT=brute force, HNSW=graph, SVS-VAMANA=compressed graph)
+Algorithm [current: FLAT]: 
+  Datatype: float16, float32, bfloat16, float64, int8, uint8
+            (float16 reduces memory ~50%, int8/uint8 reduce ~75%)
+Datatype [current: float32]: float16
+  Distance metric: how similarity is measured (cosine, l2, ip)
+Distance metric [current: cosine]: 
+
+Choose an action:
+1. Add field        (text, tag, numeric, geo)
+2. Update field     (sortable, weight, separator, vector config)
+3. Remove field
+4. Rename field     (rename field in all documents)
+5. Rename index     (change index name)
+6. Change prefix    (rename all keys)
+7. Preview patch    (show pending changes as YAML)
+8. Finish
+Enter a number: 8
+
+Wizard patch:
+version: 1
+changes:
+  add_fields: []
+  remove_fields: []
+  update_fields:
+  - name: embedding
+    attrs:
+      datatype: float16
+    options: {}
+  rename_fields: []
+  index: {}
+
+Wizard plan mode: drop_recreate
+Wizard warnings: ['Index downtime is required']
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="n">wizard_report</span> <span class="o">=</span> <span class="n">MigrationExecutor</span><span class="p">()</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span>
+    <span class="n">wizard_plan</span><span class="p">,</span>
+    <span class="n">redis_url</span><span class="o">=</span><span class="n">REDIS_URL</span><span class="p">,</span>
+    <span class="n">backup_dir</span><span class="o">=</span><span class="n">WIZARD_BACKUP_DIR</span><span class="p">,</span>
+    <span class="n">batch_size</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
+    <span class="n">num_workers</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">wizard_live</span> <span class="o">=</span> <span class="n">SearchIndex</span><span class="o">.</span><span class="n">from_existing</span><span class="p">(</span><span class="n">WIZARD_INDEX_NAME</span><span class="p">,</span> <span class="n">redis_url</span><span class="o">=</span><span class="n">REDIS_URL</span><span class="p">)</span>
+<span class="n">wizard_embedding</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span>
+    <span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">wizard_live</span><span class="o">.</span><span class="n">schema</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()[</span><span class="s2">"fields"</span><span class="p">]</span> <span class="k">if</span> <span class="n">f</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"embedding"</span>
+<span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Wizard migration result:"</span><span class="p">,</span> <span class="n">wizard_report</span><span class="o">.</span><span class="n">result</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Wizard schema match:    "</span><span class="p">,</span> <span class="n">wizard_report</span><span class="o">.</span><span class="n">validation</span><span class="o">.</span><span class="n">schema_match</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Wizard doc count match: "</span><span class="p">,</span> <span class="n">wizard_report</span><span class="o">.</span><span class="n">validation</span><span class="o">.</span><span class="n">doc_count_match</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Wizard backup dir:      "</span><span class="p">,</span> <span class="n">wizard_report</span><span class="o">.</span><span class="n">backup</span><span class="o">.</span><span class="n">backup_dir</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Wizard backup prefixes: "</span><span class="p">,</span> <span class="n">wizard_report</span><span class="o">.</span><span class="n">backup</span><span class="o">.</span><span class="n">backup_paths</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Wizard embedding dtype: "</span><span class="p">,</span> <span class="n">wizard_embedding</span><span class="p">[</span><span class="s2">"attrs"</span><span class="p">][</span><span class="s2">"datatype"</span><span class="p">])</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Wizard migration result: succeeded
+Wizard schema match:     True
+Wizard doc count match:  True
+Wizard backup dir:       /Users/nitin.kanukolanu/workspace/redis-vl-python/docs/user_guide/wizard_migration_backups
+Wizard backup prefixes:  ['/Users/nitin.kanukolanu/workspace/redis-vl-python/docs/user_guide/wizard_migration_backups/migration_backup_wizard_products_def8cdf8']
+Wizard embedding dtype:  float16
+</code></pre></div>
+<h2 id="10-cleanup-optional">10. 정리(선택 사항)<a class="anchor" href="#10-cleanup-optional" aria-label="이 절의 링크">#</a></h2>
+<p>데모 인덱스와 이 노트북이 만든 아티팩트를 제거합니다. 프로덕션에서는
+롤백이 더 이상 필요하지 않다고 확신할 때만 백업을
+삭제하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">delete_matching</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="s2">"product:*"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">check</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+    <span class="n">check</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="n">delete_matching</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">WIZARD_PREFIX</span><span class="si">}</span><span class="s2">:*"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">wizard_live</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+    <span class="n">wizard_live</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">backup_dir</span> <span class="ow">in</span> <span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">backup</span><span class="o">.</span><span class="n">backup_dir</span><span class="p">,</span> <span class="n">wizard_report</span><span class="o">.</span><span class="n">backup</span><span class="o">.</span><span class="n">backup_dir</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">glob</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">backup_dir</span><span class="p">,</span> <span class="s1">'*'</span><span class="p">)):</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="n">backup_dir</span><span class="p">):</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">rmdir</span><span class="p">(</span><span class="n">backup_dir</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="p">(</span>
+    <span class="s2">"schema_patch.yaml"</span><span class="p">,</span>
+    <span class="s2">"migration_plan.yaml"</span><span class="p">,</span>
+    <span class="s2">"not_a_backup_dir"</span><span class="p">,</span>
+    <span class="n">WIZARD_PATCH_PATH</span><span class="p">,</span>
+    <span class="n">WIZARD_PLAN_PATH</span><span class="p">,</span>
+    <span class="n">WIZARD_TARGET_SCHEMA_PATH</span><span class="p">,</span>
+<span class="p">):</span>
+    <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">f</span><span class="p">):</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Cleaned up demo indexes, demo keys, backups, and YAML files"</span><span class="p">)</span>
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Cleaned up demo indexes, demo keys, backups, and YAML files
+</code></pre></div>
+<h2 id="learn-more">자세히 알아보기<a class="anchor" href="#learn-more" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="migrate-indexes.html">인덱스 마이그레이션하기(방법 안내)</a> -- 전체 CLI
+    워크플로, 배치 마이그레이션, 성능 튜닝, 문제 해결</li>
+<li><a href="../../concepts/index-migrations.html">인덱스 마이그레이션(개념)</a> -- 모드,
+    지원하는 변경과 차단된 변경, 백업 내부 구조, 동기와 비동기 비교</li>
+<li>매우 큰 데이터 집합의 경우 <code>num_workers &gt; 1</code>과 비동기 실행기
+    (<code>AsyncMigrationExecutor</code>)를 사용하여 재인코딩을 병렬화하세요.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/index_migration/" rel="noopener">https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/index_migration/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#1-create-a-source-index-with-float32-vectors">1. float32 벡터로 원본 인덱스 만들기</a><a class="h2" href="#2-describe-the-change-with-a-schema-patch">2. 스키마 패치로 변경 사항 설명하기</a><a class="h2" href="#3-create-a-migration-plan-read-only">3. 마이그레이션 계획 만들기(읽기 전용)</a><a class="h2" href="#4-apply-the-migration-with-a-mandatory-backup">4. 필수 백업과 함께 마이그레이션 적용하기</a><a class="h2" href="#5-where-is-the-backup-and-whats-in-it">5. 백업은 어디에 있고 무엇이 들어 있나요?</a><a class="h2" href="#6-crash-safe-resume-and-checkpointing">6. 크래시에 안전한 재개와 체크포인트</a><a class="h2" href="#7-verify-the-quantized-index">7. 양자화된 인덱스 확인하기</a><a class="h2" href="#8-recover-original-vectors-from-the-backup-rollback">8. 백업에서 원본 벡터 복구하기(롤백)</a><a class="h2" href="#9-build-and-apply-a-migration-with-the-wizard">9. 마법사로 마이그레이션 만들고 적용하기</a><a class="h2" href="#10-cleanup-optional">10. 정리(선택 사항)</a><a class="h2" href="#learn-more">자세히 알아보기</a></nav></div>
+<script src="../../../../../../assets/app.js"></script><script src="../../../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>스레드 사용하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/use-threads.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/use-threads" rel="noopener">영어 원문</a><a href="../markdown/langsmith/use-threads.md">Markdown</a></div>
+<article><div><h1 id="use-threads">스레드 사용하기</h1>
+<p>이 안내에서는 <em>스레드</em>를 만들고, 보고, 살펴보는 방법을 보여 줍니다. 스레드는 <a href="assistants.html">어시스턴트</a>와 함께 동작해 <a href="deploy-overview.html">배포된 그래프</a>의 <a href="https://docs.langchain.com/oss/python/langgraph/persistence">상태 저장</a> 실행을 가능하게 합니다.</p>
+<h2 id="understand-threads">스레드 이해하기<a class="anchor" href="#understand-threads" aria-label="이 절의 링크">#</a></h2>
+<p>스레드는 여러 실행에 걸쳐 상태를 유지하는 지속적인 대화 컨테이너입니다. 스레드에서 실행을 수행할 때마다 그래프는 스레드의 현재 상태로 입력을 처리하고 새 정보로 그 상태를 업데이트합니다.</p>
+<p>스레드는 실행 사이에 대화 기록과 맥락을 보존해 상태 저장 상호작용을 가능하게 합니다. 스레드가 없으면 각 실행은 상태를 저장하지 않으며 이전 상호작용을 기억하지 못합니다. 스레드는 다음과 같은 경우에 특히 유용합니다.</p>
+<ul>
+<li>어시스턴트가 논의한 내용을 기억해야 하는 멀티턴 대화.</li>
+<li>여러 단계에 걸쳐 맥락을 유지해야 하는 오래 걸리는 작업.</li>
+<li>사용자마다 자신의 대화 기록이 있는 사용자별 상태 관리.</li>
+</ul>
+<p>다이어그램은 스레드가 두 실행에 걸쳐 상태를 유지하는 방식을 보여 줍니다. 두 번째 실행은 첫 번째 실행의 메시지에 접근할 수 있으므로, 어시스턴트는 "What about tomorrow?"의 맥락이 첫 번째 실행의 날씨 질문을 가리킨다는 것을 이해할 수 있습니다.</p>
+<p class="mmd wide"><img src="../assets/mermaid/aa66089ae926.svg" alt="다이어그램" loading="lazy"></p>
+<ul>
+<li>스레드는 고유한 스레드 ID로 지속적인 대화를 유지합니다.</li>
+<li>각 실행은 어시스턴트의 설정을 그래프 실행에 적용합니다.</li>
+<li>상태는 각 실행 뒤에 업데이트되며 이후 실행을 위해 유지됩니다.</li>
+<li>나중의 실행은 전체 대화 기록에 접근할 수 있습니다.</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<ul>
+<li><strong><a href="assistants.html">어시스턴트</a></strong>는 그래프가 실행되는 방식에 대한 설정(모델, 프롬프트, 도구)을 정의합니다. 실행을 만들 때 기본 어시스턴트를 사용하려면 <strong>그래프 ID</strong>(예: <code>"agent"</code>)를, 특정 설정을 사용하려면 <strong>어시스턴트 ID</strong>(UUID)를 지정할 수 있습니다.</li>
+<li><strong>스레드</strong>는 상태와 대화 기록을 유지합니다.</li>
+<li><strong>실행</strong>은 어시스턴트와 스레드를 결합해 특정 설정과 상태로 그래프를 실행합니다.</li>
+</ul>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>모범 사례: 스레드(대화)에서 실행을 추적할 때는 부모 실행과 자식 실행을 포함한 모든 실행에 <code>thread_id</code>를 설정하세요. 스레드 필터링, 토큰 집계, 스레드 수준 평가가 올바르게 동작하려면 필요합니다.</p>
+</div>
+<h2 id="create-a-thread">스레드 만들기<a class="anchor" href="#create-a-thread" aria-label="이 절의 링크">#</a></h2>
+<p>상태를 유지하며 그래프를 실행하려면 먼저 스레드를 만들어야 합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">SDK</label><label for="__tabbed_1_2">UI</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<h3 id="empty-thread">빈 스레드<a class="anchor" href="#empty-thread" aria-label="이 절의 링크">#</a></h3>
+<p>새 스레드를 만들려면 다음 중 하나를 사용합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><input id="__tabbed_2_2" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">Python</label><label for="__tabbed_2_2">cURL</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_client</span>
+
+<span class="c1"># Initialize the client with your deployment URL</span>
+<span class="n">client</span> <span class="o">=</span> <span class="n">get_client</span><span class="p">(</span><span class="n">url</span><span class="o">=&lt;</span><span class="n">DEPLOYMENT_URL</span><span class="o">&gt;</span><span class="p">)</span>
+
+<span class="c1"># Create an empty thread</span>
+<span class="c1"># This creates a new thread with no initial state</span>
+<span class="n">thread</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">threads</span><span class="o">.</span><span class="n">create</span><span class="p">()</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">thread</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>--request<span class="w"> </span>POST<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--url<span class="w"> </span>&lt;DEPLOYMENT_URL&gt;/threads<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--header<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--data<span class="w"> </span><span class="s1">'{}'</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>자세한 내용은 <a href="https://reference.langchain.com/python/langgraph-sdk/_async/threads/ThreadsClient/create">Python</a> 및 <a href="https://reference.langchain.com/javascript/langchain-langgraph-sdk/client/ThreadsClient/create">JS</a> SDK 문서 또는 <a href="https://docs.langchain.com/langsmith/agent-server-api/threads/create-thread">REST API</a> 레퍼런스를 참고하세요.</p>
+<p>출력:</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"thread_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"123e4567-e89b-12d3-a456-426614174000"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"created_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2025-05-12T14:04:08.268Z"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"updated_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2025-05-12T14:04:08.268Z"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"metadata"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"idle"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"values"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="copy-thread">스레드 복사하기<a class="anchor" href="#copy-thread" aria-label="이 절의 링크">#</a></h3>
+<p>또는 애플리케이션에 상태를 복사하려는 스레드가 이미 있다면 <code>copy</code> 메서드를 사용할 수 있습니다. 그러면 작업 시점의 원본 스레드와 이력이 동일한 독립적인 스레드가 만들어집니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked id="__tabbed_3_1" name="__tabbed_3" type="radio"><input id="__tabbed_3_2" name="__tabbed_3" type="radio"><div class="tabbed-labels"><label for="__tabbed_3_1">Python</label><label for="__tabbed_3_2">cURL</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Copy an existing thread</span>
+<span class="c1"># The new thread will have the same state as the original at the time of copying</span>
+<span class="n">copied_thread</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">threads</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">thread</span><span class="p">[</span><span class="s2">"thread_id"</span><span class="p">])</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>--request<span class="w"> </span>POST<span class="w"> </span>--url<span class="w"> </span>&lt;DEPLOYMENT_URL&gt;/threads/thread<span class="o">[</span><span class="s2">"thread_id"</span><span class="o">]</span>/copy<span class="w"> </span><span class="se">\</span>
+--header<span class="w"> </span><span class="s1">'Content-Type: application/json'</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>자세한 내용은 <a href="https://reference.langchain.com/python/langgraph-sdk/_async/threads/ThreadsClient/copy">Python</a> 및 <a href="https://reference.langchain.com/javascript/langchain-langgraph-sdk/client/ThreadsClient/copy">JS</a> SDK 문서 또는 <a href="https://docs.langchain.com/langsmith/agent-server-api/threads/copy-thread">REST API</a> 레퍼런스를 참고하세요.</p>
+<h3 id="prepopulated-state">미리 채워진 상태<a class="anchor" href="#prepopulated-state" aria-label="이 절의 링크">#</a></h3>
+<p><code>create</code> 메서드에 <code>supersteps</code> 리스트를 제공해 임의로 미리 정의한 상태로 스레드를 만들 수 있습니다. <code>supersteps</code>는 스레드의 초기 상태를 설정하는 일련의 상태 업데이트를 기술합니다. 다음과 같은 경우에 유용합니다.</p>
+<ul>
+<li>기존 대화 기록이 있는 스레드를 만들 때.</li>
+<li>다른 시스템에서 대화를 마이그레이션할 때.</li>
+<li>특정 초기 상태로 테스트 시나리오를 설정할 때.</li>
+<li>이전 세션의 대화를 재개할 때.</li>
+</ul>
+<p>체크포인트와 상태 관리에 대한 자세한 내용은 <a href="https://docs.langchain.com/oss/python/langgraph/persistence">LangGraph 영속성 문서</a>를 참고하세요.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked id="__tabbed_4_1" name="__tabbed_4" type="radio"><input id="__tabbed_4_2" name="__tabbed_4" type="radio"><div class="tabbed-labels"><label for="__tabbed_4_1">Python</label><label for="__tabbed_4_2">cURL</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_client</span>
+
+<span class="c1"># Initialize the client</span>
+<span class="n">client</span> <span class="o">=</span> <span class="n">get_client</span><span class="p">(</span><span class="n">url</span><span class="o">=&lt;</span><span class="n">DEPLOYMENT_URL</span><span class="o">&gt;</span><span class="p">)</span>
+
+<span class="c1"># Create a thread with pre-populated conversation history</span>
+<span class="c1"># The supersteps define a sequence of state updates that build up the initial state</span>
+<span class="n">thread</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">threads</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+  <span class="n">graph_id</span><span class="o">=</span><span class="s2">"agent"</span><span class="p">,</span>  <span class="c1"># Specify which graph this thread is for</span>
+  <span class="n">supersteps</span><span class="o">=</span><span class="p">[</span>
+    <span class="p">{</span>
+      <span class="n">updates</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span>
+          <span class="n">values</span><span class="p">:</span> <span class="p">{},</span>
+          <span class="n">as_node</span><span class="p">:</span> <span class="s1">'__input__'</span><span class="p">,</span>  <span class="c1"># Initial input node</span>
+        <span class="p">},</span>
+      <span class="p">],</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+      <span class="n">updates</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span>
+          <span class="n">values</span><span class="p">:</span> <span class="p">{</span>
+            <span class="n">messages</span><span class="p">:</span> <span class="p">[</span>
+              <span class="p">{</span>
+                <span class="nb">type</span><span class="p">:</span> <span class="s1">'human'</span><span class="p">,</span>
+                <span class="n">content</span><span class="p">:</span> <span class="s1">'hello'</span><span class="p">,</span>
+              <span class="p">},</span>
+            <span class="p">],</span>
+          <span class="p">},</span>
+          <span class="n">as_node</span><span class="p">:</span> <span class="s1">'__start__'</span><span class="p">,</span>  <span class="c1"># User's first message</span>
+        <span class="p">},</span>
+      <span class="p">],</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+      <span class="n">updates</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span>
+          <span class="n">values</span><span class="p">:</span> <span class="p">{</span>
+            <span class="n">messages</span><span class="p">:</span> <span class="p">[</span>
+              <span class="p">{</span>
+                <span class="n">content</span><span class="p">:</span> <span class="s1">'Hello! How can I assist you today?'</span><span class="p">,</span>
+                <span class="nb">type</span><span class="p">:</span> <span class="s1">'ai'</span><span class="p">,</span>
+              <span class="p">},</span>
+            <span class="p">],</span>
+          <span class="p">},</span>
+          <span class="n">as_node</span><span class="p">:</span> <span class="s1">'call_model'</span><span class="p">,</span>  <span class="c1"># Assistant's response</span>
+        <span class="p">},</span>
+      <span class="p">],</span>
+    <span class="p">},</span>
+  <span class="p">])</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">thread</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>--request<span class="w"> </span>POST<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--url<span class="w"> </span>&lt;DEPLOYMENT_URL&gt;/threads<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--header<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--data<span class="w"> </span><span class="s1">'{"metadata":{"graph_id":"agent"},"supersteps":[{"updates":[{"values":{},"as_node":"__input__"}]},{"updates":[{"values":{"messages":[{"type":"human","content":"hello"}]},"as_node":"__start__"}]},{"updates":[{"values":{"messages":[{"content":"Hello\u0021 How can I assist you today?","type":"ai"}]},"as_node":"call_model"}]}]}'</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>출력:</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"thread_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"f15d70a1-27d4-4793-a897-de5609920b7d"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"created_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2025-05-12T15:37:08.935038+00:00"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"updated_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2025-05-12T15:37:08.935046+00:00"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"metadata"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"graph_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"agent"</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"idle"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"config"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">  </span><span class="nt">"values"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"messages"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"content"</span><span class="p">:</span><span class="w"> </span><span class="s2">"hello"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"additional_kwargs"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">        </span><span class="nt">"response_metadata"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">        </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"human"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"8701f3be-959c-4b7c-852f-c2160699b4ab"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"example"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"content"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Hello! How can I assist you today?"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"additional_kwargs"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">        </span><span class="nt">"response_metadata"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">        </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ai"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"4d8ea561-7ca1-409a-99f7-6b67af3e1aa3"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"example"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"tool_calls"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">        </span><span class="nt">"invalid_tool_calls"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">        </span><span class="nt">"usage_metadata"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">]</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p><a href="https://smith.langchain.com">LangSmith UI</a>에서 직접 스레드를 만들 수도 있습니다.</p>
+<ol>
+<li><a href="deploy-overview.html">배포</a>로 이동합니다.</li>
+<li><strong>Threads</strong> 탭을 선택합니다.</li>
+<li><strong>+ New thread</strong>를 클릭합니다.</li>
+<li>선택적으로 스레드의 메타데이터나 초기 상태를 제공합니다.</li>
+<li><strong>Create thread</strong>를 클릭합니다.</li>
+</ol>
+<p>새로 만든 스레드는 스레드 테이블에 나타나며 바로 실행에 사용할 수 있습니다.</p>
+</div>
+</div>
+</div>
+<h2 id="list-threads">스레드 나열하기<a class="anchor" href="#list-threads" aria-label="이 절의 링크">#</a></h2>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:2"><input checked id="__tabbed_5_1" name="__tabbed_5" type="radio"><input id="__tabbed_5_2" name="__tabbed_5" type="radio"><div class="tabbed-labels"><label for="__tabbed_5_1">SDK</label><label for="__tabbed_5_2">UI</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>스레드를 나열하려면 <code>search</code> 메서드를 사용합니다. 이 메서드는 제공된 필터와 일치하는 애플리케이션의 스레드를 나열합니다.</p>
+<h3 id="filter-by-thread-status">스레드 상태로 필터링하기<a class="anchor" href="#filter-by-thread-status" aria-label="이 절의 링크">#</a></h3>
+<p><code>status</code> 필드를 사용해 상태에 따라 스레드를 필터링합니다. 지원되는 값은 <code>idle</code>, <code>busy</code>, <code>interrupted</code>, <code>error</code>입니다. 예를 들어 <code>idle</code> 스레드를 보려면 다음과 같이 합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="6:2"><input checked id="__tabbed_6_1" name="__tabbed_6" type="radio"><input id="__tabbed_6_2" name="__tabbed_6" type="radio"><div class="tabbed-labels"><label for="__tabbed_6_1">Python</label><label for="__tabbed_6_2">cURL</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Search for idle threads</span>
+<span class="c1"># The status filter accepts: idle, busy, interrupted, error</span>
+<span class="nb">print</span><span class="p">(</span><span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">threads</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">status</span><span class="o">=</span><span class="s2">"idle"</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>--request<span class="w"> </span>POST<span class="w"> </span><span class="se">\</span>
+--url<span class="w"> </span>&lt;DEPLOYMENT_URL&gt;/threads/search<span class="w"> </span><span class="se">\</span>
+--header<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
+--data<span class="w"> </span><span class="s1">'{"status": "idle", "limit": 1}'</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>자세한 내용은 <a href="https://reference.langchain.com/python/langgraph-sdk/_async/threads/ThreadsClient/search">Python</a> 및 <a href="https://reference.langchain.com/javascript/langchain-langgraph-sdk/client/ThreadsClient/search">JS</a> SDK 문서 또는 <a href="https://docs.langchain.com/langsmith/agent-server-api/threads/search-threads">REST API</a> 레퍼런스를 참고하세요.</p>
+<p>출력:</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">[</span>
+<span class="w">  </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"thread_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"cacf79bb-4248-4d01-aabc-938dbd60ed2c"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"created_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2024-08-14T17:36:38.921660+00:00"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"updated_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2024-08-14T17:36:38.921660+00:00"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"metadata"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"graph_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"agent"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"idle"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"config"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"configurable"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">]</span>
+</code></pre></div>
+<h3 id="filter-by-metadata">메타데이터로 필터링하기<a class="anchor" href="#filter-by-metadata" aria-label="이 절의 링크">#</a></h3>
+<p><code>search</code> 메서드로 메타데이터를 기준으로 필터링할 수 있습니다. 특정 그래프, 사용자 또는 스레드에 추가한 사용자 지정 메타데이터와 연결된 스레드를 찾는 데 유용합니다.</p>
+<p>필터링할 수 있는 일반적인 메타데이터 필드는 다음과 같습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>메타데이터 키</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>graph_id</code></td>
+<td>스레드가 속한 그래프(배포).</td>
+</tr>
+<tr>
+<td><code>assistant_id</code></td>
+<td>스레드에서 실행을 만드는 데 사용한 <a href="assistants.html">어시스턴트</a>.</td>
+</tr>
+<tr>
+<td><code>langgraph_auth_user_id</code></td>
+<td>스레드를 소유한 인증된 사용자(<a href="custom-auth.html">사용자 지정 인증</a>을 사용하면 자동으로 설정됨).</td>
+</tr>
+<tr>
+<td><code>cron_id</code></td>
+<td>스레드에서 실행을 만든 <a href="cron-jobs.html">cron 작업</a>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>스레드를 만들거나 업데이트할 때 붙인 사용자 지정 메타데이터로 필터링할 수도 있습니다.</p>
+<h4 id="filter-by-graph">그래프로 필터링하기<a class="anchor" href="#filter-by-graph" aria-label="이 절의 링크">#</a></h4>
+<div class="tabbed-set tabbed-alternate" data-tabs="7:2"><input checked id="__tabbed_7_1" name="__tabbed_7" type="radio"><input id="__tabbed_7_2" name="__tabbed_7" type="radio"><div class="tabbed-labels"><label for="__tabbed_7_1">Python</label><label for="__tabbed_7_2">cURL</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="nb">print</span><span class="p">(</span><span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">threads</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"graph_id"</span><span class="p">:</span> <span class="s2">"agent"</span><span class="p">},</span> <span class="n">limit</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>--request<span class="w"> </span>POST<span class="w"> </span><span class="se">\</span>
+--url<span class="w"> </span>&lt;DEPLOYMENT_URL&gt;/threads/search<span class="w"> </span><span class="se">\</span>
+--header<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
+--data<span class="w"> </span><span class="s1">'{"metadata": {"graph_id": "agent"}, "limit": 1}'</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>출력:</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">[</span>
+<span class="w">  </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"thread_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"cacf79bb-4248-4d01-aabc-938dbd60ed2c"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"created_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2024-08-14T17:36:38.921660+00:00"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"updated_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2024-08-14T17:36:38.921660+00:00"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"metadata"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"graph_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"agent"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"idle"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"config"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"configurable"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">]</span>
+</code></pre></div>
+<h4 id="filter-by-assistant">어시스턴트로 필터링하기<a class="anchor" href="#filter-by-assistant" aria-label="이 절의 링크">#</a></h4>
+<div class="tabbed-set tabbed-alternate" data-tabs="8:2"><input checked id="__tabbed_8_1" name="__tabbed_8" type="radio"><input id="__tabbed_8_2" name="__tabbed_8" type="radio"><div class="tabbed-labels"><label for="__tabbed_8_1">Python</label><label for="__tabbed_8_2">cURL</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="nb">print</span><span class="p">(</span><span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">threads</span><span class="o">.</span><span class="n">search</span><span class="p">(</span>
+    <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"assistant_id"</span><span class="p">:</span> <span class="s2">"fe096781-5601-53d2-b2f6-0d3403f7e9ca"</span><span class="p">},</span>
+    <span class="n">limit</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+<span class="p">))</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>--request<span class="w"> </span>POST<span class="w"> </span><span class="se">\</span>
+--url<span class="w"> </span>&lt;DEPLOYMENT_URL&gt;/threads/search<span class="w"> </span><span class="se">\</span>
+--header<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
+--data<span class="w"> </span><span class="s1">'{"metadata": {"assistant_id": "fe096781-5601-53d2-b2f6-0d3403f7e9ca"}, "limit": 1}'</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h4 id="filter-by-cron-job">cron 작업으로 필터링하기<a class="anchor" href="#filter-by-cron-job" aria-label="이 절의 링크">#</a></h4>
+<div class="tabbed-set tabbed-alternate" data-tabs="9:2"><input checked id="__tabbed_9_1" name="__tabbed_9" type="radio"><input id="__tabbed_9_2" name="__tabbed_9" type="radio"><div class="tabbed-labels"><label for="__tabbed_9_1">Python</label><label for="__tabbed_9_2">cURL</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="nb">print</span><span class="p">(</span><span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">threads</span><span class="o">.</span><span class="n">search</span><span class="p">(</span>
+    <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"cron_id"</span><span class="p">:</span> <span class="s2">"8b98a268-e49a-4228-a0d3-1a354e3a54d0"</span><span class="p">},</span>
+    <span class="n">limit</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+<span class="p">))</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>--request<span class="w"> </span>POST<span class="w"> </span><span class="se">\</span>
+--url<span class="w"> </span>&lt;DEPLOYMENT_URL&gt;/threads/search<span class="w"> </span><span class="se">\</span>
+--header<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
+--data<span class="w"> </span><span class="s1">'{"metadata": {"cron_id": "8b98a268-e49a-4228-a0d3-1a354e3a54d0"}, "limit": 10}'</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h3 id="sorting">정렬<a class="anchor" href="#sorting" aria-label="이 절의 링크">#</a></h3>
+<p>SDK는 <code>sort_by</code>와 <code>sort_order</code> 매개변수를 사용해 <code>thread_id</code>, <code>status</code>, <code>created_at</code>, <code>updated_at</code>으로 스레드를 정렬하는 것도 지원합니다.</p>
+</div>
+<div class="tabbed-block">
+<p><a href="https://smith.langchain.com">LangSmith UI</a>에서 배포의 스레드를 보고 관리할 수도 있습니다.</p>
+<ol>
+<li><a href="deploy-overview.html">배포</a>로 이동합니다.</li>
+<li><strong>Threads</strong> 탭을 선택합니다.</li>
+</ol>
+<p>그러면 배포의 모든 스레드가 담긴 테이블을 불러옵니다.</p>
+<p><strong>스레드 상태로 필터링:</strong> 위쪽 막대에서 상태를 선택해 <code>idle</code>, <code>busy</code>, <code>interrupted</code>, <code>error</code>로 스레드를 필터링합니다.</p>
+<p><strong>스레드 정렬:</strong> 열 머리글의 화살표 아이콘을 클릭해 해당 속성(<code>thread_id</code>, <code>status</code>, <code>created_at</code>, <code>updated_at</code>)으로 정렬합니다.</p>
+</div>
+</div>
+</div>
+<h2 id="inspect-threads">스레드 살펴보기<a class="anchor" href="#inspect-threads" aria-label="이 절의 링크">#</a></h2>
+<div class="tabbed-set tabbed-alternate" data-tabs="10:2"><input checked id="__tabbed_10_1" name="__tabbed_10" type="radio"><input id="__tabbed_10_2" name="__tabbed_10" type="radio"><div class="tabbed-labels"><label for="__tabbed_10_1">SDK</label><label for="__tabbed_10_2">UI</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<h3 id="get-thread">스레드 가져오기<a class="anchor" href="#get-thread" aria-label="이 절의 링크">#</a></h3>
+<p><code>thread_id</code>로 특정 스레드를 보려면 <a href="https://reference.langchain.com/python/langgraph-sdk/_async/threads/ThreadsClient#member-get-0"><code>get</code></a> 메서드를 사용합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="11:2"><input checked id="__tabbed_11_1" name="__tabbed_11" type="radio"><input id="__tabbed_11_2" name="__tabbed_11" type="radio"><div class="tabbed-labels"><label for="__tabbed_11_1">Python</label><label for="__tabbed_11_2">cURL</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Retrieve a specific thread by its ID</span>
+<span class="c1"># Returns the thread metadata including status, creation time, and metadata</span>
+<span class="nb">print</span><span class="p">((</span><span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">threads</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">thread</span><span class="p">[</span><span class="s2">"thread_id"</span><span class="p">])))</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>--request<span class="w"> </span>GET<span class="w"> </span><span class="se">\</span>
+--url<span class="w"> </span>&lt;DEPLOYMENT_URL&gt;/threads/thread<span class="o">[</span><span class="s2">"thread_id"</span><span class="o">]</span><span class="w"> </span><span class="se">\</span>
+--header<span class="w"> </span><span class="s1">'Content-Type: application/json'</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>출력:</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"thread_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"cacf79bb-4248-4d01-aabc-938dbd60ed2c"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"created_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2024-08-14T17:36:38.921660+00:00"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"updated_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2024-08-14T17:36:38.921660+00:00"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"metadata"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"graph_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"agent"</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"idle"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"config"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"configurable"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>자세한 내용은 <a href="https://reference.langchain.com/python/langgraph-sdk/_async/threads/ThreadsClient#member-get-0">Python</a> 및 <a href="https://reference.langchain.com/javascript/langchain-langgraph-sdk/client/ThreadsClient/get">JS</a> SDK 문서 또는 <a href="https://docs.langchain.com/langsmith/agent-server-api/threads/get-thread">REST API</a> 레퍼런스를 참고하세요.</p>
+<h3 id="inspect-thread-state">스레드 상태 살펴보기<a class="anchor" href="#inspect-thread-state" aria-label="이 절의 링크">#</a></h3>
+<p>특정 스레드의 현재 상태를 보려면 <a href="https://reference.langchain.com/python/langgraph-sdk/_async/threads/ThreadsClient/get_state"><code>get_state</code></a> 메서드를 사용합니다. 현재 값, 다음에 실행할 노드, 체크포인트 정보를 반환합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="12:2"><input checked id="__tabbed_12_1" name="__tabbed_12" type="radio"><input id="__tabbed_12_2" name="__tabbed_12" type="radio"><div class="tabbed-labels"><label for="__tabbed_12_1">Python</label><label for="__tabbed_12_2">cURL</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Get the current state of a thread</span>
+<span class="c1"># Returns values, next nodes, tasks, checkpoint info, and metadata</span>
+<span class="nb">print</span><span class="p">((</span><span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">threads</span><span class="o">.</span><span class="n">get_state</span><span class="p">(</span><span class="n">thread</span><span class="p">[</span><span class="s2">"thread_id"</span><span class="p">])))</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>--request<span class="w"> </span>GET<span class="w"> </span><span class="se">\</span>
+--url<span class="w"> </span>&lt;DEPLOYMENT_URL&gt;/threads/thread<span class="o">[</span><span class="s2">"thread_id"</span><span class="o">]</span>/state<span class="w"> </span><span class="se">\</span>
+--header<span class="w"> </span><span class="s1">'Content-Type: application/json'</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>출력:</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"values"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"messages"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"content"</span><span class="p">:</span><span class="w"> </span><span class="s2">"hello"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"additional_kwargs"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">        </span><span class="nt">"response_metadata"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">        </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"human"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"8701f3be-959c-4b7c-852f-c2160699b4ab"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"example"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"content"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Hello! How can I assist you today?"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"additional_kwargs"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">        </span><span class="nt">"response_metadata"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">        </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ai"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"4d8ea561-7ca1-409a-99f7-6b67af3e1aa3"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"example"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"tool_calls"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">        </span><span class="nt">"invalid_tool_calls"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">        </span><span class="nt">"usage_metadata"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">]</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"next"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">  </span><span class="nt">"tasks"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">  </span><span class="nt">"metadata"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"thread_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"f15d70a1-27d4-4793-a897-de5609920b7d"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"checkpoint_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1f02f46f-7308-616c-8000-1b158a9a6955"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"graph_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"agent_with_quite_a_long_name"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"source"</span><span class="p">:</span><span class="w"> </span><span class="s2">"update"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"step"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"writes"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"call_model"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"messages"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">          </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">"content"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Hello! How can I assist you today?"</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ai"</span>
+<span class="w">          </span><span class="p">}</span>
+<span class="w">        </span><span class="p">]</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"parents"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"created_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2025-05-12T15:37:09.008055+00:00"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"checkpoint"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"checkpoint_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1f02f46f-733f-6b58-8001-ea90dcabb1bd"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"thread_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"f15d70a1-27d4-4793-a897-de5609920b7d"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"checkpoint_ns"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"parent_checkpoint"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"checkpoint_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1f02f46f-7308-616c-8000-1b158a9a6955"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"thread_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"f15d70a1-27d4-4793-a897-de5609920b7d"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"checkpoint_ns"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"checkpoint_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1f02f46f-733f-6b58-8001-ea90dcabb1bd"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"parent_checkpoint_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1f02f46f-7308-616c-8000-1b158a9a6955"</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>자세한 내용은 <a href="https://reference.langchain.com/python/langgraph-sdk/_async/threads/ThreadsClient/get_state">Python</a> 및 <a href="https://reference.langchain.com/javascript/langchain-langgraph-sdk/client/ThreadsClient/getState">JS</a> SDK 문서 또는 <a href="https://docs.langchain.com/langsmith/agent-server-api/threads/get-thread-state">REST API</a> 레퍼런스를 참고하세요.</p>
+<p>선택적으로, 특정 체크포인트에서의 스레드 상태를 보려면 체크포인트 ID를 전달합니다. 실행 이력의 특정 시점에서 스레드 상태를 살펴보는 데 유용합니다.</p>
+<p>먼저 스레드의 이력에서 체크포인트 ID를 가져옵니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="13:2"><input checked id="__tabbed_13_1" name="__tabbed_13" type="radio"><input id="__tabbed_13_2" name="__tabbed_13" type="radio"><div class="tabbed-labels"><label for="__tabbed_13_1">Python</label><label for="__tabbed_13_2">cURL</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Get the thread history to find checkpoint IDs</span>
+<span class="n">history</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">threads</span><span class="o">.</span><span class="n">get_history</span><span class="p">(</span><span class="n">thread_id</span><span class="o">=</span><span class="n">thread</span><span class="p">[</span><span class="s2">"thread_id"</span><span class="p">])</span>
+<span class="n">checkpoint_id</span> <span class="o">=</span> <span class="n">history</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"checkpoint_id"</span><span class="p">]</span>  <span class="c1"># Get the most recent checkpoint</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># Get the thread history to find checkpoint IDs</span>
+curl<span class="w"> </span>--request<span class="w"> </span>POST<span class="w"> </span><span class="se">\</span>
+--url<span class="w"> </span>&lt;DEPLOYMENT_URL&gt;/threads/thread<span class="o">[</span><span class="s2">"thread_id"</span><span class="o">]</span>/history<span class="w"> </span><span class="se">\</span>
+--header<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
+--data<span class="w"> </span><span class="s1">'{"limit": 1}'</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>그런 다음 체크포인트 ID를 사용해 그 시점의 상태를 가져옵니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="14:2"><input checked id="__tabbed_14_1" name="__tabbed_14" type="radio"><input id="__tabbed_14_2" name="__tabbed_14" type="radio"><div class="tabbed-labels"><label for="__tabbed_14_1">Python</label><label for="__tabbed_14_2">cURL</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Get thread state at a specific checkpoint</span>
+<span class="c1"># Useful for inspecting historical state or debugging</span>
+<span class="n">thread_state</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">threads</span><span class="o">.</span><span class="n">get_state</span><span class="p">(</span>
+  <span class="n">thread_id</span><span class="o">=</span><span class="n">thread</span><span class="p">[</span><span class="s2">"thread_id"</span><span class="p">],</span>
+  <span class="n">checkpoint_id</span><span class="o">=</span><span class="n">checkpoint_id</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>--request<span class="w"> </span>GET<span class="w"> </span><span class="se">\</span>
+--url<span class="w"> </span>&lt;DEPLOYMENT_URL&gt;/threads/thread<span class="o">[</span><span class="s2">"thread_id"</span><span class="o">]</span>/state/&lt;CHECKPOINT_ID&gt;<span class="w"> </span><span class="se">\</span>
+--header<span class="w"> </span><span class="s1">'Content-Type: application/json'</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h3 id="inspect-full-thread-history">전체 스레드 이력 살펴보기<a class="anchor" href="#inspect-full-thread-history" aria-label="이 절의 링크">#</a></h3>
+<p>스레드의 이력을 보려면 <a href="https://reference.langchain.com/python/langgraph-sdk/_async/threads/ThreadsClient/get_history"><code>get_history</code></a> 메서드를 사용합니다. 스레드가 거친 모든 상태의 리스트를 반환하므로 전체 실행 경로를 따라갈 수 있습니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="15:2"><input checked id="__tabbed_15_1" name="__tabbed_15" type="radio"><input id="__tabbed_15_2" name="__tabbed_15" type="radio"><div class="tabbed-labels"><label for="__tabbed_15_1">Python</label><label for="__tabbed_15_2">cURL</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Get the full history of a thread</span>
+<span class="c1"># Returns a list of all state snapshots from the thread's execution</span>
+<span class="n">history</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">threads</span><span class="o">.</span><span class="n">get_history</span><span class="p">(</span>
+  <span class="n">thread_id</span><span class="o">=</span><span class="n">thread</span><span class="p">[</span><span class="s2">"thread_id"</span><span class="p">],</span>
+  <span class="n">limit</span><span class="o">=</span><span class="mi">10</span>  <span class="c1"># Optional: limit the number of states returned</span>
+<span class="p">)</span>
+
+<span class="k">for</span> <span class="n">state</span> <span class="ow">in</span> <span class="n">history</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Checkpoint: </span><span class="si">{</span><span class="n">state</span><span class="p">[</span><span class="s1">'checkpoint_id'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Step: </span><span class="si">{</span><span class="n">state</span><span class="p">[</span><span class="s1">'metadata'</span><span class="p">][</span><span class="s1">'step'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>--request<span class="w"> </span>POST<span class="w"> </span><span class="se">\</span>
+--url<span class="w"> </span>&lt;DEPLOYMENT_URL&gt;/threads/thread<span class="o">[</span><span class="s2">"thread_id"</span><span class="o">]</span>/history<span class="w"> </span><span class="se">\</span>
+--header<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
+--data<span class="w"> </span><span class="s1">'{"limit": 10}'</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>이 메서드는 다음과 같은 경우에 특히 유용합니다.</p>
+<ul>
+<li>상태가 어떻게 변했는지 확인해 실행 흐름을 디버깅할 때.</li>
+<li>그래프 실행의 결정 지점을 이해할 때.</li>
+<li>대화 기록과 상태 변경을 감사할 때.</li>
+<li>과거 상호작용을 재생하거나 분석할 때.</li>
+</ul>
+<p>자세한 내용은 <a href="https://reference.langchain.com/python/langgraph-sdk/_async/threads/ThreadsClient/get_history">Python</a> 및 <a href="https://reference.langchain.com/javascript/langchain-langgraph-sdk/client/ThreadsClient/getHistory">JS</a> SDK 문서 또는 <a href="https://docs.langchain.com/langsmith/agent-server-api/threads/get-thread-history">REST API</a> 레퍼런스를 참고하세요.</p>
+</div>
+<div class="tabbed-block">
+<p><a href="https://smith.langchain.com">LangSmith UI</a>에서 스레드를 보고 살펴볼 수도 있습니다.</p>
+<ol>
+<li><a href="deploy-overview.html">배포</a>로 이동합니다.</li>
+<li><strong>Threads</strong> 탭을 선택해 모든 스레드를 봅니다.</li>
+<li>스레드를 클릭해 현재 상태를 살펴봅니다.</li>
+</ol>
+<p>전체 스레드 이력을 보고 자세히 디버깅하려면 <strong>Open in Studio</strong>를 클릭해 <a href="studio.html">Studio</a>에서 스레드를 여세요. Studio는 스레드의 실행 이력, 상태 변경, 체크포인트 세부 정보를 탐색하는 시각적 인터페이스를 제공합니다.</p>
+</div>
+</div>
+</div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/use-threads" rel="noopener">https://docs.langchain.com/langsmith/use-threads</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#understand-threads">스레드 이해하기</a><a class="h2" href="#create-a-thread">스레드 만들기</a><a class="h3" href="#empty-thread">빈 스레드</a><a class="h3" href="#copy-thread">스레드 복사하기</a><a class="h3" href="#prepopulated-state">미리 채워진 상태</a><a class="h2" href="#list-threads">스레드 나열하기</a><a class="h3" href="#filter-by-thread-status">스레드 상태로 필터링하기</a><a class="h3" href="#filter-by-metadata">메타데이터로 필터링하기</a><a class="h3" href="#sorting">정렬</a><a class="h2" href="#inspect-threads">스레드 살펴보기</a><a class="h3" href="#get-thread">스레드 가져오기</a><a class="h3" href="#inspect-thread-state">스레드 상태 살펴보기</a><a class="h3" href="#inspect-full-thread-history">전체 스레드 이력 살펴보기</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

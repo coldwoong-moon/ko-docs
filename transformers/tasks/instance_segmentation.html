@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>인스턴스 분할 | Transformers 5.27.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="transformers/tasks/instance_segmentation.html" data-col="transformers">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Transformers 5.27.1</span><span class="st ok">완료</span><a href="https://huggingface.co/docs/transformers/v5.27.1/en/tasks/instance_segmentation" rel="noopener">영어 원문</a><a href="../../markdown/transformers/tasks/instance_segmentation.md">Markdown</a></div>
+<article><div><h1 id="instance-segmentation">인스턴스 분할</h1>
+<p><a href="https://colab.research.google.com/github/huggingface/notebooks/blob/main/transformers_doc/en/instance_segmentation.ipynb">Colab에서 열기</a></p>
+<p>인스턴스 분할은 이미지에서 객체를 탐지하고 각 객체를 픽셀 수준에서 분할하는 컴퓨터 비전 작업입니다. 경계 상자를 출력하는 객체 탐지와 달리, 인스턴스 분할은 탐지한 모든 객체에 대해 정밀한 마스크를 만들어 객체가 겹쳐 있어도 개별 인스턴스를 구별할 수 있게 합니다.</p>
+<p>이 가이드에서는 다음을 수행하는 방법을 알아봅니다.</p>
+<ol>
+<li>Hugging Face Hub에서 인스턴스 분할 데이터세트를 불러옵니다.</li>
+<li>Transformers <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer"><code>Trainer</code></a>를 사용해 트랜스포머 기반 인스턴스 분할 모델인 <a href="https://huggingface.co/Roboflow/rf-detr-seg-medium">RF-DETR-Seg</a>를 파인튜닝합니다.</li>
+<li>평균 IoU로 모델을 평가합니다.</li>
+<li>추론을 실행하고 예측을 시각화합니다.</li>
+</ol>
+<p>건물 인스턴스 마스크 주석이 달린 위성 이미지 약 9,600장이 있는 <a href="https://huggingface.co/datasets/merve/satellite-building-segmentation">satellite-building-segmentation</a> 데이터세트를 사용합니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>이 작업과 호환되는 모든 아키텍처와 체크포인트를 보려면 <a href="https://huggingface.co/tasks/image-segmentation">작업 페이지</a>를 확인하는 것이 좋습니다.</p>
+</div>
+<p>시작하기 전에 필요한 라이브러리를 모두 설치하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-Uq<span class="w"> </span><span class="s2">"transformers&gt;=5.9"</span><span class="w"> </span>datasets<span class="w"> </span>torchvision
+</code></pre></div>
+<p>모델을 커뮤니티와 공유하는 것이 좋습니다. 학습이 끝났을 때 Hub에 업로드할 수 있도록 Hugging Face 계정에 로그인하세요.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">huggingface_hub</span><span class="w"> </span><span class="kn">import</span> <span class="n">notebook_login</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">notebook_login</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
+</code></pre></div>
+<h2 id="load-the-dataset">데이터세트 불러오기<a class="anchor" href="#load-the-dataset" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://huggingface.co/datasets/merve/satellite-building-segmentation">satellite-building-segmentation</a> 데이터세트는 네이티브 Hugging Face Datasets 형식이므로 <code>load_dataset</code>으로 직접 불러오면 됩니다. 각 행에는 다음이 있습니다.</p>
+<ul>
+<li><code>image</code>: 위성 이미지(PIL)</li>
+<li><code>image_id</code>: 이미지의 고유 식별자</li>
+<li><code>width</code> / <code>height</code>: 이미지 크기</li>
+<li><code>objects</code>: <code>id</code>, <code>category</code>, <code>bbox</code>, <code>area</code>, <code>segmentation</code>(다각형 좌표), <code>iscrowd</code>가 있는 인스턴스별 주석의 딕셔너리</li>
+</ul>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dataset</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">MODEL_ID</span> <span class="o">=</span> <span class="s2">"Roboflow/rf-detr-seg-medium"</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">DATASET_ID</span> <span class="o">=</span> <span class="s2">"merve/satellite-building-segmentation"</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">ds</span> <span class="o">=</span> <span class="n">load_dataset</span><span class="p">(</span><span class="n">DATASET_ID</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">train_ds</span> <span class="o">=</span> <span class="n">ds</span><span class="p">[</span><span class="s2">"train"</span><span class="p">]</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">valid_ds</span> <span class="o">=</span> <span class="n">ds</span><span class="p">[</span><span class="s2">"validation"</span><span class="p">]</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Train: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">train_ds</span><span class="p">)</span><span class="si">}</span><span class="s2"> images, Valid: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">valid_ds</span><span class="p">)</span><span class="si">}</span><span class="s2"> images"</span><span class="p">)</span>
+<span class="n">Train</span><span class="p">:</span> <span class="mi">6764</span> <span class="n">images</span><span class="p">,</span> <span class="n">Valid</span><span class="p">:</span> <span class="mi">1934</span> <span class="n">images</span>
+</code></pre></div>
+<p>예 하나를 살펴봅니다. 각 레코드에는 <code>image</code>, <code>image_id</code>, 그리고 인스턴스별 주석이 담긴 <code>objects</code> 딕셔너리가 있습니다. 각 인스턴스에는 <code>[x, y, width, height]</code> 형식의 <code>bbox</code>와 다각형 좌표가 있는 <code>segmentation</code> 필드가 있습니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">sample</span> <span class="o">=</span> <span class="n">train_ds</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Image ID: </span><span class="si">{</span><span class="n">sample</span><span class="p">[</span><span class="s1">'image_id'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">Image</span> <span class="n">ID</span><span class="p">:</span> <span class="mi">0</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Image size: </span><span class="si">{</span><span class="n">sample</span><span class="p">[</span><span class="s1">'image'</span><span class="p">]</span><span class="o">.</span><span class="n">size</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">Image</span> <span class="n">size</span><span class="p">:</span> <span class="p">(</span><span class="mi">512</span><span class="p">,</span> <span class="mi">512</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Number of instances: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">sample</span><span class="p">[</span><span class="s1">'objects'</span><span class="p">][</span><span class="s1">'id'</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">Number</span> <span class="n">of</span> <span class="n">instances</span><span class="p">:</span> <span class="mi">7</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Objects keys: </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">sample</span><span class="p">[</span><span class="s1">'objects'</span><span class="p">]</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="o">&lt;</span><span class="n">BLANKLINE</span><span class="o">&gt;</span>
+<span class="n">Objects</span> <span class="n">keys</span><span class="p">:</span> <span class="p">[</span><span class="s1">'id'</span><span class="p">,</span> <span class="s1">'area'</span><span class="p">,</span> <span class="s1">'bbox'</span><span class="p">,</span> <span class="s1">'segmentation'</span><span class="p">,</span> <span class="s1">'category'</span><span class="p">,</span> <span class="s1">'iscrowd'</span><span class="p">]</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"First bbox: </span><span class="si">{</span><span class="n">sample</span><span class="p">[</span><span class="s1">'objects'</span><span class="p">][</span><span class="s1">'bbox'</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">First</span> <span class="n">bbox</span><span class="p">:</span> <span class="p">[</span><span class="mf">80.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">51.0</span><span class="p">,</span> <span class="mf">51.5</span><span class="p">]</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"First category: </span><span class="si">{</span><span class="n">sample</span><span class="p">[</span><span class="s1">'objects'</span><span class="p">][</span><span class="s1">'category'</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">First</span> <span class="n">category</span><span class="p">:</span> <span class="mi">0</span>
+</code></pre></div>
+<p>예를 정답 마스크와 함께 시각화합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">PIL</span><span class="w"> </span><span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">ImageDraw</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">sample</span> <span class="o">=</span> <span class="n">train_ds</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">image</span> <span class="o">=</span> <span class="n">sample</span><span class="p">[</span><span class="s2">"image"</span><span class="p">]</span><span class="o">.</span><span class="n">convert</span><span class="p">(</span><span class="s2">"RGB"</span><span class="p">)</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">_</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">image</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">_</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"Original image"</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">_</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">axis</span><span class="p">(</span><span class="s2">"off"</span><span class="p">)</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">overlay</span> <span class="o">=</span> <span class="n">image</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">draw</span> <span class="o">=</span> <span class="n">ImageDraw</span><span class="o">.</span><span class="n">Draw</span><span class="p">(</span><span class="n">overlay</span><span class="p">,</span> <span class="s2">"RGBA"</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">objects</span> <span class="o">=</span> <span class="n">sample</span><span class="p">[</span><span class="s2">"objects"</span><span class="p">]</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="k">for</span> <span class="n">seg</span> <span class="ow">in</span> <span class="n">objects</span><span class="p">[</span><span class="s2">"segmentation"</span><span class="p">]:</span>
+<span class="o">...</span>     <span class="k">for</span> <span class="n">poly</span> <span class="ow">in</span> <span class="n">seg</span><span class="p">:</span>
+<span class="o">...</span>         <span class="n">coords</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">poly</span><span class="p">[</span><span class="mi">0</span><span class="p">::</span><span class="mi">2</span><span class="p">],</span> <span class="n">poly</span><span class="p">[</span><span class="mi">1</span><span class="p">::</span><span class="mi">2</span><span class="p">]))</span>
+<span class="o">...</span>         <span class="n">color</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">50</span><span class="p">,</span> <span class="mi">255</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span> <span class="o">+</span> <span class="p">(</span><span class="mi">100</span><span class="p">,)</span>
+<span class="o">...</span>         <span class="n">draw</span><span class="o">.</span><span class="n">polygon</span><span class="p">(</span><span class="n">coords</span><span class="p">,</span> <span class="n">fill</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">outline</span><span class="o">=</span><span class="s2">"red"</span><span class="p">)</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">_</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">overlay</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">_</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Ground truth (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">objects</span><span class="p">[</span><span class="s1">'id'</span><span class="p">])</span><span class="si">}</span><span class="s2"> buildings)"</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">_</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">axis</span><span class="p">(</span><span class="s2">"off"</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</code></pre></div>
+<p><img alt="Dataset Sample" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/transformers/tasks/satellite-dataset.png" loading="lazy"></p>
+<h2 id="load-the-model-and-image-processor">모델과 이미지 프로세서 불러오기<a class="anchor" href="#load-the-model-and-image-processor" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/model_doc/auto#transformers.AutoImageProcessor"><code>AutoImageProcessor</code></a>와 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/model_doc/auto#transformers.AutoModelForInstanceSegmentation"><code>AutoModelForInstanceSegmentation</code></a>을 사용해 RF-DETR-Seg 모델을 불러옵니다. 모델을 불러올 때 <code>id2label</code>과 <code>label2id</code> 매핑을 전달해 단일 "building" 클래스에 맞게 분류 헤드를 설정하세요. 사전 학습된 모델은 COCO(91개 클래스)로 학습되었으므로, <code>ignore_mismatched_sizes=True</code>로 설정해 올바른 출력 수로 분류 헤드를 다시 초기화합니다.</p>
+<p>이미지 프로세서는 모든 전처리를 처리합니다. 종횡비를 유지하면서 이미지 크기를 조정하고, ImageNet 통계로 정규화하고, 균일한 크기로 패딩합니다. 그리고 인스턴스 분할에 결정적으로 중요한 작업으로, 다각형 주석을 이진 마스크로 변환하고, 그 마스크의 크기를 조정하고, 경계 상자를 모델이 기대하는 <code>[0, 1]</code> 범위의 <code>[cx, cy, w, h]</code> 형식으로 정규화합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoImageProcessor</span><span class="p">,</span> <span class="n">AutoModelForInstanceSegmentation</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">id2label</span> <span class="o">=</span> <span class="p">{</span><span class="mi">0</span><span class="p">:</span> <span class="s2">"building"</span><span class="p">}</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">label2id</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"building"</span><span class="p">:</span> <span class="mi">0</span><span class="p">}</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">image_processor</span> <span class="o">=</span> <span class="n">AutoImageProcessor</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">MODEL_ID</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForInstanceSegmentation</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+<span class="o">...</span>     <span class="n">MODEL_ID</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">id2label</span><span class="o">=</span><span class="n">id2label</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">label2id</span><span class="o">=</span><span class="n">label2id</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">ignore_mismatched_sizes</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="o">...</span> <span class="p">)</span>
+</code></pre></div>
+<h2 id="preprocess-the-data">데이터 전처리하기<a class="anchor" href="#preprocess-the-data" aria-label="이 절의 링크">#</a></h2>
+<p>모델을 파인튜닝하려면 모델이 기대하는 형식에 맞게 데이터를 전처리해야 합니다. <code>return_segmentation_masks=True</code>로 이미지와 COCO 형식 주석을 전달하면 <code>RfDetrImageProcessor</code>가 힘든 일을 모두 처리합니다.</p>
+<ol>
+<li>다각형 분할을 이진 마스크로 래스터화합니다</li>
+<li>이미지, 경계 상자, 마스크의 크기를 모델의 입력 크기로 조정합니다</li>
+<li>ImageNet 평균/표준 편차로 픽셀 값을 정규화합니다</li>
+<li>경계 상자를 <code>[x, y, w, h]</code>에서 정규화된 <code>[cx, cy, w, h]</code>로 변환합니다</li>
+<li>이미지를 균일한 크기로 패딩하고 <code>pixel_mask</code>를 만듭니다</li>
+</ol>
+<p>이 변환은 데이터세트의 <code>objects</code> 열에서 이미지 프로세서가 기대하는 COCO 방식 주석 딕셔너리를 다시 구성합니다.</p>
+<p><code>with_transform</code>을 사용해 전처리를 지연 적용(샘플을 불러올 때 즉석에서 적용)하면 처리된 전체 데이터세트를 메모리에 저장하지 않아도 됩니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+
+
+<span class="o">&gt;&gt;&gt;</span> <span class="k">def</span><span class="w"> </span><span class="nf">transform_batch</span><span class="p">(</span><span class="n">examples</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">image_processor</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="o">...</span>     <span class="s2">"""Convert HF dataset rows into COCO-style dicts and pass to the processor."""</span>
+<span class="o">...</span>     <span class="n">images</span><span class="p">,</span> <span class="n">targets</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+<span class="o">...</span>     <span class="k">for</span> <span class="n">image</span><span class="p">,</span> <span class="n">img_id</span><span class="p">,</span> <span class="n">objects</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span>
+<span class="o">...</span>         <span class="n">examples</span><span class="p">[</span><span class="s2">"image"</span><span class="p">],</span> <span class="n">examples</span><span class="p">[</span><span class="s2">"image_id"</span><span class="p">],</span> <span class="n">examples</span><span class="p">[</span><span class="s2">"objects"</span><span class="p">]</span>
+<span class="o">...</span>     <span class="p">):</span>
+<span class="o">...</span>         <span class="k">if</span> <span class="ow">not</span> <span class="n">objects</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]:</span>
+<span class="o">...</span>             <span class="k">continue</span>
+<span class="o">...</span>         <span class="n">annotations</span> <span class="o">=</span> <span class="p">[</span>
+<span class="o">...</span>             <span class="p">{</span>
+<span class="o">...</span>                 <span class="s2">"id"</span><span class="p">:</span> <span class="n">ann_id</span><span class="p">,</span>
+<span class="o">...</span>                 <span class="s2">"image_id"</span><span class="p">:</span> <span class="n">img_id</span><span class="p">,</span>
+<span class="o">...</span>                 <span class="s2">"category_id"</span><span class="p">:</span> <span class="n">cat</span><span class="p">,</span>
+<span class="o">...</span>                 <span class="s2">"bbox"</span><span class="p">:</span> <span class="n">bbox</span><span class="p">,</span>
+<span class="o">...</span>                 <span class="s2">"area"</span><span class="p">:</span> <span class="n">area</span><span class="p">,</span>
+<span class="o">...</span>                 <span class="s2">"segmentation"</span><span class="p">:</span> <span class="n">seg</span><span class="p">,</span>
+<span class="o">...</span>                 <span class="s2">"iscrowd"</span><span class="p">:</span> <span class="n">crowd</span><span class="p">,</span>
+<span class="o">...</span>             <span class="p">}</span>
+<span class="o">...</span>             <span class="k">for</span> <span class="n">ann_id</span><span class="p">,</span> <span class="n">cat</span><span class="p">,</span> <span class="n">bbox</span><span class="p">,</span> <span class="n">area</span><span class="p">,</span> <span class="n">seg</span><span class="p">,</span> <span class="n">crowd</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span>
+<span class="o">...</span>                 <span class="n">objects</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span>
+<span class="o">...</span>                 <span class="n">objects</span><span class="p">[</span><span class="s2">"category"</span><span class="p">],</span>
+<span class="o">...</span>                 <span class="n">objects</span><span class="p">[</span><span class="s2">"bbox"</span><span class="p">],</span>
+<span class="o">...</span>                 <span class="n">objects</span><span class="p">[</span><span class="s2">"area"</span><span class="p">],</span>
+<span class="o">...</span>                 <span class="n">objects</span><span class="p">[</span><span class="s2">"segmentation"</span><span class="p">],</span>
+<span class="o">...</span>                 <span class="n">objects</span><span class="p">[</span><span class="s2">"iscrowd"</span><span class="p">],</span>
+<span class="o">...</span>             <span class="p">)</span>
+<span class="o">...</span>         <span class="p">]</span>
+<span class="o">...</span>         <span class="n">images</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">image</span><span class="o">.</span><span class="n">convert</span><span class="p">(</span><span class="s2">"RGB"</span><span class="p">))</span>
+<span class="o">...</span>         <span class="n">targets</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"image_id"</span><span class="p">:</span> <span class="n">img_id</span><span class="p">,</span> <span class="s2">"annotations"</span><span class="p">:</span> <span class="n">annotations</span><span class="p">})</span>
+<span class="o">...</span>
+<span class="o">...</span>     <span class="k">if</span> <span class="ow">not</span> <span class="n">images</span><span class="p">:</span>
+<span class="o">...</span>         <span class="k">return</span> <span class="p">{}</span>
+<span class="o">...</span>     <span class="k">return</span> <span class="n">image_processor</span><span class="p">(</span>
+<span class="o">...</span>         <span class="n">images</span><span class="o">=</span><span class="n">images</span><span class="p">,</span> <span class="n">annotations</span><span class="o">=</span><span class="n">targets</span><span class="p">,</span> <span class="n">return_segmentation_masks</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span>
+<span class="o">...</span>     <span class="p">)</span>
+
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">transform</span> <span class="o">=</span> <span class="n">partial</span><span class="p">(</span><span class="n">transform_batch</span><span class="p">,</span> <span class="n">image_processor</span><span class="o">=</span><span class="n">image_processor</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">train_ds</span> <span class="o">=</span> <span class="n">train_ds</span><span class="o">.</span><span class="n">shuffle</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span><span class="o">.</span><span class="n">with_transform</span><span class="p">(</span><span class="n">transform</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">valid_ds</span> <span class="o">=</span> <span class="n">valid_ds</span><span class="o">.</span><span class="n">with_transform</span><span class="p">(</span><span class="n">transform</span><span class="p">)</span>
+</code></pre></div>
+<p>전처리된 예를 확인합니다. <code>pixel_values</code>(정규화된 이미지 텐서), <code>pixel_mask</code>(실제 픽셀과 패딩을 구분), <code>labels</code>(<code>class_labels</code>, 정규화된 중심 형식의 <code>boxes</code>, 이진 <code>masks</code>가 있는 딕셔너리)가 있습니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">example</span> <span class="o">=</span> <span class="n">train_ds</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"pixel_values shape: </span><span class="si">{</span><span class="n">example</span><span class="p">[</span><span class="s1">'pixel_values'</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">pixel_values</span> <span class="n">shape</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Size</span><span class="p">([</span><span class="mi">3</span><span class="p">,</span> <span class="mi">432</span><span class="p">,</span> <span class="mi">432</span><span class="p">])</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"pixel_mask shape: </span><span class="si">{</span><span class="n">example</span><span class="p">[</span><span class="s1">'pixel_mask'</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">pixel_mask</span> <span class="n">shape</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Size</span><span class="p">([</span><span class="mi">432</span><span class="p">,</span> <span class="mi">432</span><span class="p">])</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"labels keys: </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">example</span><span class="p">[</span><span class="s1">'labels'</span><span class="p">]</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">labels</span> <span class="n">keys</span><span class="p">:</span> <span class="p">[</span><span class="s1">'size'</span><span class="p">,</span> <span class="s1">'image_id'</span><span class="p">,</span> <span class="s1">'class_labels'</span><span class="p">,</span> <span class="s1">'boxes'</span><span class="p">,</span> <span class="s1">'area'</span><span class="p">,</span> <span class="s1">'iscrowd'</span><span class="p">,</span> <span class="s1">'orig_size'</span><span class="p">,</span> <span class="s1">'masks'</span><span class="p">]</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  class_labels: </span><span class="si">{</span><span class="n">example</span><span class="p">[</span><span class="s1">'labels'</span><span class="p">][</span><span class="s1">'class_labels'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+  <span class="n">class_labels</span><span class="p">:</span> <span class="n">tensor</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  boxes shape: </span><span class="si">{</span><span class="n">example</span><span class="p">[</span><span class="s1">'labels'</span><span class="p">][</span><span class="s1">'boxes'</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+  <span class="n">boxes</span> <span class="n">shape</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Size</span><span class="p">([</span><span class="mi">26</span><span class="p">,</span> <span class="mi">4</span><span class="p">])</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  masks shape: </span><span class="si">{</span><span class="n">example</span><span class="p">[</span><span class="s1">'labels'</span><span class="p">][</span><span class="s1">'masks'</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+  <span class="n">masks</span> <span class="n">shape</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Size</span><span class="p">([</span><span class="mi">26</span><span class="p">,</span> <span class="mi">432</span><span class="p">,</span> <span class="mi">432</span><span class="p">])</span>
+</code></pre></div>
+<h2 id="data-collator">데이터 콜레이터<a class="anchor" href="#data-collator" aria-label="이 절의 링크">#</a></h2>
+<p>이미지마다 객체 인스턴스의 수가 다르므로 레이블은 길이가 가변적인 딕셔너리이며 하나의 텐서로 쌓을 수 없습니다. <code>pixel_values</code>와 <code>pixel_mask</code>는 평소처럼 쌓고 <code>labels</code>는 이미지별 딕셔너리의 리스트로 유지하는 사용자 지정 콜레이트 함수를 정의하세요.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+
+
+<span class="o">&gt;&gt;&gt;</span> <span class="k">def</span><span class="w"> </span><span class="nf">collate_fn</span><span class="p">(</span><span class="n">batch</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="o">...</span>     <span class="n">out</span> <span class="o">=</span> <span class="p">{</span>
+<span class="o">...</span>         <span class="s2">"pixel_values"</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">x</span><span class="p">[</span><span class="s2">"pixel_values"</span><span class="p">]</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">]),</span>
+<span class="o">...</span>         <span class="s2">"labels"</span><span class="p">:</span> <span class="p">[</span><span class="n">x</span><span class="p">[</span><span class="s2">"labels"</span><span class="p">]</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">],</span>
+<span class="o">...</span>     <span class="p">}</span>
+<span class="o">...</span>     <span class="k">if</span> <span class="s2">"pixel_mask"</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
+<span class="o">...</span>         <span class="n">out</span><span class="p">[</span><span class="s2">"pixel_mask"</span><span class="p">]</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">x</span><span class="p">[</span><span class="s2">"pixel_mask"</span><span class="p">]</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">])</span>
+<span class="o">...</span>     <span class="k">return</span> <span class="n">out</span>
+</code></pre></div>
+<h2 id="define-evaluation-metric">평가 지표 정의하기<a class="anchor" href="#define-evaluation-metric" aria-label="이 절의 링크">#</a></h2>
+<p>학습 중에 분할 품질을 추적하기 위해 평가 에포크마다 <em>합집합 기반 평균 IoU</em>를 계산합니다. 각 이미지에 대해 다음을 수행합니다.</p>
+<ol>
+<li>예측한 모든 인스턴스 마스크를 하나의 이진 "건물" 맵으로 병합합니다(각 쿼리의 마스크 로짓을 <code>sigmoid &gt; 0.5</code>로 이진화)</li>
+<li>모든 정답 인스턴스 마스크를 하나의 이진 맵으로 병합합니다</li>
+<li>두 맵 사이의 IoU(Intersection-over-Union)를 계산합니다</li>
+</ol>
+<p>RF-DETR-Seg의 쿼리 마스크는 클래스 점수 임계값으로 걸러지지 않으므로, 이 지표는 클래스 점수를 무시하고 쿼리별 마스크 로짓의 합집합을 직접 구합니다. 매칭되지 않은 쿼리는 거의 비어 있는 마스크를 만들므로 합집합을 오염시키지 않습니다.</p>
+<p>이렇게 하면 "모델이 건물을 얼마나 잘 덮는가"를 나타내는 이미지별 지표가 나오며, 이를 전체 검증 세트에 걸쳐 평균합니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>인스턴스 분할 벤치마크(예: COCO)는 보통 마스크 mAP(mean average precision)를 보고합니다. 이 지표는 여러 IoU 임계값에 걸쳐 예측한 각 인스턴스 마스크를 정답과 비교해 점수를 매기므로, 개별 객체를 올바르게 분리하면 높은 점수를 줍니다. 여기서 사용하는 합집합 기반 평균 IoU는 더 간단하고 빠른 대용 지표입니다. 인스턴스별 품질이 아니라 전체 픽셀 커버리지를 측정하므로 학습 중에 진행 상황을 추적하기에 편리합니다. 인스턴스를 고려한 표준 평가를 하려면 대신 <code>torchmetrics</code>의 <a href="https://lightning.ai/docs/torchmetrics/stable/detection/mean_average_precision.html"><code>MeanAveragePrecision(iou_type="segm")</code></a> 등으로 마스크 mAP를 계산하세요.</p>
+</div>
+<p>트레이너를 서브클래싱하는 대신 이를 <code>compute_metrics</code> 함수로 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer"><code>Trainer</code></a>에 전달하세요. <code>eval_do_concat_batches=False</code>(아래 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.TrainingArguments"><code>TrainingArguments</code></a>에서 설정)이면 표준 평가 패스에서 나온 예측과 레이블이 배치별 출력의 리스트로 <code>compute_metrics</code>에 전달되므로, 지표가 그 예측을 재사용하고 검증 세트에 대한 두 번째 순전파가 필요하지 않습니다. 모델 출력 튜플에서 인덱스 <code>3</code>에 <code>pred_masks</code>가 있습니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">import</span><span class="w"> </span><span class="nn">torch.nn.functional</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">F</span>
+
+
+<span class="o">&gt;&gt;&gt;</span> <span class="nd">@torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">()</span>
+<span class="o">...</span> <span class="k">def</span><span class="w"> </span><span class="nf">compute_mean_iou</span><span class="p">(</span><span class="n">pred_masks</span><span class="p">,</span> <span class="n">gt_masks</span><span class="p">,</span> <span class="n">target_size</span><span class="p">):</span>
+<span class="o">...</span>     <span class="s2">"""Union-based IoU: merge all instances per image, then compute IoU."""</span>
+<span class="o">...</span>     <span class="n">pred_masks</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">interpolate</span><span class="p">(</span><span class="n">pred_masks</span><span class="p">[</span><span class="kc">None</span><span class="p">],</span> <span class="n">size</span><span class="o">=</span><span class="n">target_size</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"bilinear"</span><span class="p">,</span> <span class="n">align_corners</span><span class="o">=</span><span class="kc">False</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<span class="o">...</span>     <span class="n">pred_union</span> <span class="o">=</span> <span class="p">(</span><span class="n">pred_masks</span><span class="o">.</span><span class="n">sigmoid</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mf">0.5</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="o">...</span>
+<span class="o">...</span>     <span class="n">gt_union</span> <span class="o">=</span> <span class="n">gt_masks</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">bool</span><span class="p">()</span>
+<span class="o">...</span>
+<span class="o">...</span>     <span class="n">intersection</span> <span class="o">=</span> <span class="p">(</span><span class="n">pred_union</span> <span class="o">&amp;</span> <span class="n">gt_union</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">.</span><span class="n">float</span><span class="p">()</span>
+<span class="o">...</span>     <span class="n">union</span> <span class="o">=</span> <span class="p">(</span><span class="n">pred_union</span> <span class="o">|</span> <span class="n">gt_union</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">.</span><span class="n">float</span><span class="p">()</span>
+<span class="o">...</span>     <span class="k">return</span> <span class="p">(</span><span class="n">intersection</span> <span class="o">/</span> <span class="n">union</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span><span class="o">.</span><span class="n">item</span><span class="p">()</span>
+
+
+<span class="o">&gt;&gt;&gt;</span> <span class="nd">@torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">()</span>
+<span class="o">...</span> <span class="k">def</span><span class="w"> </span><span class="nf">compute_metrics</span><span class="p">(</span><span class="n">evaluation_results</span><span class="p">):</span>
+<span class="o">...</span>     <span class="n">predictions</span><span class="p">,</span> <span class="n">targets</span> <span class="o">=</span> <span class="n">evaluation_results</span><span class="o">.</span><span class="n">predictions</span><span class="p">,</span> <span class="n">evaluation_results</span><span class="o">.</span><span class="n">label_ids</span>
+<span class="o">...</span>     <span class="n">ious</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="o">...</span>     <span class="k">for</span> <span class="n">pred_batch</span><span class="p">,</span> <span class="n">target_batch</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">predictions</span><span class="p">,</span> <span class="n">targets</span><span class="p">):</span>
+<span class="o">...</span>         <span class="n">batch_masks</span> <span class="o">=</span> <span class="n">pred_batch</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span>
+<span class="o">...</span>         <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">gt_label</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">target_batch</span><span class="p">):</span>
+<span class="o">...</span>             <span class="n">gt_masks</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">gt_label</span><span class="p">[</span><span class="s2">"masks"</span><span class="p">])</span>
+<span class="o">...</span>             <span class="k">if</span> <span class="n">gt_masks</span><span class="o">.</span><span class="n">numel</span><span class="p">()</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+<span class="o">...</span>                 <span class="k">continue</span>
+<span class="o">...</span>             <span class="n">target_size</span> <span class="o">=</span> <span class="n">gt_masks</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">:]</span>
+<span class="o">...</span>             <span class="n">pred_masks</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">batch_masks</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+<span class="o">...</span>             <span class="n">ious</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">compute_mean_iou</span><span class="p">(</span><span class="n">pred_masks</span><span class="p">,</span> <span class="n">gt_masks</span><span class="p">,</span> <span class="n">target_size</span><span class="p">))</span>
+<span class="o">...</span>
+<span class="o">...</span>     <span class="n">mean_iou</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">ious</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">ious</span><span class="p">)</span> <span class="k">if</span> <span class="n">ious</span> <span class="k">else</span> <span class="mf">0.0</span>
+<span class="o">...</span>     <span class="k">return</span> <span class="p">{</span><span class="s2">"mean_iou"</span><span class="p">:</span> <span class="n">mean_iou</span><span class="p">}</span>
+</code></pre></div>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer"><code>Trainer</code></a>는 반환된 키 앞에 자동으로 <code>eval_</code>을 붙이므로, 아래에서 체크포인트를 선택하는 데 사용하는 <code>eval_mean_iou</code> 지표가 만들어집니다.</p>
+<h2 id="training">학습하기<a class="anchor" href="#training" aria-label="이 절의 링크">#</a></h2>
+<p>데이터, 모델, 지표가 준비되었으니 학습을 설정합니다. <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.TrainingArguments"><code>TrainingArguments</code></a>에 관한 몇 가지 중요한 참고 사항은 다음과 같습니다.</p>
+<ul>
+<li><code>remove_unused_columns=False</code>: 기본 동작은 변환이 실행되기 전에 열을 제거하므로 필요합니다.</li>
+<li><code>eval_do_concat_batches=False</code>: 인스턴스 분할 레이블은 길이가 가변적인 딕셔너리이므로 여러 배치에 걸쳐 연결할 수 없습니다. 이렇게 하면 예측도 배치별로 묶여 유지되므로 <code>compute_metrics</code>가 예측을 해당 레이블과 짝지을 수 있습니다.</li>
+<li><code>metric_for_best_model="eval_mean_iou"</code>: 손실만이 아니라 분할 품질로 최상의 체크포인트를 선택합니다.</li>
+<li><code>fp16=True</code>: 혼합 정밀도 학습은 최신 GPU에서 학습 속도를 크게 높입니다.</li>
+</ul>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">Trainer</span><span class="p">,</span> <span class="n">TrainingArguments</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">training_args</span> <span class="o">=</span> <span class="n">TrainingArguments</span><span class="p">(</span>
+<span class="o">...</span>     <span class="n">output_dir</span><span class="o">=</span><span class="s2">"rf-detr-seg-satellite-buildings"</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">num_train_epochs</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">per_device_train_batch_size</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">per_device_eval_batch_size</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">learning_rate</span><span class="o">=</span><span class="mf">1e-4</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">weight_decay</span><span class="o">=</span><span class="mf">1e-4</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">lr_scheduler_type</span><span class="o">=</span><span class="s2">"cosine"</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">warmup_steps</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">fp16</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">dataloader_num_workers</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">eval_strategy</span><span class="o">=</span><span class="s2">"epoch"</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">save_strategy</span><span class="o">=</span><span class="s2">"epoch"</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">save_total_limit</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">load_best_model_at_end</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">metric_for_best_model</span><span class="o">=</span><span class="s2">"eval_mean_iou"</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">greater_is_better</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">remove_unused_columns</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">eval_do_concat_batches</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">push_to_hub</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+<span class="o">...</span> <span class="p">)</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">trainer</span> <span class="o">=</span> <span class="n">Trainer</span><span class="p">(</span>
+<span class="o">...</span>     <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">args</span><span class="o">=</span><span class="n">training_args</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">train_dataset</span><span class="o">=</span><span class="n">train_ds</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">eval_dataset</span><span class="o">=</span><span class="n">valid_ds</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">processing_class</span><span class="o">=</span><span class="n">image_processor</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">data_collator</span><span class="o">=</span><span class="n">collate_fn</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">compute_metrics</span><span class="o">=</span><span class="n">compute_metrics</span><span class="p">,</span>
+<span class="o">...</span> <span class="p">)</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">trainer</span><span class="o">.</span><span class="n">train</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
+</code></pre></div>
+<p>학습 인수에서 <code>push_to_hub=True</code>로 설정하면 학습 체크포인트가 Hugging Face Hub로 푸시됩니다. 학습이 끝나면 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer.push_to_hub"><code>push_to_hub</code></a> 메서드를 호출해 최종 모델도 Hub로 푸시하세요.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">trainer</span><span class="o">.</span><span class="n">push_to_hub</span><span class="p">(</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="o">...</span>     <span class="n">dataset</span><span class="o">=</span><span class="n">DATASET_ID</span><span class="p">,</span>
+<span class="o">...</span>     <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">"instance-segmentation"</span><span class="p">,</span> <span class="s2">"rf-detr-seg"</span><span class="p">,</span> <span class="s2">"vision"</span><span class="p">,</span> <span class="s2">"satellite"</span><span class="p">,</span> <span class="s2">"building"</span><span class="p">],</span>
+<span class="o">...</span> <span class="p">)</span>
+</code></pre></div>
+<h2 id="inference">추론<a class="anchor" href="#inference" aria-label="이 절의 링크">#</a></h2>
+<p>이제 파인튜닝한 모델이 있으니 새 위성 이미지에 대한 추론에 사용하세요. 워크플로는 다음과 같습니다.</p>
+<ol>
+<li>이미지 프로세서로 이미지를 전처리합니다</li>
+<li>모델로 순전파를 실행합니다</li>
+<li><code>post_process_instance_segmentation</code>으로 출력을 후처리해 픽셀 수준 마스크를 얻습니다</li>
+</ol>
+<p>후처리 단계는 점수 임계값과 마스크 이진화를 적용해 원시 쿼리 출력(로짓 + 저해상도 마스크)을 전체 해상도의 인스턴스 분할 맵으로 변환합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dataset</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">test_ds</span> <span class="o">=</span> <span class="n">load_dataset</span><span class="p">(</span><span class="n">DATASET_ID</span><span class="p">,</span> <span class="n">split</span><span class="o">=</span><span class="s2">"test"</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">sample</span> <span class="o">=</span> <span class="n">test_ds</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">image</span> <span class="o">=</span> <span class="n">sample</span><span class="p">[</span><span class="s2">"image"</span><span class="p">]</span><span class="o">.</span><span class="n">convert</span><span class="p">(</span><span class="s2">"RGB"</span><span class="p">)</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">device</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">parameters</span><span class="p">())</span><span class="o">.</span><span class="n">device</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">inputs</span> <span class="o">=</span> <span class="n">image_processor</span><span class="p">(</span><span class="n">images</span><span class="o">=</span><span class="n">image</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">():</span>
+<span class="o">...</span>     <span class="n">outputs</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="o">**</span><span class="n">inputs</span><span class="p">)</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">results</span> <span class="o">=</span> <span class="n">image_processor</span><span class="o">.</span><span class="n">post_process_instance_segmentation</span><span class="p">(</span>
+<span class="o">...</span>     <span class="n">outputs</span><span class="p">,</span> <span class="n">threshold</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">target_sizes</span><span class="o">=</span><span class="p">[(</span><span class="n">image</span><span class="o">.</span><span class="n">height</span><span class="p">,</span> <span class="n">image</span><span class="o">.</span><span class="n">width</span><span class="p">)]</span>
+<span class="o">...</span> <span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Detected </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="p">[</span><span class="s1">'segments_info'</span><span class="p">])</span><span class="si">}</span><span class="s2"> buildings"</span><span class="p">)</span>
+<span class="n">Detected</span> <span class="mi">0</span> <span class="n">buildings</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="k">for</span> <span class="n">seg_info</span> <span class="ow">in</span> <span class="n">results</span><span class="p">[</span><span class="s2">"segments_info"</span><span class="p">][:</span><span class="mi">5</span><span class="p">]:</span>
+<span class="o">...</span>     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  Building (score: </span><span class="si">{</span><span class="n">seg_info</span><span class="p">[</span><span class="s1">'score'</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+</code></pre></div>
+<p>예측을 시각화합니다. 분할 맵은 각 픽셀에 세그먼트 ID를 할당합니다(배경은 -1). 탐지된 각 건물 위에 무작위 색상을 겹쳐 표시합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">_</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">image</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">_</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"Input satellite image"</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">_</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">axis</span><span class="p">(</span><span class="s2">"off"</span><span class="p">)</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">seg_map</span> <span class="o">=</span> <span class="n">results</span><span class="p">[</span><span class="s2">"segmentation"</span><span class="p">]</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">overlay</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">image</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="k">for</span> <span class="n">seg_info</span> <span class="ow">in</span> <span class="n">results</span><span class="p">[</span><span class="s2">"segments_info"</span><span class="p">]:</span>
+<span class="o">...</span>     <span class="n">mask</span> <span class="o">=</span> <span class="n">seg_map</span> <span class="o">==</span> <span class="n">seg_info</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span>
+<span class="o">...</span>     <span class="n">color</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+<span class="o">...</span>     <span class="n">overlay</span><span class="p">[</span><span class="n">mask</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">overlay</span><span class="p">[</span><span class="n">mask</span><span class="p">]</span> <span class="o">*</span> <span class="mf">0.4</span> <span class="o">+</span> <span class="n">color</span> <span class="o">*</span> <span class="mf">0.6</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">_</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">overlay</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">_</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Predicted masks (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="p">[</span><span class="s1">'segments_info'</span><span class="p">])</span><span class="si">}</span><span class="s2"> buildings)"</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">_</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">axis</span><span class="p">(</span><span class="s2">"off"</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</code></pre></div>
+<p><img alt="Fine-tuning Result" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/transformers/tasks/finetuned-results.png" loading="lazy"></p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://huggingface.co/docs/transformers/v5.27.1/en/tasks/instance_segmentation" rel="noopener">https://huggingface.co/docs/transformers/v5.27.1/en/tasks/instance_segmentation</a><br>라이선스: Apache-2.0 (<a href="../../transformers/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#load-the-dataset">데이터세트 불러오기</a><a class="h2" href="#load-the-model-and-image-processor">모델과 이미지 프로세서 불러오기</a><a class="h2" href="#preprocess-the-data">데이터 전처리하기</a><a class="h2" href="#data-collator">데이터 콜레이터</a><a class="h2" href="#define-evaluation-metric">평가 지표 정의하기</a><a class="h2" href="#training">학습하기</a><a class="h2" href="#inference">추론</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

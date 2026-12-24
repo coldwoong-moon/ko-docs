@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arize | Ragas 0.4.4 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="ragas/howtos/integrations/_arize.html" data-col="ragas">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Ragas 0.4.4</span><span class="st ok">완료</span><a href="https://docs.ragas.io/en/stable/howtos/integrations/_arize/" rel="noopener">영어 원문</a><a href="../../../markdown/ragas/howtos/integrations/_arize.md">Markdown</a></div>
+<article><div><h1 id="phoenix-arize">Phoenix (Arize)</h1>
+<h2 id="1-introduction">1. 소개<a class="anchor" href="#1-introduction" aria-label="이 절의 링크">#</a></h2>
+<p>RAG 파이프라인의 기준선을 만드는 것은 보통 어렵지 않지만, 이를 운영 환경에 적합하도록 개선하고 응답의 품질을 보장하는 것은 거의 항상 어렵습니다. 선택지가 넘쳐 날 때는 RAG에 적합한 도구와 매개변수를 고르는 것 자체가 까다로울 수 있습니다. 이 튜토리얼은 RAG를 만들면서 올바른 선택을 하고 품질을 보장하기 위한 견고한 워크플로를 공유합니다.</p>
+<p>이 글은 오픈 소스 라이브러리를 조합해 RAG를 평가하고, 시각화하고, 분석하는 방법을 다룹니다. 다음을 사용합니다.</p>
+<ul>
+<li>합성 테스트 데이터 생성과 평가를 위한 <a href="https://docs.ragas.io/en/stable/">Ragas</a></li>
+<li>추적, 시각화, 클러스터 분석을 위한 Arize AI의 <a href="https://docs.arize.com/phoenix">Phoenix</a></li>
+<li>RAG 파이프라인 구축을 위한 <a href="https://docs.llamaindex.ai/en/stable/">LlamaIndex</a></li>
+</ul>
+<p>이 글에서는 RAG 파이프라인을 만들기 위해 프롬프트 엔지니어링에 관한 arXiv 논문의 데이터를 사용합니다.</p>
+<p>ℹ️ 이 노트북에는 OpenAI API 키가 필요합니다.</p>
+<h2 id="2-install-dependencies-and-import-libraries">2. 의존성을 설치하고 라이브러리 임포트하기<a class="anchor" href="#2-install-dependencies-and-import-libraries" aria-label="이 절의 링크">#</a></h2>
+<p>아래 셀을 실행해 데이터셋을 다운로드하는 데 사용하는 Git LFS를 설치합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="err">!</span><span class="n">git</span> <span class="n">lfs</span> <span class="n">install</span>
+</code></pre></div>
+<p>Python 의존성을 설치하고 임포트합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="err">!</span><span class="n">pip</span> <span class="n">install</span> <span class="s2">"ragas&lt;0.1.1"</span> <span class="n">pypdf</span> <span class="n">arize</span><span class="o">-</span><span class="n">phoenix</span> <span class="s2">"openinference-instrumentation-llama-index&lt;1.0.0"</span> <span class="s2">"llama-index&lt;0.10.0"</span> <span class="n">pandas</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="c1"># Display the complete contents of DataFrame cells.</span>
+<span class="n">pd</span><span class="o">.</span><span class="n">set_option</span><span class="p">(</span><span class="s2">"display.max_colwidth"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="3-configure-your-openai-api-key">3. OpenAI API 키 구성하기<a class="anchor" href="#3-configure-your-openai-api-key" aria-label="이 절의 링크">#</a></h2>
+<p>OpenAI API 키가 아직 환경 변수로 설정되어 있지 않다면 설정합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">getpass</span><span class="w"> </span><span class="kn">import</span> <span class="n">getpass</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">openai</span>
+
+<span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">openai_api_key</span> <span class="o">:=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"OPENAI_API_KEY"</span><span class="p">)):</span>
+    <span class="n">openai_api_key</span> <span class="o">=</span> <span class="n">getpass</span><span class="p">(</span><span class="s2">"🔑 Enter your OpenAI API key: "</span><span class="p">)</span>
+<span class="n">openai</span><span class="o">.</span><span class="n">api_key</span> <span class="o">=</span> <span class="n">openai_api_key</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENAI_API_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="n">openai_api_key</span>
+</code></pre></div>
+<h2 id="4-generate-your-synthetic-test-dataset">4. 합성 테스트 데이터셋 생성하기<a class="anchor" href="#4-generate-your-synthetic-test-dataset" aria-label="이 절의 링크">#</a></h2>
+<p>평가를 위한 골든 테스트 데이터셋을 선별하는 일은 길고 지루하며 비용이 많이 드는 과정일 수 있어서 실용적이지 않습니다. 시작 단계이거나 데이터 소스가 계속 바뀔 때는 특히 그렇습니다. 고품질 데이터 포인트를 합성으로 생성한 다음 개발자가 확인하게 하면 이 문제를 해결할 수 있습니다. 이렇게 하면 테스트 데이터를 선별하는 데 드는 시간과 노력을 90% 줄일 수 있습니다.</p>
+<p>아래 셀을 실행해 arXiv에서 PDF 형식의 프롬프트 엔지니어링 논문 데이터셋을 다운로드하고 LlamaIndex로 이 문서들을 읽습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="err">!</span><span class="n">git</span> <span class="n">clone</span> <span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">huggingface</span><span class="o">.</span><span class="n">co</span><span class="o">/</span><span class="n">datasets</span><span class="o">/</span><span class="n">vibrantlabsai</span><span class="o">/</span><span class="n">prompt</span><span class="o">-</span><span class="n">engineering</span><span class="o">-</span><span class="n">papers</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">llama_index</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleDirectoryReader</span>
+
+<span class="n">dir_path</span> <span class="o">=</span> <span class="s2">"./prompt-engineering-papers"</span>
+<span class="n">reader</span> <span class="o">=</span> <span class="n">SimpleDirectoryReader</span><span class="p">(</span><span class="n">dir_path</span><span class="p">,</span> <span class="n">num_files_limit</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">documents</span> <span class="o">=</span> <span class="n">reader</span><span class="o">.</span><span class="n">load_data</span><span class="p">()</span>
+</code></pre></div>
+<p>이상적인 테스트 데이터셋에는 운영 중에 관찰되는 것과 비슷한 분포에서 나온, 품질이 높고 다양한 데이터 포인트가 들어 있어야 합니다. Ragas는 독특한 진화 기반 합성 데이터 생성 패러다임을 사용해, 생성되는 질문의 다양성도 보장하면서 최고 품질의 질문을 생성합니다. Ragas는 기본적으로 내부에서 OpenAI 모델을 사용하지만, 원하는 어떤 모델이든 자유롭게 사용할 수 있습니다. Ragas를 사용해 데이터 포인트 100개를 생성해 보겠습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ragas.testset</span><span class="w"> </span><span class="kn">import</span> <span class="n">TestsetGenerator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatOpenAI</span><span class="p">,</span> <span class="n">OpenAIEmbeddings</span>
+
+<span class="n">TEST_SIZE</span> <span class="o">=</span> <span class="mi">25</span>
+
+<span class="c1"># generator with openai models</span>
+<span class="n">generator_llm</span> <span class="o">=</span> <span class="n">ChatOpenAI</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"gpt-4o-mini"</span><span class="p">)</span>
+<span class="n">critic_llm</span> <span class="o">=</span> <span class="n">ChatOpenAI</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"gpt-4o"</span><span class="p">)</span>
+<span class="n">embeddings</span> <span class="o">=</span> <span class="n">OpenAIEmbeddings</span><span class="p">()</span>
+
+<span class="n">generator</span> <span class="o">=</span> <span class="n">TestsetGenerator</span><span class="o">.</span><span class="n">from_langchain</span><span class="p">(</span><span class="n">generator_llm</span><span class="p">,</span> <span class="n">critic_llm</span><span class="p">,</span> <span class="n">embeddings</span><span class="p">)</span>
+
+<span class="c1"># generate testset</span>
+<span class="n">testset</span> <span class="o">=</span> <span class="n">generator</span><span class="o">.</span><span class="n">generate_with_llamaindex_docs</span><span class="p">(</span><span class="n">documents</span><span class="p">,</span> <span class="n">test_size</span><span class="o">=</span><span class="n">TEST_SIZE</span><span class="p">)</span>
+<span class="n">test_df</span> <span class="o">=</span> <span class="n">testset</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+<span class="n">test_df</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+</code></pre></div>
+<p>필요에 따라 질문 유형의 분포를 자유롭게 변경할 수 있습니다. 이제 테스트 데이터셋이 준비되었으니, LlamaIndex를 사용해 간단한 RAG 파이프라인을 만들어 보겠습니다.</p>
+<h2 id="5-build-your-rag-application-with-llamaindex">5. LlamaIndex로 RAG 애플리케이션 만들기<a class="anchor" href="#5-build-your-rag-application-with-llamaindex" aria-label="이 절의 링크">#</a></h2>
+<p>LlamaIndex는 RAG 애플리케이션을 만들기 위한 사용하기 쉽고 유연한 프레임워크입니다. 단순하게 하기 위해 기본 LLM(gpt-3.5-turbo)과 임베딩 모델(openai-ada-2)을 사용합니다.</p>
+<p>백그라운드에서 Phoenix를 실행하고, OpenInference 스팬과 추적이 Phoenix로 전송되어 수집되도록 LlamaIndex 애플리케이션을 계측합니다. <a href="https://github.com/Arize-ai/openinference/tree/main/spec">OpenInference</a>는 LLM 애플리케이션 실행을 포착하고 저장하는, OpenTelemetry 위에 구축된 개방형 표준입니다. LLM의 실행과, 벡터 저장소에서의 검색이나 검색 엔진 또는 API 같은 외부 도구의 사용 등 이를 둘러싼 애플리케이션 맥락을 이해하는 데 사용하는 텔레메트리 데이터의 한 범주로 설계되었습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">phoenix</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">px</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">llama_index</span><span class="w"> </span><span class="kn">import</span> <span class="n">set_global_handler</span>
+
+<span class="n">session</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">launch_app</span><span class="p">()</span>
+<span class="n">set_global_handler</span><span class="p">(</span><span class="s2">"arize_phoenix"</span><span class="p">)</span>
+</code></pre></div>
+<p>쿼리 엔진을 만듭니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">llama_index.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">VectorStoreIndex</span><span class="p">,</span> <span class="n">ServiceContext</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">llama_index.embeddings.openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAIEmbedding</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">build_query_engine</span><span class="p">(</span><span class="n">documents</span><span class="p">):</span>
+    <span class="n">vector_index</span> <span class="o">=</span> <span class="n">VectorStoreIndex</span><span class="o">.</span><span class="n">from_documents</span><span class="p">(</span>
+        <span class="n">documents</span><span class="p">,</span>
+        <span class="n">service_context</span><span class="o">=</span><span class="n">ServiceContext</span><span class="o">.</span><span class="n">from_defaults</span><span class="p">(</span><span class="n">chunk_size</span><span class="o">=</span><span class="mi">512</span><span class="p">),</span>
+        <span class="n">embed_model</span><span class="o">=</span><span class="n">OpenAIEmbedding</span><span class="p">(),</span>
+    <span class="p">)</span>
+    <span class="n">query_engine</span> <span class="o">=</span> <span class="n">vector_index</span><span class="o">.</span><span class="n">as_query_engine</span><span class="p">(</span><span class="n">similarity_top_k</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">query_engine</span>
+
+
+<span class="n">query_engine</span> <span class="o">=</span> <span class="n">build_query_engine</span><span class="p">(</span><span class="n">documents</span><span class="p">)</span>
+</code></pre></div>
+<p>Phoenix를 확인하면 말뭉치 데이터를 인덱싱할 때의 임베딩 스팬을 볼 수 있습니다. 노트북 뒷부분에서 시각화할 수 있도록 이 임베딩을 DataFrame으로 내보내 저장합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">phoenix.trace.dsl</span><span class="w"> </span><span class="kn">import</span> <span class="n">SpanQuery</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">Client</span><span class="p">()</span>
+<span class="n">corpus_df</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">Client</span><span class="p">()</span><span class="o">.</span><span class="n">query_spans</span><span class="p">(</span>
+    <span class="n">SpanQuery</span><span class="p">()</span><span class="o">.</span><span class="n">explode</span><span class="p">(</span>
+        <span class="s2">"embedding.embeddings"</span><span class="p">,</span>
+        <span class="n">text</span><span class="o">=</span><span class="s2">"embedding.text"</span><span class="p">,</span>
+        <span class="n">vector</span><span class="o">=</span><span class="s2">"embedding.vector"</span><span class="p">,</span>
+    <span class="p">)</span>
+<span class="p">)</span>
+<span class="n">corpus_df</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+</code></pre></div>
+<p>누적된 추적을 비우기 위해 Phoenix를 다시 실행합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">px</span><span class="o">.</span><span class="n">close_app</span><span class="p">()</span>
+<span class="n">session</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">launch_app</span><span class="p">()</span>
+</code></pre></div>
+<h2 id="6-evaluate-your-llm-application">6. LLM 애플리케이션 평가하기<a class="anchor" href="#6-evaluate-your-llm-application" aria-label="이 절의 링크">#</a></h2>
+<p>Ragas는 RAG 파이프라인을 구성 요소별로도, 종단 간으로도 평가하는 데 사용할 수 있는 포괄적인 지표 목록을 제공합니다.</p>
+<p>Ragas를 사용하려면 먼저 질문, 생성된 답변, 검색된 컨텍스트, 정답(주어진 질문에 대해 실제로 기대되는 답변)으로 이루어진 평가 데이터셋을 구성합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">tqdm.auto</span><span class="w"> </span><span class="kn">import</span> <span class="n">tqdm</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">generate_response</span><span class="p">(</span><span class="n">query_engine</span><span class="p">,</span> <span class="n">question</span><span class="p">):</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">query_engine</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">question</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"answer"</span><span class="p">:</span> <span class="n">response</span><span class="o">.</span><span class="n">response</span><span class="p">,</span>
+        <span class="s2">"contexts"</span><span class="p">:</span> <span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">node</span><span class="o">.</span><span class="n">get_content</span><span class="p">()</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">response</span><span class="o">.</span><span class="n">source_nodes</span><span class="p">],</span>
+    <span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">generate_ragas_dataset</span><span class="p">(</span><span class="n">query_engine</span><span class="p">,</span> <span class="n">test_df</span><span class="p">):</span>
+    <span class="n">test_questions</span> <span class="o">=</span> <span class="n">test_df</span><span class="p">[</span><span class="s2">"question"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
+    <span class="n">responses</span> <span class="o">=</span> <span class="p">[</span><span class="n">generate_response</span><span class="p">(</span><span class="n">query_engine</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span> <span class="k">for</span> <span class="n">q</span> <span class="ow">in</span> <span class="n">tqdm</span><span class="p">(</span><span class="n">test_questions</span><span class="p">)]</span>
+
+    <span class="n">dataset_dict</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"question"</span><span class="p">:</span> <span class="n">test_questions</span><span class="p">,</span>
+        <span class="s2">"answer"</span><span class="p">:</span> <span class="p">[</span><span class="n">response</span><span class="p">[</span><span class="s2">"answer"</span><span class="p">]</span> <span class="k">for</span> <span class="n">response</span> <span class="ow">in</span> <span class="n">responses</span><span class="p">],</span>
+        <span class="s2">"contexts"</span><span class="p">:</span> <span class="p">[</span><span class="n">response</span><span class="p">[</span><span class="s2">"contexts"</span><span class="p">]</span> <span class="k">for</span> <span class="n">response</span> <span class="ow">in</span> <span class="n">responses</span><span class="p">],</span>
+        <span class="s2">"ground_truth"</span><span class="p">:</span> <span class="n">test_df</span><span class="p">[</span><span class="s2">"ground_truth"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span>
+    <span class="p">}</span>
+    <span class="n">ds</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">from_dict</span><span class="p">(</span><span class="n">dataset_dict</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">ds</span>
+
+
+<span class="n">ragas_eval_dataset</span> <span class="o">=</span> <span class="n">generate_ragas_dataset</span><span class="p">(</span><span class="n">query_engine</span><span class="p">,</span> <span class="n">test_df</span><span class="p">)</span>
+<span class="n">ragas_evals_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">ragas_eval_dataset</span><span class="p">)</span>
+<span class="n">ragas_evals_df</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+</code></pre></div>
+<p>Phoenix에서 LlamaIndex 애플리케이션 추적을 확인하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="nb">print</span><span class="p">(</span><span class="n">session</span><span class="o">.</span><span class="n">url</span><span class="p">)</span>
+</code></pre></div>
+<p><img alt="LlamaIndex application traces inside of Phoenix" src="https://storage.googleapis.com/arize-phoenix-assets/assets/docs/notebooks/ragas/ragas_trace_slide_over.gif" loading="lazy"></p>
+<p>DataFrame 두 개를 저장합니다. 하나에는 나중에 시각화할 임베딩 데이터가, 다른 하나에는 Ragas로 평가할 내보낸 추적과 스팬이 담겨 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># dataset containing embeddings for visualization</span>
+<span class="n">query_embeddings_df</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">Client</span><span class="p">()</span><span class="o">.</span><span class="n">query_spans</span><span class="p">(</span>
+    <span class="n">SpanQuery</span><span class="p">()</span><span class="o">.</span><span class="n">explode</span><span class="p">(</span>
+        <span class="s2">"embedding.embeddings"</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="s2">"embedding.text"</span><span class="p">,</span> <span class="n">vector</span><span class="o">=</span><span class="s2">"embedding.vector"</span>
+    <span class="p">)</span>
+<span class="p">)</span>
+<span class="n">query_embeddings_df</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">phoenix.session.evaluation</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_qa_with_reference</span>
+
+<span class="c1"># dataset containing span data for evaluation with Ragas</span>
+<span class="n">spans_dataframe</span> <span class="o">=</span> <span class="n">get_qa_with_reference</span><span class="p">(</span><span class="n">client</span><span class="p">)</span>
+<span class="n">spans_dataframe</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+</code></pre></div>
+<p>Ragas는 LangChain을 사용해 LLM 애플리케이션 데이터를 평가합니다. LLM 애플리케이션을 평가할 때 내부에서 무슨 일이 일어나는지 볼 수 있도록 OpenInference로 LangChain을 계측해 보겠습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">openinference.instrumentation.langchain</span><span class="w"> </span><span class="kn">import</span> <span class="n">LangChainInstrumentor</span>
+
+<span class="n">LangChainInstrumentor</span><span class="p">()</span><span class="o">.</span><span class="n">instrument</span><span class="p">()</span>
+</code></pre></div>
+<p>LLM 추적을 평가하고 DataFrame 형식으로 평가 점수를 봅니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">ragas</span><span class="w"> </span><span class="kn">import</span> <span class="n">evaluate</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ragas.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">faithfulness</span><span class="p">,</span>
+    <span class="n">answer_correctness</span><span class="p">,</span>
+    <span class="n">context_recall</span><span class="p">,</span>
+    <span class="n">context_precision</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">evaluation_result</span> <span class="o">=</span> <span class="n">evaluate</span><span class="p">(</span>
+    <span class="n">dataset</span><span class="o">=</span><span class="n">ragas_eval_dataset</span><span class="p">,</span>
+    <span class="n">metrics</span><span class="o">=</span><span class="p">[</span><span class="n">faithfulness</span><span class="p">,</span> <span class="n">answer_correctness</span><span class="p">,</span> <span class="n">context_recall</span><span class="p">,</span> <span class="n">context_precision</span><span class="p">],</span>
+<span class="p">)</span>
+<span class="n">eval_scores_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">evaluation_result</span><span class="o">.</span><span class="n">scores</span><span class="p">)</span>
+</code></pre></div>
+<p>스팬의 주석으로 볼 수 있도록 평가를 Phoenix에 제출합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">phoenix.trace</span><span class="w"> </span><span class="kn">import</span> <span class="n">SpanEvaluations</span>
+
+<span class="c1"># Assign span ids to your ragas evaluation scores (needed so Phoenix knows where to attach the spans).</span>
+<span class="n">eval_data_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">evaluation_result</span><span class="o">.</span><span class="n">dataset</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">eval_data_df</span><span class="o">.</span><span class="n">question</span><span class="o">.</span><span class="n">to_list</span><span class="p">()</span> <span class="o">==</span> <span class="nb">list</span><span class="p">(</span>
+    <span class="nb">reversed</span><span class="p">(</span><span class="n">spans_dataframe</span><span class="o">.</span><span class="n">input</span><span class="o">.</span><span class="n">to_list</span><span class="p">())</span>  <span class="c1"># The spans are in reverse order.</span>
+<span class="p">),</span> <span class="s2">"Phoenix spans are in an unexpected order. Re-start the notebook and try again."</span>
+<span class="n">eval_scores_df</span><span class="o">.</span><span class="n">index</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Index</span><span class="p">(</span>
+    <span class="nb">list</span><span class="p">(</span><span class="nb">reversed</span><span class="p">(</span><span class="n">spans_dataframe</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">to_list</span><span class="p">())),</span> <span class="n">name</span><span class="o">=</span><span class="n">spans_dataframe</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">name</span>
+<span class="p">)</span>
+
+<span class="c1"># Log the evaluations to Phoenix.</span>
+<span class="k">for</span> <span class="n">eval_name</span> <span class="ow">in</span> <span class="n">eval_scores_df</span><span class="o">.</span><span class="n">columns</span><span class="p">:</span>
+    <span class="n">evals_df</span> <span class="o">=</span> <span class="n">eval_scores_df</span><span class="p">[[</span><span class="n">eval_name</span><span class="p">]]</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="p">{</span><span class="n">eval_name</span><span class="p">:</span> <span class="s2">"score"</span><span class="p">})</span>
+    <span class="n">evals</span> <span class="o">=</span> <span class="n">SpanEvaluations</span><span class="p">(</span><span class="n">eval_name</span><span class="p">,</span> <span class="n">evals_df</span><span class="p">)</span>
+    <span class="n">px</span><span class="o">.</span><span class="n">Client</span><span class="p">()</span><span class="o">.</span><span class="n">log_evaluations</span><span class="p">(</span><span class="n">evals</span><span class="p">)</span>
+</code></pre></div>
+<p>Phoenix를 확인하면 Ragas 평가가 애플리케이션 스팬의 주석으로 표시됩니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="nb">print</span><span class="p">(</span><span class="n">session</span><span class="o">.</span><span class="n">url</span><span class="p">)</span>
+</code></pre></div>
+<p><img alt="ragas evaluations appear as annotations on your spans" src="https://storage.googleapis.com/arize-phoenix-assets/assets/docs/notebooks/ragas/ragas_evaluation_annotations.gif" loading="lazy"></p>
+<h2 id="7-visualize-and-analyze-your-embeddings">7. 임베딩을 시각화하고 분석하기<a class="anchor" href="#7-visualize-and-analyze-your-embeddings" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://arize.com/blog-course/embeddings-meaning-examples-and-how-to-compute/">임베딩</a>은 검색된 문서와 사용자 쿼리의 의미를 인코딩합니다. RAG 시스템의 필수적인 부분일 뿐 아니라, LLM 애플리케이션의 성능을 이해하고 디버깅하는 데도 매우 유용합니다.</p>
+<p>Phoenix는 RAG 애플리케이션의 고차원 임베딩을 받아 차원을 축소하고, 의미상 유의미한 데이터 그룹으로 클러스터링합니다. 그런 다음 원하는 지표(예: Ragas로 계산한 충실성이나 답변 정확성)를 선택해 애플리케이션의 성능을 시각적으로 살펴보고 문제가 있는 클러스터를 찾아낼 수 있습니다. 이 방식의 장점은 세분화되면서도 의미 있는 데이터의 부분 집합에 대한 지표를 제공해, 데이터셋 전체의 전역 성능뿐 아니라 국소 성능도 분석할 수 있게 해 준다는 것입니다. LLM 애플리케이션이 어떤 종류의 쿼리에 답하는 데 어려움을 겪는지 직관을 얻는 데도 도움이 됩니다.</p>
+<p>테스트 데이터셋에 대한 애플리케이션의 성능을 살펴보기 위해 Phoenix를 임베딩 시각화 도구로 다시 실행합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">query_embeddings_df</span> <span class="o">=</span> <span class="n">query_embeddings_df</span><span class="o">.</span><span class="n">iloc</span><span class="p">[::</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+<span class="k">assert</span> <span class="n">ragas_evals_df</span><span class="o">.</span><span class="n">question</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span> <span class="o">==</span> <span class="n">query_embeddings_df</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+<span class="k">assert</span> <span class="n">test_df</span><span class="o">.</span><span class="n">question</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span> <span class="o">==</span> <span class="n">ragas_evals_df</span><span class="o">.</span><span class="n">question</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+<span class="n">query_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span>
+    <span class="p">[</span>
+        <span class="n">ragas_evals_df</span><span class="p">[[</span><span class="s2">"question"</span><span class="p">,</span> <span class="s2">"answer"</span><span class="p">,</span> <span class="s2">"ground_truth"</span><span class="p">]]</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+        <span class="n">query_embeddings_df</span><span class="p">[[</span><span class="s2">"vector"</span><span class="p">]]</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+        <span class="n">test_df</span><span class="p">[[</span><span class="s2">"evolution_type"</span><span class="p">]],</span>
+        <span class="n">eval_scores_df</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+    <span class="p">],</span>
+    <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">query_df</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+</code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span class="n">query_schema</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">Schema</span><span class="p">(</span>
+    <span class="n">prompt_column_names</span><span class="o">=</span><span class="n">px</span><span class="o">.</span><span class="n">EmbeddingColumnNames</span><span class="p">(</span>
+        <span class="n">raw_data_column_name</span><span class="o">=</span><span class="s2">"question"</span><span class="p">,</span> <span class="n">vector_column_name</span><span class="o">=</span><span class="s2">"vector"</span>
+    <span class="p">),</span>
+    <span class="n">response_column_names</span><span class="o">=</span><span class="s2">"answer"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">corpus_schema</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">Schema</span><span class="p">(</span>
+    <span class="n">prompt_column_names</span><span class="o">=</span><span class="n">px</span><span class="o">.</span><span class="n">EmbeddingColumnNames</span><span class="p">(</span>
+        <span class="n">raw_data_column_name</span><span class="o">=</span><span class="s2">"text"</span><span class="p">,</span> <span class="n">vector_column_name</span><span class="o">=</span><span class="s2">"vector"</span>
+    <span class="p">)</span>
+<span class="p">)</span>
+<span class="c1"># relaunch phoenix with a primary and corpus dataset to view embeddings</span>
+<span class="n">px</span><span class="o">.</span><span class="n">close_app</span><span class="p">()</span>
+<span class="n">session</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">launch_app</span><span class="p">(</span>
+    <span class="n">primary</span><span class="o">=</span><span class="n">px</span><span class="o">.</span><span class="n">Dataset</span><span class="p">(</span><span class="n">query_df</span><span class="p">,</span> <span class="n">query_schema</span><span class="p">,</span> <span class="s2">"query"</span><span class="p">),</span>
+    <span class="n">corpus</span><span class="o">=</span><span class="n">px</span><span class="o">.</span><span class="n">Dataset</span><span class="p">(</span><span class="n">corpus_df</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span> <span class="n">corpus_schema</span><span class="p">,</span> <span class="s2">"corpus"</span><span class="p">),</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>Phoenix를 실행한 다음 아래 단계에 따라 원하는 지표로 데이터를 시각화할 수 있습니다.</p>
+<ul>
+<li><code>vector</code> 임베딩을 선택합니다.</li>
+<li><code>Color By &gt; dimension</code>을 선택한 다음 원하는 차원을 선택해, 충실성이나 답변 정확성 같은 Ragas 평가 점수 등 특정 필드로 데이터에 색을 입힙니다.</li>
+<li><code>metric</code> 드롭다운에서 원하는 지표를 선택해 클러스터별 집계 지표를 봅니다.</li>
+</ul>
+<p><img alt="inspect clusters of embeddings, view aggregate metrics, and color your data by the metric of your choice" src="https://storage.googleapis.com/arize-phoenix-assets/assets/docs/notebooks/ragas/ragas_correctness_clusters.gif" loading="lazy"></p>
+<h2 id="8-recap">8. 요약<a class="anchor" href="#8-recap" aria-label="이 절의 링크">#</a></h2>
+<p>축하합니다! Ragas와 Phoenix를 사용해 LlamaIndex 쿼리 엔진을 만들고 평가했습니다. 배운 내용을 정리해 보겠습니다.</p>
+<ul>
+<li>Ragas로 테스트 데이터셋을 부트스트랩하고 충실성과 답변 정확성 같은 지표를 계산해 LlamaIndex 쿼리 엔진을 평가했습니다.</li>
+<li>OpenInference로 쿼리 엔진을 계측해 LlamaIndex와 Ragas의 내부 동작을 모두 관찰할 수 있었습니다.</li>
+<li>Phoenix로 스팬과 추적을 수집하고, 쉽게 살펴볼 수 있도록 평가를 가져오고, 임베딩된 쿼리와 검색된 문서를 시각화해 성능이 낮은 부분을 식별했습니다.</li>
+</ul>
+<p>이 노트북은 Ragas와 Phoenix의 기능에 대한 소개일 뿐입니다. 더 알아보려면 <a href="https://docs.ragas.io/en/stable/">Ragas</a>와 <a href="https://docs.arize.com/phoenix/">Phoenix 문서</a>를 참고하세요.</p>
+<p>이 튜토리얼이 마음에 들었다면 GitHub에서 ⭐를 남겨 주세요.</p>
+<ul>
+<li><a href="https://github.com/vibrantlabsai/ragas">Ragas</a></li>
+<li><a href="https://github.com/Arize-ai/phoenix">Phoenix</a></li>
+<li><a href="https://github.com/Arize-ai/openinference">OpenInference</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.ragas.io/en/stable/howtos/integrations/_arize/" rel="noopener">https://docs.ragas.io/en/stable/howtos/integrations/_arize/</a><br>라이선스: Apache-2.0 (<a href="../../../ragas/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#1-introduction">1. 소개</a><a class="h2" href="#2-install-dependencies-and-import-libraries">2. 의존성을 설치하고 라이브러리 임포트하기</a><a class="h2" href="#3-configure-your-openai-api-key">3. OpenAI API 키 구성하기</a><a class="h2" href="#4-generate-your-synthetic-test-dataset">4. 합성 테스트 데이터셋 생성하기</a><a class="h2" href="#5-build-your-rag-application-with-llamaindex">5. LlamaIndex로 RAG 애플리케이션 만들기</a><a class="h2" href="#6-evaluate-your-llm-application">6. LLM 애플리케이션 평가하기</a><a class="h2" href="#7-visualize-and-analyze-your-embeddings">7. 임베딩을 시각화하고 분석하기</a><a class="h2" href="#8-recap">8. 요약</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

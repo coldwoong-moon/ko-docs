@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>모델 속도 제한 처리하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/handle-model-rate-limiting.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/handle-model-rate-limiting" rel="noopener">영어 원문</a><a href="../markdown/langsmith/handle-model-rate-limiting.md">Markdown</a></div>
+<article><div><h1 id="how-to-handle-model-rate-limits">모델 속도 제한 처리하기</h1>
+<p>대규모 평가 작업을 실행할 때 흔히 겪는 문제는 보통 모델 제공자의 서드파티 API 속도 제한에 걸리는 것입니다. 속도 제한에 대처하는 방법은 몇 가지가 있습니다.</p>
+<h2 id="using-langchain-ratelimiters-python-only"><code>langchain</code> RateLimiter 사용하기(Python 전용)<a class="anchor" href="#using-langchain-ratelimiters-python-only" aria-label="이 절의 링크">#</a></h2>
+<p>애플리케이션이나 평가자에서 <code>langchain</code> Python 채팅 모델을 사용한다면 모델에 속도 제한기를 추가할 수 있습니다. 속도 제한기는 모델 제공자 API로 요청을 보내는 빈도를 클라이언트 측에서 제어해 속도 제한 오류를 피하게 합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.rate_limiters</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemoryRateLimiter</span>
+
+<span class="n">rate_limiter</span> <span class="o">=</span> <span class="n">InMemoryRateLimiter</span><span class="p">(</span>
+    <span class="n">requests_per_second</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span>  <span class="c1"># &lt;-- Super slow! We can only make a request once every 10 seconds!!</span>
+    <span class="n">check_every_n_seconds</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span>  <span class="c1"># Wake up every 100 ms to check whether allowed to make a request,</span>
+    <span class="n">max_bucket_size</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>  <span class="c1"># Controls the maximum burst size.</span>
+<span class="p">)</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"gpt-6.1-sol"</span><span class="p">,</span> <span class="n">rate_limiter</span><span class="o">=</span><span class="n">rate_limiter</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">app</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="o">...</span><span class="p">)</span>
+    <span class="o">...</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">evaluator</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">outputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">reference_outputs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="o">...</span><span class="p">)</span>
+    <span class="o">...</span>
+</code></pre></div>
+<p>속도 제한기를 설정하는 방법에 대한 자세한 내용은 <a href="https://docs.langchain.com/oss/python/langchain/models#rate-limiting"><code>langchain</code></a> 문서를 참고하세요.</p>
+<h2 id="retrying-with-exponential-backoff">지수 백오프로 재시도하기<a class="anchor" href="#retrying-with-exponential-backoff" aria-label="이 절의 링크">#</a></h2>
+<p>속도 제한 오류에 대처하는 매우 일반적인 방법은 지수 백오프로 재시도하는 것입니다. 지수 백오프 재시도란 재시도 사이의 대기 시간을 (지수적으로) 늘려 가며 실패한 요청을 반복해서 재시도하는 것을 의미합니다. 요청이 성공하거나 최대 요청 횟수에 도달할 때까지 계속합니다.</p>
+<h4 id="with-langchain"><code>langchain</code>을 사용하는 경우<a class="anchor" href="#with-langchain" aria-label="이 절의 링크">#</a></h4>
+<p><code>langchain</code> 구성 요소를 사용한다면 <code>.with_retry(...)</code> / <code>.withRetry()</code> 메서드로 모든 모델 호출에 재시도를 추가할 수 있습니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:1"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_chat_model</span>
+
+<span class="n">model_with_retry</span> <span class="o">=</span> <span class="n">init_chat_model</span><span class="p">(</span><span class="s2">"gpt-5.4-mini"</span><span class="p">)</span><span class="o">.</span><span class="n">with_retry</span><span class="p">(</span><span class="n">stop_after_attempt</span><span class="o">=</span><span class="mi">6</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>자세한 내용은 <code>langchain</code> <a href="https://reference.langchain.com/python/langchain_core/language_models/#langchain_core.language_models.BaseChatModel.with_retry">Python</a> 및 <a href="https://reference.langchain.com/javascript/langchain-core/language_models/chat_models/BaseChatModel/withRetry">JS</a> API 레퍼런스를 참고하세요.</p>
+<h4 id="without-langchain"><code>langchain</code>을 사용하지 않는 경우<a class="anchor" href="#without-langchain" aria-label="이 절의 링크">#</a></h4>
+<p><code>langchain</code>을 사용하지 않는다면 <code>tenacity</code>(Python)나 <code>backoff</code>(Python) 같은 다른 라이브러리로 지수 백오프 재시도를 구현하거나 처음부터 직접 구현할 수 있습니다. 구현 방법의 예는 <a href="https://platform.openai.com/docs/guides/rate-limits#retrying-with-exponential-backoff">OpenAI 문서</a>를 참고하세요.</p>
+<h2 id="limiting-max_concurrency"><code>max_concurrency</code> 제한하기<a class="anchor" href="#limiting-max_concurrency" aria-label="이 절의 링크">#</a></h2>
+<p>애플리케이션과 평가자에 대한 동시 호출 수를 제한하는 것도 모델 호출 빈도를 줄여 속도 제한 오류를 피하는 방법입니다. <code>max_concurrency</code>는 <a href="https://reference.langchain.com/python/langsmith/evaluation/_runner/evaluate">evaluate()</a> / <a href="https://reference.langchain.com/python/langsmith/evaluation/_arunner/aevaluate">aevaluate()</a> 함수에서 직접 설정할 수 있습니다. 이 옵션은 데이터셋을 여러 스레드로 나누는 방식으로 평가를 병렬화합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:1"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">aevaluate</span>
+
+<span class="n">results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">aevaluate</span><span class="p">(</span>
+    <span class="o">...</span>
+    <span class="n">max_concurrency</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/handle-model-rate-limiting" rel="noopener">https://docs.langchain.com/langsmith/handle-model-rate-limiting</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#using-langchain-ratelimiters-python-only">langchain RateLimiter 사용하기(Python 전용)</a><a class="h2" href="#retrying-with-exponential-backoff">지수 백오프로 재시도하기</a><a class="h2" href="#limiting-max_concurrency">max_concurrency 제한하기</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

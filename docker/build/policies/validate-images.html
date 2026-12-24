@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>이미지 검증 | Docker, Docker Compose Engine 29.10.2, Compose 5.6.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="docker/build/policies/validate-images.html" data-col="docker">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Docker, Docker Compose Engine 29.10.2, Compose 5.6.0</span><span class="st ok">완료</span><a href="https://docs.docker.com/build/policies/validate-images/" rel="noopener">영어 원문</a><a href="../../../markdown/docker/build/policies/validate-images.md">Markdown</a></div>
+<article><div><h1 id="validating-image-inputs">이미지 입력 검증하기</h1>
+<p>컨테이너 이미지는 가장 흔한 빌드 입력입니다. 모든 <code>FROM</code> 명령어는 이미지를 가져오고, <code>COPY --from</code> 참조는 추가 이미지를 가져옵니다. 이 이미지를 검증하면 침해된 레지스트리, 예상하지 못한 업데이트, 승인되지 않은 베이스 이미지로부터 빌드 공급망을 보호할 수 있습니다.</p>
+<p>이 가이드에서는 기본적인 허용 목록부터 고급 증명 검사까지 단계적으로, 이미지 입력을 검증하는 정책을 작성하는 방법을 알려 줍니다.</p>
+<h2 id="prerequisites">사전 요구 사항<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<p><a href="intro.html">소개</a>에서 다룬 정책의 기초, 즉 정책 파일 만들기, 기본 Rego 구문, 빌드 중에 정책이 평가되는 방식을 이해하고 있어야 합니다.</p>
+<h2 id="what-are-image-inputs">이미지 입력이란?<a class="anchor" href="#what-are-image-inputs" aria-label="이 절의 링크">#</a></h2>
+<p>이미지 입력은 두 가지 Dockerfile 명령어에서 옵니다.</p>
+<div class="language-dockerfile highlight"><pre><span></span><code><span class="c"># FROM instructions</span>
+<span class="k">FROM</span><span class="w"> </span><span class="s">alpine:3.22</span>
+<span class="k">FROM</span><span class="w"> </span><span class="s">golang:1.25-alpine</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="s">builder</span>
+
+<span class="c"># COPY --from references</span>
+<span class="k">COPY</span><span class="w"> </span>--from<span class="o">=</span>builder<span class="w"> </span>/app<span class="w"> </span>/app
+<span class="k">COPY</span><span class="w"> </span>--from<span class="o">=</span>nginx:latest<span class="w"> </span>/etc/nginx/nginx.conf<span class="w"> </span>/nginx.conf
+</code></pre></div>
+<p>이런 참조는 각각 정책 평가를 트리거합니다. 정책은 빌드가 진행되기 전에 이미지 메타데이터를 검사하고, 증명을 검증하고, 제약 조건을 강제할 수 있습니다.</p>
+<h2 id="allowlist-specific-repositories">특정 저장소 허용하기<a class="anchor" href="#allowlist-specific-repositories" aria-label="이 절의 링크">#</a></h2>
+<p>가장 간단한 이미지 정책은 사용할 수 있는 저장소를 제한합니다. 개발자가 검토를 거치지 않은 임의의 이미지를 사용하는 것을 막습니다.</p>
+<p>Alpine만 허용하는 정책을 만듭니다.</p>
+<div class="language-rego highlight"><span class="filename">Dockerfile.rego</span><pre><span></span><code><span class="k">package</span><span class="w"> </span><span class="n">docker</span>
+
+<span class="k">default</span><span class="w"> </span><span class="n">allow</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">false</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">local</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">repo</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"alpine"</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+<p>이 정책은 다음과 같이 동작합니다.</p>
+<ul>
+<li>기본적으로 모든 입력을 거부합니다</li>
+<li>로컬 빌드 컨텍스트를 허용합니다</li>
+<li><code>alpine</code> 저장소의 모든 이미지를 허용합니다(모든 태그 또는 다이제스트)</li>
+</ul>
+<p>Dockerfile로 테스트합니다.</p>
+<div class="language-dockerfile highlight"><span class="filename">Dockerfile</span><pre><span></span><code><span class="k">FROM</span><span class="w"> </span><span class="s">alpine</span>
+<span class="k">RUN</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"hello"</span>
+</code></pre></div>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>build<span class="w"> </span>.
+</code></pre></div>
+<p>빌드가 성공합니다. <code>FROM ubuntu</code>로 바꿔 보세요.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span>build<span class="w"> </span>.
+</code></pre></div>
+<p><code>ubuntu</code>가 허용된 저장소와 일치하지 않으므로 빌드가 실패합니다.</p>
+<h2 id="compare-semantic-versions">시맨틱 버전 비교하기<a class="anchor" href="#compare-semantic-versions" aria-label="이 절의 링크">#</a></h2>
+<p>Rego의 <code>semver</code> 함수를 사용해 이미지를 특정 버전 범위로 제한합니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="k">package</span><span class="w"> </span><span class="n">docker</span>
+
+<span class="k">default</span><span class="w"> </span><span class="n">allow</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">false</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">local</span>
+
+<span class="c1"># Allow Go 1.21 or newer</span>
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">repo</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"golang"</span>
+<span class="w">  </span><span class="n">semver</span><span class="p">.</span><span class="n">is_valid</span><span class="p">(</span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">tag</span><span class="p">)</span>
+<span class="w">  </span><span class="n">semver</span><span class="p">.</span><span class="n">compare</span><span class="p">(</span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">tag</span><span class="p">,</span><span class="w"> </span><span class="s2">"1.21.0"</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="m">0</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+<p><code>semver.compare(a, b)</code> 함수는 시맨틱 버전을 비교하고 다음을 반환합니다.</p>
+<ul>
+<li>버전 <code>a</code>가 <code>b</code>보다 작으면 <code>-1</code></li>
+<li>두 버전이 같으면 <code>0</code></li>
+<li>버전 <code>a</code>가 <code>b</code>보다 크면 <code>1</code></li>
+</ul>
+<p>비교하기 전에 <code>semver.is_valid()</code>를 사용해 태그가 유효한 시맨틱 버전인지 확인하세요.</p>
+<p>특정 버전 범위로 제한합니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">repo</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"node"</span>
+<span class="w">  </span><span class="n">version</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">tag</span>
+<span class="w">  </span><span class="n">semver</span><span class="p">.</span><span class="n">is_valid</span><span class="p">(</span><span class="n">version</span><span class="p">)</span>
+<span class="w">  </span><span class="n">semver</span><span class="p">.</span><span class="n">compare</span><span class="p">(</span><span class="n">version</span><span class="p">,</span><span class="w"> </span><span class="s2">"20.0.0"</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="m">0</span><span class="w">  </span><span class="c1"># 20.0.0 or newer</span>
+<span class="w">  </span><span class="n">semver</span><span class="p">.</span><span class="n">compare</span><span class="p">(</span><span class="n">version</span><span class="p">,</span><span class="w"> </span><span class="s2">"21.0.0"</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="m">0</span><span class="w">   </span><span class="c1"># older than 21.0.0</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>이렇게 하면 Node.js 20.x 버전만 허용됩니다. 이 패턴은 시맨틱 버전 관리를 사용하는 모든 이미지에 동작합니다.</p>
+<p>이 <code>semver</code> 함수는 <a href="https://www.openpolicyagent.org/docs/latest/policy-reference/#semver">OPA 정책 레퍼런스</a>에 문서화된 표준 Rego 내장 함수입니다.</p>
+<h2 id="require-digest-references">다이제스트 참조 요구하기<a class="anchor" href="#require-digest-references" aria-label="이 절의 링크">#</a></h2>
+<p><code>alpine:3.22</code> 같은 태그는 바뀔 수 있습니다. 누군가 같은 태그로 새 이미지를 푸시할 수 있기 때문입니다. <code>alpine@sha256:abc123...</code> 같은 다이제스트는 변경할 수 없습니다.</p>
+<h3 id="requiring-users-to-provide-digests">사용자에게 다이제스트 제공 요구하기<a class="anchor" href="#requiring-users-to-provide-digests" aria-label="이 절의 링크">#</a></h3>
+<p>사용자가 Dockerfile에서 항상 다이제스트를 지정하도록 요구할 수 있습니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="k">package</span><span class="w"> </span><span class="n">docker</span>
+
+<span class="k">default</span><span class="w"> </span><span class="n">allow</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">false</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">local</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">isCanonical</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+<p><code>isCanonical</code> 필드는 사용자의 참조에 다이제스트가 포함되면 <code>true</code>입니다. 이 정책은 다음을 허용합니다.</p>
+<div class="language-dockerfile highlight"><pre><span></span><code><span class="k">FROM</span><span class="w"> </span><span class="s">alpine@sha256:4b7ce07002c69e8f3d704a9c5d6fd3053be500b7f1c69fc0d80990c2ad8dd412</span>
+</code></pre></div>
+<p>하지만 <code>FROM alpine:3.22</code>처럼 태그만 있는 참조는 거부합니다.</p>
+<h3 id="pinning-to-specific-digests">특정 다이제스트로 고정하기<a class="anchor" href="#pinning-to-specific-digests" aria-label="이 절의 링크">#</a></h3>
+<p>또는 (추가로) 사용자가 참조를 어떻게 작성했는지와 관계없이 이미지의 실제 다이제스트가 특정 값과 일치하는지 검증할 수 있습니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">repo</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"alpine"</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">checksum</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"sha256:4b7ce07002c69e8f3d704a9c5d6fd3053be500b7f1c69fc0d80990c2ad8dd412"</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+<p>이 정책은 가져온 이미지의 실제 콘텐츠 다이제스트를 확인합니다. 다음 두 가지를 모두 허용합니다.</p>
+<div class="language-dockerfile highlight"><pre><span></span><code><span class="k">FROM</span><span class="w"> </span><span class="s">alpine:3.22</span>
+<span class="k">FROM</span><span class="w"> </span><span class="s">alpine@sha256:4b7ce...</span>
+</code></pre></div>
+<p>단, 해석된 이미지의 다이제스트가 지정한 것과 같아야 합니다. 중요한 베이스 이미지를 문제가 없다고 확인된 버전으로 고정할 때 유용합니다.</p>
+<h2 id="restrict-registries">레지스트리 제한하기<a class="anchor" href="#restrict-registries" aria-label="이 절의 링크">#</a></h2>
+<p>빌드가 이미지를 가져올 수 있는 레지스트리를 제어합니다. 회사 정책을 강제하거나 신뢰할 수 있는 소스로 제한하는 데 도움이 됩니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="k">package</span><span class="w"> </span><span class="n">docker</span>
+
+<span class="k">default</span><span class="w"> </span><span class="n">allow</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">false</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">local</span>
+
+<span class="c1"># Allow Docker Hub images</span>
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">host</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"docker.io"</span><span class="w">  </span><span class="c1"># Docker Hub</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">repo</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"alpine"</span>
+<span class="p">}</span>
+
+<span class="c1"># Allow images from internal registry</span>
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">host</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"registry.company.com"</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+<p><code>host</code> 필드에는 레지스트리 호스트 이름이 들어 있습니다. Docker Hub 이미지는 호스트 값으로 <code>"docker.io"</code>를 사용합니다. 다음으로 테스트합니다.</p>
+<div class="language-dockerfile highlight"><pre><span></span><code><span class="k">FROM</span><span class="w"> </span><span class="s">alpine</span><span class="w">                                    </span><span class="c"># Allowed (Docker Hub)</span>
+<span class="k">FROM</span><span class="w"> </span><span class="s">registry.company.com/myapp:latest</span><span class="w">         </span><span class="c"># Allowed (company registry)</span>
+<span class="k">FROM</span><span class="w"> </span><span class="s">ghcr.io/someorg/image:latest</span><span class="w">              </span><span class="c"># Denied (wrong registry)</span>
+</code></pre></div>
+<p>레지스트리를 포함한 전체 경로가 필요하면 <code>fullRepo</code>를 사용합니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">fullRepo</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"docker.io/library/alpine"</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="validate-platform-constraints">플랫폼 제약 조건 검증하기<a class="anchor" href="#validate-platform-constraints" aria-label="이 절의 링크">#</a></h2>
+<p>다중 아키텍처 이미지는 여러 운영 체제와 CPU 아키텍처를 지원합니다. 빌드를 특정 플랫폼으로 제한할 수 있습니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="k">package</span><span class="w"> </span><span class="n">docker</span>
+
+<span class="k">default</span><span class="w"> </span><span class="n">allow</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">false</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">local</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">os</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"linux"</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">arch</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="p">[</span><span class="s2">"amd64"</span><span class="p">,</span><span class="w"> </span><span class="s2">"arm64"</span><span class="p">]</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+<p>이 정책은 다음과 같이 동작합니다.</p>
+<ul>
+<li>지원되는 아키텍처를 목록으로 정의합니다</li>
+<li><code>input.image.os</code>가 Linux와 일치하는지 확인합니다</li>
+<li><code>input.image.arch</code>가 지원 목록에 있는지 검증합니다</li>
+</ul>
+<p><code>os</code>와 <code>arch</code> 필드는 이미지 매니페스트에서 가져오며 실제 이미지 플랫폼을 반영합니다. 이는 Docker의 자동 플랫폼 선택과 함께 동작합니다. 정책은 사용자가 지정한 것이 아니라 Buildx가 해석한 것을 검증합니다.</p>
+<h2 id="inspect-image-metadata">이미지 메타데이터 검사하기<a class="anchor" href="#inspect-image-metadata" aria-label="이 절의 링크">#</a></h2>
+<p>이미지에는 환경 변수, 레이블, 작업 디렉터리 같은 메타데이터가 들어 있습니다. 이를 검증해 이미지가 요구 사항을 충족하는지 확인할 수 있습니다.</p>
+<p>특정 환경 변수를 확인합니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="k">package</span><span class="w"> </span><span class="n">docker</span>
+
+<span class="k">default</span><span class="w"> </span><span class="n">allow</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">false</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">local</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">repo</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"golang"</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">workingDir</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"/go"</span>
+<span class="w">  </span><span class="k">some</span><span class="w"> </span><span class="n">ver</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">env</span>
+<span class="w">  </span><span class="n">startswith</span><span class="p">(</span><span class="n">ver</span><span class="p">,</span><span class="w"> </span><span class="s2">"GOLANG_VERSION="</span><span class="p">)</span>
+<span class="w">  </span><span class="k">some</span><span class="w"> </span><span class="n">toolchain</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">env</span>
+<span class="w">  </span><span class="n">toolchain</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"GOTOOLCHAIN=local"</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+<p>이 정책은 다음을 확인해 공식 Go 이미지를 검증합니다.</p>
+<ul>
+<li>작업 디렉터리가 <code>/go</code>인지</li>
+<li>환경에 <code>GOLANG_VERSION</code>이 설정되어 있는지</li>
+<li>환경에 <code>GOTOOLCHAIN=local</code>이 포함되어 있는지</li>
+</ul>
+<p><code>input.image.env</code> 필드는 <code>KEY=VALUE</code> 형식의 문자열 배열입니다. Rego의 <code>some</code> 반복을 사용해 배열을 검색하세요.</p>
+<p>이미지 레이블을 확인합니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">labels</span><span class="p">[</span><span class="s2">"org.opencontainers.image.vendor"</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"Example Corp"</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">labels</span><span class="p">[</span><span class="s2">"org.opencontainers.image.version"</span><span class="p">]</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="s2">""</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><code>labels</code> 필드는 맵이므로 대괄호 표기법으로 값에 접근합니다.</p>
+<h2 id="require-attestations-and-provenance">증명과 출처 증명 요구하기<a class="anchor" href="#require-attestations-and-provenance" aria-label="이 절의 링크">#</a></h2>
+<p>최신 이미지에는 이미지가 어떻게 빌드되었는지에 대한 기계 판독 가능한 메타데이터인 <a href="../metadata/attestations/index.html">증명</a>이 포함됩니다. <a href="../metadata/attestations/slsa-provenance.html">출처</a> 증명은 빌드 과정을 설명하고, <a href="../metadata/attestations/sbom.html">SBOM</a>은 안에 들어 있는 소프트웨어를 나열합니다.</p>
+<p>출처 증명을 요구합니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="k">package</span><span class="w"> </span><span class="n">docker</span>
+
+<span class="k">default</span><span class="w"> </span><span class="n">allow</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">false</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">local</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">hasProvenance</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+<p><code>hasProvenance</code> 필드는 이미지에 출처 증명이나 SBOM <a href="../metadata/attestations/index.html">증명</a>이 있으면 <code>true</code>입니다.</p>
+<h3 id="check-provenance-metadata">출처 증명 메타데이터 확인하기<a class="anchor" href="#check-provenance-metadata" aria-label="이 절의 링크">#</a></h3>
+<p><code>input.image.provenance</code>를 사용해 이미지가 어떻게 빌드되었는지 확인합니다. 예를 들어 모든 의존성이 기록된 밀폐형(hermetic) 빌드라고 선언하는 출처 증명을 요구할 수 있습니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="k">package</span><span class="w"> </span><span class="n">docker</span>
+
+<span class="k">default</span><span class="w"> </span><span class="n">allow</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">false</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">local</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">provenance</span><span class="p">.</span><span class="n">hermetic</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="k">true</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">provenance</span><span class="p">.</span><span class="n">completeness</span><span class="p">.</span><span class="n">materials</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="k">true</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+<p>필드가 누락된 이미지는 이 조건을 충족하지 못합니다. 그 밖의 출처 증명 필드에는 빌더 아이덴티티, 빌드 인수, 빌드 정의 소스가 있습니다. <a href="inputs.html#inputimageprovenance">출처 증명 입력 레퍼런스</a>를 참고하세요. 증명의 출처를 신뢰해야 한다면 이 검사를 서명 검증과 함께 사용하세요.</p>
+<h2 id="verify-github-actions-signatures">GitHub Actions 서명 검증하기<a class="anchor" href="#verify-github-actions-signatures" aria-label="이 절의 링크">#</a></h2>
+<p>GitHub Actions로 빌드한 이미지의 경우 서명 메타데이터를 검사해 신뢰할 수 있는 워크플로에서 왔는지 검증합니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">repo</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"myapp"</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">hasProvenance</span>
+<span class="w">  </span><span class="k">some</span><span class="w"> </span><span class="n">sig</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">signatures</span>
+<span class="w">  </span><span class="n">valid_github_signature</span><span class="p">(</span><span class="n">sig</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="c1"># Helper to validate GitHub Actions signature</span>
+<span class="n">valid_github_signature</span><span class="p">(</span><span class="n">sig</span><span class="p">)</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">sig</span><span class="p">.</span><span class="n">signer</span><span class="p">.</span><span class="n">certificateIssuer</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"CN=sigstore-intermediate,O=sigstore.dev"</span>
+<span class="w">  </span><span class="n">sig</span><span class="p">.</span><span class="n">signer</span><span class="p">.</span><span class="n">issuer</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"https://token.actions.githubusercontent.com"</span>
+<span class="w">  </span><span class="n">startswith</span><span class="p">(</span><span class="n">sig</span><span class="p">.</span><span class="n">signer</span><span class="p">.</span><span class="n">buildSignerURI</span><span class="p">,</span><span class="w"> </span><span class="s2">"https://github.com/myorg/"</span><span class="p">)</span>
+<span class="w">  </span><span class="n">sig</span><span class="p">.</span><span class="n">signer</span><span class="p">.</span><span class="n">runnerEnvironment</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"github-hosted"</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+<p>이 패턴은 Sigstore 키 없는 서명을 사용하는 모든 GitHub Actions 워크플로에 동작합니다. 서명 메타데이터는 빌드의 출처에 대한 암호학적 증거를 제공합니다. 완전한 서명 검증 예는 <a href="examples.html">정책 예</a>를 참고하세요.</p>
+<h2 id="validate-provenance-materials">출처 증명 자료 검증하기<a class="anchor" href="#validate-provenance-materials" aria-label="이 절의 링크">#</a></h2>
+<p>이미지의 출처 증명은 <code>input.image.provenance.materials</code>를 통해 자체 빌드 의존성에 대한 메타데이터를 노출할 수 있습니다. 이를 사용하면 베이스 이미지의 레지스트리와 태그만 확인하는 데 그치지 않고 베이스 이미지의 소스를 확인할 수 있습니다.</p>
+<p>다음 정책은 베이스 이미지의 출처 증명에 승인된 저장소와 커밋이 있는 Git 자료가 포함되도록 요구합니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="k">package</span><span class="w"> </span><span class="n">docker</span>
+
+<span class="k">default</span><span class="w"> </span><span class="n">allow</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">false</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">local</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">some</span><span class="w"> </span><span class="n">material</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">provenance</span><span class="p">.</span><span class="n">materials</span>
+<span class="w">  </span><span class="n">material</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">remote</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"https://github.com/myorg/base.git"</span>
+<span class="w">  </span><span class="n">material</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">commitChecksum</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"0123456789abcdef0123456789abcdef01234567"</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+<p>저장소와 커밋을 승인된 소스로 바꾸세요. 이 정책은 일치하는 자료가 하나 이상 있는지 확인하며, 다른 의존성은 제한하지 않습니다. 이미지 자료의 경우 그 출처 증명과 중첩된 자료도 검사할 수 있습니다. 지원되는 소스와 메타데이터 해석은 <a href="inputs.html#provenance-materials">자료 입력 레퍼런스</a>를 참고하세요.</p>
+<h2 id="combine-multiple-checks">여러 검사 결합하기<a class="anchor" href="#combine-multiple-checks" aria-label="이 절의 링크">#</a></h2>
+<p>실제 정책은 여러 검사를 결합하는 경우가 많습니다. 하나의 <code>allow</code> 규칙에 있는 여러 조건은 AND를 뜻하며 모두 참이어야 합니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="k">package</span><span class="w"> </span><span class="n">docker</span>
+
+<span class="k">default</span><span class="w"> </span><span class="n">allow</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">false</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">local</span>
+
+<span class="c1"># Production images need everything</span>
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">repo</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"alpine"</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">isCanonical</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">hasProvenance</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+<p>여러 <code>allow</code> 규칙은 OR를 뜻하며 어떤 규칙이든 일치하면 됩니다.</p>
+<div class="language-rego highlight"><pre><span></span><code><span class="k">package</span><span class="w"> </span><span class="n">docker</span>
+
+<span class="k">default</span><span class="w"> </span><span class="n">allow</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">false</span>
+
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">input</span><span class="p">.</span><span class="n">local</span>
+
+<span class="c1"># Allow Alpine with strict checks</span>
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">repo</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"alpine"</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">isCanonical</span>
+<span class="p">}</span>
+
+<span class="c1"># Allow Go with different checks</span>
+<span class="n">allow</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">repo</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"golang"</span>
+<span class="w">  </span><span class="nb">input</span><span class="p">.</span><span class="n">image</span><span class="p">.</span><span class="n">workingDir</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"/go"</span>
+<span class="p">}</span>
+
+<span class="n">decision</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="p">{</span><span class="s2">"allow"</span><span class="p">:</span><span class="w"> </span><span class="n">allow</span><span class="p">}</span>
+</code></pre></div>
+<p>이 패턴을 사용해 베이스 이미지마다 서로 다른 요구 사항을 적용하세요.</p>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<p>이제 빌드 정책에서 컨테이너 이미지를 검증하는 방법을 이해했습니다. 계속 배우려면 다음을 참고하세요.</p>
+<ul>
+<li>소스 코드 입력은 <a href="validate-git.html">Git 저장소 검증</a> 알아보기</li>
+<li>완전한 정책 패턴은 <a href="examples.html">정책 예</a> 살펴보기</li>
+<li>서명 검증과 증명 확인은 <a href="built-ins.html">내장 함수</a> 읽기</li>
+<li>사용 가능한 모든 이미지 필드는 <a href="inputs.html">입력 레퍼런스</a> 확인하기</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.docker.com/build/policies/validate-images/" rel="noopener">https://docs.docker.com/build/policies/validate-images/</a><br>라이선스: Apache-2.0 (<a href="../../../docker/LICENSE.txt">전문</a>, <a href="../../../docker/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#prerequisites">사전 요구 사항</a><a class="h2" href="#what-are-image-inputs">이미지 입력이란?</a><a class="h2" href="#allowlist-specific-repositories">특정 저장소 허용하기</a><a class="h2" href="#compare-semantic-versions">시맨틱 버전 비교하기</a><a class="h2" href="#require-digest-references">다이제스트 참조 요구하기</a><a class="h3" href="#requiring-users-to-provide-digests">사용자에게 다이제스트 제공 요구하기</a><a class="h3" href="#pinning-to-specific-digests">특정 다이제스트로 고정하기</a><a class="h2" href="#restrict-registries">레지스트리 제한하기</a><a class="h2" href="#validate-platform-constraints">플랫폼 제약 조건 검증하기</a><a class="h2" href="#inspect-image-metadata">이미지 메타데이터 검사하기</a><a class="h2" href="#require-attestations-and-provenance">증명과 출처 증명 요구하기</a><a class="h3" href="#check-provenance-metadata">출처 증명 메타데이터 확인하기</a><a class="h2" href="#verify-github-actions-signatures">GitHub Actions 서명 검증하기</a><a class="h2" href="#validate-provenance-materials">출처 증명 자료 검증하기</a><a class="h2" href="#combine-multiple-checks">여러 검사 결합하기</a><a class="h2" href="#next-steps">다음 단계</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

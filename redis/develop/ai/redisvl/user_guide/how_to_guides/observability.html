@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenTelemetry로 시맨틱 캐시 관찰하기 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../../../assets/style.css"><link rel="stylesheet" href="../../../../../../assets/code.css"></head>
+<body data-up="../../../../../../" data-key="redis/develop/ai/redisvl/user_guide/how_to_guides/observability.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/observability/" rel="noopener">영어 원문</a><a href="../../../../../../markdown/redis/develop/ai/redisvl/user_guide/how_to_guides/observability.md">Markdown</a></div>
+<article><div><h1 id="observe-the-semantic-cache-with-opentelemetry">OpenTelemetry로 시맨틱 캐시 관찰하기</h1>
+<p>RedisVL은 <a href="https://opentelemetry.io/">OpenTelemetry</a>를 통해 <code>SemanticCache</code>가 하는 일을 보고할 수 있습니다. 임베딩 시간과 검색 시간을 분리하는 모든 조회의 트레이스, 적중률, 그리고 적중과 미스를 가리지 않고 모든 조회에서 가장 가까운 일치 항목의 거리를 보고합니다. 이 마지막 신호가 <code>distance_threshold</code>를 튜닝하는 데 필요한 것입니다.</p>
+<p>RedisVL은 OpenTelemetry API에만 의존합니다. SDK와 익스포터는 애플리케이션이 소유하며, 이를 구성할 때까지 RedisVL은 아무것도 내보내지 않습니다. SDK를 구성하지 않은 경우, Apple M4 Pro에서 측정했을 때 계측은 임베딩하는 조회에 약 11 µs를 추가합니다.</p>
+<p><code>LangCacheSemanticCache</code>는 구현하는 작업에 대해 같은 작업 스팬과 소요 시간 포인트를 내보냅니다. <a href="">LangCache</a>에서 설명하는 이유로 검색 스팬과 거리는 없습니다.</p>
+<p>캐시 자체를 사용하는 방법은 <a href="https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/../llmcache/">LLM 응답 캐싱하기</a>를 참고하세요.</p>
+<h2 id="install">설치<a class="anchor" href="#install" aria-label="이 절의 링크">#</a></h2>
+<p><code>otel</code> 추가 패키지와 함께 RedisVL을 설치하고, SDK와 원하는 익스포터도 설치합니다(<code>LangCacheSemanticCache</code> 배포에는 <code>langcache</code> 추가 패키지도 더합니다).</p>
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"redisvl[otel]"</span><span class="w"> </span><span class="s2">"opentelemetry-sdk&gt;=1.32"</span><span class="w"> </span>opentelemetry-exporter-otlp-proto-http
+</code></pre></div>
+<p><code>opentelemetry-sdk</code> 1.32.0 이상을 사용하세요. RedisVL의 히스토그램에는 버킷 조언이 포함되어 있는데, 이전 SDK 릴리스는 OTLP로 내보낼 때 이를 버리거나(1.31.0에서 수정됨) 첫 번째 히스토그램의 조언만 적용합니다(1.32.0에서 수정됨).</p>
+<h2 id="configure-an-sdk">SDK 구성하기<a class="anchor" href="#configure-an-sdk" aria-label="이 절의 링크">#</a></h2>
+<p>애플리케이션을 시작할 때 전역 트레이서 및 미터 프로바이더를 한 번 설정합니다. 캐시를 그 전에 만들든 후에 만들든 RedisVL이 자동으로 이를 사용하며, RedisVL 전용으로 호출할 것은 없습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">opentelemetry</span><span class="w"> </span><span class="kn">import</span> <span class="n">metrics</span><span class="p">,</span> <span class="n">trace</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">opentelemetry.exporter.otlp.proto.http.metric_exporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">OTLPMetricExporter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">opentelemetry.exporter.otlp.proto.http.trace_exporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">OTLPSpanExporter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">opentelemetry.sdk.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">MeterProvider</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">opentelemetry.sdk.metrics.export</span><span class="w"> </span><span class="kn">import</span> <span class="n">PeriodicExportingMetricReader</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">opentelemetry.sdk.trace</span><span class="w"> </span><span class="kn">import</span> <span class="n">TracerProvider</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">opentelemetry.sdk.trace.export</span><span class="w"> </span><span class="kn">import</span> <span class="n">BatchSpanProcessor</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.extensions.cache.llm</span><span class="w"> </span><span class="kn">import</span> <span class="n">SemanticCache</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">redisvl.utils.vectorize</span><span class="w"> </span><span class="kn">import</span> <span class="n">HFTextVectorizer</span>
+
+<span class="n">tracer_provider</span> <span class="o">=</span> <span class="n">TracerProvider</span><span class="p">()</span>
+<span class="n">tracer_provider</span><span class="o">.</span><span class="n">add_span_processor</span><span class="p">(</span><span class="n">BatchSpanProcessor</span><span class="p">(</span><span class="n">OTLPSpanExporter</span><span class="p">()))</span>
+<span class="n">trace</span><span class="o">.</span><span class="n">set_tracer_provider</span><span class="p">(</span><span class="n">tracer_provider</span><span class="p">)</span>
+
+<span class="n">metrics</span><span class="o">.</span><span class="n">set_meter_provider</span><span class="p">(</span>
+    <span class="n">MeterProvider</span><span class="p">(</span><span class="n">metric_readers</span><span class="o">=</span><span class="p">[</span><span class="n">PeriodicExportingMetricReader</span><span class="p">(</span><span class="n">OTLPMetricExporter</span><span class="p">())])</span>
+<span class="p">)</span>
+
+<span class="n">cache</span> <span class="o">=</span> <span class="n">SemanticCache</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"llmcache"</span><span class="p">,</span>
+    <span class="n">vectorizer</span><span class="o">=</span><span class="n">HFTextVectorizer</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"redis/langcache-embed-v2"</span><span class="p">),</span>
+    <span class="n">redis_url</span><span class="o">=</span><span class="s2">"redis://localhost:6379"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">cache</span><span class="o">.</span><span class="n">store</span><span class="p">(</span><span class="n">prompt</span><span class="o">=</span><span class="s2">"What is the capital of France?"</span><span class="p">,</span> <span class="n">response</span><span class="o">=</span><span class="s2">"Paris"</span><span class="p">)</span>
+<span class="n">cache</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">prompt</span><span class="o">=</span><span class="s2">"What's the capital of France?"</span><span class="p">)</span>
+</code></pre></div>
+<p>OTLP 익스포터는 <code>OTEL_EXPORTER_OTLP_ENDPOINT</code>를 설정하지 않으면 <code>http://localhost:4318</code>로 전송하므로, 그곳에서 OpenTelemetry Collector를 실행하거나 OTLP를 받는 백엔드를 가리키게 하세요. 수신하는 것이 없으면 익스포터가 연결 오류를 로깅하고 재시도하여 종료가 지연될 수 있지만, 애플리케이션은 계속 동작합니다.</p>
+<p>모든 RedisVL 텔레메트리는 계측 범위 <code>redisvl</code>을 사용하며, RedisVL의 버전과 대상으로 하는 시맨틱 규칙 스키마 URL이 함께 들어갑니다.</p>
+<h2 id="what-redisvl-emits">RedisVL이 내보내는 것<a class="anchor" href="#what-redisvl-emits" aria-label="이 절의 링크">#</a></h2>
+<h3 id="spans">스팬<a class="anchor" href="#spans" aria-label="이 절의 링크">#</a></h3>
+<p>각 <code>check</code>, <code>store</code>, <code>update</code>, <code>drop</code> 호출은 스팬 트리를 생성합니다. 조회는 다음과 같은 모습입니다.</p>
+<div class="language-text highlight"><pre><span></span><code>semantic_cache.check     INTERNAL
+├── embeddings {model}   CLIENT
+└── retrieval {index}    CLIENT
+</code></pre></div>
+<p><code>store</code>, <code>update</code>, <code>drop</code>은 <code>semantic_cache.store</code>, <code>semantic_cache.update</code>, <code>semantic_cache.drop</code>을 생성하며, 비동기 메서드는 동기 형태와 같은 트리를 생성합니다. 임베딩 스팬은 작업이 프롬프트를 임베딩할 때만 있습니다. 미리 계산된 <code>vector</code>를 받은 <code>check</code>나 <code>store</code>에는 없으며, <code>update</code>와 <code>drop</code>은 절대 임베딩하지 않습니다. 임베딩 스팬은 벡터라이저에서 나오므로 <code>SemanticRouter</code>, <code>SemanticMessageHistory</code>, 그리고 <code>embed</code>와 <code>embed_many</code>의 직접 호출도 이를 생성합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>스팬</th>
+<th>속성</th>
+<th>값</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>semantic_cache.*</code></td>
+<td><code>redisvl.cache.name</code></td>
+<td>캐시 이름</td>
+</tr>
+<tr>
+<td></td>
+<td><code>redisvl.cache.result</code></td>
+<td><code>hit</code> 또는 <code>miss</code>. <code>check</code>에만 있음</td>
+</tr>
+<tr>
+<td><code>embeddings {model}</code></td>
+<td><code>gen_ai.operation.name</code></td>
+<td><code>embeddings</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>gen_ai.provider.name</code></td>
+<td>예: <code>openai</code>, <code>azure.ai.openai</code>, <code>cohere</code>, <code>mistral_ai</code>, <code>gcp.vertex_ai</code>, <code>gcp.gemini</code> 또는 <code>aws.bedrock</code>. 다른 벡터라이저는 <code>hf</code>와 같은 자체 타입을 보고함</td>
+</tr>
+<tr>
+<td></td>
+<td><code>gen_ai.request.model</code></td>
+<td>벡터라이저의 모델</td>
+</tr>
+<tr>
+<td></td>
+<td><code>gen_ai.embeddings.dimension.count</code></td>
+<td>알려진 경우 벡터라이저의 차원</td>
+</tr>
+<tr>
+<td></td>
+<td><code>redisvl.embeddings_cache.result</code></td>
+<td><code>hit</code>, <code>miss</code> 또는 배치의 경우 <code>partial</code>. 벡터라이저에 <code>EmbeddingsCache</code>가 있고 호출에서 <code>skip_cache=True</code>를 전달하지 않을 때만 있음</td>
+</tr>
+<tr>
+<td><code>retrieval {index}</code></td>
+<td><code>gen_ai.operation.name</code></td>
+<td><code>retrieval</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>gen_ai.data_source.id</code>, <code>db.collection.name</code></td>
+<td>인덱스 이름</td>
+</tr>
+<tr>
+<td></td>
+<td><code>gen_ai.retrieval.top_k</code></td>
+<td><code>num_results</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>db.system.name</code></td>
+<td><code>redis</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>db.operation.name</code></td>
+<td><code>FT.SEARCH</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>redisvl.cache.distance_threshold</code></td>
+<td>조회에 사용한 임곗값</td>
+</tr>
+<tr>
+<td></td>
+<td><code>redisvl.cache.distance</code></td>
+<td>후보가 있었던 경우 가장 가까운 후보의 거리</td>
+</tr>
+</tbody>
+</table></div>
+<p>실패한 작업은 통과하는 모든 RedisVL 스팬에 오류 상태와 <code>error.type</code>을 설정합니다. <code>error.type</code>은 예외의 클래스이며, 내장 예외가 아니면 <code>redis.exceptions.ConnectionError</code>처럼 앞에 모듈이 붙습니다.</p>
+<h3 id="metrics">메트릭<a class="anchor" href="#metrics" aria-label="이 절의 링크">#</a></h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>메트릭</th>
+<th>단위</th>
+<th>속성</th>
+<th>기록 대상</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>redisvl.semantic_cache.operation.duration</code></td>
+<td><code>s</code></td>
+<td><code>redisvl.cache.name</code>, <code>redisvl.cache.operation</code>, <code>redisvl.cache.result</code>(<code>check</code>의 경우), <code>error.type</code>(실패 시)</td>
+<td>동기 또는 비동기의 모든 <code>check</code>, <code>store</code>, <code>update</code>, <code>drop</code></td>
+</tr>
+<tr>
+<td><code>redisvl.semantic_cache.distance</code></td>
+<td><code>1</code></td>
+<td><code>redisvl.cache.name</code>, <code>redisvl.cache.result</code></td>
+<td>후보를 하나 이상 찾은 모든 완료된 조회</td>
+</tr>
+<tr>
+<td><code>gen_ai.client.operation.duration</code></td>
+<td><code>s</code></td>
+<td><code>gen_ai.operation.name</code>, <code>gen_ai.provider.name</code>, <code>gen_ai.request.model</code>, <code>error.type</code>(실패 시)</td>
+<td>제공자에 도달하는 모든 임베딩 호출. 임베딩 캐시 적중은 제외. 하나의 <code>embed_many</code> 호출은 모든 배치를 포함하는 포인트 하나를 기록함</td>
+</tr>
+</tbody>
+</table></div>
+<p>카운터는 없습니다. 소요 시간 히스토그램의 개수가 작업 수입니다. 로컬 Redis에 대한 조회는 임베딩 전에 약 250 µs가 걸리므로 캐시 작업 버킷은 100 µs에서 시작하고, 임베딩 소요 시간 버킷은 GenAI 규칙의 조언에 따라 10 ms부터 시작합니다. 거리 버킷은 0.1까지는 0.01 너비이고, 그 후로는 최대 코사인 거리인 2까지 더 성깁니다. 이 중 무엇이든 변경하려면 SDK <a href="https://opentelemetry.io/docs/languages/python/instrumentation/#metrics">View</a>를 사용하세요.</p>
+<p><code>gen_ai.*</code> 네임스페이스의 이름은 OpenTelemetry GenAI 규칙을 따릅니다. 이 규칙은 아직 Development 상태이며 향후 릴리스에서 변경될 수 있습니다.</p>
+<h2 id="langcache">LangCache<a class="anchor" href="#langcache" aria-label="이 절의 링크">#</a></h2>
+<p>LangCache 서비스의 수명 종료가 가까워지고 있으므로 <code>LangCacheSemanticCache</code>는 사용 중단되었으며 향후 릴리스에서 제거될 예정입니다. 대신 무엇을 사용해야 하는지는 <a href="https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/../../api/cache/">LLM 캐시</a>를 참고하세요.</p>
+<p><code>LangCacheSemanticCache</code>는 보유한 작업을 보고합니다. <code>check</code>와 <code>acheck</code>에는 <code>redisvl.cache.result</code>가 있고, <code>store</code>와 <code>astore</code>는 <code>store</code>를 기록하며, 네 가지 <code>delete_by_*</code> 메서드는 <code>drop</code>을 기록합니다. 이 백엔드에서 <code>update</code>는 <code>NotImplementedError</code>를 발생시키므로 <code>update</code> 포인트는 기록되지 않습니다. 두 캐시를 구분하려면 <code>redisvl.cache.name</code>으로 필터링하세요.</p>
+<p>두 가지 신호가 없으며, 모두 관리형 서비스가 검색을 실행하기 때문입니다. LangCache는 별도로 시간을 측정할 벡터 검색이 없는 하나의 HTTP 호출이므로 <code>retrieval</code> 스팬이 없고, 미스는 거리를 구할 후보를 반환하지 않으므로 <code>redisvl.semantic_cache.distance</code> 포인트가 없습니다. 아래의 튜닝에는 <code>SemanticCache</code>가 필요합니다.</p>
+<h2 id="tune-the-distance-threshold">거리 임곗값 튜닝하기<a class="anchor" href="#tune-the-distance-threshold" aria-label="이 절의 링크">#</a></h2>
+<p>결과별로 나눈 거리 히스토그램은 조회가 임곗값(기본값 0.1)에 얼마나 가까이 오는지 보여 줍니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>패턴</th>
+<th>시사하는 것</th>
+<th>해야 할 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>임곗값 바로 위에 미스가 몰려 있음</td>
+<td>일부는 캐시가 거부하고 있는 거의 중복된 항목일 수 있음</td>
+<td>진짜 중복을 적중으로 바꾸기 위해 임곗값을 완화하는 것을 고려</td>
+</tr>
+<tr>
+<td>임곗값 바로 아래에 적중이 몰려 있음</td>
+<td>잘못되었을 가능성이 가장 높은 일치 항목임</td>
+<td>적중률을 희생하고 정확도를 얻기 위해 임곗값을 강화하는 것을 고려</td>
+</tr>
+<tr>
+<td>미스가 임곗값보다 훨씬 위에 퍼져 있음</td>
+<td>정말로 새로운 프롬프트</td>
+<td>없음: 어떤 임곗값으로도 처리할 수 없음</td>
+</tr>
+</tbody>
+</table></div>
+<p>히트맵으로 나타낸 미스의 거리는 다음과 같습니다.</p>
+<div class="language-promql highlight"><pre><span></span><code><span class="k">sum</span><span class="w"> </span><span class="k">by</span><span class="w"> </span><span class="o">(</span><span class="nv">le</span><span class="o">)</span><span class="w"> </span><span class="o">(</span><span class="kr">rate</span><span class="o">(</span><span class="nv">redisvl_semantic_cache_distance_bucket</span><span class="p">{</span><span class="nl">redisvl_cache_result</span><span class="o">=</span><span class="p">"</span><span class="s">miss</span><span class="p">"}[</span><span class="s">1h</span><span class="p">]</span><span class="o">))</span>
+</code></pre></div>
+<p>임곗값 0.1에서 0.05 이내에 있는 미스의 비율은 다음과 같습니다.</p>
+<div class="language-promql highlight"><pre><span></span><code><span class="k">sum</span><span class="o">(</span><span class="kr">rate</span><span class="o">(</span><span class="nv">redisvl_semantic_cache_distance_bucket</span><span class="p">{</span><span class="nl">redisvl_cache_result</span><span class="o">=</span><span class="p">"</span><span class="s">miss</span><span class="p">",</span><span class="w"> </span><span class="nl">le</span><span class="o">=</span><span class="p">"</span><span class="s">0.15</span><span class="p">"}[</span><span class="s">1h</span><span class="p">]</span><span class="o">))</span>
+<span class="o">/</span>
+<span class="k">sum</span><span class="o">(</span><span class="kr">rate</span><span class="o">(</span><span class="nv">redisvl_semantic_cache_distance_count</span><span class="p">{</span><span class="nl">redisvl_cache_result</span><span class="o">=</span><span class="p">"</span><span class="s">miss</span><span class="p">"}[</span><span class="s">1h</span><span class="p">]</span><span class="o">))</span>
+</code></pre></div>
+<p>이 비율은 후보를 찾은 미스만 셉니다. 필터가 모든 항목을 제외했거나 빈 캐시에 대해 실행된 조회는 거리를 기록하지 않습니다. <code>le</code> 값은 버킷 경계 중 하나여야 하며, <code>0.23</code>처럼 그 사이의 값은 아무것도 반환하지 않습니다. 이 메트릭은 조회에 어떤 임곗값을 사용했는지 기록하지 않으므로, 임곗값을 변경한 후에는 변경 전후의 기간을 섞지 말고 비교하세요.</p>
+<p>거리로는 일치가 올바른지 알 수 없습니다. 임곗값을 옮기기 전에 <a href="">개인 정보 보호</a>에서 설명하는 대로 콘텐츠 캡처를 켜고 해당 거리에 있는 프롬프트를 살펴보세요.</p>
+<h2 id="starter-queries">시작용 쿼리<a class="anchor" href="#starter-queries" aria-label="이 절의 링크">#</a></h2>
+<p>이러한 PromQL 쿼리는 OpenTelemetry Prometheus 익스포터가 생성하는 이름을 사용합니다. 다른 파이프라인은 이름을 다르게 변환할 수 있으므로 먼저 백엔드의 메트릭 이름을 확인하세요.</p>
+<p>캐시별 적중률은 다음과 같습니다.</p>
+<div class="language-promql highlight"><pre><span></span><code><span class="o">(</span>
+<span class="w">  </span><span class="k">sum</span><span class="w"> </span><span class="k">by</span><span class="w"> </span><span class="o">(</span><span class="nv">redisvl_cache_name</span><span class="o">)</span><span class="w"> </span><span class="o">(</span><span class="kr">rate</span><span class="o">(</span><span class="nv">redisvl_semantic_cache_operation_duration_seconds_count</span><span class="p">{</span><span class="nl">redisvl_cache_operation</span><span class="o">=</span><span class="p">"</span><span class="s">check</span><span class="p">",</span><span class="w"> </span><span class="nl">redisvl_cache_result</span><span class="o">=</span><span class="p">"</span><span class="s">hit</span><span class="p">"}[</span><span class="s">5m</span><span class="p">]</span><span class="o">))</span>
+<span class="w">  </span><span class="ow">or</span>
+<span class="w">  </span><span class="mi">0</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sum</span><span class="w"> </span><span class="k">by</span><span class="w"> </span><span class="o">(</span><span class="nv">redisvl_cache_name</span><span class="o">)</span><span class="w"> </span><span class="o">(</span><span class="kr">rate</span><span class="o">(</span><span class="nv">redisvl_semantic_cache_operation_duration_seconds_count</span><span class="p">{</span><span class="nl">redisvl_cache_operation</span><span class="o">=</span><span class="p">"</span><span class="s">check</span><span class="p">",</span><span class="w"> </span><span class="nl">redisvl_cache_result</span><span class="o">=</span><span class="p">"</span><span class="s">miss</span><span class="p">"}[</span><span class="s">5m</span><span class="p">]</span><span class="o">))</span>
+<span class="o">)</span>
+<span class="o">/</span>
+<span class="k">sum</span><span class="w"> </span><span class="k">by</span><span class="w"> </span><span class="o">(</span><span class="nv">redisvl_cache_name</span><span class="o">)</span><span class="w"> </span><span class="o">(</span><span class="kr">rate</span><span class="o">(</span><span class="nv">redisvl_semantic_cache_operation_duration_seconds_count</span><span class="p">{</span><span class="nl">redisvl_cache_operation</span><span class="o">=</span><span class="p">"</span><span class="s">check</span><span class="p">",</span><span class="w"> </span><span class="nl">redisvl_cache_result</span><span class="o">=~</span><span class="p">"</span><span class="s">hit|miss</span><span class="p">"}[</span><span class="s">5m</span><span class="p">]</span><span class="o">))</span>
+</code></pre></div>
+<p><code>or</code> 항은 적중한 적이 없는 캐시에 0을 보고합니다. 그렇지 않으면 이러한 캐시는 <code>hit</code> 시계열이 없어 결과에서 빠집니다. 실패한 확인에는 <code>error.type</code>이 있고 결과가 없으므로 어느 쪽에도 집계되지 않습니다.</p>
+<p>작업별 95번째 백분위수 소요 시간은 다음과 같습니다.</p>
+<div class="language-promql highlight"><pre><span></span><code><span class="kr">histogram_quantile</span><span class="o">(</span><span class="mf">0.95</span><span class="p">,</span><span class="w"> </span><span class="k">sum</span><span class="w"> </span><span class="k">by</span><span class="w"> </span><span class="o">(</span><span class="nv">le</span><span class="p">,</span><span class="w"> </span><span class="nv">redisvl_cache_operation</span><span class="o">)</span><span class="w"> </span><span class="o">(</span><span class="kr">rate</span><span class="o">(</span><span class="nv">redisvl_semantic_cache_operation_duration_seconds_bucket</span><span class="p">[</span><span class="s">5m</span><span class="p">]</span><span class="o">)))</span>
+</code></pre></div>
+<p>제공자 및 모델별 95번째 백분위수 임베딩 지연 시간은 다음과 같습니다.</p>
+<div class="language-promql highlight"><pre><span></span><code><span class="kr">histogram_quantile</span><span class="o">(</span><span class="mf">0.95</span><span class="p">,</span><span class="w"> </span><span class="k">sum</span><span class="w"> </span><span class="k">by</span><span class="w"> </span><span class="o">(</span><span class="nv">le</span><span class="p">,</span><span class="w"> </span><span class="nv">gen_ai_provider_name</span><span class="p">,</span><span class="w"> </span><span class="nv">gen_ai_request_model</span><span class="o">)</span><span class="w"> </span><span class="o">(</span><span class="kr">rate</span><span class="o">(</span><span class="nv">gen_ai_client_operation_duration_seconds_bucket</span><span class="p">{</span><span class="nl">gen_ai_operation_name</span><span class="o">=</span><span class="p">"</span><span class="s">embeddings</span><span class="p">"}[</span><span class="s">5m</span><span class="p">]</span><span class="o">)))</span>
+</code></pre></div>
+<h2 id="explore-with-a-local-stack">로컬 스택으로 살펴보기<a class="anchor" href="#explore-with-a-local-stack" aria-label="이 절의 링크">#</a></h2>
+<p>리포지토리의 <a href="https://github.com/redis/redis-vl-python/tree/main/docs/user_guide/how_to_guides/observability-stack"><code>docs/user_guide/how_to_guides/observability-stack</code></a>에는 이 모든 것을 자신의 컴퓨터에서 시도해 볼 수 있는 Docker Compose 스택이 있습니다. 로컬 전용입니다. 모든 포트가 <code>127.0.0.1</code>에서 수신하며, Grafana는 접근할 수 있는 누구나 로그인하지 않고 대시보드를 편집하고 저장할 수 있게 합니다. 저장된 변경 사항은 Grafana 컨테이너에 있으므로 <code>docker compose down</code>을 실행하면 버려집니다. 사용자 정의한 대시보드를 보관하려면 대시보드의 <strong>Export</strong> &gt; <strong>Export as JSON</strong>을 사용하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>docs/user_guide/how_to_guides/observability-stack
+docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d
+</code></pre></div>
+<p>작업을 마치면 <code>docker compose down -v</code>가 스택을 중지하고 저장한 메트릭을 삭제합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>서비스</th>
+<th>주소</th>
+<th>역할</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Redis 8</td>
+<td><code>localhost:6379</code>, 또는 설정한 경우 <code>REDIS_PORT</code></td>
+<td>캐시의 데이터베이스</td>
+</tr>
+<tr>
+<td>OpenTelemetry Collector</td>
+<td><code>localhost:4318</code>(HTTP) 및 <code>localhost:4317</code>(gRPC)</td>
+<td>애플리케이션에서 OTLP를 수신하여 메트릭은 Prometheus에, 트레이스는 Jaeger에 전달</td>
+</tr>
+<tr>
+<td>Prometheus</td>
+<td><a href="http://localhost:9090">http://localhost:9090</a></td>
+<td>메트릭 저장</td>
+</tr>
+<tr>
+<td>Jaeger</td>
+<td><a href="http://localhost:16686">http://localhost:16686</a></td>
+<td>트레이스 저장 및 표시</td>
+</tr>
+<tr>
+<td>Grafana</td>
+<td><a href="http://localhost:3000">http://localhost:3000</a></td>
+<td>시작용 대시보드로 열림</td>
+</tr>
+</tbody>
+</table></div>
+<p>이를 채우려면 <code>OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318</code>을 설정하고 <a href="https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/../semantic_cache_observability/">텔레메트리로 시맨틱 캐시 튜닝하기</a> 노트북을 실행합니다. 마지막 셀은 3분 동안 조회를 보냅니다.</p>
+<p>시작용 대시보드인 <strong>RedisVL Semantic Cache</strong>에는 네 개의 행이 있습니다.</p>
+<ul>
+<li><strong>Hit rate</strong>: 선택한 범위 전체와 시간에 따른 캐시별 적중률, 그리고 결과별 초당 조회 수.</li>
+<li><strong>Threshold tuning</strong>: 미스와 적중의 가장 가까운 거리 히트맵과 두 개의 "what if" 패널. 하나는 더 느슨한 임곗값이었다면 제공했을 미스의 비율을, 다른 하나는 더 엄격한 임곗값이었다면 거부했을 적중의 비율을 보여 줍니다. 버킷 경계만 제공하는 대시보드의 <strong>Looser threshold</strong> 및 <strong>Tighter threshold</strong> 변수로 후보 임곗값을 선택하세요.</li>
+<li><strong>Latency</strong>: 작업 및 임베딩 백분위수와 redis-py의 <code>FT.SEARCH</code> 및 <code>PIPELINE</code> 지연 시간. 주의 사항은 다음 절에 있습니다.</li>
+<li><strong>Traces</strong>: Jaeger에 있는 서비스의 최근 조회와 가장 느린 조회에 대한 링크.</li>
+</ul>
+<p>대시보드를 다른 곳에서 사용하려면 <a href="https://github.com/redis/redis-vl-python/blob/main/docs/user_guide/how_to_guides/observability-stack/grafana/semantic-cache.json"><code>grafana/semantic-cache.json</code></a>을 자체 Grafana로 가져오고, <strong>Metrics</strong> 변수에서 Prometheus 데이터 소스를 선택하고, <strong>Jaeger URL</strong>을 트레이스 UI로 설정합니다. 이 대시보드의 쿼리는 Collector의 Prometheus 익스포터 이름과 Prometheus의 <code>honor_labels: true</code>를 예상하므로 <code>job</code>이 애플리케이션의 <code>service.name</code>이 됩니다.</p>
+<h2 id="add-redis-pys-own-metrics">redis-py 자체 메트릭 추가하기<a class="anchor" href="#add-redis-pys-own-metrics" aria-label="이 절의 링크">#</a></h2>
+<p>redis-py 7.4 이상은 연결과 명령에 대한 자체 OpenTelemetry 메트릭을 제공합니다. RedisVL은 이를 절대 초기화하지 않으므로 미터 프로바이더를 설정한 후 직접 켜세요. 명령 지연 시간은 기본 그룹에 없습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">redis.observability</span><span class="w"> </span><span class="kn">import</span> <span class="n">MetricGroup</span><span class="p">,</span> <span class="n">OTelConfig</span><span class="p">,</span> <span class="n">get_observability_instance</span>
+
+<span class="n">get_observability_instance</span><span class="p">()</span><span class="o">.</span><span class="n">init</span><span class="p">(</span>
+    <span class="n">OTelConfig</span><span class="p">(</span>
+        <span class="n">metric_groups</span><span class="o">=</span><span class="p">[</span>
+            <span class="n">MetricGroup</span><span class="o">.</span><span class="n">CONNECTION_BASIC</span><span class="p">,</span>
+            <span class="n">MetricGroup</span><span class="o">.</span><span class="n">RESILIENCY</span><span class="p">,</span>
+            <span class="n">MetricGroup</span><span class="o">.</span><span class="n">COMMAND</span><span class="p">,</span>
+        <span class="p">]</span>
+    <span class="p">)</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>redis-py는 스팬 없이 메트릭만 내보내므로, RedisVL은 검색 자체를 <code>retrieval</code> 스팬으로 추적합니다.</p>
+<p>명령 지연 시간은 <code>db.operation.name</code>으로 레이블이 지정된 <code>db.client.operation.duration</code>으로 도착합니다. 조회의 검색은 <code>FT.SEARCH</code>입니다. 캐시에 TTL이 있으면 적중의 갱신은 하나의 파이프라인으로 전송되어 <code>PIPELINE</code>으로 기록되며, 모든 <code>store</code>도 마찬가지입니다. 어느 쪽에도 캐시 이름이 없으며, 둘 다 프로세스가 보내는 다른 모든 검색과 파이프라인을 포함합니다.</p>
+<p>redis-py는 메트릭에 이전의 <code>db.system</code> 속성으로 레이블을 지정하고, RedisVL의 스팬은 현재 시맨틱 규칙에서 이를 대체하는 <code>db.system.name</code>을 사용합니다. 둘 다 값은 <code>redis</code>이므로, 조인할 때는 각 계층이 내보내는 이름으로 일치시키세요.</p>
+<p>OpenAI SDK용 계측처럼 제공자 자체의 GenAI 계측도 실행한다면 둘 다 같은 임베딩 호출을 보고할 수 있습니다. 중첩된 클라이언트 스팬과, 해당 라이브러리의 계측 범위 아래에 있는 두 번째 <code>gen_ai.client.operation.duration</code> 포인트 집합을 예상하세요.</p>
+<h2 id="privacy-and-content-capture">개인 정보 보호와 콘텐츠 캡처<a class="anchor" href="#privacy-and-content-capture" aria-label="이 절의 링크">#</a></h2>
+<p>기본적으로 RedisVL은 어떤 스팬, 이벤트, 메트릭에도 프롬프트, 응답, 메타데이터 또는 필터 값을 기록하지 않습니다. 예외 메시지에는 프롬프트 텍스트가 들어 있을 수 있으므로 스팬에 예외 메시지도 절대 기록하지 않으며, 실패는 예외의 클래스만 기록합니다. 캐시 이름과 모델 식별자는 내보내므로, 캐시 이름에 테넌트 또는 사용자 ID를 넣지 마세요.</p>
+<p>캐시가 무엇과 일치했는지 보려면 다음을 설정합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT</span><span class="o">=</span>SPAN_ONLY
+</code></pre></div>
+<p><code>SPAN_ONLY</code> 또는 <code>SPAN_AND_EVENT</code>를 사용하면 <code>retrieval</code> 스팬은 다음도 기록합니다.</p>
+<ul>
+<li><code>gen_ai.retrieval.query.text</code>: 프롬프트. 벡터와 함께 전달된 경우에도 조회에 프롬프트가 전달되었다면 항상 기록합니다.</li>
+<li><code>gen_ai.retrieval.documents</code>: 후보의 항목 ID와 점수의 JSON 목록. 각 <code>score</code>는 코사인 유사도인 <code>1 - distance</code>이므로, GenAI 규칙이 관련성 점수를 정의하는 것처럼 높을수록 더 가깝습니다. 가장 가까운 원시 거리는 <code>redisvl.cache.distance</code>에 유지됩니다. 항목 ID는 저장된 프롬프트와 필터의 솔트 없는 SHA-256 해시이므로 이 역시 콘텐츠로 취급하세요.</li>
+</ul>
+<p>RedisVL은 응답 텍스트를 절대 기록하지 않지만 이 변수는 프로세스 전체에 적용됩니다. 이를 읽는 다른 GenAI 계측도 프롬프트와 응답을 기록하기 시작할 수 있습니다. 일부 다른 계측과 달리 RedisVL은 <code>true</code>를 스팬 모드로 취급하지 않으며, 안정성 옵트인이 필요하지 않습니다. 첫 번째 캐시 조회에서 변수를 한 번 읽습니다.</p>
+<p>프롬프트에는 개인 정보가 포함될 수 있습니다. 프로덕션 트래픽을 다른 곳으로 복사하지 말고 제자리에서 콘텐츠를 캡처하고, 프롬프트 데이터를 보관하도록 승인된 트레이스 백엔드로만 보내고, 샘플링하여 양을 제한하고, 필요한 것을 얻으면 캡처를 다시 끄세요. 끄려면 다시 시작해야 합니다.</p>
+<h2 id="turn-it-off">끄기<a class="anchor" href="#turn-it-off" aria-label="이 절의 링크">#</a></h2>
+<p>애플리케이션의 나머지 텔레메트리는 유지하면서 RedisVL의 텔레메트리만 중단하려면 다음을 설정합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">REDISVL_OTEL_DISABLED</span><span class="o">=</span><span class="nb">true</span>
+</code></pre></div>
+<p><code>true</code>(대소문자 구분 안 함)만 이를 비활성화합니다. RedisVL은 텔레메트리를 처음 기록할 때 변수를 한 번 읽으므로 애플리케이션을 시작하기 전에 설정하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/observability/" rel="noopener">https://redis.io/docs/latest/develop/ai/redisvl/user_guide/how_to_guides/observability/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#install">설치</a><a class="h2" href="#configure-an-sdk">SDK 구성하기</a><a class="h2" href="#what-redisvl-emits">RedisVL이 내보내는 것</a><a class="h3" href="#spans">스팬</a><a class="h3" href="#metrics">메트릭</a><a class="h2" href="#langcache">LangCache</a><a class="h2" href="#tune-the-distance-threshold">거리 임곗값 튜닝하기</a><a class="h2" href="#starter-queries">시작용 쿼리</a><a class="h2" href="#explore-with-a-local-stack">로컬 스택으로 살펴보기</a><a class="h2" href="#add-redis-pys-own-metrics">redis-py 자체 메트릭 추가하기</a><a class="h2" href="#privacy-and-content-capture">개인 정보 보호와 콘텐츠 캡처</a><a class="h2" href="#turn-it-off">끄기</a></nav></div>
+<script src="../../../../../../assets/app.js"></script><script src="../../../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

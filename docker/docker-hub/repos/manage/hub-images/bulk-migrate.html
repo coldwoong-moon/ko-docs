@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>이미지 대량 마이그레이션하기 | Docker, Docker Compose Engine 29.10.2, Compose 5.6.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../../assets/style.css"><link rel="stylesheet" href="../../../../../assets/code.css"></head>
+<body data-up="../../../../../" data-key="docker/docker-hub/repos/manage/hub-images/bulk-migrate.html" data-col="docker">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Docker, Docker Compose Engine 29.10.2, Compose 5.6.0</span><span class="st ok">완료</span><a href="https://docs.docker.com/docker-hub/repos/manage/hub-images/bulk-migrate/" rel="noopener">영어 원문</a><a href="../../../../../markdown/docker/docker-hub/repos/manage/hub-images/bulk-migrate.md">Markdown</a></div>
+<article><div><h1 id="bulk-migrate-images">이미지 대량 마이그레이션하기</h1>
+<p>이 안내에서는 Docker Hub 조직이나 네임스페이스 사이에서 Docker 이미지를 대량으로 마이그레이션하는 방법을 설명합니다. 저장소를 통합하든, 조직 구조를 변경하든, 이미지를 새 계정으로 옮기든, 이 기법을 사용하면 이미지 무결성을 유지하면서 효율적으로 마이그레이션할 수 있습니다.</p>
+<p>이 주제는 점차 규모를 키워 가는 순서로 구성되어 있습니다.</p>
+<ol>
+<li><a href="#migrate-a-single-image-tag">단일 이미지 태그 마이그레이션하기</a></li>
+<li><a href="#migrate-all-tags-for-a-repository">저장소의 모든 태그 마이그레이션하기</a></li>
+<li><a href="#migrate-multiple-repositories">여러 저장소 마이그레이션하기</a></li>
+</ol>
+<p>이 워크플로에 권장되는 도구는 <code>crane</code>입니다. <code>regctl</code>을 사용하는 동등한 대안도 함께 보여 줍니다. 두 도구 모두 이미지를 로컬로 풀하지 않고 레지스트리 간 복사를 수행하며 다중 아키텍처 이미지를 유지합니다.</p>
+<p><code>crane</code>은 단순하고 이미지 복사에 집중된 워크플로를 제공하므로 권장됩니다. <code>regctl</code>도 좋은 선택이며, 특히 이미지 복사 외에 더 광범위한 레지스트리 관리 작업에 이미 사용하고 있다면 적합합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>이 주제의 주요 워크플로는 태그가 지정된 이미지만 다룹니다. 태그가 없는 매니페스트나 더 이상 태그에서 도달할 수 없는 콘텐츠는 마이그레이션되지 않습니다. 실제로 이런 것은 대개 사용하지 않는 아티팩트이지만, 마이그레이션하기 전에 이 제한 사항을 알아 두세요. <a href="#migrate-by-digest">다이제스트 참조</a>를 사용해 태그가 없는 특정 매니페스트를 마이그레이션할 수는 있지만, 저장소에서 태그가 없는 매니페스트를 열거하는 API는 없습니다.</p>
+</div>
+<h2 id="prerequisites">사전 요구 사항<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<p>시작하기 전에 다음이 준비되어 있는지 확인하세요.</p>
+<ul>
+<li>
+<p>다음 중 하나가 설치되어 있고 <code>$PATH</code>에서 사용할 수 있어야 합니다.</p>
+<ul>
+<li><a href="https://github.com/google/go-containerregistry"><code>crane</code></a></li>
+<li><a href="https://regclient.org/usage/regctl/"><code>regctl</code></a></li>
+</ul>
+</li>
+<li>
+<p>소스 조직과 대상 조직 모두에 대한 푸시 접근 권한</p>
+</li>
+<li>선택한 도구에 대해 구성된 레지스트리 인증</li>
+</ul>
+<h2 id="authenticate-to-registries">레지스트리에 인증하기<a class="anchor" href="#authenticate-to-registries" aria-label="이 절의 링크">#</a></h2>
+<p>두 도구 모두 레지스트리에 직접 인증합니다.</p>
+<ul>
+<li><code>crane</code>은 Docker 자격 증명 도우미와 <code>~/.docker/config.json</code>을 사용합니다. <a href="https://github.com/google/go-containerregistry/tree/main/cmd/crane/doc">crane 문서</a>를 참고하세요.</li>
+<li><code>regctl</code>은 자체 구성 파일을 사용하며 Docker 자격 증명을 가져올 수 있습니다. <a href="https://github.com/regclient/regclient/tree/main/docs">regctl 문서</a>를 참고하세요.</li>
+</ul>
+<p>사용하는 레지스트리와 도구의 인증 안내를 따르세요.</p>
+<h2 id="migrate-a-single-image-tag">단일 이미지 태그 마이그레이션하기<a class="anchor" href="#migrate-a-single-image-tag" aria-label="이 절의 링크">#</a></h2>
+<p>가장 단순하고 일반적인 마이그레이션 시나리오입니다.</p>
+<p>다음 예제 스크립트는 레지스트리 사이에서 이미지 매니페스트를 직접 복사하고, 다중 아키텍처 이미지가 있으면 유지합니다. 마이그레이션하려는 태그마다 이 과정을 반복합니다. 환경 변수 값을 소스 및 대상 조직 이름, 저장소 이름, 태그로 바꾸세요.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="ch">#!/usr/bin/env bash</span>
+<span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail
+
+<span class="nv">SRC_ORG</span><span class="o">=</span><span class="s2">"oldorg"</span>
+<span class="nv">DEST_ORG</span><span class="o">=</span><span class="s2">"neworg"</span>
+<span class="nv">REPO</span><span class="o">=</span><span class="s2">"myapp"</span>
+<span class="nv">TAG</span><span class="o">=</span><span class="s2">"1.2.3"</span>
+
+<span class="nv">SRC_IMAGE</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">SRC_ORG</span><span class="si">}</span><span class="s2">/</span><span class="si">${</span><span class="nv">REPO</span><span class="si">}</span><span class="s2">:</span><span class="si">${</span><span class="nv">TAG</span><span class="si">}</span><span class="s2">"</span>
+<span class="nv">DEST_IMAGE</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">DEST_ORG</span><span class="si">}</span><span class="s2">/</span><span class="si">${</span><span class="nv">REPO</span><span class="si">}</span><span class="s2">:</span><span class="si">${</span><span class="nv">TAG</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="c1"># Using crane (recommended)</span>
+crane<span class="w"> </span>cp<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">SRC_IMAGE</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">DEST_IMAGE</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="c1"># Using regctl (alternative)</span>
+<span class="c1"># regctl image copy "${SRC_IMAGE}" "${DEST_IMAGE}"</span>
+</code></pre></div>
+<h3 id="migrate-by-digest">다이제스트로 마이그레이션하기<a class="anchor" href="#migrate-by-digest" aria-label="이 절의 링크">#</a></h3>
+<p>태그 대신 다이제스트로 특정 이미지를 마이그레이션하려면 소스 참조에 다이제스트를 사용합니다. 이는 태그가 업데이트되었더라도 정확한 이미지 버전을 마이그레이션해야 할 때 유용합니다. 환경 변수 값을 소스 및 대상 조직 이름, 저장소 이름, 다이제스트, 태그로 바꾸세요. 복사 작업에 <code>crane</code>과 <code>regctl</code> 중에서 선택할 수 있습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="ch">#!/usr/bin/env bash</span>
+<span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail
+
+<span class="nv">SRC_ORG</span><span class="o">=</span><span class="s2">"oldorg"</span>
+<span class="nv">DEST_ORG</span><span class="o">=</span><span class="s2">"neworg"</span>
+<span class="nv">REPO</span><span class="o">=</span><span class="s2">"myapp"</span>
+<span class="nv">DIGEST</span><span class="o">=</span><span class="s2">"sha256:abcd1234..."</span>
+<span class="nv">TAG</span><span class="o">=</span><span class="s2">"stable"</span>
+
+<span class="nv">SRC_IMAGE</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">SRC_ORG</span><span class="si">}</span><span class="s2">/</span><span class="si">${</span><span class="nv">REPO</span><span class="si">}</span><span class="s2">@</span><span class="si">${</span><span class="nv">DIGEST</span><span class="si">}</span><span class="s2">"</span>
+<span class="nv">DEST_IMAGE</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">DEST_ORG</span><span class="si">}</span><span class="s2">/</span><span class="si">${</span><span class="nv">REPO</span><span class="si">}</span><span class="s2">:</span><span class="si">${</span><span class="nv">TAG</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="c1"># Using crane</span>
+crane<span class="w"> </span>cp<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">SRC_IMAGE</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">DEST_IMAGE</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="c1"># Using regctl</span>
+<span class="c1"># regctl image copy "${SRC_IMAGE}" "${DEST_IMAGE}"</span>
+</code></pre></div>
+<h2 id="migrate-all-tags-for-a-repository">저장소의 모든 태그 마이그레이션하기<a class="anchor" href="#migrate-all-tags-for-a-repository" aria-label="이 절의 링크">#</a></h2>
+<p>저장소에서 태그가 지정된 모든 이미지를 마이그레이션하려면 Docker Hub API를 사용해 태그를 열거하고 각각을 복사합니다. 다음 예제 스크립트는 주어진 저장소의 모든 태그를 가져와 반복문으로 마이그레이션합니다. 이 방식은 로컬 자원에 과도한 부담을 주지 않으면서 태그가 많은 저장소로 확장됩니다. Docker Hub 요청에는 속도 제한이 있으므로, 큰 저장소의 경우 지연이나 페이지 처리를 추가해야 할 수 있습니다.</p>
+<p>환경 변수 값을 소스 및 대상 조직 이름과 저장소 이름으로 바꾸세요. 소스 저장소가 비공개라면 풀 접근 권한이 있는 자격 증명으로 <code>HUB_USER</code>와 <code>HUB_TOKEN</code>도 설정합니다. 복사 작업에 <code>crane</code>과 <code>regctl</code> 중에서 선택할 수도 있습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="ch">#!/usr/bin/env bash</span>
+<span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail
+
+<span class="c1"># Use environment variables if set, otherwise use defaults</span>
+<span class="nv">SRC_ORG</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">SRC_ORG</span><span class="k">:-</span><span class="nv">oldorg</span><span class="si">}</span><span class="s2">"</span>
+<span class="nv">DEST_ORG</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">DEST_ORG</span><span class="k">:-</span><span class="nv">neworg</span><span class="si">}</span><span class="s2">"</span>
+<span class="nv">REPO</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">REPO</span><span class="k">:-</span><span class="nv">myapp</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="c1"># Optional: for private repositories</span>
+<span class="c1"># HUB_USER="your-username"</span>
+<span class="c1"># HUB_TOKEN="your-access-token"</span>
+<span class="c1"># AUTH="-u ${HUB_USER}:${HUB_TOKEN}"</span>
+<span class="nv">AUTH</span><span class="o">=</span><span class="s2">""</span>
+
+<span class="nv">TOOL</span><span class="o">=</span><span class="s2">"crane"</span><span class="w">   </span><span class="c1"># or: TOOL="regctl"</span>
+
+<span class="nv">TAGS_URL</span><span class="o">=</span><span class="s2">"https://hub.docker.com/v2/repositories/</span><span class="si">${</span><span class="nv">SRC_ORG</span><span class="si">}</span><span class="s2">/</span><span class="si">${</span><span class="nv">REPO</span><span class="si">}</span><span class="s2">/tags?page_size=100"</span>
+
+<span class="k">while</span><span class="w"> </span><span class="o">[[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">TAGS_URL</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">TAGS_URL</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>!<span class="o">=</span><span class="w"> </span><span class="s2">"null"</span><span class="w"> </span><span class="o">]]</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="nv">RESP</span><span class="o">=</span><span class="k">$(</span>curl<span class="w"> </span>-fsSL<span class="w"> </span><span class="si">${</span><span class="nv">AUTH</span><span class="si">}</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">TAGS_URL</span><span class="si">}</span><span class="s2">"</span><span class="k">)</span>
+
+<span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">RESP</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.results[].name'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="k">while</span><span class="w"> </span><span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>TAG<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="o">[[</span><span class="w"> </span>-z<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">TAG</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="o">]]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">continue</span>
+
+<span class="w">    </span><span class="nv">SRC_IMAGE</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">SRC_ORG</span><span class="si">}</span><span class="s2">/</span><span class="si">${</span><span class="nv">REPO</span><span class="si">}</span><span class="s2">:</span><span class="si">${</span><span class="nv">TAG</span><span class="si">}</span><span class="s2">"</span>
+<span class="w">    </span><span class="nv">DEST_IMAGE</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">DEST_ORG</span><span class="si">}</span><span class="s2">/</span><span class="si">${</span><span class="nv">REPO</span><span class="si">}</span><span class="s2">:</span><span class="si">${</span><span class="nv">TAG</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="w">    </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Migrating </span><span class="si">${</span><span class="nv">SRC_IMAGE</span><span class="si">}</span><span class="s2"> → </span><span class="si">${</span><span class="nv">DEST_IMAGE</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">TOOL</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="k">in</span>
+<span class="w">      </span>crane<span class="o">)</span>
+<span class="w">        </span>crane<span class="w"> </span>cp<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">SRC_IMAGE</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">DEST_IMAGE</span><span class="si">}</span><span class="s2">"</span>
+<span class="w">        </span><span class="p">;;</span>
+<span class="w">      </span>regctl<span class="o">)</span>
+<span class="w">        </span>regctl<span class="w"> </span>image<span class="w"> </span>copy<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">SRC_IMAGE</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">DEST_IMAGE</span><span class="si">}</span><span class="s2">"</span>
+<span class="w">        </span><span class="p">;;</span>
+<span class="w">    </span><span class="k">esac</span>
+<span class="w">  </span><span class="k">done</span>
+
+<span class="w">  </span><span class="nv">TAGS_URL</span><span class="o">=</span><span class="k">$(</span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">RESP</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.next'</span><span class="k">)</span>
+<span class="k">done</span>
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>계정에 권한이 있으면 Docker Hub는 첫 푸시 때 대상 저장소를 자동으로 만듭니다.</p>
+</div>
+<h2 id="migrate-multiple-repositories">여러 저장소 마이그레이션하기<a class="anchor" href="#migrate-multiple-repositories" aria-label="이 절의 링크">#</a></h2>
+<p>여러 저장소를 마이그레이션하려면 목록을 만들고 각 저장소에 대해 단일 저장소 스크립트를 실행합니다.</p>
+<p>예를 들어 저장소 이름이 들어 있는 <code>repos.txt</code> 파일을 만듭니다.</p>
+<div class="language-text highlight"><pre><span></span><code>api
+web
+worker
+</code></pre></div>
+<p>이전 절의 스크립트를 <code>migrate-single-repo.sh</code>로 저장합니다. 그런 다음 파일의 각 저장소를 처리하는 다음 예제 스크립트를 실행합니다. 환경 변수 값을 소스 및 대상 조직 이름으로 바꾸세요.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="ch">#!/usr/bin/env bash</span>
+<span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail
+
+<span class="nv">SRC_ORG</span><span class="o">=</span><span class="s2">"oldorg"</span>
+<span class="nv">DEST_ORG</span><span class="o">=</span><span class="s2">"neworg"</span>
+
+<span class="k">while</span><span class="w"> </span><span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>REPO<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="o">[[</span><span class="w"> </span>-z<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">REPO</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="o">]]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">continue</span>
+<span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"==== Migrating repo: </span><span class="si">${</span><span class="nv">REPO</span><span class="si">}</span><span class="s2">"</span>
+<span class="w">  </span><span class="nv">SRC_ORG</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">SRC_ORG</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="nv">DEST_ORG</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">DEST_ORG</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="nv">REPO</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">REPO</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>./migrate-single-repo.sh
+<span class="k">done</span><span class="w"> </span>&lt;<span class="w"> </span>repos.txt
+</code></pre></div>
+<h2 id="verify-migration-integrity">마이그레이션 무결성 검증하기<a class="anchor" href="#verify-migration-integrity" aria-label="이 절의 링크">#</a></h2>
+<p>복사한 후 다이제스트를 비교해 소스와 대상이 일치하는지 확인합니다.</p>
+<h3 id="basic-digest-verification">기본 다이제스트 검증<a class="anchor" href="#basic-digest-verification" aria-label="이 절의 링크">#</a></h3>
+<p>다음 예제 스크립트는 소스와 대상 모두에서 특정 태그의 이미지 다이제스트를 가져와 비교합니다. 다이제스트가 일치하면 마이그레이션이 성공한 것입니다. 환경 변수 값을 소스 및 대상 조직 이름, 저장소 이름, 태그로 바꾸세요. 다이제스트를 가져오는 데 <code>crane</code>과 <code>regctl</code> 중에서 선택할 수 있습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="ch">#!/usr/bin/env bash</span>
+<span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail
+
+<span class="nv">SRC_ORG</span><span class="o">=</span><span class="s2">"oldorg"</span>
+<span class="nv">DEST_ORG</span><span class="o">=</span><span class="s2">"neworg"</span>
+<span class="nv">REPO</span><span class="o">=</span><span class="s2">"myapp"</span>
+<span class="nv">TAG</span><span class="o">=</span><span class="s2">"1.2.3"</span>
+
+<span class="nv">SRC_IMAGE</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">SRC_ORG</span><span class="si">}</span><span class="s2">/</span><span class="si">${</span><span class="nv">REPO</span><span class="si">}</span><span class="s2">:</span><span class="si">${</span><span class="nv">TAG</span><span class="si">}</span><span class="s2">"</span>
+<span class="nv">DEST_IMAGE</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">DEST_ORG</span><span class="si">}</span><span class="s2">/</span><span class="si">${</span><span class="nv">REPO</span><span class="si">}</span><span class="s2">:</span><span class="si">${</span><span class="nv">TAG</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="c1"># Using crane</span>
+<span class="nv">SRC_DIGEST</span><span class="o">=</span><span class="k">$(</span>crane<span class="w"> </span>digest<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">SRC_IMAGE</span><span class="si">}</span><span class="s2">"</span><span class="k">)</span>
+<span class="nv">DEST_DIGEST</span><span class="o">=</span><span class="k">$(</span>crane<span class="w"> </span>digest<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">DEST_IMAGE</span><span class="si">}</span><span class="s2">"</span><span class="k">)</span>
+
+<span class="c1"># Using regctl (alternative)</span>
+<span class="c1"># SRC_DIGEST=$(regctl image digest "${SRC_IMAGE}")</span>
+<span class="c1"># DEST_DIGEST=$(regctl image digest "${DEST_IMAGE}")</span>
+
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"Source:      </span><span class="si">${</span><span class="nv">SRC_DIGEST</span><span class="si">}</span><span class="s2">"</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"Destination: </span><span class="si">${</span><span class="nv">DEST_DIGEST</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="k">if</span><span class="w"> </span><span class="o">[[</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">SRC_DIGEST</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">DEST_DIGEST</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="o">]]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"✓ Migration verified: digests match"</span>
+<span class="k">else</span>
+<span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"✗ Migration failed: digests do not match"</span>
+<span class="w">  </span><span class="nb">exit</span><span class="w"> </span><span class="m">1</span>
+<span class="k">fi</span>
+</code></pre></div>
+<h3 id="multi-arch-verification">다중 아키텍처 검증<a class="anchor" href="#multi-arch-verification" aria-label="이 절의 링크">#</a></h3>
+<p>다중 아키텍처 이미지의 경우 모든 플랫폼이 올바르게 복사되었는지 확인하기 위해 매니페스트 목록도 검증합니다. 환경 변수 값을 소스 및 대상 조직 이름, 저장소 이름, 태그로 바꾸세요. 매니페스트를 가져오는 데 <code>crane</code>과 <code>regctl</code> 중에서 선택할 수 있습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="ch">#!/usr/bin/env bash</span>
+<span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail
+
+<span class="nv">SRC_ORG</span><span class="o">=</span><span class="s2">"oldorg"</span>
+<span class="nv">DEST_ORG</span><span class="o">=</span><span class="s2">"neworg"</span>
+<span class="nv">REPO</span><span class="o">=</span><span class="s2">"myapp"</span>
+<span class="nv">TAG</span><span class="o">=</span><span class="s2">"1.2.3"</span>
+
+<span class="nv">SRC_IMAGE</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">SRC_ORG</span><span class="si">}</span><span class="s2">/</span><span class="si">${</span><span class="nv">REPO</span><span class="si">}</span><span class="s2">:</span><span class="si">${</span><span class="nv">TAG</span><span class="si">}</span><span class="s2">"</span>
+<span class="nv">DEST_IMAGE</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">DEST_ORG</span><span class="si">}</span><span class="s2">/</span><span class="si">${</span><span class="nv">REPO</span><span class="si">}</span><span class="s2">:</span><span class="si">${</span><span class="nv">TAG</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="c1"># Using crane</span>
+<span class="nv">SRC_MANIFEST</span><span class="o">=</span><span class="k">$(</span>crane<span class="w"> </span>manifest<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">SRC_IMAGE</span><span class="si">}</span><span class="s2">"</span><span class="k">)</span>
+<span class="nv">DEST_MANIFEST</span><span class="o">=</span><span class="k">$(</span>crane<span class="w"> </span>manifest<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">DEST_IMAGE</span><span class="si">}</span><span class="s2">"</span><span class="k">)</span>
+
+<span class="c1"># Using regctl (alternative)</span>
+<span class="c1"># SRC_MANIFEST=$(regctl image manifest --format raw-body "${SRC_IMAGE}")</span>
+<span class="c1"># DEST_MANIFEST=$(regctl image manifest --format raw-body "${DEST_IMAGE}")</span>
+
+<span class="c1"># Check if it's a manifest list (multi-arch)</span>
+<span class="k">if</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">SRC_MANIFEST</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-e<span class="w"> </span><span class="s1">'.manifests'</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Multi-arch image detected"</span>
+
+<span class="w">  </span><span class="c1"># Compare platform list</span>
+<span class="w">  </span><span class="nv">SRC_PLATFORMS</span><span class="o">=</span><span class="k">$(</span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">SRC_MANIFEST</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.manifests[] | "\(.platform.os)/\(.platform.architecture)"'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="k">)</span>
+<span class="w">  </span><span class="nv">DEST_PLATFORMS</span><span class="o">=</span><span class="k">$(</span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">DEST_MANIFEST</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.manifests[] | "\(.platform.os)/\(.platform.architecture)"'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="k">)</span>
+
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[[</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">SRC_PLATFORMS</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">DEST_PLATFORMS</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="o">]]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"✓ Platform list matches:"</span>
+<span class="w">    </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">SRC_PLATFORMS</span><span class="si">}</span><span class="s2">"</span>
+<span class="w">  </span><span class="k">else</span>
+<span class="w">    </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"✗ Platform lists do not match"</span>
+<span class="w">    </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Source platforms:"</span>
+<span class="w">    </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">SRC_PLATFORMS</span><span class="si">}</span><span class="s2">"</span>
+<span class="w">    </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Destination platforms:"</span>
+<span class="w">    </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">DEST_PLATFORMS</span><span class="si">}</span><span class="s2">"</span>
+<span class="w">    </span><span class="nb">exit</span><span class="w"> </span><span class="m">1</span>
+<span class="w">  </span><span class="k">fi</span>
+<span class="k">else</span>
+<span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Single-arch image"</span>
+<span class="k">fi</span>
+</code></pre></div>
+<h2 id="complete-the-migration">마이그레이션 완료하기<a class="anchor" href="#complete-the-migration" aria-label="이 절의 링크">#</a></h2>
+<p>이미지를 마이그레이션한 후 다음 추가 단계를 완료합니다.</p>
+<ol>
+<li>
+<p>Docker Hub UI에서 또는 API를 통해 저장소 메타데이터를 복사합니다.</p>
+<ul>
+<li>README 콘텐츠</li>
+<li>저장소 설명</li>
+<li>주제와 태그</li>
+</ul>
+</li>
+<li>
+<p>소스와 일치하도록 저장소 설정을 구성합니다.</p>
+<ul>
+<li>공개 상태(공개 또는 비공개)</li>
+<li>팀 권한과 접근 제어</li>
+</ul>
+</li>
+<li>
+<p>대상 조직에서 통합을 다시 구성합니다.</p>
+<ul>
+<li>웹훅</li>
+<li>자동 빌드</li>
+<li>보안 스캐너</li>
+</ul>
+</li>
+<li>
+<p>프로젝트의 이미지 참조를 업데이트합니다.</p>
+<ul>
+<li>Dockerfile에서 <code>FROM oldorg/repo:tag</code>를 <code>FROM neworg/repo:tag</code>로 변경합니다.</li>
+<li>배포 구성을 업데이트합니다.</li>
+<li>문서를 업데이트합니다.</li>
+</ul>
+</li>
+<li>
+<p>이전 위치를 사용 중단 처리합니다.</p>
+<ul>
+<li>새 위치를 가리키도록 소스 저장소 설명을 업데이트합니다.</li>
+<li>이전 저장소를 비공개나 읽기 전용으로 만들기 전에 유예 기간을 두는 것을 고려합니다.</li>
+</ul>
+</li>
+</ol></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.docker.com/docker-hub/repos/manage/hub-images/bulk-migrate/" rel="noopener">https://docs.docker.com/docker-hub/repos/manage/hub-images/bulk-migrate/</a><br>라이선스: Apache-2.0 (<a href="../../../../../docker/LICENSE.txt">전문</a>, <a href="../../../../../docker/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#prerequisites">사전 요구 사항</a><a class="h2" href="#authenticate-to-registries">레지스트리에 인증하기</a><a class="h2" href="#migrate-a-single-image-tag">단일 이미지 태그 마이그레이션하기</a><a class="h3" href="#migrate-by-digest">다이제스트로 마이그레이션하기</a><a class="h2" href="#migrate-all-tags-for-a-repository">저장소의 모든 태그 마이그레이션하기</a><a class="h2" href="#migrate-multiple-repositories">여러 저장소 마이그레이션하기</a><a class="h2" href="#verify-migration-integrity">마이그레이션 무결성 검증하기</a><a class="h3" href="#basic-digest-verification">기본 다이제스트 검증</a><a class="h3" href="#multi-arch-verification">다중 아키텍처 검증</a><a class="h2" href="#complete-the-migration">마이그레이션 완료하기</a></nav></div>
+<script src="../../../../../assets/app.js"></script><script src="../../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

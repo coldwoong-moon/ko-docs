@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>동시성과 async / await | FastAPI 0.168.4 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="fastapi/async.html" data-col="fastapi">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>FastAPI 0.168.4</span><span class="st ok">완료</span><a href="https://fastapi.tiangolo.com/async/" rel="noopener">영어 원문</a><a href="../markdown/fastapi/async.md">Markdown</a></div>
+<article><div><h1 id="concurrency-and-async-await">동시성과 async / await</h1>
+<p><em>경로 처리 함수</em>에서의 <code>async def</code> 문법에 대한 세부사항과 비동기 코드, 동시성 및 병렬성에 대한 배경</p>
+<h2 id="in-a-hurry">바쁘신가요?<a class="anchor" href="#in-a-hurry" aria-label="이 절의 링크">#</a></h2>
+<p><abbr title="too long; didn't read - 너무 길어서 읽지 않음"><strong>TL;DR:</strong></abbr></p>
+<p>다음과 같이 <code>await</code>를 사용해 호출하라고 안내하는 제3자 라이브러리를 사용하는 경우:</p>
+<div class="language-Python highlight"><pre><span></span><code><span class="n">results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">some_library</span><span class="p">()</span>
+</code></pre></div>
+<p>다음처럼 <em>경로 처리 함수</em>를 <code>async def</code>를 사용해 선언하십시오:</p>
+<div class="language-Python highlight"><pre><span></span><code><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+<span class="hll"><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">read_results</span><span class="p">():</span>
+</span>    <span class="n">results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">some_library</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">results</span>
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>async def</code>로 생성된 함수 내부에서만 <code>await</code>를 사용할 수 있습니다.</p>
+</div>
+<hr>
+<p>데이터베이스, API, 파일시스템 등과 의사소통하는 제3자 라이브러리를 사용하고, 그것이 <code>await</code> 사용을 지원하지 않는 경우(현재 대부분의 데이터베이스 라이브러리가 그러합니다), <em>경로 처리 함수</em>를 일반적인 <code>def</code>를 사용해 선언하십시오:</p>
+<div class="language-Python highlight"><pre><span></span><code><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+<span class="hll"><span class="k">def</span><span class="w"> </span><span class="nf">results</span><span class="p">():</span>
+</span>    <span class="n">results</span> <span class="o">=</span> <span class="n">some_library</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">results</span>
+</code></pre></div>
+<hr>
+<p>만약 여러분의 애플리케이션이 (어째서인지) 다른 어떤 것과도 통신하고 그 응답을 기다릴 필요가 없다면, 내부에서 <code>await</code>를 사용할 필요가 없더라도 <code>async def</code>를 사용하세요.</p>
+<hr>
+<p>잘 모르겠다면, 일반적인 <code>def</code>를 사용하세요.</p>
+<hr>
+<p><strong>참고</strong>: <em>경로 처리 함수</em>에서 필요한 만큼 <code>def</code>와 <code>async def</code>를 혼용할 수 있으며, 각각에 대해 가장 알맞은 옵션을 선택해 정의하면 됩니다. FastAPI가 올바르게 처리합니다.</p>
+<p>어쨌든 위의 어떤 경우에서도 FastAPI는 여전히 비동기적으로 동작하며 매우 빠릅니다.</p>
+<p>하지만 위의 단계를 따르면, 몇 가지 성능 최적화를 할 수 있습니다.</p>
+<h2 id="technical-details">기술적 세부사항<a class="anchor" href="#technical-details" aria-label="이 절의 링크">#</a></h2>
+<p>최신 파이썬 버전은 <strong>“코루틴”</strong>이라고 하는 것을 사용하는 <strong>“비동기 코드”</strong>를 <strong><code>async</code> 및 <code>await</code></strong> 문법과 함께 지원합니다.</p>
+<p>아래 섹션들에서 해당 문장을 부분별로 살펴보겠습니다:</p>
+<ul>
+<li><strong>비동기 코드</strong></li>
+<li><strong><code>async</code>와 <code>await</code></strong></li>
+<li><strong>코루틴</strong></li>
+</ul>
+<h2 id="asynchronous-code">비동기 코드<a class="anchor" href="#asynchronous-code" aria-label="이 절의 링크">#</a></h2>
+<p>비동기 코드는 언어 💬 가 코드의 어느 한 부분에서 컴퓨터/프로그램 🤖 에게, 어느 시점에는 어딘가에서 <em>다른 무언가</em>가 끝날 때까지 기다려야 한다고 말할 수 있는 방법이 있다는 의미입니다. 그 <em>다른 무언가</em>를 "slow-file" 📝 이라고 해보겠습니다.</p>
+<p>따라서 그 시간 동안 컴퓨터는 "slow-file" 📝 이 끝나는 동안 다른 작업을 하러 갈 수 있습니다.</p>
+<p>그 다음 컴퓨터/프로그램 🤖 은 다시 기다리는 중이기 때문에 기회가 있을 때마다 돌아오거나, 혹은 그 시점에 해야 할 작업을 모두 끝낼 때마다 돌아옵니다. 그리고 기다리던 작업 중 이미 끝난 것이 있는지 확인하면서, 해야 했던 작업을 수행합니다.</p>
+<p>다음으로, 완료된 첫 번째 작업(우리의 "slow-file" 📝 이라고 해보겠습니다)을 가져와서, 그에 대해 해야 했던 작업을 계속합니다.</p>
+<p>이 "다른 무언가를 기다리는 것"은 일반적으로 프로세서와 RAM 메모리 속도에 비해 상대적으로 "느린" <abbr title="Input and Output - 입력/출력">I/O</abbr> 작업을 의미합니다. 예를 들어 다음을 기다리는 것입니다:</p>
+<ul>
+<li>네트워크를 통해 클라이언트가 데이터를 보내는 것</li>
+<li>네트워크를 통해 클라이언트가 여러분의 프로그램이 보낸 데이터를 받는 것</li>
+<li>시스템이 디스크의 파일 내용을 읽어서 프로그램에 전달하는 것</li>
+<li>프로그램이 시스템에 전달한 내용을 디스크에 쓰는 것</li>
+<li>원격 API 작업</li>
+<li>데이터베이스 작업이 완료되는 것</li>
+<li>데이터베이스 쿼리가 결과를 반환하는 것</li>
+<li>기타 등등</li>
+</ul>
+<p>실행 시간의 대부분이 <abbr title="Input and Output - 입력/출력">I/O</abbr> 작업을 기다리는 데 소비되기 때문에, 이를 "I/O bound" 작업이라고 부릅니다.</p>
+<p>이것은 컴퓨터/프로그램이 느린 작업과 "동기화"되어, 아무것도 하지 않은 채 그 작업이 끝나는 정확한 시점만 기다렸다가 결과를 가져와 일을 계속할 필요가 없기 때문에 "비동기"라고 불립니다.</p>
+<p>대신 "비동기" 시스템에서는, 작업이 끝나면 컴퓨터/프로그램이 하러 갔던 일을 마칠 때까지 잠시(몇 마이크로초) 줄에서 기다렸다가, 다시 돌아와 결과를 받아 이를 사용해 작업을 계속할 수 있습니다.</p>
+<p>"동기"(“비동기”의 반대)는 보통 "순차"라는 용어로도 불리는데, 컴퓨터/프로그램이 다른 작업으로 전환하기 전에 모든 단계를 순서대로 따르기 때문이며, 그 단계들에 기다림이 포함되어 있더라도 마찬가지입니다.</p>
+<h3 id="concurrency-and-burgers">동시성과 햄버거<a class="anchor" href="#concurrency-and-burgers" aria-label="이 절의 링크">#</a></h3>
+<p>위에서 설명한 <strong>비동기</strong> 코드에 대한 개념은 때때로 <strong>"동시성"</strong>이라고도 불립니다. 이는 <strong>"병렬성"</strong>과는 다릅니다.</p>
+<p><strong>동시성</strong>과 <strong>병렬성</strong>은 모두 "대략 같은 시간에 일어나는 서로 다른 일들"과 관련이 있습니다.</p>
+<p>하지만 <em>동시성</em>과 <em>병렬성</em>의 세부적인 개념에는 꽤 차이가 있습니다.</p>
+<p>차이를 보기 위해, 다음의 햄버거 이야기를 상상해보세요:</p>
+<h3 id="concurrent-burgers">동시 햄버거<a class="anchor" href="#concurrent-burgers" aria-label="이 절의 링크">#</a></h3>
+<p>여러분은 짝사랑 상대와 패스트푸드를 먹으러 갔고, 점원이 여러분 앞 사람들의 주문을 받는 동안 줄을 서서 기다립니다. 😍</p>
+<p><img src="img/async/concurrent-burgers/concurrent-burgers-01.png.webp" class="illustration" loading="lazy"></p>
+<p>이제 여러분 차례가 되어, 여러분과 짝사랑 상대를 위해 매우 고급스러운 햄버거 2개를 주문합니다. 🍔🍔</p>
+<p><img src="img/async/concurrent-burgers/concurrent-burgers-02.png.webp" class="illustration" loading="lazy"></p>
+<p>점원은 주방의 요리사에게 무언가를 말해, (지금은 앞선 손님들의 주문을 준비하고 있더라도) 여러분의 햄버거를 준비해야 한다는 것을 알게 합니다.</p>
+<p><img src="img/async/concurrent-burgers/concurrent-burgers-03.png.webp" class="illustration" loading="lazy"></p>
+<p>여러분이 돈을 냅니다. 💸</p>
+<p>점원은 여러분 차례 번호를 줍니다.</p>
+<p><img src="img/async/concurrent-burgers/concurrent-burgers-04.png.webp" class="illustration" loading="lazy"></p>
+<p>기다리는 동안, 여러분은 짝사랑 상대와 함께 자리를 고르고 앉아 오랫동안 대화를 나눕니다(여러분의 햄버거는 매우 고급스럽기 때문에 준비하는 데 시간이 좀 걸립니다).</p>
+<p>짝사랑 상대와 테이블에 앉아 햄버거를 기다리는 동안, 그 사람이 얼마나 멋지고 귀엽고 똑똑한지 감탄하며 시간을 보낼 수 있습니다 ✨😍✨.</p>
+<p><img src="img/async/concurrent-burgers/concurrent-burgers-05.png.webp" class="illustration" loading="lazy"></p>
+<p>기다리며 대화하는 동안, 때때로 여러분은 카운터에 표시되는 번호를 확인해 여러분 차례인지 봅니다.</p>
+<p>그러다 어느 순간 마침내 여러분 차례가 됩니다. 여러분은 카운터에 가서 햄버거를 받고, 테이블로 돌아옵니다.</p>
+<p><img src="img/async/concurrent-burgers/concurrent-burgers-06.png.webp" class="illustration" loading="lazy"></p>
+<p>여러분과 짝사랑 상대는 햄버거를 먹으며 좋은 시간을 보냅니다. ✨</p>
+<p><img src="img/async/concurrent-burgers/concurrent-burgers-07.png.webp" class="illustration" loading="lazy"></p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>아름다운 일러스트: <a href="https://www.instagram.com/ketrinadrawsalot">Ketrina Thompson</a>. 🎨</p>
+</div>
+<hr>
+<p>이 이야기에서 여러분이 컴퓨터/프로그램 🤖 이라고 상상해보세요.</p>
+<p>줄을 서 있는 동안, 여러분은 그냥 쉬고 😴, 차례를 기다리며, 그다지 "생산적인" 일을 하지 않습니다. 하지만 점원은 주문만 받지(음식을 준비하진 않기) 때문에 줄이 빠르게 줄어들어 괜찮습니다.</p>
+<p>그 다음 여러분 차례가 되면, 여러분은 실제로 "생산적인" 일을 합니다. 메뉴를 처리하고, 무엇을 먹을지 결정하고, 짝사랑 상대의 선택을 확인하고, 결제하고, 올바른 현금이나 카드를 냈는지 확인하고, 정확히 청구되었는지 확인하고, 주문에 올바른 항목들이 들어갔는지 확인하는 등등을 합니다.</p>
+<p>하지만 그 다음에는, 아직 햄버거를 받지 못했더라도, 햄버거가 준비될 때까지 기다려야 🕙 하므로 점원과의 작업은 "일시정지" ⏸ 상태입니다.</p>
+<p>하지만 번호를 들고 카운터에서 벗어나 테이블에 앉으면, 여러분은 짝사랑 상대에게 관심을 전환 🔀 하고, 그에 대한 "작업" ⏯ 🤓 을 할 수 있습니다. 그러면 여러분은 다시 짝사랑 상대에게 작업을 거는 매우 "생산적인" 일을 하게 됩니다 😍.</p>
+<p>그 다음 점원 💁 이 카운터 화면에 여러분 번호를 띄워 "햄버거를 만들었어요"라고 말하지만, 표시된 번호가 여러분 차례로 바뀌었다고 해서 즉시 미친 듯이 뛰어가지는 않습니다. 여러분은 여러분 번호를 갖고 있고, 다른 사람들은 그들의 번호를 갖고 있으니, 아무도 여러분 햄버거를 훔쳐갈 수 없다는 것을 알기 때문입니다.</p>
+<p>그래서 여러분은 짝사랑 상대가 이야기를 끝낼 때까지 기다린 다음(현재 작업 ⏯ / 처리 중인 작업 🤓 을 끝내고), 부드럽게 미소 지으며 햄버거를 가지러 가겠다고 말합니다 ⏸.</p>
+<p>그 다음 여러분은 카운터로 가서 🔀, 이제 끝난 초기 작업 ⏯ 으로 돌아와 햄버거를 받고, 감사 인사를 하고, 테이블로 가져옵니다. 이로써 카운터와 상호작용하는 그 단계/작업이 끝납니다 ⏹. 그리고 이는 새로운 작업인 "햄버거 먹기" 🔀 ⏯ 를 만들지만, 이전 작업인 "햄버거 받기"는 끝났습니다 ⏹.</p>
+<h3 id="parallel-burgers">병렬 햄버거<a class="anchor" href="#parallel-burgers" aria-label="이 절의 링크">#</a></h3>
+<p>이제 이것이 "동시 햄버거"가 아니라 "병렬 햄버거"라고 상상해봅시다.</p>
+<p>여러분은 짝사랑 상대와 함께 병렬 패스트푸드를 먹으러 갑니다.</p>
+<p>여러분은 여러 명(예: 8명)의 점원이 동시에 요리사이기도 하여 여러분 앞 사람들의 주문을 받는 동안 줄을 서 있습니다.</p>
+<p>여러분 앞의 모든 사람들은, 8명의 점원 각각이 다음 주문을 받기 전에 바로 햄버거를 준비하러 가기 때문에, 카운터를 떠나지 않고 햄버거가 준비될 때까지 기다립니다.</p>
+<p><img src="img/async/parallel-burgers/parallel-burgers-01.png.webp" class="illustration" loading="lazy"></p>
+<p>마침내 여러분 차례가 되어, 여러분과 짝사랑 상대를 위해 매우 고급스러운 햄버거 2개를 주문합니다.</p>
+<p>여러분이 돈을 냅니다 💸.</p>
+<p><img src="img/async/parallel-burgers/parallel-burgers-02.png.webp" class="illustration" loading="lazy"></p>
+<p>점원은 주방으로 갑니다.</p>
+<p>여러분은 번호표가 없으므로, 다른 사람이 여러분보다 먼저 햄버거를 가져가지 못하도록 카운터 앞에 서서 기다립니다 🕙.</p>
+<p><img src="img/async/parallel-burgers/parallel-burgers-03.png.webp" class="illustration" loading="lazy"></p>
+<p>여러분과 짝사랑 상대는 햄버거가 나오면 다른 사람이 끼어들어 가져가지 못하게 하느라 바쁘기 때문에, 짝사랑 상대에게 집중할 수 없습니다. 😞</p>
+<p>이것은 "동기" 작업이며, 여러분은 점원/요리사 👨‍🍳 와 "동기화"되어 있습니다. 점원/요리사 👨‍🍳 가 햄버거를 완성해 여러분에게 주는 정확한 순간에 그 자리에 있어야 하므로, 여러분은 기다려야 🕙 하고, 그렇지 않으면 다른 사람이 가져갈 수도 있습니다.</p>
+<p><img src="img/async/parallel-burgers/parallel-burgers-04.png.webp" class="illustration" loading="lazy"></p>
+<p>그러다 여러분이 카운터 앞에서 오랫동안 기다린 🕙 끝에 점원/요리사 👨‍🍳 가 마침내 햄버거를 가지고 돌아옵니다.</p>
+<p><img src="img/async/parallel-burgers/parallel-burgers-05.png.webp" class="illustration" loading="lazy"></p>
+<p>여러분은 햄버거를 받아 짝사랑 상대와 테이블로 갑니다.</p>
+<p>그냥 먹고, 끝입니다. ⏹</p>
+<p><img src="img/async/parallel-burgers/parallel-burgers-06.png.webp" class="illustration" loading="lazy"></p>
+<p>대부분의 시간을 카운터 앞에서 기다리는 데 🕙 썼기 때문에, 대화하거나 작업을 걸 시간은 많지 않았습니다. 😞</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>아름다운 일러스트: <a href="https://www.instagram.com/ketrinadrawsalot">Ketrina Thompson</a>. 🎨</p>
+</div>
+<hr>
+<p>이 병렬 햄버거 시나리오에서, 여러분은 두 개의 프로세서(여러분과 짝사랑 상대)를 가진 컴퓨터/프로그램 🤖 이며, 둘 다 기다리고 🕙 오랫동안 "카운터에서 기다리기" 🕙 에 주의를 ⏯ 기울입니다.</p>
+<p>패스트푸드점에는 8개의 프로세서(점원/요리사)가 있습니다. 동시 햄버거 가게는 2개(점원 1명, 요리사 1명)만 있었을 것입니다.</p>
+<p>하지만 여전히 최종 경험은 그다지 좋지 않습니다. 😞</p>
+<hr>
+<p>이것이 햄버거의 병렬 버전에 해당하는 이야기입니다. 🍔</p>
+<p>좀 더 "현실적인" 예시로, 은행을 상상해보세요.</p>
+<p>최근까지 대부분의 은행에는 여러 은행원 👨‍💼👨‍💼👨‍💼👨‍💼 과 긴 줄 🕙🕙🕙🕙🕙🕙🕙🕙 이 있었습니다.</p>
+<p>모든 은행원이 한 고객씩 순서대로 모든 일을 처리합니다 👨‍💼⏯.</p>
+<p>그리고 여러분은 오랫동안 줄에서 기다려야 🕙 하며, 그렇지 않으면 차례를 잃습니다.</p>
+<p>아마 은행 🏦 업무를 보러 갈 때 짝사랑 상대 😍 를 데려가고 싶지는 않을 것입니다.</p>
+<h3 id="burger-conclusion">햄버거 예시의 결론<a class="anchor" href="#burger-conclusion" aria-label="이 절의 링크">#</a></h3>
+<p>"짝사랑 상대와의 패스트푸드점 햄버거" 시나리오에서는 기다림 🕙 이 많기 때문에, 동시 시스템 ⏸🔀⏯ 을 사용하는 것이 훨씬 더 합리적입니다.</p>
+<p>대부분의 웹 애플리케이션이 그렇습니다.</p>
+<p>매우 많은 사용자들이 있고, 서버는 그들의 좋지 않은 연결을 통해 요청이 전송되기를 기다립니다 🕙.</p>
+<p>그리고 응답이 돌아오기를 다시 기다립니다 🕙.</p>
+<p>이 "기다림" 🕙 은 마이크로초 단위로 측정되지만, 모두 합치면 결국 꽤 많은 대기 시간이 됩니다.</p>
+<p>그래서 웹 API에는 비동기 ⏸🔀⏯ 코드를 사용하는 것이 매우 합리적입니다.</p>
+<p>이러한 종류의 비동기성은 NodeJS가 인기 있는 이유(비록 NodeJS가 병렬은 아니지만)이자, 프로그래밍 언어로서 Go의 강점입니다.</p>
+<p>그리고 이것이 <strong>FastAPI</strong>로 얻는 것과 같은 수준의 성능입니다.</p>
+<p>또한 병렬성과 비동기성을 동시에 사용할 수 있으므로, 대부분의 테스트된 NodeJS 프레임워크보다 더 높은 성능을 얻고, C에 더 가까운 컴파일 언어인 Go와 동등한 성능을 얻을 수 있습니다 <a href="https://www.techempower.com/benchmarks/#section=data-r17&amp;hw=ph&amp;test=query&amp;l=zijmkf-1">(모두 Starlette 덕분입니다)</a>.</p>
+<h3 id="is-concurrency-better-than-parallelism">동시성이 병렬성보다 더 나은가요?<a class="anchor" href="#is-concurrency-better-than-parallelism" aria-label="이 절의 링크">#</a></h3>
+<p>아니요! 그게 이 이야기의 교훈은 아닙니다.</p>
+<p>동시성은 병렬성과 다릅니다. 그리고 많은 기다림이 포함되는 <strong>특정한</strong> 시나리오에서는 더 낫습니다. 그 때문에 웹 애플리케이션 개발에서는 일반적으로 병렬성보다 훨씬 더 낫습니다. 하지만 모든 것에 해당하진 않습니다.</p>
+<p>그래서 균형을 맞추기 위해, 다음의 짧은 이야기를 상상해보세요:</p>
+<blockquote>
+<p>여러분은 크고 더러운 집을 청소해야 합니다.</p>
+</blockquote>
+<p><em>네, 이게 전부입니다</em>.</p>
+<hr>
+<p>어디에도 기다림 🕙 은 없고, 집의 여러 장소에서 해야 할 일이 많을 뿐입니다.</p>
+<p>햄버거 예시처럼 거실부터, 그 다음은 부엌처럼 순서를 정할 수도 있지만, 어떤 것도 기다리지 🕙 않고 계속 청소만 하기 때문에, 순서는 아무런 영향을 주지 않습니다.</p>
+<p>순서가 있든 없든(동시성) 끝내는 데 걸리는 시간은 같고, 같은 양의 일을 하게 됩니다.</p>
+<p>하지만 이 경우, 전(前) 점원/요리사이자 현(現) 청소부가 된 8명을 데려올 수 있고, 각자(그리고 여러분)가 집의 구역을 하나씩 맡아 청소한다면, 추가 도움과 함께 모든 일을 <strong>병렬</strong>로 수행하여 훨씬 더 빨리 끝낼 수 있습니다.</p>
+<p>이 시나리오에서 (여러분을 포함한) 각 청소부는 프로세서가 되어, 맡은 일을 수행합니다.</p>
+<p>그리고 실행 시간의 대부분이 기다림이 아니라 실제 작업에 쓰이고, 컴퓨터에서 작업은 <abbr title="Central Processing Unit - 중앙 처리 장치">CPU</abbr>가 수행하므로, 이런 문제를 "CPU bound"라고 부릅니다.</p>
+<hr>
+<p>CPU bound 작업의 흔한 예시는 복잡한 수학 처리가 필요한 것들입니다.</p>
+<p>예를 들어:</p>
+<ul>
+<li><strong>오디오</strong> 또는 <strong>이미지</strong> 처리</li>
+<li><strong>컴퓨터 비전</strong>: 이미지는 수백만 개의 픽셀로 구성되며, 각 픽셀은 3개의 값/색을 갖습니다. 보통 그 픽셀들에 대해 동시에 무언가를 계산해야 합니다.</li>
+<li><strong>머신러닝</strong>: 보통 많은 "matrix"와 "vector" 곱셈이 필요합니다. 숫자가 있는 거대한 스프레드시트를 생각하고, 그 모든 수를 동시에 곱한다고 생각해보세요.</li>
+<li><strong>딥러닝</strong>: 머신러닝의 하위 분야이므로 동일하게 적용됩니다. 다만 곱해야 할 숫자가 있는 스프레드시트가 하나가 아니라, 아주 큰 집합이며, 많은 경우 그 모델을 만들고/또는 사용하기 위해 특별한 프로세서를 사용합니다.</li>
+</ul>
+<h3 id="concurrency-parallelism-web-machine-learning">동시성 + 병렬성: 웹 + 머신러닝<a class="anchor" href="#concurrency-parallelism-web-machine-learning" aria-label="이 절의 링크">#</a></h3>
+<p><strong>FastAPI</strong>를 사용하면 웹 개발에서 매우 흔한 동시성의 이점을( NodeJS의 주요 매력과 같은) 얻을 수 있습니다.</p>
+<p>또한 머신러닝 시스템처럼 <strong>CPU bound</strong> 워크로드에 대해 병렬성과 멀티프로세싱(여러 프로세스를 병렬로 실행)을 활용할 수도 있습니다.</p>
+<p>이것은 파이썬이 <strong>데이터 사이언스</strong>, 머신러닝, 특히 딥러닝의 주요 언어라는 단순한 사실과 더해져, FastAPI를 데이터 사이언스/머신러닝 웹 API 및 애플리케이션(그 외에도 많은 것들)에 매우 잘 맞는 선택으로 만들어 줍니다.</p>
+<p>프로덕션에서 이 병렬성을 어떻게 달성하는지 보려면 <a href="deployment/index.html">배포</a> 섹션을 참고하세요.</p>
+<h2 id="async-and-await"><code>async</code>와 <code>await</code><a class="anchor" href="#async-and-await" aria-label="이 절의 링크">#</a></h2>
+<p>최신 파이썬 버전에는 비동기 코드를 정의하는 매우 직관적인 방법이 있습니다. 이 방법은 이를 평범한 "순차" 코드처럼 보이게 하고, 적절한 순간에 여러분을 위해 "기다림"을 수행합니다.</p>
+<p>결과를 주기 전에 기다림이 필요한 작업이 있고, 이러한 새로운 파이썬 기능을 지원한다면, 다음과 같이 작성할 수 있습니다:</p>
+<div class="language-Python highlight"><pre><span></span><code><span class="n">burgers</span> <span class="o">=</span> <span class="k">await</span> <span class="n">get_burgers</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</code></pre></div>
+<p>여기서 핵심은 <code>await</code>입니다. 이는 파이썬에게 <code>get_burgers(2)</code>가 그 일을 끝낼 때까지 🕙 기다리도록 ⏸ 말하고, 그 결과를 <code>burgers</code>에 저장하기 전에 완료되기를 기다리라고 합니다. 이를 통해 파이썬은 그동안(예: 다른 요청을 받는 것처럼) 다른 일을 하러 갈 수 있다는 것 🔀 ⏯ 을 알게 됩니다.</p>
+<p><code>await</code>가 동작하려면, 이 비동기성을 지원하는 함수 내부에 있어야 합니다. 그러려면 <code>async def</code>로 선언하기만 하면 됩니다:</p>
+<div class="language-Python highlight"><pre><span></span><code><span class="hll"><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_burgers</span><span class="p">(</span><span class="n">number</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
+</span>    <span class="c1"># 햄버거를 만들기 위한 비동기 처리를 수행</span>
+    <span class="k">return</span> <span class="n">burgers</span>
+</code></pre></div>
+<p>...<code>def</code> 대신:</p>
+<div class="language-Python highlight"><pre><span></span><code><span class="c1"># 비동기가 아닙니다</span>
+<span class="hll"><span class="k">def</span><span class="w"> </span><span class="nf">get_sequential_burgers</span><span class="p">(</span><span class="n">number</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
+</span>    <span class="c1"># 햄버거를 만들기 위한 순차 처리를 수행</span>
+    <span class="k">return</span> <span class="n">burgers</span>
+</code></pre></div>
+<p><code>async def</code>를 사용하면, 파이썬은 그 함수 내부에서 <code>await</code> 표현식에 주의해야 하며, 그 함수의 실행을 "일시정지" ⏸ 하고 다시 돌아오기 전에 다른 일을 하러 갈 수 있다는 것 🔀 을 알게 됩니다.</p>
+<p><code>async def</code> 함수를 호출하고자 할 때는, 그 함수를 "await" 해야 합니다. 따라서 아래는 동작하지 않습니다:</p>
+<div class="language-Python highlight"><pre><span></span><code><span class="c1"># 동작하지 않습니다. get_burgers는 async def로 정의되었습니다</span>
+<span class="n">burgers</span> <span class="o">=</span> <span class="n">get_burgers</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</code></pre></div>
+<hr>
+<p>따라서, <code>await</code>로 호출할 수 있다고 말하는 라이브러리를 사용한다면, 다음과 같이 그것을 사용하는 <em>경로 처리 함수</em>를 <code>async def</code>로 만들어야 합니다:</p>
+<div class="language-Python highlight"><pre><span></span><code><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/burgers"</span><span class="p">)</span>
+<span class="hll"><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">read_burgers</span><span class="p">():</span>
+</span><span class="hll">    <span class="n">burgers</span> <span class="o">=</span> <span class="k">await</span> <span class="n">get_burgers</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span>    <span class="k">return</span> <span class="n">burgers</span>
+</code></pre></div>
+<h3 id="more-technical-details">더 세부적인 기술적 사항<a class="anchor" href="#more-technical-details" aria-label="이 절의 링크">#</a></h3>
+<p><code>await</code>는 <code>async def</code>로 정의된 함수 내부에서만 사용할 수 있다는 것을 눈치채셨을 것입니다.</p>
+<p>하지만 동시에, <code>async def</code>로 정의된 함수는 "await" 되어야 합니다. 따라서 <code>async def</code>를 가진 함수는 <code>async def</code>로 정의된 함수 내부에서만 호출될 수 있습니다.</p>
+<p>그렇다면, 닭이 먼저냐 달걀이 먼저냐처럼, 첫 번째 <code>async</code> 함수는 어떻게 호출할 수 있을까요?</p>
+<p><strong>FastAPI</strong>로 작업한다면 걱정할 필요가 없습니다. 그 "첫" 함수는 여러분의 <em>경로 처리 함수</em>가 될 것이고, FastAPI는 올바르게 처리하는 방법을 알고 있기 때문입니다.</p>
+<p>하지만 FastAPI 없이 <code>async</code> / <code>await</code>를 사용하고 싶다면, 그것도 가능합니다.</p>
+<h3 id="write-your-own-async-code">여러분만의 async 코드 작성하기<a class="anchor" href="#write-your-own-async-code" aria-label="이 절의 링크">#</a></h3>
+<p>Starlette(그리고 <strong>FastAPI</strong>)는 <a href="https://anyio.readthedocs.io/en/stable/">AnyIO</a>를 기반으로 하고 있으며, 파이썬 표준 라이브러리 <a href="https://docs.python.org/3/library/asyncio-task.html">asyncio</a>와 <a href="https://trio.readthedocs.io/en/stable/">Trio</a> 모두와 호환됩니다.</p>
+<p>특히, 코드에서 더 고급 패턴이 필요한 고급 동시성 사용 사례에서는 직접 <a href="https://anyio.readthedocs.io/en/stable/">AnyIO</a>를 사용할 수 있습니다.</p>
+<p>그리고 FastAPI를 사용하지 않더라도, 높은 호환성을 확보하고 그 이점(예: <em>structured concurrency</em>)을 얻기 위해 <a href="https://anyio.readthedocs.io/en/stable/">AnyIO</a>로 여러분만의 async 애플리케이션을 작성할 수도 있습니다.</p>
+<p>저는 AnyIO 위에 얇은 레이어로 또 다른 라이브러리를 만들었는데, 타입 어노테이션을 조금 개선하고 더 나은 <strong>자동완성</strong>, <strong>인라인 오류</strong> 등을 얻기 위한 것입니다. 또한 <strong>이해</strong>하고 <strong>여러분만의 async 코드</strong>를 작성하도록 돕는 친절한 소개와 튜토리얼도 제공합니다: <a href="https://asyncer.tiangolo.com/">Asyncer</a>. 특히 <strong>async 코드와 일반</strong>(blocking/동기) 코드를 <strong>결합</strong>해야 한다면 아주 유용합니다.</p>
+<h3 id="other-forms-of-asynchronous-code">비동기 코드의 다른 형태<a class="anchor" href="#other-forms-of-asynchronous-code" aria-label="이 절의 링크">#</a></h3>
+<p><code>async</code>와 <code>await</code>를 사용하는 이 스타일은 언어에서 비교적 최근에 추가되었습니다.</p>
+<p>하지만 비동기 코드를 다루는 일을 훨씬 더 쉽게 만들어 줍니다.</p>
+<p>거의 동일한 문법이 최근 브라우저와 NodeJS의 최신 JavaScript에도 포함되었습니다.</p>
+<p>하지만 그 이전에는 비동기 코드를 처리하는 것이 훨씬 더 복잡하고 어려웠습니다.</p>
+<p>이전 버전의 파이썬에서는 스레드 또는 <a href="https://www.gevent.org/">Gevent</a>를 사용할 수 있었을 것입니다. 하지만 코드를 이해하고, 디버깅하고, 이에 대해 생각하는 것이 훨씬 더 복잡합니다.</p>
+<p>이전 버전의 NodeJS/브라우저 JavaScript에서는 "callback"을 사용했을 것입니다. 이는 "callback hell"로 이어집니다.</p>
+<h2 id="coroutines">코루틴<a class="anchor" href="#coroutines" aria-label="이 절의 링크">#</a></h2>
+<p><strong>코루틴</strong>은 <code>async def</code> 함수가 반환하는 것에 대한 매우 고급스러운 용어일 뿐입니다. 파이썬은 그것이 함수와 비슷한 무언가로서 시작할 수 있고, 어느 시점에 끝나지만, 내부에 <code>await</code>가 있을 때마다 내부적으로도 일시정지 ⏸ 될 수 있다는 것을 알고 있습니다.</p>
+<p>하지만 <code>async</code> 및 <code>await</code>와 함께 비동기 코드를 사용하는 이 모든 기능은 종종 "코루틴"을 사용한다고 요약됩니다. 이는 Go의 주요 핵심 기능인 "Goroutines"에 비견됩니다.</p>
+<h2 id="conclusion">결론<a class="anchor" href="#conclusion" aria-label="이 절의 링크">#</a></h2>
+<p>위의 같은 문장을 다시 봅시다:</p>
+<blockquote>
+<p>최신 파이썬 버전은 <strong>“코루틴”</strong>이라고 하는 것을 사용하는 <strong>“비동기 코드”</strong>를 <strong><code>async</code> 및 <code>await</code></strong> 문법과 함께 지원합니다.</p>
+</blockquote>
+<p>이제 더 이해가 될 것입니다. ✨</p>
+<p>이 모든 것이 FastAPI(Starlette을 통해)를 구동하고, 인상적인 성능을 내게 하는 원동력입니다.</p>
+<h2 id="very-technical-details">매우 세부적인 기술적 사항<a class="anchor" href="#very-technical-details" aria-label="이 절의 링크">#</a></h2>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>이 부분은 아마 건너뛰어도 됩니다.</p>
+<p>이것들은 <strong>FastAPI</strong>가 내부적으로 어떻게 동작하는지에 대한 매우 세부적인 기술사항입니다.</p>
+<p>(코루틴, 스레드, 블로킹 등) 같은 기술 지식이 꽤 있고 FastAPI가 <code>async def</code>와 일반 <code>def</code>를 어떻게 처리하는지 궁금하다면, 계속 읽어보세요.</p>
+</div>
+<h3 id="path-operation-functions">경로 처리 함수<a class="anchor" href="#path-operation-functions" aria-label="이 절의 링크">#</a></h3>
+<p><em>경로 처리 함수</em>를 <code>async def</code> 대신 일반적인 <code>def</code>로 선언하면, (서버를 블로킹할 수 있으므로 직접 호출하는 대신) 외부 스레드풀에서 실행되고 그 결과를 await 합니다.</p>
+<p>위에서 설명한 방식으로 동작하지 않는 다른 async 프레임워크를 사용해본 적이 있고, 아주 작은 성능 향상(약 100 나노초)을 위해 계산만 하는 사소한 <em>경로 처리 함수</em>를 일반 <code>def</code>로 정의하곤 했다면, <strong>FastAPI</strong>에서는 그 효과가 정반대가 될 수 있다는 점에 유의하세요. 이런 경우에는 <em>경로 처리 함수</em>에서 블로킹 <abbr title="Input/Output - 입력/출력: 디스크 읽기 또는 쓰기, 네트워크 통신.">I/O</abbr> 를 수행하는 코드를 사용하지 않는 한 <code>async def</code>를 사용하는 편이 더 낫습니다.</p>
+<p>그럼에도 두 경우 모두, <strong>FastAPI</strong>는 이전에 사용하던 프레임워크보다 <a href="index.html#performance">여전히 더 빠를</a> 가능성이 높습니다(또는 최소한 비슷합니다).</p>
+<h3 id="dependencies">의존성<a class="anchor" href="#dependencies" aria-label="이 절의 링크">#</a></h3>
+<p><a href="tutorial/dependencies/index.html">의존성</a>에도 동일하게 적용됩니다. 의존성이 <code>async def</code> 대신 표준 <code>def</code> 함수라면, 외부 스레드풀에서 실행됩니다.</p>
+<h3 id="sub-dependencies">하위 의존성<a class="anchor" href="#sub-dependencies" aria-label="이 절의 링크">#</a></h3>
+<p>서로를 필요로 하는 여러 의존성과 <a href="tutorial/dependencies/sub-dependencies.html">하위 의존성</a>을 함수 정의의 매개변수로 가질 수 있으며, 그중 일부는 <code>async def</code>로, 다른 일부는 일반 <code>def</code>로 생성되었을 수 있습니다. 그래도 정상 동작하며, 일반 <code>def</code>로 생성된 것들은 "await"되는 대신 (스레드풀에서) 외부 스레드에서 호출됩니다.</p>
+<h3 id="other-utility-functions">다른 유틸리티 함수<a class="anchor" href="#other-utility-functions" aria-label="이 절의 링크">#</a></h3>
+<p>직접 호출하는 다른 모든 유틸리티 함수는 일반 <code>def</code>나 <code>async def</code>로 생성될 수 있으며, FastAPI는 호출 방식에 영향을 주지 않습니다.</p>
+<p>이는 FastAPI가 여러분을 위해 호출하는 함수(즉, <em>경로 처리 함수</em>와 의존성)와 대비됩니다.</p>
+<p>유틸리티 함수가 <code>def</code>로 만든 일반 함수라면, 스레드풀이 아니라 직접(코드에 작성한 대로) 호출됩니다. 그리고 <code>async def</code>로 생성된 함수라면, 코드에서 호출할 때 그 함수를 <code>await</code> 해야 합니다.</p>
+<hr>
+<p>다시 말하지만, 이것들은 아마도 이를 찾고 있었던 경우에 유용한 매우 세부적인 기술사항입니다.</p>
+<p>그렇지 않다면, 위 섹션의 가이드라인이면 충분합니다: <a href="#in-a-hurry">바쁘신가요?</a>.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://fastapi.tiangolo.com/async/" rel="noopener">https://fastapi.tiangolo.com/async/</a><br>라이선스: MIT (<a href="../fastapi/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#in-a-hurry">바쁘신가요?</a><a class="h2" href="#technical-details">기술적 세부사항</a><a class="h2" href="#asynchronous-code">비동기 코드</a><a class="h3" href="#concurrency-and-burgers">동시성과 햄버거</a><a class="h3" href="#concurrent-burgers">동시 햄버거</a><a class="h3" href="#parallel-burgers">병렬 햄버거</a><a class="h3" href="#burger-conclusion">햄버거 예시의 결론</a><a class="h3" href="#is-concurrency-better-than-parallelism">동시성이 병렬성보다 더 나은가요?</a><a class="h3" href="#concurrency-parallelism-web-machine-learning">동시성 + 병렬성: 웹 + 머신러닝</a><a class="h2" href="#async-and-await">async와 await</a><a class="h3" href="#more-technical-details">더 세부적인 기술적 사항</a><a class="h3" href="#write-your-own-async-code">여러분만의 async 코드 작성하기</a><a class="h3" href="#other-forms-of-asynchronous-code">비동기 코드의 다른 형태</a><a class="h2" href="#coroutines">코루틴</a><a class="h2" href="#conclusion">결론</a><a class="h2" href="#very-technical-details">매우 세부적인 기술적 사항</a><a class="h3" href="#path-operation-functions">경로 처리 함수</a><a class="h3" href="#dependencies">의존성</a><a class="h3" href="#sub-dependencies">하위 의존성</a><a class="h3" href="#other-utility-functions">다른 유틸리티 함수</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

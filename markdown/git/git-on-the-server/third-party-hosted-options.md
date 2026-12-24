@@ -1,0 +1,12 @@
+<!-- 원문: https://git-scm.com/book/en/v2/Git-on-the-Server-Third-Party-Hosted-Options | Git (Pro Git) 2판 | 라이선스: CC BY-NC-SA 3.0 | 번역 상태: 완료 -->
+
+# 또 다른 선택지, 호스팅
+
+Git 서버를 직접 운영하기가 부담스러울 수 있다. 그런 사람들을 위해 Git 호스팅 서비스가 몇 가지 있다.
+외부 Git 호스팅 서비스를 사용하면 좋은 점이 있다. 설정이 쉽고 서버 관리 비용을 아낄 수 있다.
+내부적으로 Git 서버를 운영하더라도 소스 코드를 공개하기 위해 호스팅 서비스를 이용해야 할 수 있다. 이런 식으로 손쉽게 오픈 소스 커뮤니티를 구성한다.
+
+현재 많은 호스팅 서비스가 있다. 각각 장단점이 있으므로 잘 선택해서 사용하면 된다.
+<https://archive.kernel.org/oldwiki/git.wiki.kernel.org/index.php/GitHosting.html>에 최신 Git 호스팅 서비스 리스트가 있으니 참고하자.
+
+GitHub에 대해서는 [GitHub](../github/index.md)에서 자세히 설명하려 한다. GitHub은 가장 큰 Git 호스팅 서비스이다. Git 서버를 직접 운영하지 않으려면 수십 개의 호스팅 서비스 중에서 하나를 골라야 한다.

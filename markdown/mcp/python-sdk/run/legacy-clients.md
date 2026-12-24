@@ -1,0 +1,266 @@
+<!-- 원문: https://py.sdk.modelcontextprotocol.io/run/legacy-clients/ | MCP 2.4.1 | 라이선스: 문서 CC BY 4.0, 명세 Apache-2.0, 일부 MIT | 번역 상태: 완료 -->
+
+# 레거시 클라이언트 지원
+
+MCP의 프로토콜 버전은 `initialize` 핸드셰이크를 사용하는 사양 `2025-11-25` 이하 버전과 최신 버전인 `2026-07-28`, 두 가지로 나뉩니다. 이 구분 자체는 **[프로토콜 버전](../protocol-versions.md)**에서 다룹니다.
+
+이 페이지에서는 이 구분을 서버 쪽에서 살펴보며, 결론은 한 문장이면 충분합니다. **이미 배포하고 있는 `streamable_http_app()`이 두 버전을 모두 지원합니다.**
+
+SDK는 모든 요청을 `MCP-Protocol-Version` 헤더에 따라 라우팅합니다. `2026-07-28`을 지정한 요청은 최신 핸들러로 갑니다. 2025-11-25 이하 버전을 지정했거나 헤더가 아예 없는 요청(2026-07-28 이전 버전 클라이언트의 `initialize`가 이렇게 도착합니다)은 해당 클라이언트가 기대하는 트랜스포트로 갑니다. `initialize` 핸드셰이크와 세션까지 모두 갖춘 트랜스포트입니다. 이 과정은 하나의 앱에서 요청마다, 작성한 코드가 실행되기 전에 이루어집니다.
+
+따라서 레거시 클라이언트를 **위해** 무언가를 만들 필요는 없습니다. 레거시 클라이언트가 이미 작성한 서버에 **연결**할 뿐입니다. 설정할 것은 아무것도 없습니다.
+
+!!! note "Note"
+    말 그대로 아무것도 없습니다. `legacy=` 옵션도, 버전 허용 목록도, 특정 프로토콜 버전을 거부하거나
+    비활성화할 방법도 없습니다. `streamable_http_app()`에도, `run()`에도, 세션 매니저에도 없습니다.
+    두 프로토콜 버전은 항상 켜져 있습니다. 이 시그니처에서 프로토콜 버전별 스위치에 가장 가까운 것은
+    `stateless_http`이며, 이 페이지의 대부분은 이 옵션을 다룹니다.
+
+## 하나의 핸들러, 두 프로토콜 버전
+
+다음은 사용자에게 무언가를 물어봐야 하는 도구입니다.
+
+```python title="server.py" hl_lines="21"
+from typing import Annotated
+
+from pydantic import BaseModel
+
+from mcp.server import MCPServer
+from mcp.server.mcpserver import AcceptedElicitation, Elicit, ElicitationResult, Resolve
+
+mcp = MCPServer("Bookshop")
+
+
+class Quantity(BaseModel):
+    copies: int
+
+
+async def ask_quantity() -> Elicit[Quantity]:
+    """Resolver: ask the user how many copies to put aside."""
+    return Elicit("How many copies?", Quantity)
+
+
+@mcp.tool()
+async def reserve(title: str, quantity: Annotated[ElicitationResult[Quantity], Resolve(ask_quantity)]) -> str:
+    """Reserve copies of a book, asking the user how many."""
+    if isinstance(quantity, AcceptedElicitation):
+        return f"Reserved {quantity.data.copies} of {title!r}."
+    return "Nothing reserved."
+```
+
+`reserve`에는 모델이 제공하지 않은 정보가 하나 필요합니다. 바로 책의 수량입니다. 도구는 `Annotated[..., Resolve(ask_quantity)]` 구문으로 이를 선언합니다(자세한 내용은 **[의존성](../handlers/dependencies.md)**에서 확인하세요). `reserve`에는 버전을 지정하거나, 지원 기능을 확인하거나, 분기하는 코드가 전혀 없습니다.
+
+서버를 HTTP로 실행하세요. 이어지는 코드에서는 두 프로토콜 버전의 클라이언트가 이 도구를 호출합니다.
+
+```console
+uv run mcp run server.py --transport streamable-http
+```
+
+```python title="client.py" hl_lines="14-15"
+import anyio
+
+from mcp import Client
+from mcp.client import ClientRequestContext
+from mcp.types import ElicitRequestParams, ElicitResult
+
+
+async def answer(context: ClientRequestContext, params: ElicitRequestParams) -> ElicitResult:
+    return ElicitResult(action="accept", content={"copies": 2})
+
+
+async def main() -> None:
+    async with (
+        Client("http://localhost:8000/mcp", mode="legacy", elicitation_callback=answer) as legacy,
+        Client("http://localhost:8000/mcp", elicitation_callback=answer) as modern,
+    ):
+        for client in (legacy, modern):
+            result = await client.call_tool("reserve", {"title": "Dune"})
+            print(client.protocol_version, result.structured_content)
+
+
+if __name__ == "__main__":
+    anyio.run(main)
+```
+
+두 클라이언트는 실행 중인 같은 서버에 **동시에** 연결되어 있습니다. `mode="legacy"`는 `initialize` 핸드셰이크를 실행하며, 이는 2026-07-28 이전 버전 클라이언트가 여는 연결과 똑같습니다. 다른 클라이언트는 기본값을 사용해 `2026-07-28`로 연결됩니다. 두 번째 터미널에서 `python client.py`를 실행하세요.
+
+```text
+2025-11-25 {'result': "Reserved 2 of 'Dune'."}
+2026-07-28 {'result': "Reserved 2 of 'Dune'."}
+```
+
+같은 서버, 같은 핸들러, 같은 답입니다. 이것이 기능의 전부입니다.
+
+**어떻게** 동작했는지는 짚고 넘어갈 만합니다. 두 클라이언트는 같은 질문을 받았지만 실제로 주고받은 메시지는 완전히 달랐기 때문입니다. `2026-07-28` 연결에는 서버가 요청을 보낼 채널이 없으므로, `Resolve`는 질문을 도구 결과에 담아 반환했고 클라이언트는 답을 넣어 호출을 재시도했습니다(**[다중 왕복 요청](../handlers/multi-round-trip.md)**). `2025-11-25` 연결에는 이런 방식이 없습니다. 여기서는 `Resolve`가 호출 도중에 실시간으로 `elicitation/create` 요청을 보내고 기다렸습니다. 어느 쪽도 직접 작성하지 않았습니다. `Resolve`가 연결에서 협상된 버전을 읽고 방식을 고르며, 도구 본문은 어느 쪽이든 `AcceptedElicitation`을 받습니다.
+
+!!! tip "Tip"
+    이처럼 프로토콜 버전에 관계없이 동작한다는 점이 `Resolve`를 기반 API로 삼는 **이유**입니다. 먼저 나온
+    `ctx.elicit()`(**[사용자 입력 요청(elicitation)](../handlers/elicitation.md)**)은 항상 `elicitation/create`만 보내므로
+    레거시 연결에서만 동작합니다. `2026-07-28` 연결에서는 호출이 실패합니다. 아직 이 API를 사용하는
+    도구가 있다면, 해결책은 버전 확인이 아니라 위에서 본 방식입니다.
+
+## 레거시 세션의 비용
+
+라우팅에는 비용이 들지 않습니다. 세션에는 비용이 듭니다.
+
+`2026-07-28` 연결에는 **세션이 없습니다**. 모든 요청이 독립적이며, 최신 핸들러는 `Mcp-Session-Id`를 발급하지 않습니다. 레거시 연결은 정반대입니다. 2026-07-28 이전 버전 클라이언트가 `initialize`를 보내는 순간 SDK는 `Mcp-Session-Id`를 발급해 응답 헤더로 반환하고, 클라이언트의 이후 요청이 찾을 수 있도록 이 ID에 대응하는 활성 레코드를 유지합니다. 레코드에는 협상된 버전, 열려 있는 스트림, 세션을 구동하는 백그라운드 태스크가 들어 있습니다.
+
+이 레코드는 **프로세스 안의 평범한 `dict`**입니다. 분산 세션 저장소는 없으며, 따로 연결할 방법도 없습니다.
+
+워커가 하나일 때는 이 점이 드러나지 않습니다. 둘이 되면 바로 이 점이 문제가 됩니다. `Mcp-Session-Id`를 담은 요청이 그 ID를 발급하지 않은 워커에 도착하면 딕셔너리에서 아무것도 찾지 못하고, 도구 결과 대신 `404`(`Session not found`) 응답이 돌아옵니다. 따라서 워커를 둘 이상 실행하는 순간부터 **레거시 클라이언트에는 스티키 라우팅이 필요합니다**. 한 세션의 모든 요청은 그 세션을 시작한 프로세스에 도달해야 합니다. 최신 클라이언트에는 고정할 세션이 없으므로 스티키 라우팅이 전혀 필요하지 않습니다. 스티키 라우팅을 비롯해 워커를 여러 개 실행할 때 알아야 할 모든 내용은 **[배포와 확장](deploy.md)**에서 다룹니다.
+
+!!! warning "Warning"
+    `event_store=` 옵션은 해결책처럼 보이지만 그렇지 않습니다. 이 옵션은 세션 저장소가 아니라
+    **재개 기능**(**같은** 세션에 다시 연결하는 클라이언트에 놓친 SSE 이벤트를 다시 보내는 기능)입니다.
+    이 옵션을 써도 다른 프로세스에서는 세션에 접근할 수 없습니다.
+
+## 세션 수명과 한도
+
+레거시 세션은 영원히 유지되지 않으며, 한 프로세스가 세션을 무제한으로 보유하지도
+않습니다. 두 가지 설정이 이를 제어합니다. 둘 다 `run()`, `streamable_http_app()`,
+`Server.streamable_http_app()`의 키워드 인자입니다. 최신(`2026-07-28`) 연결과 `stateless_http=True`에는
+세션이 없으므로 두 설정 모두 적용되지 않습니다.
+
+| 설정 | 기본값 | 동작 | 클라이언트가 받는 결과 | 끄는 방법 |
+|---|---|---|---|---|
+| `session_idle_timeout` | `1800`(30분) | 이 시간 동안 진행 중인 작업이 없었던 세션을 닫습니다. | `404 Session not found`를 받습니다. `initialize`를 다시 보내야 합니다. | `None` |
+| `max_sessions` | `10_000` | 이 개수를 초과해 세션을 여는 것을 거부합니다. 기존 세션은 영향을 받지 않으며 강제로 제거되지도 않습니다. | JSON-RPC 코드 `-32603`과 함께 `503 Too many open sessions`를 받습니다. | `None` |
+
+"진행 중"으로 간주하는 것은 다음과 같습니다.
+
+* 열려 있는 `GET` 스트림입니다. SDK 클라이언트는 이 스트림을 하나 열어 두므로, 연결된 클라이언트의 세션은
+  만료되지 않습니다.
+* 아직 응답 중인 요청입니다. 타임아웃보다 오래 실행되는 도구 호출도 중단되지
+  않으며, 카운트다운은 호출이 끝난 뒤에야 시작됩니다.
+* 그 밖에는 없습니다. 요청과 요청 사이에는 타이머가 돌아갑니다. `ping`을 포함해 어떤 요청이든 세션에 들어오면
+  타이머가 다시 시작됩니다. 한번 만료된 세션은 되살릴 수 없습니다.
+
+클라이언트가 `DELETE`로 세션을 종료하면 세션은 즉시 해제됩니다. 클라이언트의
+첫 요청이 거부된 경우에도 마찬가지입니다.
+
+```python
+mcp.run(transport="streamable-http", session_idle_timeout=None, max_sessions=50_000)
+```
+
+두 이벤트 모두 서버 로그에 남습니다. 만료는 `INFO` 수준의 `Session <id> idle timeout`으로 기록됩니다.
+세션 열기 거부는 `WARNING` 수준의 `Refusing to open a new session: <n> sessions are already open`으로 기록됩니다.
+
+한도는 프로세스별로 적용됩니다. 워커가 4개이면 상한은 `max_sessions`의 4배이며, 각
+워커가 자신의 세션을 만료시킵니다.
+
+## 유일한 옵션: `stateless_http`
+
+스티키 라우팅의 비용을 감수하고 싶지 않다면, 바꿀 수 있는 것이 딱 하나 있습니다.
+
+```python title="server.py" hl_lines="28"
+from typing import Annotated
+
+from pydantic import BaseModel
+
+from mcp.server import MCPServer
+from mcp.server.mcpserver import AcceptedElicitation, Elicit, ElicitationResult, Resolve
+
+mcp = MCPServer("Bookshop")
+
+
+class Quantity(BaseModel):
+    copies: int
+
+
+async def ask_quantity() -> Elicit[Quantity]:
+    """Resolver: ask the user how many copies to put aside."""
+    return Elicit("How many copies?", Quantity)
+
+
+@mcp.tool()
+async def reserve(title: str, quantity: Annotated[ElicitationResult[Quantity], Resolve(ask_quantity)]) -> str:
+    """Reserve copies of a book, asking the user how many."""
+    if isinstance(quantity, AcceptedElicitation):
+        return f"Reserved {quantity.data.copies} of {title!r}."
+    return "Nothing reserved."
+
+
+app = mcp.streamable_http_app(stateless_http=True)
+```
+
+페이지 맨 위의 서버에 키워드 하나를 더한 것입니다. `stateless_http=True`를 지정하면 레거시 경로는 요청마다 일회용 세션을 만듭니다. `Mcp-Session-Id`를 발급하지 않고 요청 사이에 아무것도 기억하지 않으므로, 어느 워커든 어떤 요청이든 처리할 수 있고 로드 밸런서도 요청을 자유롭게 분배할 수 있습니다.
+
+이 옵션이 하는 일보다 더 중요한 점이 두 가지 있습니다.
+
+**레거시 경로에만 영향을 줍니다.** 요청은 `stateless_http`를 읽기 **전에** 버전 헤더에 따라 라우팅되므로, 최신 경로는 이 값을 전혀 보지 않습니다. `2026-07-28` 연결에는 원래 세션이 없으며 어느 값에서든 똑같이 동작합니다.
+
+**레거시 경로에서는 서버에서 클라이언트로 가는 두 채널을 모두 잃습니다.** `POST` 한 번 동안만 유지되는 세션에는 서버가 요청을 푸시할 스트림도, 알림을 푸시할 독립 스트림도 없습니다(독립 스트림을 여는 `GET`은 `405` 응답을 받습니다). 서버가 시작하는 요청은 모두 `NoBackChannelError`를 발생시킵니다. `ctx.elicit()`, 더 이상 권장되지 않는 샘플링 및 루트 호출(**[지원 중단 예정 기능](../deprecated.md)**)은 물론이고, `Resolve`가 **레거시** 클라이언트에 질문하는 경우도 마찬가지입니다. 알림은 오류조차 없이 조용히 버려집니다.
+
+!!! note "Note"
+    `json_response=True`는 여기서 말하는 옵션이 아니지만, **모든** 레거시 세션에서 같은 비용의 절반을
+    치릅니다. JSON 본문 하나로 응답하는 `POST`에는 요청 범위 채널에 쓸 스트림이 없으므로,
+    요청 도중의 `ctx.elicit()`은 똑같이 `NoBackChannelError`를 발생시키고 해당 요청과 관련된 알림은
+    버려집니다. 세션의 독립 스트림은 영향을 받지 않으므로, 요청과 무관한 알림은
+    여전히 도착합니다.
+
+!!! check "Check"
+    일부러 잘못된 방법을 써 보세요. `reserve`는 방금 두 클라이언트를 모두 지원한 바로 그 도구입니다. 이 도구를
+    `stateless_http=True`로 배포하고, 같은 두 클라이언트를 연결해 각각 호출해 보세요.
+
+    최신 클라이언트는 여전히 `Reserved 2 of 'Dune'.` 결과를 받습니다. 최신 경로는 바뀌지 않았습니다.
+
+    레거시 클라이언트의 호출은 모델이 읽을 수 있는 `is_error` 결과로 돌아오지 않습니다.
+    요청 전체가 최상위 프로토콜 오류로 실패합니다.
+
+    ```text
+    mcp.shared.exceptions.MCPError: Cannot send 'elicitation/create': this transport context has no back-channel for server-initiated requests.
+    ```
+
+    `Resolve`도 이 문제를 막아 주지 못했습니다. `2025-11-25` 연결에서는 **반드시** `elicitation/create`를 보내야 하는데,
+    여기에 필요한 채널이 바로 `stateless_http=True`로 포기한 그 채널입니다. 프로토콜 버전에 관계없이 동작하는
+    코드라고 해서 백채널이 필요 없는 것은 아닙니다.
+
+따라서 이는 실질적인 트레이드오프이며, 레거시 경로에만 존재합니다. **세션을 유지하고 스티키 라우팅을 쓰거나, 상태 없이 단방향으로 통신하거나 둘 중 하나입니다.** 도구가 클라이언트를 역으로 호출하는 일이 전혀 없다면 `stateless_http=True`에는 비용이 없으므로 사용하는 것이 좋습니다. 역으로 호출한다면 세션과 스티키 라우팅을 유지하세요.
+
+## 코드가 실제로 갈라지는 지점
+
+거의 없습니다.
+
+도구, 리소스, 프롬프트, 구조화된 출력, 진행 상황, 오류는 모두 어느 프로토콜 버전에서 호출했는지와 무관합니다. `initialize` 핸드셰이크, `Mcp-Session-Id`, 독립 스트림, 세션을 종료하는 `DELETE`는 모두 SDK가 담당하며 핸들러에는 전혀 드러나지 않습니다. 실제로 주고받는 메시지에서 두 프로토콜 버전이 정말로 달라지는 곳은 **바로** 대화형 입력이고, `Resolve`는 이 차이를 신경 쓰지 않아도 되도록 존재합니다. 도구 하나가 두 버전을 모두 지원하는 것을 방금 확인했습니다.
+
+남은 것은 딱 하나, **변경 알림**입니다. 두 프로토콜 버전이 서로 다른 채널로 알림을 받기 때문입니다.
+
+* `2026-07-28` 클라이언트는 `subscriptions/listen` 스트림을 열고 구독 버스를 읽습니다. `ctx.notify_resource_updated()`(그리고 `notify_tools_changed()`, `notify_prompts_changed()`, `notify_resources_changed()`)는 **오직** 이 버스에만 발행합니다. 자세한 내용은 **[구독](../handlers/subscriptions.md)**에서 확인하세요.
+* 레거시 클라이언트는 세션이 열어 두는 독립 스트림을 읽습니다. `ctx.session.send_resource_updated()`(그리고 `send_tool_list_changed()` 같은 메서드)는 요청이 들어온 **연결**에 알림을 씁니다. 레거시 세션에서는 독립 스트림이 여기에 해당합니다. 최신 연결에는 이 알림을 보낼 곳이 없습니다. HTTP에는 그런 채널이 없고, stdio에서는 네 종류의 변경 알림이 `subscriptions/listen` 스트림으로만 전달되므로, 최신 연결에서는 알림이 조용히 버려집니다.
+
+HTTP에서는 어느 호출도 다른 프로토콜 버전의 클라이언트에 도달하지 않습니다. 모든 클라이언트에 알리려면 둘 다 호출하세요.
+
+```python title="server.py" hl_lines="19-20"
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
+
+mcp = MCPServer("Bookshop")
+
+STOCK = {"Dune": 3}
+
+
+@mcp.resource("stock://{title}")
+def stock(title: str) -> str:
+    """How many copies of one book are on the shelf."""
+    return f"{STOCK[title]} in stock"
+
+
+@mcp.tool()
+async def restock(title: str, copies: int, ctx: Context) -> str:
+    """Put copies of a book back on the shelf."""
+    STOCK[title] = STOCK.get(title, 0) + copies
+    await ctx.notify_resource_updated(f"stock://{title}")
+    await ctx.session.send_resource_updated(f"stock://{title}")
+    return f"{STOCK[title]} in stock"
+```
+
+`if`도 버전 확인도 없이 두 줄이면 끝납니다. 레거시 클라이언트 때문에 핸들러가 다르게 하는 일은 이것이 전부입니다.
+
+## 요약
+
+* `streamable_http_app()` 하나가 두 프로토콜 버전을 모두 지원합니다. SDK가 각 요청을 `MCP-Protocol-Version` 헤더에 따라 라우팅하므로, 설정할 것도 없고 찾아봐야 할 프로토콜 버전 옵션도 없습니다.
+* 레거시 클라이언트에는 세션이라는 비용이 따릅니다. 세션은 분산 저장소 없이 프로세스 안에 보관되는 `Mcp-Session-Id` 레코드입니다. 워커가 둘 이상이면 **스티키 라우팅**이 필요하며, 그렇지 않으면 엉뚱한 워커가 `404 Session not found`로 응답합니다. 다중 워커 구성은 **[배포와 확장](deploy.md)**에서 확인하세요.
+* `stateless_http=True`가 유일한 옵션이며, **레거시 경로에만** 적용됩니다. 레거시 클라이언트를 자유롭게 로드 밸런싱할 수 있는 대신, 이 경로에서는 서버에서 클라이언트로 가는 두 채널을 모두 잃습니다. 서버가 시작하는 요청은 `NoBackChannelError`를 발생시키고(클라이언트에서는 `is_error` 결과가 아닌 최상위 오류), 알림은 버려집니다.
+* `2026-07-28` 연결에는 어느 경우든 세션이 없습니다. `stateless_http`는 이 연결에 전혀 영향을 주지 않습니다.
+* 핸들러 코드가 프로토콜 버전에 따라 갈라지는 곳은 변경 알림 딱 하나입니다. `ctx.notify_*` 호출은 `subscriptions/listen` 클라이언트에 도달하고, `ctx.session.send_*` 호출은 레거시 세션에 도달합니다. 둘 다 호출하세요.
+* 나머지는 모두(`Resolve`로 사용자에게 입력을 요청하는 것 포함) 설계상 프로토콜 버전에 관계없이 동작합니다. 최신 방식으로 한 번만 작성하세요.

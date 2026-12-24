@@ -1,0 +1,58 @@
+<!-- 원문: https://www.postgresql.org/docs/19/monitoring.html | PostgreSQL 19.0 | 라이선스: PostgreSQL License | 번역 상태: 완료 -->
+
+# 27장. 데이터베이스 활동 모니터링 {#MONITORING}
+
+데이터베이스 관리자는 "시스템이 지금 무엇을 하고 있을까?"라는 궁금증을 자주 갖습니다. 이 장에서는 이를 알아내는 방법을 설명합니다.
+
+데이터베이스 활동을 모니터링하고 성능을 분석하는 데 여러 도구를 사용할 수 있습니다. 이 장의 대부분은 PostgreSQL의 누적 통계 시스템을 설명하지만, `ps`, `top`, `iostat`, `vmstat` 같은 일반적인 Unix 모니터링 프로그램도 소홀히 해서는 안 됩니다. 또한 성능이 나쁜 쿼리를 찾아낸 후에는 PostgreSQL의 [`EXPLAIN`](sql-explain.md) 명령을 사용하여 더 조사해야 할 수 있습니다. [14.1절](using-explain.md)에서는 개별 쿼리의 동작을 이해하기 위한 `EXPLAIN`과 다른 방법을 설명합니다.
+
+**목차**
+
+-   [27.1. 표준 Unix 도구](monitoring-ps.md)
+-   [27.2. 누적 통계 시스템](monitoring-stats.md)
+    -   [27.2.1. 통계 수집 구성](monitoring-stats.md#MONITORING-STATS-SETUP)
+    -   [27.2.2. 통계 보기](monitoring-stats.md#MONITORING-STATS-VIEWS)
+    -   [27.2.3. `pg_stat_activity`](monitoring-stats.md#MONITORING-PG-STAT-ACTIVITY-VIEW)
+    -   [27.2.4. `pg_stat_replication`](monitoring-stats.md#MONITORING-PG-STAT-REPLICATION-VIEW)
+    -   [27.2.5. `pg_stat_replication_slots`](monitoring-stats.md#MONITORING-PG-STAT-REPLICATION-SLOTS-VIEW)
+    -   [27.2.6. `pg_stat_wal_receiver`](monitoring-stats.md#MONITORING-PG-STAT-WAL-RECEIVER-VIEW)
+    -   [27.2.7. `pg_stat_recovery`](monitoring-stats.md#MONITORING-PG-STAT-RECOVERY-VIEW)
+    -   [27.2.8. `pg_stat_recovery_prefetch`](monitoring-stats.md#MONITORING-PG-STAT-RECOVERY-PREFETCH)
+    -   [27.2.9. `pg_stat_subscription`](monitoring-stats.md#MONITORING-PG-STAT-SUBSCRIPTION)
+    -   [27.2.10. `pg_stat_subscription_stats`](monitoring-stats.md#MONITORING-PG-STAT-SUBSCRIPTION-STATS)
+    -   [27.2.11. `pg_stat_ssl`](monitoring-stats.md#MONITORING-PG-STAT-SSL-VIEW)
+    -   [27.2.12. `pg_stat_gssapi`](monitoring-stats.md#MONITORING-PG-STAT-GSSAPI-VIEW)
+    -   [27.2.13. `pg_stat_archiver`](monitoring-stats.md#MONITORING-PG-STAT-ARCHIVER-VIEW)
+    -   [27.2.14. `pg_stat_io`](monitoring-stats.md#MONITORING-PG-STAT-IO-VIEW)
+    -   [27.2.15. `pg_stat_lock`](monitoring-stats.md#MONITORING-PG-STAT-LOCK-VIEW)
+    -   [27.2.16. `pg_stat_bgwriter`](monitoring-stats.md#MONITORING-PG-STAT-BGWRITER-VIEW)
+    -   [27.2.17. `pg_stat_checkpointer`](monitoring-stats.md#MONITORING-PG-STAT-CHECKPOINTER-VIEW)
+    -   [27.2.18. `pg_stat_wal`](monitoring-stats.md#MONITORING-PG-STAT-WAL-VIEW)
+    -   [27.2.19. `pg_stat_database`](monitoring-stats.md#MONITORING-PG-STAT-DATABASE-VIEW)
+    -   [27.2.20. `pg_stat_database_conflicts`](monitoring-stats.md#MONITORING-PG-STAT-DATABASE-CONFLICTS-VIEW)
+    -   [27.2.21. `pg_stat_all_tables`](monitoring-stats.md#MONITORING-PG-STAT-ALL-TABLES-VIEW)
+    -   [27.2.22. `pg_stat_autovacuum_scores`](monitoring-stats.md#MONITORING-PG-STAT-AUTOVACUUM-SCORES-VIEW)
+    -   [27.2.23. `pg_stat_all_indexes`](monitoring-stats.md#MONITORING-PG-STAT-ALL-INDEXES-VIEW)
+    -   [27.2.24. `pg_statio_all_tables`](monitoring-stats.md#MONITORING-PG-STATIO-ALL-TABLES-VIEW)
+    -   [27.2.25. `pg_statio_all_indexes`](monitoring-stats.md#MONITORING-PG-STATIO-ALL-INDEXES-VIEW)
+    -   [27.2.26. `pg_statio_all_sequences`](monitoring-stats.md#MONITORING-PG-STATIO-ALL-SEQUENCES-VIEW)
+    -   [27.2.27. `pg_stat_user_functions`](monitoring-stats.md#MONITORING-PG-STAT-USER-FUNCTIONS-VIEW)
+    -   [27.2.28. `pg_stat_slru`](monitoring-stats.md#MONITORING-PG-STAT-SLRU-VIEW)
+    -   [27.2.29. 통계 함수](monitoring-stats.md#MONITORING-STATS-FUNCTIONS)
+-   [27.3. 잠금 보기](monitoring-locks.md)
+-   [27.4. 진행 상황 보고](progress-reporting.md)
+    -   [27.4.1. ANALYZE 진행 상황 보고](progress-reporting.md#ANALYZE-PROGRESS-REPORTING)
+    -   [27.4.2. CLUSTER 진행 상황 보고](progress-reporting.md#CLUSTER-PROGRESS-REPORTING)
+    -   [27.4.3. COPY 진행 상황 보고](progress-reporting.md#COPY-PROGRESS-REPORTING)
+    -   [27.4.4. CREATE INDEX 진행 상황 보고](progress-reporting.md#CREATE-INDEX-PROGRESS-REPORTING)
+    -   [27.4.5. REPACK 진행 상황 보고](progress-reporting.md#REPACK-PROGRESS-REPORTING)
+    -   [27.4.6. VACUUM 진행 상황 보고](progress-reporting.md#VACUUM-PROGRESS-REPORTING)
+    -   [27.4.7. 베이스 백업 진행 상황 보고](progress-reporting.md#BASEBACKUP-PROGRESS-REPORTING)
+-   [27.5. 동적 추적](dynamic-trace.md)
+    -   [27.5.1. 동적 추적을 위한 컴파일](dynamic-trace.md#COMPILING-FOR-TRACE)
+    -   [27.5.2. 내장 프로브](dynamic-trace.md#TRACE-POINTS)
+    -   [27.5.3. 프로브 사용하기](dynamic-trace.md#USING-TRACE-POINTS)
+    -   [27.5.4. 새 프로브 정의하기](dynamic-trace.md#DEFINING-TRACE-POINTS)
+-   [27.6. 디스크 사용량 모니터링](diskusage.md)
+    -   [27.6.1. 디스크 사용량 확인](diskusage.md#DISK-USAGE)
+    -   [27.6.2. 디스크 가득 참 장애](diskusage.md#DISK-FULL)

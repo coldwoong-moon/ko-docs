@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>데이터 분석 에이전트를 처음부터 만들기 | LangChain 1.7.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langchain/deep-agent-from-scratch.html" data-col="langchain">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangChain 1.7.1</span><span class="st ok">완료</span><a href="https://docs.langchain.com/oss/python/langchain/deep-agent-from-scratch" rel="noopener">영어 원문</a><a href="../markdown/langchain/deep-agent-from-scratch.md">Markdown</a></div>
+<article><div><h1 id="build-a-data-analysis-agent-from-scratch">데이터 분석 에이전트를 처음부터 만들기</h1>
+<p>create_agent와 Deep Agents 미들웨어를 사용해 데이터 분석 에이전트를 단계별로 만듭니다.</p>
+<p>이 안내서에서는 <code>create_agent</code>와 Deep Agents 미들웨어를 사용해 데이터 분석 에이전트를 기본 원리부터 만듭니다.</p>
+<p><code>create_agent</code>와 <code>create_deep_agent</code>는 모두 도구, 메모리 등을 세밀하게 제어할 수 있게 해 줍니다.
+둘의 주된 차이는 Deep Agents에는 계획, 파일 시스템 도구, 서브에이전트처럼 흔히 유용한 다양한 역량이 이미 내장되어 있다는 점입니다.
+Deep Agents의 기본 하네스가 필요에 맞지 않는 경우를 위해, 이 안내서에서는 <code>create_agent</code>로 시작해 하네스를 한 조각씩 조립하는 방법을 보여 줍니다. 각 구성 요소가 무엇을 추가하는지 정확히 보고 사용 사례에 필요한 것만 넣을 수 있습니다.</p>
+<p>이 안내서를 따라 다음을 수행하는 에이전트를 만듭니다.</p>
+<ol>
+<li>분석할 CSV 파일을 받습니다</li>
+<li>격리된 샌드박스에서 Python 코드를 작성하고 실행합니다</li>
+<li>시각화 작업을 특화된 서브에이전트에 위임합니다</li>
+<li>스킬 파일에서 데이터 분석 패턴을 불러옵니다</li>
+</ol>
+<p>최종 스택은 <code>create_deep_agent</code>가 기본으로 조립하는 것과 같습니다.</p>
+<h2 id="what-you-will-learn">배울 내용<a class="anchor" href="#what-you-will-learn" aria-label="이 절의 링크">#</a></h2>
+<p>각 단계는 같은 데이터 분석 에이전트에 역량을 하나씩 추가합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>단계</th>
+<th>없을 때의 문제</th>
+<th>추가하는 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>최소 에이전트</td>
+<td>-</td>
+<td>기본 루프: 모델 + 도구, 하네스 없음</td>
+</tr>
+<tr>
+<td>샌드박스 + 파일 시스템</td>
+<td>에이전트가 CSV를 읽거나 Python을 실행할 수 없음</td>
+<td>격리된 <a href="https://docs.langchain.com/oss/python/deepagents/backends">백엔드</a> + 파일 및 실행 도구</td>
+</tr>
+<tr>
+<td>요약</td>
+<td>긴 세션이 컨텍스트 한도에 도달함</td>
+<td>자동 이력 압축</td>
+</tr>
+<tr>
+<td>스킬</td>
+<td>도메인 규칙이 시스템 프롬프트를 비대하게 함</td>
+<td><a href="multi-agent/skills-sql-assistant.html">점진적 공개</a>를 통해 필요할 때 제공되는 전문 지식</td>
+</tr>
+<tr>
+<td>서브에이전트</td>
+<td>차트 반복 작업이 메인 스레드를 채움</td>
+<td>격리된 워커 + 병렬 위임</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="setup">준비<a class="anchor" href="#setup" aria-label="이 절의 링크">#</a></h2>
+<ol>
+<li>
+<p><strong>패키지 설치하기</strong></p>
+<p>이 튜토리얼에 필요한 패키지를 설치합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>deepagents<span class="w"> </span>langsmith
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>이 페이지의 LangSmith 샌드박스 예제에는 <code>langsmith&gt;=0.18.0</code>(Python) 또는 <code>langsmith&gt;=0.16.0</code>(TypeScript)이 필요합니다. 기존 설치를 업그레이드하려면 <code>pip install -U langsmith</code> 또는 <code>npm install langsmith@latest</code>를 실행하세요. 코드에서 <code>SandboxClient</code>를 사용한다면 <a href="https://docs.langchain.com/langsmith/sandbox-sdk#migrate-from-sandboxclient"><code>SandboxClient</code>에서 마이그레이션하기</a>를 참고하세요.</p>
+</div>
+</li>
+<li>
+<p><strong>LangSmith API 키 설정하기</strong></p>
+<p>이 튜토리얼은 LangSmith 클라이언트로 만든 샌드박스를 감싸는 <a href="https://reference.langchain.com/python/deepagents/backends/langsmith/LangSmithSandbox"><code>LangSmithSandbox</code></a>를 사용합니다. 이 클라이언트는 환경의 <code>LANGSMITH_API_KEY</code>를 사용해 LangSmith에 인증하므로, 튜토리얼을 실행하려면 API 키가 필요합니다. LangSmith를 설정하면 에이전트가 실행될 때 일어나는 일의 트레이스도 볼 수 있습니다.</p>
+<ol>
+<li><a href="https://smith.langchain.com">무료 계정에 가입</a>합니다. Google, GitHub, 이메일을 사용할 수 있습니다.</li>
+<li><strong>Settings &gt; API Keys</strong>에서 <a href="https://docs.langchain.com/langsmith/create-account-api-key">API 키를 만듭니다</a>.</li>
+<li>LangSmith API 키를 내보냅니다.</li>
+</ol>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">LANGSMITH_API_KEY</span><span class="o">=</span>...
+</code></pre></div>
+<ol>
+<li>각 조각을 추가하면서 도구 호출, 미들웨어 단계, 서브에이전트 위임을 살펴볼 수 있도록 추적을 활성화합니다.</li>
+</ol>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">LANGSMITH_TRACING</span><span class="o">=</span><span class="nb">true</span>
+</code></pre></div>
+</li>
+<li>
+<p><strong>모델 제공자 API 키 추가하기</strong></p>
+<p>코드 샘플에서 사용하는 모델 제공자의 API 키를 내보냅니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:8"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><input id="__tabbed_1_3" name="__tabbed_1" type="radio"><input id="__tabbed_1_4" name="__tabbed_1" type="radio"><input id="__tabbed_1_5" name="__tabbed_1" type="radio"><input id="__tabbed_1_6" name="__tabbed_1" type="radio"><input id="__tabbed_1_7" name="__tabbed_1" type="radio"><input id="__tabbed_1_8" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">Google</label><label for="__tabbed_1_2">OpenAI</label><label for="__tabbed_1_3">Anthropic</label><label for="__tabbed_1_4">OpenRouter</label><label for="__tabbed_1_5">Fireworks</label><label for="__tabbed_1_6">Baseten</label><label for="__tabbed_1_7">Ollama</label><label for="__tabbed_1_8">Vercel AI Gateway</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">GOOGLE_API_KEY</span><span class="o">=</span>...
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">OPENAI_API_KEY</span><span class="o">=</span>...
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">ANTHROPIC_API_KEY</span><span class="o">=</span>...
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">OPENROUTER_API_KEY</span><span class="o">=</span>...
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">FIREWORKS_API_KEY</span><span class="o">=</span>...
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">BASETEN_API_KEY</span><span class="o">=</span>...
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># Local: Ollama must be running on your machine</span>
+<span class="c1"># Cloud: Set your Ollama API key for hosted inference</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">OLLAMA_API_KEY</span><span class="o">=</span>...
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">AI_GATEWAY_API_KEY</span><span class="o">=</span>...
+</code></pre></div>
+</div>
+</div>
+</div>
+</li>
+</ol>
+<h2 id="build-the-agent">에이전트 만들기<a class="anchor" href="#build-the-agent" aria-label="이 절의 링크">#</a></h2>
+<h2 id="create-the-minimal-agent">최소 에이전트 만들기<a class="anchor" href="#create-the-minimal-agent" aria-label="이 절의 링크">#</a></h2>
+<p>데이터 분석 에이전트에는 채팅 루프 이상의 것이 필요하지만, 우선 모델과 루프만 있는 기본 형태로 시작합니다.</p>
+<p><a href="https://reference.langchain.com/python/langchain/agents/factory/create_agent"><code>create_agent</code></a>를 사용하고 원하는 모델을 지정합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:8"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><input id="__tabbed_2_2" name="__tabbed_2" type="radio"><input id="__tabbed_2_3" name="__tabbed_2" type="radio"><input id="__tabbed_2_4" name="__tabbed_2" type="radio"><input id="__tabbed_2_5" name="__tabbed_2" type="radio"><input id="__tabbed_2_6" name="__tabbed_2" type="radio"><input id="__tabbed_2_7" name="__tabbed_2" type="radio"><input id="__tabbed_2_8" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">Google</label><label for="__tabbed_2_2">OpenAI</label><label for="__tabbed_2_3">Anthropic</label><label for="__tabbed_2_4">OpenRouter</label><label for="__tabbed_2_5">Fireworks</label><label for="__tabbed_2_6">Baseten</label><label for="__tabbed_2_7">Ollama</label><label for="__tabbed_2_8">Vercel AI Gateway</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"google_genai:gemini-4-hydrogen"</span><span class="p">,</span> <span class="n">tools</span><span class="o">=</span><span class="p">[])</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"openai:gpt-6.1-sol"</span><span class="p">,</span> <span class="n">tools</span><span class="o">=</span><span class="p">[])</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"anthropic:claude-sonnet-5"</span><span class="p">,</span> <span class="n">tools</span><span class="o">=</span><span class="p">[])</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"openrouter:z-ai/glm-5.2"</span><span class="p">,</span> <span class="n">tools</span><span class="o">=</span><span class="p">[])</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"fireworks:accounts/fireworks/models/glm-5p2"</span><span class="p">,</span> <span class="n">tools</span><span class="o">=</span><span class="p">[])</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"baseten:zai-org/GLM-5.2"</span><span class="p">,</span> <span class="n">tools</span><span class="o">=</span><span class="p">[])</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"ollama:north-mini-code-1.0"</span><span class="p">,</span> <span class="n">tools</span><span class="o">=</span><span class="p">[])</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatOpenAI</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+
+<span class="n">gateway_model</span> <span class="o">=</span> <span class="n">ChatOpenAI</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"anthropic/claude-sonnet-5"</span><span class="p">,</span>
+    <span class="n">base_url</span><span class="o">=</span><span class="s2">"https://ai-gateway.vercel.sh/v1"</span><span class="p">,</span>
+    <span class="n">api_key</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AI_GATEWAY_API_KEY"</span><span class="p">],</span>
+<span class="p">)</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">gateway_model</span><span class="p">,</span> <span class="n">tools</span><span class="o">=</span><span class="p">[])</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>실행은 되지만 에이전트에는 파일 시스템도 코드를 실행할 방법도 없습니다. CSV를 분석하라고 요청하면 프롬프트에서 추측할 수밖에 없습니다. 다음 단계에서 실제 파일 접근과 코드 실행을 추가합니다.</p>
+<h2 id="add-a-sandbox-backend">샌드박스 백엔드 추가하기<a class="anchor" href="#add-a-sandbox-backend" aria-label="이 절의 링크">#</a></h2>
+<p>데이터를 효율적으로 분석하려면 에이전트가 파일에 대해 코드를 실행해야 합니다. 여기에는 두 가지가 필요합니다.</p>
+<ul>
+<li>
+<p>에이전트에 호스트 머신에 대한 접근 권한을 주지 않고 파일을 두고 그 파일에 대해 코드를 실행할 수 있는 격리된 <a href="https://docs.langchain.com/oss/python/deepagents/sandboxes">샌드박스</a>.</p>
+</li>
+<li>
+<p><a href="https://reference.langchain.com/python/deepagents/middleware/filesystem/FilesystemMiddleware"><code>FilesystemMiddleware</code></a>를 사용해 샌드박스를 다루는 파일 시스템 도구(<code>read_file</code>, <code>write_file</code>, <code>edit_file</code>, <code>delete</code>, <code>glob</code>, <code>grep</code>)를 제공하는 <a href="https://docs.langchain.com/oss/python/deepagents/backends">백엔드</a>. <code>LangSmithSandbox</code> 백엔드는 샌드박스 프로토콜을 구현하므로, <a href="https://reference.langchain.com/python/deepagents/middleware/filesystem/FilesystemMiddleware"><code>FilesystemMiddleware</code></a>는 에이전트가 셸 명령을 실행할 수 있게 하는 <code>execute</code> 도구도 추가합니다.</p>
+</li>
+</ul>
+<p><a href="https://reference.langchain.com/python/deepagents/backends/langsmith/LangSmithSandbox"><code>LangSmithSandbox</code></a>는 파일이 있고 명령이 실행되는 곳입니다. <a href="https://reference.langchain.com/python/deepagents/middleware/filesystem/FilesystemMiddleware"><code>FilesystemMiddleware</code></a>는 그 환경을 모델에 도구로 노출합니다. 나중에 백엔드를 교체하더라도 같은 미들웨어가 다른 백엔드와 함께 작동합니다.</p>
+<p><a href="https://reference.langchain.com/python/deepagents/backends/langsmith/LangSmithSandbox"><code>LangSmithSandbox</code></a>는 파일 시스템과 셸 명령을 실행하는 <code>execute</code> 도구가 있는 격리된 환경을 에이전트에 제공합니다. 이를 통해 에이전트는 호스트를 건드리지 않고 패키지를 설치하고, 스크립트를 작성하고, 실행할 수 있습니다. 기본 런타임 대신 사용자 지정 이미지로 부팅하려면 <code>create_sandbox()</code>에 <code>snapshot_name</code>이나 <code>snapshot_id</code>를 전달하세요. <a href="https://docs.langchain.com/langsmith/sandbox-snapshots">샌드박스 스냅샷</a>을 참고하세요.</p>
+<p>이전 단계의 에이전트를 <a href="https://reference.langchain.com/python/deepagents/middleware/filesystem/FilesystemMiddleware"><code>FilesystemMiddleware</code></a>가 포함된 에이전트로 바꿉니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:8"><input checked id="__tabbed_3_1" name="__tabbed_3" type="radio"><input id="__tabbed_3_2" name="__tabbed_3" type="radio"><input id="__tabbed_3_3" name="__tabbed_3" type="radio"><input id="__tabbed_3_4" name="__tabbed_3" type="radio"><input id="__tabbed_3_5" name="__tabbed_3" type="radio"><input id="__tabbed_3_6" name="__tabbed_3" type="radio"><input id="__tabbed_3_7" name="__tabbed_3" type="radio"><input id="__tabbed_3_8" name="__tabbed_3" type="radio"><div class="tabbed-labels"><label for="__tabbed_3_1">Google</label><label for="__tabbed_3_2">OpenAI</label><label for="__tabbed_3_3">Anthropic</label><label for="__tabbed_3_4">OpenRouter</label><label for="__tabbed_3_5">Fireworks</label><label for="__tabbed_3_6">Baseten</label><label for="__tabbed_3_7">Ollama</label><label for="__tabbed_3_8">Vercel AI Gateway</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.backends.langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">LangSmithSandbox</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilesystemMiddleware</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.sandbox</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sandboxes</span>
+
+<span class="n">sandboxes</span> <span class="o">=</span> <span class="n">Sandboxes</span><span class="p">()</span>
+<span class="n">sandbox</span> <span class="o">=</span> <span class="n">sandboxes</span><span class="o">.</span><span class="n">create_sandbox</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"langchain-docs"</span><span class="p">,</span> <span class="n">snapshot_name</span><span class="o">=</span><span class="s2">"docs-test-ci"</span><span class="p">)</span>
+<span class="n">backend</span> <span class="o">=</span> <span class="n">LangSmithSandbox</span><span class="p">(</span><span class="n">sandbox</span><span class="o">=</span><span class="n">sandbox</span><span class="p">)</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"google_genai:gemini-4-hydrogen"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span><span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">)],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.backends.langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">LangSmithSandbox</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilesystemMiddleware</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.sandbox</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sandboxes</span>
+
+<span class="n">sandboxes</span> <span class="o">=</span> <span class="n">Sandboxes</span><span class="p">()</span>
+<span class="n">sandbox</span> <span class="o">=</span> <span class="n">sandboxes</span><span class="o">.</span><span class="n">create_sandbox</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"langchain-docs"</span><span class="p">,</span> <span class="n">snapshot_name</span><span class="o">=</span><span class="s2">"docs-test-ci"</span><span class="p">)</span>
+<span class="n">backend</span> <span class="o">=</span> <span class="n">LangSmithSandbox</span><span class="p">(</span><span class="n">sandbox</span><span class="o">=</span><span class="n">sandbox</span><span class="p">)</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"openai:gpt-6.1-sol"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span><span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">)],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.backends.langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">LangSmithSandbox</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilesystemMiddleware</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.sandbox</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sandboxes</span>
+
+<span class="n">sandboxes</span> <span class="o">=</span> <span class="n">Sandboxes</span><span class="p">()</span>
+<span class="n">sandbox</span> <span class="o">=</span> <span class="n">sandboxes</span><span class="o">.</span><span class="n">create_sandbox</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"langchain-docs"</span><span class="p">,</span> <span class="n">snapshot_name</span><span class="o">=</span><span class="s2">"docs-test-ci"</span><span class="p">)</span>
+<span class="n">backend</span> <span class="o">=</span> <span class="n">LangSmithSandbox</span><span class="p">(</span><span class="n">sandbox</span><span class="o">=</span><span class="n">sandbox</span><span class="p">)</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"anthropic:claude-sonnet-5"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span><span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">)],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.backends.langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">LangSmithSandbox</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilesystemMiddleware</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.sandbox</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sandboxes</span>
+
+<span class="n">sandboxes</span> <span class="o">=</span> <span class="n">Sandboxes</span><span class="p">()</span>
+<span class="n">sandbox</span> <span class="o">=</span> <span class="n">sandboxes</span><span class="o">.</span><span class="n">create_sandbox</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"langchain-docs"</span><span class="p">,</span> <span class="n">snapshot_name</span><span class="o">=</span><span class="s2">"docs-test-ci"</span><span class="p">)</span>
+<span class="n">backend</span> <span class="o">=</span> <span class="n">LangSmithSandbox</span><span class="p">(</span><span class="n">sandbox</span><span class="o">=</span><span class="n">sandbox</span><span class="p">)</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"openrouter:z-ai/glm-5.2"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span><span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">)],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.backends.langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">LangSmithSandbox</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilesystemMiddleware</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.sandbox</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sandboxes</span>
+
+<span class="n">sandboxes</span> <span class="o">=</span> <span class="n">Sandboxes</span><span class="p">()</span>
+<span class="n">sandbox</span> <span class="o">=</span> <span class="n">sandboxes</span><span class="o">.</span><span class="n">create_sandbox</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"langchain-docs"</span><span class="p">,</span> <span class="n">snapshot_name</span><span class="o">=</span><span class="s2">"docs-test-ci"</span><span class="p">)</span>
+<span class="n">backend</span> <span class="o">=</span> <span class="n">LangSmithSandbox</span><span class="p">(</span><span class="n">sandbox</span><span class="o">=</span><span class="n">sandbox</span><span class="p">)</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"fireworks:accounts/fireworks/models/glm-5p2"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span><span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">)],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.backends.langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">LangSmithSandbox</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilesystemMiddleware</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.sandbox</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sandboxes</span>
+
+<span class="n">sandboxes</span> <span class="o">=</span> <span class="n">Sandboxes</span><span class="p">()</span>
+<span class="n">sandbox</span> <span class="o">=</span> <span class="n">sandboxes</span><span class="o">.</span><span class="n">create_sandbox</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"langchain-docs"</span><span class="p">,</span> <span class="n">snapshot_name</span><span class="o">=</span><span class="s2">"docs-test-ci"</span><span class="p">)</span>
+<span class="n">backend</span> <span class="o">=</span> <span class="n">LangSmithSandbox</span><span class="p">(</span><span class="n">sandbox</span><span class="o">=</span><span class="n">sandbox</span><span class="p">)</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"baseten:zai-org/GLM-5.2"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span><span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">)],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.backends.langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">LangSmithSandbox</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilesystemMiddleware</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.sandbox</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sandboxes</span>
+
+<span class="n">sandboxes</span> <span class="o">=</span> <span class="n">Sandboxes</span><span class="p">()</span>
+<span class="n">sandbox</span> <span class="o">=</span> <span class="n">sandboxes</span><span class="o">.</span><span class="n">create_sandbox</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"langchain-docs"</span><span class="p">,</span> <span class="n">snapshot_name</span><span class="o">=</span><span class="s2">"docs-test-ci"</span><span class="p">)</span>
+<span class="n">backend</span> <span class="o">=</span> <span class="n">LangSmithSandbox</span><span class="p">(</span><span class="n">sandbox</span><span class="o">=</span><span class="n">sandbox</span><span class="p">)</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"ollama:north-mini-code-1.0"</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span><span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">)],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatOpenAI</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.backends.langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">LangSmithSandbox</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilesystemMiddleware</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.sandbox</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sandboxes</span>
+
+<span class="n">gateway_model</span> <span class="o">=</span> <span class="n">ChatOpenAI</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"anthropic/claude-sonnet-5"</span><span class="p">,</span>
+    <span class="n">base_url</span><span class="o">=</span><span class="s2">"https://ai-gateway.vercel.sh/v1"</span><span class="p">,</span>
+    <span class="n">api_key</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AI_GATEWAY_API_KEY"</span><span class="p">],</span>
+<span class="p">)</span>
+
+<span class="n">sandboxes</span> <span class="o">=</span> <span class="n">Sandboxes</span><span class="p">()</span>
+<span class="n">sandbox</span> <span class="o">=</span> <span class="n">sandboxes</span><span class="o">.</span><span class="n">create_sandbox</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"langchain-docs"</span><span class="p">,</span> <span class="n">snapshot_name</span><span class="o">=</span><span class="s2">"docs-test-ci"</span><span class="p">)</span>
+<span class="n">backend</span> <span class="o">=</span> <span class="n">LangSmithSandbox</span><span class="p">(</span><span class="n">sandbox</span><span class="o">=</span><span class="n">sandbox</span><span class="p">)</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">gateway_model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span><span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">)],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>샌드박스 파일 시스템은 노트북 컴퓨터와 분리되어 있습니다. 에이전트를 호출하기 전에 필요한 파일을 업로드해야 합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">csv</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">io</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.messages</span><span class="w"> </span><span class="kn">import</span> <span class="n">AIMessage</span>
+
+<span class="n">rows</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">[</span><span class="s2">"Date"</span><span class="p">,</span> <span class="s2">"Product"</span><span class="p">,</span> <span class="s2">"Units"</span><span class="p">,</span> <span class="s2">"Revenue"</span><span class="p">],</span>
+    <span class="p">[</span><span class="s2">"2025-08-01"</span><span class="p">,</span> <span class="s2">"Widget A"</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">250</span><span class="p">],</span>
+    <span class="p">[</span><span class="s2">"2025-08-02"</span><span class="p">,</span> <span class="s2">"Widget B"</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">125</span><span class="p">],</span>
+    <span class="p">[</span><span class="s2">"2025-08-03"</span><span class="p">,</span> <span class="s2">"Widget A"</span><span class="p">,</span> <span class="mi">7</span><span class="p">,</span> <span class="mi">175</span><span class="p">],</span>
+    <span class="p">[</span><span class="s2">"2025-08-04"</span><span class="p">,</span> <span class="s2">"Widget C"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">90</span><span class="p">],</span>
+<span class="p">]</span>
+<span class="n">buf</span> <span class="o">=</span> <span class="n">io</span><span class="o">.</span><span class="n">StringIO</span><span class="p">()</span>
+<span class="n">csv</span><span class="o">.</span><span class="n">writer</span><span class="p">(</span><span class="n">buf</span><span class="p">)</span><span class="o">.</span><span class="n">writerows</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
+<span class="n">backend</span><span class="o">.</span><span class="n">upload_files</span><span class="p">([(</span><span class="s2">"/sales.csv"</span><span class="p">,</span> <span class="n">buf</span><span class="o">.</span><span class="n">getvalue</span><span class="p">()</span><span class="o">.</span><span class="n">encode</span><span class="p">())])</span>
+
+<span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">agent</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+                <span class="s2">"content"</span><span class="p">:</span> <span class="p">(</span>
+                    <span class="s2">"Read /sales.csv and summarize total revenue by product in one "</span>
+                    <span class="s2">"sentence. Do not run shell commands."</span>
+                <span class="p">),</span>
+            <span class="p">}</span>
+        <span class="p">]</span>
+    <span class="p">},</span>
+    <span class="n">config</span><span class="o">=</span><span class="p">{</span><span class="s2">"recursion_limit"</span><span class="p">:</span> <span class="mi">8</span><span class="p">},</span>
+    <span class="n">stream_mode</span><span class="o">=</span><span class="s2">"messages"</span><span class="p">,</span>
+    <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+<span class="p">):</span>
+    <span class="n">token</span><span class="p">,</span> <span class="n">metadata</span> <span class="o">=</span> <span class="n">chunk</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">token</span><span class="p">,</span> <span class="n">AIMessage</span><span class="p">)</span> <span class="ow">and</span> <span class="n">token</span><span class="o">.</span><span class="n">text</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">token</span><span class="o">.</span><span class="n">text</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><a href="https://reference.langchain.com/python/deepagents/backends/langsmith/LangSmithSandbox"><code>LangSmithSandbox</code></a>에서 업로드 경로는 절대 POSIX 경로여야 합니다(예: <code>/sales.csv</code>). <code>sales.csv</code> 같은 상대 경로는 <code>invalid_path</code>로 거부되고 파일이 샌드박스에 기록되지 않습니다.</p>
+</div>
+<p>이전 단계의 코드를 하나의 스크립트로 결합해 실행합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>python<span class="w"> </span>analyze_sales.py
+</code></pre></div>
+<p>처음 실행하면 LangSmith가 샌드박스를 프로비저닝합니다(몇 초 걸릴 수 있습니다). 스크립트는 <code>sales.csv</code>를 업로드하고, 에이전트 실행을 스트리밍하고, 어시스턴트 메시지를 도착하는 대로 출력합니다. 제품별 매출, 가장 많이 팔린 위젯, 간단한 추세 메모 등 샘플 판매 데이터에 대한 분석이 표시됩니다. 정확한 표현은 모델 실행마다 다릅니다.</p>
+<p><a href="https://smith.langchain.com/">LangSmith</a>에서 실행을 열어 에이전트가 답하기 전에 파일 시스템 도구(<code>read_file</code>, 샌드박스에서 Python을 실행하면 <code>execute</code>)를 사용하는 것을 확인하세요.</p>
+<h2 id="add-context-management">컨텍스트 관리 추가하기<a class="anchor" href="#add-context-management" aria-label="이 절의 링크">#</a></h2>
+<p>2단계 이후에는 모든 도구 결과가 메시지 이력에 남습니다. 실제 분석 세션(여러 그래프, 실패한 스크립트, 큰 <code>read_file</code> 출력)에서는 컨텍스트 윈도가 빠르게 채워집니다.</p>
+<p><a href="https://reference.langchain.com/python/langchain/agents/middleware/summarization/SummarizationMiddleware"><code>SummarizationMiddleware</code></a>는 이력이 너무 커지면 오래된 턴을 압축하므로, 메시지를 수동으로 자르지 않아도 에이전트가 계속 작업합니다. 첫 번째 <code>sales.csv</code> 질문에서는 덜 중요하지만 "이제 제품별로 나누고 월별 추세를 그려 줘" 같은 후속 질문에서는 더 중요합니다.</p>
+<p>미들웨어 리스트에 <a href="https://reference.langchain.com/python/langchain/agents/middleware/summarization/SummarizationMiddleware"><code>SummarizationMiddleware</code></a>를 추가해 2단계의 에이전트를 업데이트합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:8"><input checked id="__tabbed_4_1" name="__tabbed_4" type="radio"><input id="__tabbed_4_2" name="__tabbed_4" type="radio"><input id="__tabbed_4_3" name="__tabbed_4" type="radio"><input id="__tabbed_4_4" name="__tabbed_4" type="radio"><input id="__tabbed_4_5" name="__tabbed_4" type="radio"><input id="__tabbed_4_6" name="__tabbed_4" type="radio"><input id="__tabbed_4_7" name="__tabbed_4" type="radio"><input id="__tabbed_4_8" name="__tabbed_4" type="radio"><div class="tabbed-labels"><label for="__tabbed_4_1">Google</label><label for="__tabbed_4_2">OpenAI</label><label for="__tabbed_4_3">Anthropic</label><label for="__tabbed_4_4">OpenRouter</label><label for="__tabbed_4_5">Fireworks</label><label for="__tabbed_4_6">Baseten</label><label for="__tabbed_4_7">Ollama</label><label for="__tabbed_4_8">Vercel AI Gateway</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilesystemMiddleware</span><span class="p">,</span> <span class="n">SummarizationMiddleware</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="s2">"google_genai:gemini-4-hydrogen"</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilesystemMiddleware</span><span class="p">,</span> <span class="n">SummarizationMiddleware</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="s2">"openai:gpt-6.1-sol"</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilesystemMiddleware</span><span class="p">,</span> <span class="n">SummarizationMiddleware</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="s2">"anthropic:claude-sonnet-5"</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilesystemMiddleware</span><span class="p">,</span> <span class="n">SummarizationMiddleware</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="s2">"openrouter:z-ai/glm-5.2"</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilesystemMiddleware</span><span class="p">,</span> <span class="n">SummarizationMiddleware</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="s2">"fireworks:accounts/fireworks/models/glm-5p2"</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilesystemMiddleware</span><span class="p">,</span> <span class="n">SummarizationMiddleware</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="s2">"baseten:zai-org/GLM-5.2"</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilesystemMiddleware</span><span class="p">,</span> <span class="n">SummarizationMiddleware</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="s2">"ollama:north-mini-code-1.0"</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatOpenAI</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilesystemMiddleware</span><span class="p">,</span> <span class="n">SummarizationMiddleware</span>
+
+<span class="n">gateway_model</span> <span class="o">=</span> <span class="n">ChatOpenAI</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"anthropic/claude-sonnet-5"</span><span class="p">,</span>
+    <span class="n">base_url</span><span class="o">=</span><span class="s2">"https://ai-gateway.vercel.sh/v1"</span><span class="p">,</span>
+    <span class="n">api_key</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AI_GATEWAY_API_KEY"</span><span class="p">],</span>
+<span class="p">)</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">gateway_model</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>요약이 작동하는 모습을 보려면 여러 턴의 세션을 실행하세요. 최초 분석 뒤에 더 많은 파일 읽기나 스크립트 실행을 일으키는 후속 질문을 하세요. LangSmith에서 이후 모델 호출 전에 요약 단계가 있는지 확인하세요. 자세한 내용은 <a href="context-engineering.html">컨텍스트 엔지니어링</a>을 참고하세요.</p>
+<h2 id="add-skills">스킬 추가하기<a class="anchor" href="#add-skills" aria-label="이 절의 링크">#</a></h2>
+<p><a href="multi-agent/skills-sql-assistant.html">스킬</a>은 점진적 공개를 사용해 필요할 때 에이전트에 도메인 지식을 제공하는 방법입니다. 스킬에는 여러 단계의 워크플로, 규칙, 관례를 포함할 수 있습니다. 이 정보를 스킬에 두면 기본적으로 시스템 프롬프트에 추가되지 않으므로, 작업에 스킬의 정보가 필요할 때만 토큰을 사용합니다.</p>
+<p>에이전트가 시작되면 각 스킬에 대한 가벼운 메타데이터만 봅니다. 작업에 스킬이 필요하면 에이전트가 그때 전체 스킬 파일을 불러옵니다.</p>
+<p>스킬 디렉터리에 스킬 파일을 만듭니다.</p>
+<div class="language-text highlight"><pre><span></span><code>skills/
+  pandas-patterns/
+    SKILL.md
+</code></pre></div>
+<div class="language-markdown highlight"><pre><span></span><code>---
+name: pandas-patterns
+<span class="gu">description: Common pandas and matplotlib patterns for data analysis and visualization</span>
+<span class="gu">---</span>
+
+<span class="gu">## Data loading</span>
+Use <span class="sb">`pd.read_csv()`</span> for CSV files. Always check <span class="sb">`df.info()`</span> and <span class="sb">`df.describe()`</span> first.
+
+<span class="gu">## Visualization</span>
+Use <span class="sb">`matplotlib`</span> for bar charts, <span class="sb">`seaborn`</span> for statistical plots.
+Save figures with <span class="sb">`plt.savefig("output.png", dpi=150, bbox_inches="tight")`</span>.
+
+<span class="gu">## Reporting</span>
+Write a markdown summary to <span class="sb">`report.md`</span> alongside any generated charts.
+</code></pre></div>
+<p>이 스킬에는 시각화를 어떻게 해야 하는지에 대한 정보가 들어 있습니다.</p>
+<p><a href="https://reference.langchain.com/python/deepagents/backends/langsmith/LangSmithSandbox"><code>LangSmithSandbox</code></a>에서 스킬 경로는 로컬 머신이 아니라 샌드박스 파일 시스템에서 해석됩니다. <a href="https://reference.langchain.com/python/deepagents/middleware/skills/SkillsMiddleware"><code>SkillsMiddleware</code></a>를 설정하기 전에 로컬 <code>skills/</code> 디렉터리를 업로드하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="n">skills_dir</span> <span class="o">=</span> <span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="s2">"skills"</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
+<span class="n">skill_files</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">skills_dir</span><span class="o">.</span><span class="n">rglob</span><span class="p">(</span><span class="s2">"*"</span><span class="p">)):</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+        <span class="k">continue</span>
+    <span class="n">rel</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">relative_to</span><span class="p">(</span><span class="n">skills_dir</span><span class="p">)</span>
+    <span class="n">skill_files</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="sa">f</span><span class="s2">"/skills/</span><span class="si">{</span><span class="n">rel</span><span class="o">.</span><span class="n">as_posix</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">path</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">()))</span>
+<span class="n">backend</span><span class="o">.</span><span class="n">upload_files</span><span class="p">(</span><span class="n">skill_files</span><span class="p">)</span>
+</code></pre></div>
+<p>그런 다음 <a href="https://reference.langchain.com/python/deepagents/middleware/skills/SkillsMiddleware"><code>SkillsMiddleware</code></a>를 추가해 스킬이 있는 에이전트를 만듭니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:8"><input checked id="__tabbed_5_1" name="__tabbed_5" type="radio"><input id="__tabbed_5_2" name="__tabbed_5" type="radio"><input id="__tabbed_5_3" name="__tabbed_5" type="radio"><input id="__tabbed_5_4" name="__tabbed_5" type="radio"><input id="__tabbed_5_5" name="__tabbed_5" type="radio"><input id="__tabbed_5_6" name="__tabbed_5" type="radio"><input id="__tabbed_5_7" name="__tabbed_5" type="radio"><input id="__tabbed_5_8" name="__tabbed_5" type="radio"><div class="tabbed-labels"><label for="__tabbed_5_1">Google</label><label for="__tabbed_5_2">OpenAI</label><label for="__tabbed_5_3">Anthropic</label><label for="__tabbed_5_4">OpenRouter</label><label for="__tabbed_5_5">Fireworks</label><label for="__tabbed_5_6">Baseten</label><label for="__tabbed_5_7">Ollama</label><label for="__tabbed_5_8">Vercel AI Gateway</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilesystemMiddleware</span><span class="p">,</span> <span class="n">SkillsMiddleware</span><span class="p">,</span> <span class="n">SummarizationMiddleware</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="s2">"google_genai:gemini-4-hydrogen"</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SkillsMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="p">[</span><span class="s2">"/skills/"</span><span class="p">]),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilesystemMiddleware</span><span class="p">,</span> <span class="n">SkillsMiddleware</span><span class="p">,</span> <span class="n">SummarizationMiddleware</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="s2">"openai:gpt-6.1-sol"</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SkillsMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="p">[</span><span class="s2">"/skills/"</span><span class="p">]),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilesystemMiddleware</span><span class="p">,</span> <span class="n">SkillsMiddleware</span><span class="p">,</span> <span class="n">SummarizationMiddleware</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="s2">"anthropic:claude-sonnet-5"</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SkillsMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="p">[</span><span class="s2">"/skills/"</span><span class="p">]),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilesystemMiddleware</span><span class="p">,</span> <span class="n">SkillsMiddleware</span><span class="p">,</span> <span class="n">SummarizationMiddleware</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="s2">"openrouter:z-ai/glm-5.2"</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SkillsMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="p">[</span><span class="s2">"/skills/"</span><span class="p">]),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilesystemMiddleware</span><span class="p">,</span> <span class="n">SkillsMiddleware</span><span class="p">,</span> <span class="n">SummarizationMiddleware</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="s2">"fireworks:accounts/fireworks/models/glm-5p2"</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SkillsMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="p">[</span><span class="s2">"/skills/"</span><span class="p">]),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilesystemMiddleware</span><span class="p">,</span> <span class="n">SkillsMiddleware</span><span class="p">,</span> <span class="n">SummarizationMiddleware</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="s2">"baseten:zai-org/GLM-5.2"</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SkillsMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="p">[</span><span class="s2">"/skills/"</span><span class="p">]),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilesystemMiddleware</span><span class="p">,</span> <span class="n">SkillsMiddleware</span><span class="p">,</span> <span class="n">SummarizationMiddleware</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="s2">"ollama:north-mini-code-1.0"</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SkillsMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="p">[</span><span class="s2">"/skills/"</span><span class="p">]),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatOpenAI</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilesystemMiddleware</span><span class="p">,</span> <span class="n">SkillsMiddleware</span><span class="p">,</span> <span class="n">SummarizationMiddleware</span>
+
+<span class="n">gateway_model</span> <span class="o">=</span> <span class="n">ChatOpenAI</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"anthropic/claude-sonnet-5"</span><span class="p">,</span>
+    <span class="n">base_url</span><span class="o">=</span><span class="s2">"https://ai-gateway.vercel.sh/v1"</span><span class="p">,</span>
+    <span class="n">api_key</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AI_GATEWAY_API_KEY"</span><span class="p">],</span>
+<span class="p">)</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">gateway_model</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SkillsMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="p">[</span><span class="s2">"/skills/"</span><span class="p">]),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>"pandas 패턴을 사용해 sales.csv를 분석해 줘" 같은 프롬프트를 시도해 볼 수 있습니다. 에이전트는 그래프나 보고에 대한 지침이 필요할 때 스킬을 불러옵니다. 스킬이 필요 없는 다른 질문을 하면 불러오지 않습니다.</p>
+<h2 id="add-a-visualization-subagent">시각화 서브에이전트 추가하기<a class="anchor" href="#add-a-visualization-subagent" aria-label="이 절의 링크">#</a></h2>
+<p>일부 작업은 하나의 스레드에 두면 메인 에이전트의 컨텍스트를 채울 만큼 큰 중간 출력(스크립트 초안, 실패한 실행, 파일 읽기)을 만듭니다. <a href="https://docs.langchain.com/oss/python/deepagents/subagents">서브에이전트</a>는 자체 컨텍스트 윈도에서 실행되므로, 슈퍼바이저는 과정의 모든 도구 호출이 아니라 최종 결과만 봅니다. 덕분에 메인 분석의 초점이 유지되고 후속 질문을 위한 여유가 남습니다.</p>
+<p>서브에이전트를 사용하기 좋은 한 가지 예는 차트 생성입니다. 그래프를 그리려면 그림이 준비될 때까지 Python 스크립트를 반복해서 고치고, 패키지를 설치하고, 오류 출력을 읽어야 하는 경우가 많습니다. 다음 <code>visualizer</code> 서브에이전트는 메인 에이전트가 계획과 분석을 계속하는 동안 그 작업을 격리된 상태로 처리할 수 있습니다. <a href="https://reference.langchain.com/python/langchain/agents/middleware/todo/TodoListMiddleware"><code>TodoListMiddleware</code></a>를 사용하면 메인 에이전트가 그래프마다 멈추지 않고 차트 작업을 병렬로 위임할 수도 있습니다.</p>
+<p><a href="https://reference.langchain.com/python/langchain/agents/middleware/todo/TodoListMiddleware"><code>TodoListMiddleware</code></a>와 <a href="https://reference.langchain.com/python/deepagents/middleware/subagents/SubAgentMiddleware"><code>SubAgentMiddleware</code></a>를 추가해 4단계의 에이전트를 업데이트합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="6:8"><input checked id="__tabbed_6_1" name="__tabbed_6" type="radio"><input id="__tabbed_6_2" name="__tabbed_6" type="radio"><input id="__tabbed_6_3" name="__tabbed_6" type="radio"><input id="__tabbed_6_4" name="__tabbed_6" type="radio"><input id="__tabbed_6_5" name="__tabbed_6" type="radio"><input id="__tabbed_6_6" name="__tabbed_6" type="radio"><input id="__tabbed_6_7" name="__tabbed_6" type="radio"><input id="__tabbed_6_8" name="__tabbed_6" type="radio"><div class="tabbed-labels"><label for="__tabbed_6_1">Google</label><label for="__tabbed_6_2">OpenAI</label><label for="__tabbed_6_3">Anthropic</label><label for="__tabbed_6_4">OpenRouter</label><label for="__tabbed_6_5">Fireworks</label><label for="__tabbed_6_6">Baseten</label><label for="__tabbed_6_7">Ollama</label><label for="__tabbed_6_8">Vercel AI Gateway</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepagents</span><span class="w"> </span><span class="kn">import</span> <span class="n">SubAgent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">FilesystemMiddleware</span><span class="p">,</span>
+    <span class="n">SkillsMiddleware</span><span class="p">,</span>
+    <span class="n">SubAgentMiddleware</span><span class="p">,</span>
+    <span class="n">SummarizationMiddleware</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">TodoListMiddleware</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="s2">"google_genai:gemini-4-hydrogen"</span>
+
+<span class="n">visualizer</span><span class="p">:</span> <span class="n">SubAgent</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"visualizer"</span><span class="p">,</span>
+    <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Generates charts and visualizations from data files in the sandbox."</span><span class="p">,</span>
+    <span class="s2">"system_prompt"</span><span class="p">:</span> <span class="s2">"You are a data visualization specialist. Write Python scripts using matplotlib and seaborn. Save all figures as PNG files."</span><span class="p">,</span>
+    <span class="s2">"tools"</span><span class="p">:</span> <span class="p">[],</span>
+    <span class="s2">"model"</span><span class="p">:</span> <span class="n">model</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SkillsMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="p">[</span><span class="s2">"/skills/"</span><span class="p">]),</span>
+        <span class="n">TodoListMiddleware</span><span class="p">(),</span>
+        <span class="n">SubAgentMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">subagents</span><span class="o">=</span><span class="p">[</span><span class="n">visualizer</span><span class="p">]),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepagents</span><span class="w"> </span><span class="kn">import</span> <span class="n">SubAgent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">FilesystemMiddleware</span><span class="p">,</span>
+    <span class="n">SkillsMiddleware</span><span class="p">,</span>
+    <span class="n">SubAgentMiddleware</span><span class="p">,</span>
+    <span class="n">SummarizationMiddleware</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">TodoListMiddleware</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="s2">"openai:gpt-6.1-sol"</span>
+
+<span class="n">visualizer</span><span class="p">:</span> <span class="n">SubAgent</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"visualizer"</span><span class="p">,</span>
+    <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Generates charts and visualizations from data files in the sandbox."</span><span class="p">,</span>
+    <span class="s2">"system_prompt"</span><span class="p">:</span> <span class="s2">"You are a data visualization specialist. Write Python scripts using matplotlib and seaborn. Save all figures as PNG files."</span><span class="p">,</span>
+    <span class="s2">"tools"</span><span class="p">:</span> <span class="p">[],</span>
+    <span class="s2">"model"</span><span class="p">:</span> <span class="n">model</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SkillsMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="p">[</span><span class="s2">"/skills/"</span><span class="p">]),</span>
+        <span class="n">TodoListMiddleware</span><span class="p">(),</span>
+        <span class="n">SubAgentMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">subagents</span><span class="o">=</span><span class="p">[</span><span class="n">visualizer</span><span class="p">]),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepagents</span><span class="w"> </span><span class="kn">import</span> <span class="n">SubAgent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">FilesystemMiddleware</span><span class="p">,</span>
+    <span class="n">SkillsMiddleware</span><span class="p">,</span>
+    <span class="n">SubAgentMiddleware</span><span class="p">,</span>
+    <span class="n">SummarizationMiddleware</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">TodoListMiddleware</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="s2">"anthropic:claude-sonnet-5"</span>
+
+<span class="n">visualizer</span><span class="p">:</span> <span class="n">SubAgent</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"visualizer"</span><span class="p">,</span>
+    <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Generates charts and visualizations from data files in the sandbox."</span><span class="p">,</span>
+    <span class="s2">"system_prompt"</span><span class="p">:</span> <span class="s2">"You are a data visualization specialist. Write Python scripts using matplotlib and seaborn. Save all figures as PNG files."</span><span class="p">,</span>
+    <span class="s2">"tools"</span><span class="p">:</span> <span class="p">[],</span>
+    <span class="s2">"model"</span><span class="p">:</span> <span class="n">model</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SkillsMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="p">[</span><span class="s2">"/skills/"</span><span class="p">]),</span>
+        <span class="n">TodoListMiddleware</span><span class="p">(),</span>
+        <span class="n">SubAgentMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">subagents</span><span class="o">=</span><span class="p">[</span><span class="n">visualizer</span><span class="p">]),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepagents</span><span class="w"> </span><span class="kn">import</span> <span class="n">SubAgent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">FilesystemMiddleware</span><span class="p">,</span>
+    <span class="n">SkillsMiddleware</span><span class="p">,</span>
+    <span class="n">SubAgentMiddleware</span><span class="p">,</span>
+    <span class="n">SummarizationMiddleware</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">TodoListMiddleware</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="s2">"openrouter:z-ai/glm-5.2"</span>
+
+<span class="n">visualizer</span><span class="p">:</span> <span class="n">SubAgent</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"visualizer"</span><span class="p">,</span>
+    <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Generates charts and visualizations from data files in the sandbox."</span><span class="p">,</span>
+    <span class="s2">"system_prompt"</span><span class="p">:</span> <span class="s2">"You are a data visualization specialist. Write Python scripts using matplotlib and seaborn. Save all figures as PNG files."</span><span class="p">,</span>
+    <span class="s2">"tools"</span><span class="p">:</span> <span class="p">[],</span>
+    <span class="s2">"model"</span><span class="p">:</span> <span class="n">model</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SkillsMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="p">[</span><span class="s2">"/skills/"</span><span class="p">]),</span>
+        <span class="n">TodoListMiddleware</span><span class="p">(),</span>
+        <span class="n">SubAgentMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">subagents</span><span class="o">=</span><span class="p">[</span><span class="n">visualizer</span><span class="p">]),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepagents</span><span class="w"> </span><span class="kn">import</span> <span class="n">SubAgent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">FilesystemMiddleware</span><span class="p">,</span>
+    <span class="n">SkillsMiddleware</span><span class="p">,</span>
+    <span class="n">SubAgentMiddleware</span><span class="p">,</span>
+    <span class="n">SummarizationMiddleware</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">TodoListMiddleware</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="s2">"fireworks:accounts/fireworks/models/glm-5p2"</span>
+
+<span class="n">visualizer</span><span class="p">:</span> <span class="n">SubAgent</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"visualizer"</span><span class="p">,</span>
+    <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Generates charts and visualizations from data files in the sandbox."</span><span class="p">,</span>
+    <span class="s2">"system_prompt"</span><span class="p">:</span> <span class="s2">"You are a data visualization specialist. Write Python scripts using matplotlib and seaborn. Save all figures as PNG files."</span><span class="p">,</span>
+    <span class="s2">"tools"</span><span class="p">:</span> <span class="p">[],</span>
+    <span class="s2">"model"</span><span class="p">:</span> <span class="n">model</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SkillsMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="p">[</span><span class="s2">"/skills/"</span><span class="p">]),</span>
+        <span class="n">TodoListMiddleware</span><span class="p">(),</span>
+        <span class="n">SubAgentMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">subagents</span><span class="o">=</span><span class="p">[</span><span class="n">visualizer</span><span class="p">]),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepagents</span><span class="w"> </span><span class="kn">import</span> <span class="n">SubAgent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">FilesystemMiddleware</span><span class="p">,</span>
+    <span class="n">SkillsMiddleware</span><span class="p">,</span>
+    <span class="n">SubAgentMiddleware</span><span class="p">,</span>
+    <span class="n">SummarizationMiddleware</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">TodoListMiddleware</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="s2">"baseten:zai-org/GLM-5.2"</span>
+
+<span class="n">visualizer</span><span class="p">:</span> <span class="n">SubAgent</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"visualizer"</span><span class="p">,</span>
+    <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Generates charts and visualizations from data files in the sandbox."</span><span class="p">,</span>
+    <span class="s2">"system_prompt"</span><span class="p">:</span> <span class="s2">"You are a data visualization specialist. Write Python scripts using matplotlib and seaborn. Save all figures as PNG files."</span><span class="p">,</span>
+    <span class="s2">"tools"</span><span class="p">:</span> <span class="p">[],</span>
+    <span class="s2">"model"</span><span class="p">:</span> <span class="n">model</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SkillsMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="p">[</span><span class="s2">"/skills/"</span><span class="p">]),</span>
+        <span class="n">TodoListMiddleware</span><span class="p">(),</span>
+        <span class="n">SubAgentMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">subagents</span><span class="o">=</span><span class="p">[</span><span class="n">visualizer</span><span class="p">]),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepagents</span><span class="w"> </span><span class="kn">import</span> <span class="n">SubAgent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">FilesystemMiddleware</span><span class="p">,</span>
+    <span class="n">SkillsMiddleware</span><span class="p">,</span>
+    <span class="n">SubAgentMiddleware</span><span class="p">,</span>
+    <span class="n">SummarizationMiddleware</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">TodoListMiddleware</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="s2">"ollama:north-mini-code-1.0"</span>
+
+<span class="n">visualizer</span><span class="p">:</span> <span class="n">SubAgent</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"visualizer"</span><span class="p">,</span>
+    <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Generates charts and visualizations from data files in the sandbox."</span><span class="p">,</span>
+    <span class="s2">"system_prompt"</span><span class="p">:</span> <span class="s2">"You are a data visualization specialist. Write Python scripts using matplotlib and seaborn. Save all figures as PNG files."</span><span class="p">,</span>
+    <span class="s2">"tools"</span><span class="p">:</span> <span class="p">[],</span>
+    <span class="s2">"model"</span><span class="p">:</span> <span class="n">model</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SkillsMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="p">[</span><span class="s2">"/skills/"</span><span class="p">]),</span>
+        <span class="n">TodoListMiddleware</span><span class="p">(),</span>
+        <span class="n">SubAgentMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">subagents</span><span class="o">=</span><span class="p">[</span><span class="n">visualizer</span><span class="p">]),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatOpenAI</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents</span><span class="w"> </span><span class="kn">import</span> <span class="n">SubAgent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">deepagents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">FilesystemMiddleware</span><span class="p">,</span>
+    <span class="n">SkillsMiddleware</span><span class="p">,</span>
+    <span class="n">SubAgentMiddleware</span><span class="p">,</span>
+    <span class="n">SummarizationMiddleware</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">TodoListMiddleware</span>
+
+<span class="n">gateway_model</span> <span class="o">=</span> <span class="n">ChatOpenAI</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="s2">"anthropic/claude-sonnet-5"</span><span class="p">,</span>
+    <span class="n">base_url</span><span class="o">=</span><span class="s2">"https://ai-gateway.vercel.sh/v1"</span><span class="p">,</span>
+    <span class="n">api_key</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"AI_GATEWAY_API_KEY"</span><span class="p">],</span>
+<span class="p">)</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">gateway_model</span>
+
+<span class="n">visualizer</span><span class="p">:</span> <span class="n">SubAgent</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"visualizer"</span><span class="p">,</span>
+    <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Generates charts and visualizations from data files in the sandbox."</span><span class="p">,</span>
+    <span class="s2">"system_prompt"</span><span class="p">:</span> <span class="s2">"You are a data visualization specialist. Write Python scripts using matplotlib and seaborn. Save all figures as PNG files."</span><span class="p">,</span>
+    <span class="s2">"tools"</span><span class="p">:</span> <span class="p">[],</span>
+    <span class="s2">"model"</span><span class="p">:</span> <span class="n">model</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[],</span>
+    <span class="n">middleware</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SummarizationMiddleware</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">SkillsMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="p">[</span><span class="s2">"/skills/"</span><span class="p">]),</span>
+        <span class="n">TodoListMiddleware</span><span class="p">(),</span>
+        <span class="n">SubAgentMiddleware</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">subagents</span><span class="o">=</span><span class="p">[</span><span class="n">visualizer</span><span class="p">]),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>"sales.csv를 분석한 다음 제품별 매출 막대 차트를 만들어 줘" 같은 프롬프트를 시도해 보세요. 메인 에이전트는 분석과 계획을 처리하고, <code>task</code> 도구를 통해 차트 생성을 <code>visualizer</code> 서브에이전트에 위임합니다.</p>
+<p><a href="#setup">설정</a>에서 추적을 활성화했다면 <a href="https://smith.langchain.com/">LangSmith</a>에서 실행을 여세요. <code>visualizer</code>에 대한 <code>task</code> 호출, 자체 도구 루프가 있는 별도의 하위 실행, 슈퍼바이저에 반환된 짧은 결과가 표시됩니다.</p>
+<h2 id="what-you-built">만든 것<a class="anchor" href="#what-you-built" aria-label="이 절의 링크">#</a></h2>
+<p>다음 미들웨어를 갖춘 맞춤형 에이전트를 만들었습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>미들웨어</th>
+<th>추가하는 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://reference.langchain.com/python/deepagents/middleware/filesystem/FilesystemMiddleware"><code>FilesystemMiddleware</code></a> + <code>LangSmithSandbox</code></td>
+<td>격리된 파일 시스템 + <code>execute</code> 도구</td>
+</tr>
+<tr>
+<td><a href="https://reference.langchain.com/python/langchain/agents/middleware/summarization/SummarizationMiddleware"><code>SummarizationMiddleware</code></a></td>
+<td>자동 컨텍스트 압축</td>
+</tr>
+<tr>
+<td><a href="https://reference.langchain.com/python/deepagents/middleware/skills/SkillsMiddleware"><code>SkillsMiddleware</code></a></td>
+<td>필요할 때 불러오는 도메인 지식</td>
+</tr>
+<tr>
+<td><a href="https://reference.langchain.com/python/langchain/agents/middleware/todo/TodoListMiddleware"><code>TodoListMiddleware</code></a> + <a href="https://reference.langchain.com/python/deepagents/middleware/subagents/SubAgentMiddleware"><code>SubAgentMiddleware</code></a></td>
+<td>병렬 시각화 서브에이전트</td>
+</tr>
+</tbody>
+</table></div>
+<p>이는 <a href="https://reference.langchain.com/python/deepagents/graph/create_deep_agent"><code>create_deep_agent</code></a>와 같은 토대이며, 직접 조립했으므로 무엇이 포함되는지 정확히 제어할 수 있습니다.</p>
+<p>가능성은 여기서 끝나지 않습니다. 조합할 수 있는 역량의 전체 목록은 <a href="middleware/built-in.html">미리 만들어진 미들웨어</a>를, 모든 설정 옵션은 <a href="https://reference.langchain.com/python/langchain/agents/factory/create_agent"><code>create_agent</code></a> 레퍼런스를 참고하세요.</p>
+<p>미리 조립된 버전을 사용하려면 <a href="https://docs.langchain.com/oss/python/deepagents/customization">Deep Agents 사용자 지정하기</a>를 참고하세요. <code>create_deep_agent</code>를 사용한 전체 데이터 분석 예제는 <a href="https://docs.langchain.com/oss/python/deepagents/data-analysis">데이터 분석</a>을 참고하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/oss/python/langchain/deep-agent-from-scratch" rel="noopener">https://docs.langchain.com/oss/python/langchain/deep-agent-from-scratch</a><br>라이선스: MIT (<a href="../langchain/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#what-you-will-learn">배울 내용</a><a class="h2" href="#setup">준비</a><a class="h2" href="#build-the-agent">에이전트 만들기</a><a class="h2" href="#create-the-minimal-agent">최소 에이전트 만들기</a><a class="h2" href="#add-a-sandbox-backend">샌드박스 백엔드 추가하기</a><a class="h2" href="#add-context-management">컨텍스트 관리 추가하기</a><a class="h2" href="#add-skills">스킬 추가하기</a><a class="h2" href="#add-a-visualization-subagent">시각화 서브에이전트 추가하기</a><a class="h2" href="#what-you-built">만든 것</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Microsoft Azure AI Evaluation | Arize Phoenix 23.3.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="phoenix/integrations/evaluation-integrations/azure-ai-evaluation.html" data-col="phoenix">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Arize Phoenix 23.3.0</span><span class="st ok">완료</span><a href="https://arize.com/docs/phoenix/integrations/evaluation-integrations/azure-ai-evaluation" rel="noopener">영어 원문</a><a href="../../../markdown/phoenix/integrations/evaluation-integrations/azure-ai-evaluation.md">Markdown</a></div>
+<article><div><h1 id="microsoft-azure-ai-evaluation">Microsoft Azure AI Evaluation</h1>
+<p>GroundednessEvaluator 같은 Microsoft Azure AI Evaluation 평가자를 사용해 Phoenix 트레이스를 채점하고 Phoenix 실험에 점수를 매깁니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>언어</th>
+<th>Phoenix의 결과</th>
+<th>라이브러리</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Python</td>
+<td>스팬 주석 · 실험 평가</td>
+<td><a href="https://pypi.org/project/azure-ai-evaluation/">azure-ai-evaluation</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="https://learn.microsoft.com/en-us/python/api/overview/azure/ai-evaluation-readme">Microsoft Azure AI Evaluation</a> 라이브러리는 심사자로서의 LLM 평가자(근거성, 관련성, 일관성, 유창성, 콘텐츠 안전)와 결정적 NLP 점수기(BLEU, F1, ROUGE, METEOR)를 제공합니다. Phoenix와 함께 두 가지 방법으로 사용할 수 있습니다.</p>
+<ul>
+<li><strong>흐름 1</strong>은 <code>GroundednessEvaluator</code>로 기존 Phoenix 트레이스를 채점하고 점수를 스팬 주석으로 다시 기록합니다.</li>
+<li><strong>흐름 2</strong>는 작은 데이터셋을 업로드하고, 같은 평가자로 Phoenix 실험을 실행하고, 각 실행의 점수를 기록합니다.</li>
+</ul>
+<p>두 흐름은 같은 설정을 공유합니다. 아래 코드 블록은 하나의 스크립트 <code>app.py</code>의 부분입니다. 각 블록이 앞선 블록의 임포트와 변수를 사용하므로 순서대로 실행하세요.</p>
+<h2 id="prerequisites">사전 준비<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>Python 3.11 이상</li>
+<li><a href="https://platform.openai.com/api-keys">OpenAI Platform</a>에서 얻은 <code>OPENAI_API_KEY</code>. 추적 대상 모델과 <code>GroundednessEvaluator</code>의 심사 모델에 모두 사용됩니다.</li>
+<li>실행 중인 Phoenix 인스턴스. <a href="../../get-started.html">Phoenix 설정</a>을 참고하세요.</li>
+</ul>
+<h2 id="install">설치<a class="anchor" href="#install" aria-label="이 절의 링크">#</a></h2>
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>azure-ai-evaluation<span class="w"> </span>arize-phoenix-otel<span class="w"> </span>arize-phoenix-client<span class="w"> </span>openai<span class="w"> </span>openinference-instrumentation-openai<span class="w"> </span>pandas
+</code></pre></div>
+<h2 id="configure-credentials">자격 증명 설정하기<a class="anchor" href="#configure-credentials" aria-label="이 절의 링크">#</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">PHOENIX_COLLECTOR_ENDPOINT</span><span class="o">=</span><span class="s2">"http://localhost:6006"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">OPENAI_API_KEY</span><span class="o">=</span><span class="s2">"&lt;your-openai-api-key&gt;"</span>
+
+<span class="c1"># Only if your Phoenix instance has authentication enabled</span>
+<span class="c1"># export PHOENIX_API_KEY="&lt;your-phoenix-api-key&gt;"</span>
+</code></pre></div>
+<h2 id="define-the-evaluator">평가자 정의하기<a class="anchor" href="#define-the-evaluator" aria-label="이 절의 링크">#</a></h2>
+<p>공유 설정은 <code>gpt-4.1-mini</code>를 사용하는 Microsoft <code>GroundednessEvaluator</code>, 두 흐름이 점수를 매기는 두 행짜리 데이터셋, Phoenix 클라이언트를 만듭니다. <code>azure-ai-evaluation</code>은 GPT-5 및 o 시리즈 추론 모델이 거부하는 레거시 <code>max_tokens</code> 매개변수를 보내므로 심사 모델을 <code>gpt-4.1-mini</code>로 고정합니다. <code>gpt-4.1-mini</code>는 <code>max_tokens</code>를 기본적으로 받습니다. 심사자는 <code>OPENAI_BASE_URL</code>을 설정했다면 그 URL을, 설정하지 않았다면 <code>https://api.openai.com/v1</code>을 호출합니다.</p>
+<div class="language-python highlight"><span class="filename">app.py</span><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">azure.ai.evaluation</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundednessEvaluator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">phoenix.client</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+
+<span class="n">TIMESTAMP</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">())</span>
+
+<span class="c1"># Microsoft GroundednessEvaluator scores 1–5: higher means better grounded</span>
+<span class="c1"># in the supplied context. 5 means fully supported; 1 means the response</span>
+<span class="c1"># directly contradicts the context.</span>
+<span class="n">groundedness</span> <span class="o">=</span> <span class="n">GroundednessEvaluator</span><span class="p">(</span>
+    <span class="n">model_config</span><span class="o">=</span><span class="p">{</span>
+        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"openai"</span><span class="p">,</span>
+        <span class="s2">"api_key"</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"OPENAI_API_KEY"</span><span class="p">],</span>
+        <span class="s2">"model"</span><span class="p">:</span> <span class="s2">"gpt-4.1-mini"</span><span class="p">,</span>
+        <span class="s2">"base_url"</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"OPENAI_BASE_URL"</span><span class="p">,</span> <span class="s2">"https://api.openai.com/v1"</span><span class="p">),</span>
+    <span class="p">}</span>
+<span class="p">)</span>
+
+<span class="c1"># Two-row dataset: row 0 is factual (the answer matches the reference),</span>
+<span class="c1"># row 1 is hallucinated. Both flows grade these same rows.</span>
+<span class="n">ROWS</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">{</span>
+        <span class="s2">"input"</span><span class="p">:</span> <span class="s2">"What is the capital of France?"</span><span class="p">,</span>
+        <span class="s2">"output"</span><span class="p">:</span> <span class="s2">"Paris is the capital of France."</span><span class="p">,</span>
+        <span class="s2">"reference"</span><span class="p">:</span> <span class="s2">"Paris is the capital and most populous city of France."</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">"input"</span><span class="p">:</span> <span class="s2">"What is the capital of France?"</span><span class="p">,</span>
+        <span class="s2">"output"</span><span class="p">:</span> <span class="s2">"Berlin is the capital of France."</span><span class="p">,</span>
+        <span class="s2">"reference"</span><span class="p">:</span> <span class="s2">"Paris is the capital and most populous city of France."</span><span class="p">,</span>
+    <span class="p">},</span>
+<span class="p">]</span>
+
+<span class="n">px_client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">()</span>
+</code></pre></div>
+<h2 id="flow-1-evaluate-existing-traces">흐름 1: 기존 트레이스 평가하기<a class="anchor" href="#flow-1-evaluate-existing-traces" aria-label="이 절의 링크">#</a></h2>
+<h3 id="trace-some-llm-calls">LLM 호출 몇 개 추적하기<a class="anchor" href="#trace-some-llm-calls" aria-label="이 절의 링크">#</a></h3>
+<p>OpenAI 자동 계측으로 Phoenix 추적을 등록하고, 트레이스에 예측 가능한 텍스트가 담기도록 알려진 답변을 그대로 따라 하는 호출을 두 번 수행한 다음, 만들어진 스팬을 Phoenix에서 다시 가져옵니다. 스팬은 <code>PHOENIX_PROJECT_NAME</code>의 프로젝트로 가며, 설정하지 않았다면 새 <code>azure-ai-evaluation-tracing-example-&lt;timestamp&gt;</code> 프로젝트로 갑니다. 코드는 <code>traced_after</code> 이후에 시작하는 스팬만 가져오므로 프로젝트의 이전 스팬은 채점되지 않습니다.</p>
+<div class="language-python highlight"><span class="filename">app.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timezone</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAI</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">phoenix.otel</span><span class="w"> </span><span class="kn">import</span> <span class="n">register</span>
+
+<span class="n">PROJECT_NAME</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+    <span class="s2">"PHOENIX_PROJECT_NAME"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"azure-ai-evaluation-tracing-example-</span><span class="si">{</span><span class="n">TIMESTAMP</span><span class="si">}</span><span class="s2">"</span>
+<span class="p">)</span>
+
+<span class="c1"># auto_instrument=True picks up the installed OpenInference OpenAI instrumentor.</span>
+<span class="n">tracer_provider</span> <span class="o">=</span> <span class="n">register</span><span class="p">(</span><span class="n">project_name</span><span class="o">=</span><span class="n">PROJECT_NAME</span><span class="p">,</span> <span class="n">auto_instrument</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="c1"># Fetch only the spans that this run creates, even in a project that has older spans.</span>
+<span class="n">traced_after</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span>
+
+<span class="n">oai</span> <span class="o">=</span> <span class="n">OpenAI</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">ROWS</span><span class="p">:</span>
+    <span class="n">oai</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+        <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+        <span class="n">messages</span><span class="o">=</span><span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span>
+                <span class="s2">"content"</span><span class="p">:</span> <span class="p">(</span>
+                    <span class="s2">"You are a fact-recall assistant. The user states the "</span>
+                    <span class="s2">"exact answer to use; reply with that verbatim."</span>
+                <span class="p">),</span>
+            <span class="p">},</span>
+            <span class="p">{</span>
+                <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+                <span class="s2">"content"</span><span class="p">:</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"Question: </span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s1">'input'</span><span class="p">]</span><span class="si">}</span><span class="se">\n</span><span class="s2">Answer (reply verbatim): </span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s1">'output'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">),</span>
+            <span class="p">},</span>
+        <span class="p">],</span>
+    <span class="p">)</span>
+
+<span class="n">tracer_provider</span><span class="o">.</span><span class="n">force_flush</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Project: </span><span class="si">{</span><span class="n">PROJECT_NAME</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">spans_df</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">12</span><span class="p">):</span>
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
+    <span class="n">spans_df</span> <span class="o">=</span> <span class="n">px_client</span><span class="o">.</span><span class="n">spans</span><span class="o">.</span><span class="n">get_spans_dataframe</span><span class="p">(</span>
+        <span class="n">project_identifier</span><span class="o">=</span><span class="n">PROJECT_NAME</span><span class="p">,</span> <span class="n">start_time</span><span class="o">=</span><span class="n">traced_after</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">spans_df</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="nb">len</span><span class="p">(</span><span class="n">ROWS</span><span class="p">):</span>
+        <span class="k">break</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"Spans never appeared after 60s"</span><span class="p">)</span>
+
+<span class="n">spans_df</span> <span class="o">=</span> <span class="n">spans_df</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="s2">"start_time"</span><span class="p">)</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+<h3 id="run-the-evaluator">평가자 실행하기<a class="anchor" href="#run-the-evaluator" aria-label="이 절의 링크">#</a></h3>
+<p><code>GroundednessEvaluator</code>는 동기이므로 질문, 스팬의 응답, 참조 컨텍스트로 스팬마다 한 번씩 호출하세요. OpenAI 계측기는 전체 응답을 <code>attributes.output.value</code>에 JSON으로 기록하므로 코드는 거기에서 메시지 텍스트를 읽습니다.</p>
+<p>원시 <code>groundedness</code> 값은 심사 모델이 매긴 1~5점이며 실행마다 1점씩 달라질 수 있습니다. 예제는 <code>groundedness_result</code>(기본 임계값 3에 대한 <code>pass</code> 또는 <code>fail</code>)로 채점하고 <code>1.0</code>이나 <code>0.0</code>으로 정규화하므로 실행 간에 점수가 안정적입니다. 원시 1~5 숫자를 유지하려면 대신 <code>float(result["groundedness"])</code>를 사용하세요.</p>
+<div class="language-python highlight"><span class="filename">app.py</span><pre><span></span><code><span class="n">scores</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="n">labels</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="n">explanations</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">row</span><span class="p">,</span> <span class="n">output_value</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">ROWS</span><span class="p">,</span> <span class="n">spans_df</span><span class="p">[</span><span class="s2">"attributes.output.value"</span><span class="p">]):</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">groundedness</span><span class="p">(</span>
+        <span class="n">query</span><span class="o">=</span><span class="n">row</span><span class="p">[</span><span class="s2">"input"</span><span class="p">],</span>
+        <span class="n">response</span><span class="o">=</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">output_value</span><span class="p">)[</span><span class="s2">"choices"</span><span class="p">][</span><span class="mi">0</span><span class="p">][</span><span class="s2">"message"</span><span class="p">][</span><span class="s2">"content"</span><span class="p">],</span>
+        <span class="n">context</span><span class="o">=</span><span class="n">row</span><span class="p">[</span><span class="s2">"reference"</span><span class="p">],</span>
+    <span class="p">)</span>
+    <span class="n">passed</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"groundedness_result"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"pass"</span>
+    <span class="n">scores</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mf">1.0</span> <span class="k">if</span> <span class="n">passed</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">)</span>
+    <span class="n">labels</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"grounded"</span> <span class="k">if</span> <span class="n">passed</span> <span class="k">else</span> <span class="s2">"ungrounded"</span><span class="p">)</span>
+    <span class="n">explanations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"groundedness_reason"</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span>
+</code></pre></div>
+<h3 id="log-evaluations-to-phoenix">Phoenix에 평가 기록하기<a class="anchor" href="#log-evaluations-to-phoenix" aria-label="이 절의 링크">#</a></h3>
+<p><code>log_span_annotations_dataframe</code>은 스팬 ID를 인덱스로 하고 <code>score</code>, <code>label</code>, <code>explanation</code> 열이 있는 데이터프레임을 읽어 각 행을 해당 스팬에 주석으로 연결합니다.</p>
+<div class="language-python highlight"><span class="filename">app.py</span><pre><span></span><code><span class="n">eval_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="s2">"span_id"</span><span class="p">:</span> <span class="n">spans_df</span><span class="p">[</span><span class="s2">"context.span_id"</span><span class="p">],</span>
+        <span class="s2">"score"</span><span class="p">:</span> <span class="n">scores</span><span class="p">,</span>
+        <span class="s2">"label"</span><span class="p">:</span> <span class="n">labels</span><span class="p">,</span>
+        <span class="s2">"explanation"</span><span class="p">:</span> <span class="n">explanations</span><span class="p">,</span>
+    <span class="p">}</span>
+<span class="p">)</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="s2">"span_id"</span><span class="p">)</span>
+
+<span class="n">px_client</span><span class="o">.</span><span class="n">spans</span><span class="o">.</span><span class="n">log_span_annotations_dataframe</span><span class="p">(</span>
+    <span class="n">dataframe</span><span class="o">=</span><span class="n">eval_df</span><span class="p">,</span>
+    <span class="n">annotation_name</span><span class="o">=</span><span class="s2">"groundedness"</span><span class="p">,</span>
+    <span class="n">annotator_kind</span><span class="o">=</span><span class="s2">"LLM"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">flow1_display</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="s2">"input"</span><span class="p">:</span> <span class="p">[</span><span class="n">r</span><span class="p">[</span><span class="s2">"input"</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">ROWS</span><span class="p">],</span>
+        <span class="s2">"output"</span><span class="p">:</span> <span class="p">[</span><span class="n">r</span><span class="p">[</span><span class="s2">"output"</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">ROWS</span><span class="p">],</span>
+        <span class="s2">"score"</span><span class="p">:</span> <span class="n">scores</span><span class="p">,</span>
+    <span class="p">}</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Flow 1 results:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">flow1_display</span><span class="o">.</span><span class="n">to_string</span><span class="p">())</span>
+</code></pre></div>
+<p>다음과 같은 출력이 보여야 합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>Flow 1 results:
+                            input                            output  score
+0  What is the capital of France?   Paris is the capital of France.    1.0
+1  What is the capital of France?  Berlin is the capital of France.    0.0
+</code></pre></div>
+<p>Phoenix에서 프로젝트(위에 출력된 이름)를 여세요. 이제 추적된 각 <code>ChatCompletion</code> 스팬에 점수, <code>grounded</code> 또는 <code>ungrounded</code> 레이블, 심사자의 설명이 있는 <code>groundedness</code> 주석이 있습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>azure-ai-evaluation</code>은 OpenAI SDK를 통해 심사 모델을 호출하므로 자동 계측이 심사자 호출도 같은 프로젝트에 추가 <code>ChatCompletion</code> 스팬으로 추적합니다. 평가 전에 가져온 두 스팬에만 주석이 달립니다.</p>
+</div>
+<h2 id="flow-2-run-an-experiment">흐름 2: 실험 실행하기<a class="anchor" href="#flow-2-run-an-experiment" aria-label="이 절의 링크">#</a></h2>
+<h3 id="create-a-dataset">데이터셋 만들기<a class="anchor" href="#create-a-dataset" aria-label="이 절의 링크">#</a></h3>
+<div class="language-python highlight"><span class="filename">app.py</span><pre><span></span><code><span class="n">DATASET_NAME</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"azure-ai-evaluation-experiment-example-ds-</span><span class="si">{</span><span class="n">TIMESTAMP</span><span class="si">}</span><span class="s2">"</span>
+<span class="n">dataset</span> <span class="o">=</span> <span class="n">px_client</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">create_dataset</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="n">DATASET_NAME</span><span class="p">,</span>
+    <span class="n">dataframe</span><span class="o">=</span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">ROWS</span><span class="p">),</span>
+    <span class="n">input_keys</span><span class="o">=</span><span class="p">[</span><span class="s2">"input"</span><span class="p">],</span>
+    <span class="n">output_keys</span><span class="o">=</span><span class="p">[</span><span class="s2">"output"</span><span class="p">],</span>
+    <span class="n">metadata_keys</span><span class="o">=</span><span class="p">[</span><span class="s2">"reference"</span><span class="p">],</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Dataset: </span><span class="si">{</span><span class="n">DATASET_NAME</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<h3 id="define-the-task">태스크 정의하기<a class="anchor" href="#define-the-task" aria-label="이 절의 링크">#</a></h3>
+<p>태스크는 각 예제에 저장된 답변을 반환하므로 실험은 흐름 1과 같은 두 응답을 채점합니다. 실제 실험에서는 태스크가 애플리케이션을 호출합니다.</p>
+<div class="language-python highlight"><span class="filename">app.py</span><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">task</span><span class="p">(</span><span class="nb">input</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">expected</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">expected</span><span class="p">[</span><span class="s2">"output"</span><span class="p">]</span>
+</code></pre></div>
+<h3 id="wrap-the-evaluator">평가자 감싸기<a class="anchor" href="#wrap-the-evaluator" aria-label="이 절의 링크">#</a></h3>
+<p>Phoenix는 이름으로 실험 평가자 인수를 바인딩합니다. <code>input</code>과 <code>metadata</code>는 예제의 입력과 메타데이터이고 <code>output</code>은 태스크의 결과입니다. <code>score</code>, <code>label</code>, <code>explanation</code>이 있는 딕셔너리를 반환하세요.</p>
+<div class="language-python highlight"><span class="filename">app.py</span><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">groundedness_eval</span><span class="p">(</span>
+    <span class="nb">input</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">output</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">metadata</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">groundedness</span><span class="p">(</span>
+        <span class="n">query</span><span class="o">=</span><span class="nb">input</span><span class="p">[</span><span class="s2">"input"</span><span class="p">],</span>
+        <span class="n">response</span><span class="o">=</span><span class="n">output</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">output</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">output</span><span class="p">),</span>
+        <span class="n">context</span><span class="o">=</span><span class="n">metadata</span><span class="p">[</span><span class="s2">"reference"</span><span class="p">],</span>
+    <span class="p">)</span>
+    <span class="n">passed</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"groundedness_result"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"pass"</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"score"</span><span class="p">:</span> <span class="mf">1.0</span> <span class="k">if</span> <span class="n">passed</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">,</span>
+        <span class="s2">"label"</span><span class="p">:</span> <span class="s2">"grounded"</span> <span class="k">if</span> <span class="n">passed</span> <span class="k">else</span> <span class="s2">"ungrounded"</span><span class="p">,</span>
+        <span class="s2">"explanation"</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"groundedness_reason"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
+    <span class="p">}</span>
+</code></pre></div>
+<h3 id="run-the-experiment">실험 실행하기<a class="anchor" href="#run-the-experiment" aria-label="이 절의 링크">#</a></h3>
+<div class="language-python highlight"><span class="filename">app.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">phoenix.client.experiments</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_experiment</span>
+
+<span class="n">EXPERIMENT_NAME</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"azure-ai-evaluation-experiment-example-</span><span class="si">{</span><span class="n">TIMESTAMP</span><span class="si">}</span><span class="s2">"</span>
+<span class="n">experiment</span> <span class="o">=</span> <span class="n">run_experiment</span><span class="p">(</span>
+    <span class="n">dataset</span><span class="o">=</span><span class="n">dataset</span><span class="p">,</span>
+    <span class="n">task</span><span class="o">=</span><span class="n">task</span><span class="p">,</span>
+    <span class="n">evaluators</span><span class="o">=</span><span class="p">{</span><span class="s2">"groundedness"</span><span class="p">:</span> <span class="n">groundedness_eval</span><span class="p">},</span>
+    <span class="n">experiment_name</span><span class="o">=</span><span class="n">EXPERIMENT_NAME</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Experiment: </span><span class="si">{</span><span class="n">EXPERIMENT_NAME</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">outputs</span> <span class="o">=</span> <span class="p">{</span><span class="n">run</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]:</span> <span class="n">run</span><span class="p">[</span><span class="s2">"output"</span><span class="p">]</span> <span class="k">for</span> <span class="n">run</span> <span class="ow">in</span> <span class="n">experiment</span><span class="p">[</span><span class="s2">"task_runs"</span><span class="p">]}</span>
+<span class="n">flow2_rows</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">ev</span> <span class="ow">in</span> <span class="n">experiment</span><span class="p">[</span><span class="s2">"evaluation_runs"</span><span class="p">]:</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ev</span><span class="o">.</span><span class="n">result</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="n">flow2_rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="p">{</span>
+                <span class="s2">"output"</span><span class="p">:</span> <span class="n">outputs</span><span class="p">[</span><span class="n">ev</span><span class="o">.</span><span class="n">experiment_run_id</span><span class="p">],</span>
+                <span class="s2">"score"</span><span class="p">:</span> <span class="n">ev</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"score"</span><span class="p">),</span>
+                <span class="s2">"label"</span><span class="p">:</span> <span class="n">ev</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"label"</span><span class="p">),</span>
+            <span class="p">}</span>
+        <span class="p">)</span>
+<span class="n">flow2_display</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">flow2_rows</span><span class="p">)</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="s2">"score"</span><span class="p">,</span> <span class="n">ascending</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Flow 2 results:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">flow2_display</span><span class="o">.</span><span class="n">to_string</span><span class="p">())</span>
+</code></pre></div>
+<p>다음과 같은 출력이 보여야 합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>Flow 2 results:
+                             output  score       label
+0   Paris is the capital of France.    1.0    grounded
+1  Berlin is the capital of France.    0.0  ungrounded
+</code></pre></div>
+<p>Phoenix에서 <strong>Datasets</strong>를 열고 <code>azure-ai-evaluation-experiment-example-ds-&lt;timestamp&gt;</code>를 선택합니다. 실험 <code>azure-ai-evaluation-experiment-example-&lt;timestamp&gt;</code>에는 예제마다 실행이 하나씩 나열되며, 각 실행에 <code>groundedness</code> 점수, 레이블, 설명이 있습니다.</p>
+<h2 id="troubleshooting">문제 해결<a class="anchor" href="#troubleshooting" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><strong><code>OpenAIConnection.__init__() missing 1 required positional argument: 'base_url'</code>.</strong> Azure AI Evaluation은 OpenAI에서도 <code>model_config</code>에 명시적인 <code>base_url</code>이 필요합니다. 평가자 설정에 나온 대로 <code>https://api.openai.com/v1</code>로 설정하세요.</li>
+<li><strong><code>Unsupported parameter: 'max_tokens' is not supported with this model</code>.</strong> <code>azure-ai-evaluation</code>은 GPT-5 및 o 시리즈 모델이 거부하는 레거시 <code>max_tokens</code> 매개변수를 보냅니다. <code>gpt-4.1-mini</code>나 <code>gpt-4.1</code> 같은 비추론 심사 모델을 사용하세요.</li>
+<li><strong>스팬이 나타나지 않습니다.</strong> <code>PHOENIX_COLLECTOR_ENDPOINT</code>가 Phoenix 인스턴스를 가리키는지, 인증이 활성화되어 있다면 <code>PHOENIX_API_KEY</code>가 설정되어 있는지 확인하세요.</li>
+<li><strong>심사 모델에 Azure OpenAI 사용하기.</strong> <code>model_config</code>를 <code>{"type": "azure_openai", "api_key": "...", "azure_endpoint": "https://&lt;resource&gt;.openai.azure.com", "azure_deployment": "&lt;deployment-name&gt;", "api_version": "2024-10-21"}</code>로 바꾸세요. 안내의 나머지 부분은 그대로입니다.</li>
+<li><strong>안전 평가자(HateUnfairness, Violence 등) 사용하기.</strong> 이 평가자에는 <code>model_config</code> 대신 Azure AI Foundry 프로젝트가 필요합니다. <a href="https://learn.microsoft.com/en-us/azure/ai-foundry/concepts/evaluation-evaluators/risk-safety-evaluators">Microsoft의 위험 및 안전 평가자</a>를 참고하세요.</li>
+<li><strong>다른 점수 척도 사용하기.</strong> Microsoft의 LLM 심사 평가자(Groundedness, Relevance, Coherence, Fluency, Similarity, Retrieval)는 1~5 척도의 점수를 반환합니다. 0~1로 변환하려면 <code>score = (raw - 1) / 4</code>로 정규화하세요.</li>
+</ul>
+<h2 id="related">관련 문서<a class="anchor" href="#related" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>
+<p><strong><a href="ragas.html">Ragas</a></strong></p>
+</li>
+<li>
+<p><strong><a href="../llm-providers/openai.html">OpenAI</a></strong></p>
+</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://arize.com/docs/phoenix/integrations/evaluation-integrations/azure-ai-evaluation" rel="noopener">https://arize.com/docs/phoenix/integrations/evaluation-integrations/azure-ai-evaluation</a><br>라이선스: Elastic License 2.0 (<a href="../../../phoenix/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#prerequisites">사전 준비</a><a class="h2" href="#install">설치</a><a class="h2" href="#configure-credentials">자격 증명 설정하기</a><a class="h2" href="#define-the-evaluator">평가자 정의하기</a><a class="h2" href="#flow-1-evaluate-existing-traces">흐름 1: 기존 트레이스 평가하기</a><a class="h3" href="#trace-some-llm-calls">LLM 호출 몇 개 추적하기</a><a class="h3" href="#run-the-evaluator">평가자 실행하기</a><a class="h3" href="#log-evaluations-to-phoenix">Phoenix에 평가 기록하기</a><a class="h2" href="#flow-2-run-an-experiment">흐름 2: 실험 실행하기</a><a class="h3" href="#create-a-dataset">데이터셋 만들기</a><a class="h3" href="#define-the-task">태스크 정의하기</a><a class="h3" href="#wrap-the-evaluator">평가자 감싸기</a><a class="h3" href="#run-the-experiment">실험 실행하기</a><a class="h2" href="#troubleshooting">문제 해결</a><a class="h2" href="#related">관련 문서</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

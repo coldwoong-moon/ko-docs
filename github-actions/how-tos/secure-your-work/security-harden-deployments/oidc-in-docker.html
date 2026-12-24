@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docker의 OIDC | GitHub Actions  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/code.css"></head>
+<body data-up="../../../../" data-key="github-actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-docker.html" data-col="github-actions">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>GitHub Actions </span><span class="st ok">완료</span><a href="https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-docker" rel="noopener">영어 원문</a><a href="../../../../markdown/github-actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-docker.md">Markdown</a></div>
+<article><div><h1 id="configuring-openid-connect-in-docker">Docker에서 OpenID Connect 구성하기</h1>
+<p>워크플로 안에서 OpenID Connect를 사용해 수명이 긴 자격 증명을 저장하지 않고 Docker에 인증합니다.</p>
+<h2 id="overview">개요<a class="anchor" href="#overview" aria-label="이 절의 링크">#</a></h2>
+<p>OpenID Connect(OIDC)를 사용하면 GitHub에 Docker 비밀번호, 개인용 액세스 토큰, 조직 액세스 토큰(OAT)을 저장하지 않고도 GitHub Actions 워크플로가 <a href="https://www.docker.com/">Docker</a>에 인증해 Docker Hub와 Docker Build Cloud에 접근할 수 있습니다.</p>
+<p>수명이 긴 자격 증명을 관리하는 대신 GitHub 조직과 Docker 조직 사이에 신뢰 관계를 구성합니다. 워크플로가 실행되면 GitHub가 수명이 짧은 OIDC 토큰을 발급하고, Docker는 이를 구성된 규칙 세트와 대조해 검증한 다음 워크플로에 범위가 지정된 액세스 토큰을 발급합니다.</p>
+<p>이 가이드에서는 GitHub의 OIDC를 페더레이션 ID로 신뢰하도록 Docker를 구성하는 방법을 간략히 설명하고, GitHub Actions 워크플로에서 이 구성을 사용하는 방법을 보여 줍니다.</p>
+<p>자세한 내용은 Docker 문서의 <a href="https://docs.docker.com/enterprise/security/oidc-connections/">OIDC connections</a>를 참고하세요.</p>
+<h2 id="prerequisites">사전 요구 사항<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>
+<p>GitHub가 OpenID Connect(OIDC)를 사용하는 방식의 기본 개념과 그 아키텍처 및 이점을 알아보려면 <a href="../../../concepts/security/openid-connect.html">OpenID Connect</a>를 참고하세요.</p>
+</li>
+<li>
+<p>계속하기 전에 액세스 토큰이 예측 가능한 방식으로만 할당되도록 보안 전략을 계획해야 합니다. 클라우드 제공업체가 액세스 토큰을 발급하는 방식을 제어하려면, 신뢰할 수 없는 리포지토리가 클라우드 리소스의 액세스 토큰을 요청할 수 없도록 조건을 하나 이상 <strong>반드시</strong> 정의해야 합니다. 자세한 내용은 <a href="../../../reference/security/oidc.html#oidc-claims-used-to-define-trust-conditions-on-cloud-roles">OpenID Connect 레퍼런스</a>를 참고하세요.</p>
+</li>
+<li>
+<p>Dependabot 업데이트 작업에 대해 요청된 OIDC 토큰의 <code>event_name</code> 클레임은 <code>dynamic</code>입니다. 신뢰 정책으로 GitHub Actions 워크플로만 승인하려 하고 클라우드 제공업체가 <code>event_name</code>에 대한 조건을 지원한다면, 워크플로에서 예상되는 이벤트 이름만 허용하세요. 자세한 내용은 <a href="../../../reference/security/oidc.html#oidc-claims-used-to-define-trust-conditions-on-cloud-roles">OpenID Connect 레퍼런스</a>를 참고하세요.</p>
+</li>
+<li>
+<p>Docker 조직이 Docker Business, Docker Team, Docker Hardened Images 중 하나를 사용하거나 Docker Sponsored Open Source Program에 등록되어 있어야 합니다.</p>
+</li>
+<li>Docker 조직의 조직 소유자 또는 편집자여야 합니다.</li>
+<li>어떤 리포지토리, 브랜치, 워크플로가 Docker에 접근해야 하는지 계획하고 그에 맞게 규칙 세트를 구성해야 합니다.</li>
+</ul>
+<h2 id="adding-the-identity-provider-to-docker">Docker에 ID 제공업체 추가하기<a class="anchor" href="#adding-the-identity-provider-to-docker" aria-label="이 절의 링크">#</a></h2>
+<p>Docker에서 OIDC를 사용하려면 OIDC 연결을 만들어 GitHub Actions와 Docker 사이에 신뢰 관계를 설정합니다. 이 과정에 대한 자세한 내용은 Docker 문서의 <a href="https://docs.docker.com/security/authentication/oidc-connections/create-manage/">Create and manage OIDC connections</a>를 참고하세요.</p>
+<ol>
+<li><a href="https://app.docker.com/">Docker Home</a>에 로그인하고 조직으로 이동합니다.</li>
+<li><strong>Identity &amp; auth</strong> &gt; <strong>OIDC connections</strong>로 이동합니다.</li>
+<li><strong>Create OIDC connection</strong>을 선택합니다.</li>
+<li>
+<p>어떤 GitHub 리포지토리, 브랜치, 워크플로가 인증할 수 있는지 정의하는 규칙 세트를 하나 이상 구성합니다. 각 규칙 세트는 다음을 지정합니다.</p>
+<ul>
+<li><strong>Rules</strong>: OIDC 토큰 클레임(리포지토리, 브랜치, 워크플로 경로)과 대조하는 조건. <code>repo:my-org/*</code> 같은 와일드카드 패턴이 지원됩니다.</li>
+<li><strong>Resources</strong>: 워크플로가 접근할 수 있는 Docker Hub 리포지토리 또는 Docker Build Cloud 프로젝트.</li>
+<li><strong>Scopes</strong>: 권한 수준(<code>read</code>, <code>write</code>).</li>
+</ul>
+</li>
+<li>
+<p>연결을 저장하고, 워크플로에서 사용할 <strong>연결 ID</strong>를 복사합니다.</p>
+</li>
+</ol>
+<h2 id="updating-your-github-actions-workflow">GitHub Actions 워크플로 업데이트하기<a class="anchor" href="#updating-your-github-actions-workflow" aria-label="이 절의 링크">#</a></h2>
+<p>Docker에서 OIDC 연결을 만들었으면 <a href="https://github.com/docker/login-action"><code>docker/login-action</code></a> 액션을 사용해 인증하도록 워크플로를 업데이트합니다.</p>
+<p>다음 예제에서는 Docker에서 복사한 연결 ID의 자리 표시자로 <code>YOUR-CONNECTION-ID</code>를, Docker 조직 이름의 자리 표시자로 <code>YOUR-DOCKER-ORG</code>를 사용합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="c1"># This workflow uses actions that are not certified by GitHub.</span>
+<span class="c1"># They are provided by a third-party and are governed by</span>
+<span class="c1"># separate terms of service, privacy policy, and support</span>
+<span class="c1"># documentation.</span>
+<span class="nt">permissions</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">id-token</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">write</span>
+<span class="w">  </span><span class="nt">contents</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">read</span>
+
+<span class="nt">jobs</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">build</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">runs-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ubuntu-latest</span>
+<span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Check out repository</span>
+<span class="w">        </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v6</span>
+
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Sign in to Docker Hub with OIDC</span>
+<span class="w">        </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker/login-action@abd2ef45e78c5afb21d64d4ca52ee8550d9572c7</span><span class="w"> </span><span class="c1"># v4.5.1</span>
+<span class="w">        </span><span class="nt">with</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">username</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">YOUR-DOCKER-ORG</span>
+<span class="w">        </span><span class="nt">env</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">DOCKERHUB_OIDC_CONNECTIONID</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">YOUR-CONNECTION-ID</span>
+
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Build and push</span>
+<span class="w">        </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8</span><span class="w"> </span><span class="c1"># v6</span>
+<span class="w">        </span><span class="nt">with</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">push</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">          </span><span class="nt">tags</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">YOUR-DOCKER-ORG/my-image:latest</span>
+</code></pre></div>
+<h3 id="key-workflow-settings">주요 워크플로 설정<a class="anchor" href="#key-workflow-settings" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li>GitHub가 워크플로에 OIDC 토큰을 발급할 수 있으려면 <strong><code>permissions.id-token: write</code></strong>가 필요합니다.</li>
+<li><code>DOCKERHUB_OIDC_CONNECTIONID</code>를 설정하고 <code>password</code>를 생략하면 <code>docker/login-action</code>이 OIDC 토큰 교환과 Docker 로그인을 한 단계로 처리합니다.</li>
+<li><code>username</code> 필드에는 Docker 조직 이름을 지정해야 합니다.</li>
+</ul>
+<h3 id="subject-claim-matching">subject 클레임 일치<a class="anchor" href="#subject-claim-matching" aria-label="이 절의 링크">#</a></h3>
+<p>Docker는 GitHub OIDC 토큰의 <code>sub</code> 클레임을 구성된 규칙 세트와 대조해 평가합니다. 기본 subject 클레임 형식은 다음과 같습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>repo:&lt;owner&gt;/&lt;repo&gt;:ref:refs/heads/&lt;branch&gt;
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>2026년 7월 15일 이후에 만들어진 리포지토리와 그 날짜 이후에 이름이 바뀌거나 이전된 리포지토리는 소유자 및 리포지토리 ID가 포함된 변경 불가능한 기본 OIDC <code>sub</code> 클레임을 사용합니다. 기존 리포지토리는 새 형식을 선택하지 않는 한 이전 형식을 유지합니다. 자세한 내용은 <a href="../../../reference/security/oidc.html#immutable-subject-claims">OpenID Connect 레퍼런스</a>를 참고하세요.</p>
+</div>
+<p>워크플로 트리거에 따라 서로 다른 subject 클레임이 만들어집니다. 예를 들면 다음과 같습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>트리거</th>
+<th>subject 클레임 형식</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>브랜치 푸시</td>
+<td><code>repo:my-org/my-repo:ref:refs/heads/main</code></td>
+</tr>
+<tr>
+<td>풀 리퀘스트</td>
+<td><code>repo:my-org/my-repo:pull_request</code></td>
+</tr>
+<tr>
+<td>태그</td>
+<td><code>repo:my-org/my-repo:ref:refs/tags/v1.0</code></td>
+</tr>
+<tr>
+<td>환경</td>
+<td><code>repo:my-org/my-repo:environment:production</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>규칙 세트에서 와일드카드 패턴을 사용해 여러 리포지토리나 브랜치를 일치시킬 수 있습니다. 레거시 subject 클레임에서 <code>repo:my-org/*</code>는 조직의 모든 리포지토리와 일치합니다. 변경 불가능한 subject 클레임에는 <code>repo:my-org@OWNER-ID/*</code>를 사용합니다. 조직에 두 형식을 사용하는 리포지토리가 모두 있으면 두 패턴을 모두 구성하세요.</p>
+<p>자세한 내용은 Docker 문서의 <a href="https://docs.docker.com/security/authentication/oidc-connections/rulesets-claims/">Rulesets and subject claims</a>를 참고하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-docker" rel="noopener">https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-docker</a><br>라이선스: CC BY 4.0 (<a href="../../../../github-actions/LICENSE.txt">전문</a>, <a href="../../../../github-actions/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#overview">개요</a><a class="h2" href="#prerequisites">사전 요구 사항</a><a class="h2" href="#adding-the-identity-provider-to-docker">Docker에 ID 제공업체 추가하기</a><a class="h2" href="#updating-your-github-actions-workflow">GitHub Actions 워크플로 업데이트하기</a><a class="h3" href="#key-workflow-settings">주요 워크플로 설정</a><a class="h3" href="#subject-claim-matching">subject 클레임 일치</a></nav></div>
+<script src="../../../../assets/app.js"></script><script src="../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

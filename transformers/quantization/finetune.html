@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>모델 파인튜닝하기 | Transformers 5.27.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="transformers/quantization/finetune.html" data-col="transformers">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Transformers 5.27.1</span><span class="st ok">완료</span><a href="https://huggingface.co/docs/transformers/v5.27.1/en/quantization/finetune" rel="noopener">영어 원문</a><a href="../../markdown/transformers/quantization/finetune.md">Markdown</a></div>
+<article><div><h1 id="fine-tune-a-model">모델 파인튜닝하기</h1>
+<p>양자화된 가중치는 기울기로 직접 업데이트할 수 없으므로, 고정된 양자화 가중치 위에서 작은 어댑터를 학습해 양자화된 모델을 파인튜닝합니다. 4비트 모델에서 <a href="https://huggingface.co/docs/peft/main/en/conceptual_guides/lora">LoRA</a> 어댑터를 학습하는 것을 QLoRA라고 하며, bf16으로는 메모리에 들어가지 않는 모델을 파인튜닝할 수 있게 합니다.</p>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer"><code>Trainer</code></a>는 학습 전에 모델이 다음 조건을 충족하는지 확인합니다.</p>
+<ul>
+<li>양자화 방법이 학습을 지원합니다. <a href="selecting.html">방법 선택하기</a>의 파인튜닝 열을 참고하세요.</li>
+<li>모델에 학습 가능한 어댑터가 연결되어 있습니다. 양자화 인식 학습을 지원하는 방법은 예외이며, <a href="#quantization-aware-training">아래</a>에서 다룹니다.</li>
+<li>모델이 <code>torch.compile</code>로 컴파일되지 않았습니다.</li>
+</ul>
+<h2 id="train-an-adapter">어댑터 학습하기<a class="anchor" href="#train-an-adapter" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://huggingface.co/docs/peft/index">PEFT</a>를 설치합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>peft
+</code></pre></div>
+<p>학습을 지원하는 방법으로 모델을 불러오고, <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/peft#transformers.integrations.PeftAdapterMixin.add_adapter"><code>add_adapter</code></a>로 LoRA 어댑터를 연결하고, 모델을 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/trainer#transformers.Trainer"><code>Trainer</code></a>에 전달합니다. 아래 예제는 4비트 <a href="bitsandbytes.html">bitsandbytes</a>를 사용하며 <code>train_dataset</code>이 토큰화된 데이터세트라고 가정합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">peft</span><span class="w"> </span><span class="kn">import</span> <span class="n">LoraConfig</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModelForCausalLM</span><span class="p">,</span> <span class="n">BitsAndBytesConfig</span><span class="p">,</span> <span class="n">Trainer</span><span class="p">,</span> <span class="n">TrainingArguments</span>
+
+<span class="n">quantization_config</span> <span class="o">=</span> <span class="n">BitsAndBytesConfig</span><span class="p">(</span>
+    <span class="n">load_in_4bit</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">bnb_4bit_quant_type</span><span class="o">=</span><span class="s2">"nf4"</span><span class="p">,</span>
+    <span class="n">bnb_4bit_compute_dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bfloat16</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+    <span class="s2">"Qwen/Qwen3-0.6B"</span><span class="p">,</span>
+    <span class="n">quantization_config</span><span class="o">=</span><span class="n">quantization_config</span><span class="p">,</span>
+    <span class="n">device_map</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">lora_config</span> <span class="o">=</span> <span class="n">LoraConfig</span><span class="p">(</span><span class="n">r</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">lora_alpha</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">target_modules</span><span class="o">=</span><span class="s2">"all-linear"</span><span class="p">,</span> <span class="n">task_type</span><span class="o">=</span><span class="s2">"CAUSAL_LM"</span><span class="p">)</span>
+<span class="n">model</span><span class="o">.</span><span class="n">add_adapter</span><span class="p">(</span><span class="n">lora_config</span><span class="p">)</span>
+
+<span class="n">trainer</span> <span class="o">=</span> <span class="n">Trainer</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">args</span><span class="o">=</span><span class="n">TrainingArguments</span><span class="p">(</span><span class="n">output_dir</span><span class="o">=</span><span class="s2">"qwen3-qlora"</span><span class="p">,</span> <span class="n">bf16</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+    <span class="n">train_dataset</span><span class="o">=</span><span class="n">train_dataset</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">trainer</span><span class="o">.</span><span class="n">train</span><span class="p">()</span>
+</code></pre></div>
+<p>어댑터 가중치만 학습됩니다. 양자화된 베이스 가중치는 고정된 상태로 유지됩니다.</p>
+<h2 id="save-the-adapter">어댑터 저장하기<a class="anchor" href="#save-the-adapter" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/model#transformers.PreTrainedModel.save_pretrained"><code>save_pretrained</code></a>는 몇 메가바이트 크기의 어댑터 가중치만 저장합니다. 양자화된 가중치를 저장할 수 없는 방법을 포함해 모든 방법에서 동작합니다.</p>
+<div class="language-py highlight"><pre><span></span><code><span class="n">model</span><span class="o">.</span><span class="n">save_pretrained</span><span class="p">(</span><span class="s2">"qwen3-qlora-adapter"</span><span class="p">)</span>
+</code></pre></div>
+<p>어댑터를 사용하려면 같은 양자화 설정으로 베이스 모델을 불러오고 그 위에 어댑터를 불러옵니다. 자세한 내용은 <a href="../peft.html#loading-an-adapter">어댑터 불러오기</a>를 참고하세요.</p>
+<h2 id="quantization-aware-training">양자화 인식 학습<a class="anchor" href="#quantization-aware-training" aria-label="이 절의 링크">#</a></h2>
+<p>가중치가 학습 가능한 형태로 유지된다면 <a href="bitnet.html">BitNet</a>과 <a href="compressed_tensors.html">compressed-tensors</a>는 어댑터 없이 전체 모델을 학습할 수 있습니다.</p>
+<ul>
+<li>BitNet에는 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/quantization#transformers.BitNetQuantConfig"><code>BitNetQuantConfig</code></a>의 <code>linear_class="autobitlinear"</code>와 <code>quantization_mode="online"</code>이 필요합니다.</li>
+<li>compressed-tensors에는 압축되지 않은 체크포인트나 <a href="https://huggingface.co/docs/transformers/v5.27.1/en/main_classes/quantization#transformers.CompressedTensorsConfig"><code>CompressedTensorsConfig</code></a>의 <code>dequantize=True</code>가 필요합니다. FP8 커널을 사용하는 체크포인트는 학습할 수 없습니다.</li>
+</ul>
+<p>양자화 인식 학습이 학습 후 양자화와 어떻게 다른지는 <a href="concept_guide.html">양자화 개념</a>을 참고하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://huggingface.co/docs/transformers/v5.27.1/en/quantization/finetune" rel="noopener">https://huggingface.co/docs/transformers/v5.27.1/en/quantization/finetune</a><br>라이선스: Apache-2.0 (<a href="../../transformers/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#train-an-adapter">어댑터 학습하기</a><a class="h2" href="#save-the-adapter">어댑터 저장하기</a><a class="h2" href="#quantization-aware-training">양자화 인식 학습</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

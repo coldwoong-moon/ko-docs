@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>페이지드 어텐션 | Transformers 5.27.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="transformers/paged_attention.html" data-col="transformers">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Transformers 5.27.1</span><span class="st ok">완료</span><a href="https://huggingface.co/docs/transformers/v5.27.1/en/paged_attention" rel="noopener">영어 원문</a><a href="../markdown/transformers/paged_attention.md">Markdown</a></div>
+<article><div><h1 id="paged-attention">페이지드 어텐션</h1>
+<p>이 페이지에서는 <a href="continuous_batching.html">연속 배치</a>에서 사용하는 페이지드 어텐션 순전파 함수를 설명합니다.</p>
+<h2 id="without-the-block-table">블록 테이블을 사용하지 않는 경우<a class="anchor" href="#without-the-block-table" aria-label="이 절의 링크">#</a></h2>
+<p><code>flash_attn_varlen_func</code> 커널은 블록 테이블을 사용하지 않는, 요청의 쿼리 토큰 수가 제각각일 수 있는 배치를 처리합니다. 프리필 중인 요청이 들어 있는 varlen 배치는 항상 이 커널을 사용합니다.</p>
+<h3 id="cache-behavior">캐시 동작<a class="anchor" href="#cache-behavior" aria-label="이 절의 링크">#</a></h3>
+<p>이 커널에는 페이지드 캐시와 직접 상호 작용하는 메커니즘이 없으므로 <code>update</code> 메서드로 캐시를 직접 읽고 씁니다. 시퀀스 길이가 길어지면 이 작업이 병목이 될 수 있습니다.</p>
+<h3 id="indexing-mechanism">인덱싱 메커니즘<a class="anchor" href="#indexing-mechanism" aria-label="이 절의 링크">#</a></h3>
+<p>커널은 최대 시퀀스 길이(<code>max_length_q</code>, <code>max_length_k</code>)와 누적 시퀀스 길이(<code>cu_seq_lens_q</code>, <code>cu_seq_lens_k</code>)를 사용해 각 시퀀스의 어텐션을 계산합니다.</p>
+<h3 id="example">예제<a class="anchor" href="#example" aria-label="이 절의 링크">#</a></h3>
+<p>쿼리 길이가 <code>[10, 3, 1]</code>이고 키 길이가 <code>[0, 1, 7]</code>인 시퀀스 3개로 이루어진 배치를 생각해 보세요.</p>
+<div class="language-text highlight"><pre><span></span><code>cu_seq_lens_q = [0, 10, 13, 14]
+cu_seq_lens_k = [0, 0, 1, 8]
+max_length_q = 10
+max_length_k = 7
+</code></pre></div>
+<p>입력 형상:</p>
+<div class="language-text highlight"><pre><span></span><code>Q:      [1, 10+3+1, num_heads, head_dim] = [1, 14, num_heads, head_dim]
+K or V: [1, 0+1+7, num_kv_heads, head_dim] = [1, 8, num_kv_heads, head_dim]
+</code></pre></div>
+<p>커널은 누적 시퀀스 길이를 사용해 각 쿼리 토큰과 키/값 토큰을 시퀀스에 할당합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>Q request index: [r0, r0, r0, r0, r0, r0, r0, r0, r0, r0, r1, r1, r1, r2]
+cu_seq_lens_q:   0____________________________________10__________13__14
+
+K request index: [r1, r2, r2, r2, r2, r2, r2, r2]  (r0 has 0 K tokens)
+cu_seq_lens_k: 0,0_1_______________________8
+</code></pre></div>
+<h2 id="with-the-block-table">블록 테이블을 사용하는 경우<a class="anchor" href="#with-the-block-table" aria-label="이 절의 링크">#</a></h2>
+<p><code>flash_attn_with_kvcache</code> 커널은 블록 테이블을 통해 페이지드 캐시를 제자리에서 읽습니다. 현재는 각 요청에 쿼리 토큰이 정확히 하나인 디코딩 배치만 이 커널을 사용합니다. 블록 테이블 없이 캐시를 읽는 것보다 효율적이지만 varlen 배치는 처리할 수 없습니다.</p>
+<h3 id="cache-behavior_1">캐시 동작<a class="anchor" href="#cache-behavior_1" aria-label="이 절의 링크">#</a></h3>
+<p>이 커널은 <code>block_table</code>을 사용해 페이지드 캐시를 인덱싱하고 제자리에서 업데이트합니다. 블록 테이블의 형상은 <code>(batch_size, max_blocks_per_seq)</code>이며, 각 행에는 KV 캐시 텐서에서 요청의 캐시 블록이 있는 물리적 위치가 들어 있습니다.</p>
+<h3 id="indexing-mechanism_1">인덱싱 메커니즘<a class="anchor" href="#indexing-mechanism_1" aria-label="이 절의 링크">#</a></h3>
+<p>커널은 <code>cache_seqlens</code>를 사용해 각 시퀀스의 캐시 길이를 가져옵니다. 각 쿼리 토큰이 서로 다른 시퀀스에 속한다고 가정합니다(시퀀스당 토큰 하나).</p>
+<h3 id="example_1">예제<a class="anchor" href="#example_1" aria-label="이 절의 링크">#</a></h3>
+<p>쿼리 길이가 <code>[1, 1, 1]</code>이고 키 길이가 <code>[30, 32, 70]</code>인 시퀀스 3개로 이루어진 배치를 생각해 보세요. 캐시 블록 크기는 32이고 시퀀스당 최대 블록 수는 4입니다.</p>
+<p>캐시 시퀀스 길이는 키 길이와 같습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>cache_seqlens = [30, 32, 70]
+</code></pre></div>
+<p>블록 테이블의 형상은 <code>(3, 4)</code>입니다. 예제 주소를 사용하면 다음과 같습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>block_table = [[2, -1, -1, -1],
+               [0,  1, -1, -1],
+               [3,  5,  6, -1]]
+</code></pre></div>
+<p><code>-1</code> 값은 할당되지 않은 블록을 나타냅니다.</p>
+<ul>
+<li><strong>시퀀스 0</strong>(캐시된 토큰 30개): 캐시가 <code>KV_cache[2]</code>에 있습니다. 새 토큰이 들어갑니다(30 + 1 = 31 &lt; 32).</li>
+<li><strong>시퀀스 1</strong>(캐시된 토큰 32개): 캐시가 <code>KV_cache[0]</code>과 <code>KV_cache[1]</code>에 있습니다. 32 + 1 &gt; 32이므로 두 번째 블록이 필요합니다.</li>
+<li><strong>시퀀스 2</strong>(캐시된 토큰 70개): 캐시가 <code>KV_cache[3]</code>, <code>KV_cache[5]</code>, <code>KV_cache[6]</code>에 있습니다. 블록이 반드시 연속되지는 않으며, 이것이 페이지드 캐시의 핵심 장점입니다. 새 토큰은 세 번째 블록에 들어갑니다.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://huggingface.co/docs/transformers/v5.27.1/en/paged_attention" rel="noopener">https://huggingface.co/docs/transformers/v5.27.1/en/paged_attention</a><br>라이선스: Apache-2.0 (<a href="../transformers/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#without-the-block-table">블록 테이블을 사용하지 않는 경우</a><a class="h3" href="#cache-behavior">캐시 동작</a><a class="h3" href="#indexing-mechanism">인덱싱 메커니즘</a><a class="h3" href="#example">예제</a><a class="h2" href="#with-the-block-table">블록 테이블을 사용하는 경우</a><a class="h3" href="#cache-behavior_1">캐시 동작</a><a class="h3" href="#indexing-mechanism_1">인덱싱 메커니즘</a><a class="h3" href="#example_1">예제</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

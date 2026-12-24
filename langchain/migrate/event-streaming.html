@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>이벤트 스트리밍에서 stream()으로 옮기기 | LangChain 1.7.1 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/code.css"></head>
+<body data-up="../../" data-key="langchain/migrate/event-streaming.html" data-col="langchain">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangChain 1.7.1</span><span class="st ok">완료</span><a href="https://docs.langchain.com/oss/python/migrate/event-streaming" rel="noopener">영어 원문</a><a href="../../markdown/langchain/migrate/event-streaming.md">Markdown</a></div>
+<article><div><h1 id="move-from-event-streaming-to-stream">이벤트 스트리밍에서 stream()으로 옮기기</h1>
+<p>이벤트 스트리밍(버전 v3의 stream_events와 astream_events, SDK의 client.threads.stream)을 stream()과 스트림 모드로 바꿉니다.</p>
+<details class="note">
+<summary>코드를 이벤트 스트리밍에서 스트림 모드를 사용하는 stream()으로 옮깁니다.</summary>
+<p>이 코드베이스를 이벤트 스트리밍(<code>version="v3"</code>를 사용하는 <code>stream_events()</code>와 <code>astream_events()</code>)에서 스트림 모드와 <code>version="v2"</code>를 사용하는 <code>stream()</code>과 <code>astream()</code>으로 옮겨(<code>tools</code> 스트림 모드에는 <code>langgraph&gt;=1.2.25</code>가 필요).</p>
+<p>https://docs.langchain.com/oss/python/migrate/event-streaming.md 의 전체 안내서를 가져와 읽고 기준 정보로 삼아.</p>
+<p>주요 변경 사항은 다음과 같다.</p>
+<ol>
+<li><code>stream.values</code>와 <code>stream.output</code>: <code>stream(inputs, stream_mode="values", version="v2")</code>. 각 파트의 <code>data</code>가 전체 상태이고 마지막 파트가 최종 상태다.</li>
+<li><code>stream.messages</code>와 <code>message.text</code>: <code>stream_mode="messages"</code>를 사용한 다음 <code>token, metadata = part["data"]</code>. 이 모드는 각 도구의 <code>ToolMessage</code>도 내보내므로 <code>AIMessageChunk</code> 토큰만 남겨. <code>token.text</code>를 읽어. <code>message.reasoning</code>은 <code>token.content_blocks</code>의 <code>reasoning</code> 블록을 읽어. <code>message.tool_calls</code>는 <code>token.tool_call_chunks</code>를 읽어. <code>message.usage</code>는 <code>token.usage_metadata</code>를 읽어.</li>
+<li><code>stream.output</code>, <code>stream.interrupted</code>, <code>stream.interrupts</code>: <code>invoke(inputs, config, version="v2")</code>는 <code>.value</code>와 <code>.interrupts</code>가 있는 <code>GraphOutput</code>을 반환한다. 같은 스레드에서 <code>Command(resume=...)</code>로 재개해. <code>values</code>를 스트리밍할 때 대기 중인 인터럽트는 <code>part["interrupts"]</code>에 있다.</li>
+<li><code>stream.tool_calls</code>와 <code>stream.interleave("messages", "tool_calls")</code>: <code>stream_mode=["messages", "tools"]</code>를 사용하고 <code>part["type"]</code>으로 분기하는 루프 하나로 처리해. <code>tools</code> 파트는 <code>tool-started</code>(<code>tool_name</code>, <code>input</code>), <code>tool-output-delta</code>(<code>delta</code>), <code>tool-finished</code>(<code>output</code>), <code>tool-error</code>(<code>message</code>) 이벤트를 담으며, 각각 <code>tool_call_id</code>가 있다.</li>
+<li><code>stream.subagents</code>와 <code>stream.subgraphs</code>: <code>subgraphs=True</code>를 추가해. 서브에이전트의 파트는 <code>part["ns"]</code>에 <code>tools:</code> 세그먼트가 있다. 그 <code>messages</code> 메타데이터에는 <code>lc_agent_name</code>에 서브에이전트 이름이, Deep Agents의 경우 <code>lc_subagent_tool_call_id</code>에 <code>task</code> 도구 호출의 ID가 있다.</li>
+<li>스트림 트랜스포머(<code>transformers=</code>, <code>AgentMiddleware.transformers</code>, <code>StreamTransformer</code>, <code>StreamChannel</code>)와 <code>stream.extensions</code>: 데이터를 만드는 도구, 노드, 미들웨어 훅에서 <code>get_stream_writer()</code>로 데이터를 쓰고 <code>stream_mode="custom"</code>으로 읽어.</li>
+<li>프로토콜 이벤트를 위해 실행 객체를 순회하는 코드: 스트림 모드의 리스트를 전달해. 모든 파트에 <code>type</code>, <code>ns</code>, <code>data</code>가 있다.</li>
+<li><code>astream_events(..., version="v3")</code>: <code>async for</code>와 함께 <code>astream(..., version="v2")</code>.</li>
+<li>SDK의 <code>client.threads.stream(...)</code>: <code>client.runs.stream(thread_id, assistant_id, input=..., stream_mode=[...])</code>. 메시지에는 <code>"messages-tuple"</code>을 사용하고 그 <code>tool</code> 메시지는 건너뛰어. 상태와 인터럽트(<code>__interrupt__</code> 키)에는 <code>"values"</code>를, 서브그래프에는 <code>stream_subgraphs=True</code>를, 인터럽트에 응답할 때는 <code>command={"resume": ...}</code>를 사용해. 배포의 <code>tools</code> 이벤트는 <code>on_tool_start</code>, <code>on_tool_event</code>, <code>on_tool_end</code>, <code>on_tool_error</code>이며 각각 <code>toolCallId</code>와 <code>name</code>이 있다. <code>client.runs.join_stream(thread_id, run_id)</code>로 실행에 다시 참여해. <code>client.threads.join_stream(thread_id)</code>로 스레드의 모든 실행을 따라가.</li>
+</ol>
+<p>코드베이스에서 <code>stream_events(</code>, <code>astream_events(</code>, <code>version="v3"</code>, <code>.interleave(</code>, <code>.subagents</code>, <code>.subgraphs</code>, <code>.tool_calls</code>, <code>.extensions</code>, <code>StreamTransformer</code>, <code>StreamChannel</code>, <code>transformers=</code>, <code>threads.stream(</code>을 검색해 변경을 적용해. 채팅 모델에서 직접 호출하는 <code>stream_events()</code>와 <code>astream_events()</code>는 사용 중단되지 않았으므로 그대로 둬. 스트리밍된 출력을 <code>PIIMiddleware</code>가 가리는 것에 의존하는 코드를 표시해. <code>stream()</code>에서는 <code>langchain&gt;=1.7.0</code>에서만 모델 응답과 도구 결과를 가리며, 도구 호출 인수나 추론은 절대 가리지 않는다. 자동으로 마이그레이션할 수 없는 다른 것도 모두 표시해.</p>
+</details>
+<p>그래프와 에이전트의 이벤트 스트리밍, 즉 <code>version="v3"</code>를 사용하는 <code>stream_events()</code>와 <code>astream_events()</code>는 사용 중단되었으며 향후 릴리스에서 제거됩니다. 여기에는 <code>stream.values</code>, <code>stream.messages</code>, <code>stream.tool_calls</code>, <code>stream.subagents</code>, <code>stream.interleave()</code>, <code>stream.output</code> 같은 프로젝션이 있는 반환된 실행 객체와 스트림 트랜스포머가 포함됩니다. 채팅 모델에서 직접 <code>version="v3"</code>로 <code>stream_events()</code>나 <code>astream_events()</code>를 호출하는 것은 사용 중단되지 않았습니다. 스트림 모드와 함께 <code>stream()</code>과 <code>astream()</code>을 사용하는 코드는 이벤트 스트리밍이 제거된 뒤에도 계속 작동합니다. 이 API들에는 스트리밍 수정 사항과, <a href="#stream-tool-calls">도구 진행 상황</a>을 위한 <code>tools</code> 같은 새 스트림 모드도 추가됩니다. 이 안내서에서는 각 이벤트 스트리밍 API를 LangGraph 그래프, LangChain 에이전트, Deep Agents에서의 대체 수단에 매핑합니다. 스트림 모드의 작동 방식은 <a href="https://docs.langchain.com/oss/python/langgraph/streaming">스트리밍</a>을 참고하세요. 마이그레이션하는 동안 사용 중단된 API의 전체 레퍼런스가 필요하면 <a href="#see-also">함께 보기</a>의 이벤트 스트리밍 페이지를 참고하세요.</p>
+<h2 id="read-parts-from-stream"><code>stream()</code>에서 파트 읽기<a class="anchor" href="#read-parts-from-stream" aria-label="이 절의 링크">#</a></h2>
+<p><code>version="v2"</code>를 사용하면 <code>stream()</code>은 이벤트마다 파트를 하나씩 내보냅니다. 각 파트는 <code>type</code>(스트림 모드), <code>ns</code>(네임스페이스이며 루트 그래프에서는 비어 있음), <code>data</code>가 있는 딕셔너리입니다. 이벤트 스트리밍은 데이터 종류마다 자체 프로젝션을 제공했습니다. <code>stream()</code>에서는 필요한 스트림 모드를 요청하고 루프 하나에서 <code>part["type"]</code>으로 분기하세요. 전체 형식은 <a href="https://docs.langchain.com/oss/python/langgraph/streaming#stream-output-format-v2">스트림 출력 형식</a>을 참고하세요.</p>
+<p>이 페이지의 예제는 <a href="https://reference.langchain.com/python/langchain/agents/factory/create_agent"><code>create_agent</code></a>나 <a href="https://reference.langchain.com/python/deepagents/graph/create_deep_agent"><code>create_deep_agent</code></a>로 만든 <code>agent</code>, 채팅 <code>model</code>, 체크포인터가 있는 컴파일된 <code>graph</code>, <code>{"messages": [{"role": "user", "content": "..."}]}</code> 같은 <code>inputs</code>가 있다고 가정합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>이벤트 스트리밍</th>
+<th><code>stream()</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stream.values</code></td>
+<td><code>stream_mode="values"</code></td>
+</tr>
+<tr>
+<td><code>stream.output</code></td>
+<td>마지막 <code>values</code> 파트 또는 <code>invoke(..., version="v2")</code>의 <code>.value</code></td>
+</tr>
+<tr>
+<td><code>stream.messages</code>, <code>message.text</code></td>
+<td><code>stream_mode="messages"</code>, <code>token.text</code></td>
+</tr>
+<tr>
+<td><code>stream.interrupted</code>, <code>stream.interrupts</code></td>
+<td><code>invoke(..., version="v2")</code>의 <code>.interrupts</code> 또는 <code>values</code> 파트의 <code>part["interrupts"]</code></td>
+</tr>
+<tr>
+<td><code>stream.tool_calls</code>, <code>stream.interleave(...)</code></td>
+<td><code>stream_mode=["messages", "tools"]</code></td>
+</tr>
+<tr>
+<td><code>stream.subagents</code>, <code>stream.subgraphs</code></td>
+<td><code>subgraphs=True</code>와 <code>part["ns"]</code></td>
+</tr>
+<tr>
+<td><code>transformers=</code>, <code>stream.extensions</code></td>
+<td><code>get_stream_writer()</code>와 <code>stream_mode="custom"</code></td>
+</tr>
+<tr>
+<td>실행 객체 순회</td>
+<td>스트림 모드의 리스트</td>
+</tr>
+<tr>
+<td><code>astream_events(..., version="v3")</code></td>
+<td><code>astream(..., version="v2")</code></td>
+</tr>
+<tr>
+<td>SDK의 <code>client.threads.stream</code></td>
+<td><code>client.runs.stream</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="stream-state">상태 스트리밍하기<a class="anchor" href="#stream-state" aria-label="이 절의 링크">#</a></h2>
+<p>변경 전은 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">stream</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">stream_events</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s2">"v3"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">snapshot</span> <span class="ow">in</span> <span class="n">stream</span><span class="o">.</span><span class="n">values</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">snapshot</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
+<span class="n">final_state</span> <span class="o">=</span> <span class="n">stream</span><span class="o">.</span><span class="n">output</span>
+</code></pre></div>
+<p>변경 후는 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">final_state</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">agent</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="n">stream_mode</span><span class="o">=</span><span class="s2">"values"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">):</span>
+    <span class="n">final_state</span> <span class="o">=</span> <span class="n">part</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">final_state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
+</code></pre></div>
+<p>각 <code>values</code> 파트는 한 단계 이후의 전체 상태를 담으므로 마지막 파트가 최종 상태입니다. 최종 상태만 필요하면 <code>invoke(inputs, version="v2")</code>를 호출하고 <code>.value</code>를 읽으세요.</p>
+<h2 id="stream-messages">메시지 스트리밍하기<a class="anchor" href="#stream-messages" aria-label="이 절의 링크">#</a></h2>
+<p>변경 전은 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">stream</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">stream_events</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s2">"v3"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">stream</span><span class="o">.</span><span class="n">messages</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">delta</span> <span class="ow">in</span> <span class="n">message</span><span class="o">.</span><span class="n">text</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">delta</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+<p>변경 후는 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.messages</span><span class="w"> </span><span class="kn">import</span> <span class="n">AIMessageChunk</span>
+
+<span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">agent</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="n">stream_mode</span><span class="o">=</span><span class="s2">"messages"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">):</span>
+    <span class="n">token</span><span class="p">,</span> <span class="n">metadata</span> <span class="o">=</span> <span class="n">part</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">token</span><span class="p">,</span> <span class="n">AIMessageChunk</span><span class="p">):</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">token</span><span class="o">.</span><span class="n">text</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+<p><code>messages</code> 스트림 모드는 모든 모델 호출의 각 청크에 대해 <code>(token, metadata)</code> 쌍을 내보냅니다. <code>stream.messages</code>가 제외했던, 각 도구가 반환하는 <code>ToolMessage</code>도 내보내므로 예제에서는 <code>AIMessageChunk</code> 토큰만 남깁니다. 한 모델 호출의 청크들은 <code>id</code>를 공유하며, 마지막 청크에는 <code>chunk_position="last"</code>가 있습니다.</p>
+<p>메시지 스트림의 다른 부분은 각 토큰의 필드에 매핑됩니다.</p>
+<ul>
+<li><strong><code>message.reasoning</code></strong>: <code>token.content_blocks</code>의 <code>reasoning</code> 블록. <a href="../messages.html#standard-content-blocks">표준 콘텐츠 블록</a>을 참고하세요.</li>
+<li><strong><code>message.tool_calls</code></strong>: <code>token.tool_call_chunks</code>.</li>
+<li><strong><code>message.usage</code></strong>: <code>token.usage_metadata</code>.</li>
+<li><strong><code>message.output</code></strong>: 한 호출의 청크들의 합(<code>full = token if full is None else full + token</code>) 또는 <code>values</code>나 <code>updates</code> 스트림 모드의 완성된 메시지.</li>
+</ul>
+<p><code>metadata["langgraph_node"]</code>는 모델을 호출한 노드의 이름입니다. 자세한 내용은 <a href="https://docs.langchain.com/oss/python/langgraph/streaming#llm-tokens">LLM 토큰</a>을 참고하세요.</p>
+<h2 id="handle-interrupts-and-output">인터럽트와 출력 처리하기<a class="anchor" href="#handle-interrupts-and-output" aria-label="이 절의 링크">#</a></h2>
+<p>변경 전은 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Command</span>
+
+<span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="s2">"1"</span><span class="p">}}</span>
+
+<span class="n">stream</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">stream_events</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="n">config</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s2">"v3"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">stream</span><span class="o">.</span><span class="n">messages</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">message</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="n">stream</span><span class="o">.</span><span class="n">interrupted</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">stream</span><span class="o">.</span><span class="n">interrupts</span><span class="p">)</span>
+    <span class="n">stream</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">stream_events</span><span class="p">(</span>
+        <span class="n">Command</span><span class="p">(</span><span class="n">resume</span><span class="o">=</span><span class="p">{</span><span class="s2">"decisions"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"approve"</span><span class="p">}]}),</span>
+        <span class="n">config</span><span class="p">,</span>
+        <span class="n">version</span><span class="o">=</span><span class="s2">"v3"</span><span class="p">,</span>
+    <span class="p">)</span>
+
+<span class="n">final_state</span> <span class="o">=</span> <span class="n">stream</span><span class="o">.</span><span class="n">output</span>
+</code></pre></div>
+<p>변경 후는 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Command</span>
+
+<span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="s2">"1"</span><span class="p">}}</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="n">config</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">interrupts</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">pending</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">interrupts</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">pending</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">pending</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span>
+        <span class="n">Command</span><span class="p">(</span><span class="n">resume</span><span class="o">=</span><span class="p">{</span><span class="s2">"decisions"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"approve"</span><span class="p">}]}),</span>
+        <span class="n">config</span><span class="p">,</span>
+        <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+    <span class="p">)</span>
+
+<span class="n">final_state</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">value</span>
+</code></pre></div>
+<p><code>version="v2"</code>를 사용하면 <code>invoke()</code>가 <a href="https://reference.langchain.com/python/langgraph/types/GraphOutput"><code>GraphOutput</code></a>을 반환합니다. <code>.value</code>는 <code>stream.output</code> 대신 사용하는 상태이고, <code>.interrupts</code>는 <code>stream.interrupts</code> 대신 대기 중인 인터럽트를 담습니다. <code>.interrupts</code>가 비어 있으면 실행이 중단되지 않은 것입니다. 실행이 진행되는 동안 스트리밍하려면 <code>stream_mode="values"</code>를 사용하세요. 그래프가 일시 정지하는 파트의 <code>part["interrupts"]</code>에 대기 중인 인터럽트가 나열됩니다. 이전과 마찬가지로 같은 스레드에서 <code>Command(resume=...)</code>로 재개하세요. 자세한 내용은 <a href="https://docs.langchain.com/oss/python/langgraph/interrupts">인터럽트</a>를 참고하세요.</p>
+<h2 id="stream-tool-calls">도구 호출 스트리밍하기<a class="anchor" href="#stream-tool-calls" aria-label="이 절의 링크">#</a></h2>
+<p>변경 전은 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">stream</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">stream_events</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s2">"v3"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">stream</span><span class="o">.</span><span class="n">interleave</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">,</span> <span class="s2">"tool_calls"</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"messages"</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"tool_calls"</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">item</span><span class="o">.</span><span class="n">tool_name</span><span class="si">}</span><span class="s2">(</span><span class="si">{</span><span class="n">item</span><span class="o">.</span><span class="n">input</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+</code></pre></div>
+<p>변경 후는 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.messages</span><span class="w"> </span><span class="kn">import</span> <span class="n">AIMessageChunk</span>
+
+<span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">agent</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="n">stream_mode</span><span class="o">=</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">,</span> <span class="s2">"tools"</span><span class="p">],</span> <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">part</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"messages"</span><span class="p">:</span>
+        <span class="n">token</span><span class="p">,</span> <span class="n">metadata</span> <span class="o">=</span> <span class="n">part</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">token</span><span class="p">,</span> <span class="n">AIMessageChunk</span><span class="p">):</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">token</span><span class="o">.</span><span class="n">text</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">part</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"tools"</span><span class="p">:</span>
+        <span class="n">event</span> <span class="o">=</span> <span class="n">part</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">event</span><span class="p">[</span><span class="s2">"event"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"tool-started"</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="si">{</span><span class="n">event</span><span class="p">[</span><span class="s1">'tool_name'</span><span class="p">]</span><span class="si">}</span><span class="s2">(</span><span class="si">{</span><span class="n">event</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'input'</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">event</span><span class="p">[</span><span class="s2">"event"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"tool-output-delta"</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"partial output: </span><span class="si">{</span><span class="n">event</span><span class="p">[</span><span class="s1">'delta'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">event</span><span class="p">[</span><span class="s2">"event"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"tool-finished"</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"output: </span><span class="si">{</span><span class="n">event</span><span class="p">[</span><span class="s1">'output'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">event</span><span class="p">[</span><span class="s2">"event"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"tool-error"</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"error: </span><span class="si">{</span><span class="n">event</span><span class="p">[</span><span class="s1">'message'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>tools</code> 스트림 모드에는 <code>langgraph&gt;=1.2.25</code>가 필요합니다.</p>
+</div>
+<p><code>stream.interleave()</code> 대신 한 번의 호출에서 여러 스트림 모드를 요청하고 <code>part["type"]</code>으로 분기하세요. 비동기 코드에서는 <code>astream()</code>을 순회하는 <code>async for</code> 루프 하나가 <code>asyncio.gather</code>로 실행하던 소비자들을 대체합니다. 각 <code>tools</code> 파트는 도구 호출에 대한 이벤트를 하나씩 담습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th><code>stream.tool_calls</code></th>
+<th><code>tools</code> 이벤트</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>call.tool_call_id</code></td>
+<td>모든 이벤트의 <code>tool_call_id</code></td>
+</tr>
+<tr>
+<td><code>call.tool_name</code>, <code>call.input</code></td>
+<td><code>tool-started</code>의 <code>tool_name</code>과 <code>input</code></td>
+</tr>
+<tr>
+<td><code>call.output_deltas</code></td>
+<td>각 <code>tool-output-delta</code>의 <code>delta</code></td>
+</tr>
+<tr>
+<td><code>call.output</code></td>
+<td><code>tool-finished</code>의 <code>output</code>(에이전트에서는 <code>ToolMessage</code>)</td>
+</tr>
+<tr>
+<td><code>call.error</code></td>
+<td><code>tool-error</code>의 <code>message</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>도구는 여전히 <a href="https://reference.langchain.com/python/langchain/tools/#langchain.tools.ToolRuntime"><code>ToolRuntime</code></a>의 <code>runtime.emit_output_delta(...)</code>로 부분 출력을 보냅니다.</p>
+<h2 id="stream-subagents-and-subgraphs">서브에이전트와 서브그래프 스트리밍하기<a class="anchor" href="#stream-subagents-and-subgraphs" aria-label="이 절의 링크">#</a></h2>
+<p>변경 전은 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">stream</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">stream_events</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Write me a haiku about the sea"</span><span class="p">}]},</span>
+    <span class="n">version</span><span class="o">=</span><span class="s2">"v3"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="k">for</span> <span class="n">subagent</span> <span class="ow">in</span> <span class="n">stream</span><span class="o">.</span><span class="n">subagents</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">subagent</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">subagent</span><span class="o">.</span><span class="n">cause</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">subagent</span><span class="o">.</span><span class="n">messages</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">message</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
+</code></pre></div>
+<p>Deep Agents 서브에이전트를 사용한 변경 후는 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.messages</span><span class="w"> </span><span class="kn">import</span> <span class="n">AIMessageChunk</span>
+
+<span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">agent</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Write me a haiku about the sea"</span><span class="p">}]},</span>
+    <span class="n">stream_mode</span><span class="o">=</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">,</span> <span class="s2">"tools"</span><span class="p">],</span>
+    <span class="n">subgraphs</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">,</span>
+<span class="p">):</span>
+    <span class="k">if</span> <span class="n">part</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"tools"</span><span class="p">:</span>
+        <span class="n">event</span> <span class="o">=</span> <span class="n">part</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">event</span><span class="p">[</span><span class="s2">"event"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"tool-started"</span> <span class="ow">and</span> <span class="n">event</span><span class="p">[</span><span class="s2">"tool_name"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"task"</span><span class="p">:</span>
+            <span class="n">task</span> <span class="o">=</span> <span class="n">event</span><span class="p">[</span><span class="s2">"input"</span><span class="p">]</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Started </span><span class="si">{</span><span class="n">task</span><span class="p">[</span><span class="s1">'subagent_type'</span><span class="p">]</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">task</span><span class="p">[</span><span class="s1">'description'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="nb">any</span><span class="p">(</span><span class="n">segment</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"tools:"</span><span class="p">)</span> <span class="k">for</span> <span class="n">segment</span> <span class="ow">in</span> <span class="n">part</span><span class="p">[</span><span class="s2">"ns"</span><span class="p">]):</span>
+        <span class="n">token</span><span class="p">,</span> <span class="n">metadata</span> <span class="o">=</span> <span class="n">part</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">token</span><span class="p">,</span> <span class="n">AIMessageChunk</span><span class="p">):</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">token</span><span class="o">.</span><span class="n">text</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+<p><code>subgraphs=True</code>를 사용하면 서브에이전트나 서브그래프의 파트가 <code>part["ns"]</code>에 네임스페이스를 담습니다. 서브에이전트는 도구 호출 안에서 실행되므로 네임스페이스에 <code>tools:</code>로 시작하는 세그먼트가 있습니다. 콜론 뒤의 ID는 도구 호출이 아니라 도구를 실행한 태스크를 식별합니다. 서브그래프의 세그먼트는 그것을 실행하는 노드의 이름으로 시작합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th><code>stream.subagents</code></th>
+<th><code>subgraphs=True</code>를 사용한 <code>stream()</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>subagent.name</code></td>
+<td>서브에이전트의 <code>messages</code> 파트에 있는 <code>metadata["lc_agent_name"]</code></td>
+</tr>
+<tr>
+<td><code>subagent.cause</code></td>
+<td>Deep Agents 서브에이전트의 <code>metadata["lc_subagent_tool_call_id"]</code></td>
+</tr>
+<tr>
+<td><code>subagent.path</code></td>
+<td><code>part["ns"]</code></td>
+</tr>
+<tr>
+<td><code>subagent.messages</code></td>
+<td><code>part["ns"]</code>에 <code>tools:</code> 세그먼트가 있는 <code>messages</code> 파트</td>
+</tr>
+<tr>
+<td><code>subagent.status</code></td>
+<td>서브에이전트를 시작한 도구 호출의 <code>tool-finished</code> 또는 <code>tool-error</code> 이벤트</td>
+</tr>
+</tbody>
+</table></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>lc_subagent_tool_call_id</code> 메타데이터 키에는 <code>deepagents&gt;=0.7.33</code>이 필요합니다.</p>
+</div>
+<p>Deep Agents 에이전트에서 <code>task</code> 도구 호출의 <code>input</code>은 <code>subagent_type</code>에 서브에이전트의 이름을, <code>description</code>에 작업을 담습니다. 도구가 호출하는 <code>create_agent</code> 서브에이전트의 경우 <code>lc_agent_name</code>에는 <code>create_agent</code>에 전달한 <code>name</code>이 있습니다. 자세한 내용은 <a href="https://docs.langchain.com/oss/python/langgraph/streaming#subgraph-outputs">서브그래프 출력</a>과 <a href="https://docs.langchain.com/oss/python/deepagents/streaming">Deep Agents 스트리밍</a>을 참고하세요.</p>
+<h2 id="replace-stream-transformers">스트림 트랜스포머 대체하기<a class="anchor" href="#replace-stream-transformers" aria-label="이 절의 링크">#</a></h2>
+<p>변경 전은 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">stream</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">stream_events</span><span class="p">(</span>
+    <span class="n">inputs</span><span class="p">,</span>
+    <span class="n">version</span><span class="o">=</span><span class="s2">"v3"</span><span class="p">,</span>
+    <span class="n">transformers</span><span class="o">=</span><span class="p">[</span><span class="n">ToolActivityTransformer</span><span class="p">],</span>
+<span class="p">)</span>
+<span class="k">for</span> <span class="n">activity</span> <span class="ow">in</span> <span class="n">stream</span><span class="o">.</span><span class="n">extensions</span><span class="p">[</span><span class="s2">"tool_activity"</span><span class="p">]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">activity</span><span class="p">)</span>
+</code></pre></div>
+<p>변경 후는 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_stream_writer</span>
+
+<span class="nd">@tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">search</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Search for information."""</span>
+    <span class="n">writer</span> <span class="o">=</span> <span class="n">get_stream_writer</span><span class="p">()</span>
+    <span class="n">writer</span><span class="p">({</span><span class="s2">"tool"</span><span class="p">:</span> <span class="s2">"search"</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">:</span> <span class="s2">"searching"</span><span class="p">,</span> <span class="s2">"query"</span><span class="p">:</span> <span class="n">query</span><span class="p">})</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Results for </span><span class="si">{</span><span class="n">query</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_agent</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">search</span><span class="p">])</span>
+
+<span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">agent</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="n">stream_mode</span><span class="o">=</span><span class="s2">"custom"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">part</span><span class="p">[</span><span class="s2">"data"</span><span class="p">])</span>
+</code></pre></div>
+<p>스트림 트랜스포머는 프로토콜 이벤트를 <code>stream.extensions</code>의 프로젝션으로 바꾸었습니다. <code>stream()</code>에서는 데이터가 만들어지는 곳에서 데이터를 쓰세요. 도구, 노드, 미들웨어 훅에서 <a href="https://reference.langchain.com/python/langgraph/config/get_stream_writer"><code>get_stream_writer</code></a>를 호출하고 <code>stream_mode="custom"</code>으로 읽습니다. 다른 스트림 모드의 이벤트 형태만 바꾸던 트랜스포머는 해당 모드를 순회하는 루프 안의 코드가 됩니다. <code>create_agent(transformers=...)</code>에 전달하거나 미들웨어에 등록한 트랜스포머는 이벤트 스트리밍에서만 실행됩니다. 자세한 내용은 <a href="https://docs.langchain.com/oss/python/langgraph/streaming#custom-data">사용자 지정 데이터</a>를 참고하세요.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p><code>PIIMiddleware</code>가 등록하는 스트림 트랜스포머는 이벤트 스트리밍 출력만 가립니다. <code>langchain&gt;=1.7.0</code>에서는 <code>PIIMiddleware</code>가 <code>stream()</code>이 내보내기 전에 모델 응답(<code>apply_to_output=True</code>)과 도구 결과(<code>apply_to_tool_results=True</code>)도 가리지만, 트랜스포머가 가리는 도구 호출 인수나 추론은 가리지 않습니다. 이전 버전에서는 미들웨어가 상태에서 가리기 전에 스트림 모드가 모델 출력과 도구 결과를 생성되는 대로 전달하므로, 읽는 사람이 PII를 보면 안 된다면 스트리밍된 토큰 대신 최종 상태의 메시지를 보내세요.</p>
+</div>
+<h2 id="stream-from-a-deployment">배포에서 스트리밍하기<a class="anchor" href="#stream-from-a-deployment" aria-label="이 절의 링크">#</a></h2>
+<p>LangGraph SDK의 <code>client.threads.stream</code>은 배포를 위한 이벤트 스트리밍이며, 마찬가지로 사용 중단되었습니다. <code>stream()</code>처럼 스트림 모드를 받는 <code>client.runs.stream</code>으로 옮기세요.</p>
+<p>변경 전은 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">async</span> <span class="k">with</span> <span class="n">client</span><span class="o">.</span><span class="n">threads</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span><span class="n">assistant_id</span><span class="o">=</span><span class="s2">"agent"</span><span class="p">)</span> <span class="k">as</span> <span class="n">thread</span><span class="p">:</span>
+    <span class="k">await</span> <span class="n">thread</span><span class="o">.</span><span class="n">run</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="nb">input</span><span class="o">=</span><span class="n">inputs</span><span class="p">)</span>
+    <span class="k">async</span> <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">thread</span><span class="o">.</span><span class="n">messages</span><span class="p">:</span>
+        <span class="k">async</span> <span class="k">for</span> <span class="n">token</span> <span class="ow">in</span> <span class="n">message</span><span class="o">.</span><span class="n">text</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">token</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">final_state</span> <span class="o">=</span> <span class="k">await</span> <span class="n">thread</span><span class="o">.</span><span class="n">output</span>
+</code></pre></div>
+<p>변경 후는 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">thread</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">threads</span><span class="o">.</span><span class="n">create</span><span class="p">()</span>
+
+<span class="k">async</span> <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">client</span><span class="o">.</span><span class="n">runs</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span>
+    <span class="n">thread</span><span class="p">[</span><span class="s2">"thread_id"</span><span class="p">],</span>
+    <span class="s2">"agent"</span><span class="p">,</span>
+    <span class="nb">input</span><span class="o">=</span><span class="n">inputs</span><span class="p">,</span>
+    <span class="n">stream_mode</span><span class="o">=</span><span class="p">[</span><span class="s2">"messages-tuple"</span><span class="p">,</span> <span class="s2">"values"</span><span class="p">],</span>
+<span class="p">):</span>
+    <span class="k">if</span> <span class="n">chunk</span><span class="o">.</span><span class="n">event</span> <span class="o">==</span> <span class="s2">"messages"</span><span class="p">:</span>
+        <span class="n">message_chunk</span><span class="p">,</span> <span class="n">metadata</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">data</span>
+        <span class="k">if</span> <span class="n">message_chunk</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"tool"</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">message_chunk</span><span class="p">[</span><span class="s2">"content"</span><span class="p">],</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">chunk</span><span class="o">.</span><span class="n">event</span> <span class="o">==</span> <span class="s2">"values"</span><span class="p">:</span>
+        <span class="n">final_state</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">data</span>
+</code></pre></div>
+<p><code>messages-tuple</code>은 <code>thread.messages</code>가 제외했던 도구 결과도 <code>tool</code> 메시지로 전달하므로, 루프에서 이를 건너뜁니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th><code>client.threads.stream</code></th>
+<th><code>client.runs.stream</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>thread.run.start(input=...)</code></td>
+<td><code>client.runs.stream(thread_id, assistant_id, input=...)</code></td>
+</tr>
+<tr>
+<td><code>thread.messages</code></td>
+<td><code>stream_mode="messages-tuple"</code>, 이름이 <code>messages</code>인 이벤트</td>
+</tr>
+<tr>
+<td><code>thread.values</code>, <code>thread.output</code></td>
+<td><code>stream_mode="values"</code>, 마지막 <code>values</code> 이벤트</td>
+</tr>
+<tr>
+<td><code>thread.tool_calls</code></td>
+<td><code>stream_mode="tools"</code>, 이름이 <code>tools</code>인 이벤트</td>
+</tr>
+<tr>
+<td><code>thread.subgraphs</code></td>
+<td><code>stream_subgraphs=True</code>이며 서브그래프의 이벤트 이름은 <code>&lt;mode&gt;|&lt;namespace&gt;</code>가 됨</td>
+</tr>
+<tr>
+<td><code>thread.interrupted</code>, <code>thread.interrupts</code></td>
+<td><code>values</code> 이벤트의 <code>__interrupt__</code> 키</td>
+</tr>
+<tr>
+<td><code>thread.run.respond(...)</code></td>
+<td><code>client.runs.stream(thread_id, assistant_id, command={"resume": ...})</code></td>
+</tr>
+<tr>
+<td>실행의 스트림에 다시 참여하기</td>
+<td><code>client.runs.join_stream(thread_id, run_id)</code></td>
+</tr>
+<tr>
+<td>스레드의 모든 실행 따라가기</td>
+<td><code>client.threads.join_stream(thread_id)</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>배포의 <code>tools</code> 이벤트는 <code>stream()</code>의 것과 다릅니다. 각 이벤트의 데이터에는 <code>event</code>, <code>toolCallId</code>, <code>name</code>이 있습니다. <code>event</code>는 <code>on_tool_start</code>(<code>input</code> 포함), <code>on_tool_event</code>(<code>data</code>에 부분 출력 포함), <code>on_tool_end</code>(<code>output</code> 포함), <code>on_tool_error</code> 중 하나입니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>배포에서 <code>stream_mode="tools"</code>를 사용하려면 Agent Server 0.19.0 이상(<code>langgraph-api&gt;=0.19.0</code>)과 <code>langgraph&gt;=1.2.19</code>가 필요합니다.</p>
+</div>
+<p>자세한 내용은 <a href="https://docs.langchain.com/langsmith/streaming">스트리밍 API</a>를 참고하세요.</p>
+<h2 id="see-also">함께 보기<a class="anchor" href="#see-also" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="https://docs.langchain.com/oss/python/langgraph/streaming">스트리밍</a></li>
+<li><a href="../streaming.html">에이전트 스트리밍</a></li>
+<li><a href="https://docs.langchain.com/oss/python/deepagents/streaming">Deep Agents 스트리밍</a></li>
+<li><a href="https://docs.langchain.com/oss/python/langgraph/interrupts">인터럽트</a></li>
+<li><a href="https://docs.langchain.com/langsmith/streaming">스트리밍 API</a></li>
+<li><a href="https://docs.langchain.com/oss/python/langgraph/event-streaming">LangGraph 이벤트 스트리밍</a>(사용 중단)</li>
+<li><a href="https://docs.langchain.com/oss/python/langchain/event-streaming">LangChain 이벤트 스트리밍</a>(사용 중단)</li>
+<li><a href="https://docs.langchain.com/oss/python/deepagents/event-streaming">Deep Agents 이벤트 스트리밍</a>(사용 중단)</li>
+<li><a href="https://docs.langchain.com/langsmith/event-streaming">이벤트 스트리밍 API</a>(사용 중단)</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/oss/python/migrate/event-streaming" rel="noopener">https://docs.langchain.com/oss/python/migrate/event-streaming</a><br>라이선스: MIT (<a href="../../langchain/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#read-parts-from-stream">stream()에서 파트 읽기</a><a class="h2" href="#stream-state">상태 스트리밍하기</a><a class="h2" href="#stream-messages">메시지 스트리밍하기</a><a class="h2" href="#handle-interrupts-and-output">인터럽트와 출력 처리하기</a><a class="h2" href="#stream-tool-calls">도구 호출 스트리밍하기</a><a class="h2" href="#stream-subagents-and-subgraphs">서브에이전트와 서브그래프 스트리밍하기</a><a class="h2" href="#replace-stream-transformers">스트림 트랜스포머 대체하기</a><a class="h2" href="#stream-from-a-deployment">배포에서 스트리밍하기</a><a class="h2" href="#see-also">함께 보기</a></nav></div>
+<script src="../../assets/app.js"></script><script src="../../assets/nav.js"></script><script>KD.start()</script></body></html>

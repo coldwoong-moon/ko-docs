@@ -28,7 +28,7 @@ CLOSE { name | ALL }
 
 PostgreSQL에는 명시적인 `OPEN` 커서 문이 없으며, 커서는 선언될 때 열린 것으로 간주됩니다. 커서를 선언하려면 [`DECLARE`](sql-declare.md) 문을 사용하세요.
 
-[`pg_cursors`](https://www.postgresql.org/docs/19/view-pg-cursors.html) 시스템 뷰를 질의하여 사용할 수 있는 모든 커서를 볼 수 있습니다.
+[`pg_cursors`](view-pg-cursors.md) 시스템 뷰를 질의하여 사용할 수 있는 모든 커서를 볼 수 있습니다.
 
 나중에 롤백되는 세이브포인트 이후에 커서를 닫으면 `CLOSE`는 롤백되지 않습니다. 즉, 커서는 닫힌 상태로 남습니다.
 

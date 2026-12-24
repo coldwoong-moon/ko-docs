@@ -1,10 +1,10 @@
 <!-- 원문: https://docs.pydantic.dev/2.14/concepts/models/ | Pydantic 2.14.4 | 라이선스: MIT | 번역 상태: 완료 -->
 
 ??? api "API 문서"
-    [`pydantic.main.BaseModel`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel)<br>
+    [`pydantic.main.BaseModel`](../api/base_model.md#pydantic.main.BaseModel)<br>
 
 Pydantic에서 스키마를 정의하는 주된 방법 중 하나는 모델을 사용하는 것입니다. 모델은
-[`BaseModel`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel)을 상속하고 필드를 어노테이션된 어트리뷰트로 정의하는 단순한 클래스입니다.
+[`BaseModel`](../api/base_model.md#pydantic.main.BaseModel)을 상속하고 필드를 어노테이션된 어트리뷰트로 정의하는 단순한 클래스입니다.
 
 모델은 C 같은 언어의 구조체와 비슷하거나, API의 단일 엔드포인트의
 요구 사항과 비슷하다고 생각할 수 있습니다.
@@ -74,7 +74,7 @@ class User(BaseModel):
 ```
 
 1. Pydantic 모델은 다양한 [설정 값](config.md)을 지원합니다
-   (사용 가능한 설정 값은 [여기](https://docs.pydantic.dev/2.14/api/config/#pydantic.ConfigDict)를 참조하세요).
+   (사용 가능한 설정 값은 [여기](../api/config.md#pydantic.config.ConfigDict)를 참조하세요).
 
 이 예제에서 `User`는 두 개의 필드가 있는 모델입니다:
 
@@ -83,7 +83,7 @@ class User(BaseModel):
 
 지원되는 타입에 대한 자세한 내용은 [타입](types.md) 문서에서 설명합니다.
 
-필드는 [`Field()`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.Field) 함수를 사용하여 여러 가지 방법으로 사용자 정의할 수 있습니다.
+필드는 [`Field()`](../api/fields.md#pydantic.fields.Field) 함수를 사용하여 여러 가지 방법으로 사용자 정의할 수 있습니다.
 자세한 내용은 [필드 문서](fields.md)를 참조하세요.
 
 그런 다음 모델을 인스턴스화할 수 있습니다:
@@ -93,7 +93,7 @@ user = User(id='123')
 ```
 
 `user`는 `User`의 인스턴스입니다. 객체를 초기화하면 모든 구문 분석과 검증이 수행됩니다.
-[`ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError) 예외가 발생하지 않으면
+[`ValidationError`](../api/pydantic_core.md#pydantic_core.ValidationError) 예외가 발생하지 않으면
 결과 모델 인스턴스가 유효하다는 것을 알 수 있습니다.
 
 모델의 필드는 `user` 객체의 일반 어트리뷰트로 접근할 수 있습니다:
@@ -105,19 +105,19 @@ assert isinstance(user.id, int)
 ```
 
 1. `user`를 초기화할 때 `name`이 설정되지 않았으므로 기본값이 사용되었습니다.
-   [`model_fields_set`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel.model_fields_set) 어트리뷰트를 검사하면
+   [`model_fields_set`](../api/base_model.md#pydantic.BaseModel.model_fields_set) 어트리뷰트를 검사하면
    인스턴스화할 때 명시적으로 설정된 필드 이름을 확인할 수 있습니다.
 2. 문자열 `'123'`이 정수로 강제 변환되어 값이 `123`이 되었다는 점에 유의하세요.
    Pydantic의 강제 변환 로직에 대한 자세한 내용은 [데이터 변환](#data-conversion) 섹션에서 찾을 수 있습니다.
 
-모델 인스턴스는 [`model_dump()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel.model_dump) 메서드를 사용하여 직렬화할 수 있습니다:
+모델 인스턴스는 [`model_dump()`](../api/base_model.md#pydantic.BaseModel.model_dump) 메서드를 사용하여 직렬화할 수 있습니다:
 
 ```python {group="basic-model"}
 assert user.model_dump() == {'id': 123, 'name': 'Jane Doe'}
 ```
 
 인스턴스에 [dict](../../python/builtins/stdtypes.md#dict)를 호출해도 딕셔너리를 얻을 수 있지만, 중첩된 필드는 재귀적으로 딕셔너리로
-변환되지 않습니다. [`model_dump()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel.model_dump)는 직렬화 결과를 사용자 정의하기 위한
+변환되지 않습니다. [`model_dump()`](../api/base_model.md#pydantic.BaseModel.model_dump)는 직렬화 결과를 사용자 정의하기 위한
 수많은 인자도 제공합니다.
 
 기본적으로 모델은 가변이며, 어트리뷰트 대입을 통해 필드 값을 변경할 수 있습니다:
@@ -153,31 +153,31 @@ assert user.id == 321
 위의 예제는 모델이 할 수 있는 일의 빙산의 일각만 보여 줍니다.
 모델 클래스에는 다음 메서드와 어트리뷰트가 있습니다:
 
-* [`model_validate()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_validate): 주어진 객체를 Pydantic 모델에 대해 검증합니다. [데이터 검증하기](#validating-data)를 참조하세요.
-* [`model_validate_json()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_validate_json): 주어진 JSON 데이터를 Pydantic 모델에 대해 검증합니다.
+* [`model_validate()`](../api/base_model.md#pydantic.main.BaseModel.model_validate): 주어진 객체를 Pydantic 모델에 대해 검증합니다. [데이터 검증하기](#validating-data)를 참조하세요.
+* [`model_validate_json()`](../api/base_model.md#pydantic.main.BaseModel.model_validate_json): 주어진 JSON 데이터를 Pydantic 모델에 대해 검증합니다.
     [데이터 검증하기](#validating-data)를 참조하세요.
-* [`model_construct()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_construct): 검증을 실행하지 않고 모델을 만듭니다.
+* [`model_construct()`](../api/base_model.md#pydantic.main.BaseModel.model_construct): 검증을 실행하지 않고 모델을 만듭니다.
     [검증 없이 모델 만들기](#creating-models-without-validation)를 참조하세요.
-* [`model_dump()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_dump): 모델의 필드와 값의 딕셔너리를 반환합니다.
+* [`model_dump()`](../api/base_model.md#pydantic.main.BaseModel.model_dump): 모델의 필드와 값의 딕셔너리를 반환합니다.
     [직렬화](serialization.md#python-mode)를 참조하세요.
-* [`model_dump_json()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_dump_json): [`model_dump()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_dump)의 JSON 문자열 표현을 반환합니다. [직렬화](serialization.md#json-mode)를 참조하세요.
-* [`model_copy()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_copy): 모델의 복사본(기본적으로 얕은 복사본)을 반환합니다.
+* [`model_dump_json()`](../api/base_model.md#pydantic.main.BaseModel.model_dump_json): [`model_dump()`](../api/base_model.md#pydantic.main.BaseModel.model_dump)의 JSON 문자열 표현을 반환합니다. [직렬화](serialization.md#json-mode)를 참조하세요.
+* [`model_copy()`](../api/base_model.md#pydantic.main.BaseModel.model_copy): 모델의 복사본(기본적으로 얕은 복사본)을 반환합니다.
     [모델 복사](#model-copy)를 참조하세요.
-* [`model_json_schema()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_json_schema): 모델의 JSON 스키마를 나타내는 JSON화 가능한 딕셔너리를 반환합니다. [JSON 스키마](json_schema.md)를 참조하세요.
-* [`model_fields`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_fields): 필드 이름과 그 정의([`FieldInfo`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.fields.FieldInfo) 인스턴스) 사이의 매핑.
-* [`model_computed_fields`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_computed_fields): 계산된 필드 이름과 그 정의([`ComputedFieldInfo`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.fields.ComputedFieldInfo) 인스턴스) 사이의 매핑.
-* [`model_parametrized_name()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_parametrized_name): 제네릭 클래스의 매개변수화에 대한 클래스 이름을 계산합니다.
-* [`model_post_init()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_post_init): 모델이 인스턴스화되고 모든 필드 검증기가 적용된 후 추가 작업을 수행합니다.
-* [`model_rebuild()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_rebuild): 모델 스키마를 다시 빌드하며, 재귀적인 제네릭 모델을 만드는 것도 지원합니다.
+* [`model_json_schema()`](../api/base_model.md#pydantic.main.BaseModel.model_json_schema): 모델의 JSON 스키마를 나타내는 JSON화 가능한 딕셔너리를 반환합니다. [JSON 스키마](json_schema.md)를 참조하세요.
+* [`model_fields`](../api/base_model.md#pydantic.main.BaseModel.model_fields): 필드 이름과 그 정의([`FieldInfo`](../api/fields.md#pydantic.fields.FieldInfo) 인스턴스) 사이의 매핑.
+* [`model_computed_fields`](../api/base_model.md#pydantic.main.BaseModel.model_computed_fields): 계산된 필드 이름과 그 정의([`ComputedFieldInfo`](../api/fields.md#pydantic.fields.ComputedFieldInfo) 인스턴스) 사이의 매핑.
+* [`model_parametrized_name()`](../api/base_model.md#pydantic.main.BaseModel.model_parametrized_name): 제네릭 클래스의 매개변수화에 대한 클래스 이름을 계산합니다.
+* [`model_post_init()`](../api/base_model.md#pydantic.main.BaseModel.model_post_init): 모델이 인스턴스화되고 모든 필드 검증기가 적용된 후 추가 작업을 수행합니다.
+* [`model_rebuild()`](../api/base_model.md#pydantic.main.BaseModel.model_rebuild): 모델 스키마를 다시 빌드하며, 재귀적인 제네릭 모델을 만드는 것도 지원합니다.
     [모델 스키마 다시 빌드하기](#rebuilding-model-schema)를 참조하세요.
 
 모델 인스턴스에는 다음 어트리뷰트가 있습니다:
 
-* [`model_extra`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_extra): 검증 중에 설정된 추가 필드.
-* [`model_fields_set`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_fields_set): 모델이 초기화될 때 명시적으로 제공된 필드의 집합.
+* [`model_extra`](../api/base_model.md#pydantic.main.BaseModel.model_extra): 검증 중에 설정된 추가 필드.
+* [`model_fields_set`](../api/base_model.md#pydantic.main.BaseModel.model_fields_set): 모델이 초기화될 때 명시적으로 제공된 필드의 집합.
 
 !!! note
-    메서드와 어트리뷰트의 전체 목록을 포함한 클래스 정의는 [`BaseModel`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel)의 API 문서를 참조하세요.
+    메서드와 어트리뷰트의 전체 목록을 포함한 클래스 정의는 [`BaseModel`](../api/base_model.md#pydantic.main.BaseModel)의 API 문서를 참조하세요.
 
 !!! tip
     Pydantic V1에서 변경된 사항에 대한 자세한 내용은 [마이그레이션 가이드](../migration.md)의
@@ -251,7 +251,7 @@ m = Model(x=1, y='a')
 assert m.model_dump() == {'x': 1}
 ```
 
-[`extra`](https://docs.pydantic.dev/2.14/api/config/#pydantic.ConfigDict.extra) 설정 값을 사용하여 이 동작을 제어할 수 있습니다:
+[`extra`](../api/config.md#pydantic.config.ConfigDict.extra) 설정 값을 사용하여 이 동작을 제어할 수 있습니다:
 
 ```python
 from pydantic import BaseModel, ConfigDict
@@ -268,7 +268,7 @@ assert m.model_dump() == {'x': 1, 'y': 'a'}
 assert m.__pydantic_extra__ == {'y': 'a'}
 ```
 
-1. [`extra`](https://docs.pydantic.dev/2.14/api/config/#pydantic.ConfigDict.extra)가 `'forbid'`로 설정되었다면 이는 실패합니다.
+1. [`extra`](../api/config.md#pydantic.config.ConfigDict.extra)가 `'forbid'`로 설정되었다면 이는 실패합니다.
 
 이 설정은 세 가지 값을 가질 수 있습니다:
 
@@ -277,7 +277,7 @@ assert m.__pydantic_extra__ == {'y': 'a'}
 * `'allow'`: 추가 데이터 제공이 허용되며 `__pydantic_extra__` 딕셔너리 어트리뷰트에 저장됩니다.
   `__pydantic_extra__`에 명시적으로 어노테이션을 지정하여 추가 필드에 대한 검증을 제공할 수 있습니다.
 
-[검증 메서드](#validating-data)(예: [`model_validate()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_validate))에는 해당 검증 호출에 대해
+[검증 메서드](#validating-data)(예: [`model_validate()`](../api/base_model.md#pydantic.main.BaseModel.model_validate))에는 해당 검증 호출에 대해
 모델의 `extra` 설정 값을 재정의하는 선택적 `extra` 인자가 있습니다.
 
 필드를 채우는 데 사용되지 않는 모든 키는 추가 데이터로 간주됩니다. 여기에는 우선순위가 더 높은 별칭이 제공되어
@@ -304,7 +304,7 @@ print(user.__pydantic_extra__)
 
 Pydantic 데이터클래스도 추가 데이터를 지원합니다([데이터클래스 설정](dataclasses.md#dataclass-config) 섹션 참조).
 
-자세한 내용은 [`extra`](https://docs.pydantic.dev/2.14/api/config/#pydantic.ConfigDict.extra) API 문서를 참조하세요.
+자세한 내용은 [`extra`](../api/config.md#pydantic.config.ConfigDict.extra) API 문서를 참조하세요.
 
 ## 중첩 모델
 
@@ -350,7 +350,7 @@ print(m.model_dump())
 발생할 수 있습니다.
 
 순환 참조가 있는 데이터를 검증하려고 시도하는 동안 [`RecursionError`](../../python/builtins/exceptions.md#RecursionError)를 발생시키는 대신, Pydantic은 순환 참조를
-감지하여 적절한 [`ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError)를 발생시킬 수 있습니다:
+감지하여 적절한 [`ValidationError`](../api/pydantic_core.md#pydantic_core.ValidationError)를 발생시킬 수 있습니다:
 
 === "Python 3.10 이상"
 
@@ -424,7 +424,7 @@ print(m.model_dump())
 수집하고 이를 코어 스키마에 모읍니다. 특히 모델의 타입 어노테이션을 평가하여 각 필드의
 유효한 타입을 파악합니다(자세한 내용은 [아키텍처](../internals/architecture.md) 문서에서 찾을 수 있습니다).
 하지만 어노테이션이 모델 클래스가 만들어지는 시점에 정의되지 않은 심볼을 참조하는 경우가 있을 수 있습니다.
-이 문제를 우회하려면 [`model_rebuild()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_rebuild) 메서드를 사용할 수 있습니다:
+이 문제를 우회하려면 [`model_rebuild()`](../api/base_model.md#pydantic.main.BaseModel.model_rebuild) 메서드를 사용할 수 있습니다:
 
 ```python
 from pydantic import BaseModel, PydanticUserError
@@ -466,11 +466,11 @@ print(Foo.model_json_schema())
     [전방 어노테이션](forward_annotations.md)을 사용합니다.
 
 Pydantic은 이것이 언제 필요한지 자동으로 판단하고 수행되지 않았으면 에러를 발생시키려고 시도하지만, 재귀 모델이나
-제네릭을 다룰 때는 [`model_rebuild()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_rebuild)를 미리 호출하는 것이 좋을 수 있습니다.
+제네릭을 다룰 때는 [`model_rebuild()`](../api/base_model.md#pydantic.main.BaseModel.model_rebuild)를 미리 호출하는 것이 좋을 수 있습니다.
 
-V2에서는 [`model_rebuild()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_rebuild)가 V1의 `update_forward_refs()`를 대체했습니다. 새 동작에는 약간의 차이가 있습니다.
-가장 큰 변화는 가장 바깥쪽 모델에서 [`model_rebuild()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_rebuild)를 호출하면 전체 모델(중첩 모델을 포함한 전부)의
-검증에 사용되는 코어 스키마를 빌드한다는 것입니다. 따라서 [`model_rebuild()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_rebuild)를 호출하기 전에 모든 수준의 모든 타입이 준비되어 있어야 합니다.
+V2에서는 [`model_rebuild()`](../api/base_model.md#pydantic.main.BaseModel.model_rebuild)가 V1의 `update_forward_refs()`를 대체했습니다. 새 동작에는 약간의 차이가 있습니다.
+가장 큰 변화는 가장 바깥쪽 모델에서 [`model_rebuild()`](../api/base_model.md#pydantic.main.BaseModel.model_rebuild)를 호출하면 전체 모델(중첩 모델을 포함한 전부)의
+검증에 사용되는 코어 스키마를 빌드한다는 것입니다. 따라서 [`model_rebuild()`](../api/base_model.md#pydantic.main.BaseModel.model_rebuild)를 호출하기 전에 모든 수준의 모든 타입이 준비되어 있어야 합니다.
 
 ## 데이터 검증하기
 
@@ -479,16 +479,16 @@ Pydantic은 *Python*, *JSON*, *문자열(strings)*의 세 가지 모드로 데�
 *Python* 모드는 다음을 사용할 때 사용됩니다:
 
 * `__init__()` 모델 생성자. 필드 값은 키워드 인자를 사용하여 제공해야 합니다.
-* [`model_validate()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_validate): 데이터를 딕셔너리 또는 모델 인스턴스로 제공할 수
-  있습니다(기본적으로 인스턴스는 유효하다고 가정합니다. [`revalidate_instances`](https://docs.pydantic.dev/2.14/api/config/#pydantic.ConfigDict.revalidate_instances)
+* [`model_validate()`](../api/base_model.md#pydantic.main.BaseModel.model_validate): 데이터를 딕셔너리 또는 모델 인스턴스로 제공할 수
+  있습니다(기본적으로 인스턴스는 유효하다고 가정합니다. [`revalidate_instances`](../api/config.md#pydantic.config.ConfigDict.revalidate_instances)
   설정을 참조하세요). 명시적으로 활성화하면 [임의의 객체](#arbitrary-class-instances)도 제공할 수 있습니다.
 
 *JSON* 모드와 *문자열* 모드는 전용 메서드로 사용할 수 있습니다:
 
-* [`model_validate_json()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_validate_json): 데이터를 JSON 문자열 또는 `bytes` 객체로 검증합니다.
+* [`model_validate_json()`](../api/base_model.md#pydantic.main.BaseModel.model_validate_json): 데이터를 JSON 문자열 또는 `bytes` 객체로 검증합니다.
   들어오는 데이터가 JSON 페이로드라면, (데이터를 딕셔너리로 직접 구문 분석하는 대신) 이 방법이 일반적으로 더 빠른 것으로 간주됩니다.
   JSON 구문 분석에 대한 자세한 내용은 [JSON](json.md) 문서를 참조하세요.
-* [`model_validate_strings()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_validate_strings): 데이터를 문자열 키와 값을 갖는 딕셔너리(중첩 가능)로
+* [`model_validate_strings()`](../api/base_model.md#pydantic.main.BaseModel.model_validate_strings): 데이터를 문자열 키와 값을 갖는 딕셔너리(중첩 가능)로
   검증하며, 해당 문자열이 올바른 타입으로 강제 변환될 수 있도록 JSON 모드로 데이터를 검증합니다.
 
 모델 생성자를 사용하는 것과 비교하면, `model_validate_*()` 메서드를 사용할 때는 여러 검증 매개변수를 제어할 수 있습니다
@@ -498,7 +498,7 @@ Pydantic은 *Python*, *JSON*, *문자열(strings)*의 세 가지 모드로 데�
     관련된 타입과 모델 설정에 따라 *Python* 모드와 *JSON* 모드의 검증 동작이 다를 수 있습니다(예: [엄격성](strict_mode.md)).
     JSON이 아닌 소스에서 오는 데이터가 있지만 *JSON* 모드에서 얻는 것과 같은 검증 동작과 에러를 원한다면, 현재로서는
     데이터를 JSON으로 덤프하거나(예: [`json.dumps()`](../../python/library/json.md#json.dumps) 사용), 데이터가 문자열 키와 값을 갖는 (중첩될 수 있는)
-    딕셔너리 형태라면 [`model_validate_strings()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_validate_strings)를 사용하는 것이 좋습니다. 이 기능의 진행 상황은
+    딕셔너리 형태라면 [`model_validate_strings()`](../api/base_model.md#pydantic.main.BaseModel.model_validate_strings)를 사용하는 것이 좋습니다. 이 기능의 진행 상황은
     [이 이슈](https://github.com/pydantic/pydantic/issues/11154)에서 추적할 수 있습니다.
 
 ```python
@@ -552,7 +552,7 @@ except ValidationError as e:
 
 ### 검증 없이 모델 만들기
 
-Pydantic은 **검증 없이** 모델을 만들 수 있는 [`model_construct()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_construct) 메서드도 제공합니다.
+Pydantic은 **검증 없이** 모델을 만들 수 있는 [`model_construct()`](../api/base_model.md#pydantic.main.BaseModel.model_construct) 메서드도 제공합니다.
 이는 적어도 다음과 같은 경우에 유용할 수 있습니다:
 
 * 이미 유효하다고 알려진 복잡한 데이터로 작업할 때(성능상의 이유로)
@@ -560,20 +560,20 @@ Pydantic은 **검증 없이** 모델을 만들 수 있는 [`model_construct()`](
 * 하나 이상의 검증기 함수에 트리거하고 싶지 않은 부작용이 있을 때.
 
 !!! warning
-    [`model_construct()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_construct)는 어떤 검증도 수행하지 않으므로 유효하지 않은 모델을
-    만들 수 있습니다. **[`model_construct()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_construct) 메서드는 이미 검증되었거나
+    [`model_construct()`](../api/base_model.md#pydantic.main.BaseModel.model_construct)는 어떤 검증도 수행하지 않으므로 유효하지 않은 모델을
+    만들 수 있습니다. **[`model_construct()`](../api/base_model.md#pydantic.main.BaseModel.model_construct) 메서드는 이미 검증되었거나
     확실히 신뢰할 수 있는 데이터에만 사용해야 합니다.**
 
 !!! note
     Pydantic V2에서는 (직접 인스턴스화하거나 `model_validate*` 메서드를 사용하는) 검증과
-    [`model_construct()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_construct) 사이의 성능 차이가 상당히 줄었습니다.
-    단순한 모델의 경우 검증을 사용하는 편이 더 빠를 수도 있습니다. 성능상의 이유로 [`model_construct()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_construct)를
+    [`model_construct()`](../api/base_model.md#pydantic.main.BaseModel.model_construct) 사이의 성능 차이가 상당히 줄었습니다.
+    단순한 모델의 경우 검증을 사용하는 편이 더 빠를 수도 있습니다. 성능상의 이유로 [`model_construct()`](../api/base_model.md#pydantic.main.BaseModel.model_construct)를
     사용하고 있다면, 실제로 더 빠르다고 가정하기 전에 사용 사례를 프로파일링해 보는 것이 좋습니다.
 
 [루트 모델](#rootmodel-and-custom-root-types)의 경우, 루트 값을 키워드 인자를 사용하는 대신 위치 인자로
-[`model_construct()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_construct)에 전달할 수 있습니다.
+[`model_construct()`](../api/base_model.md#pydantic.main.BaseModel.model_construct)에 전달할 수 있습니다.
 
-다음은 [`model_construct()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_construct)의 동작에 대한 몇 가지 추가 참고 사항입니다:
+다음은 [`model_construct()`](../api/base_model.md#pydantic.main.BaseModel.model_construct)의 동작에 대한 몇 가지 추가 참고 사항입니다:
 
 * "검증을 수행하지 않는다"는 것에는 딕셔너리를 모델 인스턴스로 변환하는 것도 포함됩니다. 따라서 모델 타입을 참조하는
   필드가 있다면 내부 딕셔너리를 직접 모델로 변환해야 합니다.
@@ -582,13 +582,13 @@ Pydantic은 **검증 없이** 모델을 만들 수 있는 [`model_construct()`](
   똑같이 채워집니다.
 * 사용자 정의 `__init__` 메서드가 정의되어 있더라도, 모델이나 그 부모 클래스의 `__init__` 메서드는 호출되지 않습니다.
 
-!!! note "[`model_construct()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_construct)의 [추가 데이터](#extra-data) 동작"
+!!! note "[`model_construct()`](../api/base_model.md#pydantic.main.BaseModel.model_construct)의 [추가 데이터](#extra-data) 동작"
 
-    * [`extra`](https://docs.pydantic.dev/2.14/api/config/#pydantic.ConfigDict.extra)가 `'allow'`로 설정된 모델의 경우, 필드에 해당하지 않는 데이터는
+    * [`extra`](../api/config.md#pydantic.config.ConfigDict.extra)가 `'allow'`로 설정된 모델의 경우, 필드에 해당하지 않는 데이터는
     `__pydantic_extra__` 딕셔너리에 올바르게 저장되고 모델의 `__dict__` 어트리뷰트에 저장됩니다.
-    * [`extra`](https://docs.pydantic.dev/2.14/api/config/#pydantic.ConfigDict.extra)가 `'ignore'`로 설정된 모델의 경우, 필드에 해당하지 않는 데이터는 무시됩니다. 즉,
+    * [`extra`](../api/config.md#pydantic.config.ConfigDict.extra)가 `'ignore'`로 설정된 모델의 경우, 필드에 해당하지 않는 데이터는 무시됩니다. 즉,
     인스턴스의 `__pydantic_extra__`나 `__dict__`에 저장되지 않습니다.
-    * 검증을 거쳐 모델을 인스턴스화할 때와 달리, [`extra`](https://docs.pydantic.dev/2.14/api/config/#pydantic.ConfigDict.extra)가 `'forbid'`로 설정된 상태에서 [`model_construct()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_construct)를 호출하면 필드에 해당하지 않는 데이터가 있어도 에러가 발생하지 않습니다. 해당 입력 데이터는 단순히 무시됩니다.
+    * 검증을 거쳐 모델을 인스턴스화할 때와 달리, [`extra`](../api/config.md#pydantic.config.ConfigDict.extra)가 `'forbid'`로 설정된 상태에서 [`model_construct()`](../api/base_model.md#pydantic.main.BaseModel.model_construct)를 호출하면 필드에 해당하지 않는 데이터가 있어도 에러가 발생하지 않습니다. 해당 입력 데이터는 단순히 무시됩니다.
 
 ### 사용자 정의 `__init__()` 정의하기
 
@@ -601,7 +601,7 @@ Pydantic은 Pydantic 모델의 기본 `__init__()` 구현을 제공하며, 이�
 모든 검증 매개변수([엄격성](strict_mode.md),
 [추가 데이터 동작](#extra-data), [검증 컨텍스트](validators.md#validation-context))가 유실되므로 사용자 정의 `__init__()`를 정의하는 것은
 권장하지 않습니다. 모델이 초기화된 후 작업을 수행해야 한다면, *after* [필드](validators.md#field-after-validator) 또는
-[모델](validators.md#model-after-validator) 검증기를 사용하거나 [`model_post_init()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_post_init) 구현을 정의할 수 있습니다:
+[모델](validators.md#model-after-validator) 검증기를 사용하거나 [`model_post_init()`](../api/base_model.md#pydantic.main.BaseModel.model_post_init) 구현을 정의할 수 있습니다:
 
 ```python
 import logging
@@ -619,7 +619,7 @@ class MyModel(BaseModel):
 
 ## 에러 처리
 
-Pydantic은 검증 중인 데이터에서 에러를 발견할 때마다 [`ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError) 예외를 발생시킵니다.
+Pydantic은 검증 중인 데이터에서 에러를 발견할 때마다 [`ValidationError`](../api/pydantic_core.md#pydantic_core.ValidationError) 예외를 발생시킵니다.
 
 발견된 에러의 수와 관계없이 하나의 예외가 발생하며, 그 검증 에러에는 모든 에러와
 에러가 어떻게 발생했는지에 대한 정보가 담깁니다.
@@ -656,7 +656,7 @@ except ValidationError as e:
 ```
 
 이와 같은 예제에서는 문제가 되는 `data`가 바로 코드 안에 있습니다.
-[`ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError)에는 실패한 각 위치에서 거부된 값이 포함되지만,
+[`ValidationError`](../api/pydantic_core.md#pydantic_core.ValidationError)에는 실패한 각 위치에서 거부된 값이 포함되지만,
 실행 중인 애플리케이션에서는 해당 요청이나 작업의 맥락 안에서 그러한 세부 정보가 필요할 수도
 있습니다. [Logfire는 실패한 검증을 기록](../errors/troubleshooting.md)하며 두 가지를 모두 담습니다.
 
@@ -664,12 +664,12 @@ except ValidationError as e:
 
 (이전 명칭: "ORM Mode"/`from_orm()`).
 
-[`model_validate()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_validate) 메서드를 사용할 때, Pydantic은 필드 이름에 해당하는
+[`model_validate()`](../api/base_model.md#pydantic.main.BaseModel.model_validate) 메서드를 사용할 때, Pydantic은 필드 이름에 해당하는
 객체의 어트리뷰트를 가져와서 임의의 객체를 검증할 수도 있습니다. 이 기능의 일반적인 용도 중 하나는
 객체 관계 매핑(ORM)과의 통합입니다.
 
-이 기능은 [`from_attributes`](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict.from_attributes) 설정 값을 설정하거나
-[`model_validate()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_validate)의 `from_attributes` 매개변수를 사용하여 수동으로 활성화해야 합니다.
+이 기능은 [`from_attributes`](../api/config.md#pydantic.config.ConfigDict.from_attributes) 설정 값을 설정하거나
+[`model_validate()`](../api/base_model.md#pydantic.main.BaseModel.model_validate)의 `from_attributes` 매개변수를 사용하여 수동으로 활성화해야 합니다.
 
 여기의 예제는 [SQLAlchemy](https://www.sqlalchemy.org/)를 사용하지만, 같은 접근 방식이 모든 ORM에서 동작합니다.
 
@@ -762,9 +762,9 @@ print(anna_model)
 ## 모델 복사
 
 ??? api "API 문서"
-    [`pydantic.main.BaseModel.model_copy`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_copy)<br>
+    [`pydantic.main.BaseModel.model_copy`](../api/base_model.md#pydantic.main.BaseModel.model_copy)<br>
 
-[`model_copy()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel.model_copy) 메서드를 사용하면 모델을 복제할 수 있으며(검증되지 *않는* 선택적 업데이트 포함),
+[`model_copy()`](../api/base_model.md#pydantic.BaseModel.model_copy) 메서드를 사용하면 모델을 복제할 수 있으며(검증되지 *않는* 선택적 업데이트 포함),
 이는 고정된(frozen) 모델로 작업할 때 특히 유용합니다.
 
 ```python
@@ -846,7 +846,7 @@ Pydantic은 공통 모델 구조를 더 쉽게 재사용할 수 있도록 제네
     ```
 
     1. 모델을 매개변수화하는 데 사용할 하나 이상의 [타입 변수](../../python/library/typing.md#typing.TypeVar)를 선언합니다.
-    2. [`BaseModel`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel)과 [`typing.Generic`](../../python/library/typing.md#typing.Generic)을 (이 특정 순서로) 상속하는 Pydantic 모델을 선언하고,
+    2. [`BaseModel`](../api/base_model.md#pydantic.BaseModel)과 [`typing.Generic`](../../python/library/typing.md#typing.Generic)을 (이 특정 순서로) 상속하는 Pydantic 모델을 선언하고,
        앞서 선언한 타입 변수 목록을 [`Generic`](../../python/library/typing.md#typing.Generic) 부모의 매개변수로
        추가합니다.
     3. 다른 타입으로 대체하고 싶은 곳에 타입 변수를 어노테이션으로 사용합니다.
@@ -961,7 +961,7 @@ print(ChildClass[str, int](x='1', y='y', z='3'))
 #> x=1 y='y' z=3
 ```
 
-구체적인 서브클래스의 이름이 중요하다면, [`model_parametrized_name()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_parametrized_name) 메서드를
+구체적인 서브클래스의 이름이 중요하다면, [`model_parametrized_name()`](../api/base_model.md#pydantic.main.BaseModel.model_parametrized_name) 메서드를
 재정의하여 기본 이름 생성을 재정의할 수도 있습니다:
 
 ```python
@@ -1365,10 +1365,10 @@ assert error.model_dump() == {
 ## 동적 모델 생성
 
 ??? api "API 문서"
-    [`pydantic.main.create_model`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.create_model)<br>
+    [`pydantic.main.create_model`](../api/base_model.md#pydantic.main.create_model)<br>
 
 필드를 지정하는 데 런타임 정보를 사용하여 모델을 만드는 것이 바람직한 경우가 있습니다.
-Pydantic은 모델을 동적으로 만들 수 있도록 [`create_model()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.create_model) 함수를 제공합니다:
+Pydantic은 모델을 동적으로 만들 수 있도록 [`create_model()`](../api/base_model.md#pydantic.create_model) 함수를 제공합니다:
 
 ```python
 from pydantic import BaseModel, create_model
@@ -1386,7 +1386,7 @@ class StaticFoobarModel(BaseModel):
 필드 정의는 키워드 인자로 지정하며, 다음 중 하나여야 합니다:
 
 * 필드의 타입 어노테이션을 나타내는 단일 요소.
-* 첫 번째 요소가 타입이고 두 번째 요소가 대입된 값(기본값 또는 [`Field()`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.Field) 함수)인
+* 첫 번째 요소가 타입이고 두 번째 요소가 대입된 값(기본값 또는 [`Field()`](../api/fields.md#pydantic.fields.Field) 함수)인
   2-튜플.
 
 !!! version "버전 v2.11에서 변경"
@@ -1511,12 +1511,12 @@ except ValidationError as e:
 ## `RootModel`과 사용자 정의 루트 타입
 
 ??? api "API 문서"
-    [`pydantic.root_model.RootModel`](https://docs.pydantic.dev/2.14/api/root_model/#pydantic.root_model.RootModel)<br>
+    [`pydantic.root_model.RootModel`](../api/root_model.md#pydantic.root_model.RootModel)<br>
 
-[`pydantic.RootModel`](https://docs.pydantic.dev/2.14/api/root_model/#pydantic.RootModel)을 서브클래싱하여 "사용자 정의 루트 타입"으로 Pydantic 모델을 정의할 수 있습니다.
+[`pydantic.RootModel`](../api/root_model.md#pydantic.root_model.RootModel)을 서브클래싱하여 "사용자 정의 루트 타입"으로 Pydantic 모델을 정의할 수 있습니다.
 
 루트 타입은 Pydantic이 지원하는 어떤 타입이든 될 수 있으며, `RootModel`의 제네릭 매개변수로 지정합니다.
-루트 값은 첫 번째이자 유일한 인자를 통해 모델의 `__init__` 또는 [`model_validate`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_validate)에
+루트 값은 첫 번째이자 유일한 인자를 통해 모델의 `__init__` 또는 [`model_validate`](../api/base_model.md#pydantic.main.BaseModel.model_validate)에
 전달할 수 있습니다.
 
 다음은 동작 방식을 보여 주는 예제입니다:
@@ -1567,7 +1567,7 @@ print(my_pets.describe())
 ## 가짜 불변성
 
 `model_config['frozen'] = True`를 통해 모델을 불변으로 설정할 수 있습니다. 이를 설정하면 인스턴스 어트리뷰트의
-값을 변경하려고 할 때 에러가 발생합니다. 자세한 내용은 [API 레퍼런스](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict.frozen)를 참조하세요.
+값을 변경하려고 할 때 에러가 발생합니다. 자세한 내용은 [API 레퍼런스](../api/config.md#pydantic.config.ConfigDict.frozen)를 참조하세요.
 
 !!! note
     Pydantic V1에서는 설정 `allow_mutation = False`를 통해 이 동작을 구현했습니다.
@@ -1696,7 +1696,7 @@ print(Model.x)
 ### 비공개 모델 어트리뷰트
 
 ??? api "API 문서"
-    [`pydantic.fields.PrivateAttr`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.fields.PrivateAttr)<br>
+    [`pydantic.fields.PrivateAttr`](../api/fields.md#pydantic.fields.PrivateAttr)<br>
 
 이름이 밑줄로 시작하는 어트리뷰트는 Pydantic에서 필드로 취급되지 않으며 모델 스키마에 포함되지 않습니다.
 대신 이들은 "비공개 어트리뷰트"로 변환되며, `__init__`, `model_validate` 등을 호출하는 동안
@@ -1850,5 +1850,5 @@ print(f'{id(c1.arr) == id(c2.arr)=}')
 
 !!! note
     모델을 전달하는 경우처럼 Pydantic이 어트리뷰트를 복사하지 않는 상황도 있습니다 &mdash; 이때는 모델을
-    그대로 사용합니다. [`model_config['revalidate_instances'] = 'always'`](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict.revalidate_instances)를
+    그대로 사용합니다. [`model_config['revalidate_instances'] = 'always'`](../api/config.md#pydantic.config.ConfigDict.revalidate_instances)를
     설정하여 이 동작을 재정의할 수 있습니다.

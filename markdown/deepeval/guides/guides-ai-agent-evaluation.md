@@ -590,7 +590,7 @@ AI 에이전트 평가는 서로 다른 세 가지 범위에서 동작할 수 �
             assert_test(golden=golden, metrics=[TaskCompletionMetric()])
         ```
 
-        AgentCore 앱을 만들기 전에 `instrument_agentcore()`를 호출합니다. 이 호출은 AgentCore 안에서 실행되는 [Strands](https://strandsagents.com/) 에이전트도 계측합니다. 전체 기능은 [AgentCore 통합](https://deepeval.com/integrations/frameworks/agentcore)을 참고하세요.
+        AgentCore 앱을 만들기 전에 `instrument_agentcore()`를 호출합니다. 이 호출은 AgentCore 안에서 실행되는 [Strands](https://strandsagents.com/) 에이전트도 계측합니다. 전체 기능은 [AgentCore 통합](../integrations/frameworks/agentcore.md)을 참고하세요.
 
     === "Strands"
 
@@ -621,7 +621,7 @@ AI 에이전트 평가는 서로 다른 세 가지 범위에서 동작할 수 �
             assert_test(golden=golden, metrics=[TaskCompletionMetric()])
         ```
 
-        에이전트를 만들거나 호출하기 전에 `instrument_strands()`를 호출합니다(AgentCore에서 호스팅되는 Strands에는 AgentCore 탭을 사용하세요). 전체 기능은 [Strands 통합](https://deepeval.com/integrations/frameworks/strands)을 참고하세요.
+        에이전트를 만들거나 호출하기 전에 `instrument_strands()`를 호출합니다(AgentCore에서 호스팅되는 Strands에는 AgentCore 탭을 사용하세요). 전체 기능은 [Strands 통합](../integrations/frameworks/strands.md)을 참고하세요.
 
     === "Anthropic"
 
@@ -686,7 +686,7 @@ AI 에이전트 평가는 서로 다른 세 가지 범위에서 동작할 수 �
             assert_test(golden=golden, metrics=[TaskCompletionMetric()])
         ```
 
-        LlamaIndex의 계측 디스패처에 `deepeval`의 이벤트 핸들러를 등록합니다. 전체 기능은 [LlamaIndex 통합](https://deepeval.com/integrations/frameworks/llamaindex)을 참고하세요.
+        LlamaIndex의 계측 디스패처에 `deepeval`의 이벤트 핸들러를 등록합니다. 전체 기능은 [LlamaIndex 통합](../integrations/frameworks/llamaindex.md)을 참고하세요.
 
     === "OpenAI Agents"
 
@@ -755,7 +755,7 @@ AI 에이전트 평가는 서로 다른 세 가지 범위에서 동작할 수 �
             assert_test(golden=golden, metrics=[TaskCompletionMetric()])
         ```
 
-        `LlmAgent`를 만들기 전에 `instrument_google_adk()`를 한 번 호출합니다. 전체 기능은 [Google ADK 통합](https://deepeval.com/integrations/frameworks/google-adk)을 참고하세요.
+        `LlmAgent`를 만들기 전에 `instrument_google_adk()`를 한 번 호출합니다. 전체 기능은 [Google ADK 통합](../integrations/frameworks/google-adk.md)을 참고하세요.
 
     === "CrewAI"
 
@@ -792,7 +792,7 @@ AI 에이전트 평가는 서로 다른 세 가지 범위에서 동작할 수 �
             assert_test(golden=golden, metrics=[TaskCompletionMetric()])
         ```
 
-        `instrument_crewai()`를 한 번 호출한 다음, `deepeval`의 `Crew`와 `Agent` 심으로 크루를 만듭니다. 전체 기능은 [CrewAI 통합](https://deepeval.com/integrations/frameworks/crewai)을 참고하세요.
+        `instrument_crewai()`를 한 번 호출한 다음, `deepeval`의 `Crew`와 `Agent` 심으로 크루를 만듭니다. 전체 기능은 [CrewAI 통합](../integrations/frameworks/crewai.md)을 참고하세요.
 
     <!-- -->
 
@@ -906,7 +906,7 @@ AI 에이전트 평가는 서로 다른 세 가지 범위에서 동작할 수 �
         );
         ```
 
-        `toPass()`는 채점하기 전에 익스포터가 마무리되기를 기다리므로 테스트 안에서 직접 플러시할 필요가 없습니다. 전체 기능은 [Mastra 통합](https://deepeval.com/integrations/frameworks/mastra)을 참고하세요.
+        `toPass()`는 채점하기 전에 익스포터가 마무리되기를 기다리므로 테스트 안에서 직접 플러시할 필요가 없습니다. 전체 기능은 [Mastra 통합](../integrations/frameworks/mastra.md)을 참고하세요.
 
     === "LangGraph"
 
@@ -1042,7 +1042,7 @@ AI 에이전트 평가는 서로 다른 세 가지 범위에서 동작할 수 �
         );
         ```
 
-        원격 측정은 호출마다 명시적으로 켜야 합니다. `isEnabled`와 `tracer`가 없는 호출은 추적되지 않습니다. 전체 기능은 [Vercel AI SDK 통합](https://deepeval.com/integrations/frameworks/ai-sdk)을 참고하세요.
+        원격 측정은 호출마다 명시적으로 켜야 합니다. `isEnabled`와 `tracer`가 없는 호출은 추적되지 않습니다. 전체 기능은 [Vercel AI SDK 통합](../integrations/frameworks/ai-sdk.md)을 참고하세요.
 
     <!-- -->
 

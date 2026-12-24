@@ -579,7 +579,7 @@ END;
 
 오류가 발생하지 않으면 이 형태의 블록은 단순히 모든 `statements`를 실행하고, 그런 다음 제어는 `END` 다음 문으로 넘어갑니다. 하지만 `statements` 안에서 오류가 발생하면 `statements`의 추가 처리를 중단하고 제어가 `EXCEPTION` 목록으로 넘어갑니다. 목록에서 발생한 오류와 일치하는 첫 번째 `condition`을 찾습니다. 일치하는 것을 찾으면 해당하는 `handler_statements`를 실행하고, 그런 다음 제어는 `END` 다음 문으로 넘어갑니다. 일치하는 것을 찾지 못하면 `EXCEPTION` 절이 아예 없는 것처럼 오류가 바깥으로 전파됩니다. 오류는 `EXCEPTION`이 있는 바깥쪽 블록에서 포착할 수 있으며, 그러한 블록이 없으면 함수의 처리가 중단됩니다.
 
-`condition` 이름은 [부록 A](https://www.postgresql.org/docs/19/errcodes-appendix.html)에 나와 있는 것 가운데 어느 것이든 될 수 있습니다. 범주 이름은 그 범주 안의 모든 오류와 일치합니다. 특수 조건 이름 `OTHERS`는 `QUERY_CANCELED`와 `ASSERT_FAILURE`를 제외한 모든 오류 유형과 일치합니다. (이 두 오류 유형을 이름으로 포착하는 것은 가능하지만 현명하지 않은 경우가 많습니다.) 조건 이름은 대소문자를 구분하지 않습니다. 또한 오류 조건은 `SQLSTATE` 코드로 지정할 수 있습니다. 예를 들어 다음은 동등합니다.
+`condition` 이름은 [부록 A](errcodes-appendix.md)에 나와 있는 것 가운데 어느 것이든 될 수 있습니다. 범주 이름은 그 범주 안의 모든 오류와 일치합니다. 특수 조건 이름 `OTHERS`는 `QUERY_CANCELED`와 `ASSERT_FAILURE`를 제외한 모든 오류 유형과 일치합니다. (이 두 오류 유형을 이름으로 포착하는 것은 가능하지만 현명하지 않은 경우가 많습니다.) 조건 이름은 대소문자를 구분하지 않습니다. 또한 오류 조건은 `SQLSTATE` 코드로 지정할 수 있습니다. 예를 들어 다음은 동등합니다.
 
 ```text
 WHEN division_by_zero THEN ...
@@ -649,7 +649,7 @@ SELECT merge_db(1, 'dennis');
 
 예외 처리기는 발생한 구체적인 오류를 식별해야 하는 경우가 자주 있습니다. PL/pgSQL에서 현재 예외에 관한 정보를 얻는 방법은 특수 변수와 `GET STACKED DIAGNOSTICS` 명령 두 가지입니다.
 
-예외 처리기 안에서 특수 변수 `SQLSTATE`에는 발생한 예외에 해당하는 오류 코드가 들어 있습니다(가능한 오류 코드의 목록은 [표 A.1](https://www.postgresql.org/docs/19/errcodes-appendix.html#ERRCODES-TABLE) 참고). 특수 변수 `SQLERRM`에는 예외와 연관된 오류 메시지가 들어 있습니다. 이 변수들은 예외 처리기 외부에서는 정의되지 않습니다.
+예외 처리기 안에서 특수 변수 `SQLSTATE`에는 발생한 예외에 해당하는 오류 코드가 들어 있습니다(가능한 오류 코드의 목록은 [표 A.1](errcodes-appendix.md#ERRCODES-TABLE) 참고). 특수 변수 `SQLERRM`에는 예외와 연관된 오류 메시지가 들어 있습니다. 이 변수들은 예외 처리기 외부에서는 정의되지 않습니다.
 
 예외 처리기 안에서 `GET STACKED DIAGNOSTICS` 명령을 사용하여 현재 예외에 관한 정보를 가져올 수도 있습니다. 이 명령의 형태는 다음과 같습니다.
 

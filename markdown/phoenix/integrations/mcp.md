@@ -200,15 +200,15 @@ claude mcp add --transport http phoenix http://localhost:6006/mcp \
 
 ### 서버 설정
 
-`PHOENIX_ENABLE_MCP_SERVER=false`는 `/mcp`를 제거하고, `PHOENIX_ENABLE_MCP_CODE_MODE=false`는 `execute`를 제외합니다. 둘 다 [셀프 호스팅 설정](https://arize.com/docs/phoenix/self-hosting/configuration)에 나와 있습니다. `PHOENIX_SKILLS_PATHS`는 [자체 스킬](developer-tools/skills.md#add-your-own-skills)을 제공합니다.
+`PHOENIX_ENABLE_MCP_SERVER=false`는 `/mcp`를 제거하고, `PHOENIX_ENABLE_MCP_CODE_MODE=false`는 `execute`를 제외합니다. 둘 다 [셀프 호스팅 설정](../self-hosting/configuration.md)에 나와 있습니다. `PHOENIX_SKILLS_PATHS`는 [자체 스킬](developer-tools/skills.md#add-your-own-skills)을 제공합니다.
 
 ### 보안과 문제 해결
 
 ??? note "보안"
 
-    클라이언트는 인증을 스스로 찾습니다. `/mcp`는 Phoenix의 인가 서버를 가리키는 [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728) 메타데이터를 `/.well-known/oauth-protected-resource/mcp`에서 알립니다. [에이전트 인증 검색](https://arize.com/docs/phoenix/self-hosting/features/authentication#agent-authentication-discovery)을 참고하세요.
+    클라이언트는 인증을 스스로 찾습니다. `/mcp`는 Phoenix의 인가 서버를 가리키는 [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728) 메타데이터를 `/.well-known/oauth-protected-resource/mcp`에서 알립니다. [에이전트 인증 검색](../self-hosting/features/authentication.md#agent-authentication-discovery)을 참고하세요.
 
-    - **브라우저 로그인**은 Phoenix에 내장된 [OAuth2 인가 서버](https://arize.com/docs/phoenix/self-hosting/features/authentication#oauth2-authorization-server)를 사용하며, 자체 스위치(`PHOENIX_ENABLE_OAUTH2_AUTHORIZATION_SERVER`), 승인 만료, 등록 모드, 리디렉션 허용 목록, 속도 제한이 있습니다.
+    - **브라우저 로그인**은 Phoenix에 내장된 [OAuth2 인가 서버](../self-hosting/features/authentication.md#oauth2-authorization-server)를 사용하며, 자체 스위치(`PHOENIX_ENABLE_OAUTH2_AUTHORIZATION_SERVER`), 승인 만료, 등록 모드, 리디렉션 허용 목록, 속도 제한이 있습니다.
     - **토큰**은 대상(audience)이 `/mcp`로 한정되어 다른 곳에서 재사용할 수 없습니다. API 키는 만든 사람의 권한을 가집니다.
     - **코드는 샌드박스에서 실행됩니다.** Monty는 파일 시스템이나 네트워크에 접근할 수 없으며 워커 하위 프로세스에서 실행됩니다. 제한된 표준 라이브러리(`json`, `re`, `datetime`)를 허용하고 `subprocess`, `socket`, `importlib`, 서드파티 패키지를 차단합니다. 각 `execute`는 코드 30초, 100 MB, 작업 호출 50회, 전체 5분으로 제한됩니다. 에이전트가 작성한 코드를 완전히 금지하려면 `PHOENIX_ENABLE_MCP_CODE_MODE=false`로 설정하세요.
     - **GraphQL 뮤테이션은 호출자의 권한으로 실행됩니다.** `executeGraphqlMutation`은 호출자의 역할이 허용하는 모든 뮤테이션을 실행하며, 클라이언트 자체의 확인 외에 서버 측 확인은 없습니다. 읽기 전용 배포는 이를 노출하지 않습니다.

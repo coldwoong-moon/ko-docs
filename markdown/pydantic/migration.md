@@ -164,9 +164,9 @@ from pydantic.v1.<module> import <object>
     `__root__`라는 필드를 사용하는 기능을 대체하기 위한 것입니다. `RootModel` 타입은 더 이상 `arbitrary_types_allowed`
     설정을 지원하지 않는다는 점에 유의하세요. 설명은 [이 이슈 댓글](https://github.com/pydantic/pydantic/issues/6710#issuecomment-1700948167)을 참조하세요.
 * 직렬화 사용자 정의와 관련된 Pydantic의 기능을 크게 확장했습니다. 특히 Pydantic V1의 여러 단점을 각각 해결하는
-    [`@field_serializer`](https://docs.pydantic.dev/2.14/api/functional_serializers/#pydantic.functional_serializers.field_serializer),
-    [`@model_serializer`](https://docs.pydantic.dev/2.14/api/functional_serializers/#pydantic.functional_serializers.model_serializer),
-    [`@computed_field`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.fields.computed_field) 데코레이터를
+    [`@field_serializer`](api/functional_serializers.md#pydantic.functional_serializers.field_serializer),
+    [`@model_serializer`](api/functional_serializers.md#pydantic.functional_serializers.model_serializer),
+    [`@computed_field`](api/fields.md#pydantic.fields.computed_field) 데코레이터를
     추가했습니다.
     * 이러한 새 데코레이터의 사용법 문서는 [사용자 정의 직렬화기](concepts/serialization.md#serializers)를 참조하세요.
     * 성능 오버헤드와 구현 복잡성으로 인해, 이제 모델 설정에서 `json_encoders`를 지정하는 지원을 사용 중단했습니다.
@@ -304,7 +304,7 @@ Pydantic [데이터클래스](concepts/dataclasses.md)는 `BaseModel`을 서브�
 * Pydantic 데이터클래스에는 더 이상 `__pydantic_model__` 어트리뷰트가 없으며, 검증을 수행하거나 다른 기능을 제공하기 위해
     내부 `BaseModel`을 더 이상 사용하지 않습니다.
     * 검증을 수행하거나, JSON 스키마를 생성하거나, V1에서 `__pydantic_model__`이 필요했을 수 있는
-        다른 기능을 사용하려면, 이제 데이터클래스를 [`TypeAdapter`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter)로 감싸고
+        다른 기능을 사용하려면, 이제 데이터클래스를 [`TypeAdapter`](api/type_adapter.md#pydantic.type_adapter.TypeAdapter)로 감싸고
         ([아래에서 자세히 설명](#introduction-of-typeadapter))
         그 메서드를 사용해야 합니다.
 * Pydantic V1에서는 일반(즉 Pydantic이 아닌) 데이터클래스를 필드로 사용하면, 부모 타입의 설정이 마치 데이터클래스 자체의
@@ -325,7 +325,7 @@ Pydantic [데이터클래스](concepts/dataclasses.md)는 `BaseModel`을 서브�
 `Model1`의 것을 재정의한다는 점에 유의하세요.
 
 * 다음 설정이 제거되었습니다:
-    * `allow_mutation` — 제거되었습니다. [`frozen`](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict.frozen)을 동등하게 사용할 수 있습니다(현재 사용의 반대).
+    * `allow_mutation` — 제거되었습니다. [`frozen`](api/config.md#pydantic.config.ConfigDict.frozen)을 동등하게 사용할 수 있습니다(현재 사용의 반대).
     * `error_msg_templates`
     * `fields` — 여러 버그의 원인이었으므로 제거되었습니다.
       필드에 `Annotated`를 사용하여 원하는 대로 수정할 수 있습니다.
@@ -350,7 +350,7 @@ Pydantic [데이터클래스](concepts/dataclasses.md)는 `BaseModel`을 서브�
     * `schema_extra` → `json_schema_extra`
     * `validate_all` → `validate_default`
 
-자세한 내용은 [`ConfigDict` API 레퍼런스](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict)를 참조하세요.
+자세한 내용은 [`ConfigDict` API 레퍼런스](api/config.md#pydantic.config.ConfigDict)를 참조하세요.
 
 ### 검증기의 변경 사항
 
@@ -390,7 +390,7 @@ Model()
 ```
 
 * `@root_validator`는 사용 중단되었으며, 역시 새 기능과 개선 사항을 제공하는
-    [`@model_validator`](https://docs.pydantic.dev/2.14/api/functional_validators/#pydantic.functional_validators.model_validator)로 대체해야 합니다.
+    [`@model_validator`](api/functional_validators.md#pydantic.functional_validators.model_validator)로 대체해야 합니다.
     허용되는 시그니처가 변경되었다는 점에 유의하세요([관련 문서](concepts/validators.md#model-validators) 참조).
     * 일부 상황(예: `model_config['validate_assignment'] is True`일 때의 대입)에서
         `@model_validator` 데코레이터는 값의 딕셔너리가 아니라 모델의 인스턴스를 받습니다. 이 경우를
@@ -466,7 +466,7 @@ with pytest.raises(TypeError):
 Pydantic V2에는 타입 강제 변환에 대한 일부 변경 사항이 포함됩니다. 예를 들면 다음과 같습니다:
 
 * `int`, `float`, `Decimal` 값을 문자열로 강제 변환하는 것은 이제 선택 사항이며 기본적으로 비활성화되어 있습니다.
-  [숫자를 문자열로 강제 변환](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict.coerce_numbers_to_str)을 참조하세요.
+  [숫자를 문자열로 강제 변환](api/config.md#pydantic.config.ConfigDict.coerce_numbers_to_str)을 참조하세요.
 * 쌍의 이터러블은 더 이상 딕셔너리로 강제 변환되지 않습니다.
 
 Pydantic V2의 타입 강제 변환 기본값에 대한 자세한 내용은 [변환 표](concepts/conversion_table.md)를 참조하세요.
@@ -697,7 +697,7 @@ Pydantic V1은 Python의 정규식 라이브러리를 사용했습니다. Pydant
 우리는 이것이 할 만한 절충이라고 생각합니다. 특히 Pydantic은 신뢰할 수 없는 입력을 검증하는 데 사용되므로, 신뢰할 수 없는 입력에 따라 우발적으로 지수 시간에 실행되지 않도록 보장하는 것이 중요하기 때문입니다.
 반면 이러한 기능을 사용하지 않는 사람에게는 복잡한 정규식 검증이 Rust에서 선형 시간으로 수행되므로 몇 자릿수나 더 빠를 것입니다.
 
-여전히 Python의 정규식 라이브러리를 사용하고 싶다면 [`regex_engine`](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict.regex_engine) 설정을 사용할 수 있습니다.
+여전히 Python의 정규식 라이브러리를 사용하고 싶다면 [`regex_engine`](api/config.md#pydantic.config.ConfigDict.regex_engine) 설정을 사용할 수 있습니다.
 
 [regex crate]: https://github.com/rust-lang/regex
 
@@ -735,7 +735,7 @@ Pydantic V1은 `BaseModel`이 아닌 타입을 검증하거나 직렬화하는 �
 이를 다루려면 "루트" 모델을 만들거나 `pydantic.tools`의 유틸리티 함수
 (`parse_obj_as`와 `schema_of`)를 사용해야 했습니다.
 
-Pydantic V2에서는 이것이 *훨씬* 쉬워졌습니다. [`TypeAdapter`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter) 클래스를 사용하면
+Pydantic V2에서는 이것이 *훨씬* 쉬워졌습니다. [`TypeAdapter`](api/type_adapter.md#pydantic.type_adapter.TypeAdapter) 클래스를 사용하면
 임의의 타입에 대해 검증, 직렬화, JSON 스키마 생성을 수행하는 메서드를 가진 객체를 만들 수 있습니다.
 이는 (현재 사용 중단된) `parse_obj_as`와 `schema_of`를 완전히 대체하며,
 "루트" 모델의 일부 사용 사례도 다룹니다. ([위에서 설명한](#changes-to-pydanticbasemodel)
@@ -806,7 +806,7 @@ Pydantic V1에서는 직접 변경을 구현할 의향이 있더라도 JSON 스�
 
 Pydantic V2의 설계 목표 중 하나는 JSON 스키마 생성을 더 쉽게 사용자 정의할 수 있게 하는 것이었습니다. 이를 위해
 타입의 pydantic-core 스키마를 JSON 스키마로 변환하는 과정을 구현하는
-[`GenerateJsonSchema`](https://docs.pydantic.dev/2.14/api/json_schema/#pydantic.json_schema.GenerateJsonSchema) 클래스를
+[`GenerateJsonSchema`](api/json_schema.md#pydantic.json_schema.GenerateJsonSchema) 클래스를
 도입했습니다. 설계상 이 클래스는 JSON 스키마 생성 과정을 더 작은 메서드로 나누며, 서브클래스에서 이를
 쉽게 재정의하여 JSON 스키마를 생성하는 "전역적인" 접근 방식을 수정할 수 있습니다.
 
@@ -821,7 +821,7 @@ JSON 스키마를 생성하는 데 사용할 수 있는 여러 메서드(`BaseMo
 ### `BaseSettings`가 `pydantic-settings`로 이동됨
 
 Pydantic [설정 관리](concepts/pydantic_settings.md)의 기본 객체인
-[`BaseSettings`](https://docs.pydantic.dev/2.14/api/pydantic_settings/#pydantic_settings.BaseSettings)는 별도의 패키지인
+[`BaseSettings`](api/pydantic_settings.md#pydantic_settings.BaseSettings)는 별도의 패키지인
 [`pydantic-settings`](https://github.com/pydantic/pydantic-settings)로 이동되었습니다.
 
 또한 `parse_env_var` 클래스 메서드가 제거되었습니다. 따라서 자체 구문 분석 함수를 사용하려면
@@ -834,12 +834,12 @@ Pydantic [설정 관리](concepts/pydantic_settings.md)의 기본 객체인
 [Pydantic Extra Types](https://github.com/pydantic/pydantic-extra-types) 패키지로 이동되었으며,
 필요한 경우 별도로 설치할 수 있습니다.
 
-* [색상 타입](https://docs.pydantic.dev/2.14/api/pydantic_extra_types_color/)
-* [결제 카드 번호](https://docs.pydantic.dev/2.14/api/pydantic_extra_types_payment/)
+* [색상 타입](api/pydantic_extra_types_color.md)
+* [결제 카드 번호](api/pydantic_extra_types_payment.md)
 
 ### `pydantic.networks`의 Url 및 Dsn 타입이 더 이상 `str`을 상속하지 않음
 
-Pydantic V1에서는 [`AnyUrl`](https://docs.pydantic.dev/2.14/api/networks/#pydantic.networks.AnyUrl) 타입이 `str`을 상속했고, 다른 모든
+Pydantic V1에서는 [`AnyUrl`](api/networks.md#pydantic.networks.AnyUrl) 타입이 `str`을 상속했고, 다른 모든
 `Url`과 `Dsn` 타입이 이를 상속했습니다. Pydantic V2에서 이 타입들은 `Annotated`를 사용하여 두 개의 새로운 클래스 `Url`과
 `MultiHostUrl` 위에 만들어집니다.
 
@@ -895,7 +895,7 @@ class Model(BaseModel):
 자세한 내용은 [`Annotated`를 통한 타입 합성](concepts/types.md#using-the-annotated-pattern) 문서에서
 읽어 보세요.
 
-`ConstrainedStr`의 경우 대신 [`StringConstraints`](https://docs.pydantic.dev/2.14/api/types/#pydantic.types.StringConstraints)를 사용할 수 있습니다.
+`ConstrainedStr`의 경우 대신 [`StringConstraints`](api/types.md#pydantic.types.StringConstraints)를 사용할 수 있습니다.
 
 ### Mypy 플러그인
 
@@ -934,14 +934,14 @@ mypy 플러그인을 설정하려면:
 | Pydantic V1 | Pydantic V2 |
 | --- | --- |
 | `pydantic.BaseSettings` | [`pydantic_settings.BaseSettings`](#basesettings-has-moved-to-pydantic-settings) |
-| `pydantic.color` | [`pydantic_extra_types.color`](https://docs.pydantic.dev/2.14/api/pydantic_extra_types_color/#pydantic_extra_types.color) |
+| `pydantic.color` | [`pydantic_extra_types.color`](api/pydantic_extra_types_color.md#pydantic_extra_types.color) |
 | `pydantic.types.PaymentCardBrand` | [`pydantic_extra_types.PaymentCardBrand`](#color-and-payment-card-numbers-moved-to-pydantic-extra-types) |
 | `pydantic.types.PaymentCardNumber` | [`pydantic_extra_types.PaymentCardNumber`](#color-and-payment-card-numbers-moved-to-pydantic-extra-types) |
-| `pydantic.utils.version_info` | [`pydantic.version.version_info`](https://docs.pydantic.dev/2.14/api/version/#pydantic.version.version_info) |
-| `pydantic.error_wrappers.ValidationError` | [`pydantic.ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError) |
-| `pydantic.utils.to_camel` | [`pydantic.alias_generators.to_pascal`](https://docs.pydantic.dev/2.14/api/config/#pydantic.alias_generators.to_pascal) |
-| `pydantic.utils.to_lower_camel` | [`pydantic.alias_generators.to_camel`](https://docs.pydantic.dev/2.14/api/config/#pydantic.alias_generators.to_camel) |
-| `pydantic.PyObject` | [`pydantic.ImportString`](https://docs.pydantic.dev/2.14/api/types/#pydantic.types.ImportString) |
+| `pydantic.utils.version_info` | [`pydantic.version.version_info`](api/version.md#pydantic.version.version_info) |
+| `pydantic.error_wrappers.ValidationError` | [`pydantic.ValidationError`](api/pydantic_core.md#pydantic_core.ValidationError) |
+| `pydantic.utils.to_camel` | [`pydantic.alias_generators.to_pascal`](api/config.md#pydantic.alias_generators.to_pascal) |
+| `pydantic.utils.to_lower_camel` | [`pydantic.alias_generators.to_camel`](api/config.md#pydantic.alias_generators.to_camel) |
+| `pydantic.PyObject` | [`pydantic.ImportString`](api/types.md#pydantic.types.ImportString) |
 
 ## Pydantic V2에서 사용 중단되고 이동된 것
 

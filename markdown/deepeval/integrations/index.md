@@ -20,15 +20,15 @@ DeepEval은 팀들이 LLM 애플리케이션을 만드는 데 이미 사용하�
 
     - [**LangGraph**](frameworks/langgraph.md): 그래프 기반 에이전트 워크플로를 추적하고 평가합니다.
 
-    - [**AgentCore**](https://deepeval.com/integrations/frameworks/agentcore): OpenTelemetry 추적으로 AWS AgentCore 에이전트를 계측합니다.
+    - [**AgentCore**](frameworks/agentcore.md): OpenTelemetry 추적으로 AWS AgentCore 에이전트를 계측합니다.
 
-    - [**Strands**](https://deepeval.com/integrations/frameworks/strands): OpenTelemetry 추적으로 Strands Agents SDK 앱을 계측합니다.
+    - [**Strands**](frameworks/strands.md): OpenTelemetry 추적으로 Strands Agents SDK 앱을 계측합니다.
 
-    - [**Google ADK**](https://deepeval.com/integrations/frameworks/google-adk): OpenTelemetry와 OpenInference로 Google ADK 에이전트를 추적합니다.
+    - [**Google ADK**](frameworks/google-adk.md): OpenTelemetry와 OpenInference로 Google ADK 에이전트를 추적합니다.
 
-    - [**LlamaIndex**](https://deepeval.com/integrations/frameworks/llamaindex): LlamaIndex 검색 및 에이전트 파이프라인을 계측합니다.
+    - [**LlamaIndex**](frameworks/llamaindex.md): LlamaIndex 검색 및 에이전트 파이프라인을 계측합니다.
 
-    - [**CrewAI**](https://deepeval.com/integrations/frameworks/crewai): CrewAI 크루, 에이전트, 작업, 도구 호출을 추적합니다.
+    - [**CrewAI**](frameworks/crewai.md): CrewAI 크루, 에이전트, 작업, 도구 호출을 추적합니다.
 
     - [**OpenAI**](frameworks/openai.md): OpenAI SDK 호출을 추적하고 OpenAI 기반 앱을 평가합니다.
 
@@ -40,9 +40,9 @@ DeepEval은 팀들이 LLM 애플리케이션을 만드는 데 이미 사용하�
 
     - [**LangGraph**](frameworks/langgraph.md): 그래프 기반 에이전트 워크플로를 추적하고 평가합니다.
 
-    - [**Mastra**](https://deepeval.com/integrations/frameworks/mastra): Mastra 에이전트, 도구, 워크플로를 추적하고 평가합니다.
+    - [**Mastra**](frameworks/mastra.md): Mastra 에이전트, 도구, 워크플로를 추적하고 평가합니다.
 
-    - [**Vercel AI SDK**](https://deepeval.com/integrations/frameworks/ai-sdk): generateText, 도구, 스트리밍, 임베딩을 추적하고 평가합니다.
+    - [**Vercel AI SDK**](frameworks/ai-sdk.md): generateText, 도구, 스트리밍, 임베딩을 추적하고 평가합니다.
 
     - [**OpenAI Agents**](frameworks/openai-agents.md): OpenAI Agents SDK로 만든 워크플로를 평가합니다.
 
@@ -58,39 +58,39 @@ DeepEval은 팀들이 LLM 애플리케이션을 만드는 데 이미 사용하�
 
   - [**Azure OpenAI**](models/azure-openai.md):
 
-  - [**Ollama**](https://deepeval.com/integrations/models/ollama):
+  - [**Ollama**](models/ollama.md):
 
-  - [**OpenRouter**](https://deepeval.com/integrations/models/openrouter):
+  - [**OpenRouter**](models/openrouter.md):
 
   - [**Anthropic**](models/anthropic.md):
 
-  - [**Amazon Bedrock**](https://deepeval.com/integrations/models/amazon-bedrock):
+  - [**Amazon Bedrock**](models/amazon-bedrock.md):
 
-  - [**Gemini**](https://deepeval.com/integrations/models/gemini):
+  - [**Gemini**](models/gemini.md):
 
-  - [**DeepSeek**](https://deepeval.com/integrations/models/deepseek):
+  - [**DeepSeek**](models/deepseek.md):
 
-  - [**Vertex AI**](https://deepeval.com/integrations/models/vertex-ai):
+  - [**Vertex AI**](models/vertex-ai.md):
 
-  - [**Grok**](https://deepeval.com/integrations/models/grok):
+  - [**Grok**](models/grok.md):
 
-  - [**Moonshot**](https://deepeval.com/integrations/models/moonshot):
+  - [**Moonshot**](models/moonshot.md):
 
-  - [**Portkey**](https://deepeval.com/integrations/models/portkey):
+  - [**Portkey**](models/portkey.md):
 
-  - [**vLLM**](https://deepeval.com/integrations/models/vllm):
+  - [**vLLM**](models/vllm.md):
 
-  - [**LM Studio**](https://deepeval.com/integrations/models/lmstudio):
+  - [**LM Studio**](models/lmstudio.md):
 
 <!-- -->
 
 === "Python"
 
-    - [**LiteLLM**](https://deepeval.com/integrations/models/litellm):
+    - [**LiteLLM**](models/litellm.md):
 
 === "TypeScript"
 
-    - [**Vercel AI SDK**](https://deepeval.com/integrations/models/ai-sdk):
+    - [**Vercel AI SDK**](models/ai-sdk.md):
 
 <!-- -->
 
@@ -98,7 +98,7 @@ DeepEval은 팀들이 LLM 애플리케이션을 만드는 데 이미 사용하�
 
 결정 모델은 텍스트를 생성하는 대신 범위가 정해진 질문(예/아니요, 척도 평점, 집합에서 고른 옵션 하나)에 보정된 확률로 답합니다. DeepEval은 `hybrid`와 `system_one` [평가 모드](../docs/evaluation-eval-modes.md)에서 실행되는 지표 안의 결정과 [`JevEval`](../docs/metrics-jev-eval.md)에 결정 모델을 사용합니다.
 
-  - [**TypeSafe AI (Jev)**](https://deepeval.com/integrations/decision-models/typesafe-ai):
+  - [**TypeSafe AI (Jev)**](decision-models/typesafe-ai.md):
 
 <!-- -->
 
@@ -114,7 +114,7 @@ DeepEval은 팀들이 LLM 애플리케이션을 만드는 데 이미 사용하�
 
     오디오 결정 모델은 텍스트를 읽는 대신 녹음을 듣는 결정 모델입니다. DeepEval은 음성 지표를 다시 확인하는 데 이를 사용합니다. `hybrid` 음성 평가 모드에서는 지표가 표시한 각 이벤트 주변의 클립을 듣고 실제가 아니라고 판단한 것을 버립니다.
 
-    - [**Hume**](https://deepeval.com/integrations/audio-decision-models/hume):
+    - [**Hume**](audio-decision-models/hume.md):
 
     - [**OpenAI**](audio-decision-models/openai.md):
 
@@ -128,13 +128,13 @@ DeepEval은 팀들이 LLM 애플리케이션을 만드는 데 이미 사용하�
 
     - [**OpenAI**](stt/openai.md):
 
-    - [**Deepgram**](https://deepeval.com/integrations/stt/deepgram):
+    - [**Deepgram**](stt/deepgram.md):
 
-    - [**AssemblyAI**](https://deepeval.com/integrations/stt/assemblyai):
+    - [**AssemblyAI**](stt/assemblyai.md):
 
-    - [**ElevenLabs**](https://deepeval.com/integrations/stt/elevenlabs):
+    - [**ElevenLabs**](stt/elevenlabs.md):
 
-    - [**Cartesia**](https://deepeval.com/integrations/stt/cartesia):
+    - [**Cartesia**](stt/cartesia.md):
 
     ### 텍스트 음성 변환(TTS)
 
@@ -142,11 +142,11 @@ DeepEval은 팀들이 LLM 애플리케이션을 만드는 데 이미 사용하�
 
     - [**OpenAI**](tts/openai.md):
 
-    - [**ElevenLabs**](https://deepeval.com/integrations/tts/elevenlabs):
+    - [**ElevenLabs**](tts/elevenlabs.md):
 
-    - [**Cartesia**](https://deepeval.com/integrations/tts/cartesia):
+    - [**Cartesia**](tts/cartesia.md):
 
-    - [**Deepgram**](https://deepeval.com/integrations/tts/deepgram):
+    - [**Deepgram**](tts/deepgram.md):
 
 <!-- -->
 
@@ -156,15 +156,15 @@ DeepEval은 팀들이 LLM 애플리케이션을 만드는 데 이미 사용하�
 
     음성 에이전트 커넥터는 [음성 시뮬레이션](../docs/conversation-simulator-voice-mode.md) 중에 DeepEval이 테스트 대상 에이전트에 접근하는 방법입니다. 실시간 세션을 열고, 시뮬레이션된 사용자의 오디오를 재생하고, 음성 응답을 캡처합니다. 에이전트가 실행되는 곳에 맞는 것을 선택하세요.
 
-    - [**Vapi**](https://deepeval.com/integrations/voice-agent-connectors/vapi): WebSocket 전송으로 Vapi 어시스턴트를 호출합니다.
+    - [**Vapi**](voice-agent-connectors/vapi.md): WebSocket 전송으로 Vapi 어시스턴트를 호출합니다.
 
-    - [**ElevenLabs**](https://deepeval.com/integrations/voice-agent-connectors/elevenlabs): ElevenLabs 대시보드의 대화형 에이전트를 상대로 시뮬레이션합니다.
+    - [**ElevenLabs**](voice-agent-connectors/elevenlabs.md): ElevenLabs 대시보드의 대화형 에이전트를 상대로 시뮬레이션합니다.
 
-    - [**LiveKit**](https://deepeval.com/integrations/voice-agent-connectors/livekit): 에이전트의 LiveKit 룸에 참여해 WebRTC로 오디오를 주고받습니다.
+    - [**LiveKit**](voice-agent-connectors/livekit.md): 에이전트의 LiveKit 룸에 참여해 WebRTC로 오디오를 주고받습니다.
 
-    - [**Pipecat**](https://deepeval.com/integrations/voice-agent-connectors/pipecat): WebSocket 전송으로 자체 호스팅 Pipecat 파이프라인에 연결합니다.
+    - [**Pipecat**](voice-agent-connectors/pipecat.md): WebSocket 전송으로 자체 호스팅 Pipecat 파이프라인에 연결합니다.
 
-    - [**Twilio**](https://deepeval.com/integrations/voice-agent-connectors/twilio): Twilio 계정으로 아무 에이전트의 전화번호로나 전화를 겁니다.
+    - [**Twilio**](voice-agent-connectors/twilio.md): Twilio 계정으로 아무 에이전트의 전화번호로나 전화를 겁니다.
 
     사용자 지정 에이전트에는 `WebSocketConnector`와 `CallbackVoiceConnector`를 사용합니다. [음성 커넥터](../docs/conversation-simulator-voice-connectors.md)를 참고하세요.
 
@@ -176,17 +176,17 @@ DeepEval은 팀들이 LLM 애플리케이션을 만드는 데 이미 사용하�
 
     벡터 데이터베이스 통합은 애플리케이션이 실제로 검색하는 컨텍스트를 RAG 지표가 평가할 수 있도록 검색 시스템을 DeepEval에 연결하는 방법을 보여 줍니다. 이 예제들을 사용해 검색 품질과 종단 간 RAG 동작을 벤치마크하세요.
 
-    - [**Cognee**](https://deepeval.com/integrations/vector-databases/cognee):
+    - [**Cognee**](vector-databases/cognee.md):
 
-    - [**Elasticsearch**](https://deepeval.com/integrations/vector-databases/elasticsearch):
+    - [**Elasticsearch**](vector-databases/elasticsearch.md):
 
-    - [**Chroma**](https://deepeval.com/integrations/vector-databases/chroma):
+    - [**Chroma**](vector-databases/chroma.md):
 
-    - [**Weaviate**](https://deepeval.com/integrations/vector-databases/weaviate):
+    - [**Weaviate**](vector-databases/weaviate.md):
 
-    - [**Qdrant**](https://deepeval.com/integrations/vector-databases/qdrant):
+    - [**Qdrant**](vector-databases/qdrant.md):
 
-    - [**PGVector**](https://deepeval.com/integrations/vector-databases/pgvector):
+    - [**PGVector**](vector-databases/pgvector.md):
 
 <!-- -->
 
@@ -196,6 +196,6 @@ DeepEval은 팀들이 LLM 애플리케이션을 만드는 데 이미 사용하�
 
     위 범주에 깔끔하게 들어맞지 않는 통합이며, 일반적으로 런타임 추적이 아니라 학습/평가 시점의 훅입니다.
 
-    - [**Hugging Face**](https://deepeval.com/integrations/frameworks/huggingface): Hugging Face 학습/평가 중에 DeepEval 콜백을 실행합니다.
+    - [**Hugging Face**](frameworks/huggingface.md): Hugging Face 학습/평가 중에 DeepEval 콜백을 실행합니다.
 
 <!-- -->

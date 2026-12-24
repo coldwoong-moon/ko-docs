@@ -34,6 +34,6 @@ Phoenix의 세션으로 다음을 할 수 있습니다.
 ## 다음 단계
 
 - [세션 설정하기](../how-to-tracing/setup-tracing/setup-sessions.md): 각 대화의 트레이스에 세션 ID를 추가합니다.
-- [세션으로 대화 따라가기](https://arize.com/docs/phoenix/learn/sessions): 대화 하나를 읽고 후속 답변을 확인하는 학습 과정입니다.
+- [세션으로 대화 따라가기](../../learn/sessions.md): 대화 하나를 읽고 후속 답변을 확인하는 학습 과정입니다.
 - [추적 튜토리얼: 세션](../tutorial/sessions.md): 지원 에이전트에 세션을 추가하고 전체 대화를 평가합니다.
 - [프로젝트 평가자](../../evaluation/project-evaluators/overview.md): 세션 평가자로 전체 대화를 평가합니다.

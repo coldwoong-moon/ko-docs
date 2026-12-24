@@ -6,7 +6,7 @@ LangSmith 조직의 사용자, 접근 제어, 조직 구조, 규정 준수 정�
 
 LangSmith 조직을 관리합니다. 사용자와 접근 제어를 관리하고, 워크스페이스와 애플리케이션을 구성하고, 정책과 규정 준수를 설정하세요.
 
-거버넌스는 에이전트가 런타임에 하는 일에도 적용됩니다. 모델 호출에 대한 [지출 및 데이터 보호 정책](https://docs.langchain.com/langsmith/llm-gateway-spend-policies), 도구 호출에 대한 [차단 및 승인 정책](https://docs.langchain.com/langsmith/tool-gateway-policies), 에이전트 코드의 [샌드박스 실행](https://docs.langchain.com/langsmith/sandboxes), 민감한 작업 전의 [사람 승인](add-human-in-the-loop.md)이 있습니다.
+거버넌스는 에이전트가 런타임에 하는 일에도 적용됩니다. 모델 호출에 대한 [지출 및 데이터 보호 정책](https://docs.langchain.com/langsmith/llm-gateway-spend-policies), 도구 호출에 대한 [차단 및 승인 정책](https://docs.langchain.com/langsmith/tool-gateway-policies), 에이전트 코드의 [샌드박스 실행](sandboxes.md), 민감한 작업 전의 [사람 승인](add-human-in-the-loop.md)이 있습니다.
 
 ## 살펴보기
 

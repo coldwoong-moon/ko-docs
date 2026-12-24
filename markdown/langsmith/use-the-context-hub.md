@@ -69,4 +69,4 @@ Markdown 파일은 읽기 전용 렌더링인 **Preview**로 열립니다. 파�
 - [컨텍스트 엔지니어링 개념](context-engineering-concepts.md): 스킬, 에이전트, 버전 관리, 공유에 대해 알아봅니다.
 - [SDK로 컨텍스트 관리하기](manage-contexts-sdk.md): 프로그램으로 컨텍스트를 푸시하고, 가져오고, 나열하고, 삭제합니다.
 - [커밋 웹훅 구성하기](context-hub-webhooks.md): 워크스페이스의 Context Hub 커밋을 외부 HTTPS 엔드포인트로 보냅니다.
-- [샌드박스에 Context Hub 저장소 마운트하기](https://docs.langchain.com/langsmith/sandbox-mounts#mount-a-context-hub-repo): 저장소가 변경될 때 계속 동기화되는 읽기 전용 파일 시스템 접근을 샌드박스 코드에 제공합니다.
+- [샌드박스에 Context Hub 저장소 마운트하기](sandbox-mounts.md#mount-a-context-hub-repo): 저장소가 변경될 때 계속 동기화되는 읽기 전용 파일 시스템 접근을 샌드박스 코드에 제공합니다.

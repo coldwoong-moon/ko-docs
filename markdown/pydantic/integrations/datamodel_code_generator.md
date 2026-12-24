@@ -112,7 +112,7 @@ class Person(BaseModel):
 
 OpenAPI 또는 JSON 스키마 문서에서 생성된 모델은 그 계약의 스냅샷입니다. 업스트림 데이터가 더 이상
 이와 일치하지 않게 되면(필드의 타입이 바뀌거나 새로운 필수 필드가 나타나면), 그 불일치는 런타임에
-[`ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError)로 드러나며, 이는 원본이 모델 생성에 사용한 스키마에서
+[`ValidationError`](../api/pydantic_core.md#pydantic_core.ValidationError)로 드러나며, 이는 원본이 모델 생성에 사용한 스키마에서
 어긋났다는 첫 번째 신호인 경우가 많습니다.
 
 [Logfire로 검증을 기록](../errors/troubleshooting.md)하면 그러한 실패가 구조화된 에러 및 거부된 값과 함께

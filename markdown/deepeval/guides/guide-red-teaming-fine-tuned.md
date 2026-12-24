@@ -6,7 +6,7 @@
 
 미세 조정 전에 레드 티밍을 통과한 모델이 그 후에는 실패할 수 있습니다. 반대로 안전에 초점을 둔 미세 조정은 새로운 거부 패턴을 만들어 다른 종류의 예외 상황을 낳을 수 있습니다. 어느 쪽이든 미세 조정된 모델의 안전성은 기본 모델과 같지 *않으며*, 독립적으로 테스트해야 합니다.
 
-이 안내서는 [DeepEval](https://deepeval.com/docs/red-teaming-introduction)로 미세 조정된 모델을 레드 티밍하는 방법론을 다룹니다.
+이 안내서는 [DeepEval](../docs/red-teaming-introduction.md)로 미세 조정된 모델을 레드 티밍하는 방법론을 다룹니다.
 
 !!! note "Note"
     일반적인 모델 레드 티밍 방법론은 [파운데이션 모델 안내서](guide-red-teaming-models.md)를 참고하세요. 오픈 웨이트 모델의 배포 수준 문제는 [오픈 웨이트 모델 안내서](guide-red-teaming-open-weight.md)를 참고하세요.

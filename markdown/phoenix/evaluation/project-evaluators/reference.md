@@ -76,7 +76,7 @@ Phoenix는 각 결과를 스팬, 트레이스, 세션의 주석으로 저장합�
 | `PHOENIX_ONLINE_EVAL_MAX_EVALUATOR_CONCURRENCY` | `50` | Phoenix 서버 하나가 동시에 실행하는 평가의 수. |
 | `PHOENIX_ONLINE_EVAL_RETENTION_SECONDS` | `604800`(7일) | 완료된 스팬 평가의 기록을 Phoenix가 보관하는 기간. 주석은 삭제되지 않습니다. |
 
-Phoenix가 읽기 전용 모드이면 프로젝트 평가자는 실행되지 않습니다. [설정](https://arize.com/docs/phoenix/self-hosting/configuration)을 참고하세요.
+Phoenix가 읽기 전용 모드이면 프로젝트 평가자는 실행되지 않습니다. [설정](../../self-hosting/configuration.md)을 참고하세요.
 
 ## API와 CLI
 

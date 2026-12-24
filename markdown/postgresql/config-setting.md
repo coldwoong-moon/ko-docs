@@ -44,7 +44,7 @@ PostgreSQL 데이터 디렉터리에는 `postgresql.conf` 외에 `postgresql.aut
 
 외부 도구가 `postgresql.auto.conf`를 수정할 수도 있습니다. 동시에 실행되는 `ALTER SYSTEM` 명령이 이런 변경을 덮어쓸 수 있으므로, [allow_alter_system](runtime-config-compatible.md#GUC-ALLOW-ALTER-SYSTEM)이 `off`로 설정되어 있지 않다면 서버가 실행 중일 때 이렇게 하는 것은 권장하지 않습니다. 이런 도구는 단순히 새 설정을 끝에 덧붙일 수도 있고, (`ALTER SYSTEM`처럼) 중복된 설정이나 주석을 제거할 수도 있습니다.
 
-시스템 뷰 [`pg_file_settings`](https://www.postgresql.org/docs/19/view-pg-file-settings.html)는 구성 파일의 변경 사항을 미리 테스트하거나, SIGHUP 시그널이 원하는 효과를 내지 않았을 때 문제를 진단하는 데 도움이 될 수 있습니다.
+시스템 뷰 [`pg_file_settings`](view-pg-file-settings.md)는 구성 파일의 변경 사항을 미리 테스트하거나, SIGHUP 시그널이 원하는 효과를 내지 않았을 때 문제를 진단하는 데 도움이 될 수 있습니다.
 
 ## 19.1.3. SQL을 통한 매개변수 설정 {#CONFIG-SETTING-SQL}
 
@@ -62,7 +62,7 @@ PostgreSQL은 구성 기본값을 설정하는 세 가지 SQL 명령을 제공�
 
 -   [`SET`](sql-set.md) 명령을 사용하면 세션에서 로컬로 설정할 수 있는 매개변수의 현재 값을 수정할 수 있으며, 다른 세션에는 영향을 주지 않습니다. 많은 매개변수는 모든 사용자가 이 방법으로 설정할 수 있지만, 일부는 슈퍼유저와 해당 매개변수에 대한 `SET` 권한을 부여받은 사용자만 설정할 수 있습니다. 해당하는 SQL 함수는 `set_config(setting_name, new_value, is_local)`입니다([9.29.1절](functions-admin.md#FUNCTIONS-ADMIN-SET) 참고).
 
-또한 시스템 뷰 [`pg_settings`](https://www.postgresql.org/docs/19/view-pg-settings.html)를 사용하여 세션 로컬 값을 보고 변경할 수 있습니다.
+또한 시스템 뷰 [`pg_settings`](view-pg-settings.md)를 사용하여 세션 로컬 값을 보고 변경할 수 있습니다.
 
 -   이 뷰를 쿼리하는 것은 `SHOW ALL`을 사용하는 것과 비슷하지만 더 자세한 내용을 제공합니다. 또한 필터 조건을 지정하거나 다른 릴레이션과 조인할 수 있으므로 더 유연합니다.
 

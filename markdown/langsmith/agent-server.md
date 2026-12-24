@@ -20,7 +20,7 @@ Agent Server를 사용해 다음을 만들고 관리합니다.
 
 - **[Cron 작업](cron-jobs.md)**
 
-Agent Server는 또한 출력을 클라이언트로 [스트리밍](streaming.md)하고, [사람의 검토](add-human-in-the-loop.md)를 위해 실행을 일시 중지하고, [스레드의 동시 입력](double-texting.md)을 처리하고, 실행이 끝나면 [웹훅](use-webhooks.md)을 호출하고, [MCP](server-mcp.md)와 [A2A](https://docs.langchain.com/langsmith/server-a2a)로 에이전트를 노출합니다.
+Agent Server는 또한 출력을 클라이언트로 [스트리밍](streaming.md)하고, [사람의 검토](add-human-in-the-loop.md)를 위해 실행을 일시 중지하고, [스레드의 동시 입력](double-texting.md)을 처리하고, 실행이 끝나면 [웹훅](use-webhooks.md)을 호출하고, [MCP](server-mcp.md)와 [A2A](server-a2a.md)로 에이전트를 노출합니다.
 
 !!! tip
 
@@ -31,7 +31,7 @@ Agent Server는 또한 출력을 클라이언트로 [스트리밍](streaming.md)
 
 Agent Server 애플리케이션을 배포하려면 배포할 그래프와 함께 의존성, 환경 변수 같은 관련 설정을 지정해야 합니다.
 
-배포를 위해 LangGraph 애플리케이션을 구성하는 방법은 [애플리케이션 구조](application-structure.md) 안내를 읽어 보세요. 의존성을 선언하려면 [`requirements.txt`](setup-app-requirements-txt.md), [`pyproject.toml`](setup-pyproject.md), [`package.json`](https://docs.langchain.com/langsmith/setup-javascript)을 사용하세요. 더 복잡한 빌드라면 [Dockerfile을 사용자 지정](custom-docker.md)하거나 [모노레포에서 배포](monorepo-support.md)하세요.
+배포를 위해 LangGraph 애플리케이션을 구성하는 방법은 [애플리케이션 구조](application-structure.md) 안내를 읽어 보세요. 의존성을 선언하려면 [`requirements.txt`](setup-app-requirements-txt.md), [`pyproject.toml`](setup-pyproject.md), [`package.json`](setup-javascript.md)을 사용하세요. 더 복잡한 빌드라면 [Dockerfile을 사용자 지정](custom-docker.md)하거나 [모노레포에서 배포](monorepo-support.md)하세요.
 
 ## 배포하는 것
 
@@ -66,7 +66,7 @@ Agent Server는 세 가지 유형의 데이터를 유지하며, 모두 기본적
 - **체크포인트(단기 메모리)**: 각 단계에서 기록되는 그래프 실행 상태의 스냅샷입니다. 체크포인트는 실행에 내구성을 부여합니다. 워커가 중단되면 처음부터가 아니라 마지막 체크포인트부터 실행을 재개할 수 있습니다. 내구성 모드는 체크포인트 빈도를 제어합니다. `async`(기본값)는 각 단계 뒤에 기록하고, `exit`는 최종 상태만 저장합니다. LangSmith는 기본적으로 이를 PostgreSQL에 저장하지만 [MongoDB](https://www.mongodb.com/)나 사용자 지정 구현으로 바꿀 수 있습니다. 자세한 내용은 [체크포인터 백엔드 설정하기](configure-checkpointer.md)를 참고하세요.
 - **저장소(장기 메모리)**: 스레드 사이에 유지되는 메모리로, 에이전트가 별개의 대화 사이에서 정보를 유지할 수 있게 합니다. 기본적으로 PostgreSQL에 저장되지만 사용자 지정 구현으로 대체할 수 있습니다. 자세한 내용은 [사용자 지정 저장소 추가하기](custom-store.md)를 참고하세요.
 
-[LangSmith Cloud](cloud-platform-features.md#database-provisioning)와 [셀프 호스팅 컨트롤 플레인](https://docs.langchain.com/langsmith/deploy-with-control-plane)에서는 컨트롤 플레인이 각 Agent Server의 PostgreSQL 데이터베이스를 만듭니다. 셀프 호스팅 구성에서는 대신 [자체 PostgreSQL 인스턴스를 사용](https://docs.langchain.com/langsmith/self-hosted-platform-features#custom-postgresql)할 수 있습니다. [하이브리드](https://docs.langchain.com/langsmith/hybrid) 구성에 있는 것을 포함해 [독립 실행형 Agent Server](https://docs.langchain.com/langsmith/deploy-standalone-server)에는 컨트롤 플레인이 없으므로, 데이터베이스를 직접 제공하고 연결 문자열을 `DATABASE_URI`로 전달합니다.
+[LangSmith Cloud](cloud-platform-features.md#database-provisioning)와 [셀프 호스팅 컨트롤 플레인](deploy-with-control-plane.md)에서는 컨트롤 플레인이 각 Agent Server의 PostgreSQL 데이터베이스를 만듭니다. 셀프 호스팅 구성에서는 대신 [자체 PostgreSQL 인스턴스를 사용](https://docs.langchain.com/langsmith/self-hosted-platform-features#custom-postgresql)할 수 있습니다. [하이브리드](https://docs.langchain.com/langsmith/hybrid) 구성에 있는 것을 포함해 [독립 실행형 Agent Server](deploy-standalone-server.md)에는 컨트롤 플레인이 없으므로, 데이터베이스를 직접 제공하고 연결 문자열을 `DATABASE_URI`로 전달합니다.
 
 오래된 스레드, 체크포인트, 저장소 항목을 만료시키려면 [TTL을 추가](configure-ttl.md)하세요. 정확한 키가 아니라 의미로 저장소를 검색하려면 [시맨틱 검색을 추가](semantic-search.md)하세요.
 
@@ -155,7 +155,7 @@ flowchart TB
 4. 클라이언트가 `/stream` 연결을 열었다면 API 서버가 pubsub 채널을 구독하고 서버 전송 이벤트로 클라이언트에 이벤트를 실시간 전달합니다.
 5. 실행이 완료되면 워커는 실행 상태를 업데이트하고 다음 실행을 위해 슬롯을 비웁니다.
 
-각 워커는 최대 [`N_JOBS_PER_WORKER`](https://docs.langchain.com/langsmith/env-var-self-hosted)개의 실행을 동시에 수행하므로(기본값: 10) 단일 워커 컨테이너가 많은 실행을 병렬로 처리합니다. 이는 동시에 수행되는 실행을 제한하는 것이지 배포가 처리할 수 있는 API 요청 수를 제한하는 것이 아닙니다. API 서버는 요청을 독립적으로 처리하고 별도로 확장되므로 요청 처리 용량은 `N_JOBS_PER_WORKER`에 의해 제한되지 않습니다. 튜닝 지침은 [확장을 위한 Agent Server 설정하기](https://docs.langchain.com/langsmith/agent-server-scale)를 참고하세요.
+각 워커는 최대 [`N_JOBS_PER_WORKER`](env-var-self-hosted.md)개의 실행을 동시에 수행하므로(기본값: 10) 단일 워커 컨테이너가 많은 실행을 병렬로 처리합니다. 이는 동시에 수행되는 실행을 제한하는 것이지 배포가 처리할 수 있는 API 요청 수를 제한하는 것이 아닙니다. API 서버는 요청을 독립적으로 처리하고 별도로 확장되므로 요청 처리 용량은 `N_JOBS_PER_WORKER`에 의해 제한되지 않습니다. 튜닝 지침은 [확장을 위한 Agent Server 설정하기](agent-server-scale.md)를 참고하세요.
 
 ## 서버 보호와 사용자 지정
 
@@ -163,12 +163,12 @@ flowchart TB
 
     사용자를 인증하고, 리소스 수준 접근을 강제하고, 외부 OAuth2 ID 제공자를 연결합니다.
 
-- **[서버 사용자 지정](https://docs.langchain.com/langsmith/caching)**
+- **[서버 사용자 지정](caching.md)**
 
     캐싱, 사용자 지정 저장소와 체크포인터, 수명 주기 훅, 미들웨어, 사용자 지정 라우트, 암호화, 설정 가능한 헤더와 로그를 추가합니다.
 
 ## 튜토리얼
 
 - [Agent Server 실행에 대한 사용자 피드백 수집하기](agent-server-feedback.md): 실행과 트레이스에 최종 사용자 피드백을 붙입니다.
-- [생성형 사용자 인터페이스 구현하기](https://docs.langchain.com/langsmith/generative-ui-react): UI 요소를 React 클라이언트로 스트리밍합니다.
-- [CI/CD 파이프라인 구현하기](https://docs.langchain.com/langsmith/cicd-pipeline-example): GitHub Actions로 테스트, 평가, 배포를 자동화합니다.
+- [생성형 사용자 인터페이스 구현하기](generative-ui-react.md): UI 요소를 React 클라이언트로 스트리밍합니다.
+- [CI/CD 파이프라인 구현하기](cicd-pipeline-example.md): GitHub Actions로 테스트, 평가, 배포를 자동화합니다.

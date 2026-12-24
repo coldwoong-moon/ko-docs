@@ -195,7 +195,7 @@ print(empathy.score, empathy.reason)
 | --- | --- | --- |
 | [음성 감지 모델](#speech-detection) | 전사 정확도를 제외한 모든 지표 | 이 모델이 없으면 어떤 소리든 누군가 말하는 것으로 세므로, 기침이 발신자의 끼어들기처럼 보이거나 배경 소음이 발신자가 계속 말하는 것처럼 보일 수 있습니다. Silero VAD는 음성으로 들리는 소리만 세므로, 타이밍과 침묵을 실제 음성에서 측정합니다. 기본적으로 켜져 있으며 로컬에서 실행됩니다 |
 | [오디오 결정 모델](#audio-decision-model) | 갑작스러운 잘림, 오디오 끊김, 끊긴 스트림, 에코, 배경 소음, 급격한 음높이 도약, 멈춤, 음높이 변화, 말하기 속도, 응답 실패, 무음 응답, 에이전트 끼어들기, 사용자 끼어들기 | Hume 또는 `gpt-audio` 같은 OpenAI 오디오 모델이 발견된 각 문제를 듣고 실제가 아닌 것을 기각합니다. `hybrid` 평가 모드에서만 사용됩니다 |
-| [결정 모델](https://deepeval.com/integrations/decision-models/typesafe-ai) | 재촉, 전사 정확도 | 발신자가 정말로 말을 반복했는지와 같은 예/아니요 질문에 보정된 확률로 답하는 Jev입니다 |
+| [결정 모델](../integrations/decision-models/typesafe-ai.md) | 재촉, 전사 정확도 | 발신자가 정말로 말을 반복했는지와 같은 예/아니요 질문에 보정된 확률로 답하는 Jev입니다 |
 | [LLM](metrics-introduction.md#configure-llm-judges) | 전사 정확도 | 에이전트가 발신자의 말을 정확히 들었는지 심사합니다. 대신 단어 오류율을 사용하려면 `use_llm=False`로 설정하세요 |
 | [음성 텍스트 변환](../integrations/stt/openai.md) | 끊긴 스트림, 무음 응답, 전사 정확도 | 실제로 무엇이 들리는지 확인하기 위해 오디오를 다시 전사합니다. 끊긴 스트림과 무음 응답은 `stt_model`을 전달할 때만 사용하고, 전사 정확도는 `compare_against="audio"`와 함께 사용합니다 |
 
@@ -246,7 +246,7 @@ TV 같은 배경 목소리도 여전히 음성이므로 셉니다. `pip install 
 
 - **기각됨.** 모델이 문제가 실제일 가능성보다 실제가 아닐 가능성이 높다고 판단하면, 점수에 불리하게 반영되지 않으며 `events`에서 제외됩니다. 세부 내역의 `dismissed_events`와 이유에 몇 개가 기각되었는지 나옵니다.
 - **유지됨.** 클립을 잘라 낼 수 없거나 모델이 실패하면 문제는 그대로 남고 경고가 기록됩니다. 예외는 [말하기 속도](metrics-speaking-rate.md)와 [급격한 음높이 도약](metrics-abrupt-pitch-jump.md)에서 지표가 모델의 확인을 받으려고 표시하기만 한 문제이며, 듣지 못하면 세지 않습니다.
-- **모델.** `audio_decision_model`을 전달하지 않으면 [`HumeDecisionModel()`](https://deepeval.com/integrations/audio-decision-models/hume)(`HUME_API_KEY`를 읽음)을 사용합니다. `gpt-audio` 또는 `gpt-audio-mini`를 사용하는 [`OpenAIAudioDecisionModel()`](../integrations/audio-decision-models/openai.md)(`OPENAI_API_KEY`를 읽음)도 사용할 수 있습니다. 키가 없으면 지표를 만들 때 실패합니다.
+- **모델.** `audio_decision_model`을 전달하지 않으면 [`HumeDecisionModel()`](../integrations/audio-decision-models/hume.md)(`HUME_API_KEY`를 읽음)을 사용합니다. `gpt-audio` 또는 `gpt-audio-mini`를 사용하는 [`OpenAIAudioDecisionModel()`](../integrations/audio-decision-models/openai.md)(`OPENAI_API_KEY`를 읽음)도 사용할 수 있습니다. 키가 없으면 지표를 만들 때 실패합니다.
 
 이들 중 하나라도 포함하는 복합 지표, 예를 들어 [음성 자연스러움](metrics-voice-naturalness.md)과 [턴 교대 자연스러움](metrics-turn-taking-naturalness.md)도 `eval_mode`와 `audio_decision_model`을 받아 해당 부분에 전달합니다. 다른 음성 지표는 평가 모드를 무시합니다.
 

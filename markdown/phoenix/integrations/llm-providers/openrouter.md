@@ -78,7 +78,7 @@ OpenRouter는 인터넷에서 연결합니다. 수집기는 공개 HTTPS로 접�
 
 ### Phoenix 엔드포인트 얻기
 
-예를 들어 수집기와 함께 [Phoenix를 셀프 호스팅하세요](https://arize.com/docs/phoenix/self-hosting). Phoenix의 설정 페이지에서 다음을 복사합니다.
+예를 들어 수집기와 함께 [Phoenix를 셀프 호스팅하세요](../../self-hosting.md). Phoenix의 설정 페이지에서 다음을 복사합니다.
 
 - **엔드포인트**(예: `https://phoenix.example.com`)
 - Phoenix에 인증이 켜져 있다면 **API 키**

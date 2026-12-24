@@ -182,7 +182,7 @@ Remote MCP에는 [독립 실행형 서버](langsmith-mcp-server.md#available-too
 
 ### 샌드박스 관리하기
 
-샌드박스 도구는 [샌드박스](https://docs.langchain.com/langsmith/sandboxes), [스냅샷](https://docs.langchain.com/langsmith/sandbox-snapshots), [서비스 URL](https://docs.langchain.com/langsmith/sandbox-service-urls), 명령을 관리합니다.
+샌드박스 도구는 [샌드박스](sandboxes.md), [스냅샷](sandbox-snapshots.md), [서비스 URL](sandbox-service-urls.md), 명령을 관리합니다.
 
 !!! note
 

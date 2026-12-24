@@ -2,7 +2,7 @@
 
 # Logfire로 검증 에러 문제 해결하기
 
-[`ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError)가 발생하면 메시지는 *무엇이* 잘못되었는지, 즉 어떤 필드에서,
+[`ValidationError`](../api/pydantic_core.md#pydantic_core.ValidationError)가 발생하면 메시지는 *무엇이* 잘못되었는지, 즉 어떤 필드에서,
 어떤 규칙이, 어떤 값 때문에 위반되었는지 알려 줍니다. 프로덕션에서 어려운 부분은 보통 메시지가 보여 줄 수
 *없는* 모든 것입니다. 그 데이터가 어디에서 왔는지, 얼마나 자주 발생하는지, 그때 애플리케이션이 다른 무엇을 하고
 있었는지 같은 것입니다. 로그를 읽을 때쯤이면 실패한 페이로드는 이미 사라진 경우가 많습니다.
@@ -76,7 +76,7 @@ Logfire의 [프레임워크 및 라이브러리 통합](https://pydantic.dev/doc
 ## 구조화된 에러 읽기
 
 평이한 언어의 설명 외에도, 실패한 각 검증 레코드는 원시 구조화된
-[`errors()`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError.errors) 리스트를 보여 줍니다. 여기에는 필드 경로(`loc`), 기계가 읽을 수 있는
+[`errors()`](../api/pydantic_core.md#pydantic_core.ValidationError.errors) 리스트를 보여 줍니다. 여기에는 필드 경로(`loc`), 기계가 읽을 수 있는
 `type`, 그리고 해당 에러에 포함된 문제의 값이 있습니다. 렌더링된 메시지 문자열을 직접 구문 분석하지 않고도
 어떤 필드가 어떤 값으로 실패했는지 볼 수 있습니다.
 

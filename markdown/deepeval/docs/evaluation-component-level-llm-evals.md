@@ -586,7 +586,7 @@ sequenceDiagram
 
         <!-- -->
 
-        전체 기능(`BedrockAgentCoreApp` 진입점 패턴 포함)은 [AgentCore 통합](https://deepeval.com/integrations/frameworks/agentcore)을 참고하세요.
+        전체 기능(`BedrockAgentCoreApp` 진입점 패턴 포함)은 [AgentCore 통합](../integrations/frameworks/agentcore.md)을 참고하세요.
 
     === "Strands"
 
@@ -646,7 +646,7 @@ sequenceDiagram
 
         <!-- -->
 
-        전체 기능은 [Strands 통합](https://deepeval.com/integrations/frameworks/strands)을 참고하세요.
+        전체 기능은 [Strands 통합](../integrations/frameworks/strands.md)을 참고하세요.
 
     === "Anthropic"
 
@@ -774,7 +774,7 @@ sequenceDiagram
 
         <!-- -->
 
-        전체 기능은 [LlamaIndex 통합](https://deepeval.com/integrations/frameworks/llamaindex)을 참고하세요.
+        전체 기능은 [LlamaIndex 통합](../integrations/frameworks/llamaindex.md)을 참고하세요.
 
     === "OpenAI Agents"
 
@@ -932,7 +932,7 @@ sequenceDiagram
 
         <!-- -->
 
-        전체 기능은 [Google ADK 통합](https://deepeval.com/integrations/frameworks/google-adk)을 참고하세요.
+        전체 기능은 [Google ADK 통합](../integrations/frameworks/google-adk.md)을 참고하세요.
 
     === "CrewAI"
 
@@ -999,7 +999,7 @@ sequenceDiagram
 
         <!-- -->
 
-        (`LLM`과 `@tool` 지표 연결을 포함한) 전체 기능은 [CrewAI 통합](https://deepeval.com/integrations/frameworks/crewai)을 참고하세요.
+        (`LLM`과 `@tool` 지표 연결을 포함한) 전체 기능은 [CrewAI 통합](../integrations/frameworks/crewai.md)을 참고하세요.
 
     <!-- -->
 
@@ -1113,7 +1113,7 @@ sequenceDiagram
         }
         ```
 
-        Mastra의 `MODEL_GENERATION` 스팬은 LLM 스팬으로, 도구 호출은 도구 스팬으로 들어오므로 `nextToolSpan(...)`도 같은 방식으로 동작합니다. 전체 기능은 [Mastra 통합](https://deepeval.com/integrations/frameworks/mastra)을 참고하세요.
+        Mastra의 `MODEL_GENERATION` 스팬은 LLM 스팬으로, 도구 호출은 도구 스팬으로 들어오므로 `nextToolSpan(...)`도 같은 방식으로 동작합니다. 전체 기능은 [Mastra 통합](../integrations/frameworks/mastra.md)을 참고하세요.
 
     === "LangGraph"
 
@@ -1222,7 +1222,7 @@ sequenceDiagram
         }
         ```
 
-        AI SDK는 루트가 생성 호출 자체이므로 에이전트 스팬을 내보내지 않습니다. 따라서 `nextLlmSpan` / `nextToolSpan` / `nextRetrieverSpan`으로 지표를 준비하거나 실행에 종단 간으로 점수를 매기세요. 전체 기능은 [Vercel AI SDK 통합](https://deepeval.com/integrations/frameworks/ai-sdk)을 참고하세요.
+        AI SDK는 루트가 생성 호출 자체이므로 에이전트 스팬을 내보내지 않습니다. 따라서 `nextLlmSpan` / `nextToolSpan` / `nextRetrieverSpan`으로 지표를 준비하거나 실행에 종단 간으로 점수를 매기세요. 전체 기능은 [Vercel AI SDK 통합](../integrations/frameworks/ai-sdk.md)을 참고하세요.
 
     <!-- -->
 

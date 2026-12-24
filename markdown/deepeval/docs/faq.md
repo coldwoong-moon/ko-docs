@@ -382,7 +382,7 @@ metric = AnswerRelevancyMetric(evaluation_template=MyTemplate)
 
 ### `deepeval`은 레드 팀 테스트도 하나요?
 
-네. 평가(정확성, 관련성, 충실성 등)와 함께 `deepeval`은 AI 에이전트와 LLM 앱의 **보안 및 안전 테스트**를 위한 [레드 팀](https://deepeval.com/docs/red-teaming-introduction) 모듈을 제공합니다.
+네. 평가(정확성, 관련성, 충실성 등)와 함께 `deepeval`은 AI 에이전트와 LLM 앱의 **보안 및 안전 테스트**를 위한 [레드 팀](red-teaming-introduction.md) 모듈을 제공합니다.
 
 레드 팀 테스트로 다음을 할 수 있습니다.
 

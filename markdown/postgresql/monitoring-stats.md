@@ -524,7 +524,7 @@ description | Waiting for a newly initialized WAL file to reach durable storage
 | `client_hostname text`<br>`client_addr`의 역방향 DNS 조회로 보고된, 연결된 클라이언트의 호스트 이름입니다. 이 필드는 IP 연결에서 [log_hostname](runtime-config-logging.md#GUC-LOG-HOSTNAME)이 활성화된 경우에만 null이 아닙니다. |
 | `client_port integer`<br>클라이언트가 이 WAL 송신 프로세스와 통신하는 데 사용하는 TCP 포트 번호이며, Unix 소켓을 사용하면 `-1`입니다. |
 | `backend_start timestamp with time zone`<br>이 프로세스가 시작된 시각, 즉 클라이언트가 이 WAL 송신 프로세스에 연결한 시각입니다. |
-| `backend_xmin xid`<br>[hot_standby_feedback](runtime-config-replication.md#GUC-HOT-STANDBY-FEEDBACK)으로 보고된 이 대기 서버의 `xmin` 지평선입니다. 복제 슬롯을 사용하거나(이 경우 대기 서버의 `xmin`은 [pg_replication_slots](https://www.postgresql.org/docs/19/view-pg-replication-slots.html)에 표시됨) `hot_standby_feedback`이 비활성화되어 있으면 이 필드는 null입니다. |
+| `backend_xmin xid`<br>[hot_standby_feedback](runtime-config-replication.md#GUC-HOT-STANDBY-FEEDBACK)으로 보고된 이 대기 서버의 `xmin` 지평선입니다. 복제 슬롯을 사용하거나(이 경우 대기 서버의 `xmin`은 [pg_replication_slots](view-pg-replication-slots.md)에 표시됨) `hot_standby_feedback`이 비활성화되어 있으면 이 필드는 null입니다. |
 | `state text`<br>현재 WAL 송신 프로세스의 상태입니다. 가능한 값은 다음과 같습니다.<br>• `startup`: 이 WAL 송신 프로세스가 시작 중입니다.<br>• `catchup`: 이 WAL 송신 프로세스에 연결된 대기 서버가 주 서버를 따라잡는 중입니다.<br>• `streaming`: 연결된 대기 서버가 주 서버를 따라잡은 후, 이 WAL 송신 프로세스가 변경 사항을 스트리밍하고 있습니다.<br>• `backup`: 이 WAL 송신 프로세스가 백업을 보내고 있습니다.<br>• `stopping`: 이 WAL 송신 프로세스가 중지 중입니다. |
 | `sent_lsn pg_lsn`<br>이 연결에서 보낸 마지막 미리 쓰기 로그 위치입니다. |
 | `write_lsn pg_lsn`<br>이 대기 서버가 디스크에 쓴 마지막 미리 쓰기 로그 위치입니다. |
@@ -775,7 +775,7 @@ description | Waiting for a newly initialized WAL file to reach durable storage
 
 | 열 타입<br>설명 |
 | --- |
-| `locktype text`<br>잠글 수 있는 객체의 유형입니다. 자세한 내용은 [`pg_locks`](https://www.postgresql.org/docs/19/view-pg-locks.html)를 참고하세요. |
+| `locktype text`<br>잠글 수 있는 객체의 유형입니다. 자세한 내용은 [`pg_locks`](view-pg-locks.md)를 참고하세요. |
 | `waits bigint`<br>충돌하는 잠금 때문에 이 유형의 잠금이 기다려야 했던 횟수입니다. [deadlock_timeout](runtime-config-locks.md#GUC-DEADLOCK-TIMEOUT)보다 오래 기다린 후 잠금을 성공적으로 획득했을 때만 증가합니다. |
 | `wait_time double precision`<br>이 유형의 잠금을 기다리는 데 소비한 총 시간(밀리초)입니다. [deadlock_timeout](runtime-config-locks.md#GUC-DEADLOCK-TIMEOUT)보다 오래 기다린 후 잠금을 성공적으로 획득했을 때만 증가합니다. |
 | `fastpath_exceeded bigint`<br>빠른 경로 슬롯 한도를 초과하여 이 유형의 잠금을 빠른 경로로 획득하지 못한 횟수입니다. [max_locks_per_transaction](runtime-config-locks.md#GUC-MAX-LOCKS-PER-TRANSACTION)을 늘리면 이 수를 줄일 수 있습니다. |

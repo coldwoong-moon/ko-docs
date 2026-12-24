@@ -254,7 +254,7 @@ QA 에이전트, 고객 지원 챗봇, 심지어 채팅방까지 모든 멀티�
 
         === "Vercel AI SDK"
 
-            [Vercel AI SDK](https://deepeval.com/integrations/models/ai-sdk)는 `set-*` 명령이 아니라 코드에서 구성하며, AI SDK의 `LanguageModel`을 `AISDKModel`로 감쌉니다. 평가에 사용하려는 공급자와 함께 AI SDK 코어 패키지를 설치하세요.
+            [Vercel AI SDK](../integrations/models/ai-sdk.md)는 `set-*` 명령이 아니라 코드에서 구성하며, AI SDK의 `LanguageModel`을 `AISDKModel`로 감쌉니다. 평가에 사용하려는 공급자와 함께 AI SDK 코어 패키지를 설치하세요.
 
             ```bash
             npm install ai @ai-sdk/openai

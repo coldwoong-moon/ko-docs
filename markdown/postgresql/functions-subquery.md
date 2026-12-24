@@ -88,7 +88,7 @@ row_constructor operator SOME (subquery)
 
 이 형식의 `ANY`에서 왼쪽은 [4.2.13절](sql-expressions.md#SQL-SYNTAX-ROW-CONSTRUCTORS)에서 설명하는 행 생성자입니다. 오른쪽은 괄호로 묶은 서브쿼리이며, 왼쪽 행에 있는 표현식의 수와 정확히 같은 수의 열을 반환해야 합니다. 왼쪽 표현식들을 평가하여 주어진 `operator`로 서브쿼리 결과의 각 행과 행 단위로 비교합니다. 비교가 참을 반환하는 서브쿼리 행이 하나라도 있으면 `ANY`의 결과는 "참"입니다. 모든 서브쿼리 행에 대해 비교가 거짓을 반환하면(서브쿼리가 행을 반환하지 않는 경우 포함) 결과는 "거짓"입니다. 서브쿼리 행과의 비교 가운데 참을 반환하는 것이 없고 하나 이상이 NULL을 반환하면 결과는 NULL입니다.
 
-행 생성자 비교의 의미에 관한 자세한 내용은 [9.26.5절](functions-comparisons.md#ROW-WISE-COMPARISON)을 참고하세요.
+행 생성자 비교의 의미에 관한 자세한 내용은 [9.26.5절](functions-comparisons.md#ROW-WISE-COMPARISON)를 참고하세요.
 
 ## 9.25.5. `ALL` {#FUNCTIONS-SUBQUERY-ALL}
 
@@ -108,7 +108,7 @@ row_constructor operator ALL (subquery)
 
 이 형식의 `ALL`에서 왼쪽은 [4.2.13절](sql-expressions.md#SQL-SYNTAX-ROW-CONSTRUCTORS)에서 설명하는 행 생성자입니다. 오른쪽은 괄호로 묶은 서브쿼리이며, 왼쪽 행에 있는 표현식의 수와 정확히 같은 수의 열을 반환해야 합니다. 왼쪽 표현식들을 평가하여 주어진 `operator`로 서브쿼리 결과의 각 행과 행 단위로 비교합니다. 모든 서브쿼리 행에 대해 비교가 참을 반환하면(서브쿼리가 행을 반환하지 않는 경우 포함) `ALL`의 결과는 "참"입니다. 비교가 거짓을 반환하는 서브쿼리 행이 하나라도 있으면 결과는 "거짓"입니다. 서브쿼리 행과의 비교 가운데 거짓을 반환하는 것이 없고 하나 이상이 NULL을 반환하면 결과는 NULL입니다.
 
-행 생성자 비교의 의미에 관한 자세한 내용은 [9.26.5절](functions-comparisons.md#ROW-WISE-COMPARISON)을 참고하세요.
+행 생성자 비교의 의미에 관한 자세한 내용은 [9.26.5절](functions-comparisons.md#ROW-WISE-COMPARISON)를 참고하세요.
 
 ## 9.25.6. 단일 행 비교 {#FUNCTIONS-SUBQUERY-SINGLE-ROW-COMP}
 
@@ -118,4 +118,4 @@ row_constructor operator (subquery)
 
 왼쪽은 [4.2.13절](sql-expressions.md#SQL-SYNTAX-ROW-CONSTRUCTORS)에서 설명하는 행 생성자입니다. 오른쪽은 괄호로 묶은 서브쿼리이며, 왼쪽 행에 있는 표현식의 수와 정확히 같은 수의 열을 반환해야 합니다. 또한 서브쿼리는 둘 이상의 행을 반환할 수 없습니다. (행을 0개 반환하면 결과는 null로 간주됩니다.) 왼쪽을 평가하여 단일 서브쿼리 결과 행과 행 단위로 비교합니다.
 
-행 생성자 비교의 의미에 관한 자세한 내용은 [9.26.5절](functions-comparisons.md#ROW-WISE-COMPARISON)을 참고하세요.
+행 생성자 비교의 의미에 관한 자세한 내용은 [9.26.5절](functions-comparisons.md#ROW-WISE-COMPARISON)를 참고하세요.

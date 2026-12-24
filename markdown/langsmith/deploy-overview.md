@@ -38,7 +38,7 @@ Agent Server는 프레임워크에 구애받지 않습니다. 다음으로 만�
 
     AWS, Azure, GCP에서 LangChain이 완전히 관리합니다. LangSmith UI에서 GitHub로부터, 또는 [`langgraph deploy`](cli.md#deploy)로 배포를 만듭니다. [Plus 플랜 이상](https://www.langchain.com/pricing)이 필요합니다.
 
-- **[컨트롤 플레인이 있는 셀프 호스팅](https://docs.langchain.com/langsmith/deploy-with-control-plane)**
+- **[컨트롤 플레인이 있는 셀프 호스팅](deploy-with-control-plane.md)**
 
     셀프 호스팅 LangSmith와 함께 자체 Kubernetes 클러스터에서 LangSmith Agent Server 컨트롤 플레인과 Agent Server를 실행합니다. Agent Server 호스팅이 활성화된 [Enterprise 플랜](https://www.langchain.com/pricing)이 필요합니다.
 
@@ -46,7 +46,7 @@ Agent Server는 프레임워크에 구애받지 않습니다. 다음으로 만�
 
     LangChain이 관리하는 컨트롤 플레인과, 자체 인프라에 있는 Agent Server 및 그 데이터 플레인으로 구성됩니다. 트레이스는 LangSmith Cloud 또는 셀프 호스팅 LangSmith로 흐릅니다.
 
-- **[독립 실행형 서버](https://docs.langchain.com/langsmith/deploy-standalone-server)**
+- **[독립 실행형 서버](deploy-standalone-server.md)**
 
     Docker, Compose 또는 Kubernetes로 Agent Server를 배포합니다. 자체 PostgreSQL, Redis, LangSmith 라이선스를 준비해야 하며 컨트롤 플레인은 없습니다. 선택적으로 Cloud나 셀프 호스팅 인스턴스로 [LangSmith 추적](observability.md)을 보낼 수 있습니다.
 
@@ -54,8 +54,8 @@ Agent Server는 프레임워크에 구애받지 않습니다. 다음으로 만�
 
 - **에이전트를 위한 관리형 호스팅.** [Cloud](deploy-to-cloud-overview.md)의 LangSmith Agent Server입니다. LangChain이 컨트롤 플레인, 데이터 플레인, 데이터베이스를 호스팅합니다. LangSmith Cloud와 함께 사용합니다.
 - **에이전트는 자체 VPC에, 컨트롤 플레인은 관리형으로.** [하이브리드](https://docs.langchain.com/langsmith/hybrid) 방식의 LangSmith Agent Server입니다. LangChain이 컨트롤 플레인을 호스팅하고, 사용자가 Agent Server와 그 데이터 플레인을 호스팅합니다. LangSmith Cloud 또는 셀프 호스팅 LangSmith와 함께 사용합니다.
-- **완전한 데이터 레지던시 또는 에어갭 환경.** [셀프 호스팅 Agent Server 호스팅](https://docs.langchain.com/langsmith/deploy-with-control-plane)입니다. 셀프 호스팅 LangSmith와 함께 자체 인프라에서 컨트롤 플레인과 Agent Server를 호스팅합니다.
-- **에이전트 런타임만, 컨트롤 플레인 없이.** [독립 실행형 Agent Server](https://docs.langchain.com/langsmith/deploy-standalone-server)입니다. 컨트롤 플레인 없이 Docker나 Kubernetes로 Agent Server 컨테이너를 실행하며, 선택적으로 LangSmith Cloud나 셀프 호스팅으로 트레이스를 보냅니다.
+- **완전한 데이터 레지던시 또는 에어갭 환경.** [셀프 호스팅 Agent Server 호스팅](deploy-with-control-plane.md)입니다. 셀프 호스팅 LangSmith와 함께 자체 인프라에서 컨트롤 플레인과 Agent Server를 호스팅합니다.
+- **에이전트 런타임만, 컨트롤 플레인 없이.** [독립 실행형 Agent Server](deploy-standalone-server.md)입니다. 컨트롤 플레인 없이 Docker나 Kubernetes로 Agent Server 컨테이너를 실행하며, 선택적으로 LangSmith Cloud나 셀프 호스팅으로 트레이스를 보냅니다.
 
 ## 요금 이해하기
 

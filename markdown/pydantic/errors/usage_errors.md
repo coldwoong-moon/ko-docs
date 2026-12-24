@@ -127,8 +127,8 @@ print(Model.model_json_schema())
 
 ## 유효하지 않은 데코레이터 필드 {#decorator-invalid-fields}
 
-이 에러는 [`@field_validator`](https://docs.pydantic.dev/2.14/api/functional_validators/#pydantic.field_validator) 또는
-[`@field_serializer`](https://docs.pydantic.dev/2.14/api/functional_serializers/#pydantic.field_serializer) 데코레이터에 제공된 필드 이름이 문자열이 아닐 때 발생합니다.
+이 에러는 [`@field_validator`](../api/functional_validators.md#pydantic.functional_validators.field_validator) 또는
+[`@field_serializer`](../api/functional_serializers.md#pydantic.functional_serializers.field_serializer) 데코레이터에 제공된 필드 이름이 문자열이 아닐 때 발생합니다.
 
 ```python
 from pydantic import BaseModel, PydanticUserError, field_validator
@@ -166,7 +166,7 @@ class Model(BaseModel):
 
 ## 필드가 없는 데코레이터 {#decorator-missing-arguments}
 
-이 에러는 [`@field_validator`](https://docs.pydantic.dev/2.14/api/functional_validators/#pydantic.field_validator)나 [`@field_serializer`](https://docs.pydantic.dev/2.14/api/functional_serializers/#pydantic.field_serializer)
+이 에러는 [`@field_validator`](../api/functional_validators.md#pydantic.functional_validators.field_validator)나 [`@field_serializer`](../api/functional_serializers.md#pydantic.functional_serializers.field_serializer)
 데코레이터를 인자 없이 그대로 사용할 때 발생합니다.
 
 ```python
@@ -698,7 +698,7 @@ except PydanticUserError as exc_info:
 
 ## `create_model` 필드 정의 {#create-model-field-definitions}
 
-이 에러는 [`create_model()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.create_model)에 유효하지 않은 필드 정의를 제공할 때 발생합니다.
+이 에러는 [`create_model()`](../api/base_model.md#pydantic.create_model)에 유효하지 않은 필드 정의를 제공할 때 발생합니다.
 
 ```python
 from pydantic import PydanticUserError, create_model
@@ -713,7 +713,7 @@ except PydanticUserError as exc_info:
 
 ## `create_model` 네임스페이스 {#create-model-namespace}
 
-이 에러는 [`create_model()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.create_model)의 `__namespace__` 인자의 키가 필드 이름과
+이 에러는 [`create_model()`](../api/base_model.md#pydantic.create_model)의 `__namespace__` 인자의 키가 필드 이름과
 충돌할 때 발생합니다:
 
 ```python
@@ -1180,9 +1180,9 @@ except PydanticUserError as exc_info:
     assert exc_info.code == 'model-config-invalid-field-name'
 ```
 
-## `BaseModel` 서브클래스에 사용된 [`with_config`](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.with_config) {#with-config-on-model}
+## `BaseModel` 서브클래스에 사용된 [`with_config`](../api/config.md#pydantic.config.with_config) {#with-config-on-model}
 
-이 에러는 이미 Pydantic 모델인 클래스에 [`with_config`](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.with_config) 데코레이터를 사용할 때 발생합니다(대신 `model_config` 어트리뷰트를 사용하세요).
+이 에러는 이미 Pydantic 모델인 클래스에 [`with_config`](../api/config.md#pydantic.config.with_config) 데코레이터를 사용할 때 발생합니다(대신 `model_config` 어트리뷰트를 사용하세요).
 
 ```python
 from pydantic import BaseModel, PydanticUserError, with_config
@@ -1370,7 +1370,7 @@ except PydanticUserError as exc_info:
 
 ## 유효하지 않은 `Self` 타입 {#invalid-self-type}
 
-현재 [`Self`](../../python/library/typing.md#typing.Self)는 클래스(구체적으로 [`BaseModel`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel), [`NamedTuple`](../../python/library/typing.md#typing.NamedTuple), [`TypedDict`](../../python/library/typing.md#typing.TypedDict)의 서브클래스 또는 데이터클래스)의 필드에 어노테이션을 지정하는 데에만 사용할 수 있습니다. [`Self`](../../python/library/typing.md#typing.Self)를 다른 방식으로 사용하려고 하면 이 에러가 발생합니다.
+현재 [`Self`](../../python/library/typing.md#typing.Self)는 클래스(구체적으로 [`BaseModel`](../api/base_model.md#pydantic.BaseModel), [`NamedTuple`](../../python/library/typing.md#typing.NamedTuple), [`TypedDict`](../../python/library/typing.md#typing.TypedDict)의 서브클래스 또는 데이터클래스)의 필드에 어노테이션을 지정하는 데에만 사용할 수 있습니다. [`Self`](../../python/library/typing.md#typing.Self)를 다른 방식으로 사용하려고 하면 이 에러가 발생합니다.
 
 ```python
 from typing_extensions import Self
@@ -1387,7 +1387,7 @@ except PydanticUserError as exc_info:
     assert exc_info.code == 'invalid-self-type'
 ```
 
-다음의 [`validate_call()`](https://docs.pydantic.dev/2.14/api/validate_call/#pydantic.validate_call) 예제도 타입 검사 관점에서는 올바르지만 이 에러를 발생시킵니다. 이는 향후 지원될 수 있습니다.
+다음의 [`validate_call()`](../api/validate_call.md#pydantic.validate_call_decorator.validate_call) 예제도 타입 검사 관점에서는 올바르지만 이 에러를 발생시킵니다. 이는 향후 지원될 수 있습니다.
 
 ```python
 from typing_extensions import Self

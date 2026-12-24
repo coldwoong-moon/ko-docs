@@ -162,7 +162,7 @@ print(Model(a='1'))
 
     런타임에 `a.py`에서 `B`를 사용할 수 없으므로 `A` 모델은 불완전한 상태로 남습니다. 부모 모듈(예를 들어
     패키지의 `__init__.py`)에서 두 모델을 모두 임포트하고 불완전한 모델에서
-    [`model_rebuild()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel.model_rebuild)를 호출하세요. `B`가 호출하는 모듈의
+    [`model_rebuild()`](../api/base_model.md#pydantic.BaseModel.model_rebuild)를 호출하세요. `B`가 호출하는 모듈의
     스코프 안에 있으므로 전방 어노테이션을 해석할 수 있습니다:
 
     ```python {title="__init__.py" test="skip"}

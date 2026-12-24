@@ -8,7 +8,7 @@ APT를 사용하여 Redis Open Source를 설치하는 방법
 
 !!! note "참고"
 
-    전체 Redis Open Source 배포판이 아니라 Redis CLI(`redis-cli`)만 필요하다면 [redis-cli 설치](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/install-redis-cli/)를 참고하세요.
+    전체 Redis Open Source 배포판이 아니라 Redis CLI(`redis-cli`)만 필요하다면 [redis-cli 설치](install-redis-cli.md)를 참고하세요.
 
 APT 인덱스에 저장소를 추가하고, 업데이트한 다음 Redis Open Source를 설치하세요.
 

@@ -88,7 +88,7 @@ deepeval set-voice-eval-mode hybrid
     DEEPEVAL_VOICE_EVAL_MODE=hybrid
     ```
 
-    `deepeval set-voice-eval-mode hybrid`는 `DEEPEVAL_VOICE_EVAL_MODE`를 대신 기록합니다. 그러면 음성 지표는 `eval_mode` 없이도 확인을 실행하지만, 코드에서 `OpenAIAudioDecisionModel`은 여전히 전달해야 합니다. `audio_decision_model`이 없는 `hybrid` 지표는 [Hume의 오디오 결정 모델](https://deepeval.com/integrations/audio-decision-models/hume)을 사용하며 `HUME_API_KEY`가 필요하기 때문입니다.
+    `deepeval set-voice-eval-mode hybrid`는 `DEEPEVAL_VOICE_EVAL_MODE`를 대신 기록합니다. 그러면 음성 지표는 `eval_mode` 없이도 확인을 실행하지만, 코드에서 `OpenAIAudioDecisionModel`은 여전히 전달해야 합니다. `audio_decision_model`이 없는 `hybrid` 지표는 [Hume의 오디오 결정 모델](hume.md)을 사용하며 `HUME_API_KEY`가 필요하기 때문입니다.
 
     ```python
     from deepeval.metrics import EchoMetric

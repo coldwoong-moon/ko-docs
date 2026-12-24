@@ -339,7 +339,7 @@ Workspace Member Only 역할은 아무 권한도 부여하지 않고 사용자�
 | `workspaces:settings:manage` | 워크스페이스 이름, 핸들, 환경(experience), 기능 기본 모델, 에이전트 유형 변경 |
 | `workspaces:retention:manage` | `organization:retention:manage`와 함께 워크스페이스 데이터 보존 설정 변경 |
 | `workspaces:usage-controls:manage` | `organization:usage-controls:manage`와 함께 워크스페이스 사용량 한도 관리 |
-| `workspaces:security-policy:manage` | 공개 공유 취소, 기능별 모델과 제공자 제한 관리, Agent Server [인바운드 IP 허용 목록](https://docs.langchain.com/langsmith/deployment-ip-allowlist) 설정 |
+| `workspaces:security-policy:manage` | 공개 공유 취소, 기능별 모델과 제공자 제한 관리, Agent Server [인바운드 IP 허용 목록](deployment-ip-allowlist.md) 설정 |
 | `workspaces:resource-tags:manage` | 리소스 태그 정의, 값, 할당 관리 |
 | `workspaces:integrations:manage` | 워크스페이스 통합 제어, 에이전트 인가 OAuth 제공자, 통합 대상 관리. Fleet OAuth 제공자는 대신 `deployments:*` 권한을 사용합니다 |
 | `workspaces:integrations:read` | 보호된 통합 ID 제공자 메타데이터 읽기 |

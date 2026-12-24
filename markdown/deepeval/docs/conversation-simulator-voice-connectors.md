@@ -40,7 +40,7 @@ sequenceDiagram
     connector = ElevenLabsConnector(agent_id="your-agent-id")
     ```
 
-    클라이언트 도구, 대화별 재정의, 모든 매개변수는 [ElevenLabs 통합 페이지](https://deepeval.com/integrations/voice-agent-connectors/elevenlabs)에 있습니다.
+    클라이언트 도구, 대화별 재정의, 모든 매개변수는 [ElevenLabs 통합 페이지](../integrations/voice-agent-connectors/elevenlabs.md)에 있습니다.
 
 === "Vapi"
 
@@ -52,7 +52,7 @@ sequenceDiagram
     connector = VapiConnector(assistant_id="your-assistant-id")
     ```
 
-    통화별 재정의와 모든 매개변수는 [Vapi 통합 페이지](https://deepeval.com/integrations/voice-agent-connectors/vapi)에 있습니다.
+    통화별 재정의와 모든 매개변수는 [Vapi 통합 페이지](../integrations/voice-agent-connectors/vapi.md)에 있습니다.
 
 === "LiveKit"
 
@@ -73,7 +73,7 @@ sequenceDiagram
     )
     ```
 
-    자체 룸 사용, 전사 텍스트, 모든 매개변수는 [LiveKit 통합 페이지](https://deepeval.com/integrations/voice-agent-connectors/livekit)에 있습니다.
+    자체 룸 사용, 전사 텍스트, 모든 매개변수는 [LiveKit 통합 페이지](../integrations/voice-agent-connectors/livekit.md)에 있습니다.
 
 === "Pipecat"
 
@@ -85,7 +85,7 @@ sequenceDiagram
     connector = PipecatConnector(url="ws://localhost:8765/ws")
     ```
 
-    파이프라인 제공, RTVI 턴 신호, 모든 매개변수는 [Pipecat 통합 페이지](https://deepeval.com/integrations/voice-agent-connectors/pipecat)에 있습니다.
+    파이프라인 제공, RTVI 턴 신호, 모든 매개변수는 [Pipecat 통합 페이지](../integrations/voice-agent-connectors/pipecat.md)에 있습니다.
 
 === "Custom WebSocket"
 
@@ -339,8 +339,8 @@ connector = PhoneConnector(
 
 | | `LiveKitProvider` | `TwilioProvider` |
 | --- | --- | --- |
-| `PhoneConnector` | [SIP 트렁크를 통해](https://deepeval.com/integrations/voice-agent-connectors/livekit#calling-a-phone-number) | [Twilio 계정을 통해](https://deepeval.com/integrations/voice-agent-connectors/twilio) |
-| `SIPConnector` | [직접](https://deepeval.com/integrations/voice-agent-connectors/livekit#calling-a-sip-address) | 지원하지 않음 |
+| `PhoneConnector` | [SIP 트렁크를 통해](../integrations/voice-agent-connectors/livekit.md#calling-a-phone-number) | [Twilio 계정을 통해](../integrations/voice-agent-connectors/twilio.md) |
+| `SIPConnector` | [직접](../integrations/voice-agent-connectors/livekit.md#calling-a-sip-address) | 지원하지 않음 |
 
 제공자를 바꾸면 `provider` 인수만 달라집니다. 통화의 나머지 설정 방식은 같습니다. `PhoneConnector`를 만들 때 모든 제공자가 공유하는 필수 매개변수는 **1개**, 선택적 매개변수는 **6개**입니다.
 

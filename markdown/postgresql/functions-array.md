@@ -44,6 +44,6 @@
 | `cardinality ( anyarray )` → `integer`<br>배열의 전체 요소 개수를 반환하고, 배열이 비어 있으면 0을 반환합니다.<br>`cardinality(ARRAY[[1,2],[3,4]])` → `4` |
 | `trim_array ( array anyarray, n integer )` → `anyarray`<br>마지막 `n`개 요소를 제거하여 배열을 줄입니다. 배열이 다차원이면 첫 번째 차원만 줄입니다.<br>`trim_array(ARRAY[1,2,3,4,5,6], 2)` → `{1,2,3,4}` |
 | `unnest ( anyarray )` → `setof anyelement`<br>배열을 행의 집합으로 펼칩니다. 배열의 요소는 저장 순서로 읽힙니다.<br>`unnest(ARRAY[1,2])` →<br>` 1`<br>` 2`<br>`unnest(ARRAY[['foo','bar'],['baz','quux']])` →<br>` foo`<br>` bar`<br>` baz`<br>` quux` |
-| `unnest ( anyarray, anyarray [, ... ] )` → `setof anyelement, anyelement [, ... ]`<br>(데이터 타입이 다를 수 있는) 여러 배열을 행의 집합으로 펼칩니다. 배열의 길이가 모두 같지 않으면 짧은 배열은 `NULL`로 채웁니다. 이 형식은 쿼리의 FROM 절에서만 허용됩니다. [7.2.1.4절](queries-table-expressions.md#QUERIES-TABLEFUNCTIONS)을 참고하세요.<br>`SELECT * FROM unnest(ARRAY[1, 2], ARRAY['foo', 'bar', 'baz']) AS x(a, b)` →<br>` a |  b`<br>`---+-----`<br>` 1 | foo`<br>` 2 | bar`<br>`   | baz` |
+| `unnest ( anyarray, anyarray [, ... ] )` → `setof anyelement, anyelement [, ... ]`<br>(데이터 타입이 다를 수 있는) 여러 배열을 행의 집합으로 펼칩니다. 배열의 길이가 모두 같지 않으면 짧은 배열은 `NULL`로 채웁니다. 이 형식은 쿼리의 FROM 절에서만 허용됩니다. [7.2.1.4절](queries-table-expressions.md#QUERIES-TABLEFUNCTIONS)를 참고하세요.<br>`SELECT * FROM unnest(ARRAY[1, 2], ARRAY['foo', 'bar', 'baz']) AS x(a, b)` →<br>` a |  b`<br>`---+-----`<br>` 1 | foo`<br>` 2 | bar`<br>`   | baz` |
 
 배열과 함께 사용하는 집계 함수 `array_agg`에 관해서는 [9.22절](functions-aggregate.md)도 참고하세요.

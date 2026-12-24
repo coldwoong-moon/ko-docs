@@ -221,7 +221,7 @@ lancelot = Knight(title='Sir Lancelot', age=cast(Any, '23'))
 
 ### 클래스 인자의 설정
 
-Pydantic에는 다양한 [모델 설정](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict)이 있습니다.
+Pydantic에는 다양한 [모델 설정](../api/config.md#pydantic.config.ConfigDict)이 있습니다.
 
 이러한 설정은 각 모델의 내부 `class Config`에서 지정할 수 있습니다:
 

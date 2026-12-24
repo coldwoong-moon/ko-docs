@@ -717,17 +717,17 @@ CI/CD에서 평가를 실행하는 전체 문서는 [종단 간](evaluation-end-
 
     - [**Pydantic AI**](../integrations/frameworks/pydanticai.md): Pydantic AI 에이전트와 계측된 스팬을 평가합니다.
 
-    - [**AWS AgentCore**](https://deepeval.com/integrations/frameworks/agentcore): AgentCore에서 호스팅되는 에이전트와 중첩된 스팬을 평가합니다.
+    - [**AWS AgentCore**](../integrations/frameworks/agentcore.md): AgentCore에서 호스팅되는 에이전트와 중첩된 스팬을 평가합니다.
 
-    - [**Google ADK**](https://deepeval.com/integrations/frameworks/google-adk): ADK 에이전트 실행, 도구, 모델 호출을 평가합니다.
+    - [**Google ADK**](../integrations/frameworks/google-adk.md): ADK 에이전트 실행, 도구, 모델 호출을 평가합니다.
 
 === "TypeScript"
 
     - [**LangChain**](../integrations/frameworks/langchain.md): 전체 에이전트 실행, 모델 호출, 도구, 검색기를 평가합니다.
 
-    - [**Mastra**](https://deepeval.com/integrations/frameworks/mastra): Mastra 에이전트와 OpenTelemetry 스팬을 평가합니다.
+    - [**Mastra**](../integrations/frameworks/mastra.md): Mastra 에이전트와 OpenTelemetry 스팬을 평가합니다.
 
-    - [**Vercel AI SDK**](https://deepeval.com/integrations/frameworks/ai-sdk): AI SDK 생성, 도구, 원격 측정 스팬을 평가합니다.
+    - [**Vercel AI SDK**](../integrations/frameworks/ai-sdk.md): AI SDK 생성, 도구, 원격 측정 스팬을 평가합니다.
 
     - [**LangGraph**](../integrations/frameworks/langgraph.md): 그래프 궤적과 각 실행 안의 노드를 평가합니다.
 

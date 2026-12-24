@@ -53,7 +53,7 @@ for vuln_type, test_cases in result.items():
     print(f"{vuln_type}: {test_cases}")
 ```
 
-취약점을 독립적으로 사용하는 방법은 각 취약점의 [독립 사용 절](https://deepeval.com/docs/red-teaming-vulnerabilities-bias#as-a-standalone)에서 자세히 알아볼 수 있습니다.
+취약점을 독립적으로 사용하는 방법은 각 취약점의 [독립 사용 절](../docs/red-teaming-vulnerabilities-bias.md#as-a-standalone)에서 자세히 알아볼 수 있습니다.
 
 ### `simulate_attacks` 메서드
 

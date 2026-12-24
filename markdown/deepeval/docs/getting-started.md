@@ -908,7 +908,7 @@ AI 에이전트는 결과를 내기 전에 여러 단계를 거치는 경우가 
 
         <!-- -->
 
-        전체 기능(`BedrockAgentCoreApp` 진입점 패턴 포함)은 [AgentCore 통합](https://deepeval.com/integrations/frameworks/agentcore)을 참고하세요.
+        전체 기능(`BedrockAgentCoreApp` 진입점 패턴 포함)은 [AgentCore 통합](../integrations/frameworks/agentcore.md)을 참고하세요.
 
     === "Strands"
 
@@ -964,7 +964,7 @@ AI 에이전트는 결과를 내기 전에 여러 단계를 거치는 경우가 
 
         <!-- -->
 
-        전체 기능은 [Strands 통합](https://deepeval.com/integrations/frameworks/strands)을 참고하세요.
+        전체 기능은 [Strands 통합](../integrations/frameworks/strands.md)을 참고하세요.
 
     === "Anthropic"
 
@@ -1088,7 +1088,7 @@ AI 에이전트는 결과를 내기 전에 여러 단계를 거치는 경우가 
 
         <!-- -->
 
-        전체 기능은 [LlamaIndex 통합](https://deepeval.com/integrations/frameworks/llamaindex)을 참고하세요.
+        전체 기능은 [LlamaIndex 통합](../integrations/frameworks/llamaindex.md)을 참고하세요.
 
     === "OpenAI Agents"
 
@@ -1231,7 +1231,7 @@ AI 에이전트는 결과를 내기 전에 여러 단계를 거치는 경우가 
 
         <!-- -->
 
-        전체 기능은 [Google ADK 통합](https://deepeval.com/integrations/frameworks/google-adk)을 참고하세요.
+        전체 기능은 [Google ADK 통합](../integrations/frameworks/google-adk.md)을 참고하세요.
 
     === "CrewAI"
 
@@ -1299,7 +1299,7 @@ AI 에이전트는 결과를 내기 전에 여러 단계를 거치는 경우가 
 
         <!-- -->
 
-        전체 기능은 [CrewAI 통합](https://deepeval.com/integrations/frameworks/crewai)을 참고하세요.
+        전체 기능은 [CrewAI 통합](../integrations/frameworks/crewai.md)을 참고하세요.
 
     <!-- -->
 
@@ -1387,7 +1387,7 @@ AI 에이전트는 결과를 내기 전에 여러 단계를 거치는 경우가 
         }
         ```
 
-        `evalsIterator()`는 채점하기 전에 익스포터가 마무리되기를 기다리므로 평가 안에서 직접 플러시할 필요가 없습니다. 전체 기능은 [Mastra 통합](https://deepeval.com/integrations/frameworks/mastra)을 참고하세요.
+        `evalsIterator()`는 채점하기 전에 익스포터가 마무리되기를 기다리므로 평가 안에서 직접 플러시할 필요가 없습니다. 전체 기능은 [Mastra 통합](../integrations/frameworks/mastra.md)을 참고하세요.
 
     === "LangGraph"
 
@@ -1487,7 +1487,7 @@ AI 에이전트는 결과를 내기 전에 여러 단계를 거치는 경우가 
         }
         ```
 
-        `isEnabled`와 `tracer`가 없는 호출은 스팬을 전혀 내보내지 않습니다. 전체 기능은 [Vercel AI SDK 통합](https://deepeval.com/integrations/frameworks/ai-sdk)을 참고하세요.
+        `isEnabled`와 `tracer`가 없는 호출은 스팬을 전혀 내보내지 않습니다. 전체 기능은 [Vercel AI SDK 통합](../integrations/frameworks/ai-sdk.md)을 참고하세요.
 
     <!-- -->
 
@@ -1622,17 +1622,17 @@ CONFIDENT_API_KEY="confident_us..."
 
     - [**Pydantic AI**](../integrations/frameworks/pydanticai.md): Pydantic AI 에이전트와 계측된 스팬을 평가합니다.
 
-    - [**AWS AgentCore**](https://deepeval.com/integrations/frameworks/agentcore): AgentCore에서 호스팅되는 에이전트와 중첩된 스팬을 평가합니다.
+    - [**AWS AgentCore**](../integrations/frameworks/agentcore.md): AgentCore에서 호스팅되는 에이전트와 중첩된 스팬을 평가합니다.
 
-    - [**Google ADK**](https://deepeval.com/integrations/frameworks/google-adk): ADK 에이전트 실행, 도구, 모델 호출을 평가합니다.
+    - [**Google ADK**](../integrations/frameworks/google-adk.md): ADK 에이전트 실행, 도구, 모델 호출을 평가합니다.
 
 === "TypeScript"
 
     - [**LangChain**](../integrations/frameworks/langchain.md): 전체 에이전트 실행, 모델 호출, 도구, 검색기를 평가합니다.
 
-    - [**Mastra**](https://deepeval.com/integrations/frameworks/mastra): Mastra 에이전트와 OpenTelemetry 스팬을 평가합니다.
+    - [**Mastra**](../integrations/frameworks/mastra.md): Mastra 에이전트와 OpenTelemetry 스팬을 평가합니다.
 
-    - [**Vercel AI SDK**](https://deepeval.com/integrations/frameworks/ai-sdk): AI SDK 생성, 도구, 원격 측정 스팬을 평가합니다.
+    - [**Vercel AI SDK**](../integrations/frameworks/ai-sdk.md): AI SDK 생성, 도구, 원격 측정 스팬을 평가합니다.
 
     - [**LangGraph**](../integrations/frameworks/langgraph.md): 그래프 궤적과 각 실행 안의 노드를 평가합니다.
 

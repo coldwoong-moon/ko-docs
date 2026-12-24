@@ -1,39 +1,39 @@
 <!-- 원문: https://docs.pydantic.dev/2.14/errors/errors/ | Pydantic 2.14.4 | 라이선스: MIT | 번역 상태: 완료 -->
 
 
-Pydantic은 검증하는 데이터에서 에러를 발견할 때마다 [`ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError)를 발생시킵니다.
+Pydantic은 검증하는 데이터에서 에러를 발견할 때마다 [`ValidationError`](../api/pydantic_core.md#pydantic_core.ValidationError)를 발생시킵니다.
 
 !!! note
-    검증 코드는 [`ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError)를 직접 발생시키지 말고,
+    검증 코드는 [`ValidationError`](../api/pydantic_core.md#pydantic_core.ValidationError)를 직접 발생시키지 말고,
     [`ValueError`](../../python/builtins/exceptions.md#ValueError)나 [`AssertionError`](../../python/builtins/exceptions.md#AssertionError) (또는 그 서브클래스)를 발생시켜야 합니다. 이는 포착되어
-    최종 [`ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError)를 채우는 데 사용됩니다.
+    최종 [`ValidationError`](../api/pydantic_core.md#pydantic_core.ValidationError)를 채우는 데 사용됩니다.
 
     자세한 내용은 검증기 문서의 [전용 섹션](../concepts/validators.md#raising-validation-errors)을
     참조하세요.
 
-해당 [`ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError)에는 모든 에러와 에러가 발생한 방식에 대한 정보가 포함됩니다.
+해당 [`ValidationError`](../api/pydantic_core.md#pydantic_core.ValidationError)에는 모든 에러와 에러가 발생한 방식에 대한 정보가 포함됩니다.
 
 이러한 에러에는 여러 가지 방법으로 접근할 수 있습니다:
 
 | 메서드                                                       | 설명                                                                                           |
 |--------------------------------------------------------------|------------------------------------------------------------------------------------------------|
-| [`errors()`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError.errors)           | 입력 데이터에서 발견된 [`ErrorDetails`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ErrorDetails) 에러의 리스트를 반환합니다. |
-| [`error_count()`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError.error_count) | 에러의 수를 반환합니다.                                                                        |
-| [`json()`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError.json)               | 에러 리스트의 JSON 표현을 반환합니다.                                                          |
+| [`errors()`](../api/pydantic_core.md#pydantic_core.ValidationError.errors)           | 입력 데이터에서 발견된 [`ErrorDetails`](../api/pydantic_core.md#pydantic_core.ErrorDetails) 에러의 리스트를 반환합니다. |
+| [`error_count()`](../api/pydantic_core.md#pydantic_core.ValidationError.error_count) | 에러의 수를 반환합니다.                                                                        |
+| [`json()`](../api/pydantic_core.md#pydantic_core.ValidationError.json)               | 에러 리스트의 JSON 표현을 반환합니다.                                                          |
 | `str(e)`                                                     | 사람이 읽을 수 있는 에러 표현을 반환합니다.                                                    |
 
-[`ErrorDetails`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ErrorDetails) 객체는 딕셔너리입니다. 다음을 포함합니다:
+[`ErrorDetails`](../api/pydantic_core.md#pydantic_core.ErrorDetails) 객체는 딕셔너리입니다. 다음을 포함합니다:
 
 | 속성                                        | 설명                                                                           |
 |---------------------------------------------|--------------------------------------------------------------------------------|
-| [`ctx`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ErrorDetails.ctx)     | 에러 메시지를 렌더링하는 데 필요한 값을 담은 선택적 객체.                      |
-| [`input`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ErrorDetails.input) | 검증을 위해 제공된 입력.                                                       |
-| [`loc`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ErrorDetails.loc)     | 리스트로 나타낸 에러의 위치.                                                   |
-| [`msg`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ErrorDetails.msg)     | 사람이 읽을 수 있는 에러 설명.                                                 |
-| [`type`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ErrorDetails.type)   | 컴퓨터가 읽을 수 있는 에러 타입 식별자.                                        |
-| [`url`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ErrorDetails.url)     | 에러에 대한 정보를 제공하는 문서 URL.                                          |
+| [`ctx`](../api/pydantic_core.md#pydantic_core.ErrorDetails.ctx)     | 에러 메시지를 렌더링하는 데 필요한 값을 담은 선택적 객체.                      |
+| [`input`](../api/pydantic_core.md#pydantic_core.ErrorDetails.input) | 검증을 위해 제공된 입력.                                                       |
+| [`loc`](../api/pydantic_core.md#pydantic_core.ErrorDetails.loc)     | 리스트로 나타낸 에러의 위치.                                                   |
+| [`msg`](../api/pydantic_core.md#pydantic_core.ErrorDetails.msg)     | 사람이 읽을 수 있는 에러 설명.                                                 |
+| [`type`](../api/pydantic_core.md#pydantic_core.ErrorDetails.type)   | 컴퓨터가 읽을 수 있는 에러 타입 식별자.                                        |
+| [`url`](../api/pydantic_core.md#pydantic_core.ErrorDetails.url)     | 에러에 대한 정보를 제공하는 문서 URL.                                          |
 
-[`loc`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ErrorDetails.loc) 리스트의 첫 번째 항목은 에러가 발생한 필드이며, 필드가
+[`loc`](../api/pydantic_core.md#pydantic_core.ErrorDetails.loc) 리스트의 첫 번째 항목은 에러가 발생한 필드이며, 필드가
 [하위 모델](../concepts/models.md#nested-models)인 경우 에러의 중첩된 위치를 나타내는 후속 항목이 있습니다.
 
 실행 중인 서비스 전반에 걸친 검증의 경우, 각 호출을 `try`/`except`로 감싸지 않아도 [Logfire](troubleshooting.md)가

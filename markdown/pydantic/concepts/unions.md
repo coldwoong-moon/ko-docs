@@ -192,7 +192,7 @@ print(user_03_uuid.int)
 
 그 정보를 기반으로 모델을 검증하려면, 하나 또는 여러 개의 리터럴 값을 받는 타입의 공통 필드(아래 예제의 `pet_type`)를
 유니언의 각 모델에 설정하면 됩니다. 판별 유니언 타입을 정의할 때는 [`Field()` 함수](fields.md)의 `discriminator`
-매개변수를 지정해야 합니다([`Discriminator`](https://docs.pydantic.dev/2.14/api/types/#pydantic.Discriminator) 타입을 사용할 수도 있습니다).
+매개변수를 지정해야 합니다([`Discriminator`](../api/types.md#pydantic.types.Discriminator) 타입을 사용할 수도 있습니다).
 
 ```python
 from typing import Literal
@@ -240,7 +240,7 @@ except ValidationError as e:
 ### 콜러블 `Discriminator`를 사용하는 판별 유니언
 
 ??? api "API 문서"
-    [`pydantic.types.Discriminator`](https://docs.pydantic.dev/2.14/api/types/#pydantic.types.Discriminator)<br>
+    [`pydantic.types.Discriminator`](../api/types.md#pydantic.types.Discriminator)<br>
 
 여러 모델로 이루어진 유니언의 경우, 모든 모델에서 판별자로 사용할 수 있는 단일한 공통 필드가
 없을 때가 있습니다.
@@ -477,7 +477,7 @@ except ValidationError as e:
 이 경우 에러 메시지를 단순화하는 데 도움이 됩니다.
 
 유니언 실패를 이해한다는 것은 어떤 멤버가 일치*했어야* 하는지 알아내는 것을 의미합니다.
-[`ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError)에는 각 멤버의 에러와 거부된 값이 포함됩니다.
+[`ValidationError`](../api/pydantic_core.md#pydantic_core.ValidationError)에는 각 멤버의 에러와 거부된 값이 포함됩니다.
 배포된 서비스에서 실패가 발생하면 [Logfire가 이러한 세부 정보를 주변 트레이스와 함께
 보관](../errors/troubleshooting.md)하므로, 사후에 비교할 수 있습니다.
 
@@ -579,7 +579,7 @@ print(m.model_dump())
 2. `custom_error_message`는 검증에 실패했을 때 발생하는 `ValidationError`의 `msg` 어트리뷰트입니다.
 3. `custom_error_context`는 검증에 실패했을 때 발생하는 `ValidationError`의 `ctx` 어트리뷰트입니다.
 
-각 경우에 [`Tag`](https://docs.pydantic.dev/2.14/api/types/#pydantic.types.Tag)로 레이블을 붙여 에러 메시지를 단순화할 수도 있습니다.
+각 경우에 [`Tag`](../api/types.md#pydantic.types.Tag)로 레이블을 붙여 에러 메시지를 단순화할 수도 있습니다.
 이는 이 예제와 같이 복잡한 타입이 있을 때 특히 유용합니다:
 
 ```python {lint="skip"}

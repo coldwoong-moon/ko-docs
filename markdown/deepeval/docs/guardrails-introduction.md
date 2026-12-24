@@ -2,7 +2,7 @@
 
 # LLM 가드레일 소개
 
-`deepeval`을 사용하면 누구나 [레드 팀 테스트](https://deepeval.com/docs/red-teaming-introduction)에서 발견한 취약한 입력과 출력으로부터 LLM 애플리케이션을 보호할 수 있습니다.
+`deepeval`을 사용하면 누구나 [레드 팀 테스트](red-teaming-introduction.md)에서 발견한 취약한 입력과 출력으로부터 LLM 애플리케이션을 보호할 수 있습니다.
 
 !!! info "Info"
     `deepeval`의 [평가 지표](metrics-introduction.md)는 정확도와 정밀도에 초점을 맞추지만, 가드레일은 속도와 신뢰성에 초점을 맞춥니다.
@@ -102,7 +102,7 @@ res = await guardrails.a_guard_output(input, output)
 
 ## 사용 가능한 가드
 
-`deepeval`은 레드 팀 테스트에서 탐지한 [취약점](https://deepeval.com/docs/red-teaming-vulnerabilities)으로부터 보호하기 위한 강력한 입력 및 출력 가드 모음을 제공합니다.
+`deepeval`은 레드 팀 테스트에서 탐지한 [취약점](red-teaming-vulnerabilities.md)으로부터 보호하기 위한 강력한 입력 및 출력 가드 모음을 제공합니다.
 
 ### 입력
 

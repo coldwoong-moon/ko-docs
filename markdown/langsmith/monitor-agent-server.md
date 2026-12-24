@@ -62,9 +62,9 @@ Agent Server 로그를 Datadog으로 전달하려면 Agent Server에 다음 환�
 - **`DD_API_KEY`**: [Datadog API 키](https://docs.datadoghq.com/account_management/api-app-keys/)입니다.
 - **`DD_LOGS_ENABLED=true`**: 로그 전달을 활성화합니다.
 
-로그를 트레이스와 연관 지으려면 `DD_LOGS_INJECTION=true`도 설정합니다. 지원되는 모든 Datadog 변수는 [지원되는 Datadog 환경 변수](https://docs.langchain.com/langsmith/env-var-cloud)를 참고하세요.
+로그를 트레이스와 연관 지으려면 `DD_LOGS_INJECTION=true`도 설정합니다. 지원되는 모든 Datadog 변수는 [지원되는 Datadog 환경 변수](env-var-cloud.md)를 참고하세요.
 
-[`LS_APM_DATADOG_USE_EXTERNAL_AGENT`](https://docs.langchain.com/langsmith/env-var-self-hosted#ls_apm_datadog_use_external_agent)를 사용한다면 대신 자체 Datadog Agent로 로그를 수집하세요.
+[`LS_APM_DATADOG_USE_EXTERNAL_AGENT`](env-var-self-hosted.md#ls_apm_datadog_use_external_agent)를 사용한다면 대신 자체 Datadog Agent로 로그를 수집하세요.
 
 ## Agent Server 지표 보기
 

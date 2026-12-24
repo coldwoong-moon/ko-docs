@@ -5,9 +5,9 @@
 ## JSON 구문 분석
 
 ??? api "API 문서"
-    [`pydantic.main.BaseModel.model_validate_json`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_validate_json)
-    [`pydantic.type_adapter.TypeAdapter.validate_json`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter.validate_json)
-    [`pydantic_core.from_json`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.from_json)
+    [`pydantic.main.BaseModel.model_validate_json`](../api/base_model.md#pydantic.main.BaseModel.model_validate_json)
+    [`pydantic.type_adapter.TypeAdapter.validate_json`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter.validate_json)
+    [`pydantic_core.from_json`](../api/pydantic_core.md#pydantic_core.from_json)
 
 Pydantic은 내장 JSON 구문 분석을 제공하며, 이는 다음을 달성하는 데 도움이 됩니다:
 
@@ -15,7 +15,7 @@ Pydantic은 내장 JSON 구문 분석을 제공하며, 이는 다음을 달성�
 * 사용자 정의 에러 지원
 * `strict` 지정 지원
 
-다음은 [`model_validate_json`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_validate_json) 메서드를 통한 Pydantic의 내장 JSON 구문 분석 예제로, 모델의 타입 어노테이션과 일치하지 않는 JSON 데이터를 구문 분석하면서 `strict` 지정을 지원하는 것을 보여 줍니다:
+다음은 [`model_validate_json`](../api/base_model.md#pydantic.main.BaseModel.model_validate_json) 메서드를 통한 Pydantic의 내장 JSON 구문 분석 예제로, 모델의 타입 어노테이션과 일치하지 않는 JSON 데이터를 구문 분석하면서 `strict` 지정을 지원하는 것을 보여 줍니다:
 
 ```python
 from datetime import date
@@ -48,7 +48,7 @@ except ValidationError as e:
 ```
 
 1. JSON에는 `date`나 튜플 타입이 없지만, Pydantic은 이를 알고 있으므로 JSON을 직접 구문 분석할 때 각각 문자열과 배열을 입력으로 허용합니다.
-2. 같은 값을 [`model_validate`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_validate) 메서드에 전달하면, `strict` 설정이 활성화되어 있으므로 Pydantic이 검증 에러를 발생시킵니다.
+2. 같은 값을 [`model_validate`](../api/base_model.md#pydantic.main.BaseModel.model_validate) 메서드에 전달하면, `strict` 설정이 활성화되어 있으므로 Pydantic이 검증 에러를 발생시킵니다.
 
 v2.5.0 이상에서 Pydantic은 빠르고 이터러블한 JSON 구문 분석기인 [`jiter`](https://docs.rs/jiter/latest/jiter/)를 사용하여 JSON 데이터를 구문 분석합니다.
 `serde`에 비해 `jiter`를 사용하면 약간의 성능 향상이 있으며, 이는 앞으로 더 좋아질 것입니다.
@@ -77,7 +77,7 @@ print(Model.model_validate_json('{"x": 1, "x": 2}'))
 *버전 v2.7에서 추가*
 
 
-Pydantic의 [JSON 구문 분석기](https://docs.rs/jiter/latest/jiter/)는 부분 JSON 구문 분석을 지원하며, 이는 [`pydantic_core.from_json()`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.from_json)을 통해 노출됩니다.
+Pydantic의 [JSON 구문 분석기](https://docs.rs/jiter/latest/jiter/)는 부분 JSON 구문 분석을 지원하며, 이는 [`pydantic_core.from_json()`](../api/pydantic_core.md#pydantic_core.from_json)을 통해 노출됩니다.
 다음은 이 기능이 동작하는 예제입니다:
 
 ```python
@@ -118,10 +118,10 @@ print(dog_dict)
     스키마와 일치하지 않았는지, 그리고 그 이유를 확인할 수 있습니다.
 
 향후 Pydantic 버전에서는 Pydantic의 다른 JSON 검증 함수
-([`pydantic.main.BaseModel.model_validate_json`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_validate_json)과
-[`pydantic.type_adapter.TypeAdapter.validate_json`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter.validate_json))나 모델 설정을 통해 이 기능의 지원을 확대할 것으로 예상합니다. 기대해 주세요 🚀!
+([`pydantic.main.BaseModel.model_validate_json`](../api/base_model.md#pydantic.main.BaseModel.model_validate_json)과
+[`pydantic.type_adapter.TypeAdapter.validate_json`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter.validate_json))나 모델 설정을 통해 이 기능의 지원을 확대할 것으로 예상합니다. 기대해 주세요 🚀!
 
-현재로서는 [`pydantic_core.from_json`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.from_json)을 [`pydantic.main.BaseModel.model_validate`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_validate)와 조합하여 같은 결과를 얻을 수 있습니다. 예제는 다음과 같습니다:
+현재로서는 [`pydantic_core.from_json`](../api/pydantic_core.md#pydantic_core.from_json)을 [`pydantic.main.BaseModel.model_validate`](../api/base_model.md#pydantic.main.BaseModel.model_validate)와 조합하여 같은 결과를 얻을 수 있습니다. 예제는 다음과 같습니다:
 
 ```python
 from pydantic_core import from_json
@@ -208,12 +208,12 @@ print(repr(dog))
 ### 문자열 캐싱
 
 **v2.7.0부터** Pydantic의 [JSON 구문 분석기](https://docs.rs/jiter/latest/jiter/)는 JSON 구문 분석과 검증 중에 Python 문자열을 캐시하는 방법을 설정하는 기능을 지원합니다(예를 들어 `strip_whitespace=True` 후처럼 Python 검증 중에 Rust 문자열로부터 Python 문자열이 생성되는 경우).
-`cache_strings` 설정은 [모델 설정](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict)과 [`pydantic_core.from_json`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.from_json)을 통해 노출됩니다.
+`cache_strings` 설정은 [모델 설정](../api/config.md#pydantic.config.ConfigDict)과 [`pydantic_core.from_json`](../api/pydantic_core.md#pydantic_core.from_json)을 통해 노출됩니다.
 
 `cache_strings` 설정은 다음 값 중 하나를 가질 수 있습니다:
 
 * `True` 또는 `'all'` (기본값): 모든 문자열을 캐시합니다
-* `'keys'`: 딕셔너리 키만 캐시합니다. 이는 [`pydantic_core.from_json`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.from_json)과 함께 사용하거나 [`Json`](https://docs.pydantic.dev/2.14/api/types/#pydantic.types.Json)을 사용하여 JSON을 구문 분석할 때**만** 적용됩니다
+* `'keys'`: 딕셔너리 키만 캐시합니다. 이는 [`pydantic_core.from_json`](../api/pydantic_core.md#pydantic_core.from_json)과 함께 사용하거나 [`Json`](../api/types.md#pydantic.types.Json)을 사용하여 JSON을 구문 분석할 때**만** 적용됩니다
 * `False` 또는 `'none'`: 캐싱하지 않습니다
 
 문자열 캐싱 기능을 사용하면 성능이 향상되지만 메모리 사용량이 약간 증가합니다.
@@ -229,8 +229,8 @@ print(repr(dog))
 ## JSON 직렬화
 
 ??? api "API 문서"
-    [`pydantic.main.BaseModel.model_dump_json`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_dump_json)<br>
-    [`pydantic.type_adapter.TypeAdapter.dump_json`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter.dump_json)<br>
-    [`pydantic_core.to_json`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.to_json)<br>
+    [`pydantic.main.BaseModel.model_dump_json`](../api/base_model.md#pydantic.main.BaseModel.model_dump_json)<br>
+    [`pydantic.type_adapter.TypeAdapter.dump_json`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter.dump_json)<br>
+    [`pydantic_core.to_json`](../api/pydantic_core.md#pydantic_core.to_json)<br>
 
 JSON 직렬화에 대한 자세한 내용은 [직렬화 개념](serialization.md) 페이지를 참조하세요.

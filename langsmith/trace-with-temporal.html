@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Temporal 추적하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/trace-with-temporal.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/trace-with-temporal" rel="noopener">영어 원문</a><a href="../markdown/langsmith/trace-with-temporal.md">Markdown</a></div>
+<article><div><h1 id="trace-with-temporal">Temporal 추적하기</h1>
+<p>OpenTelemetry를 사용해 LangSmith에서 Temporal 워크플로와 액티비티를 추적하는 방법을 알아봅니다.</p>
+<p><a href="https://temporal.io/">Temporal</a>은 개발자가 복원력 있는 분산 워크플로를 만들 수 있게 해 주는 내구성 있는 실행 플랫폼입니다. 이 가이드는 OpenTelemetry를 사용해 LangSmith에서 Temporal 워크플로와 액티비티를 추적하는 방법을 보여 줍니다.</p>
+<p>LangSmith는 Temporal의 네이티브 OpenTelemetry 인터셉터와 매끄럽게 통합되는 OpenTelemetry(OTEL) 트레이스 수집을 지원합니다. 이를 통해 워크플로 실행, 액티비티, 그 안의 모든 LLM 호출에 걸친 완전한 분산 추적이 가능합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>트레이스를 보내기 전에 <a href="create-an-agent.html">에이전트를 만드세요</a>. 이 작업은 한 번만 하면 됩니다. <a href="log-traces-to-agent.html">에이전트 주소 지정</a>을 사용해 식별자와 환경을 선택하세요. 통합에 <code>project_name</code>이 필요하면 선택한 환경의 <a href="create-an-agent.html#use-an-environment-project"><code>tracer_session_name</code></a>을 사용하세요.</p>
+</div>
+<h2 id="prerequisites">사전 준비<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="https://smith.langchain.com">LangSmith 계정</a>과 API 키</li>
+<li>실행 중인 Temporal 서버(로컬 또는 클라우드)</li>
+<li>사용하는 언어용 OpenTelemetry SDK</li>
+</ul>
+<h2 id="environment-variables">환경 변수<a class="anchor" href="#environment-variables" aria-label="이 절의 링크">#</a></h2>
+<p>모든 구현에 다음 환경 변수를 설정합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>변수</th>
+<th>필수</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LANGSMITH_API_KEY</code></td>
+<td>예</td>
+<td>Settings에서 가져온 LangSmith API 키.</td>
+</tr>
+<tr>
+<td><code>LANGSMITH_AGENT_ID</code></td>
+<td>예</td>
+<td>등록된 에이전트 식별자.</td>
+</tr>
+<tr>
+<td><code>LANGSMITH_AGENT_ENVIRONMENT</code></td>
+<td>예</td>
+<td>에이전트 환경. 예: <code>local</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>리전별 SaaS나 셀프 호스팅 LangSmith 설치에서는 <code>LANGCHAIN_BASE_URL</code>도 LangSmith 인스턴스 URL로 설정하세요.</p>
+</div>
+<h2 id="set-up-tracing">추적 설정하기<a class="anchor" href="#set-up-tracing" aria-label="이 절의 링크">#</a></h2>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:1"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>Python은 OpenTelemetry 인터셉터와 함께 <code>temporalio</code> SDK를 사용하며, OTLP로 트레이스를 LangSmith에 내보냅니다.</p>
+<ol>
+<li>
+<p><strong>설치</strong></p>
+<p>Temporal SDK, LangSmith SDK, OpenTelemetry 패키지를 설치합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>temporalio
+pip<span class="w"> </span>install<span class="w"> </span>langsmith
+pip<span class="w"> </span>install<span class="w"> </span>opentelemetry-sdk
+pip<span class="w"> </span>install<span class="w"> </span>opentelemetry-exporter-otlp-proto-http
+</code></pre></div>
+</li>
+<li>
+<p><strong>트레이서 초기화</strong></p>
+<p>LangSmith로 트레이스를 보내도록 구성된 OTLP 익스포터로 OpenTelemetry <code>TracerProvider</code>를 만듭니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">timedelta</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">opentelemetry</span><span class="w"> </span><span class="kn">import</span> <span class="n">trace</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">opentelemetry.exporter.otlp.proto.http.trace_exporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">OTLPSpanExporter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">opentelemetry.sdk.resources</span><span class="w"> </span><span class="kn">import</span> <span class="n">Resource</span><span class="p">,</span> <span class="n">SERVICE_NAME</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">opentelemetry.sdk.trace</span><span class="w"> </span><span class="kn">import</span> <span class="n">TracerProvider</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">opentelemetry.sdk.trace.export</span><span class="w"> </span><span class="kn">import</span> <span class="n">BatchSpanProcessor</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">temporalio</span><span class="w"> </span><span class="kn">import</span> <span class="n">activity</span><span class="p">,</span> <span class="n">workflow</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">temporalio.client</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">temporalio.contrib.opentelemetry</span><span class="w"> </span><span class="kn">import</span> <span class="n">TracingInterceptor</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">temporalio.worker</span><span class="w"> </span><span class="kn">import</span> <span class="n">Worker</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">init_tracer_provider</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">TracerProvider</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Initialize OpenTelemetry with LangSmith exporter."""</span>
+
+    <span class="c1"># Create OTLP exporter for LangSmith</span>
+    <span class="n">exporter</span> <span class="o">=</span> <span class="n">OTLPSpanExporter</span><span class="p">(</span>
+        <span class="n">endpoint</span><span class="o">=</span><span class="s2">"https://api.smith.langchain.com/otel/v1/traces"</span><span class="p">,</span>
+        <span class="n">headers</span><span class="o">=</span><span class="p">{</span>
+            <span class="s2">"x-api-key"</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"LANGSMITH_API_KEY"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
+            <span class="s2">"Langsmith-Agent-Id"</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"LANGSMITH_AGENT_ID"</span><span class="p">],</span>
+            <span class="s2">"Langsmith-Agent-Environment"</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"LANGSMITH_AGENT_ENVIRONMENT"</span><span class="p">],</span>
+        <span class="p">},</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Create TracerProvider with resource attributes</span>
+    <span class="n">resource</span> <span class="o">=</span> <span class="n">Resource</span><span class="o">.</span><span class="n">create</span><span class="p">({</span>
+        <span class="n">SERVICE_NAME</span><span class="p">:</span> <span class="s2">"temporal-worker"</span><span class="p">,</span>
+    <span class="p">})</span>
+
+    <span class="n">provider</span> <span class="o">=</span> <span class="n">TracerProvider</span><span class="p">(</span><span class="n">resource</span><span class="o">=</span><span class="n">resource</span><span class="p">)</span>
+    <span class="n">provider</span><span class="o">.</span><span class="n">add_span_processor</span><span class="p">(</span><span class="n">BatchSpanProcessor</span><span class="p">(</span><span class="n">exporter</span><span class="p">))</span>
+
+    <span class="c1"># Set as global provider</span>
+    <span class="n">trace</span><span class="o">.</span><span class="n">set_tracer_provider</span><span class="p">(</span><span class="n">provider</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">provider</span>
+</code></pre></div>
+</li>
+<li>
+<p><strong>워크플로와 액티비티 정의</strong></p>
+<p>워크플로 클래스와 액티비티 함수를 정의합니다. 액티비티는 LangSmith에서 볼 수 있도록 사용자 지정 스팬 어트리뷰트를 추가하는 방법을 보여 줍니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="nd">@activity</span><span class="o">.</span><span class="n">defn</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">process_activity</span><span class="p">(</span><span class="nb">input</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Activity that processes input with custom span attributes."""</span>
+    <span class="n">activity</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Processing: </span><span class="si">{</span><span class="nb">input</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+    <span class="c1"># Get current span and add Gen AI attributes</span>
+    <span class="n">span</span> <span class="o">=</span> <span class="n">trace</span><span class="o">.</span><span class="n">get_current_span</span><span class="p">()</span>
+    <span class="n">span</span><span class="o">.</span><span class="n">set_attribute</span><span class="p">(</span><span class="s2">"gen_ai.prompt"</span><span class="p">,</span> <span class="nb">input</span><span class="p">)</span>
+    <span class="n">span</span><span class="o">.</span><span class="n">set_attribute</span><span class="p">(</span><span class="s2">"gen_ai.operation.name"</span><span class="p">,</span> <span class="s2">"chat"</span><span class="p">)</span>
+
+    <span class="n">result</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Processed: </span><span class="si">{</span><span class="nb">input</span><span class="si">}</span><span class="s2">"</span>
+
+    <span class="n">span</span><span class="o">.</span><span class="n">set_attribute</span><span class="p">(</span><span class="s2">"gen_ai.completion"</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">result</span>
+
+<span class="nd">@workflow</span><span class="o">.</span><span class="n">defn</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">MyWorkflow</span><span class="p">:</span>
+    <span class="nd">@workflow</span><span class="o">.</span><span class="n">run</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">input</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">return</span> <span class="k">await</span> <span class="n">workflow</span><span class="o">.</span><span class="n">execute_activity</span><span class="p">(</span>
+            <span class="n">process_activity</span><span class="p">,</span>
+            <span class="nb">input</span><span class="p">,</span>
+            <span class="n">start_to_close_timeout</span><span class="o">=</span><span class="n">timedelta</span><span class="p">(</span><span class="n">seconds</span><span class="o">=</span><span class="mi">10</span><span class="p">),</span>
+        <span class="p">)</span>
+</code></pre></div>
+</li>
+<li>
+<p><strong>워커 실행</strong></p>
+<p><code>TracingInterceptor</code>로 Temporal 클라이언트를 만들고 워커를 시작합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="c1"># Initialize tracing</span>
+    <span class="n">provider</span> <span class="o">=</span> <span class="n">init_tracer_provider</span><span class="p">()</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="c1"># Create Temporal client with tracing interceptor</span>
+        <span class="n">client</span> <span class="o">=</span> <span class="k">await</span> <span class="n">Client</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
+            <span class="s2">"localhost:7233"</span><span class="p">,</span>
+            <span class="n">interceptors</span><span class="o">=</span><span class="p">[</span><span class="n">TracingInterceptor</span><span class="p">()],</span>
+        <span class="p">)</span>
+
+        <span class="c1"># Run worker</span>
+        <span class="n">worker</span> <span class="o">=</span> <span class="n">Worker</span><span class="p">(</span>
+            <span class="n">client</span><span class="p">,</span>
+            <span class="n">task_queue</span><span class="o">=</span><span class="s2">"my-task-queue"</span><span class="p">,</span>
+            <span class="n">workflows</span><span class="o">=</span><span class="p">[</span><span class="n">MyWorkflow</span><span class="p">],</span>
+            <span class="n">activities</span><span class="o">=</span><span class="p">[</span><span class="n">process_activity</span><span class="p">],</span>
+        <span class="p">)</span>
+
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"Starting worker..."</span><span class="p">)</span>
+        <span class="k">await</span> <span class="n">worker</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
+
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="c1"># Shutdown tracer provider to flush traces</span>
+        <span class="n">provider</span><span class="o">.</span><span class="n">shutdown</span><span class="p">()</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</code></pre></div>
+</li>
+<li>
+<p><strong>워크플로 실행</strong></p>
+<p>별도의 스크립트에서 추적 인터셉터로 Temporal에 연결하고 워크플로를 실행합니다.</p>
+<div class="language-python highlight"><span class="filename">client.py</span><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">temporalio.client</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">temporalio.contrib.opentelemetry</span><span class="w"> </span><span class="kn">import</span> <span class="n">TracingInterceptor</span>
+
+<span class="c1"># Import the same tracer setup</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">worker</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_tracer_provider</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="n">provider</span> <span class="o">=</span> <span class="n">init_tracer_provider</span><span class="p">()</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">client</span> <span class="o">=</span> <span class="k">await</span> <span class="n">Client</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
+            <span class="s2">"localhost:7233"</span><span class="p">,</span>
+            <span class="n">interceptors</span><span class="o">=</span><span class="p">[</span><span class="n">TracingInterceptor</span><span class="p">()],</span>
+        <span class="p">)</span>
+
+        <span class="c1"># Execute workflow</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">execute_workflow</span><span class="p">(</span>
+            <span class="n">MyWorkflow</span><span class="o">.</span><span class="n">run</span><span class="p">,</span>
+            <span class="s2">"Hello World"</span><span class="p">,</span>
+            <span class="nb">id</span><span class="o">=</span><span class="s2">"my-workflow-1"</span><span class="p">,</span>
+            <span class="n">task_queue</span><span class="o">=</span><span class="s2">"my-task-queue"</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Workflow result: </span><span class="si">{</span><span class="n">result</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">provider</span><span class="o">.</span><span class="n">shutdown</span><span class="p">()</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</code></pre></div>
+</li>
+</ol>
+</div>
+</div>
+</div>
+<h2 id="view-traces-in-langsmith">LangSmith에서 트레이스 보기<a class="anchor" href="#view-traces-in-langsmith" aria-label="이 절의 링크">#</a></h2>
+<p>구성하고 나면 선택한 에이전트 환경에 트레이스가 나타납니다.</p>
+<ol>
+<li>LangSmith 인스턴스로 이동합니다.</li>
+<li>에이전트와 환경을 선택합니다.</li>
+<li><strong>Tracing</strong> 탭에서 트레이스를 봅니다.</li>
+<li>개별 트레이스를 클릭해 전체 스팬 계층 구조를 봅니다.</li>
+</ol>
+<h2 id="configuration-options">구성 옵션<a class="anchor" href="#configuration-options" aria-label="이 절의 링크">#</a></h2>
+<h3 id="set-a-custom-service-name">사용자 지정 서비스 이름 설정하기<a class="anchor" href="#set-a-custom-service-name" aria-label="이 절의 링크">#</a></h3>
+<p>서로 다른 Temporal 워커나 서비스를 구분하려면 사용자 지정 서비스 이름을 설정합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:1"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="n">resource</span> <span class="o">=</span> <span class="n">Resource</span><span class="o">.</span><span class="n">create</span><span class="p">({</span>
+    <span class="n">SERVICE_NAME</span><span class="p">:</span> <span class="s2">"my-temporal-worker"</span><span class="p">,</span>
+<span class="p">})</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h3 id="add-custom-span-attributes">사용자 지정 스팬 어트리뷰트 추가하기<a class="anchor" href="#add-custom-span-attributes" aria-label="이 절의 링크">#</a></h3>
+<p>트레이스를 보강하려면 사용자 지정 어트리뷰트를 추가합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:1"><input checked id="__tabbed_3_1" name="__tabbed_3" type="radio"><div class="tabbed-labels"><label for="__tabbed_3_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">opentelemetry</span><span class="w"> </span><span class="kn">import</span> <span class="n">trace</span>
+
+<span class="n">span</span> <span class="o">=</span> <span class="n">trace</span><span class="o">.</span><span class="n">get_current_span</span><span class="p">()</span>
+<span class="n">span</span><span class="o">.</span><span class="n">set_attribute</span><span class="p">(</span><span class="s2">"user.id"</span><span class="p">,</span> <span class="n">user_id</span><span class="p">)</span>
+<span class="n">span</span><span class="o">.</span><span class="n">set_attribute</span><span class="p">(</span><span class="s2">"workflow.version"</span><span class="p">,</span> <span class="s2">"v2"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h3 id="configure-sampling">샘플링 구성하기<a class="anchor" href="#configure-sampling" aria-label="이 절의 링크">#</a></h3>
+<p>대량의 워크플로에서는 트레이스 양을 줄이도록 샘플링을 구성합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:1"><input checked id="__tabbed_4_1" name="__tabbed_4" type="radio"><div class="tabbed-labels"><label for="__tabbed_4_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">opentelemetry.sdk.trace.sampling</span><span class="w"> </span><span class="kn">import</span> <span class="n">TraceIdRatioBased</span>
+
+<span class="n">provider</span> <span class="o">=</span> <span class="n">TracerProvider</span><span class="p">(</span>
+    <span class="n">resource</span><span class="o">=</span><span class="n">resource</span><span class="p">,</span>
+    <span class="n">sampler</span><span class="o">=</span><span class="n">TraceIdRatioBased</span><span class="p">(</span><span class="mf">0.1</span><span class="p">),</span>  <span class="c1"># 10% sampling</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h2 id="troubleshooting">문제 해결<a class="anchor" href="#troubleshooting" aria-label="이 절의 링크">#</a></h2>
+<h3 id="traces-not-appearing">트레이스가 나타나지 않음<a class="anchor" href="#traces-not-appearing" aria-label="이 절의 링크">#</a></h3>
+<ol>
+<li><strong>API 키 확인</strong>: <code>LANGSMITH_API_KEY</code>가 올바르게 설정되어 있는지 확인합니다</li>
+<li><strong>엔드포인트 확인</strong>: <code>https://api.smith.langchain.com/otel/v1/traces</code>를 사용하고 있는지 확인합니다</li>
+<li><strong>종료 시 플러시</strong>: 프로세스가 종료되기 전에 <code>provider.shutdown()</code>을 호출해 대기 중인 스팬을 플러시합니다</li>
+<li><strong>대상 확인</strong>: 익스포터 헤더에서 등록된 에이전트와 환경을 확인합니다. Go 호환성 예제에서는 구성된 <code>tracer_session_name</code>을 확인합니다.</li>
+</ol>
+<h3 id="missing-activity-spans">액티비티 스팬 누락<a class="anchor" href="#missing-activity-spans" aria-label="이 절의 링크">#</a></h3>
+<p>추적 인터셉터가 클라이언트와 워커 모두에 구성되어 있는지 확인합니다.</p>
+<ul>
+<li><strong>클라이언트</strong>: 워크플로를 시작하는 데 인터셉터가 필요합니다</li>
+<li><strong>워커</strong>: 액티비티를 실행하는 데 인터셉터가 필요합니다</li>
+</ul>
+<h3 id="context-propagation-issues">컨텍스트 전파 문제<a class="anchor" href="#context-propagation-issues" aria-label="이 절의 링크">#</a></h3>
+<p>전파기가 올바르게 구성되어 있는지 확인합니다.</p>
+<ul>
+<li><strong>Go</strong>: <code>langsmith.NewTracer()</code>가 전파기를 자동으로 구성합니다</li>
+<li><strong>Python/TypeScript</strong>: OpenTelemetry SDK가 트레이스 전파기와 함께 제대로 초기화되었는지 확인합니다</li>
+</ul>
+<h3 id="worker-shutdown-hangs">워커 종료가 멈춤<a class="anchor" href="#worker-shutdown-hangs" aria-label="이 절의 링크">#</a></h3>
+<p>트레이스가 플러시되지 않으면 적절한 타임아웃으로 종료 메서드를 호출하고 있는지 확인합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:1"><input checked id="__tabbed_5_1" name="__tabbed_5" type="radio"><div class="tabbed-labels"><label for="__tabbed_5_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="k">finally</span><span class="p">:</span>
+    <span class="n">provider</span><span class="o">.</span><span class="n">shutdown</span><span class="p">()</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="observability-concepts.html">LangSmith 추적 개념 알아보기</a></li>
+<li><a href="trace-with-opentelemetry.html#supported-opentelemetry-attribute-and-event-mapping">OpenTelemetry 시맨틱 규칙 살펴보기</a></li>
+</ul>
+<h2 id="additional-resources">추가 자료<a class="anchor" href="#additional-resources" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="https://docs.temporal.io/">Temporal 문서</a></li>
+<li><a href="https://github.com/temporalio/sdk-go">Temporal Go SDK</a></li>
+<li><a href="https://github.com/temporalio/sdk-python">Temporal Python SDK</a></li>
+<li><a href="https://github.com/temporalio/sdk-typescript">Temporal TypeScript SDK</a></li>
+<li><a href="https://opentelemetry.io/docs/">OpenTelemetry 문서</a></li>
+<li><a href="https://github.com/langchain-ai/langsmith-go">LangSmith Go SDK</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/trace-with-temporal" rel="noopener">https://docs.langchain.com/langsmith/trace-with-temporal</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#prerequisites">사전 준비</a><a class="h2" href="#environment-variables">환경 변수</a><a class="h2" href="#set-up-tracing">추적 설정하기</a><a class="h2" href="#view-traces-in-langsmith">LangSmith에서 트레이스 보기</a><a class="h2" href="#configuration-options">구성 옵션</a><a class="h3" href="#set-a-custom-service-name">사용자 지정 서비스 이름 설정하기</a><a class="h3" href="#add-custom-span-attributes">사용자 지정 스팬 어트리뷰트 추가하기</a><a class="h3" href="#configure-sampling">샘플링 구성하기</a><a class="h2" href="#troubleshooting">문제 해결</a><a class="h3" href="#traces-not-appearing">트레이스가 나타나지 않음</a><a class="h3" href="#missing-activity-spans">액티비티 스팬 누락</a><a class="h3" href="#context-propagation-issues">컨텍스트 전파 문제</a><a class="h3" href="#worker-shutdown-hangs">워커 종료가 멈춤</a><a class="h2" href="#next-steps">다음 단계</a><a class="h2" href="#additional-resources">추가 자료</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

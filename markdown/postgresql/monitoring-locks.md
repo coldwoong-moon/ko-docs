@@ -10,4 +10,4 @@
 
 -   잠금 경합이 전체 데이터베이스 성능에 미치는 영향과, 전체 데이터베이스 트래픽에 따라 경합이 달라지는 정도를 알아냅니다.
 
-`pg_locks` 뷰의 자세한 내용은 [53.14절](https://www.postgresql.org/docs/19/view-pg-locks.html)에 있습니다. PostgreSQL의 잠금과 동시성 관리에 대한 자세한 정보는 [13장](mvcc.md)을 참고하세요.
+`pg_locks` 뷰의 자세한 내용은 [53.14절](view-pg-locks.md)에 있습니다. PostgreSQL의 잠금과 동시성 관리에 대한 자세한 정보는 [13장](mvcc.md)을 참고하세요.

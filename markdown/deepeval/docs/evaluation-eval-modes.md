@@ -89,7 +89,7 @@ CLI로 모든 지표에 설정합니다(`.env.local`에 유지하려면 `--save=
 
 <!-- -->
 
-`hybrid`와 `system_one`에는 TypeSafe AI 키가 필요합니다. [Jev 설정하기](https://deepeval.com/integrations/decision-models/typesafe-ai#setting-up-your-api-key)를 참고하세요. Jev를 지원하는 모든 지표는 Jev 모델을 선택하는 `system_one_model` 인수도 받으며, 기본값은 `jev-latest`입니다.
+`hybrid`와 `system_one`에는 TypeSafe AI 키가 필요합니다. [Jev 설정하기](../integrations/decision-models/typesafe-ai.md#setting-up-your-api-key)를 참고하세요. Jev를 지원하는 모든 지표는 Jev 모델을 선택하는 `system_one_model` 인수도 받으며, 기본값은 `jev-latest`입니다.
 
 <!-- -->
 

@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MCP를 통한 사람 개입(Human-in-the-loop) | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/server-mcp-elicitation.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/server-mcp-elicitation" rel="noopener">영어 원문</a><a href="../markdown/langsmith/server-mcp-elicitation.md">Markdown</a></div>
+<article><div><h1 id="human-in-the-loop-over-mcp">MCP를 통한 사람 개입(Human-in-the-loop)</h1>
+<p>Agent Server MCP 엔드포인트로 노출된 에이전트가 일시 중지되면 MCP 클라이언트에 입력을 요청한 다음, 답변으로 도구 호출을 재개합니다.</p>
+<p><a href="server-mcp.html">MCP 엔드포인트</a>로 노출된 에이전트가 <a href="https://reference.langchain.com/python/langgraph/types/interrupt"><code>interrupt</code></a>를 호출하면 <a href="agent-server.html">Agent Server</a>는 <a href="https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation">엘리시테이션(elicitation)</a>으로 MCP 클라이언트에 답변을 요청합니다. 클라이언트가 답변하면 Agent Server가 에이전트를 재개합니다. 사람은 MCP 클라이언트를 떠나지 않고도 질문에 답하거나, 도구 호출을 검토하거나, 로그인 흐름을 완료할 수 있습니다. 대신 Agent Server API로 인터럽트에 답하려면 <a href="add-human-in-the-loop.html">서버 API를 사용한 사람 개입</a>을 참고하세요.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>MCP를 통한 사람 개입에는 <code>langgraph-api&gt;=0.18.0</code>과, 프로토콜 리비전 <code>2026-07-28</code>을 사용하고 <code>elicitation</code> 기능을 선언하는 MCP 클라이언트가 필요합니다.</p>
+</div>
+<h2 id="pause-and-resume-a-tool-call">도구 호출을 일시 중지하고 재개하기<a class="anchor" href="#pause-and-resume-a-tool-call" aria-label="이 절의 링크">#</a></h2>
+<p>각 일시 중지는 클라이언트와 Agent Server 간의 왕복 한 번입니다.</p>
+<ol>
+<li>클라이언트가 도구를 호출합니다. Agent Server가 새 스레드에서 에이전트를 실행합니다.</li>
+<li>에이전트가 <code>interrupt()</code>를 호출합니다. 도구 호출은 <code>"resultType": "input_required"</code>를 반환하며, <code>inputRequests</code>에는 질문마다 <code>elicitation/create</code> 요청이 하나씩 들어 있고 불투명한 <code>requestState</code>가 함께 있습니다.</li>
+<li>클라이언트가 사용자에게 묻습니다. 그런 다음 같은 인수, 같은 키로 <code>inputResponses</code>에 담은 답변, 받은 <code>requestState</code>를 사용해 같은 도구를 다시 호출합니다.</li>
+<li>Agent Server가 에이전트를 재개합니다. 결과는 새 <code>requestState</code>가 포함된 새 질문 라운드이거나 도구 결과입니다.</li>
+</ol>
+<p>예를 들어 <a href="#relay-elicitation-requests">엘리시테이션 요청 전달하기</a>의 <code>greeter</code> 에이전트는 이름을 묻습니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"jsonrpc"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"result"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"inputRequests"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"user_name"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"method"</span><span class="p">:</span><span class="w"> </span><span class="s2">"elicitation/create"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"What is your name?"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"form"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"requestedSchema"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">"properties"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">              </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span>
+<span class="w">              </span><span class="p">}</span>
+<span class="w">            </span><span class="p">},</span>
+<span class="w">            </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">              </span><span class="s2">"name"</span>
+<span class="w">            </span><span class="p">],</span>
+<span class="w">            </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"object"</span>
+<span class="w">          </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"requestState"</span><span class="p">:</span><span class="w"> </span><span class="s2">"01a17b0e-645a-7262-9006-0c9a99e8410d.ZpGdPvXznSjaWLC1pzPMkfnCABBCtiZuYMjERmZUaDM"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"resultType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"input_required"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"_meta"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"io.modelcontextprotocol/serverInfo"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"LangGraph"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0.18.0"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>클라이언트는 도구를 다시 호출해 답변합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"jsonrpc"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"method"</span><span class="p">:</span><span class="w"> </span><span class="s2">"tools/call"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"greeter"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"arguments"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">    </span><span class="nt">"inputResponses"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"user_name"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"action"</span><span class="p">:</span><span class="w"> </span><span class="s2">"accept"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"content"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Ada"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"requestState"</span><span class="p">:</span><span class="w"> </span><span class="s2">"01a17b0e-645a-7262-9006-0c9a99e8410d.ZpGdPvXznSjaWLC1pzPMkfnCABBCtiZuYMjERmZUaDM"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"_meta"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"io.modelcontextprotocol/protocolVersion"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-07-28"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"io.modelcontextprotocol/clientCapabilities"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"elicitation"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"form"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>도구 결과는 에이전트의 최종 출력을 JSON 텍스트로 나타낸 <code>{"greeting":"Hello, Ada!"}</code>입니다.</p>
+<p>이 예제들은 요청 본문과 응답 본문을 보여 줍니다. <code>2026-07-28</code>에서 MCP 클라이언트는 <code>MCP-Protocol-Version: 2026-07-28</code> 헤더와, 본문과 일치하는 <code>Mcp-Method</code> 및 <code>Mcp-Name</code> 헤더도 보냅니다. 버전 헤더가 없으면 Agent Server는 요청이 이전 버전 클라이언트에서 온 것으로 처리합니다. 그러면 일시 중지는 <a href="#support-clients-without-elicitation">엘리시테이션을 지원하지 않는 클라이언트 지원하기</a>에 설명된 오류 결과를 반환합니다.</p>
+<p>Agent Server는 모든 라운드에 다음 규칙을 적용합니다.</p>
+<ul>
+<li><strong>여러 질문</strong>: 병렬 노드 등에서 여러 인터럽트가 동시에 대기 중이면 Agent Server는 한 라운드에서 모두 묻습니다.</li>
+<li><strong>누락된 답변</strong>: <code>inputResponses</code>에 질문에 대한 답변이 없으면 Agent Server는 같은 <code>requestState</code>로 같은 질문을 다시 묻습니다. 묻지 않은 질문에 대한 답변은 무시합니다.</li>
+<li><strong>첫 호출의 답변</strong>: <code>requestState</code> 없이 첫 호출에서 보낸 답변은 첫 번째 질문 라운드에 대한 답변이 됩니다.</li>
+<li><strong>반복된 답변</strong>: 클라이언트가 같은 답변을 두 번 이상 보내더라도 Agent Server는 에이전트를 한 번만 재개합니다.</li>
+<li><strong>유효하지 않은 답변</strong>: 질문에 맞지 않는 답변은 JSON-RPC 오류 <code>-32602</code>와 HTTP 상태 400으로 실패합니다. 답변이 <code>requestState</code>와 함께 왔다면 라운드가 열린 상태로 유지되므로 클라이언트가 다시 답할 수 있습니다. <code>requestState</code>가 없는 첫 호출의 유효하지 않은 답변은 해당 호출의 스레드를 삭제하므로 클라이언트는 도구를 처음부터 다시 호출합니다.</li>
+<li><strong>유효하지 않은 상태</strong>: 수정되었거나 다른 도구 이름 또는 다른 인수와 함께 보낸 <code>requestState</code>는 JSON-RPC 오류 <code>-32602</code>(<code>Invalid or expired requestState</code>)와 HTTP 상태 400으로 실패합니다.</li>
+<li><strong>런타임 컨텍스트</strong>: 요청은 <code>arguments</code> 옆에 <code>context</code> 객체를 담을 수 있으며, 이는 에이전트의 <a href="https://docs.langchain.com/oss/python/langgraph/graph-api#runtime-context">런타임 컨텍스트</a>가 됩니다. 요청이 라운드에 답하는 경우 재개된 실행은 그 요청의 <code>context</code>를 받습니다.</li>
+<li><strong>수명</strong>: <code>requestState</code>가 없는 요청이 도구 호출을 완료하면 Agent Server는 스레드를 삭제합니다. <code>requestState</code>가 있는 요청이 완료하면 Agent Server는 스레드를 10분 동안 유지합니다. 그 시간 안에 마지막 답변을 다시 보내는 클라이언트는 같은 결과를 받습니다. 일시 중지된 상태로 남은 호출은 최신 질문 라운드로부터 24시간 뒤에 만료됩니다. <a href="configure-ttl.html#configuring-thread-and-checkpoint-ttl">스레드 TTL 구성</a>의 <code>default_ttl</code>이 더 짧으면 두 시간 모두 짧아집니다.</li>
+</ul>
+<h2 id="ask-a-text-question">텍스트 질문하기<a class="anchor" href="#ask-a-text-question" aria-label="이 절의 링크">#</a></h2>
+<p>인터럽트 값이 문자열이면 Agent Server는 텍스트 필드가 하나인 양식으로 묻습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">START</span><span class="p">,</span> <span class="n">StateGraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">interrupt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedDict</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">,</span> <span class="n">total</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="n">region</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">choose_region</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">State</span><span class="p">:</span>
+    <span class="n">region</span> <span class="o">=</span> <span class="n">interrupt</span><span class="p">(</span><span class="s2">"Which region should the service deploy to?"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"region"</span><span class="p">:</span> <span class="n">region</span><span class="p">}</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">choose_region</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"choose_region"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>클라이언트는 <code>inputRequests</code>에서 다음 질문을 받습니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"answer-9ef115e0cbdb4042"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"method"</span><span class="p">:</span><span class="w"> </span><span class="s2">"elicitation/create"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Which region should the service deploy to?"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"form"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"requestedSchema"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"properties"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"response"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span>
+<span class="w">          </span><span class="p">}</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">          </span><span class="s2">"response"</span>
+<span class="w">        </span><span class="p">],</span>
+<span class="w">        </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"object"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>클라이언트는 <code>{"action": "accept", "content": {"response": "eu-west-1"}}</code>처럼 <code>response</code> 필드에 답변하고, 에이전트는 문자열 <code>eu-west-1</code>로 재개됩니다. <code>decline</code>이나 <code>cancel</code> 답변은 도구 호출을 <code>The request for input was declined.</code> 또는 <code>The request for input was cancelled.</code>라는 오류 결과로 끝냅니다.</p>
+<p>Agent Server는 질문에서 키를 도출하므로 클라이언트가 호출을 처음부터 다시 보내도 키가 같습니다. 대기 중인 두 인터럽트가 같은 텍스트 질문을 하면 답변 하나로 둘 다 재개됩니다.</p>
+<h2 id="ask-for-typed-input">타입이 지정된 입력 요청하기<a class="anchor" href="#ask-for-typed-input" aria-label="이 절의 링크">#</a></h2>
+<p>구조화된 입력을 요청하려면 <code>interrupt()</code>에 <a href="https://docs.langchain.com/oss/python/langgraph/interrupts#define-an-interrupt-response-schema"><code>response_schema</code></a>를 전달하세요. 응답 스키마에는 <code>langgraph&gt;=1.2.12</code>가 필요합니다. Agent Server는 스키마를 양식으로 바꾸고 각 답변을 스키마에 대조해 확인합니다. 스키마가 Pydantic 모델 같은 타입이면 에이전트가 재개되기 전에 LangGraph도 답변을 검증합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">START</span><span class="p">,</span> <span class="n">StateGraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">interrupt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span><span class="p">,</span> <span class="n">Field</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedDict</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Deployment</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+    <span class="n">region</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"us-east-1"</span><span class="p">,</span> <span class="s2">"eu-west-1"</span><span class="p">]</span>
+    <span class="n">replicas</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">le</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">,</span> <span class="n">total</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="n">region</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">replicas</span><span class="p">:</span> <span class="nb">int</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">plan_deployment</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">State</span><span class="p">:</span>
+    <span class="n">deployment</span> <span class="o">=</span> <span class="n">interrupt</span><span class="p">(</span>
+        <span class="s2">"Where should the service deploy?"</span><span class="p">,</span> <span class="n">response_schema</span><span class="o">=</span><span class="n">Deployment</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"region"</span><span class="p">:</span> <span class="n">deployment</span><span class="o">.</span><span class="n">region</span><span class="p">,</span> <span class="s2">"replicas"</span><span class="p">:</span> <span class="n">deployment</span><span class="o">.</span><span class="n">replicas</span><span class="p">}</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">plan_deployment</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"plan_deployment"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>클라이언트는 다음 질문을 받습니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"answer-8a201eb4b84bf9bc"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"method"</span><span class="p">:</span><span class="w"> </span><span class="s2">"elicitation/create"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Where should the service deploy?"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"form"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"requestedSchema"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"properties"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"region"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">"enum"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">              </span><span class="s2">"us-east-1"</span><span class="p">,</span>
+<span class="w">              </span><span class="s2">"eu-west-1"</span>
+<span class="w">            </span><span class="p">],</span>
+<span class="w">            </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Region"</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span>
+<span class="w">          </span><span class="p">},</span>
+<span class="w">          </span><span class="nt">"replicas"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">"maximum"</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"minimum"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Replicas"</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"integer"</span>
+<span class="w">          </span><span class="p">}</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">          </span><span class="s2">"region"</span><span class="p">,</span>
+<span class="w">          </span><span class="s2">"replicas"</span>
+<span class="w">        </span><span class="p">],</span>
+<span class="w">        </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"object"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><code>{"region": "eu-west-1", "replicas": 3}</code> 같은 답변은 에이전트를 재개하고, 도구 결과는 <code>{"region":"eu-west-1","replicas":3}</code>입니다. <code>"replicas": 20</code>처럼 스키마를 벗어난 답변은 오류 <code>-32602</code>(<code>Form content does not match requestedSchema</code>)로 실패하며, 클라이언트는 다시 답할 수 있습니다. Pydantic 모델을 사용하면 <code>interrupt()</code>는 모델의 인스턴스를 반환합니다.</p>
+<p><code>int</code>처럼 스키마가 객체를 설명하지 않으면 양식에는 <code>response</code> 필드 하나가 있고 에이전트는 그 값으로 재개됩니다. 인터럽트 값이 문자열이 아니면 질문에 JSON으로 표시됩니다. 값이 문자열이 아니고 <code>response_schema</code>도 없는 인터럽트는 Agent Server가 물을 수 없습니다.</p>
+<p>Agent Server는 MCP의 엘리시테이션 규칙을 따르는 양식 스키마를 받습니다.</p>
+<ul>
+<li><strong>필드</strong>: 스키마는 평면 객체입니다. 각 프로퍼티는 문자열, 숫자, 정수, 불리언, 단일 선택 enum 또는 문자열 선택지의 다중 선택 배열입니다.</li>
+<li><strong>문자열 형식</strong>: 문자열은 <code>email</code>, <code>uri</code>, <code>date</code>, <code>date-time</code> 형식을 사용할 수 있습니다.</li>
+<li><strong>필드 키워드</strong>: 각 필드에는 <code>title</code>, <code>description</code>, <code>default</code>와 함께, 해당하는 경우 <code>minLength</code>, <code>maxLength</code>, <code>minimum</code>, <code>maximum</code>, <code>minItems</code>, <code>maxItems</code>를 지정할 수 있습니다. 필드가 <code>pattern</code>, <code>multipleOf</code>, Pydantic <code>gt</code>에서 나오는 <code>exclusiveMinimum</code> 같은 다른 키워드를 사용하는 질문은 Agent Server가 물을 수 없습니다.</li>
+<li><strong>크기</strong>: 양식의 필드는 1~100개이며 스키마는 최대 1MiB입니다.</li>
+<li><strong>Pydantic 스키마</strong>: Agent Server는 로컬 <code>$defs</code> 참조를 해석하고, 선택적 필드를 일반 필드로 바꾸며, 루트의 제목과 설명을 제거합니다.</li>
+</ul>
+<p>Agent Server가 인터럽트를 유효한 질문으로 바꿀 수 없으면 도구 호출은 텍스트가 <code>This tool needs input that can't be asked over MCP</code>로 시작하는 오류 결과로 끝납니다.</p>
+<p>양식에서 비밀번호, API 키, 액세스 토큰, 결제 자격 증명을 요청하지 마세요. MCP 명세에서 금지합니다. 대신 <a href="#send-the-user-to-a-url">사용자를 URL로 보내기</a>에 설명된 대로 사용자를 페이지로 보내세요.</p>
+<h2 id="relay-elicitation-requests">엘리시테이션 요청 전달하기<a class="anchor" href="#relay-elicitation-requests" aria-label="이 절의 링크">#</a></h2>
+<p><code>type</code>이 <code>mcp_elicitation</code>인 인터럽트 값은 MCP 엘리시테이션 요청을 담습니다. Agent Server는 각 요청을 양식과 URL 규칙에 대조해 확인한 다음 클라이언트에 전달합니다. 다른 MCP 서버의 도구가 입력을 요청하면 <a href="https://reference.langchain.com/python/langchain/mcp/adapter/MCPAdapter"><code>MCPAdapter</code></a>와 LangChain JavaScript MCP 어댑터가 이 인터럽트를 발생시킵니다. 그러면 그런 도구를 사용하는 에이전트가 질문을 자신의 MCP 클라이언트에 전달합니다. 다음 <code>greeter</code> 에이전트처럼 에이전트가 직접 인터럽트를 발생시킬 수도 있습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">START</span><span class="p">,</span> <span class="n">StateGraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">interrupt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedDict</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">,</span> <span class="n">total</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="n">greeting</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">ask_name</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">State</span><span class="p">:</span>
+    <span class="n">reply</span> <span class="o">=</span> <span class="n">interrupt</span><span class="p">(</span>
+        <span class="p">{</span>
+            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"mcp_elicitation"</span><span class="p">,</span>
+            <span class="s2">"requests"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="p">{</span>
+                    <span class="s2">"key"</span><span class="p">:</span> <span class="s2">"user_name"</span><span class="p">,</span>
+                    <span class="s2">"message"</span><span class="p">:</span> <span class="s2">"What is your name?"</span><span class="p">,</span>
+                    <span class="s2">"mode"</span><span class="p">:</span> <span class="s2">"form"</span><span class="p">,</span>
+                    <span class="s2">"requested_schema"</span><span class="p">:</span> <span class="p">{</span>
+                        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
+                        <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">}},</span>
+                        <span class="s2">"required"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"name"</span><span class="p">],</span>
+                    <span class="p">},</span>
+                <span class="p">}</span>
+            <span class="p">],</span>
+        <span class="p">}</span>
+    <span class="p">)</span>
+    <span class="n">answer</span> <span class="o">=</span> <span class="n">reply</span><span class="p">[</span><span class="s2">"responses"</span><span class="p">][</span><span class="s2">"user_name"</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">answer</span><span class="p">[</span><span class="s2">"action"</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"accept"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"greeting"</span><span class="p">:</span> <span class="s2">"Hello, stranger!"</span><span class="p">}</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"greeting"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Hello, </span><span class="si">{</span><span class="n">answer</span><span class="p">[</span><span class="s1">'content'</span><span class="p">][</span><span class="s1">'name'</span><span class="p">]</span><span class="si">}</span><span class="s2">!"</span><span class="p">}</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">ask_name</span><span class="p">)</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"ask_name"</span><span class="p">)</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+</code></pre></div>
+<p><code>requests</code>의 각 항목에는 다음 필드가 있습니다.</p>
+<ul>
+<li><strong><code>key</code></strong>: 요청을 식별합니다. 답변은 이 키로 돌아옵니다.</li>
+<li><strong><code>message</code></strong>: 사용자에게 표시할 질문.</li>
+<li><strong><code>mode</code></strong>: <code>form</code> 또는 <code>url</code>.</li>
+<li><strong><code>requested_schema</code></strong>: <code>mode</code>가 <code>form</code>일 때의 양식 스키마.</li>
+<li><strong><code>url</code></strong>: <code>mode</code>가 <code>url</code>일 때 사용자를 보낼 페이지.</li>
+</ul>
+<p><code>requests</code>는 각 키를 해당 요청에 매핑하는 객체일 수도 있으며, 이때는 <code>requestedSchema</code>처럼 MCP가 사용하는 필드 이름을 씁니다. 이 형태에서 <code>mode</code>가 없는 요청은 양식입니다. LangChain JavaScript MCP 어댑터가 이 형태를 사용합니다. Agent Server는 <code>MCPAdapter</code>가 추가하는 <code>tool_name</code> 같은 인터럽트 값의 다른 키를 무시합니다.</p>
+<p>에이전트는 요청마다 답변이 하나씩 있는 <code>{"responses": {key: answer}}</code>로 재개됩니다. 각 답변에는 <code>accept</code>, <code>decline</code>, <code>cancel</code> 중 하나인 <code>action</code>이 있고, 양식에 대한 <code>accept</code> 답변에는 <code>content</code>가 있습니다. Agent Server는 거절되거나 취소된 답변도 에이전트에 전달하므로 다음에 할 일은 에이전트가 결정합니다. 예제에서 질문을 거절하면 <code>Hello, stranger!</code>가 반환됩니다.</p>
+<p>대기 중인 인터럽트가 하나뿐이면 클라이언트는 에이전트 자체의 키를 봅니다. 여러 개가 대기 중이면 Agent Server는 <code>&lt;digest&gt;.1/user_name</code>처럼 각 키 앞에 해당 인터럽트의 다이제스트를 붙입니다. 그러면 Agent Server는 같은 키를 사용하는 두 도구 호출을 별개의 질문으로 묻습니다. 에이전트는 여전히 자체 키로 답변을 받습니다.</p>
+<h3 id="send-the-user-to-a-url">사용자를 URL로 보내기<a class="anchor" href="#send-the-user-to-a-url" aria-label="이 절의 링크">#</a></h3>
+<p>민감한 데이터가 MCP 클라이언트를 거치지 않도록 <code>"mode": "url"</code>을 사용해 사용자를 OAuth 동의 화면 같은 페이지로 보내세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">START</span><span class="p">,</span> <span class="n">StateGraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">interrupt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedDict</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">,</span> <span class="n">total</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="n">status</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">connect_calendar</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">State</span><span class="p">:</span>
+    <span class="n">reply</span> <span class="o">=</span> <span class="n">interrupt</span><span class="p">(</span>
+        <span class="p">{</span>
+            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"mcp_elicitation"</span><span class="p">,</span>
+            <span class="s2">"requests"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="p">{</span>
+                    <span class="s2">"key"</span><span class="p">:</span> <span class="s2">"calendar_auth"</span><span class="p">,</span>
+                    <span class="s2">"message"</span><span class="p">:</span> <span class="s2">"Connect your calendar to continue."</span><span class="p">,</span>
+                    <span class="s2">"mode"</span><span class="p">:</span> <span class="s2">"url"</span><span class="p">,</span>
+                    <span class="s2">"url"</span><span class="p">:</span> <span class="s2">"https://example.com/oauth/calendar/start"</span><span class="p">,</span>
+                <span class="p">}</span>
+            <span class="p">],</span>
+        <span class="p">}</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">reply</span><span class="p">[</span><span class="s2">"responses"</span><span class="p">][</span><span class="s2">"calendar_auth"</span><span class="p">][</span><span class="s2">"action"</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"accept"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"status"</span><span class="p">:</span> <span class="s2">"not connected"</span><span class="p">}</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"status"</span><span class="p">:</span> <span class="s2">"connected"</span><span class="p">}</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">connect_calendar</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"connect_calendar"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>클라이언트는 질문에서 URL을 받으며, Agent Server는 URL을 열지 않습니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"calendar_auth"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"method"</span><span class="p">:</span><span class="w"> </span><span class="s2">"elicitation/create"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Connect your calendar to continue."</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"url"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://example.com/oauth/calendar/start"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><code>accept</code> 답변에는 <code>content</code>가 없습니다. 사용자가 해당 페이지에서 흐름을 마쳤음을 확인해 줍니다.</p>
+<p>Agent Server는 URL이 다음 규칙을 충족할 때만 URL 질문을 합니다.</p>
+<ul>
+<li><strong>스킴</strong>: HTTPS, 또는 <code>localhost</code>, <code>127.0.0.1</code>, <code>[::1]</code>에서의 HTTP.</li>
+<li><strong>호스트</strong>: URL에 호스트가 지정되어 있습니다.</li>
+<li><strong>자격 증명</strong>: URL에 사용자 이름이나 비밀번호가 없습니다.</li>
+<li><strong>길이</strong>: URL은 최대 4,096자입니다.</li>
+</ul>
+<p>클라이언트는 <code>elicitation</code> 기능의 <code>url</code> 모드를 선언해야 합니다. <code>form</code>만 선언하는 클라이언트의 경우 호출이 오류 <code>-32021</code>로 실패합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"jsonrpc"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"code"</span><span class="p">:</span><span class="w"> </span><span class="mi">-32021</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"This tool asks for human input and needs url elicitation."</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"data"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"requiredCapabilities"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"elicitation"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"url"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>이후 라운드에 <code>url</code> 모드가 필요한 경우에도 호출은 같은 방식으로 실패합니다. 이때 Agent Server는 일시 중지된 호출을 24시간이 아니라 10분 동안 유지합니다. 그 시간 안에 클라이언트는 <code>url</code>을 선언하고 같은 답변과 <code>requestState</code>를 다시 보내 URL 질문을 받을 수 있습니다.</p>
+<h2 id="review-tool-calls">도구 호출 검토하기<a class="anchor" href="#review-tool-calls" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://reference.langchain.com/python/langchain/agents/middleware/human_in_the_loop/HumanInTheLoopMiddleware"><code>HumanInTheLoopMiddleware</code></a>로 만든 에이전트가 검토를 위해 일시 중지되면 Agent Server는 도구 호출마다 질문을 하나씩 합니다. 두 <a href="https://docs.langchain.com/oss/python/langchain/human-in-the-loop#set-the-interrupt-mode">인터럽트 모드</a>인 기본값 배치 모드와 호출별 모드 모두 Python과 JavaScript에서 동작합니다. 호출별 모드는 Python에서 <code>langchain&gt;=1.4.6</code>과 <code>interrupt_mode="per_call"</code>이 필요합니다. JavaScript에서는 <code>langchain</code> 패키지 1.5.18 이상과 <code>interruptMode: "per_call"</code>이 필요합니다.</p>
+<p>질문의 메시지는 호출에 대한 미들웨어의 설명이며, 호출에 설명이 없으면 <code>Run &lt;tool&gt;?</code>입니다. 양식에는 다음 필드가 있습니다.</p>
+<ul>
+<li><strong><code>decision</code></strong>: 필수. 호출이 허용하는 결정 중 하나이며 각각 제목이 있습니다.</li>
+<li><strong><code>message</code></strong>: 거부 이유 또는 도구 대신 보낼 답변. 호출이 <code>reject</code>나 <code>respond</code>를 허용할 때 있습니다.</li>
+<li><strong><code>args</code></strong>: 도구를 실행할 인수. 문자열에 담긴 JSON 객체이며 모델이 선택한 인수로 미리 채워집니다. 호출이 <code>edit</code>를 허용할 때 있습니다.</li>
+</ul>
+<p>예를 들어 에이전트가 <code>to</code>를 <code>ada@example.com</code>으로, <code>subject</code>를 <code>Launch</code>로 설정해 <code>send_email</code>을 제안하면 클라이언트는 다음 질문을 받습니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"review-7c69d526bcc899c4.1"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"method"</span><span class="p">:</span><span class="w"> </span><span class="s2">"elicitation/create"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Tool execution requires approval\n\nTool: send_email\nArgs: {'to': 'ada@example.com', 'subject': 'Launch'}"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"form"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"requestedSchema"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"properties"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"decision"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Decision"</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"oneOf"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">              </span><span class="p">{</span>
+<span class="w">                </span><span class="nt">"const"</span><span class="p">:</span><span class="w"> </span><span class="s2">"approve"</span><span class="p">,</span>
+<span class="w">                </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Approve"</span>
+<span class="w">              </span><span class="p">},</span>
+<span class="w">              </span><span class="p">{</span>
+<span class="w">                </span><span class="nt">"const"</span><span class="p">:</span><span class="w"> </span><span class="s2">"edit"</span><span class="p">,</span>
+<span class="w">                </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Edit the arguments"</span>
+<span class="w">              </span><span class="p">},</span>
+<span class="w">              </span><span class="p">{</span>
+<span class="w">                </span><span class="nt">"const"</span><span class="p">:</span><span class="w"> </span><span class="s2">"reject"</span><span class="p">,</span>
+<span class="w">                </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Reject"</span>
+<span class="w">              </span><span class="p">},</span>
+<span class="w">              </span><span class="p">{</span>
+<span class="w">                </span><span class="nt">"const"</span><span class="p">:</span><span class="w"> </span><span class="s2">"respond"</span><span class="p">,</span>
+<span class="w">                </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Answer for the tool"</span>
+<span class="w">              </span><span class="p">}</span>
+<span class="w">            </span><span class="p">]</span>
+<span class="w">          </span><span class="p">},</span>
+<span class="w">          </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Message"</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Why you reject the call, or the answer to send in its place"</span>
+<span class="w">          </span><span class="p">},</span>
+<span class="w">          </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Arguments"</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"The arguments to run the tool with, as a JSON object"</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"default"</span><span class="p">:</span><span class="w"> </span><span class="s2">"{\"to\":\"ada@example.com\",\"subject\":\"Launch\"}"</span>
+<span class="w">          </span><span class="p">}</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">          </span><span class="s2">"decision"</span>
+<span class="w">        </span><span class="p">],</span>
+<span class="w">        </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"object"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Agent Server는 각 답변을 미들웨어의 결정으로 바꿉니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>답변</th>
+<th>결정</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>approve</code></td>
+<td><code>{"type": "approve"}</code></td>
+</tr>
+<tr>
+<td><code>reject</code></td>
+<td><code>{"type": "reject", "message": ...}</code>. 메시지가 비어 있으면 생략됩니다</td>
+</tr>
+<tr>
+<td><code>respond</code></td>
+<td><code>{"type": "respond", "message": ...}</code>. 메시지가 필요합니다.</td>
+</tr>
+<tr>
+<td><code>edit</code></td>
+<td><code>{"type": "edit", "edited_action": {"name": ..., "args": ...}}</code>. 검토한 도구의 이름이 들어갑니다. 배치 모드에서 JavaScript 미들웨어는 <code>editedAction</code>을 받습니다.</td>
+</tr>
+<tr>
+<td><code>decline</code> 동작</td>
+<td>호출이 <code>reject</code>를 허용하면 거부</td>
+</tr>
+</tbody>
+</table></div>
+<p>편집으로는 인수를 변경할 수 있지만 도구는 변경할 수 없습니다. <code>cancel</code> 답변이나, <code>reject</code>를 허용하지 않는 호출에 대한 <code>decline</code> 답변은 도구 호출을 오류 결과로 끝냅니다.</p>
+<p>다음 답변은 오류 <code>-32602</code>로 실패하며 클라이언트는 다시 답할 수 있습니다.</p>
+<ul>
+<li>JSON 객체가 아닌 인수</li>
+<li>메시지가 없는 <code>respond</code> 결정</li>
+<li>호출이 허용하지 않는 결정</li>
+</ul>
+<p>배치 모드에서 Agent Server는 편집된 인수가 JSON 객체인지만 확인합니다. 모델이 직접 한 호출과 마찬가지로 도구가 실행될 때 인수를 확인합니다.</p>
+<p>호출별 모드에서는 인터럽트의 <code>response_schema</code>에 호출이 허용하는 결정과, 도구가 선언한 경우 인수 타입이 나열됩니다. Agent Server는 에이전트가 재개되기 전에 각 결정을 그 스키마에 대조해 확인합니다. 도구의 인수 타입을 어기는 편집은 <code>The decision does not fit the tool: "subject" is a required property</code> 같은 오류 <code>-32602</code>로 실패하며 어떤 도구도 실행되지 않습니다. Agent Server는 그 스키마의 참조를 절대 가져오지 않습니다. 스키마가 외부 문서를 참조하면 Agent Server는 확인 없이 질문합니다.</p>
+<p>두 호출의 도구와 인수가 같더라도 각 도구 호출에는 자체 질문이 있습니다. 호출의 인수가 너무 커서 양식에 미리 채울 수 없으면 Agent Server는 <code>edit</code> 선택지 없이 질문합니다. 이때 <code>edit</code>만 허용하는 호출에 대해서는 물을 수 없습니다.</p>
+<p>검토 결정에 대한 자세한 내용은 <a href="https://docs.langchain.com/oss/python/langchain/human-in-the-loop">사람 개입</a>을 참고하세요.</p>
+<h2 id="support-clients-without-elicitation">엘리시테이션을 지원하지 않는 클라이언트 지원하기<a class="anchor" href="#support-clients-without-elicitation" aria-label="이 절의 링크">#</a></h2>
+<p>엘리시테이션을 할 수 없는 클라이언트는 도구가 일시 중지될 때 명시적인 오류를 받습니다.</p>
+<ul>
+<li><strong><code>elicitation</code> 기능이 없는 <code>2026-07-28</code> 클라이언트</strong>: 호출이 JSON-RPC 오류 <code>-32021</code>(<code>This tool asks for human input and needs form elicitation.</code>)과 HTTP 상태 400으로 실패합니다. <code>data.requiredCapabilities</code>에는 <code>{"elicitation": {"form": {}}}</code>처럼 라운드에 필요한 모든 모드가 나열됩니다. 모드 없이 <code>elicitation</code>을 선언하는 클라이언트는 <code>form</code>을 지원합니다.</li>
+<li><strong><code>2025-11-25</code> 이하의 클라이언트</strong>: 도구가 오류 결과를 반환합니다. 첫 번째 텍스트 블록은 <code>This tool paused to ask for human input, and this client can't answer it.</code>이고, 두 번째 블록은 대기 중인 인터럽트를 JSON으로 나열합니다.</li>
+<li><strong>스레드를 유지할 수 없는 호출</strong>: 도구가 첫 번째 텍스트 블록이 <code>This tool paused to ask for human input, and this call can't be resumed.</code>인 오류 결과를 반환합니다. 배포에서 스레드를 비활성화한 경우에 발생합니다. <a href="custom-auth.html">사용자 지정 인증</a> 핸들러가 호출자에게 호출의 스레드를 만들거나 업데이트하도록 허용하지 않는 경우에도 발생합니다.</li>
+</ul>
+<p>Agent Server는 <code>interrupt_before</code>나 <code>interrupt_after</code>로 설정한 정적 중단점에서 멈춘 그래프를 재개할 수 없습니다. 엘리시테이션을 할 수 있는 클라이언트의 경우 도구 호출은 오류 결과로 끝납니다. 다른 클라이언트는 중단점에서의 그래프 상태를 일반 도구 결과로 받습니다.</p>
+<h2 id="answer-from-a-langchain-agent">LangChain 에이전트에서 답변하기<a class="anchor" href="#answer-from-a-langchain-agent" aria-label="이 절의 링크">#</a></h2>
+<p><code>langchain[mcp]&gt;=1.4.0</code>의 <code>MCPAdapter</code>를 통해 도구를 호출하는 에이전트는 <code>mcp_elicitation</code> 인터럽트로 일시 중지되고 사용자의 답변으로 재개됩니다. JavaScript에서는 <code>@langchain/mcp-adapters</code> 2.0.0 이상이 같은 일을 합니다. 클라이언트 코드는 <a href="https://docs.langchain.com/oss/python/langchain/mcp/tools#elicitation">엘리시테이션</a>을 참고하세요.</p>
+<p>답변할 때마다 어댑터는 <code>requestState</code> 없이 도구를 처음부터 다시 호출합니다. Agent Server가 이전 질문을 다시 하면 어댑터는 같은 키로 저장된 답변으로 응답합니다. 이때 해당 라운드의 새 <code>requestState</code>를 보냅니다. 도구 뒤의 에이전트는 각 질문까지 다시 실행되고, 이전 시도의 스레드는 만료될 때까지 일시 중지된 상태로 남습니다.</p>
+<p>이 재생이 동작하는 이유는 Agent Server가 각 키를 질문에서 도출하기 때문입니다. 재실행이 다른 질문을 하면 키가 바뀌고 어댑터는 오류를 발생시킵니다. 예를 들어 도구 뒤의 모델이 다른 인수를 제안하면 검토 질문이 바뀝니다. 질문은 비용이 큰 작업이나 부수 효과보다 앞에 두세요.</p>
+<p>재실행이 질문을 하지 않으면 도구 호출은 저장된 답변 없이 완료되고 어댑터는 오류를 발생시키지 않습니다. 예를 들어 도구 뒤의 모델이 사용자가 승인한 호출을 건너뛸 수 있습니다.</p>
+<h2 id="secure-paused-calls">일시 중지된 호출 보호하기<a class="anchor" href="#secure-paused-calls" aria-label="이 절의 링크">#</a></h2>
+<p>Agent Server는 일시 중지된 호출을 다음과 같이 보호합니다.</p>
+<ul>
+<li><strong>바인딩된 상태</strong>: <code>requestState</code>는 이를 만든 호출의 에이전트, 도구 이름, 인수에 대해서만 동작합니다.</li>
+<li><strong>인가</strong>: Agent Server는 <a href="custom-auth.html">사용자 지정 인증</a> 핸들러를 통해 호출자로서 일시 중지된 스레드를 읽습니다. 다른 사용자의 <code>requestState</code>는 오류 <code>-32602</code>로 실패합니다.</li>
+<li><strong>저장된 값</strong>: 스레드에는 <code>requestState</code>에 있는 토큰의 키 기반 해시만 저장되므로 스레드 메타데이터를 읽어도 사용할 수 있는 값이 드러나지 않습니다.</li>
+</ul>
+<h2 id="see-also">함께 보기<a class="anchor" href="#see-also" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="server-mcp.html">Agent Server의 MCP 엔드포인트</a></li>
+<li><a href="add-human-in-the-loop.html">서버 API를 사용한 사람 개입</a></li>
+<li><a href="https://docs.langchain.com/oss/python/langgraph/interrupts">인터럽트</a></li>
+<li><a href="https://docs.langchain.com/oss/python/langchain/human-in-the-loop">사람 개입</a></li>
+<li><a href="https://docs.langchain.com/oss/python/langchain/mcp/tools#elicitation">LangChain MCP 도구의 엘리시테이션</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/server-mcp-elicitation" rel="noopener">https://docs.langchain.com/langsmith/server-mcp-elicitation</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#pause-and-resume-a-tool-call">도구 호출을 일시 중지하고 재개하기</a><a class="h2" href="#ask-a-text-question">텍스트 질문하기</a><a class="h2" href="#ask-for-typed-input">타입이 지정된 입력 요청하기</a><a class="h2" href="#relay-elicitation-requests">엘리시테이션 요청 전달하기</a><a class="h3" href="#send-the-user-to-a-url">사용자를 URL로 보내기</a><a class="h2" href="#review-tool-calls">도구 호출 검토하기</a><a class="h2" href="#support-clients-without-elicitation">엘리시테이션을 지원하지 않는 클라이언트 지원하기</a><a class="h2" href="#answer-from-a-langchain-agent">LangChain 에이전트에서 답변하기</a><a class="h2" href="#secure-paused-calls">일시 중지된 호출 보호하기</a><a class="h2" href="#see-also">함께 보기</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

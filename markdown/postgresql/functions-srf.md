@@ -2,7 +2,7 @@
 
 # 9.27. 집합 반환 함수 {#FUNCTIONS-SRF}
 
-이 절에서는 둘 이상의 행을 반환할 수 있는 함수를 설명합니다. 이 부류에서 가장 널리 사용하는 함수는 [표 9.70](#FUNCTIONS-SRF-SERIES)과 [표 9.71](#FUNCTIONS-SRF-SUBSCRIPTS)에 자세히 나온 시리즈 생성 함수입니다. 더 특수한 다른 집합 반환 함수는 이 매뉴얼의 다른 곳에서 설명합니다. 여러 집합 반환 함수를 결합하는 방법은 [7.2.1.4절](queries-table-expressions.md#QUERIES-TABLEFUNCTIONS)을 참고하세요.
+이 절에서는 둘 이상의 행을 반환할 수 있는 함수를 설명합니다. 이 부류에서 가장 널리 사용하는 함수는 [표 9.70](#FUNCTIONS-SRF-SERIES)과 [표 9.71](#FUNCTIONS-SRF-SUBSCRIPTS)에 자세히 나온 시리즈 생성 함수입니다. 더 특수한 다른 집합 반환 함수는 이 매뉴얼의 다른 곳에서 설명합니다. 여러 집합 반환 함수를 결합하는 방법은 [7.2.1.4절](queries-table-expressions.md#QUERIES-TABLEFUNCTIONS)를 참고하세요.
 
 <a id="FUNCTIONS-SRF-SERIES"></a>**표 9.70. 시리즈 생성 함수**
 

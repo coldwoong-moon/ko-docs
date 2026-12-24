@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>65.1. B-Tree 인덱스 | PostgreSQL 19.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="postgresql/btree.html" data-col="postgresql">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>PostgreSQL 19.0</span><span class="st ok">완료</span><a href="https://www.postgresql.org/docs/19/btree.html" rel="noopener">영어 원문</a><a href="../markdown/postgresql/btree.md">Markdown</a></div>
+<article><div><h1 id="BTREE">65.1. B-Tree 인덱스</h1>
+<h2 id="BTREE-INTRO">65.1.1. 소개<a class="anchor" href="#BTREE-INTRO" aria-label="이 절의 링크">#</a></h2>
+<p>PostgreSQL에는 표준 btree(다방향 균형 트리) 인덱스 데이터 구조의 구현이 포함되어 있습니다. 잘 정의된 선형 순서로 정렬할 수 있는 모든 데이터 타입은 btree 인덱스로 인덱싱할 수 있습니다. 유일한 제한은 인덱스 항목이 (해당하는 경우 TOAST 압축 후에) 페이지의 약 3분의 1을 초과할 수 없다는 점입니다.</p>
+<p>각 btree 연산자 클래스는 자신의 데이터 타입에 정렬 순서를 부과하므로, btree 연산자 클래스(정확히는 연산자 패밀리)는 정렬 의미 체계에 대한 PostgreSQL의 일반적인 표현이자 이해 방식으로 사용되게 되었습니다. 따라서 btree 인덱스만 지원하는 데 필요한 것을 넘어서는 몇 가지 기능을 갖추게 되었으며, btree 접근 메서드와 상당히 거리가 먼 시스템의 부분에서도 이를 활용합니다.</p>
+<h2 id="BTREE-BEHAVIOR">65.1.2. B-Tree 연산자 클래스의 동작<a class="anchor" href="#BTREE-BEHAVIOR" aria-label="이 절의 링크">#</a></h2>
+<p><a href="xindex.html#XINDEX-BTREE-STRAT-TABLE">표 36.3</a>에 나와 있듯이 btree 연산자 클래스는 다섯 가지 비교 연산자 <code>&lt;</code>, <code>&lt;=</code>, <code>=</code>, <code>&gt;=</code>, <code>&gt;</code>를 제공해야 합니다. <code>&lt;&gt;</code>도 연산자 클래스의 일부여야 한다고 예상할 수 있지만 그렇지 않습니다. 인덱스 검색에서 <code>&lt;&gt;</code> WHERE 절을 사용하는 것은 거의 절대 유용하지 않기 때문입니다. (일부 목적을 위해 플래너는 <code>&lt;&gt;</code>를 btree 연산자 클래스와 연관된 것으로 취급합니다. 하지만 그 연산자를 <code>pg_amop</code>이 아니라 <code>=</code> 연산자의 부정자(negator) 링크를 통해 찾습니다.)</p>
+<p>여러 데이터 타입이 거의 동일한 정렬 의미 체계를 공유하면 그 연산자 클래스들을 하나의 연산자 패밀리로 묶을 수 있습니다. 이렇게 하면 플래너가 타입 간 비교에 관해 추론할 수 있으므로 유리합니다. 패밀리 안의 각 연산자 클래스는 자신의 입력 데이터 타입에 대한 단일 타입 연산자(와 연관된 지원 함수)를 포함해야 하며, 타입 간 비교 연산자와 지원 함수는 패밀리 안에 "느슨하게" 존재합니다. 완전한 타입 간 연산자 집합을 패밀리에 포함하는 것이 좋습니다. 그러면 플래너가 추이성에서 추론하는 모든 비교 조건을 나타낼 수 있습니다.</p>
+<p>btree 연산자 패밀리가 충족해야 하는 몇 가지 기본 가정이 있습니다.</p>
+<ul>
+<li>
+<p><code>=</code> 연산자는 동치 관계여야 합니다. 즉 데이터 타입의 모든 null이 아닌 값 <code>A</code>, <code>B</code>, <code>C</code>에 대해 다음이 성립해야 합니다.</p>
+<ul>
+<li>
+<p><code>A = A</code>가 참입니다(<em>반사 법칙</em>)</p>
+</li>
+<li>
+<p><code>A = B</code>이면 <code>B = A</code>입니다(<em>대칭 법칙</em>)</p>
+</li>
+<li>
+<p><code>A = B</code>이고 <code>B = C</code>이면 <code>A = C</code>입니다(<em>추이 법칙</em>)</p>
+</li>
+</ul>
+</li>
+<li>
+<p><code>&lt;</code> 연산자는 강한 순서 관계여야 합니다. 즉 모든 null이 아닌 값 <code>A</code>, <code>B</code>, <code>C</code>에 대해 다음이 성립해야 합니다.</p>
+<ul>
+<li>
+<p><code>A &lt; A</code>가 거짓입니다(<em>비반사 법칙</em>)</p>
+</li>
+<li>
+<p><code>A &lt; B</code>이고 <code>B &lt; C</code>이면 <code>A &lt; C</code>입니다(<em>추이 법칙</em>)</p>
+</li>
+</ul>
+</li>
+<li>
+<p>또한 이 순서는 전순서입니다. 즉 모든 null이 아닌 값 <code>A</code>, <code>B</code>에 대해 다음이 성립해야 합니다.</p>
+<ul>
+<li><code>A &lt; B</code>, <code>A = B</code>, <code>B &lt; A</code> 가운데 정확히 하나가 참입니다(<em>삼분 법칙</em>)</li>
+</ul>
+<p>(물론 삼분 법칙은 비교 지원 함수의 정의를 정당화합니다.)</p>
+</li>
+</ul>
+<p>나머지 세 연산자는 <code>=</code>와 <code>&lt;</code>를 사용하여 자명한 방식으로 정의되며, 이들과 일관되게 동작해야 합니다.</p>
+<p>여러 데이터 타입을 지원하는 연산자 패밀리의 경우, <code>A</code>, <code>B</code>, <code>C</code>를 패밀리의 어떤 데이터 타입에서 가져오든 위의 법칙이 성립해야 합니다. 추이 법칙은 보장하기가 가장 까다롭습니다. 타입 간 상황에서 이 법칙은 서로 다른 두세 개 연산자의 동작이 일관된다는 진술을 나타내기 때문입니다. 예를 들어 <code>float8</code>과 <code>numeric</code>을 같은 연산자 패밀리에 넣는 것은, 적어도 <code>float8</code>과 비교하기 위해 <code>numeric</code> 값을 <code>float8</code>로 변환하는 현재의 의미 체계에서는 작동하지 않습니다. <code>float8</code>의 제한된 정확도 때문에 같은 <code>float8</code> 값과 같다고 비교되는 서로 다른 <code>numeric</code> 값들이 존재하며, 따라서 추이 법칙이 성립하지 않습니다.</p>
+<p>여러 데이터 타입 패밀리에 대한 또 다른 요구 사항은, 연산자 패밀리에 포함된 데이터 타입 사이에 정의된 모든 암시적 형 변환이나 바이너리 강제 변환이 연관된 정렬 순서를 바꾸지 않아야 한다는 것입니다.</p>
+<p>btree 인덱스가 단일 데이터 타입 안에서 이 법칙들이 성립하도록 요구하는 이유는 꽤 분명할 것입니다. 이 법칙들이 없으면 키를 배열할 순서가 없습니다. 또한 다른 데이터 타입의 비교 키를 사용하는 인덱스 검색에는 두 데이터 타입에 걸친 비교가 올바르게 동작해야 합니다. 패밀리 안의 세 개 이상의 데이터 타입으로 확장하는 것은 btree 인덱스 메커니즘 자체에 엄격하게 필요하지는 않지만, 플래너가 최적화를 위해 이에 의존합니다.</p>
+<h2 id="BTREE-SUPPORT-FUNCS">65.1.3. B-Tree 지원 함수<a class="anchor" href="#BTREE-SUPPORT-FUNCS" aria-label="이 절의 링크">#</a></h2>
+<p><a href="xindex.html#XINDEX-BTREE-SUPPORT-TABLE">표 36.9</a>에 나와 있듯이 btree는 필수 지원 함수 하나와 선택적 지원 함수 다섯 개를 정의합니다. 사용자가 정의하는 여섯 가지 메서드는 다음과 같습니다.</p>
+<dl>
+<dt><code>order</code></dt>
+<dd>
+<p>btree 연산자 패밀리는 비교 연산자를 제공하는 데이터 타입의 각 조합에 대해 비교 지원 함수를 제공해야 합니다. 이 함수는 지원 함수 번호 1과, 비교의 왼쪽 및 오른쪽 데이터 타입(즉 일치하는 연산자가 <code>pg_amop</code>에 등록된 것과 같은 데이터 타입)과 같은 <code>amproclefttype</code>/<code>amprocrighttype</code>으로 <code>pg_amproc</code>에 등록됩니다. 비교 함수는 null이 아닌 두 값 <code>A</code>와 <code>B</code>를 받아 <code>A &lt; B</code>, <code>A = B</code>, <code>A &gt; B</code>일 때 각각 <code>&lt; 0</code>, <code>0</code>, <code>&gt; 0</code>인 <code>int32</code> 값을 반환해야 합니다. null 결과는 허용되지 않습니다. 데이터 타입의 모든 값은 비교 가능해야 합니다. 예제는 <code>src/backend/access/nbtree/nbtcompare.c</code>를 참고하세요.</p>
+<p>비교하는 값이 콜레이션을 적용할 수 있는 데이터 타입이면, 표준 <code>PG_GET_COLLATION()</code> 메커니즘을 사용하여 적절한 콜레이션 OID가 비교 지원 함수에 전달됩니다.</p>
+</dd>
+<dt><code>sortsupport</code></dt>
+<dd>선택적으로 btree 연산자 패밀리는 지원 함수 번호 2로 등록되는 <em>정렬 지원(sort support)</em> 함수를 제공할 수 있습니다. 이 함수들을 사용하면 비교 지원 함수를 단순하게 호출하는 것보다 더 효율적인 방식으로 정렬을 위한 비교를 구현할 수 있습니다. 여기에 관련된 API는 <code>src/include/utils/sortsupport.h</code>에 정의되어 있습니다.</dd>
+<dt><code>in_range</code></dt>
+<dd>
+<p>선택적으로 btree 연산자 패밀리는 지원 함수 번호 3으로 등록되는 <em>in_range</em> 지원 함수를 제공할 수 있습니다. 이 함수들은 btree 인덱스 작업 중에는 사용되지 않습니다. 대신 <code>RANGE offset PRECEDING</code>과 <code>RANGE offset FOLLOWING</code> 프레임 경계 유형(<a href="sql-expressions.html#SYNTAX-WINDOW-FUNCTIONS">4.2.8절</a> 참고)이 들어 있는 윈도 절을 지원할 수 있도록 연산자 패밀리의 의미 체계를 확장합니다. 근본적으로 추가로 제공되는 정보는 패밀리의 데이터 순서와 호환되는 방식으로 <code>offset</code> 값을 더하거나 빼는 방법입니다.</p>
+<p><code>in_range</code> 함수의 시그니처는 다음과 같아야 합니다</p>
+<div class="language-text highlight"><pre><span></span><code>in_range(val type1, base type1, offset type2, sub bool, less bool)
+returns bool
+</code></pre></div>
+<p><code>val</code>과 <code>base</code>는 같은 타입이어야 하며, 그 타입은 연산자 패밀리가 지원하는 타입(즉 패밀리가 순서를 제공하는 타입) 가운데 하나여야 합니다. 하지만 <code>offset</code>은 다른 타입일 수 있고, 그 타입은 패밀리가 달리 지원하지 않는 타입일 수도 있습니다. 예를 들어 내장 <code>time_ops</code> 패밀리는 <code>offset</code>이 <code>interval</code> 타입인 <code>in_range</code> 함수를 제공합니다. 패밀리는 지원하는 어떤 타입과 하나 이상의 <code>offset</code> 타입에 대해서든 <code>in_range</code> 함수를 제공할 수 있습니다. 각 <code>in_range</code> 함수는 <code>amproclefttype</code>이 <code>type1</code>과 같고 <code>amprocrighttype</code>이 <code>type2</code>와 같도록 <code>pg_amproc</code>에 등록해야 합니다.</p>
+<p><code>in_range</code> 함수의 본질적인 의미 체계는 두 개의 불리언 플래그 매개변수에 따라 달라집니다. 함수는 다음과 같이 <code>base</code>와 <code>offset</code>을 더하거나 뺀 다음 <code>val</code>을 그 결과와 비교해야 합니다.</p>
+<ul>
+<li>
+<p><code>!sub</code>이고 <code>!less</code>이면 <code>val &gt;=</code> (<code>base + offset</code>)을 반환합니다</p>
+</li>
+<li>
+<p><code>!sub</code>이고 <code>less</code>이면 <code>val &lt;=</code> (<code>base + offset</code>)을 반환합니다</p>
+</li>
+<li>
+<p><code>sub</code>이고 <code>!less</code>이면 <code>val &gt;=</code> (<code>base - offset</code>)을 반환합니다</p>
+</li>
+<li>
+<p><code>sub</code>이고 <code>less</code>이면 <code>val &lt;=</code> (<code>base - offset</code>)을 반환합니다</p>
+</li>
+</ul>
+<p>그렇게 하기 전에 함수는 <code>offset</code>의 부호를 검사해야 합니다. 0보다 작으면 "invalid preceding or following size in window function"과 같은 오류 텍스트와 함께 오류 <code>ERRCODE_INVALID_PRECEDING_OR_FOLLOWING_SIZE</code>(22013)를 발생시켜야 합니다. (이는 SQL 표준이 요구하는 것입니다. 다만 의미상으로는 그다지 필요하지 않아 보이므로, 비표준 연산자 패밀리는 이 제한을 무시하기로 할 수도 있습니다.) 이 요구 사항을 <code>in_range</code> 함수에 위임한 이유는 특정 데이터 타입에서 "0보다 작다"는 것이 무엇을 의미하는지 핵심 코드가 이해할 필요가 없도록 하기 위해서입니다.</p>
+<p>추가로 기대되는 점은, 실용적이라면 <code>base + offset</code>이나 <code>base - offset</code>이 오버플로하는 경우에도 <code>in_range</code> 함수가 오류를 발생시키지 않아야 한다는 것입니다. 그 값이 데이터 타입의 범위를 벗어나더라도 올바른 비교 결과를 결정할 수 있습니다. 데이터 타입에 "무한대"나 "NaN" 같은 개념이 포함되어 있으면, <code>in_range</code>의 결과가 연산자 패밀리의 일반적인 정렬 순서와 일치하도록 각별히 주의해야 할 수 있다는 점에 유의하세요.</p>
+<p><code>in_range</code> 함수의 결과는 연산자 패밀리가 부과하는 정렬 순서와 일관되어야 합니다. 정확히 말하면 <code>offset</code>과 <code>sub</code>의 고정된 값이 주어졌을 때 다음과 같아야 합니다.</p>
+<ul>
+<li>
+<p>어떤 <code>val1</code>과 <code>base</code>에 대해 <code>less</code> = true인 <code>in_range</code>가 참이면, 같은 <code>base</code>에 대해 모든 <code>val2 &lt;= val1</code>에서 참이어야 합니다.</p>
+</li>
+<li>
+<p>어떤 <code>val1</code>과 <code>base</code>에 대해 <code>less</code> = true인 <code>in_range</code>가 거짓이면, 같은 <code>base</code>에 대해 모든 <code>val2 &gt;= val1</code>에서 거짓이어야 합니다.</p>
+</li>
+<li>
+<p>어떤 <code>val</code>과 <code>base1</code>에 대해 <code>less</code> = true인 <code>in_range</code>가 참이면, 같은 <code>val</code>에 대해 모든 <code>base2 &gt;= base1</code>에서 참이어야 합니다.</p>
+</li>
+<li>
+<p>어떤 <code>val</code>과 <code>base1</code>에 대해 <code>less</code> = true인 <code>in_range</code>가 거짓이면, 같은 <code>val</code>에 대해 모든 <code>base2 &lt;= base1</code>에서 거짓이어야 합니다.</p>
+</li>
+</ul>
+<p><code>less</code> = false일 때는 조건을 뒤집은 유사한 진술이 성립합니다.</p>
+<p>순서를 매기는 타입(<code>type1</code>)이 콜레이션을 적용할 수 있는 타입이면, 표준 PG_GET_COLLATION() 메커니즘을 사용하여 적절한 콜레이션 OID가 <code>in_range</code> 함수에 전달됩니다.</p>
+<p><code>in_range</code> 함수는 NULL 입력을 처리할 필요가 없으며, 보통 strict로 표시됩니다.</p>
+</dd>
+<dt><code>equalimage</code></dt>
+<dd>
+<p>선택적으로 btree 연산자 패밀리는 지원 함수 번호 4로 등록되는 <code>equalimage</code>("같음은 이미지가 같음을 함의한다") 지원 함수를 제공할 수 있습니다. 이 함수들은 btree 중복 제거 최적화를 적용해도 안전한 때를 핵심 코드가 판단할 수 있게 해 줍니다. 현재 <code>equalimage</code> 함수는 인덱스를 구축하거나 다시 구축할 때만 호출됩니다.</p>
+<p><code>equalimage</code> 함수의 시그니처는 다음과 같아야 합니다</p>
+<div class="language-text highlight"><pre><span></span><code>equalimage(opcintype oid) returns bool
+</code></pre></div>
+<p>반환값은 연산자 클래스와 콜레이션에 관한 정적 정보입니다. <code>true</code>를 반환하면, 연산자 클래스의 <code>order</code> 함수가 <code>A</code>와 <code>B</code> 인수를 의미 정보의 손실 없이 서로 바꿔 쓸 수 있을 때에만 <code>0</code>("인수가 같음")을 반환하도록 보장됨을 나타냅니다. <code>equalimage</code> 함수를 등록하지 않거나 <code>false</code>를 반환하면 이 조건이 성립한다고 가정할 수 없음을 나타냅니다.</p>
+<p><code>opcintype</code> 인수는 연산자 클래스가 인덱싱하는 데이터 타입의 <code>pg_type.oid</code>입니다. 이는 여러 연산자 클래스에서 같은 기반 <code>equalimage</code> 함수를 재사용할 수 있게 하는 편의 기능입니다. <code>opcintype</code>이 콜레이션을 적용할 수 있는 데이터 타입이면, 표준 <code>PG_GET_COLLATION()</code> 메커니즘을 사용하여 적절한 콜레이션 OID가 <code>equalimage</code> 함수에 전달됩니다.</p>
+<p>연산자 클래스의 관점에서 <code>true</code>를 반환하는 것은 중복 제거가 안전함(또는 그 <code>equalimage</code> 함수에 OID가 전달된 콜레이션에 대해 안전함)을 나타냅니다. 하지만 핵심 코드는 <em>모든</em> 인덱스 열이 <code>equalimage</code> 함수를 등록한 연산자 클래스를 사용하고 각 함수가 호출되었을 때 실제로 <code>true</code>를 반환하는 경우에만 그 인덱스에 대한 중복 제거가 안전하다고 간주합니다.</p>
+<p>이미지가 같다는 것은 단순한 비트 단위 같음과 <em>거의</em> 같은 조건입니다. 미묘한 차이가 하나 있습니다. varlena 데이터 타입을 인덱싱할 때, 입력에 대한 TOAST 압축이 일관되지 않게 적용되어 이미지가 같은 두 데이텀의 디스크상 표현이 비트 단위로는 같지 않을 수 있습니다. 형식적으로 말하면, 연산자 클래스의 <code>equalimage</code> 함수가 <code>true</code>를 반환하면 <code>datum_image_eq()</code> C 함수가 연산자 클래스의 <code>order</code> 함수와 항상 일치한다고 가정해도 안전합니다(<code>equalimage</code> 함수와 <code>order</code> 함수에 같은 콜레이션 OID가 전달된다는 조건에서).</p>
+<p>핵심 코드는 근본적으로, 여러 데이터 타입 패밀리에 속한 한 연산자 클래스의 "같음은 이미지가 같음을 함의한다" 상태에 관해 같은 패밀리의 다른 연산자 클래스의 세부 사항을 바탕으로 아무것도 추론할 수 없습니다. 또한 연산자 패밀리가 타입 간 <code>equalimage</code> 함수를 등록하는 것은 타당하지 않으며, 그렇게 하려고 하면 오류가 발생합니다. "같음은 이미지가 같음을 함의한다" 상태는 대체로 연산자 패밀리 수준에서 정의되는 정렬/같음 의미 체계에만 의존하는 것이 아니기 때문입니다. 일반적으로 특정 데이터 타입 하나가 구현하는 의미 체계는 따로 고려해야 합니다.</p>
+<p>핵심 PostgreSQL 배포판에 포함된 연산자 클래스가 따르는 관례는 표준적인 범용 <code>equalimage</code> 함수를 등록하는 것입니다. 대부분의 연산자 클래스는 중복 제거가 무조건 안전함을 나타내는 <code>btequalimage()</code>를 등록합니다. <code>text</code>처럼 콜레이션을 적용할 수 있는 데이터 타입의 연산자 클래스는 결정적 콜레이션에서 중복 제거가 안전함을 나타내는 <code>btvarstrequalimage()</code>를 등록합니다. 서드파티 확장의 모범 사례는 제어권을 유지하기 위해 자체 사용자 정의 함수를 등록하는 것입니다.</p>
+</dd>
+<dt><code>options</code></dt>
+<dd>
+<p>선택적으로 B-tree 연산자 패밀리는 지원 함수 번호 5로 등록되는 <code>options</code>("연산자 클래스별 옵션") 지원 함수를 제공할 수 있습니다. 이 함수들은 연산자 클래스의 동작을 제어하는, 사용자에게 보이는 매개변수 집합을 정의합니다.</p>
+<p><code>options</code> 지원 함수의 시그니처는 다음과 같아야 합니다</p>
+<div class="language-text highlight"><pre><span></span><code>options(relopts local_relopts *) returns void
+</code></pre></div>
+<p>이 함수에는 <code>local_relopts</code> 구조체에 대한 포인터가 전달되며, 이 구조체를 연산자 클래스별 옵션의 집합으로 채워야 합니다. 이 옵션은 <code>PG_HAS_OPCLASS_OPTIONS()</code>와 <code>PG_GET_OPCLASS_OPTIONS()</code> 매크로를 사용하여 다른 지원 함수에서 접근할 수 있습니다.</p>
+<p>현재 <code>options</code> 지원 함수가 있는 B-Tree 연산자 클래스는 없습니다. B-tree는 GiST, SP-GiST, GIN, BRIN처럼 키를 유연하게 표현하는 것을 허용하지 않습니다. 따라서 현재의 B-tree 인덱스 접근 메서드에서는 <code>options</code>를 활용할 곳이 별로 없을 것입니다. 그럼에도 통일성을 위해 이 지원 함수를 B-tree에 추가했으며, PostgreSQL의 B-tree가 더 발전하는 동안 아마 쓸모를 찾게 될 것입니다.</p>
+</dd>
+<dt><code>skipsupport</code></dt>
+<dd>
+<p>선택적으로 btree 연산자 패밀리는 지원 함수 번호 6으로 등록되는 <em>스킵 지원(skip support)</em> 함수를 제공할 수 있습니다. 이 함수들은 연산자 클래스의 기반 입력 타입이 나타낼 수 있는 모든 가능한 값을 키 공간 순서로 순회하는 방법을 B-tree 코드에 제공합니다. 핵심 코드는 스킵 스캔 최적화를 적용할 때 이를 사용합니다. 여기에 관련된 API는 <code>src/include/utils/skipsupport.h</code>에 정의되어 있습니다.</p>
+<p>스킵 지원 함수를 제공하지 않는 연산자 클래스도 스킵 스캔을 사용할 수 있습니다. 핵심 코드는 여전히 대체 전략을 사용할 수 있지만, 일부 이산 타입에서는 최적이 아닐 수 있습니다. 연속 타입에 대한 연산자 클래스가 스킵 지원 함수를 제공하는 것은 보통 의미가 없으며, 가능하지 않을 수도 있습니다.</p>
+<p>연산자 패밀리가 타입 간 <code>skipsupport</code> 함수를 등록하는 것은 타당하지 않으며, 그렇게 하려고 하면 오류가 발생합니다. 인덱싱할 수 있는 다음 값을 결정하는 일은 인덱스 튜플에서 복사한 값을 증가시키는 방식으로 이루어져야 하기 때문입니다. 생성되는 값은 모두 같은 기반 데이터 타입("건너뛰는" 인덱스 열의 연산자 클래스 입력 타입)이어야 합니다.</p>
+</dd>
+</dl>
+<h2 id="BTREE-IMPLEMENTATION">65.1.4. 구현<a class="anchor" href="#BTREE-IMPLEMENTATION" aria-label="이 절의 링크">#</a></h2>
+<p>이 절에서는 고급 사용자에게 유용할 수 있는 B-Tree 인덱스 구현 세부 사항을 다룹니다. 내부 구조에 초점을 맞춘 B-Tree 구현의 훨씬 더 자세한 설명은 소스 배포판의 <code>src/backend/access/nbtree/README</code>를 참고하세요.</p>
+<h3 id="BTREE-STRUCTURE">65.1.4.1. B-Tree 구조<a class="anchor" href="#BTREE-STRUCTURE" aria-label="이 절의 링크">#</a></h3>
+<p>PostgreSQL B-Tree 인덱스는 다단계 트리 구조이며, 트리의 각 수준은 페이지의 이중 연결 리스트로 사용할 수 있습니다. 인덱스의 첫 번째 세그먼트 파일이 시작되는 고정된 위치에 메타페이지 하나가 저장됩니다. 나머지 모든 페이지는 리프 페이지이거나 내부 페이지입니다. 리프 페이지는 트리의 가장 낮은 수준에 있는 페이지입니다. 다른 모든 수준은 내부 페이지로 구성됩니다. 각 리프 페이지에는 테이블 행을 가리키는 튜플이 들어 있습니다. 각 내부 페이지에는 트리에서 한 단계 아래 수준을 가리키는 튜플이 들어 있습니다. 보통 전체 페이지의 99% 이상이 리프 페이지입니다. 내부 페이지와 리프 페이지는 모두 <a href="https://www.postgresql.org/docs/19/storage-page-layout.html">66.6절</a>에 설명된 표준 페이지 형식을 사용합니다.</p>
+<p>기존 리프 페이지에 들어오는 튜플을 넣을 수 없으면 새 리프 페이지가 B-Tree 인덱스에 추가됩니다. <em>페이지 분할</em> 작업은 넘치는 페이지에 원래 속했던 항목의 일부를 새 페이지로 옮겨 항목을 위한 공간을 만듭니다. 페이지 분할은 부모 페이지에 새 페이지를 가리키는 새 <em>다운링크</em>도 삽입해야 하며, 이로 인해 부모도 차례로 분할될 수 있습니다. 페이지 분할은 재귀적으로 "위쪽으로 연쇄됩니다". 마침내 루트 페이지에 새 다운링크를 넣을 수 없게 되면 <em>루트 페이지 분할</em> 작업이 일어납니다. 이 작업은 원래 루트 페이지보다 한 수준 위에 새 루트 페이지를 만들어 트리 구조에 새 수준을 추가합니다.</p>
+<h3 id="BTREE-DELETION">65.1.4.2. 상향식 인덱스 삭제<a class="anchor" href="#BTREE-DELETION" aria-label="이 절의 링크">#</a></h3>
+<p>B-Tree 인덱스는 MVCC에서 같은 논리적 테이블 행의 여러 버전이 존재할 수 있다는 사실을 직접 인식하지 못합니다. 인덱스에는 각 튜플이 자체 인덱스 항목이 필요한 독립적인 객체입니다. "버전 교체(version churn)" 튜플이 때때로 누적되어 쿼리 지연 시간과 처리량에 악영향을 줄 수 있습니다. 이는 보통 대부분의 개별 업데이트가 <a href="https://www.postgresql.org/docs/19/storage-hot.html">HOT 최적화</a>를 적용할 수 없는, <code>UPDATE</code>가 많은 워크로드에서 발생합니다. <code>UPDATE</code> 중에 인덱스 하나가 다루는 열 하나의 값만 변경해도 <em>항상</em> 새로운 인덱스 튜플의 집합, 즉 테이블의 <em>모든 인덱스 각각</em>에 하나씩의 튜플이 필요합니다. 특히 여기에는 <code>UPDATE</code>로 "논리적으로 수정되지" 않은 인덱스도 포함된다는 점에 유의하세요. 모든 인덱스에는 테이블의 최신 버전을 가리키는 후속 물리적 인덱스 튜플이 필요합니다. 각 인덱스 안의 새 튜플은 일반적으로 짧은 기간 동안(보통 <code>UPDATE</code> 트랜잭션이 커밋된 직후까지) 원래의 "업데이트된" 튜플과 공존해야 합니다.</p>
+<p>B-Tree 인덱스는 <em>상향식 인덱스 삭제</em> 패스를 수행하여 버전 교체 인덱스 튜플을 점진적으로 삭제합니다. 각 삭제 패스는 예상되는 "버전 교체 페이지 분할"에 대한 반응으로 시작됩니다. 이는 <code>UPDATE</code> 문으로 논리적으로 수정되지 않는 인덱스에서만 일어나며, 이렇게 하지 않으면 그런 인덱스에서는 특정 페이지에 쓸모없는 버전이 집중적으로 쌓이게 됩니다. 보통은 페이지 분할을 피할 수 있지만, 구현 수준의 특정 휴리스틱이 가비지 인덱스 튜플을 하나도 식별하여 삭제하지 못할 수도 있습니다(이 경우에는 페이지 분할이나 중복 제거 패스가, 들어오는 새 튜플이 리프 페이지에 들어가지 않는 문제를 해결합니다). 인덱스 스캔이 (하나의 논리적 행에 대해) 통과해야 하는 최악의 경우의 버전 수는 전체 시스템 응답성과 처리량에 중요하게 기여합니다. 상향식 인덱스 삭제 패스는 논리적 행과 버전에 관련된 <em>질적</em> 구분을 바탕으로 단일 리프 페이지에서 가비지로 의심되는 튜플을 대상으로 합니다. 이는 특정한 <em>양적</em> 테이블 수준 임곗값을 초과할 때 시작되는, autovacuum 워커가 수행하는 "하향식" 인덱스 정리와 대조됩니다(<a href="routine-vacuuming.html#AUTOVACUUM">24.1.6절</a> 참고).</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>B-Tree 인덱스 안에서 수행되는 모든 삭제 작업이 상향식 삭제 작업인 것은 아닙니다. 인덱스 튜플 삭제에는 <em>단순 인덱스 튜플 삭제</em>라는 별개의 범주가 있습니다. 이는 삭제해도 안전한 것으로 알려진 인덱스 튜플(항목 식별자의 <code>LP_DEAD</code> 비트가 이미 설정된 튜플)을 삭제하는 지연된 유지 관리 작업입니다. 상향식 인덱스 삭제와 마찬가지로 단순 인덱스 삭제도 페이지 분할이 예상되는 시점에 분할을 피하기 위한 방법으로 일어납니다.</p>
+<p>단순 삭제는 최근의 인덱스 스캔이 지나가면서 해당 항목의 <code>LP_DEAD</code> 비트를 설정했을 때만 일어날 수 있다는 점에서 기회주의적입니다. PostgreSQL 14 이전에는 B-Tree 삭제의 범주가 단순 삭제뿐이었습니다. 단순 삭제와 상향식 삭제의 주요 차이점은, 전자만 지나가는 인덱스 스캔의 활동에 의해 기회주의적으로 이루어지고, 후자만 인덱스 열을 논리적으로 수정하지 않는 <code>UPDATE</code>에서 생기는 버전 교체를 특별히 대상으로 한다는 것입니다.</p>
+</div>
+<p>특정 워크로드가 있는 특정 인덱스에서는 상향식 인덱스 삭제가 모든 가비지 인덱스 튜플 정리의 압도적인 대부분을 수행합니다. 이는 인덱스가 다루는 열을 거의 또는 전혀 논리적으로 수정하지 않는 <code>UPDATE</code>에서 상당한 버전 교체가 발생하는 모든 B-Tree 인덱스에서 예상되는 일입니다. 순전히 대상을 겨냥한 점진적 삭제 패스만으로도 논리적 행당 버전 수의 평균과 최악의 경우를 낮게 유지할 수 있습니다. <code>UPDATE</code>에서 <em>끊임없는</em> 버전 교체가 발생하더라도 특정 인덱스의 디스크상 크기가 단 하나의 페이지/블록만큼도 증가하지 않을 가능성이 충분히 있습니다. 그런 경우에도 테이블과 그 각 인덱스를 <em>함께</em> 정리하는 과정의 일부로 (보통 autovacuum 워커 프로세스에서 실행되는) <code>VACUUM</code> 작업에 의한 철저한 "대청소"가 결국 필요하게 됩니다.</p>
+<p><code>VACUUM</code>과 달리 상향식 인덱스 삭제는 가장 오래된 가비지 인덱스 튜플이 얼마나 오래된 것일 수 있는지에 관해 어떤 강한 보장도 제공하지 않습니다. 테이블과 그 모든 인덱스가 공동으로 공유하는 보수적인 한계점보다 먼저 죽은 "떠다니는 가비지" 인덱스 튜플을 유지하는 것은 어떤 인덱스에도 허용될 수 없습니다. 이 근본적인 테이블 수준 불변 조건 덕분에 테이블 TID를 안전하게 재활용할 수 있습니다. 이것이 시간이 지나면서 서로 다른 논리적 행이 같은 테이블 TID를 재사용할 수 있는 방법입니다(다만 수명이 같은 <code>VACUUM</code> 주기에 걸쳐 있는 두 논리적 행에서는 이런 일이 절대 일어날 수 없습니다).</p>
+<h3 id="BTREE-DEDUPLICATION">65.1.4.3. 중복 제거<a class="anchor" href="#BTREE-DEDUPLICATION" aria-label="이 절의 링크">#</a></h3>
+<p>중복이란 <em>모든</em> 인덱스 키 열의 값이 같은 인덱스에 있는 적어도 하나의 다른 리프 페이지 튜플의 해당 열 값과 일치하는 리프 페이지 튜플(테이블 행을 가리키는 튜플)입니다. 중복 튜플은 실제로 매우 흔합니다. 선택적 기법인 <em>중복 제거(deduplication)</em>를 활성화하면 B-Tree 인덱스는 중복에 대해 공간 효율적인 특별한 표현을 사용할 수 있습니다.</p>
+<p>중복 제거는 주기적으로 중복 튜플 그룹을 함께 병합하여 각 그룹에 대해 하나의 <em>포스팅 목록</em> 튜플을 만드는 방식으로 작동합니다. 이 표현에서 열 키 값은 한 번만 나타납니다. 그 뒤에 테이블의 행을 가리키는 정렬된 TID 배열이 이어집니다. 이렇게 하면 각 값(또는 열 값의 각 고유한 조합)이 평균적으로 여러 번 나타나는 인덱스의 저장 크기가 크게 줄어듭니다. 쿼리의 지연 시간을 크게 줄일 수 있습니다. 전체 쿼리 처리량이 크게 늘어날 수 있습니다. 정기적인 인덱스 vacuum 작업의 오버헤드도 크게 줄어들 수 있습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>B-Tree 중복 제거는 NULL 값이 들어 있는 "중복"에도 똑같이 효과적입니다. 모든 B-Tree 연산자 클래스의 <code>=</code> 멤버에 따르면 NULL 값은 서로 절대 같지 않은데도 그렇습니다. 디스크상 B-Tree 구조를 이해하는 구현의 모든 부분에 있어서 NULL은 인덱싱된 값의 도메인에 속한 또 하나의 값일 뿐입니다.</p>
+</div>
+<p>중복 제거 과정은 기존 리프 페이지에 들어갈 수 없는 새 항목이 삽입될 때 지연하여 일어납니다. 다만 인덱스 튜플 삭제로 새 항목을 위한 충분한 공간을 확보할 수 없었던 경우에만 일어납니다(보통은 삭제를 잠깐 고려한 다음 건너뜁니다). GIN 포스팅 목록 튜플과 달리 B-Tree 포스팅 목록 튜플은 새 중복이 삽입될 때마다 확장될 필요가 없습니다. 리프 페이지의 원래 논리적 내용에 대한 대체 물리적 표현일 뿐입니다. 이 설계는 읽기와 쓰기가 섞인 워크로드에서 일관된 성능을 우선시합니다. 대부분의 클라이언트 애플리케이션은 중복 제거를 사용하여 적어도 어느 정도의 성능 이점을 얻습니다. 중복 제거는 기본적으로 활성화되어 있습니다.</p>
+<p><code>CREATE INDEX</code>와 <code>REINDEX</code>도 중복 제거를 적용하여 포스팅 목록 튜플을 만들지만, 사용하는 전략이 약간 다릅니다. 테이블에서 가져온 정렬된 입력에서 만나는 각 중복 일반 튜플 그룹은 현재 대기 중인 리프 페이지에 추가되기 <em>전에</em> 포스팅 목록 튜플로 병합됩니다. 개별 포스팅 목록 튜플에는 가능한 한 많은 TID가 채워집니다. 리프 페이지는 별도의 중복 제거 패스 없이 일반적인 방식으로 기록됩니다. <code>CREATE INDEX</code>와 <code>REINDEX</code>는 일회성 일괄 작업이므로 이 전략이 잘 맞습니다.</p>
+<p>인덱스에 중복 값이 거의 또는 전혀 없어 중복 제거의 이점을 얻지 못하는 쓰기 중심 워크로드는 (중복 제거를 명시적으로 비활성화하지 않는 한) 작고 고정된 성능 저하를 겪습니다. <code>deduplicate_items</code> 저장 매개변수를 사용하여 개별 인덱스 안에서 중복 제거를 비활성화할 수 있습니다. 포스팅 목록 튜플을 읽는 것은 적어도 표준 튜플 표현을 읽는 것만큼 효율적이므로, 읽기 전용 워크로드에서는 성능 저하가 전혀 없습니다. 중복 제거를 비활성화하는 것은 보통 도움이 되지 않습니다.</p>
+<p>고유 인덱스(와 고유 제약 조건)에서도 때로는 중복 제거를 사용할 수 있습니다. 이렇게 하면 리프 페이지가 추가적인 버전 교체 중복을 일시적으로 "흡수"할 수 있습니다. 고유 인덱스의 중복 제거는 특히 오래 실행되는 트랜잭션이 가비지 수집을 막는 스냅숏을 유지하는 경우에 상향식 인덱스 삭제를 보강합니다. 목표는 상향식 인덱스 삭제 전략이 다시 효과를 낼 수 있을 때까지 시간을 버는 것입니다. 오래 실행되는 단일 트랜잭션이 자연스럽게 사라질 때까지 페이지 분할을 지연하면, 이전의 삭제 패스가 실패한 곳에서 상향식 삭제 패스가 성공할 수 있습니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>고유 인덱스에서 중복 제거 패스를 수행해야 하는지 판단하기 위해 특별한 휴리스틱이 적용됩니다. 이 휴리스틱은 자주 리프 페이지 분할로 곧장 건너뛸 수 있어, 도움이 되지 않는 중복 제거 패스에 사이클을 낭비하여 생기는 성능 저하를 피합니다. 중복 제거의 오버헤드가 걱정된다면 선택적으로 <code>deduplicate_items = off</code>로 설정하는 것을 고려하세요. 고유 인덱스에서 중복 제거를 활성화한 채로 두는 데에는 단점이 거의 없습니다.</p>
+</div>
+<p>구현 수준의 제한 때문에 모든 경우에 중복 제거를 사용할 수 있는 것은 아닙니다. 중복 제거의 안전성은 <code>CREATE INDEX</code>나 <code>REINDEX</code>를 실행할 때 결정됩니다.</p>
+<p>같은 데이텀 사이에 의미상 중요한 차이가 있는 다음 경우에는 중복 제거가 안전하지 않은 것으로 간주되어 사용할 수 없다는 점에 유의하세요.</p>
+<ul>
+<li>
+<p><em>비결정적</em> 콜레이션을 사용하면 <code>text</code>와 <code>varchar</code>는 중복 제거를 사용할 수 없습니다. 같은 데이텀 사이에서 대소문자와 악센트의 차이를 보존해야 합니다.</p>
+</li>
+<li>
+<p><code>character</code>(와 그 별칭인 <code>char</code>, <code>bpchar</code>)는 중복 제거를 사용할 수 없습니다. 두 값을 비교할 때 뒤쪽 공백은 무시되지만, 같은 데이텀 사이에서 이를 보존해야 합니다.</p>
+</li>
+<li>
+<p><code>numeric</code>은 중복 제거를 사용할 수 없습니다. 같은 데이텀 사이에서 numeric 표시 스케일을 보존해야 합니다.</p>
+</li>
+<li>
+<p><code>jsonb</code> B-Tree 연산자 클래스가 내부적으로 <code>numeric</code>을 사용하므로 <code>jsonb</code>는 중복 제거를 사용할 수 없습니다.</p>
+</li>
+<li>
+<p><code>float4</code>와 <code>float8</code>은 중복 제거를 사용할 수 없습니다. 이 타입들은 <code>-0</code>과 <code>0</code>에 대해 서로 다른 표현을 가지지만 이 둘은 같은 것으로 간주됩니다. 이 차이를 보존해야 합니다.</p>
+</li>
+</ul>
+<p>PostgreSQL의 이후 버전에서 해제될 수 있는 구현 수준의 제한이 하나 더 있습니다.</p>
+<ul>
+<li>컨테이너 타입(복합 타입, 배열, 범위 타입 등)은 중복 제거를 사용할 수 없습니다.</li>
+</ul>
+<p>사용하는 연산자 클래스나 콜레이션에 관계없이 적용되는 구현 수준의 제한이 하나 더 있습니다.</p>
+<ul>
+<li><code>INCLUDE</code> 인덱스는 중복 제거를 절대 사용할 수 없습니다.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://www.postgresql.org/docs/19/btree.html" rel="noopener">https://www.postgresql.org/docs/19/btree.html</a><br>라이선스: PostgreSQL License (<a href="../postgresql/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#BTREE-INTRO">65.1.1. 소개</a><a class="h2" href="#BTREE-BEHAVIOR">65.1.2. B-Tree 연산자 클래스의 동작</a><a class="h2" href="#BTREE-SUPPORT-FUNCS">65.1.3. B-Tree 지원 함수</a><a class="h2" href="#BTREE-IMPLEMENTATION">65.1.4. 구현</a><a class="h3" href="#BTREE-STRUCTURE">65.1.4.1. B-Tree 구조</a><a class="h3" href="#BTREE-DELETION">65.1.4.2. 상향식 인덱스 삭제</a><a class="h3" href="#BTREE-DEDUPLICATION">65.1.4.3. 중복 제거</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

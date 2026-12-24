@@ -39,7 +39,7 @@
 - [PydanticAI](trace-with-pydantic-ai.md)
 - [Semantic Kernel](trace-with-semantic-kernel.md)
 - [Strands Agents](trace-with-strands-agents.md)
-- [Vercel AI SDK](https://docs.langchain.com/langsmith/trace-with-vercel-ai-sdk)
+- [Vercel AI SDK](trace-with-vercel-ai-sdk.md)
 
 ## 음성 AI 프레임워크
 
@@ -55,10 +55,10 @@
 - [OpenCode](https://docs.langchain.com/langsmith/trace-with-opencode)
 - [Cursor](https://docs.langchain.com/langsmith/trace-with-cursor)
 - [Devin](https://docs.langchain.com/langsmith/trace-with-devin)
-- [Instructor](https://docs.langchain.com/langsmith/trace-with-instructor)
+- [Instructor](trace-with-instructor.md)
 - [n8n](https://docs.langchain.com/langsmith/trace-with-n8n)
 - [Pi](https://docs.langchain.com/langsmith/trace-with-pi)
-- [Temporal](https://docs.langchain.com/langsmith/trace-with-temporal)
+- [Temporal](trace-with-temporal.md)
 - [VS Code Copilot](https://docs.langchain.com/langsmith/trace-with-vscode-copilot)
 
 이 코딩 에이전트 통합들은 내보내는 트레이스 필드를 표준화하는 공통 [메타데이터 계약](coding-agent-metadata-contract.md)을 따릅니다.

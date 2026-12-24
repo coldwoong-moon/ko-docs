@@ -33,7 +33,7 @@ LangSmith UI나 LangGraph CLI에서 LangSmith Cloud에 Agent Server를 만듭니
     1. 브랜치의 경우 **Automatically update Agent Server on push to branch**를 활성화할지 선택합니다. 이 옵션은 태그에는 사용할 수 없습니다. 나중에 [Agent Server 설정](manage-agent-server.md)에서 바꿀 수 있습니다.
     1. [Agent Server 유형](cloud-platform-features.md#deployment-types)에서 워크로드가 콜드 스타트를 허용할 수 있는지, 아니면 상시 용량이 필요한지에 따라 **Serverless** 또는 **Dedicated**를 선택합니다.
     1. [Studio](studio.md)를 통해 Agent Server를 공유할 수 있게 할지 선택합니다.
-    1. 환경 변수와 비밀을 추가합니다. 자세한 내용은 [환경 변수](https://docs.langchain.com/langsmith/env-var-cloud)를 참고하세요.
+    1. 환경 변수와 비밀을 추가합니다. 자세한 내용은 [환경 변수](env-var-cloud.md)를 참고하세요.
     1. **Submit**을 선택합니다. LangSmith가 Agent Server를 프로비저닝 대기열에 넣습니다. 또한 LangSmith는 Agent Server를 [에이전트](agent-registry.md#agent)에 바인딩하며, Agent Server는 그 에이전트의 [환경](agent-environments.md) 중 하나로 보고합니다.
 
     !!! note
@@ -91,5 +91,5 @@ Agent Server가 사용하는 저장소의 이름을 바꾸거나 저장소를 �
 ## 함께 보기
 
 - [리비전](agent-server-revisions.md)
-- [미리 보기 빌드](https://docs.langchain.com/langsmith/preview-builds)
+- [미리 보기 빌드](preview-builds.md)
 - [Agent Server 관리하기](manage-agent-server.md)

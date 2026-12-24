@@ -25,7 +25,7 @@ ROLLBACK PREPARED transaction_id
 
 이 명령은 트랜잭션 블록 안에서 실행할 수 없습니다. 준비된 트랜잭션은 즉시 롤백됩니다.
 
-현재 사용할 수 있는 모든 준비된 트랜잭션은 [`pg_prepared_xacts`](https://www.postgresql.org/docs/19/view-pg-prepared-xacts.html) 시스템 뷰에 나열됩니다.
+현재 사용할 수 있는 모든 준비된 트랜잭션은 [`pg_prepared_xacts`](view-pg-prepared-xacts.md) 시스템 뷰에 나열됩니다.
 
 ## 예제 {#SQL-ROLLBACK-PREPARED-EXAMPLES}
 

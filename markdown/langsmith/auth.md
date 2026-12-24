@@ -484,7 +484,7 @@ LangGraph는 가장 일반적인 것부터 가장 구체적인 것까지 세 가
 | | `@auth.on.store.delete` | 항목 삭제 | `Auth.types.on.store.delete.value` |
 | | `@auth.on.store.list_namespaces` | 네임스페이스 나열 | `Auth.types.on.store.list_namespaces.value` |
 
-스토어 인가는 스레드 및 어시스턴트와 다릅니다. 핸들러는 메타데이터 필터를 반환하는 대신 `value`의 변경 가능한 `namespace` 필드를 다시 작성해 사용자별로 데이터의 범위를 지정해야 합니다. 단계별 설명은 [사용자별로 스토어 격리하기](https://docs.langchain.com/langsmith/store-auth)를 참고하세요.
+스토어 인가는 스레드 및 어시스턴트와 다릅니다. 핸들러는 메타데이터 필터를 반환하는 대신 `value`의 변경 가능한 `namespace` 필드를 다시 작성해 사용자별로 데이터의 범위를 지정해야 합니다. 단계별 설명은 [사용자별로 스토어 격리하기](store-auth.md)를 참고하세요.
 
 !!! note
 

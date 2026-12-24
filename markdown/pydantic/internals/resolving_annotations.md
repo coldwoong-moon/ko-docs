@@ -169,7 +169,7 @@ class Bar(BaseModel):
 그러나 `'Bar | None'` 어노테이션을 평가하려면 `Bar`가 전역이나 지역에 있어야 하는데, 일반적으로는 그렇지
 *않습니다*. `Bar`는 만들어지는 중이므로 그 시점에는 현재 모듈의 `__dict__`에 "대입"되어 있지 않습니다.
 
-`Bar`에서 [`model_rebuild()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel.model_rebuild)를 호출하지 않아도 되도록, (`Bar`가 함수 안에 정의된 경우의)
+`Bar`에서 [`model_rebuild()`](../api/base_model.md#pydantic.BaseModel.model_rebuild)를 호출하지 않아도 되도록, (`Bar`가 함수 안에 정의된 경우의)
 부모 네임스페이스 및 [모델을 다시 빌드할 때 제공된 네임스페이스](#model-rebuild-semantics)와
 `{Bar.__name__: Bar}` 네임스페이스가 모두 `Foo`의 어노테이션을 평가하는 동안
 (가장 낮은 우선순위로) 지역에 포함됩니다 (1).
@@ -227,7 +227,7 @@ Foo.__pydantic_core_schema__
 #> {'type': 'model', 'schema': {...}, ...}
 ```
 
-[`model_rebuild()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel.model_rebuild) 메서드는 다음 의미론을 가진 *재빌드 네임스페이스*를 사용합니다:
+[`model_rebuild()`](../api/base_model.md#pydantic.BaseModel.model_rebuild) 메서드는 다음 의미론을 가진 *재빌드 네임스페이스*를 사용합니다:
 {#model-rebuild-semantics}
 
 * 명시적인 `_types_namespace` 인자가 제공되면 이를 재빌드 네임스페이스로 사용합니다.

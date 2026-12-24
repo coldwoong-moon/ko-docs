@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>macOS 14(Sonoma), 15(Sequoia), 26(Tahoe)에서 Redis Open Source 빌드하고 실행하기 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../../assets/style.css"><link rel="stylesheet" href="../../../../../assets/code.css"></head>
+<body data-up="../../../../../" data-key="redis/operate/oss_and_stack/install/build-stack/macos-13-14.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/operate/oss_and_stack/install/build-stack/macos-13-14/" rel="noopener">영어 원문</a><a href="../../../../../markdown/redis/operate/oss_and_stack/install/build-stack/macos-13-14.md">Markdown</a></div>
+<article><div><h1 id="build-and-run-redis-open-source-on-macos-14-sonoma-15-sequoia-and-26-tahoe">macOS 14(Sonoma), 15(Sequoia), 26(Tahoe)에서 Redis Open Source 빌드하고 실행하기</h1>
+<p>macOS 14(Sonoma), macOS 15(Sequoia) 또는 macOS 26(Tahoe)을 실행하는 시스템에서 모든 데이터 구조를 포함한 Redis Open Source를 소스 코드로 빌드하고 실행하려면 아래 단계를 따르세요. 이 지침은 Intel Mac과 Apple Silicon(ARM) Mac 모두에 적용됩니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>macOS에는 세 가지 RediSearch 관련 빌드 제약이 적용되며, 아래 단계에서 이를 처리합니다.</p>
+<ul>
+<li>RediSearch가 기본적으로 활성화하는 언어 간 LTO에는 Linux가 필요합니다. macOS에서는 빌드 스크립트가 <code>Error: LTO is only supported on Linux</code>와 함께 중단됩니다. 5단계에서는 <code>LTO=0</code>을 설정하여 이를 비활성화합니다.</li>
+<li>RediSearch의 Rust 워크스페이스는 2024 에디션과 Rust 1.94에서 안정화된 기능을 사용하므로, 3단계의 Rust 도구 체인은 <code>1.94.0</code>으로 고정됩니다. 이전 버전의 Rust는 <code>feature edition2024 is required</code>와 함께 실패합니다.</li>
+<li>RediSearch의 CMake 빌드는 <code>libtool -static</code>(BSD libtool 구문)을 호출합니다. 6단계의 <code>PATH</code>는 <code>$HOMEBREW_PREFIX/opt/libtool/libexec/gnubin</code>을 앞에 추가하므로, 해당 단계에서는 macOS의 <code>/usr/bin/libtool</code> 대신 Homebrew의 GNU <code>libtool</code>이 사용됩니다.</li>
+</ul>
+</div>
+<h2 id="1-install-homebrew">1. homebrew 설치하기<a class="anchor" href="#1-install-homebrew" aria-label="이 절의 링크">#</a></h2>
+<p>Homebrew가 아직 설치되어 있지 않다면 <a href="https://brew.sh">Homebrew 홈페이지</a>의 설치 지침을 따르세요.</p>
+<h2 id="2-install-required-packages">2. 필요한 패키지 설치하기<a class="anchor" href="#2-install-required-packages" aria-label="이 절의 링크">#</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">HOMEBREW_NO_AUTO_UPDATE</span><span class="o">=</span><span class="m">1</span>
+brew<span class="w"> </span>update
+brew<span class="w"> </span>install<span class="w"> </span>coreutils
+brew<span class="w"> </span>install<span class="w"> </span>make
+brew<span class="w"> </span>install<span class="w"> </span>openssl
+brew<span class="w"> </span>install<span class="w"> </span>llvm@18
+brew<span class="w"> </span>install<span class="w"> </span>cmake
+brew<span class="w"> </span>install<span class="w"> </span>gnu-sed
+brew<span class="w"> </span>install<span class="w"> </span>automake
+brew<span class="w"> </span>install<span class="w"> </span>libtool
+brew<span class="w"> </span>install<span class="w"> </span>wget
+</code></pre></div>
+<h2 id="3-install-rust">3. Rust 설치하기<a class="anchor" href="#3-install-rust" aria-label="이 절의 링크">#</a></h2>
+<p>JSON 패키지를 빌드하려면 Rust가 필요합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nv">RUST_INSTALLER</span><span class="o">=</span>rust-1.94.0-<span class="k">$(if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>uname<span class="w"> </span>-m<span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"arm64"</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"aarch64"</span><span class="p">;</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"x86_64"</span><span class="p">;</span><span class="w"> </span><span class="k">fi)</span>-apple-darwin
+wget<span class="w"> </span>--quiet<span class="w"> </span>-O<span class="w"> </span><span class="si">${</span><span class="nv">RUST_INSTALLER</span><span class="si">}</span>.tar.xz<span class="w"> </span>https://static.rust-lang.org/dist/<span class="si">${</span><span class="nv">RUST_INSTALLER</span><span class="si">}</span>.tar.xz
+tar<span class="w"> </span>-xf<span class="w"> </span><span class="si">${</span><span class="nv">RUST_INSTALLER</span><span class="si">}</span>.tar.xz
+<span class="o">(</span><span class="nb">cd</span><span class="w"> </span><span class="si">${</span><span class="nv">RUST_INSTALLER</span><span class="si">}</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sudo<span class="w"> </span>./install.sh<span class="o">)</span>
+</code></pre></div>
+<h2 id="4-download-and-extract-the-redis-source">4. Redis 소스 다운로드하고 압축 풀기<a class="anchor" href="#4-download-and-extract-the-redis-source" aria-label="이 절의 링크">#</a></h2>
+<p>Redis 소스 코드는 <a href="https://github.com/redis/redis/releases">Redis GitHub 사이트</a>에서 구할 수 있습니다. 빌드할 릴리스를 선택한 다음 <strong>Assets</strong> 드롭다운 메뉴에서 .tar.gz 파일을 선택하세요. <a href="https://github.com/redis/redis-hashes">redis-hashes GitHub 저장소</a>의 다이제스트와 대조하여 이러한 다운로드의 무결성을 확인할 수 있습니다.</p>
+<p>소스를 위한 디렉터리(예: <code>~/src</code>)를 만드세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>mkdir<span class="w"> </span>~/src
+</code></pre></div>
+<p>tar(1) 파일을 <code>~/src</code>로 복사하세요.</p>
+<p>또는 아래와 같이 <code>wget</code> 명령을 사용하여 파일을 직접 다운로드할 수 있습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>~/src
+wget<span class="w"> </span>-O<span class="w"> </span>redis-&lt;version&gt;.tar.gz<span class="w"> </span>https://github.com/redis/redis/archive/refs/tags/&lt;version&gt;.tar.gz
+</code></pre></div>
+<p><code>&lt;version&gt;</code>을 세 자리 Redis 릴리스 번호(예: <code>8.0.0</code>)로 바꾸세요.</p>
+<p>소스의 압축을 푸세요.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>~/src
+tar<span class="w"> </span>xvf<span class="w"> </span>redis-&lt;version&gt;.tar.gz
+rm<span class="w"> </span>redis-&lt;version&gt;.tar.gz
+</code></pre></div>
+<h2 id="5-build-redis">5. Redis 빌드하기<a class="anchor" href="#5-build-redis" aria-label="이 절의 링크">#</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>~/src/redis-&lt;version&gt;
+<span class="nb">export</span><span class="w"> </span><span class="nv">HOMEBREW_PREFIX</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>brew<span class="w"> </span>--prefix<span class="k">)</span><span class="s2">"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">BUILD_WITH_MODULES</span><span class="o">=</span>yes
+<span class="nb">export</span><span class="w"> </span><span class="nv">BUILD_TLS</span><span class="o">=</span>yes
+<span class="nb">export</span><span class="w"> </span><span class="nv">LTO</span><span class="o">=</span><span class="m">0</span>
+<span class="nv">PATH</span><span class="o">=</span><span class="s2">"</span><span class="nv">$HOMEBREW_PREFIX</span><span class="s2">/opt/libtool/libexec/gnubin:</span><span class="nv">$HOMEBREW_PREFIX</span><span class="s2">/opt/llvm@18/bin:</span><span class="nv">$HOMEBREW_PREFIX</span><span class="s2">/opt/make/libexec/gnubin:</span><span class="nv">$HOMEBREW_PREFIX</span><span class="s2">/opt/gnu-sed/libexec/gnubin:</span><span class="nv">$HOMEBREW_PREFIX</span><span class="s2">/opt/coreutils/libexec/gnubin:</span><span class="nv">$PATH</span><span class="s2">"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">LDFLAGS</span><span class="o">=</span><span class="s2">"-L</span><span class="nv">$HOMEBREW_PREFIX</span><span class="s2">/opt/llvm@18/lib"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">CPPFLAGS</span><span class="o">=</span><span class="s2">"-I</span><span class="nv">$HOMEBREW_PREFIX</span><span class="s2">/opt/llvm@18/include"</span>
+mkdir<span class="w"> </span>-p<span class="w"> </span>build_dir/etc
+make<span class="w"> </span>-C<span class="w"> </span>redis-8.0<span class="w"> </span>-j<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>nproc<span class="k">)</span><span class="s2">"</span><span class="w"> </span>all<span class="w"> </span><span class="nv">OS</span><span class="o">=</span>macos
+make<span class="w"> </span>-C<span class="w"> </span>redis-8.0<span class="w"> </span>install<span class="w"> </span><span class="nv">PREFIX</span><span class="o">=</span><span class="k">$(</span><span class="nb">pwd</span><span class="k">)</span>/build_dir<span class="w"> </span><span class="nv">OS</span><span class="o">=</span>macos
+</code></pre></div>
+<h2 id="6-optional-verify-the-installation">6. (선택 사항) 설치 확인하기<a class="anchor" href="#6-optional-verify-the-installation" aria-label="이 절의 링크">#</a></h2>
+<p>설치된 Redis 서버와 CLI의 버전을 확인하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>~/src/redis-&lt;version&gt;
+build_dir/bin/redis-server<span class="w"> </span>--version
+build_dir/bin/redis-cli<span class="w"> </span>--version
+</code></pre></div>
+<h2 id="7-start-redis">7. Redis 시작하기<a class="anchor" href="#7-start-redis" aria-label="이 절의 링크">#</a></h2>
+<p>Redis를 시작하려면 다음 명령을 사용하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>~/src/redis-&lt;version&gt;
+<span class="nb">export</span><span class="w"> </span><span class="nv">LC_ALL</span><span class="o">=</span>en_US.UTF-8
+<span class="nb">export</span><span class="w"> </span><span class="nv">LANG</span><span class="o">=</span>en_US.UTF-8
+build_dir/bin/redis-server<span class="w"> </span>redis.conf
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>Redis 8.10 이전에는 <code>redis.conf</code> 대신 <code>redis-full.conf</code>를 지정하세요.</p>
+</div>
+<p>사용 가능한 모듈이 설치되었는지 확인하려면 <a href="https://redis.io/docs/latest/commands/info/"><code>INFO</code></a> 명령을 실행하고 다음과 비슷한 줄을 찾으세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>build_dir/bin/redis-cli<span class="w"> </span>INFO
+...
+<span class="c1"># Modules</span>
+module:name<span class="o">=</span>ReJSON,ver<span class="o">=</span><span class="m">20803</span>,api<span class="o">=</span><span class="m">1</span>,filters<span class="o">=</span><span class="m">0</span>,usedby<span class="o">=[</span>search<span class="o">]</span>,using<span class="o">=[]</span>,options<span class="o">=[</span>handle-io-errors<span class="o">]</span>
+module:name<span class="o">=</span>search,ver<span class="o">=</span><span class="m">21005</span>,api<span class="o">=</span><span class="m">1</span>,filters<span class="o">=</span><span class="m">0</span>,usedby<span class="o">=[]</span>,using<span class="o">=[</span>ReJSON<span class="o">]</span>,options<span class="o">=[</span>handle-io-errors<span class="o">]</span>
+module:name<span class="o">=</span>bf,ver<span class="o">=</span><span class="m">20802</span>,api<span class="o">=</span><span class="m">1</span>,filters<span class="o">=</span><span class="m">0</span>,usedby<span class="o">=[]</span>,using<span class="o">=[]</span>,options<span class="o">=[]</span>
+module:name<span class="o">=</span>timeseries,ver<span class="o">=</span><span class="m">11202</span>,api<span class="o">=</span><span class="m">1</span>,filters<span class="o">=</span><span class="m">0</span>,usedby<span class="o">=[]</span>,using<span class="o">=[]</span>,options<span class="o">=[</span>handle-io-errors<span class="o">]</span>
+module:name<span class="o">=</span>RedisCompat,ver<span class="o">=</span><span class="m">1</span>,api<span class="o">=</span><span class="m">1</span>,filters<span class="o">=</span><span class="m">0</span>,usedby<span class="o">=[]</span>,using<span class="o">=[]</span>,options<span class="o">=[]</span>
+module:name<span class="o">=</span>vectorset,ver<span class="o">=</span><span class="m">1</span>,api<span class="o">=</span><span class="m">1</span>,filters<span class="o">=</span><span class="m">0</span>,usedby<span class="o">=[]</span>,using<span class="o">=[]</span>,options<span class="o">=[]</span>
+...
+</code></pre></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/operate/oss_and_stack/install/build-stack/macos-13-14/" rel="noopener">https://redis.io/docs/latest/operate/oss_and_stack/install/build-stack/macos-13-14/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#1-install-homebrew">1. homebrew 설치하기</a><a class="h2" href="#2-install-required-packages">2. 필요한 패키지 설치하기</a><a class="h2" href="#3-install-rust">3. Rust 설치하기</a><a class="h2" href="#4-download-and-extract-the-redis-source">4. Redis 소스 다운로드하고 압축 풀기</a><a class="h2" href="#5-build-redis">5. Redis 빌드하기</a><a class="h2" href="#6-optional-verify-the-installation">6. (선택 사항) 설치 확인하기</a><a class="h2" href="#7-start-redis">7. Redis 시작하기</a></nav></div>
+<script src="../../../../../assets/app.js"></script><script src="../../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

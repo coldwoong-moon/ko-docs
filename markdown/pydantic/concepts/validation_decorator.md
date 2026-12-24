@@ -1,9 +1,9 @@
 <!-- 원문: https://docs.pydantic.dev/2.14/concepts/validation_decorator/ | Pydantic 2.14.4 | 라이선스: MIT | 번역 상태: 완료 -->
 
 ??? api "API 문서"
-    [`pydantic.validate_call_decorator.validate_call`](https://docs.pydantic.dev/2.14/api/validate_call/#pydantic.validate_call_decorator.validate_call)<br>
+    [`pydantic.validate_call_decorator.validate_call`](../api/validate_call.md#pydantic.validate_call_decorator.validate_call)<br>
 
-[`validate_call()`](https://docs.pydantic.dev/2.14/api/validate_call/#pydantic.validate_call) 데코레이터를 사용하면 함수가 호출되기 전에 함수의 어노테이션을 사용하여
+[`validate_call()`](../api/validate_call.md#pydantic.validate_call_decorator.validate_call) 데코레이터를 사용하면 함수가 호출되기 전에 함수의 어노테이션을 사용하여
 함수에 전달된 인자를 구문 분석하고 검증할 수 있습니다.
 
 내부적으로는 모델 생성 및 초기화와 같은 접근 방식을 사용하지만
@@ -77,7 +77,7 @@ greater_than(d1, d2, include_equal=True)
 
 ## 함수 시그니처
 
-[`validate_call()`](https://docs.pydantic.dev/2.14/api/validate_call/#pydantic.validate_call) 데코레이터는 가능한 모든 [매개변수 구성](../../python/glossary.md#term-parameter)과
+[`validate_call()`](../api/validate_call.md#pydantic.validate_call_decorator.validate_call) 데코레이터는 가능한 모든 [매개변수 구성](../../python/glossary.md#term-parameter)과
 이들의 가능한 모든 조합을 사용하는 함수와 함께 동작하도록 설계되었습니다:
 
 * 기본값이 있거나 없는 위치 또는 키워드 매개변수.
@@ -193,12 +193,12 @@ greater_than(d1, d2, include_equal=True)
     [related specification section]: https://typing.readthedocs.io/en/latest/spec/callables.html#unpack-for-keyword-arguments
     [PEP 692]: https://peps.python.org/pep-0692/
 
-## [`Field()`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.Field) 함수를 사용하여 함수 매개변수 설명하기
+## [`Field()`](../api/fields.md#pydantic.fields.Field) 함수를 사용하여 함수 매개변수 설명하기
 
 [`Field()` 함수](fields.md)를 데코레이터와 함께 사용하여 필드와 검증에 대한 추가 정보를 제공할 수도
 있습니다. `default`나 `default_factory` 매개변수를 사용하지 않는다면
 [어노테이션 패턴](fields.md#the-annotated-pattern)을 사용하는 것이 좋습니다(타입 검사기가 매개변수를
-필수로 추론하도록 하기 위함입니다). 그렇지 않은 경우 [`Field()`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.Field) 함수를
+필수로 추론하도록 하기 위함입니다). 그렇지 않은 경우 [`Field()`](../api/fields.md#pydantic.fields.Field) 함수를
 기본값으로 사용할 수 있습니다(역시 매개변수에 기본값이 제공된 것으로 타입 검사기가 생각하게 만들기 위함입니다).
 
 ```python
@@ -274,7 +274,7 @@ print(b)
 
 ## 비동기 함수
 
-[`validate_call()`](https://docs.pydantic.dev/2.14/api/validate_call/#pydantic.validate_call)은 비동기 함수에도 사용할 수 있습니다:
+[`validate_call()`](../api/validate_call.md#pydantic.validate_call_decorator.validate_call)은 비동기 함수에도 사용할 수 있습니다:
 
 ```python
 class Connection:
@@ -327,7 +327,7 @@ asyncio.run(main())
 
 ## 타입 검사기와의 호환성
 
-[`validate_call()`](https://docs.pydantic.dev/2.14/api/validate_call/#pydantic.validate_call) 데코레이터는 데코레이트된 함수의 시그니처를 유지하므로
+[`validate_call()`](../api/validate_call.md#pydantic.validate_call_decorator.validate_call) 데코레이터는 데코레이트된 함수의 시그니처를 유지하므로
 (mypy와 pyright 같은) 타입 검사기와 호환되어야 합니다. 그러나 현재 Python 타입 시스템의 한계로 인해
 [`raw_function`](#accessing-the-original-function)이나 다른 어트리뷰트는 인식되지 않으며,
 (보통 `# type: ignore` 주석으로) 에러를 억제해야 합니다.
@@ -401,7 +401,7 @@ print(foo())
 
 ### 검증 예외
 
-현재 검증에 실패하면 표준 Pydantic [`ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError)가 발생합니다
+현재 검증에 실패하면 표준 Pydantic [`ValidationError`](../api/pydantic_core.md#pydantic_core.ValidationError)가 발생합니다
 (자세한 내용은 [모델 에러 처리](models.md#error-handling) 참조). 이는 필수 인자가 누락된 경우에도 마찬가지이며,
 이 경우 Python은 일반적으로 [`TypeError`](../../python/builtins/exceptions.md#TypeError)를 발생시킵니다.
 
@@ -416,5 +416,5 @@ print(foo())
 있습니다.
 
 많은 상황에서 이는 거의 또는 전혀 눈에 띄지 않습니다. 그러나
-[`validate_call()`](https://docs.pydantic.dev/2.14/api/validate_call/#pydantic.validate_call)은 강타입 언어의 함수 정의와 동등하거나 이를 대체하는 것이
+[`validate_call()`](../api/validate_call.md#pydantic.validate_call_decorator.validate_call)은 강타입 언어의 함수 정의와 동등하거나 이를 대체하는 것이
 아니며, 앞으로도 결코 그렇지 않을 것이라는 점에 유의하세요.

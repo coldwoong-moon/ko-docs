@@ -61,14 +61,14 @@
     이는 `pg_wal`에 유지되는 세그먼트의 최소 크기만 설정합니다. 시스템은 WAL 아카이빙이나 체크포인트에서의 복구를 위해 더 많은 세그먼트를 유지해야 할 수 있습니다. `wal_keep_size`가 0(기본값)이면 시스템은 대기 서버용으로 추가 세그먼트를 보관하지 않으므로, 대기 서버가 사용할 수 있는 오래된 WAL 세그먼트의 수는 이전 체크포인트의 위치와 WAL 아카이빙 상태에 따라 달라집니다. 단위 없이 값을 지정하면 메가바이트로 간주합니다. 이 매개변수는 `postgresql.conf` 파일이나 서버 명령줄에서만 설정할 수 있습니다.
 
 <a id="GUC-MAX-SLOT-WAL-KEEP-SIZE"></a>`max_slot_wal_keep_size` (`integer`)
-:   체크포인트 시점에 [복제 슬롯](warm-standby.md#STREAMING-REPLICATION-SLOTS)이 `pg_wal` 디렉터리에 유지할 수 있는 WAL 파일의 최대 크기를 지정합니다. `max_slot_wal_keep_size`가 -1(기본값)이면 복제 슬롯은 WAL 파일을 무제한으로 유지할 수 있습니다. 그렇지 않으면 복제 슬롯의 restart_lsn이 현재 LSN보다 지정한 크기를 초과하여 뒤처질 때, 필요한 WAL 파일이 제거되어 그 슬롯을 사용하는 대기 서버가 더 이상 복제를 계속할 수 없게 될 수 있습니다. 복제 슬롯의 WAL 사용 가능 여부는 [pg_replication_slots](https://www.postgresql.org/docs/19/view-pg-replication-slots.html)에서 볼 수 있습니다. 단위 없이 값을 지정하면 메가바이트로 간주합니다. 이 매개변수는 `postgresql.conf` 파일이나 서버 명령줄에서만 설정할 수 있습니다.
+:   체크포인트 시점에 [복제 슬롯](warm-standby.md#STREAMING-REPLICATION-SLOTS)이 `pg_wal` 디렉터리에 유지할 수 있는 WAL 파일의 최대 크기를 지정합니다. `max_slot_wal_keep_size`가 -1(기본값)이면 복제 슬롯은 WAL 파일을 무제한으로 유지할 수 있습니다. 그렇지 않으면 복제 슬롯의 restart_lsn이 현재 LSN보다 지정한 크기를 초과하여 뒤처질 때, 필요한 WAL 파일이 제거되어 그 슬롯을 사용하는 대기 서버가 더 이상 복제를 계속할 수 없게 될 수 있습니다. 복제 슬롯의 WAL 사용 가능 여부는 [pg_replication_slots](view-pg-replication-slots.md)에서 볼 수 있습니다. 단위 없이 값을 지정하면 메가바이트로 간주합니다. 이 매개변수는 `postgresql.conf` 파일이나 서버 명령줄에서만 설정할 수 있습니다.
 
 <a id="GUC-IDLE-REPLICATION-SLOT-TIMEOUT"></a>`idle_replication_slot_timeout` (`integer`)
 :   이 기간보다 오래 비활성 상태([복제 연결](https://www.postgresql.org/docs/19/protocol-replication.html)이 사용하지 않는 상태)로 남아 있는 복제 슬롯을 무효화합니다. 단위 없이 값을 지정하면 초로 간주합니다. 값 0(기본값)은 유휴 시간 초과 무효화 메커니즘을 비활성화합니다. 이 매개변수는 `postgresql.conf` 파일이나 서버 명령줄에서만 설정할 수 있습니다.
 
-    유휴 시간 초과로 인한 슬롯 무효화는 체크포인트 중에 일어납니다. 체크포인트는 `checkpoint_timeout` 간격으로 일어나므로, `idle_replication_slot_timeout`을 초과한 시점과 다음 체크포인트에서 슬롯 무효화가 실행되는 시점 사이에 약간의 지연이 있을 수 있습니다. 이런 지연을 피하려면 체크포인트를 강제로 실행하여 비활성 슬롯을 즉시 무효화할 수 있습니다. 슬롯의 비활성 기간은 슬롯의 [pg_replication_slots](https://www.postgresql.org/docs/19/view-pg-replication-slots.html).`inactive_since` 값을 사용하여 계산합니다.
+    유휴 시간 초과로 인한 슬롯 무효화는 체크포인트 중에 일어납니다. 체크포인트는 `checkpoint_timeout` 간격으로 일어나므로, `idle_replication_slot_timeout`을 초과한 시점과 다음 체크포인트에서 슬롯 무효화가 실행되는 시점 사이에 약간의 지연이 있을 수 있습니다. 이런 지연을 피하려면 체크포인트를 강제로 실행하여 비활성 슬롯을 즉시 무효화할 수 있습니다. 슬롯의 비활성 기간은 슬롯의 [pg_replication_slots](view-pg-replication-slots.md).`inactive_since` 값을 사용하여 계산합니다.
 
-    유휴 시간 초과 무효화 메커니즘은 WAL을 예약하지 않는 슬롯이나, 대기 서버에서 주 서버로부터 동기화되고 있는 슬롯(즉, [pg_replication_slots](https://www.postgresql.org/docs/19/view-pg-replication-slots.html).`synced` 값이 `true`인 대기 서버 슬롯)에는 적용되지 않는다는 점에 유의하세요. 동기화된 슬롯은 변경 사항을 만들어 내기 위한 논리적 디코딩을 수행하지 않으므로 항상 비활성으로 간주됩니다.
+    유휴 시간 초과 무효화 메커니즘은 WAL을 예약하지 않는 슬롯이나, 대기 서버에서 주 서버로부터 동기화되고 있는 슬롯(즉, [pg_replication_slots](view-pg-replication-slots.md).`synced` 값이 `true`인 대기 서버 슬롯)에는 적용되지 않는다는 점에 유의하세요. 동기화된 슬롯은 변경 사항을 만들어 내기 위한 논리적 디코딩을 수행하지 않으므로 항상 비활성으로 간주됩니다.
 
 <a id="GUC-WAL-SENDER-TIMEOUT"></a>`wal_sender_timeout` (`integer`)
 :   이 시간보다 오래 비활성 상태인 복제 연결을 종료합니다. 송신 서버가 대기 서버의 충돌이나 네트워크 중단을 감지하는 데 유용합니다. 단위 없이 값을 지정하면 밀리초로 간주합니다. 기본값은 60초입니다. 값 0은 시간 초과 메커니즘을 비활성화합니다.

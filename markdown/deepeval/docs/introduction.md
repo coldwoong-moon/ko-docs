@@ -90,7 +90,7 @@ DeepEval은 애플리케이션을 평가하는 서로 보완적인 세 가지 �
 
 ### DeepEval 생태계
 
-DeepEval은 단독으로 실행할 수 있지만, 워크플로에 협업이나 모니터링이 필요할 때는 인접한 도구와도 연결됩니다. 보안 테스트는 [레드 티밍](https://deepeval.com/docs/red-teaming-introduction)을 통해 내장되어 있습니다.
+DeepEval은 단독으로 실행할 수 있지만, 워크플로에 협업이나 모니터링이 필요할 때는 인접한 도구와도 연결됩니다. 보안 테스트는 [레드 티밍](red-teaming-introduction.md)을 통해 내장되어 있습니다.
 
   - [**Confident AI**](https://www.confident-ai.com/docs?utm_source=deepeval&utm_medium=docs&utm_content=introduction_ecosystem_card&ref_page=/docs/introduction): 운영 추적에 평가를 실행하고, 실패한 추적을 실패 유형으로 묶고, 이를 다음 평가로 바꿔 주는 AI 모니터링입니다.
 

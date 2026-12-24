@@ -70,7 +70,7 @@ CREATE TABLE products (
 
 시간 고유 제약 조건도 적용 시간에 빈 범위/다중 범위를 금지하지만, 그 열이 (고유 제약 조건의 다른 열과 마찬가지로) null인 것은 허용됩니다.
 
-시간 기본 키와 고유 제약 조건은 B-Tree 인덱스가 아니라 GiST 인덱스([65.2절](https://www.postgresql.org/docs/19/gist.html) 참고)로 뒷받침됩니다. 실제로 시간 기본 키나 제약 조건을 생성하려면 데이터베이스에 키의 시간과 관련 없는 부분을 위한 GiST 연산자 클래스가 있도록 [btree_gist](btree-gist.md) 확장을 설치해야 합니다.
+시간 기본 키와 고유 제약 조건은 B-Tree 인덱스가 아니라 GiST 인덱스([65.2절](gist.md) 참고)로 뒷받침됩니다. 실제로 시간 기본 키나 제약 조건을 생성하려면 데이터베이스에 키의 시간과 관련 없는 부분을 위한 GiST 연산자 클래스가 있도록 [btree_gist](btree-gist.md) 확장을 설치해야 합니다.
 
 시간 기본 키와 고유 제약 조건은 배제 제약 조건([5.5.6절](ddl-constraints.md#DDL-CONSTRAINTS-EXCLUSION) 참고)과 동작이 같습니다. 여기서 각 일반 키 부분은 같음으로 비교되고 적용 시간은 겹침으로 비교됩니다. 예를 들면 `EXCLUDE USING gist (id WITH =, valid_at WITH &&)`와 같습니다. 유일한 차이는 빈 적용 시간도 금지한다는 것입니다.
 

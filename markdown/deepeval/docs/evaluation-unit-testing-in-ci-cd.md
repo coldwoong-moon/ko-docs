@@ -378,7 +378,7 @@ CI/CD에서의 단위 테스트는 어떤 유형의 평가를 실행하든 같�
                 assert_test(golden=golden, metrics=[TaskCompletionMetric()])
             ```
 
-            AgentCore 앱을 만들기 전에 `instrument_agentcore()`를 호출합니다. 이 호출은 AgentCore 안에서 실행되는 [Strands](https://strandsagents.com/) 에이전트도 계측합니다. 전체 기능은 [AgentCore 통합](https://deepeval.com/integrations/frameworks/agentcore)을 참고하세요.
+            AgentCore 앱을 만들기 전에 `instrument_agentcore()`를 호출합니다. 이 호출은 AgentCore 안에서 실행되는 [Strands](https://strandsagents.com/) 에이전트도 계측합니다. 전체 기능은 [AgentCore 통합](../integrations/frameworks/agentcore.md)을 참고하세요.
 
         === "Strands"
 
@@ -409,7 +409,7 @@ CI/CD에서의 단위 테스트는 어떤 유형의 평가를 실행하든 같�
                 assert_test(golden=golden, metrics=[TaskCompletionMetric()])
             ```
 
-            에이전트를 만들거나 호출하기 전에 `instrument_strands()`를 호출합니다(AgentCore에서 호스팅되는 Strands에는 AgentCore 탭을 사용하세요). 전체 기능은 [Strands 통합](https://deepeval.com/integrations/frameworks/strands)을 참고하세요.
+            에이전트를 만들거나 호출하기 전에 `instrument_strands()`를 호출합니다(AgentCore에서 호스팅되는 Strands에는 AgentCore 탭을 사용하세요). 전체 기능은 [Strands 통합](../integrations/frameworks/strands.md)을 참고하세요.
 
         === "Anthropic"
 
@@ -474,7 +474,7 @@ CI/CD에서의 단위 테스트는 어떤 유형의 평가를 실행하든 같�
                 assert_test(golden=golden, metrics=[TaskCompletionMetric()])
             ```
 
-            LlamaIndex의 계측 디스패처에 `deepeval`의 이벤트 핸들러를 등록합니다. 전체 기능은 [LlamaIndex 통합](https://deepeval.com/integrations/frameworks/llamaindex)을 참고하세요.
+            LlamaIndex의 계측 디스패처에 `deepeval`의 이벤트 핸들러를 등록합니다. 전체 기능은 [LlamaIndex 통합](../integrations/frameworks/llamaindex.md)을 참고하세요.
 
         === "OpenAI Agents"
 
@@ -543,7 +543,7 @@ CI/CD에서의 단위 테스트는 어떤 유형의 평가를 실행하든 같�
                 assert_test(golden=golden, metrics=[TaskCompletionMetric()])
             ```
 
-            `LlmAgent`를 만들기 전에 `instrument_google_adk()`를 한 번 호출합니다. 전체 기능은 [Google ADK 통합](https://deepeval.com/integrations/frameworks/google-adk)을 참고하세요.
+            `LlmAgent`를 만들기 전에 `instrument_google_adk()`를 한 번 호출합니다. 전체 기능은 [Google ADK 통합](../integrations/frameworks/google-adk.md)을 참고하세요.
 
         === "CrewAI"
 
@@ -580,7 +580,7 @@ CI/CD에서의 단위 테스트는 어떤 유형의 평가를 실행하든 같�
                 assert_test(golden=golden, metrics=[TaskCompletionMetric()])
             ```
 
-            `instrument_crewai()`를 한 번 호출한 다음, `deepeval`의 `Crew`와 `Agent` 심으로 크루를 만듭니다. 전체 기능은 [CrewAI 통합](https://deepeval.com/integrations/frameworks/crewai)을 참고하세요.
+            `instrument_crewai()`를 한 번 호출한 다음, `deepeval`의 `Crew`와 `Agent` 심으로 크루를 만듭니다. 전체 기능은 [CrewAI 통합](../integrations/frameworks/crewai.md)을 참고하세요.
 
         <!-- -->
 
@@ -694,7 +694,7 @@ CI/CD에서의 단위 테스트는 어떤 유형의 평가를 실행하든 같�
             );
             ```
 
-            `toPass()`는 채점하기 전에 익스포터가 마무리되기를 기다리므로 테스트 안에서 직접 플러시할 필요가 없습니다. 전체 기능은 [Mastra 통합](https://deepeval.com/integrations/frameworks/mastra)을 참고하세요.
+            `toPass()`는 채점하기 전에 익스포터가 마무리되기를 기다리므로 테스트 안에서 직접 플러시할 필요가 없습니다. 전체 기능은 [Mastra 통합](../integrations/frameworks/mastra.md)을 참고하세요.
 
         === "LangGraph"
 
@@ -830,7 +830,7 @@ CI/CD에서의 단위 테스트는 어떤 유형의 평가를 실행하든 같�
             );
             ```
 
-            원격 측정은 호출마다 명시적으로 켜야 합니다. `isEnabled`와 `tracer`가 없는 호출은 추적되지 않습니다. 전체 기능은 [Vercel AI SDK 통합](https://deepeval.com/integrations/frameworks/ai-sdk)을 참고하세요.
+            원격 측정은 호출마다 명시적으로 켜야 합니다. `isEnabled`와 `tracer`가 없는 호출은 추적되지 않습니다. 전체 기능은 [Vercel AI SDK 통합](../integrations/frameworks/ai-sdk.md)을 참고하세요.
 
         <!-- -->
 
@@ -1291,7 +1291,7 @@ CI/CD에서의 단위 테스트는 어떤 유형의 평가를 실행하든 같�
 
     CI에서는 몇 가지가 다릅니다.
 
-    - **에이전트에 접근할 수 있어야 합니다.** 시뮬레이터가 실제로 전화를 걸기 때문에 러너에는 커넥터의 자격 증명이 시크릿으로 필요합니다. 예를 들어 `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`이나, [Twilio](https://deepeval.com/integrations/voice-agent-connectors/twilio)의 경우 `TWILIO_ACCOUNT_SID`와 `TWILIO_AUTH_TOKEN`이 필요합니다. Twilio에는 러너에 도달하는 공개 URL도 필요하므로, CI에서 전화 에이전트에는 [`LiveKitProvider`](https://deepeval.com/integrations/voice-agent-connectors/livekit#calling-a-phone-number)를 권장합니다.
+    - **에이전트에 접근할 수 있어야 합니다.** 시뮬레이터가 실제로 전화를 걸기 때문에 러너에는 커넥터의 자격 증명이 시크릿으로 필요합니다. 예를 들어 `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`이나, [Twilio](../integrations/voice-agent-connectors/twilio.md)의 경우 `TWILIO_ACCOUNT_SID`와 `TWILIO_AUTH_TOKEN`이 필요합니다. Twilio에는 러너에 도달하는 공개 URL도 필요하므로, CI에서 전화 에이전트에는 [`LiveKitProvider`](../integrations/voice-agent-connectors/livekit.md#calling-a-phone-number)를 권장합니다.
     - **모든 턴에서 음성 모델이 실행됩니다.** 시뮬레이션된 발신자는 텍스트 음성 변환 모델로 말하고 에이전트의 응답은 전사되므로, 오디오 전용 지표에도 `OPENAI_API_KEY`(또는 구성한 [음성 공급자](conversation-simulator-voice-mode.md#tts-and-stt-models)의 키)가 필요합니다.
     - **통화가 병렬로 실행됩니다.** 최대 `max_concurrent`개의 통화가 한꺼번에 실행되므로, 에이전트, 트렁크, Twilio 계정이 허용하는 범위 안으로 유지하세요.
     - **모든 지표에 심사자가 필요한 것은 아닙니다.** `AgentResponsivenessMetric`, `TurnTakingNaturalnessMetric`, `VoiceReliabilityMetric`은 통화 오디오와 타이밍에서 계산하므로, 실행 비용이 들지 않으며 같은 통화에 같은 점수를 줍니다.

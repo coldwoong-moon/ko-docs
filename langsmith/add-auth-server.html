@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>인증 제공자 연결하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/add-auth-server.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/add-auth-server" rel="noopener">영어 원문</a><a href="../markdown/langsmith/add-auth-server.md">Markdown</a></div>
+<article><div><h1 id="connect-an-authentication-provider">인증 제공자 연결하기</h1>
+<p><a href="resource-auth.html">지난 튜토리얼</a>에서는 리소스 인가를 추가해 사용자에게 비공개 대화를 제공했습니다. 하지만 인증에는 여전히 하드코딩된 토큰을 사용하고 있어 안전하지 않습니다. 이제 <a href="deployment-quickstart.html">OAuth2</a>를 사용해 이 토큰을 실제 사용자 계정으로 교체합니다.</p>
+<p>같은 <a href="https://reference.langchain.com/python/langgraph-sdk/auth/Auth"><code>Auth</code></a> 객체와 <a href="auth.html#single-owner-resources">리소스 수준 접근 제어</a>를 유지하되, 인증은 Supabase를 ID 제공자로 사용하도록 업그레이드합니다. 이 튜토리얼에서는 Supabase를 사용하지만 개념은 모든 OAuth2 제공자에 적용됩니다. 다음 방법을 배웁니다.</p>
+<ol>
+<li>테스트 토큰을 실제 JWT 토큰으로 교체하기</li>
+<li>안전한 사용자 인증을 위해 OAuth2 제공자와 통합하기</li>
+<li>기존 인가 로직을 유지하면서 사용자 세션과 메타데이터 처리하기</li>
+</ol>
+<h2 id="background">배경<a class="anchor" href="#background" aria-label="이 절의 링크">#</a></h2>
+<p>OAuth2에는 세 가지 주요 역할이 있습니다.</p>
+<ol>
+<li><strong>인가 서버</strong>: 사용자 인증을 처리하고 토큰을 발급하는 ID 제공자(예: Supabase, Auth0, Google)</li>
+<li><strong>애플리케이션 백엔드</strong>: LangGraph 애플리케이션. 토큰을 검증하고 보호된 리소스(대화 데이터)를 제공합니다</li>
+<li><strong>클라이언트 애플리케이션</strong>: 사용자가 서비스와 상호작용하는 웹 또는 모바일 앱</li>
+</ol>
+<p>표준 OAuth2 흐름은 대략 다음과 같이 동작합니다.</p>
+<p class="mmd wide"><img src="../assets/mermaid/dba346d5c44d.svg" alt="다이어그램" loading="lazy"></p>
+<h2 id="prerequisites">사전 준비<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<p>이 튜토리얼을 시작하기 전에 다음을 준비하세요.</p>
+<ul>
+<li>오류 없이 실행되는 <a href="resource-auth.html">두 번째 튜토리얼의 봇</a></li>
+<li>인증 서버를 사용하기 위한 <a href="https://supabase.com/dashboard">Supabase 프로젝트</a></li>
+</ul>
+<h2 id="1-install-dependencies">1. 의존성 설치하기<a class="anchor" href="#1-install-dependencies" aria-label="이 절의 링크">#</a></h2>
+<p>필요한 의존성을 설치합니다. <code>custom-auth</code> 디렉터리에서 시작하고 <code>langgraph-cli</code>가 설치되어 있는지 확인하세요.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">pip</label><label for="__tabbed_1_2">uv</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>custom-auth
+pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span><span class="s2">"langgraph-cli[inmem]"</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>custom-auth
+uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"langgraph-cli[inmem]"</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p><a id="setup-auth-provider"></a></p>
+<h2 id="2-set-up-the-authentication-provider">2. 인증 제공자 설정하기<a class="anchor" href="#2-set-up-the-authentication-provider" aria-label="이 절의 링크">#</a></h2>
+<p>다음으로 인증 서버의 URL과 인증용 비공개 키를 가져옵니다.
+여기서는 Supabase를 사용하므로 Supabase 대시보드에서 할 수 있습니다.</p>
+<ol>
+<li>왼쪽 사이드바에서 t️⚙ Project Settings"를 클릭한 다음 "API"를 클릭합니다</li>
+<li>
+<p>프로젝트 URL을 복사해 <code>.env</code> 파일에 추가합니다</p>
+<div class="language-shell highlight"><pre><span></span><code><span class="nb">echo</span><span class="w"> </span><span class="s2">"SUPABASE_URL=your-project-url"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>.env
+</code></pre></div>
+</li>
+<li>
+<p>서비스 역할 비밀 키를 복사해 <code>.env</code> 파일에 추가합니다.</p>
+<div class="language-shell highlight"><pre><span></span><code><span class="nb">echo</span><span class="w"> </span><span class="s2">"SUPABASE_SERVICE_KEY=your-service-role-key"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>.env
+</code></pre></div>
+</li>
+<li>
+<p>"anon public" 키를 복사해 적어 둡니다. 나중에 클라이언트 코드를 설정할 때 사용합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nv">SUPABASE_URL</span><span class="o">=</span>your-project-url
+<span class="nv">SUPABASE_SERVICE_KEY</span><span class="o">=</span>your-service-role-key
+</code></pre></div>
+</li>
+</ol>
+<h2 id="3-implement-token-validation">3. 토큰 검증 구현하기<a class="anchor" href="#3-implement-token-validation" aria-label="이 절의 링크">#</a></h2>
+<p>이전 튜토리얼에서는 <a href="https://reference.langchain.com/python/langgraph-sdk/auth/Auth"><code>Auth</code></a> 객체를 사용해 <a href="set-up-custom-auth.html">하드코딩된 토큰을 검증</a>하고 <a href="resource-auth.html">리소스 소유권을 추가</a>했습니다.</p>
+<p>이제 Supabase의 실제 JWT 토큰을 검증하도록 인증을 업그레이드합니다. 주요 변경 사항은 모두 <a href="https://reference.langchain.com/python/langgraph-sdk/auth/Auth/authenticate"><code>@auth.authenticate</code></a> 데코레이터가 적용된 함수에 있습니다.</p>
+<ul>
+<li>하드코딩된 토큰 목록과 대조하는 대신 Supabase에 HTTP 요청을 보내 토큰을 검증합니다.</li>
+<li>검증된 토큰에서 실제 사용자 정보(ID, 이메일)를 추출합니다.</li>
+<li>기존 리소스 인가 로직은 바뀌지 않습니다.</li>
+</ul>
+<p>이를 구현하도록 <code>src/security/auth.py</code>를 업데이트합니다.</p>
+<div class="language-python highlight"><span class="filename">src/security/auth.py</span><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">httpx</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">Auth</span>
+
+<span class="n">auth</span> <span class="o">=</span> <span class="n">Auth</span><span class="p">()</span>
+
+<span class="c1"># This is loaded from the `.env` file you created above</span>
+<span class="hll"><span class="n">SUPABASE_URL</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"SUPABASE_URL"</span><span class="p">]</span>
+</span><span class="hll"><span class="n">SUPABASE_SERVICE_KEY</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"SUPABASE_SERVICE_KEY"</span><span class="p">]</span>
+</span>
+<span class="nd">@auth</span><span class="o">.</span><span class="n">authenticate</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_current_user</span><span class="p">(</span><span class="n">authorization</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Validate JWT tokens and extract user information."""</span>
+    <span class="k">assert</span> <span class="n">authorization</span>
+    <span class="n">scheme</span><span class="p">,</span> <span class="n">token</span> <span class="o">=</span> <span class="n">authorization</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
+    <span class="k">assert</span> <span class="n">scheme</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"bearer"</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="c1"># Verify token with auth provider</span>
+<span class="hll">        <span class="k">async</span> <span class="k">with</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncClient</span><span class="p">()</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
+</span><span class="hll">            <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+</span><span class="hll">                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">SUPABASE_URL</span><span class="si">}</span><span class="s2">/auth/v1/user"</span><span class="p">,</span>
+</span><span class="hll">                <span class="n">headers</span><span class="o">=</span><span class="p">{</span>
+</span><span class="hll">                    <span class="s2">"Authorization"</span><span class="p">:</span> <span class="n">authorization</span><span class="p">,</span>
+</span><span class="hll">                    <span class="s2">"apiKey"</span><span class="p">:</span> <span class="n">SUPABASE_SERVICE_KEY</span><span class="p">,</span>
+</span><span class="hll">                <span class="p">},</span>
+</span><span class="hll">            <span class="p">)</span>
+</span><span class="hll">            <span class="k">assert</span> <span class="n">response</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">200</span>
+</span><span class="hll">            <span class="n">user</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+</span><span class="hll">            <span class="k">return</span> <span class="p">{</span>
+</span>                <span class="s2">"identity"</span><span class="p">:</span> <span class="n">user</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span>  <span class="c1"># Unique user identifier</span>
+                <span class="s2">"email"</span><span class="p">:</span> <span class="n">user</span><span class="p">[</span><span class="s2">"email"</span><span class="p">],</span>
+                <span class="s2">"is_authenticated"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+            <span class="p">}</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">Auth</span><span class="o">.</span><span class="n">exceptions</span><span class="o">.</span><span class="n">HTTPException</span><span class="p">(</span><span class="n">status_code</span><span class="o">=</span><span class="mi">401</span><span class="p">,</span> <span class="n">detail</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">))</span>
+
+<span class="c1"># ... the rest is the same as before</span>
+
+<span class="c1"># Keep our resource authorization from the previous tutorial</span>
+<span class="nd">@auth</span><span class="o">.</span><span class="n">on</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">add_owner</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Make resources private to their creator using resource metadata."""</span>
+    <span class="n">filters</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"owner"</span><span class="p">:</span> <span class="n">ctx</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">identity</span><span class="p">}</span>
+    <span class="n">metadata</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"metadata"</span><span class="p">,</span> <span class="p">{})</span>
+    <span class="n">metadata</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">filters</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">filters</span>
+</code></pre></div>
+<p>가장 중요한 변경 사항은 이제 실제 인증 서버로 토큰을 검증한다는 점입니다. 인증 핸들러에는 Supabase 프로젝트의 비공개 키가 있으며, 이를 사용해 사용자의 토큰을 검증하고 정보를 추출할 수 있습니다.</p>
+<h2 id="4-test-authentication-flow">4. 인증 흐름 테스트하기<a class="anchor" href="#4-test-authentication-flow" aria-label="이 절의 링크">#</a></h2>
+<p>새 인증 흐름을 테스트해 봅시다. 다음 코드를 파일이나 노트북에서 실행할 수 있습니다. 다음을 제공해야 합니다.</p>
+<ul>
+<li>유효한 이메일 주소</li>
+<li>Supabase 프로젝트 URL(<a href="#setup-auth-provider">위</a>에서 가져온 값)</li>
+<li>Supabase anon <strong>공개 키</strong>(역시 <a href="#setup-auth-provider">위</a>에서 가져온 값)</li>
+</ul>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">httpx</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">getpass</span><span class="w"> </span><span class="kn">import</span> <span class="n">getpass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_client</span>
+
+<span class="c1"># Get email from command line</span>
+<span class="n">email</span> <span class="o">=</span> <span class="n">getpass</span><span class="p">(</span><span class="s2">"Enter your email: "</span><span class="p">)</span>
+<span class="n">base_email</span> <span class="o">=</span> <span class="n">email</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"@"</span><span class="p">)</span>
+<span class="n">password</span> <span class="o">=</span> <span class="s2">"secure-password"</span>  <span class="c1"># CHANGEME</span>
+<span class="n">email1</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">base_email</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">+1@</span><span class="si">{</span><span class="n">base_email</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+<span class="n">email2</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">base_email</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">+2@</span><span class="si">{</span><span class="n">base_email</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="n">SUPABASE_URL</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"SUPABASE_URL"</span><span class="p">)</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="n">SUPABASE_URL</span><span class="p">:</span>
+    <span class="n">SUPABASE_URL</span> <span class="o">=</span> <span class="n">getpass</span><span class="p">(</span><span class="s2">"Enter your Supabase project URL: "</span><span class="p">)</span>
+
+<span class="c1"># This is your PUBLIC anon key (which is safe to use client-side)</span>
+<span class="c1"># Do NOT mistake this for the secret service role key</span>
+<span class="n">SUPABASE_ANON_KEY</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"SUPABASE_ANON_KEY"</span><span class="p">)</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="n">SUPABASE_ANON_KEY</span><span class="p">:</span>
+    <span class="n">SUPABASE_ANON_KEY</span> <span class="o">=</span> <span class="n">getpass</span><span class="p">(</span><span class="s2">"Enter your public Supabase anon  key: "</span><span class="p">)</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">sign_up</span><span class="p">(</span><span class="n">email</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">password</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Create a new user account."""</span>
+    <span class="k">async</span> <span class="k">with</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncClient</span><span class="p">()</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">post</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">SUPABASE_URL</span><span class="si">}</span><span class="s2">/auth/v1/signup"</span><span class="p">,</span>
+            <span class="n">json</span><span class="o">=</span><span class="p">{</span><span class="s2">"email"</span><span class="p">:</span> <span class="n">email</span><span class="p">,</span> <span class="s2">"password"</span><span class="p">:</span> <span class="n">password</span><span class="p">},</span>
+            <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">"apiKey"</span><span class="p">:</span> <span class="n">SUPABASE_ANON_KEY</span><span class="p">},</span>
+        <span class="p">)</span>
+        <span class="k">assert</span> <span class="n">response</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">200</span>
+        <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+
+<span class="c1"># Create two test users</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Creating test users: </span><span class="si">{</span><span class="n">email1</span><span class="si">}</span><span class="s2"> and </span><span class="si">{</span><span class="n">email2</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="k">await</span> <span class="n">sign_up</span><span class="p">(</span><span class="n">email1</span><span class="p">,</span> <span class="n">password</span><span class="p">)</span>
+<span class="k">await</span> <span class="n">sign_up</span><span class="p">(</span><span class="n">email2</span><span class="p">,</span> <span class="n">password</span><span class="p">)</span>
+</code></pre></div>
+<p>⚠️ 계속하기 전에: 이메일을 확인하고 확인 링크 두 개를 모두 클릭하세요. 사용자의 이메일을 확인하기 전까지 Supabase는 <code>/login</code> 요청을 거부합니다.</p>
+<p>이제 사용자가 자신의 데이터만 볼 수 있는지 테스트합니다. 진행하기 전에 서버가 실행 중인지 확인하세요(<code>langgraph dev</code> 실행). 다음 코드 조각에는 앞서 <a href="#setup-auth-provider">인증 제공자를 설정</a>하면서 Supabase 대시보드에서 복사한 "anon public" 키가 필요합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">login</span><span class="p">(</span><span class="n">email</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">password</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Get an access token for an existing user."""</span>
+    <span class="k">async</span> <span class="k">with</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncClient</span><span class="p">()</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">post</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">SUPABASE_URL</span><span class="si">}</span><span class="s2">/auth/v1/token?grant_type=password"</span><span class="p">,</span>
+            <span class="n">json</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"email"</span><span class="p">:</span> <span class="n">email</span><span class="p">,</span>
+                <span class="s2">"password"</span><span class="p">:</span> <span class="n">password</span>
+            <span class="p">},</span>
+            <span class="n">headers</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"apikey"</span><span class="p">:</span> <span class="n">SUPABASE_ANON_KEY</span><span class="p">,</span>
+                <span class="s2">"Content-Type"</span><span class="p">:</span> <span class="s2">"application/json"</span>
+            <span class="p">},</span>
+        <span class="p">)</span>
+        <span class="k">assert</span> <span class="n">response</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">200</span>
+        <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s2">"access_token"</span><span class="p">]</span>
+
+<span class="c1"># Log in as user 1</span>
+<span class="n">user1_token</span> <span class="o">=</span> <span class="k">await</span> <span class="n">login</span><span class="p">(</span><span class="n">email1</span><span class="p">,</span> <span class="n">password</span><span class="p">)</span>
+<span class="n">user1_client</span> <span class="o">=</span> <span class="n">get_client</span><span class="p">(</span>
+    <span class="n">url</span><span class="o">=</span><span class="s2">"http://localhost:2024"</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">"Authorization"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Bearer </span><span class="si">{</span><span class="n">user1_token</span><span class="si">}</span><span class="s2">"</span><span class="p">}</span>
+<span class="p">)</span>
+
+<span class="c1"># Create a thread as user 1</span>
+<span class="n">thread</span> <span class="o">=</span> <span class="k">await</span> <span class="n">user1_client</span><span class="o">.</span><span class="n">threads</span><span class="o">.</span><span class="n">create</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"✅ User 1 created thread: </span><span class="si">{</span><span class="n">thread</span><span class="p">[</span><span class="s1">'thread_id'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># Try to access without a token</span>
+<span class="n">unauthenticated_client</span> <span class="o">=</span> <span class="n">get_client</span><span class="p">(</span><span class="n">url</span><span class="o">=</span><span class="s2">"http://localhost:2024"</span><span class="p">)</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="k">await</span> <span class="n">unauthenticated_client</span><span class="o">.</span><span class="n">threads</span><span class="o">.</span><span class="n">create</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"❌ Unauthenticated access should fail!"</span><span class="p">)</span>
+<span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ Unauthenticated access blocked:"</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+
+<span class="c1"># Try to access user 1's thread as user 2</span>
+<span class="n">user2_token</span> <span class="o">=</span> <span class="k">await</span> <span class="n">login</span><span class="p">(</span><span class="n">email2</span><span class="p">,</span> <span class="n">password</span><span class="p">)</span>
+<span class="n">user2_client</span> <span class="o">=</span> <span class="n">get_client</span><span class="p">(</span>
+    <span class="n">url</span><span class="o">=</span><span class="s2">"http://localhost:2024"</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">"Authorization"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Bearer </span><span class="si">{</span><span class="n">user2_token</span><span class="si">}</span><span class="s2">"</span><span class="p">}</span>
+<span class="p">)</span>
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="k">await</span> <span class="n">user2_client</span><span class="o">.</span><span class="n">threads</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">thread</span><span class="p">[</span><span class="s2">"thread_id"</span><span class="p">])</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"❌ User 2 shouldn't see User 1's thread!"</span><span class="p">)</span>
+<span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ User 2 blocked from User 1's thread:"</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+</code></pre></div>
+<p>출력은 다음과 같아야 합니다.</p>
+<div class="language-shell highlight"><pre><span></span><code>✅<span class="w"> </span>User<span class="w"> </span><span class="m">1</span><span class="w"> </span>created<span class="w"> </span>thread:<span class="w"> </span>d6af3754-95df-4176-aa10-dbd8dca40f1a
+✅<span class="w"> </span>Unauthenticated<span class="w"> </span>access<span class="w"> </span>blocked:<span class="w"> </span>Client<span class="w"> </span>error<span class="w"> </span><span class="s1">'403 Forbidden'</span><span class="w"> </span><span class="k">for</span><span class="w"> </span>url<span class="w"> </span><span class="s1">'http://localhost:2024/threads'</span>
+✅<span class="w"> </span>User<span class="w"> </span><span class="m">2</span><span class="w"> </span>blocked<span class="w"> </span>from<span class="w"> </span>User<span class="w"> </span><span class="m">1</span><span class="s1">'s thread: Client error '</span><span class="m">404</span><span class="w"> </span>Not<span class="w"> </span>Found<span class="s1">' for url '</span>http://localhost:2024/threads/d6af3754-95df-4176-aa10-dbd8dca40f1a<span class="err">'</span>
+</code></pre></div>
+<p>인증과 인가가 함께 동작하고 있습니다.</p>
+<ol>
+<li>사용자는 로그인해야 봇에 접근할 수 있습니다</li>
+<li>각 사용자는 자신의 스레드만 볼 수 있습니다</li>
+</ol>
+<p>모든 사용자는 Supabase 인증 제공자가 관리하므로 추가 사용자 관리 로직을 구현할 필요가 없습니다.</p>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<p>LangGraph 애플리케이션을 위한 프로덕션 수준의 인증 시스템을 성공적으로 구축했습니다! 지금까지 이룬 것을 정리해 봅시다.</p>
+<ol>
+<li>인증 제공자를 설정했습니다(여기서는 Supabase)</li>
+<li>이메일/비밀번호 인증을 사용하는 실제 사용자 계정을 추가했습니다</li>
+<li>Agent Server에 JWT 토큰 검증을 통합했습니다</li>
+<li>사용자가 자신의 데이터에만 접근할 수 있도록 적절한 인가를 구현했습니다</li>
+<li>다음 인증 과제를 처리할 준비가 된 기반을 만들었습니다</li>
+</ol>
+<p>이제 프로덕션 인증을 갖췄으니 다음을 고려해 보세요.</p>
+<ol>
+<li>선호하는 프레임워크로 웹 UI 만들기(예제는 <a href="https://github.com/langchain-ai/custom-auth">Custom Auth</a> 템플릿 참고)</li>
+<li><a href="auth.html">인증 개념 가이드</a>에서 인증과 인가의 다른 측면을 더 알아보기</li>
+<li><a href="https://reference.langchain.com/python/langgraph-sdk/auth/Auth">레퍼런스 문서</a>를 읽은 뒤 핸들러와 설정을 추가로 사용자 지정하기</li>
+</ol></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/add-auth-server" rel="noopener">https://docs.langchain.com/langsmith/add-auth-server</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#background">배경</a><a class="h2" href="#prerequisites">사전 준비</a><a class="h2" href="#1-install-dependencies">1. 의존성 설치하기</a><a class="h2" href="#2-set-up-the-authentication-provider">2. 인증 제공자 설정하기</a><a class="h2" href="#3-implement-token-validation">3. 토큰 검증 구현하기</a><a class="h2" href="#4-test-authentication-flow">4. 인증 흐름 테스트하기</a><a class="h2" href="#next-steps">다음 단계</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

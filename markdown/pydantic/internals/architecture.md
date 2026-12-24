@@ -18,11 +18,11 @@ Pydantic 라이브러리의 사용은 두 부분으로 나눌 수 있습니다:
 
 ## 모델 정의
 
-Pydantic [`BaseModel`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel)이 정의될 때마다, 메타클래스는
+Pydantic [`BaseModel`](../api/base_model.md#pydantic.main.BaseModel)이 정의될 때마다, 메타클래스는
 모델의 본문을 분석하여 여러 요소를 수집합니다:
 
-* 모델 필드를 빌드하기 위해 정의된 어노테이션([`model_fields`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_fields) 어트리뷰트에 수집됨).
-* [`model_config`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_config)로 설정된 모델 설정.
+* 모델 필드를 빌드하기 위해 정의된 어노테이션([`model_fields`](../api/base_model.md#pydantic.main.BaseModel.model_fields) 어트리뷰트에 수집됨).
+* [`model_config`](../api/base_model.md#pydantic.main.BaseModel.model_config)로 설정된 모델 설정.
 * 추가 검증기/직렬화기.
 * 비공개 어트리뷰트, 클래스 변수, 제네릭 매개변수화 식별 등.
 
@@ -43,13 +43,13 @@ Pydantic [`BaseModel`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.m
     이는 `GenerateSchema`가 실제로 노출되지 않고 제대로 문서화되지 않은 이유의
     일부이기도 합니다.
 
-    코어 스키마 정의는 [`pydantic_core.core_schema`](https://docs.pydantic.dev/2.14/api/pydantic_core_schema/#pydantic_core.core_schema) 모듈에서 찾을 수 있습니다.
+    코어 스키마 정의는 [`pydantic_core.core_schema`](../api/pydantic_core_schema.md#pydantic_core.core_schema) 모듈에서 찾을 수 있습니다.
 
 Pydantic 모델의 경우, 코어 스키마가 생성되어
-[`__pydantic_core_schema__`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.__pydantic_core_schema__) 어트리뷰트로 설정됩니다.
+[`__pydantic_core_schema__`](../api/base_model.md#pydantic.main.BaseModel.__pydantic_core_schema__) 어트리뷰트로 설정됩니다.
 
 코어 스키마가 어떤 모습인지 보여 주기 위해
-[`bool`](https://docs.pydantic.dev/2.14/api/pydantic_core_schema/#pydantic_core.core_schema.bool_schema) 코어 스키마를 예로 들어 보겠습니다:
+[`bool`](../api/pydantic_core_schema.md#pydantic_core.core_schema.bool_schema) 코어 스키마를 예로 들어 보겠습니다:
 
 ```python {lint="skip" test="skip"}
 class BoolSchema(TypedDict, total=False):
@@ -79,12 +79,12 @@ class Model(BaseModel):
 }
 ```
 
-[`BoolSchema`](https://docs.pydantic.dev/2.14/api/pydantic_core_schema/#pydantic_core.core_schema.bool_schema) 정의에서 볼 수 있듯이,
+[`BoolSchema`](../api/pydantic_core_schema.md#pydantic_core.core_schema.bool_schema) 정의에서 볼 수 있듯이,
 직렬화 로직도 코어 스키마에 정의됩니다.
 `foo`에 대한 사용자 정의 직렬화 함수를 정의한다면 (1), `serialization` 키는 다음과 같습니다:
 { .annotate }
 
-1. 예를 들어 [`field_serializer`](https://docs.pydantic.dev/2.14/api/functional_serializers/#pydantic.functional_serializers.field_serializer) 데코레이터를 사용하는 경우:
+1. 예를 들어 [`field_serializer`](../api/functional_serializers.md#pydantic.functional_serializers.field_serializer) 데코레이터를 사용하는 경우:
 
     ```python {test="skip" lint="skip"}
     class Model(BaseModel):
@@ -117,12 +117,12 @@ class Model(BaseModel):
 이는 코어 스키마가 해당 JSON 스키마를 생성하는 데에도 사용되기 때문입니다.
 
 코어 스키마가 생성되는 방식과 비슷하게, JSON 스키마 생성은
-[`GenerateJsonSchema`](https://docs.pydantic.dev/2.14/api/json_schema/#pydantic.json_schema.GenerateJsonSchema) 클래스가 처리합니다.
-[`generate`](https://docs.pydantic.dev/2.14/api/json_schema/#pydantic.json_schema.GenerateJsonSchema.generate) 메서드가 주 진입점이며,
+[`GenerateJsonSchema`](../api/json_schema.md#pydantic.json_schema.GenerateJsonSchema) 클래스가 처리합니다.
+[`generate`](../api/json_schema.md#pydantic.json_schema.GenerateJsonSchema.generate) 메서드가 주 진입점이며,
 해당 모델의 코어 스키마를 받습니다.
 
-`bool` 필드 예제로 돌아가면, [`bool_schema`](https://docs.pydantic.dev/2.14/api/json_schema/#pydantic.json_schema.GenerateJsonSchema.bool_schema)
-메서드는 앞서 생성된 [불리언 코어 스키마](https://docs.pydantic.dev/2.14/api/pydantic_core_schema/#pydantic_core.core_schema.bool_schema)를 받아
+`bool` 필드 예제로 돌아가면, [`bool_schema`](../api/json_schema.md#pydantic.json_schema.GenerateJsonSchema.bool_schema)
+메서드는 앞서 생성된 [불리언 코어 스키마](../api/pydantic_core_schema.md#pydantic_core.core_schema.bool_schema)를 받아
 다음 JSON 스키마를 반환합니다:
 
 ```json
@@ -140,7 +140,7 @@ class Model(BaseModel):
 
     [`__get_pydantic_json_schema__` 구현하기](../concepts/json_schema.md#implementing-__get_pydantic_json_schema__)
 
-`GenerateSchema`와 [`GenerateJsonSchema`](https://docs.pydantic.dev/2.14/api/json_schema/#pydantic.json_schema.GenerateJsonSchema) 클래스가 해당 스키마의 생성을
+`GenerateSchema`와 [`GenerateJsonSchema`](../api/json_schema.md#pydantic.json_schema.GenerateJsonSchema) 클래스가 해당 스키마의 생성을
 처리하지만, Pydantic은 어떤 경우 래퍼 패턴에 따라 이를 사용자 정의하는 방법을 제공합니다.
 이 사용자 정의는 `__get_pydantic_core_schema__`와 `__get_pydantic_json_schema__` 메서드를 통해 이루어집니다.
 
@@ -199,8 +199,8 @@ ta = TypeAdapter(Annotated[int, MyStrict(), MyGt()])
 *인스턴스* 수준에서 일어납니다. 이 두 개념은 모두 앞서 빌드된 코어 스키마를 사용하여 `pydantic-core`에서
 처리되며, 이는 Pydantic V1에 비해 5배에서 20배의 성능 향상을 제공합니다.
 
-`pydantic-core`는 이러한 작업을 수행하기 위해 [`SchemaValidator`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.SchemaValidator)와
-[`SchemaSerializer`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.SchemaSerializer) 클래스를 노출합니다:
+`pydantic-core`는 이러한 작업을 수행하기 위해 [`SchemaValidator`](../api/pydantic_core.md#pydantic_core.SchemaValidator)와
+[`SchemaSerializer`](../api/pydantic_core.md#pydantic_core.SchemaSerializer) 클래스를 노출합니다:
 
 ```python
 from pydantic import BaseModel
@@ -214,11 +214,11 @@ model = Model.model_validate({'foo': 1})  # (1)!
 dumped = model.model_dump()  # (2)!
 ```
 
-1. 제공된 데이터는 [`SchemaValidator.validate_python`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.SchemaValidator.validate_python) 메서드를
+1. 제공된 데이터는 [`SchemaValidator.validate_python`](../api/pydantic_core.md#pydantic_core.SchemaValidator.validate_python) 메서드를
    사용하여 `pydantic-core`로 전송됩니다.
    `pydantic-core`는 (모델의 코어 스키마에 따라) 데이터를 검증하고 모델의
    `__dict__` 어트리뷰트를 채웁니다.
-2. `model` 인스턴스는 [`SchemaSerializer.to_python`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.SchemaSerializer.to_python) 메서드를
+2. `model` 인스턴스는 [`SchemaSerializer.to_python`](../api/pydantic_core.md#pydantic_core.SchemaSerializer.to_python) 메서드를
    사용하여 `pydantic-core`로 전송됩니다.
    `pydantic-core`는 인스턴스의 `__dict__` 어트리뷰트를 읽고
    (역시 모델의 코어 스키마에 따라) 적절한 결과를 빌드합니다.
@@ -229,5 +229,5 @@ Pydantic은 `SchemaValidator`를 플러그인 계층으로 감쌉니다. 플러�
 `validate_json`, `validate_strings` 호출을 가로챌 수 있어, 플러그인이 모든 검증의 입력, 결과, 에러를
 관찰할 수 있습니다. 이것이 [Logfire](../integrations/logfire.md) 같은 관측성 도구의 기반이 되는 메커니즘이며,
 Logfire는 이를 사용하여 호출별 계측 없이 검증을 기록합니다. 플러그인은
-[`plugin_settings`](https://docs.pydantic.dev/2.14/api/config/#pydantic.ConfigDict.plugin_settings) 설정 값을 통해 모델별로
+[`plugin_settings`](../api/config.md#pydantic.config.ConfigDict.plugin_settings) 설정 값을 통해 모델별로
 설정합니다.

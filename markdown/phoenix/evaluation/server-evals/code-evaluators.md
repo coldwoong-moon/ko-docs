@@ -80,7 +80,7 @@
 | Modal | Python | 제공자 |
 | Docker Sandboxes | Python, TypeScript | 제공자 |
 
-Phoenix 안에서 실행되는 샌드박스의 코드는 환경 변수를 읽거나, 네트워크를 사용하거나, 패키지를 설치할 수 없습니다. 제공자에서 실행되는 샌드박스는 세 가지를 모두 지원합니다. 샌드박스를 설정하려면 [샌드박스](../../settings/sandboxes.md)를 참고하세요. 샌드박스를 비교하려면 [샌드박스 백엔드](https://arize.com/docs/phoenix/self-hosting/features/sandbox-runtimes)를 참고하세요.
+Phoenix 안에서 실행되는 샌드박스의 코드는 환경 변수를 읽거나, 네트워크를 사용하거나, 패키지를 설치할 수 없습니다. 제공자에서 실행되는 샌드박스는 세 가지를 모두 지원합니다. 샌드박스를 설정하려면 [샌드박스](../../settings/sandboxes.md)를 참고하세요. 샌드박스를 비교하려면 [샌드박스 백엔드](../../self-hosting/features/sandbox-runtimes.md)를 참고하세요.
 
 코드 프로젝트 평가자의 샌드박스가 꺼지거나 삭제되면 평가자에 **Blocked**가 표시됩니다.
 

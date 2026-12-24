@@ -332,7 +332,7 @@ $$\text{Transcription Accuracy} = \frac{\text{Number of Exchanges Heard Faithful
 ## 자주 묻는 질문
 
 ??? question "`provider_transcript`는 어디에서 오나요?"
-    커넥터를 통해 음성 에이전트 자체에서 옵니다. deepeval이 전사한 것이 아니라 에이전트 자체의 음성 텍스트 변환 출력입니다. [LiveKit](https://deepeval.com/integrations/voice-agent-connectors/livekit), [ElevenLabs](https://deepeval.com/integrations/voice-agent-connectors/elevenlabs), [Vapi](https://deepeval.com/integrations/voice-agent-connectors/vapi), [Pipecat](https://deepeval.com/integrations/voice-agent-connectors/pipecat) 커넥터는 모두 에이전트가 이를 게시하면 보고합니다.
+    커넥터를 통해 음성 에이전트 자체에서 옵니다. deepeval이 전사한 것이 아니라 에이전트 자체의 음성 텍스트 변환 출력입니다. [LiveKit](../integrations/voice-agent-connectors/livekit.md), [ElevenLabs](../integrations/voice-agent-connectors/elevenlabs.md), [Vapi](../integrations/voice-agent-connectors/vapi.md), [Pipecat](../integrations/voice-agent-connectors/pipecat.md) 커넥터는 모두 에이전트가 이를 게시하면 보고합니다.
 
 ??? question "전사가 완벽해 보이는데 점수가 1 미만입니다. 왜 그런가요?"
     `metric.reason`을 읽어 보세요. 실패한 각 교환에 대해 말한 것과 들은 것을 인용합니다. 흔한 원인은 고유 명사입니다. 이름은 음성 텍스트 변환 학습 데이터에 드물게 나오므로 엔진이 가장 먼저 실패하는 곳이며, 틀린 성은 둘을 비교하기 전까지 그럴듯해 보입니다.

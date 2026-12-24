@@ -116,7 +116,7 @@
 
 ## 실행 비교하기
 
-`support-agent-policy-questions` 데이터셋을 열고 **Experiments** 탭을 선택합니다. `baseline`을 연 다음 **comparisons** 아래에서 `with-policy`를 추가합니다. 같은 데이터셋과 심사자에서 점수가 더 높다면 변경이 도움이 된 것입니다. correctness 레이블에 마우스를 올리면 심사자의 설명을 읽을 수 있습니다. 전체 과정은 [결과와 에이전트 단계 비교하기](https://arize.com/docs/phoenix/learn/compare-experiments)를 참고하세요.
+`support-agent-policy-questions` 데이터셋을 열고 **Experiments** 탭을 선택합니다. `baseline`을 연 다음 **comparisons** 아래에서 `with-policy`를 추가합니다. 같은 데이터셋과 심사자에서 점수가 더 높다면 변경이 도움이 된 것입니다. correctness 레이블에 마우스를 올리면 심사자의 설명을 읽을 수 있습니다. 전체 과정은 [결과와 에이전트 단계 비교하기](../learn/compare-experiments.md)를 참고하세요.
 
 ## 다음 단계
 

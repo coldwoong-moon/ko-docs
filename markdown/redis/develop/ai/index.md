@@ -76,10 +76,10 @@ AI 에이전트는 LLM을 메모리, 도구, 계획과 결합하여 복잡한 �
 
 ## 방법 안내
 
-1. [**벡터 인덱스 만들기**](https://redis.io/docs/latest/develop/ai/develop/ai/search-and-query/vectors/#create-a-vector-index): Redis는 정의된 스키마(벡터 필드와 메타데이터 포함)로 데이터에 대한 보조 인덱스를 유지합니다. Redis는 [`FLAT`](https://redis.io/docs/latest/develop/ai/develop/ai/search-and-query/vectors/#flat-index)과 [`HNSW`](https://redis.io/docs/latest/develop/ai/develop/ai/search-and-query/vectors/#hnsw-index) 벡터 인덱스 타입을 지원합니다.
-1. [**벡터 저장하고 업데이트하기**](https://redis.io/docs/latest/develop/ai/develop/ai/search-and-query/vectors/#store-and-update-vectors): Redis는 벡터와 메타데이터를 해시 또는 JSON 객체에 저장합니다.
-1. [**벡터로 검색하기**](https://redis.io/docs/latest/develop/ai/develop/ai/search-and-query/vectors/#search-with-vectors): Redis는 k-최근접 이웃([KNN](https://redis.io/docs/latest/develop/ai/develop/ai/search-and-query/vectors/#knn-vector-search)), [벡터 범위 쿼리](https://redis.io/docs/latest/develop/ai/develop/ai/search-and-query/vectors/#vector-range-queries), [메타데이터 필터](https://redis.io/docs/latest/develop/ai/develop/ai/search-and-query/vectors/#filters)를 포함하여 벡터 필드에 대한 여러 고급 쿼리 전략을 지원합니다.
-1. [**런타임에 벡터 쿼리 구성하기**](https://redis.io/docs/latest/develop/ai/develop/ai/search-and-query/vectors/#runtime-query-parameters): 쿼리 실행을 최적화하는 가장 좋은 필터 모드를 선택합니다.
+1. [**벡터 인덱스 만들기**](search-and-query/vectors/index.md#create-a-vector-index): Redis는 정의된 스키마(벡터 필드와 메타데이터 포함)로 데이터에 대한 보조 인덱스를 유지합니다. Redis는 [`FLAT`](search-and-query/vectors/index.md#flat-index)과 [`HNSW`](search-and-query/vectors/index.md#hnsw-index) 벡터 인덱스 타입을 지원합니다.
+1. [**벡터 저장하고 업데이트하기**](search-and-query/vectors/index.md#store-and-update-vectors): Redis는 벡터와 메타데이터를 해시 또는 JSON 객체에 저장합니다.
+1. [**벡터로 검색하기**](search-and-query/vectors/index.md#search-with-vectors): Redis는 k-최근접 이웃([KNN](search-and-query/vectors/index.md#knn-vector-search)), [벡터 범위 쿼리](search-and-query/vectors/index.md#vector-range-queries), [메타데이터 필터](search-and-query/vectors/index.md#filters)를 포함하여 벡터 필드에 대한 여러 고급 쿼리 전략을 지원합니다.
+1. [**런타임에 벡터 쿼리 구성하기**](search-and-query/vectors/index.md#runtime-query-parameters): 쿼리 실행을 최적화하는 가장 좋은 필터 모드를 선택합니다.
 1. [**AI 에이전트 만들기**](https://redis.io/docs/latest/develop/ai/agent-builder/): 대화형 에이전트 빌더를 사용하여 대화형 어시스턴트와 추천 엔진을 위한 완전히 동작하는 코드를 생성합니다.
 1. [**시맨틱 캐싱 추가하기**](https://redis.io/docs/latest/develop/ai/langcache/): 의미상 유사한 쿼리에 대한 응답을 캐싱하고 재사용하여 LLM API 호출을 줄입니다.
 1. [**에이전트 메모리 추가하기**](https://redis.io/docs/latest/develop/ai/context-engine/agent-memory/): Agent Memory REST API를 사용하여 에이전트에 영속적인 세션 및 장기 메모리를 제공합니다.

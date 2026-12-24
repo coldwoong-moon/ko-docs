@@ -1,7 +1,7 @@
 <!-- 원문: https://docs.pydantic.dev/2.14/concepts/json_schema/ | Pydantic 2.14.4 | 라이선스: MIT | 번역 상태: 완료 -->
 
 ??? api "API 문서"
-    [`pydantic.json_schema`](https://docs.pydantic.dev/2.14/api/json_schema/#pydantic.json_schema)<br>
+    [`pydantic.json_schema`](../api/json_schema.md#pydantic.json_schema)<br>
 
 Pydantic을 사용하면 모델에서 JSON 스키마를 자동으로 생성하고 사용자 정의할 수 있습니다.
 생성된 JSON 스키마는 다음 명세를 준수합니다:
@@ -13,21 +13,21 @@ Pydantic을 사용하면 모델에서 JSON 스키마를 자동으로 생성하�
 
 다음 함수를 사용하여 JSON 스키마를 생성합니다:
 
-* [`BaseModel.model_json_schema`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_json_schema)는 모델 스키마의 JSON화 가능한 딕셔너리를 반환합니다.
-* [`TypeAdapter.json_schema`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter.json_schema)는 어댑트된 타입 스키마의 JSON화 가능한 딕셔너리를 반환합니다.
+* [`BaseModel.model_json_schema`](../api/base_model.md#pydantic.main.BaseModel.model_json_schema)는 모델 스키마의 JSON화 가능한 딕셔너리를 반환합니다.
+* [`TypeAdapter.json_schema`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter.json_schema)는 어댑트된 타입 스키마의 JSON화 가능한 딕셔너리를 반환합니다.
 
 !!! note
     이 메서드들을 각각 모델 또는 어댑트된 타입의 인스턴스를 직렬화하는
-    [`BaseModel.model_dump_json`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_dump_json) 및
-    [`TypeAdapter.dump_json`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter.dump_json)과 혼동해서는 안 됩니다. 후자의 메서드들은 JSON 문자열을 반환합니다. 이에 비해
-    [`BaseModel.model_json_schema`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_json_schema)와
-    [`TypeAdapter.json_schema`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter.json_schema)는 각각 모델 또는 어댑트된 타입의 JSON 스키마를
+    [`BaseModel.model_dump_json`](../api/base_model.md#pydantic.main.BaseModel.model_dump_json) 및
+    [`TypeAdapter.dump_json`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter.dump_json)과 혼동해서는 안 됩니다. 후자의 메서드들은 JSON 문자열을 반환합니다. 이에 비해
+    [`BaseModel.model_json_schema`](../api/base_model.md#pydantic.main.BaseModel.model_json_schema)와
+    [`TypeAdapter.json_schema`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter.json_schema)는 각각 모델 또는 어댑트된 타입의 JSON 스키마를
     나타내는 JSON화 가능한 딕셔너리를 반환합니다.
 
 !!! note "JSON 스키마의 "JSON화 가능한" 성질에 대하여"
-    [`model_json_schema`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_json_schema) 결과의 "JSON화 가능한" 성질과 관련하여,
+    [`model_json_schema`](../api/base_model.md#pydantic.main.BaseModel.model_json_schema) 결과의 "JSON화 가능한" 성질과 관련하여,
     어떤 `BaseModel` `m`에 대해 `json.dumps(m.model_json_schema())`를 호출하면 유효한 JSON 문자열이 반환됩니다. 마찬가지로
-    [`TypeAdapter.json_schema`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter.json_schema)의 경우
+    [`TypeAdapter.json_schema`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter.json_schema)의 경우
     `json.dumps(TypeAdapter(<some_type>).json_schema())`를 호출하면 유효한 JSON 문자열이 반환됩니다.
 
 !!! tip
@@ -164,11 +164,11 @@ JSON 출력:
 1. `MainModel` 스키마의 "JSON화 가능한" 딕셔너리를 생성합니다.
 2. 스키마 딕셔너리에 `json.dumps`를 호출하면 JSON 문자열이 생성됩니다.
 
-[`TypeAdapter`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter) 클래스를 사용하면 임의의 타입에 대해 검증, 직렬화,
+[`TypeAdapter`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter) 클래스를 사용하면 임의의 타입에 대해 검증, 직렬화,
 JSON 스키마 생성을 수행하는 메서드를 가진 객체를 만들 수 있습니다. 이는 Pydantic V1의 `schema_of`(현재 사용 중단됨)를
 완전히 대체합니다.
 
-다음은 [`TypeAdapter`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter)에서 JSON 스키마를 생성하는 예제입니다:
+다음은 [`TypeAdapter`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter)에서 JSON 스키마를 생성하는 예제입니다:
 
 ```python
 from pydantic import TypeAdapter
@@ -178,7 +178,7 @@ print(adapter.json_schema())
 #> {'items': {'type': 'integer'}, 'type': 'array'}
 ```
 
-다음 예제와 같이 [`BaseModel`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel)과 [`TypeAdapter`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter)의
+다음 예제와 같이 [`BaseModel`](../api/base_model.md#pydantic.main.BaseModel)과 [`TypeAdapter`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter)의
 조합에 대해서도 JSON 스키마를 생성할 수 있습니다:
 
 ```python {output="json"}
@@ -258,12 +258,12 @@ JSON 출력:
 
 ### `JsonSchemaMode` 설정하기
 
-[`model_json_schema`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_json_schema)와
-[`TypeAdapter.json_schema`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter.json_schema) 메서드의 `mode` 매개변수를 통해
+[`model_json_schema`](../api/base_model.md#pydantic.main.BaseModel.model_json_schema)와
+[`TypeAdapter.json_schema`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter.json_schema) 메서드의 `mode` 매개변수를 통해
 JSON 스키마 생성 모드를 지정합니다. 기본적으로 모드는 `'validation'`으로 설정되며, 이는 모델의
 검증 스키마에 대응하는 JSON 스키마를 생성합니다.
 
-[`JsonSchemaMode`](https://docs.pydantic.dev/2.14/api/json_schema/#pydantic.json_schema.JsonSchemaMode)는 `mode` 매개변수에 사용할 수 있는 옵션을 나타내는 타입 별칭입니다:
+[`JsonSchemaMode`](../api/json_schema.md#pydantic.json_schema.JsonSchemaMode)는 `mode` 매개변수에 사용할 수 있는 옵션을 나타내는 타입 별칭입니다:
 
 * `'validation'`
 * `'serialization'`
@@ -320,7 +320,7 @@ print(Model.model_json_schema(mode='serialization'))
 
 ### 필드 수준 사용자 정의
 
-[필드](fields.md)의 JSON 스키마를 사용자 정의할 수 있습니다. 이는 보통 [`Field()`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.fields.Field)
+[필드](fields.md)의 JSON 스키마를 사용자 정의할 수 있습니다. 이는 보통 [`Field()`](../api/fields.md#pydantic.fields.Field)
 함수를 사용하여 수행합니다.
 
 일부 필드 매개변수는 생성된 JSON 스키마를 사용자 정의하는 데에만 사용됩니다:
@@ -450,14 +450,14 @@ print(json.dumps(Person.model_json_schema(), indent=2))
 
 ### 모델 수준 사용자 정의
 
-[모델 설정](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict)을 사용하여 모델의 JSON 스키마 생성을 사용자 정의할 수도 있습니다.
+[모델 설정](../api/config.md#pydantic.config.ConfigDict)을 사용하여 모델의 JSON 스키마 생성을 사용자 정의할 수도 있습니다.
 구체적으로 다음 설정 옵션이 관련됩니다:
 
-* [`title`](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict.title)
-* [`json_schema_extra`](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict.json_schema_extra)
-* [`json_schema_mode_override`](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict.json_schema_mode_override)
-* [`field_title_generator`](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict.field_title_generator)
-* [`model_title_generator`](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict.model_title_generator)
+* [`title`](../api/config.md#pydantic.config.ConfigDict.title)
+* [`json_schema_extra`](../api/config.md#pydantic.config.ConfigDict.json_schema_extra)
+* [`json_schema_mode_override`](../api/config.md#pydantic.config.ConfigDict.json_schema_mode_override)
+* [`field_title_generator`](../api/config.md#pydantic.config.ConfigDict.field_title_generator)
+* [`model_title_generator`](../api/config.md#pydantic.config.ConfigDict.model_title_generator)
 
 ### `json_schema_extra` 사용하기
 
@@ -586,7 +586,7 @@ print(json.dumps(ta.json_schema(), indent=2))
 
 !!! tip
     사용자 정의 타입에는 [`__get_pydantic_json_schema__()`를 구현하는 것](#implementing_get_pydantic_json_schema)보다
-    [`WithJsonSchema`](https://docs.pydantic.dev/2.14/api/json_schema/#pydantic.json_schema.WithJsonSchema)를 사용하는 것이 더 단순하고 오류가 발생할 가능성이 적으므로
+    [`WithJsonSchema`](../api/json_schema.md#pydantic.json_schema.WithJsonSchema)를 사용하는 것이 더 단순하고 오류가 발생할 가능성이 적으므로
     권장됩니다.
 
 타입의 JSON 스키마를 재정의하는 데 사용되는 어노테이션입니다.
@@ -638,19 +638,19 @@ JSON 출력:
 ```
 
 
-자세한 내용은 [API 문서](https://docs.pydantic.dev/2.14/api/json_schema/#pydantic.json_schema.WithJsonSchema)를 참조하세요.
+자세한 내용은 [API 문서](../api/json_schema.md#pydantic.json_schema.WithJsonSchema)를 참조하세요.
 
 !!! note
     [검증기](validators.md)가 연결된 필드의 JSON 스키마를 미세 조정하기 위해
-    [`WithJsonSchema`](https://docs.pydantic.dev/2.14/api/json_schema/#pydantic.json_schema.WithJsonSchema) 어노테이션을 사용하고 싶을 수 있습니다. 그 대신
+    [`WithJsonSchema`](../api/json_schema.md#pydantic.json_schema.WithJsonSchema) 어노테이션을 사용하고 싶을 수 있습니다. 그 대신
     [`json_schema_input_type` 인자](validators.md#json-schema-and-field-validators)를 사용하는 것이 좋습니다.
 
 ### `SkipJsonSchema` 어노테이션
 
 ??? api "API 문서"
-    [`pydantic.json_schema.SkipJsonSchema`](https://docs.pydantic.dev/2.14/api/json_schema/#pydantic.json_schema.SkipJsonSchema)<br>
+    [`pydantic.json_schema.SkipJsonSchema`](../api/json_schema.md#pydantic.json_schema.SkipJsonSchema)<br>
 
-[`SkipJsonSchema`](https://docs.pydantic.dev/2.14/api/json_schema/#pydantic.json_schema.SkipJsonSchema) 어노테이션을 사용하여 포함된 필드(또는 필드 명세의 일부)를
+[`SkipJsonSchema`](../api/json_schema.md#pydantic.json_schema.SkipJsonSchema) 어노테이션을 사용하여 포함된 필드(또는 필드 명세의 일부)를
 생성된 JSON 스키마에서 건너뛸 수 있습니다. 자세한 내용은 API 문서를 참조하세요.
 
 ### `__get_pydantic_core_schema__` 구현하기 <a name="implementing_get_pydantic_core_schema"></a>
@@ -1243,10 +1243,10 @@ JSON 출력:
 ## JSON 스키마 생성 과정 사용자 정의하기
 
 ??? api "API 문서"
-    [`pydantic.json_schema`](https://docs.pydantic.dev/2.14/api/json_schema/#pydantic.json_schema.GenerateJsonSchema)<br>
+    [`pydantic.json_schema`](../api/json_schema.md#pydantic.json_schema.GenerateJsonSchema)<br>
 
 사용자 정의 스키마 생성이 필요하다면 `schema_generator`를 사용하고, 애플리케이션에 필요한 대로
-[`GenerateJsonSchema`](https://docs.pydantic.dev/2.14/api/json_schema/#pydantic.json_schema.GenerateJsonSchema) 클래스를 수정할 수 있습니다.
+[`GenerateJsonSchema`](../api/json_schema.md#pydantic.json_schema.GenerateJsonSchema) 클래스를 수정할 수 있습니다.
 
 JSON 스키마를 생성하는 데 사용할 수 있는 여러 메서드는 키워드 인자 `schema_generator: type[GenerateJsonSchema] = GenerateJsonSchema`를 받으며, 사용자 정의 서브클래스를 이 메서드들에 전달하여 자체 JSON 스키마 생성 접근 방식을 사용할 수 있습니다.
 
@@ -1390,8 +1390,8 @@ print(json.dumps(json_schema, indent=2))
 
 ## JSON 스키마의 `$ref` 사용자 정의하기
 
-`$ref`의 형식은 `ref_template` 키워드 인자와 함께 [`model_json_schema()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_json_schema)
-또는 [`TypeAdapter.json_schema()`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter.json_schema)를 호출하여 변경할 수 있습니다.
+`$ref`의 형식은 `ref_template` 키워드 인자와 함께 [`model_json_schema()`](../api/base_model.md#pydantic.main.BaseModel.model_json_schema)
+또는 [`TypeAdapter.json_schema()`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter.json_schema)를 호출하여 변경할 수 있습니다.
 정의는 항상 `$defs` 키 아래에 저장되지만, 참조에는 지정된 접두사를 사용할 수 있습니다.
 
 이는 JSON 스키마의 기본 정의 위치를 확장하거나 수정해야 할 때 유용합니다. 예를 들어 OpenAPI의 경우는 다음과 같습니다:
@@ -1465,6 +1465,6 @@ JSON 출력:
 * 모델의 `description`은 클래스의 독스트링이나 `Field` 클래스의 `description` 인자에서
     가져옵니다.
 * 스키마는 기본적으로 별칭을 키로 사용하여 생성되지만, `by_alias=False` 키워드 인자와 함께
-    [`model_json_schema()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_json_schema) 또는
-    [`TypeAdapter.json_schema()`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter.json_schema)를 호출하여
+    [`model_json_schema()`](../api/base_model.md#pydantic.main.BaseModel.model_json_schema) 또는
+    [`TypeAdapter.json_schema()`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter.json_schema)를 호출하여
     필드 이름을 대신 사용해 생성할 수 있습니다.

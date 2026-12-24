@@ -24,7 +24,7 @@ RAISE ;
 RAISE NOTICE 'Calling cs_create_job(%)', v_job_id;
 ```
 
-두 번째와 세 번째 구문 변형에서 `condition_name`과 `sqlstate`는 각각 오류 조건 이름과 5문자 SQLSTATE 코드를 지정합니다. 유효한 오류 조건 이름과 미리 정의된 SQLSTATE 코드는 [부록 A](https://www.postgresql.org/docs/19/errcodes-appendix.html)를 참고하세요.
+두 번째와 세 번째 구문 변형에서 `condition_name`과 `sqlstate`는 각각 오류 조건 이름과 5문자 SQLSTATE 코드를 지정합니다. 유효한 오류 조건 이름과 미리 정의된 SQLSTATE 코드는 [부록 A](errcodes-appendix.md)를 참고하세요.
 
 다음은 `condition_name`과 `sqlstate`를 사용하는 예제입니다.
 
@@ -45,7 +45,7 @@ RAISE WARNING SQLSTATE '22012';
 :   힌트 메시지를 제공합니다.
 
 <a id="RAISE-USING-OPTION-ERRCODE"></a>`ERRCODE`
-:   보고할 오류 코드(SQLSTATE)를 [부록 A](https://www.postgresql.org/docs/19/errcodes-appendix.html)에 나와 있는 조건 이름으로, 또는 5문자 SQLSTATE 코드로 직접 지정합니다. 두 번째나 세 번째 구문 변형에서는 오류 코드가 이미 제공되므로 이 옵션을 사용할 수 없습니다.
+:   보고할 오류 코드(SQLSTATE)를 [부록 A](errcodes-appendix.md)에 나와 있는 조건 이름으로, 또는 5문자 SQLSTATE 코드로 직접 지정합니다. 두 번째나 세 번째 구문 변형에서는 오류 코드가 이미 제공되므로 이 옵션을 사용할 수 없습니다.
 
 <a id="RAISE-USING-OPTION-COLUMN"></a>`COLUMN`
 `CONSTRAINT`

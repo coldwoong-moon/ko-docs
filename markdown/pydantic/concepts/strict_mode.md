@@ -1,10 +1,10 @@
 <!-- 원문: https://docs.pydantic.dev/2.14/concepts/strict_mode/ | Pydantic 2.14.4 | 라이선스: MIT | 번역 상태: 완료 -->
 
 ??? api "API 문서"
-    [`pydantic.types.Strict`](https://docs.pydantic.dev/2.14/api/types/#pydantic.types.Strict)<br>
+    [`pydantic.types.Strict`](../api/types.md#pydantic.types.Strict)<br>
 
 기본적으로 Pydantic은 가능하면 값을 원하는 타입으로 강제 변환하려고 시도합니다.
-예를 들어 문자열 `'123'`을 [`int` 숫자 타입](https://docs.pydantic.dev/2.14/api/standard_library_types/#integers)의 입력으로 전달할 수 있으며,
+예를 들어 문자열 `'123'`을 [`int` 숫자 타입](../api/standard_library_types.md#integers)의 입력으로 전달할 수 있으며,
 이는 값 `123`으로 변환됩니다.
 이 강제 변환 동작은 UUID, URL 매개변수, HTTP 헤더, 환경 변수, 날짜 등
 많은 시나리오에서 유용합니다.
@@ -15,10 +15,10 @@
 강제 변환할 때 훨씬 덜 관대해지며, 데이터가 올바른 타입이 아니면 에러를 냅니다.
 
 대부분의 경우 엄격 모드는 해당 타입의 인스턴스만 허용하지만, JSON 입력에는 더 느슨한 규칙이 적용될 수
-있습니다(예를 들어 [날짜 및 시간 타입](https://docs.pydantic.dev/2.14/api/standard_library_types/#date-and-time-types)은 엄격 모드에서도
+있습니다(예를 들어 [날짜 및 시간 타입](../api/standard_library_types.md#date-and-time-types)은 엄격 모드에서도
 문자열을 허용합니다).
 
-각 타입의 엄격한 동작은 [표준 라이브러리 타입](https://docs.pydantic.dev/2.14/api/standard_library_types/) 문서에서 찾을 수 있으며,
+각 타입의 엄격한 동작은 [표준 라이브러리 타입](../api/standard_library_types.md) 문서에서 찾을 수 있으며,
 [변환 표](conversion_table.md)에 요약되어 있습니다.
 
 다음은 엄격 모드와 기본 느슨한 모드의 검증 동작 차이를 보여 주는 간단한 예제입니다:
@@ -52,7 +52,7 @@ except ValidationError as exc:
 
 엄격 모드는 여러 가지 방법으로 활성화할 수 있습니다:
 
-* Pydantic 모델에서 [`model_validate()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel.model_validate)를 사용할 때처럼
+* Pydantic 모델에서 [`model_validate()`](../api/base_model.md#pydantic.BaseModel.model_validate)를 사용할 때처럼
   [검증 매개변수로](#as-a-validation-parameter).
 * [필드 수준에서](#at-the-field-level).
 * [설정 수준에서](#as-a-configuration-value)(필드 수준에서 재정의할 수 있음).
@@ -96,7 +96,7 @@ TypeAdapter(date).validate_json('"2000-01-01"', strict=True)  # (1)!
 
 ## 필드 수준에서 사용
 
-[`Field()`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.Field) 함수의 `strict` 매개변수를 `True`로 설정하여 특정 필드에 엄격 모드를 활성화할 수
+[`Field()`](../api/fields.md#pydantic.fields.Field) 함수의 `strict` 매개변수를 `True`로 설정하여 특정 필드에 엄격 모드를 활성화할 수
 있습니다. [검증 메서드](models.md#validating-data)를 느슨한 모드로 호출하더라도 해당 필드에는
 엄격 모드가 적용됩니다.
 
@@ -135,13 +135,13 @@ except ValidationError as e:
 ### `Strict()` 메타데이터 클래스 사용하기
 
 ??? api "API 문서"
-    [`pydantic.types.Strict`](https://docs.pydantic.dev/2.14/api/types/#pydantic.types.Strict)<br>
+    [`pydantic.types.Strict`](../api/types.md#pydantic.types.Strict)<br>
 
-[`Field()`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.Field) 함수의 대안으로, Pydantic은 [어노테이션 패턴](fields.md#the-annotated-pattern)과 함께
-사용하도록 만들어진 [`Strict`](https://docs.pydantic.dev/2.14/api/types/#pydantic.types.Strict) 메타데이터 클래스를 제공합니다. 또한 가장 일반적인 타입을 위한
-편의 별칭([`StrictBool`](https://docs.pydantic.dev/2.14/api/types/#pydantic.types.StrictBool),
-[`StrictInt`](https://docs.pydantic.dev/2.14/api/types/#pydantic.types.StrictInt), [`StrictFloat`](https://docs.pydantic.dev/2.14/api/types/#pydantic.types.StrictFloat), [`StrictStr`](https://docs.pydantic.dev/2.14/api/types/#pydantic.types.StrictStr),
-[`StrictBytes`](https://docs.pydantic.dev/2.14/api/types/#pydantic.types.StrictBytes))도 제공합니다.
+[`Field()`](../api/fields.md#pydantic.fields.Field) 함수의 대안으로, Pydantic은 [어노테이션 패턴](fields.md#the-annotated-pattern)과 함께
+사용하도록 만들어진 [`Strict`](../api/types.md#pydantic.types.Strict) 메타데이터 클래스를 제공합니다. 또한 가장 일반적인 타입을 위한
+편의 별칭([`StrictBool`](../api/types.md#pydantic.types.StrictBool),
+[`StrictInt`](../api/types.md#pydantic.types.StrictInt), [`StrictFloat`](../api/types.md#pydantic.types.StrictFloat), [`StrictStr`](../api/types.md#pydantic.types.StrictStr),
+[`StrictBytes`](../api/types.md#pydantic.types.StrictBytes))도 제공합니다.
 
 ```python
 from typing import Annotated

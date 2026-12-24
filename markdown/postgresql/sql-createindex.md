@@ -119,7 +119,7 @@ B-tree, 해시, GiST, SP-GiST 인덱스 메서드는 모두 다음 매개변수�
 <a id="INDEX-RELOPTION-FILLFACTOR"></a>`fillfactor` (`integer`)
 :   인덱스 메서드가 인덱스 페이지를 얼마나 가득 채우려고 시도할지 제어합니다. B-tree의 경우 리프 페이지는 처음 인덱스를 만들 때와 인덱스를 오른쪽으로 확장할 때(새로운 가장 큰 키 값을 추가할 때) 이 백분율까지 채워집니다. 이후 페이지가 완전히 가득 차면 분할되어 디스크상의 인덱스 구조가 단편화됩니다. B-tree는 기본 fillfactor로 90을 사용하지만 10에서 100까지의 모든 정수 값을 선택할 수 있습니다.
 
-    많은 삽입이나 갱신이 예상되는 테이블의 B-tree 인덱스는 (테이블에 대량으로 로드한 다음) `CREATE INDEX` 시점에 fillfactor를 낮게 설정하면 이점을 얻을 수 있습니다. 50~90 범위의 값은 B-tree 인덱스의 초기 수명 동안 페이지 분할의 *비율*을 유용하게 "고르게" 할 수 있습니다(이처럼 fillfactor를 낮추면 페이지 분할의 절대적인 수가 줄어들 수도 있지만, 이 효과는 워크로드에 크게 좌우됩니다). [65.1.4.2절](https://www.postgresql.org/docs/19/btree.html#BTREE-DELETION)에서 설명하는 B-tree 상향식 인덱스 삭제 기법은 "추가" 튜플 버전을 저장하기 위해 페이지에 어느 정도의 "추가" 공간이 있어야 하므로 fillfactor의 영향을 받을 수 있습니다(영향은 보통 크지 않습니다).
+    많은 삽입이나 갱신이 예상되는 테이블의 B-tree 인덱스는 (테이블에 대량으로 로드한 다음) `CREATE INDEX` 시점에 fillfactor를 낮게 설정하면 이점을 얻을 수 있습니다. 50~90 범위의 값은 B-tree 인덱스의 초기 수명 동안 페이지 분할의 *비율*을 유용하게 "고르게" 할 수 있습니다(이처럼 fillfactor를 낮추면 페이지 분할의 절대적인 수가 줄어들 수도 있지만, 이 효과는 워크로드에 크게 좌우됩니다). [65.1.4.2절](btree.md#BTREE-DELETION)에서 설명하는 B-tree 상향식 인덱스 삭제 기법은 "추가" 튜플 버전을 저장하기 위해 페이지에 어느 정도의 "추가" 공간이 있어야 하므로 fillfactor의 영향을 받을 수 있습니다(영향은 보통 크지 않습니다).
 
     그 밖의 특정한 경우에는 공간 활용도를 최대화하기 위해 `CREATE INDEX` 시점에 fillfactor를 100으로 높이는 것이 유용할 수 있습니다. 테이블이 정적(즉, 삽입이나 갱신의 영향을 절대 받지 않음)이라고 완전히 확신할 때만 이를 고려해야 합니다. 그러지 않으면 fillfactor를 100으로 설정하는 것은 성능을 *해칠* 위험이 있습니다. 몇 번의 갱신이나 삽입만으로도 페이지 분할이 갑자기 쏟아지게 됩니다.
 
@@ -128,7 +128,7 @@ B-tree, 해시, GiST, SP-GiST 인덱스 메서드는 모두 다음 매개변수�
 B-tree 인덱스는 추가로 다음 매개변수를 받습니다.
 
 <a id="INDEX-RELOPTION-DEDUPLICATE-ITEMS"></a>`deduplicate_items` (`boolean`)
-:   [65.1.4.3절](https://www.postgresql.org/docs/19/btree.html#BTREE-DEDUPLICATION)에서 설명하는 B-tree 중복 제거 기법의 사용을 제어합니다. 최적화를 활성화하거나 비활성화하려면 `ON`이나 `OFF`로 설정하세요. ([19.1절](config-setting.md)에 설명된 대로 `ON`과 `OFF`의 다른 표기가 허용됩니다.) 기본값은 `ON`입니다.
+:   [65.1.4.3절](btree.md#BTREE-DEDUPLICATION)에서 설명하는 B-tree 중복 제거 기법의 사용을 제어합니다. 최적화를 활성화하거나 비활성화하려면 `ON`이나 `OFF`로 설정하세요. ([19.1절](config-setting.md)에 설명된 대로 `ON`과 `OFF`의 다른 표기가 허용됩니다.) 기본값은 `ON`입니다.
 
     !!! note "Note"
 
@@ -137,12 +137,12 @@ B-tree 인덱스는 추가로 다음 매개변수를 받습니다.
 GiST 인덱스는 추가로 다음 매개변수를 받습니다.
 
 <a id="INDEX-RELOPTION-BUFFERING"></a>`buffering` (`enum`)
-:   [65.2.4.1절](https://www.postgresql.org/docs/19/gist.html#GIST-BUFFERING-BUILD)에서 설명하는 버퍼링된 생성 기법을 사용하여 인덱스를 만들지 제어합니다. `OFF`이면 버퍼링이 비활성화되고, `ON`이면 활성화되며, `AUTO`이면 처음에는 비활성화되지만 인덱스 크기가 [effective_cache_size](runtime-config-query.md#GUC-EFFECTIVE-CACHE-SIZE)에 도달하면 실행 중에 켜집니다. 기본값은 `AUTO`입니다. 정렬된 생성이 가능하면 `buffering=ON`을 지정하지 않는 한 버퍼링된 생성 대신 이를 사용한다는 점에 유의하세요.
+:   [65.2.4.1절](gist.md#GIST-BUFFERING-BUILD)에서 설명하는 버퍼링된 생성 기법을 사용하여 인덱스를 만들지 제어합니다. `OFF`이면 버퍼링이 비활성화되고, `ON`이면 활성화되며, `AUTO`이면 처음에는 비활성화되지만 인덱스 크기가 [effective_cache_size](runtime-config-query.md#GUC-EFFECTIVE-CACHE-SIZE)에 도달하면 실행 중에 켜집니다. 기본값은 `AUTO`입니다. 정렬된 생성이 가능하면 `buffering=ON`을 지정하지 않는 한 버퍼링된 생성 대신 이를 사용한다는 점에 유의하세요.
 
 GIN 인덱스는 다음 매개변수를 받습니다.
 
 <a id="INDEX-RELOPTION-FASTUPDATE"></a>`fastupdate` (`boolean`)
-:   [65.4.4.1절](https://www.postgresql.org/docs/19/gin.html#GIN-FAST-UPDATE)에서 설명하는 빠른 갱신 기법의 사용을 제어합니다. `ON`은 빠른 갱신을 활성화하고 `OFF`는 비활성화합니다. 기본값은 `ON`입니다.
+:   [65.4.4.1절](gin.md#GIN-FAST-UPDATE)에서 설명하는 빠른 갱신 기법의 사용을 제어합니다. `ON`은 빠른 갱신을 활성화하고 `OFF`는 비활성화합니다. 기본값은 `ON`입니다.
 
     !!! note "Note"
 
@@ -154,10 +154,10 @@ GIN 인덱스는 다음 매개변수를 받습니다.
 BRIN 인덱스는 다음 매개변수를 받습니다.
 
 <a id="INDEX-RELOPTION-PAGES-PER-RANGE"></a>`pages_per_range` (`integer`)
-:   BRIN 인덱스의 각 항목에 대해 하나의 블록 범위를 이루는 테이블 블록의 수를 정의합니다(자세한 내용은 [65.5.1절](https://www.postgresql.org/docs/19/brin.html#BRIN-INTRO) 참고). 기본값은 `128`입니다.
+:   BRIN 인덱스의 각 항목에 대해 하나의 블록 범위를 이루는 테이블 블록의 수를 정의합니다(자세한 내용은 [65.5.1절](brin.md#BRIN-INTRO) 참고). 기본값은 `128`입니다.
 
 <a id="INDEX-RELOPTION-AUTOSUMMARIZE"></a>`autosummarize` (`boolean`)
-:   다음 페이지 범위에서 삽입이 감지될 때마다 이전 페이지 범위에 대한 요약 실행을 큐에 넣을지 정의합니다(자세한 내용은 [65.5.1.1절](https://www.postgresql.org/docs/19/brin.html#BRIN-OPERATION) 참고). 기본값은 `off`입니다.
+:   다음 페이지 범위에서 삽입이 감지될 때마다 이전 페이지 범위에 대한 요약 실행을 큐에 넣을지 정의합니다(자세한 내용은 [65.5.1.1절](brin.md#BRIN-OPERATION) 참고). 기본값은 `off`입니다.
 
 ### 동시에 인덱스 만들기 {#SQL-CREATEINDEX-CONCURRENTLY}
 

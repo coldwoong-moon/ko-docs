@@ -43,7 +43,7 @@ Cloud, BYOC, 셀프 호스팅은 에이전트 워크로드를 위해 [LangSmith 
 
 - **가장 빠르게 시작, 모든 것이 관리형.** Cloud의 [LangSmith Agent Server](agent-server.md)와 결합한 [LangSmith Cloud](https://docs.langchain.com/langsmith/cloud)입니다. LangChain이 플랫폼을 호스팅하며, LangSmith Agent Server를 사용하면 Agent Server도 호스팅합니다.
 - **Bring Your Own Cloud.** 데이터는 사용자의 VPC에 남고 LangChain이 인프라를 관리합니다. [BYOC 개요](https://docs.langchain.com/langsmith/byoc)를 참고하세요.
-- **관측 데이터가 자체 인프라에 있어야 하는 경우.** 에이전트 워크로드용 [셀프 호스팅 Agent Server 호스팅](https://docs.langchain.com/langsmith/deploy-with-control-plane)을 포함한 모든 Agent Server 호스팅 토폴로지와 결합한 셀프 호스팅 LangSmith입니다.
+- **관측 데이터가 자체 인프라에 있어야 하는 경우.** 에이전트 워크로드용 [셀프 호스팅 Agent Server 호스팅](deploy-with-control-plane.md)을 포함한 모든 Agent Server 호스팅 토폴로지와 결합한 셀프 호스팅 LangSmith입니다.
 - **관측은 관리형, 에이전트는 자체 VPC에.** [하이브리드](https://docs.langchain.com/langsmith/hybrid) LangSmith Agent Server와 결합한 LangSmith Cloud입니다. 트레이스와 평가는 SaaS에 두고 에이전트 워크로드는 자체 인프라에 둡니다.
 - **관측만, 에이전트 호스팅 없음.** Agent Server 호스팅이 없는 LangSmith Cloud 또는 셀프 호스팅입니다. 이미 앱을 실행하는 곳에서 에이전트를 실행하고 LangSmith로 트레이스를 보냅니다.
 

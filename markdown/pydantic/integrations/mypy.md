@@ -86,20 +86,20 @@ Pydantic mypy 플러그인은 최신 mypy 버전에 대해 테스트됩니다. �
 
 * 동적으로 결정되는 별칭이 없는 필수 필드는 필수 키워드 인자로
   포함됩니다.
-* [`validate_by_name`](https://docs.pydantic.dev/2.14/api/config/#pydantic.ConfigDict.validate_by_name) 모델 설정 값이 `True`로 설정되어 있으면,
+* [`validate_by_name`](../api/config.md#pydantic.config.ConfigDict.validate_by_name) 모델 설정 값이 `True`로 설정되어 있으면,
   생성된 시그니처는 별칭 대신 필드 이름을 사용합니다.
 * [`init_forbid_extra`](#init_forbid_extra)와 [`init_typed`](#init_typed) 플러그인 설정 값으로
   합성된 `__init__` 메서드를 더 세밀하게 조정할 수 있습니다.
 
 ### `model_construct`의 타입이 지정된 시그니처 생성
 
-* [`model_construct`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel.model_construct) 메서드는 입력 데이터가 유효하다는 것이 알려져 있어
+* [`model_construct`](../api/base_model.md#pydantic.BaseModel.model_construct) 메서드는 입력 데이터가 유효하다는 것이 알려져 있어
   구문 분석하지 않아야 할 때 모델 검증을 대신하는 방법입니다([문서](../concepts/models.md#creating-models-without-validation) 참조).
   이 메서드는 런타임 검증을 수행하지 않으므로 에러를 감지하려면 정적 검사가 중요합니다.
 
 ### 동결된 모델 지원
 
-* [`frozen`](https://docs.pydantic.dev/2.14/api/config/#pydantic.ConfigDict.frozen) 설정이 `True`로 설정되어 있으면
+* [`frozen`](../api/config.md#pydantic.config.ConfigDict.frozen) 설정이 `True`로 설정되어 있으면
   모델 필드를 변경하려고 할 때 에러가 발생합니다([유사 불변성](../concepts/models.md#faux-immutability) 참조)
 
 ### `Field`의 `default`와 `default_factory` 타입 존중
@@ -192,14 +192,14 @@ class Model(BaseModel):
 Model(unrelated=2)
 ```
 
-이러한 이유로 `init_forbid_extra`가 설정되어 있거나 [`extra`](https://docs.pydantic.dev/2.14/api/config/#pydantic.ConfigDict.extra) 설정 값이 `'forbid'`로 설정되어
+이러한 이유로 `init_forbid_extra`가 설정되어 있거나 [`extra`](../api/config.md#pydantic.config.ConfigDict.extra) 설정 값이 `'forbid'`로 설정되어
 있지 않은 한, 플러그인은 `__init__()` 메서드를 합성할 때 추가 `**kwargs: Any` 매개변수를 추가합니다.
 
 ### `warn_required_dynamic_aliases`
 
 **기본값**: `False`.
 
-[`validate_by_name`](https://docs.pydantic.dev/2.14/api/config/#pydantic.ConfigDict.validate_by_name)이 `False`로 설정된 모델에서 동적으로 결정되는 별칭이나
+[`validate_by_name`](../api/config.md#pydantic.config.ConfigDict.validate_by_name)이 `False`로 설정된 모델에서 동적으로 결정되는 별칭이나
 별칭 생성기를 사용할 때 에러를 낼지 여부입니다. 그러한 별칭이 있으면 mypy는 `__init__()` 호출을 제대로
 타입 검사할 수 없습니다. 이 경우 `__init__()`를 `(**kwargs: Any) -> None`으로 합성하여
 모든 인자를 필수가 아닌 것으로 취급하는 것이 기본 동작입니다.

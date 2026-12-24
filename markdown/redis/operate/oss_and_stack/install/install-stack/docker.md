@@ -34,7 +34,7 @@ docker run -d --name redis -p 6379:6379 redis:<version>
 $ docker exec -it redis redis-cli
 ```
 
-`redis-cli`를 로컬에 설치하려면 [redis-cli 설치](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/install-redis-cli/)를 참고하세요.
+`redis-cli`를 로컬에 설치하려면 [redis-cli 설치](install-redis-cli.md)를 참고하세요.
 
 `redis-cli`가 이미 로컬에 설치되어 있으면 터미널에서 실행할 수 있습니다.
 

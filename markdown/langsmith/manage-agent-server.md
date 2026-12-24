@@ -15,8 +15,8 @@ Agent Server 설정을 구성하려면 다음과 같이 합니다.
 1. (선택) 다른 GitHub 저장소에서 빌드하려면 **Change repository**를 선택하고 저장소를 고릅니다. 자세한 내용은 [저장소 변경하기](#change-the-repository)를 참고하세요.
 1. 필요에 따라 **Git Ref (Branch or Tag)**를 업데이트합니다. 브랜치 이름이나 `refs/tags/v1.0.0` 같은 전체 태그 참조를 입력합니다.
 1. 브랜치의 경우 **Deploy on push**를 활성화하거나 비활성화합니다. 이 옵션은 태그에는 사용할 수 없습니다.
-1. (선택) Agent Server에 접근할 수 있는 IP 주소를 제한하려면 **Network Access**에 주소를 추가합니다. 이 설정은 LangSmith Cloud의 GCP 리전에 있는 Agent Server에서만 사용할 수 있습니다. 자세한 내용은 [Agent Server에 대한 인바운드 접근 제한하기](https://docs.langchain.com/langsmith/deployment-ip-allowlist)를 참고하세요.
-1. (선택) 소유한 하위 도메인을 사용하려면 [사용자 지정 도메인을 설정](https://docs.langchain.com/langsmith/agent-server-custom-domain)합니다.
+1. (선택) Agent Server에 접근할 수 있는 IP 주소를 제한하려면 **Network Access**에 주소를 추가합니다. 이 설정은 LangSmith Cloud의 GCP 리전에 있는 Agent Server에서만 사용할 수 있습니다. 자세한 내용은 [Agent Server에 대한 인바운드 접근 제한하기](deployment-ip-allowlist.md)를 참고하세요.
+1. (선택) 소유한 하위 도메인을 사용하려면 [사용자 지정 도메인을 설정](agent-server-custom-domain.md)합니다.
 
 브랜치와 태그의 생성 또는 삭제 이벤트는 리비전을 트리거하지 않습니다. 기존 브랜치에 대한 푸시만 업데이트를 트리거합니다.
 
@@ -69,4 +69,4 @@ API로 저장소를 변경하려면 `PATCH /v2/deployments/{deployment_id}` 요�
 ## 함께 보기
 
 - [Agent Server 만들기](deploy-to-cloud.md)
-- [미리 보기 빌드](https://docs.langchain.com/langsmith/preview-builds)
+- [미리 보기 빌드](preview-builds.md)

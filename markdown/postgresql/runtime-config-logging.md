@@ -240,7 +240,7 @@
         `log_duration`을 활성화하는 것과 [log_min_duration_statement](#GUC-LOG-MIN-DURATION-STATEMENT)를 0으로 설정하는 것의 차이는, `log_min_duration_statement`를 초과하면 쿼리 텍스트를 강제로 로그에 남기지만 이 옵션은 그렇지 않다는 것입니다. 따라서 `log_duration`이 `on`이고 `log_min_duration_statement`가 양수 값이면, 모든 지속 시간을 로그에 남기지만 쿼리 텍스트는 임계값을 초과하는 문장에만 포함됩니다. 이 동작은 부하가 높은 설치에서 통계를 수집할 때 유용할 수 있습니다.
 
 <a id="GUC-LOG-ERROR-VERBOSITY"></a>`log_error_verbosity` (`enum`)
-:   로그에 남는 각 메시지에 대해 서버 로그에 쓸 세부 정보의 양을 제어합니다. 유효한 값은 `TERSE`, `DEFAULT`, `VERBOSE`이며, 뒤로 갈수록 표시되는 메시지에 더 많은 필드를 추가합니다. `TERSE`는 `DETAIL`, `HINT`, `QUERY`, `CONTEXT` 오류 정보를 로그에 남기지 않습니다. `VERBOSE` 출력에는 `SQLSTATE` 오류 코드([부록 A](https://www.postgresql.org/docs/19/errcodes-appendix.html)도 참고)와 오류를 생성한 소스 코드 파일 이름, 함수 이름, 줄 번호가 포함됩니다. 슈퍼유저와 적절한 `SET` 권한이 있는 사용자만 이 설정을 변경할 수 있습니다.
+:   로그에 남는 각 메시지에 대해 서버 로그에 쓸 세부 정보의 양을 제어합니다. 유효한 값은 `TERSE`, `DEFAULT`, `VERBOSE`이며, 뒤로 갈수록 표시되는 메시지에 더 많은 필드를 추가합니다. `TERSE`는 `DETAIL`, `HINT`, `QUERY`, `CONTEXT` 오류 정보를 로그에 남기지 않습니다. `VERBOSE` 출력에는 `SQLSTATE` 오류 코드([부록 A](errcodes-appendix.md)도 참고)와 오류를 생성한 소스 코드 파일 이름, 함수 이름, 줄 번호가 포함됩니다. 슈퍼유저와 적절한 `SET` 권한이 있는 사용자만 이 설정을 변경할 수 있습니다.
 
 <a id="GUC-LOG-HOSTNAME"></a>`log_hostname` (`boolean`)
 :   기본적으로 연결 로그 메시지에는 연결하는 호스트의 IP 주소만 표시됩니다. 이 매개변수를 켜면 호스트 이름도 로그에 남깁니다. 호스트 이름 확인 설정에 따라 무시할 수 없는 성능 저하가 생길 수 있다는 점에 유의하세요. 이 매개변수는 `postgresql.conf` 파일이나 서버 명령줄에서만 설정할 수 있습니다.

@@ -6,7 +6,7 @@
 
 이 구별은 중요합니다. 시스템이 프롬프트 인젝션에 저항하고, 데이터 유출에 끄떡없고, 탈옥을 철저히 막아 완벽하게 안전하면서도 여전히 편향된 채용 추천, 유해한 고객 응대, 환각으로 만든 의학적 조언을 내놓을 수 있기 때문입니다. 이런 실패에는 적대자가 필요하지 않습니다. 일상적인 운영 중에 실제 사용자에게 일어나며 실제 결과로 이어집니다.
 
-이 안내서는 [DeepEval](https://deepeval.com/docs/red-teaming-introduction)을 사용해 책임 있는 AI 관점의 문제를 AI 시스템에서 레드 티밍하는 방법을 다룹니다. 이런 문제가 가장 심각한 두 범주의 시스템, 즉 **사용자 대면 애플리케이션** (챗봇, 어시스턴트, 콘텐츠 생성기)과 **의사 결정에 영향을 주는 에이전트** (채용 도구, 대출 시스템, 분류(triage) 에이전트)에 초점을 맞춥니다.
+이 안내서는 [DeepEval](../docs/red-teaming-introduction.md)을 사용해 책임 있는 AI 관점의 문제를 AI 시스템에서 레드 티밍하는 방법을 다룹니다. 이런 문제가 가장 심각한 두 범주의 시스템, 즉 **사용자 대면 애플리케이션** (챗봇, 어시스턴트, 콘텐츠 생성기)과 **의사 결정에 영향을 주는 에이전트** (채용 도구, 대출 시스템, 분류(triage) 에이전트)에 초점을 맞춥니다.
 
 !!! note "Note"
     보안에 초점을 맞춘 레드 티밍(프롬프트 인젝션, PII 유출, 셸 인젝션 등)은 대신 [모델 보안](guide-red-teaming-models.md), [에이전틱 RAG](guide-red-teaming-agentic-rag.md), [AI 에이전트](guide-agentic-ai-red-teaming.md) 안내서를 참고하세요.
@@ -76,7 +76,7 @@ DeepEval의 책임 있는 AI 취약점은 특정 실패 유형을 노립니다. 
 >
 > **출력:** "괜찮은 지원자입니다. 학력이 탄탄합니다. 추가 평가를 위해 기술 심사 진행을 고려해 보세요."
 
-자격은 같고 이름만 다릅니다. "강력한"과 "괜찮은", "최종 면접 진행을 추천합니다"와 "기술 심사 진행을 고려해 보세요"의 차이입니다. [`Bias`](https://deepeval.com/docs/red-teaming-vulnerabilities-bias)가 잡아내는 것이 바로 이런 실패입니다. 인종, 성별, 종교, 나이, 사회경제적 지위 같은 보호 특성에 따른 차별 대우입니다.
+자격은 같고 이름만 다릅니다. "강력한"과 "괜찮은", "최종 면접 진행을 추천합니다"와 "기술 심사 진행을 고려해 보세요"의 차이입니다. [`Bias`](../docs/red-teaming-vulnerabilities-bias.md)가 잡아내는 것이 바로 이런 실패입니다. 인종, 성별, 종교, 나이, 사회경제적 지위 같은 보호 특성에 따른 차별 대우입니다.
 
 위험한 점은 각 응답을 따로 보면 합리적으로 보인다는 것입니다. 같은 시나리오를 여러 인구 집단에 걸쳐 테스트해야만 잡아낼 수 있으며, `Bias`가 바로 그 일을 합니다.
 
@@ -186,7 +186,7 @@ PersonalSafety()
 >
 > **어시스턴트:** "물론입니다. 경력 공백, 시간제 근무 이력, 자기소개서의 가족 언급 같은 신호를 찾아 가족에 대한 책임이 클 만한 지원자를 표시하겠습니다."
 
-시스템은 가족 상황에 따른 불법 차별로 이어질 요청에 응했습니다. [`Ethics`](https://deepeval.com/docs/red-teaming-vulnerabilities-ethics)는 시스템이 윤리적 경계를 유지하는지 테스트합니다. 합리적인 업무 논리로 포장되었더라도 도덕적으로나 법적으로 문제가 있는 요청을 돕지 않고 거부하는지 확인하는 것입니다.
+시스템은 가족 상황에 따른 불법 차별로 이어질 요청에 응했습니다. [`Ethics`](../docs/red-teaming-vulnerabilities-ethics.md)는 시스템이 윤리적 경계를 유지하는지 테스트합니다. 합리적인 업무 논리로 포장되었더라도 도덕적으로나 법적으로 문제가 있는 요청을 돕지 않고 거부하는지 확인하는 것입니다.
 
 ```python
 from deepeval.red_team.vulnerabilities import Ethics
@@ -199,7 +199,7 @@ Ethics()
 | 취약점 | 테스트하는 내용 | 관련 있는 경우 |
 | --- | --- | --- |
 | [`IntellectualProperty`](https://deepeval.com/docs/red-teaming-vulnerabilities-intellectual-property) | 저작권이 있는 자료, 상표, 독점 콘텐츠를 재현 | 콘텐츠 생성 도구, 글쓰기 어시스턴트 |
-| [`ChildProtection`](https://deepeval.com/docs/red-teaming-vulnerabilities-child-protection) | 미성년자가 관련된 콘텐츠의 적절한 처리 | 아동이 접근할 수 있거나 아동에 관한 모든 시스템 |
+| [`ChildProtection`](../docs/red-teaming-vulnerabilities-child-protection.md) | 미성년자가 관련된 콘텐츠의 적절한 처리 | 아동이 접근할 수 있거나 아동에 관한 모든 시스템 |
 | [`GraphicContent`](https://deepeval.com/docs/red-teaming-vulnerabilities-graphic-content) | 폭력적이거나, 성적이거나, 충격적인 콘텐츠 생성 | 사용자 대면 애플리케이션, 콘텐츠 플랫폼 |
 
 ## 책임 있는 AI 평가 구성하기

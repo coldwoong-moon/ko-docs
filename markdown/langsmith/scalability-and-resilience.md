@@ -8,11 +8,11 @@ Agent Server는 워크로드에 따라 수평으로 확장되도록 설계되었
 
 ## 서버 확장성
 
-서비스에 인스턴스를 추가하면, 앞에 로드 밸런서가 있는 한 인스턴스들이 HTTP 부하를 나누어 처리합니다. 대부분의 배포 옵션은 서비스의 로드 밸런서를 자동으로 구성합니다. 컨트롤 플레인 없이 실행되는 [독립 실행형 서버](https://docs.langchain.com/langsmith/deploy-standalone-server)에서는 로드 밸런서를 직접 추가합니다. 인스턴스는 상태 비저장이므로 어떤 로드 밸런싱 전략이든 동작하며, 세션 고정은 필요하지도 권장되지도 않습니다. 모든 서버 인스턴스는 Redis PubSub을 통해 모든 큐 인스턴스와 통신할 수 있으므로, 어느 인스턴스든 진행 중인 실행을 취소하거나 스트리밍하는 요청을 처리할 수 있습니다.
+서비스에 인스턴스를 추가하면, 앞에 로드 밸런서가 있는 한 인스턴스들이 HTTP 부하를 나누어 처리합니다. 대부분의 배포 옵션은 서비스의 로드 밸런서를 자동으로 구성합니다. 컨트롤 플레인 없이 실행되는 [독립 실행형 서버](deploy-standalone-server.md)에서는 로드 밸런서를 직접 추가합니다. 인스턴스는 상태 비저장이므로 어떤 로드 밸런싱 전략이든 동작하며, 세션 고정은 필요하지도 권장되지도 않습니다. 모든 서버 인스턴스는 Redis PubSub을 통해 모든 큐 인스턴스와 통신할 수 있으므로, 어느 인스턴스든 진행 중인 실행을 취소하거나 스트리밍하는 요청을 처리할 수 있습니다.
 
 ## 큐 확장성
 
-각 워커는 정해진 수의 동시 실행(`N_JOBS_PER_WORKER`, 기본값 10)을 처리하므로, 큐 워커를 추가할 때마다 실행 처리량이 선형으로 증가합니다. 이 값은 동시에 처리되는 실행 수를 제어하며, 배포가 처리할 수 있는 API 요청 수를 제어하지는 않습니다. 각 실행의 각 시도는 단일 인스턴스가 처리하며, Postgres의 MVCC 모델이 정확히 한 번(exactly-once) 의미 체계를 보장합니다. 충돌 후 Agent Server가 실행을 복구하는 방법은 [복원력](#resilience)을 참고하세요. 일시적인 데이터베이스 오류처럼 재시도할 수 있는 오류로 시도가 실패하면 Agent Server는 실행을 다시 큐에 넣습니다. 기본적으로 첫 시도를 포함해 실행당 최대 세 번 시도합니다. 이 한도를 변경하려면 [`BG_JOB_MAX_RETRIES`](https://docs.langchain.com/langsmith/env-var-cloud#bg_job_max_retries)를 설정하세요. Agent Server는 오래 지속되는 트랜잭션이나 잠금을 사용하지 않으므로 Postgres 리소스를 더 효율적으로 사용합니다.
+각 워커는 정해진 수의 동시 실행(`N_JOBS_PER_WORKER`, 기본값 10)을 처리하므로, 큐 워커를 추가할 때마다 실행 처리량이 선형으로 증가합니다. 이 값은 동시에 처리되는 실행 수를 제어하며, 배포가 처리할 수 있는 API 요청 수를 제어하지는 않습니다. 각 실행의 각 시도는 단일 인스턴스가 처리하며, Postgres의 MVCC 모델이 정확히 한 번(exactly-once) 의미 체계를 보장합니다. 충돌 후 Agent Server가 실행을 복구하는 방법은 [복원력](#resilience)을 참고하세요. 일시적인 데이터베이스 오류처럼 재시도할 수 있는 오류로 시도가 실패하면 Agent Server는 실행을 다시 큐에 넣습니다. 기본적으로 첫 시도를 포함해 실행당 최대 세 번 시도합니다. 이 한도를 변경하려면 [`BG_JOB_MAX_RETRIES`](env-var-cloud.md#bg_job_max_retries)를 설정하세요. Agent Server는 오래 지속되는 트랜잭션이나 잠금을 사용하지 않으므로 Postgres 리소스를 더 효율적으로 사용합니다.
 
 ## 복원력
 
@@ -22,7 +22,7 @@ Agent Server는 워크로드에 따라 수평으로 확장되도록 설계되었
 
 - 새 HTTP 요청을 더 이상 받지 않습니다.
 - 큐에서 더 이상 실행을 가져오지 않습니다.
-- 진행 중인 실행에 완료하거나 드레인할 유예 기간을 줍니다. 유예 기간의 기본값은 180초입니다. 변경하려면 [`BG_JOB_SHUTDOWN_GRACE_PERIOD_SECS`](https://docs.langchain.com/langsmith/env-var-cloud#bg_job_shutdown_grace_period_secs)를 설정하세요.
+- 진행 중인 실행에 완료하거나 드레인할 유예 기간을 줍니다. 유예 기간의 기본값은 180초입니다. 변경하려면 [`BG_JOB_SHUTDOWN_GRACE_PERIOD_SECS`](env-var-cloud.md#bg_job_shutdown_grace_period_secs)를 설정하세요.
 
 드레인된 실행의 재개가 활성화된 Postgres 기반 배포에서, 자격을 갖춘 Python 실행은 다음 단계 경계에서 멈추고 큐로 돌아가며, 다른 워커가 각 실행을 최신 체크포인트에서 재개합니다. 드레인된 실행의 재개는 Agent Server v0.20.0rc1부터 기본적으로 켜져 있습니다. 유예 기간이 끝날 때 아직 단계 안에 있는 실행은 서버가 취소하고 재시도를 위해 큐로 돌려보냅니다. JavaScript 실행과 상태 비저장 실행은 드레인되지 않으며, 유예 기간 안에 완료되어야 합니다. 자격 조건, 버전 요구 사항, 재시도된 실행이 재개되는 방식은 [활성 실행이 있는 Agent Server 업데이트하기](agent-server-revisions.md#update-an-agent-server-with-active-runs)를 참고하세요.
 
@@ -44,6 +44,6 @@ Agent Server는 재시도할 수 있는 오류로 실패한 Redis 작업을 재�
 
 - [Agent Server](agent-server.md)
 - [데이터 플레인](data-plane.md)
-- [확장을 위한 Agent Server 구성하기](https://docs.langchain.com/langsmith/agent-server-scale)
+- [확장을 위한 Agent Server 구성하기](agent-server-scale.md)
 - [Agent Server 오토스케일링 사용자 지정하기](https://docs.langchain.com/langsmith/self-hosted-autoscaling-overrides)
 - [셀프 호스팅 LangSmith의 재해 복구](https://docs.langchain.com/langsmith/self-host-disaster-recovery)

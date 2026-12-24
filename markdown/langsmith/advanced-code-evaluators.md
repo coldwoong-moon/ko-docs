@@ -4,7 +4,7 @@
 
 LangSmith 샌드박스에서 실행되는 고급 코드 평가자에서 패키지를 설치하고, 네트워크 요청을 보내고, 워크스페이스 비밀로 인증합니다.
 
-고급 코드 평가자를 사용하면 공개 패키지를 설치하고, 외부 서비스를 호출하고, 암호화된 [워크스페이스 비밀](https://docs.langchain.com/langsmith/workspace-secrets)로 인증하고, 평가마다 더 오래 실행할 수 있습니다. 샌드박스를 사용할 수 있는 환경에서는 LangSmith UI에서 새로 만드는 Python과 JavaScript 코드 평가자가 기본적으로 고급 코드 평가자입니다. 평가마다 최대 120초 동안 격리된 [LangSmith 샌드박스](https://docs.langchain.com/langsmith/sandboxes)에서 실행됩니다.
+고급 코드 평가자를 사용하면 공개 패키지를 설치하고, 외부 서비스를 호출하고, 암호화된 [워크스페이스 비밀](https://docs.langchain.com/langsmith/workspace-secrets)로 인증하고, 평가마다 더 오래 실행할 수 있습니다. 샌드박스를 사용할 수 있는 환경에서는 LangSmith UI에서 새로 만드는 Python과 JavaScript 코드 평가자가 기본적으로 고급 코드 평가자입니다. 평가마다 최대 120초 동안 격리된 [LangSmith 샌드박스](sandboxes.md)에서 실행됩니다.
 
 !!! note
 
@@ -48,7 +48,7 @@ LangSmith는 공개 패키지만 설치하며, 평가자당 최대 30개까지 �
 
 ## 네트워크 요청 보내기
 
-외부로 나가는 네트워크 요청은 조직의 샌드박스 송신 정책을 따릅니다. 제한된 송신이 적용되면 LangSmith는 관리되는 허용 목록 밖의 목적지로 가는 요청을 차단합니다. 자세한 내용은 [조직 수준의 제한된 송신](https://docs.langchain.com/langsmith/sandbox-auth-proxy#organization-level-restricted-egress)을 참고하세요.
+외부로 나가는 네트워크 요청은 조직의 샌드박스 송신 정책을 따릅니다. 제한된 송신이 적용되면 LangSmith는 관리되는 허용 목록 밖의 목적지로 가는 요청을 차단합니다. 자세한 내용은 [조직 수준의 제한된 송신](sandbox-auth-proxy.md#organization-level-restricted-egress)을 참고하세요.
 
 ## 워크스페이스 비밀로 인증하기
 
@@ -315,5 +315,5 @@ def evaluate(ctx):
 
 - [코드 평가자를 정의하는 방법](code-evaluator-ui.md)
 - [온라인 코드 평가자 설정하기](online-evaluations-code.md)
-- [인증 프록시 규칙 구성하기](https://docs.langchain.com/langsmith/sandbox-auth-proxy#configure-auth-proxy-rules)
-- [샌드박스](https://docs.langchain.com/langsmith/sandboxes)
+- [인증 프록시 규칙 구성하기](sandbox-auth-proxy.md#configure-auth-proxy-rules)
+- [샌드박스](sandboxes.md)

@@ -53,7 +53,7 @@ Phoenix를 트레이스 대상으로 등록하고 자동 계측을 켭니다. �
 
 === "Manual"
 
-    Python에서 `auto_instrument=True`는 설치된 모든 [OpenInference](../integrations.md) 패키지를 계측하며, 여기서는 OpenAI입니다. TypeScript에서는 OpenAI 계측을 직접 등록합니다. 트레이스는 OTLP HTTP로 `http://localhost:6006/v1/traces`에 전송됩니다. Phoenix가 다른 곳에서 실행된다면 이 URL을 Phoenix 주소 뒤에 `/v1/traces`를 붙인 값으로 바꾸세요. 로컬 Phoenix에는 API 키가 필요하지 않습니다. Phoenix에 [인증](https://arize.com/docs/phoenix/self-hosting/features/authentication)이 켜져 있다면 **Settings** 페이지에서 키를 만들고 API 키 줄의 주석 처리를 해제하거나, 대신 `PHOENIX_API_KEY`를 설정하세요. 키를 전달하지 않으면 `register`가 이 변수를 읽습니다.
+    Python에서 `auto_instrument=True`는 설치된 모든 [OpenInference](../integrations.md) 패키지를 계측하며, 여기서는 OpenAI입니다. TypeScript에서는 OpenAI 계측을 직접 등록합니다. 트레이스는 OTLP HTTP로 `http://localhost:6006/v1/traces`에 전송됩니다. Phoenix가 다른 곳에서 실행된다면 이 URL을 Phoenix 주소 뒤에 `/v1/traces`를 붙인 값으로 바꾸세요. 로컬 Phoenix에는 API 키가 필요하지 않습니다. Phoenix에 [인증](../self-hosting/features/authentication.md)이 켜져 있다면 **Settings** 페이지에서 키를 만들고 API 키 줄의 주석 처리를 해제하거나, 대신 `PHOENIX_API_KEY`를 설정하세요. 키를 전달하지 않으면 `register`가 이 변수를 읽습니다.
 
     === "Python"
 

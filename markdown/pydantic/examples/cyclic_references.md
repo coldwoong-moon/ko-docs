@@ -1,13 +1,13 @@
 <!-- 원문: https://docs.pydantic.dev/2.14/examples/cyclic_references/ | Pydantic 2.14.4 | 라이선스: MIT | 번역 상태: 완료 -->
 
 [순환 참조](../concepts/models.md#cyclic-references) 섹션에서 설명한 것처럼, Pydantic은 검증 입력에서 순환 참조를 감지하고
-[`RecursionError`](../../python/builtins/exceptions.md#RecursionError) 대신 `recursion_loop` 에러 타입의 [`ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError)를
+[`RecursionError`](../../python/builtins/exceptions.md#RecursionError) 대신 `recursion_loop` 에러 타입의 [`ValidationError`](../api/pydantic_core.md#pydantic_core.ValidationError)를
 발생시킵니다. 직렬화 중에도 마찬가지이며, 이때는 [`ValueError`](../../python/builtins/exceptions.md#ValueError)가 발생합니다.
 
 이 예제는 검증기와 직렬화기에서 이러한 에러를 포착하여 순환 참조를 버리고도 결과를 생성하는 방법을
 보여 줍니다.
 
-이 [`ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError)는 실제로 최대 재귀 깊이를 초과하지 않고 발생하므로,
+이 [`ValidationError`](../api/pydantic_core.md#pydantic_core.ValidationError)는 실제로 최대 재귀 깊이를 초과하지 않고 발생하므로,
 남은 재귀 깊이가 제한되는 것을 걱정하지 않고 포착하여 처리할 수 있습니다:
 
 ```python

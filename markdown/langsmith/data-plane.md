@@ -57,13 +57,13 @@ LangSmith Cloud에서 [Dedicated 배포](cloud-platform-features.md#scaling)는 
 
 배포가 확장되는 시점을 바꾸지 않고 CPU 요청을 낮추려면 `resource_spec`에 요청과 제한을 모두 보내세요. CPU 제한을 명시적으로 비활성화하지 않는 한, 제한을 생략하면 기본값이 요청의 2배가 되므로 요청을 낮추면 확장 목표도 낮아집니다. [리소스 사양](https://docs.langchain.com/langsmith/api-ref-control-plane#resource-spec)을 참고하세요.
 
-축소 동작은 오토스케일러와 오퍼레이터 버전에 따라 달라집니다. 셀프 호스팅 구성에 대한 자세한 내용은 [확장을 위한 Agent Server 구성하기](https://docs.langchain.com/langsmith/agent-server-scale)를 참고하세요.
+축소 동작은 오토스케일러와 오퍼레이터 버전에 따라 달라집니다. 셀프 호스팅 구성에 대한 자세한 내용은 [확장을 위한 Agent Server 구성하기](agent-server-scale.md)를 참고하세요.
 
 ### MongoDB 체크포인팅
 
 !!! info
 
-    [Cloud](https://docs.langchain.com/langsmith/cloud)(외부에서 관리하는 MongoDB 인스턴스 사용)와 [독립 실행형](https://docs.langchain.com/langsmith/deploy-standalone-server) 배포에서 사용할 수 있습니다.
+    [Cloud](https://docs.langchain.com/langsmith/cloud)(외부에서 관리하는 MongoDB 인스턴스 사용)와 [독립 실행형](deploy-standalone-server.md) 배포에서 사용할 수 있습니다.
 
 체크포인트 저장을 위한 대체 백엔드로 MongoDB를 사용할 수 있습니다. 구성하면 MongoDB는 체크포인트 데이터만 처리하며, 다른 모든 서버 리소스에는 여전히 PostgreSQL이 필요합니다.
 

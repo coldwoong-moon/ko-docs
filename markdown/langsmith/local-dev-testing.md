@@ -260,7 +260,7 @@ flowchart LR
 - 모든 [의존성](setup-app-requirements-txt.md)이 컨테이너에 올바르게 설치됩니다.
 - 애플리케이션이 오류 없이 시작됩니다.
 - 그래프가 성공적으로 실행됩니다.
-- 모든 [환경 변수](https://docs.langchain.com/langsmith/env-var-cloud)가 올바르게 동작합니다.
+- 모든 [환경 변수](env-var-cloud.md)가 올바르게 동작합니다.
 - [인증/인가](cli.md#adding-custom-authentication)가 예상대로 동작합니다.
 
 ## 의존성 설정
@@ -324,7 +324,7 @@ flowchart LR
 [`langgraph up`](cli.md#up)을 실행하면 CLI는 다음 단계에 따라 애플리케이션의 의존성을 설치합니다.
 
 1. [`langgraph.json`](application-structure.md#configuration-file)이 애플리케이션 코드를 **어디에서** 찾을지 CLI에 알려 줍니다. `dependencies: ["."]` 필드는 현재 디렉터리를 가리킵니다.
-1. **패키지 설정 찾기**: CLI가 해당 디렉터리에서 패키지 설정 파일([`pyproject.toml`](setup-pyproject.md), [`requirements.txt`](setup-app-requirements-txt.md), [`package.json`](https://docs.langchain.com/langsmith/setup-javascript))을 찾습니다.
+1. **패키지 설정 찾기**: CLI가 해당 디렉터리에서 패키지 설정 파일([`pyproject.toml`](setup-pyproject.md), [`requirements.txt`](setup-app-requirements-txt.md), [`package.json`](setup-javascript.md))을 찾습니다.
 1. **의존성 목록 읽기**: CLI가 설정 파일에서 패키지 목록을 읽습니다.
 1. **패키지 설치하기**: CLI가 언어에 맞는 패키지 관리자(Python은 `uv` 또는 `pip`, JavaScript는 `npm`)로 모든 패키지를 설치합니다.
 

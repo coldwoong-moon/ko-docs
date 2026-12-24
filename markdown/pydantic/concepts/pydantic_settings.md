@@ -6,7 +6,7 @@
 [Pydantic Settings](https://github.com/pydantic/pydantic-settings)는 환경 변수나 시크릿 파일에서 설정 또는 구성 클래스를 불러오는 선택적 Pydantic 기능을 제공합니다.
 
 설정은 환경 변수와 시크릿 파일에서 검증되므로, 여기서 발생하는
-[`ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError)는 필드와 일치하지 않는 환경 값을 가리킵니다.
+[`ValidationError`](../api/pydantic_core.md#pydantic_core.ValidationError)는 필드와 일치하지 않는 환경 값을 가리킵니다.
 [Logfire](../errors/troubleshooting.md)는 실패한 검증과 그 구조화된 에러를 기록할 수 있으므로,
 어떤 설정이 왜 실패했는지 볼 수 있습니다.
 
@@ -104,12 +104,12 @@ print(Settings().model_dump())
 
     자세한 내용은 [`Field` 문서](fields.md#field-aliases)를 확인하세요.
 
-3. [`AliasChoices`](https://docs.pydantic.dev/2.14/api/aliases/#pydantic.AliasChoices) 클래스를 사용하면 하나의 필드에 여러 환경 변수 이름을 지정할 수 있습니다.
+3. [`AliasChoices`](../api/aliases.md#pydantic.aliases.AliasChoices) 클래스를 사용하면 하나의 필드에 여러 환경 변수 이름을 지정할 수 있습니다.
    가장 먼저 발견된 환경 변수가 사용됩니다.
 
     자세한 내용은 [별칭 선택지 문서](alias.md#aliaspath-and-aliaschoices)를 확인하세요.
 
-4. [`ImportString`](https://docs.pydantic.dev/2.14/api/types/#pydantic.types.ImportString) 클래스를 사용하면 문자열에서 객체를 임포트할 수 있습니다.
+4. [`ImportString`](../api/types.md#pydantic.types.ImportString) 클래스를 사용하면 문자열에서 객체를 임포트할 수 있습니다.
    이 경우 환경 변수 `special_function`을 읽고 함수 [`math.cos`](../../python/library/math.md#math.cos)를 임포트합니다.
 
 5. `env_prefix` 설정을 사용하면 모든 환경 변수에 접두사를 지정할 수 있습니다.
@@ -230,7 +230,7 @@ class Settings(BaseSettings):
     발생시키는 반면, 일반 환경 변수는 단순히 선택되지 않습니다. `extra='ignore'`에서는 둘 다 조용히 버려집니다.
 
     두 표기를 모두 받으려면 허용되는 이름의 집합을 넓히세요. `populate_by_name=True`(또는
-    `validate_by_name=True`)로 전역적으로, 또는 [`AliasChoices`](https://docs.pydantic.dev/2.14/api/aliases/#pydantic.AliasChoices)로 필드별로 할 수
+    `validate_by_name=True`)로 전역적으로, 또는 [`AliasChoices`](../api/aliases.md#pydantic.aliases.AliasChoices)로 필드별로 할 수
     있습니다. 둘 다 이름이 섞인 소스를 병합할 수 있게 해 줍니다:
 
     ```py
@@ -568,7 +568,7 @@ except ValidationError as e:
 
 !!! warning
     이러한 값은 JSON으로 디코딩되므로, 값이 유효한 JSON이 아닌 환경 변수는
-    [`SettingsError`](https://docs.pydantic.dev/2.14/api/pydantic_settings/#pydantic_settings.SettingsError)를 발생시킵니다. 예를 들어
+    [`SettingsError`](../api/pydantic_settings.md#pydantic_settings.SettingsError)를 발생시킵니다. 예를 들어
     `numbers: list[int]` 필드에 대한 `NUMBERS=1,2,3`은 `1,2,3`이 유효한 JSON이 아니므로 실패합니다. 이러한 값을 자체 로직으로
     구문 분석하려면 [JSON 구문 분석 비활성화하기](#disabling-json-parsing)를 참조하세요.
 
@@ -741,7 +741,7 @@ print(Settings().model_dump())
 ### JSON 구문 분석 비활성화하기
 
 pydantic-settings는 기본적으로 환경 변수의 복잡한 타입을 JSON 문자열로 구문 분석합니다. 즉 유효한 JSON이 아닌
-값은 [`SettingsError`](https://docs.pydantic.dev/2.14/api/pydantic_settings/#pydantic_settings.SettingsError)를 발생시킵니다:
+값은 [`SettingsError`](../api/pydantic_settings.md#pydantic_settings.SettingsError)를 발생시킵니다:
 
 ```py
 import os
@@ -762,7 +762,7 @@ except SettingsError as e:
 ```
 
 필드에 대해 이 동작을 비활성화하고 자체 검증기에서 값을 구문 분석하려면, 필드에
-[`NoDecode`](https://docs.pydantic.dev/2.14/api/pydantic_settings/#pydantic_settings.NoDecode) 어노테이션을 지정할 수 있습니다:
+[`NoDecode`](../api/pydantic_settings.md#pydantic_settings.NoDecode) 어노테이션을 지정할 수 있습니다:
 
 ```py
 import os
@@ -852,7 +852,7 @@ print(Settings().model_dump())
 #> {'numbers': [1, 2, 3]}
 ```
 
-필드에 [`ForceDecode`](https://docs.pydantic.dev/2.14/api/pydantic_settings/#pydantic_settings.ForceDecode) 어노테이션을 지정하여 JSON 구문 분석을 강제할 수 있습니다.
+필드에 [`ForceDecode`](../api/pydantic_settings.md#pydantic_settings.ForceDecode) 어노테이션을 지정하여 JSON 구문 분석을 강제할 수 있습니다.
 이는 `enable_decoding` 설정을 우회합니다:
 
 ```py

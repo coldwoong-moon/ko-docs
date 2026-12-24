@@ -34,7 +34,7 @@ SHOW ALL
 
 ## 참고
 
-함수 `current_setting`은 동등한 출력을 만듭니다. [9.29.1절](functions-admin.md#FUNCTIONS-ADMIN-SET)을 참고하세요. 또한 [`pg_settings`](https://www.postgresql.org/docs/19/view-pg-settings.html) 시스템 뷰도 같은 정보를 제공합니다.
+함수 `current_setting`은 동등한 출력을 만듭니다. [9.29.1절](functions-admin.md#FUNCTIONS-ADMIN-SET)을 참고하세요. 또한 [`pg_settings`](view-pg-settings.md) 시스템 뷰도 같은 정보를 제공합니다.
 
 ## 예제
 

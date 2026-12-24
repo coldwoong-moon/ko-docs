@@ -38,7 +38,7 @@ GiST 인덱스는 단일 종류의 인덱스가 아니라, 그 안에서 여러 
 <<   &<   &>   >>   <<|   &<|   |&>   |>>   @>   <@   ~=   &&
 ```
 
-(이 연산자들의 의미는 [9.11절](functions-geometry.md)을 참고하세요.) 표준 배포판에 포함된 GiST 연산자 클래스는 [표 65.1](https://www.postgresql.org/docs/19/gist.html#GIST-BUILTIN-OPCLASSES-TABLE)에 설명되어 있습니다. `contrib` 모음이나 별도의 프로젝트에서 다른 많은 GiST 연산자 클래스를 사용할 수 있습니다. 자세한 정보는 [65.2절](https://www.postgresql.org/docs/19/gist.html)을 참고하세요.
+(이 연산자들의 의미는 [9.11절](functions-geometry.md)을 참고하세요.) 표준 배포판에 포함된 GiST 연산자 클래스는 [표 65.1](gist.md#GIST-BUILTIN-OPCLASSES-TABLE)에 설명되어 있습니다. `contrib` 모음이나 별도의 프로젝트에서 다른 많은 GiST 연산자 클래스를 사용할 수 있습니다. 자세한 정보는 [65.2절](gist.md)을 참고하세요.
 
 GiST 인덱스는 다음과 같은 "최근접 이웃" 검색도 최적화할 수 있습니다.
 
@@ -46,7 +46,7 @@ GiST 인덱스는 다음과 같은 "최근접 이웃" 검색도 최적화할 수
 SELECT * FROM places ORDER BY location <-> point '(101,456)' LIMIT 10;
 ```
 
-이 쿼리는 주어진 대상 지점에서 가장 가까운 장소 열 곳을 찾습니다. 이렇게 할 수 있는지는 역시 사용하는 특정 연산자 클래스에 달려 있습니다. [표 65.1](https://www.postgresql.org/docs/19/gist.html#GIST-BUILTIN-OPCLASSES-TABLE)에서 이런 식으로 사용할 수 있는 연산자는 "순서 연산자" 열에 나열되어 있습니다.
+이 쿼리는 주어진 대상 지점에서 가장 가까운 장소 열 곳을 찾습니다. 이렇게 할 수 있는지는 역시 사용하는 특정 연산자 클래스에 달려 있습니다. [표 65.1](gist.md#GIST-BUILTIN-OPCLASSES-TABLE)에서 이런 식으로 사용할 수 있는 연산자는 "순서 연산자" 열에 나열되어 있습니다.
 
 ## 11.2.4. SP-GiST {#INDEXES-TYPE-SPGIST}
 
@@ -56,9 +56,9 @@ SP-GiST 인덱스는 GiST 인덱스처럼 다양한 종류의 검색을 지원�
 <<   >>   ~=   <@   <<|   |>>
 ```
 
-(이 연산자들의 의미는 [9.11절](functions-geometry.md)을 참고하세요.) 표준 배포판에 포함된 SP-GiST 연산자 클래스는 [표 65.2](https://www.postgresql.org/docs/19/spgist.html#SPGIST-BUILTIN-OPCLASSES-TABLE)에 설명되어 있습니다. 자세한 정보는 [65.3절](https://www.postgresql.org/docs/19/spgist.html)을 참고하세요.
+(이 연산자들의 의미는 [9.11절](functions-geometry.md)을 참고하세요.) 표준 배포판에 포함된 SP-GiST 연산자 클래스는 [표 65.2](spgist.md#SPGIST-BUILTIN-OPCLASSES-TABLE)에 설명되어 있습니다. 자세한 정보는 [65.3절](spgist.md)을 참고하세요.
 
-GiST처럼 SP-GiST도 "최근접 이웃" 검색을 지원합니다. 거리 순서를 지원하는 SP-GiST 연산자 클래스의 경우, 대응하는 연산자가 [표 65.2](https://www.postgresql.org/docs/19/spgist.html#SPGIST-BUILTIN-OPCLASSES-TABLE)의 "순서 연산자" 열에 나열되어 있습니다.
+GiST처럼 SP-GiST도 "최근접 이웃" 검색을 지원합니다. 거리 순서를 지원하는 SP-GiST 연산자 클래스의 경우, 대응하는 연산자가 [표 65.2](spgist.md#SPGIST-BUILTIN-OPCLASSES-TABLE)의 "순서 연산자" 열에 나열되어 있습니다.
 
 ## 11.2.5. GIN {#INDEXES-TYPES-GIN}
 
@@ -70,7 +70,7 @@ GiST와 SP-GiST처럼 GIN은 여러 가지 사용자 정의 인덱싱 전략을 
 <@   @>   =   &&
 ```
 
-(이 연산자들의 의미는 [9.20절](functions-array.md)을 참고하세요.) 표준 배포판에 포함된 GIN 연산자 클래스는 [표 65.3](https://www.postgresql.org/docs/19/gin.html#GIN-BUILTIN-OPCLASSES-TABLE)에 설명되어 있습니다. `contrib` 모음이나 별도의 프로젝트에서 다른 많은 GIN 연산자 클래스를 사용할 수 있습니다. 자세한 정보는 [65.4절](https://www.postgresql.org/docs/19/gin.html)을 참고하세요.
+(이 연산자들의 의미는 [9.20절](functions-array.md)을 참고하세요.) 표준 배포판에 포함된 GIN 연산자 클래스는 [표 65.3](gin.md#GIN-BUILTIN-OPCLASSES-TABLE)에 설명되어 있습니다. `contrib` 모음이나 별도의 프로젝트에서 다른 많은 GIN 연산자 클래스를 사용할 수 있습니다. 자세한 정보는 [65.4절](gin.md)을 참고하세요.
 
 ## 11.2.6. BRIN {#INDEXES-TYPES-BRIN}
 
@@ -80,4 +80,4 @@ BRIN 인덱스(Block Range INdexes의 줄임말)는 테이블의 연속된 물�
 <   <=   =   >=   >
 ```
 
-표준 배포판에 포함된 BRIN 연산자 클래스는 [표 65.4](https://www.postgresql.org/docs/19/brin.html#BRIN-BUILTIN-OPCLASSES-TABLE)에 설명되어 있습니다. 자세한 정보는 [65.5절](https://www.postgresql.org/docs/19/brin.html)을 참고하세요.
+표준 배포판에 포함된 BRIN 연산자 클래스는 [표 65.4](brin.md#BRIN-BUILTIN-OPCLASSES-TABLE)에 설명되어 있습니다. 자세한 정보는 [65.5절](brin.md)를 참고하세요.

@@ -281,10 +281,10 @@ Pydantic은 스키마를 만들고 검증과 직렬화를 수행하는 네 가�
 
 1. [`BaseModel`](concepts/models.md) &mdash; 인스턴스 메서드를 통해 많은 공통 유틸리티를 사용할 수 있는 Pydantic 자체의 슈퍼클래스입니다.
 2. [Pydantic 데이터클래스](concepts/dataclasses.md) &mdash; 추가 검증을 수행하는 표준 데이터클래스의 래퍼입니다.
-3. [`TypeAdapter`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter) &mdash; 모든 타입을 검증과 직렬화에 맞게 조정하는 일반적인 방법입니다.
-   이를 통해 [`TypedDict`](https://docs.pydantic.dev/2.14/api/standard_library_types/#typeddict)와 [`NamedTuple`](https://docs.pydantic.dev/2.14/api/standard_library_types/#named-tuples) 같은 타입은 물론
+3. [`TypeAdapter`](api/type_adapter.md#pydantic.type_adapter.TypeAdapter) &mdash; 모든 타입을 검증과 직렬화에 맞게 조정하는 일반적인 방법입니다.
+   이를 통해 [`TypedDict`](api/standard_library_types.md#typeddict)와 [`NamedTuple`](api/standard_library_types.md#named-tuples) 같은 타입은 물론
    ([`int`](../python/builtins/functions.md#int)나 [`timedelta`](../python/library/datetime.md#datetime.timedelta) 같은) 단순한 타입도 검증할 수 있습니다 &mdash; 지원되는 [모든 타입](concepts/types.md)을
-   [`TypeAdapter`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter)와 함께 사용할 수 있습니다.
+   [`TypeAdapter`](api/type_adapter.md#pydantic.type_adapter.TypeAdapter)와 함께 사용할 수 있습니다.
 4. [`validate_call`](concepts/validation_decorator.md) &mdash; 함수를 호출할 때 검증을 수행하는 데코레이터입니다.
 
 ??? example "예제 - [`TypedDict`](../python/library/typing.md#typing.TypedDict)에 기반한 스키마"
@@ -326,11 +326,11 @@ Pydantic은 스키마를 만들고 검증과 직렬화를 수행하는 네 가�
     """
     ```
 
-    1. [`TypedDict`](../python/library/typing.md#typing.TypedDict)에 대해 검증을 수행하는 [`TypeAdapter`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter)입니다.
-       [`validate_json`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter.validate_json)을 사용하여 JSON 데이터를 직접 검증할 수도 있습니다.
-    2. [`TypedDict`](../python/library/typing.md#typing.TypedDict)를 Python 객체로 직렬화하는 [`dump_python`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter.dump_python)입니다.
-       [`dump_json`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter.dump_json)을 사용하여 JSON으로 직렬화할 수도 있습니다.
-    3. [`TypeAdapter`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter)는 JSON 스키마도 생성할 수 있습니다.
+    1. [`TypedDict`](../python/library/typing.md#typing.TypedDict)에 대해 검증을 수행하는 [`TypeAdapter`](api/type_adapter.md#pydantic.type_adapter.TypeAdapter)입니다.
+       [`validate_json`](api/type_adapter.md#pydantic.type_adapter.TypeAdapter.validate_json)을 사용하여 JSON 데이터를 직접 검증할 수도 있습니다.
+    2. [`TypedDict`](../python/library/typing.md#typing.TypedDict)를 Python 객체로 직렬화하는 [`dump_python`](api/type_adapter.md#pydantic.type_adapter.TypeAdapter.dump_python)입니다.
+       [`dump_json`](api/type_adapter.md#pydantic.type_adapter.TypeAdapter.dump_json)을 사용하여 JSON으로 직렬화할 수도 있습니다.
+    3. [`TypeAdapter`](api/type_adapter.md#pydantic.type_adapter.TypeAdapter)는 JSON 스키마도 생성할 수 있습니다.
 
 ## 사용자 정의 {#customisation}
 

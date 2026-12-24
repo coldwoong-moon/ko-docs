@@ -191,6 +191,6 @@ jobs:
 ## 다음 단계
 
 - [Harbor로 실험 실행하기](../../integrations/evaluation-integrations/harbor.md): 플러그인 설정, 트레이스 모드, 점수 세부 정보를 다룹니다.
-- [Harbor로 샌드박스에서 실행 가능한 에이전트 테스트하기](https://arize.com/docs/phoenix/learn/harbor-agent-tests): 실제 구매 태스크를 사용하는 단계별 학습입니다.
+- [Harbor로 샌드박스에서 실행 가능한 에이전트 테스트하기](../../learn/harbor-agent-tests.md): 실제 구매 태스크를 사용하는 단계별 학습입니다.
 - [pytest로 CI에서 평가하기](pytest.md): Python 테스트 사례를 실험으로 기록합니다.
 - [Vitest와 Jest로 CI에서 평가하기](vitest-jest.md): TypeScript 테스트 사례를 실험으로 기록합니다.

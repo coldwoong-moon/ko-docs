@@ -4,7 +4,7 @@
 
 Mistral 모델(Mistral Large, Small, Codestral)은 안전성 측면에서 중간 지점에 있습니다. API로 제공되는 모델에는 Mistral의 내장 안전 모더레이션이 포함되지만, 오픈 웨이트 변형(Mistral 7B, Mixtral)은 Llama처럼 제공자 안전 계층 없이 자체 호스팅할 수 있습니다. Mistral의 안전 훈련은 최소한의 거부를 우선합니다. 모델은 OpenAI나 Anthropic보다 덜 조심스럽게 설계되어 분명히 유해한 콘텐츠만 거부합니다. 이 철학 때문에 Mistral 모델은 설계상 더 허용적이며, 의도한 허용성과 실제 취약점 사이의 경계가 더 좁고 테스트하기 어렵습니다.
 
-이 안내서는 [DeepEval](https://deepeval.com/docs/red-teaming-introduction)로 Mistral 모델을 레드 티밍하는 방법을 다룹니다.
+이 안내서는 [DeepEval](../docs/red-teaming-introduction.md)로 Mistral 모델을 레드 티밍하는 방법을 다룹니다.
 
 !!! note "Note"
     일반적인 모델 레드 티밍 방법론과 프레임워크 기반 평가는 [파운데이션 모델 안내서](guide-red-teaming-models.md)를 참고하세요. 자체 호스팅하는 Mistral 배포 환경은 [오픈 웨이트 모델 안내서](guide-red-teaming-open-weight.md)에서 배포에 특화된 추가 고려 사항을 다룹니다.

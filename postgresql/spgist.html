@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>65.3. SP-GiST 인덱스 | PostgreSQL 19.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="postgresql/spgist.html" data-col="postgresql">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>PostgreSQL 19.0</span><span class="st ok">완료</span><a href="https://www.postgresql.org/docs/19/spgist.html" rel="noopener">영어 원문</a><a href="../markdown/postgresql/spgist.md">Markdown</a></div>
+<article><div><h1 id="SPGIST">65.3. SP-GiST 인덱스</h1>
+<h2 id="SPGIST-INTRO">65.3.1. 소개<a class="anchor" href="#SPGIST-INTRO" aria-label="이 절의 링크">#</a></h2>
+<p>SP-GiST는 공간 분할 GiST(space-partitioned GiST)의 약자입니다. SP-GiST는 분할된 검색 트리를 지원하며, 이를 통해 쿼드트리, k-d 트리, 기수 트리(트라이) 같은 매우 다양한 비균형 데이터 구조를 쉽게 개발할 수 있습니다. 이 구조들의 공통된 특징은 검색 공간을 크기가 같을 필요가 없는 파티션으로 반복해서 나눈다는 것입니다. 분할 규칙에 잘 맞는 검색은 매우 빠를 수 있습니다.</p>
+<p>이 널리 쓰이는 데이터 구조들은 원래 메모리 안에서 사용하기 위해 개발되었습니다. 주 메모리에서는 보통 포인터로 연결된, 동적으로 할당된 노드의 집합으로 설계됩니다. 이런 포인터 체인은 상당히 길 수 있어 너무 많은 디스크 접근이 필요하므로, 디스크에 직접 저장하기에는 적합하지 않습니다. 이와 대조적으로 디스크 기반 데이터 구조는 I/O를 최소화하기 위해 팬아웃이 높아야 합니다. SP-GiST가 다루는 과제는 검색이 많은 노드를 통과하더라도 적은 수의 디스크 페이지에만 접근하면 되도록 검색 트리 노드를 디스크 페이지에 매핑하는 것입니다.</p>
+<p>GiST와 마찬가지로 SP-GiST도 데이터베이스 전문가가 아니라 데이터 타입 도메인의 전문가가 적절한 접근 메서드를 갖춘 사용자 정의 데이터 타입을 개발할 수 있게 하기 위한 것입니다.</p>
+<p>여기에 있는 정보 가운데 일부는 퍼듀 대학교의 SP-GiST 인덱싱 프로젝트 <a href="https://www.cs.purdue.edu/spgist/">웹사이트</a>에서 가져온 것입니다. PostgreSQL의 SP-GiST 구현은 주로 Teodor Sigaev와 Oleg Bartunov가 유지 관리하며, 추가 정보는 이들의 <a href="http://www.sai.msu.su/~megera/wiki/spgist_dev">웹사이트</a>에 있습니다.</p>
+<h2 id="SPGIST-BUILTIN-OPCLASSES">65.3.2. 내장 연산자 클래스<a class="anchor" href="#SPGIST-BUILTIN-OPCLASSES" aria-label="이 절의 링크">#</a></h2>
+<p>핵심 PostgreSQL 배포판에는 <a href="#SPGIST-BUILTIN-OPCLASSES-TABLE">표 65.2</a>에 나와 있는 SP-GiST 연산자 클래스가 포함되어 있습니다.</p>
+<p><a id="SPGIST-BUILTIN-OPCLASSES-TABLE"></a><strong>표 65.2. 내장 SP-GiST 연산자 클래스</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>이름</th>
+<th>인덱싱 가능한 연산자</th>
+<th>정렬 연산자</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>box_ops</code></td>
+<td><code>&lt;&lt; (box,box)</code></td>
+<td><code>&lt;-&gt; (box,point)</code></td>
+</tr>
+<tr>
+<td><code>box_ops</code></td>
+<td><code>&amp;&lt; (box,box)</code></td>
+<td><code>&lt;-&gt; (box,point)</code></td>
+</tr>
+<tr>
+<td><code>box_ops</code></td>
+<td><code>&amp;&gt; (box,box)</code></td>
+<td><code>&lt;-&gt; (box,point)</code></td>
+</tr>
+<tr>
+<td><code>box_ops</code></td>
+<td><code>&gt;&gt; (box,box)</code></td>
+<td><code>&lt;-&gt; (box,point)</code></td>
+</tr>
+<tr>
+<td><code>box_ops</code></td>
+<td><code>&lt;@ (box,box)</code></td>
+<td><code>&lt;-&gt; (box,point)</code></td>
+</tr>
+<tr>
+<td><code>box_ops</code></td>
+<td><code>@&gt; (box,box)</code></td>
+<td><code>&lt;-&gt; (box,point)</code></td>
+</tr>
+<tr>
+<td><code>box_ops</code></td>
+<td><code>~= (box,box)</code></td>
+<td><code>&lt;-&gt; (box,point)</code></td>
+</tr>
+<tr>
+<td><code>box_ops</code></td>
+<td><code>&amp;&amp; (box,box)</code></td>
+<td><code>&lt;-&gt; (box,point)</code></td>
+</tr>
+<tr>
+<td><code>box_ops</code></td>
+<td><code>&lt;&lt;| (box,box)</code></td>
+<td><code>&lt;-&gt; (box,point)</code></td>
+</tr>
+<tr>
+<td><code>box_ops</code></td>
+<td><code>&amp;&lt;| (box,box)</code></td>
+<td><code>&lt;-&gt; (box,point)</code></td>
+</tr>
+<tr>
+<td><code>box_ops</code></td>
+<td><code>|&amp;&gt; (box,box)</code></td>
+<td><code>&lt;-&gt; (box,point)</code></td>
+</tr>
+<tr>
+<td><code>box_ops</code></td>
+<td><code>|&gt;&gt; (box,box)</code></td>
+<td><code>&lt;-&gt; (box,point)</code></td>
+</tr>
+<tr>
+<td><code>inet_ops</code></td>
+<td><code>&lt;&lt; (inet,inet)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>inet_ops</code></td>
+<td><code>&lt;&lt;= (inet,inet)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>inet_ops</code></td>
+<td><code>&gt;&gt; (inet,inet)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>inet_ops</code></td>
+<td><code>&gt;&gt;= (inet,inet)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>inet_ops</code></td>
+<td><code>= (inet,inet)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>inet_ops</code></td>
+<td><code>&lt;&gt; (inet,inet)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>inet_ops</code></td>
+<td><code>&lt; (inet,inet)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>inet_ops</code></td>
+<td><code>&lt;= (inet,inet)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>inet_ops</code></td>
+<td><code>&gt; (inet,inet)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>inet_ops</code></td>
+<td><code>&gt;= (inet,inet)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>inet_ops</code></td>
+<td><code>&amp;&amp; (inet,inet)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>kd_point_ops</code></td>
+<td><code>|&gt;&gt; (point,point)</code></td>
+<td><code>&lt;-&gt; (point,point)</code></td>
+</tr>
+<tr>
+<td><code>kd_point_ops</code></td>
+<td><code>&lt;&lt; (point,point)</code></td>
+<td><code>&lt;-&gt; (point,point)</code></td>
+</tr>
+<tr>
+<td><code>kd_point_ops</code></td>
+<td><code>&gt;&gt; (point,point)</code></td>
+<td><code>&lt;-&gt; (point,point)</code></td>
+</tr>
+<tr>
+<td><code>kd_point_ops</code></td>
+<td><code>&lt;&lt;| (point,point)</code></td>
+<td><code>&lt;-&gt; (point,point)</code></td>
+</tr>
+<tr>
+<td><code>kd_point_ops</code></td>
+<td><code>~= (point,point)</code></td>
+<td><code>&lt;-&gt; (point,point)</code></td>
+</tr>
+<tr>
+<td><code>kd_point_ops</code></td>
+<td><code>&lt;@ (point,box)</code></td>
+<td><code>&lt;-&gt; (point,point)</code></td>
+</tr>
+<tr>
+<td><code>poly_ops</code></td>
+<td><code>&lt;&lt; (polygon,polygon)</code></td>
+<td><code>&lt;-&gt; (polygon,point)</code></td>
+</tr>
+<tr>
+<td><code>poly_ops</code></td>
+<td><code>&amp;&lt; (polygon,polygon)</code></td>
+<td><code>&lt;-&gt; (polygon,point)</code></td>
+</tr>
+<tr>
+<td><code>poly_ops</code></td>
+<td><code>&amp;&gt; (polygon,polygon)</code></td>
+<td><code>&lt;-&gt; (polygon,point)</code></td>
+</tr>
+<tr>
+<td><code>poly_ops</code></td>
+<td><code>&gt;&gt; (polygon,polygon)</code></td>
+<td><code>&lt;-&gt; (polygon,point)</code></td>
+</tr>
+<tr>
+<td><code>poly_ops</code></td>
+<td><code>&lt;@ (polygon,polygon)</code></td>
+<td><code>&lt;-&gt; (polygon,point)</code></td>
+</tr>
+<tr>
+<td><code>poly_ops</code></td>
+<td><code>@&gt; (polygon,polygon)</code></td>
+<td><code>&lt;-&gt; (polygon,point)</code></td>
+</tr>
+<tr>
+<td><code>poly_ops</code></td>
+<td><code>~= (polygon,polygon)</code></td>
+<td><code>&lt;-&gt; (polygon,point)</code></td>
+</tr>
+<tr>
+<td><code>poly_ops</code></td>
+<td><code>&amp;&amp; (polygon,polygon)</code></td>
+<td><code>&lt;-&gt; (polygon,point)</code></td>
+</tr>
+<tr>
+<td><code>poly_ops</code></td>
+<td><code>&lt;&lt;| (polygon,polygon)</code></td>
+<td><code>&lt;-&gt; (polygon,point)</code></td>
+</tr>
+<tr>
+<td><code>poly_ops</code></td>
+<td><code>&amp;&lt;| (polygon,polygon)</code></td>
+<td><code>&lt;-&gt; (polygon,point)</code></td>
+</tr>
+<tr>
+<td><code>poly_ops</code></td>
+<td><code>|&gt;&gt; (polygon,polygon)</code></td>
+<td><code>&lt;-&gt; (polygon,point)</code></td>
+</tr>
+<tr>
+<td><code>poly_ops</code></td>
+<td><code>|&amp;&gt; (polygon,polygon)</code></td>
+<td><code>&lt;-&gt; (polygon,point)</code></td>
+</tr>
+<tr>
+<td><code>quad_point_ops</code></td>
+<td><code>|&gt;&gt; (point,point)</code></td>
+<td><code>&lt;-&gt; (point,point)</code></td>
+</tr>
+<tr>
+<td><code>quad_point_ops</code></td>
+<td><code>&lt;&lt; (point,point)</code></td>
+<td><code>&lt;-&gt; (point,point)</code></td>
+</tr>
+<tr>
+<td><code>quad_point_ops</code></td>
+<td><code>&gt;&gt; (point,point)</code></td>
+<td><code>&lt;-&gt; (point,point)</code></td>
+</tr>
+<tr>
+<td><code>quad_point_ops</code></td>
+<td><code>&lt;&lt;| (point,point)</code></td>
+<td><code>&lt;-&gt; (point,point)</code></td>
+</tr>
+<tr>
+<td><code>quad_point_ops</code></td>
+<td><code>~= (point,point)</code></td>
+<td><code>&lt;-&gt; (point,point)</code></td>
+</tr>
+<tr>
+<td><code>quad_point_ops</code></td>
+<td><code>&lt;@ (point,box)</code></td>
+<td><code>&lt;-&gt; (point,point)</code></td>
+</tr>
+<tr>
+<td><code>range_ops</code></td>
+<td><code>= (anyrange,anyrange)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>range_ops</code></td>
+<td><code>&amp;&amp; (anyrange,anyrange)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>range_ops</code></td>
+<td><code>@&gt; (anyrange,anyelement)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>range_ops</code></td>
+<td><code>@&gt; (anyrange,anyrange)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>range_ops</code></td>
+<td><code>&lt;@ (anyrange,anyrange)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>range_ops</code></td>
+<td><code>&lt;&lt; (anyrange,anyrange)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>range_ops</code></td>
+<td><code>&gt;&gt; (anyrange,anyrange)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>range_ops</code></td>
+<td><code>&amp;&lt; (anyrange,anyrange)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>range_ops</code></td>
+<td><code>&amp;&gt; (anyrange,anyrange)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>range_ops</code></td>
+<td><code>-|- (anyrange,anyrange)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>text_ops</code></td>
+<td><code>= (text,text)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>text_ops</code></td>
+<td><code>&lt; (text,text)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>text_ops</code></td>
+<td><code>&lt;= (text,text)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>text_ops</code></td>
+<td><code>&gt; (text,text)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>text_ops</code></td>
+<td><code>&gt;= (text,text)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>text_ops</code></td>
+<td><code>~&lt;~ (text,text)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>text_ops</code></td>
+<td><code>~&lt;=~ (text,text)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>text_ops</code></td>
+<td><code>~&gt;=~ (text,text)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>text_ops</code></td>
+<td><code>~&gt;~ (text,text)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>text_ops</code></td>
+<td><code>^@ (text,text)</code></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>point</code> 타입의 두 연산자 클래스 가운데 <code>quad_point_ops</code>가 기본값입니다. <code>kd_point_ops</code>는 같은 연산자를 지원하지만, 일부 응용에서 더 나은 성능을 제공할 수 있는 다른 인덱스 데이터 구조를 사용합니다.</p>
+<p><code>quad_point_ops</code>, <code>kd_point_ops</code>, <code>poly_ops</code> 연산자 클래스는 <code>&lt;-&gt;</code> 순서 연산자를 지원하며, 이를 통해 인덱싱된 점 또는 다각형 데이터 집합에 대한 k-최근접 이웃(<code>k-NN</code>) 검색을 할 수 있습니다.</p>
+<h2 id="SPGIST-EXTENSIBILITY">65.3.3. 확장성<a class="anchor" href="#SPGIST-EXTENSIBILITY" aria-label="이 절의 링크">#</a></h2>
+<p>SP-GiST는 추상화 수준이 높은 인터페이스를 제공하므로, 접근 메서드 개발자는 주어진 데이터 타입에 고유한 메서드만 구현하면 됩니다. 효율적인 디스크 매핑과 트리 구조 검색은 SP-GiST 코어가 담당합니다. 동시성과 로깅에 관한 고려 사항도 코어가 처리합니다.</p>
+<p>SP-GiST 트리의 리프 튜플에는 보통 인덱스 열과 같은 데이터 타입의 값이 들어 있지만, 인덱스 열의 손실 있는 표현이 들어 있을 수도 있습니다. 루트 수준에 저장된 리프 튜플은 원래의 인덱싱된 데이터 값을 직접 나타내지만, 더 낮은 수준의 리프 튜플에는 접미사 같은 부분적인 값만 들어 있을 수 있습니다. 이 경우 연산자 클래스 지원 함수는 리프 수준에 도달하기 위해 통과한 내부 튜플에서 누적한 정보를 사용하여 원래 값을 재구성할 수 있어야 합니다.</p>
+<p><code>INCLUDE</code> 열이 있는 SP-GiST 인덱스를 생성하면 그 열의 값도 리프 튜플에 저장됩니다. <code>INCLUDE</code> 열은 SP-GiST 연산자 클래스와 관련이 없으므로 여기에서는 더 다루지 않습니다.</p>
+<p>내부 튜플은 검색 트리의 분기점이므로 더 복잡합니다. 각 내부 튜플에는 비슷한 리프 값의 그룹을 나타내는 하나 이상의 <em>노드</em> 집합이 들어 있습니다. 노드에는 더 낮은 수준의 다른 내부 튜플이나, 모두 같은 인덱스 페이지에 있는 리프 튜플의 짧은 목록으로 이어지는 다운링크가 들어 있습니다. 각 노드에는 보통 그 노드를 설명하는 <em>레이블</em>이 있습니다. 예를 들어 기수 트리에서 노드 레이블은 문자열 값의 다음 문자일 수 있습니다. (또는 연산자 클래스가 모든 내부 튜플에 대해 고정된 노드 집합을 다룬다면 노드 레이블을 생략할 수 있습니다. <a href="#SPGIST-NULL-LABELS">65.3.4.2절</a>을 참고하세요.) 선택적으로 내부 튜플은 모든 멤버를 설명하는 <em>접두사</em> 값을 가질 수 있습니다. 기수 트리에서 이는 표현되는 문자열들의 공통 접두사일 수 있습니다. 접두사 값은 반드시 실제 접두사일 필요는 없으며 연산자 클래스에 필요한 어떤 데이터든 될 수 있습니다. 예를 들어 쿼드트리에서는 네 사분면을 측정하는 기준이 되는 중심점을 저장할 수 있습니다. 그러면 쿼드트리 내부 튜플에는 이 중심점 주위의 사분면에 해당하는 네 개의 노드도 들어 있게 됩니다.</p>
+<p>일부 트리 알고리즘에는 현재 튜플의 수준(또는 깊이)에 관한 지식이 필요하므로, SP-GiST 코어는 트리를 내려가는 동안 연산자 클래스가 수준 계산을 관리할 수 있는 방법을 제공합니다. 필요할 때 표현된 값을 점진적으로 재구성하는 기능과, 트리를 내려가는 동안 추가 데이터(<em>순회 값(traverse value)</em>이라고 함)를 아래로 전달하는 기능도 지원합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>null 항목은 SP-GiST 코어 코드가 처리합니다. SP-GiST 인덱스는 인덱스 열의 null에 대한 항목을 저장하지만, 이는 인덱스 연산자 클래스 코드에는 숨겨져 있습니다. null 인덱스 항목이나 null 검색 조건은 연산자 클래스 메서드에 절대 전달되지 않습니다. (SP-GiST 연산자는 strict이며 따라서 null 값에 대해 성공할 수 없다고 가정합니다.) 따라서 여기에서는 null 값을 더 다루지 않습니다.</p>
+</div>
+<p>SP-GiST용 인덱스 연산자 클래스가 제공해야 하는 사용자 정의 메서드는 다섯 가지이고, 선택적인 메서드는 두 가지입니다. 다섯 가지 필수 메서드는 모두 두 개의 <code>internal</code> 인수를 받는 관례를 따릅니다. 첫 번째 인수는 지원 메서드의 입력 값이 들어 있는 C 구조체에 대한 포인터이고, 두 번째 인수는 출력 값을 넣어야 하는 C 구조체에 대한 포인터입니다. 필수 메서드 가운데 네 가지는 모든 결과가 출력 구조체에 나타나므로 그냥 <code>void</code>를 반환하지만, <code>leaf_consistent</code>는 <code>boolean</code> 결과를 반환합니다. 메서드는 입력 구조체의 어떤 필드도 수정해서는 안 됩니다. 모든 경우에 출력 구조체는 사용자 정의 메서드를 호출하기 전에 0으로 초기화됩니다. 선택적인 여섯 번째 메서드 <code>compress</code>는 인덱싱할 <code>datum</code>을 유일한 인수로 받아 리프 튜플의 물리적 저장에 적합한 값을 반환합니다. 선택적인 일곱 번째 메서드 <code>options</code>는 연산자 클래스별 매개변수를 넣어야 하는 C 구조체에 대한 <code>internal</code> 포인터를 받아 <code>void</code>를 반환합니다.</p>
+<p>다섯 가지 필수 사용자 정의 메서드는 다음과 같습니다.</p>
+<dl>
+<dt><code>config</code></dt>
+<dd>
+<p>접두사와 노드 레이블 데이터 타입의 데이터 타입 OID를 포함하여 인덱스 구현에 관한 정적 정보를 반환합니다.</p>
+<p>이 함수의 SQL 선언은 다음과 같아야 합니다.</p>
+<div class="language-sql highlight"><pre><span></span><code><span class="k">CREATE</span><span class="w"> </span><span class="k">FUNCTION</span><span class="w"> </span><span class="n">my_config</span><span class="p">(</span><span class="n">internal</span><span class="p">,</span><span class="w"> </span><span class="n">internal</span><span class="p">)</span><span class="w"> </span><span class="k">RETURNS</span><span class="w"> </span><span class="n">void</span><span class="w"> </span><span class="p">...</span>
+</code></pre></div>
+<p>첫 번째 인수는 함수의 입력 데이터가 들어 있는 <code>spgConfigIn</code> C 구조체에 대한 포인터입니다. 두 번째 인수는 함수가 결과 데이터로 채워야 하는 <code>spgConfigOut</code> C 구조체에 대한 포인터입니다.</p>
+<div class="language-text highlight"><pre><span></span><code>typedef struct spgConfigIn
+{
+    Oid         attType;        /* Data type to be indexed */
+} spgConfigIn;
+
+typedef struct spgConfigOut
+{
+    Oid         prefixType;     /* Data type of inner-tuple prefixes */
+    Oid         labelType;      /* Data type of inner-tuple node labels */
+    Oid         leafType;       /* Data type of leaf-tuple values */
+    bool        canReturnData;  /* Opclass can reconstruct original data */
+    bool        longValuesOK;   /* Opclass can cope with values &gt; 1 page */
+} spgConfigOut;
+</code></pre></div>
+<p><code>attType</code>은 다형 인덱스 연산자 클래스를 지원하기 위해 전달됩니다. 고정된 데이터 타입의 일반 연산자 클래스에서는 항상 같은 값을 가지므로 무시할 수 있습니다.</p>
+<p>접두사를 사용하지 않는 연산자 클래스에서는 <code>prefixType</code>을 <code>VOIDOID</code>로 설정할 수 있습니다. 마찬가지로 노드 레이블을 사용하지 않는 연산자 클래스에서는 <code>labelType</code>을 <code>VOIDOID</code>로 설정할 수 있습니다. 연산자 클래스가 원래 제공된 인덱스 값을 재구성할 수 있으면 <code>canReturnData</code>를 true로 설정해야 합니다. <code>longValuesOK</code>는 <code>attType</code>이 가변 길이이고 연산자 클래스가 반복적으로 접미사를 취하여 긴 값을 분할할 수 있는 경우에만 true로 설정해야 합니다(<a href="#SPGIST-LIMITS">65.3.4.1절</a> 참고).</p>
+<p><code>leafType</code>은 연산자 클래스의 <code>opckeytype</code> 카탈로그 항목으로 정의된 인덱스 저장 타입과 일치해야 합니다. (<code>opckeytype</code>은 0일 수 있으며, 이는 저장 타입이 연산자 클래스의 입력 타입과 같다는 것을 의미하고, 이것이 가장 흔한 상황이라는 점에 유의하세요.) 하위 호환성을 위해 <code>config</code> 메서드는 <code>leafType</code>을 다른 값으로 설정할 수 있으며, 그러면 그 값이 사용됩니다. 하지만 이 경우 인덱스 내용이 카탈로그에서 잘못 식별되므로 이는 사용 중단되었습니다. 또한 <code>leafType</code>을 초기화되지 않은 상태(0)로 두는 것도 허용됩니다. 이는 <code>opckeytype</code>에서 도출된 인덱스 저장 타입을 의미하는 것으로 해석됩니다.</p>
+<p><code>attType</code>과 <code>leafType</code>이 다르면 선택적 메서드 <code>compress</code>를 제공해야 합니다. <code>compress</code> 메서드는 인덱싱할 데이텀을 <code>attType</code>에서 <code>leafType</code>으로 변환하는 일을 담당합니다.</p>
+</dd>
+<dt><code>choose</code></dt>
+<dd>
+<p>내부 튜플에 새 값을 삽입하는 방법을 선택합니다.</p>
+<p>이 함수의 SQL 선언은 다음과 같아야 합니다.</p>
+<div class="language-sql highlight"><pre><span></span><code><span class="k">CREATE</span><span class="w"> </span><span class="k">FUNCTION</span><span class="w"> </span><span class="n">my_choose</span><span class="p">(</span><span class="n">internal</span><span class="p">,</span><span class="w"> </span><span class="n">internal</span><span class="p">)</span><span class="w"> </span><span class="k">RETURNS</span><span class="w"> </span><span class="n">void</span><span class="w"> </span><span class="p">...</span>
+</code></pre></div>
+<p>첫 번째 인수는 함수의 입력 데이터가 들어 있는 <code>spgChooseIn</code> C 구조체에 대한 포인터입니다. 두 번째 인수는 함수가 결과 데이터로 채워야 하는 <code>spgChooseOut</code> C 구조체에 대한 포인터입니다.</p>
+<div class="language-text highlight"><pre><span></span><code>typedef struct spgChooseIn
+{
+    Datum       datum;          /* original datum to be indexed */
+    Datum       leafDatum;      /* current datum to be stored at leaf */
+    int         level;          /* current level (counting from zero) */
+
+    /* Data from current inner tuple */
+    bool        allTheSame;     /* tuple is marked all-the-same? */
+    bool        hasPrefix;      /* tuple has a prefix? */
+    Datum       prefixDatum;    /* if so, the prefix value */
+    int         nNodes;         /* number of nodes in the inner tuple */
+    Datum      *nodeLabels;     /* node label values (NULL if none) */
+} spgChooseIn;
+
+typedef enum spgChooseResultType
+{
+    spgMatchNode = 1,           /* descend into existing node */
+    spgAddNode,                 /* add a node to the inner tuple */
+    spgSplitTuple               /* split inner tuple (change its prefix) */
+} spgChooseResultType;
+
+typedef struct spgChooseOut
+{
+    spgChooseResultType resultType;     /* action code, see above */
+    union
+    {
+        struct                  /* results for spgMatchNode */
+        {
+            int         nodeN;      /* descend to this node (index from 0) */
+            int         levelAdd;   /* increment level by this much */
+            Datum       restDatum;  /* new leaf datum */
+        }           matchNode;
+        struct                  /* results for spgAddNode */
+        {
+            Datum       nodeLabel;  /* new node's label */
+            int         nodeN;      /* where to insert it (index from 0) */
+        }           addNode;
+        struct                  /* results for spgSplitTuple */
+        {
+            /* Info to form new upper-level inner tuple with one child tuple */
+            bool        prefixHasPrefix;    /* tuple should have a prefix? */
+            Datum       prefixPrefixDatum;  /* if so, its value */
+            int         prefixNNodes;       /* number of nodes */
+            Datum      *prefixNodeLabels;   /* their labels (or NULL for
+                                             * no labels) */
+            int         childNodeN;         /* which node gets child tuple */
+
+            /* Info to form new lower-level inner tuple with all old nodes */
+            bool        postfixHasPrefix;   /* tuple should have a prefix? */
+            Datum       postfixPrefixDatum; /* if so, its value */
+        }           splitTuple;
+    }           result;
+} spgChooseOut;
+</code></pre></div>
+<p><code>datum</code>은 인덱스에 삽입하려던 <code>spgConfigIn.attType</code> 타입의 원래 데이텀입니다. <code>leafDatum</code>은 <code>spgConfigOut.leafType</code> 타입의 값이며, 처음에는 <code>compress</code> 메서드가 제공된 경우 <code>datum</code>에 <code>compress</code> 메서드를 적용한 결과이고, 그렇지 않으면 <code>datum</code>과 같은 값입니다. <code>choose</code>나 <code>picksplit</code> 메서드가 <code>leafDatum</code>을 변경하면 트리의 더 낮은 수준에서 <code>leafDatum</code>이 바뀔 수 있습니다. 삽입 검색이 리프 페이지에 도달하면, <code>leafDatum</code>의 현재 값이 새로 생성되는 리프 튜플에 저장됩니다. <code>level</code>은 현재 내부 튜플의 수준이며, 루트 수준은 0부터 시작합니다. <code>allTheSame</code>은 현재 내부 튜플이 동등한 여러 노드가 들어 있는 것으로 표시되어 있으면 true입니다(<a href="#SPGIST-ALL-THE-SAME">65.3.4.3절</a> 참고). <code>hasPrefix</code>는 현재 내부 튜플에 접두사가 들어 있으면 true이며, 그런 경우 <code>prefixDatum</code>이 그 값입니다. <code>nNodes</code>는 내부 튜플에 들어 있는 자식 노드의 수이고, <code>nodeLabels</code>는 그 레이블 값의 배열이며 레이블이 없으면 NULL입니다.</p>
+<p><code>choose</code> 함수는 새 값이 기존 자식 노드 가운데 하나와 일치한다고 결정하거나, 새 자식 노드를 추가해야 한다고 결정하거나, 새 값이 튜플 접두사와 일관되지 않으므로 덜 제한적인 접두사를 만들기 위해 내부 튜플을 분할해야 한다고 결정할 수 있습니다.</p>
+<p>새 값이 기존 자식 노드 가운데 하나와 일치하면 <code>resultType</code>을 <code>spgMatchNode</code>로 설정하세요. <code>nodeN</code>을 노드 배열에서 그 노드의 인덱스(0부터)로 설정하세요. <code>levelAdd</code>를 그 노드를 통해 내려가면서 생기는 <code>level</code>의 증가분으로 설정하거나, 연산자 클래스가 수준을 사용하지 않으면 0으로 두세요. 연산자 클래스가 한 수준에서 다음 수준으로 가면서 데이텀을 수정하지 않으면 <code>restDatum</code>을 <code>leafDatum</code>과 같게 설정하고, 그렇지 않으면 다음 수준에서 <code>leafDatum</code>으로 사용할 수정된 값으로 설정하세요.</p>
+<p>새 자식 노드를 추가해야 하면 <code>resultType</code>을 <code>spgAddNode</code>로 설정하세요. <code>nodeLabel</code>을 새 노드에 사용할 레이블로 설정하고, <code>nodeN</code>을 노드 배열에서 노드를 삽입할 인덱스(0부터)로 설정하세요. 노드가 추가된 뒤에 수정된 내부 튜플로 <code>choose</code> 함수가 다시 호출됩니다. 그 호출은 <code>spgMatchNode</code> 결과를 내야 합니다.</p>
+<p>새 값이 튜플 접두사와 일관되지 않으면 <code>resultType</code>을 <code>spgSplitTuple</code>로 설정하세요. 이 동작은 기존의 모든 노드를 더 낮은 수준의 새 내부 튜플로 옮기고, 기존 내부 튜플을 더 낮은 수준의 새 내부 튜플을 가리키는 다운링크 하나가 있는 튜플로 교체합니다. 새 상위 튜플에 접두사가 있어야 하는지를 나타내도록 <code>prefixHasPrefix</code>를 설정하고, 있어야 하면 <code>prefixPrefixDatum</code>을 접두사 값으로 설정하세요. 이 새 접두사 값은 인덱싱할 새 값을 받아들일 수 있을 만큼 원래보다 충분히 덜 제한적이어야 합니다. <code>prefixNNodes</code>를 새 튜플에 필요한 노드의 수로 설정하고, <code>prefixNodeLabels</code>를 그 레이블을 담은, palloc으로 할당한 배열로 설정하거나, 노드 레이블이 필요하지 않으면 NULL로 설정하세요. 새 상위 튜플의 전체 크기는 교체하는 튜플의 전체 크기보다 크지 않아야 한다는 점에 유의하세요. 이로 인해 새 접두사와 새 레이블의 길이가 제한됩니다. <code>childNodeN</code>을 더 낮은 수준의 새 내부 튜플로 다운링크할 노드의 인덱스(0부터)로 설정하세요. 더 낮은 수준의 새 내부 튜플에 접두사가 있어야 하는지를 나타내도록 <code>postfixHasPrefix</code>를 설정하고, 있어야 하면 <code>postfixPrefixDatum</code>을 접두사 값으로 설정하세요. 더 낮은 수준의 새 튜플로 옮겨지는 노드 레이블을 바꾸거나 자식 인덱스 항목을 변경할 기회가 없으므로, 이 두 접두사와 (있다면) 다운링크 노드의 레이블을 조합한 것은 원래 접두사와 같은 의미를 가져야 합니다. 노드가 분할된 뒤에 교체된 내부 튜플로 <code>choose</code> 함수가 다시 호출됩니다. <code>spgSplitTuple</code> 동작으로 적절한 노드가 생성되지 않았으면 그 호출은 <code>spgAddNode</code> 결과를 반환할 수 있습니다. 결국에는 삽입이 다음 수준으로 내려갈 수 있도록 <code>choose</code>가 <code>spgMatchNode</code>를 반환해야 합니다.</p>
+</dd>
+<dt><code>picksplit</code></dt>
+<dd>
+<p>리프 튜플의 집합에 대해 새 내부 튜플을 만드는 방법을 결정합니다.</p>
+<p>이 함수의 SQL 선언은 다음과 같아야 합니다.</p>
+<div class="language-sql highlight"><pre><span></span><code><span class="k">CREATE</span><span class="w"> </span><span class="k">FUNCTION</span><span class="w"> </span><span class="n">my_picksplit</span><span class="p">(</span><span class="n">internal</span><span class="p">,</span><span class="w"> </span><span class="n">internal</span><span class="p">)</span><span class="w"> </span><span class="k">RETURNS</span><span class="w"> </span><span class="n">void</span><span class="w"> </span><span class="p">...</span>
+</code></pre></div>
+<p>첫 번째 인수는 함수의 입력 데이터가 들어 있는 <code>spgPickSplitIn</code> C 구조체에 대한 포인터입니다. 두 번째 인수는 함수가 결과 데이터로 채워야 하는 <code>spgPickSplitOut</code> C 구조체에 대한 포인터입니다.</p>
+<div class="language-text highlight"><pre><span></span><code>typedef struct spgPickSplitIn
+{
+    int         nTuples;        /* number of leaf tuples */
+    Datum      *datums;         /* their datums (array of length nTuples) */
+    int         level;          /* current level (counting from zero) */
+} spgPickSplitIn;
+
+typedef struct spgPickSplitOut
+{
+    bool        hasPrefix;      /* new inner tuple should have a prefix? */
+    Datum       prefixDatum;    /* if so, its value */
+
+    int         nNodes;         /* number of nodes for new inner tuple */
+    Datum      *nodeLabels;     /* their labels (or NULL for no labels) */
+
+    int        *mapTuplesToNodes;   /* node index for each leaf tuple */
+    Datum      *leafTupleDatums;    /* datum to store in each new leaf tuple */
+} spgPickSplitOut;
+</code></pre></div>
+<p><code>nTuples</code>는 제공된 리프 튜플의 수입니다. <code>datums</code>는 <code>spgConfigOut.leafType</code> 타입인 그 데이텀 값의 배열입니다. <code>level</code>은 모든 리프 튜플이 공유하는 현재 수준이며, 새 내부 튜플의 수준이 됩니다.</p>
+<p>새 내부 튜플에 접두사가 있어야 하는지를 나타내도록 <code>hasPrefix</code>를 설정하고, 있어야 하면 <code>prefixDatum</code>을 접두사 값으로 설정하세요. 새 내부 튜플에 들어 있을 노드의 수를 나타내도록 <code>nNodes</code>를 설정하고, <code>nodeLabels</code>를 그 레이블 값의 배열로 설정하거나, 노드 레이블이 필요하지 않으면 NULL로 설정하세요. <code>mapTuplesToNodes</code>를 각 리프 튜플을 할당할 노드의 인덱스(0부터)를 제공하는 배열로 설정하세요. <code>leafTupleDatums</code>를 새 리프 튜플에 저장할 값의 배열로 설정하세요(연산자 클래스가 한 수준에서 다음 수준으로 가면서 데이텀을 수정하지 않으면 입력 <code>datums</code>와 같습니다). <code>nodeLabels</code>, <code>mapTuplesToNodes</code>, <code>leafTupleDatums</code> 배열을 palloc으로 할당하는 것은 <code>picksplit</code> 함수의 책임이라는 점에 유의하세요.</p>
+<p>둘 이상의 리프 튜플이 제공되면 <code>picksplit</code> 함수가 이들을 둘 이상의 노드로 분류할 것으로 예상됩니다. 그렇지 않으면 이 작업의 궁극적인 목적인, 리프 튜플을 여러 페이지에 나누는 것이 불가능합니다. 따라서 <code>picksplit</code> 함수가 결국 모든 리프 튜플을 같은 노드에 넣으면, 핵심 SP-GiST 코드는 그 결정을 무시하고 레이블이 동일한 여러 노드에 리프 튜플이 무작위로 할당된 내부 튜플을 생성합니다. 이런 일이 일어났음을 알리기 위해 그런 튜플은 <code>allTheSame</code>으로 표시됩니다. <code>choose</code>와 <code>inner_consistent</code> 함수는 이런 내부 튜플을 적절히 주의하여 다루어야 합니다. 자세한 정보는 <a href="#SPGIST-ALL-THE-SAME">65.3.4.3절</a>을 참고하세요.</p>
+<p><code>picksplit</code>은 <code>config</code> 함수가 <code>longValuesOK</code>를 true로 설정했고 한 페이지보다 큰 입력 값이 제공된 경우에만 단일 리프 튜플에 적용될 수 있습니다. 이 경우 작업의 목적은 접두사를 떼어 내어 더 짧은 새 리프 데이텀 값을 만드는 것입니다. 한 페이지에 들어갈 만큼 짧은 리프 데이텀이 만들어질 때까지 호출이 반복됩니다. 자세한 정보는 <a href="#SPGIST-LIMITS">65.3.4.1절</a>을 참고하세요.</p>
+</dd>
+<dt><code>inner_consistent</code></dt>
+<dd>
+<p>트리를 검색하는 동안 따라갈 노드(가지)의 집합을 반환합니다.</p>
+<p>이 함수의 SQL 선언은 다음과 같아야 합니다.</p>
+<div class="language-sql highlight"><pre><span></span><code><span class="k">CREATE</span><span class="w"> </span><span class="k">FUNCTION</span><span class="w"> </span><span class="n">my_inner_consistent</span><span class="p">(</span><span class="n">internal</span><span class="p">,</span><span class="w"> </span><span class="n">internal</span><span class="p">)</span><span class="w"> </span><span class="k">RETURNS</span><span class="w"> </span><span class="n">void</span><span class="w"> </span><span class="p">...</span>
+</code></pre></div>
+<p>첫 번째 인수는 함수의 입력 데이터가 들어 있는 <code>spgInnerConsistentIn</code> C 구조체에 대한 포인터입니다. 두 번째 인수는 함수가 결과 데이터로 채워야 하는 <code>spgInnerConsistentOut</code> C 구조체에 대한 포인터입니다.</p>
+<div class="language-text highlight"><pre><span></span><code>typedef struct spgInnerConsistentIn
+{
+    ScanKey     scankeys;       /* array of operators and comparison values */
+    ScanKey     orderbys;       /* array of ordering operators and comparison
+                                 * values */
+    int         nkeys;          /* length of scankeys array */
+    int         norderbys;      /* length of orderbys array */
+
+    Datum       reconstructedValue;     /* value reconstructed at parent */
+    void       *traversalValue; /* opclass-specific traverse value */
+    MemoryContext traversalMemoryContext;   /* put new traverse values here */
+    int         level;          /* current level (counting from zero) */
+    bool        returnData;     /* original data must be returned? */
+
+    /* Data from current inner tuple */
+    bool        allTheSame;     /* tuple is marked all-the-same? */
+    bool        hasPrefix;      /* tuple has a prefix? */
+    Datum       prefixDatum;    /* if so, the prefix value */
+    int         nNodes;         /* number of nodes in the inner tuple */
+    Datum      *nodeLabels;     /* node label values (NULL if none) */
+} spgInnerConsistentIn;
+
+typedef struct spgInnerConsistentOut
+{
+    int         nNodes;         /* number of child nodes to be visited */
+    int        *nodeNumbers;    /* their indexes in the node array */
+    int        *levelAdds;      /* increment level by this much for each */
+    Datum      *reconstructedValues;    /* associated reconstructed values */
+    void      **traversalValues;        /* opclass-specific traverse values */
+    double    **distances;              /* associated distances */
+} spgInnerConsistentOut;
+</code></pre></div>
+<p>길이가 <code>nkeys</code>인 배열 <code>scankeys</code>는 인덱스 검색 조건을 설명합니다. 이 조건들은 AND로 결합됩니다. 모든 조건을 충족하는 인덱스 항목만 관심 대상입니다. (<code>nkeys</code> = 0은 모든 인덱스 항목이 쿼리를 충족한다는 의미임에 유의하세요.) 보통 consistent 함수는 각 배열 항목의 <code>sk_strategy</code>와 <code>sk_argument</code> 필드에만 신경 쓰며, 이들은 각각 인덱싱 가능한 연산자와 비교 값을 제공합니다. 특히 비교 값이 NULL인지 확인하기 위해 <code>sk_flags</code>를 검사할 필요가 없습니다. SP-GiST 코어 코드가 그런 조건을 걸러 내기 때문입니다. 길이가 <code>norderbys</code>인 배열 <code>orderbys</code>는 (있는 경우) 순서 연산자를 같은 방식으로 설명합니다. <code>reconstructedValue</code>는 부모 튜플에 대해 재구성된 값입니다. 루트 수준이거나 부모 수준에서 <code>inner_consistent</code> 함수가 값을 제공하지 않았으면 <code>(Datum) 0</code>입니다. <code>traversalValue</code>는 부모 인덱스 튜플에 대한 이전 <code>inner_consistent</code> 호출에서 아래로 전달된 순회 데이터에 대한 포인터이며, 루트 수준에서는 NULL입니다. <code>traversalMemoryContext</code>는 출력 순회 값을 저장할 메모리 컨텍스트입니다(아래 참고). <code>level</code>은 현재 내부 튜플의 수준이며, 루트 수준은 0부터 시작합니다. <code>returnData</code>는 이 쿼리에 재구성된 데이터가 필요하면 <code>true</code>입니다. 이는 <code>config</code> 함수가 <code>canReturnData</code>를 설정한 경우에만 그렇게 됩니다. <code>allTheSame</code>은 현재 내부 튜플이 "모두 같음(all-the-same)"으로 표시되어 있으면 true입니다. 이 경우 모든 노드의 레이블이 (있다면) 같으므로, 노드 전부가 쿼리와 일치하거나 아무것도 일치하지 않습니다(<a href="#SPGIST-ALL-THE-SAME">65.3.4.3절</a> 참고). <code>hasPrefix</code>는 현재 내부 튜플에 접두사가 들어 있으면 true이며, 그런 경우 <code>prefixDatum</code>이 그 값입니다. <code>nNodes</code>는 내부 튜플에 들어 있는 자식 노드의 수이고, <code>nodeLabels</code>는 그 레이블 값의 배열이며 노드에 레이블이 없으면 NULL입니다.</p>
+<p><code>nNodes</code>를 검색이 방문해야 하는 자식 노드의 수로 설정해야 하며, <code>nodeNumbers</code>를 그 인덱스의 배열로 설정해야 합니다. 연산자 클래스가 수준을 추적하면, <code>levelAdds</code>를 방문할 각 노드로 내려갈 때 필요한 수준 증가분의 배열로 설정하세요. (이 증가분은 모든 노드에서 같은 경우가 많지만 반드시 그렇지는 않으므로 배열을 사용합니다.) 값의 재구성이 필요하면 <code>reconstructedValues</code>를 방문할 각 자식 노드에 대해 재구성한 값의 배열로 설정하고, 그렇지 않으면 <code>reconstructedValues</code>를 NULL로 두세요. 재구성된 값은 <code>spgConfigOut.leafType</code> 타입이라고 가정합니다. (하지만 핵심 시스템은 이 값들을 복사할 수 있다는 점 외에는 아무것도 하지 않으므로, <code>leafType</code>과 같은 <code>typlen</code> 및 <code>typbyval</code> 속성을 갖는 것으로 충분합니다.) 순서 있는 검색을 수행하면 <code>distances</code>를 <code>orderbys</code> 배열에 따른 거리 값의 배열로 설정하세요(거리가 가장 작은 노드가 먼저 처리됩니다). 그렇지 않으면 NULL로 두세요. 트리 검색의 더 낮은 수준으로 추가적인 대역 외 정보("순회 값")를 전달하고 싶으면, <code>traversalValues</code>를 방문할 각 자식 노드마다 하나씩 적절한 순회 값의 배열로 설정하고, 그렇지 않으면 <code>traversalValues</code>를 NULL로 두세요. 현재 메모리 컨텍스트에서 <code>nodeNumbers</code>, <code>levelAdds</code>, <code>distances</code>, <code>reconstructedValues</code>, <code>traversalValues</code> 배열을 palloc으로 할당하는 것은 <code>inner_consistent</code> 함수의 책임이라는 점에 유의하세요. 하지만 <code>traversalValues</code> 배열이 가리키는 출력 순회 값은 <code>traversalMemoryContext</code>에 할당해야 합니다. 각 순회 값은 palloc으로 할당한 단일 청크여야 합니다.</p>
+</dd>
+<dt><code>leaf_consistent</code></dt>
+<dd>
+<p>리프 튜플이 쿼리를 충족하면 true를 반환합니다.</p>
+<p>이 함수의 SQL 선언은 다음과 같아야 합니다.</p>
+<div class="language-sql highlight"><pre><span></span><code><span class="k">CREATE</span><span class="w"> </span><span class="k">FUNCTION</span><span class="w"> </span><span class="n">my_leaf_consistent</span><span class="p">(</span><span class="n">internal</span><span class="p">,</span><span class="w"> </span><span class="n">internal</span><span class="p">)</span><span class="w"> </span><span class="k">RETURNS</span><span class="w"> </span><span class="n">bool</span><span class="w"> </span><span class="p">...</span>
+</code></pre></div>
+<p>첫 번째 인수는 함수의 입력 데이터가 들어 있는 <code>spgLeafConsistentIn</code> C 구조체에 대한 포인터입니다. 두 번째 인수는 함수가 결과 데이터로 채워야 하는 <code>spgLeafConsistentOut</code> C 구조체에 대한 포인터입니다.</p>
+<div class="language-text highlight"><pre><span></span><code>typedef struct spgLeafConsistentIn
+{
+    ScanKey     scankeys;       /* array of operators and comparison values */
+    ScanKey     orderbys;       /* array of ordering operators and comparison
+                                 * values */
+    int         nkeys;          /* length of scankeys array */
+    int         norderbys;      /* length of orderbys array */
+
+    Datum       reconstructedValue;     /* value reconstructed at parent */
+    void       *traversalValue; /* opclass-specific traverse value */
+    int         level;          /* current level (counting from zero) */
+    bool        returnData;     /* original data must be returned? */
+
+    Datum       leafDatum;      /* datum in leaf tuple */
+} spgLeafConsistentIn;
+
+typedef struct spgLeafConsistentOut
+{
+    Datum       leafValue;        /* reconstructed original data, if any */
+    bool        recheck;          /* set true if operator must be rechecked */
+    bool        recheckDistances; /* set true if distances must be rechecked */
+    double     *distances;        /* associated distances */
+} spgLeafConsistentOut;
+</code></pre></div>
+<p>길이가 <code>nkeys</code>인 배열 <code>scankeys</code>는 인덱스 검색 조건을 설명합니다. 이 조건들은 AND로 결합됩니다. 모든 조건을 충족하는 인덱스 항목만 쿼리를 충족합니다. (<code>nkeys</code> = 0은 모든 인덱스 항목이 쿼리를 충족한다는 의미임에 유의하세요.) 보통 consistent 함수는 각 배열 항목의 <code>sk_strategy</code>와 <code>sk_argument</code> 필드에만 신경 쓰며, 이들은 각각 인덱싱 가능한 연산자와 비교 값을 제공합니다. 특히 비교 값이 NULL인지 확인하기 위해 <code>sk_flags</code>를 검사할 필요가 없습니다. SP-GiST 코어 코드가 그런 조건을 걸러 내기 때문입니다. 길이가 <code>norderbys</code>인 배열 <code>orderbys</code>는 순서 연산자를 같은 방식으로 설명합니다. <code>reconstructedValue</code>는 부모 튜플에 대해 재구성된 값입니다. 루트 수준이거나 부모 수준에서 <code>inner_consistent</code> 함수가 값을 제공하지 않았으면 <code>(Datum) 0</code>입니다. <code>traversalValue</code>는 부모 인덱스 튜플에 대한 이전 <code>inner_consistent</code> 호출에서 아래로 전달된 순회 데이터에 대한 포인터이며, 루트 수준에서는 NULL입니다. <code>level</code>은 현재 리프 튜플의 수준이며, 루트 수준은 0부터 시작합니다. <code>returnData</code>는 이 쿼리에 재구성된 데이터가 필요하면 <code>true</code>입니다. 이는 <code>config</code> 함수가 <code>canReturnData</code>를 설정한 경우에만 그렇게 됩니다. <code>leafDatum</code>은 현재 리프 튜플에 저장된 <code>spgConfigOut.leafType</code>의 키 값입니다.</p>
+<p>함수는 리프 튜플이 쿼리와 일치하면 <code>true</code>를, 그렇지 않으면 <code>false</code>를 반환해야 합니다. <code>true</code>인 경우, <code>returnData</code>가 <code>true</code>이면 <code>leafValue</code>를 이 리프 튜플에 대해 원래 인덱싱하도록 제공된 (<code>spgConfigIn.attType</code> 타입의) 값으로 설정해야 합니다. 또한 일치가 불확실하여 일치를 확인하려면 실제 힙 튜플에 연산자를 다시 적용해야 하는 경우 <code>recheck</code>를 <code>true</code>로 설정할 수 있습니다. 순서 있는 검색을 수행하면 <code>distances</code>를 <code>orderbys</code> 배열에 따른 거리 값의 배열로 설정하세요. 그렇지 않으면 NULL로 두세요. 반환된 거리 가운데 적어도 하나가 정확하지 않으면 <code>recheckDistances</code>를 true로 설정하세요. 이 경우 실행기는 힙에서 튜플을 가져온 뒤에 정확한 거리를 계산하고, 필요하면 튜플의 순서를 다시 정합니다.</p>
+</dd>
+</dl>
+<p>선택적 사용자 정의 메서드는 다음과 같습니다.</p>
+<dl>
+<dt><code>Datum compress(Datum in)</code></dt>
+<dd>
+<p>데이터 항목을 인덱스의 리프 튜플에 물리적으로 저장하기에 적합한 형식으로 변환합니다. <code>spgConfigIn.attType</code> 타입의 값을 받아 <code>spgConfigOut.leafType</code> 타입의 값을 반환합니다. 출력 값에 행 외부 TOAST 포인터가 들어 있어서는 안 됩니다.</p>
+<p>참고: <code>compress</code> 메서드는 저장할 값에만 적용됩니다. consistent 메서드는 <code>compress</code>를 사용한 변환 없이 쿼리 <code>scankeys</code>를 그대로 받습니다.</p>
+</dd>
+<dt><code>options</code></dt>
+<dd>
+<p>연산자 클래스의 동작을 제어하는, 사용자에게 보이는 매개변수 집합을 정의합니다.</p>
+<p>이 함수의 SQL 선언은 다음과 같아야 합니다.</p>
+<div class="language-sql highlight"><pre><span></span><code><span class="k">CREATE</span><span class="w"> </span><span class="k">OR</span><span class="w"> </span><span class="k">REPLACE</span><span class="w"> </span><span class="k">FUNCTION</span><span class="w"> </span><span class="n">my_options</span><span class="p">(</span><span class="n">internal</span><span class="p">)</span>
+<span class="k">RETURNS</span><span class="w"> </span><span class="n">void</span>
+<span class="k">AS</span><span class="w"> </span><span class="s1">'MODULE_PATHNAME'</span>
+<span class="k">LANGUAGE</span><span class="w"> </span><span class="k">C</span><span class="w"> </span><span class="k">STRICT</span><span class="p">;</span>
+</code></pre></div>
+<p>이 함수에는 <code>local_relopts</code> 구조체에 대한 포인터가 전달되며, 이 구조체를 연산자 클래스별 옵션의 집합으로 채워야 합니다. 이 옵션은 <code>PG_HAS_OPCLASS_OPTIONS()</code>와 <code>PG_GET_OPCLASS_OPTIONS()</code> 매크로를 사용하여 다른 지원 함수에서 접근할 수 있습니다.</p>
+<p>SP-GiST에서 키의 표현은 유연하므로 사용자가 지정한 매개변수에 따라 달라질 수 있습니다.</p>
+</dd>
+</dl>
+<p>모든 SP-GiST 지원 메서드는 보통 수명이 짧은 메모리 컨텍스트에서 호출됩니다. 즉 각 튜플을 처리한 뒤에 <code>CurrentMemoryContext</code>가 재설정됩니다. 따라서 palloc한 모든 것을 pfree하는 데 크게 신경 쓸 필요가 없습니다. (<code>config</code> 메서드는 예외입니다. 이 메서드는 메모리 누수를 피하려고 해야 합니다. 하지만 보통 <code>config</code> 메서드는 전달된 매개변수 구조체에 상수를 할당하는 것 외에는 아무것도 할 필요가 없습니다.)</p>
+<p>인덱스 열이 콜레이션을 적용할 수 있는 데이터 타입이면, 표준 <code>PG_GET_COLLATION()</code> 메커니즘을 사용하여 인덱스 콜레이션이 모든 지원 메서드에 전달됩니다.</p>
+<h2 id="SPGIST-IMPLEMENTATION">65.3.4. 구현<a class="anchor" href="#SPGIST-IMPLEMENTATION" aria-label="이 절의 링크">#</a></h2>
+<p>이 절에서는 SP-GiST 연산자 클래스의 구현자가 알아 두면 유용한 구현 세부 사항과 그 밖의 요령을 다룹니다.</p>
+<h3 id="SPGIST-LIMITS">65.3.4.1. SP-GiST 제한<a class="anchor" href="#SPGIST-LIMITS" aria-label="이 절의 링크">#</a></h3>
+<p>개별 리프 튜플과 내부 튜플은 단일 인덱스 페이지(기본적으로 8kB)에 들어가야 합니다. 따라서 가변 길이 데이터 타입의 값을 인덱싱할 때 긴 값은 기수 트리 같은 방법으로만 지원할 수 있습니다. 이런 방법에서는 트리의 각 수준에 페이지에 들어갈 만큼 짧은 접두사가 포함되고, 마지막 리프 수준에는 역시 페이지에 들어갈 만큼 짧은 접미사가 포함됩니다. 연산자 클래스는 이렇게 되도록 할 준비가 되어 있는 경우에만 <code>longValuesOK</code>를 true로 설정해야 합니다. 그렇지 않으면 SP-GiST 코어는 인덱스 페이지에 들어가기에 너무 큰 값을 인덱싱하라는 모든 요청을 거부합니다.</p>
+<p>마찬가지로 내부 튜플이 인덱스 페이지에 들어가지 못할 만큼 커지지 않게 하는 것은 연산자 클래스의 책임입니다. 이로 인해 하나의 내부 튜플에서 사용할 수 있는 자식 노드의 수와 접두사 값의 최대 크기가 제한됩니다.</p>
+<p>또 다른 제한은 내부 튜플의 노드가 리프 튜플의 집합을 가리킬 때, 그 튜플들이 모두 같은 인덱스 페이지에 있어야 한다는 것입니다. (이는 탐색을 줄이고 그런 튜플을 함께 연결하는 링크의 공간을 절약하기 위한 설계 결정입니다.) 리프 튜플의 집합이 한 페이지에 비해 너무 커지면, 분할을 수행하고 중간 내부 튜플을 삽입합니다. 이렇게 하여 문제가 해결되려면 새 내부 튜플이 리프 값의 집합을 <em>반드시</em> 둘 이상의 노드 그룹으로 나누어야 합니다. 연산자 클래스의 <code>picksplit</code> 함수가 그렇게 하지 못하면, SP-GiST 코어는 <a href="#SPGIST-ALL-THE-SAME">65.3.4.3절</a>에 설명된 비상 조치를 취합니다.</p>
+<p><code>longValuesOK</code>가 true이면, SP-GiST 트리의 연속된 수준이 내부 튜플의 접두사와 노드 레이블에 점점 더 많은 정보를 흡수하여 필요한 리프 데이텀이 점점 작아지고, 결국 한 페이지에 들어가게 될 것으로 예상됩니다. 연산자 클래스의 버그로 무한 삽입 루프가 발생하는 것을 막기 위해, <code>choose</code> 메서드 호출이 열 번 반복되는 동안 리프 데이텀이 조금도 작아지지 않으면 SP-GiST 코어가 오류를 발생시킵니다.</p>
+<h3 id="SPGIST-NULL-LABELS">65.3.4.2. 노드 레이블 없는 SP-GiST<a class="anchor" href="#SPGIST-NULL-LABELS" aria-label="이 절의 링크">#</a></h3>
+<p>일부 트리 알고리즘은 각 내부 튜플에 고정된 노드 집합을 사용합니다. 예를 들어 쿼드트리에는 내부 튜플의 중심점 주위의 네 사분면에 해당하는 노드가 항상 정확히 네 개 있습니다. 이런 경우 코드는 보통 번호로 노드를 다루므로 명시적인 노드 레이블이 필요하지 않습니다. 노드 레이블을 사용하지 않으려면(그리고 그렇게 하여 공간을 조금 절약하려면) <code>picksplit</code> 함수가 <code>nodeLabels</code> 배열에 대해 NULL을 반환할 수 있으며, 마찬가지로 <code>choose</code> 함수는 <code>spgSplitTuple</code> 동작 중에 <code>prefixNodeLabels</code> 배열에 대해 NULL을 반환할 수 있습니다. 그러면 이후의 <code>choose</code>와 <code>inner_consistent</code> 호출에서 <code>nodeLabels</code>가 NULL이 됩니다. 원칙적으로는 같은 인덱스에서 일부 내부 튜플에는 노드 레이블을 사용하고 다른 내부 튜플에서는 생략할 수 있습니다.</p>
+<p>레이블이 없는 노드가 있는 내부 튜플을 다룰 때, <code>choose</code>가 <code>spgAddNode</code>를 반환하는 것은 오류입니다. 이런 경우에는 노드 집합이 고정되어 있어야 하기 때문입니다.</p>
+<h3 id="SPGIST-ALL-THE-SAME">65.3.4.3. "모두 같은(All-the-Same)" 내부 튜플<a class="anchor" href="#SPGIST-ALL-THE-SAME" aria-label="이 절의 링크">#</a></h3>
+<p><code>picksplit</code>이 제공된 리프 값을 적어도 두 개의 노드 범주로 나누지 못하면, SP-GiST 코어가 연산자 클래스의 <code>picksplit</code> 함수의 결과를 재정의할 수 있습니다. 이런 일이 발생하면, <code>picksplit</code>이 실제로 사용한 노드 하나에 부여한 것과 같은 레이블을 (있다면) 각각 가진 여러 노드로 새 내부 튜플이 생성되고, 리프 값은 이 동등한 노드들 사이에 무작위로 나뉩니다. 그 튜플에 <code>choose</code>와 <code>inner_consistent</code> 함수가 달리 예상할 수 있는 노드 집합이 없다는 것을 이 함수들에 경고하기 위해 내부 튜플에 <code>allTheSame</code> 플래그가 설정됩니다.</p>
+<p><code>allTheSame</code> 튜플을 다룰 때, <code>choose</code>의 <code>spgMatchNode</code> 결과는 새 값을 동등한 노드 가운데 어느 것에든 할당할 수 있다는 의미로 해석됩니다. 핵심 코드는 제공된 <code>nodeN</code> 값을 무시하고 (트리의 균형을 유지하도록) 노드 가운데 하나로 무작위로 내려갑니다. <code>choose</code>가 <code>spgAddNode</code>를 반환하는 것은 오류입니다. 그렇게 하면 모든 노드가 동등하지는 않게 되기 때문입니다. 삽입할 값이 기존 노드와 일치하지 않으면 <code>spgSplitTuple</code> 동작을 사용해야 합니다.</p>
+<p><code>allTheSame</code> 튜플을 다룰 때, 모든 노드가 동등하므로 <code>inner_consistent</code> 함수는 인덱스 검색을 계속할 대상으로 노드 전부를 반환하거나 아무것도 반환하지 않아야 합니다. <code>inner_consistent</code> 함수가 노드의 의미에 관해 보통 얼마나 많은 것을 가정하는지에 따라 특수한 경우를 위한 코드가 필요할 수도 있고 필요하지 않을 수도 있습니다.</p>
+<h2 id="SPGIST-EXAMPLES">65.3.5. 예제<a class="anchor" href="#SPGIST-EXAMPLES" aria-label="이 절의 링크">#</a></h2>
+<p>PostgreSQL 소스 배포판에는 <a href="#SPGIST-BUILTIN-OPCLASSES-TABLE">표 65.2</a>에 설명된 대로 SP-GiST용 인덱스 연산자 클래스의 여러 예제가 포함되어 있습니다. 코드를 보려면 <code>src/backend/access/spgist/</code>와 <code>src/backend/utils/adt/</code>를 살펴보세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://www.postgresql.org/docs/19/spgist.html" rel="noopener">https://www.postgresql.org/docs/19/spgist.html</a><br>라이선스: PostgreSQL License (<a href="../postgresql/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#SPGIST-INTRO">65.3.1. 소개</a><a class="h2" href="#SPGIST-BUILTIN-OPCLASSES">65.3.2. 내장 연산자 클래스</a><a class="h2" href="#SPGIST-EXTENSIBILITY">65.3.3. 확장성</a><a class="h2" href="#SPGIST-IMPLEMENTATION">65.3.4. 구현</a><a class="h3" href="#SPGIST-LIMITS">65.3.4.1. SP-GiST 제한</a><a class="h3" href="#SPGIST-NULL-LABELS">65.3.4.2. 노드 레이블 없는 SP-GiST</a><a class="h3" href="#SPGIST-ALL-THE-SAME">65.3.4.3. &quot;모두 같은(All-the-Same)&quot; 내부 튜플</a><a class="h2" href="#SPGIST-EXAMPLES">65.3.5. 예제</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

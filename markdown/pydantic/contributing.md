@@ -202,7 +202,7 @@ def bar(self, baz: int) -> str:
     return 'bar'
 ```
 
-독스트링에 예제 코드를 포함할 수 있습니다. 이 코드는 완전하고 독립적이며 실행 가능해야 합니다. 독스트링 예제는 테스트되므로 올바르고 완전한지 확인하세요. 예제는 [`AfterValidator`](https://docs.pydantic.dev/2.14/api/functional_validators/#pydantic.functional_validators.AfterValidator)를 참조하세요.
+독스트링에 예제 코드를 포함할 수 있습니다. 이 코드는 완전하고 독립적이며 실행 가능해야 합니다. 독스트링 예제는 테스트되므로 올바르고 완전한지 확인하세요. 예제는 [`AfterValidator`](api/functional_validators.md#pydantic.functional_validators.AfterValidator)를 참조하세요.
 
 !!! note "클래스 어트리뷰트와 인스턴스 어트리뷰트"
     클래스 어트리뷰트는 클래스 독스트링에 문서화해야 합니다.
@@ -273,7 +273,7 @@ Pydantic에는 프로젝트가 Pydantic을 사용한다는 것을 보여 주는 
 실행합니다. (Pydantic에 크게 의존하는) 프로젝트가 다음 기준 중 일부를 충족하면 새로운 오픈 소스 프로젝트의 테스트 지원 추가를 고려합니다:
 
 * 프로젝트가 활발히 유지 관리되고 있습니다.
-* 프로젝트가 Pydantic 내부 구조를 사용합니다(예: [`BaseModel`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel) 메타클래스, 타이핑 유틸리티에 의존).
+* 프로젝트가 Pydantic 내부 구조를 사용합니다(예: [`BaseModel`](api/base_model.md#pydantic.BaseModel) 메타클래스, 타이핑 유틸리티에 의존).
 * 프로젝트가 충분히 인기 있습니다(다만 Pydantic이 사용되는 방식에 따라 작은 프로젝트도 포함될 수 있습니다).
 * 프로젝트의 CI가 Pydantic의 테스트 워크플로로 옮길 수 있을 만큼 단순합니다.
 

@@ -17,7 +17,7 @@ LangSmith Cloud에서 Agent Server의 리비전을 만들고 관리합니다.
     1. **Details** 아래의 **Revisions** 섹션에서 **+ New Revision**을 선택합니다.
     1. **New Revision** 모달에서 파일 이름을 포함해 [API 구성 파일](cli.md#configuration-file)의 전체 경로를 지정합니다. 예를 들어 파일이 저장소 루트에 있으면 `langgraph.json`을 입력합니다.
     1. [Studio](studio.md)를 통해 Agent Server를 공유할 수 있게 할지 선택합니다.
-    1. 환경 변수와 비밀을 추가, 제거, 업데이트합니다. 양식에는 저장된 값이 표시되지 않습니다. 값을 유지하려면 **Unchanged**로 두고, 바꾸려면 새 값을 입력합니다. 자세한 내용은 [환경 변수](https://docs.langchain.com/langsmith/env-var-cloud)를 참고하세요.
+    1. 환경 변수와 비밀을 추가, 제거, 업데이트합니다. 양식에는 저장된 값이 표시되지 않습니다. 값을 유지하려면 **Unchanged**로 두고, 바꾸려면 새 값을 입력합니다. 자세한 내용은 [환경 변수](env-var-cloud.md)를 참고하세요.
     1. **Submit**을 선택합니다. LangSmith가 리비전을 배포 대기열에 넣습니다.
 
 === "LangGraph CLI"
@@ -48,18 +48,18 @@ LangSmith Cloud에서 Agent Server의 리비전을 만들고 관리합니다.
 
 업데이트할 때는 이전 리비전이 종료되기 전에 활성 백그라운드 실행이 멈출 시간이 주어집니다. 리비전을 만들기 전에 모든 실행이 끝나기를 기다릴 필요는 없습니다.
 
-새 리비전이 정상 상태가 되면 LangSmith가 이전 리비전에 종료 신호를 보냅니다. 종료 유예 기간의 기본값은 `180`초입니다. 더 오래 걸리는 실행에 시간을 더 주려면 [`BG_JOB_SHUTDOWN_GRACE_PERIOD_SECS`](https://docs.langchain.com/langsmith/env-var-cloud#bg_job_shutdown_grace_period_secs)를 구성하세요. LangSmith Cloud에서 파드 종료 유예 기간은 최대 1시간으로 제한됩니다. LangSmith가 그 시간의 일부를 종료 정리 작업에 확보해 두므로, 워커가 드레인할 수 있는 시간은 1시간보다 짧습니다.
+새 리비전이 정상 상태가 되면 LangSmith가 이전 리비전에 종료 신호를 보냅니다. 종료 유예 기간의 기본값은 `180`초입니다. 더 오래 걸리는 실행에 시간을 더 주려면 [`BG_JOB_SHUTDOWN_GRACE_PERIOD_SECS`](env-var-cloud.md#bg_job_shutdown_grace_period_secs)를 구성하세요. LangSmith Cloud에서 파드 종료 유예 기간은 최대 1시간으로 제한됩니다. LangSmith가 그 시간의 일부를 종료 정리 작업에 확보해 두므로, 워커가 드레인할 수 있는 시간은 1시간보다 짧습니다.
 
 ### 드레인된 실행을 체크포인트에서 재개하기
 
 드레인된 실행의 재개 기능이 활성화되어 있으면, 이전 리비전은 대상이 되는 실행에 다음 슈퍼스텝 경계에서 멈추도록 요청합니다. 실행은 첫 단계를 끝내야 드레인될 수 있으므로, 첫 단계가 유예 기간보다 오래 걸리는 실행은 대신 취소됩니다.
 
-- **드레인된 실행**: 각 실행은 `pending`으로 돌아갑니다. 다음으로 사용 가능한 워커가 체크포인트된 작업을 반복하지 않고 실행의 최신 체크포인트에서 재개합니다. 드레인은 [`BG_JOB_MAX_DRAINS`](https://docs.langchain.com/langsmith/env-var-cloud#bg_job_max_drains)로 설정한 실행당 한도에 포함되며, 기본값은 `50`입니다. [`BG_JOB_MAX_RETRIES`](https://docs.langchain.com/langsmith/env-var-cloud#bg_job_max_retries)에는 포함되지 않습니다.
+- **드레인된 실행**: 각 실행은 `pending`으로 돌아갑니다. 다음으로 사용 가능한 워커가 체크포인트된 작업을 반복하지 않고 실행의 최신 체크포인트에서 재개합니다. 드레인은 [`BG_JOB_MAX_DRAINS`](env-var-cloud.md#bg_job_max_drains)로 설정한 실행당 한도에 포함되며, 기본값은 `50`입니다. [`BG_JOB_MAX_RETRIES`](env-var-cloud.md#bg_job_max_retries)에는 포함되지 않습니다.
 - **유예 기간이 끝났을 때 아직 단계 안에 있는 실행**: 서버가 실행을 취소하고 재시도를 위해 `pending`으로 되돌립니다. Python 실행이 스레드의 최신 체크포인트를 기록했다면, 워커는 원래 입력이나 명령을 다시 보내지 않고 이 체크포인트로 재개합니다.
 
 !!! note
 
-    드레인된 실행의 재개에는 `langgraph>=1.2.15`를 사용하는 Postgres 기반 배포가 필요합니다. 이를 지원한 첫 안정 릴리스는 Agent Server v0.17.0이며, [`FF_RESUME_DRAINED_RUNS`](https://docs.langchain.com/langsmith/env-var-cloud#ff_resume_drained_runs) 플래그로 제어되었습니다. v0.17.0부터 v0.19.x까지는 플래그를 `true`로 설정해야 켜집니다. v0.20.0rc1부터는 기본으로 켜져 있습니다.
+    드레인된 실행의 재개에는 `langgraph>=1.2.15`를 사용하는 Postgres 기반 배포가 필요합니다. 이를 지원한 첫 안정 릴리스는 Agent Server v0.17.0이며, [`FF_RESUME_DRAINED_RUNS`](env-var-cloud.md#ff_resume_drained_runs) 플래그로 제어되었습니다. v0.17.0부터 v0.19.x까지는 플래그를 `true`로 설정해야 켜집니다. v0.20.0rc1부터는 기본으로 켜져 있습니다.
 
 종료할 때 서버는 JavaScript 실행과 상태 비저장 실행에 드레인을 요청하는 대신 유예 기간 동안 끝낼 시간을 줍니다. 상태 비저장 실행에는 재개할 체크포인트가 없습니다.
 

@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>샌드박스 인증 프록시 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/sandbox-auth-proxy.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/sandbox-auth-proxy" rel="noopener">영어 원문</a><a href="../markdown/langsmith/sandbox-auth-proxy.md">Markdown</a></div>
+<article><div><h1 id="sandbox-auth-proxy">샌드박스 인증 프록시</h1>
+<p>나가는 요청에 자격 증명이나 공개 어트리뷰션 헤더를 주입하고, 샌드박스가 접근할 수 있는 대상을 제어합니다.</p>
+<p>인증 프록시를 사용하면 샌드박스 코드가 자격 증명을 하드코딩하지 않고 외부 API(OpenAI, Anthropic, GitHub 등)를 호출할 수 있습니다. 샌드박스에 구성하면, 샌드박스 밖에서 실행되는 이그레스 프록시가 워크스페이스 비밀이나 프록시 구성에 제공한 쓰기 전용 자격 증명을 사용해 일치하는 나가는 요청에 인증 헤더를 자동으로 주입합니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>비밀(예: <code>OPENAI_API_KEY</code>)을 참조하는 샌드박스를 만들기 전에 LangSmith <a href="administration-overview.html#workspaces">워크스페이스</a> 설정에서 그 비밀을 구성해야 합니다.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>이 페이지의 LangSmith 샌드박스 예제에는 <code>langsmith&gt;=0.18.0</code>(Python) 또는 <code>langsmith&gt;=0.16.0</code>(TypeScript)이 필요합니다. 기존 설치를 업그레이드하려면 <code>pip install -U langsmith</code> 또는 <code>npm install langsmith@latest</code>를 실행하세요. 코드에서 <code>SandboxClient</code>를 사용한다면 <a href="sandbox-sdk.html#migrate-from-sandboxclient"><code>SandboxClient</code>에서 마이그레이션하기</a>를 참고하세요.</p>
+</div>
+<h2 id="delegate-langsmith-access">LangSmith 접근 위임하기<a class="anchor" href="#delegate-langsmith-access" aria-label="이 절의 링크">#</a></h2>
+<p>접근 위임을 사용하면 샌드박스 코드가 샌드박스 안에 API 키 없이도 LangSmith API를 호출할 수 있습니다. 인증 프록시가 LangSmith API 호스트로 가는 요청에 자격 증명을 주입합니다.</p>
+<p><code>POST /v2/sandboxes/boxes</code>로 샌드박스를 만들 때 최상위 요청 본문에 <code>access_delegation</code>을 설정합니다.</p>
+<ul>
+<li><strong><code>INHERIT</code></strong>: 호출자의 현재 위임 가능한 권한을 상속하려면 <code>{"mode": "INHERIT"}</code>를 설정하세요. <code>permissions</code>를 포함하지 마세요.</li>
+<li><strong><code>EXPLICIT</code></strong>: 보유한 특정 권한으로 접근을 제한하려면 <code>{"mode": "EXPLICIT", "permissions": ["sandboxes:read"]}</code>를 설정하세요. 목록은 비어 있으면 안 됩니다.</li>
+</ul>
+<p>두 모드 모두 요청마다 호출자의 현재 권한을 상한으로 합니다. 워크스페이스 관리 권한과 조직 관리 권한은 위임할 수 없습니다. 워크스페이스 서비스 키도 접근을 위임할 수 있습니다. 키의 역할을 좁히면 샌드박스의 접근 범위도 좁아지고, 키를 삭제하면 접근이 취소됩니다.</p>
+<p>샌드박스 안에서는 자체 자격 증명을 제공하지 않고 HTTPS LangSmith API 엔드포인트를 호출하세요. 위임된 권한으로 동작하는 샌드박스는 다른 샌드박스에 접근 권한을 부여할 수 없습니다.</p>
+<h2 id="egress-and-network-access-control">이그레스와 네트워크 접근 제어<a class="anchor" href="#egress-and-network-access-control" aria-label="이 절의 링크">#</a></h2>
+<p>자격 증명을 주입하는 것과 같은 <code>proxy_config</code>가 샌드박스가 접근할 수 있는 대상도 제어합니다. 접근 제어는 샌드박스 호스트에서 연결마다 시행되므로 <code>access_control</code> 변경은 즉시 적용됩니다.</p>
+<h3 id="how-egress-works">이그레스 동작 방식<a class="anchor" href="#how-egress-works" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li><strong>접근 제어는 HTTP 여부와 관계없이 모든 나가는 TCP 연결에 적용됩니다</strong>.</li>
+<li><strong>규칙이나 콜백과 일치하는 호스트로 가는 HTTPS는 프록시가 복호화합니다</strong>. 헤더를 주입하기 위해서이며, 샌드박스는 프록시의 CA를 신뢰합니다. 활성 <a href="#add-public-attribution-headers">어트리뷰션 규칙이나 콜백</a>도 프록시가 처리하는 모든 HTTPS 대상에 대해 가로채기를 트리거합니다. 어트리뷰션이 없으면 일치하지 않는 호스트로 가는 HTTPS는 변경 없이 통과합니다. PostgreSQL, SSH, Redis를 포함한 직접적인 비HTTP 연결은 일반 포트에서 변경 없이 통과합니다. 포트 80과 443은 HTTP와 TLS용으로 예약되어 있으며, 두 포트에서 비HTTP 프로토콜은 동작하지 않습니다.</li>
+<li><strong>직접 연결에는 기본적으로 호스트 이름을 사용하세요.</strong> 공용 리터럴 IP로의 원시 TCP에는 <code>allow_list</code>에 명시적으로 일치하는 IP 또는 CIDR 항목이 필요하며 거부 목록 모드에서는 사용할 수 없습니다. 프록시는 TLS 핸드셰이크에 호스트 이름이 필요하므로 리터럴 IP로의 HTTPS는 차단됩니다. 포트 80의 평문 HTTP는 리터럴 IP를 사용할 수 있습니다.</li>
+<li><strong>TCP만 샌드박스를 나갑니다.</strong> UDP(QUIC 포함)와 ICMP는 차단됩니다.</li>
+</ul>
+<h3 id="default-egress-posture">기본 이그레스 상태<a class="anchor" href="#default-egress-posture" aria-label="이 절의 링크">#</a></h3>
+<p><code>access_control</code>이 없으면 조직이 <a href="#organization-level-restricted-egress">제한된 이그레스</a>를 사용하지 않는 한 <strong>모든 TCP 포트에서 모든 호스트 이름에 접근할 수 있습니다</strong>. 유일한 예외는 사설, 루프백, 클라우드 메타데이터 주소로 해석되는 호스트이며, 프록시는 이런 호스트로의 연결을 거부합니다. <code>access_delegation</code>으로 만든 샌드박스에서는 LangSmith API 호스트가 사설 주소 검사에서 제외되므로, 내부 로드 밸런서처럼 호스트 이름이 사설 주소로 해석되는 셀프 호스팅 설치에서도 위임된 요청을 처리할 수 있습니다. 다른 사설 대상은 열리지 않으며, 루프백 주소와 클라우드 메타데이터 주소는 계속 차단됩니다. 셀프 호스팅 설치에서는 사설 대상과 일치하는 <code>allow_list</code> 항목도 그 대상을 엽니다. <a href="https://docs.langchain.com/langsmith/self-host-sandbox-egress-proxy#reach-private-services-directly">사설 서비스에 직접 접근하기</a>를 참고하세요. 이를 제한하려면 <code>access_control</code>을 추가하세요.</p>
+<ul>
+<li><strong>모든 호스트 이름으로의 HTTP와 HTTPS(포트 80과 443)가 허용됩니다.</strong> 나가는 HTTP(S)는 투명하게 프록시를 거치며, 여기서 <code>rules</code>와 <code>callbacks</code>가 자격 증명을 주입합니다.</li>
+<li><strong>호스트 이름으로의 원시 TCP가 허용됩니다.</strong> 데이터베이스(5432의 <code>psql</code> 또는 <code>dbt</code>), SSH(22), Redis(6379) 같은 비HTTP 포트로의 연결은 프로토콜 가로채기 없이 통과합니다.</li>
+<li><strong>리터럴 공용 IP 주소로의 원시 TCP에는 <code>allow_list</code>에 명시적인 IP 또는 CIDR 항목이 필요합니다.</strong> 사설, 예약, 루프백, 링크 로컬, 클라우드 메타데이터 대상에는 계속 SSRF 보호가 적용됩니다. 위의 셀프 호스팅 예외와 위임 예외를 참고하세요.</li>
+</ul>
+<p>모든 호스트로의 HTTP와 HTTPS를 허용하면서 다른 모든 포트를 차단하려면 포트를 지정한 허용 목록을 사용하세요. <code>*</code>는 모든 호스트 이름과 일치합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"access_control"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"allow_list"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"*:80"</span><span class="p">,</span><span class="w"> </span><span class="s2">"*:443"</span><span class="p">]</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>여기에 더해 <code>db.example.com:5432</code>처럼 특정 원시 TCP 대상을 열려면 <code>host:PORT</code> 항목을 추가하세요.</p>
+<p>셀프 호스팅 설치에서 이 목록은 샌드박스가 포트 80과 443의 사설 대상에도 접근하게 합니다. 샌드박스가 내부 네트워크에 접근하면 안 된다면 대신 특정 공용 호스트를 나열하세요.</p>
+<h3 id="allow-and-deny-lists">허용 목록과 거부 목록<a class="anchor" href="#allow-and-deny-lists" aria-label="이 절의 링크">#</a></h3>
+<p><code>proxy_config</code>에 <code>allow_list</code> <strong>또는</strong> <code>deny_list</code> 중 <strong>하나</strong>가 있는 <code>access_control</code> 객체를 추가합니다(둘 다는 안 되며, 둘 다 설정하면 요청이 거부됩니다).</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>모드</th>
+<th>동작</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>allow_list</code></td>
+<td><strong>기본 거부.</strong> 프로토콜과 관계없이 나열된 대상에만 접근할 수 있습니다. <code>rules</code>와 <code>callbacks</code>가 대상으로 하는 HTTP(S) 호스트를 포함해 샌드박스에 필요한 모든 호스트를 나열하세요.</td>
+</tr>
+<tr>
+<td><code>deny_list</code></td>
+<td><strong>호스트 이름 기본 허용.</strong> 일치하는 항목이 차단하는 경우를 제외하면 호스트 이름 기반 HTTP, HTTPS, 원시 TCP에 계속 접근할 수 있습니다. 거부 목록 모드에서는 대상 IP가 거부 목록 항목과 일치하지 않더라도 직접 IP 연결을 사용할 수 없습니다.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>리터럴 공용 IP 주소로의 원시 TCP를 활성화하려면 허용 목록 모드를 사용하고 <code>8.8.8.8</code>이나 <code>8.8.8.8:53</code>처럼 모든 포트 또는 특정 포트에서 IP를 허용하세요. IP를 포함하는 CIDR도 그 범위의 모든 포트를 허용합니다. 호스트 이름, glob, 정규식 항목은 리터럴 IP 주소로 연결하는 애플리케이션을 허용하지 않습니다.</p>
+</div>
+<p>접근 제어 항목은 HTTP, HTTPS, 호스트 이름으로의 원시 TCP 연결에 똑같이 평가됩니다. 항목을 한 포트로 제한하려면 포트 접미사를 사용하세요. 직접 IP 연결에는 허용 목록 모드와 명시적인 IP 또는 CIDR 항목이 필요합니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p><code>deny_list</code>는 나열한 호스트 이름만 차단합니다. <code>{"deny_list": ["example.com"]}</code>은 모든 포트에서 <code>example.com</code>을 차단하고, DNS, SSH, 데이터베이스 포트를 포함한 모든 포트에서 다른 모든 호스트 이름에 접근할 수 있게 둡니다. 원시 TCP를 어디서나 끄려면 <code>["*:80", "*:443"]</code> 같은 <code>allow_list</code>를 사용하세요.</p>
+</div>
+<h3 id="pattern-syntax">패턴 구문<a class="anchor" href="#pattern-syntax" aria-label="이 절의 링크">#</a></h3>
+<p>각 <code>allow_list</code>/<code>deny_list</code> 항목은 다음 형식을 사용합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>패턴</th>
+<th>의미</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>host</code></td>
+<td>모든 포트의 단독 호스트.</td>
+</tr>
+<tr>
+<td><code>host:PORT</code></td>
+<td>정확히 <code>PORT</code>의 호스트. <code>:22</code>는 22만 허용하고 80이나 443은 허용하지 않습니다. 다른 포트가 필요하면 호스트를 따로 나열하세요.</td>
+</tr>
+<tr>
+<td><code>*.example.com</code></td>
+<td>glob(RFC 1034 방식). 정점 도메인(<code>example.com</code>)은 포함되지 <strong>않습니다</strong>. 포트를 지정할 수 있습니다.</td>
+</tr>
+<tr>
+<td><code>~regex</code></td>
+<td>호스트 이름과 대조하는 정규식이며 모든 포트에 적용됩니다. 포트 접미사는 파싱되지 않습니다.</td>
+</tr>
+<tr>
+<td><code>1.2.3.4</code> / <code>1.2.3.4:443</code> / <code>[::1]</code> / <code>[::1]:22</code></td>
+<td>리터럴 IP. 선택적으로 포트를 지정할 수 있습니다.</td>
+</tr>
+<tr>
+<td><code>10.0.0.0/8</code></td>
+<td>CIDR. 포트를 지정할 수 없습니다. 사설 대상과 예약된 대상은 SSRF 보호로 계속 차단됩니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p>대조는 샌드박스가 지정한 그대로의 대상에 대해 이루어집니다. 호스트 이름 항목은 그 호스트 이름으로 보낸 요청과 일치하고, IP 또는 CIDR 항목은 리터럴 IP 주소로 보낸 요청과 일치합니다. 둘 다 이름 해석을 하지 않습니다. <code>deny_list: ["203.0.113.0/24"]</code>는 <code>foo.example.com</code>이 그 범위로 해석되더라도 차단하지 않으며, <code>allow_list: ["203.0.113.7"]</code>도 이를 허용하지 않습니다. 허용 목록 모드에서 IP 또는 CIDR 항목은 일치하는 공용 리터럴 IP로의 원시 TCP도 허용합니다. 거부 목록 모드에서는 직접 IP 연결을 사용할 수 없고, 프록시는 TLS 핸드셰이크에 호스트 이름이 필요하므로 리터럴 IP로의 HTTPS는 차단됩니다. 포트 80의 평문 HTTP는 활성 접근 제어가 허용하면 리터럴 IP를 사용할 수 있습니다.</p>
+<p><code>example.com:abc</code>, <code>example.com:99999</code>, 포트가 있는 CIDR처럼 파싱되지 않는 항목은 샌드박스를 만들거나 업데이트할 때 거부됩니다.</p>
+<h3 id="organization-level-restricted-egress">조직 수준의 제한된 이그레스<a class="anchor" href="#organization-level-restricted-egress" aria-label="이 절의 링크">#</a></h3>
+<p>제한된 이그레스는 샌드박스 연결을 LangSmith가 관리하는 호스트와 포트의 허용 목록으로 제한합니다. 기본적으로 Enterprise가 아닌 조직과, 이를 요청한 조직에 적용됩니다. 승인된 예외가 있는 조직은 제한 없는 이그레스를 사용할 수 있습니다.</p>
+<p>허용 목록은 패키지 설치, 소스 저장소 접근, 모델 API 호출을 포함한 일반적인 개발 작업을 지원합니다. PyPI, npm, GitHub, OpenAI, Anthropic, LangSmith가 포함되며 주로 포트 443의 HTTPS를 사용합니다. 일부 패키지 저장소는 포트 80의 HTTP도 허용합니다.</p>
+<p>조직에 제한된 이그레스가 활성화되면 LangSmith는 이 허용 목록 밖의 대상을 차단합니다. 조직 정책은 호출자가 제공한 <code>access_control</code> 설정을 대체하고 <code>no_proxy</code> 우회를 비활성화합니다. 샌드박스의 <code>allow_list</code>에 대상을 추가하거나 그 대상의 자격 증명을 구성해도 조직 정책을 넘어서는 접근 권한은 부여되지 않습니다.</p>
+<p>조직 정책을 변경해도 기존 샌드박스가 자동으로 업데이트되지 않습니다. 기존 샌드박스를 시작하거나 깨우면 저장된 네트워크 구성이 재사용됩니다.</p>
+<h3 id="request-unrestricted-access">제한 없는 접근 요청하기<a class="anchor" href="#request-unrestricted-access" aria-label="이 절의 링크">#</a></h3>
+<p>샌드박스에 관리형 허용 목록 밖의 대상이 필요하면 <a href="https://support.langchain.com">지원 티켓을 제출</a>해 조직에 대한 제한 없는 이그레스를 요청하세요. 다음 세부 정보를 포함하세요.</p>
+<ul>
+<li><strong>조직</strong>: 조직 또는 워크스페이스 ID와 배포 리전.</li>
+<li><strong>네트워크 요구 사항</strong>: 대상 호스트 이름, 포트, 사용 사례 설명.</li>
+<li><strong>영향을 받는 샌드박스</strong>: 기존 샌드박스의 경우 ID와 연결 오류.</li>
+</ul>
+<p>승인된 예외는 조직에서 관리하는 허용 목록 요구 사항을 제거합니다. 샌드박스 자체의 접근 제어와, 사설 또는 예약된 IP 주소에 대한 접근을 막는 플랫폼 보호는 계속 적용됩니다. 예외가 승인되어도 기존 샌드박스 구성은 자동으로 변경되지 않습니다.</p>
+<h3 id="connecting-to-a-database-raw-tcp">데이터베이스에 연결하기(원시 TCP)<a class="anchor" href="#connecting-to-a-database-raw-tcp" aria-label="이 절의 링크">#</a></h3>
+<p>조직에 제한된 이그레스가 적용되어 있다면 관리형 허용 목록 밖의 데이터베이스에 연결하기 전에 <a href="#request-unrestricted-access">제한 없는 접근을 요청</a>하세요.</p>
+<p>샌드박스 코드가 <code>psql</code>, <code>dbt</code> 또는 임의의 드라이버로 외부 PostgreSQL 데이터베이스에 접근하게 하려면 해당 포트의 호스트를 허용 목록에 추가하세요. <code>allow_list</code>는 기본 거부이므로 샌드박스에 필요한 HTTP(S) 호스트도 나열하세요. 다른 포트도 필요하지 않다면 <code>:443</code>으로 고정하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s2">"</span><span class="nv">$LANGSMITH_ENDPOINT</span><span class="s2">/v2/sandboxes/boxes"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"x-api-key: </span><span class="nv">$LANGSMITH_API_KEY</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{</span>
+<span class="s1">    "name": "db-sandbox",</span>
+<span class="s1">    "proxy_config": {</span>
+<span class="s1">      "access_control": {</span>
+<span class="s1">        "allow_list": [</span>
+<span class="s1">          "db.example.com:5432",</span>
+<span class="s1">          "api.openai.com:443"</span>
+<span class="s1">        ]</span>
+<span class="s1">      }</span>
+<span class="s1">    }</span>
+<span class="s1">  }'</span>
+</code></pre></div>
+<p><code>db.example.com:5432</code>로의 연결은 가로채기 없이 TCP 계층에서 그대로 통과하므로, PostgreSQL 와이어 프로토콜과 그 위의 TLS, 호스트 키 확인, 기타 종단 간 프로토콜이 변경 없이 동작합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>샌드박스를 만들면 부팅되고 <code>ready</code>가 보고되면 반환하므로 추가할 대기 단계가 없습니다. 나중에 다시 확인해야 하면 <code>GET /api/v2/sandboxes/boxes/{name}/status</code>가 현재 상태를 보고합니다.</p>
+</div>
+<h3 id="configure-via-sdk">SDK로 구성하기<a class="anchor" href="#configure-via-sdk" aria-label="이 절의 링크">#</a></h3>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:1"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.sandbox</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sandboxes</span>
+
+<span class="n">sandboxes</span> <span class="o">=</span> <span class="n">Sandboxes</span><span class="p">()</span>
+
+<span class="n">sandboxes</span><span class="o">.</span><span class="n">create_sandbox</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"db-sandbox"</span><span class="p">,</span>
+    <span class="n">proxy_config</span><span class="o">=</span><span class="p">{</span>
+        <span class="s2">"access_control"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"allow_list"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"db.example.com:5432"</span><span class="p">,</span> <span class="s2">"api.openai.com:443"</span><span class="p">]</span>
+        <span class="p">}</span>
+    <span class="p">},</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h2 id="configure-auth-proxy-rules">인증 프록시 규칙 구성하기<a class="anchor" href="#configure-auth-proxy-rules" aria-label="이 절의 링크">#</a></h2>
+<p>샌드박스를 만들 때 <code>proxy_config</code>를 추가하거나, 기존 샌드박스의 <code>proxy_config</code>를 패치해 업데이트하세요. <code>proxy_config</code>에는 다음이 있습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>필드</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rules</code></td>
+<td>헤더 주입, 제공자 인증, 릴레이, 어트리뷰션 규칙. 활성화된 헤더 규칙은 목록 순서대로 대조해 처음 일치하는 것이 적용됩니다. <code>aws</code> 규칙과 <code>gcp</code> 규칙은 위치와 관계없이 해당 제공자의 호스트와 일치합니다. 어트리뷰션은 일반 규칙 대조와 독립적으로 공개 헤더를 추가합니다</td>
+</tr>
+<tr>
+<td><code>callbacks</code></td>
+<td>동적 자격 증명 또는 선택한 어트리뷰션 헤더. <a href="#callback-credential-example">콜백 자격 증명 예제</a>와 <a href="#refresh-attribution-through-a-callback">콜백 어트리뷰션</a>을 참고하세요</td>
+</tr>
+<tr>
+<td><code>access_control</code></td>
+<td><code>allow_list</code> 또는 <code>deny_list</code>. <a href="#allow-and-deny-lists">허용 목록과 거부 목록</a>을 참고하세요</td>
+</tr>
+<tr>
+<td><code>no_proxy</code></td>
+<td>프록시 처리를 우회하는 대상. 어트리뷰션이 활성화된 동안에는 비어 있어야 합니다. 조직 수준의 제한된 이그레스는 이 우회를 비활성화합니다</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>선택 사항, 최대 1024자. 에이전트에 전달하기 위한, 이 구성으로 샌드박스가 접근할 수 있는 대상에 대한 설명</td>
+</tr>
+</tbody>
+</table></div>
+<p>각 규칙은 다음을 지정합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>필드</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>필수. 규칙의 식별자</td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td>헤더 주입이면 생략합니다. 제공자 인증은 <code>aws</code> 또는 <code>gcp</code>, 일치하는 연결을 <a href="https://docs.langchain.com/langsmith/relays">릴레이</a>로 보내려면 <code>relay</code>, 공개 메타데이터는 <code>attribution</code>입니다</td>
+</tr>
+<tr>
+<td><code>match_hosts</code></td>
+<td>헤더 규칙에서 필수이며 어트리뷰션 규칙에서는 지원되지 않습니다. <code>aws</code> 규칙과 <code>gcp</code> 규칙에서는 선택 사항이며 기본 호스트 집합을 좁힙니다. 항목은 <code>aws</code> 규칙에서는 <code>amazonaws.com</code>, <code>gcp</code> 규칙에서는 <code>googleapis.com</code> 안에 있어야 합니다. GCS 마운트를 인증하는 GCP 워크로드 ID 규칙은 <a href="sandbox-mounts.html#use-a-regional-endpoint">리전별 엔드포인트 사용하기</a>를 참고하세요. 단독 호스트 이름, 또는 등록 가능한 도메인 앞에 붙는 <code>*.</code> 와일드카드를 사용합니다(<code>*.com</code>이나 <code>*</code>가 아니라 <code>*.github.com</code>). 스킴, 경로, 포트는 사용할 수 없습니다. 와일드카드는 정점 도메인과 일치하지 않습니다</td>
+</tr>
+<tr>
+<td><code>match_paths</code></td>
+<td>대조할 경로(비어 있으면 모든 경로). 헤더 규칙 전용. 패턴은 쿼리 문자열을 제외한 요청 경로와 대조합니다. <a href="#match-rules-by-path-or-header">경로나 헤더로 규칙 대조하기</a>를 참고하세요</td>
+</tr>
+<tr>
+<td><code>match_headers</code></td>
+<td>모두 있어야 하는 요청 헤더. 각각 소문자 이름과 정확한 값을 사용해 <code>"name: value"</code>로 씁니다. 헤더 규칙 전용. <a href="#match-rules-by-path-or-header">경로나 헤더로 규칙 대조하기</a>를 참고하세요</td>
+</tr>
+<tr>
+<td><code>headers</code></td>
+<td>주입할 헤더. 각각 <code>name</code>, <code>type</code>, <code>value</code>가 있습니다. 헤더 규칙과 어트리뷰션 규칙 전용이며, 어트리뷰션에는 <code>plaintext</code>가 필요합니다</td>
+</tr>
+<tr>
+<td><code>aws</code> / <code>gcp</code></td>
+<td>제공자 자격 증명. <a href="#authenticate-aws-requests">AWS 요청 인증하기</a>와 <a href="#authenticate-gcp-requests">GCP 요청 인증하기</a>를 참고하세요</td>
+</tr>
+<tr>
+<td><code>env_vars</code></td>
+<td>규칙이 활성화된 동안 샌드박스에 설정할 환경 변수. 어트리뷰션 규칙에서는 지원되지 않습니다</td>
+</tr>
+<tr>
+<td><code>enabled</code></td>
+<td>기본값은 <code>true</code>입니다</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>선택 사항, 최대 1024자. 이 규칙으로 샌드박스가 접근할 수 있는 대상</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="header-types">헤더 유형<a class="anchor" href="#header-types" aria-label="이 절의 링크">#</a></h3>
+<p>각 헤더에는 값이 저장되고 표시되는 방식을 제어하는 필수 <code>type</code>이 있습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>유형</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>workspace_secret</code></td>
+<td><code>{KEY}</code> 구문으로 워크스페이스 비밀을 참조합니다. 프록시 구성이 적용될 때 해석됩니다.</td>
+</tr>
+<tr>
+<td><code>plaintext</code></td>
+<td>값이 그대로 저장되고 반환됩니다. 민감하지 않은 헤더에 사용하세요.</td>
+</tr>
+<tr>
+<td><code>opaque</code></td>
+<td>쓰기 전용. 값은 저장 시 암호화되며 API로 절대 반환되지 않습니다.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="restrict-where-workspace-secrets-are-sent">워크스페이스 비밀을 보내는 위치 제한하기<a class="anchor" href="#restrict-where-workspace-secrets-are-sent" aria-label="이 절의 링크">#</a></h3>
+<p>LangSmith Cloud에서 <a href="https://docs.langchain.com/langsmith/workspace-secrets">워크스페이스 비밀</a>을 참조하는 활성화된 헤더 규칙은 HTTPS 요청에만 비밀을 주입합니다. 일반 HTTP 요청은 비밀을 받지 않습니다. 모든 <code>match_hosts</code> 항목은 비밀의 허용된 호스트에 포함되어야 합니다. 이 확인은 샌드박스의 네트워크 접근 제어를 대신하지 않습니다.</p>
+<p><code>OPENAI_API_KEY</code> 같은 알려진 제공자 비밀에는 기본 제공되는 허용된 호스트가 있습니다. 사용자 지정 비밀의 경우 워크스페이스 관리자에게 <a href="https://docs.langchain.com/langsmith/workspace-secrets#edit-or-delete-a-secret">비밀을 편집</a>해 <strong>Allowed hosts</strong>에 대상을 추가해 달라고 요청하세요. 기존 규칙의 호스트는 이미 기록되어 있을 수 있습니다. 와일드카드보다 정확한 호스트 이름을 우선 사용하세요.</p>
+<p>LangSmith는 샌드박스가 시작될 때를 포함해 구성을 적용할 때 활성화된 규칙을 확인합니다. 활성화된 규칙의 비밀에 허용된 호스트가 없거나, 규칙이 허용 목록 밖의 호스트를 지정하면 <code>422</code>를 반환할 수 있습니다. 오류 메시지에는 <code>rule "&lt;rule-name&gt;": workspace secret '&lt;secret-name&gt;' has no allowed hosts</code>처럼 규칙 이름과 비밀 이름이 포함되며 비밀 값은 포함되지 않습니다. <code>match_hosts</code>를 수정하거나 워크스페이스 관리자에게 비밀의 허용된 호스트를 업데이트해 달라고 요청한 다음 다시 시도하세요.</p>
+<h3 id="match-rules-by-path-or-header">경로나 헤더로 규칙 대조하기<a class="anchor" href="#match-rules-by-path-or-header" aria-label="이 절의 링크">#</a></h3>
+<p><code>match_hosts</code>만 사용하면 한 호스트로 가는 모든 요청이 하나의 규칙을 거칩니다. 같은 호스트로 가는 요청마다 다른 자격 증명을 제공하려면 <code>match_paths</code>나 <code>match_headers</code>를 추가하세요. 프록시는 활성화된 헤더 규칙을 목록 순서대로 확인하고 호스트, 경로, 헤더가 모두 일치하는 첫 번째 규칙을 적용하므로 더 구체적인 규칙을 먼저 두세요.</p>
+<p><code>match_paths</code> 패턴은 쿼리 문자열이 아니라 요청 경로와 비교합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>패턴</th>
+<th>일치 대상</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/v1/runs</code></td>
+<td>정확히 <code>/v1/runs</code></td>
+</tr>
+<tr>
+<td><code>/v1/*</code> 또는 <code>/v1/**</code></td>
+<td><code>/v1</code>로 시작하는 모든 경로. <code>/*</code> 앞의 텍스트로 대조하므로 <code>/v1/*</code>는 <code>/v10</code>과도 일치합니다</td>
+</tr>
+<tr>
+<td><code>*/runs</code></td>
+<td>슬래시 뒤의 텍스트인 <code>runs</code>로 끝나는 모든 경로. <code>/v1/xruns</code>와도 일치합니다</td>
+</tr>
+<tr>
+<td><code>*</code> 또는 <code>**</code></td>
+<td>모든 경로</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>/v1/*/runs</code>처럼 경로 중간에 와일드카드를 넣을 수는 없습니다.</p>
+<p>같은 호스트에서 라우트마다 다른 자격 증명을 사용할 수 있습니다. 이 예제는 <code>/ingest</code> 아래의 요청에 한 비밀을, <code>/query</code> 아래의 요청에 다른 비밀을 보냅니다. 이 규칙을 적용하기 전에 <code>INGEST_API_KEY</code>와 <code>QUERY_API_KEY</code>의 <strong>Allowed hosts</strong>에 <code>api.example.com</code>을 추가하세요.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"rules"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ingest"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"match_hosts"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"api.example.com"</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"match_paths"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"/ingest/*"</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"headers"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"x-api-key"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"workspace_secret"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"{INGEST_API_KEY}"</span><span class="p">}</span>
+<span class="w">      </span><span class="p">]</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"query"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"match_hosts"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"api.example.com"</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"match_paths"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"/query/*"</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"headers"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"x-api-key"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"workspace_secret"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"{QUERY_API_KEY}"</span><span class="p">}</span>
+<span class="w">      </span><span class="p">]</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>라우트가 경로를 공유하거나, 코드가 어떤 계정을 대신해 동작하는지에 따라 자격 증명이 달라진다면 대신 요청 헤더로 전환하세요. 각 <code>match_headers</code> 항목은 소문자 이름과 정확한 값을 사용한 <code>"name: value"</code>이며, 요청에 나열된 헤더가 모두 있을 때만 규칙이 일치합니다. 샌드박스가 자리 표시자를 보내게 하면 규칙이 이를 실제 자격 증명으로 바꿉니다. <code>ACCOUNT_A_TOKEN</code>과 <code>ACCOUNT_B_TOKEN</code>의 <strong>Allowed hosts</strong>에 <code>api.example.com</code>을 추가하세요.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"rules"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"account-a"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"match_hosts"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"api.example.com"</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"match_headers"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"authorization: Bearer account-a"</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"headers"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Authorization"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"workspace_secret"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Bearer {ACCOUNT_A_TOKEN}"</span><span class="p">}</span>
+<span class="w">      </span><span class="p">]</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"account-b"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"match_hosts"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"api.example.com"</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"match_headers"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"authorization: Bearer account-b"</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"headers"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Authorization"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"workspace_secret"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Bearer {ACCOUNT_B_TOKEN}"</span><span class="p">}</span>
+<span class="w">      </span><span class="p">]</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><code>match_paths</code>와 <code>match_headers</code>는 헤더 규칙에서만 허용됩니다. <code>aws</code>, <code>gcp</code>, <code>relay</code> 규칙은 둘 다 거부합니다.</p>
+<h3 id="set-environment-variables-from-a-rule">규칙에서 환경 변수 설정하기<a class="anchor" href="#set-environment-variables-from-a-rule" aria-label="이 절의 링크">#</a></h3>
+<p>규칙의 <code>env_vars</code>는 해당 규칙이 활성화된 동안 샌드박스의 모든 명령에 설정되는 평문 환경 변수입니다. 프록시가 전송 과정에서 실제 자격 증명을 주입하는데도 자격 증명 변수가 없으면 실행을 거부하는 도구에 사용하세요. 명령이 시작되도록 변수에 자리 표시자 값을 지정하면 프록시가 실제 자격 증명을 제공합니다.</p>
+<p>값은 평문이며 API로 반환되므로 <code>env_vars</code>에 비밀을 절대 넣지 마세요. 대신 <code>workspace_secret</code> 유형이나 <code>opaque</code> 유형의 헤더를 사용하세요.</p>
+<p>환경 변수는 우선순위가 낮은 것부터 높은 것까지 다음 순서로 해석됩니다.</p>
+<ol>
+<li><strong>스냅샷 이미지의 <code>ENV</code></strong>: 샌드박스가 <code>apply_image_config</code>를 선택한 경우.</li>
+<li><strong>활성화된 프록시 규칙</strong>: 활성화된 두 규칙이 같은 이름을 선언하면 <code>rules</code>에서 뒤에 있는 규칙이 우선합니다.</li>
+<li><strong>샌드박스 자체의 <code>env_vars</code></strong>: 샌드박스별 명시적 값이 규칙의 값을 재정의합니다.</li>
+</ol>
+<p>활성화된 AWS 또는 GCP 인증 규칙이 관리하는 변수(<code>AWS_ACCESS_KEY_ID</code>, <code>AWS_SECRET_ACCESS_KEY</code>, <code>AWS_EC2_METADATA_DISABLED</code>, <code>AWS_CA_BUNDLE</code>, 그리고 <code>CLOUDSDK_AUTH_ACCESS_TOKEN</code>, <code>CLOUDSDK_CORE_CUSTOM_CA_CERTS_FILE</code>)는 이 순서에 포함되지 않습니다. 해당 인증 규칙이 활성화된 동안 규칙이나 샌드박스 <code>env_vars</code> 항목이 이 중 하나를 선언하면 거부됩니다.</p>
+<p>모든 샌드박스에는 프록시의 CA가 포함된 시스템 신뢰 저장소를 가리키는 일반적인 CA 번들 환경 변수도 있으므로, 자체 번들을 고정하는 도구도 프록시가 주입한 호스트를 검증할 수 있습니다. 재정의하려면 해당 변수를 직접 설정하세요.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"github-api"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"match_hosts"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"api.github.com"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"headers"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Authorization"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"opaque"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Bearer &lt;github-token&gt;"</span><span class="p">}</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"env_vars"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"GH_TOKEN"</span><span class="p">:</span><span class="w"> </span><span class="s2">"proxy-injected"</span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="add-public-attribution-headers">공개 어트리뷰션 헤더 추가하기<a class="anchor" href="#add-public-attribution-headers" aria-label="이 절의 링크">#</a></h2>
+<p>어트리뷰션 규칙은 프록시가 처리하는 모든 나가는 HTTP(S) 요청에 <code>X-Agent-ID</code>나 <code>X-Cost-Center</code> 같은 공개 메타데이터를 추가합니다. 이그레스 게이트웨이나 대상이 어떤 에이전트가 요청을 보냈는지 식별해야 할 때 사용하세요. 어트리뷰션은 대상별 자격 증명과 함께 동작합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>셀프 호스팅의 리터럴 어트리뷰션과 콜백 어트리뷰션에는 LangSmith API와 sandbox-host 버전 0.18.26rc1 이상이 필요합니다. 이 릴리스를 기본으로 사용하는 첫 번째 차트는 LangSmith Helm 차트 0.18.0-rc.72입니다. 별도의 샌드박스 클러스터에는 <code>appVersion</code>이 LangSmith 차트와 일치하는 <code>langsmith-sandbox</code> 차트 0.18.0-rc.7 이상을 사용하세요.</p>
+<p>이 최소 버전은 정식 릴리스가 아니라 릴리스 후보입니다. 0.17 릴리스 라인은 어트리뷰션을 지원하지 않습니다. 이미지 태그를 재정의한다면 API 이미지와 sandbox-host 이미지가 모두 버전 요구 사항을 충족하는지 확인하세요.</p>
+<p>셀프 호스팅 배포나 BYOC 배포에서는 어트리뷰션을 활성화하기 전에 모든 샌드박스 호스트를 업그레이드하세요. 이전 호스트는 활성 어트리뷰션 규칙을 거부하며, 자격 증명과 접근 제어를 포함한 프록시 구성 전체를 거부할 수 있습니다. API는 비활성화되었거나 비어 있는 어트리뷰션 규칙을 호스트로 보내지 않습니다.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>서드파티 서비스를 포함해 프록시를 거치는 모든 대상이 이 값을 받습니다. 구성은 저장 시 암호화되지만 API는 값을 그대로 반환합니다. 토큰, 개인 데이터, 기타 민감한 값을 사용하지 마세요. API는 JWT처럼 토큰 형태의 문자열을 거부하지 않습니다. 어트리뷰션 레이블은 인증된 ID가 아니며 이그레스 정책을 시행하지 않습니다.</p>
+</div>
+<p>샌드박스를 만들거나 업데이트할 때 <code>proxy_config.rules</code>에 어트리뷰션 규칙을 추가합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"proxy_config"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"rules"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"agent-attribution"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"attribution"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"headers"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">          </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"X-Agent-ID"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"plaintext"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"agent_123"</span><span class="p">}</span>
+<span class="w">        </span><span class="p">]</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">]</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>규칙의 기본값은 <code>enabled: true</code>입니다. 레이블을 주입하지 않고 보관하려면 <code>enabled: false</code>로 설정하세요. 규칙을 제거하거나 <code>headers: []</code>로 설정해도 어트리뷰션이 비활성화됩니다.</p>
+<p>어트리뷰션은 와일드카드 자격 증명 규칙이 아니라 추가 방식으로 동작합니다. 일반 헤더 규칙은 여전히 처음 일치하는 것이 적용됩니다. 프록시는 정적 헤더와 콜백 헤더 다음에, 그리고 제공자 서명 전에 어트리뷰션을 적용하며, 대소문자와 관계없이 이름이 같은 헤더를 교체합니다.</p>
+<p><code>proxy_config</code>를 업데이트하면 전체 구성이 교체됩니다. 규칙이 추가되는 것이 아닙니다. 교체할 구성에 기존 규칙, <code>access_control</code>, <code>callbacks</code>, 기타 설정을 유지하세요.</p>
+<p><a href="sandbox-cli.html#proxy-configuration">CLI</a>에서는 내부 <code>proxy_config</code> 객체를 파일로 저장하고 <code>--proxy-config @proxy.json</code>을 전달하세요.</p>
+<h3 id="validate-attribution-settings">어트리뷰션 설정 검증하기<a class="anchor" href="#validate-attribution-settings" aria-label="이 절의 링크">#</a></h3>
+<p>어트리뷰션 규칙에는 비활성화된 경우에도 다음 제약이 있습니다.</p>
+<ul>
+<li><strong>규칙 수</strong>: 비활성화된 규칙을 포함해 구성마다 어트리뷰션 규칙은 최대 하나입니다.</li>
+<li><strong>헤더 수</strong>: 최대 16개 헤더.</li>
+<li><strong>헤더 이름</strong>: <code>X-</code>로 시작하는 3~128자의 ASCII 문자. 문자, 숫자, 하이픈만 사용하세요. 이름은 대소문자를 무시하고 고유해야 합니다.</li>
+<li><strong>헤더 값</strong>: 최대 1024바이트의 리터럴 <code>plaintext</code> 값. 빈 값도 허용됩니다. 값에 줄바꿈, 중괄호, 비밀 템플릿을 포함할 수 없습니다. 워크스페이스 비밀 참조와 opaque 값은 지원되지 않습니다.</li>
+<li><strong>대조와 자격 증명</strong>: 어트리뷰션 규칙 자체에 <code>match_hosts</code>, <code>match_paths</code>, <code>match_headers</code>, <code>env_vars</code>나 제공자, 릴레이, 다시 쓰기 설정을 지정하지 마세요. 자격 증명 규칙은 별도로 유지하세요.</li>
+</ul>
+<p>예약된 이름 확인은 대소문자를 구분하지 않습니다. 정확한 이름 <code>X-Sandbox-ID</code>를 제외하고, 다음 조건 중 하나라도 충족하는 헤더 이름은 거부됩니다.</p>
+<ul>
+<li>이름의 어디에든 <code>auth</code>, <code>token</code>, <code>secret</code>, <code>credential</code>, <code>cookie</code>, <code>session</code>, <code>signature</code>, <code>apikey</code>, <code>csrf</code>, <code>xsrf</code>가 포함됩니다.</li>
+<li><code>X-Api-Key</code>처럼 하이픈으로 구분된 세그먼트 중 <code>key</code>와 같은 것이 있습니다.</li>
+<li>다음 표의 예약된 접두사로 시작합니다. 각 접두사는 하이픈으로 끝나는지 여부를 포함해 문자 그대로입니다.</li>
+</ul>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>범주</th>
+<th>예약된 접두사</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>라우팅과 프로토콜</td>
+<td><code>X-Forward</code>, <code>X-Real-</code>, <code>X-Envoy-</code>, <code>X-Original-</code>, <code>X-Rewrite-</code>, <code>X-Http-</code>, <code>X-Method-</code>, <code>X-Proxy-</code>, <code>X-Upstream-</code>, <code>X-Ingress-</code>, <code>X-Remote-</code>, <code>X-Client-Cert</code>, <code>X-Ssl-</code>, <code>X-Host</code>, <code>X-Url</code></td>
+</tr>
+<tr>
+<td>제공자</td>
+<td><code>X-Amz-</code>, <code>X-Aws-</code>, <code>X-Goog-</code>, <code>X-Gcp-</code>, <code>X-Ms-</code>, <code>X-Azure-</code></td>
+</tr>
+<tr>
+<td>플랫폼</td>
+<td><code>X-LangSmith-</code>, <code>X-LangChain-</code>, <code>X-Ls-</code>, <code>X-Sandbox-</code>, <code>X-Tenant-</code>, <code>X-Organization-</code>, <code>X-User-</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>예를 들어 <code>X-Session-ID</code>와 <code>X-Tenant-ID</code>는 거부됩니다. 대신 <code>X-Agent-ID</code>나 <code>X-Cost-Center</code> 같은 공개 레이블을 사용하세요.</p>
+<p>비어 있지 않은 헤더가 있는 활성화된 어트리뷰션 규칙은 비어 있지 않은 <code>no_proxy</code> 목록이나 활성화된 릴레이 규칙과 함께 사용할 수 없습니다. 충돌을 제거하거나 어트리뷰션을 비활성화하세요. 비활성화된 어트리뷰션과 빈 헤더 목록에는 이러한 충돌이 없습니다.</p>
+<h3 id="refresh-attribution-through-a-callback">콜백으로 어트리뷰션 갱신하기<a class="anchor" href="#refresh-attribution-through-a-callback" aria-label="이 절의 링크">#</a></h3>
+<p><code>attribution_headers</code>가 있는 콜백은 프록시가 처리하는 모든 HTTP(S) 요청에 선택한 헤더를 제공합니다. 리터럴 구성을 반복해서 업데이트하는 대신, 만료되는 민감하지 않은 메타데이터에 이 모드를 사용하세요. 일반 규칙이 일치하지 않을 때만이 아니라 대상 자격 증명과 함께 동작합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>콜백 어트리뷰션의 버전 요구 사항은 리터럴 어트리뷰션과 같습니다. 이 모드를 활성화하기 전에 호스트를 업그레이드하세요. 이전 호스트는 구성을 거부하며, 실시간 업데이트가 실패하면 이전 구성이 활성 상태로 남습니다. 어트리뷰션에 의존하기 전에 성공적으로 전파되었는지 확인하세요.</p>
+</div>
+<p>콜백 어트리뷰션을 구성하려면 <code>proxy_config.callbacks</code>에 콜백을 추가합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"proxy_config"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"callbacks"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span>
+<span class="w">      </span><span class="nt">"url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://callback.example.com/attribution"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"ttl_seconds"</span><span class="p">:</span><span class="w"> </span><span class="mi">240</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"request_headers"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Authorization"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"opaque"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"callback-verification-secret"</span><span class="p">}],</span>
+<span class="w">      </span><span class="nt">"attribution_headers"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"X-Agent-ID"</span><span class="p">]</span>
+<span class="w">    </span><span class="p">}]</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>콜백에서 <code>match_hosts</code>와 <code>full_request</code>를 생략해야 합니다. 일반 자격 증명 콜백에는 여전히 범위가 지정된 호스트 패턴이 필요하며, 단독 <code>*</code>는 계속 유효하지 않습니다. 어트리뷰션 콜백은 최대 하나만 구성하고, 콜백과 활성 리터럴을 합친 헤더 이름은 최대 16개로 하세요. 이름은 대소문자를 무시하고 고유해야 합니다. 콜백 어트리뷰션도 <code>no_proxy</code> 및 활성 릴레이 규칙과 충돌합니다. 비활성화하려면 콜백을 제거하세요.</p>
+<p>선택한 이름에는 리터럴 이름과 같은 제한이 적용됩니다. API와 프록시는 대소문자 변형을 포함해 <code>X-LangSmith-Agent-Access-Token</code>을 거부합니다. 인증 헤더에는 대상별 자격 증명 콜백을 사용하세요.</p>
+<p>콜백 응답에는 정확히 선택한 헤더와 그중 가장 이른 절대 만료 시각이 있어야 합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"headers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"X-Agent-ID"</span><span class="p">:</span><span class="w"> </span><span class="s2">"build-runner"</span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"expires_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-11-10T12:05:00Z"</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>프록시는 다음 응답 제약을 시행합니다.</p>
+<ul>
+<li><strong>값</strong>: 비어 있지 않은 유효한 HTTP 필드 값, 각각 최대 8192바이트.</li>
+<li><strong>응답 크기</strong>: 최대 64KiB. 누락되거나, 추가되거나, 대소문자만 다르게 중복된 헤더 이름이 없어야 합니다.</li>
+<li><strong>만료</strong>: 30초보다 더 미래인 RFC 3339 <code>expires_at</code>.</li>
+<li><strong>캐싱</strong>: 샌드박스, 콜백 구성, 대상 호스트, 포트별로 캐시합니다. 항목은 <code>ttl_seconds</code> 후 또는 <code>expires_at</code> 30초 전 중 먼저 오는 시점에 만료됩니다.</li>
+<li><strong>실패</strong>: 콜백 오류, 유효하지 않은 응답, 실패한 갱신은 해당 요청을 차단합니다. 프록시는 오래된 값을 재사용하거나 필수 어트리뷰션 없이 요청을 전달하지 않습니다.</li>
+</ul>
+<p>갱신은 백그라운드가 아니라 캐시가 만료된 뒤 다음 요청에서 일어납니다. 반환된 값은 API로 읽을 수 있는 리터럴 구성이 되지 않고 프록시 메모리에 남습니다. 콜백은 요청 헤더나 본문 미리 보기가 아니라 대상 호스트와 포트, 그리고 서명된 샌드박스 ID를 받습니다. 값을 발급하기 전에 콜백 요청의 서명, 대상(audience), 본문, 샌드박스 ID를 확인하세요.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>이 헤더는 바깥쪽 <code>CONNECT</code> 요청이 아니라 원본 서버로 가는 HTTP 요청 안에 담겨 이동합니다. 해당 대상은 이 헤더를 샌드박스 코드로 다시 돌려보낼 수 있습니다. 이름 제한으로는 허용된 메타데이터 이름에 넣은 비밀을 감지할 수 없습니다. 어트리뷰션 헤더에 비밀을 반환하지 마세요. 어트리뷰션은 게이트웨이 라우팅을 강제하거나 대상에 도달하기 전에 헤더를 제거하지 않습니다.</p>
+</div>
+<p>API나 CLI JSON 구성으로 어트리뷰션 콜백을 만들거나 업데이트하세요.</p>
+<p>샌드박스 호스트를 다운그레이드하기 전에 리터럴 어트리뷰션과 어트리뷰션 콜백을 모두 제거하세요. 다운그레이드하기 전에 업데이트된 구성이 영향을 받는 모든 샌드박스로 성공적으로 전파되었는지 확인하세요. 실시간 업데이트가 거부되면 이전 구성이 활성 상태로 남습니다.</p>
+<h3 id="understand-connection-coverage">연결 적용 범위 이해하기<a class="anchor" href="#understand-connection-coverage" aria-label="이 절의 링크">#</a></h3>
+<p>어트리뷰션은 포트 80의 투명 HTTP와 포트 443의 호스트 이름 기반 HTTPS에 적용됩니다. 비표준 포트의 HTTPS <code>CONNECT</code> 요청을 포함해 명시적 프록시를 통한 HTTP와 HTTPS에도 적용됩니다.</p>
+<p>HTTP/1.1 요청과 HTTP/2 요청에 적용됩니다. 웹소켓의 경우 어트리뷰션은 이후의 웹소켓 프레임이 아니라 HTTP/1.1 업그레이드 핸드셰이크에 적용됩니다. 구성된 어트리뷰션 이름을 트레일러로 선언하는 요청은 <code>400 Bad Request</code>로 거부됩니다.</p>
+<p>HTTPS 가로채기를 하려면 클라이언트가 프록시 CA를 신뢰하고 프록시 호스트가 대상 인증서를 신뢰해야 합니다. 샌드박스 안에서만 신뢰하는 사설 CA로는 호스트 측 신뢰가 성립하지 않습니다. 인증서를 고정한 클라이언트는 실패할 수 있습니다. 어트리뷰션이 활성화된 동안에는 SSH나 PostgreSQL처럼 명시적 <code>CONNECT</code>를 통한 비TLS 프로토콜이 지원되지 않습니다. 가로채기에 실패해도 프록시는 태그가 없는 터널로 대체하지 않습니다.</p>
+<p>어트리뷰션은 원시 TCP, 직접 샌드박스 링크, 다른 포트의 투명 연결처럼 HTTP(S) 처리를 우회하는 트래픽에 태그를 지정하지 않습니다. 샌드박스 대상으로 다시 쓰인 HTTP 프록시 요청에는 인가 확인 후에도 계속 적용됩니다. 어트리뷰션은 네트워크 정책이 허용하는 프로토콜이나 대상을 확장하지 않습니다. 어트리뷰션을 활성화한 뒤에는 기존의 불투명 터널을 다시 연결하거나 샌드박스를 다시 시작하세요.</p>
+<h2 id="authenticate-aws-requests">AWS 요청 인증하기<a class="anchor" href="#authenticate-aws-requests" aria-label="이 절의 링크">#</a></h2>
+<p>샌드박스 코드가 AWS SDK나 CLI로 AWS 서비스를 호출해야 할 때 AWS 인증 규칙을 사용하세요. 프록시는 실제 AWS 자격 증명을 샌드박스 밖에 두고, <code>*.amazonaws.com</code> 엔드포인트로 나가는 HTTPS 요청을 AWS SigV4로 서명합니다.</p>
+<p>에이전트 코드가 수명이 긴 AWS 액세스 키를 샌드박스 파일, 환경 변수, 셸 기록, 로그에 노출하지 않고 S3 객체를 검사하거나, Bedrock을 호출하거나, 다른 AWS 엔드포인트를 사용해야 할 때 유용합니다. SDK 자격 증명 감지가 동작하도록 샌드박스는 자리 표시자 <code>AWS_ACCESS_KEY_ID</code> 값과 <code>AWS_SECRET_ACCESS_KEY</code> 값(그리고 <code>AWS_EC2_METADATA_DISABLED=true</code>와 <code>AWS_CA_BUNDLE</code>)을 받고, 프록시는 요청에 담긴 내용을 실제 SigV4 서명으로 바꿉니다. <code>service.region.amazonaws.com</code> 호스트, S3 가상 호스팅 방식 및 경로 방식 호스트, 그리고 <code>iam</code>, <code>sts</code>, <code>s3</code> 같은 몇 가지 글로벌 엔드포인트만 서명됩니다. 일치하는 AWS 호스트로의 평문 HTTP는 <code>403</code>으로 거부됩니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>실제 AWS 액세스 키를 샌드박스 환경 변수로 설정하지 마세요. <code>workspace_secret</code> 또는 <code>opaque</code> 프록시 값으로 구성하세요. 평문 AWS 자격 증명 값은 거부됩니다.</p>
+</div>
+<p>AWS 인증 규칙은 헤더 주입 규칙과 다릅니다.</p>
+<ul>
+<li><code>type</code>을 <code>aws</code>로 설정합니다.</li>
+<li>자격 증명을 <code>aws</code> 객체 아래에 넣습니다.</li>
+<li>프록시가 처리하는 AWS 호스트를 좁히려면 <code>match_hosts</code>를 설정합니다. S3 마운트를 인증하는 좁혀진 규칙에는 <code>&lt;bucket&gt;.s3.&lt;region&gt;.amazonaws.com</code> 같은 버킷의 호스트가 포함되어야 합니다. 경로 방식 마운트에는 대신 엔드포인트 호스트를 포함하세요. 규칙에 마운트의 호스트가 포함되지 않으면 LangSmith는 샌드박스 생성을 거부합니다.</li>
+<li><code>match_paths</code>나 <code>headers</code>를 설정하지 않습니다.</li>
+<li>샌드박스마다 AWS 인증 규칙은 최대 하나만 구성합니다. 비활성화된 것을 포함해 모든 AWS 규칙이 이 제한에 포함됩니다.</li>
+</ul>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s2">"</span><span class="nv">$LANGSMITH_ENDPOINT</span><span class="s2">/v2/sandboxes/boxes"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"x-api-key: </span><span class="nv">$LANGSMITH_API_KEY</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{</span>
+<span class="s1">    "name": "aws-sandbox",</span>
+<span class="s1">    "proxy_config": {</span>
+<span class="s1">      "rules": [</span>
+<span class="s1">        {</span>
+<span class="s1">          "name": "aws",</span>
+<span class="s1">          "type": "aws",</span>
+<span class="s1">          "enabled": true,</span>
+<span class="s1">          "aws": {</span>
+<span class="s1">            "access_key_id": {</span>
+<span class="s1">              "type": "workspace_secret",</span>
+<span class="s1">              "value": "{AWS_ACCESS_KEY_ID}"</span>
+<span class="s1">            },</span>
+<span class="s1">            "secret_access_key": {</span>
+<span class="s1">              "type": "workspace_secret",</span>
+<span class="s1">              "value": "{AWS_SECRET_ACCESS_KEY}"</span>
+<span class="s1">            }</span>
+<span class="s1">          }</span>
+<span class="s1">        }</span>
+<span class="s1">      ]</span>
+<span class="s1">    }</span>
+<span class="s1">  }'</span>
+</code></pre></div>
+<h3 id="configure-aws-auth-via-sdk">SDK로 AWS 인증 구성하기<a class="anchor" href="#configure-aws-auth-via-sdk" aria-label="이 절의 링크">#</a></h3>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:1"><input checked id="__tabbed_2_1" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.sandbox</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">Sandboxes</span><span class="p">,</span>
+    <span class="n">aws_auth</span><span class="p">,</span>
+    <span class="n">proxy_config</span><span class="p">,</span>
+    <span class="n">workspace_secret</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">sandboxes</span> <span class="o">=</span> <span class="n">Sandboxes</span><span class="p">()</span>
+
+<span class="n">sandboxes</span><span class="o">.</span><span class="n">create_sandbox</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"aws-sandbox"</span><span class="p">,</span>
+    <span class="n">proxy_config</span><span class="o">=</span><span class="n">proxy_config</span><span class="p">(</span>
+        <span class="n">rules</span><span class="o">=</span><span class="p">[</span>
+            <span class="n">aws_auth</span><span class="p">(</span>
+                <span class="n">access_key_id</span><span class="o">=</span><span class="n">workspace_secret</span><span class="p">(</span><span class="s2">"AWS_ACCESS_KEY_ID"</span><span class="p">),</span>
+                <span class="n">secret_access_key</span><span class="o">=</span><span class="n">workspace_secret</span><span class="p">(</span><span class="s2">"AWS_SECRET_ACCESS_KEY"</span><span class="p">),</span>
+            <span class="p">)</span>
+        <span class="p">]</span>
+    <span class="p">),</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>샌드박스가 준비되면 샌드박스 안에서 AWS SDK나 CLI를 평소처럼 사용하세요. SDK나 CLI는 자리 표시자 AWS 환경 변수를 찾고, 프록시는 나가는 AWS 요청에 실제 SigV4 서명을 적용합니다. 프록시는 리전을 설정하지 않습니다. 샌드박스의 <code>env_vars</code>나 규칙의 <code>env_vars</code>로 <code>AWS_REGION</code>을 설정하세요. 그러지 않으면 대부분의 SDK 호출과 CLI 호출이 프록시에 도달하기 전에 실패합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>정적 AWS 인증은 액세스 키 ID와 비밀 액세스 키를 받지만 호출자가 제공한 세션 토큰은 받지 않습니다. AWS 프록시 역할 인증이 활성화된 배포는 아래에 설명된 대로 IAM 역할도 지원합니다.</p>
+</div>
+<h3 id="authenticate-with-an-iam-role">IAM 역할로 인증하기<a class="anchor" href="#authenticate-with-an-iam-role" aria-label="이 절의 링크">#</a></h3>
+<p>AWS 프록시 역할을 사용하면 LangSmith가 고객 IAM 역할을 맡아 지원되는 AWS HTTPS 요청을 갱신 가능한 임시 자격 증명으로 서명할 수 있습니다. <a href="sandbox-mounts.html#authenticate-with-an-iam-role">S3 마운트</a>가 있든 없든 동작하며, 샌드박스 코드에 실제 자격 증명을 노출하지 않습니다.</p>
+<p>이 옵션을 사용하려면 배포가 AWS 프록시 역할 인증을 지원해야 합니다. ECR 레지스트리 역할 인증은 별개의 기능입니다. <strong>Create sandbox &gt; Network</strong>에서 AWS 인증을 활성화하고 <strong>AWS IAM role</strong>을 선택하세요. 양식에 고객 역할이 신뢰해야 하는 정확한 LangSmith 주체와 워크스페이스 External ID가 표시됩니다. 연결된 설정 안내에 따라 신뢰 정책과 권한 정책을 구성한 다음 <strong>AWS role ARN</strong>에 고객 역할을 입력하세요.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>아래 SDK 예제에는 Python의 <code>aws_auth(role_arn=...)</code> 또는 TypeScript의 <code>awsAuth({ roleArn })</code>을 지원하는 릴리스가 필요합니다. 백엔드가 지원한다고 해서 이전 SDK 릴리스에 이 도우미가 추가되지는 않습니다.</p>
+</div>
+<p>마운트 없이 역할을 구성하려면 프록시 구성에 전달하세요.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:1"><input checked id="__tabbed_3_1" name="__tabbed_3" type="radio"><div class="tabbed-labels"><label for="__tabbed_3_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.sandbox</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sandboxes</span><span class="p">,</span> <span class="n">aws_auth</span><span class="p">,</span> <span class="n">proxy_config</span>
+
+<span class="n">sandboxes</span> <span class="o">=</span> <span class="n">Sandboxes</span><span class="p">()</span>
+
+<span class="n">sandbox</span> <span class="o">=</span> <span class="n">sandboxes</span><span class="o">.</span><span class="n">create_sandbox</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"aws-role-sandbox"</span><span class="p">,</span>
+    <span class="n">proxy_config</span><span class="o">=</span><span class="n">proxy_config</span><span class="p">(</span>
+        <span class="n">rules</span><span class="o">=</span><span class="p">[</span>
+            <span class="n">aws_auth</span><span class="p">(</span><span class="n">role_arn</span><span class="o">=</span><span class="s2">"arn:aws:iam::123456789012:role/LangSmithSandbox"</span><span class="p">)</span>
+        <span class="p">]</span>
+    <span class="p">),</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>HTTP API에서는 정적 자격 증명 필드 대신 <code>aws.role_arn</code>을 제공하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s2">"</span><span class="nv">$LANGSMITH_ENDPOINT</span><span class="s2">/v2/sandboxes/boxes"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"x-api-key: </span><span class="nv">$LANGSMITH_API_KEY</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{</span>
+<span class="s1">    "name": "aws-role-sandbox",</span>
+<span class="s1">    "proxy_config": {</span>
+<span class="s1">      "rules": [</span>
+<span class="s1">        {</span>
+<span class="s1">          "name": "aws",</span>
+<span class="s1">          "type": "aws",</span>
+<span class="s1">          "enabled": true,</span>
+<span class="s1">          "aws": {</span>
+<span class="s1">            "role_arn": "arn:aws:iam::123456789012:role/LangSmithSandbox"</span>
+<span class="s1">          }</span>
+<span class="s1">        }</span>
+<span class="s1">      ]</span>
+<span class="s1">    }</span>
+<span class="s1">  }'</span>
+</code></pre></div>
+<p>예시 ARN을 구성한 고객 역할로 바꾸세요. 규칙이 하나라는 제한은 여전히 적용됩니다. 역할 인증은 생성 시 구성됩니다. 업데이트로 기존 역할을 유지할 수는 있지만 추가, 제거, 변경, 비활성화할 수는 없습니다. 역할 인증을 변경하려면 새 샌드박스를 만드세요.</p>
+<p>역할의 유효 AWS 권한은 지원되는 모든 요청에 적용됩니다. LangSmith는 이 규칙에 마운트에서 도출한 세션 정책을 추가하지 않습니다. 읽기 전용 S3 마운트는 파일 시스템 쓰기를 차단할 뿐, IAM이 허용하는 직접적인 S3 API 쓰기는 차단하지 않습니다. 고객 역할을 샌드박스에 필요한 서비스, 리소스, 작업으로 제한하세요.</p>
+<p>LangSmith는 필요할 때 임시 자격 증명을 갱신하고 중지/시작 후 다시 얻습니다. 갱신을 일시적으로 사용할 수 없으면 캐시된 자격 증명은 만료될 때까지만 사용할 수 있습니다. 인가가 거부되거나 만료되면 정적 키로 대체하지 않고 차단된 상태로 실패합니다.</p>
+<h2 id="authenticate-gcp-requests">GCP 요청 인증하기<a class="anchor" href="#authenticate-gcp-requests" aria-label="이 절의 링크">#</a></h2>
+<p>샌드박스 코드가 Google SDK나 CLI로 Google API를 호출해야 할 때 GCP 인증 규칙을 사용하세요. 프록시는 서비스 계정 JSON을 샌드박스 밖에 두고, <code>googleapis.com</code>과 그 하위 도메인으로 나가는 HTTPS 요청을 인증합니다.</p>
+<p>에이전트 코드가 서비스 계정 JSON을 샌드박스 파일, 환경 변수, 셸 기록, 로그에 노출하지 않고 GCS 객체를 검사하거나 다른 Google API를 호출해야 할 때 유용합니다. <code>gcloud</code>가 실행되도록 샌드박스는 자리 표시자 <code>CLOUDSDK_AUTH_ACCESS_TOKEN</code>(그리고 <code>CLOUDSDK_CORE_CUSTOM_CA_CERTS_FILE</code>)을 받고, 프록시는 요청에 담긴 인가 정보를 구성된 서비스 계정으로 발급한 토큰으로 바꿉니다. 애플리케이션 기본 자격 증명(ADC)으로 자격 증명을 찾는 Google 클라이언트 라이브러리는 이 변수를 읽지 않으므로 자격 증명을 찾지 못합니다. <code>gcloud</code>와 직접 HTTPS 호출만 지원됩니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>실제 서비스 계정 JSON을 샌드박스 환경 변수로 설정하지 마세요. <code>workspace_secret</code> 또는 <code>opaque</code> 프록시 값으로 구성하세요. 평문 GCP 자격 증명 값은 거부됩니다.</p>
+</div>
+<p>서비스 계정 키를 사용하는 GCP 프록시 규칙을 구성하려면 다음과 같이 합니다.</p>
+<ul>
+<li><code>type</code>을 <code>gcp</code>로 설정합니다.</li>
+<li>자격 증명을 <code>gcp.service_account_json</code> 아래에 넣습니다.</li>
+<li><code>gcp.scopes</code>를 비어 있지 않은 OAuth 범위 목록으로 설정합니다.</li>
+<li>기본적으로 프록시는 <code>googleapis.com</code>과 그 하위 도메인을 대조합니다. 이 집합을 좁히려면 <code>match_hosts</code>를 설정하세요. <code>google.com</code> 아래의 호스트는 일치하지 않습니다. 일치하는 호스트로의 평문 HTTP는 <code>403</code>으로 거부됩니다.</li>
+<li>샌드박스마다 GCP 인증 규칙은 최대 하나만 구성합니다. 비활성화된 것을 포함해 모든 GCP 규칙이 이 제한에 포함됩니다.</li>
+</ul>
+<p>SDK의 <code>gcp_auth</code> 도우미와 <code>gcpAuth</code> 도우미가 이와 같은 형태의 규칙을 만듭니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s2">"</span><span class="nv">$LANGSMITH_ENDPOINT</span><span class="s2">/v2/sandboxes/boxes"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"x-api-key: </span><span class="nv">$LANGSMITH_API_KEY</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{</span>
+<span class="s1">    "name": "gcp-sandbox",</span>
+<span class="s1">    "proxy_config": {</span>
+<span class="s1">      "rules": [</span>
+<span class="s1">        {</span>
+<span class="s1">          "name": "gcp",</span>
+<span class="s1">          "type": "gcp",</span>
+<span class="s1">          "enabled": true,</span>
+<span class="s1">          "gcp": {</span>
+<span class="s1">            "service_account_json": {</span>
+<span class="s1">              "type": "workspace_secret",</span>
+<span class="s1">              "value": "{GCP_SERVICE_ACCOUNT_JSON}"</span>
+<span class="s1">            },</span>
+<span class="s1">            "scopes": [</span>
+<span class="s1">              "https://www.googleapis.com/auth/devstorage.read_only"</span>
+<span class="s1">            ]</span>
+<span class="s1">          }</span>
+<span class="s1">        }</span>
+<span class="s1">      ]</span>
+<span class="s1">    }</span>
+<span class="s1">  }'</span>
+</code></pre></div>
+<h3 id="configure-gcp-auth-via-sdk">SDK로 GCP 인증 구성하기<a class="anchor" href="#configure-gcp-auth-via-sdk" aria-label="이 절의 링크">#</a></h3>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:1"><input checked id="__tabbed_4_1" name="__tabbed_4" type="radio"><div class="tabbed-labels"><label for="__tabbed_4_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.sandbox</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">Sandboxes</span><span class="p">,</span>
+    <span class="n">gcp_auth</span><span class="p">,</span>
+    <span class="n">proxy_config</span><span class="p">,</span>
+    <span class="n">workspace_secret</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">sandboxes</span> <span class="o">=</span> <span class="n">Sandboxes</span><span class="p">()</span>
+
+<span class="n">sandboxes</span><span class="o">.</span><span class="n">create_sandbox</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"gcp-sandbox"</span><span class="p">,</span>
+    <span class="n">proxy_config</span><span class="o">=</span><span class="n">proxy_config</span><span class="p">(</span>
+        <span class="n">rules</span><span class="o">=</span><span class="p">[</span>
+            <span class="n">gcp_auth</span><span class="p">(</span>
+                <span class="n">service_account_json</span><span class="o">=</span><span class="n">workspace_secret</span><span class="p">(</span><span class="s2">"GCP_SERVICE_ACCOUNT_JSON"</span><span class="p">),</span>
+                <span class="n">scopes</span><span class="o">=</span><span class="p">[</span><span class="s2">"https://www.googleapis.com/auth/devstorage.read_only"</span><span class="p">],</span>
+            <span class="p">)</span>
+        <span class="p">]</span>
+    <span class="p">),</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>샌드박스가 준비되면 샌드박스 안에서 <code>gcloud</code>나 <code>googleapis.com</code> 호스트로의 직접 HTTPS 호출을 평소처럼 사용하세요. 프록시는 샌드박스 안에 서비스 계정 JSON을 노출하지 않고 실제 GCP 인증을 적용합니다.</p>
+<h3 id="authenticate-gcs-mounts-with-workload-identity">워크로드 ID로 GCS 마운트 인증하기<a class="anchor" href="#authenticate-gcs-mounts-with-workload-identity" aria-label="이 절의 링크">#</a></h3>
+<p>GCP 프록시 자격 증명을 GCS 마운트와 공유하려면 <a href="https://docs.langchain.com/langsmith/smith-api/sandboxes/create-a-sandbox">샌드박스 생성 API</a>에서 <code>gcp.workload_identity_provider</code>가 있는 활성화된 <code>gcp</code> 규칙을 구성하세요. 서비스 계정 JSON을 사용하는 GCP 프록시 규칙은 마운트를 인증하지 않습니다.</p>
+<p>규칙의 OAuth 범위는 마운트의 접근 모드를 허용해야 합니다. 기본 <code>https://www.googleapis.com/auth/cloud-platform</code> 범위는 읽기 전용 마운트와 쓰기 가능한 마운트를 모두 포함합니다. <code>https://www.googleapis.com/auth/devstorage.read_only</code>만 있는 규칙은 읽기 전용 마운트만 포함합니다.</p>
+<h2 id="single-api-example">단일 API 예제<a class="anchor" href="#single-api-example" aria-label="이 절의 링크">#</a></h2>
+<p>나가는 요청에 OpenAI API 키를 자동으로 주입하는 샌드박스를 만듭니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s2">"</span><span class="nv">$LANGSMITH_ENDPOINT</span><span class="s2">/v2/sandboxes/boxes"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"x-api-key: </span><span class="nv">$LANGSMITH_API_KEY</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{</span>
+<span class="s1">    "name": "openai-sandbox",</span>
+<span class="s1">    "proxy_config": {</span>
+<span class="s1">      "rules": [</span>
+<span class="s1">        {</span>
+<span class="s1">          "name": "openai-api",</span>
+<span class="s1">          "match_hosts": ["api.openai.com"],</span>
+<span class="s1">          "headers": [</span>
+<span class="s1">            {</span>
+<span class="s1">              "name": "Authorization",</span>
+<span class="s1">              "type": "workspace_secret",</span>
+<span class="s1">              "value": "Bearer {OPENAI_API_KEY}"</span>
+<span class="s1">            }</span>
+<span class="s1">          ]</span>
+<span class="s1">        }</span>
+<span class="s1">      ]</span>
+<span class="s1">    }</span>
+<span class="s1">  }'</span>
+</code></pre></div>
+<p>이제 <code>api.openai.com</code>으로 가는 요청을 프록시가 인증하며, 샌드박스에는 실제 키가 저장되지 않습니다. API 키 없이는 시작을 거부하는 SDK에는 여전히 자리 표시자가 필요합니다. <a href="#github-example">GitHub 예제</a>처럼 규칙의 <code>env_vars</code>로 설정하세요.</p>
+<h2 id="multiple-api-example">여러 API 예제<a class="anchor" href="#multiple-api-example" aria-label="이 절의 링크">#</a></h2>
+<p>여러 서비스에 한 번에 인증하려면 여러 규칙을 추가하세요. 이 규칙을 적용하기 전에 <code>GITHUB_TOKEN</code>의 <strong>Allowed hosts</strong>에 <code>api.github.com</code>을 추가하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s2">"</span><span class="nv">$LANGSMITH_ENDPOINT</span><span class="s2">/v2/sandboxes/boxes"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"x-api-key: </span><span class="nv">$LANGSMITH_API_KEY</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{</span>
+<span class="s1">    "name": "multi-api-sandbox",</span>
+<span class="s1">    "proxy_config": {</span>
+<span class="s1">      "rules": [</span>
+<span class="s1">        {</span>
+<span class="s1">          "name": "openai-api",</span>
+<span class="s1">          "match_hosts": ["api.openai.com"],</span>
+<span class="s1">          "headers": [</span>
+<span class="s1">            {</span>
+<span class="s1">              "name": "Authorization",</span>
+<span class="s1">              "type": "workspace_secret",</span>
+<span class="s1">              "value": "Bearer {OPENAI_API_KEY}"</span>
+<span class="s1">            }</span>
+<span class="s1">          ]</span>
+<span class="s1">        },</span>
+<span class="s1">        {</span>
+<span class="s1">          "name": "anthropic-api",</span>
+<span class="s1">          "match_hosts": ["api.anthropic.com"],</span>
+<span class="s1">          "headers": [</span>
+<span class="s1">            {</span>
+<span class="s1">              "name": "x-api-key",</span>
+<span class="s1">              "type": "workspace_secret",</span>
+<span class="s1">              "value": "{ANTHROPIC_API_KEY}"</span>
+<span class="s1">            },</span>
+<span class="s1">            {</span>
+<span class="s1">              "name": "anthropic-version",</span>
+<span class="s1">              "type": "plaintext",</span>
+<span class="s1">              "value": "2023-06-01"</span>
+<span class="s1">            }</span>
+<span class="s1">          ]</span>
+<span class="s1">        },</span>
+<span class="s1">        {</span>
+<span class="s1">          "name": "github-api",</span>
+<span class="s1">          "match_hosts": ["api.github.com"],</span>
+<span class="s1">          "match_paths": ["/repos/*", "/user"],</span>
+<span class="s1">          "headers": [</span>
+<span class="s1">            {</span>
+<span class="s1">              "name": "Authorization",</span>
+<span class="s1">              "type": "workspace_secret",</span>
+<span class="s1">              "value": "Bearer {GITHUB_TOKEN}"</span>
+<span class="s1">            }</span>
+<span class="s1">          ]</span>
+<span class="s1">        }</span>
+<span class="s1">      ]</span>
+<span class="s1">    }</span>
+<span class="s1">  }'</span>
+</code></pre></div>
+<h2 id="github-example">GitHub 예제<a class="anchor" href="#github-example" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://github.com/langchain-ai/open-swe/blob/main/openswe/sandboxes/providers/langsmith.py">Open SWE</a>는 샌드박스 밖에서 수명이 짧은 GitHub App 설치 토큰을 발급한 다음, 쓰기 전용 <code>opaque</code> 프록시 규칙으로 샌드박스를 패치해 GitHub 접근을 인증합니다. 이렇게 하면 수명이 짧은 GitHub 액세스 토큰이 샌드박스 파일 시스템과 배포 환경 변수에 남지 않습니다.</p>
+<p>두 가지 규칙을 구성합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>호스트</th>
+<th>헤더</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>api.github.com</code></td>
+<td><code>gh</code> 호출과 REST API 호출용 <code>Authorization: Bearer &lt;github-token&gt;</code></td>
+</tr>
+<tr>
+<td><code>github.com</code>, <code>*.github.com</code></td>
+<td>clone, fetch, push 같은 HTTPS 기반 Git 작업용 <code>Authorization: Basic &lt;base64("x-access-token:&lt;github-token&gt;")&gt;</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="language-python highlight"><span class="filename">Python</span><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">base64</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">httpx</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">github_proxy_rules</span><span class="p">(</span><span class="n">github_token</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+    <span class="n">basic_auth</span> <span class="o">=</span> <span class="n">base64</span><span class="o">.</span><span class="n">b64encode</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"x-access-token:</span><span class="si">{</span><span class="n">github_token</span><span class="si">}</span><span class="s2">"</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span>
+
+    <span class="k">return</span> <span class="p">[</span>
+        <span class="p">{</span>
+            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"github-api"</span><span class="p">,</span>
+            <span class="s2">"match_hosts"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"api.github.com"</span><span class="p">],</span>
+            <span class="s2">"headers"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="p">{</span>
+                    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Authorization"</span><span class="p">,</span>
+                    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"opaque"</span><span class="p">,</span>
+                    <span class="s2">"value"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Bearer </span><span class="si">{</span><span class="n">github_token</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+                <span class="p">}</span>
+            <span class="p">],</span>
+            <span class="s2">"env_vars"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"GH_TOKEN"</span><span class="p">:</span> <span class="s2">"proxy-injected"</span><span class="p">},</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"github"</span><span class="p">,</span>
+            <span class="s2">"match_hosts"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"github.com"</span><span class="p">,</span> <span class="s2">"*.github.com"</span><span class="p">],</span>
+            <span class="s2">"headers"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="p">{</span>
+                    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Authorization"</span><span class="p">,</span>
+                    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"opaque"</span><span class="p">,</span>
+                    <span class="s2">"value"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Basic </span><span class="si">{</span><span class="n">basic_auth</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+                <span class="p">}</span>
+            <span class="p">],</span>
+        <span class="p">},</span>
+    <span class="p">]</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">configure_github_proxy</span><span class="p">(</span><span class="n">sandbox_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">github_token</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">endpoint</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+        <span class="s2">"LANGSMITH_ENDPOINT"</span><span class="p">,</span> <span class="s2">"https://api.smith.langchain.com"</span>
+    <span class="p">)</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">httpx</span><span class="o">.</span><span class="n">patch</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">endpoint</span><span class="si">}</span><span class="s2">/v2/sandboxes/boxes/</span><span class="si">{</span><span class="n">sandbox_name</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">"x-api-key"</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"LANGSMITH_API_KEY"</span><span class="p">]},</span>
+        <span class="n">json</span><span class="o">=</span><span class="p">{</span><span class="s2">"proxy_config"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"rules"</span><span class="p">:</span> <span class="n">github_proxy_rules</span><span class="p">(</span><span class="n">github_token</span><span class="p">)}},</span>
+        <span class="n">timeout</span><span class="o">=</span><span class="mf">180.0</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">response</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+</code></pre></div>
+<p>샌드박스를 만들거나 다시 연결한 뒤 <code>configure_github_proxy</code>를 호출하세요. GitHub App 설치 토큰은 만료되므로 새 실행에 샌드박스를 재사용할 때마다 프록시 구성을 갱신하세요.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p><code>PATCH</code>는 저장된 <code>proxy_config</code>를 통째로 교체합니다. 샌드박스가 <code>access_control</code>이나 <code>callbacks</code>도 사용한다면 모든 업데이트에 포함하세요. 그러지 않으면 제거됩니다. 비워 둔 opaque 헤더 값은 현재 구성에서 이어집니다.</p>
+</div>
+<p><code>github-api</code> 규칙은 <code>GH_TOKEN</code>을 비밀이 아닌 자리 표시자로 설정해 <code>gh</code> CLI의 로컬 자격 증명 확인을 통과시킵니다. 그러면 명령마다 접두사를 붙이지 않아도 실행됩니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>gh<span class="w"> </span>repo<span class="w"> </span>view<span class="w"> </span>langchain-ai/langchain
+gh<span class="w"> </span>pr<span class="w"> </span>list<span class="w"> </span>--repo<span class="w"> </span>langchain-ai/langchain
+gh<span class="w"> </span>repo<span class="w"> </span>clone<span class="w"> </span>langchain-ai/langchain
+</code></pre></div>
+<p>자리 표시자는 샌드박스를 절대 벗어나지 않습니다. 프록시가 나가는 요청에 실제 <code>Authorization</code> 헤더를 주입합니다.</p>
+<h2 id="configure-via-sdk_1">SDK로 구성하기<a class="anchor" href="#configure-via-sdk_1" aria-label="이 절의 링크">#</a></h2>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:1"><input checked id="__tabbed_5_1" name="__tabbed_5" type="radio"><div class="tabbed-labels"><label for="__tabbed_5_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.sandbox</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sandboxes</span>
+
+<span class="n">sandboxes</span> <span class="o">=</span> <span class="n">Sandboxes</span><span class="p">()</span>
+
+<span class="n">sandboxes</span><span class="o">.</span><span class="n">create_sandbox</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"openai-sandbox"</span><span class="p">,</span>
+    <span class="n">proxy_config</span><span class="o">=</span><span class="p">{</span>
+        <span class="s2">"rules"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"openai-api"</span><span class="p">,</span>
+                <span class="s2">"match_hosts"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"api.openai.com"</span><span class="p">],</span>
+                <span class="s2">"headers"</span><span class="p">:</span> <span class="p">[</span>
+                    <span class="p">{</span>
+                        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Authorization"</span><span class="p">,</span>
+                        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"workspace_secret"</span><span class="p">,</span>
+                        <span class="s2">"value"</span><span class="p">:</span> <span class="s2">"Bearer </span><span class="si">{OPENAI_API_KEY}</span><span class="s2">"</span><span class="p">,</span>
+                    <span class="p">}</span>
+                <span class="p">],</span>
+            <span class="p">}</span>
+        <span class="p">]</span>
+    <span class="p">},</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h2 id="callback-credential-example">콜백 자격 증명 예제<a class="anchor" href="#callback-credential-example" aria-label="이 절의 링크">#</a></h2>
+<p>정적 <code>workspace_secret</code> 규칙은 프록시 구성이 적용될 때 워크스페이스에서 자격 증명을 가져오고, <code>opaque</code> 규칙은 애플리케이션이 <a href="#github-example">GitHub 토큰 예제</a> 같은 수명이 짧은 자격 증명을 패치하게 합니다. 프록시 시점에 자체 서비스가 해석해야 하는 자격 증명에는 <strong>콜백</strong>을 사용하세요. 프록시가 제공한 URL로 POST 요청을 보내면 엔드포인트가 주입할 헤더를 반환하고, 프록시가 결과를 캐시합니다.</p>
+<p>콜백은 <code>proxy_config</code> 아래에 규칙과 함께 구성합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>필드</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>match_hosts</code></td>
+<td>자격 증명 콜백에서 필수. 가로챌 호스트(규칙과 같은 구문이며 <code>*.github.com</code> 같은 glob 지원). 어트리뷰션 콜백에서는 생략하세요.</td>
+</tr>
+<tr>
+<td><code>url</code></td>
+<td>콜백 엔드포인트. 공용 주소로 해석되는 <code>http://</code> 또는 <code>https://</code> URL이어야 합니다. 사설, 루프백, Kubernetes 내부, 클라우드 메타데이터 대상은 거부됩니다.</td>
+</tr>
+<tr>
+<td><code>request_headers</code></td>
+<td>프록시 → 콜백 요청에 첨부하는 헤더. 예: 엔드포인트가 요청을 확인하는 데 사용하는 HMAC이나 공유 비밀. <code>plaintext</code> 유형과 <code>opaque</code> 유형만 허용됩니다(<code>workspace_secret</code> 불가).</td>
+</tr>
+<tr>
+<td><code>ttl_seconds</code></td>
+<td>필수. 콜백을 다시 호출하기 전에 해석된 헤더를 캐시하는 시간. 60~3600이어야 합니다.</td>
+</tr>
+<tr>
+<td><code>attribution_headers</code></td>
+<td>일치하는 호스트의 자격 증명 대신, 프록시가 처리하는 모든 HTTP(S) 요청에 대해 해석할 헤더 이름. 별도의 규칙과 응답 규약은 <a href="#refresh-attribution-through-a-callback">콜백으로 어트리뷰션 갱신하기</a>를 참고하세요.</td>
+</tr>
+<tr>
+<td><code>full_request</code></td>
+<td><code>true</code>이면 일치하는 호스트로 가는 모든 요청이 콜백을 호출하며(아무것도 캐시되지 않음), 본문에 <code>request</code> 스냅샷이 포함됩니다: <code>method</code>, <code>url</code>, <code>scheme</code>, <code>host</code>, <code>path</code>, <code>query</code>, <code>headers</code>, 그리고 <code>body_base64</code>로 담긴 최대 1MiB의 본문(<code>body_truncated</code>가 잘렸음을 표시).</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>정적 규칙이 우선합니다.</strong> 자격 증명 콜백의 경우, 활성화된 헤더 주입 규칙이 호스트와 경로 모두와 일치하면 그 요청에서 콜백을 건너뜁니다. 규칙 안에서는 처음 일치하는 것이 적용되며, 여러 자격 증명 콜백이 일치할 때도 마찬가지입니다. 어트리뷰션 콜백은 이렇게 건너뛰지 않으며 대상 자격 증명과 함께 실행됩니다.</p>
+<h3 id="callback-contract">콜백 규약<a class="anchor" href="#callback-contract" aria-label="이 절의 링크">#</a></h3>
+<p>이 규약은 자격 증명 콜백을 다룹니다. 어트리뷰션 콜백은 같은 요청을 받지만 정확히 선택한 헤더와 <code>expires_at</code>을 반환해야 합니다. <a href="#refresh-attribution-through-a-callback">콜백으로 어트리뷰션 갱신하기</a>를 참고하세요.</p>
+<p>프록시는 캐시에 없어서 일치하는 호스트의 자격 증명을 해석해야 할 때마다 다음 요청을 보냅니다.</p>
+<div class="language-text highlight"><pre><span></span><code>POST &lt;callback.url&gt;
+Content-Type: application/json
+X-LangSmith-Signature-JWT: &lt;signature&gt;
+&lt;request_headers from your config, attached verbatim except Content-Type and X-LangSmith-Signature-JWT, which the proxy always sets&gt;
+
+{
+  "host": "api.example.com",
+  "port": 443,
+  "identity": {
+    "tenant_id": "&lt;workspace-uuid&gt;",
+    "sandbox_id": "&lt;sandbox-uuid&gt;",
+    "organization_id": "&lt;organization-uuid&gt;",
+    "ls_user_id": "&lt;creator-uuid&gt;"
+  }
+}
+</code></pre></div>
+<p><code>identity</code>는 어떤 샌드박스가 요청하는지 엔드포인트에 알려 주므로, 콜백 URL 하나로 여러 샌드박스를 처리하고 샌드박스별 또는 사용자별 자격 증명을 발급할 수 있습니다. <code>ls_user_id</code>는 샌드박스를 만든 사용자이며, 워크스페이스 키나 서비스 키로 만든 샌드박스에서는 생략됩니다. 인식하지 못하는 필드와 헤더는 무시하세요. 프록시가 더 추가할 수 있습니다.</p>
+<p>엔드포인트는 JSON 본문과 함께 <code>2xx</code>로 응답해야 합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"headers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"Authorization"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Bearer &lt;token&gt;"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"X-Org-Id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"..."</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>프록시는 응답의 모든 헤더를 샌드박스의 나가는 요청에 주입하고 <code>ttl_seconds</code> 동안 응답을 캐시합니다. 2xx가 아닌 응답, 전송 오류, 형식이 잘못된 JSON은 모두 차단된 상태로 실패합니다. 샌드박스의 요청은 <code>502 callback resolution failed</code>로 거부됩니다(헤더가 주입되지 않고 응답이 캐시되지 않음). 리디렉션은 따라가지 않으며 실패로 간주합니다.</p>
+<h3 id="verify-callback-requests">콜백 요청 확인하기<a class="anchor" href="#verify-callback-requests" aria-label="이 절의 링크">#</a></h3>
+<p><code>request_headers</code>를 사용하면 엔드포인트가 직접 선택한 공유 비밀을 확인할 수 있습니다. 요청이 LangSmith에서 왔고 전송 중에 변경되지 않았는지 확인하려면 <code>X-LangSmith-Signature-JWT</code> 헤더를 확인하세요. 이는 Ed25519 키로 서명된 JWT(<code>alg: EdDSA</code>)이며, 공개 키는 샌드박스 콜백 JWKS에 게시되고 토큰의 <code>kid</code>로 선택됩니다. LangSmith는 LangSmith API 호스트의 <code>/api/v2/sandboxes/jwks.json</code>에서 인증 없이 샌드박스 콜백 JWKS를 제공합니다. 예: <code>https://api.smith.langchain.com/api/v2/sandboxes/jwks.json</code>. 여기에는 샌드박스 콜백에 서명하는 키만 나열됩니다.</p>
+<p>v0.19 이전의 셀프 호스팅 LangSmith 버전은 샌드박스 콜백 JWKS를 제공하지 않으며, 이를 요청하면 HTTP 401, 403 또는 404가 반환됩니다. 이러한 버전에서는 같은 호스트의 <code>/.well-known/jwks.json</code>에 있는 플랫폼 JWKS에서 콜백 키를 읽으세요. 모든 버전에서 동작하게 하려면 먼저 샌드박스 콜백 JWKS를 요청하고, 그 요청이 이 상태 중 하나를 반환할 때만 플랫폼 JWKS를 읽으세요. SDK 검증기가 이렇게 동작합니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>샌드박스 콜백 키는 LangSmith 로그인과 사용자 토큰에 서명하는 키를 나열하는 <code>/.well-known/jwks.json</code>의 플랫폼 JWKS에서 제거될 예정입니다.</p>
+<ul>
+<li><strong>클라우드</strong>: 플랫폼 JWKS는 빨라도 2026년 12월 10일 16:00 UTC 이후에 샌드박스 콜백 키를 더 이상 나열하지 않습니다. 그 이후에는 플랫폼 JWKS로 확인하는 콜백 서명이 실패합니다.</li>
+<li><strong>셀프 호스팅</strong>: LangSmith v0.19부터 플랫폼 JWKS는 샌드박스 콜백 키를 나열하지 않습니다. <a href="https://docs.langchain.com/langsmith/enable-self-hosted-sandboxes#update-callback-verifiers-for-v0-19">v0.19에 맞게 콜백 검증기 업데이트하기</a>를 참고하세요.</li>
+</ul>
+<p>이 변경이 적용되기 전에 샌드박스 콜백 JWKS에서 콜백 키를 읽거나, <code>SandboxTokenVerifier</code>가 그렇게 하는 SDK 버전으로 업그레이드하세요. LangSmith 로그인이나 사용자 토큰을 검증할 때는 샌드박스 콜백 JWKS의 키를 절대 받아들이지 마세요.</p>
+</div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>클레임</th>
+<th>예상 값</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>iss</code></td>
+<td>LangSmith 엔드포인트 출처. 예: <code>https://api.smith.langchain.com</code></td>
+</tr>
+<tr>
+<td><code>sub</code></td>
+<td><code>langsmith-sandbox-callback</code></td>
+</tr>
+<tr>
+<td><code>aud</code></td>
+<td>구성한 그대로의 콜백 URL</td>
+</tr>
+<tr>
+<td><code>exp</code></td>
+<td>발급 5분 후. 만료된 토큰은 거부하세요</td>
+</tr>
+<tr>
+<td><code>body_sha256</code></td>
+<td>원시 요청 본문의 16진수 SHA-256</td>
+</tr>
+</tbody>
+</table></div>
+<p>샌드박스 콜백 JWKS로 서명을 검증하고, 위의 모든 클레임을 확인하고, 받은 본문을 해시해 <code>body_sha256</code>과 비교하세요. 그런 다음 본문의 <code>identity</code>를 신뢰하세요.</p>
+<p>LangSmith SDK는 <code>SandboxTokenVerifier</code>로 이 확인을 실행합니다. Python에서는 <code>verify_callback</code>(<code>langsmith[sandbox-auth]</code> 설치), JavaScript에서는 <code>verifyCallback</code>, Go에서는 <code>VerifyCallback</code>입니다. Python SDK <code>langsmith</code> 0.16.8 이상, JavaScript SDK <code>langsmith</code> 0.14.5 이상, Go SDK <code>langsmith-go</code> v0.35.0 이상은 샌드박스 콜백 JWKS에서 콜백 키를 읽습니다.</p>
+<ul>
+<li><strong>URL</strong>: API URL(기본적으로 <code>LANGSMITH_ENDPOINT</code>)에서 도출합니다. 경로가 <code>/.well-known/jwks.json</code>인 플랫폼 JWKS URL만 전달하면 검증기는 같은 출처를 사용합니다. URL을 직접 설정하려면 Python에서는 <code>callback_jwks_url</code>, JavaScript에서는 <code>callbackJwksUrl</code>, Go에서는 <code>CallbackJWKSURL</code>을 전달하세요.</li>
+<li><strong>이전 LangSmith 버전</strong>: 샌드박스 콜백 JWKS를 제공하지 않는 LangSmith 버전에서 검증기는 대신 플랫폼 JWKS에서 콜백 키를 읽습니다.</li>
+<li><strong>사용자 토큰</strong>: <code>verify_user_token</code>, <code>verifyUserToken</code>, <code>VerifyUserToken</code>은 <code>kid</code>가 샌드박스 콜백 JWKS에 나열된 토큰을 거부합니다.</li>
+</ul>
+<h3 id="example">예제<a class="anchor" href="#example" aria-label="이 절의 링크">#</a></h3>
+<p>자체 서비스가 필요할 때 OAuth 토큰을 발급한다면 콜백을 사용하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s2">"</span><span class="nv">$LANGSMITH_ENDPOINT</span><span class="s2">/v2/sandboxes/boxes"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"x-api-key: </span><span class="nv">$LANGSMITH_API_KEY</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{</span>
+<span class="s1">    "snapshot_id": "&lt;snapshot-uuid&gt;",</span>
+<span class="s1">    "name": "callback-sandbox",</span>
+<span class="s1">    "proxy_config": {</span>
+<span class="s1">      "callbacks": [</span>
+<span class="s1">        {</span>
+<span class="s1">          "match_hosts": ["api.github.com", "*.githubusercontent.com"],</span>
+<span class="s1">          "url": "https://auth.your-app.example.com/sandbox-credentials",</span>
+<span class="s1">          "request_headers": [</span>
+<span class="s1">            {</span>
+<span class="s1">              "name": "X-Integrator-Secret",</span>
+<span class="s1">              "type": "opaque",</span>
+<span class="s1">              "value": "&lt;shared-secret-your-endpoint-verifies&gt;"</span>
+<span class="s1">            }</span>
+<span class="s1">          ],</span>
+<span class="s1">          "ttl_seconds": 300</span>
+<span class="s1">        }</span>
+<span class="s1">      ]</span>
+<span class="s1">    }</span>
+<span class="s1">  }'</span>
+</code></pre></div>
+<h3 id="configure-via-sdk_2">SDK로 구성하기<a class="anchor" href="#configure-via-sdk_2" aria-label="이 절의 링크">#</a></h3>
+<div class="tabbed-set tabbed-alternate" data-tabs="6:1"><input checked id="__tabbed_6_1" name="__tabbed_6" type="radio"><div class="tabbed-labels"><label for="__tabbed_6_1">Python</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.sandbox</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sandboxes</span>
+
+<span class="n">sandboxes</span> <span class="o">=</span> <span class="n">Sandboxes</span><span class="p">()</span>
+
+<span class="n">sandboxes</span><span class="o">.</span><span class="n">create_sandbox</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"callback-sandbox"</span><span class="p">,</span>
+    <span class="n">proxy_config</span><span class="o">=</span><span class="p">{</span>
+        <span class="s2">"callbacks"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s2">"match_hosts"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"api.github.com"</span><span class="p">,</span> <span class="s2">"*.githubusercontent.com"</span><span class="p">],</span>
+                <span class="s2">"url"</span><span class="p">:</span> <span class="s2">"https://auth.your-app.example.com/sandbox-credentials"</span><span class="p">,</span>
+                <span class="s2">"request_headers"</span><span class="p">:</span> <span class="p">[</span>
+                    <span class="p">{</span>
+                        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"X-Integrator-Secret"</span><span class="p">,</span>
+                        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"opaque"</span><span class="p">,</span>
+                        <span class="s2">"value"</span><span class="p">:</span> <span class="s2">"&lt;shared-secret-your-endpoint-verifies&gt;"</span><span class="p">,</span>
+                    <span class="p">}</span>
+                <span class="p">],</span>
+                <span class="s2">"ttl_seconds"</span><span class="p">:</span> <span class="mi">300</span><span class="p">,</span>
+            <span class="p">}</span>
+        <span class="p">]</span>
+    <span class="p">},</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/sandbox-auth-proxy" rel="noopener">https://docs.langchain.com/langsmith/sandbox-auth-proxy</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#delegate-langsmith-access">LangSmith 접근 위임하기</a><a class="h2" href="#egress-and-network-access-control">이그레스와 네트워크 접근 제어</a><a class="h3" href="#how-egress-works">이그레스 동작 방식</a><a class="h3" href="#default-egress-posture">기본 이그레스 상태</a><a class="h3" href="#allow-and-deny-lists">허용 목록과 거부 목록</a><a class="h3" href="#pattern-syntax">패턴 구문</a><a class="h3" href="#organization-level-restricted-egress">조직 수준의 제한된 이그레스</a><a class="h3" href="#request-unrestricted-access">제한 없는 접근 요청하기</a><a class="h3" href="#connecting-to-a-database-raw-tcp">데이터베이스에 연결하기(원시 TCP)</a><a class="h3" href="#configure-via-sdk">SDK로 구성하기</a><a class="h2" href="#configure-auth-proxy-rules">인증 프록시 규칙 구성하기</a><a class="h3" href="#header-types">헤더 유형</a><a class="h3" href="#restrict-where-workspace-secrets-are-sent">워크스페이스 비밀을 보내는 위치 제한하기</a><a class="h3" href="#match-rules-by-path-or-header">경로나 헤더로 규칙 대조하기</a><a class="h3" href="#set-environment-variables-from-a-rule">규칙에서 환경 변수 설정하기</a><a class="h2" href="#add-public-attribution-headers">공개 어트리뷰션 헤더 추가하기</a><a class="h3" href="#validate-attribution-settings">어트리뷰션 설정 검증하기</a><a class="h3" href="#refresh-attribution-through-a-callback">콜백으로 어트리뷰션 갱신하기</a><a class="h3" href="#understand-connection-coverage">연결 적용 범위 이해하기</a><a class="h2" href="#authenticate-aws-requests">AWS 요청 인증하기</a><a class="h3" href="#configure-aws-auth-via-sdk">SDK로 AWS 인증 구성하기</a><a class="h3" href="#authenticate-with-an-iam-role">IAM 역할로 인증하기</a><a class="h2" href="#authenticate-gcp-requests">GCP 요청 인증하기</a><a class="h3" href="#configure-gcp-auth-via-sdk">SDK로 GCP 인증 구성하기</a><a class="h3" href="#authenticate-gcs-mounts-with-workload-identity">워크로드 ID로 GCS 마운트 인증하기</a><a class="h2" href="#single-api-example">단일 API 예제</a><a class="h2" href="#multiple-api-example">여러 API 예제</a><a class="h2" href="#github-example">GitHub 예제</a><a class="h2" href="#configure-via-sdk_1">SDK로 구성하기</a><a class="h2" href="#callback-credential-example">콜백 자격 증명 예제</a><a class="h3" href="#callback-contract">콜백 규약</a><a class="h3" href="#verify-callback-requests">콜백 요청 확인하기</a><a class="h3" href="#example">예제</a><a class="h3" href="#configure-via-sdk_2">SDK로 구성하기</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

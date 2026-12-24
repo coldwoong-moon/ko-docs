@@ -106,7 +106,7 @@ print(user.model_dump())  # (10)!
 7. 마찬가지로, Pydantic은 문자열 `'1'`을 정수 `1`로 강제 변환합니다.
 8. 외부 데이터를 키워드 인자로 `User`에 전달하여 `User`의 인스턴스를 만듭니다.
 9. 필드는 모델의 어트리뷰트로 접근할 수 있습니다.
-10. [`model_dump()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel.model_dump)로 모델을 딕셔너리로 변환할 수 있습니다.
+10. [`model_dump()`](api/base_model.md#pydantic.BaseModel.model_dump)로 모델을 딕셔너리로 변환할 수 있습니다.
 
 검증에 실패하면 Pydantic은 무엇이 잘못되었는지에 대한 상세 내역과 함께 에러를 발생시킵니다:
 
@@ -151,7 +151,7 @@ except ValidationError as e:
 ```
 
 1. 여기서는 입력 데이터가 잘못되었습니다 &mdash; `id`가 유효한 정수가 아니고, `signup_ts`가 누락되었습니다.
-2. `User`를 인스턴스화하려고 하면 에러 목록과 함께 [`ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError)가 발생합니다.
+2. `User`를 인스턴스화하려고 하면 에러 목록과 함께 [`ValidationError`](api/pydantic_core.md#pydantic_core.ValidationError)가 발생합니다.
 
 ## 누가 Pydantic을 사용하나요?
 

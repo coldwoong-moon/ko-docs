@@ -91,7 +91,7 @@
     - PII 유출(PIILeakage)
     - 역할 위반(Role Violation)
 
-    완전한 LLM 레드팀 테스트를 위해 `deepeval`은 AI 에이전트와 LLM 앱에 대한 적대적 공격을 시뮬레이션하고 취약점별로 점수를 매기기도 합니다. [레드팀 테스트](https://deepeval.com/docs/red-teaming-introduction)를 참고하세요.
+    완전한 LLM 레드팀 테스트를 위해 `deepeval`은 AI 에이전트와 LLM 앱에 대한 적대적 공격을 시뮬레이션하고 취약점별로 점수를 매기기도 합니다. [레드팀 테스트](red-teaming-introduction.md)를 참고하세요.
 
 === "Image"
 
@@ -594,7 +594,7 @@ LLM 모델이 힘든 일을 대부분 맡는 경우에는 사용 사례에 특�
 
 === "Python"
 
-    모든 내장 LLM-as-a-judge 지표는 LLM 단독으로, LLM과 [Jev](https://deepeval.com/integrations/decision-models/typesafe-ai)가 함께, 또는 Jev 단독으로 심사할 수 있습니다. Jev는 텍스트를 생성하는 대신 범위가 정해진 질문에 보정된 확률로 답하는 System One 모델이며, [**평가 모드**](evaluation-eval-modes.md)로 셋 중 무엇을 사용할지 고릅니다.
+    모든 내장 LLM-as-a-judge 지표는 LLM 단독으로, LLM과 [Jev](../integrations/decision-models/typesafe-ai.md)가 함께, 또는 Jev 단독으로 심사할 수 있습니다. Jev는 텍스트를 생성하는 대신 범위가 정해진 질문에 보정된 확률로 답하는 System One 모델이며, [**평가 모드**](evaluation-eval-modes.md)로 셋 중 무엇을 사용할지 고릅니다.
 
     | 평가 모드       | 누가 무엇을 하는가                                                                                                                                         |
     | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -811,7 +811,7 @@ LLM 모델이 힘든 일을 대부분 맡는 경우에는 사용 사례에 특�
 
     === "Vercel AI SDK"
 
-        [Vercel AI SDK](https://deepeval.com/integrations/models/ai-sdk)는 `set-*` 명령이 아니라 코드에서 구성하며, AI SDK의 `LanguageModel`을 `AISDKModel`로 감쌉니다. 평가에 사용하려는 공급자와 함께 AI SDK 코어 패키지를 설치하세요.
+        [Vercel AI SDK](../integrations/models/ai-sdk.md)는 `set-*` 명령이 아니라 코드에서 구성하며, AI SDK의 `LanguageModel`을 `AISDKModel`로 감쌉니다. 평가에 사용하려는 공급자와 함께 AI SDK 코어 패키지를 설치하세요.
 
         ```bash
         npm install ai @ai-sdk/openai
@@ -1005,7 +1005,7 @@ LLM 모델이 힘든 일을 대부분 맡는 경우에는 사용 사례에 특�
     deepeval set-typesafe --prompt-api-key --save=dotenv
     ```
 
-    사용할 수 있는 Jev 모델은 [TypeSafe AI 통합](https://deepeval.com/integrations/decision-models/typesafe-ai)을 참고하세요.
+    사용할 수 있는 Jev 모델은 [TypeSafe AI 통합](../integrations/decision-models/typesafe-ai.md)을 참고하세요.
 
 <!-- -->
 
@@ -1188,17 +1188,17 @@ LLM 시스템의 종단 간 평가를 실행하려면 [테스트 케이스](eval
 
     - [**Pydantic AI**](../integrations/frameworks/pydanticai.md): Pydantic AI 에이전트와 계측된 스팬을 평가합니다.
 
-    - [**AWS AgentCore**](https://deepeval.com/integrations/frameworks/agentcore): AgentCore에서 호스팅되는 에이전트와 중첩된 스팬을 평가합니다.
+    - [**AWS AgentCore**](../integrations/frameworks/agentcore.md): AgentCore에서 호스팅되는 에이전트와 중첩된 스팬을 평가합니다.
 
-    - [**Google ADK**](https://deepeval.com/integrations/frameworks/google-adk): ADK 에이전트 실행, 도구, 모델 호출을 평가합니다.
+    - [**Google ADK**](../integrations/frameworks/google-adk.md): ADK 에이전트 실행, 도구, 모델 호출을 평가합니다.
 
 === "TypeScript"
 
     - [**LangChain**](../integrations/frameworks/langchain.md): 전체 에이전트 실행, 모델 호출, 도구, 검색기를 평가합니다.
 
-    - [**Mastra**](https://deepeval.com/integrations/frameworks/mastra): Mastra 에이전트와 OpenTelemetry 스팬을 평가합니다.
+    - [**Mastra**](../integrations/frameworks/mastra.md): Mastra 에이전트와 OpenTelemetry 스팬을 평가합니다.
 
-    - [**Vercel AI SDK**](https://deepeval.com/integrations/frameworks/ai-sdk): AI SDK 생성, 도구, 원격 측정 스팬을 평가합니다.
+    - [**Vercel AI SDK**](../integrations/frameworks/ai-sdk.md): AI SDK 생성, 도구, 원격 측정 스팬을 평가합니다.
 
     - [**LangGraph**](../integrations/frameworks/langgraph.md): 그래프 궤적과 각 실행 안의 노드를 평가합니다.
 

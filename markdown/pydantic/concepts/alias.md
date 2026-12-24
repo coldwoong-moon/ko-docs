@@ -4,14 +4,14 @@
 
 다음과 같은 방법으로 별칭을 지정할 수 있습니다:
 
-* [`Field`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.fields.Field)의 `alias`
+* [`Field`](../api/fields.md#pydantic.fields.Field)의 `alias`
     * `str`이어야 합니다
-* [`Field`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.fields.Field)의 `validation_alias`
-    * `str`, [`AliasPath`](https://docs.pydantic.dev/2.14/api/aliases/#pydantic.aliases.AliasPath) 또는 [`AliasChoices`](https://docs.pydantic.dev/2.14/api/aliases/#pydantic.aliases.AliasChoices)의 인스턴스일 수 있습니다
-* [`Field`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.fields.Field)의 `serialization_alias`
+* [`Field`](../api/fields.md#pydantic.fields.Field)의 `validation_alias`
+    * `str`, [`AliasPath`](../api/aliases.md#pydantic.aliases.AliasPath) 또는 [`AliasChoices`](../api/aliases.md#pydantic.aliases.AliasChoices)의 인스턴스일 수 있습니다
+* [`Field`](../api/fields.md#pydantic.fields.Field)의 `serialization_alias`
     * `str`이어야 합니다
-* [`Config`](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict.alias_generator)의 `alias_generator`
-    * 콜러블 또는 [`AliasGenerator`](https://docs.pydantic.dev/2.14/api/aliases/#pydantic.aliases.AliasGenerator)의 인스턴스일 수 있습니다
+* [`Config`](../api/config.md#pydantic.config.ConfigDict.alias_generator)의 `alias_generator`
+    * 콜러블 또는 [`AliasGenerator`](../api/aliases.md#pydantic.aliases.AliasGenerator)의 인스턴스일 수 있습니다
 
 `alias`, `validation_alias`, `serialization_alias`를 사용하는 방법의 예제는 [필드 별칭](fields.md#field-aliases)을 참조하세요.
 
@@ -19,8 +19,8 @@
 
 ??? api "API 문서"
 
-    [`pydantic.aliases.AliasPath`](https://docs.pydantic.dev/2.14/api/aliases/#pydantic.aliases.AliasPath)<br>
-    [`pydantic.aliases.AliasChoices`](https://docs.pydantic.dev/2.14/api/aliases/#pydantic.aliases.AliasChoices)<br>
+    [`pydantic.aliases.AliasPath`](../api/aliases.md#pydantic.aliases.AliasPath)<br>
+    [`pydantic.aliases.AliasChoices`](../api/aliases.md#pydantic.aliases.AliasChoices)<br>
 
 Pydantic은 `validation_alias`를 사용할 때의 편의를 위해 `AliasPath`와 `AliasChoices`라는 두 가지 특수 타입을 제공합니다.
 
@@ -43,7 +43,7 @@ print(user)
 #> first_name='John' last_name='Doe' address='221B Baker Street'
 ```
 
-1. 필드 별칭을 사용하여 딕셔너리를 검증하기 위해 [`model_validate()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel.model_validate)를 사용합니다.
+1. 필드 별칭을 사용하여 딕셔너리를 검증하기 위해 [`model_validate()`](../api/base_model.md#pydantic.BaseModel.model_validate)를 사용합니다.
    자세한 내용은 [데이터 검증하기](models.md#validating-data) 문서를 참조하세요.
 
 `'first_name'` 필드에서는 별칭 `'names'`와 인덱스 `0`을 사용하여 이름(first name)으로 가는 경로를 지정합니다.
@@ -101,7 +101,7 @@ print(user)
 
 ## 별칭 생성기 사용하기
 
-[`Config`](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict.alias_generator)의 `alias_generator` 매개변수를 사용하여 모델의 모든 필드에 대한
+[`Config`](../api/config.md#pydantic.config.ConfigDict.alias_generator)의 `alias_generator` 매개변수를 사용하여 모델의 모든 필드에 대한
 별칭을 생성하는 콜러블(또는 `AliasGenerator`를 통한 콜러블 그룹)을 지정할 수 있습니다.
 이는 모델의 모든 필드에 일관된 명명 규칙을 사용하고 싶지만, 각 필드의 별칭을 개별적으로 지정하고 싶지 않을 때
 유용합니다.
@@ -109,9 +109,9 @@ print(user)
 !!! note
     Pydantic은 바로 사용할 수 있는 세 가지 내장 별칭 생성기를 제공합니다:
 
-    [`to_pascal`](https://docs.pydantic.dev/2.14/api/config/#pydantic.alias_generators.to_pascal)<br>
-    [`to_camel`](https://docs.pydantic.dev/2.14/api/config/#pydantic.alias_generators.to_camel)<br>
-    [`to_snake`](https://docs.pydantic.dev/2.14/api/config/#pydantic.alias_generators.to_snake)<br>
+    [`to_pascal`](../api/config.md#pydantic.alias_generators.to_pascal)<br>
+    [`to_camel`](../api/config.md#pydantic.alias_generators.to_camel)<br>
+    [`to_snake`](../api/config.md#pydantic.alias_generators.to_snake)<br>
 
 ### 콜러블 사용하기
 
@@ -140,7 +140,7 @@ print(t.model_dump(by_alias=True))
 
 ??? api "API 문서"
 
-    [`pydantic.aliases.AliasGenerator`](https://docs.pydantic.dev/2.14/api/aliases/#pydantic.aliases.AliasGenerator)<br>
+    [`pydantic.aliases.AliasGenerator`](../api/aliases.md#pydantic.aliases.AliasGenerator)<br>
 
 `AliasGenerator`는 모델에 여러 별칭 생성기를 지정할 수 있게 하는 클래스입니다.
 `AliasGenerator`를 사용하여 검증과 직렬화에 서로 다른 별칭 생성기를 지정할 수 있습니다.
@@ -174,7 +174,7 @@ print(t.model_dump(by_alias=True))
 
 ## 별칭 우선순위
 
-[`Field`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.fields.Field)에 `alias`를 지정하면, 기본적으로 생성된 별칭보다 우선합니다:
+[`Field`](../api/fields.md#pydantic.fields.Field)에 `alias`를 지정하면, 기본적으로 생성된 별칭보다 우선합니다:
 
 ```python
 from pydantic import BaseModel, ConfigDict, Field
@@ -227,8 +227,8 @@ print(voice.model_dump(by_alias=True))
 데이터를 검증할 때 어트리뷰트 이름, 별칭 또는 둘 다로 어트리뷰트를 채우도록 활성화할 수 있습니다.
 **기본적으로** Pydantic은 검증에 별칭을 사용합니다. 추가 설정은 다음을 통해 가능합니다:
 
-* [`validate_by_alias`](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict.validate_by_alias): 기본값은 `True`
-* [`validate_by_name`](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict.validate_by_name): 기본값은 `False`
+* [`validate_by_alias`](../api/config.md#pydantic.config.ConfigDict.validate_by_alias): 기본값은 `True`
+* [`validate_by_name`](../api/config.md#pydantic.config.ConfigDict.validate_by_name): 기본값은 `False`
 
 === "`validate_by_alias`"
 
@@ -299,7 +299,7 @@ print(voice.model_dump(by_alias=True))
 #### 직렬화
 
 데이터를 직렬화할 때 별칭을 사용한 직렬화를 활성화할 수 있으며, 이는 기본적으로 비활성화되어 있습니다.
-자세한 내용은 [`ConfigDict.serialize_by_alias`](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict.serialize_by_alias) API 문서를
+자세한 내용은 [`ConfigDict.serialize_by_alias`](../api/config.md#pydantic.config.ConfigDict.serialize_by_alias) API 문서를
 참조하세요.
 
 ```python
@@ -333,8 +333,8 @@ print(m.model_dump())  # (1)!
 
 데이터를 검증할 때 어트리뷰트 이름, 별칭 또는 둘 다로 어트리뷰트를 채우도록 활성화할 수 있습니다.
 
-`by_alias`와 `by_name` 플래그는 [`model_validate()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_validate),
-[`model_validate_json()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_validate_json), [`model_validate_strings()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_validate_strings) 메서드와 [`TypeAdapter`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter) 검증 메서드에서 사용할 수 있습니다.
+`by_alias`와 `by_name` 플래그는 [`model_validate()`](../api/base_model.md#pydantic.main.BaseModel.model_validate),
+[`model_validate_json()`](../api/base_model.md#pydantic.main.BaseModel.model_validate_json), [`model_validate_strings()`](../api/base_model.md#pydantic.main.BaseModel.model_validate_strings) 메서드와 [`TypeAdapter`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter) 검증 메서드에서 사용할 수 있습니다.
 
 기본값은 다음과 같습니다:
 
@@ -414,9 +414,9 @@ print(m.model_dump())  # (1)!
 #### 직렬화
 
 데이터를 직렬화할 때 `by_alias` 플래그를 통해 별칭을 사용한 직렬화를 활성화할 수 있습니다.
-이 플래그는 [`model_dump()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_dump)와
-[`model_dump_json()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_dump_json) 메서드,
-그리고 [`TypeAdapter`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter)의 메서드에서 사용할 수 있습니다.
+이 플래그는 [`model_dump()`](../api/base_model.md#pydantic.main.BaseModel.model_dump)와
+[`model_dump_json()`](../api/base_model.md#pydantic.main.BaseModel.model_dump_json) 메서드,
+그리고 [`TypeAdapter`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter)의 메서드에서 사용할 수 있습니다.
 
 기본적으로 `by_alias`는 `False`입니다.
 

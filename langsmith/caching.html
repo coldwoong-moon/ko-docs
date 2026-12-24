@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>서버 측 캐싱 사용하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/caching.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/caching" rel="noopener">영어 원문</a><a href="../markdown/langsmith/caching.md">Markdown</a></div>
+<article><div><h1 id="use-server-side-caching">서버 측 캐싱 사용하기</h1>
+<p>stale-while-revalidate 캐시 API와 키-값 캐시 API를 사용해 에이전트 배포에서 값을 서버 측에 캐시합니다.</p>
+<p><a href="agent-server.html">Agent Server</a>에 배포된 에이전트는 구성 저장소, 인증 제공자, 기능 플래그 시스템 같은 외부 서비스를 자주 호출합니다. 이러한 서비스가 반환하는 데이터는 호출할 때마다 다시 가져와야 하는 경우가 드뭅니다. 내장 캐시를 사용하면 이러한 결과를 서버 측에 저장해, 이후의 실행이 중복된 네트워크 호출을 하는 대신 메모리에서 읽게 할 수 있습니다.</p>
+<p>캐시는 두 가지 계층을 제공합니다.</p>
+<ul>
+<li><strong><code>swr</code></strong>: stale-while-revalidate. 키와 비동기 로더를 전달하면 서버가 결과를 캐시하고, 이후 읽기에 제공하며, 항목이 오래되면 백그라운드에서 재검증합니다. 대부분의 캐싱에 이것을 사용하세요.</li>
+<li><strong><code>cache_get</code> / <code>cache_set</code></strong>: 읽기와 쓰기를 직접 제어해야 할 때 사용하는 저수준 키-값 API.</li>
+</ul>
+<p>모든 캐시 API는 서버 측 전용이며 Agent Server 런타임이 필요합니다. 값은 JSON으로 직렬화할 수 있어야 합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>swr</code>에는 Agent Server 런타임 <strong>v0.7.79</strong> 이상이 필요하며 현재 <strong><a href="https://docs.langchain.com/langsmith/release-stages">베타</a></strong> 상태입니다.
+<code>cache_get</code>과 <code>cache_set</code>에는 <strong>v0.7.29</strong> 이상이 필요합니다.</p>
+</div>
+<h2 id="quick-start">빠른 시작<a class="anchor" href="#quick-start" aria-label="이 절의 링크">#</a></h2>
+<p>키와 비동기 로더 함수를 전달합니다. <code>swr</code>은 캐시된 값이 있으면 반환하고, 없으면 로더를 호출해 가져옵니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph_sdk.cache</span><span class="w"> </span><span class="kn">import</span> <span class="n">swr</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">fetch_config</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Call your config service, database, or external API."""</span>
+    <span class="o">...</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">swr</span><span class="p">(</span><span class="s2">"config:global"</span><span class="p">,</span> <span class="n">fetch_config</span><span class="p">)</span>
+<span class="n">config</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">value</span>
+</code></pre></div>
+<p>첫 호출에서 <code>swr</code>은 <code>fetch_config()</code>를 기다리고 결과를 캐시합니다. 이후 호출에서는 캐시된 값을 즉시 반환하고 백그라운드에서 재검증합니다.</p>
+<h2 id="control-freshness-and-expiry">신선도와 만료 제어하기<a class="anchor" href="#control-freshness-and-expiry" aria-label="이 절의 링크">#</a></h2>
+<p>캐시된 값을 신선한 것으로 간주하는 기간과 만료 시점을 제어합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">timedelta</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph_sdk.cache</span><span class="w"> </span><span class="kn">import</span> <span class="n">swr</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">swr</span><span class="p">(</span>
+    <span class="s2">"config:global"</span><span class="p">,</span>
+    <span class="n">fetch_config</span><span class="p">,</span>  <span class="c1"># async loader defined above</span>
+    <span class="n">fresh_for</span><span class="o">=</span><span class="n">timedelta</span><span class="p">(</span><span class="n">minutes</span><span class="o">=</span><span class="mi">5</span><span class="p">),</span>
+    <span class="n">max_age</span><span class="o">=</span><span class="n">timedelta</span><span class="p">(</span><span class="n">hours</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>
+<span class="p">)</span>
+</code></pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>매개변수</th>
+<th>기본값</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fresh_for</code></td>
+<td><code>timedelta(0)</code></td>
+<td>캐시된 값을 신선한 것으로 취급하는 기간. 이 기간에 <code>swr</code>은 재검증 없이 캐시된 값을 반환합니다.</td>
+</tr>
+<tr>
+<td><code>max_age</code></td>
+<td><code>timedelta(days=1)</code></td>
+<td>캐시된 항목의 최대 수명. 이후에는 <code>swr</code>이 로더가 끝날 때까지 기다린 뒤 반환합니다. 상한은 1일입니다.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="how-revalidation-works">재검증 동작 방식<a class="anchor" href="#how-revalidation-works" aria-label="이 절의 링크">#</a></h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>캐시 상태</th>
+<th>조건</th>
+<th>동작</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Miss</strong></td>
+<td>키가 캐시에 없음</td>
+<td><code>loader()</code>를 기다리고, 결과를 저장하고, 반환합니다.</td>
+</tr>
+<tr>
+<td><strong>Fresh</strong></td>
+<td><code>age &lt; fresh_for</code></td>
+<td>캐시된 값을 반환하고 재검증하지 않습니다.</td>
+</tr>
+<tr>
+<td><strong>Stale</strong></td>
+<td><code>fresh_for &lt;= age &lt; max_age</code></td>
+<td>캐시된 값을 즉시 반환하고 백그라운드 새로 고침을 트리거합니다.</td>
+</tr>
+<tr>
+<td><strong>Expired</strong></td>
+<td><code>age &gt;= max_age</code></td>
+<td><code>loader()</code>를 기다리고, 결과를 저장하고, 반환합니다.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="inspect-and-update-cached-values">캐시된 값 검사하고 업데이트하기<a class="anchor" href="#inspect-and-update-cached-values" aria-label="이 절의 링크">#</a></h2>
+<p><code>swr</code>은 값과 캐시 상태가 담긴 <code>SWRResult</code> 객체를 반환합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">swr</span><span class="p">(</span><span class="s2">"config:global"</span><span class="p">,</span> <span class="n">fetch_config</span><span class="p">)</span>
+
+<span class="n">result</span><span class="o">.</span><span class="n">value</span>   <span class="c1"># the cached or freshly loaded value</span>
+<span class="n">result</span><span class="o">.</span><span class="n">status</span>  <span class="c1"># "miss" | "fresh" | "stale" | "expired"</span>
+
+<span class="c1"># Update the cached value directly</span>
+<span class="k">await</span> <span class="n">result</span><span class="o">.</span><span class="n">mutate</span><span class="p">({</span><span class="s2">"model"</span><span class="p">:</span> <span class="s2">"gpt-5.4-mini"</span><span class="p">,</span> <span class="s2">"temperature"</span><span class="p">:</span> <span class="mf">0.5</span><span class="p">})</span>
+
+<span class="c1"># Or force revalidation by calling the loader again</span>
+<span class="k">await</span> <span class="n">result</span><span class="o">.</span><span class="n">mutate</span><span class="p">()</span>
+</code></pre></div>
+<p><code>.status</code>는 값이 캐시에서 왔는지 새로 로드되었는지 알려 줍니다. 캐시된 항목을 교체하려면 <code>.mutate(new_value)</code>를, 로더를 강제로 다시 실행하려면 인수 없이 <code>.mutate()</code>를 호출하세요.</p>
+<h2 id="cache-auth-credentials">인증 자격 증명 캐시하기<a class="anchor" href="#cache-auth-credentials" aria-label="이 절의 링크">#</a></h2>
+<p>요청마다 ID 제공자를 호출하지 않도록 <a href="custom-auth.html">사용자 지정 인증 핸들러</a>에서 자격 증명 검증을 캐시합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">timedelta</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">httpx</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">Auth</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph_sdk.cache</span><span class="w"> </span><span class="kn">import</span> <span class="n">swr</span>
+
+<span class="n">auth</span> <span class="o">=</span> <span class="n">Auth</span><span class="p">()</span>
+<span class="n">http_client</span> <span class="o">=</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncClient</span><span class="p">()</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">validate_token</span><span class="p">(</span><span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Validate a bearer token against your identity provider."""</span>
+    <span class="n">resp</span> <span class="o">=</span> <span class="k">await</span> <span class="n">http_client</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+        <span class="s2">"https://idp.example.com/userinfo"</span><span class="p">,</span>
+        <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">"Authorization"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Bearer </span><span class="si">{</span><span class="n">token</span><span class="si">}</span><span class="s2">"</span><span class="p">},</span>
+    <span class="p">)</span>
+    <span class="n">resp</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">resp</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+
+<span class="nd">@auth</span><span class="o">.</span><span class="n">authenticate</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">authenticate</span><span class="p">(</span><span class="n">headers</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Auth</span><span class="o">.</span><span class="n">types</span><span class="o">.</span><span class="n">MinimalUserDict</span><span class="p">:</span>
+    <span class="n">token</span> <span class="o">=</span> <span class="p">(</span><span class="n">headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">b</span><span class="s2">"authorization"</span><span class="p">)</span> <span class="ow">or</span> <span class="sa">b</span><span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">token</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">Auth</span><span class="o">.</span><span class="n">exceptions</span><span class="o">.</span><span class="n">HTTPException</span><span class="p">(</span><span class="n">status_code</span><span class="o">=</span><span class="mi">401</span><span class="p">,</span> <span class="n">detail</span><span class="o">=</span><span class="s2">"Missing token"</span><span class="p">)</span>
+
+    <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">swr</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"auth:token:</span><span class="si">{</span><span class="n">token</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="k">lambda</span><span class="p">:</span> <span class="n">validate_token</span><span class="p">(</span><span class="n">token</span><span class="p">),</span>
+        <span class="n">fresh_for</span><span class="o">=</span><span class="n">timedelta</span><span class="p">(</span><span class="n">minutes</span><span class="o">=</span><span class="mi">5</span><span class="p">),</span>
+        <span class="n">max_age</span><span class="o">=</span><span class="n">timedelta</span><span class="p">(</span><span class="n">hours</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">result</span><span class="o">.</span><span class="n">value</span>
+</code></pre></div>
+<p>이렇게 설정하면 서버는 5분 동안 ID 제공자에 연결하지 않고 캐시된 사용자를 반환합니다. 그 후에는 최대 1시간 동안 백그라운드에서 재검증합니다. 1시간이 지나면 다음 요청은 <code>validate_token</code>이 완료될 때까지 블로킹됩니다.</p>
+<h2 id="use-with-pydantic-models">Pydantic 모델과 함께 사용하기<a class="anchor" href="#use-with-pydantic-models" aria-label="이 절의 링크">#</a></h2>
+<p><code>model</code> 매개변수를 전달하면 Pydantic 모델을 자동으로 직렬화하고 역직렬화합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph_sdk.cache</span><span class="w"> </span><span class="kn">import</span> <span class="n">swr</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">UserProfile</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">email</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">role</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">fetch_profile</span><span class="p">(</span><span class="n">user_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Fetch a user profile from your user service."""</span>
+    <span class="o">...</span>
+
+<span class="n">user_id</span> <span class="o">=</span> <span class="s2">"user-123"</span>
+<span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">swr</span><span class="p">(</span>
+    <span class="sa">f</span><span class="s2">"profile:</span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+    <span class="k">lambda</span><span class="p">:</span> <span class="n">fetch_profile</span><span class="p">(</span><span class="n">user_id</span><span class="p">),</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">UserProfile</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">profile</span><span class="p">:</span> <span class="n">UserProfile</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">value</span>  <span class="c1"># deserialized as UserProfile</span>
+</code></pre></div>
+<p><code>swr</code>은 저장하기 전에 <code>model_dump(mode="json")</code>을, 다시 읽을 때 <code>model.model_validate()</code>를 호출합니다.</p>
+<h2 id="low-level-cache-api">저수준 캐시 API<a class="anchor" href="#low-level-cache-api" aria-label="이 절의 링크">#</a></h2>
+<p>재검증 없이 간단히 값을 가져오고 설정하는 캐싱에는 <code>cache_get</code>과 <code>cache_set</code>을 직접 사용합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">timedelta</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph_sdk.cache</span><span class="w"> </span><span class="kn">import</span> <span class="n">cache_get</span><span class="p">,</span> <span class="n">cache_set</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">compute_embeddings</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Call an embeddings API or run an expensive computation."""</span>
+    <span class="o">...</span>
+
+<span class="n">key</span> <span class="o">=</span> <span class="s2">"embeddings:doc-42"</span>
+<span class="n">value</span> <span class="o">=</span> <span class="k">await</span> <span class="n">cache_get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">value</span> <span class="o">=</span> <span class="k">await</span> <span class="n">compute_embeddings</span><span class="p">(</span><span class="s2">"hello world"</span><span class="p">)</span>
+    <span class="k">await</span> <span class="n">cache_set</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">ttl</span><span class="o">=</span><span class="n">timedelta</span><span class="p">(</span><span class="n">hours</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+</code></pre></div>
+<h3 id="cache_get"><code>cache_get</code><a class="anchor" href="#cache_get" aria-label="이 절의 링크">#</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">cache_get</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span> <span class="o">|</span> <span class="kc">None</span>
+</code></pre></div>
+<p>역직렬화된 값을 반환하며, 키가 없거나 만료되었으면 <code>None</code>을 반환합니다.</p>
+<h3 id="cache_set"><code>cache_set</code><a class="anchor" href="#cache_set" aria-label="이 절의 링크">#</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">cache_set</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">ttl</span><span class="p">:</span> <span class="n">timedelta</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</code></pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>매개변수</th>
+<th>타입</th>
+<th>기본값</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>key</code></td>
+<td><code>str</code></td>
+<td>필수</td>
+<td>캐시 키</td>
+</tr>
+<tr>
+<td><code>value</code></td>
+<td><code>Any</code></td>
+<td>필수</td>
+<td>캐시할 값. JSON으로 직렬화할 수 있어야 합니다</td>
+</tr>
+<tr>
+<td><code>ttl</code></td>
+<td><code>timedelta | None</code></td>
+<td><code>None</code></td>
+<td>유효 기간(TTL). 서버가 1일로 상한을 둡니다. <code>None</code>이나 0은 기본값 1일이 됩니다</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>배포에 <a href="custom-auth.html">사용자 지정 인증을 추가</a>하세요.</li>
+<li>서버 시작 시 리소스를 초기화하려면 <a href="custom-lifespan.html">사용자 지정 수명 주기 이벤트를 추가</a>하세요.</li>
+<li><a href="agent-server.html">Agent Server 아키텍처</a>를 알아보세요.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/caching" rel="noopener">https://docs.langchain.com/langsmith/caching</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#quick-start">빠른 시작</a><a class="h2" href="#control-freshness-and-expiry">신선도와 만료 제어하기</a><a class="h3" href="#how-revalidation-works">재검증 동작 방식</a><a class="h2" href="#inspect-and-update-cached-values">캐시된 값 검사하고 업데이트하기</a><a class="h2" href="#cache-auth-credentials">인증 자격 증명 캐시하기</a><a class="h2" href="#use-with-pydantic-models">Pydantic 모델과 함께 사용하기</a><a class="h2" href="#low-level-cache-api">저수준 캐시 API</a><a class="h3" href="#cache_get">cache_get</a><a class="h3" href="#cache_set">cache_set</a><a class="h2" href="#next-steps">다음 단계</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

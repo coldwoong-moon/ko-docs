@@ -509,7 +509,7 @@ deepeval 기능 채널을 선택합니다. `stable`(기본값)은 확정된 동�
 
 ### `set-eval-mode`
 
-`deepeval`의 LLM-as-a-judge 지표와 분류기에서 누가 결정할지 선택하는 [평가 모드](evaluation-eval-modes.md)를 설정합니다. TypeSafe AI의 System One 모델인 [Jev](https://deepeval.com/integrations/decision-models/typesafe-ai)를 평가에 사용하는 방법입니다.
+`deepeval`의 LLM-as-a-judge 지표와 분류기에서 누가 결정할지 선택하는 [평가 모드](evaluation-eval-modes.md)를 설정합니다. TypeSafe AI의 System One 모델인 [Jev](../integrations/decision-models/typesafe-ai.md)를 평가에 사용하는 방법입니다.
 
 - `llm`(기본값): LLM이 지표 전체를 처음부터 끝까지 실행합니다.
 - `hybrid`: LLM이 추출하고 이유를 작성하며, Jev가 결정 지점에 답합니다. 실행 도중 Jev 호출이 실패하면 LLM이 그 결정 하나를 대신 내립니다. `TYPESAFE_API_KEY`나 SDK가 없으면 지표를 만들 때 여전히 실패합니다.
@@ -854,7 +854,7 @@ Anthropic의 모델과 토큰 비용을 설정한 다음 기록된 설정을 보
     | Portkey | `set-portkey` | `unset-portkey` |
     | OpenRouter | `set-openrouter` | `unset-openrouter` |
 
-    위에 항목이 없는 제공자로 평가하려면 아무 [Vercel AI SDK](https://deepeval.com/integrations/models/ai-sdk) `LanguageModel`이나 `AISDKModel`로 감싸 코드에서 지표에 전달하세요.
+    위에 항목이 없는 제공자로 평가하려면 아무 [Vercel AI SDK](../integrations/models/ai-sdk.md) `LanguageModel`이나 `AISDKModel`로 감싸 코드에서 지표에 전달하세요.
 
 <!-- -->
 

@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>저장 데이터 사용자 지정 암호화 구성하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/custom-encryption.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/custom-encryption" rel="noopener">영어 원문</a><a href="../markdown/langsmith/custom-encryption.md">Markdown</a></div>
+<article><div><h1 id="configure-custom-encryption-at-rest">저장 데이터 사용자 지정 암호화 구성하기</h1>
+<p>사용자 지정 암호화를 사용하면 Agent Server가 테넌트별 키와 외부 키 관리 시스템을 위한 자체 암호화 핸들러를 사용할 수 있습니다. 이러한 기능이 필요하지 않다면 <a href="aes-encryption.html">내장 AES 암호화</a>를 사용하세요.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>Agent Server 버전 0.5.34~0.6.21에는 사용자 지정 암호화의 시험판이 포함되어 있었습니다. 이 버전으로 암호화한 데이터는 0.6.22+로 업그레이드할 때 손상됩니다. 이 버전에서는 사용자 지정 암호화를 사용하지 마세요.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>내장 AES 암호화가 요구 사항을 충족하지 못하는 경우에만 사용자 지정 암호화를 사용하세요. 사용자 지정 암호화는 암호화 핸들러를 직접 구현하고 유지 관리해야 하며 운영 복잡성을 더합니다. 정적 키, 키 순환, 선택적인 특정 필드 암호화만 필요하다면 대신 <a href="aes-encryption.html">내장 AES 암호화</a>를 사용하세요.</p>
+</div>
+<p>다음이 필요할 때 사용자 지정 암호화를 사용하세요.</p>
+<ul>
+<li><strong>테넌트별 키 격리</strong>: 고객마다 다른 암호화 키</li>
+<li><strong>KMS 통합</strong>: 키 관리, 순환, 감사 로깅을 위한 AWS KMS, Google Cloud KMS 또는 HashiCorp Vault</li>
+</ul>
+<h2 id="configure-custom-encryption">사용자 지정 암호화 구성하기<a class="anchor" href="#configure-custom-encryption" aria-label="이 절의 링크">#</a></h2>
+<h3 id="how-it-works">동작 방식<a class="anchor" href="#how-it-works" aria-label="이 절의 링크">#</a></h3>
+<ol>
+<li><code>langgraph.json</code>에서 암호화 모듈 경로를 <a href="#configuration">구성합니다</a></li>
+<li>인증된 사용자에게서 테넌트 ID 같은 값을 도출하는 <a href="#define-encryption-context">암호화 컨텍스트 핸들러를 정의합니다</a></li>
+<li>blob 암호화와 JSON 암호화용 핸들러가 있는 <a href="#defining-your-encryption-module">암호화 모듈을 정의합니다</a></li>
+<li>Agent Server가 데이터를 저장하기 전과 가져온 뒤에 핸들러를 호출합니다</li>
+</ol>
+<p>키 순환과 감사 로깅이 있는 프로덕션 배포는 <a href="#envelope-encryption-with-aws-encryption-sdk">AWS Encryption SDK를 사용한 봉투 암호화</a>를 참고하세요.</p>
+<h3 id="configuration">구성<a class="anchor" href="#configuration" aria-label="이 절의 링크">#</a></h3>
+<p><code>langgraph.json</code>에 암호화 모듈을 추가합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"dependencies"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"."</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"graphs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"agent"</span><span class="p">:</span><span class="w"> </span><span class="s2">"./agent.py:graph"</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"encryption"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"path"</span><span class="p">:</span><span class="w"> </span><span class="s2">"./encryption.py:encryption"</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>기본 암호화에서 마이그레이션하는 경우 <code>LANGGRAPH_AES_KEY</code>를 구성된 상태로 유지하세요. 새 쓰기는 사용자 지정 암호화가 처리하고, AES로 암호화된 기존 데이터는 계속 읽을 수 있습니다.</p>
+</div>
+<h3 id="define-encryption-context">암호화 컨텍스트 정의하기<a class="anchor" href="#define-encryption-context" aria-label="이 절의 링크">#</a></h3>
+<p><code>@encryption.context</code>를 사용해 인증된 사용자에게서 암호화 컨텍스트를 도출합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">Encryption</span><span class="p">,</span> <span class="n">EncryptionContext</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">starlette.authentication</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseUser</span>
+
+<span class="n">encryption</span> <span class="o">=</span> <span class="n">Encryption</span><span class="p">()</span>
+
+<span class="nd">@encryption</span><span class="o">.</span><span class="n">context</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_encryption_context</span><span class="p">(</span><span class="n">user</span><span class="p">:</span> <span class="n">BaseUser</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">EncryptionContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="o">**</span><span class="n">ctx</span><span class="o">.</span><span class="n">metadata</span><span class="p">,</span>
+        <span class="s2">"tenant_id"</span><span class="p">:</span> <span class="n">user</span><span class="o">.</span><span class="n">identity</span><span class="p">,</span>
+    <span class="p">}</span>
+</code></pre></div>
+<p>이 핸들러는 인증 후 요청마다 한 번 실행됩니다. 반환된 딕셔너리는 요청의 모든 암호화 작업에서 <code>ctx.metadata</code>가 되며, Agent Server가 복호화할 때 복원할 수 있도록 평문으로 저장됩니다. 비밀이 아닌 식별자와 라우팅 메타데이터만 포함하고, 키, 토큰, 자격 증명은 절대 포함하지 마세요.</p>
+<h3 id="defining-your-encryption-module">암호화 모듈 정의하기<a class="anchor" href="#defining-your-encryption-module" aria-label="이 절의 링크">#</a></h3>
+<h4 id="blob-encryption-checkpoints">blob 암호화(체크포인트)<a class="anchor" href="#blob-encryption-checkpoints" aria-label="이 절의 링크">#</a></h4>
+<p>blob 핸들러는 그래프 실행의 직렬화된 상태인 체크포인트 데이터를 암호화합니다. 다음은 <a href="https://cryptography.io/en/latest/fernet/">Fernet</a>(<code>cryptography</code> 라이브러리의 대칭 암호화 방식)으로 테넌트별 키를 사용하는 단순화된 예제입니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cryptography.fernet</span><span class="w"> </span><span class="kn">import</span> <span class="n">Fernet</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">EncryptionContext</span>
+
+<span class="c1"># In production, fetch from a secrets manager</span>
+<span class="n">TENANT_KEYS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"tenant-a"</span><span class="p">:</span> <span class="n">Fernet</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"TENANT_A_KEY"</span><span class="p">]),</span>
+    <span class="s2">"tenant-b"</span><span class="p">:</span> <span class="n">Fernet</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"TENANT_B_KEY"</span><span class="p">]),</span>
+<span class="p">}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_get_fernet</span><span class="p">(</span><span class="n">ctx</span><span class="p">:</span> <span class="n">EncryptionContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Fernet</span><span class="p">:</span>
+    <span class="n">tenant_id</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tenant_id"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">tenant_id</span> <span class="ow">or</span> <span class="n">tenant_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">TENANT_KEYS</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unknown tenant: </span><span class="si">{</span><span class="n">tenant_id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">TENANT_KEYS</span><span class="p">[</span><span class="n">tenant_id</span><span class="p">]</span>
+
+<span class="nd">@encryption</span><span class="o">.</span><span class="n">encrypt</span><span class="o">.</span><span class="n">blob</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">encrypt_blob</span><span class="p">(</span><span class="n">ctx</span><span class="p">:</span> <span class="n">EncryptionContext</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">_get_fernet</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span><span class="o">.</span><span class="n">encrypt</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+
+<span class="nd">@encryption</span><span class="o">.</span><span class="n">decrypt</span><span class="o">.</span><span class="n">blob</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">decrypt_blob</span><span class="p">(</span><span class="n">ctx</span><span class="p">:</span> <span class="n">EncryptionContext</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">_get_fernet</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span><span class="o">.</span><span class="n">decrypt</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+</code></pre></div>
+<p><code>ctx.metadata</code> 딕셔너리는 컨텍스트 핸들러에서 오므로 각 암호화 핸들러가 올바른 키를 선택할 수 있습니다.</p>
+<h4 id="json-encryption-metadata">JSON 암호화(메타데이터)<a class="anchor" href="#json-encryption-metadata" aria-label="이 절의 링크">#</a></h4>
+<p>JSON 핸들러는 스레드 메타데이터, 어시스턴트 컨텍스트, 실행 kwargs 같은 구조화된 데이터를 암호화합니다. blob 암호화와 달리 암호화할 필드를 선택하며, 일부 필드는 검색과 필터링을 위해 암호화하지 않은 상태로 둡니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cryptography.fernet</span><span class="w"> </span><span class="kn">import</span> <span class="n">Fernet</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">EncryptionContext</span>
+
+<span class="n">TENANT_KEYS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"tenant-a"</span><span class="p">:</span> <span class="n">Fernet</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"TENANT_A_KEY"</span><span class="p">]),</span>
+    <span class="s2">"tenant-b"</span><span class="p">:</span> <span class="n">Fernet</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"TENANT_B_KEY"</span><span class="p">]),</span>
+<span class="p">}</span>
+
+<span class="n">SKIP_FIELDS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"tenant_id"</span><span class="p">,</span> <span class="s2">"owner"</span><span class="p">,</span>
+    <span class="s2">"run_id"</span><span class="p">,</span> <span class="s2">"thread_id"</span><span class="p">,</span> <span class="s2">"graph_id"</span><span class="p">,</span> <span class="s2">"assistant_id"</span><span class="p">,</span> <span class="s2">"user_id"</span><span class="p">,</span> <span class="s2">"checkpoint_id"</span><span class="p">,</span>
+    <span class="s2">"source"</span><span class="p">,</span> <span class="s2">"step"</span><span class="p">,</span> <span class="s2">"parents"</span><span class="p">,</span> <span class="s2">"run_attempt"</span><span class="p">,</span>
+    <span class="s2">"langgraph_version"</span><span class="p">,</span> <span class="s2">"langgraph_api_version"</span><span class="p">,</span> <span class="s2">"langgraph_plan"</span><span class="p">,</span> <span class="s2">"langgraph_host"</span><span class="p">,</span>
+    <span class="s2">"langgraph_api_url"</span><span class="p">,</span> <span class="s2">"langgraph_request_id"</span><span class="p">,</span> <span class="s2">"langgraph_auth_user"</span><span class="p">,</span>
+    <span class="s2">"langgraph_auth_user_id"</span><span class="p">,</span> <span class="s2">"langgraph_auth_permissions"</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="n">ENCRYPTED_PREFIX</span> <span class="o">=</span> <span class="s2">"encrypted:"</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_get_fernet</span><span class="p">(</span><span class="n">ctx</span><span class="p">:</span> <span class="n">EncryptionContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Fernet</span><span class="p">:</span>
+    <span class="n">tenant_id</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tenant_id"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">tenant_id</span> <span class="ow">or</span> <span class="n">tenant_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">TENANT_KEYS</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unknown tenant: </span><span class="si">{</span><span class="n">tenant_id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">TENANT_KEYS</span><span class="p">[</span><span class="n">tenant_id</span><span class="p">]</span>
+
+<span class="nd">@encryption</span><span class="o">.</span><span class="n">encrypt</span><span class="o">.</span><span class="n">json</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">encrypt_json</span><span class="p">(</span><span class="n">ctx</span><span class="p">:</span> <span class="n">EncryptionContext</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="n">fernet</span> <span class="o">=</span> <span class="n">_get_fernet</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">SKIP_FIELDS</span> <span class="ow">or</span> <span class="n">v</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">result</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">v</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">value_json</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+            <span class="n">encrypted</span> <span class="o">=</span> <span class="n">fernet</span><span class="o">.</span><span class="n">encrypt</span><span class="p">(</span><span class="n">value_json</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span>
+            <span class="n">result</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">ENCRYPTED_PREFIX</span> <span class="o">+</span> <span class="n">encrypted</span>
+    <span class="k">return</span> <span class="n">result</span>
+
+<span class="nd">@encryption</span><span class="o">.</span><span class="n">decrypt</span><span class="o">.</span><span class="n">json</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">decrypt_json</span><span class="p">(</span><span class="n">ctx</span><span class="p">:</span> <span class="n">EncryptionContext</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="n">fernet</span> <span class="o">=</span> <span class="n">_get_fernet</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">ENCRYPTED_PREFIX</span><span class="p">):</span>
+            <span class="n">encrypted_value</span> <span class="o">=</span> <span class="n">v</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">ENCRYPTED_PREFIX</span><span class="p">):]</span>
+            <span class="n">decrypted</span> <span class="o">=</span> <span class="n">fernet</span><span class="o">.</span><span class="n">decrypt</span><span class="p">(</span><span class="n">encrypted_value</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span>
+            <span class="n">result</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">decrypted</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">result</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">v</span>
+    <span class="k">return</span> <span class="n">result</span>
+</code></pre></div>
+<h4 id="json-encryption-considerations">JSON 암호화 고려 사항<a class="anchor" href="#json-encryption-considerations" aria-label="이 절의 링크">#</a></h4>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p><strong>암호화된 필드는 검색하거나 필터링할 수 없습니다.</strong> 쿼리해야 하는 필드가 암호화되지 않은 상태로 남도록 메타데이터 스키마를 설계하세요.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p><strong>JSON 암호화 핸들러는 키 구조를 보존해야 합니다.</strong> SQL JSONB 병합 작업은 키 수준에서 동작합니다. 필드를 통합하거나(예: 민감한 데이터를 <code>__encrypted__</code>로 이동) 키 이름 자체를 암호화하는 방식으로 키를 변경하는 암호화 핸들러는 병합 중 데이터 손실을 일으킵니다. 키별 암호화를 사용해 키를 보존하면서 값을 제자리에서 변환하세요.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><strong>마이그레이션 고려 사항:</strong> 복호화 핸들러가 암호화되지 않은 데이터를 감지해 건너뛸 수 있도록 암호화된 값에 알아볼 수 있는 접두사나 형식을 사용하세요. 그러면 기존 레코드를 다시 암호화하지 않고도 나중에 추가 필드를 암호화할 수 있습니다. 위 예제가 이 패턴을 사용합니다.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><strong>성능 고려 사항:</strong> 키별 암호화는 필드마다 암호화 호출이 한 번 발생한다는 뜻입니다. 암호화에 외부 서비스(예: KMS)와의 왕복이 포함되면 지연 시간에 상당한 영향을 줄 수 있습니다. 데이터 키를 로컬에 캐시하거나, KMS로 로컬 데이터 키를 암호화해 여러 필드에 사용하는 봉투 암호화를 고려하세요.</p>
+</div>
+<p>인가 필터가 사용하는 필드(예: <code>tenant_id</code>, <code>owner</code>)는 변경되지 않고 <strong>암호화되지 않은</strong> 상태로 유지되어야 하며, 검색과 필터링에 사용하는 필드도 마찬가지입니다. 사용자 지정 암호화 핸들러가 인가 필터 필드를 변경하면 Agent Server는 쓰기를 거부합니다. 또한 <strong>일부 시스템 관리 필드는 절대 암호화되지 않습니다</strong>.</p>
+<ul>
+<li>리소스 식별자(<code>thread_id</code>, <code>run_id</code>, <code>assistant_id</code>, <code>graph_id</code>, <code>checkpoint_id</code>, <code>task_id</code>)</li>
+<li>이름이 지정된 LangGraph 시스템 필드(<code>langgraph_version</code>, <code>langgraph_api_version</code>, <code>langgraph_plan</code>, <code>langgraph_host</code>, <code>langgraph_api_url</code>, <code>langgraph_request_id</code>, <code>langgraph_auth_user</code>, <code>langgraph_auth_user_id</code>, <code>langgraph_auth_permissions</code>)</li>
+<li>필수 체크포인트 메타데이터(<code>source</code>, <code>step</code>, <code>parents</code>, <code>run_attempt</code>)</li>
+<li><code>__after_seconds__</code>와 <code>__request_start_time_ms__</code>를 포함해 스케줄링과 오케스트레이션에 사용하는 이름이 지정된 내부 필드</li>
+<li>실행의 <code>config</code>에 지정된 실행 수준 제한(<code>max_concurrency</code>, <code>recursion_limit</code>)</li>
+<li>실행의 <code>config.configurable</code>에 지정된 스레드 TTL 업데이트(<code>ttl</code>)</li>
+</ul>
+<h4 id="what-gets-encrypted">암호화되는 항목<a class="anchor" href="#what-gets-encrypted" aria-label="이 절의 링크">#</a></h4>
+<p><strong>JSON 핸들러</strong>(<code>@encryption.encrypt.json</code> / <code>@encryption.decrypt.json</code>)는 다음을 포함한 필드에 재귀적으로 적용됩니다.</p>
+<ul>
+<li><code>thread.metadata</code>, <code>thread.values</code></li>
+<li><code>assistant.metadata</code>, <code>assistant.context</code></li>
+<li><code>run.metadata</code>, <code>run.kwargs</code></li>
+<li><code>cron.metadata</code>, <code>cron.payload</code></li>
+<li><code>store.value</code></li>
+</ul>
+<p><a href="#json-encryption-considerations">일부 필드는 암호화에서 제외됩니다.</a> 별도로 명시하지 않는 한 이 제외는 루트 수준뿐 아니라 중첩된 JSON 객체의 모든 수준에 적용됩니다.</p>
+<p><strong>Blob 핸들러</strong>(<code>@encryption.encrypt.blob</code> / <code>@encryption.decrypt.blob</code>)는 체크포인트 blob(그래프 실행 상태)에 적용됩니다.</p>
+<h3 id="rotate-custom-encryption-keys-lazily">사용자 지정 암호화 키 지연 순환하기<a class="anchor" href="#rotate-custom-encryption-keys-lazily" aria-label="이 절의 링크">#</a></h3>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>지연 재암호화에는 Agent Server 버전 <code>0.14.0</code> 이상, Python SDK 버전 <code>langgraph-sdk&gt;=0.4.3</code>, PostgreSQL 체크포인터, <code>PREFER_GRPC_CHECKPOINTER=true</code>, <code>LANGGRAPH_STORE_BACKEND=grpc</code>가 필요합니다.</p>
+</div>
+<p>blob 또는 JSON 복호화 핸들러가 이전 키로 데이터를 복호화하면 핸들러에서 <code>DecryptResult</code>를 반환하세요. <code>plaintext</code> 값은 호출자에게 반환되고, <code>replacement</code> 값은 Agent Server가 저장할 새 암호문입니다.</p>
+<p>예를 들어 위의 blob 복호화 핸들러를, 현재 테넌트 키를 먼저 시도하고 레거시 키가 성공하면 대체 암호문을 반환하는 핸들러로 교체합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">cryptography.fernet</span><span class="w"> </span><span class="kn">import</span> <span class="n">Fernet</span><span class="p">,</span> <span class="n">InvalidToken</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">DecryptResult</span><span class="p">,</span> <span class="n">EncryptionContext</span>
+
+<span class="n">LEGACY_TENANT_KEYS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"tenant-a"</span><span class="p">:</span> <span class="p">[</span><span class="n">Fernet</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"TENANT_A_LEGACY_KEY"</span><span class="p">])],</span>
+    <span class="s2">"tenant-b"</span><span class="p">:</span> <span class="p">[</span><span class="n">Fernet</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"TENANT_B_LEGACY_KEY"</span><span class="p">])],</span>
+<span class="p">}</span>
+
+<span class="nd">@encryption</span><span class="o">.</span><span class="n">decrypt</span><span class="o">.</span><span class="n">blob</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">decrypt_blob</span><span class="p">(</span>
+    <span class="n">ctx</span><span class="p">:</span> <span class="n">EncryptionContext</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span> <span class="o">|</span> <span class="n">DecryptResult</span><span class="p">[</span><span class="nb">bytes</span><span class="p">]:</span>
+    <span class="n">current_key</span> <span class="o">=</span> <span class="n">_get_fernet</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">current_key</span><span class="o">.</span><span class="n">decrypt</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+    <span class="k">except</span> <span class="n">InvalidToken</span><span class="p">:</span>
+        <span class="n">tenant_id</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">metadata</span><span class="p">[</span><span class="s2">"tenant_id"</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">legacy_key</span> <span class="ow">in</span> <span class="n">LEGACY_TENANT_KEYS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">tenant_id</span><span class="p">,</span> <span class="p">[]):</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">plaintext</span> <span class="o">=</span> <span class="n">legacy_key</span><span class="o">.</span><span class="n">decrypt</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">DecryptResult</span><span class="p">(</span>
+                    <span class="n">plaintext</span><span class="o">=</span><span class="n">plaintext</span><span class="p">,</span>
+                    <span class="n">replacement</span><span class="o">=</span><span class="n">current_key</span><span class="o">.</span><span class="n">encrypt</span><span class="p">(</span><span class="n">plaintext</span><span class="p">),</span>
+                <span class="p">)</span>
+            <span class="k">except</span> <span class="n">InvalidToken</span><span class="p">:</span>
+                <span class="k">continue</span>
+        <span class="k">raise</span>
+</code></pre></div>
+<p>JSON 복호화 핸들러도 같은 방식으로 <code>DecryptResult[dict]</code>를 반환할 수 있습니다. 대체 값은 해당 암호화 핸들러의 일반 결과와 형태가 같아야 합니다.</p>
+<p>Agent Server는 compare-and-swap 작업으로 대체 값을 쓰므로 동시 업데이트를 덮어쓰지 않습니다. 재암호화는 최선형(best effort)입니다. 다시 쓰기 전에 저장된 값이 변경되거나 다시 쓰기에 실패해도 읽기는 성공합니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>지연 재암호화는 데이터를 읽을 때만 업데이트합니다. 읽지 않은 데이터에 이전 키가 여전히 필요할 수 있는 동안에는 이전 키를 계속 사용할 수 있게 유지하세요.</p>
+</div>
+<h3 id="monitor-lazy-re-encryption">지연 재암호화 모니터링하기<a class="anchor" href="#monitor-lazy-re-encryption" aria-label="이 절의 링크">#</a></h3>
+<p>Agent Server는 대체 값 다시 쓰기에 대해 다음 INFO 등급 <a href="https://docs.langchain.com/langsmith/self-hosted-agent-server-metrics#internal-metrics">내부 지표</a>를 내보냅니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>지표</th>
+<th>의미</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lg_api_reencrypt_writeback_succeeded_counter</code></td>
+<td>대체 암호문이 저장되었습니다.</td>
+</tr>
+<tr>
+<td><code>lg_api_reencrypt_writeback_cas_skipped_counter</code></td>
+<td>다시 쓰기 전에 동시 업데이트가 저장된 값을 변경했습니다. Agent Server는 더 새로운 값을 그대로 두었습니다.</td>
+</tr>
+<tr>
+<td><code>lg_api_reencrypt_writeback_failed_counter</code></td>
+<td>Agent Server가 대체 값을 쓰지 못했습니다. 읽기는 성공했습니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p>각 지표에는 <code>reencryption_table</code>과 <code>reencryption_column</code> 어트리뷰트가 있습니다. 이를 사용해 여전히 이전 암호문을 읽는 곳을 찾고 다시 쓰기 실패를 격리하세요.</p>
+<p>CAS 건너뜀은 <code>Re-encryption writeback skipped due to concurrent update</code>가 포함된 경고 로그를 남깁니다. 실패는 <code>Re-encryption writeback failed</code>가 포함된 오류 로그를 남깁니다. 둘 다 테이블과 열을 포함합니다. 성공한 다시 쓰기는 로그를 남기지 않습니다.</p>
+<p>Prometheus의 경우 <code>EXPOSE_INTERNAL_METRICS_PROMETHEUS=true</code>를 설정하고 Agent Server의 <code>/metrics</code> 엔드포인트를 스크레이핑하세요. 내부 지표는 문서화된 Datadog 내보내기로도 사용할 수 있습니다.</p>
+<p>이 카운터는 다시 쓰기 결과를 측정하는 것이지 남아 있는 이전 암호문의 양을 측정하는 것이 아닙니다. 일정 기간 새로운 다시 쓰기가 없다고 해서 모든 레코드를 읽고 순환했다는 증거가 되지는 않습니다. 보존 정책이나 별도의 전체 마이그레이션으로 읽지 않은 데이터에 이전 키가 필요하지 않다는 것이 확인될 때까지 이전 키를 계속 사용할 수 있게 유지하세요.</p>
+<h3 id="envelope-encryption-with-aws-encryption-sdk">AWS Encryption SDK를 사용한 봉투 암호화<a class="anchor" href="#envelope-encryption-with-aws-encryption-sdk" aria-label="이 절의 링크">#</a></h3>
+<p>AWS의 프로덕션 배포에서는 <a href="https://docs.aws.amazon.com/encryption-sdk/latest/developer-guide/python.html">AWS Encryption SDK</a>를 AWS KMS와 함께 사용하거나 사용하는 클라우드 제공자의 동등한 서비스를 사용하세요. 이 방식의 특징은 다음과 같습니다.</p>
+<ul>
+<li>봉투 암호화를 자동으로 처리합니다(수동 키 패킹 불필요)</li>
+<li>키 순환과 감사 로깅을 제공합니다</li>
+<li>암호문을 암호화 컨텍스트에 바인딩합니다(테넌트 격리)</li>
+<li>데이터 키를 로컬에 캐시해 반복적인 KMS 호출, 지연 시간, 속도 제한을 피합니다</li>
+</ul>
+<h4 id="complete-example">전체 예제<a class="anchor" href="#complete-example" aria-label="이 절의 링크">#</a></h4>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">base64</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">aws_encryption_sdk</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">aws_encryption_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">CachingCryptoMaterialsManager</span><span class="p">,</span>
+    <span class="n">CommitmentPolicy</span><span class="p">,</span>
+    <span class="n">LocalCryptoMaterialsCache</span><span class="p">,</span>
+    <span class="n">StrictAwsKmsMasterKeyProvider</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">Encryption</span><span class="p">,</span> <span class="n">EncryptionContext</span>
+
+<span class="n">encryption</span> <span class="o">=</span> <span class="n">Encryption</span><span class="p">()</span>
+
+<span class="c1"># The SDK uses envelope encryption: one KMS API call generates a data key,</span>
+<span class="c1"># then encrypts/decrypts locally. The cache reuses data keys across operations.</span>
+<span class="n">client</span> <span class="o">=</span> <span class="n">aws_encryption_sdk</span><span class="o">.</span><span class="n">EncryptionSDKClient</span><span class="p">(</span>
+    <span class="n">commitment_policy</span><span class="o">=</span><span class="n">CommitmentPolicy</span><span class="o">.</span><span class="n">REQUIRE_ENCRYPT_REQUIRE_DECRYPT</span>
+<span class="p">)</span>
+<span class="n">key_provider</span> <span class="o">=</span> <span class="n">StrictAwsKmsMasterKeyProvider</span><span class="p">(</span><span class="n">key_ids</span><span class="o">=</span><span class="p">[</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"KMS_KEY_ARN"</span><span class="p">]])</span>
+<span class="n">cache</span> <span class="o">=</span> <span class="n">LocalCryptoMaterialsCache</span><span class="p">(</span><span class="n">capacity</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span>
+<span class="n">cmm</span> <span class="o">=</span> <span class="n">CachingCryptoMaterialsManager</span><span class="p">(</span>
+    <span class="n">master_key_provider</span><span class="o">=</span><span class="n">key_provider</span><span class="p">,</span>
+    <span class="n">cache</span><span class="o">=</span><span class="n">cache</span><span class="p">,</span>
+    <span class="n">max_age</span><span class="o">=</span><span class="mf">300.0</span><span class="p">,</span>
+    <span class="n">max_messages_encrypted</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">SKIP_FIELDS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"tenant_id"</span><span class="p">,</span> <span class="s2">"owner"</span><span class="p">,</span>
+    <span class="s2">"run_id"</span><span class="p">,</span> <span class="s2">"thread_id"</span><span class="p">,</span> <span class="s2">"graph_id"</span><span class="p">,</span> <span class="s2">"assistant_id"</span><span class="p">,</span> <span class="s2">"user_id"</span><span class="p">,</span> <span class="s2">"checkpoint_id"</span><span class="p">,</span>
+    <span class="s2">"source"</span><span class="p">,</span> <span class="s2">"step"</span><span class="p">,</span> <span class="s2">"parents"</span><span class="p">,</span> <span class="s2">"run_attempt"</span><span class="p">,</span>
+    <span class="s2">"langgraph_version"</span><span class="p">,</span> <span class="s2">"langgraph_api_version"</span><span class="p">,</span> <span class="s2">"langgraph_plan"</span><span class="p">,</span> <span class="s2">"langgraph_host"</span><span class="p">,</span>
+    <span class="s2">"langgraph_api_url"</span><span class="p">,</span> <span class="s2">"langgraph_request_id"</span><span class="p">,</span> <span class="s2">"langgraph_auth_user"</span><span class="p">,</span>
+    <span class="s2">"langgraph_auth_user_id"</span><span class="p">,</span> <span class="s2">"langgraph_auth_permissions"</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="n">ENCRYPTED_PREFIX</span> <span class="o">=</span> <span class="s2">"encrypted:"</span>
+
+<span class="nd">@encryption</span><span class="o">.</span><span class="n">encrypt</span><span class="o">.</span><span class="n">blob</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">encrypt_blob</span><span class="p">(</span><span class="n">ctx</span><span class="p">:</span> <span class="n">EncryptionContext</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+    <span class="n">ciphertext</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">encrypt</span><span class="p">(</span>
+        <span class="n">source</span><span class="o">=</span><span class="n">data</span><span class="p">,</span>
+        <span class="n">materials_manager</span><span class="o">=</span><span class="n">cmm</span><span class="p">,</span>
+        <span class="n">encryption_context</span><span class="o">=</span><span class="p">{</span><span class="s2">"tenant_id"</span><span class="p">:</span> <span class="n">ctx</span><span class="o">.</span><span class="n">metadata</span><span class="p">[</span><span class="s2">"tenant_id"</span><span class="p">]},</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">ciphertext</span>
+
+<span class="nd">@encryption</span><span class="o">.</span><span class="n">decrypt</span><span class="o">.</span><span class="n">blob</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">decrypt_blob</span><span class="p">(</span><span class="n">ctx</span><span class="p">:</span> <span class="n">EncryptionContext</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+    <span class="n">plaintext</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">decrypt</span><span class="p">(</span><span class="n">source</span><span class="o">=</span><span class="n">data</span><span class="p">,</span> <span class="n">key_provider</span><span class="o">=</span><span class="n">key_provider</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">plaintext</span>
+
+<span class="nd">@encryption</span><span class="o">.</span><span class="n">encrypt</span><span class="o">.</span><span class="n">json</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">encrypt_json</span><span class="p">(</span><span class="n">ctx</span><span class="p">:</span> <span class="n">EncryptionContext</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="n">tenant_id</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">metadata</span><span class="p">[</span><span class="s2">"tenant_id"</span><span class="p">]</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">SKIP_FIELDS</span> <span class="ow">or</span> <span class="n">v</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">result</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">v</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">ciphertext</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">encrypt</span><span class="p">(</span>
+                <span class="n">source</span><span class="o">=</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(),</span>
+                <span class="n">materials_manager</span><span class="o">=</span><span class="n">cmm</span><span class="p">,</span>
+                <span class="n">encryption_context</span><span class="o">=</span><span class="p">{</span><span class="s2">"tenant_id"</span><span class="p">:</span> <span class="n">tenant_id</span><span class="p">},</span>
+            <span class="p">)</span>
+            <span class="n">result</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">ENCRYPTED_PREFIX</span> <span class="o">+</span> <span class="n">base64</span><span class="o">.</span><span class="n">b64encode</span><span class="p">(</span><span class="n">ciphertext</span><span class="p">)</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">result</span>
+
+<span class="nd">@encryption</span><span class="o">.</span><span class="n">decrypt</span><span class="o">.</span><span class="n">json</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">decrypt_json</span><span class="p">(</span><span class="n">ctx</span><span class="p">:</span> <span class="n">EncryptionContext</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">ENCRYPTED_PREFIX</span><span class="p">):</span>
+            <span class="n">ciphertext</span> <span class="o">=</span> <span class="n">base64</span><span class="o">.</span><span class="n">b64decode</span><span class="p">(</span><span class="n">v</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">ENCRYPTED_PREFIX</span><span class="p">):])</span>
+            <span class="n">plaintext</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">decrypt</span><span class="p">(</span><span class="n">source</span><span class="o">=</span><span class="n">ciphertext</span><span class="p">,</span> <span class="n">key_provider</span><span class="o">=</span><span class="n">key_provider</span><span class="p">)</span>
+            <span class="n">result</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">plaintext</span><span class="o">.</span><span class="n">decode</span><span class="p">())</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">result</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">v</span>
+    <span class="k">return</span> <span class="n">result</span>
+</code></pre></div>
+<p><code>encryption_context</code>는 KMS를 통해 암호문에 암호학적으로 바인딩되며, 컨텍스트가 일치하지 않으면 복호화가 실패합니다. 컨텍스트가 암호문에 포함되어 있으므로 복호화 핸들러는 <code>ctx.metadata</code>를 참조할 필요가 없습니다.</p>
+<h4 id="key-rotation">키 순환<a class="anchor" href="#key-rotation" aria-label="이 절의 링크">#</a></h4>
+<p>KMS는 같은 키 ID의 기반 키 자료를 자동으로 순환합니다. 이전에 암호화된 데이터 키도 계속 복호화할 수 있으므로 기존 데이터를 다시 암호화할 필요가 없습니다.</p>
+<h2 id="related">관련 문서<a class="anchor" href="#related" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="custom-auth.html">사용자 지정 인증</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/custom-encryption" rel="noopener">https://docs.langchain.com/langsmith/custom-encryption</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#configure-custom-encryption">사용자 지정 암호화 구성하기</a><a class="h3" href="#how-it-works">동작 방식</a><a class="h3" href="#configuration">구성</a><a class="h3" href="#define-encryption-context">암호화 컨텍스트 정의하기</a><a class="h3" href="#defining-your-encryption-module">암호화 모듈 정의하기</a><a class="h3" href="#rotate-custom-encryption-keys-lazily">사용자 지정 암호화 키 지연 순환하기</a><a class="h3" href="#monitor-lazy-re-encryption">지연 재암호화 모니터링하기</a><a class="h3" href="#envelope-encryption-with-aws-encryption-sdk">AWS Encryption SDK를 사용한 봉투 암호화</a><a class="h2" href="#related">관련 문서</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -1254,7 +1254,7 @@ psql의 동작을 제어하는 변수는 일반적으로 설정 해제하거나 
 :   이 변수를 `on`으로 설정하는 것은 명령줄 옵션 `-s`와 동등합니다.
 
 <a id="APP-PSQL-VARIABLES-SQLSTATE"></a>`SQLSTATE`
-:   마지막 SQL 쿼리의 실패와 연결된 오류 코드([부록 A](https://www.postgresql.org/docs/19/errcodes-appendix.html) 참고)이며, 성공했으면 `00000`입니다.
+:   마지막 SQL 쿼리의 실패와 연결된 오류 코드([부록 A](errcodes-appendix.md) 참고)이며, 성공했으면 `00000`입니다.
 
 <a id="APP-PSQL-VARIABLES-USER"></a>`USER`
 :   현재 연결에 사용 중인 데이터베이스 사용자입니다. 데이터베이스에 연결할 때마다(프로그램 시작 포함) 설정되지만, 변경하거나 설정 해제할 수 있습니다.

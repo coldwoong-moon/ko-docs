@@ -309,7 +309,7 @@ deepeval login
         return {"result": str(agent(payload.get("prompt")))}
     ```
 
-    (Strands 전용 스팬을 포함한) 전체 기능은 [AgentCore 통합](https://deepeval.com/integrations/frameworks/agentcore)을 참고하세요.
+    (Strands 전용 스팬을 포함한) 전체 기능은 [AgentCore 통합](../integrations/frameworks/agentcore.md)을 참고하세요.
 
 === "Strands"
 
@@ -331,7 +331,7 @@ deepeval login
     agent("Help me return my order.")
     ```
 
-    전체 기능은 [Strands 통합](https://deepeval.com/integrations/frameworks/strands)을 참고하세요.
+    전체 기능은 [Strands 통합](../integrations/frameworks/strands.md)을 참고하세요.
 
 === "Anthropic"
 
@@ -376,7 +376,7 @@ deepeval login
     asyncio.run(agent.run("What is 8 multiplied by 6?"))
     ```
 
-    전체 기능은 [LlamaIndex 통합](https://deepeval.com/integrations/frameworks/llamaindex)을 참고하세요.
+    전체 기능은 [LlamaIndex 통합](../integrations/frameworks/llamaindex.md)을 참고하세요.
 
 === "OpenAI Agents"
 
@@ -421,7 +421,7 @@ deepeval login
     runner = InMemoryRunner(agent=agent, app_name="deepeval-quickstart")
     ```
 
-    전체 기능은 [Google ADK 통합](https://deepeval.com/integrations/frameworks/google-adk)을 참고하세요.
+    전체 기능은 [Google ADK 통합](../integrations/frameworks/google-adk.md)을 참고하세요.
 
 === "CrewAI"
 
@@ -449,7 +449,7 @@ deepeval login
     crew.kickoff()
     ```
 
-    전체 기능은 [CrewAI 통합](https://deepeval.com/integrations/frameworks/crewai)을 참고하세요.
+    전체 기능은 [CrewAI 통합](../integrations/frameworks/crewai.md)을 참고하세요.
 
 <!-- -->
 

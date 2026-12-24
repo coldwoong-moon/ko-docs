@@ -112,7 +112,7 @@ LVQ와 LeanVec의 강력한 성능은 입력 벡터의 구조에 적응하는 �
 
 ### Redis Open Source 빌드하기
 
-[Redis Open Source 빌드 지침](https://redis.io/docs/latest/operate/oss_and_stack/install/build-stack/)을 따르세요. `make`를 실행하기 전에 다음 환경 변수를 정의하세요.
+[Redis Open Source 빌드 지침](../../../../operate/oss_and_stack/install/build-stack/index.md)을 따르세요. `make`를 실행하기 전에 다음 환경 변수를 정의하세요.
 
 ```sh
 export BUILD_INTEL_SVS_OPT=yes

@@ -31,18 +31,18 @@ Pydantic의 [내장 검증 기능](fields.md#field-constraints) 외에도,
 ## 필드 검증기
 
 ??? api "API 문서"
-    [`pydantic.functional_validators.WrapValidator`](https://docs.pydantic.dev/2.14/api/functional_validators/#pydantic.functional_validators.WrapValidator)<br>
-    [`pydantic.functional_validators.PlainValidator`](https://docs.pydantic.dev/2.14/api/functional_validators/#pydantic.functional_validators.PlainValidator)<br>
-    [`pydantic.functional_validators.BeforeValidator`](https://docs.pydantic.dev/2.14/api/functional_validators/#pydantic.functional_validators.BeforeValidator)<br>
-    [`pydantic.functional_validators.AfterValidator`](https://docs.pydantic.dev/2.14/api/functional_validators/#pydantic.functional_validators.AfterValidator)<br>
-    [`pydantic.functional_validators.field_validator`](https://docs.pydantic.dev/2.14/api/functional_validators/#pydantic.functional_validators.field_validator)<br>
+    [`pydantic.functional_validators.WrapValidator`](../api/functional_validators.md#pydantic.functional_validators.WrapValidator)<br>
+    [`pydantic.functional_validators.PlainValidator`](../api/functional_validators.md#pydantic.functional_validators.PlainValidator)<br>
+    [`pydantic.functional_validators.BeforeValidator`](../api/functional_validators.md#pydantic.functional_validators.BeforeValidator)<br>
+    [`pydantic.functional_validators.AfterValidator`](../api/functional_validators.md#pydantic.functional_validators.AfterValidator)<br>
+    [`pydantic.functional_validators.field_validator`](../api/functional_validators.md#pydantic.functional_validators.field_validator)<br>
 
 가장 단순한 형태의 필드 검증기는 검증할 값을 인자로 받아 **검증된 값을 반환**하는 콜러블입니다.
 이 콜러블은 특정 조건을 확인하거나([검증 에러 발생시키기](#raising-validation-errors) 참조)
 검증된 값을 변경(강제 변환 또는 변형)할 수 있습니다.
 
 **네 가지** 유형의 검증기를 사용할 수 있습니다. 모두 [어노테이션 패턴](fields.md#the-annotated-pattern)을 사용하거나,
-[클래스 메서드](../../python/builtins/functions.md#classmethod)에 적용하는 [`@field_validator`](https://docs.pydantic.dev/2.14/api/functional_validators/#pydantic.field_validator) 데코레이터를
+[클래스 메서드](../../python/builtins/functions.md#classmethod)에 적용하는 [`@field_validator`](../api/functional_validators.md#pydantic.functional_validators.field_validator) 데코레이터를
 사용하여 정의할 수 있습니다:
 
 * ***After* 검증기**: Pydantic의 내부 검증 후에 실행됩니다. 일반적으로 타입 안전성이 더 높으므로 구현하기 더 쉽습니다.
@@ -84,7 +84,7 @@ Pydantic의 [내장 검증 기능](fields.md#field-constraints) 외에도,
     === "데코레이터"
 
         다음은 검증 검사를 수행하고 값을 변경하지 않고 반환하는 검증기의 예제이며,
-        이번에는 [`field_validator()`](https://docs.pydantic.dev/2.14/api/functional_validators/#pydantic.field_validator) 데코레이터를 사용합니다.
+        이번에는 [`field_validator()`](../api/functional_validators.md#pydantic.functional_validators.field_validator) 데코레이터를 사용합니다.
 
         ```python
         from pydantic import BaseModel, ValidationError, field_validator
@@ -432,7 +432,7 @@ class Model3(BaseModel):
 
 #### 데코레이터 패턴 사용하기
 
-[`field_validator()`](https://docs.pydantic.dev/2.14/api/functional_validators/#pydantic.field_validator) 데코레이터를 사용하는 주요 이점 중 하나는 함수를 여러 필드에
+[`field_validator()`](../api/functional_validators.md#pydantic.functional_validators.field_validator) 데코레이터를 사용하는 주요 이점 중 하나는 함수를 여러 필드에
 적용하는 것입니다:
 
 ```python
@@ -461,9 +461,9 @@ class Model(BaseModel):
 ## 모델 검증기
 
 ??? api "API 문서"
-    [`pydantic.functional_validators.model_validator`](https://docs.pydantic.dev/2.14/api/functional_validators/#pydantic.functional_validators.model_validator)<br>
+    [`pydantic.functional_validators.model_validator`](../api/functional_validators.md#pydantic.functional_validators.model_validator)<br>
 
-[`model_validator()`](https://docs.pydantic.dev/2.14/api/functional_validators/#pydantic.model_validator) 데코레이터를 사용하여 전체 모델의 데이터에 대해서도 검증을
+[`model_validator()`](../api/functional_validators.md#pydantic.functional_validators.model_validator) 데코레이터를 사용하여 전체 모델의 데이터에 대해서도 검증을
 수행할 수 있습니다.
 
 **세 가지** 유형의 모델 검증기를 사용할 수 있습니다:
@@ -518,7 +518,7 @@ class Model(BaseModel):
     1. `data`의 타입 힌트로 [`Any`](../../python/library/typing.md#typing.Any)를 사용한 점에 주목하세요. *Before* 검증기는 무엇이든 될 수 있는
        원시 입력을 받습니다.
     2. 대부분의 경우 입력 데이터는 딕셔너리입니다(예: `UserModel(username='...')`를 호출할 때). 하지만
-       항상 그런 것은 아닙니다. 예를 들어 [`from_attributes`](https://docs.pydantic.dev/2.14/api/config/#pydantic.ConfigDict.from_attributes)
+       항상 그런 것은 아닙니다. 예를 들어 [`from_attributes`](../api/config.md#pydantic.config.ConfigDict.from_attributes)
        설정 값이 설정되어 있으면 `data` 인자로 임의의 클래스 인스턴스를 받을 수 있습니다.
 
 * ***Wrap* 검증기**: 가장 유연합니다. Pydantic과 다른 검증기가 입력 데이터를 처리하기 전이나 후에
@@ -560,7 +560,7 @@ class Model(BaseModel):
 * [`ValueError`](../../python/builtins/exceptions.md#ValueError): 검증기 안에서 발생시키는 가장 일반적인 예외입니다.
 * [`AssertionError`](../../python/builtins/exceptions.md#AssertionError): [assert](../../python/reference/simple_stmts.md#assert) 문을 사용해도 되지만, Python을 [-O][] 최적화 플래그로 실행하면 이 문이
   건너뛰어진다는 점에 유의하세요.
-* [`PydanticCustomError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.PydanticCustomError): 조금 더 장황하지만 추가적인 유연성을 제공합니다:
+* [`PydanticCustomError`](../api/pydantic_core.md#pydantic_core.PydanticCustomError): 조금 더 장황하지만 추가적인 유연성을 제공합니다:
 
     ```python
     from pydantic_core import PydanticCustomError
@@ -599,17 +599,17 @@ class Model(BaseModel):
 
 ## 검증 정보
 
-필드 검증기와 모델 검증기의 콜러블(모든 모드)은 선택적으로 추가 [`ValidationInfo`](https://docs.pydantic.dev/2.14/api/pydantic_core_schema/#pydantic.ValidationInfo) 인자를
+필드 검증기와 모델 검증기의 콜러블(모든 모드)은 선택적으로 추가 [`ValidationInfo`](../api/pydantic_core_schema.md#pydantic_core.core_schema.ValidationInfo) 인자를
 받을 수 있으며, 이 인자는 다음과 같은 유용한 추가 정보를 제공합니다:
 
 * [이미 검증된 데이터](#validation-data)
 * [사용자 정의 컨텍스트](#validation-context)
-* 현재 [검증 모드](models.md#validating-data): `'python'`, `'json'` 또는 `'strings'` ([`mode`](https://docs.pydantic.dev/2.14/api/pydantic_core_schema/#pydantic.ValidationInfo.mode) 프로퍼티 참조)
-* [필드 검증기](#field-validators)를 사용하는 경우 현재 필드 이름([`field_name`](https://docs.pydantic.dev/2.14/api/pydantic_core_schema/#pydantic.ValidationInfo.field_name) 프로퍼티 참조).
+* 현재 [검증 모드](models.md#validating-data): `'python'`, `'json'` 또는 `'strings'` ([`mode`](../api/pydantic_core_schema.md#pydantic_core.core_schema.ValidationInfo.mode) 프로퍼티 참조)
+* [필드 검증기](#field-validators)를 사용하는 경우 현재 필드 이름([`field_name`](../api/pydantic_core_schema.md#pydantic_core.core_schema.ValidationInfo.field_name) 프로퍼티 참조).
 
 ### 검증 데이터
 
-필드 검증기의 경우, [`data`](https://docs.pydantic.dev/2.14/api/pydantic_core_schema/#pydantic.ValidationInfo.data) 프로퍼티를 사용하여 이미 검증된 데이터에 접근할 수
+필드 검증기의 경우, [`data`](../api/pydantic_core_schema.md#pydantic_core.core_schema.ValidationInfo.data) 프로퍼티를 사용하여 이미 검증된 데이터에 접근할 수
 있습니다. 다음은 [*after* 모델 검증기](#model-after-validator) 예제의 대안으로 사용할 수 있는
 예제입니다:
 
@@ -635,12 +635,12 @@ class UserModel(BaseModel):
     접근하지 않도록 주의해야 합니다. 예를 들어 위 코드에서 `username`은 `password_repeat` *뒤에* 정의되어
     있으므로 검증된 값을 아직 사용할 수 없습니다.
 
-[모델 검증기](#model-validators)의 경우 [`data`](https://docs.pydantic.dev/2.14/api/pydantic_core_schema/#pydantic.ValidationInfo.data) 프로퍼티는 `None`입니다.
+[모델 검증기](#model-validators)의 경우 [`data`](../api/pydantic_core_schema.md#pydantic_core.core_schema.ValidationInfo.data) 프로퍼티는 `None`입니다.
 
 ### 검증 컨텍스트
 
 [검증 메서드](models.md#validating-data)에 컨텍스트 객체를 전달할 수 있으며, 검증기 함수 안에서
-[`context`](https://docs.pydantic.dev/2.14/api/pydantic_core_schema/#pydantic.ValidationInfo.context) 프로퍼티를 사용하여 접근할 수 있습니다:
+[`context`](../api/pydantic_core_schema.md#pydantic_core.core_schema.ValidationInfo.context) 프로퍼티를 사용하여 접근할 수 있습니다:
 
 ```python
 from pydantic import BaseModel, ValidationInfo, field_validator
@@ -752,7 +752,7 @@ class Model(BaseModel):
 
 Pydantic은 검증을 사용자 정의하는 데 사용할 수 있는 몇 가지 특수 유틸리티를 제공합니다.
 
-* [`InstanceOf`](https://docs.pydantic.dev/2.14/api/functional_validators/#pydantic.functional_validators.InstanceOf)를 사용하여 값이 주어진 클래스의 인스턴스인지 검증할 수 있습니다.
+* [`InstanceOf`](../api/functional_validators.md#pydantic.functional_validators.InstanceOf)를 사용하여 값이 주어진 클래스의 인스턴스인지 검증할 수 있습니다.
 
     ```python
     from pydantic import BaseModel, InstanceOf, ValidationError
@@ -786,7 +786,7 @@ Pydantic은 검증을 사용자 정의하는 데 사용할 수 있는 몇 가지
         """
     ```
 
-* [`SkipValidation`](https://docs.pydantic.dev/2.14/api/functional_validators/#pydantic.functional_validators.SkipValidation)을 사용하여 필드의 검증을 건너뛸 수 있습니다.
+* [`SkipValidation`](../api/functional_validators.md#pydantic.functional_validators.SkipValidation)을 사용하여 필드의 검증을 건너뛸 수 있습니다.
 
     ```python
     from pydantic import BaseModel, SkipValidation
@@ -808,7 +808,7 @@ Pydantic은 검증을 사용자 정의하는 데 사용할 수 있는 몇 가지
     1. 두 번째 항목의 검증을 건너뛴다는 점에 유의하세요. 타입이 잘못되었다면 직렬화 중에
        경고가 발생합니다.
 
-* [`ValidateAs`](https://docs.pydantic.dev/2.14/api/functional_validators/#pydantic.functional_validators.ValidateAs)를 사용하여 Pydantic이 기본적으로 지원하는 타입으로부터
+* [`ValidateAs`](../api/functional_validators.md#pydantic.functional_validators.ValidateAs)를 사용하여 Pydantic이 기본적으로 지원하는 타입으로부터
   사용자 정의 타입을 검증할 수 있습니다. 여러 필드가 있는 사용자 정의 타입을 사용할 때 특히 유용합니다.
 
     ```python {lint="skip"}
@@ -835,7 +835,7 @@ Pydantic은 검증을 사용자 정의하는 데 사용할 수 있는 몇 가지
     #> MyCls(a=1)
     ```
 
-* [`PydanticUseDefault`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.PydanticUseDefault)를 사용하여 기본값을 사용해야 한다고 Pydantic에
+* [`PydanticUseDefault`](../api/pydantic_core.md#pydantic_core.PydanticUseDefault)를 사용하여 기본값을 사용해야 한다고 Pydantic에
   알릴 수 있습니다.
 
     ```python

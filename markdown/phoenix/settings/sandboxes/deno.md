@@ -21,7 +21,7 @@ brew install deno
 curl -fsSL https://deno.land/install.sh | sh
 ```
 
-Phoenix를 다시 시작한 다음 [**Settings → Sandboxes**](../sandboxes.md)를 엽니다. **Deno** 행에 **Available**이 표시되어야 합니다. "*Unavailable — Deno binary isn't installed*"가 표시되면 Phoenix 프로세스가 `PATH`에서 `deno`를 찾지 못한 것입니다. 플랫폼에 대한 자세한 내용은 [샌드박스 백엔드](https://arize.com/docs/phoenix/self-hosting/features/sandbox-runtimes#deno)를 참고하세요.
+Phoenix를 다시 시작한 다음 [**Settings → Sandboxes**](../sandboxes.md)를 엽니다. **Deno** 행에 **Available**이 표시되어야 합니다. "*Unavailable — Deno binary isn't installed*"가 표시되면 Phoenix 프로세스가 `PATH`에서 `deno`를 찾지 못한 것입니다. 플랫폼에 대한 자세한 내용은 [샌드박스 백엔드](../../self-hosting/features/sandbox-runtimes.md#deno)를 참고하세요.
 
 ## 지원하는 기능
 

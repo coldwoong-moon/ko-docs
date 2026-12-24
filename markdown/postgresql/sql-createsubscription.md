@@ -127,11 +127,11 @@ CREATE SUBSCRIPTION subscription_name
     <a id="SQL-CREATESUBSCRIPTION-PARAMS-WITH-RETAIN-DEAD-TUPLES"></a>`retain_dead_tuples` (`boolean`)
     :   구독자에서 충돌 감지에 필요한 정보(예: 죽은 튜플, 커밋 타임스탬프, 출처)를 보존할지 지정합니다. 기본값은 `false`입니다. `true`로 설정하면 [update_deleted](logical-replication-conflicts.md#CONFLICT-UPDATE-DELETED)의 감지가 활성화되고, 충돌을 감지하기 위한 정보가 제거되지 않도록 구독자에 이름이 "`pg_conflict_detection`"인 물리적 복제 슬롯이 만들어집니다. 이 매개변수는 시퀀스에는 영향을 주지 않습니다.
 
-        충돌 감지에 유용한 정보는 슬롯이 만들어진 후에만 보존된다는 점에 유의하세요. [pg_replication_slots](https://www.postgresql.org/docs/19/view-pg-replication-slots.html)를 쿼리하여 이 슬롯이 존재하는지 확인할 수 있습니다. 한 노드의 여러 구독에서 이 옵션을 활성화하더라도 복제 슬롯은 하나만 만들어집니다. 또한 복제 슬롯을 사용할 수 있으려면 `wal_level`을 `replica` 이상으로 설정해야 합니다.
+        충돌 감지에 유용한 정보는 슬롯이 만들어진 후에만 보존된다는 점에 유의하세요. [pg_replication_slots](view-pg-replication-slots.md)를 쿼리하여 이 슬롯이 존재하는지 확인할 수 있습니다. 한 노드의 여러 구독에서 이 옵션을 활성화하더라도 복제 슬롯은 하나만 만들어집니다. 또한 복제 슬롯을 사용할 수 있으려면 `wal_level`을 `replica` 이상으로 설정해야 합니다.
 
         !!! caution "Caution"
 
-            구독이 비활성화되어 있으면 충돌 감지용 정보를 제거할 수 없으므로, 구독이 활성화될 때까지 정보가 쌓인다는 점에 유의하세요. 지나치게 많이 쌓이지 않도록, 구독이 오랫동안 비활성 상태로 있을 예정이면 `retain_dead_tuples`를 비활성화하는 것이 좋습니다. 구독이 활성화되어 있지만 적용 워커가 실행되고 있지 않은 동안에도, 예를 들어 워커가 변경을 적용하는 데 반복해서 실패하는 경우에도 마찬가지입니다. 보존되고 있는 가장 오래된 정보는 [pg_replication_slots](https://www.postgresql.org/docs/19/view-pg-replication-slots.html)에 있는 "`pg_conflict_detection`" 슬롯의 `xmin`으로 확인할 수 있습니다.
+            구독이 비활성화되어 있으면 충돌 감지용 정보를 제거할 수 없으므로, 구독이 활성화될 때까지 정보가 쌓인다는 점에 유의하세요. 지나치게 많이 쌓이지 않도록, 구독이 오랫동안 비활성 상태로 있을 예정이면 `retain_dead_tuples`를 비활성화하는 것이 좋습니다. 구독이 활성화되어 있지만 적용 워커가 실행되고 있지 않은 동안에도, 예를 들어 워커가 변경을 적용하는 데 반복해서 실패하는 경우에도 마찬가지입니다. 보존되고 있는 가장 오래된 정보는 [pg_replication_slots](view-pg-replication-slots.md)에 있는 "`pg_conflict_detection`" 슬롯의 `xmin`으로 확인할 수 있습니다.
 
             또한 논리적 복제에서 충돌 감지를 위해 `retain_dead_tuples`를 활성화할 때는 데이터 보존 요구 사항과 전체 시스템 성능의 균형을 맞추도록 복제 토폴로지를 설계하는 것이 중요합니다. 이 옵션은 적절하게 적용하면 성능 오버헤드가 최소한에 그칩니다. 다음 시나리오는 이 옵션을 활성화할 때 효과적인 사용 패턴을 보여 줍니다.
 

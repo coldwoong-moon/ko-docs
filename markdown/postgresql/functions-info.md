@@ -8,7 +8,7 @@
 
 [표 9.72](#FUNCTIONS-INFO-SESSION-TABLE)에 세션과 시스템 정보를 추출하는 몇 가지 함수가 나와 있습니다.
 
-이 절에 나열된 함수 외에도 통계 시스템과 관련된 여러 함수가 시스템 정보를 제공합니다. 자세한 정보는 [27.2.29절](monitoring-stats.md#MONITORING-STATS-FUNCTIONS)을 참고하세요.
+이 절에 나열된 함수 외에도 통계 시스템과 관련된 여러 함수가 시스템 정보를 제공합니다. 자세한 정보는 [27.2.29절](monitoring-stats.md#MONITORING-STATS-FUNCTIONS)를 참고하세요.
 
 <a id="FUNCTIONS-INFO-SESSION-TABLE"></a>**표 9.72. 세션 정보 함수**
 
@@ -25,7 +25,7 @@
 | `inet_server_addr ()` → `inet`<br>서버가 현재 연결을 받아들인 IP 주소를 반환하고, 현재 연결이 Unix 도메인 소켓을 통한 것이면 `NULL`을 반환합니다. |
 | `inet_server_port ()` → `integer`<br>서버가 현재 연결을 받아들인 IP 포트 번호를 반환하고, 현재 연결이 Unix 도메인 소켓을 통한 것이면 `NULL`을 반환합니다. |
 | `pg_backend_pid ()` → `integer`<br>현재 세션에 연결된 서버 프로세스의 프로세스 ID를 반환합니다. |
-| `pg_blocking_pids ( integer )` → `integer[]`<br>지정한 프로세스 ID의 서버 프로세스가 잠금을 획득하지 못하도록 차단하고 있는 세션들의 프로세스 ID를 배열로 반환합니다. 그런 서버 프로세스가 없거나 차단되지 않았으면 빈 배열을 반환합니다.<br>한 서버 프로세스는 차단된 프로세스의 잠금 요청과 충돌하는 잠금을 보유하고 있거나(강한 차단), 차단된 프로세스의 잠금 요청과 충돌할 잠금을 기다리면서 대기 큐에서 그보다 앞에 있으면(약한 차단) 다른 프로세스를 차단합니다. 충돌하는 잠금을 보유한 준비된 트랜잭션은 프로세스 ID 0으로 표현됩니다.<br>병렬 쿼리를 사용할 때는 실제 잠금을 자식 워커 프로세스가 보유하거나 기다리고 있더라도, 결과에는 항상 클라이언트가 볼 수 있는 프로세스 ID(즉, `pg_backend_pid`의 결과)가 나열됩니다. 그 결과 중복된 PID가 있을 수 있습니다. 병렬 쿼리의 프로세스들은 릴레이션 확장 잠금([`pg_locks`](https://www.postgresql.org/docs/19/view-pg-locks.html)의 잠금 유형 `extend`)에서 서로를 차단할 수 있으며, 이 경우 결과에 차단된 세션 자신의 프로세스 ID가 들어 있다는 점에 유의하세요.<br>이 함수를 자주 호출하면 데이터베이스 성능에 어느 정도 영향을 줄 수 있습니다. 잠깐 동안 잠금 관리자의 공유 상태에 배타적으로 접근해야 하기 때문입니다. |
+| `pg_blocking_pids ( integer )` → `integer[]`<br>지정한 프로세스 ID의 서버 프로세스가 잠금을 획득하지 못하도록 차단하고 있는 세션들의 프로세스 ID를 배열로 반환합니다. 그런 서버 프로세스가 없거나 차단되지 않았으면 빈 배열을 반환합니다.<br>한 서버 프로세스는 차단된 프로세스의 잠금 요청과 충돌하는 잠금을 보유하고 있거나(강한 차단), 차단된 프로세스의 잠금 요청과 충돌할 잠금을 기다리면서 대기 큐에서 그보다 앞에 있으면(약한 차단) 다른 프로세스를 차단합니다. 충돌하는 잠금을 보유한 준비된 트랜잭션은 프로세스 ID 0으로 표현됩니다.<br>병렬 쿼리를 사용할 때는 실제 잠금을 자식 워커 프로세스가 보유하거나 기다리고 있더라도, 결과에는 항상 클라이언트가 볼 수 있는 프로세스 ID(즉, `pg_backend_pid`의 결과)가 나열됩니다. 그 결과 중복된 PID가 있을 수 있습니다. 병렬 쿼리의 프로세스들은 릴레이션 확장 잠금([`pg_locks`](view-pg-locks.md)의 잠금 유형 `extend`)에서 서로를 차단할 수 있으며, 이 경우 결과에 차단된 세션 자신의 프로세스 ID가 들어 있다는 점에 유의하세요.<br>이 함수를 자주 호출하면 데이터베이스 성능에 어느 정도 영향을 줄 수 있습니다. 잠깐 동안 잠금 관리자의 공유 상태에 배타적으로 접근해야 하기 때문입니다. |
 | `pg_conf_load_time ()` → `timestamp with time zone`<br>서버 구성 파일을 마지막으로 불러온 시간을 반환합니다. 그때 현재 세션이 살아 있었으면 세션 자신이 구성 파일을 다시 읽은 시간입니다(따라서 세션마다 값이 조금씩 다릅니다). 그러지 않으면 postmaster 프로세스가 구성 파일을 다시 읽은 시간입니다. |
 | `pg_current_logfile ( [ text ] )` → `text`<br>로깅 수집기가 현재 사용 중인 로그 파일의 경로 이름을 반환합니다. 경로에는 [log_directory](runtime-config-logging.md#GUC-LOG-DIRECTORY) 디렉터리와 개별 로그 파일 이름이 포함됩니다. 로깅 수집기가 비활성화되어 있으면 결과는 `NULL`입니다. 형식이 각각 다른 여러 로그 파일이 있으면, 인수 없는 `pg_current_logfile`은 순서 목록 `stderr`, `csvlog`, `jsonlog`에서 처음 발견한 형식의 파일 경로를 반환합니다. 이 형식 가운데 하나인 로그 파일이 없으면 `NULL`이 반환됩니다. 특정 로그 파일 형식에 관한 정보를 요청하려면 선택적 매개변수의 값으로 `csvlog`, `jsonlog` 또는 `stderr`를 제공하세요. 요청한 로그 형식이 [log_destination](runtime-config-logging.md#GUC-LOG-DESTINATION)에 구성되어 있지 않으면 결과는 `NULL`입니다. 결과는 `current_logfiles` 파일의 내용을 반영합니다.<br>이 함수는 기본적으로 슈퍼유저와 `pg_monitor` 역할의 권한을 가진 역할로 제한되지만, 다른 사용자에게 함수를 실행할 수 있도록 EXECUTE를 부여할 수 있습니다. |
 | `pg_get_loaded_modules ()` → `setof record ( module_name text, version text, file_name text )`<br>현재 서버 세션에 로드된 로드 가능한 모듈의 목록을 반환합니다. 모듈 작성자가 `PG_MODULE_MAGIC_EXT` 매크로를 사용하여 값을 제공하지 않았으면 `module_name`과 `version` 필드는 NULL입니다. `file_name` 필드는 모듈(공유 라이브러리)의 파일 이름을 제공합니다. |
@@ -303,7 +303,7 @@ acl      | {postgres=arwdDxtm/postgres,foo=r/postgres}
 | `mxid_age ( xid )` → `integer`<br>제공된 멀티트랜잭션 ID와 현재 멀티트랜잭션 카운터 사이의 멀티트랜잭션 ID 수를 반환합니다. |
 | `pg_current_xact_id ()` → `xid8`<br>현재 트랜잭션의 ID를 반환합니다. (데이터베이스 갱신을 수행하지 않아서) 현재 트랜잭션에 아직 ID가 없으면 새로 할당합니다. 자세한 내용은 [67.1절](https://www.postgresql.org/docs/19/transaction-id.html)을 참고하세요. 서브트랜잭션에서 실행하면 최상위 트랜잭션 ID를 반환합니다. 자세한 내용은 [67.3절](https://www.postgresql.org/docs/19/subxacts.html)을 참고하세요. |
 | `pg_current_xact_id_if_assigned ()` → `xid8`<br>현재 트랜잭션의 ID를 반환하고, 아직 ID가 할당되지 않았으면 `NULL`을 반환합니다. (트랜잭션이 그 밖에는 읽기 전용일 수 있다면 XID의 불필요한 소비를 피하기 위해 이 변형을 사용하는 것이 가장 좋습니다.) 서브트랜잭션에서 실행하면 최상위 트랜잭션 ID를 반환합니다. |
-| `pg_xact_status ( xid8 )` → `text`<br>최근 트랜잭션의 커밋 상태를 보고합니다. 시스템이 그 트랜잭션의 커밋 상태를 유지하고 있을 만큼 최근의 트랜잭션이면 결과는 `in progress`, `committed`, `aborted` 가운데 하나입니다. 트랜잭션에 대한 참조가 시스템에 남아 있지 않고 커밋 상태 정보가 버려졌을 만큼 오래되었으면 결과는 `NULL`입니다. 예를 들어 애플리케이션은 `COMMIT`이 진행 중일 때 애플리케이션과 데이터베이스 서버의 연결이 끊어진 뒤, 트랜잭션이 커밋되었는지 중단되었는지 확인하는 데 이 함수를 사용할 수 있습니다. 준비된 트랜잭션은 `in progress`로 보고된다는 점에 유의하세요. 트랜잭션 ID가 준비된 트랜잭션에 속하는지 확인해야 하는 애플리케이션은 [`pg_prepared_xacts`](https://www.postgresql.org/docs/19/view-pg-prepared-xacts.html)를 확인해야 합니다. |
+| `pg_xact_status ( xid8 )` → `text`<br>최근 트랜잭션의 커밋 상태를 보고합니다. 시스템이 그 트랜잭션의 커밋 상태를 유지하고 있을 만큼 최근의 트랜잭션이면 결과는 `in progress`, `committed`, `aborted` 가운데 하나입니다. 트랜잭션에 대한 참조가 시스템에 남아 있지 않고 커밋 상태 정보가 버려졌을 만큼 오래되었으면 결과는 `NULL`입니다. 예를 들어 애플리케이션은 `COMMIT`이 진행 중일 때 애플리케이션과 데이터베이스 서버의 연결이 끊어진 뒤, 트랜잭션이 커밋되었는지 중단되었는지 확인하는 데 이 함수를 사용할 수 있습니다. 준비된 트랜잭션은 `in progress`로 보고된다는 점에 유의하세요. 트랜잭션 ID가 준비된 트랜잭션에 속하는지 확인해야 하는 애플리케이션은 [`pg_prepared_xacts`](view-pg-prepared-xacts.md)를 확인해야 합니다. |
 | `pg_current_snapshot ()` → `pg_snapshot`<br>현재 *스냅숏*, 즉 어떤 트랜잭션 ID가 지금 진행 중인지 보여 주는 데이터 구조를 반환합니다. 스냅숏에는 최상위 트랜잭션 ID만 포함되고 서브트랜잭션 ID는 표시되지 않습니다. 자세한 내용은 [67.3절](https://www.postgresql.org/docs/19/subxacts.html)을 참고하세요. |
 | `pg_snapshot_xip ( pg_snapshot )` → `setof xid8`<br>스냅숏에 들어 있는 진행 중인 트랜잭션 ID의 집합을 반환합니다. |
 | `pg_snapshot_xmax ( pg_snapshot )` → `xid8`<br>스냅숏의 `xmax`를 반환합니다. |

@@ -271,7 +271,7 @@ async def authorize_store(ctx: Auth.types.AuthContext, value: dict):
 
 앞의 두 개는 각 리소스에 대한 특정 **작업**과 일치하고([리소스 작업](auth.md#resource-specific-handlers) 참고), 뒤의 두 개(`@auth.on.assistants`와 `@auth.on.store`)는 `assistants`와 `store` 리소스에 대한 *모든* 작업과 일치합니다. 각 요청에 대해 LangGraph는 접근하는 리소스와 작업에 일치하는 가장 구체적인 핸들러를 실행합니다. 즉, 범위가 넓은 "`@auth.on`" 핸들러 대신 위의 네 핸들러가 실행됩니다.
 
-저장소 권한 부여는 스레드나 어시스턴트와 다르게 작동합니다. 저장소 격리 패턴과 장단점은 [사용자별로 저장소 격리하기](https://docs.langchain.com/langsmith/store-auth)를 참고하세요.
+저장소 권한 부여는 스레드나 어시스턴트와 다르게 작동합니다. 저장소 격리 패턴과 장단점은 [사용자별로 저장소 격리하기](store-auth.md)를 참고하세요.
 
 테스트 파일에 다음 테스트 코드를 추가해 보세요.
 
@@ -316,6 +316,6 @@ For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/St
 
 이제 리소스에 대한 접근을 제어할 수 있으니 다음을 진행해 볼 수 있습니다.
 
-1. [인증 제공자 연결하기](https://docs.langchain.com/langsmith/add-auth-server)로 넘어가 실제 사용자 계정을 추가합니다.
+1. [인증 제공자 연결하기](add-auth-server.md)로 넘어가 실제 사용자 계정을 추가합니다.
 2. [권한 부여 패턴](auth.md#authorization)을 더 읽어 봅니다.
 3. 이 튜토리얼에서 사용한 인터페이스와 메서드의 자세한 내용은 [API 레퍼런스](https://reference.langchain.com/python/langgraph-sdk/auth/Auth)를 확인합니다.

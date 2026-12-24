@@ -44,9 +44,9 @@ JS 그래프와, `stream_mode`에 [`events`](streaming.md#stream-events)가 포�
 
 ### Redis가 모든 실행의 스트림 이벤트를 보관
 
-이제 배포는 모든 실행의 스트림 이벤트를 [`RESUMABLE_STREAM_TTL_SECONDS`](https://docs.langchain.com/langsmith/env-var-cloud#resumable_stream_ttl_seconds) 동안 Redis에 저장합니다. 기본값은 120초입니다. 이전에는 [`FF_OPTIMIZED_STREAMING`](https://docs.langchain.com/langsmith/env-var-cloud#ff_optimized_streaming)을 `true`로 설정하지 않는 한 `stream_resumable=True`로 만든 실행만 이벤트를 보관했습니다. 이제 클라이언트는 `Last-Event-ID`로 어떤 실행에든 다시 조인할 수 있으며, `Last-Event-ID: -`로 연 스레드 스트림은 아직 그 기간 안에 있는 모든 실행을 다시 재생합니다.
+이제 배포는 모든 실행의 스트림 이벤트를 [`RESUMABLE_STREAM_TTL_SECONDS`](env-var-cloud.md#resumable_stream_ttl_seconds) 동안 Redis에 저장합니다. 기본값은 120초입니다. 이전에는 [`FF_OPTIMIZED_STREAMING`](env-var-cloud.md#ff_optimized_streaming)을 `true`로 설정하지 않는 한 `stream_resumable=True`로 만든 실행만 이벤트를 보관했습니다. 이제 클라이언트는 `Last-Event-ID`로 어떤 실행에든 다시 조인할 수 있으며, `Last-Event-ID: -`로 연 스레드 스트림은 아직 그 기간 안에 있는 모든 실행을 다시 재생합니다.
 
-- **알아차리는 대상**: [스트림을 재개하는](streaming.md#resume-from-last-event) 앱은 이제 재개 가능으로 만들지 않은 실행의 이벤트도 받습니다. 셀프 호스팅 배포는 이 이벤트를 저장할 Redis 메모리가 더 필요합니다. 크기를 산정하려면 [스트리밍용 Redis 메모리 크기 산정](https://docs.langchain.com/langsmith/agent-server-scale#size-redis-memory-for-streaming)을 참고하세요.
+- **알아차리는 대상**: [스트림을 재개하는](streaming.md#resume-from-last-event) 앱은 이제 재개 가능으로 만들지 않은 실행의 이벤트도 받습니다. 셀프 호스팅 배포는 이 이벤트를 저장할 Redis 메모리가 더 필요합니다. 크기를 산정하려면 [스트리밍용 Redis 메모리 크기 산정](agent-server-scale.md#size-redis-memory-for-streaming)을 참고하세요.
 - **첫 릴리스**: Agent Server v0.19.0.
 
 ### 실행 조인이 형식이 잘못된 `Last-Event-ID`를 거부
@@ -60,12 +60,12 @@ JS 그래프와, `stream_mode`에 [`events`](streaming.md#stream-events)가 포�
 
 실행 스트림이나 스레드 스트림이 읽고 있는 연결을 Redis가 끊으면, 서버는 이제 `error` 이벤트 없이 응답을 끝냅니다. 그러면 LangGraph SDK가 `Last-Event-ID`로 다시 연결합니다. 스레드 스트림도 이제 `Location` 헤더를 보내므로 다시 연결됩니다. 이전에는 실행이 계속되는데도 이런 스트림이 `error` 이벤트로 끝나거나, Redis Pub/Sub을 쓰는 경우에는 이벤트가 누락된 채 계속되었습니다.
 
-- **알아차리는 대상**: SDK 없이 SSE 응답을 읽는 클라이언트로, 스스로 다시 연결해야 합니다. 또한 [`FF_OPTIMIZED_STREAMING`](https://docs.langchain.com/langsmith/env-var-cloud#ff_optimized_streaming)을 `false`로 설정해 Redis Pub/Sub으로 스트림을 읽으면서 [IAM 인증](https://docs.langchain.com/langsmith/configure-iam-auth)으로 Amazon ElastiCache를 사용하는 배포입니다. ElastiCache는 이런 연결을 12시간 뒤에 닫으므로, 열려 있는 스레드 스트림이 12시간마다 끝나고 다시 연결됩니다. Starlette의 `BaseHTTPMiddleware`로 만든 [사용자 지정 미들웨어](custom-middleware.md)가 있는 배포는 여전히 `error` 이벤트를 보냅니다.
+- **알아차리는 대상**: SDK 없이 SSE 응답을 읽는 클라이언트로, 스스로 다시 연결해야 합니다. 또한 [`FF_OPTIMIZED_STREAMING`](env-var-cloud.md#ff_optimized_streaming)을 `false`로 설정해 Redis Pub/Sub으로 스트림을 읽으면서 [IAM 인증](configure-iam-auth.md)으로 Amazon ElastiCache를 사용하는 배포입니다. ElastiCache는 이런 연결을 12시간 뒤에 닫으므로, 열려 있는 스레드 스트림이 12시간마다 끝나고 다시 연결됩니다. Starlette의 `BaseHTTPMiddleware`로 만든 [사용자 지정 미들웨어](custom-middleware.md)가 있는 배포는 여전히 `error` 이벤트를 보냅니다.
 - **첫 릴리스**: Agent Server v0.19.0.
 
 ### 시간이 초과된 실행이 오류 이벤트로 종료
 
-[`BG_JOB_TIMEOUT_SECS`](https://docs.langchain.com/langsmith/env-var-cloud#bg_job_timeout_secs)를 초과한 실행은 이제 실패한 실행과 같은 `error` 이벤트로 스트림을 끝내며, 이 이벤트에는 `TimeoutError`가 담깁니다. 이전에는 실행이 성공한 것처럼 스트림이 끝났습니다.
+[`BG_JOB_TIMEOUT_SECS`](env-var-cloud.md#bg_job_timeout_secs)를 초과한 실행은 이제 실패한 실행과 같은 `error` 이벤트로 스트림을 끝내며, 이 이벤트에는 `TimeoutError`가 담깁니다. 이전에는 실행이 성공한 것처럼 스트림이 끝났습니다.
 
 - **알아차리는 대상**: 백그라운드 실행 제한 시간(기본값 24시간)에 도달하는 실행이 있는 앱입니다. 이제 이런 실행에서 클라이언트가 오류를 받습니다.
 - **첫 릴리스**: Agent Server v0.18.0.

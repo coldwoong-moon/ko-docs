@@ -51,7 +51,7 @@ EXPLAIN EXECUTE name(parameter_values);
 
 준비된 문의 주된 목적은 문의 반복적인 파싱 분석과 플랜 수립을 피하는 것이지만, PostgreSQL은 준비된 문을 이전에 사용한 이후 문에 사용된 데이터베이스 객체에 정의(DDL) 변경이 있었거나 그 플래너 통계가 갱신되었을 때마다, 문을 사용하기 전에 다시 분석하고 플랜을 다시 수립하도록 강제합니다. 또한 한 번 사용한 후 다음에 사용할 때까지 [search_path](runtime-config-client.md#GUC-SEARCH-PATH)의 값이 변경되면 새 `search_path`를 사용하여 문을 다시 파싱합니다. (이 후자의 동작은 PostgreSQL 9.3에서 새로 생겼습니다.) 이러한 규칙 덕분에 준비된 문을 사용하는 것은 의미상 같은 쿼리 텍스트를 반복해서 다시 제출하는 것과 거의 동등하면서도, 객체 정의가 변경되지 않으면, 특히 가장 좋은 플랜이 사용할 때마다 같게 유지되면 성능상의 이점이 있습니다. 의미상의 동등성이 완벽하지 않은 경우의 예로, 문이 한정되지 않은 이름으로 테이블을 참조하는데 `search_path`에서 더 앞에 나오는 스키마에 같은 이름의 새 테이블이 만들어지면, 문에 사용된 객체가 변경되지 않았으므로 자동으로 다시 파싱되지 않습니다. 하지만 다른 어떤 변경으로 인해 다시 파싱되면 이후의 사용에서는 새 테이블을 참조하게 됩니다.
 
-[`pg_prepared_statements`](https://www.postgresql.org/docs/19/view-pg-prepared-statements.html) 시스템 뷰를 쿼리하여 세션에서 사용할 수 있는 모든 준비된 문을 볼 수 있습니다.
+[`pg_prepared_statements`](view-pg-prepared-statements.md) 시스템 뷰를 쿼리하여 세션에서 사용할 수 있는 모든 준비된 문을 볼 수 있습니다.
 
 ## 예제 {#SQL-PREPARE-EXAMPLES}
 

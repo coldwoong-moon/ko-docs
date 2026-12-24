@@ -83,7 +83,7 @@ SET [ SESSION | LOCAL ] TIME ZONE { value | LOCAL | DEFAULT }
 
 ## 참고
 
-함수 `set_config`는 동등한 기능을 제공합니다. [9.29.1절](functions-admin.md#FUNCTIONS-ADMIN-SET)을 참고하세요. 또한 [`pg_settings`](https://www.postgresql.org/docs/19/view-pg-settings.html) 시스템 뷰를 UPDATE하여 `SET`과 동등한 작업을 수행할 수 있습니다.
+함수 `set_config`는 동등한 기능을 제공합니다. [9.29.1절](functions-admin.md#FUNCTIONS-ADMIN-SET)을 참고하세요. 또한 [`pg_settings`](view-pg-settings.md) 시스템 뷰를 UPDATE하여 `SET`과 동등한 작업을 수행할 수 있습니다.
 
 ## 예제
 

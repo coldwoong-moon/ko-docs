@@ -171,4 +171,4 @@ DELETE 2
 (0 rows)
 ```
 
-더 복잡한 예제는 `src/test/regress/regress.c`와 [spi](https://www.postgresql.org/docs/19/contrib-spi.html)에 있습니다.
+더 복잡한 예제는 `src/test/regress/regress.c`와 [spi](contrib-spi.md)에 있습니다.

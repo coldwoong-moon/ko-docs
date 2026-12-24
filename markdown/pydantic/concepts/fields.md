@@ -1,13 +1,13 @@
 <!-- 원문: https://docs.pydantic.dev/2.14/concepts/fields/ | Pydantic 2.14.4 | 라이선스: MIT | 번역 상태: 완료 -->
 
 ??? api "API 문서"
-    [`pydantic.fields.Field`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.fields.Field)<br>
+    [`pydantic.fields.Field`](../api/fields.md#pydantic.fields.Field)<br>
 
 이 섹션에서는 Pydantic 모델 필드를 사용자 정의하는 데 사용할 수 있는 메커니즘을 살펴봅니다:
 [기본값](#default-values), [JSON 스키마 메타데이터](#customizing-json-schema),
 [제약 조건](#field-constraints) 등.
 
-이를 위해 [`Field()`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.fields.Field) 함수를 많이 사용하며, 어노테이션된 어트리뷰트에 대입한다는 점에서
+이를 위해 [`Field()`](../api/fields.md#pydantic.fields.Field) 함수를 많이 사용하며, 어노테이션된 어트리뷰트에 대입한다는 점에서
 표준 라이브러리의 데이터클래스용 [`field()`](../../python/library/dataclasses.md#dataclasses.field) 함수와 같은 방식으로
 동작합니다:
 
@@ -32,7 +32,7 @@ class Model(BaseModel):
 
 ## 어노테이션 패턴
 
-모델 필드에 제약 조건을 적용하거나 [`Field()`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.fields.Field) 함수를 붙이기 위해, Pydantic은
+모델 필드에 제약 조건을 적용하거나 [`Field()`](../api/fields.md#pydantic.fields.Field) 함수를 붙이기 위해, Pydantic은
 어노테이션에 메타데이터를 붙이는 [`Annotated`](../../python/library/typing.md#typing.Annotated) 타이핑 구성 요소도 지원합니다:
 
 ```python
@@ -53,13 +53,13 @@ class Model(BaseModel):
 * `f: <type> = Field(...)` 형태를 사용하면 혼란스러울 수 있으며, 실제로는 여전히 필수인데도 사용자가 `f`에
   기본값이 있다고 착각하게 만들 수 있습니다.
 * 필드에 임의의 개수의 메타데이터 요소를 제공할 수 있습니다. 위 예제에서 보듯이
-  [`Field()`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.fields.Field) 함수는 제한된 제약 조건/메타데이터 집합만 지원하며,
-  경우에 따라 [`WithJsonSchema`](https://docs.pydantic.dev/2.14/api/json_schema/#pydantic.WithJsonSchema) 같은 다른 Pydantic 유틸리티를
+  [`Field()`](../api/fields.md#pydantic.fields.Field) 함수는 제한된 제약 조건/메타데이터 집합만 지원하며,
+  경우에 따라 [`WithJsonSchema`](../api/json_schema.md#pydantic.json_schema.WithJsonSchema) 같은 다른 Pydantic 유틸리티를
   사용해야 할 수도 있습니다.
 * 타입을 재사용 가능하게 만들 수 있습니다(이 패턴을 사용하는 [사용자 정의 타입](types.md#using-the-annotated-pattern)
   문서를 참조하세요).
 
-하지만 [`Field()`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.fields.Field) 함수의 특정 인자(즉 `default`,
+하지만 [`Field()`](../api/fields.md#pydantic.fields.Field) 함수의 특정 인자(즉 `default`,
 `default_factory`, `alias`)는 정적 타입 검사기가 올바른 `__init__()` 메서드를 합성하는 데 고려된다는 점에
 유의하세요. 어노테이션 패턴은 타입 검사기가 이해하지 *못하므로*, 대신 일반적인 대입 형태를
 사용해야 합니다.
@@ -88,21 +88,21 @@ class Model(BaseModel):
         field_ok: Annotated[int | None, Field(deprecated=True)] = None  # (2)!
     ```
 
-      1. [`Field()`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.fields.Field) 함수가 `int` 타입에 적용되었으므로
-         `deprecated` 플래그는 아무 효과가 없습니다. [`Field()`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.fields.Field) 함수의 이름을 보면
+      1. [`Field()`](../api/fields.md#pydantic.fields.Field) 함수가 `int` 타입에 적용되었으므로
+         `deprecated` 플래그는 아무 효과가 없습니다. [`Field()`](../api/fields.md#pydantic.fields.Field) 함수의 이름을 보면
          필드에 적용되어야 할 것 같아 혼란스러울 수 있지만, 이 API는 이 함수가 메타데이터를 제공하는 유일한
          방법이던 때에 설계되었습니다. 대신 이제 Pydantic이 지원하는
          [`annotated_types`](https://github.com/annotated-types/annotated-types)
          라이브러리를 사용할 수도 있습니다.
 
-      2. [`Field()`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.fields.Field) 함수가 "최상위" 유니언 타입에 적용되었으므로
+      2. [`Field()`](../api/fields.md#pydantic.fields.Field) 함수가 "최상위" 유니언 타입에 적용되었으므로
          `deprecated` 플래그가 필드에 적용됩니다.
 
 ## 모델 필드 검사하기
 
-모델의 필드는 [`model_fields`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_fields) 클래스 어트리뷰트
+모델의 필드는 [`model_fields`](../api/base_model.md#pydantic.main.BaseModel.model_fields) 클래스 어트리뷰트
 ([Pydantic 데이터클래스](dataclasses.md)의 경우 `__pydantic_fields__` 어트리뷰트)를 사용하여 검사할 수 있습니다. 이는 필드 이름을
-그 정의([`FieldInfo`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.fields.FieldInfo) 인스턴스로 표현됨)에 매핑한 것입니다.
+그 정의([`FieldInfo`](../api/fields.md#pydantic.fields.FieldInfo) 인스턴스로 표현됨)에 매핑한 것입니다.
 
 ```python
 from typing import Annotated
@@ -126,7 +126,7 @@ print(field_info.metadata)
 ```
 
 !!! version "버전 v2.11에서 사용 중단, 버전 v3에서 제거"
-    [`model_fields`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_fields)는 인스턴스가 아니라 클래스 객체에서만 접근할 수 있습니다.
+    [`model_fields`](../api/base_model.md#pydantic.main.BaseModel.model_fields)는 인스턴스가 아니라 클래스 객체에서만 접근할 수 있습니다.
 
 
 ## 기본값
@@ -195,7 +195,7 @@ print(user.username)
 ## 기본값 검증하기
 
 기본적으로 Pydantic은 기본값을 검증하지 *않습니다*. `validate_default` 필드 매개변수
-(또는 [`validate_default`](https://docs.pydantic.dev/2.14/api/config/#pydantic.ConfigDict.validate_default) 설정 값)를 사용하여
+(또는 [`validate_default`](../api/config.md#pydantic.config.ConfigDict.validate_default) 설정 값)를 사용하여
 이 동작을 활성화할 수 있습니다:
 
 ```python
@@ -281,12 +281,12 @@ print(user.model_dump(by_alias=True))  # (2)!
 ```
 
 1. 별칭 `'username'`은 인스턴스 생성과 검증에 사용됩니다.
-2. [`model_dump()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_dump)를 사용하여 모델을 직렬화 가능한 형식으로 변환합니다.
+2. [`model_dump()`](../api/base_model.md#pydantic.main.BaseModel.model_dump)를 사용하여 모델을 직렬화 가능한 형식으로 변환합니다.
 
     `by_alias` 키워드 인자의 기본값은 `False`이며, 필드 (직렬화) 별칭을 사용하여 모델을 덤프하려면
     명시적으로 지정해야 한다는 점에 유의하세요.
 
-    [`ConfigDict.serialize_by_alias`](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict.serialize_by_alias)를 사용하여
+    [`ConfigDict.serialize_by_alias`](../api/config.md#pydantic.config.ConfigDict.serialize_by_alias)를 사용하여
     모델 수준에서 이 동작을 설정할 수도 있습니다.
 
     `by_alias=True`이면 직렬화 중에 별칭 `'username'`이 사용됩니다.
@@ -336,7 +336,7 @@ print(user.model_dump(by_alias=True))  # (2)!
     검증에서는 `validation_alias`가 `alias`보다 우선하고, 직렬화에서는 `serialization_alias`가
     `alias`보다 우선합니다.
 
-    [`alias_generator`](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict.alias_generator) 모델 설정에 값을 제공하면, `alias_priority` 필드 매개변수를 통해 필드 별칭과 생성된 별칭의 우선순위를 제어할 수 있습니다. 별칭 우선순위에 대한 자세한 내용은 [여기](alias.md#alias-precedence)에서 읽을 수 있습니다.
+    [`alias_generator`](../api/config.md#pydantic.config.ConfigDict.alias_generator) 모델 설정에 값을 제공하면, `alias_priority` 필드 매개변수를 통해 필드 별칭과 생성된 별칭의 우선순위를 제어할 수 있습니다. 별칭 우선순위에 대한 자세한 내용은 [여기](alias.md#alias-precedence)에서 읽을 수 있습니다.
 
 ??? tip "정적 타입 검사/IDE 지원"
     `alias` 필드 매개변수에 값을 제공하면, 정적 타입 검사기는 `__init__` 메서드를 합성할 때 실제 필드 이름 대신
@@ -355,7 +355,7 @@ print(user.model_dump(by_alias=True))  # (2)!
 
     1. 타입 검사기가 허용합니다.
 
-    이는 (모델 검증 중에 필드 이름과 별칭을 모두 사용할 수 있게 하는) [`validate_by_name`](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict.validate_by_name) 모델 설정을 사용할 때, 실제 필드 이름을 사용하면 타입 검사기가 에러를 낸다는 것을 의미합니다:
+    이는 (모델 검증 중에 필드 이름과 별칭을 모두 사용할 수 있게 하는) [`validate_by_name`](../api/config.md#pydantic.config.ConfigDict.validate_by_name) 모델 설정을 사용할 때, 실제 필드 이름을 사용하면 타입 검사기가 에러를 낸다는 것을 의미합니다:
 
     ```python
     from pydantic import BaseModel, ConfigDict, Field
@@ -437,7 +437,7 @@ print(user.model_dump(by_alias=True))  # (2)!
 
 ## 필드 제약 조건
 
-[`Field()`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.Field) 함수는 특정 타입에 제약 조건을 추가하는 데에도 사용할 수 있습니다:
+[`Field()`](../api/fields.md#pydantic.fields.Field) 함수는 특정 타입에 제약 조건을 추가하는 데에도 사용할 수 있습니다:
 
 ```python
 from decimal import Decimal
@@ -452,7 +452,7 @@ class Model(BaseModel):
 ```
 
 각 타입에 사용할 수 있는 제약 조건(그리고 그것이 JSON 스키마에 영향을 주는 방식)은
-[표준 라이브러리 타입](https://docs.pydantic.dev/2.14/api/standard_library_types/) 문서에서 설명합니다.
+[표준 라이브러리 타입](../api/standard_library_types.md) 문서에서 설명합니다.
 
 !!! note
     유니언 타입에 제약 조건을 추가할 때, 유니언의 멤버가 `None` 또는 [`MISSING` 센티널](types.md#missing-sentinel)이면
@@ -476,7 +476,7 @@ class Model(BaseModel):
 
 ## 엄격한 필드
 
-[`Field()`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.Field) 함수의 `strict` 매개변수는 필드를 [엄격 모드](strict_mode.md)로 검증해야 하는지를
+[`Field()`](../api/fields.md#pydantic.fields.Field) 함수의 `strict` 매개변수는 필드를 [엄격 모드](strict_mode.md)로 검증해야 하는지를
 지정합니다.
 
 ```python
@@ -496,7 +496,7 @@ print(user)
 1. 이것이 기본값입니다.
 2. `age` 필드는 느슨한 모드로 검증됩니다. 따라서 문자열을 대입할 수 있습니다.
 
-[표준 라이브러리 타입](https://docs.pydantic.dev/2.14/api/standard_library_types/) 문서에서 각 타입의 엄격한 동작을 설명합니다.
+[표준 라이브러리 타입](../api/standard_library_types.md) 문서에서 각 타입의 엄격한 동작을 설명합니다.
 
 <!-- old anchor added for backwards compatibility -->
 <!-- markdownlint-disable-next-line no-empty-links -->
@@ -504,7 +504,7 @@ print(user)
 
 ## 데이터클래스 필드
 
-[`Field()`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.Field) 함수의 일부 매개변수는 [데이터클래스](dataclasses.md)에서 사용할 수 있습니다:
+[`Field()`](../api/fields.md#pydantic.fields.Field) 함수의 일부 매개변수는 [데이터클래스](dataclasses.md)에서 사용할 수 있습니다:
 
 * `init`: 데이터클래스의 합성된 `__init__()` 메서드에 필드를 포함할지 여부.
 * `init_var`: 데이터클래스에서 필드를 [초기화 전용](../../python/library/dataclasses.md#dataclasses-init-only-variables)으로 할지 여부.
@@ -686,7 +686,7 @@ print(user.model_dump())  # (1)!
 #> {'name': 'John'}
 ```
 
-1. `age` 필드는 제외되었으므로 [`model_dump()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel.model_dump) 출력에 포함되지 않습니다.
+1. `age` 필드는 제외되었으므로 [`model_dump()`](../api/base_model.md#pydantic.BaseModel.model_dump) 출력에 포함되지 않습니다.
 
 자세한 내용은 전용 [직렬화 섹션](serialization.md#field-inclusion-and-exclusion)을 참조하세요.
 
@@ -822,13 +822,13 @@ print(Model.model_json_schema()['properties']['deprecated_field'])
 ## `computed_field` 데코레이터
 
 ??? api "API 문서"
-    [`@computed_field`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.fields.computed_field)<br>
+    [`@computed_field`](../api/fields.md#pydantic.fields.computed_field)<br>
 
 !!! version "버전 v2.13에서 추가"
     데코레이터의 `exclude_if` 매개변수를 사용하여 계산된 필드를 직렬화 출력에서 조건부로 제외할 수 있습니다.
 
 
-[`@computed_field`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.fields.computed_field) 데코레이터를 사용하면 모델이나 데이터클래스를 직렬화할 때
+[`@computed_field`](../api/fields.md#pydantic.fields.computed_field) 데코레이터를 사용하면 모델이나 데이터클래스를 직렬화할 때
 [프로퍼티](../../python/builtins/functions.md#property) (또는 [캐시된 프로퍼티](../../python/library/functools.md#functools.cached_property))를 포함할 수 있습니다.
 프로퍼티는 JSON 스키마에도 포함됩니다(직렬화 모드에서).
 
@@ -872,11 +872,11 @@ print(Box.model_json_schema(mode='serialization'))
 """
 ```
 
-1. 지정하지 않으면 [`@computed_field`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.fields.computed_field)가 메서드를 암묵적으로
+1. 지정하지 않으면 [`@computed_field`](../api/fields.md#pydantic.fields.computed_field)가 메서드를 암묵적으로
    [`@property`](../../python/builtins/functions.md#property)로 변환합니다. 하지만 타입 검사를 위해 [`@property`](../../python/builtins/functions.md#property) 데코레이터를 명시적으로
    사용하는 것이 좋습니다.
 
-다음은 계산된 필드와 함께 [`model_dump()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel.model_dump) 메서드를 사용하는 예제입니다:
+다음은 계산된 필드와 함께 [`model_dump()`](../api/base_model.md#pydantic.BaseModel.model_dump) 메서드를 사용하는 예제입니다:
 
 ```python
 from pydantic import BaseModel, computed_field

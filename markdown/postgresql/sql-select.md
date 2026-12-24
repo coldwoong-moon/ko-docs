@@ -104,7 +104,7 @@ non_recursive_term UNION [ ALL | DISTINCT ] recursive_term
 
 선택적 `SEARCH` 절은 재귀 쿼리의 결과를 너비 우선 또는 깊이 우선 순서로 정렬하는 데 사용할 수 있는 *탐색 순서 열*을 계산합니다. 제공된 열 이름 목록은 방문한 행을 추적하는 데 사용할 행 키를 지정합니다. `search_seq_col_name`이라는 이름의 열이 `WITH` 쿼리의 결과 열 목록에 추가됩니다. 바깥쪽 쿼리에서 이 열을 기준으로 정렬하여 해당 순서를 얻을 수 있습니다. 예는 [7.8.2.1절](queries-with.md#QUERIES-WITH-SEARCH)을 참고하세요.
 
-선택적 `CYCLE` 절은 재귀 쿼리에서 순환을 감지하는 데 사용됩니다. 제공된 열 이름 목록은 방문한 행을 추적하는 데 사용할 행 키를 지정합니다. `cycle_mark_col_name`이라는 이름의 열이 `WITH` 쿼리의 결과 열 목록에 추가됩니다. 이 열은 순환이 감지되면 `cycle_mark_value`로, 그러지 않으면 `cycle_mark_default`로 설정됩니다. 또한 순환이 감지되면 재귀적 통합의 처리가 중단됩니다. `cycle_mark_value`와 `cycle_mark_default`는 상수여야 하고 공통 데이터 타입으로 강제 변환할 수 있어야 하며, 그 데이터 타입에는 같지 않음 연산자가 있어야 합니다. (SQL 표준에서는 불리언 상수나 문자열이어야 하지만 PostgreSQL에서는 그럴 필요가 없습니다.) 기본적으로 `TRUE`와 `FALSE`(`boolean` 타입)를 사용합니다. 또한 `cycle_path_col_name`이라는 이름의 열이 `WITH` 쿼리의 결과 열 목록에 추가됩니다. 이 열은 방문한 행을 추적하기 위해 내부적으로 사용됩니다. 예는 [7.8.2.2절](queries-with.md#QUERIES-WITH-CYCLE)을 참고하세요.
+선택적 `CYCLE` 절은 재귀 쿼리에서 순환을 감지하는 데 사용됩니다. 제공된 열 이름 목록은 방문한 행을 추적하는 데 사용할 행 키를 지정합니다. `cycle_mark_col_name`이라는 이름의 열이 `WITH` 쿼리의 결과 열 목록에 추가됩니다. 이 열은 순환이 감지되면 `cycle_mark_value`로, 그러지 않으면 `cycle_mark_default`로 설정됩니다. 또한 순환이 감지되면 재귀적 통합의 처리가 중단됩니다. `cycle_mark_value`와 `cycle_mark_default`는 상수여야 하고 공통 데이터 타입으로 강제 변환할 수 있어야 하며, 그 데이터 타입에는 같지 않음 연산자가 있어야 합니다. (SQL 표준에서는 불리언 상수나 문자열이어야 하지만 PostgreSQL에서는 그럴 필요가 없습니다.) 기본적으로 `TRUE`와 `FALSE`(`boolean` 타입)를 사용합니다. 또한 `cycle_path_col_name`이라는 이름의 열이 `WITH` 쿼리의 결과 열 목록에 추가됩니다. 이 열은 방문한 행을 추적하기 위해 내부적으로 사용됩니다. 예는 [7.8.2.2절](queries-with.md#QUERIES-WITH-CYCLE)를 참고하세요.
 
 `SEARCH`와 `CYCLE` 절은 모두 재귀 `WITH` 쿼리에서만 유효합니다. `with_query`는 두 `SELECT`(또는 동등한) 명령의 `UNION`(또는 `UNION ALL`)이어야 합니다(중첩된 `UNION`은 불가능). 두 절을 모두 사용하면 `SEARCH` 절이 추가한 열이 `CYCLE` 절이 추가한 열보다 앞에 나타납니다.
 
@@ -224,13 +224,13 @@ GROUP BY [ ALL | DISTINCT ] grouping_element [, ...]
 
 `GROUP BY`는 그룹화된 표현식에 대해 같은 값을 공유하는 모든 선택된 행을 단일 행으로 압축합니다. `grouping_element` 안에 사용하는 `expression`은 입력 열 이름, 출력 열(`SELECT` 목록 항목)의 이름이나 순번, 또는 입력 열 값으로 구성된 임의의 표현식일 수 있습니다. 하지만 집계 함수나 윈도 함수는 들어갈 수 없습니다. 모호한 경우 `GROUP BY` 이름은 출력 열 이름이 아니라 입력 열 이름으로 해석됩니다.
 
-그룹화 요소로 `GROUPING SETS`, `ROLLUP`, `CUBE` 가운데 하나라도 있으면, `GROUP BY` 절 전체가 여러 개의 독립적인 `grouping sets`를 정의합니다. 이 효과는 개별 그룹화 집합을 `GROUP BY` 절로 가진 서브쿼리들 사이에 `UNION ALL`을 구성하는 것과 동등합니다. 선택적 `DISTINCT` 키워드는 처리하기 전에 중복된 그룹화 집합을 제거합니다. 암시된 `UNION ALL`을 `UNION DISTINCT`로 변환하지는 *않습니다*. 그룹화 집합의 처리에 관한 자세한 내용은 [7.2.4절](queries-table-expressions.md#QUERIES-GROUPING-SETS)을 참고하세요.
+그룹화 요소로 `GROUPING SETS`, `ROLLUP`, `CUBE` 가운데 하나라도 있으면, `GROUP BY` 절 전체가 여러 개의 독립적인 `grouping sets`를 정의합니다. 이 효과는 개별 그룹화 집합을 `GROUP BY` 절로 가진 서브쿼리들 사이에 `UNION ALL`을 구성하는 것과 동등합니다. 선택적 `DISTINCT` 키워드는 처리하기 전에 중복된 그룹화 집합을 제거합니다. 암시된 `UNION ALL`을 `UNION DISTINCT`로 변환하지는 *않습니다*. 그룹화 집합의 처리에 관한 자세한 내용은 [7.2.4절](queries-table-expressions.md#QUERIES-GROUPING-SETS)를 참고하세요.
 
 집계 함수를 사용하면 각 그룹을 이루는 모든 행에 걸쳐 계산되어 각 그룹마다 별도의 값을 생성합니다. (집계 함수는 있지만 `GROUP BY` 절이 없으면, 쿼리는 선택된 모든 행으로 이루어진 단일 그룹이 있는 것으로 취급됩니다.) 집계 함수 호출에 `FILTER` 절을 붙여 각 집계 함수에 전달되는 행 집합을 추가로 필터링할 수 있습니다. 자세한 정보는 [4.2.7절](sql-expressions.md#SYNTAX-AGGREGATES)을 참고하세요. `FILTER` 절이 있으면 이와 일치하는 행만 그 집계 함수의 입력에 포함됩니다.
 
 `GROUP BY`나 집계 함수가 있으면, 집계 함수 안이거나 그룹화되지 않은 열이 그룹화된 열에 함수적으로 종속되는 경우를 제외하고, `SELECT` 목록 표현식이 그룹화되지 않은 열을 참조하는 것은 유효하지 않습니다. 그러지 않으면 그룹화되지 않은 열에 대해 반환할 수 있는 값이 둘 이상 있게 되기 때문입니다. 그룹화된 열(또는 그 부분 집합)이 그룹화되지 않은 열이 들어 있는 테이블의 기본 키이면 함수 종속성이 존재합니다.
 
-모든 집계 함수는 `HAVING` 절이나 `SELECT` 목록의 "스칼라" 표현식을 평가하기 전에 평가된다는 점을 명심하세요. 이는 예를 들어 `CASE` 표현식을 사용하여 집계 함수의 평가를 건너뛸 수 없다는 의미입니다. [4.2.14절](sql-expressions.md#SYNTAX-EXPRESS-EVAL)을 참고하세요.
+모든 집계 함수는 `HAVING` 절이나 `SELECT` 목록의 "스칼라" 표현식을 평가하기 전에 평가된다는 점을 명심하세요. 이는 예를 들어 `CASE` 표현식을 사용하여 집계 함수의 평가를 건너뛸 수 없다는 의미입니다. [4.2.14절](sql-expressions.md#SYNTAX-EXPRESS-EVAL)를 참고하세요.
 
 현재 `FOR NO KEY UPDATE`, `FOR UPDATE`, `FOR SHARE`, `FOR KEY SHARE`는 `GROUP BY`와 함께 지정할 수 없습니다.
 
@@ -480,7 +480,7 @@ SHARE
 KEY SHARE
 ```
 
-`from_reference`는 `FROM` 절에서 참조된 테이블 `alias`나 가려지지 않은 `table_name`이어야 합니다. 각 행 수준 잠금 모드에 관한 자세한 정보는 [13.3.2절](explicit-locking.md#LOCKING-ROWS)을 참고하세요.
+`from_reference`는 `FROM` 절에서 참조된 테이블 `alias`나 가려지지 않은 `table_name`이어야 합니다. 각 행 수준 잠금 모드에 관한 자세한 정보는 [13.3.2절](explicit-locking.md#LOCKING-ROWS)를 참고하세요.
 
 다른 트랜잭션이 커밋하기를 기다리지 않도록 하려면 `NOWAIT`나 `SKIP LOCKED` 옵션을 사용하세요. `NOWAIT`를 사용하면 선택한 행을 즉시 잠글 수 없을 때 기다리지 않고 오류를 보고합니다. `SKIP LOCKED`를 사용하면 즉시 잠글 수 없는 선택된 행을 건너뜁니다. 잠긴 행을 건너뛰면 일관되지 않은 데이터의 뷰를 제공하므로 일반적인 용도의 작업에는 적합하지 않지만, 여러 소비자가 큐와 비슷한 테이블에 접근할 때 잠금 경합을 피하는 데 사용할 수 있습니다. `NOWAIT`와 `SKIP LOCKED`는 행 수준 잠금에만 적용된다는 점에 유의하세요. 필요한 `ROW SHARE` 테이블 수준 잠금은 여전히 일반적인 방식으로 획득합니다([13장](mvcc.md) 참고). 기다리지 않고 테이블 수준 잠금을 획득해야 하면 먼저 `NOWAIT` 옵션과 함께 [`LOCK`](sql-lock.md)을 사용할 수 있습니다.
 

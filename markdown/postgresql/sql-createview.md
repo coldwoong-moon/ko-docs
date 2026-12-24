@@ -56,7 +56,7 @@ CREATE [ OR REPLACE ] [ TEMP | TEMPORARY ] [ RECURSIVE ] VIEW name [ ( column_na
     :   이 매개변수는 `local`이나 `cascaded`일 수 있으며, `WITH [ CASCADED | LOCAL ] CHECK OPTION`(아래 참고)을 지정하는 것과 동등합니다.
 
     `security_barrier` (`boolean`)
-    :   뷰가 행 수준 보안을 제공하기 위한 것이면 이를 사용해야 합니다. 전체 내용은 [39.5절](rules-privileges.md)을 참고하세요.
+    :   뷰가 행 수준 보안을 제공하기 위한 것이면 이를 사용해야 합니다. 전체 내용은 [39.5절](rules-privileges.md)를 참고하세요.
 
     `security_invoker` (`boolean`)
     :   이 옵션을 사용하면 기반 릴레이션을 뷰 소유자가 아니라 뷰 사용자의 권한에 대해 확인합니다. 전체 내용은 아래의 참고 사항을 참고하세요.
@@ -95,7 +95,7 @@ CREATE VIEW vista AS SELECT 'Hello World';
 CREATE VIEW vista AS SELECT text 'Hello World' AS hello;
 ```
 
-기본적으로 뷰에서 참조하는 기반 릴레이션에 대한 접근은 뷰 소유자의 권한에 따라 결정됩니다. 경우에 따라 이를 사용하여 기반 테이블에 대한 안전하지만 제한된 접근을 제공할 수 있습니다. 하지만 모든 뷰가 변조로부터 안전한 것은 아닙니다. 자세한 내용은 [39.5절](rules-privileges.md)을 참고하세요.
+기본적으로 뷰에서 참조하는 기반 릴레이션에 대한 접근은 뷰 소유자의 권한에 따라 결정됩니다. 경우에 따라 이를 사용하여 기반 테이블에 대한 안전하지만 제한된 접근을 제공할 수 있습니다. 하지만 모든 뷰가 변조로부터 안전한 것은 아닙니다. 자세한 내용은 [39.5절](rules-privileges.md)를 참고하세요.
 
 뷰의 `security_invoker` 속성이 `true`로 설정되어 있으면, 기반 릴레이션에 대한 접근은 뷰 소유자가 아니라 쿼리를 실행하는 사용자의 권한에 따라 결정됩니다. 따라서 보안 호출자 뷰의 사용자에게는 뷰와 그 기반 릴레이션에 대한 관련 권한이 있어야 합니다.
 
@@ -127,7 +127,7 @@ CREATE VIEW vista AS SELECT text 'Hello World' AS hello;
 
 자동으로 갱신 가능한 뷰에 `WHERE` 조건이 들어 있으면, 이 조건은 뷰에 대한 `UPDATE`, `DELETE`, `MERGE` 문으로 기반 릴레이션의 어떤 행을 수정할 수 있는지 제한합니다. 마찬가지로 `ON CONFLICT DO SELECT`나 `ON CONFLICT DO UPDATE` 절이 있는 `INSERT`는 뷰를 통해 보이는 충돌하는 기반 릴레이션 행에만 작용할 수 있습니다. 행이 `WHERE` 조건이나, 뷰가 정의된 기반이 되는 뷰의 조건을 만족하지 않으면 오류가 발생합니다. 하지만 `UPDATE`, `MERGE`, 또는 `ON CONFLICT DO UPDATE` 절이 있는 `INSERT`는 행이 더 이상 `WHERE` 조건을 만족하지 않도록, 따라서 더 이상 뷰를 통해 보이지 않도록 변경할 수 있습니다. 마찬가지로 `INSERT`나 `MERGE` 명령은 `WHERE` 조건을 만족하지 않아 뷰를 통해 보이지 않는 기반 릴레이션 행을 삽입할 수 있습니다. `CHECK OPTION`을 사용하면 `INSERT`, `UPDATE`, `MERGE` 명령이 뷰를 통해 보이지 않는 그런 행을 만들지 못하게 할 수 있습니다.
 
-자동으로 갱신 가능한 뷰에 `security_barrier` 속성이 표시되어 있으면, 뷰의 모든 `WHERE` 조건(및 `LEAKPROOF`로 표시된 연산자를 사용하는 모든 조건)이 항상 뷰 사용자가 추가한 조건보다 먼저 평가됩니다. 전체 내용은 [39.5절](rules-privileges.md)을 참고하세요. 이 때문에 (사용자의 `WHERE` 조건을 통과하지 못하여) 궁극적으로 반환되지 않는 행도 잠기게 될 수 있다는 점에 유의하세요. `EXPLAIN`을 사용하여 어떤 조건이 릴레이션 수준에서 적용되고(따라서 행을 잠그지 않음) 어떤 조건이 그러지 않는지 볼 수 있습니다.
+자동으로 갱신 가능한 뷰에 `security_barrier` 속성이 표시되어 있으면, 뷰의 모든 `WHERE` 조건(및 `LEAKPROOF`로 표시된 연산자를 사용하는 모든 조건)이 항상 뷰 사용자가 추가한 조건보다 먼저 평가됩니다. 전체 내용은 [39.5절](rules-privileges.md)를 참고하세요. 이 때문에 (사용자의 `WHERE` 조건을 통과하지 못하여) 궁극적으로 반환되지 않는 행도 잠기게 될 수 있다는 점에 유의하세요. `EXPLAIN`을 사용하여 어떤 조건이 릴레이션 수준에서 적용되고(따라서 행을 잠그지 않음) 어떤 조건이 그러지 않는지 볼 수 있습니다.
 
 이 조건을 모두 만족하지 않는 더 복잡한 뷰는 기본적으로 읽기 전용입니다. 시스템은 뷰에 대한 `INSERT`, `UPDATE`, `DELETE`, `MERGE`를 허용하지 않습니다. 뷰에 `INSTEAD OF` 트리거를 만들어 갱신 가능한 뷰의 효과를 얻을 수 있으며, 이 트리거는 뷰에 대해 시도된 삽입 등을 다른 테이블에 대한 적절한 동작으로 변환해야 합니다. 자세한 정보는 [CREATE TRIGGER](sql-createtrigger.md)를 참고하세요. 또 다른 가능성은 규칙을 만드는 것이지만([CREATE RULE](sql-createrule.md) 참고), 실제로는 트리거가 이해하고 올바르게 사용하기 더 쉽습니다. 또한 규칙이 있는 릴레이션에서는 `MERGE`가 지원되지 않는다는 점에 유의하세요.
 

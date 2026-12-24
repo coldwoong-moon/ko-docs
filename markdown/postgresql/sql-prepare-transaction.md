@@ -35,7 +35,7 @@ PREPARE TRANSACTION transaction_id
 
 트랜잭션이 (`LOCAL` 옵션 없이) `SET`으로 런타임 매개변수를 수정했으면 그 효과는 `PREPARE TRANSACTION` 후에도 지속되며, 이후의 `COMMIT PREPARED`나 `ROLLBACK PREPARED`의 영향을 받지 않습니다. 따라서 이 한 가지 측면에서 `PREPARE TRANSACTION`은 `ROLLBACK`보다 `COMMIT`에 가깝게 동작합니다.
 
-현재 사용할 수 있는 모든 준비된 트랜잭션은 [`pg_prepared_xacts`](https://www.postgresql.org/docs/19/view-pg-prepared-xacts.html) 시스템 뷰에 나열됩니다.
+현재 사용할 수 있는 모든 준비된 트랜잭션은 [`pg_prepared_xacts`](view-pg-prepared-xacts.md) 시스템 뷰에 나열됩니다.
 
 !!! caution "Caution"
 

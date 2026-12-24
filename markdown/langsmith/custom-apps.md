@@ -40,7 +40,7 @@
 
 브라우저에서 만들려면 두 가지 요구 사항이 있습니다.
 
-- **샌드박스**: 각 세션은 [샌드박스](https://docs.langchain.com/langsmith/sandboxes)에서 실행됩니다. 셀프 호스팅 배포에서는 먼저 [셀프 호스팅 채팅 설정](#configure-self-hosted-chat)을 완료하세요.
+- **샌드박스**: 각 세션은 [샌드박스](sandboxes.md)에서 실행됩니다. 셀프 호스팅 배포에서는 먼저 [셀프 호스팅 채팅 설정](#configure-self-hosted-chat)을 완료하세요.
 - **권한**: `custom-apps:create`, `custom-apps:update`, `custom-apps:delete`, `custom-apps:download` 권한과 [샌드박스 권한](#permissions).
 
 둘 다 없으면 **App** 동작이 대신 CLI 안내를 엽니다. Engine이 메시지를 보내려면 사용할 수 있는 모델도 필요합니다. 조직에서 활성화된 경우 LangChain이 제공하는 추론을 사용하거나, [설정된 모델 제공자](https://docs.langchain.com/langsmith/ask-engine#get-started)를 사용하세요.

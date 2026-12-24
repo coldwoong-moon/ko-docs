@@ -30,7 +30,7 @@ Phoenix로 트레이스에서 데이터셋을 만들면 각 예제에는 보통 
 - **Base URL** 모든 요청은 Phoenix 서버가 실행 중인 주소로 시작합니다.
     자신의 머신에서 Phoenix를 실행할 때 기본값은 `http://localhost:6006`입니다. Phoenix가
     다른 곳에서 호스팅되면 해당 호스트와 포트로 바꾸세요. Phoenix가 서빙되는 방식과
-    이 URL을 찾는 방법은 [셀프 호스팅](https://arize.com/docs/phoenix/self-hosting)을 참고하세요.
+    이 URL을 찾는 방법은 [셀프 호스팅](../../self-hosting.md)을 참고하세요.
 - **인증** 로컬 Phoenix에는 기본적으로 인증이 없으므로 이 예제는 자격 증명을 보내지
     않습니다. Phoenix에 인증이 필요하면 [API 키를 만들고](../../settings/api-keys.md)
     모든 요청에 `api_key` 헤더로 전달하세요: `-H 'api_key: <your-api-key>'`.

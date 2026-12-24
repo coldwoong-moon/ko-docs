@@ -1,0 +1,38 @@
+<!-- 원문: https://www.postgresql.org/docs/19/indextypes.html | PostgreSQL 19.0 | 라이선스: PostgreSQL License | 번역 상태: 완료 -->
+
+# 65장. 내장 인덱스 접근 메서드 {#INDEXTYPES}
+
+**목차**
+
+-   [65.1. B-Tree 인덱스](btree.md)
+    -   [65.1.1. 소개](btree.md#BTREE-INTRO)
+    -   [65.1.2. B-Tree 연산자 클래스의 동작](btree.md#BTREE-BEHAVIOR)
+    -   [65.1.3. B-Tree 지원 함수](btree.md#BTREE-SUPPORT-FUNCS)
+    -   [65.1.4. 구현](btree.md#BTREE-IMPLEMENTATION)
+-   [65.2. GiST 인덱스](gist.md)
+    -   [65.2.1. 소개](gist.md#GIST-INTRO)
+    -   [65.2.2. 내장 연산자 클래스](gist.md#GIST-BUILTIN-OPCLASSES)
+    -   [65.2.3. 확장성](gist.md#GIST-EXTENSIBILITY)
+    -   [65.2.4. 구현](gist.md#GIST-IMPLEMENTATION)
+    -   [65.2.5. 예제](gist.md#GIST-EXAMPLES)
+-   [65.3. SP-GiST 인덱스](spgist.md)
+    -   [65.3.1. 소개](spgist.md#SPGIST-INTRO)
+    -   [65.3.2. 내장 연산자 클래스](spgist.md#SPGIST-BUILTIN-OPCLASSES)
+    -   [65.3.3. 확장성](spgist.md#SPGIST-EXTENSIBILITY)
+    -   [65.3.4. 구현](spgist.md#SPGIST-IMPLEMENTATION)
+    -   [65.3.5. 예제](spgist.md#SPGIST-EXAMPLES)
+-   [65.4. GIN 인덱스](gin.md)
+    -   [65.4.1. 소개](gin.md#GIN-INTRO)
+    -   [65.4.2. 내장 연산자 클래스](gin.md#GIN-BUILTIN-OPCLASSES)
+    -   [65.4.3. 확장성](gin.md#GIN-EXTENSIBILITY)
+    -   [65.4.4. 구현](gin.md#GIN-IMPLEMENTATION)
+    -   [65.4.5. GIN 팁과 요령](gin.md#GIN-TIPS)
+    -   [65.4.6. 한계](gin.md#GIN-LIMIT)
+    -   [65.4.7. 예제](gin.md#GIN-EXAMPLES)
+-   [65.5. BRIN 인덱스](brin.md)
+    -   [65.5.1. 소개](brin.md#BRIN-INTRO)
+    -   [65.5.2. 내장 연산자 클래스](brin.md#BRIN-BUILTIN-OPCLASSES)
+    -   [65.5.3. 확장성](brin.md#BRIN-EXTENSIBILITY)
+-   [65.6. Hash 인덱스](hash-index.md)
+    -   [65.6.1. 개요](hash-index.md#HASH-INTRO)
+    -   [65.6.2. 구현](hash-index.md#HASH-IMPLEMENTATION)

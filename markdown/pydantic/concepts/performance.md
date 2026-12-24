@@ -211,6 +211,6 @@ except ValidationError as exc:
     """
 ```
 
-`FailFast`에 대한 자세한 내용은 [여기](https://docs.pydantic.dev/2.14/api/types/#pydantic.types.FailFast)에서 읽어 보세요.
+`FailFast`에 대한 자세한 내용은 [여기](../api/types.md#pydantic.types.FailFast)에서 읽어 보세요.
 
 [Discriminated Unions]: unions.md#discriminated-unions

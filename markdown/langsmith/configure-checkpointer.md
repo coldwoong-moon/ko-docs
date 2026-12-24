@@ -20,7 +20,7 @@
 
 ## 기본값(PostgreSQL)
 
-PostgreSQL은 기본 체크포인터 백엔드입니다. 구성이 필요하지 않습니다. 사용자 지정 PostgreSQL 인스턴스를 사용하려면 [`POSTGRES_URI_CUSTOM`](https://docs.langchain.com/langsmith/env-var-self-hosted) 환경 변수를 설정하세요.
+PostgreSQL은 기본 체크포인터 백엔드입니다. 구성이 필요하지 않습니다. 사용자 지정 PostgreSQL 인스턴스를 사용하려면 [`POSTGRES_URI_CUSTOM`](env-var-self-hosted.md) 환경 변수를 설정하세요.
 
 ## MongoDB 체크포인팅 설정하기
 
@@ -150,7 +150,7 @@ mongodb+srv://user:password@cluster.example.net/langgraph
         my-image
     ```
 
-    MongoDB를 사용하는 전체 Docker Compose 예제는 [독립 실행형 서버 안내](https://docs.langchain.com/langsmith/deploy-standalone-server)를 참고하세요.
+    MongoDB를 사용하는 전체 Docker Compose 예제는 [독립 실행형 서버 안내](deploy-standalone-server.md)를 참고하세요.
 
 === "Cloud"
 
@@ -171,4 +171,4 @@ PostgreSQL이나 MongoDB가 아닌 저장 백엔드를 사용하려면 사용자
 - 체크포인트와 저장소 항목 만료를 위한 [TTL 구성하기](configure-ttl.md)
 - LangGraph의 [영속성 개념](https://docs.langchain.com/oss/python/langgraph/persistence)
 - [데이터 플레인](data-plane.md) 아키텍처
-- [환경 변수](https://docs.langchain.com/langsmith/env-var-cloud) 레퍼런스
+- [환경 변수](env-var-cloud.md) 레퍼런스

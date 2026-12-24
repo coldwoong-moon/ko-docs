@@ -1,6 +1,6 @@
 <!-- 원문: https://docs.pydantic.dev/2.14/concepts/config/ | Pydantic 2.14.4 | 라이선스: MIT | 번역 상태: 완료 -->
 
-Pydantic의 동작은 [`ConfigDict`](https://docs.pydantic.dev/2.14/api/config/#pydantic.ConfigDict) 클래스에 문서화된 다양한 설정 값을 통해 제어할 수
+Pydantic의 동작은 [`ConfigDict`](../api/config.md#pydantic.config.ConfigDict) 클래스에 문서화된 다양한 설정 값을 통해 제어할 수
 있습니다. 이 페이지에서는 Pydantic이 지원하는 타입에 설정을 지정하는 방법을
 설명합니다.
 
@@ -8,7 +8,7 @@ Pydantic의 동작은 [`ConfigDict`](https://docs.pydantic.dev/2.14/api/config/#
 
 Pydantic 모델에서는 두 가지 방법으로 설정을 지정할 수 있습니다:
 
-* [`model_config`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel.model_config) 클래스 어트리뷰트 사용:
+* [`model_config`](../api/base_model.md#pydantic.BaseModel.model_config) 클래스 어트리뷰트 사용:
 
     ```python
     from pydantic import BaseModel, ConfigDict, ValidationError
@@ -46,7 +46,7 @@ Pydantic 모델에서는 두 가지 방법으로 설정을 지정할 수 있습�
         a: str
     ```
 
-  [`model_config`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel.model_config) 클래스 어트리뷰트와 달리,
+  [`model_config`](../api/base_model.md#pydantic.BaseModel.model_config) 클래스 어트리뷰트와 달리,
   정적 타입 검사기는 클래스 인자를 인식합니다. `frozen`의 경우 모든 인스턴스 변경이
   타입 검사 에러로 표시됩니다.
 
@@ -79,7 +79,7 @@ except ValidationError as e:
 
 ## `TypeAdapter`의 설정
 
-([`TypeAdapter`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.TypeAdapter) 클래스를 사용하는) [타입 어댑터](type_adapter.md)는 `config` 인자를 제공하여
+([`TypeAdapter`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter) 클래스를 사용하는) [타입 어댑터](type_adapter.md)는 `config` 인자를 제공하여
 설정을 지원합니다.
 
 ```python
@@ -116,7 +116,7 @@ print(ta.validate_python([1, 2]))
         name: str = 'John Doe'
     ```
 
-* [`@with_config`](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.with_config) 데코레이터 사용(이렇게 하면 [`TypedDict`](../../python/library/typing.md#typing.TypedDict)에서
+* [`@with_config`](../api/config.md#pydantic.config.with_config) 데코레이터 사용(이렇게 하면 [`TypedDict`](../../python/library/typing.md#typing.TypedDict)에서
   정적 타입 검사 에러를 피할 수 있습니다):
 
     ```python
@@ -188,7 +188,7 @@ print(Model.model_config)
 
 ## 플러그인 설정
 
-[`plugin_settings`](https://docs.pydantic.dev/2.14/api/config/#pydantic.ConfigDict.plugin_settings) 설정 값은 Pydantic 플러그인(검증에 연결되는 코드로,
+[`plugin_settings`](../api/config.md#pydantic.config.ConfigDict.plugin_settings) 설정 값은 Pydantic 플러그인(검증에 연결되는 코드로,
 보통 검증 동작을 변경하기보다는 관찰하는 도구를 위한 것)에 옵션을 전달합니다. 그 값은 플러그인 이름을 키로 하는
 딕셔너리이므로, 특정 플러그인은 자신의 항목만
 읽습니다.

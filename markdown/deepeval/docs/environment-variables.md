@@ -190,7 +190,7 @@ sqlite3 .deepeval/deepeval.db \
 
 #### DeepEval 평가 모드
 
-`DEEPEVAL_EVAL_MODE`는 `deepeval`의 LLM-as-a-judge 지표와 분류기에서 누가 결정할지 선택하는 [평가 모드](evaluation-eval-modes.md)를 설정하며, TypeSafe AI의 System One 모델인 [Jev](https://deepeval.com/integrations/decision-models/typesafe-ai)가 평가에 참여하게 하는 방법입니다.
+`DEEPEVAL_EVAL_MODE`는 `deepeval`의 LLM-as-a-judge 지표와 분류기에서 누가 결정할지 선택하는 [평가 모드](evaluation-eval-modes.md)를 설정하며, TypeSafe AI의 System One 모델인 [Jev](../integrations/decision-models/typesafe-ai.md)가 평가에 참여하게 하는 방법입니다.
 
 - `llm`(기본값): LLM이 지표 전체를 실행합니다.
 - `hybrid`: LLM이 추출하고 이유를 작성하며, Jev가 결정 지점에 답합니다. 실행 도중 Jev 호출이 실패하면 LLM이 그 결정을 대신 내립니다.

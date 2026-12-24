@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>피처 정의하고 배포하기 | Redis  한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../../assets/style.css"><link rel="stylesheet" href="../../../../assets/code.css"></head>
+<body data-up="../../../../" data-key="redis/develop/ai/featureform/define-and-deploy-features.html" data-col="redis">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Redis </span><span class="st ok">완료</span><a href="https://redis.io/docs/latest/develop/ai/featureform/define-and-deploy-features/" rel="noopener">영어 원문</a><a href="../../../../markdown/redis/develop/ai/featureform/define-and-deploy-features.md">Markdown</a></div>
+<article><div><h1 id="define-and-deploy-features">피처 정의하고 배포하기</h1>
+<p>Python 정의 파일을 작성하고 Redis Feature Form 워크스페이스에 적용합니다.</p>
+<p>피처 워크플로는 Python <a href="concepts.html#definitions-files-and-ff-apply">정의 파일</a>로 시작합니다. 이 파일은 <a href="concepts.html#workspaces">워크스페이스</a>에 필요한 <a href="concepts.html#resource-types">엔터티, 데이터셋, 변환, 피처, 레이블, 학습 세트, 피처 뷰</a>를 선언합니다. <code>ff apply</code>를 실행하여 이 파일을 워크스페이스의 <a href="concepts.html#the-resource-graph">목표 상태</a>로 제출하세요. Feature Form은 파일을 워크스페이스의 현재 리소스 그래프와 비교하고 차이점만 적용합니다. Feature Form이 변경을 받아들이면 새 그래프 버전을 커밋합니다. 이 모델은 선언적입니다. 파일은 거기에 도달하는 단계가 아니라 최종 상태를 설명합니다. 같은 파일을 다시 적용하면 워크스페이스는 변경되지 않습니다.</p>
+<h2 id="author-a-definitions-file">정의 파일 작성하기<a class="anchor" href="#author-a-definitions-file" aria-label="이 절의 링크">#</a></h2>
+<p>Redis Feature Form은 Python 정의 파일을 목표 리소스 그래프의 소스로 취급합니다. 아래 예제는 Postgres 데이터셋, SQL 롤업 변환, 7일 집계가 있는 피처, Redis 기반 피처 뷰로 이루어진 하나의 완전한 워크플로를 처음부터 끝까지 선언합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">featureform</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ff</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">timedelta</span>
+
+<span class="n">postgres</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">get_postgres</span><span class="p">(</span><span class="s2">"demo_postgres"</span><span class="p">)</span>      <span class="c1"># Look up a provider already registered in the workspace</span>
+
+<span class="n">customer</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">Entity</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"customer"</span><span class="p">)</span>            <span class="c1"># Entity: the real-world object features describe</span>
+
+<span class="n">transactions</span> <span class="o">=</span> <span class="n">postgres</span><span class="o">.</span><span class="n">dataset</span><span class="p">(</span>                 <span class="c1"># Dataset: registers an existing table with the graph</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"transactions_raw"</span><span class="p">,</span>
+    <span class="n">table</span><span class="o">=</span><span class="s2">"transactions"</span><span class="p">,</span>
+    <span class="n">timestamp_column</span><span class="o">=</span><span class="s2">"timestamp"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="c1"># Transformation: derives a new dataset from existing ones via SQL</span>
+<span class="nd">@postgres</span><span class="o">.</span><span class="n">sql_transformation</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"customer_daily_rollups"</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="n">transactions</span><span class="p">])</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">customer_daily_rollups</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">return</span> <span class="s2">"""</span>
+<span class="s2">        SELECT customer_id,</span>
+<span class="s2">               date_trunc('day', timestamp) AS event_day,</span>
+<span class="s2">               SUM(transaction_amount) AS total_amount</span>
+<span class="s2">        FROM {{transactions_raw}}</span>
+<span class="s2">        GROUP BY 1, 2</span>
+<span class="s2">    """</span>
+
+<span class="c1"># Feature: an aggregated value served to models at inference time</span>
+<span class="n">customer_total_amount_7d</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">ff</span><span class="o">.</span><span class="n">Feature</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"customer_total_amount_7d"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">from_dataset</span><span class="p">(</span><span class="n">customer_daily_rollups</span><span class="p">,</span> <span class="n">entity</span><span class="o">=</span><span class="s2">"customer"</span><span class="p">,</span>
+                  <span class="n">entity_column</span><span class="o">=</span><span class="s2">"customer_id"</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="s2">"total_amount"</span><span class="p">,</span>
+                  <span class="n">timestamp</span><span class="o">=</span><span class="s2">"event_day"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">aggregate</span><span class="p">(</span><span class="n">function</span><span class="o">=</span><span class="n">ff</span><span class="o">.</span><span class="n">AggregateFunction</span><span class="o">.</span><span class="n">SUM</span><span class="p">,</span> <span class="n">window</span><span class="o">=</span><span class="n">timedelta</span><span class="p">(</span><span class="n">days</span><span class="o">=</span><span class="mi">7</span><span class="p">))</span>
+<span class="p">)</span>
+
+<span class="n">customer_risk_view</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">FeatureView</span><span class="p">(</span>             <span class="c1"># Feature view: groups features behind a serving contract</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"customer_risk_feature_view"</span><span class="p">,</span>
+    <span class="n">entity</span><span class="o">=</span><span class="s2">"customer"</span><span class="p">,</span>
+    <span class="n">features</span><span class="o">=</span><span class="p">[</span><span class="n">customer_total_amount_7d</span><span class="p">],</span>
+    <span class="n">inference_store</span><span class="o">=</span><span class="s2">"demo_redis"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="c1"># Export every resource so ff apply registers them as the desired graph</span>
+<span class="n">resources</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">customer</span><span class="p">,</span>
+    <span class="n">transactions</span><span class="p">,</span>
+    <span class="n">customer_daily_rollups</span><span class="p">,</span>
+    <span class="n">customer_total_amount_7d</span><span class="p">,</span>
+    <span class="n">customer_risk_view</span><span class="p">,</span>
+<span class="p">]</span>
+</code></pre></div>
+<h3 id="typical-file-structure">일반적인 파일 구조<a class="anchor" href="#typical-file-structure" aria-label="이 절의 링크">#</a></h3>
+<p>정의 파일은 일반적으로 다음 순서로 리소스를 선언합니다.</p>
+<ol>
+<li><code>import featureform as ff</code>로 <strong>모듈을 임포트합니다</strong>. 이 모듈은 리소스 빌더와 공급자 헬퍼를 노출합니다.</li>
+<li><strong><a href="concepts.html#resource-types">엔터티</a></strong>: <code>customer</code>나 <code>order</code>와 같이 피처가 설명하는 현실 세계의 객체를 식별합니다. 다른 리소스는 엔터티의 키 열로 조인합니다.</li>
+<li><strong><a href="concepts.html#resource-types">데이터셋</a></strong>: 오프라인 저장소에 있는 기존 테이블, 뷰 또는 파일을 가리킵니다. 데이터는 원래 위치에 남아 있습니다.</li>
+<li><strong><a href="concepts.html#resource-types">변환</a></strong>: 기존 데이터셋에서 새 데이터셋을 생성하며, SQL 또는 Spark 작업으로 표현됩니다.</li>
+<li><strong><a href="concepts.html#resource-types">피처</a>와 <a href="concepts.html#resource-types">레이블</a></strong>: 추론 시점에 제공되는 값(피처)과 오프라인에서 예측 대상으로 사용되는 값(레이블)으로, 엔터티를 키로 합니다.</li>
+<li><strong><a href="concepts.html#resource-types">학습 세트</a>와 <a href="concepts.html#feature-views-and-serving">피처 뷰</a></strong>: 엔터티 키로 피처를 레이블과 조인하고(학습 세트), 온라인 제공을 위해 피처를 노출합니다(피처 뷰).</li>
+<li>위의 모든 리소스를 나열하는 <strong><code>resources = [...]</code> 리스트를 내보냅니다</strong>. 로더가 이를 사용하는 방법은 <a href="concepts.html#definitions-files-and-ff-apply">정의 파일과 <code>ff apply</code></a>를 참고하세요.</li>
+</ol>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>파일이 <code>resources = [...]</code>를 내보내지 않으면 <code>ff apply</code>는 자동 등록 레지스트리로 대체합니다. 온보딩 중에는 명시적인 리스트를 사용하는 것이 좋습니다. 이해하기 더 쉽고 <a href="quickstart.html">빠른 시작</a>에서도 이 방식을 사용합니다.</p>
+</div>
+<h3 id="the-file-should-reference">파일이 참조해야 하는 것<a class="anchor" href="#the-file-should-reference" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li><code>demo_postgres</code>와 <code>demo_redis</code>와 같은 등록된 <a href="https://redis.io/docs/latest/develop/ai/featureform/register-providers/">공급자 이름</a>. 공급자는 참조되기 전에 워크스페이스에 이미 존재해야 합니다.</li>
+<li><code>env:PG_PASSWORD</code>와 같은 <a href="concepts.html#secrets-and-secret-references">비밀 참조</a>. 워크스페이스에 등록된 <a href="https://redis.io/docs/latest/develop/ai/featureform/register-providers/#configure-secret-providers">비밀 공급자</a>가 런타임에 해석합니다.</li>
+<li>다시 적용하는 주기 전반에 걸쳐 의미가 통하는 안정적인 리소스 이름. 그래프가 이름으로 파일을 현재 상태와 비교하기 때문입니다.</li>
+</ul>
+<h3 id="the-file-should-not-do">파일이 하지 말아야 하는 것<a class="anchor" href="#the-file-should-not-do" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li>공급자 등록을 대체하지 마세요.</li>
+<li>워크스페이스가 공급자를 등록하기 전에 공급자가 존재한다고 가정하지 마세요.</li>
+<li>정의 진입점에 인프라 프로비저닝을 섞지 마세요.</li>
+</ul>
+<h2 id="apply-a-definitions-file">정의 파일 적용하기<a class="anchor" href="#apply-a-definitions-file" aria-label="이 절의 링크">#</a></h2>
+<p><code>ff apply</code>는 <code>--file</code>로 전달한 파일을 읽고 그 리소스를 워크스페이스에 제출합니다. <code>--file</code>에는 Python 파일, 패키지의 <code>__init__.py</code>, 또는 이를 포함하는 패키지 디렉터리를 지정할 수 있습니다.</p>
+<p><code>ff workspace list</code>로 워크스페이스 ID를 가져오세요. 전체 워크스페이스 수명 주기는 <a href="manage-workspace.html">워크스페이스 관리하기</a>를 참고하세요.</p>
+<h3 id="preview-with-plan"><code>--plan</code>으로 미리 보기<a class="anchor" href="#preview-with-plan" aria-label="이 절의 링크">#</a></h3>
+<p>변경 사항을 적용하지 않고 미리 보려면 다음과 같이 합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>ff<span class="w"> </span>apply<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--workspace<span class="w"> </span>&lt;workspace-id&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--file<span class="w"> </span>examples/featureform/docs/resources.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--plan
+</code></pre></div>
+<p>큰 변경을 하기 전이나, 파일이 워크스페이스의 전체 목표 상태에 비해 불완전할 수 있을 때마다 이를 사용하세요.</p>
+<h3 id="standard-apply">표준 적용<a class="anchor" href="#standard-apply" aria-label="이 절의 링크">#</a></h3>
+<p>파일을 적용하고 완료될 때까지 기다립니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>ff<span class="w"> </span>apply<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--workspace<span class="w"> </span>&lt;workspace-id&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--file<span class="w"> </span>examples/featureform/docs/resources.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--wait<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--wait-for<span class="w"> </span>finished
+</code></pre></div>
+<p><code>--wait</code>가 없으면 <code>ff apply</code>는 서버가 요청을 받아들이는 즉시 반환하고 작업을 비동기적으로 실행합니다. <code>--wait</code>는 작업이 목표 상태에 도달할 때까지 블록합니다. <code>--wait-for finished</code>는 최종 성공을 기다리고, <code>--wait-for running</code>은 작업이 활발히 실행되는 즉시 반환합니다.</p>
+<p><code>--wait</code>를 생략하면 응답에 작업 ID가 포함됩니다. 다음 명령으로 작업의 상태와 태스크별 진행 상황을 확인하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>ff<span class="w"> </span>scheduler<span class="w"> </span>job<span class="w"> </span>get<span class="w"> </span>&lt;job-id&gt;
+</code></pre></div>
+<h3 id="apply-modes">적용 모드<a class="anchor" href="#apply-modes" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li><strong>기본 적용</strong>은 워크스페이스의 현재 리소스 그래프를 파일로 교체합니다.</li>
+<li><strong><code>--merge</code></strong>는 생략된 리소스를 삭제로 취급하지 않고 부분 정의 파일을 적용합니다.</li>
+<li><strong><code>--update</code></strong>는 그래프 정의가 변경되지 않았더라도 지원되는 리소스의 일반 업데이트 또는 증분 경로를 다시 실행하는, 스케줄러 기반의 고급 모드입니다.</li>
+<li><strong><code>--full-rematerialize</code></strong>는 지원되는 구체화된 리소스에 전체 새로 고침 동작을 강제하는, 스케줄러 기반의 고급 모드입니다.</li>
+</ul>
+<p><code>--merge</code>, <code>--update</code>, <code>--full-rematerialize</code>는 한 번에 하나만 사용하세요. <code>--update</code>와 <code>--full-rematerialize</code>의 지원 여부는 리소스 계열에 따라 다릅니다. 먼저 <code>--plan</code>을 실행하여 계획된 작업을 검사하고, 결과를 보려면 <code>--wait</code>와 함께 사용하세요.</p>
+<h2 id="verify-the-apply">적용 확인하기<a class="anchor" href="#verify-the-apply" aria-label="이 절의 링크">#</a></h2>
+<p>적용이 완료되면 다음 명령으로 변경 사항을 확인하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>ff<span class="w"> </span>graph<span class="w"> </span>workspace<span class="w"> </span>stats<span class="w"> </span>--workspace<span class="w"> </span>&lt;workspace-id&gt;
+ff<span class="w"> </span>graph<span class="w"> </span>feature<span class="w"> </span>list<span class="w"> </span>--workspace<span class="w"> </span>&lt;workspace-id&gt;
+ff<span class="w"> </span>catalog<span class="w"> </span>list<span class="w"> </span>--workspace<span class="w"> </span>&lt;workspace-id&gt;
+</code></pre></div>
+<p>그래프 명령은 Feature Form이 인식하는 리소스를 보여 주고, <code>ff catalog</code>는 구체화된 각 리소스가 물리적으로 어디에 저장되었는지 보여 줍니다. 더 많은 검사 옵션은 <a href="query-data.html">데이터 쿼리하기</a>를 참고하세요.</p>
+<h2 id="if-apply-fails">적용이 실패하는 경우<a class="anchor" href="#if-apply-fails" aria-label="이 절의 링크">#</a></h2>
+<p>일반적인 원인은 다음과 같습니다.</p>
+<ul>
+<li><strong>공급자가 등록되지 않음.</strong> 리소스가 워크스페이스가 알지 못하는 공급자 이름을 참조합니다. <code>ff provider list --workspace &lt;workspace-id&gt;</code>로 확인하고 <a href="https://redis.io/docs/latest/develop/ai/featureform/register-providers/">공급자 등록하기</a>에 따라 누락된 공급자를 등록하세요.</li>
+<li><strong>비밀 정보를 해석할 수 없음.</strong> 공급자 구성이 <code>env:PG_PASSWORD</code>와 같은 참조를 사용하지만 Feature Form 서버의 환경이 해당 변수를 노출하지 않습니다. <code>ff secret-provider get env --workspace &lt;workspace-id&gt;</code>로 비밀 공급자를 확인하세요.</li>
+<li><strong>적용할 리소스가 없음.</strong> 진입점이 리소스를 생성하지 않았습니다. 파일이 <code>resources = [...]</code> 리스트를 내보내는지, 또는 자동 등록이 선언한 리소스를 찾는지 확인하세요.</li>
+<li><strong>유효성 검사 오류.</strong> CLI는 실패한 특정 리소스와 필드를 출력합니다. 파일을 수정하고 <code>--plan</code>으로 다시 실행하세요.</li>
+</ul>
+<p>더 자세한 내용을 보려면 <code>--verbose</code>로 다시 실행하여 stderr에 대한 디버그 로깅을 활성화하세요. 하지만 대부분의 실패에서는 적용 작업 자체가 디버그 로그보다 더 명확한 오류를 보여 줍니다. <code>--verbose</code>를 사용하기 전에 <code>--wait</code>가 끝나기를 기다리거나 <code>ff scheduler job get &lt;job-id&gt;</code>를 실행하세요.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://redis.io/docs/latest/develop/ai/featureform/define-and-deploy-features/" rel="noopener">https://redis.io/docs/latest/develop/ai/featureform/define-and-deploy-features/</a><br>라이선스: CC BY-NC-SA 4.0 (<a href="../../../../redis/LICENSE.txt">전문</a>, <a href="../../../../redis/NOTICE.txt">추가 고지</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 비영리 목적으로만 쓸 수 있습니다. 저작권과 번역 출처는 <a href="../../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#author-a-definitions-file">정의 파일 작성하기</a><a class="h3" href="#typical-file-structure">일반적인 파일 구조</a><a class="h3" href="#the-file-should-reference">파일이 참조해야 하는 것</a><a class="h3" href="#the-file-should-not-do">파일이 하지 말아야 하는 것</a><a class="h2" href="#apply-a-definitions-file">정의 파일 적용하기</a><a class="h3" href="#preview-with-plan">--plan으로 미리 보기</a><a class="h3" href="#standard-apply">표준 적용</a><a class="h3" href="#apply-modes">적용 모드</a><a class="h2" href="#verify-the-apply">적용 확인하기</a><a class="h2" href="#if-apply-fails">적용이 실패하는 경우</a></nav></div>
+<script src="../../../../assets/app.js"></script><script src="../../../../assets/nav.js"></script><script>KD.start()</script></body></html>

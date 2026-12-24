@@ -595,7 +595,7 @@ $$\text{Conversational DAG Score} = \frac{\text{Selected Verdict Score}}{10}$$
 - `ConversationalNonBinaryJudgementNode`는 하위 평결 중 하나를 고르는 선택 하나가 됩니다.
 - `ConversationalTaskNode`와 `ConversationalVerdictNode`는 LLM에 남습니다.
 
-Jev 호출이 실패한 노드는 대신 LLM이 결정합니다. `TYPESAFE_API_KEY`를 설정하고 [SDK를 설치](https://deepeval.com/integrations/decision-models/typesafe-ai#setting-up-your-api-key)해야 합니다.
+Jev 호출이 실패한 노드는 대신 LLM이 결정합니다. `TYPESAFE_API_KEY`를 설정하고 [SDK를 설치](../integrations/decision-models/typesafe-ai.md#setting-up-your-api-key)해야 합니다.
 
 ### Jev-as-a-judge
 

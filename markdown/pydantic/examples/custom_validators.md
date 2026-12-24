@@ -295,7 +295,7 @@ except ValidationError as e:
     """
 ```
 
-[`model_validate()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_validate)에 context 속성이 포함되지 않으면 [`context`](https://docs.pydantic.dev/2.14/api/pydantic_core_schema/#pydantic.ValidationInfo.context)는 `None`이 되고,
+[`model_validate()`](../api/base_model.md#pydantic.main.BaseModel.model_validate)에 context 속성이 포함되지 않으면 [`context`](../api/pydantic_core_schema.md#pydantic_core.core_schema.ValidationInfo.context)는 `None`이 되고,
 위 구현에서 금지된 비밀번호 목록이 컨텍스트에 추가되지 않는다는 점에 유의하세요. 따라서 `validate_user_passwords()`는 원하는 비밀번호 검증을 수행하지 않습니다.
 
 검증 컨텍스트에 대한 자세한 내용은 [검증기 문서](../concepts/validators.md#validation-context)에서 찾을 수 있습니다.

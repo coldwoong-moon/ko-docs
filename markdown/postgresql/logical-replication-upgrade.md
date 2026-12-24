@@ -20,9 +20,9 @@ pg_upgrade가 논리적 슬롯을 업그레이드하려면 몇 가지 전제 조
 
 -   이전 클러스터가 모든 트랜잭션과 논리적 디코딩 메시지를 구독자로 복제했어야 합니다.
 
--   이전 클러스터의 모든 슬롯을 사용할 수 있어야 합니다. 즉 슬롯의 [pg_replication_slots](https://www.postgresql.org/docs/19/view-pg-replication-slots.html).`conflicting`이 `false`여야 합니다.
+-   이전 클러스터의 모든 슬롯을 사용할 수 있어야 합니다. 즉 슬롯의 [pg_replication_slots](view-pg-replication-slots.md).`conflicting`이 `false`여야 합니다.
 
--   새 클러스터에 영구 논리적 슬롯이 없어야 합니다. 즉 기존 논리적 슬롯은 모두 [pg_replication_slots](https://www.postgresql.org/docs/19/view-pg-replication-slots.html).`temporary`가 `true`로 설정되어 있어야 합니다.
+-   새 클러스터에 영구 논리적 슬롯이 없어야 합니다. 즉 기존 논리적 슬롯은 모두 [pg_replication_slots](view-pg-replication-slots.md).`temporary`가 `true`로 설정되어 있어야 합니다.
 
 ## 29.14.2. 구독자 업그레이드 준비 {#PREPARE-SUBSCRIBER-UPGRADES}
 

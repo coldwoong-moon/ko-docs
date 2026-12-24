@@ -50,7 +50,7 @@ Pydantic에서는 모델(그리고 [타입 어댑터](type_adapter.md)를 사용
 
 ### Python 모드
 
-Python 모드를 사용하면 Pydantic 모델(그리고 [데이터클래스](../../python/library/dataclasses.md#module-dataclasses) 같은 모델과 유사한 타입) (1) 은 (재귀적으로) 딕셔너리로 변환됩니다. [`model_dump()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel.model_dump) 메서드를 사용하여 이를 수행할 수 있습니다:
+Python 모드를 사용하면 Pydantic 모델(그리고 [데이터클래스](../../python/library/dataclasses.md#module-dataclasses) 같은 모델과 유사한 타입) (1) 은 (재귀적으로) 딕셔너리로 변환됩니다. [`model_dump()`](../api/base_model.md#pydantic.BaseModel.model_dump) 메서드를 사용하여 이를 수행할 수 있습니다:
 { .annotate }
 
 1. 루트 값이 직접 덤프되는 [루트 모델](models.md#rootmodel-and-custom-root-types)은 예외입니다.
@@ -88,7 +88,7 @@ print(m.model_dump(mode='json'))
 ```
 
 !!! info "함께 보기"
-    Pydantic 모델을 다루지 *않을* 때 유용한 [`TypeAdapter.dump_python()`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.TypeAdapter.dump_python) 메서드.
+    Pydantic 모델을 다루지 *않을* 때 유용한 [`TypeAdapter.dump_python()`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter.dump_python) 메서드.
 
 <!-- old anchor added for backwards compatibility -->
 <!-- markdownlint-disable-next-line no-empty-links -->
@@ -97,7 +97,7 @@ print(m.model_dump(mode='json'))
 ### JSON 모드
 
 Pydantic은 Python 값을 유효한 JSON 데이터로 변환하기 위해 최선을 다하여 데이터를 JSON으로 인코딩된 문자열로 직접
-직렬화할 수 있게 합니다. [`model_dump_json()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel.model_dump_json) 메서드를 사용하여 이를 수행할 수 있습니다:
+직렬화할 수 있게 합니다. [`model_dump_json()`](../api/base_model.md#pydantic.BaseModel.model_dump_json) 메서드를 사용하여 이를 수행할 수 있습니다:
 
 ```python
 from datetime import datetime
@@ -132,7 +132,7 @@ print(m.model_dump_json(indent=2))
 
 표준 라이브러리 [`json`](../../python/library/json.md#module-json) 모듈이 [지원하는 타입](../../python/library/json.md#json.JSONEncoder) 외에도, Pydantic은 매우 다양한 타입
 ([날짜 및 시간 타입](../../python/library/datetime.md#module-datetime), [`UUID`](../../python/library/uuid.md#uuid.UUID) 객체, [집합](../../python/builtins/stdtypes.md#set) 등)을 지원합니다. 지원되지 않는 타입이
-사용되어 JSON으로 직렬화할 수 없으면 [`PydanticSerializationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.PydanticSerializationError) 예외가
+사용되어 JSON으로 직렬화할 수 없으면 [`PydanticSerializationError`](../api/pydantic_core.md#pydantic_core.PydanticSerializationError) 예외가
 발생합니다.
 
 이와 같은 직렬화 에러는 특정 객체가 직렬화되는 시점(흔히 응답을 만들 때)에 도달해야만 나타나는 경우가
@@ -141,7 +141,7 @@ print(m.model_dump_json(indent=2))
 그룹화하므로 일회성 문제와 반복되는 문제를 구별할 수 있습니다.
 
 !!! info "함께 보기"
-    Pydantic 모델을 다루지 *않을* 때 유용한 [`TypeAdapter.dump_json()`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.TypeAdapter.dump_json) 메서드.
+    Pydantic 모델을 다루지 *않을* 때 유용한 [`TypeAdapter.dump_json()`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter.dump_json) 메서드.
 
 <!-- old anchor added for backwards compatibility -->
 <!-- markdownlint-disable-next-line no-empty-links -->
@@ -232,9 +232,9 @@ print(m2)
 ### 필드 직렬화기
 
 ??? api "API 문서"
-    [`pydantic.functional_serializers.PlainSerializer`](https://docs.pydantic.dev/2.14/api/functional_serializers/#pydantic.functional_serializers.PlainSerializer)<br>
-    [`pydantic.functional_serializers.WrapSerializer`](https://docs.pydantic.dev/2.14/api/functional_serializers/#pydantic.functional_serializers.WrapSerializer)<br>
-    [`pydantic.functional_serializers.field_serializer`](https://docs.pydantic.dev/2.14/api/functional_serializers/#pydantic.functional_serializers.field_serializer)<br>
+    [`pydantic.functional_serializers.PlainSerializer`](../api/functional_serializers.md#pydantic.functional_serializers.PlainSerializer)<br>
+    [`pydantic.functional_serializers.WrapSerializer`](../api/functional_serializers.md#pydantic.functional_serializers.WrapSerializer)<br>
+    [`pydantic.functional_serializers.field_serializer`](../api/functional_serializers.md#pydantic.functional_serializers.field_serializer)<br>
 
 가장 단순한 형태의 필드 직렬화기는 직렬화할 값을 인자로 받아 **직렬화된 값을 반환**하는
 콜러블입니다.
@@ -243,7 +243,7 @@ print(m2)
 이를 사용하여 추가 직렬화기를 만들어 직렬화된 필드 값이 이 반환 타입을 준수하도록 보장합니다.
 
 **두 가지** 유형의 직렬화기를 사용할 수 있습니다. 모두 [어노테이션 패턴](fields.md#the-annotated-pattern)을 사용하거나,
-인스턴스 메서드 또는 [정적 메서드](../../python/builtins/functions.md#staticmethod)에 적용하는 [`@field_serializer`](https://docs.pydantic.dev/2.14/api/functional_serializers/#pydantic.field_serializer) 데코레이터를
+인스턴스 메서드 또는 [정적 메서드](../../python/builtins/functions.md#staticmethod)에 적용하는 [`@field_serializer`](../api/functional_serializers.md#pydantic.functional_serializers.field_serializer) 데코레이터를
 사용하여 정의할 수 있습니다.
 
 * ***Plain* 직렬화기**: 필드를 직렬화하기 위해 무조건 호출됩니다. Pydantic이 지원하는 타입의 직렬화 로직은
@@ -398,7 +398,7 @@ class Model3(BaseModel):
 
 ##### 데코레이터 패턴 사용하기
 
-[`@field_serializer`](https://docs.pydantic.dev/2.14/api/functional_serializers/#pydantic.field_serializer) 데코레이터를 사용하는 주요 이점 중 하나는 함수를 여러 필드에
+[`@field_serializer`](../api/functional_serializers.md#pydantic.functional_serializers.field_serializer) 데코레이터를 사용하는 주요 이점 중 하나는 함수를 여러 필드에
 적용하는 것입니다:
 
 ```python
@@ -426,12 +426,12 @@ class Model(BaseModel):
 ### 모델 직렬화기
 
 ??? api "API 문서"
-    [`pydantic.functional_serializers.model_serializer`](https://docs.pydantic.dev/2.14/api/functional_serializers/#pydantic.functional_serializers.model_serializer)<br>
+    [`pydantic.functional_serializers.model_serializer`](../api/functional_serializers.md#pydantic.functional_serializers.model_serializer)<br>
 
-[`@model_serializer`](https://docs.pydantic.dev/2.14/api/functional_serializers/#pydantic.model_serializer) 데코레이터를 사용하여 전체 모델에 대한 직렬화도 사용자 정의할 수
+[`@model_serializer`](../api/functional_serializers.md#pydantic.functional_serializers.model_serializer) 데코레이터를 사용하여 전체 모델에 대한 직렬화도 사용자 정의할 수
 있습니다.
 
-[`@model_serializer`](https://docs.pydantic.dev/2.14/api/functional_serializers/#pydantic.model_serializer) 데코레이터에 `return_type` 인자를 제공하면
+[`@model_serializer`](../api/functional_serializers.md#pydantic.functional_serializers.model_serializer) 데코레이터에 `return_type` 인자를 제공하면
 (또는 직렬화기 함수에 반환 타입 어노테이션이 있으면), 이를 사용하여 추가 직렬화기를 만들어
 직렬화된 모델 값이 이 반환 타입을 준수하도록 보장합니다.
 
@@ -459,7 +459,7 @@ class Model(BaseModel):
 
       1. `'plain'`은 데코레이터의 기본 모드이며 생략할 수 있습니다.
       2. 딕셔너리가 *아닌* 값을 반환해도 됩니다. 하지만 이로 인해 타입 검사 문제가 발생할 수 있다는 점에 유의하세요
-         ([`model_dump()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.main.BaseModel.model_dump)의 반환 타입이
+         ([`model_dump()`](../api/base_model.md#pydantic.main.BaseModel.model_dump)의 반환 타입이
          `dict[str, Any]`이기 때문입니다).
 
 * ***Wrap* 직렬화기**: 직렬화 동작을 사용자 정의하는 데 더 많은 유연성을 제공합니다. Pydantic 직렬화 로직의 전이나 후에
@@ -497,16 +497,16 @@ class Model(BaseModel):
 이 인자는 다음과 같은 유용한 추가 정보를 제공합니다:
 
 * [사용자 정의 컨텍스트](#serialization-context)
-* 현재 직렬화 모드: `'python'` 또는 `'json'` ([`mode`](https://docs.pydantic.dev/2.14/api/pydantic_core_schema/#pydantic.SerializationInfo.mode) 프로퍼티 참조)
+* 현재 직렬화 모드: `'python'` 또는 `'json'` ([`mode`](../api/pydantic_core_schema.md#pydantic_core.core_schema.SerializationInfo.mode) 프로퍼티 참조)
 * [직렬화 메서드](#serializing-data)를 사용하여 직렬화하는 동안 설정된 다양한 매개변수
-  (예: [`exclude_unset`](https://docs.pydantic.dev/2.14/api/pydantic_core_schema/#pydantic.SerializationInfo.exclude_unset), [`serialize_as_any`](https://docs.pydantic.dev/2.14/api/pydantic_core_schema/#pydantic.SerializationInfo.serialize_as_any))
+  (예: [`exclude_unset`](../api/pydantic_core_schema.md#pydantic_core.core_schema.SerializationInfo.exclude_unset), [`serialize_as_any`](../api/pydantic_core_schema.md#pydantic_core.core_schema.SerializationInfo.serialize_as_any))
 * [필드 직렬화기](#field-serializers)를 사용하는 경우 현재 필드 이름
-  ([`field_name`](https://docs.pydantic.dev/2.14/api/pydantic_core_schema/#pydantic.FieldSerializationInfo.field_name) 프로퍼티 참조).
+  ([`field_name`](../api/pydantic_core_schema.md#pydantic_core.core_schema.FieldSerializationInfo.field_name) 프로퍼티 참조).
 
 ### 직렬화 컨텍스트
 
 [직렬화 메서드](#serializing-data)에 컨텍스트 객체를 전달할 수 있으며, 직렬화기 함수 안에서
-[`context`](https://docs.pydantic.dev/2.14/api/pydantic_core_schema/#pydantic.SerializationInfo.context) 프로퍼티를 사용하여 접근할 수 있습니다:
+[`context`](../api/pydantic_core_schema.md#pydantic_core.core_schema.SerializationInfo.context) 프로퍼티를 사용하여 접근할 수 있습니다:
 
 ```python
 from pydantic import BaseModel, FieldSerializationInfo, field_serializer
@@ -627,7 +627,7 @@ print(m.model_dump())  # (1)!
 
 이 동작은 다음과 같은 방법으로 설정할 수 있습니다:
 
-* 설정 수준: 모델/데이터클래스 [설정](config.md)에서 [`polymorphic_serialization`](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict.polymorphic_serialization)
+* 설정 수준: 모델/데이터클래스 [설정](config.md)에서 [`polymorphic_serialization`](../api/config.md#pydantic.config.ConfigDict.polymorphic_serialization)
   설정을 사용합니다. 이 설정은 다형성 클래스를 참조하는 클래스가 아니라, 다형성이어야 하는 클래스에
   설정해야 합니다.
 
@@ -700,14 +700,14 @@ print(outer_model.model_dump(polymorphic_serialization=True))  # (3)!
 
 이 동작은 필드 수준에서, 그리고 특정 직렬화 호출에 대해 런타임에 설정할 수 있습니다:
 
-* 필드 수준: [`SerializeAsAny`](https://docs.pydantic.dev/2.14/api/functional_serializers/#pydantic.functional_serializers.SerializeAsAny) 어노테이션을 사용합니다.
+* 필드 수준: [`SerializeAsAny`](../api/functional_serializers.md#pydantic.functional_serializers.SerializeAsAny) 어노테이션을 사용합니다.
 * 런타임 수준: [직렬화 메서드](#serializing-data)를 호출할 때 `serialize_as_any` 인자를 사용합니다.
 
 이러한 옵션은 아래에서 더 자세히 설명합니다.
 
 ### `SerializeAsAny` 어노테이션
 
-덕 타이핑 직렬화 동작을 원한다면 타입에 [`SerializeAsAny`](https://docs.pydantic.dev/2.14/api/functional_serializers/#pydantic.functional_serializers.SerializeAsAny)
+덕 타이핑 직렬화 동작을 원한다면 타입에 [`SerializeAsAny`](../api/functional_serializers.md#pydantic.functional_serializers.SerializeAsAny)
 어노테이션을 사용하면
 됩니다:
 
@@ -748,7 +748,7 @@ print(OuterModel(as_any=user, as_user=user).model_dump())
 
 `serialize_as_any` 런타임 설정을 사용하여 덕 타이핑 직렬화 동작을 적용하거나 적용하지 않고 모델 데이터를 직렬화할 수 있습니다.
 `serialize_as_any`는 다양한 [직렬화 메서드](#serializing-data)(예: Pydantic 모델의
-[`model_dump()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel.model_dump)와 [`model_dump_json()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel.model_dump_json))에 키워드 인자로 전달할 수 있습니다.
+[`model_dump()`](../api/base_model.md#pydantic.BaseModel.model_dump)와 [`model_dump_json()`](../api/base_model.md#pydantic.BaseModel.model_dump_json))에 키워드 인자로 전달할 수 있습니다.
 
 ```python
 from pydantic import BaseModel
@@ -824,7 +824,7 @@ print(Transaction(id=1, private_id=2, value=0).model_dump())
 
 ### 직렬화 메서드의 매개변수로
 
-[직렬화 메서드](#serializing-data)(예: [`model_dump()`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel.model_dump))를 사용할 때,
+[직렬화 메서드](#serializing-data)(예: [`model_dump()`](../api/base_model.md#pydantic.BaseModel.model_dump))를 사용할 때,
 여러 매개변수를 사용하여 필드를 제외하거나 포함할 수 있습니다.
 
 #### 특정 필드 제외 및 포함하기
@@ -932,7 +932,7 @@ print(user.model_dump(exclude={'hobbies': {'__all__': {'info'}}}))
   제외합니다.
 * `exclude_none`: 값이 `None`인 모든 필드를 제외합니다.
 * `exclude_unset`: Pydantic은 인스턴스화 중에 *명시적으로* 설정된 필드를
-  ([`model_fields_set`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel.model_fields_set) 프로퍼티를 사용하여) 추적합니다. `exclude_unset`을 사용하면
+  ([`model_fields_set`](../api/base_model.md#pydantic.BaseModel.model_fields_set) 프로퍼티를 사용하여) 추적합니다. `exclude_unset`을 사용하면
   명시적으로 제공되지 않은 모든 필드가 제외됩니다:
 
     ```python {group="exclude-unset"}

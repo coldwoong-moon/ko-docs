@@ -335,4 +335,4 @@ graph = graph_builder.compile( # (1)!
 
 * [휴먼 인 더 루프 개념 안내](https://docs.langchain.com/oss/python/langgraph/interrupts): LangGraph 휴먼 인 더 루프 기능에 대해 자세히 알아보세요.
 * [일반적인 패턴](https://docs.langchain.com/oss/python/langgraph/interrupts#common-patterns): 작업 승인/거부, 사용자 입력 요청, 도구 호출 검토, 사람 입력 검증 같은 패턴을 구현하는 방법을 알아보세요.
-* [MCP를 통한 휴먼 인 더 루프](https://docs.langchain.com/langsmith/server-mcp-elicitation): MCP 클라이언트에서 인터럽트에 응답합니다.
+* [MCP를 통한 휴먼 인 더 루프](server-mcp-elicitation.md): MCP 클라이언트에서 인터럽트에 응답합니다.

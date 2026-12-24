@@ -604,7 +604,7 @@ sequenceDiagram
 
         <!-- -->
 
-        전체 기능(`BedrockAgentCoreApp` 진입점 패턴 포함)은 [AgentCore 통합](https://deepeval.com/integrations/frameworks/agentcore)을 참고하세요.
+        전체 기능(`BedrockAgentCoreApp` 진입점 패턴 포함)은 [AgentCore 통합](../integrations/frameworks/agentcore.md)을 참고하세요.
 
     === "Strands"
 
@@ -660,7 +660,7 @@ sequenceDiagram
 
         <!-- -->
 
-        전체 기능은 [Strands 통합](https://deepeval.com/integrations/frameworks/strands)을 참고하세요.
+        전체 기능은 [Strands 통합](../integrations/frameworks/strands.md)을 참고하세요.
 
     === "Anthropic"
 
@@ -784,7 +784,7 @@ sequenceDiagram
 
         <!-- -->
 
-        전체 기능은 [LlamaIndex 통합](https://deepeval.com/integrations/frameworks/llamaindex)을 참고하세요.
+        전체 기능은 [LlamaIndex 통합](../integrations/frameworks/llamaindex.md)을 참고하세요.
 
     === "OpenAI Agents"
 
@@ -927,7 +927,7 @@ sequenceDiagram
 
         <!-- -->
 
-        전체 기능은 [Google ADK 통합](https://deepeval.com/integrations/frameworks/google-adk)을 참고하세요.
+        전체 기능은 [Google ADK 통합](../integrations/frameworks/google-adk.md)을 참고하세요.
 
     === "CrewAI"
 
@@ -995,7 +995,7 @@ sequenceDiagram
 
         <!-- -->
 
-        전체 기능은 [CrewAI 통합](https://deepeval.com/integrations/frameworks/crewai)을 참고하세요.
+        전체 기능은 [CrewAI 통합](../integrations/frameworks/crewai.md)을 참고하세요.
 
     <!-- -->
 
@@ -1083,7 +1083,7 @@ sequenceDiagram
         }
         ```
 
-        `evalsIterator()`는 채점하기 전에 익스포터가 마무리되기를 기다리므로 평가 안에서 직접 플러시할 필요가 없습니다. 전체 기능은 [Mastra 통합](https://deepeval.com/integrations/frameworks/mastra)을 참고하세요.
+        `evalsIterator()`는 채점하기 전에 익스포터가 마무리되기를 기다리므로 평가 안에서 직접 플러시할 필요가 없습니다. 전체 기능은 [Mastra 통합](../integrations/frameworks/mastra.md)을 참고하세요.
 
     === "LangGraph"
 
@@ -1183,7 +1183,7 @@ sequenceDiagram
         }
         ```
 
-        `isEnabled`와 `tracer`가 없는 호출은 스팬을 전혀 내보내지 않습니다. 전체 기능은 [Vercel AI SDK 통합](https://deepeval.com/integrations/frameworks/ai-sdk)을 참고하세요.
+        `isEnabled`와 `tracer`가 없는 호출은 스팬을 전혀 내보내지 않습니다. 전체 기능은 [Vercel AI SDK 통합](../integrations/frameworks/ai-sdk.md)을 참고하세요.
 
     <!-- -->
 

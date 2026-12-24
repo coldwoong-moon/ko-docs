@@ -6,7 +6,7 @@ Llama, Mistral, Qwen, Gemma, Phi 같은 오픈 웨이트 모델은 제공자 측
 
 이 때문에 레드 티밍의 위협 모델이 근본적으로 달라집니다. 제공자의 안전 스택이 버티는지 테스트하는 것이 아닙니다. 안전성을 완전히 통제하지 못할 수도 있는 모델로 *여러분의 배포 환경*, 즉 서빙 설정, 시스템 프롬프트, 가드레일이 안전한 동작을 만들어 내는지 테스트하는 것입니다.
 
-이 안내서는 [DeepEval](https://deepeval.com/docs/red-teaming-introduction)로 오픈 웨이트 모델 배포 환경을 레드 티밍하는 방법론을 다룹니다.
+이 안내서는 [DeepEval](../docs/red-teaming-introduction.md)로 오픈 웨이트 모델 배포 환경을 레드 티밍하는 방법론을 다룹니다.
 
 !!! note "Note"
     제공자별 콜백 설정과 안전 특성은 [Meta Llama](guide-red-teaming-llama.md) 안내서와 [Mistral](guide-red-teaming-mistral.md) 안내서를 참고하세요. 일반적인 모델 레드 티밍은 [파운데이션 모델 안내서](guide-red-teaming-models.md)를 참고하세요.

@@ -74,7 +74,7 @@ SELECT 'fat & cow'::tsquery @@ 'a fat cat sat on a mat and ate a fat rat'::tsvec
  f
 ```
 
-위의 예제에서 알 수 있듯이, `tsvector`가 단순한 원시 텍스트가 아닌 것처럼 `tsquery`도 단순한 원시 텍스트가 아닙니다. `tsquery`에는 이미 정규화된 어휘소여야 하는 검색 용어가 들어 있으며, AND, OR, NOT, FOLLOWED BY 연산자를 사용하여 여러 용어를 결합할 수 있습니다. (구문에 관한 자세한 내용은 [8.11.2절](datatype-textsearch.md#DATATYPE-TSQUERY)을 참고하세요.) 사용자가 작성한 텍스트를 올바른 `tsquery`로 변환하는 데 도움이 되는 함수 `to_tsquery`, `plainto_tsquery`, `phraseto_tsquery`가 있으며, 주로 텍스트에 나타나는 단어를 정규화하는 방식으로 작동합니다. 마찬가지로 `to_tsvector`는 문서 문자열을 구문 분석하고 정규화하는 데 사용됩니다. 따라서 실제로 텍스트 검색 매칭은 다음과 더 비슷한 모습이 됩니다.
+위의 예제에서 알 수 있듯이, `tsvector`가 단순한 원시 텍스트가 아닌 것처럼 `tsquery`도 단순한 원시 텍스트가 아닙니다. `tsquery`에는 이미 정규화된 어휘소여야 하는 검색 용어가 들어 있으며, AND, OR, NOT, FOLLOWED BY 연산자를 사용하여 여러 용어를 결합할 수 있습니다. (구문에 관한 자세한 내용은 [8.11.2절](datatype-textsearch.md#DATATYPE-TSQUERY)를 참고하세요.) 사용자가 작성한 텍스트를 올바른 `tsquery`로 변환하는 데 도움이 되는 함수 `to_tsquery`, `plainto_tsquery`, `phraseto_tsquery`가 있으며, 주로 텍스트에 나타나는 단어를 정규화하는 방식으로 작동합니다. 마찬가지로 `to_tsvector`는 문서 문자열을 구문 분석하고 정규화하는 데 사용됩니다. 따라서 실제로 텍스트 검색 매칭은 다음과 더 비슷한 모습이 됩니다.
 
 ```text
 SELECT to_tsvector('fat cats ate fat rats') @@ to_tsquery('fat & rat');

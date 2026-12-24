@@ -16,7 +16,7 @@ Phoenix는 포트 **6006**에서 UI와 OTLP HTTP를, 포트 **4317**에서 OTLP 
     uvx arize-phoenix serve
     ```
 
-    [uv](https://docs.astral.sh/uv/)가 없나요? `pip install arize-phoenix && phoenix serve`도 같은 일을 합니다. 사용자 지정은 [터미널 설정](https://arize.com/docs/phoenix/self-hosting/deployment-options/terminal)을 참고하세요.
+    [uv](https://docs.astral.sh/uv/)가 없나요? `pip install arize-phoenix && phoenix serve`도 같은 일을 합니다. 사용자 지정은 [터미널 설정](self-hosting/deployment-options/terminal.md)을 참고하세요.
 
     [http://localhost:6006](http://localhost:6006)을 열어 UI를 확인하세요.
 
@@ -26,13 +26,13 @@ Phoenix는 포트 **6006**에서 UI와 OTLP HTTP를, 포트 **4317**에서 OTLP 
     docker run -p 6006:6006 -p 4317:4317 arizephoenix/phoenix:latest
     ```
 
-    이미지는 [Docker Hub](https://hub.docker.com/r/arizephoenix/phoenix)에 게시됩니다. 볼륨, PostgreSQL, 기타 옵션은 [Docker](https://arize.com/docs/phoenix/self-hosting/deployment-options/docker)를 참고하세요.
+    이미지는 [Docker Hub](https://hub.docker.com/r/arizephoenix/phoenix)에 게시됩니다. 볼륨, PostgreSQL, 기타 옵션은 [Docker](self-hosting/deployment-options/docker.md)를 참고하세요.
 
 === "Self-host"
 
     PostgreSQL을 백엔드로 사용해 자체 인프라에서 Phoenix를 실행하면 트레이스가 단일 프로세스를 넘어 유지됩니다. Phoenix를 팀이나 환경 전체에서 공유하게 되면 이 방법을 선택하세요.
 
-    [셀프 호스팅 안내](https://arize.com/docs/phoenix/self-hosting)는 [Kubernetes](https://arize.com/docs/phoenix/self-hosting/deployment-options/kubernetes), [Helm](https://arize.com/docs/phoenix/self-hosting/deployment-options/kubernetes-helm), [Railway](https://arize.com/docs/phoenix/self-hosting/deployment-options/railway), [AWS CloudFormation](https://arize.com/docs/phoenix/self-hosting/deployment-options/aws-with-cloudformation), [Google Cloud Run](https://arize.com/docs/phoenix/self-hosting/deployment-options/google-cloud-run), [Azure](https://arize.com/docs/phoenix/self-hosting/deployment-options/azure), [Render](https://arize.com/docs/phoenix/self-hosting/deployment-options/render)와 함께 인증과 설정을 다룹니다.
+    [셀프 호스팅 안내](self-hosting.md)는 [Kubernetes](self-hosting/deployment-options/kubernetes.md), [Helm](self-hosting/deployment-options/kubernetes-helm.md), [Railway](self-hosting/deployment-options/railway.md), [AWS CloudFormation](self-hosting/deployment-options/aws-with-cloudformation.md), [Google Cloud Run](self-hosting/deployment-options/google-cloud-run.md), [Azure](self-hosting/deployment-options/azure.md), [Render](self-hosting/deployment-options/render.md)와 함께 인증과 설정을 다룹니다.
 
 ## 원격 Phoenix에 연결하기
 
@@ -40,9 +40,9 @@ Phoenix는 포트 **6006**에서 UI와 OTLP HTTP를, 포트 **4317**에서 OTLP 
 
 !!! note
 
-    [인증](https://arize.com/docs/phoenix/self-hosting/features/authentication)이 켜진 배포에 연결하나요? 그 배포로 트레이스를 보내세요. 예: `https://phoenix.example.com/v1/traces`. 코드에서 트레이스 URL을 전달하지 않는다면 `PHOENIX_COLLECTOR_ENDPOINT`를 기본 URL인 `https://phoenix.example.com`으로 설정하세요. Phoenix OTel 패키지가 `/v1/traces`를 추가합니다. `PHOENIX_API_KEY`를 배포의 **Settings** 페이지에서 만든 API 키로 설정하세요. 로컬 `phoenix serve`에는 키가 필요하지 않습니다.
+    [인증](self-hosting/features/authentication.md)이 켜진 배포에 연결하나요? 그 배포로 트레이스를 보내세요. 예: `https://phoenix.example.com/v1/traces`. 코드에서 트레이스 URL을 전달하지 않는다면 `PHOENIX_COLLECTOR_ENDPOINT`를 기본 URL인 `https://phoenix.example.com`으로 설정하세요. Phoenix OTel 패키지가 `/v1/traces`를 추가합니다. `PHOENIX_API_KEY`를 배포의 **Settings** 페이지에서 만든 API 키로 설정하세요. 로컬 `phoenix serve`에는 키가 필요하지 않습니다.
 
 ## 다음 단계
 
 - [추적 설정하기](get-started/get-started-tracing.md): 고객 지원 에이전트를 직접 또는 코딩 에이전트로 계측하고 첫 트레이스를 Phoenix로 보냅니다.
-- [셀프 호스팅](https://arize.com/docs/phoenix/self-hosting): 자체 인프라에 Phoenix를 배포합니다.
+- [셀프 호스팅](self-hosting.md): 자체 인프라에 Phoenix를 배포합니다.

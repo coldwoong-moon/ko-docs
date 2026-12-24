@@ -16,12 +16,12 @@ Redis 명령줄 인터페이스인 redis-cli 개요
 
 ## `redis-cli` 설치하기
 
-`redis-cli`를 설치하거나 사용하는 데는 여러 옵션이 있습니다. 가장 쉬운 방법은 Linux나 macOS용 독립 실행형 `redis-cli` 바이너리를 설치하는 것입니다. 자세한 내용은 [redis-cli 설치](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/install-redis-cli/) 페이지를 참고하세요.
+`redis-cli`를 설치하거나 사용하는 데는 여러 옵션이 있습니다. 가장 쉬운 방법은 Linux나 macOS용 독립 실행형 `redis-cli` 바이너리를 설치하는 것입니다. 자세한 내용은 [redis-cli 설치](../../operate/oss_and_stack/install/install-stack/install-redis-cli.md) 페이지를 참고하세요.
 
 다른 방법은 다음과 같습니다.
 
 - [Redis Open Source를 설치합니다](../../operate/oss_and_stack/install/install-stack/index.md). `redis-cli` 유틸리티는 각 설치 방법의 일부로 설치됩니다.
-- [소스에서 Redis를 빌드합니다](https://redis.io/docs/latest/operate/oss_and_stack/install/build-stack/). 모든 것을 빌드하는 대신 다음 명령만 실행할 수도 있습니다.
+- [소스에서 Redis를 빌드합니다](../../operate/oss_and_stack/install/build-stack/index.md). 모든 것을 빌드하는 대신 다음 명령만 실행할 수도 있습니다.
 
     `$ make redis-cli`.
 

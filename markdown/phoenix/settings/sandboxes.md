@@ -102,7 +102,7 @@ flowchart TB
 
         1초 미만의 콜드 스타트와 Python 우선 사용성을 갖춘 서버리스 컨테이너.
 
-일반적인 패턴은 일상적인 경우(순수 로직 확인, 정규식, JSON 차이 비교)를 위해 로컬 샌드박스를 하나 활성화하고, 더 많은 성능이 필요한 경우(의존성, 네트워크 호출, 더 긴 실행 시간)를 위해 호스팅 샌드박스를 하나 활성화하는 것입니다. 위의 각 제공자 페이지에 해당 제공자의 설정 단계가 있습니다. 셀프 호스팅 중이고 플랫폼 수준의 세부 정보(컨테이너에 포함된 제공자, 추가 기능 설치 방법, 허용 목록의 동작 방식)가 필요하다면 [샌드박스 백엔드](https://arize.com/docs/phoenix/self-hosting/features/sandbox-runtimes)를 참고하세요.
+일반적인 패턴은 일상적인 경우(순수 로직 확인, 정규식, JSON 차이 비교)를 위해 로컬 샌드박스를 하나 활성화하고, 더 많은 성능이 필요한 경우(의존성, 네트워크 호출, 더 긴 실행 시간)를 위해 호스팅 샌드박스를 하나 활성화하는 것입니다. 위의 각 제공자 페이지에 해당 제공자의 설정 단계가 있습니다. 셀프 호스팅 중이고 플랫폼 수준의 세부 정보(컨테이너에 포함된 제공자, 추가 기능 설치 방법, 허용 목록의 동작 방식)가 필요하다면 [샌드박스 백엔드](../self-hosting/features/sandbox-runtimes.md)를 참고하세요.
 
 ## 샌드박스 제공자
 
@@ -116,7 +116,7 @@ flowchart TB
 - **쉼표로 구분한 목록으로 설정하면**(예: `PHOENIX_ALLOWED_SANDBOX_PROVIDERS=WASM,DENO`) 해당 제공자만 허용합니다. 허용되는 값은 `WASM`, `DENO`, `E2B`, `DAYTONA`, `VERCEL`, `MODAL`, `DOCKER`입니다(대소문자 구분 안 함).
 - **`NONE`으로 설정하면** 모든 샌드박스 제공자를 비활성화합니다.
 
-허용 목록에 없는 제공자는 "Disabled on the server" 툴팁과 함께 **Disabled** 상태로 표시되며 **Enabled** 스위치를 사용할 수 없습니다. 자세한 내용은 [샌드박스 백엔드](https://arize.com/docs/phoenix/self-hosting/features/sandbox-runtimes#restricting-which-providers-are-allowed)를 참고하세요.
+허용 목록에 없는 제공자는 "Disabled on the server" 툴팁과 함께 **Disabled** 상태로 표시되며 **Enabled** 스위치를 사용할 수 없습니다. 자세한 내용은 [샌드박스 백엔드](../self-hosting/features/sandbox-runtimes.md#restricting-which-providers-are-allowed)를 참고하세요.
 
 ### 자격 증명 설정하기
 

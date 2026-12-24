@@ -48,7 +48,7 @@ CREATE EXTENSION [ IF NOT EXISTS ] extension_name
 
 `CREATE EXTENSION`을 사용하여 데이터베이스에 확장을 로드하려면 먼저 확장의 지원 파일이 설치되어 있어야 합니다. PostgreSQL과 함께 제공되는 확장의 설치에 관한 정보는 [추가 제공 모듈](contrib.md)에 있습니다.
 
-현재 로드할 수 있는 확장은 [`pg_available_extensions`](https://www.postgresql.org/docs/19/view-pg-available-extensions.html)나 [`pg_available_extension_versions`](https://www.postgresql.org/docs/19/view-pg-available-extension-versions.html) 시스템 뷰에서 확인할 수 있습니다.
+현재 로드할 수 있는 확장은 [`pg_available_extensions`](view-pg-available-extensions.md)나 [`pg_available_extension_versions`](https://www.postgresql.org/docs/19/view-pg-available-extension-versions.html) 시스템 뷰에서 확인할 수 있습니다.
 
 !!! caution "Caution"
 

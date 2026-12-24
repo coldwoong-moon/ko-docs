@@ -41,7 +41,7 @@ print(person)
 #> name='John Doe' age=30 email='john@example.com'
 ```
 
-파일의 데이터가 유효하지 않으면 `pydantic`은 [`ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError)를 발생시킵니다.
+파일의 데이터가 유효하지 않으면 `pydantic`은 [`ValidationError`](../api/pydantic_core.md#pydantic_core.ValidationError)를 발생시킵니다.
 다음과 같은 `.json` 파일이 있다고 해 봅시다:
 
 ```json
@@ -58,7 +58,7 @@ print(person)
 3. `email` 필드가 유효한 이메일 주소가 아닙니다.
 
 이 데이터를 검증하려고 하면 `pydantic`은 위의 모든 문제와 함께
-[`ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError)를 발생시킵니다:
+[`ValidationError`](../api/pydantic_core.md#pydantic_core.ValidationError)를 발생시킵니다:
 
 ```python {test="skip"}
 import pathlib
@@ -130,8 +130,8 @@ print(people)
 #> [Person(name='John Doe', age=30, email='john@example.com'), Person(name='Jane Doe', age=25, email='jane@example.com')]
 ```
 
-1. [`TypeAdapter`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter)를 사용하여 `Person` 객체의 리스트를 검증합니다.
-[`TypeAdapter`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter)는 단일 타입에 대해 데이터를 검증하는 데 사용되는 Pydantic 구성 요소입니다.
+1. [`TypeAdapter`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter)를 사용하여 `Person` 객체의 리스트를 검증합니다.
+[`TypeAdapter`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter)는 단일 타입에 대해 데이터를 검증하는 데 사용되는 Pydantic 구성 요소입니다.
 
 레코드가 두 개라면 잘못된 것을 찾기 쉽습니다. 수천 개의 레코드가 있는 파일을 처리하는 파이프라인에서는
 에러의 `loc`가 실패한 레코드의 인덱스를 알려 주며, 파이프라인이 무인으로 실행된다면

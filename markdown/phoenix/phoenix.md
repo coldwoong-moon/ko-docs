@@ -7,7 +7,7 @@
 Phoenix는 AI 에이전트를 추적하고, 평가하고, 개선하기 위한 오픈 소스 플랫폼입니다. 모든 에이전트 실행을 추적하고 평가자, 사람의 주석, 사용자 피드백으로 점수를 매기세요. 실패한 실행을 데이터셋 예제로 저장한 다음 실험을 실행해 에이전트의 변경 사항을 그 예제로 평가하세요. 통과하면 변경 사항을 배포하세요. 평가자는 새 트래픽에 계속 점수를 매기므로 각 변경이 도움이 되었는지 알 수 있습니다.
 
 [Phoenix 시작하기](get-started.md)
-[Phoenix 셀프 호스팅하기](https://arize.com/docs/phoenix/self-hosting)
+[Phoenix 셀프 호스팅하기](self-hosting.md)
 
 [다이어그램: Phoenix의 AI 엔지니어링 순환 과정](https://storage.googleapis.com/arize-phoenix-assets/assets/images/docs-diagrams/ai-engineering-ring.html?theme=light&layout=wide&v=9935531754e0370f)
 
@@ -106,11 +106,11 @@ Python, TypeScript, Java, Go, .NET에서 사용하는 프레임워크나 모델 
 
 ## 어디서나 Phoenix 실행하기
 
-Phoenix는 SQL 데이터베이스인 SQLite 또는 PostgreSQL에 데이터를 저장하는 컨테이너 기반 서비스입니다. 노트북, Docker, Kubernetes에서 실행할 수 있습니다. 싱글 사인온, 역할, 데이터 보존 정책을 포함한 모든 기능을 무료로 [셀프 호스팅](https://arize.com/docs/phoenix/self-hosting)할 수 있습니다. 데이터는 자체 인프라에 남으며, Phoenix는 인터넷 접근 없이도 실행할 수 있습니다.
+Phoenix는 SQL 데이터베이스인 SQLite 또는 PostgreSQL에 데이터를 저장하는 컨테이너 기반 서비스입니다. 노트북, Docker, Kubernetes에서 실행할 수 있습니다. 싱글 사인온, 역할, 데이터 보존 정책을 포함한 모든 기능을 무료로 [셀프 호스팅](self-hosting.md)할 수 있습니다. 데이터는 자체 인프라에 남으며, Phoenix는 인터넷 접근 없이도 실행할 수 있습니다.
 
 관리형 플랫폼이 필요하다면 Arize AX를 사용하세요. 같은 OpenTelemetry 및 OpenInference 데이터를 읽으므로 계측은 그대로 유지됩니다.
 
-- **[Phoenix 셀프 호스팅하기](https://arize.com/docs/phoenix/self-hosting)**
+- **[Phoenix 셀프 호스팅하기](self-hosting.md)**
 
     자체 인스턴스를 배포하고, 설정하고, 보호합니다
 
@@ -126,20 +126,20 @@ Phoenix는 SQL 데이터베이스인 SQLite 또는 PostgreSQL에 데이터를 �
 
 Phoenix는 에이전트 관측과 추적 분야의 선도 기업인 [Arize AI](https://arize.com/phoenix/)가 만들고 지원합니다. 같은 팀이 [OpenInference](https://arize.com/docs/phoenix/resources/openinference)를 만들고 유지 관리합니다.
 
-- **완전한 오픈 소스** [전체 소스](https://github.com/Arize-ai/phoenix)를 읽어 Phoenix를 처음부터 끝까지 이해하고, [ELv2](https://arize.com/docs/phoenix/self-hosting/license)에 따라 포크하고, [수정 사항을 기여하세요](https://github.com/Arize-ai/phoenix/blob/main/CONTRIBUTING.md).
+- **완전한 오픈 소스** [전체 소스](https://github.com/Arize-ai/phoenix)를 읽어 Phoenix를 처음부터 끝까지 이해하고, [ELv2](self-hosting/license.md)에 따라 포크하고, [수정 사항을 기여하세요](https://github.com/Arize-ai/phoenix/blob/main/CONTRIBUTING.md).
 - **특정 공급업체에 종속되지 않음** 관측 플랫폼을 바꾸지 않고도 [모델 제공자나 에이전트 프레임워크](integrations.md)를 전환할 수 있습니다.
-- **무료 셀프 호스팅** 라이선스 서버나 기능 제한 없이 자체 인프라에서 [Phoenix의 모든 기능을 실행하세요](https://arize.com/docs/phoenix/self-hosting).
+- **무료 셀프 호스팅** 라이선스 서버나 기능 제한 없이 자체 인프라에서 [Phoenix의 모든 기능을 실행하세요](self-hosting.md).
 - **코딩 에이전트에 맞춘 설계** [Claude Code, Codex, Cursor](integrations/developer-tools/coding-agents.md)를 Phoenix에 연결해 실패한 트레이스를 살펴보고, 수정안을 제안하고, 실제 예제로 테스트하세요.
-- **직접 제어하는 데이터** [트레이스를 저장할 위치](https://arize.com/docs/phoenix/self-hosting/security/privacy)와 [보관 기간](settings/data-retention.md)을 선택하세요.
+- **직접 제어하는 데이터** [트레이스를 저장할 위치](self-hosting/security/privacy.md)와 [보관 기간](settings/data-retention.md)을 선택하세요.
 - **개방형 표준 기반** Phoenix를 도입할 때 기존 [OpenTelemetry 계측](tracing/llm-traces.md)을 그대로 유지하세요.
-- **비동기 트레이스 업로드** [일괄 처리를 켜면](https://arize.com/docs/phoenix/production-guide#enable-batch-processing) 트레이스가 백그라운드에서 업로드되는 동안에도 에이전트가 계속 실행됩니다.
+- **비동기 트레이스 업로드** [일괄 처리를 켜면](production-guide.md#enable-batch-processing) 트레이스가 백그라운드에서 업로드되는 동안에도 에이전트가 계속 실행됩니다.
 - **지속적인 배포** [새 버전과 통합](https://arize.com/docs/phoenix/release-notes)을 계속 출시하므로 새 모델과 프레임워크가 등장하는 대로 도입할 수 있습니다.
 
 ## 워크플로 배우기
 
 Phoenix Academy는 쇼핑 어시스턴트 에이전트인 Wonder Toys를 첫 트레이스부터 테스트를 마치고 배포할 준비가 된 변경까지 따라갑니다. 바로 빠른 시작으로 이동해도 됩니다.
 
-- **[Phoenix Academy](https://arize.com/docs/phoenix/learn)**
+- **[Phoenix Academy](learn.md)**
 
     한 단계씩 에이전트를 개선합니다
 
@@ -159,19 +159,19 @@ Phoenix Academy는 쇼핑 어시스턴트 에이전트인 Wonder Toys를 첫 트
 
 ??? note "Phoenix는 무료인가요?"
 
-    예. 싱글 사인온, 역할, 데이터 보존 정책을 포함한 모든 기능을 무료로 [셀프 호스팅](https://arize.com/docs/phoenix/self-hosting)할 수 있습니다. Phoenix에는 사용자 수에 따른 요금, 사용량 제한, 라이선스 키가 없습니다. 실행하는 인프라 비용만 지불하면 됩니다.
+    예. 싱글 사인온, 역할, 데이터 보존 정책을 포함한 모든 기능을 무료로 [셀프 호스팅](self-hosting.md)할 수 있습니다. Phoenix에는 사용자 수에 따른 요금, 사용량 제한, 라이선스 키가 없습니다. 실행하는 인프라 비용만 지불하면 됩니다.
 
 ??? note "Phoenix는 어떤 라이선스를 사용하나요?"
 
-    Phoenix는 [Elastic License 2.0](https://arize.com/docs/phoenix/self-hosting/license)으로 배포되며 [전체 소스](https://github.com/Arize-ai/phoenix)는 GitHub에 있습니다. 소스를 읽고, 변경하고, 자기 팀이나 회사를 위해 무료로 실행할 수 있습니다. 이 라이선스는 Phoenix를 호스팅 서비스로 다른 회사에 제공하는 것을 허용하지 않습니다. Phoenix 클라이언트와 OpenTelemetry 패키지, [OpenInference](https://arize.com/docs/phoenix/resources/openinference) 계측기는 Apache 2.0 라이선스를 사용합니다.
+    Phoenix는 [Elastic License 2.0](self-hosting/license.md)으로 배포되며 [전체 소스](https://github.com/Arize-ai/phoenix)는 GitHub에 있습니다. 소스를 읽고, 변경하고, 자기 팀이나 회사를 위해 무료로 실행할 수 있습니다. 이 라이선스는 Phoenix를 호스팅 서비스로 다른 회사에 제공하는 것을 허용하지 않습니다. Phoenix 클라이언트와 OpenTelemetry 패키지, [OpenInference](https://arize.com/docs/phoenix/resources/openinference) 계측기는 Apache 2.0 라이선스를 사용합니다.
 
 ??? note "Phoenix는 어떻게 배포하나요?"
 
-    Phoenix는 컨테이너 하나입니다. 데이터를 SQLite에, 프로덕션에서는 PostgreSQL에 저장하며 다른 서비스는 필요하지 않습니다. [터미널](https://arize.com/docs/phoenix/self-hosting/deployment-options/terminal)이나 [Docker](https://arize.com/docs/phoenix/self-hosting/deployment-options/docker)로 시작하세요. 또는 [Kubernetes](https://arize.com/docs/phoenix/self-hosting/deployment-options/kubernetes-helm), [AWS](https://arize.com/docs/phoenix/self-hosting/deployment-options/aws-with-cloudformation), [Google Cloud Run](https://arize.com/docs/phoenix/self-hosting/deployment-options/google-cloud-run), [Azure](https://arize.com/docs/phoenix/self-hosting/deployment-options/azure), [Railway](https://arize.com/docs/phoenix/self-hosting/deployment-options/railway), [Render](https://arize.com/docs/phoenix/self-hosting/deployment-options/render)에 배포하세요.
+    Phoenix는 컨테이너 하나입니다. 데이터를 SQLite에, 프로덕션에서는 PostgreSQL에 저장하며 다른 서비스는 필요하지 않습니다. [터미널](self-hosting/deployment-options/terminal.md)이나 [Docker](self-hosting/deployment-options/docker.md)로 시작하세요. 또는 [Kubernetes](self-hosting/deployment-options/kubernetes-helm.md), [AWS](self-hosting/deployment-options/aws-with-cloudformation.md), [Google Cloud Run](self-hosting/deployment-options/google-cloud-run.md), [Azure](self-hosting/deployment-options/azure.md), [Railway](self-hosting/deployment-options/railway.md), [Render](self-hosting/deployment-options/render.md)에 배포하세요.
 
 ??? note "데이터는 어디로 가나요?"
 
-    트레이스, 프롬프트, 데이터셋, 평가 결과는 자체 데이터베이스에 남습니다. Phoenix는 이를 Arize나 제3자에게 보내지 않습니다. 기본적으로 웹 인터페이스는 페이지 조회 같은 기본적인 사용 분석 정보를 보냅니다. 끄려면 `PHOENIX_TELEMETRY_ENABLED=false`로 설정하세요. Phoenix는 [인터넷 접근 없이도](https://arize.com/docs/phoenix/self-hosting/security/privacy#air-gapped-deployments) 실행할 수 있습니다.
+    트레이스, 프롬프트, 데이터셋, 평가 결과는 자체 데이터베이스에 남습니다. Phoenix는 이를 Arize나 제3자에게 보내지 않습니다. 기본적으로 웹 인터페이스는 페이지 조회 같은 기본적인 사용 분석 정보를 보냅니다. 끄려면 `PHOENIX_TELEMETRY_ENABLED=false`로 설정하세요. Phoenix는 [인터넷 접근 없이도](self-hosting/security/privacy.md#air-gapped-deployments) 실행할 수 있습니다.
 
 ??? note "Phoenix는 제가 쓰는 프레임워크와 모델 제공자에서 동작하나요?"
 
@@ -179,7 +179,7 @@ Phoenix Academy는 쇼핑 어시스턴트 에이전트인 Wonder Toys를 첫 트
 
 ??? note "추적이 에이전트를 느리게 만드나요?"
 
-    아니요. [일괄 처리를 켜면](https://arize.com/docs/phoenix/production-guide#enable-batch-processing) 스팬이 백그라운드에서 업로드되며 에이전트는 Phoenix를 기다리지 않습니다.
+    아니요. [일괄 처리를 켜면](production-guide.md#enable-batch-processing) 스팬이 백그라운드에서 업로드되며 에이전트는 Phoenix를 기다리지 않습니다.
 
 ??? note "코딩 에이전트가 Phoenix를 사용할 수 있나요?"
 

@@ -1,9 +1,9 @@
 <!-- 원문: https://docs.pydantic.dev/2.14/concepts/dataclasses/ | Pydantic 2.14.4 | 라이선스: MIT | 번역 상태: 완료 -->
 
 ??? api "API 문서"
-    [`@pydantic.dataclasses.dataclass`](https://docs.pydantic.dev/2.14/api/dataclasses/#pydantic.dataclasses.dataclass)<br>
+    [`@pydantic.dataclasses.dataclass`](../api/dataclasses.md#pydantic.dataclasses.dataclass)<br>
 
-Pydantic의 [`BaseModel`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel)을 사용하고 싶지 않다면, 표준 [데이터클래스](../../python/library/dataclasses.md#module-dataclasses)에서
+Pydantic의 [`BaseModel`](../api/base_model.md#pydantic.BaseModel)을 사용하고 싶지 않다면, 표준 [데이터클래스](../../python/library/dataclasses.md#module-dataclasses)에서
 같은 데이터 검증을 사용할 수 있습니다.
 
 ```python
@@ -44,7 +44,7 @@ Pydantic 데이터클래스와 모델은 다음을 지원한다는 점에서 비
 Pydantic 데이터클래스와 모델의 차이점은 다음과 같습니다:
 
 * 검증, 덤프, JSON 스키마 생성을 위한 [다양한 메서드](models.md#model-methods-and-properties)를 사용할 수 없습니다. 대신
-  데이터클래스를 [`TypeAdapter`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter)로 감싸고 그 메서드를 사용할 수 있습니다:
+  데이터클래스를 [`TypeAdapter`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter)로 감싸고 그 메서드를 사용할 수 있습니다:
 
     ```python
     from pydantic import TypeAdapter
@@ -65,7 +65,7 @@ Pydantic 데이터클래스와 모델의 차이점은 다음과 같습니다:
     ```
 
 * 검증기([전용 섹션](#validators-and-initialization-hooks) 참조).
-* [`extra`](https://docs.pydantic.dev/2.14/api/config/#pydantic.ConfigDict.extra) 설정 동작:
+* [`extra`](../api/config.md#pydantic.config.ConfigDict.extra) 설정 동작:
     * 추가 데이터는 [직렬화](serialization.md#serializing-data)에 포함되지 않습니다.
     * [`__pydantic_extra__` 어트리뷰트를 사용](models.md#extra-data)하여 추가 값의 검증을 사용자 정의할 방법이 없습니다.
 * 제네릭 데이터클래스가 지원되지만, 다른 표준 라이브러리 제네릭 타입과 마찬가지로 매개변수화된 데이터클래스를 사용하면 예상대로 동작하지 않습니다:
@@ -111,9 +111,9 @@ Pydantic 데이터클래스와 모델의 차이점은 다음과 같습니다:
         1. [제네릭 Pydantic 모델](models.md#generic-models)과 달리, `Foo[int]`는 [제네릭 별칭](../../python/builtins/stdtypes.md#types-genericalias)이며 제대로 된 타입 객체가 아닙니다.
            따라서 현재 Pydantic은 검증을 수행하지 않습니다.
 
-    대신 매개변수화된 클래스 `Foo[int]`를 [`TypeAdapter`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.type_adapter.TypeAdapter)로 감쌀 수 있습니다.
+    대신 매개변수화된 클래스 `Foo[int]`를 [`TypeAdapter`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter)로 감쌀 수 있습니다.
 
-Pydantic의 [`Field()`](https://docs.pydantic.dev/2.14/api/fields/#pydantic.Field) 함수와 표준 라이브러리의 [`field()`](../../python/library/dataclasses.md#dataclasses.field) 함수를 모두 사용할 수 있습니다:
+Pydantic의 [`Field()`](../api/fields.md#pydantic.fields.Field) 함수와 표준 라이브러리의 [`field()`](../../python/library/dataclasses.md#dataclasses.field) 함수를 모두 사용할 수 있습니다:
 
 ```python
 import dataclasses
@@ -141,12 +141,12 @@ print(user)
 #> User(id=42, name='John Doe', friends=[0], age=None, height=250)
 ```
 
-Pydantic의 [`@dataclass`](https://docs.pydantic.dev/2.14/api/dataclasses/#pydantic.dataclasses.dataclass) 데코레이터는 표준 데코레이터와 같은 인자를 받으며,
+Pydantic의 [`@dataclass`](../api/dataclasses.md#pydantic.dataclasses.dataclass) 데코레이터는 표준 데코레이터와 같은 인자를 받으며,
 `config` 매개변수가 추가되어 있습니다.
 
 ## 데이터클래스 설정
 
-[`BaseModel`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel)에서처럼 설정을 수정하고 싶다면 두 가지 옵션이 있습니다:
+[`BaseModel`](../api/base_model.md#pydantic.BaseModel)에서처럼 설정을 수정하고 싶다면 두 가지 옵션이 있습니다:
 
 * 데코레이터의 `config` 매개변수를 사용합니다.
 * `__pydantic_config__` 어트리뷰트로 설정을 정의합니다.
@@ -170,11 +170,11 @@ class MyDataclass2:
     __pydantic_config__ = ConfigDict(validate_assignment=True)
 ```
 
-1. `validate_assignment`에 대한 자세한 내용은 [API 레퍼런스](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict.validate_assignment)에서 읽을 수 있습니다.
+1. `validate_assignment`에 대한 자세한 내용은 [API 레퍼런스](../api/config.md#pydantic.config.ConfigDict.validate_assignment)에서 읽을 수 있습니다.
 
 ## 데이터클래스 스키마 다시 빌드하기
 
-[`rebuild_dataclass()`](https://docs.pydantic.dev/2.14/api/dataclasses/#pydantic.dataclasses.rebuild_dataclass) 함수를 사용하여 데이터클래스의 코어 스키마를 다시 빌드할 수 있습니다.
+[`rebuild_dataclass()`](../api/dataclasses.md#pydantic.dataclasses.rebuild_dataclass) 함수를 사용하여 데이터클래스의 코어 스키마를 다시 빌드할 수 있습니다.
 자세한 내용은 [모델 스키마 다시 빌드하기](models.md#rebuilding-model-schema) 섹션을 참조하세요.
 
 ## 표준 라이브러리 데이터클래스와 Pydantic 데이터클래스
@@ -245,7 +245,7 @@ print(PydanticA(a='1'))
 
 ### `BaseModel`과 함께 표준 라이브러리 데이터클래스 사용하기
 
-표준 라이브러리 데이터클래스를 Pydantic 모델, Pydantic 데이터클래스 또는 [`TypeAdapter`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.TypeAdapter) 안에서 사용하면
+표준 라이브러리 데이터클래스를 Pydantic 모델, Pydantic 데이터클래스 또는 [`TypeAdapter`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter) 안에서 사용하면
 검증이 적용됩니다(그리고 [설정](#dataclass-config)은 그대로 유지됩니다). 즉 표준 라이브러리 데이터클래스나 Pydantic 데이터클래스를
 필드 어노테이션으로 사용하는 것은 기능적으로 동등합니다.
 
@@ -295,7 +295,7 @@ except dataclasses.FrozenInstanceError as e:
 
 위에서 말했듯이 표준 라이브러리 데이터클래스에는 검증이 적용됩니다. 사용자 정의 타입을 사용하면
 데이터클래스를 참조하려고 할 때 에러가 발생합니다. 이 문제를 우회하려면 데이터클래스에
-[`arbitrary_types_allowed`](https://docs.pydantic.dev/2.14/api/config/#pydantic.ConfigDict.arbitrary_types_allowed) 설정 값을
+[`arbitrary_types_allowed`](../api/config.md#pydantic.config.ConfigDict.arbitrary_types_allowed) 설정 값을
 지정하면 됩니다:
 
 ```python
@@ -357,7 +357,7 @@ print(repr(m))
 
 Pydantic 데이터클래스는 여전히 데이터클래스로 간주되므로, [`dataclasses.is_dataclass()`](../../python/library/dataclasses.md#dataclasses.is_dataclass)를
 사용하면 `True`가 반환됩니다. 타입이 구체적으로 Pydantic 데이터클래스인지 확인하려면
-[`is_pydantic_dataclass()`](https://docs.pydantic.dev/2.14/api/dataclasses/#pydantic.dataclasses.is_pydantic_dataclass) 함수를 사용할 수 있습니다.
+[`is_pydantic_dataclass()`](../api/dataclasses.md#pydantic.dataclasses.is_pydantic_dataclass) 함수를 사용할 수 있습니다.
 
 ```python
 import dataclasses
@@ -458,4 +458,4 @@ print(DemoDataclass(product_id=2468))
     user = User(**{'birth': {'year': 1995, 'month': 3, 'day': 2}})
     ```
 
-    1. Pydantic 모델과 달리 `values` 매개변수는 [`ArgsKwargs`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ArgsKwargs) 타입입니다
+    1. Pydantic 모델과 달리 `values` 매개변수는 [`ArgsKwargs`](../api/pydantic_core.md#pydantic_core.ArgsKwargs) 타입입니다

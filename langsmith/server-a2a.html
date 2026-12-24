@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Server의 A2A 엔드포인트 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/server-a2a.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/server-a2a" rel="noopener">영어 원문</a><a href="../markdown/langsmith/server-a2a.md">Markdown</a></div>
+<article><div><h1 id="a2a-endpoint-in-agent-server">Agent Server의 A2A 엔드포인트</h1>
+<p>A2A 프로토콜을 사용해 LangSmith의 분산 추적과 함께 에이전트 간 통신을 구현합니다.</p>
+<p><a href="https://a2a-protocol.org/latest/">Agent2Agent(A2A)</a>는 대화형 AI 에이전트 간 통신을 위한 Google의 프로토콜입니다. <a href="https://docs.langchain.com/langsmith/server-api-ref">LangSmith는 A2A 지원을 구현</a>하므로, 에이전트가 표준화된 프로토콜로 다른 A2A 호환 에이전트와 통신할 수 있습니다.</p>
+<p>A2A 엔드포인트는 <a href="agent-server.html">Agent Server</a>의 <code>/a2a/{assistant_id}</code>에서 사용할 수 있습니다.</p>
+<h2 id="protocol-version">프로토콜 버전<a class="anchor" href="#protocol-version" aria-label="이 절의 링크">#</a></h2>
+<p>Agent Server는 A2A <strong>v1.0</strong> JSON-RPC 바인딩을 사용하며 v0.3 메서드 이름도 받으므로 기존 v0.3 클라이언트가 계속 동작합니다. 스트리밍 응답을 포함한 v1 응답 형태를 선택하려면 <code>A2A-Version: 1.0</code>을 보내세요. 헤더가 없거나 비어 있거나 <code>0.3</code>이면 레거시 응답 형태가 유지됩니다. 메서드 이름만으로는 v1 와이어 형태가 선택되지 않습니다.</p>
+<p>협상은 메이저 버전과 마이너 버전을 비교하고 숫자 패치 구성 요소는 무시합니다. 예를 들어 <code>1.0.1</code>은 v1 출력을, <code>0.3.1</code>은 레거시 출력을 선택합니다. 지원되지 않는 메이저/마이너 버전과 형식이 잘못된 헤더 값은 JSON-RPC 오류 <code>-32009</code>를 반환합니다. 앞뒤 공백은 무시됩니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>와이어 버전 협상에는 Agent Server <code>0.19.0</code> 이상이 필요합니다. 이전 릴리스는 <code>A2A-Version</code>을 무시하고 항상 레거시 응답 형태를 반환합니다.</p>
+</div>
+<p>에이전트 카드는 인터페이스 하나를 선언합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="nt">"supportedInterfaces"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://your-deployment/a2a/{assistant_id}"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"protocolBinding"</span><span class="p">:</span><span class="w"> </span><span class="s2">"JSONRPC"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"protocolVersion"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0"</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">]</span>
+</code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>v1 와이어 협상이 없으면 메서드 이름이 응답의 enum 대소문자를 선택합니다. v1.0 이름은 SCREAMING_SNAKE_CASE(<code>TASK_STATE_WORKING</code>, <code>ROLE_AGENT</code>)를 반환하고, v0.3 이름은 소문자(<code>working</code>, <code>agent</code>)를 반환합니다. 클라이언트마다 한 계열을 골라 계속 사용하세요. 봉투(envelope)도 메서드에 따라 달라집니다. <code>SendMessage</code>는 태스크를 <code>result.task</code>로 감싸고, <code>GetTask</code>와 모든 v0.3 메서드는 <code>result</code>에 직접 반환합니다. <code>ListTasks</code>는 <code>result.tasks</code>를 반환합니다.</p>
+<p>v1 와이어 협상을 사용하면 두 메서드 계열 모두 SCREAMING_SNAKE_CASE enum을 반환합니다. 전송 메서드는 태스크를 <code>result.task</code>로 감싸고, 태스크 조회는 <code>result</code>에 직접 반환하며, <code>ListTasks</code>는 <code>result.tasks</code>를 반환합니다.</p>
+</div>
+<p>헤더는 응답의 다음 부분도 변경합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>영역</th>
+<th>레거시 출력</th>
+<th>V1 출력</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>태스크, 메시지, 파트</td>
+<td><code>kind</code>와 중첩된 파일 필드를 포함</td>
+<td>프로토콜 <code>kind</code>를 생략하고 <code>url</code> / <code>raw</code>, <code>mediaType</code>, <code>filename</code>을 사용</td>
+</tr>
+<tr>
+<td>스트리밍 이벤트</td>
+<td><code>final</code>이 있는 평면 객체</td>
+<td><code>statusUpdate</code> / <code>artifactUpdate</code> 래퍼</td>
+</tr>
+<tr>
+<td>도구 결과 봉투</td>
+<td><code>tool_results</code>. 기존 클라이언트를 위해 유지</td>
+<td>서버가 생성한 봉투는 <code>toolResults</code>. 애플리케이션 데이터는 그대로 유지</td>
+</tr>
+<tr>
+<td>타임스탬프</td>
+<td><code>+00:00</code> 접미사가 있는 UTC</td>
+<td><code>Z</code> 접미사가 있는 UTC</td>
+</tr>
+</tbody>
+</table></div>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p><code>a2a-sdk</code> Python 패키지 1.x로 만든 클라이언트는 기본적으로 모든 요청에 <code>A2A-Version: 1.0</code>을 보냅니다. 배포가 Agent Server <code>0.19.0</code>으로 업그레이드되면 이러한 클라이언트는 자기 쪽에서 아무것도 바꾸지 않아도 v1 응답 형태를 받기 시작합니다. 업그레이드하기 전에 <code>kind</code>, <code>final</code>, 중첩된 <code>file</code> 필드 또는 <code>tool_results</code>를 읽는 클라이언트 코드를 업데이트하세요.</p>
+</div>
+<h2 id="supported-methods">지원되는 메서드<a class="anchor" href="#supported-methods" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>v1.0 이름</th>
+<th>v0.3 이름</th>
+<th>지원 여부</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SendMessage</code></td>
+<td><code>message/send</code></td>
+<td>예, 기본적으로 블로킹. <a href="#return-before-the-run-finishes">실행이 끝나기 전에 반환하기</a> 참고</td>
+</tr>
+<tr>
+<td><code>SendStreamingMessage</code></td>
+<td><code>message/stream</code></td>
+<td>예, Server-Sent Events</td>
+</tr>
+<tr>
+<td><code>GetTask</code></td>
+<td><code>tasks/get</code></td>
+<td>예</td>
+</tr>
+<tr>
+<td><code>CancelTask</code></td>
+<td><code>tasks/cancel</code></td>
+<td>예</td>
+</tr>
+<tr>
+<td><code>ListTasks</code></td>
+<td>—</td>
+<td>예</td>
+</tr>
+<tr>
+<td><code>GetExtendedAgentCard</code></td>
+<td>—</td>
+<td>예, v1.0 이름으로만</td>
+</tr>
+<tr>
+<td><code>SubscribeToTask</code></td>
+<td>—</td>
+<td>아직 지원하지 않음, <code>-32601</code> 반환</td>
+</tr>
+<tr>
+<td><code>*TaskPushNotificationConfig</code></td>
+<td>—</td>
+<td>아직 지원하지 않음, <code>-32601</code> 반환</td>
+</tr>
+</tbody>
+</table></div>
+<p>v0.3 이름은 정확히 네 개만 받습니다: <code>message/send</code>, <code>message/stream</code>, <code>tasks/get</code>, <code>tasks/cancel</code>. <code>agent/getAuthenticatedExtendedCard</code>와 <code>tasks/resubscribe</code>를 포함한 나머지는 모두 <code>-32601 Method not found</code>를 반환합니다.</p>
+<p>JSON-RPC 바인딩만 사용할 수 있습니다. gRPC와 HTTP+JSON은 구현되어 있지 않습니다.</p>
+<h3 id="return-before-the-run-finishes">실행이 끝나기 전에 반환하기<a class="anchor" href="#return-before-the-run-finishes" aria-label="이 절의 링크">#</a></h3>
+<p>기본적으로 <code>SendMessage</code>는 실행이 끝날 때까지 요청을 열어 둡니다. 실행이 만들어지는 즉시 태스크를 받으려면 <code>configuration</code>에서 <code>returnImmediately</code>를 <code>true</code>로 설정하세요.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"jsonrpc"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"method"</span><span class="p">:</span><span class="w"> </span><span class="s2">"SendMessage"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"role"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ROLE_USER"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"parts"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"hello"</span><span class="p">}],</span>
+<span class="w">      </span><span class="nt">"messageId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"message-1"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"configuration"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"returnImmediately"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>응답은 <code>TASK_STATE_SUBMITTED</code> 또는 <code>TASK_STATE_WORKING</code> 상태의 태스크이며 아티팩트는 없습니다. 상태가 종료 상태나 <code>TASK_STATE_INPUT_REQUIRED</code>가 될 때까지 반환된 <code>id</code>로 <code>GetTask</code>를 폴링하세요. 완료된 태스크는 블로킹 <code>SendMessage</code>가 반환하는 것과 같은 파트로 에이전트의 답변을 <code>artifacts</code>에 담고 있습니다.</p>
+<ul>
+<li><strong><code>returnImmediately</code></strong>: v1.0 플래그. 두 플래그를 모두 보내면 우선합니다.</li>
+<li><strong><code>blocking</code></strong>: v0.3 플래그. <code>"blocking": false</code>는 <code>"returnImmediately": true</code>와 같이 동작합니다.</li>
+</ul>
+<p>각 플래그는 불리언이나 <code>null</code>이어야 하며, <code>null</code>은 설정하지 않은 것으로 간주합니다. 다른 값은 실행이 만들어지기 전에 <code>-32602</code>를 반환합니다.</p>
+<h3 id="task-history-in-responses">응답의 태스크 기록<a class="anchor" href="#task-history-in-responses" aria-label="이 절의 링크">#</a></h3>
+<p>컨텍스트에는 많은 태스크가 있습니다. 기본적으로 <code>SendMessage</code>, <code>GetTask</code>, <code>ListTasks</code>는 요청한 태스크뿐 아니라 <strong>전체 컨텍스트</strong>의 기록을 반환합니다. 컨텍스트의 두 번째 태스크는 첫 번째 태스크의 메시지를 다시 보내므로, 모든 기록 항목을 렌더링하는 클라이언트는 이전 도구 결과와 A2UI 페이로드를 포함해 이전 턴을 다시 표시합니다.</p>
+<p>요청한 태스크에 속한 메시지만 받으려면 <code>historyScope</code>를 <code>task</code>로 설정하세요. 기본값은 <code>context</code>로 유지되므로 기존 통합에는 영향이 없습니다.</p>
+<p>옵션을 넣는 위치는 메서드에 따라 다릅니다. <code>SendMessage</code>는 <code>configuration</code>에서 읽습니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"jsonrpc"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"method"</span><span class="p">:</span><span class="w"> </span><span class="s2">"SendMessage"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"role"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ROLE_USER"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"parts"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Second request"</span><span class="p">}],</span>
+<span class="w">      </span><span class="nt">"messageId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"message-2"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"contextId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"8b1f0e5c-9a3d-4f27-b0c8-2e6a5d4c1b7a"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"configuration"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"historyScope"</span><span class="p">:</span><span class="w"> </span><span class="s2">"task"</span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><code>GetTask</code>와 <code>ListTasks</code>는 <code>params</code>에서 직접 읽습니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"jsonrpc"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.0"</span><span class="p">,</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2"</span><span class="p">,</span><span class="w"> </span><span class="nt">"method"</span><span class="p">:</span><span class="w"> </span><span class="s2">"GetTask"</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;taskId&gt;"</span><span class="p">,</span><span class="w"> </span><span class="nt">"historyScope"</span><span class="p">:</span><span class="w"> </span><span class="s2">"task"</span><span class="p">}}</span>
+</code></pre></div>
+<p>클라이언트가 요청 본문에 필드를 추가할 수 없다면 대신 헤더를 보내세요. 요청에 명시한 값이 헤더보다 우선합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>LangGraph-A2A-History-Scope: task
+</code></pre></div>
+<p>에이전트 카드는 <code>capabilities.extensions</code>에서 이 기능을 알리므로, 지원된다고 가정하지 않고 감지할 수 있습니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"uri"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://langchain.com/a2a/extensions/history-scope/v1"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Choose task-only or full-context response history"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"header"</span><span class="p">:</span><span class="w"> </span><span class="s2">"LangGraph-A2A-History-Scope"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"values"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"context"</span><span class="p">,</span><span class="w"> </span><span class="s2">"task"</span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"default"</span><span class="p">:</span><span class="w"> </span><span class="s2">"context"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"methods"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"SendMessage"</span><span class="p">,</span><span class="w"> </span><span class="s2">"GetTask"</span><span class="p">,</span><span class="w"> </span><span class="s2">"ListTasks"</span><span class="p">]</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>알아 둘 만한 제한이 세 가지 있습니다.</p>
+<ul>
+<li>스트리밍은 두 기록 옵션을 모두 무시합니다. <code>SendStreamingMessage</code>는 <code>historyScope</code>도 <code>historyLength</code>도 읽지 않으며, 이를 보내도 오류를 반환하지 않습니다. 따라서 SSE에서는 둘 중 어느 것에도 의존하지 마세요.</li>
+<li><code>historyLength</code>의 상한은 10입니다. 더 큰 값은 <code>historyLength cannot exceed 10</code>과 함께 <code>-32602</code>를 반환합니다.</li>
+<li>범위는 <code>historyLength</code>보다 먼저 적용되므로 <em>해당 태스크의</em> 마지막 N개 메시지를 받습니다.</li>
+</ul>
+<p>인식할 수 없는 값은 <code>historyScope must be 'context' or 'task'</code>와 함께 <code>-32602</code>를 반환합니다. <code>historyscope</code>처럼 대소문자가 잘못된 키는 오류가 아닙니다. 무시되고 아무 알림 없이 전체 컨텍스트 기록을 받게 되므로, 필터링이 동작하지 않는 것 같으면 철자를 확인하세요.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>완료된 태스크의 <code>taskId</code>를 다시 보내지 마세요. 새 턴마다 같은 컨텍스트 안에서 새 태스크가 시작되므로 <code>contextId</code>만 보내세요. 종료된 태스크를 지정한 메시지는 <code>-32004</code>로 거부되고, 다른 에이전트가 발급한 <code>taskId</code>는 <code>-32001</code>로 거부됩니다.</p>
+</div>
+<h3 id="interrupts">인터럽트<a class="anchor" href="#interrupts" aria-label="이 절의 링크">#</a></h3>
+<p>그래프가 <code>interrupt()</code>를 호출하면 태스크는 <code>TASK_STATE_INPUT_REQUIRED</code>로 바뀌고 이름이 <code>Interrupt</code>인 아티팩트를 담습니다. 아티팩트에는 대기 중인 인터럽트마다 <code>DataPart</code>가 하나씩 있습니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Interrupt"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Agent requires input to continue"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"parts"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"kind"</span><span class="p">:</span><span class="w"> </span><span class="s2">"data"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"data"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;interruptId&gt;"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;value passed to interrupt()&gt;"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"response_schema"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;JSON Schema for the resume value&gt;"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><code>response_schema</code>는 그래프가 <code>interrupt()</code>에 전달한 경우에만 나타납니다.</p>
+<p>재개하려면 인터럽트된 태스크의 <code>taskId</code>와 <code>contextId</code>로 메시지를 보내세요. 재개 값은 <code>{"data": {"resume": true}}</code>처럼 <code>DataPart</code>의 <code>resume</code> 키에 넣거나 텍스트 파트로 보냅니다. 텍스트 파트는 그대로 재개 값으로 사용됩니다. <code>resume</code> <code>DataPart</code>는 최대 하나만 보내세요. 둘 이상이면 <code>-32602</code>를 반환합니다.</p>
+<p>태스크가 입력을 기다리고 있지 않으면 <code>resume</code> <code>DataPart</code>는 <code>-32602</code>를 반환하지만, 텍스트 파트는 재개 값이 아니라 일반 메시지로 처리됩니다.</p>
+<h2 id="agent-card-discovery">에이전트 카드 검색<a class="anchor" href="#agent-card-discovery" aria-label="이 절의 링크">#</a></h2>
+<p>각 어시스턴트는 자신의 기능을 설명하고 다른 에이전트가 연결하는 데 필요한 정보를 제공하는 A2A 에이전트 카드를 자동으로 노출합니다. 다음을 사용해 모든 어시스턴트의 에이전트 카드를 가져올 수 있습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>GET /.well-known/agent-card.json?assistant_id={assistant_id}
+</code></pre></div>
+<p>에이전트 카드에는 어시스턴트의 이름, 설명, 사용할 수 있는 스킬, 지원되는 입력/출력 모드, 통신용 A2A 엔드포인트 URL이 포함됩니다.</p>
+<p>요청에 <code>assistant_id</code>가 없을 때 카드를 제공하려면 <a href="env-var-self-hosted.html"><code>DEFAULT_A2A_ASSISTANT_ID</code></a> 환경 변수를 설정하세요. 에이전트 카드 URL에 내부 호스트가 표시되면 <code>LANGGRAPH_API_URL</code>을 배포의 공개 URL로 설정하세요.</p>
+<h2 id="optional-capabilities">선택적 기능<a class="anchor" href="#optional-capabilities" aria-label="이 절의 링크">#</a></h2>
+<p>이 기능들은 Assistants API의 <code>metadata.a2a</code>를 통해 어시스턴트별로 구성합니다. <code>langgraph.json</code>으로는 어시스턴트 메타데이터를 설정할 수 없으므로 배포한 뒤 어시스턴트를 패치하세요.</p>
+<h3 id="declare-input-and-output-modes">입력 및 출력 모드 선언하기<a class="anchor" href="#declare-input-and-output-modes" aria-label="이 절의 링크">#</a></h3>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"metadata"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"a2a"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"input_modes"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"text/plain"</span><span class="p">,</span><span class="w"> </span><span class="s2">"application/pdf"</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"output_modes"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"text/plain"</span><span class="p">,</span><span class="w"> </span><span class="s2">"application/pdf"</span><span class="p">]</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>이 값은 카드의 <code>defaultInputModes</code>/<code>defaultOutputModes</code>와 생성된 스킬의 모드에 모두 사용됩니다. 알리는 용도일 뿐이므로 선언되지 않은 모드도 여전히 받습니다. 교체는 필드별로 이루어지므로 둘 다 재정의하려면 둘 다 보내세요. 빈 목록은 거부됩니다.</p>
+<h3 id="file-parts">파일 파트<a class="anchor" href="#file-parts" aria-label="이 절의 링크">#</a></h3>
+<p><code>FilePart</code>는 양방향으로 동작합니다. 들어오는 파일, 이미지, 오디오, 비디오 파트는 LangChain 콘텐츠 블록이 됩니다. 나가는 콘텐츠 블록은 태스크 기록과 스트리밍된 최종 아티팩트에서 다시 <code>FilePart</code>로 매핑됩니다. MIME 타입, URI, 파일 이름은 그대로 전달되고, 인라인 데이터는 표준 base64로 다시 인코딩됩니다.</p>
+<p>들어오는 파트는 v0.3 <code>file</code> 객체나 v1 <code>url</code> 및 <code>raw</code> 멤버를 사용할 수 있으며, <code>mediaType</code>과 <code>filename</code>은 선택 사항입니다. Agent Server는 <code>A2A-Version</code> 헤더의 값과 관계없이 두 형식을 모두 받으며, <code>url</code> 값을 직접 가져오지는 않습니다. <code>url</code>이나 <code>raw</code>를 다른 콘텐츠 멤버(<code>text</code>, <code>data</code>, <code>url</code>, <code>raw</code>, <code>file</code>)와 결합한 파트는 JSON-RPC 오류 <code>-32602</code>를 반환합니다. <code>A2A-Version: 1.0</code>에서는 모든 파트에 콘텐츠 멤버가 정확히 하나 있어야 하며, 그렇지 않은 파트는 <code>-32602</code>를 반환합니다.</p>
+<h3 id="a2ui-v09">A2UI v0.9<a class="anchor" href="#a2ui-v09" aria-label="이 절의 링크">#</a></h3>
+<p>A2UI는 기본적으로 꺼져 있습니다. 환경 변수로 배포의 모든 어시스턴트에 대해 켤 수 있습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nv">A2A_A2UI_ENABLED</span><span class="o">=</span><span class="nb">true</span>
+</code></pre></div>
+<p>또는 어시스턴트별로 사용을 선택할 수 있습니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"metadata"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"a2a"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"a2ui"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+<p>어시스턴트별 <code>a2ui</code> 값은 <code>A2A_A2UI_ENABLED</code>보다 우선하므로, 활성화된 배포에서 특정 어시스턴트만 A2UI를 끌 수도 있습니다. 각 실행은 시작할 때의 설정을 기록하므로, 설정을 변경한 뒤에도 <code>GetTask</code>와 <code>ListTasks</code>는 기존 태스크를 같은 방식으로 렌더링합니다.</p>
+<p>A2UI가 활성화되면 카드는 확장을 알리고 두 모드 목록에 표준 MIME 타입을 추가합니다.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="nt">"capabilities"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nt">"extensions"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"uri"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://a2ui.org/a2a-extension/a2ui/v0.9"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Ability to render A2UI v0.9"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"v0.9"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"supportedCatalogIds"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">          </span><span class="nt">"acceptsInlineCatalogs"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>클라이언트는 <code>A2A-Extensions</code> 헤더에 확장의 URI를 보내 요청별로 확장을 활성화합니다. 레거시 <code>X-A2A-Extensions</code> 헤더도 동작합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>A2A-Extensions: https://a2ui.org/a2a-extension/a2ui/v0.9
+</code></pre></div>
+<p>서버는 A2UI v0.9 스키마가 정의하는 위치인 <code>params.message.metadata</code>(<code>a2uiClientCapabilities</code>와 <code>a2uiClientDataModel</code>)에서 A2UI 클라이언트 기능과 클라이언트 데이터 모델을 읽습니다. 기능은 <code>{"v0.9": {"supportedCatalogIds": [...]}}</code>처럼 태그가 지정된 형태를 사용합니다. 평면 기능 객체는 거부됩니다.</p>
+<p>A2UI <code>DataPart</code>는 A2UI 메시지 객체 하나 또는 메시지 배열을 담으며, <code>metadata.mimeType</code>은 A2UI MIME 타입으로 설정합니다.</p>
+<ul>
+<li><strong><code>application/json+a2ui</code></strong>: 표준 타입. 카드가 이 타입을 알리고 응답은 기본적으로 이 타입을 사용합니다.</li>
+<li><strong><code>application/a2ui+json</code></strong>: 입력에서 받습니다. 요청이 이 타입을 사용하면 이후의 <code>GetTask</code> 읽기를 포함해 해당 태스크의 응답도 이 타입을 그대로 돌려줍니다.</li>
+</ul>
+<p>페이로드는 양방향 모두 v0.9 스키마에 대조해 검증합니다. 클라이언트가 보낸 유효하지 않은 페이로드는 <code>-32602</code>를 반환합니다. 에이전트의 답변에 유효하지 않은 페이로드가 있으면 요청이 <code>-32603</code>으로 실패합니다. A2UI 파트는 <code>SendMessage</code>, <code>GetTask</code>, 최종 <code>SendStreamingMessage</code> 아티팩트에서 보존됩니다.</p>
+<p>서버는 어시스턴트에 A2UI가 활성화되어 있고 클라이언트가 확장 헤더를 보낸 경우에만 A2UI 출력을 게시합니다. 그렇지 않으면 요청을 실패시키는 대신 에이전트의 출력에서 A2UI 블록을 제거하고 나머지 답변을 반환합니다.</p>
+<p>클라이언트 입력은 더 엄격합니다. A2UI가 활성화되지 않은 어시스턴트로 보내거나 확장 헤더 없이 보낸 A2UI <code>DataPart</code>는 <code>-32602</code>를 반환합니다.</p>
+<p>도구의 결과를 A2UI로 게시하려면 배포에 도구 이름을 나열하세요. 도구의 결과는 A2UI JSON이어야 합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nv">A2A_A2UI_TOOL_CALL_RESULTS</span><span class="o">=</span>generative_ui_tool,another_tool
+</code></pre></div>
+<p>나열된 도구의 결과는 요청에 대해 A2UI가 활성화된 경우에만 A2UI <code>DataPart</code>로 전송됩니다. 오류 결과와 검증에 실패한 결과는 제거됩니다.</p>
+<h3 id="filter-tool-results">도구 결과 필터링하기<a class="anchor" href="#filter-tool-results" aria-label="이 절의 링크">#</a></h3>
+<p>기본적으로 연관된 모든 도구 결과가 <code>DataPart</code>로 게시됩니다. 일부만 게시하려면 배포에 도구 이름의 허용 목록을 설정하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nv">A2A_ALLOWED_TOOL_CALL_RESULTS</span><span class="o">=</span>generative_ui_tool,another_tool
+</code></pre></div>
+<p>설정하지 않으면 모든 도구 결과가 게시됩니다. 필터는 태스크 기록과 스트리밍에 모두 적용됩니다.</p>
+<h2 id="requirements">요구 사항<a class="anchor" href="#requirements" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>기능</th>
+<th>최소 버전</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A2A 엔드포인트</td>
+<td><code>langgraph-api &gt;= 0.4.21</code></td>
+</tr>
+<tr>
+<td>들어오는 <code>FilePart</code></td>
+<td><code>0.12.0</code></td>
+</tr>
+<tr>
+<td>도구 결과 <code>DataPart</code></td>
+<td><code>0.12.2</code></td>
+</tr>
+<tr>
+<td><code>A2A_ALLOWED_TOOL_CALL_RESULTS</code></td>
+<td><code>0.12.4</code></td>
+</tr>
+<tr>
+<td>나가는 <code>FilePart</code>, 구성 가능한 카드 모드</td>
+<td><code>0.13.0</code></td>
+</tr>
+<tr>
+<td>A2UI v0.9, <code>A2A_A2UI_ENABLED</code>, <code>A2A_A2UI_TOOL_CALL_RESULTS</code></td>
+<td><code>0.15.0</code></td>
+</tr>
+<tr>
+<td><code>historyScope</code></td>
+<td><code>0.15.0</code></td>
+</tr>
+<tr>
+<td>인터럽트 아티팩트의 <code>response_schema</code></td>
+<td><code>0.16.0</code></td>
+</tr>
+<tr>
+<td><code>SendMessage</code>의 <code>returnImmediately</code>와 <code>blocking</code></td>
+<td><code>0.18.0</code></td>
+</tr>
+<tr>
+<td><code>A2A-Version</code> 와이어 협상, v1 <code>url</code> 및 <code>raw</code> 입력 파트</td>
+<td><code>0.19.0</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"langgraph-api&gt;=0.19.0"</span>
+</code></pre></div>
+<p>A2A 텍스트 파트와 파일 파트를 받으려면 그래프의 상태에 <code>messages</code> 키가 있어야 합니다. 입력 스키마에 <code>messages</code> 필드가 없는 어시스턴트는 설명이 담긴 오류와 함께 거부됩니다.</p>
+<h2 id="create-an-a2a-compatible-agent">A2A 호환 에이전트 만들기<a class="anchor" href="#create-an-a2a-compatible-agent" aria-label="이 절의 링크">#</a></h2>
+<p>이 예제는 OpenAI의 API로 들어오는 메시지를 처리하고 대화 상태를 유지하는 A2A 호환 에이전트를 만듭니다. 에이전트는 메시지 기반 상태 구조를 정의하고 A2A 프로토콜의 메시지 형식을 처리합니다.</p>
+<p><a href="https://a2a-protocol.org/dev/specification/#651-textpart-object">A2A "text" 파트</a>와 호환되려면 에이전트의 상태에 <code>messages</code> 키가 있어야 합니다.</p>
+<p>A2A 프로토콜은 대화의 연속성을 유지하기 위해 두 가지 식별자를 사용합니다.</p>
+<ul>
+<li><code>contextId</code>: 메시지를 대화 스레드로 묶습니다(세션 ID와 비슷함)</li>
+<li><code>taskId</code>: 그 대화 안의 개별 요청을 식별합니다</li>
+</ul>
+<p>첫 메시지에서는 둘 다 생략하세요. 에이전트가 생성해 반환합니다. 대화의 이후 모든 메시지에서는 이전 응답의 <code>contextId</code>를 다시 보내고 <code>taskId</code>는 생략하세요. 그러면 턴마다 같은 대화 안에서 새 태스크가 열립니다. 입력을 기다리는 태스크처럼 아직 실행 중인 태스크에 추가할 때만 <code>taskId</code>를 보내세요.</p>
+<p><strong>LangSmith 추적:</strong> Agent Server A2A 엔드포인트는 LangSmith 추적을 위해 A2A <code>contextId</code>를 자동으로 <code>thread_id</code>로 변환하여 대화의 모든 메시지를 하나의 스레드로 묶습니다.</p>
+<p>예를 들면 다음과 같습니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="sd">"""LangGraph A2A conversational agent.</span>
+
+<span class="sd">Supports the A2A protocol with messages input for conversational interactions.</span>
+<span class="sd">"""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">TypedDict</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">StateGraph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.runtime</span><span class="w"> </span><span class="kn">import</span> <span class="n">Runtime</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncOpenAI</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Context</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Context parameters for the agent."""</span>
+    <span class="n">my_configurable_param</span><span class="p">:</span> <span class="nb">str</span>
+
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Input state for the agent.</span>
+
+<span class="sd">    Defines the initial structure for A2A conversational messages.</span>
+<span class="sd">    """</span>
+    <span class="n">messages</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">call_model</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">,</span> <span class="n">runtime</span><span class="p">:</span> <span class="n">Runtime</span><span class="p">[</span><span class="n">Context</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Process conversational messages and returns output using OpenAI."""</span>
+    <span class="c1"># Initialize OpenAI client</span>
+    <span class="n">client</span> <span class="o">=</span> <span class="n">AsyncOpenAI</span><span class="p">(</span><span class="n">api_key</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"OPENAI_API_KEY"</span><span class="p">))</span>
+
+    <span class="c1"># Process the incoming messages</span>
+    <span class="n">latest_message</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">messages</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">state</span><span class="o">.</span><span class="n">messages</span> <span class="k">else</span> <span class="p">{}</span>
+    <span class="n">user_content</span> <span class="o">=</span> <span class="n">latest_message</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"content"</span><span class="p">,</span> <span class="s2">"No message content"</span><span class="p">)</span>
+
+    <span class="c1"># Create messages for OpenAI API</span>
+    <span class="n">openai_messages</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="p">{</span>
+            <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span>
+            <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"You are a helpful conversational agent. Keep responses brief and engaging."</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+            <span class="s2">"content"</span><span class="p">:</span> <span class="n">user_content</span>
+        <span class="p">}</span>
+    <span class="p">]</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="c1"># Make OpenAI API call</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+            <span class="n">model</span><span class="o">=</span><span class="s2">"gpt-5.4-mini"</span><span class="p">,</span>
+            <span class="n">messages</span><span class="o">=</span><span class="n">openai_messages</span><span class="p">,</span>
+            <span class="n">max_tokens</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
+            <span class="n">temperature</span><span class="o">=</span><span class="mf">0.7</span>
+        <span class="p">)</span>
+
+        <span class="n">ai_response</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">choices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">content</span>
+
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="n">ai_response</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"I received your message but had trouble processing it. Error: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)[:</span><span class="mi">50</span><span class="p">]</span><span class="si">}</span><span class="s2">..."</span>
+
+    <span class="c1"># Create a response message</span>
+    <span class="n">response_message</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span>
+        <span class="s2">"content"</span><span class="p">:</span> <span class="n">ai_response</span>
+    <span class="p">}</span>
+
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"messages"</span><span class="p">:</span> <span class="n">state</span><span class="o">.</span><span class="n">messages</span> <span class="o">+</span> <span class="p">[</span><span class="n">response_message</span><span class="p">]</span>
+    <span class="p">}</span>
+
+<span class="c1"># Define the graph</span>
+<span class="n">graph</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">,</span> <span class="n">context_schema</span><span class="o">=</span><span class="n">Context</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="n">call_model</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"__start__"</span><span class="p">,</span> <span class="s2">"call_model"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+<span class="p">)</span>
+</code></pre></div>
+<h2 id="agent-to-agent-communication">에이전트 간 통신<a class="anchor" href="#agent-to-agent-communication" aria-label="이 절의 링크">#</a></h2>
+<p>에이전트가 <code>langgraph dev</code>로 로컬에서 실행되거나 <a href="deploy-overview.html">프로덕션에 배포</a>되면 A2A 프로토콜을 사용해 에이전트 간 통신을 구현할 수 있습니다.</p>
+<p>이 예제는 두 에이전트가 서로의 A2A 엔드포인트로 JSON-RPC 메시지를 보내 통신하는 방법을 보여 줍니다. 스크립트는 각 에이전트가 상대의 응답을 처리하고 대화를 이어 가는 멀티턴 대화를 시뮬레이션합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="ch">#!/usr/bin/env python3</span>
+<span class="sd">"""Agent-to-Agent conversation simulation using the LangGraph A2A endpoint."""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">aiohttp</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">uuid7</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">extract_text</span><span class="p">(</span><span class="n">result</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Best-effort extraction of response text from an A2A result."""</span>
+    <span class="k">if</span> <span class="s2">"error"</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"A2A error </span><span class="si">{</span><span class="n">result</span><span class="p">[</span><span class="s1">'error'</span><span class="p">][</span><span class="s1">'code'</span><span class="p">]</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">result</span><span class="p">[</span><span class="s1">'error'</span><span class="p">][</span><span class="s1">'message'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">art</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"result"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"artifacts"</span><span class="p">,</span> <span class="p">[])</span> <span class="ow">or</span> <span class="p">[]:</span>
+        <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">art</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"parts"</span><span class="p">,</span> <span class="p">[])</span> <span class="ow">or</span> <span class="p">[]:</span>
+            <span class="k">if</span> <span class="n">part</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"text"</span> <span class="ow">and</span> <span class="n">part</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"text"</span><span class="p">):</span>
+                <span class="k">return</span> <span class="n">part</span><span class="p">[</span><span class="s2">"text"</span><span class="p">]</span>
+
+    <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"result"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">,</span> <span class="p">{})</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"message"</span><span class="p">,</span> <span class="p">{})</span> <span class="ow">or</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">msg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"parts"</span><span class="p">,</span> <span class="p">[])</span> <span class="ow">or</span> <span class="p">[]:</span>
+        <span class="k">if</span> <span class="n">part</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"text"</span> <span class="ow">and</span> <span class="n">part</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"text"</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">part</span><span class="p">[</span><span class="s2">"text"</span><span class="p">]</span>
+
+    <span class="k">return</span> <span class="s2">"(no text found)"</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">send_message</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="n">port</span><span class="p">,</span> <span class="n">assistant_id</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">context_id</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Send an A2A message. Returns (response_text, returned_context_id)."""</span>
+    <span class="n">url</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"http://127.0.0.1:</span><span class="si">{</span><span class="n">port</span><span class="si">}</span><span class="s2">/a2a/</span><span class="si">{</span><span class="n">assistant_id</span><span class="si">}</span><span class="s2">"</span>
+
+    <span class="n">message</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+        <span class="s2">"parts"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"kind"</span><span class="p">:</span> <span class="s2">"text"</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">:</span> <span class="n">text</span><span class="p">}],</span>
+        <span class="s2">"messageId"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">uuid7</span><span class="p">()),</span>
+    <span class="p">}</span>
+
+    <span class="c1"># A2A multi-turn continuity: reuse contextId across turns and agents.</span>
+    <span class="c1"># Do not reuse taskId — each turn starts a new task within the same context.</span>
+    <span class="k">if</span> <span class="n">context_id</span><span class="p">:</span>
+        <span class="n">message</span><span class="p">[</span><span class="s2">"contextId"</span><span class="p">]</span> <span class="o">=</span> <span class="n">context_id</span>
+
+    <span class="n">payload</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"jsonrpc"</span><span class="p">:</span> <span class="s2">"2.0"</span><span class="p">,</span>
+        <span class="s2">"id"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">uuid7</span><span class="p">()),</span>
+        <span class="s2">"method"</span><span class="p">:</span> <span class="s2">"message/send"</span><span class="p">,</span>
+        <span class="s2">"params"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"message"</span><span class="p">:</span> <span class="n">message</span><span class="p">},</span>
+    <span class="p">}</span>
+
+    <span class="n">headers</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"Accept"</span><span class="p">:</span> <span class="s2">"application/json"</span><span class="p">}</span>
+    <span class="k">async</span> <span class="k">with</span> <span class="n">session</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="n">payload</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="n">headers</span><span class="p">)</span> <span class="k">as</span> <span class="n">response</span><span class="p">:</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+
+    <span class="n">text</span> <span class="o">=</span> <span class="n">extract_text</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+    <span class="n">returned_context_id</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"result"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"contextId"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">context_id</span>
+    <span class="k">return</span> <span class="n">text</span><span class="p">,</span> <span class="n">returned_context_id</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">simulate_conversation</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""Simulate a conversation between two agents."""</span>
+
+    <span class="c1">#Assistant IDs</span>
+    <span class="n">agent_a_id</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"AGENT_A_ID"</span><span class="p">)</span>
+    <span class="n">agent_b_id</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"AGENT_B_ID"</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">agent_a_id</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">agent_b_id</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"Set AGENT_A_ID and AGENT_B_ID environment variables"</span><span class="p">)</span>
+        <span class="k">return</span>
+
+    <span class="n">message</span> <span class="o">=</span> <span class="s2">"Hello! Let's have a conversation."</span>
+    <span class="n">context_id</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="k">async</span> <span class="k">with</span> <span class="n">aiohttp</span><span class="o">.</span><span class="n">ClientSession</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"--- Round </span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2"> ---"</span><span class="p">)</span>
+
+            <span class="n">message</span><span class="p">,</span> <span class="n">context_id</span> <span class="o">=</span> <span class="k">await</span> <span class="n">send_message</span><span class="p">(</span>
+                <span class="n">session</span><span class="p">,</span> <span class="mi">2024</span><span class="p">,</span> <span class="n">agent_a_id</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">context_id</span><span class="o">=</span><span class="n">context_id</span>
+            <span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"🔵 Agent A: </span><span class="si">{</span><span class="n">message</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+            <span class="n">message</span><span class="p">,</span> <span class="n">context_id</span> <span class="o">=</span> <span class="k">await</span> <span class="n">send_message</span><span class="p">(</span>
+                <span class="n">session</span><span class="p">,</span> <span class="mi">2025</span><span class="p">,</span> <span class="n">agent_b_id</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">context_id</span><span class="o">=</span><span class="n">context_id</span>
+            <span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"🔴 Agent B: </span><span class="si">{</span><span class="n">message</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">simulate_conversation</span><span class="p">())</span>
+</code></pre></div>
+<p>동작하는 전체 예제는 다음을 참고하세요.</p>
+<ul>
+<li><a href="https://github.com/langchain-samples/A2A-langgraph">통신하는 두 LangGraph 에이전트</a> - A2A 프로토콜을 사용하는 두 LangGraph 에이전트의 예제</li>
+<li><a href="https://github.com/langchain-samples/A2A-google-adk">LangChain 에이전트와 통신하는 Google ADK 에이전트</a> - A2A 프로토콜로 LangChain 에이전트와 상호작용하는 Google ADK 에이전트의 예제</li>
+</ul>
+<h2 id="distributed-tracing">분산 추적<a class="anchor" href="#distributed-tracing" aria-label="이 절의 링크">#</a></h2>
+<p>LangGraph가 아닌 에이전트의 경우 추적하기 전에 <a href="create-an-agent.html#configure-tracing-for-the-agent">에이전트를 등록하고 에이전트 주소 지정을 구성</a>하세요. LangSmith 배포는 이미 자체 에이전트를 프로비저닝합니다.</p>
+<p>여러 에이전트가 A2A로 통신할 때 LangSmith는 모든 <a href="observability-concepts.html#traces">트레이스</a>를 하나의 <a href="observability-concepts.html#threads">스레드</a>로 묶어 전체 다중 에이전트 대화를 통합된 보기로 제공할 수 있습니다.</p>
+<h3 id="how-contextid-maps-to-thread_id">contextId가 thread_id에 매핑되는 방식<a class="anchor" href="#how-contextid-maps-to-thread_id" aria-label="이 절의 링크">#</a></h3>
+<p>Agent Server A2A 엔드포인트는 LangSmith 추적을 위해 A2A <code>contextId</code>를 자동으로 <code>thread_id</code>로 변환합니다. 즉, 별도의 구성을 하지 않아도 참여하는 모든 에이전트에 걸친 대화의 모든 메시지가 LangSmith에서 같은 스레드로 묶입니다.</p>
+<p>흐름은 다음과 같습니다.</p>
+<ol>
+<li>첫 메시지에서 클라이언트는 <code>contextId</code>를 생략합니다. 서버가 하나를 생성해 응답으로 반환합니다.</li>
+<li>클라이언트는 대화의 연속성을 유지하기 위해 이후 모든 메시지에 <code>contextId</code>를 전달합니다.</li>
+<li>Agent Server는 LangSmith <a href="add-metadata-tags.html">메타데이터</a>에서 <code>contextId</code>를 <code>thread_id</code>에 매핑하므로 모든 턴이 같은 스레드에 나타납니다.</li>
+</ol>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p><code>contextId</code>는 LangGraph <code>thread_id</code>로 직접 사용되므로 UUID여야 합니다. 자체 식별자를 만들지 말고 서버가 반환한 값을 그대로 돌려보내세요. <code>session-42</code> 같은 <code>contextId</code>는 <code>Failed to create run: Invalid thread ID</code> 메시지와 함께 <code>-32602</code>로 거부됩니다.</p>
+</div>
+<h3 id="tracing-across-multiple-agents">여러 에이전트에 걸친 추적<a class="anchor" href="#tracing-across-multiple-agents" aria-label="이 절의 링크">#</a></h3>
+<p>서로 다른 프레임워크의 에이전트가 A2A로 통신할 때 트레이스를 하나로 묶는 것은 <code>contextId</code>입니다. 첫 번째 에이전트가 반환한 <code>contextId</code>를 그 에이전트와 다른 에이전트에 보내는 이후의 모든 요청에서 재사용하세요.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>Agent Server는 JSON-RPC 페이로드의 최상위 <code>metadata</code> 필드를 읽지 않습니다. 클라이언트가 LangGraph <code>thread_id</code>를 직접 설정할 방법은 없으며, 항상 <code>contextId</code>가 사용됩니다. Agent Server 배포에 <code>metadata.thread_id</code>를 보내도 아무 효과가 없습니다.</p>
+</div>
+<p>다음 코드 조각은 핵심 개념을 보여 줍니다. 두 에이전트가 있는 실행 가능한 전체 구현은 <a href="https://github.com/langchain-samples/A2A-google-adk/blob/main/test_agent_conversation.py">Google ADK + LangChain 예제</a>를 참고하세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">aiohttp</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith</span><span class="w"> </span><span class="kn">import</span> <span class="n">uuid7</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">send_message</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="n">url</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">context_id</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Send an A2A message and return (response_text, context_id)."""</span>
+
+    <span class="c1"># --- 1. Build the message ---</span>
+    <span class="c1"># On follow-up turns, include contextId inside the message object so the server</span>
+    <span class="c1"># associates them with the ongoing conversation. Do not resend taskId: each turn</span>
+    <span class="c1"># opens a new task within that conversation.</span>
+    <span class="n">message</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>
+        <span class="s2">"parts"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"kind"</span><span class="p">:</span> <span class="s2">"text"</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">:</span> <span class="n">text</span><span class="p">}],</span>
+        <span class="s2">"messageId"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">uuid7</span><span class="p">()),</span>
+    <span class="p">}</span>
+    <span class="k">if</span> <span class="n">context_id</span><span class="p">:</span>
+        <span class="n">message</span><span class="p">[</span><span class="s2">"contextId"</span><span class="p">]</span> <span class="o">=</span> <span class="n">context_id</span>
+
+    <span class="c1"># --- 2. Send it ---</span>
+    <span class="c1"># contextId travels inside the message. Agent Server turns it into the</span>
+    <span class="c1"># LangGraph thread_id, so no separate tracing field is needed.</span>
+    <span class="n">payload</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"jsonrpc"</span><span class="p">:</span> <span class="s2">"2.0"</span><span class="p">,</span>
+        <span class="s2">"id"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">uuid7</span><span class="p">()),</span>
+        <span class="s2">"method"</span><span class="p">:</span> <span class="s2">"message/send"</span><span class="p">,</span>
+        <span class="s2">"params"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"message"</span><span class="p">:</span> <span class="n">message</span><span class="p">},</span>
+    <span class="p">}</span>
+
+    <span class="k">async</span> <span class="k">with</span> <span class="n">session</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="n">payload</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">"Accept"</span><span class="p">:</span> <span class="s2">"application/json"</span><span class="p">})</span> <span class="k">as</span> <span class="n">response</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">response</span><span class="o">.</span><span class="n">status</span> <span class="o">!=</span> <span class="mi">200</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"HTTP </span><span class="si">{</span><span class="n">response</span><span class="o">.</span><span class="n">status</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="k">await</span><span class="w"> </span><span class="n">response</span><span class="o">.</span><span class="n">text</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+
+    <span class="k">if</span> <span class="s2">"error"</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"error"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"message"</span><span class="p">,</span> <span class="s2">"Unknown error"</span><span class="p">))</span>
+
+    <span class="n">result_obj</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"result"</span><span class="p">,</span> <span class="p">{})</span>
+    <span class="n">returned_context_id</span> <span class="o">=</span> <span class="n">result_obj</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"contextId"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">context_id</span>
+    <span class="n">text_out</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span>
+        <span class="p">(</span>
+            <span class="n">part</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"text"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">art</span> <span class="ow">in</span> <span class="n">result_obj</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"artifacts"</span><span class="p">,</span> <span class="p">[])</span> <span class="ow">or</span> <span class="p">[]</span>
+            <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">art</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"parts"</span><span class="p">,</span> <span class="p">[])</span> <span class="ow">or</span> <span class="p">[]</span>
+            <span class="k">if</span> <span class="n">part</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"text"</span>
+        <span class="p">),</span>
+        <span class="s2">"(no text)"</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">text_out</span><span class="p">,</span> <span class="n">returned_context_id</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run_conversation</span><span class="p">(</span><span class="n">agent_a_url</span><span class="p">,</span> <span class="n">agent_b_url</span><span class="p">):</span>
+    <span class="c1"># --- 3. Share the context across agents ---</span>
+    <span class="c1"># The first response carries a contextId. Pass it to every agent from then</span>
+    <span class="c1"># on, and all their traces land in one LangSmith thread.</span>
+    <span class="n">context_id</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">message</span> <span class="o">=</span> <span class="s2">"Hello! Let's collaborate."</span>
+
+    <span class="k">async</span> <span class="k">with</span> <span class="n">aiohttp</span><span class="o">.</span><span class="n">ClientSession</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
+            <span class="n">message</span><span class="p">,</span> <span class="n">context_id</span> <span class="o">=</span> <span class="k">await</span> <span class="n">send_message</span><span class="p">(</span>
+                <span class="n">session</span><span class="p">,</span> <span class="n">agent_a_url</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">context_id</span><span class="o">=</span><span class="n">context_id</span>
+            <span class="p">)</span>
+
+            <span class="n">message</span><span class="p">,</span> <span class="n">context_id</span> <span class="o">=</span> <span class="k">await</span> <span class="n">send_message</span><span class="p">(</span>
+                <span class="n">session</span><span class="p">,</span> <span class="n">agent_b_url</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">context_id</span><span class="o">=</span><span class="n">context_id</span>
+            <span class="p">)</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">run_conversation</span><span class="p">(</span>
+    <span class="s2">"http://localhost:2024/a2a/&lt;agent_a_assistant_id&gt;"</span><span class="p">,</span>
+    <span class="s2">"http://localhost:2025/a2a/&lt;agent_b_assistant_id&gt;"</span><span class="p">,</span>
+<span class="p">))</span>
+</code></pre></div>
+<p><strong>1. 메시지 만들기</strong>: 서버가 진행 중인 대화와 연결할 수 있도록 후속 턴에서는 <code>message</code> 객체 안에 <code>contextId</code>를 포함하세요. 첫 메시지에서는 생략합니다. 서버가 <code>contextId</code>를 생성해 응답으로 반환하기 때문입니다. 끝난 턴의 <code>taskId</code>를 다시 보내지 마세요.</p>
+<p><strong>2. 보내기</strong>: <code>contextId</code>는 <code>params.message</code> 안에 담겨 전달됩니다. Agent Server가 이를 LangGraph <code>thread_id</code>로 사용하므로 별도로 설정할 추적 필드가 없습니다.</p>
+<p><strong>3. 에이전트 간에 컨텍스트 공유하기</strong>: 첫 번째 에이전트가 <code>contextId</code>를 발급하게 한 다음, 대화의 나머지 동안 모든 에이전트에 같은 값을 전달하세요. 이렇게 해야 트레이스가 하나의 스레드로 묶입니다.</p>
+<h3 id="receive-thread_id-in-non-langgraph-agents">LangGraph가 아닌 에이전트에서 thread_id 받기<a class="anchor" href="#receive-thread_id-in-non-langgraph-agents" aria-label="이 절의 링크">#</a></h3>
+<p><a href="#tracing-across-multiple-agents">이전 절</a>은 메시지를 보낼 때 <code>contextId</code>를 전파하는 클라이언트 측을 다룹니다. 에이전트 중 하나가 LangGraph로 만들어지지 않았다면, 트레이스가 같은 LangSmith 스레드에 들어가도록 받는 쪽에서도 <code>contextId</code>를 읽어 스레드 식별자로 첨부해야 합니다. <code>langsmith.integrations.otel.configure()</code>로 자동 추적을 설정하고, 들어오는 A2A 요청에서 <code>params.message.contextId</code>를 읽으세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">Request</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langsmith.integrations.otel</span><span class="w"> </span><span class="kn">import</span> <span class="n">configure</span> <span class="k">as</span> <span class="n">configure_otel</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">opentelemetry</span><span class="w"> </span><span class="kn">import</span> <span class="n">trace</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+
+<span class="c1"># --- 1. Configure OTel ---</span>
+<span class="c1"># Set up automatic tracing to LangSmith for your non-LangGraph agent.</span>
+<span class="n">configure_otel</span><span class="p">()</span>
+<span class="n">tracer</span> <span class="o">=</span> <span class="n">trace</span><span class="o">.</span><span class="n">get_tracer</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">middleware</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">set_thread_id_middleware</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">,</span> <span class="n">call_next</span><span class="p">):</span>
+    <span class="n">thread_id</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">"POST"</span><span class="p">:</span>
+        <span class="n">body_bytes</span> <span class="o">=</span> <span class="k">await</span> <span class="n">request</span><span class="o">.</span><span class="n">body</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">body_bytes</span><span class="p">:</span>
+            <span class="c1"># --- 2. Extract contextId from the incoming A2A message ---</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">body</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">body_bytes</span><span class="p">)</span>
+                <span class="n">thread_id</span> <span class="o">=</span> <span class="n">body</span><span class="p">[</span><span class="s2">"params"</span><span class="p">][</span><span class="s2">"message"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"contextId"</span><span class="p">)</span>
+            <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">KeyError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">):</span>
+                <span class="k">pass</span>
+            <span class="c1"># Re-inject the body so downstream handlers can still read it</span>
+            <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">receive</span><span class="p">():</span>
+                <span class="k">return</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"http.request"</span><span class="p">,</span> <span class="s2">"body"</span><span class="p">:</span> <span class="n">body_bytes</span><span class="p">}</span>
+            <span class="n">request</span><span class="o">.</span><span class="n">_receive</span> <span class="o">=</span> <span class="n">receive</span>
+
+    <span class="c1"># --- 3. Attach thread_id to the trace ---</span>
+    <span class="c1"># langsmith.metadata.thread_id groups this trace with others in the same thread.</span>
+    <span class="k">with</span> <span class="n">tracer</span><span class="o">.</span><span class="n">start_as_current_span</span><span class="p">(</span><span class="s2">"agent"</span><span class="p">)</span> <span class="k">as</span> <span class="n">span</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">thread_id</span><span class="p">:</span>
+            <span class="n">span</span><span class="o">.</span><span class="n">set_attribute</span><span class="p">(</span><span class="s2">"langsmith.metadata.thread_id"</span><span class="p">,</span> <span class="n">thread_id</span><span class="p">)</span>
+        <span class="k">return</span> <span class="k">await</span> <span class="n">call_next</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+</code></pre></div>
+<p>이 미들웨어 뒤에 <code>app</code>에 에이전트 라우트를 등록하세요.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>환경에 <code>LANGSMITH_API_KEY</code>, <code>LANGSMITH_AGENT_ID</code>, <code>LANGSMITH_AGENT_ENVIRONMENT</code>를 설정하세요. 대화의 모든 참여자는 트레이스를 함께 볼 수 있도록 같은 추적 대상을 사용해야 합니다.</p>
+</div>
+<h3 id="view-traces-in-langsmith">LangSmith에서 트레이스 보기<a class="anchor" href="#view-traces-in-langsmith" aria-label="이 절의 링크">#</a></h3>
+<p>다중 에이전트 대화를 실행한 뒤 <a href="https://smith.langchain.com">LangSmith UI</a>를 열고 <strong>Threads</strong>로 이동하세요. 참여한 모든 에이전트의 모든 턴이 공유된 <code>thread_id</code>로 식별되는 하나의 스레드에 나타납니다.</p>
+<h2 id="test-your-integration">통합 테스트하기<a class="anchor" href="#test-your-integration" aria-label="이 절의 링크">#</a></h2>
+<h3 id="against-your-own-deployment">자체 배포를 대상으로 테스트하기<a class="anchor" href="#against-your-own-deployment" aria-label="이 절의 링크">#</a></h3>
+<p>카드를 가져온 다음 메시지를 보냅니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span><span class="s2">"https://your-deployment/a2a/{assistant_id}/.well-known/agent-card.json"</span>
+</code></pre></div>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s2">"https://your-deployment/a2a/{assistant_id}"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Accept: application/json"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{</span>
+<span class="s1">    "jsonrpc": "2.0",</span>
+<span class="s1">    "id": 1,</span>
+<span class="s1">    "method": "SendMessage",</span>
+<span class="s1">    "params": {</span>
+<span class="s1">      "message": {</span>
+<span class="s1">        "role": "ROLE_USER",</span>
+<span class="s1">        "parts": [{"text": "hello"}],</span>
+<span class="s1">        "messageId": "test-1"</span>
+<span class="s1">      }</span>
+<span class="s1">    }</span>
+<span class="s1">  }'</span>
+</code></pre></div>
+<p>응답에는 <code>result.task.id</code>와 <code>result.task.contextId</code>가 있습니다. 대화를 계속하려면 다음 메시지에서 <code>contextId</code>를 재사용하세요.</p>
+<p>스트리밍하려면 <code>Accept: text/event-stream</code>을 보내고 <code>SendStreamingMessage</code>를 사용하세요. 첫 번째 이벤트는 <code>Task</code>이며, 상태 업데이트와 아티팩트 업데이트가 이어집니다.</p>
+<h3 id="against-the-official-conformance-suite">공식 적합성 테스트 모음을 대상으로 테스트하기<a class="anchor" href="#against-the-official-conformance-suite" aria-label="이 절의 링크">#</a></h3>
+<p>A2A는 <a href="https://github.com/a2aproject/a2a-tck">a2aproject/a2a-tck</a>에 기술 호환성 키트(Technology Compatibility Kit)를 공개합니다. 이 키트는 RFC 2119 수준에 따라 구현을 평가하며, 자체 엔드포인트를 포함한 모든 A2A 엔드포인트에서 동작합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>./run_tck.py<span class="w"> </span>--sut-host<span class="w"> </span>https://your-deployment/a2a/<span class="o">{</span>assistant_id<span class="o">}</span><span class="w"> </span>--transport<span class="w"> </span>jsonrpc
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>TCK는 <code>docs/SUT_REQUIREMENTS.md</code>에 설명된 <code>tck-input-required</code> 같은 <code>messageId</code> 접두사로 일부 시나리오를 진행합니다. 이러한 접두사를 구현하지 않은 그래프에서는 해당 요구 사항이 실패가 아니라 건너뜀으로 보고됩니다.</p>
+</div>
+<h3 id="what-agent-server-currently-fails">현재 Agent Server가 실패하는 항목<a class="anchor" href="#what-agent-server-currently-fails" aria-label="이 절의 링크">#</a></h3>
+<p>Agent Server는 모든 CI 빌드에서 필수 검사로 TCK를 실행하며, 저장소에 체크인된 알려진 실패 목록을 기준으로 통과 여부를 판단합니다. 새로운 실패가 나타나면 CI가 실패하고, 목록에 있는 요구 사항이 통과하기 시작해도 실패하므로 목록이 서버의 실제 동작과 어긋날 수 없습니다.</p>
+<p>특정 기능을 기반으로 개발하기 전에 다음을 읽어 보세요.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>차이</th>
+<th>관찰되는 현상</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SubscribeToTask</code></td>
+<td>명세가 <code>-32001</code>을 요구하는 곳에서 <code>-32601</code>을 반환</td>
+</tr>
+<tr>
+<td>푸시 알림 구성</td>
+<td>명세가 <code>-32003</code>을 요구하는 곳에서 <code>-32601</code>을 반환</td>
+</tr>
+<tr>
+<td>오류에 <code>data</code>가 없음</td>
+<td><code>google.rpc.ErrorInfo</code> 이유나 도메인이 첨부되지 않음</td>
+</tr>
+<tr>
+<td>에이전트 카드 캐싱</td>
+<td><code>Cache-Control</code>, <code>ETag</code>, <code>Last-Modified</code> 헤더가 없음</td>
+</tr>
+<tr>
+<td><code>GetExtendedAgentCard</code></td>
+<td>제공되지만 <code>capabilities.extendedAgentCard</code>로 알리지 않음</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="disable-a2a">A2A 비활성화하기<a class="anchor" href="#disable-a2a" aria-label="이 절의 링크">#</a></h2>
+<p>A2A 엔드포인트를 비활성화하려면 <code>langgraph.json</code> 구성 파일에서 <code>disable_a2a</code>를 <code>true</code>로 설정하세요.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"$schema"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://langgra.ph/schema.json"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"http"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"disable_a2a"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/server-a2a" rel="noopener">https://docs.langchain.com/langsmith/server-a2a</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#protocol-version">프로토콜 버전</a><a class="h2" href="#supported-methods">지원되는 메서드</a><a class="h3" href="#return-before-the-run-finishes">실행이 끝나기 전에 반환하기</a><a class="h3" href="#task-history-in-responses">응답의 태스크 기록</a><a class="h3" href="#interrupts">인터럽트</a><a class="h2" href="#agent-card-discovery">에이전트 카드 검색</a><a class="h2" href="#optional-capabilities">선택적 기능</a><a class="h3" href="#declare-input-and-output-modes">입력 및 출력 모드 선언하기</a><a class="h3" href="#file-parts">파일 파트</a><a class="h3" href="#a2ui-v09">A2UI v0.9</a><a class="h3" href="#filter-tool-results">도구 결과 필터링하기</a><a class="h2" href="#requirements">요구 사항</a><a class="h2" href="#create-an-a2a-compatible-agent">A2A 호환 에이전트 만들기</a><a class="h2" href="#agent-to-agent-communication">에이전트 간 통신</a><a class="h2" href="#distributed-tracing">분산 추적</a><a class="h3" href="#how-contextid-maps-to-thread_id">contextId가 thread_id에 매핑되는 방식</a><a class="h3" href="#tracing-across-multiple-agents">여러 에이전트에 걸친 추적</a><a class="h3" href="#receive-thread_id-in-non-langgraph-agents">LangGraph가 아닌 에이전트에서 thread_id 받기</a><a class="h3" href="#view-traces-in-langsmith">LangSmith에서 트레이스 보기</a><a class="h2" href="#test-your-integration">통합 테스트하기</a><a class="h3" href="#against-your-own-deployment">자체 배포를 대상으로 테스트하기</a><a class="h3" href="#against-the-official-conformance-suite">공식 적합성 테스트 모음을 대상으로 테스트하기</a><a class="h3" href="#what-agent-server-currently-fails">현재 Agent Server가 실패하는 항목</a><a class="h2" href="#disable-a2a">A2A 비활성화하기</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

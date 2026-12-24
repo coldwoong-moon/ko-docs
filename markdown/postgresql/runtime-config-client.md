@@ -158,7 +158,7 @@
     이 구문은 PostgreSQL에서도 사용할 수 있습니다.
 
 <a id="GUC-GIN-PENDING-LIST-LIMIT"></a>`gin_pending_list_limit` (`integer`)
-:   `fastupdate`가 활성화되어 있을 때 사용되는 GIN 인덱스의 대기 목록의 최대 크기를 설정합니다. 목록이 이 최대 크기보다 커지면, 목록의 항목을 인덱스의 주 GIN 자료 구조로 한꺼번에 옮겨 정리합니다. 단위 없이 값을 지정하면 킬로바이트로 간주합니다. 기본값은 4메가바이트(`4MB`)입니다. 인덱스 저장소 매개변수를 변경하여 개별 GIN 인덱스에 대해 이 설정을 재정의할 수 있습니다. 자세한 내용은 [65.4.4.1절](https://www.postgresql.org/docs/19/gin.html#GIN-FAST-UPDATE)과 [65.4.5절](https://www.postgresql.org/docs/19/gin.html#GIN-TIPS)을 참고하세요.
+:   `fastupdate`가 활성화되어 있을 때 사용되는 GIN 인덱스의 대기 목록의 최대 크기를 설정합니다. 목록이 이 최대 크기보다 커지면, 목록의 항목을 인덱스의 주 GIN 자료 구조로 한꺼번에 옮겨 정리합니다. 단위 없이 값을 지정하면 킬로바이트로 간주합니다. 기본값은 4메가바이트(`4MB`)입니다. 인덱스 저장소 매개변수를 변경하여 개별 GIN 인덱스에 대해 이 설정을 재정의할 수 있습니다. 자세한 내용은 [65.4.4.1절](gin.md#GIN-FAST-UPDATE)과 [65.4.5절](gin.md#GIN-TIPS)을 참고하세요.
 
 <a id="GUC-CREATEROLE-SELF-GRANT"></a>`createrole_self_grant` (`string`)
 :   `CREATEROLE`은 있지만 `SUPERUSER`는 없는 사용자가 역할을 생성할 때 이 매개변수가 비어 있지 않은 값으로 설정되어 있으면, 새로 생성된 역할이 지정한 옵션과 함께 생성한 사용자에게 부여됩니다. 값은 `set`, `inherit` 또는 이들을 쉼표로 구분한 목록이어야 합니다. 기본값은 빈 문자열이며, 이 기능을 비활성화합니다.
@@ -319,4 +319,4 @@ PostgreSQL과 함께 사용하도록 특별히 만들어진 공유 라이브러�
     ```
 
 <a id="GUC-GIN-FUZZY-SEARCH-LIMIT"></a>`gin_fuzzy_search_limit` (`integer`)
-:   GIN 인덱스 스캔이 반환하는 집합 크기의 소프트 상한입니다. 자세한 내용은 [65.4.5절](https://www.postgresql.org/docs/19/gin.html#GIN-TIPS)을 참고하세요.
+:   GIN 인덱스 스캔이 반환하는 집합 크기의 소프트 상한입니다. 자세한 내용은 [65.4.5절](gin.md#GIN-TIPS)을 참고하세요.

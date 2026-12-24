@@ -8,7 +8,7 @@ Model Context Protocol(MCP)은 도구와 데이터 소스를 모델에 구애받
 
 MCP 엔드포인트는 [Agent Server](agent-server.md)의 `/mcp`에서 사용할 수 있습니다.
 
-Agent Server는 `2024-11-05`부터 `2026-07-28`까지의 MCP 프로토콜 리비전을 지원합니다. `2025-11-25`까지의 리비전을 사용하는 클라이언트는 `initialize` 핸드셰이크로 시작합니다. `2026-07-28`에서는 각 요청이 `_meta`와 `MCP-Protocol-Version` 헤더에 자체 프로토콜 메타데이터를 담으므로 클라이언트가 핸드셰이크 없이 연결합니다. 에이전트가 입력을 받으려고 일시 중지하면 Agent Server는 elicitation을 지원하는 클라이언트에 입력을 요청합니다. 자세한 내용은 [MCP를 통한 휴먼 인 더 루프](https://docs.langchain.com/langsmith/server-mcp-elicitation)를 참고하세요.
+Agent Server는 `2024-11-05`부터 `2026-07-28`까지의 MCP 프로토콜 리비전을 지원합니다. `2025-11-25`까지의 리비전을 사용하는 클라이언트는 `initialize` 핸드셰이크로 시작합니다. `2026-07-28`에서는 각 요청이 `_meta`와 `MCP-Protocol-Version` 헤더에 자체 프로토콜 메타데이터를 담으므로 클라이언트가 핸드셰이크 없이 연결합니다. 에이전트가 입력을 받으려고 일시 중지하면 Agent Server는 elicitation을 지원하는 클라이언트에 입력을 요청합니다. 자세한 내용은 [MCP를 통한 휴먼 인 더 루프](server-mcp-elicitation.md)를 참고하세요.
 
 !!! note
 
@@ -256,7 +256,7 @@ async def mcp_tools_node(state, config):
 
 ## 세션 동작
 
-MCP 엔드포인트는 세션을 사용하지 않습니다. 각 `/mcp` 요청은 독립적이며, Agent Server는 이벤트 스트림이 아니라 JSON으로 응답합니다. 엔드포인트는 `POST` 요청만 받습니다. 입력을 받으려고 일시 중지한 도구 호출은 요청 사이에 서버에 상태를 유지하며, `requestState`로 연결됩니다. 자세한 내용은 [MCP를 통한 휴먼 인 더 루프](https://docs.langchain.com/langsmith/server-mcp-elicitation)를 참고하세요.
+MCP 엔드포인트는 세션을 사용하지 않습니다. 각 `/mcp` 요청은 독립적이며, Agent Server는 이벤트 스트림이 아니라 JSON으로 응답합니다. 엔드포인트는 `POST` 요청만 받습니다. 입력을 받으려고 일시 중지한 도구 호출은 요청 사이에 서버에 상태를 유지하며, `requestState`로 연결됩니다. 자세한 내용은 [MCP를 통한 휴먼 인 더 루프](server-mcp-elicitation.md)를 참고하세요.
 
 ## 인증
 

@@ -18,5 +18,5 @@ Pydantic 문서는 [llms.txt](https://llmstxt.org/) 형식으로 제공됩니다
 `llms.txt`가 AI 도구에 Pydantic *문서*를 제공한다면,
 [Logfire MCP 서버](https://pydantic.dev/docs/logfire/guides/mcp-server/)는 애플리케이션의
 *런타임 데이터*를 제공합니다. 에이전트는 여러분의 서비스에서 나온 트레이스, 메트릭, 기록된 검증을 쿼리할 수 있으며,
-예를 들어 [`ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError)를 해결하도록 돕는 동안 그 원인이 된 입력을 가져올 수
+예를 들어 [`ValidationError`](../api/pydantic_core.md#pydantic_core.ValidationError)를 해결하도록 돕는 동안 그 원인이 된 입력을 가져올 수
 있습니다.

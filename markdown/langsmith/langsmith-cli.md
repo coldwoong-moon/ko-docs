@@ -582,7 +582,7 @@ langsmith insights config delete <config-id> --project "<environment-tracer-sess
 
 샌드박스 명령으로 스냅샷을 빌드하고, 샌드박스를 만들고, 명령을 실행하고, 대화형 콘솔을 열고, 샌드박스 안에서 실행 중인 서비스로 TCP 포트를 터널링할 수 있습니다.
 
-전체 샌드박스 명령 레퍼런스는 [Sandbox CLI](https://docs.langchain.com/langsmith/sandbox-cli)를 참고하세요.
+전체 샌드박스 명령 레퍼런스는 [Sandbox CLI](sandbox-cli.md)를 참고하세요.
 
 ### MCP 서버 추적하기
 

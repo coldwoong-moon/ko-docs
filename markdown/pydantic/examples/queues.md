@@ -167,7 +167,7 @@ if __name__ == '__main__':
 2. 다른 터미널에서 송신자 스크립트를 실행하여 메시지를 보냅니다.
 
 이와 같은 컨슈머에서 유념해야 할 점이 있습니다. `model_validate_json`이
-[`ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError)를 발생시키면, 조사할 때쯤에는 그 원인이 된 메시지가 더 이상 큐에
+[`ValidationError`](../api/pydantic_core.md#pydantic_core.ValidationError)를 발생시키면, 조사할 때쯤에는 그 원인이 된 메시지가 더 이상 큐에
 없을 수 있어 실패를 재현하기 어렵습니다. 실패한 검증을 발생하는 즉시 기록해 두는 것이 좋습니다. 예를 들어
 [Logfire](../errors/troubleshooting.md)는 필드 위치와 거부된 값을 구조화된 에러로
 포착합니다:

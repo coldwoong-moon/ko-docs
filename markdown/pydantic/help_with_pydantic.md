@@ -16,7 +16,7 @@ Pydantic과 다른 Pydantic 제품([Pydantic AI](https://pydantic.dev/pydantic-a
 
 ## API 문서
 
-[API 문서](https://docs.pydantic.dev/2.14/api/base_model/)는 모든 공개 Pydantic API에 대한 레퍼런스 문서를 제공합니다.
+[API 문서](api/base_model.md)는 모든 공개 Pydantic API에 대한 레퍼런스 문서를 제공합니다.
 
 ## GitHub 토론
 

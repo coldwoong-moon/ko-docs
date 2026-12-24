@@ -65,7 +65,7 @@ export OPENAI_API_KEY=<your-openai-api-key>
     deepeval set-eval-mode system_one
     ```
 
-    이렇게 하면 `DEEPEVAL_EVAL_MODE=system_one`이 설정됩니다. 모델 이름만 전달하거나 `system_one_model`을 아예 전달하지 않으면 [TypeSafe AI의 Jev](https://deepeval.com/integrations/decision-models/typesafe-ai)가 선택되므로, 지표에는 여전히 코드에서 `OpenAIDecisionModel`을 전달해야 합니다.
+    이렇게 하면 `DEEPEVAL_EVAL_MODE=system_one`이 설정됩니다. 모델 이름만 전달하거나 `system_one_model`을 아예 전달하지 않으면 [TypeSafe AI의 Jev](typesafe-ai.md)가 선택되므로, 지표에는 여전히 코드에서 `OpenAIDecisionModel`을 전달해야 합니다.
 
     ```python
     from deepeval.metrics import AnswerRelevancyMetric

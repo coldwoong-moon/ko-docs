@@ -188,7 +188,7 @@ PostgreSQL은 [표 8.13](#DATATYPE-DATETIME-SPECIAL-TABLE)에 나온 것처럼 �
 | `yesterday` | `date`, `timestamp` | 어제 자정(`00:00`) |
 | `allballs` | `time` | 00:00:00.00 UTC |
 
-다음 SQL 호환 함수를 사용하여 해당 데이터 타입의 현재 시간 값을 얻을 수도 있습니다. `CURRENT_DATE`, `CURRENT_TIME`, `CURRENT_TIMESTAMP`, `LOCALTIME`, `LOCALTIMESTAMP`. ([9.9.5절](functions-datetime.md#FUNCTIONS-DATETIME-CURRENT)을 참고하세요.) 이들은 SQL 함수이며 데이터 입력 문자열에서는 인식되지 *않는다*는 점에 유의하세요.
+다음 SQL 호환 함수를 사용하여 해당 데이터 타입의 현재 시간 값을 얻을 수도 있습니다. `CURRENT_DATE`, `CURRENT_TIME`, `CURRENT_TIMESTAMP`, `LOCALTIME`, `LOCALTIMESTAMP`. ([9.9.5절](functions-datetime.md#FUNCTIONS-DATETIME-CURRENT)를 참고하세요.) 이들은 SQL 함수이며 데이터 입력 문자열에서는 인식되지 *않는다*는 점에 유의하세요.
 
 !!! caution "Caution"
 
@@ -243,7 +243,7 @@ PostgreSQL은 일반적인 사용에서 SQL 표준 정의와 호환되도록 노
 
 PostgreSQL에서는 세 가지 형식으로 시간대를 지정할 수 있습니다.
 
--   전체 시간대 이름. 예를 들면 `America/New_York`입니다. 인식되는 시간대 이름은 `pg_timezone_names` 뷰([53.36절](https://www.postgresql.org/docs/19/view-pg-timezone-names.html) 참고)에 나열되어 있습니다. PostgreSQL은 이를 위해 널리 사용되는 IANA 시간대 데이터를 사용하므로, 다른 소프트웨어도 같은 시간대 이름을 인식합니다.
+-   전체 시간대 이름. 예를 들면 `America/New_York`입니다. 인식되는 시간대 이름은 `pg_timezone_names` 뷰([53.36절](view-pg-timezone-names.md) 참고)에 나열되어 있습니다. PostgreSQL은 이를 위해 널리 사용되는 IANA 시간대 데이터를 사용하므로, 다른 소프트웨어도 같은 시간대 이름을 인식합니다.
 
 -   시간대 약어. 예를 들면 `PST`입니다. 이런 지정은 UTC에서의 특정 오프셋만 정의하며, 일광 절약 전환 규칙의 집합까지 의미할 수 있는 전체 시간대 이름과 대조됩니다. 인식되는 약어는 `pg_timezone_abbrevs` 뷰([53.35절](https://www.postgresql.org/docs/19/view-pg-timezone-abbrevs.html) 참고)에 나열되어 있습니다. 구성 매개변수 [TimeZone](runtime-config-client.md#GUC-TIMEZONE)이나 [log_timezone](runtime-config-logging.md#GUC-LOG-TIMEZONE)을 시간대 약어로 설정할 수는 없지만, 날짜/시간 입력 값과 `AT TIME ZONE` 연산자에서는 약어를 사용할 수 있습니다.
 

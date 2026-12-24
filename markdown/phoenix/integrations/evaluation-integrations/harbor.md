@@ -57,7 +57,7 @@ Harbor가 벤치마크를 실행하고 다음을 원할 때 플러그인을 사�
 
 Harbor만 사용하는 작업을 원한다면 플러그인을 생략하세요. 플러그인을 선택하면 Phoenix 기록이 작업 계약의 일부가 됩니다. 설정이나 결과 쓰기에 실패하면 기록되지 않은 시도로 계속하지 않고 작업을 멈춥니다.
 
-풀 리퀘스트마다 Harbor 작업을 실행하고 pass@1이나 pass@k에 게이트를 두려면 [Harbor로 CI에서 에이전트 평가하기](../../evaluation/integrations/harbor-ci.md)를 참고하세요. 코드로 작성한 테스트 사례를 평가하려면 [pytest](../../evaluation/integrations/pytest.md) 또는 [Vitest와 Jest](../../evaluation/integrations/vitest-jest.md)를 사용하세요. 여러 방식을 비교하려면 [CI에서 평가하기](../../evaluation/integrations/overview.md)를 참고하세요. 단계별 예제는 [Harbor로 샌드박스에서 실행할 수 있는 에이전트 테스트하기](https://arize.com/docs/phoenix/learn/harbor-agent-tests)를 참고하세요.
+풀 리퀘스트마다 Harbor 작업을 실행하고 pass@1이나 pass@k에 게이트를 두려면 [Harbor로 CI에서 에이전트 평가하기](../../evaluation/integrations/harbor-ci.md)를 참고하세요. 코드로 작성한 테스트 사례를 평가하려면 [pytest](../../evaluation/integrations/pytest.md) 또는 [Vitest와 Jest](../../evaluation/integrations/vitest-jest.md)를 사용하세요. 여러 방식을 비교하려면 [CI에서 평가하기](../../evaluation/integrations/overview.md)를 참고하세요. 단계별 예제는 [Harbor로 샌드박스에서 실행할 수 있는 에이전트 테스트하기](../../learn/harbor-agent-tests.md)를 참고하세요.
 
 !!! info
 

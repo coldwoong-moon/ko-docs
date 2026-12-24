@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qdrant | DeepEval 4.3.7 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="deepeval/integrations/vector-databases/qdrant.html" data-col="deepeval">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>DeepEval 4.3.7</span><span class="st ok">완료</span><a href="https://deepeval.com/integrations/vector-databases/qdrant" rel="noopener">영어 원문</a><a href="../../../markdown/deepeval/integrations/vector-databases/qdrant.md">Markdown</a></div>
+<article><div><h1 id="qdrant">Qdrant</h1>
+<h2 id="quick-summary">빠른 요약<a class="anchor" href="#quick-summary" aria-label="이 절의 링크">#</a></h2>
+<p>Qdrant는 <strong>빠른 검색에 최적화된</strong> 벡터 데이터베이스이자 벡터 유사도 검색 엔진입니다. Rust로 작성되었고, Open AI 임베딩 100만 개에 대해 3ms의 응답을 달성하며, 메모리 압축 기능이 내장되어 있습니다.</p>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>CLI에서 다음 명령을 실행하면 Python에서 Qdrant를 쉽게 시작할 수 있습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>pip install qdrant-client
+</code></pre></div>
+</div>
+<p>DeepEval을 사용하면 <code>vector dimensionality</code>, <code>distance</code>(또는 유사도 함수), <code>embedding model</code>, <code>limit</code>(또는 top-K) 등 Qdrant 검색 파이프라인의 여러 하이퍼파라미터를 구성하여 Qdrant 리트리버를 평가하고, 속도뿐 아니라 <strong>성능도 최적화</strong>할 수 있습니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>Qdrant에 대해 더 알아보려면 <a href="https://qdrant.tech/documentation/">공식 문서를 방문하세요</a>.</p>
+</div>
+<p>이 다이어그램은 Qdrant 리트리버가 외부 임베딩 모델 및 LLM 생성기와 통합되어 RAG 파이프라인을 향상하는 방법을 보여 줍니다.</p>
+<p><img alt="사용자 쿼리를 임베딩해 Qdrant의 문서 임베딩과 대조해 검색하고, 컨텍스트와 쿼리를 LLM에 전달하는 과정을 손으로 그린 스케치" src="../../media/diagrams/external/reference/qdrant-rag-sketch.webp" loading="lazy"></p>
+<div class="language-text highlight"><pre><span></span><code>출처: Ashish Abraham
+</code></pre></div>
+<h2 id="setup-qdrant">Qdrant 설정하기<a class="anchor" href="#setup-qdrant" aria-label="이 절의 링크">#</a></h2>
+<p>Qdrant를 시작하려면 먼저 해당 URL을 제공하여 로컬 또는 클라우드에 호스팅된 Qdrant 인스턴스에 연결할 Python <code>QdrantClient</code>를 만드세요.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">qdrant_client</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">qdrant_client</span><span class="o">.</span><span class="n">QdrantClient</span><span class="p">(</span>
+    <span class="n">url</span><span class="o">=</span><span class="s2">"http://localhost:6333"</span>  <span class="c1"># Change this if using Qdrant Cloud</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>다음으로, 알맞은 벡터 구성으로 Qdrant 컬렉션을 만드세요. 이 컬렉션은 문서 임베딩을 <code>vectors</code>로, 해당 텍스트 청크를 메타데이터로 저장합니다. 아래 코드 조각에서는 <code>distance</code> 함수를 코사인 유사도로 설정하고 벡터 차원을 384로 정의합니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>평가에서 만족스러운 점수를 얻지 못하면 <code>size</code>와 <code>distance</code> 같은 하이퍼파라미터의 값을 바꿔 가며 반복해서 테스트해 보세요.</p>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span class="o">...</span>
+
+<span class="c1"># Define collection name</span>
+<span class="n">collection_name</span> <span class="o">=</span> <span class="s2">"documents"</span>
+
+<span class="c1"># Create collection if it doesn't exist</span>
+<span class="k">if</span> <span class="n">collection_name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">[</span><span class="n">col</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">col</span> <span class="ow">in</span> <span class="n">client</span><span class="o">.</span><span class="n">get_collections</span><span class="p">()</span><span class="o">.</span><span class="n">collections</span><span class="p">]:</span>
+    <span class="n">client</span><span class="o">.</span><span class="n">create_collection</span><span class="p">(</span>
+        <span class="n">collection_name</span><span class="o">=</span><span class="n">collection_name</span><span class="p">,</span>
+        <span class="n">vectors_config</span><span class="o">=</span><span class="n">qdrant_client</span><span class="o">.</span><span class="n">http</span><span class="o">.</span><span class="n">models</span><span class="o">.</span><span class="n">VectorParams</span><span class="p">(</span>
+            <span class="n">size</span><span class="o">=</span><span class="mi">384</span><span class="p">,</span>  <span class="c1"># Vector dimensionality</span>
+            <span class="n">distance</span><span class="o">=</span><span class="s2">"cosine"</span>  <span class="c1"># Similarity function</span>
+        <span class="p">),</span>
+    <span class="p">)</span>
+</code></pre></div>
+<p>Qdrant 컬렉션에 문서를 추가하려면 먼저 청크를 임베딩한 다음 <code>PointStruct</code> 구조를 사용해 업서트하세요. 이 예제에서는 <code>sentence_transformers</code>의 <code>all-MiniLM-L6-v2</code>를 임베딩 모델로 사용합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Load an embedding model</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sentence_transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">SentenceTransformer</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">SentenceTransformer</span><span class="p">(</span><span class="s2">"all-MiniLM-L6-v2"</span><span class="p">)</span>
+
+<span class="c1"># Example document chunks</span>
+<span class="n">document_chunks</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"Qdrant is a vector database optimized for fast similarity search."</span><span class="p">,</span>
+    <span class="s2">"It uses HNSW for efficient high-dimensional vector indexing."</span><span class="p">,</span>
+    <span class="s2">"Qdrant supports disk-based storage for handling large datasets."</span><span class="p">,</span>
+    <span class="o">...</span>
+<span class="p">]</span>
+
+<span class="c1"># Store chunks with embeddings</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">document_chunks</span><span class="p">):</span>
+    <span class="n">embedding</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>  <span class="c1"># Convert text to vector</span>
+    <span class="n">client</span><span class="o">.</span><span class="n">upsert</span><span class="p">(</span>
+        <span class="n">collection_name</span><span class="o">=</span><span class="n">collection_name</span><span class="p">,</span>
+        <span class="n">points</span><span class="o">=</span><span class="p">[</span>
+            <span class="n">qdrant_client</span><span class="o">.</span><span class="n">http</span><span class="o">.</span><span class="n">models</span><span class="o">.</span><span class="n">PointStruct</span><span class="p">(</span>
+                <span class="nb">id</span><span class="o">=</span><span class="n">i</span><span class="p">,</span> <span class="n">vector</span><span class="o">=</span><span class="n">embedding</span><span class="p">,</span> <span class="n">payload</span><span class="o">=</span><span class="p">{</span><span class="s2">"text"</span><span class="p">:</span> <span class="n">chunk</span><span class="p">}</span>
+            <span class="p">)</span>
+        <span class="p">]</span>
+    <span class="p">)</span>
+</code></pre></div>
+<p>다음 섹션에서는 이 <code>Qdrant</code> 컬렉션을 검색 엔진으로 사용해, 응답 생성을 위한 컨텍스트를 코사인 유사도로 검색합니다. 검색된 컨텍스트는 LLM 생성기에 전달되며, LLM 생성기는 RAG 파이프라인의 최종 응답을 생성합니다.</p>
+<h2 id="evaluating-qdrant-retrieval">Qdrant 검색 평가하기<a class="anchor" href="#evaluating-qdrant-retrieval" aria-label="이 절의 링크">#</a></h2>
+<p>Qdrant 리트리버를 평가하려면 먼저 <code>input</code>, <code>actual_output</code>, <code>expected_output</code>, <code>retrieval_context</code>가 담긴 <code>LLMTestCase</code>를 준비해야 합니다. 이를 위해 응답을 생성하고 검색 컨텍스트를 추출하기 전에 <code>input</code>과 <code>expected_output</code>을 정의해야 합니다.</p>
+<p>이 예제에서는 다음 입력을 사용합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="s2">"How does Qdrant work?"</span>
+</code></pre></div>
+<p>그리고 그에 해당하는 기대 출력은 다음과 같습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="s2">"Qdrant performs fast and scalable vector search using HNSW indexing and disk-based storage."</span>
+</code></pre></div>
+<h3 id="preparing-your-test-case">테스트 케이스 준비하기<a class="anchor" href="#preparing-your-test-case" aria-label="이 절의 링크">#</a></h3>
+<p>RAG 파이프라인에서 응답, 즉 <code>actual_output</code>을 생성하려면 먼저 <code>Qdrant</code> 컬렉션에서 관련 컨텍스트를 검색해야 합니다. 이를 위해 위와 같은 임베딩 모델(<code>all-MiniLM-L6-v2</code>)로 <code>input</code>을 임베딩한 다음, 가장 비슷한 벡터 상위 3개를 검색하고 해당 텍스트를 추출하는 <code>search</code> 함수를 정의합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="o">...</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">search</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">top_k</span><span class="o">=</span><span class="mi">3</span><span class="p">):</span>
+    <span class="n">query_embedding</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="n">query</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+
+    <span class="n">search_results</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">search</span><span class="p">(</span>
+        <span class="n">collection_name</span><span class="o">=</span><span class="n">collection_name</span><span class="p">,</span>
+        <span class="n">query_vector</span><span class="o">=</span><span class="n">query_embedding</span><span class="p">,</span>
+        <span class="n">limit</span><span class="o">=</span><span class="n">top_k</span>  <span class="c1"># Retrieve the top K most similar results</span>
+    <span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">[</span><span class="n">hit</span><span class="o">.</span><span class="n">payload</span><span class="p">[</span><span class="s2">"text"</span><span class="p">]</span> <span class="k">for</span> <span class="n">hit</span> <span class="ow">in</span> <span class="n">search_results</span><span class="p">]</span> <span class="k">if</span> <span class="n">search_results</span> <span class="k">else</span> <span class="kc">None</span>
+
+<span class="n">query</span> <span class="o">=</span> <span class="s2">"How does Qdrant work?"</span>
+<span class="n">retrieval_context</span> <span class="o">=</span> <span class="n">search</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
+</code></pre></div>
+<p>그런 다음 이 컨텍스트를 프롬프트 템플릿에 넣어 추가 컨텍스트를 제공하고 응답에 근거를 부여합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="o">...</span>
+
+<span class="n">prompt</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">Answer the user question based on the supporting context</span>
+
+<span class="s2">User Question:</span>
+<span class="si">{input}</span>
+
+<span class="s2">Supporting Context:</span>
+<span class="si">{retrieval_context}</span>
+<span class="s2">"""</span>
+
+<span class="n">actual_output</span> <span class="o">=</span> <span class="n">generate</span><span class="p">(</span><span class="n">prompt</span><span class="p">)</span> <span class="c1"># hypothetical function, replace with your own LLM</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">actual_output</span><span class="p">)</span>
+</code></pre></div>
+<p>그런 다음 처음에 정의한 입력과 기대 출력을, 생성한 실제 출력과 검색한 검색 컨텍스트와 함께 <code>LLMTestCase</code>에 전달합니다.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.test_case</span><span class="w"> </span><span class="kn">import</span> <span class="n">LLMTestCase</span>
+
+<span class="o">...</span>
+
+<span class="n">test_case</span> <span class="o">=</span> <span class="n">LLMTestCase</span><span class="p">(</span>
+    <span class="nb">input</span><span class="o">=</span><span class="nb">input</span><span class="p">,</span>
+    <span class="n">actual_output</span><span class="o">=</span><span class="n">actual_output</span><span class="p">,</span>
+    <span class="n">retrieval_context</span><span class="o">=</span><span class="n">retrieval_context</span><span class="p">,</span>
+    <span class="n">expected_output</span><span class="o">=</span><span class="s2">"Qdrant is a powerful vector database optimized for semantic search and retrieval."</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>평가를 진행하기 전에 생성된 <code>actual_output</code>을 살펴보겠습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>Qdrant<span class="w"> </span>is<span class="w"> </span>a<span class="w"> </span>scalable<span class="w"> </span>vector<span class="w"> </span>database<span class="w"> </span>optimized<span class="w"> </span><span class="k">for</span><span class="w"> </span>high-performance<span class="w"> </span>retrieval.
+</code></pre></div>
+<h3 id="running-evaluations">평가 실행하기<a class="anchor" href="#running-evaluations" aria-label="이 절의 링크">#</a></h3>
+<p><code>Qdrant</code> 리트리버 엔진을 평가하려면 리트리버를 평가할 지표를 선택해 정의한 다음, 지표와 테스트 케이스를 <code>evaluate</code> 함수에 전달하세요.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>사용자 지정 평가 기준이 없다면 <code>ContextualRecallMetric</code>, <code>ContextualPrecisionMetric</code>, <code>ContextualRelevancyMetric</code>으로 테스트 케이스를 평가하는 것이 가장 좋습니다. 이 지표들이 리트리버의 효과를 평가하기 때문입니다. <a href="../../guides/guides-rag-evaluation.html">RAG 지표에 대해 여기에서 더 알아볼 수 있습니다</a></p>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">deepeval.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">ContextualRecallMetric</span><span class="p">,</span>
+    <span class="n">ContextualPrecisionMetric</span><span class="p">,</span>
+    <span class="n">ContextualRelevancyMetric</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="o">...</span>
+
+<span class="n">contextual_recall</span> <span class="o">=</span> <span class="n">ContextualRecallMetric</span><span class="p">(),</span>
+<span class="n">contextual_precision</span> <span class="o">=</span> <span class="n">ContextualPrecisionMetric</span><span class="p">()</span>
+<span class="n">contextual_relevancy</span> <span class="o">=</span> <span class="n">ContextualRelevancyMetric</span><span class="p">()</span>
+
+<span class="n">evaluate</span><span class="p">(</span>
+    <span class="p">[</span><span class="n">test_case</span><span class="p">],</span>
+    <span class="n">metrics</span><span class="o">=</span><span class="p">[</span><span class="n">contextual_recall</span><span class="p">,</span> <span class="n">contextual_precision</span><span class="p">,</span> <span class="n">contextual_relevancy</span><span class="p">]</span>
+<span class="p">)</span>
+</code></pre></div>
+<h2 id="improving-qdrant-retrieval">Qdrant 검색 개선하기<a class="anchor" href="#improving-qdrant-retrieval" aria-label="이 절의 링크">#</a></h2>
+<p>여러 테스트 케이스를 실행한 뒤 <strong>컨텍스트 정밀도</strong> 점수가 예상보다 낮은 것을 관찰했다고 해 보겠습니다. 이는 리트리버가 관련 컨텍스트를 가져오고 있지만 그중 일부는 쿼리에 가장 잘 맞는 것이 아니어서 응답에 잡음이 생길 수 있음을 시사합니다.</p>
+<h3 id="key-findings">주요 결과<a class="anchor" href="#key-findings" aria-label="이 절의 링크">#</a></h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>쿼리</th>
+<th>컨텍스트 정밀도 점수</th>
+<th>컨텍스트 재현율 점수</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"How does Qdrant store vector data?"</td>
+<td>0.39</td>
+<td>0.92</td>
+</tr>
+<tr>
+<td>"Explain Qdrant's indexing method."</td>
+<td>0.35</td>
+<td>0.89</td>
+</tr>
+<tr>
+<td>"What makes Qdrant efficient for retrieval?"</td>
+<td>0.42</td>
+<td>0.83</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="addressing-low-precision">낮은 정밀도 해결하기<a class="anchor" href="#addressing-low-precision" aria-label="이 절의 링크">#</a></h3>
+<p><strong>정밀도</strong>는 검색된 컨텍스트가 쿼리와 얼마나 잘 일치하는지 평가하므로, 점수가 낮으면 검색된 일부 결과의 의미적 관련성이 기대보다 떨어진다는 뜻인 경우가 많습니다. 가능한 해결 방법은 다음과 같습니다.</p>
+<ul>
+<li>
+<p><strong>도메인에 더 특화된 임베딩 모델 사용하기</strong>
+  사용 사례가 기술 문서와 관련된다면 <code>all-MiniLM-L6-v2</code> 같은 범용 모델은 가장 알맞은 선택이 아닐 수 있습니다. 다음과 같은 모델을 테스트해 보세요.</p>
+</li>
+<li>
+<p>더 나은 검색 순위를 위한 <code>BAAI/bge-small-en</code>.</p>
+</li>
+<li>밀집 구절 검색을 위한 <code>sentence-transformers/msmarco-distilbert-base-v4</code>.</li>
+<li>
+<p>긴 문서 검색을 위한 <code>nomic-ai/nomic-embed-text-v1</code>.</p>
+</li>
+<li>
+<p><strong>벡터 차원 조정하기</strong>
+  모델을 바꾼다면 불일치를 피하도록 Qdrant의 벡터 차원이 임베딩 출력과 일치하는지 확인하세요.</p>
+</li>
+<li>
+<p><strong>관련성이 낮은 결과 필터링하기</strong>
+  메타데이터 필터를 적용하면 정밀도를 왜곡할 수 있는 관련 없는 청크를 제외하는 데 도움이 됩니다.</p>
+</li>
+</ul>
+<h3 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h3>
+<p>다른 임베딩 모델이나 다른 하이퍼파라미터를 테스트한 뒤에는 새 테스트 케이스를 생성하고 검색 품질을 다시 평가해 개선 정도를 측정하세요. <strong>컨텍스트 정밀도</strong>를 주시하세요. 이 점수의 상승은 더 집중되고 관련성 높은 컨텍스트 검색을 나타냅니다.</p>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>Qdrant 리트리버가 사용자에게 서비스되기 시작하면 <a href="https://www.confident-ai.com/products/llm-observability">Confident AI</a>는 실패한 운영 추적을 실패 유형으로 묶어 알맞은 어노테이터에게 보내므로, 임베딩 모델을 비교할 다음 테스트 케이스는 운영 환경에서 고장 난 부분에서 나오게 됩니다.</p>
+</div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://deepeval.com/integrations/vector-databases/qdrant" rel="noopener">https://deepeval.com/integrations/vector-databases/qdrant</a><br>라이선스: Apache-2.0 (<a href="../../../deepeval/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#quick-summary">빠른 요약</a><a class="h2" href="#setup-qdrant">Qdrant 설정하기</a><a class="h2" href="#evaluating-qdrant-retrieval">Qdrant 검색 평가하기</a><a class="h3" href="#preparing-your-test-case">테스트 케이스 준비하기</a><a class="h3" href="#running-evaluations">평가 실행하기</a><a class="h2" href="#improving-qdrant-retrieval">Qdrant 검색 개선하기</a><a class="h3" href="#key-findings">주요 결과</a><a class="h3" href="#addressing-low-precision">낮은 정밀도 해결하기</a><a class="h3" href="#next-steps">다음 단계</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

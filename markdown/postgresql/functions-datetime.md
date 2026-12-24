@@ -36,20 +36,20 @@
 | --- |
 | `age ( timestamp, timestamp )` → `interval`<br>인수를 빼서, 단순히 일수가 아니라 연과 월을 사용하는 "기호적인" 결과를 생성합니다<br>`age(timestamp '2001-04-10', timestamp '1957-06-13')` → `43 years 9 mons 27 days` |
 | `age ( timestamp )` → `interval`<br>`current_date`(자정)에서 인수를 뺍니다<br>`age(timestamp '1957-06-13')` → `62 years 6 mons 10 days` |
-| `clock_timestamp ( )` → `timestamp with time zone`<br>현재 날짜와 시간(문 실행 중에 바뀜). [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)을 참고하세요<br>`clock_timestamp()` → `2019-12-23 14:39:53.662522-05` |
-| `current_date` → `date`<br>현재 날짜. [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)을 참고하세요<br>`current_date` → `2019-12-23` |
-| `current_time` → `time with time zone`<br>현재 시각. [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)을 참고하세요<br>`current_time` → `14:39:53.662522-05` |
-| `current_time ( integer )` → `time with time zone`<br>제한된 정밀도의 현재 시각. [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)을 참고하세요<br>`current_time(2)` → `14:39:53.66-05` |
-| `current_timestamp` → `timestamp with time zone`<br>현재 날짜와 시간(현재 트랜잭션의 시작). [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)을 참고하세요<br>`current_timestamp` → `2019-12-23 14:39:53.662522-05` |
-| `current_timestamp ( integer )` → `timestamp with time zone`<br>제한된 정밀도의 현재 날짜와 시간(현재 트랜잭션의 시작). [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)을 참고하세요<br>`current_timestamp(0)` → `2019-12-23 14:39:53-05` |
+| `clock_timestamp ( )` → `timestamp with time zone`<br>현재 날짜와 시간(문 실행 중에 바뀜). [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)를 참고하세요<br>`clock_timestamp()` → `2019-12-23 14:39:53.662522-05` |
+| `current_date` → `date`<br>현재 날짜. [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)를 참고하세요<br>`current_date` → `2019-12-23` |
+| `current_time` → `time with time zone`<br>현재 시각. [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)를 참고하세요<br>`current_time` → `14:39:53.662522-05` |
+| `current_time ( integer )` → `time with time zone`<br>제한된 정밀도의 현재 시각. [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)를 참고하세요<br>`current_time(2)` → `14:39:53.66-05` |
+| `current_timestamp` → `timestamp with time zone`<br>현재 날짜와 시간(현재 트랜잭션의 시작). [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)를 참고하세요<br>`current_timestamp` → `2019-12-23 14:39:53.662522-05` |
+| `current_timestamp ( integer )` → `timestamp with time zone`<br>제한된 정밀도의 현재 날짜와 시간(현재 트랜잭션의 시작). [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)를 참고하세요<br>`current_timestamp(0)` → `2019-12-23 14:39:53-05` |
 | `date_add ( timestamp with time zone, interval [, text ] )` → `timestamp with time zone`<br>`timestamp with time zone`에 `interval`을 더하며, 세 번째 인수로 지정한 시간대나 생략한 경우 현재 [TimeZone](runtime-config-client.md#GUC-TIMEZONE) 설정에 따라 시각과 일광 절약 시간 조정을 계산합니다. 인수가 두 개인 형식은 `timestamp with time zone + interval` 연산자와 동등합니다.<br>`date_add('2021-10-31 00:00:00+02'::timestamptz, '1 day'::interval, 'Europe/Warsaw')` → `2021-10-31 23:00:00+00` |
 | `date_bin ( interval, timestamp, timestamp )` → `timestamp`<br>지정한 원점에 맞춘 지정한 간격에 입력을 배치합니다. [9.9.3절](#FUNCTIONS-DATETIME-BIN)을 참고하세요<br>`date_bin('15 minutes', timestamp '2001-02-16 20:38:40', timestamp '2001-02-16 20:05:00')` → `2001-02-16 20:35:00` |
 | `date_part ( text, timestamp )` → `double precision`<br>타임스탬프의 하위 필드를 가져옵니다(`extract`와 동등). [9.9.1절](#FUNCTIONS-DATETIME-EXTRACT)을 참고하세요<br>`date_part('hour', timestamp '2001-02-16 20:38:40')` → `20` |
 | `date_part ( text, interval )` → `double precision`<br>간격의 하위 필드를 가져옵니다(`extract`와 동등). [9.9.1절](#FUNCTIONS-DATETIME-EXTRACT)을 참고하세요<br>`date_part('month', interval '2 years 3 months')` → `3` |
 | `date_subtract ( timestamp with time zone, interval [, text ] )` → `timestamp with time zone`<br>`timestamp with time zone`에서 `interval`을 빼며, 세 번째 인수로 지정한 시간대나 생략한 경우 현재 [TimeZone](runtime-config-client.md#GUC-TIMEZONE) 설정에 따라 시각과 일광 절약 시간 조정을 계산합니다. 인수가 두 개인 형식은 `timestamp with time zone - interval` 연산자와 동등합니다.<br>`date_subtract('2021-11-01 00:00:00+01'::timestamptz, '1 day'::interval, 'Europe/Warsaw')` → `2021-10-30 22:00:00+00` |
-| `date_trunc ( text, timestamp )` → `timestamp`<br>지정한 정밀도로 자릅니다. [9.9.2절](#FUNCTIONS-DATETIME-TRUNC)을 참고하세요<br>`date_trunc('hour', timestamp '2001-02-16 20:38:40')` → `2001-02-16 20:00:00` |
-| `date_trunc ( text, timestamp with time zone, text )` → `timestamp with time zone`<br>지정한 시간대에서 지정한 정밀도로 자릅니다. [9.9.2절](#FUNCTIONS-DATETIME-TRUNC)을 참고하세요<br>`date_trunc('day', timestamptz '2001-02-16 20:38:40+00', 'Australia/Sydney')` → `2001-02-16 13:00:00+00` |
-| `date_trunc ( text, interval )` → `interval`<br>지정한 정밀도로 자릅니다. [9.9.2절](#FUNCTIONS-DATETIME-TRUNC)을 참고하세요<br>`date_trunc('hour', interval '2 days 3 hours 40 minutes')` → `2 days 03:00:00` |
+| `date_trunc ( text, timestamp )` → `timestamp`<br>지정한 정밀도로 자릅니다. [9.9.2절](#FUNCTIONS-DATETIME-TRUNC)를 참고하세요<br>`date_trunc('hour', timestamp '2001-02-16 20:38:40')` → `2001-02-16 20:00:00` |
+| `date_trunc ( text, timestamp with time zone, text )` → `timestamp with time zone`<br>지정한 시간대에서 지정한 정밀도로 자릅니다. [9.9.2절](#FUNCTIONS-DATETIME-TRUNC)를 참고하세요<br>`date_trunc('day', timestamptz '2001-02-16 20:38:40+00', 'Australia/Sydney')` → `2001-02-16 13:00:00+00` |
+| `date_trunc ( text, interval )` → `interval`<br>지정한 정밀도로 자릅니다. [9.9.2절](#FUNCTIONS-DATETIME-TRUNC)를 참고하세요<br>`date_trunc('hour', interval '2 days 3 hours 40 minutes')` → `2 days 03:00:00` |
 | `extract ( field FROM timestamp )` → `numeric`<br>타임스탬프의 하위 필드를 가져옵니다. [9.9.1절](#FUNCTIONS-DATETIME-EXTRACT)을 참고하세요<br>`extract(hour FROM timestamp '2001-02-16 20:38:40')` → `20` |
 | `extract ( field FROM interval )` → `numeric`<br>간격의 하위 필드를 가져옵니다. [9.9.1절](#FUNCTIONS-DATETIME-EXTRACT)을 참고하세요<br>`extract(month FROM interval '2 years 3 months')` → `3` |
 | `isfinite ( date )` → `boolean`<br>유한한 날짜인지 검사합니다(+/-infinity가 아님)<br>`isfinite(date '2001-02-16')` → `true` |
@@ -58,20 +58,20 @@
 | <a id="FUNCTION-JUSTIFY-DAYS"></a>`justify_days ( interval )` → `interval`<br>30일 기간을 월로 변환하여 간격을 조정합니다<br>`justify_days(interval '1 year 65 days')` → `1 year 2 mons 5 days` |
 | <a id="FUNCTION-JUSTIFY-HOURS"></a>`justify_hours ( interval )` → `interval`<br>24시간 기간을 일로 변환하여 간격을 조정합니다<br>`justify_hours(interval '50 hours 10 minutes')` → `2 days 02:10:00` |
 | `justify_interval ( interval )` → `interval`<br>추가적인 부호 조정과 함께 `justify_days`와 `justify_hours`를 사용하여 간격을 조정합니다<br>`justify_interval(interval '1 mon -1 hour')` → `29 days 23:00:00` |
-| `localtime` → `time`<br>현재 시각. [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)을 참고하세요<br>`localtime` → `14:39:53.662522` |
-| `localtime ( integer )` → `time`<br>제한된 정밀도의 현재 시각. [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)을 참고하세요<br>`localtime(0)` → `14:39:53` |
-| `localtimestamp` → `timestamp`<br>현재 날짜와 시간(현재 트랜잭션의 시작). [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)을 참고하세요<br>`localtimestamp` → `2019-12-23 14:39:53.662522` |
-| `localtimestamp ( integer )` → `timestamp`<br>제한된 정밀도의 현재 날짜와 시간(현재 트랜잭션의 시작). [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)을 참고하세요<br>`localtimestamp(2)` → `2019-12-23 14:39:53.66` |
+| `localtime` → `time`<br>현재 시각. [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)를 참고하세요<br>`localtime` → `14:39:53.662522` |
+| `localtime ( integer )` → `time`<br>제한된 정밀도의 현재 시각. [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)를 참고하세요<br>`localtime(0)` → `14:39:53` |
+| `localtimestamp` → `timestamp`<br>현재 날짜와 시간(현재 트랜잭션의 시작). [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)를 참고하세요<br>`localtimestamp` → `2019-12-23 14:39:53.662522` |
+| `localtimestamp ( integer )` → `timestamp`<br>제한된 정밀도의 현재 날짜와 시간(현재 트랜잭션의 시작). [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)를 참고하세요<br>`localtimestamp(2)` → `2019-12-23 14:39:53.66` |
 | `make_date ( year int, month int, day int )` → `date`<br>연, 월, 일 필드로 날짜를 만듭니다(음수 연도는 기원전을 의미)<br>`make_date(2013, 7, 15)` → `2013-07-15` |
 | `make_interval ( [ years int [, months int [, weeks int [, days int [, hours int [, mins int [, secs double precision ]]]]]]] )` → `interval`<br>연, 월, 주, 일, 시, 분, 초 필드로 간격을 만듭니다. 각 필드의 기본값은 0일 수 있습니다<br>`make_interval(days => 10)` → `10 days` |
 | `make_time ( hour int, min int, sec double precision )` → `time`<br>시, 분, 초 필드로 시간을 만듭니다<br>`make_time(8, 15, 23.5)` → `08:15:23.5` |
 | `make_timestamp ( year int, month int, mday int, hour int, min int, sec double precision )` → `timestamp`<br>연, 월, 일, 시, 분, 초 필드로 타임스탬프를 만듭니다(음수 연도는 기원전을 의미)<br>`make_timestamp(2013, 7, 15, 8, 15, 23.5)` → `2013-07-15 08:15:23.5` |
 | `make_timestamptz ( year int, month int, mday int, hour int, min int, sec double precision [, timezone text ] )` → `timestamp with time zone`<br>연, 월, 일, 시, 분, 초 필드로 시간대 있는 타임스탬프를 만듭니다(음수 연도는 기원전을 의미). `timezone`을 지정하지 않으면 현재 시간대를 사용합니다. 예제에서는 세션 시간대가 `Europe/London`이라고 가정합니다<br>`make_timestamptz(2013, 7, 15, 8, 15, 23.5)` → `2013-07-15 08:15:23.5+01`<br>`make_timestamptz(2013, 7, 15, 8, 15, 23.5, 'America/New_York')` → `2013-07-15 13:15:23.5+01` |
-| `now ( )` → `timestamp with time zone`<br>현재 날짜와 시간(현재 트랜잭션의 시작). [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)을 참고하세요<br>`now()` → `2019-12-23 14:39:53.662522-05` |
+| `now ( )` → `timestamp with time zone`<br>현재 날짜와 시간(현재 트랜잭션의 시작). [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)를 참고하세요<br>`now()` → `2019-12-23 14:39:53.662522-05` |
 | `random ( min date, max date )` → `date`<br>`random ( min timestamp, max timestamp )` → `timestamp`<br>`random ( min timestamptz, max timestamptz )` → `timestamptz`<br>`min` &lt;= x &lt;= `max` 범위의 난수 값을 반환합니다.<br>이 함수들은 [표 9.6](functions-math.md#FUNCTIONS-MATH-RANDOM-TABLE)에 나열된 함수와 같은 의사 난수 생성기를 사용하며, [`setseed()`](functions-math.md#FUNCTION-SETSEED) 호출에도 같은 방식으로 반응한다는 점에 유의하세요.<br>`random('1979-02-08'::date,'2025-07-03'::date)` → `1983-04-21`<br>`random('2000-01-01'::timestamptz, now())` → `2015-09-27 09:11:33.732707+00` |
-| `statement_timestamp ( )` → `timestamp with time zone`<br>현재 날짜와 시간(현재 문의 시작). [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)을 참고하세요<br>`statement_timestamp()` → `2019-12-23 14:39:53.662522-05` |
-| `timeofday ( )` → `text`<br>현재 날짜와 시간(`clock_timestamp`와 비슷하지만 `text` 문자열). [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)을 참고하세요<br>`timeofday()` → `Mon Dec 23 14:39:53.662522 2019 EST` |
-| `transaction_timestamp ( )` → `timestamp with time zone`<br>현재 날짜와 시간(현재 트랜잭션의 시작). [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)을 참고하세요<br>`transaction_timestamp()` → `2019-12-23 14:39:53.662522-05` |
+| `statement_timestamp ( )` → `timestamp with time zone`<br>현재 날짜와 시간(현재 문의 시작). [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)를 참고하세요<br>`statement_timestamp()` → `2019-12-23 14:39:53.662522-05` |
+| `timeofday ( )` → `text`<br>현재 날짜와 시간(`clock_timestamp`와 비슷하지만 `text` 문자열). [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)를 참고하세요<br>`timeofday()` → `Mon Dec 23 14:39:53.662522 2019 EST` |
+| `transaction_timestamp ( )` → `timestamp with time zone`<br>현재 날짜와 시간(현재 트랜잭션의 시작). [9.9.5절](#FUNCTIONS-DATETIME-CURRENT)를 참고하세요<br>`transaction_timestamp()` → `2019-12-23 14:39:53.662522-05` |
 | `to_timestamp ( double precision )` → `timestamp with time zone`<br>Unix epoch(1970-01-01 00:00:00+00 이후의 초)를 시간대 있는 타임스탬프로 변환합니다<br>`to_timestamp(1284352323)` → `2010-09-13 04:32:03+00` |
 
 이 함수들 외에 SQL `OVERLAPS` 연산자도 지원합니다.

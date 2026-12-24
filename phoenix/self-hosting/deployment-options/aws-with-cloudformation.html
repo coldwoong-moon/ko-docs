@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CloudFormation으로 AWS에 배포하기 | Arize Phoenix 23.3.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../../../assets/style.css"><link rel="stylesheet" href="../../../assets/code.css"></head>
+<body data-up="../../../" data-key="phoenix/self-hosting/deployment-options/aws-with-cloudformation.html" data-col="phoenix">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../../../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>Arize Phoenix 23.3.0</span><span class="st ok">완료</span><a href="https://arize.com/docs/phoenix/self-hosting/deployment-options/aws-with-cloudformation" rel="noopener">영어 원문</a><a href="../../../markdown/phoenix/self-hosting/deployment-options/aws-with-cloudformation.md">Markdown</a></div>
+<article><div><h1 id="aws-with-cloudformation">CloudFormation으로 AWS에 배포하기</h1>
+<p>CloudFormation을 사용해 Phoenix를 AWS Fargate에 배포할 수 있습니다</p>
+<h2 id="prerequisites">사전 요구 사항<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<p><strong>AWS 계정과 CLI</strong></p>
+<ul>
+<li>
+<p><a href="https://www.googleadservices.com/pagead/aclk?sa=L\&amp;ai=DChsSEwiAtLCbkOqMAxUSAa0GHXCbNXsYACICCAEQABoCcHY\&amp;ae=2\&amp;aspm=1\&amp;co=1\&amp;ase=5\&amp;gclid=Cj0KCQjw2ZfABhDBARIsAHFTxGwg0XwS9htaZw1EV3FQkuQkeRBffwh7i_zMVLieS6vZVVN6_0C_aO4aAr_lEALw_wcB\&amp;ei=RsAGaKGZO52_0PEPjr3TgQw\&amp;ohost=www.google.com\&amp;cid=CAESVuD2SCOo1kgykltK7QlneZO0kLjLVm-DLo7K-rZ_XoWbVM-U6idlYAS9y_mWcJ4NbmQ708KWp8jyoVeqtfRilZiTt4Y6dLdSq2xpvHvSjMlfCp9Rrvm1\&amp;sig=AOD64_0SOO-BnErIbCFIx6UqvzYtcdt8Uw\&amp;q\&amp;sqi=2\&amp;adurl\&amp;ved=2ahUKEwih1KubkOqMAxWdHzQIHY7eNMAQ0Qx6BAgJEAE">AWS 계정</a>.</p>
+</li>
+<li>
+<p><a href="https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html#getting-started-install-instructions">AWS CLI v2를 설치</a>하고, CloudFormation 스택을 배포할 수 있는 자격 증명으로 설정(<code>aws configure</code>)해야 합니다.</p>
+</li>
+</ul>
+<p><strong>나중에 사용할 수 있도록 AWS 계정과 리전 내보내기</strong></p>
+<p>CloudFormation이나 ECR 명령을 실행하기 전에, 계정과 리전을 매번 반복해서 입력하지 않도록 환경 변수 두 개를 내보내세요.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># grab your AWS account ID and default region from your CLI creds</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">ACCOUNT</span><span class="o">=</span><span class="k">$(</span>aws<span class="w"> </span>sts<span class="w"> </span>get-caller-identity<span class="w"> </span>--query<span class="w"> </span>Account<span class="w"> </span>--output<span class="w"> </span>text<span class="k">)</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">REGION</span><span class="o">=</span><span class="k">$(</span>aws<span class="w"> </span>configure<span class="w"> </span>get<span class="w"> </span>region<span class="k">)</span>
+</code></pre></div>
+<h2 id="iam-permissions">IAM 권한<a class="anchor" href="#iam-permissions" aria-label="이 절의 링크">#</a></h2>
+<p>아래의 CloudFormation 스택을 배포하기 전에, CI/CD 사용자나 역할이 맡을 수 있는 최소 권한의 관리형 정책 하나가 필요합니다.</p>
+<p><strong>다음 정책 문서를</strong> <code>permissions.json</code>으로 <strong>저장하세요</strong>.</p>
+<div class="language-json highlight"><span class="filename">permissions.json</span><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"Version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2012-10-17"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"Statement"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"Effect"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Allow"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"Action"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="s2">"cloudformation:CreateStack"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"cloudformation:UpdateStack"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"cloudformation:DeleteStack"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"cloudformation:DescribeStacks"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"cloudformation:ListStacks"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"cloudformation:ValidateTemplate"</span>
+<span class="w">      </span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"Resource"</span><span class="p">:</span><span class="w"> </span><span class="s2">"*"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"Effect"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Allow"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"Action"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="s2">"iam:CreateRole"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"iam:DeleteRole"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"iam:AttachRolePolicy"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"iam:DetachRolePolicy"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"iam:PutRolePolicy"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"iam:DeleteRolePolicy"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"iam:PassRole"</span>
+<span class="w">      </span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"Resource"</span><span class="p">:</span><span class="w"> </span><span class="s2">"*"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"Effect"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Allow"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"Action"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="s2">"ec2:DescribeVpcs"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ec2:DescribeSubnets"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ec2:DescribeRouteTables"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ec2:DescribeSecurityGroups"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ec2:CreateSecurityGroup"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ec2:DeleteSecurityGroup"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ec2:AuthorizeSecurityGroupIngress"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ec2:RevokeSecurityGroupIngress"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ec2:AuthorizeSecurityGroupEgress"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ec2:RevokeSecurityGroupEgress"</span>
+<span class="w">      </span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"Resource"</span><span class="p">:</span><span class="w"> </span><span class="s2">"*"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"Effect"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Allow"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"Action"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="s2">"ecs:CreateCluster"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ecs:DeleteCluster"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ecs:DescribeClusters"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ecs:RegisterTaskDefinition"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ecs:DeregisterTaskDefinition"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ecs:DescribeTaskDefinition"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ecs:CreateService"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ecs:UpdateService"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ecs:DeleteService"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ecs:DescribeServices"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ecs:RunTask"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ecs:StopTask"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ecs:DescribeTasks"</span>
+<span class="w">      </span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"Resource"</span><span class="p">:</span><span class="w"> </span><span class="s2">"*"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"Effect"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Allow"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"Action"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="s2">"ecr:CreateRepository"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ecr:DeleteRepository"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ecr:DescribeRepositories"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ecr:GetAuthorizationToken"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ecr:BatchGetImage"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ecr:InitiateLayerUpload"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ecr:UploadLayerPart"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ecr:CompleteLayerUpload"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"ecr:PutImage"</span>
+<span class="w">      </span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"Resource"</span><span class="p">:</span><span class="w"> </span><span class="s2">"*"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"Effect"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Allow"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"Action"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="s2">"secretsmanager:CreateSecret"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"secretsmanager:DeleteSecret"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"secretsmanager:DescribeSecret"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"secretsmanager:GetSecretValue"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"secretsmanager:PutSecretValue"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"secretsmanager:TagResource"</span>
+<span class="w">      </span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"Resource"</span><span class="p">:</span><span class="w"> </span><span class="s2">"*"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"Effect"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Allow"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"Action"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="s2">"elasticloadbalancing:CreateLoadBalancer"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"elasticloadbalancing:DeleteLoadBalancer"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"elasticloadbalancing:DescribeLoadBalancers"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"elasticloadbalancing:CreateTargetGroup"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"elasticloadbalancing:DeleteTargetGroup"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"elasticloadbalancing:DescribeTargetGroups"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"elasticloadbalancing:RegisterTargets"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"elasticloadbalancing:DeregisterTargets"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"elasticloadbalancing:CreateListener"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"elasticloadbalancing:DeleteListener"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"elasticloadbalancing:ModifyListener"</span>
+<span class="w">      </span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"Resource"</span><span class="p">:</span><span class="w"> </span><span class="s2">"*"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"Effect"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Allow"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"Action"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="s2">"logs:CreateLogGroup"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"logs:DeleteLogGroup"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"logs:DescribeLogGroups"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"logs:CreateLogStream"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"logs:DescribeLogStreams"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"logs:PutLogEvents"</span>
+<span class="w">      </span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"Resource"</span><span class="p">:</span><span class="w"> </span><span class="s2">"*"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<h4 id="create-the-iam-policy">IAM 정책 만들기<a class="anchor" href="#create-the-iam-policy" aria-label="이 절의 링크">#</a></h4>
+<div class="language-bash highlight"><pre><span></span><code>aws<span class="w"> </span>iam<span class="w"> </span>create-policy<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--policy-name<span class="w"> </span>PhoenixDeployPermissions<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--policy-document<span class="w"> </span>file://permissions.json
+</code></pre></div>
+<p>그러면 새 정책의 ARN이 반환됩니다. 예:</p>
+<div class="language-bash highlight"><pre><span></span><code>arn:aws:iam::123456789012:policy/PhoenixDeployPermissions
+</code></pre></div>
+<h4 id="attach-it-to-your-deploy-principal">배포 주체에 연결하기<a class="anchor" href="#attach-it-to-your-deploy-principal" aria-label="이 절의 링크">#</a></h4>
+<p><strong>a) IAM 사용자를 사용하는 경우:</strong></p>
+<div class="language-bash highlight"><pre><span></span><code>aws<span class="w"> </span>iam<span class="w"> </span>attach-user-policy<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--user-name<span class="w"> </span>&lt;YOUR_DEPLOY_USER&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--policy-arn<span class="w"> </span>&lt;PASTE<span class="w"> </span>ARN<span class="w"> </span>HERE&gt;
+</code></pre></div>
+<p><strong>b) IAM 역할을 사용하는 경우(예: CodeBuild 또는 CI/CD):</strong></p>
+<div class="language-bash highlight"><pre><span></span><code>aws<span class="w"> </span>iam<span class="w"> </span>attach-role-policy<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--role-name<span class="w"> </span>&lt;YOUR_DEPLOY_ROLE&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--policy-arn<span class="w"> </span>&lt;PASTE<span class="w"> </span>ARN<span class="w"> </span>HERE&gt;
+</code></pre></div>
+<hr>
+<p>연결하고 나면 그 사용자나 역할은 배포가 만드는 모든 VPC, ECS/Fargate 클러스터, ECR 저장소, Secrets Manager 비밀, ALB, CloudWatch Logs, IAM 역할, CloudFormation 스택을 구성하는 데 필요한 권한만 정확히 갖게 됩니다</p>
+<h2 id="set-up-ecr-elastic-container-registry-repositories-for-phoenix-and-your-application">Phoenix와 애플리케이션을 위한 ECR(Elastic Container Registry) 저장소 설정하기<a class="anchor" href="#set-up-ecr-elastic-container-registry-repositories-for-phoenix-and-your-application" aria-label="이 절의 링크">#</a></h2>
+<p>Phoenix와 애플리케이션을 ECS/Fargate에 배포하기 전에 컨테이너 이미지를 Amazon Elastic Container Registry(ECR)에 호스팅해야 합니다. 간단히 정리하면 다음과 같습니다.</p>
+<h4 id="1-create-ecr-repositories">1. ECR 저장소 만들기<a class="anchor" href="#1-create-ecr-repositories" aria-label="이 절의 링크">#</a></h4>
+<p>다음을 한 번 실행하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># Repository for the Phoenix UI image</span>
+aws<span class="w"> </span>ecr<span class="w"> </span>create-repository<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--repository-name<span class="w"> </span>phoenix<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--image-scanning-configuration<span class="w"> </span><span class="nv">scanOnPush</span><span class="o">=</span><span class="nb">true</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--region<span class="w"> </span><span class="nv">$REGION</span>
+
+<span class="c1"># Repository for your application (agent, backend, frontend, etc.)</span>
+aws<span class="w"> </span>ecr<span class="w"> </span>create-repository<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--repository-name<span class="w"> </span>my-app<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--image-scanning-configuration<span class="w"> </span><span class="nv">scanOnPush</span><span class="o">=</span><span class="nb">true</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--region<span class="w"> </span><span class="nv">$REGION</span>
+</code></pre></div>
+<p>각 명령은 저장소 URI를 반환합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nv">$ACCOUNT</span>.dkr.ecr.<span class="nv">$REGION</span>.amazonaws.com/phoenix
+<span class="nv">$ACCOUNT</span>.dkr.ecr.<span class="nv">$REGION</span>.amazonaws.com/my-app
+</code></pre></div>
+<hr>
+<h4 id="2-authenticate-docker-to-ecr">2. Docker를 ECR에 인증하기<a class="anchor" href="#2-authenticate-docker-to-ecr" aria-label="이 절의 링크">#</a></h4>
+<div class="language-bash highlight"><pre><span></span><code>aws<span class="w"> </span>ecr<span class="w"> </span>get-login-password<span class="w"> </span>--region<span class="w"> </span><span class="nv">$REGION</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="p">|</span><span class="w"> </span>docker<span class="w"> </span>login<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--username<span class="w"> </span>AWS<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--password-stdin<span class="w"> </span><span class="nv">$ACCOUNT</span>.dkr.ecr.<span class="nv">$REGION</span>.amazonaws.com
+</code></pre></div>
+<p>이 명령은 푸시와 풀을 할 수 있도록 Docker 자격 증명을 기록합니다.</p>
+<hr>
+<h3 id="3-push-phoenix-and-your-apps-backend-frontend-db">3. Phoenix와 앱(백엔드, 프런트엔드, db) 푸시하기<a class="anchor" href="#3-push-phoenix-and-your-apps-backend-frontend-db" aria-label="이 절의 링크">#</a></h3>
+<p>로컬에서 빌드했다면 다음과 같이 합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># Tag your local Phoenix image</span>
+docker<span class="w"> </span>pull<span class="w"> </span>arizephoenix/phoenix
+docker<span class="w"> </span>tag<span class="w"> </span>arizephoenix/phoenix:latest<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">$ACCOUNT</span>.dkr.ecr.<span class="nv">$REGION</span>.amazonaws.com/phoenix:latest
+
+<span class="c1"># Push to ECR</span>
+docker<span class="w"> </span>push<span class="w"> </span><span class="nv">$ACCOUNT</span>.dkr.ecr.<span class="nv">$REGION</span>.amazonaws.com/phoenix:latest
+
+<span class="c1"># Repeat for your app</span>
+docker<span class="w"> </span>tag<span class="w"> </span>my-app:latest<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">$ACCOUNT</span>.dkr.ecr.<span class="nv">$REGION</span>.amazonaws.com/my-app:latest
+docker<span class="w"> </span>push<span class="w"> </span><span class="nv">$ACCOUNT</span>.dkr.ecr.<span class="nv">$REGION</span>.amazonaws.com/my-app:latest
+</code></pre></div>
+<h2 id="create-vpcs-and-subnets">VPC와 서브넷 만들기<a class="anchor" href="#create-vpcs-and-subnets" aria-label="이 절의 링크">#</a></h2>
+<p><strong>다음 CloudFormation 템플릿을</strong> <code>phoenix-network.yml</code>로 <strong>저장하세요</strong>.</p>
+<div class="language-yaml highlight"><span class="filename">phoenix-network.yml</span><pre><span></span><code><span class="c1"># phoenix-network.yml – minimal 2-AZ VPC with public + private subnets + NAT</span>
+<span class="nt">AWSTemplateFormatVersion</span><span class="p">:</span><span class="w"> </span><span class="s">'2010-09-09'</span>
+<span class="nt">Description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Two-AZ VPC (10.0.0.0/16) with public &amp; private subnets</span>
+
+<span class="nt">Parameters</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">AZ1</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="nv">AWS</span><span class="p p-Indicator">::</span><span class="nv">EC2</span><span class="p p-Indicator">::</span><span class="nv">AvailabilityZone</span><span class="p p-Indicator">::</span><span class="nv">Name</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">AZ2</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="nv">AWS</span><span class="p p-Indicator">::</span><span class="nv">EC2</span><span class="p p-Indicator">::</span><span class="nv">AvailabilityZone</span><span class="p p-Indicator">::</span><span class="nv">Name</span><span class="p p-Indicator">}</span>
+
+<span class="nt">Resources</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">VPC</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::EC2::VPC</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">CidrBlock</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.0.0.0/16</span>
+<span class="w">      </span><span class="nt">EnableDnsSupport</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">      </span><span class="nt">EnableDnsHostnames</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">      </span><span class="nt">Tags</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">Key</span><span class="p">:</span><span class="w"> </span><span class="nv">Name</span><span class="p p-Indicator">,</span><span class="nt"> Value</span><span class="p">:</span><span class="w"> </span><span class="nv">phoenix-vpc</span><span class="p p-Indicator">}]</span>
+
+<span class="w">  </span><span class="nt">InternetGateway</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::EC2::InternetGateway</span>
+
+<span class="w">  </span><span class="nt">AttachGateway</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::EC2::VPCGatewayAttachment</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">VpcId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">VPC</span>
+<span class="w">      </span><span class="nt">InternetGatewayId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">InternetGateway</span>
+
+<span class="w">  </span><span class="nt">PublicRouteTable</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::EC2::RouteTable</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">VpcId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="nv">VPC</span><span class="p p-Indicator">}</span>
+
+<span class="w">  </span><span class="nt">PublicRoute</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::EC2::Route</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">RouteTableId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PublicRouteTable</span>
+<span class="w">      </span><span class="nt">DestinationCidrBlock</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.0.0.0/0</span>
+<span class="w">      </span><span class="nt">GatewayId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">InternetGateway</span>
+
+<span class="w">  </span><span class="c1"># ---------- Public subnets ----------</span>
+<span class="w">  </span><span class="nt">PublicSubnet1</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::EC2::Subnet</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">VpcId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">VPC</span>
+<span class="w">      </span><span class="nt">AvailabilityZone</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AZ1</span>
+<span class="w">      </span><span class="nt">CidrBlock</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.0.0.0/24</span>
+<span class="w">      </span><span class="nt">MapPublicIpOnLaunch</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">      </span><span class="nt">Tags</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">Key</span><span class="p">:</span><span class="w"> </span><span class="nv">Name</span><span class="p p-Indicator">,</span><span class="nt"> Value</span><span class="p">:</span><span class="w"> </span><span class="nv">public-az1</span><span class="p p-Indicator">}]</span>
+
+<span class="w">  </span><span class="nt">PublicSubnet2</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::EC2::Subnet</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">VpcId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">VPC</span>
+<span class="w">      </span><span class="nt">AvailabilityZone</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AZ2</span>
+<span class="w">      </span><span class="nt">CidrBlock</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.0.1.0/24</span>
+<span class="w">      </span><span class="nt">MapPublicIpOnLaunch</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">      </span><span class="nt">Tags</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">Key</span><span class="p">:</span><span class="w"> </span><span class="nv">Name</span><span class="p p-Indicator">,</span><span class="nt"> Value</span><span class="p">:</span><span class="w"> </span><span class="nv">public-az2</span><span class="p p-Indicator">}]</span>
+
+<span class="w">  </span><span class="nt">AssocPub1</span><span class="p">:</span><span class="w">                       </span><span class="c1"># attach route table</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::EC2::SubnetRouteTableAssociation</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">SubnetId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PublicSubnet1</span>
+<span class="w">      </span><span class="nt">RouteTableId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PublicRouteTable</span>
+
+<span class="w">  </span><span class="nt">AssocPub2</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::EC2::SubnetRouteTableAssociation</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">SubnetId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PublicSubnet2</span>
+<span class="w">      </span><span class="nt">RouteTableId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PublicRouteTable</span>
+
+<span class="w">  </span><span class="c1"># ---------- NAT for private subnets ----------</span>
+<span class="w">  </span><span class="nt">NatEIP</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::EC2::EIP</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">Domain</span><span class="p">:</span><span class="w"> </span><span class="nv">vpc</span><span class="p p-Indicator">}</span>
+
+<span class="w">  </span><span class="nt">NatGateway</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::EC2::NatGateway</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">AllocationId</span><span class="p">:</span><span class="w"> </span><span class="kt">!GetAtt</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NatEIP.AllocationId</span>
+<span class="w">      </span><span class="nt">SubnetId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PublicSubnet1</span>
+
+<span class="w">  </span><span class="nt">PrivateRouteTable</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::EC2::RouteTable</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">VpcId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="nv">VPC</span><span class="p p-Indicator">}</span>
+
+<span class="w">  </span><span class="nt">PrivateRoute</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::EC2::Route</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">RouteTableId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PrivateRouteTable</span>
+<span class="w">      </span><span class="nt">DestinationCidrBlock</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.0.0.0/0</span>
+<span class="w">      </span><span class="nt">NatGatewayId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NatGateway</span>
+
+<span class="w">  </span><span class="c1"># ---------- Private subnets ----------</span>
+<span class="w">  </span><span class="nt">PrivateSubnet1</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::EC2::Subnet</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">VpcId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">VPC</span>
+<span class="w">      </span><span class="nt">AvailabilityZone</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AZ1</span>
+<span class="w">      </span><span class="nt">CidrBlock</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.0.10.0/24</span>
+<span class="w">      </span><span class="nt">Tags</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">Key</span><span class="p">:</span><span class="w"> </span><span class="nv">Name</span><span class="p p-Indicator">,</span><span class="nt"> Value</span><span class="p">:</span><span class="w"> </span><span class="nv">private-az1</span><span class="p p-Indicator">}]</span>
+
+<span class="w">  </span><span class="nt">PrivateSubnet2</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::EC2::Subnet</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">VpcId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">VPC</span>
+<span class="w">      </span><span class="nt">AvailabilityZone</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AZ2</span>
+<span class="w">      </span><span class="nt">CidrBlock</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.0.11.0/24</span>
+<span class="w">      </span><span class="nt">Tags</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">Key</span><span class="p">:</span><span class="w"> </span><span class="nv">Name</span><span class="p p-Indicator">,</span><span class="nt"> Value</span><span class="p">:</span><span class="w"> </span><span class="nv">private-az2</span><span class="p p-Indicator">}]</span>
+
+<span class="w">  </span><span class="nt">AssocPriv1</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::EC2::SubnetRouteTableAssociation</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">SubnetId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PrivateSubnet1</span>
+<span class="w">      </span><span class="nt">RouteTableId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PrivateRouteTable</span>
+
+<span class="w">  </span><span class="nt">AssocPriv2</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::EC2::SubnetRouteTableAssociation</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">SubnetId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PrivateSubnet2</span>
+<span class="w">      </span><span class="nt">RouteTableId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PrivateRouteTable</span>
+
+<span class="nt">Outputs</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">VpcId</span><span class="p">:</span><span class="w">               </span><span class="p p-Indicator">{</span><span class="nt">Value</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="nv">VPC</span><span class="p p-Indicator">,</span><span class="nt">               Export</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">Name</span><span class="p">:</span><span class="w"> </span><span class="nv">Phoenix-VpcId</span><span class="p p-Indicator">}}</span>
+<span class="w">  </span><span class="nt">PublicSubnetIds</span><span class="p">:</span><span class="w">     </span><span class="p p-Indicator">{</span><span class="nt">Value</span><span class="p">:</span><span class="w"> </span><span class="kt">!Join</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">','</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="kt">!Ref</span><span class="w"> </span><span class="nv">PublicSubnet1</span><span class="p p-Indicator">,</span><span class="w">  </span><span class="kt">!Ref</span><span class="w"> </span><span class="nv">PublicSubnet2</span><span class="p p-Indicator">]],</span>
+<span class="nt">                        Export</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">Name</span><span class="p">:</span><span class="w"> </span><span class="nv">Phoenix-PublicSubnets</span><span class="p p-Indicator">}}</span>
+<span class="w">  </span><span class="nt">PrivateSubnetIds</span><span class="p">:</span><span class="w">    </span><span class="p p-Indicator">{</span><span class="nt">Value</span><span class="p">:</span><span class="w"> </span><span class="kt">!Join</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">','</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="kt">!Ref</span><span class="w"> </span><span class="nv">PrivateSubnet1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="nv">PrivateSubnet2</span><span class="p p-Indicator">]],</span>
+<span class="nt">                        Export</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">Name</span><span class="p">:</span><span class="w"> </span><span class="nv">Phoenix-PrivateSubnets</span><span class="p p-Indicator">}}</span>
+</code></pre></div>
+<p>이 템플릿은 다음을 수행합니다.</p>
+<ol>
+<li>
+<p>DNS를 지원하는 <strong>VPC를 만듭니다</strong>(예: 10.0.0.0/16)</p>
+</li>
+<li>
+<p>인터넷에 노출되는 구성 요소(ALB, NAT 게이트웨이)를 위해 <strong>퍼블릭 서브넷 두 개를 프로비저닝합니다</strong>(AZ마다 하나)</p>
+</li>
+<li>
+<p>ECS 태스크(Phoenix, 에이전트, 백엔드 서비스)를 위해 <strong>프라이빗 서브넷 두 개를 프로비저닝합니다</strong>(AZ마다 하나)</p>
+</li>
+<li>
+<p>프라이빗 태스크가 외부(비밀, Docker 레지스트리, 외부 API)에 접근할 수 있도록 첫 번째 퍼블릭 서브넷에 <strong>NAT 게이트웨이를 배포합니다</strong></p>
+</li>
+<li>
+<p>하위 스택에서 쉽게 사용할 수 있도록 VPC ID와 쉼표로 구분된 퍼블릭/프라이빗 서브넷 ID를 <strong>내보냅니다</strong></p>
+</li>
+</ol>
+<h4 id="deploy-with">배포 명령:<a class="anchor" href="#deploy-with" aria-label="이 절의 링크">#</a></h4>
+<div class="language-bash highlight"><pre><span></span><code>aws<span class="w"> </span>cloudformation<span class="w"> </span>deploy<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--template-file<span class="w"> </span>phoenix-network.yml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--stack-name<span class="w"> </span>phoenix-network<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--parameter-overrides<span class="w"> </span><span class="se">\</span>
+<span class="w">      </span><span class="nv">AZ1</span><span class="o">=</span>us-west-2a<span class="w"> </span><span class="se">\</span>
+<span class="w">      </span><span class="nv">AZ2</span><span class="o">=</span>us-west-2b<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--capabilities<span class="w"> </span>CAPABILITY_NAMED_IAM
+</code></pre></div>
+<p>AZ1과 AZ2를 자신의 리전에 맞게 변경하세요.</p>
+<p><strong>이제 AWS -&gt; CloudFormation -&gt; Stacks -&gt; phoenix-network -&gt; Outputs에서 VPC와 퍼블릭 및 프라이빗 서브넷 ID를 확인할 수 있습니다.</strong></p>
+<h4 id="extending-for-multiple-components">여러 구성 요소로 확장하기<a class="anchor" href="#extending-for-multiple-components" aria-label="이 절의 링크">#</a></h4>
+<p><strong>여러 서비스</strong>(예: 별도의 프런트엔드, 백엔드, 워커 풀)를 실행할 계획이라면 다음을 고려하세요.</p>
+<ul>
+<li>
+<p><strong>추가 서브넷</strong> 자체 라우팅 테이블과 보안 규칙을 가진, AZ에 분산된 서브넷(예: "app‑subnets", "db‑subnets")을 추가로 나눌 수 있습니다.</p>
+</li>
+<li>
+<p><strong>계층별 보안 그룹</strong></p>
+<ul>
+<li>
+<p><strong>ALB SG</strong>: 0.0.0.0/0에서 들어오는 HTTP(S)를 허용</p>
+</li>
+<li>
+<p><strong>App SG</strong>: ALB SG에서 HTTP 포트로 들어오는 트래픽을 허용</p>
+</li>
+<li>
+<p><strong>DB SG</strong>: App SG에서 데이터베이스 포트로 들어오는 트래픽만 허용</p>
+</li>
+</ul>
+</li>
+</ul>
+<h2 id="deploy-phoenix-with-authentication">Phoenix 배포하기(인증 포함)<a class="anchor" href="#deploy-phoenix-with-authentication" aria-label="이 절의 링크">#</a></h2>
+<p><strong>다음 CloudFormation 템플릿을</strong> <code>phoenix-auth.yml</code>로 <strong>저장하세요</strong>.</p>
+<div class="language-yaml highlight"><span class="filename">phoenix-auth.yml</span><pre><span></span><code><span class="nt">AWSTemplateFormatVersion</span><span class="p">:</span><span class="w"> </span><span class="s">'2010-09-09'</span>
+<span class="nt">Description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Bootstrap Phoenix (auth enabled) on Fargate behind an ALB. Phase 1 - no agent; goal is to log in and create a System API key.</span>
+
+<span class="c1">###############################################################################</span>
+<span class="c1"># 1. Parameters – only what we need</span>
+<span class="c1">###############################################################################</span>
+<span class="nt">Parameters</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">PhoenixImageUri</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">String</span>
+<span class="w">    </span><span class="nt">Description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Phoenix image (e.g. 123456789012.dkr.ecr.us-west-2.amazonaws.com/phoenix:latest)</span>
+
+<span class="w">  </span><span class="nt">VpcId</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::EC2::VPC::Id</span>
+
+<span class="w">  </span><span class="nt">PublicSubnetIds</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">List&lt;AWS::EC2::Subnet::Id&gt;</span>
+<span class="w">    </span><span class="nt">Description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Two or more public subnets for the ALB</span>
+
+<span class="w">  </span><span class="nt">PrivateSubnetIds</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">List&lt;AWS::EC2::Subnet::Id&gt;</span>
+<span class="w">    </span><span class="nt">Description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Two or more private subnets for the tasks</span>
+
+<span class="c1">###############################################################################</span>
+<span class="c1"># 2. Resources</span>
+<span class="c1">###############################################################################</span>
+<span class="nt">Resources</span><span class="p">:</span>
+
+<span class="w">  </span><span class="c1"># ────────────────────────────────────────────────────────────────────────────</span>
+<span class="w">  </span><span class="c1"># Networking (security groups)</span>
+<span class="w">  </span><span class="c1"># ────────────────────────────────────────────────────────────────────────────</span>
+<span class="w">  </span><span class="nt">ALBSecurityGroup</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::EC2::SecurityGroup</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">VpcId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">VpcId</span>
+<span class="w">      </span><span class="nt">GroupDescription</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Allow HTTP from anywhere to ALB</span>
+<span class="w">      </span><span class="nt">SecurityGroupIngress</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">IpProtocol</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tcp</span>
+<span class="w">          </span><span class="nt">FromPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80</span>
+<span class="w">          </span><span class="nt">ToPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80</span>
+<span class="w">          </span><span class="nt">CidrIp</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.0.0.0/0</span><span class="w">      </span><span class="c1"># tighten later if you wish</span>
+
+<span class="w">  </span><span class="nt">TaskSecurityGroup</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::EC2::SecurityGroup</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">VpcId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">VpcId</span>
+<span class="w">      </span><span class="nt">GroupDescription</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Allow ALB tasks on port 6006</span>
+<span class="w">      </span><span class="nt">SecurityGroupIngress</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">IpProtocol</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tcp</span>
+<span class="w">          </span><span class="nt">FromPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">6006</span>
+<span class="w">          </span><span class="nt">ToPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">6006</span>
+<span class="w">          </span><span class="nt">SourceSecurityGroupId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ALBSecurityGroup</span>
+<span class="w">      </span><span class="nt">SecurityGroupEgress</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">IpProtocol</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-1</span>
+<span class="w">          </span><span class="nt">CidrIp</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.0.0.0/0</span>
+
+<span class="w">  </span><span class="c1"># ────────────────────────────────────────────────────────────────────────────</span>
+<span class="w">  </span><span class="c1"># Auth signing key (PHOENIX_SECRET)</span>
+<span class="w">  </span><span class="c1"># ────────────────────────────────────────────────────────────────────────────</span>
+<span class="w">  </span><span class="nt">PhoenixJwtSecret</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::SecretsManager::Secret</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">Name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">phoenix-jwt-secret</span>
+<span class="w">      </span><span class="nt">Description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Signing key for Phoenix auth (in "secret" JSON field)</span>
+<span class="w">      </span><span class="nt">GenerateSecretString</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">SecretStringTemplate</span><span class="p">:</span><span class="w"> </span><span class="s">"{}"</span>
+<span class="w">        </span><span class="nt">GenerateStringKey</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">secret</span>
+<span class="w">        </span><span class="nt">PasswordLength</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">32</span>
+<span class="w">        </span><span class="nt">ExcludePunctuation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+
+<span class="w">  </span><span class="c1"># ────────────────────────────────────────────────────────────────────────────</span>
+<span class="w">  </span><span class="c1"># IAM roles</span>
+<span class="w">  </span><span class="c1"># ────────────────────────────────────────────────────────────────────────────</span>
+<span class="w">  </span><span class="nt">TaskExecutionRole</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::IAM::Role</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">AssumeRolePolicyDocument</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">Version</span><span class="p">:</span><span class="w"> </span><span class="s">'2012-10-17'</span>
+<span class="w">        </span><span class="nt">Statement</span><span class="p">:</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">Effect</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Allow</span>
+<span class="w">            </span><span class="nt">Principal</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> Service</span><span class="p">:</span><span class="w"> </span><span class="nv">ecs-tasks.amazonaws.com</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">            </span><span class="nt">Action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sts:AssumeRole</span>
+<span class="w">      </span><span class="nt">ManagedPolicyArns</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy</span>
+<span class="w">      </span><span class="nt">Policies</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">PolicyName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ReadJwtSecret</span>
+<span class="w">          </span><span class="nt">PolicyDocument</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">Version</span><span class="p">:</span><span class="w"> </span><span class="s">'2012-10-17'</span>
+<span class="w">            </span><span class="nt">Statement</span><span class="p">:</span>
+<span class="w">              </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">Effect</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Allow</span>
+<span class="w">                </span><span class="nt">Action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">secretsmanager:GetSecretValue</span>
+<span class="w">                </span><span class="nt">Resource</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PhoenixJwtSecret</span>
+
+<span class="w">  </span><span class="nt">TaskRole</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::IAM::Role</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">AssumeRolePolicyDocument</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">Version</span><span class="p">:</span><span class="w"> </span><span class="s">'2012-10-17'</span>
+<span class="w">        </span><span class="nt">Statement</span><span class="p">:</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">Effect</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Allow</span>
+<span class="w">            </span><span class="nt">Principal</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> Service</span><span class="p">:</span><span class="w"> </span><span class="nv">ecs-tasks.amazonaws.com</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">            </span><span class="nt">Action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sts:AssumeRole</span>
+
+<span class="w">  </span><span class="c1"># ────────────────────────────────────────────────────────────────────────────</span>
+<span class="w">  </span><span class="c1"># Logging</span>
+<span class="w">  </span><span class="c1"># ────────────────────────────────────────────────────────────────────────────</span>
+<span class="w">  </span><span class="nt">LogGroup</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::Logs::LogGroup</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">RetentionInDays</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">7</span>
+
+<span class="w">  </span><span class="c1"># ────────────────────────────────────────────────────────────────────────────</span>
+<span class="w">  </span><span class="c1"># ECS cluster, task definition, service</span>
+<span class="w">  </span><span class="c1"># ────────────────────────────────────────────────────────────────────────────</span>
+<span class="w">  </span><span class="nt">Cluster</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::ECS::Cluster</span>
+
+<span class="w">  </span><span class="nt">TaskDefinition</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::ECS::TaskDefinition</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">RequiresCompatibilities</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">FARGATE</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">Cpu</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1024</span>
+<span class="w">      </span><span class="nt">Memory</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4096</span>
+<span class="w">      </span><span class="nt">NetworkMode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">awsvpc</span>
+<span class="w">      </span><span class="nt">ExecutionRoleArn</span><span class="p">:</span><span class="w"> </span><span class="kt">!GetAtt</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">TaskExecutionRole.Arn</span>
+<span class="w">      </span><span class="nt">TaskRoleArn</span><span class="p">:</span><span class="w">       </span><span class="kt">!GetAtt</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">TaskRole.Arn</span>
+<span class="w">      </span><span class="nt">RuntimePlatform</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">CpuArchitecture</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ARM64</span>
+<span class="w">        </span><span class="nt">OperatingSystemFamily</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">LINUX</span>
+<span class="w">      </span><span class="nt">ContainerDefinitions</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">Name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">phoenix</span>
+<span class="w">          </span><span class="nt">Image</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PhoenixImageUri</span>
+<span class="w">          </span><span class="nt">PortMappings</span><span class="p">:</span>
+<span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">ContainerPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">6006</span>
+<span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">ContainerPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4317</span>
+<span class="w">          </span><span class="nt">Environment</span><span class="p">:</span>
+<span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">Name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PHOENIX_ENABLE_AUTH</span>
+<span class="w">              </span><span class="nt">Value</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+<span class="w">          </span><span class="nt">Secrets</span><span class="p">:</span>
+<span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">Name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PHOENIX_SECRET</span>
+<span class="w">              </span><span class="nt">ValueFrom</span><span class="p">:</span><span class="w"> </span><span class="kt">!Sub</span><span class="w"> </span><span class="s">"${PhoenixJwtSecret}:secret::"</span>
+<span class="w">          </span><span class="nt">LogConfiguration</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">LogDriver</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">awslogs</span>
+<span class="w">            </span><span class="nt">Options</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">awslogs-group</span><span class="p">:</span><span class="w">         </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">LogGroup</span>
+<span class="w">              </span><span class="nt">awslogs-region</span><span class="p">:</span><span class="w">        </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::Region</span>
+<span class="w">              </span><span class="nt">awslogs-stream-prefix</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">phoenix</span>
+<span class="w">          </span><span class="nt">MemoryReservation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2048</span>
+<span class="w">          </span><span class="nt">Memory</span><span class="p">:</span><span class="w">            </span><span class="l l-Scalar l-Scalar-Plain">3584</span>
+
+<span class="w">  </span><span class="c1"># ────────────────────────────────────────────────────────────────────────────</span>
+<span class="w">  </span><span class="c1"># Load balancer</span>
+<span class="w">  </span><span class="c1"># ────────────────────────────────────────────────────────────────────────────</span>
+<span class="w">  </span><span class="nt">ALB</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::ElasticLoadBalancingV2::LoadBalancer</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">Scheme</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">internet-facing</span>
+<span class="w">      </span><span class="nt">Subnets</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PublicSubnetIds</span>
+<span class="w">      </span><span class="nt">SecurityGroups</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="nv">ALBSecurityGroup</span><span class="w"> </span><span class="p p-Indicator">]</span>
+
+<span class="w">  </span><span class="nt">TargetGroup</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::ElasticLoadBalancingV2::TargetGroup</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">VpcId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">VpcId</span>
+<span class="w">      </span><span class="nt">Port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">6006</span>
+<span class="w">      </span><span class="nt">Protocol</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">HTTP</span>
+<span class="w">      </span><span class="nt">TargetType</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ip</span>
+<span class="w">      </span><span class="nt">HealthCheckPath</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/</span>
+<span class="w">      </span><span class="nt">Matcher</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> HttpCode</span><span class="p">:</span><span class="w"> </span><span class="nv">200</span><span class="w"> </span><span class="p p-Indicator">}</span>
+
+<span class="w">  </span><span class="nt">Listener</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::ElasticLoadBalancingV2::Listener</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">LoadBalancerArn</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ALB</span>
+<span class="w">      </span><span class="nt">Port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80</span>
+<span class="w">      </span><span class="nt">Protocol</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">HTTP</span>
+<span class="w">      </span><span class="nt">DefaultActions</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">forward</span>
+<span class="w">          </span><span class="nt">TargetGroupArn</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">TargetGroup</span>
+
+<span class="w">  </span><span class="nt">Service</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::ECS::Service</span>
+<span class="w">    </span><span class="nt">DependsOn</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Listener</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">Cluster</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Cluster</span>
+<span class="w">      </span><span class="nt">DesiredCount</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="w">      </span><span class="nt">LaunchType</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">FARGATE</span>
+<span class="w">      </span><span class="nt">TaskDefinition</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">TaskDefinition</span>
+<span class="w">      </span><span class="nt">NetworkConfiguration</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">AwsvpcConfiguration</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">AssignPublicIp</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DISABLED</span>
+<span class="w">          </span><span class="nt">Subnets</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PrivateSubnetIds</span>
+<span class="w">          </span><span class="nt">SecurityGroups</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="nv">TaskSecurityGroup</span><span class="w"> </span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">LoadBalancers</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">TargetGroupArn</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">TargetGroup</span>
+<span class="w">          </span><span class="nt">ContainerName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">phoenix</span>
+<span class="w">          </span><span class="nt">ContainerPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">6006</span>
+<span class="w">      </span><span class="nt">HealthCheckGracePeriodSeconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">300</span>
+
+<span class="c1">###############################################################################</span>
+<span class="c1"># 3. Outputs</span>
+<span class="c1">###############################################################################</span>
+<span class="nt">Outputs</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">PhoenixURL</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Description</span><span class="p">:</span><span class="w"> </span><span class="s">"Open</span><span class="nv"> </span><span class="s">this</span><span class="nv"> </span><span class="s">URL</span><span class="nv"> </span><span class="s">→</span><span class="nv"> </span><span class="s">log</span><span class="nv"> </span><span class="s">in</span><span class="nv"> </span><span class="s">as</span><span class="nv"> </span><span class="s">admin@localhost</span><span class="nv"> </span><span class="s">/</span><span class="nv"> </span><span class="s">admin"</span>
+<span class="w">    </span><span class="nt">Value</span><span class="p">:</span><span class="w"> </span><span class="kt">!Sub</span><span class="w"> </span><span class="s">"http://${ALB.DNSName}"</span>
+</code></pre></div>
+<p>이제 Phoenix를 AWS에 배포할 준비가 되었습니다.</p>
+<p><code>phoenix-auth.yml</code> <strong>스택 배포하기</strong>
+네트워크 스택의 출력(<code>VPC‑ID</code>, <code>PublicSubnetIds</code>, <code>PrivateSubnetIds</code>)을 새 ECR URI와 함께 사용합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>aws<span class="w"> </span>cloudformation<span class="w"> </span>deploy<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--template-file<span class="w"> </span>phoenix-auth.yml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--stack-name<span class="w"> </span>phoenix-auth<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--capabilities<span class="w"> </span>CAPABILITY_NAMED_IAM<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--parameter-overrides<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="nv">PhoenixImageUri</span><span class="o">=</span><span class="nv">$ACCOUNT</span>.dkr.ecr.<span class="nv">$REGION</span>.amazonaws.com/phoenix:latest<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="nv">VpcId</span><span class="o">=</span><span class="k">$(</span>aws<span class="w"> </span>cloudformation<span class="w"> </span>describe-stacks<span class="w"> </span><span class="se">\</span>
+<span class="w">            </span>--stack-name<span class="w"> </span>phoenix-network<span class="w"> </span><span class="se">\</span>
+<span class="w">            </span>--query<span class="w"> </span><span class="s1">'Stacks[0].Outputs[?OutputKey==`VpcId`].OutputValue'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">            </span>--output<span class="w"> </span>text<span class="k">)</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="nv">PublicSubnetIds</span><span class="o">=</span><span class="k">$(</span>aws<span class="w"> </span>cloudformation<span class="w"> </span>describe-stacks<span class="w"> </span><span class="se">\</span>
+<span class="w">            </span>--stack-name<span class="w"> </span>phoenix-network<span class="w"> </span><span class="se">\</span>
+<span class="w">            </span>--query<span class="w"> </span><span class="s1">'Stacks[0].Outputs[?OutputKey==`PublicSubnetIds`].OutputValue'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">            </span>--output<span class="w"> </span>text<span class="k">)</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="nv">PrivateSubnetIds</span><span class="o">=</span><span class="k">$(</span>aws<span class="w"> </span>cloudformation<span class="w"> </span>describe-stacks<span class="w"> </span><span class="se">\</span>
+<span class="w">            </span>--stack-name<span class="w"> </span>phoenix-network<span class="w"> </span><span class="se">\</span>
+<span class="w">            </span>--query<span class="w"> </span><span class="s1">'Stacks[0].Outputs[?OutputKey==`PrivateSubnetIds`].OutputValue'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">            </span>--output<span class="w"> </span>text<span class="k">)</span>
+</code></pre></div>
+<p><strong>Phoenix URL 가져오기</strong></p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nv">PHOENIX_URL</span><span class="o">=</span><span class="k">$(</span>aws<span class="w"> </span>cloudformation<span class="w"> </span>describe-stacks<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--stack-name<span class="w"> </span>phoenix-auth<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--query<span class="w"> </span><span class="s1">'Stacks[0].Outputs[?OutputKey==`PhoenixURL`].OutputValue'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--output<span class="w"> </span>text<span class="k">)</span>
+</code></pre></div>
+<p><strong>로그인하고 시스템 API 키 만들기</strong></p>
+<ul>
+<li>브라우저에서 <code>$PHOENIX_URL</code>로 이동합니다.</li>
+<li><code>admin@localhost</code> / <code>admin</code>으로 로그인합니다.</li>
+<li>새 관리자 비밀번호를 설정합니다.</li>
+<li><strong>Settings → API Keys</strong>로 이동해 <strong>Create System Key</strong>를 선택합니다.</li>
+<li><strong>새 키를 복사합니다</strong>(다음 단계에서 필요합니다).</li>
+</ul>
+<p><strong>중요</strong>: <strong>보안 그룹 인그레스</strong>가 완전히 열려 있습니다(포트 80의 <code>0.0.0.0/0</code>). CIDR을 알고 있거나 회사 프록시 뒤에 있다면 범위를 좁혀야 합니다.</p>
+<h2 id="store-phoenix-api-key-other-api-keys">Phoenix API 키와 다른 API 키 저장하기<a class="anchor" href="#store-phoenix-api-key-other-api-keys" aria-label="이 절의 링크">#</a></h2>
+<p>Phoenix 시스템 API 키를 얻었다면 이 키(와 다른 서비스 키)를 묶어 AWS Secrets Manager에 넣으세요.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># Store Phoenix API key</span>
+aws<span class="w"> </span>secretsmanager<span class="w"> </span>create-secret<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--name<span class="w"> </span>phoenix-system-api-key<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--description<span class="w"> </span><span class="s2">"Phoenix System API Key for OTLP traces"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--secret-string<span class="w"> </span><span class="s1">'{"PHOENIX_API_KEY":"&lt;PASTE SYSTEM KEY HERE&gt;"}'</span>
+
+<span class="c1"># (Optional) Store other service keys similarly:</span>
+aws<span class="w"> </span>secretsmanager<span class="w"> </span>create-secret<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--name<span class="w"> </span>openai-api-key<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--description<span class="w"> </span><span class="s2">"OpenAI API key for LLM calls"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--secret-string<span class="w"> </span><span class="s1">'{"OPENAI_API_KEY":"&lt;PASTE OPENAI KEY HERE&gt;"}'</span>
+</code></pre></div>
+<p>이제 하위 CloudFormation 템플릿(예: 애플리케이션 스택)에서 <code>PhoenixArn</code>, <code>OpenAIArn</code> 등의 매개변수로 이 비밀을 참조할 수 있습니다.</p>
+<h2 id="deploying-your-app-that-ships-spans-to-phoenix">스팬을 Phoenix로 보내는 앱 배포하기<a class="anchor" href="#deploying-your-app-that-ships-spans-to-phoenix" aria-label="이 절의 링크">#</a></h2>
+<p><strong>다음 CloudFormation 템플릿을</strong> <code>app.yml</code>로 <strong>저장하세요</strong>.</p>
+<div class="language-yaml highlight"><span class="filename">app.yml</span><pre><span></span><code><span class="nt">AWSTemplateFormatVersion</span><span class="p">:</span><span class="w"> </span><span class="s">'2010-09-09'</span>
+<span class="nt">Description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Agent-only Fargate task that sends traces to an existing Phoenix deployment (phoenix-auth stack).</span>
+
+<span class="c1">###############################################################################</span>
+<span class="c1"># Parameters</span>
+<span class="c1">###############################################################################</span>
+<span class="nt">Parameters</span><span class="p">:</span>
+
+<span class="w">  </span><span class="nt">AgentImageUri</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">String</span>
+<span class="w">    </span><span class="nt">Description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ECR image URI for the agent container</span>
+
+<span class="w">  </span><span class="nt">PhoenixHost</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">String</span>
+<span class="w">    </span><span class="nt">Description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DNS name (or https://host:port) of the running Phoenix UI, e.g. phoenix-auth-ALB-abc123.us-west-2.elb.amazonaws.com</span>
+
+<span class="w">  </span><span class="nt">VpcId</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::EC2::VPC::Id</span>
+
+<span class="w">  </span><span class="nt">PrivateSubnetIds</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">List&lt;AWS::EC2::Subnet::Id&gt;</span>
+
+<span class="w">  </span><span class="c1"># ‑‑‑ Secrets stored in AWS Secrets Manager ‑‑‑</span>
+<span class="w">  </span><span class="nt">OpenAIArn</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">String</span>
+<span class="w">    </span><span class="nt">Description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ARN of secret holding {"OPENAI_API_KEY" "..."}</span>
+<span class="w">  </span><span class="nt">PhoenixArn</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">String</span>
+<span class="w">    </span><span class="nt">Description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ARN of **system** key secret holding {"PHOENIX_API_KEY" "..."}</span>
+
+<span class="w">  </span><span class="c1">#### ---------- ADD OTHER ARNS FOR OTHER SECRETS HERE ----------</span>
+
+<span class="c1">###############################################################################</span>
+<span class="c1"># Networking</span>
+<span class="c1">###############################################################################</span>
+<span class="nt">Resources</span><span class="p">:</span>
+
+<span class="w">  </span><span class="nt">TaskSecurityGroup</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::EC2::SecurityGroup</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">VpcId</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">VpcId</span>
+<span class="w">      </span><span class="nt">GroupDescription</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Allow outbound Internet for Agent</span>
+<span class="w">      </span><span class="nt">SecurityGroupEgress</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">IpProtocol</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-1</span><span class="w">   </span><span class="c1"># all</span>
+<span class="w">          </span><span class="nt">FromPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
+<span class="w">          </span><span class="nt">ToPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
+<span class="w">          </span><span class="nt">CidrIp</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.0.0.0/0</span><span class="w">        </span><span class="c1"># NAT‑GW / IGW handles actual routing</span>
+
+<span class="c1">###############################################################################</span>
+<span class="c1"># Logs</span>
+<span class="c1">###############################################################################</span>
+<span class="w">  </span><span class="nt">LogGroup</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::Logs::LogGroup</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">RetentionInDays</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">7</span>
+
+<span class="c1">###############################################################################</span>
+<span class="c1"># IAM</span>
+<span class="c1">###############################################################################</span>
+<span class="w">  </span><span class="nt">TaskExecutionRole</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::IAM::Role</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">AssumeRolePolicyDocument</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">Version</span><span class="p">:</span><span class="w"> </span><span class="s">"2012-10-17"</span>
+<span class="w">        </span><span class="nt">Statement</span><span class="p">:</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">Effect</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Allow</span>
+<span class="w">            </span><span class="nt">Principal</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">Service</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ecs-tasks.amazonaws.com</span>
+<span class="w">            </span><span class="nt">Action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sts:AssumeRole</span>
+<span class="w">      </span><span class="nt">ManagedPolicyArns</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy</span>
+<span class="w">      </span><span class="nt">Policies</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">PolicyName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ReadSecrets</span>
+<span class="w">          </span><span class="nt">PolicyDocument</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">Version</span><span class="p">:</span><span class="w"> </span><span class="s">"2012-10-17"</span>
+<span class="w">            </span><span class="nt">Statement</span><span class="p">:</span>
+<span class="w">              </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">Sid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AllowAgentToReadSecrets</span>
+<span class="w">                </span><span class="nt">Effect</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Allow</span>
+<span class="w">                </span><span class="nt">Action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">secretsmanager:GetSecretValue</span>
+<span class="w">                </span><span class="nt">Resource</span><span class="p">:</span>
+<span class="w">                  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenAIArn</span>
+<span class="w">                  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PhoenixArn</span>
+<span class="w">                  </span><span class="c1">#### ---------- ADD OTHER ARNs FOR OTHER SECRETS HERE ----------</span>
+
+<span class="w">  </span><span class="nt">TaskRole</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::IAM::Role</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">AssumeRolePolicyDocument</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">Version</span><span class="p">:</span><span class="w"> </span><span class="s">"2012-10-17"</span>
+<span class="w">        </span><span class="nt">Statement</span><span class="p">:</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">Effect</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Allow</span>
+<span class="w">            </span><span class="nt">Principal</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">Service</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ecs-tasks.amazonaws.com</span>
+<span class="w">            </span><span class="nt">Action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sts:AssumeRole</span>
+
+<span class="c1">###############################################################################</span>
+<span class="c1"># ECS cluster &amp; task</span>
+<span class="c1">###############################################################################</span>
+<span class="w">  </span><span class="nt">Cluster</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::ECS::Cluster</span>
+
+<span class="w">  </span><span class="nt">TaskDefinition</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::ECS::TaskDefinition</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">Family</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">app</span>
+<span class="w">      </span><span class="nt">RequiresCompatibilities</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="w"> </span><span class="nv">FARGATE</span><span class="w"> </span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">RuntimePlatform</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">CpuArchitecture</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ARM64</span>
+<span class="w">        </span><span class="nt">OperatingSystemFamily</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">LINUX</span>
+<span class="w">      </span><span class="nt">Cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"512"</span>
+<span class="w">      </span><span class="nt">Memory</span><span class="p">:</span><span class="w"> </span><span class="s">"1024"</span>
+<span class="w">      </span><span class="nt">NetworkMode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">awsvpc</span>
+<span class="w">      </span><span class="nt">ExecutionRoleArn</span><span class="p">:</span><span class="w"> </span><span class="kt">!GetAtt</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">TaskExecutionRole.Arn</span>
+<span class="w">      </span><span class="nt">TaskRoleArn</span><span class="p">:</span><span class="w">      </span><span class="kt">!GetAtt</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">TaskRole.Arn</span>
+<span class="w">      </span><span class="nt">ContainerDefinitions</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">Name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">agent</span>
+<span class="w">          </span><span class="nt">Image</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AgentImageUri</span>
+<span class="w">          </span><span class="nt">Essential</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">          </span><span class="nt">MemoryReservation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">256</span>
+<span class="w">          </span><span class="nt">Memory</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">512</span>
+<span class="w">          </span><span class="nt">Environment</span><span class="p">:</span>
+<span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">Name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PHOENIX_COLLECTOR_ENDPOINT</span>
+<span class="w">              </span><span class="nt">Value</span><span class="p">:</span><span class="w"> </span><span class="kt">!Sub</span><span class="w"> </span><span class="s">"http://${PhoenixHost}"</span>
+<span class="w">          </span><span class="nt">Secrets</span><span class="p">:</span>
+<span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">Name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PHOENIX_API_KEY</span>
+<span class="w">              </span><span class="nt">ValueFrom</span><span class="p">:</span><span class="w"> </span><span class="kt">!Sub</span><span class="w"> </span><span class="s">"${PhoenixArn}:PHOENIX_API_KEY::"</span>
+
+<span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">Name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OPENAI_API_KEY</span>
+<span class="w">              </span><span class="nt">ValueFrom</span><span class="p">:</span><span class="w"> </span><span class="kt">!Sub</span><span class="w"> </span><span class="s">"${OpenAIArn}:OPENAI_API_KEY::"</span>
+
+<span class="w">          </span><span class="c1">#### ---------- ADD OTHER SECRETS HERE ----------</span>
+
+<span class="w">          </span><span class="nt">LogConfiguration</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">LogDriver</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">awslogs</span>
+<span class="w">            </span><span class="nt">Options</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">awslogs-group</span><span class="p">:</span><span class="w">  </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">LogGroup</span>
+<span class="w">              </span><span class="nt">awslogs-region</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::Region</span>
+<span class="w">              </span><span class="nt">awslogs-stream-prefix</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">agent</span>
+
+<span class="c1">###############################################################################</span>
+<span class="c1"># Service</span>
+<span class="c1">###############################################################################</span>
+<span class="w">  </span><span class="nt">Service</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::ECS::Service</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">Cluster</span><span class="p">:</span><span class="w">         </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Cluster</span>
+<span class="w">      </span><span class="nt">DesiredCount</span><span class="p">:</span><span class="w">    </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="w">      </span><span class="nt">LaunchType</span><span class="p">:</span><span class="w">      </span><span class="l l-Scalar l-Scalar-Plain">FARGATE</span>
+<span class="w">      </span><span class="nt">TaskDefinition</span><span class="p">:</span><span class="w">  </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">TaskDefinition</span>
+<span class="w">      </span><span class="nt">NetworkConfiguration</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">AwsvpcConfiguration</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">AssignPublicIp</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DISABLED</span>
+<span class="w">          </span><span class="nt">SecurityGroups</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="nv">TaskSecurityGroup</span><span class="w"> </span><span class="p p-Indicator">]</span>
+<span class="w">          </span><span class="nt">Subnets</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PrivateSubnetIds</span>
+
+<span class="c1">###############################################################################</span>
+<span class="c1"># Outputs</span>
+<span class="c1">###############################################################################</span>
+<span class="nt">Outputs</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">AgentTaskDefinition</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Task definition ARN for the Agent-only task</span>
+<span class="w">    </span><span class="nt">Value</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">TaskDefinition</span>
+</code></pre></div>
+<p>이 CloudFormation 스택(<code>app.yml</code>)은 다음을 시작합니다.</p>
+<ul>
+<li>ECS <strong>클러스터</strong></li>
+<li>(이미지를 가져오고 비밀을 읽기 위한) <strong>IAM 태스크 실행 역할</strong>과 <strong>태스크 역할</strong></li>
+<li>아웃바운드 인터넷 접근을 허용하는 <strong>보안 그룹</strong></li>
+<li>컨테이너 로그를 위한 <strong>로그 그룹</strong></li>
+<li>ECS <strong>태스크 정의</strong>(패밀리: <code>app</code>)</li>
+<li>"app" 컨테이너의 사본 하나를 실행하는 ECS <strong>서비스</strong>(Fargate)</li>
+</ul>
+<p>앱 컨테이너는 다음을 수행합니다.</p>
+<ol>
+<li>Secrets Manager에서 OTLP 엔드포인트와 Phoenix API 키를 읽습니다</li>
+<li>Secrets Manager에서 다른 API 키를 읽습니다</li>
+<li>Phoenix 배포로 스팬을 내보냅니다</li>
+</ol>
+<p><strong>중요: 이 템플릿은 비밀을 하나만(OpenAI API 키) 사용한다고 가정합니다. 템플릿에</strong> <code>ADD OTHER ARNS FOR OTHER SECRETS HERE</code><strong>라고 표시된 곳마다(</strong><code>Parameters</code> <strong>아래에 한 번,</strong> <code>ReadSecrets</code> <strong>정책 아래에 한 번) 추가 비밀의 ARN을 추가하고,</strong> <code>ADD OTHER SECRETS HERE</code><strong>라고 표시된 곳에서 그 비밀을 컨테이너에 노출하세요.</strong></p>
+<p><strong>템플릿 매개변수</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th style="text-align: left;">매개변수</th>
+<th style="text-align: left;">설명</th>
+<th style="text-align: left;">예</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>AgentImageUri</strong></td>
+<td style="text-align: left;">에이전트 컨테이너의 ECR URI(태그 포함)</td>
+<td style="text-align: left;"><code>123456789012.dkr.ecr.us-west-2.amazonaws.com/agent:latest</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>PhoenixHost</strong></td>
+<td style="text-align: left;">Phoenix UI 로드 밸런서의 DNS 이름(스킴 제외)</td>
+<td style="text-align: left;"><code>phoenix-auth-ALB-abc123.us-west-2.elb.amazonaws.com</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>VpcId</strong></td>
+<td style="text-align: left;">VPC ID</td>
+<td style="text-align: left;"><code>vpc-0abc123def456ghi7</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>PrivateSubnetIds</strong></td>
+<td style="text-align: left;">ECS 태스크를 위한 프라이빗 서브넷(쉼표로 구분)</td>
+<td style="text-align: left;"><code>subnet-ccc333,subnet-ddd444</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>OpenAIArn</strong></td>
+<td style="text-align: left;"><code>{"OPENAI_API_KEY": "…"}</code>를 담은 Secrets Manager 비밀의 ARN</td>
+<td style="text-align: left;"><code>arn:aws:secretsmanager:us-west-2:920904165384:secret:openai-key</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>PhoenixArn</strong></td>
+<td style="text-align: left;"><code>{"PHOENIX_API_KEY": "…"}</code>를 담은 비밀의 ARN</td>
+<td style="text-align: left;"><code>arn:aws:secretsmanager:us-west-2:920904165384:secret:phoenix-key</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>배포 명령 예(비밀이 더 있으면 ARN을 추가하세요):</strong></p>
+<div class="language-bash highlight"><pre><span></span><code>aws<span class="w"> </span>cloudformation<span class="w"> </span>deploy<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--template-file<span class="w"> </span>app.yml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--stack-name<span class="w"> </span>app<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--parameter-overrides<span class="w"> </span><span class="se">\</span>
+<span class="w">      </span><span class="nv">AgentImageUri</span><span class="o">=</span><span class="m">123456789012</span>.dkr.ecr.us-west-2.amazonaws.com/agent:latest<span class="w"> </span><span class="se">\</span>
+<span class="w">      </span><span class="nv">PhoenixHost</span><span class="o">=</span>phoenix-auth-ALB-abc123.us-west-2.elb.amazonaws.com<span class="w"> </span><span class="se">\</span>
+<span class="w">      </span><span class="nv">VpcId</span><span class="o">=</span>vpc-0abc123def456ghi7<span class="w"> </span><span class="se">\</span>
+<span class="w">      </span><span class="nv">PrivateSubnetIds</span><span class="o">=</span>subnet-ccc333,subnet-ddd444<span class="w"> </span><span class="se">\</span>
+<span class="w">      </span><span class="nv">OpenAIArn</span><span class="o">=</span>arn:aws:secretsmanager:us-west-2:920904165384:secret:openai-key<span class="w"> </span><span class="se">\</span>
+<span class="w">      </span><span class="nv">PhoenixArn</span><span class="o">=</span>arn:aws:secretsmanager:us-west-2:920904165384:secret:phoenix-key<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--capabilities<span class="w"> </span>CAPABILITY_NAMED_IAM
+</code></pre></div>
+<p>완료되면 ECS가 에이전트 태스크를 시작하며, 콘솔에서 다음과 같이 확인할 수 있습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># See the running task</span>
+aws<span class="w"> </span>ecs<span class="w"> </span>list-tasks<span class="w"> </span>--cluster<span class="w"> </span>agent-only<span class="w"> </span>--output<span class="w"> </span>table
+
+<span class="c1"># Check logs for any “Connectivity to http://&lt;PhoenixHost&gt;” output</span>
+aws<span class="w"> </span>logs<span class="w"> </span>tail<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--log-group-name<span class="w"> </span>/aws/ecs/agent<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--since<span class="w"> </span>5m
+</code></pre></div>
+<p><strong>이제 트레이스가 에이전트에서 Phoenix 프로젝트로 흘러 들어갑니다!</strong></p>
+<h2 id="optional-extending-for-additional-components-frontend-db-etc">(선택 사항) 추가 구성 요소(프런트엔드, DB 등)로 확장하기<a class="anchor" href="#optional-extending-for-additional-components-frontend-db-etc" aria-label="이 절의 링크">#</a></h2>
+<p>Phoenix와 에이전트/LLM 태스크가 실행되면 같은 VPC에 더 많은 서비스를 쉽게 추가할 수 있습니다.</p>
+<ol>
+<li>
+<p>프런트엔드, 백엔드, DB 마이그레이션 작업, 워커 서비스 등을 위한 <strong>새 ECR 저장소를 만듭니다</strong>.</p>
+</li>
+<li>
+<p><code>app.yml</code>에 <strong>새 TaskDefinition / Service를 추가합니다</strong>(또는 각각을 별도의 CFN 스택으로 나눕니다).</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">Parameters</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">FrontendImageUri</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">…</span>
+<span class="w">  </span><span class="nt">BackendImageUri</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">…</span>
+<span class="w">  </span><span class="nt">DbMigrationImageUri</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">…</span>
+
+<span class="nt">Resources</span><span class="p">:</span>
+<span class="w">  </span><span class="c1"># reuse same VpcId, SubnetIds, SecurityGroup</span>
+<span class="w">  </span><span class="nt">FrontendTaskDef</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::ECS::TaskDefinition</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">Family</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">frontend</span>
+<span class="w">      </span><span class="nt">ContainerDefinitions</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">Name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">frontend</span>
+<span class="w">          </span><span class="nt">Image</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">FrontendImageUri</span>
+<span class="w">          </span><span class="nt">PortMappings</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">ContainerPort</span><span class="p">:</span><span class="w"> </span><span class="nv">80</span><span class="p p-Indicator">}]</span>
+<span class="w">          </span><span class="c1"># …env &amp; secrets…</span>
+<span class="w">  </span><span class="nt">FrontendService</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AWS::ECS::Service</span>
+<span class="w">    </span><span class="nt">Properties</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">Cluster</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Cluster</span>
+<span class="w">      </span><span class="nt">DesiredCount</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="w">      </span><span class="nt">TaskDefinition</span><span class="p">:</span><span class="w"> </span><span class="kt">!Ref</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">FrontendTaskDef</span>
+<span class="w">      </span><span class="nt">LoadBalancers</span><span class="p">:</span><span class="w">  </span><span class="c1"># attach to same (or new) ALB</span>
+</code></pre></div>
+</li>
+<li>
+<p><strong>서브넷 분할</strong> 더 엄격한 격리가 필요하다면 각각 자체 라우팅 테이블과 SG 규칙을 가진 <strong>"app‑subnets"</strong> 와 <strong>"db‑subnets"</strong> 로 나눌 수 있습니다. 추가 서브넷 ID를 출력하도록 <code>phoenix-network.yml</code>을 업데이트하기만 하면 됩니다.</p>
+</li>
+<li>
+<p><strong>계층별 보안 그룹</strong></p>
+<ul>
+<li>
+<p>ALB SG → 80/443에서 0.0.0.0/0 허용</p>
+</li>
+<li>
+<p>App SG → 80에서 ALB SG의 인바운드 허용</p>
+</li>
+<li>
+<p>DB SG → 5432(Postgres) 또는 3306(MySQL)에서 App SG의 인바운드 허용</p>
+</li>
+</ul>
+</li>
+</ol>
+<p>이 패턴을 사용하면 단순한 "에이전트 전용" 서비스 하나에서 CloudFormation으로 모두 시작하고 관리하는 다계층 아키텍처로 성장할 수 있습니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://arize.com/docs/phoenix/self-hosting/deployment-options/aws-with-cloudformation" rel="noopener">https://arize.com/docs/phoenix/self-hosting/deployment-options/aws-with-cloudformation</a><br>라이선스: Elastic License 2.0 (<a href="../../../phoenix/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../../../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#prerequisites">사전 요구 사항</a><a class="h2" href="#iam-permissions">IAM 권한</a><a class="h2" href="#set-up-ecr-elastic-container-registry-repositories-for-phoenix-and-your-application">Phoenix와 애플리케이션을 위한 ECR(Elastic Container Registry) 저장소 설정하기</a><a class="h3" href="#3-push-phoenix-and-your-apps-backend-frontend-db">3. Phoenix와 앱(백엔드, 프런트엔드, db) 푸시하기</a><a class="h2" href="#create-vpcs-and-subnets">VPC와 서브넷 만들기</a><a class="h2" href="#deploy-phoenix-with-authentication">Phoenix 배포하기(인증 포함)</a><a class="h2" href="#store-phoenix-api-key-other-api-keys">Phoenix API 키와 다른 API 키 저장하기</a><a class="h2" href="#deploying-your-app-that-ships-spans-to-phoenix">스팬을 Phoenix로 보내는 앱 배포하기</a><a class="h2" href="#optional-extending-for-additional-components-frontend-db-etc">(선택 사항) 추가 구성 요소(프런트엔드, DB 등)로 확장하기</a></nav></div>
+<script src="../../../assets/app.js"></script><script src="../../../assets/nav.js"></script><script>KD.start()</script></body></html>

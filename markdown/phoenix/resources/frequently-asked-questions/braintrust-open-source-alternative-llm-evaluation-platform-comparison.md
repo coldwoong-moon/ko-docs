@@ -13,7 +13,7 @@ Braintrust는 독점 LLM 관측성 플랫폼으로, AI 엔지니어에게 공개
 |                                                 | Arize Phoenix               | Braintrust             |
 | :---------------------------------------------- | :-------------------------- | ---------------------- |
 | 소스 | 오픈 소스 | 비공개 소스 |
-| [클릭 한 번으로 셀프 호스팅](https://arize.com/docs/phoenix/self-hosting) | 단일 Docker | Enterprise 전용 하이브리드 |
+| [클릭 한 번으로 셀프 호스팅](../../self-hosting.md) | 단일 Docker | Enterprise 전용 하이브리드 |
 | LLM 평가 라이브러리 | OSS 파이프라인 라이브러리와 UI | UI 중심 워크플로 |
 
 ### BrainTrust, Arize Phoenix, Arize AX 비교: 기능 비교

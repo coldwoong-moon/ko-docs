@@ -101,7 +101,7 @@ ALTER SUBSCRIPTION name RENAME TO new_name
 
     [`failover`](sql-createsubscription.md#SQL-CREATESUBSCRIPTION-PARAMS-WITH-FAILOVER), [`two_phase`](sql-createsubscription.md#SQL-CREATESUBSCRIPTION-PARAMS-WITH-TWO-PHASE), [`retain_dead_tuples`](sql-createsubscription.md#SQL-CREATESUBSCRIPTION-PARAMS-WITH-RETAIN-DEAD-TUPLES) 매개변수는 구독이 비활성화되어 있을 때만 변경할 수 있습니다.
 
-    [`two_phase`](sql-createsubscription.md#SQL-CREATESUBSCRIPTION-PARAMS-WITH-TWO-PHASE)를 `true`에서 `false`로 변경할 때, (`two_phase` 매개변수가 아직 `true`였을 때) 논리적 복제 워커가 준비한 트랜잭션이 발견되면 백엔드 프로세스가 오류를 보고합니다. 발행자 노드에서 준비된 트랜잭션을 해결하거나, 구독자에서 수동으로 롤백한 다음 다시 시도할 수 있습니다. 특정 구독에 해당하는 논리적 복제 워커가 준비한 트랜잭션의 패턴은 "`pg_gid_%u_%u`"(매개변수: 구독 `oid`, 원격 트랜잭션 ID `xid`)입니다. 그러한 트랜잭션을 수동으로 해결하려면 이름에 해당 구독 ID가 들어 있는 준비된 트랜잭션을 모두 롤백해야 합니다. 애플리케이션은 [`pg_prepared_xacts`](https://www.postgresql.org/docs/19/view-pg-prepared-xacts.html)를 확인하여 해당하는 준비된 트랜잭션을 찾을 수 있습니다. `two_phase` 옵션을 `true`에서 `false`로 변경한 후에는 트랜잭션이 커밋될 때 발행자가 트랜잭션을 다시 복제합니다.
+    [`two_phase`](sql-createsubscription.md#SQL-CREATESUBSCRIPTION-PARAMS-WITH-TWO-PHASE)를 `true`에서 `false`로 변경할 때, (`two_phase` 매개변수가 아직 `true`였을 때) 논리적 복제 워커가 준비한 트랜잭션이 발견되면 백엔드 프로세스가 오류를 보고합니다. 발행자 노드에서 준비된 트랜잭션을 해결하거나, 구독자에서 수동으로 롤백한 다음 다시 시도할 수 있습니다. 특정 구독에 해당하는 논리적 복제 워커가 준비한 트랜잭션의 패턴은 "`pg_gid_%u_%u`"(매개변수: 구독 `oid`, 원격 트랜잭션 ID `xid`)입니다. 그러한 트랜잭션을 수동으로 해결하려면 이름에 해당 구독 ID가 들어 있는 준비된 트랜잭션을 모두 롤백해야 합니다. 애플리케이션은 [`pg_prepared_xacts`](view-pg-prepared-xacts.md)를 확인하여 해당하는 준비된 트랜잭션을 찾을 수 있습니다. `two_phase` 옵션을 `true`에서 `false`로 변경한 후에는 트랜잭션이 커밋될 때 발행자가 트랜잭션을 다시 복제합니다.
 
     [`retain_dead_tuples`](sql-createsubscription.md#SQL-CREATESUBSCRIPTION-PARAMS-WITH-RETAIN-DEAD-TUPLES) 옵션을 `false`로 변경하고 이 옵션이 활성화된 다른 구독이 없으면, 충돌 감지를 위해 죽은 튜플을 보존하려고 만든 이름이 "`pg_conflict_detection`"인 복제 슬롯이 삭제됩니다.
 

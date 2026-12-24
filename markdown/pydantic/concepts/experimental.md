@@ -17,7 +17,7 @@
 Pydantic v2.8.0에서는 구문 분석(검증), 제약 조건, 변환을 기존 API보다 더 타입 안전한 방식으로 합성할 수 있는 실험적인 "파이프라인" API를 도입했습니다. 이 API는 변경되거나 제거될 수 있으며, Pydantic의 영구적인 일부로 만들기 전에 피드백과 제안을 구하고 있습니다.
 
 ??? api "API 문서"
-    [`pydantic.experimental.pipeline`](https://docs.pydantic.dev/2.14/api/experimental/#pydantic.experimental.pipeline)<br>
+    [`pydantic.experimental.pipeline`](../api/experimental.md#pydantic.experimental.pipeline)<br>
 
 일반적으로 파이프라인 API는 검증 중에 들어오는 데이터에 적용할 일련의 단계를 정의하는 데 사용됩니다. 파이프라인 API는 기존 Pydantic API보다 더 타입 안전하고 합성하기 쉽도록 설계되었습니다.
 
@@ -154,7 +154,7 @@ assert my_api(UserIn(favorite_number=' 1 ')).favorite_number == 1
 !!! warning
     부분 검증은 실험적 기능이며 향후 Pydantic 버전에서 변경될 수 있습니다. 현재 구현은 지금 시점에서 개념 증명으로 간주해야 하며 여러 [제한 사항](#limitations-of-partial-validation)이 있습니다.
 
-부분 검증은 `TypeAdapter`의 세 가지 검증 메서드 [`TypeAdapter.validate_json()`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.TypeAdapter.validate_json), [`TypeAdapter.validate_python()`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.TypeAdapter.validate_python), [`TypeAdapter.validate_strings()`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.TypeAdapter.validate_strings)를 사용할 때 활성화할 수 있습니다. 이를 통해 불완전한 JSON을 구문 분석하고 검증할 수 있을 뿐 아니라, 임의 형식의 불완전한 데이터를 구문 분석하여 만든 Python 객체도 검증할 수 있습니다.
+부분 검증은 `TypeAdapter`의 세 가지 검증 메서드 [`TypeAdapter.validate_json()`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter.validate_json), [`TypeAdapter.validate_python()`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter.validate_python), [`TypeAdapter.validate_strings()`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter.validate_strings)를 사용할 때 활성화할 수 있습니다. 이를 통해 불완전한 JSON을 구문 분석하고 검증할 수 있을 뿐 아니라, 임의 형식의 불완전한 데이터를 구문 분석하여 만든 Python 객체도 검증할 수 있습니다.
 
 이 메서드들에 `experimental_allow_partial` 플래그를 전달하여 부분 검증을 활성화할 수 있습니다.
 이 플래그는 다음 값을 가질 수 있습니다(기본값은 `False`입니다):
@@ -267,7 +267,7 @@ Pydantic이 사용하는 [jiter](https://github.com/pydantic/jiter) JSON 파서�
 `experimental_allow_partial`은 단순히 `allow_partial` 인자를 통해 jiter에 전달됩니다.
 
 !!! note
-    부분 JSON을 지원하는 순수 JSON 구문 분석만 원한다면, [`jiter`](https://pypi.org/project/jiter/) Python 라이브러리를 직접 사용하거나 [`pydantic_core.from_json`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.from_json)을 호출할 때 `allow_partial` 인자를 전달할 수 있습니다.
+    부분 JSON을 지원하는 순수 JSON 구문 분석만 원한다면, [`jiter`](https://pypi.org/project/jiter/) Python 라이브러리를 직접 사용하거나 [`pydantic_core.from_json`](../api/pydantic_core.md#pydantic_core.from_json)을 호출할 때 `allow_partial` 인자를 전달할 수 있습니다.
 
 #### 2. 입력의 마지막 요소에 있는 에러 무시하기 {#2-ignore-errors-in-last}
 
@@ -310,7 +310,7 @@ print(v)
 
 #### TypeAdapter 전용
 
-`experiment_allow_partial`은 [`TypeAdapter`](https://docs.pydantic.dev/2.14/api/type_adapter/#pydantic.TypeAdapter) 메서드에만 전달할 수 있으며, [`BaseModel`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel) 같은 다른 Pydantic 진입점을 통해서는 아직 지원되지 않습니다.
+`experiment_allow_partial`은 [`TypeAdapter`](../api/type_adapter.md#pydantic.type_adapter.TypeAdapter) 메서드에만 전달할 수 있으며, [`BaseModel`](../api/base_model.md#pydantic.BaseModel) 같은 다른 Pydantic 진입점을 통해서는 아직 지원되지 않습니다.
 
 #### 지원되는 타입
 
@@ -425,13 +425,13 @@ print(v)
 
 ## 콜러블의 인자 검증
 
-Pydantic은 콜러블에 제공된 인자(그리고 추가로 반환 타입)에 대한 검증을 수행하는 [`@validate_call`](https://docs.pydantic.dev/2.14/api/validate_call/#pydantic.validate_call)
+Pydantic은 콜러블에 제공된 인자(그리고 추가로 반환 타입)에 대한 검증을 수행하는 [`@validate_call`](../api/validate_call.md#pydantic.validate_call_decorator.validate_call)
 데코레이터를 제공합니다. 그러나 데코레이트된 콜러블을 실제로 호출해야만 인자를 제공할 수
 있습니다. 어떤 상황에서는 JSON 데이터 같은 다른 데이터 소스에서 불러올 때처럼
 인자를 *검증*만 하고 싶을 수 있습니다.
 
-이러한 이유로 실험적인 [`generate_arguments_schema()`](https://docs.pydantic.dev/2.14/api/experimental/#pydantic.experimental.arguments_schema.generate_arguments_schema)
-함수를 사용하여 코어 스키마를 생성할 수 있으며, 이는 나중에 [`SchemaValidator`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.SchemaValidator)와 함께 사용할 수 있습니다.
+이러한 이유로 실험적인 [`generate_arguments_schema()`](../api/experimental.md#pydantic.experimental.arguments_schema.generate_arguments_schema)
+함수를 사용하여 코어 스키마를 생성할 수 있으며, 이는 나중에 [`SchemaValidator`](../api/pydantic_core.md#pydantic_core.SchemaValidator)와 함께 사용할 수 있습니다.
 
 ```python
 from pydantic_core import SchemaValidator
@@ -464,7 +464,7 @@ print(args, kwargs)  # (1)!
      ```
 
 !!! note
-    [`@validate_call`](https://docs.pydantic.dev/2.14/api/validate_call/#pydantic.validate_call)과 달리 이 코어 스키마는 제공된 인자만 검증하며,
+    [`@validate_call`](../api/validate_call.md#pydantic.validate_call_decorator.validate_call)과 달리 이 코어 스키마는 제공된 인자만 검증하며,
     내부의 콜러블은 호출되지 *않습니다*.
 
 추가로, 모든 매개변수에 대해 호출되는 콜백을 제공하여 특정 매개변수를 무시할 수 있습니다:

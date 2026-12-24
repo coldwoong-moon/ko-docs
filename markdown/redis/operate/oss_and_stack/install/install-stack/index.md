@@ -55,7 +55,7 @@ docker run -d --name redis -p 6379:6379 redis
     sudo yum install redis
     ```
 
-    [전체 RPM 설치 가이드](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/rpm/)
+    [전체 RPM 설치 가이드](rpm.md)
 
     ---
 
@@ -67,7 +67,7 @@ docker run -d --name redis -p 6379:6379 redis
     sudo snap install redis
     ```
 
-    [전체 Snap 설치 가이드](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/snap/)
+    [전체 Snap 설치 가이드](snap.md)
 
     ---
 
@@ -93,7 +93,7 @@ docker run -d --name redis -p 6379:6379 redis
     brew services start redis
     ```
 
-    [전체 Homebrew 설치 가이드](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/homebrew/)
+    [전체 Homebrew 설치 가이드](homebrew.md)
 
     ---
 
@@ -115,7 +115,7 @@ docker run -d --name redis -p 6379:6379 redis
     docker run -d --name redis -p 6379:6379 redis
     ```
 
-    [전체 Windows / Docker 가이드](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/windows/)
+    [전체 Windows / Docker 가이드](windows.md)
 
     ---
 
@@ -138,6 +138,6 @@ docker run -d --name redis -p 6379:6379 redis
 
 직관적인 GUI와 고급 CLI를 갖춘 무료 개발자 보조 도구인 [Redis Insight](https://redis.io/docs/latest/operate/redisinsight/install/)를 다운로드하여 Redis Open Source와 함께 사용할 수도 있습니다.
 
-전체 Redis Open Source 배포판이 아니라 원격 Redis 서버에 연결하기 위한 Redis CLI(`redis-cli`)만 필요하다면 [redis-cli 설치](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/install-redis-cli/)를 참고하세요.
+전체 Redis Open Source 배포판이 아니라 원격 Redis 서버에 연결하기 위한 Redis CLI(`redis-cli`)만 필요하다면 [redis-cli 설치](install-redis-cli.md)를 참고하세요.
 
 <hr/>

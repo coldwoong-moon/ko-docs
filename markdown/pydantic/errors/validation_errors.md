@@ -829,7 +829,7 @@ except ValidationError as exc:
     #> 'extra_forbidden'
 ```
 
-`extra` 설정에 대한 자세한 내용은 [추가 어트리뷰트](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict.extra) 섹션에서 읽을 수 있습니다.
+`extra` 설정에 대한 자세한 내용은 [추가 어트리뷰트](../api/config.md#pydantic.config.ConfigDict.extra) 섹션에서 읽을 수 있습니다.
 
 ## `finite_number`
 

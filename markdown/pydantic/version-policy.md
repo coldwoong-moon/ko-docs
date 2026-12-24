@@ -22,14 +22,14 @@ V2의 마이너 릴리스에서는 의도적으로 호환성을 깨는 변경을
 
 * 기존 코드가 깨질 수 있는 버그 수정. 단, 그 코드가 문서화되지 않은 기능/구성에 의존하고 있었던 경우에 한합니다.
 * JSON 스키마 [참조](https://json-schema.org/understanding-json-schema/structuring#dollarref) 형식의 변경.
-* [`ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError) 예외의 `msg`, `ctx`, `loc` 필드의 변경. `type`은 변경되지 않습니다 &mdash; 에러 메시지를 프로그래밍 방식으로 구문 분석한다면 `type`을 사용해야 합니다.
-* [`ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError) 예외에 새로운 키 추가 &mdash; 예를 들어 새로운 JSON 파서로 마이그레이션하면 JSON을 검증할 때 에러에 `line_number`와 `column_number`를 추가할 예정입니다.
-* 새로운 [`ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError) 에러 추가.
+* [`ValidationError`](api/pydantic_core.md#pydantic_core.ValidationError) 예외의 `msg`, `ctx`, `loc` 필드의 변경. `type`은 변경되지 않습니다 &mdash; 에러 메시지를 프로그래밍 방식으로 구문 분석한다면 `type`을 사용해야 합니다.
+* [`ValidationError`](api/pydantic_core.md#pydantic_core.ValidationError) 예외에 새로운 키 추가 &mdash; 예를 들어 새로운 JSON 파서로 마이그레이션하면 JSON을 검증할 때 에러에 `line_number`와 `column_number`를 추가할 예정입니다.
+* 새로운 [`ValidationError`](api/pydantic_core.md#pydantic_core.ValidationError) 에러 추가.
 * 공개 클래스를 포함하여 `__repr__`의 동작 방식 변경.
 * [코어 스키마](internals/architecture.md#communicating-between-pydantic-and-pydantic-core-the-core-schema)의 내용(보통 다음을 통해 사용할 수 있음:
 <!-- https://github.com/DavidAnson/markdownlint/issues/1472 -->
 <!-- markdownlint-disable-next-line strong-style -->
-  Pydantic 모델의 [`__pydantic_core_schema__`](https://docs.pydantic.dev/2.14/api/base_model/#pydantic.BaseModel.__pydantic_core_schema__) 어트리뷰트와 [타입 어댑터](concepts/type_adapter.md)의 `core_schema`)은
+  Pydantic 모델의 [`__pydantic_core_schema__`](api/base_model.md#pydantic.BaseModel.__pydantic_core_schema__) 어트리뷰트와 [타입 어댑터](concepts/type_adapter.md)의 `core_schema`)은
   릴리스 사이에 변경될 수 있습니다(이는 Pydantic이 검증과 직렬화를 실행하는 방법을 계획하는 데 사용하는 저수준 형식입니다).
 
 모든 경우에 우리는 변동을 최소화하는 것을 목표로 하며, 사용자를 위한 Pydantic의 품질 향상으로 정당화될 때만 변경합니다.
@@ -60,7 +60,7 @@ Pydantic에서 우리는 빠르게 움직이고 혁신하는 것을 좋아합니
 
 기능이 실험적임을 나타내기 위해 다음 명명 규칙 중 하나를 사용합니다:
 
-1. 기능이 [`experimental`](https://docs.pydantic.dev/2.14/api/experimental/) 모듈에 있습니다. 이 경우 다음과 같이 기능에 접근할 수 있습니다:
+1. 기능이 [`experimental`](api/experimental.md) 모듈에 있습니다. 이 경우 다음과 같이 기능에 접근할 수 있습니다:
 
     ```python {test="skip" lint="skip"}
     from pydantic.experimental import feature_name
@@ -72,11 +72,11 @@ Pydantic에서 우리는 빠르게 움직이고 혁신하는 것을 좋아합니
 
 ### 실험적 기능의 수명 주기
 
-1. [`experimental`](https://docs.pydantic.dev/2.14/api/experimental/) 모듈이나 `experimental_` 접두사로 새 기능이 추가됩니다.
+1. [`experimental`](api/experimental.md) 모듈이나 `experimental_` 접두사로 새 기능이 추가됩니다.
 2. 패치/마이너 릴리스 동안 동작이 자주 수정되며, API/동작이 변경될 수 있습니다.
 3. 기능이 성공적이면 다음 단계에 따라 Pydantic으로 승격합니다:
 
-    a. [`experimental`](https://docs.pydantic.dev/2.14/api/experimental/) 모듈에 있었다면 기능이 Pydantic의 메인 모듈로 복제됩니다. 원래의 실험적 기능은 여전히 [`experimental`](https://docs.pydantic.dev/2.14/api/experimental/) 모듈에 남아 있지만, 사용하면 경고가 표시됩니다. 기능이 이미 메인 Pydantic 모듈에 있었다면 `experimental_` 접두사가 없는 복사본을 만들어, 기능이 공식 이름과 실험적 이름 모두로 존재하게 합니다. 실험적 버전에는 사용 중단 경고가 붙습니다.
+    a. [`experimental`](api/experimental.md) 모듈에 있었다면 기능이 Pydantic의 메인 모듈로 복제됩니다. 원래의 실험적 기능은 여전히 [`experimental`](api/experimental.md) 모듈에 남아 있지만, 사용하면 경고가 표시됩니다. 기능이 이미 메인 Pydantic 모듈에 있었다면 `experimental_` 접두사가 없는 복사본을 만들어, 기능이 공식 이름과 실험적 이름 모두로 존재하게 합니다. 실험적 버전에는 사용 중단 경고가 붙습니다.
 
     b. 어느 시점에 실험적 기능의 코드가 제거되지만, 적절한 안내가 담긴 에러 메시지를 제공하는 기능의 스텁은 여전히 남아 있습니다.
 

@@ -11,6 +11,6 @@
 설치 및 업그레이드 지침은 다음과 같습니다.
 
 - [Redis Open Source 설치](install-stack/index.md)
-- [Redis Open Source 업그레이드](https://redis.io/docs/latest/operate/oss_and_stack/install/upgrade/)
+- [Redis Open Source 업그레이드](upgrade/index.md)
 
 Redis Open Source를 로컬에 설치할 수 있지만, [무료 계정](https://redis.com/try-free/?utm_source=redisio&utm_medium=referral&utm_campaign=2023-09-try_free&utm_content=cu-redis_cloud_users)을 만들어 Redis Cloud를 사용하는 것도 고려해 볼 수 있습니다.

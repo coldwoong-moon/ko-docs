@@ -141,11 +141,11 @@ HINT:  Execute a database-wide VACUUM in that database.
 
 이 상태에서 이미 진행 중인 트랜잭션은 계속할 수 있지만 읽기 전용 트랜잭션만 시작할 수 있습니다. 데이터베이스 레코드를 수정하거나 릴레이션을 잘라 내는 작업은 실패합니다. `VACUUM` 명령은 여전히 정상적으로 실행할 수 있습니다. 이전 릴리스에서 때때로 권장했던 것과 달리, 정상 작동을 복원하기 위해 postmaster를 중지하거나 단일 사용자 모드로 들어갈 필요가 없으며 바람직하지도 않다는 점에 유의하세요. 대신 다음 단계를 따르세요.
 
-1.  오래된 준비된 트랜잭션을 해결합니다. [`pg_prepared_xacts`](https://www.postgresql.org/docs/19/view-pg-prepared-xacts.html)에서 `age(transactionid)`가 큰 행을 확인하여 찾을 수 있습니다. 이런 트랜잭션은 커밋하거나 롤백해야 합니다.
+1.  오래된 준비된 트랜잭션을 해결합니다. [`pg_prepared_xacts`](view-pg-prepared-xacts.md)에서 `age(transactionid)`가 큰 행을 확인하여 찾을 수 있습니다. 이런 트랜잭션은 커밋하거나 롤백해야 합니다.
 
 2.  오래 실행 중인 열린 트랜잭션을 끝냅니다. [`pg_stat_activity`](monitoring-stats.md#MONITORING-PG-STAT-ACTIVITY-VIEW)에서 `age(backend_xid)`나 `age(backend_xmin)`이 큰 행을 확인하여 찾을 수 있습니다. 이런 트랜잭션은 커밋하거나 롤백해야 하며, 또는 `pg_terminate_backend`를 사용하여 세션을 종료할 수 있습니다.
 
-3.  오래된 복제 슬롯을 모두 삭제합니다. [`pg_replication_slots`](https://www.postgresql.org/docs/19/view-pg-replication-slots.html)를 사용하여 `age(xmin)`이나 `age(catalog_xmin)`이 큰 슬롯을 찾습니다. 많은 경우 이런 슬롯은 더 이상 존재하지 않거나 오랫동안 중단된 서버로의 복제를 위해 생성된 것입니다. 여전히 존재하며 그 슬롯에 연결을 시도할 수 있는 서버의 슬롯을 삭제하면 그 복제본을 다시 구축해야 할 수 있습니다.
+3.  오래된 복제 슬롯을 모두 삭제합니다. [`pg_replication_slots`](view-pg-replication-slots.md)를 사용하여 `age(xmin)`이나 `age(catalog_xmin)`이 큰 슬롯을 찾습니다. 많은 경우 이런 슬롯은 더 이상 존재하지 않거나 오랫동안 중단된 서버로의 복제를 위해 생성된 것입니다. 여전히 존재하며 그 슬롯에 연결을 시도할 수 있는 서버의 슬롯을 삭제하면 그 복제본을 다시 구축해야 할 수 있습니다.
 
 4.  대상 데이터베이스에서 `VACUUM`을 실행합니다. 데이터베이스 전체에 대한 `VACUUM`이 가장 간단합니다. 필요한 시간을 줄이기 위해 `relminxid`가 가장 오래된 테이블에 수동 `VACUUM` 명령을 실행할 수도 있습니다. 이 상황에서는 `VACUUM FULL`을 사용하지 마세요. XID가 필요하므로 실패하며, 슈퍼유저 모드에서는 실패하는 대신 XID를 소비하여 트랜잭션 ID 순환의 위험을 높입니다. `VACUUM FREEZE`도 사용하지 마세요. 정상 작동을 복원하는 데 필요한 최소한의 작업보다 많은 작업을 하기 때문입니다.
 

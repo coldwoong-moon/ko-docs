@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LangSmith Agent Server와 평가를 사용해 CI/CD 파이프라인 구현하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/cicd-pipeline-example.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/cicd-pipeline-example" rel="noopener">영어 원문</a><a href="../markdown/langsmith/cicd-pipeline-example.md">Markdown</a></div>
+<article><div><h1 id="implement-a-cicd-pipeline-using-langsmith-agent-server-and-evaluation">LangSmith Agent Server와 평가를 사용해 CI/CD 파이프라인 구현하기</h1>
+<p>이 가이드는 LangSmith Agent Server에 배포된 AI 에이전트 애플리케이션을 위한 종합적인 CI/CD 파이프라인을 구현하는 방법을 보여 줍니다. 이 예제에서는 에이전트를 오케스트레이션하고 만드는 데 <a href="https://docs.langchain.com/oss/python/langgraph/overview">LangGraph</a> 오픈 소스 프레임워크를, 관측 가능성과 평가에 <a href="observability.html">LangSmith</a>를 사용합니다. 이 파이프라인은 <a href="https://github.com/langchain-ai/cicd-pipeline-example">cicd-pipeline-example 저장소</a>를 기반으로 합니다.</p>
+<h2 id="overview">개요<a class="anchor" href="#overview" aria-label="이 절의 링크">#</a></h2>
+<p>CI/CD 파이프라인은 다음을 제공합니다.</p>
+<ul>
+<li><strong>자동화된 테스트</strong>: 단위, 통합, 종단 간 테스트.</li>
+<li><strong>오프라인 평가</strong>: <a href="https://docs.langchain.com/oss/python/langchain/test/evals">AgentEvals</a>, <a href="openevals.html#setup">OpenEvals</a>, <a href="observability.html">LangSmith</a>를 사용한 성능 평가.</li>
+<li><strong>미리 보기 및 프로덕션 배포</strong>: Control Plane API를 사용한 자동화된 스테이징과 품질 관문을 거친 프로덕션 릴리스.</li>
+<li><strong>모니터링</strong>: 지속적인 평가와 알림.</li>
+</ul>
+<h2 id="pipeline-architecture">파이프라인 아키텍처<a class="anchor" href="#pipeline-architecture" aria-label="이 절의 링크">#</a></h2>
+<p>CI/CD 파이프라인은 코드 품질과 안정적인 배포를 보장하기 위해 함께 동작하는 여러 핵심 구성 요소로 이루어집니다.</p>
+<p class="mmd wide"><img src="../assets/mermaid/dabc66456c71.svg" alt="다이어그램" loading="lazy"></p>
+<h3 id="trigger-sources">트리거 소스<a class="anchor" href="#trigger-sources" aria-label="이 절의 링크">#</a></h3>
+<p>개발 중이든 애플리케이션이 이미 운영 중이든 이 파이프라인을 트리거하는 방법은 여러 가지입니다. 파이프라인은 다음으로 트리거할 수 있습니다.</p>
+<ul>
+<li><strong>코드 변경</strong>: main/개발 브랜치로의 푸시. LangGraph 아키텍처를 수정하거나, 다른 모델을 시도하거나, 에이전트 로직을 업데이트하거나, 코드를 개선할 수 있습니다.</li>
+<li><strong>PromptHub 업데이트</strong>: LangSmith PromptHub에 저장된 프롬프트 템플릿의 변경. 새 프롬프트 커밋이 있을 때마다 시스템이 웹훅을 트리거해 파이프라인을 실행합니다.</li>
+<li><strong>온라인 평가 알림</strong>: 운영 중인 Agent Server의 성능 저하 알림</li>
+<li><strong>LangSmith 트레이스 웹훅</strong>: 트레이스 분석과 성능 지표를 기반으로 한 자동 트리거.</li>
+<li><strong>수동 트리거</strong>: 테스트나 긴급 배포를 위한 파이프라인의 수동 시작.</li>
+</ul>
+<h3 id="testing-layers">테스트 계층<a class="anchor" href="#testing-layers" aria-label="이 절의 링크">#</a></h3>
+<p>전통적인 소프트웨어와 달리 AI 에이전트 애플리케이션을 테스트할 때는 응답 품질도 평가해야 하므로 워크플로의 각 부분을 테스트하는 것이 중요합니다. 파이프라인은 여러 테스트 계층을 구현합니다.</p>
+<ol>
+<li><strong>단위 테스트</strong>: 개별 노드와 유틸리티 함수 테스트.</li>
+<li><strong>통합 테스트</strong>: 구성 요소 간 상호작용 테스트.</li>
+<li><strong>종단 간 테스트</strong>: 전체 그래프 실행 테스트.</li>
+<li><strong>오프라인 평가</strong>: 종단 간 평가, 단일 단계 평가, 에이전트 궤적 분석, 멀티턴 시뮬레이션을 포함한 실제 시나리오에서의 성능 평가.</li>
+<li><strong>LangGraph 개발 서버 테스트</strong>: <a href="cli.html">langgraph-cli</a> 도구를 사용해 (GitHub Action 안에서) LangGraph 에이전트를 실행할 로컬 서버를 띄웁니다. 서버 API 엔드포인트 <code>/ok</code>를 사용할 수 있을 때까지 30초 동안 폴링하고, 그 후에는 오류를 발생시킵니다.</li>
+</ol>
+<h2 id="github-actions-workflow">GitHub Actions 워크플로<a class="anchor" href="#github-actions-workflow" aria-label="이 절의 링크">#</a></h2>
+<p>CI/CD 파이프라인은 GitHub Actions를 <a href="https://docs.langchain.com/langsmith/api-ref-control-plane">Control Plane API</a> 및 <a href="smith-api-ref.html">LangSmith API</a>와 함께 사용해 배포를 자동화합니다. 도우미 스크립트가 API 상호작용과 배포를 관리합니다: https://github.com/langchain-ai/cicd-pipeline-example/blob/main/.github/scripts/langgraph_api.py.</p>
+<p>워크플로에는 다음이 포함됩니다.</p>
+<ul>
+<li>
+<p><strong>새 에이전트 배포</strong>: 새 PR이 열리고 테스트를 통과하면 <a href="https://docs.langchain.com/langsmith/api-ref-control-plane">Control Plane API</a>를 사용해 새 미리 보기 Agent Server가 만들어집니다. 프로덕션으로 승격하기 전에 스테이징 환경에서 에이전트를 테스트할 수 있습니다.</p>
+</li>
+<li>
+<p><strong>에이전트 배포 리비전</strong>: ID가 같은 기존 Agent Server가 발견되거나 PR이 main에 병합되면 리비전이 만들어집니다. main에 병합하는 경우 미리 보기 Agent Server가 삭제되고 프로덕션 Agent Server가 만들어집니다. 이를 통해 에이전트의 모든 업데이트가 프로덕션 인프라에 제대로 배포되고 통합됩니다.</p>
+<p><img alt="에이전트 배포 리비전 워크플로" src="img/cicd-new-lgp-revision.png.webp" loading="lazy"></p>
+</li>
+<li>
+<p><strong>테스트 및 평가 워크플로</strong>: 더 전통적인 테스트 단계(단위 테스트, 통합 테스트, 종단 간 테스트 등) 외에도, 에이전트의 품질을 테스트해야 하므로 파이프라인에는 <a href="evaluation-concepts.html#offline-evaluations">오프라인 평가</a>와 <a href="local-dev-testing.html">에이전트 개발 서버 테스트</a>가 포함됩니다. 이러한 평가는 실제 시나리오와 데이터를 사용해 에이전트의 성능을 종합적으로 평가합니다.</p>
+<p><img alt="테스트와 결과 워크플로" src="img/cicd-test-with-results.png.webp" loading="lazy"></p>
+<details class="note">
+<summary>최종 응답 평가</summary>
+<p>에이전트의 최종 출력을 기대 결과와 비교해 평가합니다. 에이전트의 최종 응답이 품질 기준을 충족하고 사용자의 질문에 올바르게 답하는지 확인하는 가장 일반적인 유형의 평가입니다.</p>
+</details>
+<details class="note">
+<summary>단일 단계 평가</summary>
+<p>LangGraph 워크플로 안의 개별 단계나 노드를 테스트합니다. 전체 파이프라인을 테스트하기 전에 에이전트 로직의 특정 구성 요소를 격리해 검증하여 각 단계가 올바르게 동작하는지 확인할 수 있습니다.</p>
+</details>
+<details class="note">
+<summary>에이전트 궤적 평가</summary>
+<p>모든 중간 단계와 결정 지점을 포함해 에이전트가 그래프를 지나는 전체 경로를 분석합니다. 에이전트 워크플로의 병목, 불필요한 단계, 최적이 아닌 라우팅을 찾는 데 도움이 됩니다. 에이전트가 올바른 도구를 올바른 순서나 올바른 시점에 호출했는지도 평가합니다.</p>
+</details>
+<details class="note">
+<summary>멀티턴 평가</summary>
+<p>에이전트가 여러 상호작용에 걸쳐 컨텍스트를 유지하는 대화 흐름을 테스트합니다. 후속 질문, 명확화, 사용자와의 긴 대화를 처리하는 에이전트에 매우 중요합니다.</p>
+</details>
+<p>구체적인 테스트 방식은 <a href="https://docs.langchain.com/oss/python/langgraph/test">LangGraph 테스트 문서</a>를, 오프라인 평가의 종합적인 개요는 <a href="evaluation-approaches.html">평가 방식 가이드</a>를 참고하세요.</p>
+</li>
+</ul>
+<h3 id="prerequisites">사전 준비 사항<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h3>
+<p>CI/CD 파이프라인을 설정하기 전에 다음을 준비하세요.</p>
+<ul>
+<li>AI 에이전트 애플리케이션(여기서는 <a href="https://docs.langchain.com/oss/python/langgraph/overview">LangGraph</a>로 만든 것)</li>
+<li><a href="https://smith.langchain.com">LangSmith 계정</a></li>
+<li>에이전트를 배포하고 실험 결과를 가져오는 데 필요한 <a href="create-account-api-key.html">LangSmith API 키</a></li>
+<li>저장소 비밀에 구성된 프로젝트별 환경 변수(예: LLM 모델 API 키, 벡터 저장소 자격 증명, 데이터베이스 연결)</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>이 예제는 GitHub를 사용하지만 CI/CD 파이프라인은 GitLab, Bitbucket 등 다른 Git 호스팅 플랫폼에서도 동작합니다.</p>
+</div>
+<h2 id="deployment-options">배포 옵션<a class="anchor" href="#deployment-options" aria-label="이 절의 링크">#</a></h2>
+<p>LangSmith는 <a href="platform-setup.html">LangSmith 인스턴스가 호스팅되는 방식</a>에 따라 여러 배포 방법을 지원합니다.</p>
+<ul>
+<li><strong>클라우드 LangSmith</strong>: GitHub 직접 통합.</li>
+<li><strong>셀프 호스팅/하이브리드</strong>: 컨테이너 레지스트리 기반 배포.</li>
+</ul>
+<p>배포 흐름은 에이전트 구현을 수정하는 것에서 시작합니다. 최소한 프로젝트에 <a href="application-structure.html"><code>langgraph.json</code></a>과 의존성 파일(<code>requirements.txt</code> 또는 <code>pyproject.toml</code>)이 있어야 합니다. <code>langgraph dev</code> CLI 도구로 오류를 확인하고 있으면 수정하세요. 오류가 없으면 LangSmith Agent Server에 배포할 때 성공합니다.</p>
+<p class="mmd wide"><img src="../assets/mermaid/7d11c552b45f.svg" alt="다이어그램" loading="lazy"></p>
+<h3 id="prerequisites-for-manual-deployment">수동 배포 사전 준비 사항<a class="anchor" href="#prerequisites-for-manual-deployment" aria-label="이 절의 링크">#</a></h3>
+<p>에이전트를 배포하기 전에 다음을 준비하세요.</p>
+<ol>
+<li><strong>LangGraph 그래프</strong>: 에이전트 구현(예: <code>./agents/simple_text2sql.py:agent</code>).</li>
+<li><strong>의존성</strong>: 필요한 모든 패키지가 있는 <code>requirements.txt</code> 또는 <code>pyproject.toml</code>.</li>
+<li>
+<p><strong>구성</strong>: 다음을 지정하는 <code>langgraph.json</code> 파일:</p>
+<ul>
+<li>에이전트 그래프의 경로</li>
+<li>의존성 위치</li>
+<li>환경 변수</li>
+<li>Python 버전</li>
+</ul>
+</li>
+</ol>
+<p><code>langgraph.json</code> 예시:</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">    </span><span class="nt">"graphs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"simple_text2sql"</span><span class="p">:</span><span class="w"> </span><span class="s2">"./agents/simple_text2sql.py:agent"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="s2">".env"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"python_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"3.11"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"dependencies"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"."</span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"image_distro"</span><span class="p">:</span><span class="w"> </span><span class="s2">"wolfi"</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="local-development-and-testing">로컬 개발과 테스트<a class="anchor" href="#local-development-and-testing" aria-label="이 절의 링크">#</a></h3>
+<p><img alt="Studio CLI 인터페이스" src="img/cicd-studio-cli.png.webp" loading="lazy"></p>
+<p>먼저 <a href="studio.html">Studio</a>를 사용해 로컬에서 에이전트를 테스트하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># Start local development server with Studio</span>
+langgraph<span class="w"> </span>dev
+</code></pre></div>
+<p>그러면 다음이 이루어집니다.</p>
+<ul>
+<li>Studio가 포함된 로컬 서버를 띄웁니다.</li>
+<li>그래프를 시각화하고 상호작용할 수 있습니다.</li>
+<li>배포 전에 에이전트가 올바르게 동작하는지 검증합니다.</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>에이전트가 로컬에서 오류 없이 실행되면 LangSmith 배포도 성공할 가능성이 높습니다. 이 로컬 테스트는 배포를 시도하기 전에 구성 문제, 의존성 문제, 에이전트 로직 오류를 찾는 데 도움이 됩니다.</p>
+</div>
+<p>자세한 내용은 <a href="cli.html#dev">LangGraph CLI 문서</a>를 참고하세요.</p>
+<h3 id="method-1-langsmith-deployment-ui">방법 1: LangSmith Agent Server UI<a class="anchor" href="#method-1-langsmith-deployment-ui" aria-label="이 절의 링크">#</a></h3>
+<p>LangSmith Agent Server UI를 사용해 에이전트를 배포합니다.</p>
+<ol>
+<li><a href="https://smith.langchain.com">LangSmith 대시보드</a>로 이동합니다.</li>
+<li><strong>Agent Servers</strong> 섹션으로 이동합니다.</li>
+<li>오른쪽 위의 <strong>+ Agent Server</strong> 버튼을 클릭합니다.</li>
+<li>드롭다운 메뉴에서 LangGraph 에이전트가 있는 GitHub 저장소를 선택합니다.</li>
+</ol>
+<p><strong>지원되는 배포:</strong></p>
+<ul>
+<li><strong>클라우드 LangSmith</strong>: 드롭다운 메뉴를 통한 GitHub 직접 통합</li>
+<li><strong>셀프 호스팅/하이브리드 LangSmith</strong>: Image Path 필드에 이미지 URI 지정(예: <code>docker.io/username/my-agent:latest</code>)</li>
+</ul>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p><strong>장점:</strong></p>
+<ul>
+<li>간단한 UI 기반 배포</li>
+<li>GitHub 저장소와의 직접 통합(클라우드)</li>
+<li>수동 Docker 이미지 관리 불필요(클라우드)</li>
+</ul>
+</div>
+<h3 id="method-2-control-plane-api">방법 2: Control Plane API<a class="anchor" href="#method-2-control-plane-api" aria-label="이 절의 링크">#</a></h3>
+<p>배포 유형마다 다른 방식으로 Control Plane API를 사용해 배포합니다.</p>
+<p><strong>클라우드 LangSmith의 경우:</strong></p>
+<ul>
+<li>Control Plane API로 GitHub 저장소를 가리켜 배포를 만듭니다</li>
+<li>클라우드 배포에는 Docker 이미지 빌드가 필요하지 않습니다</li>
+</ul>
+<p><strong>셀프 호스팅/하이브리드 LangSmith의 경우:</strong></p>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># Build Docker image</span>
+langgraph<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>my-agent:latest
+
+<span class="c1"># Push to your container registry</span>
+docker<span class="w"> </span>push<span class="w"> </span>my-agent:latest
+</code></pre></div>
+<p>배포 환경이 접근할 수 있는 어떤 컨테이너 레지스트리(Docker Hub, AWS ECR, Azure ACR, Google GCR 등)에든 푸시할 수 있습니다.</p>
+<p><strong>지원되는 배포:</strong></p>
+<ul>
+<li><strong>클라우드 LangSmith</strong>: Control Plane API를 사용해 GitHub 저장소에서 배포를 만듭니다</li>
+<li><strong>셀프 호스팅/하이브리드 LangSmith</strong>: Control Plane API를 사용해 컨테이너 레지스트리에서 배포를 만듭니다</li>
+</ul>
+<p>자세한 내용은 <a href="cli.html#build">LangGraph CLI 빌드 문서</a>를 참고하세요.</p>
+<h3 id="connect-to-your-deployed-agent">배포된 에이전트에 연결하기<a class="anchor" href="#connect-to-your-deployed-agent" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li><strong><a href="https://docs.langchain.com/langsmith/langgraph-python-sdk">LangGraph SDK</a></strong>: 프로그래밍 방식의 통합에 LangGraph SDK를 사용합니다.</li>
+<li><strong><a href="use-remote-graph.html">RemoteGraph</a></strong>: 원격 그래프 연결에 RemoteGraph를 사용해 연결합니다(다른 그래프에서 자신의 그래프 사용).</li>
+<li><strong><a href="https://docs.langchain.com/langsmith/server-api-ref">REST API</a></strong>: 배포된 에이전트와 HTTP 기반으로 상호작용합니다.</li>
+<li><strong><a href="studio.html">Studio</a></strong>: 테스트와 디버깅을 위한 시각적 인터페이스에 접근합니다.</li>
+</ul>
+<h3 id="environment-configuration">환경 구성<a class="anchor" href="#environment-configuration" aria-label="이 절의 링크">#</a></h3>
+<h4 id="database-cache-configuration">데이터베이스와 캐시 구성<a class="anchor" href="#database-cache-configuration" aria-label="이 절의 링크">#</a></h4>
+<p>기본적으로 Agent Server 호스팅은 PostgreSQL 인스턴스와 Redis 인스턴스를 프로비저닝해 줍니다. 외부 서비스를 사용하려면 새 Agent Server나 리비전에 다음 환경 변수를 설정하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># Set environment variables for external services</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">POSTGRES_URI_CUSTOM</span><span class="o">=</span><span class="s2">"postgresql://user:pass@host:5432/db"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">REDIS_URI_CUSTOM</span><span class="o">=</span><span class="s2">"redis://host:6379/0"</span>
+</code></pre></div>
+<p>자세한 내용은 <a href="env-var-self-hosted.html">환경 변수 문서</a>를 참고하세요.</p>
+<h2 id="troubleshooting">문제 해결<a class="anchor" href="#troubleshooting" aria-label="이 절의 링크">#</a></h2>
+<h3 id="wrong-api-endpoints">잘못된 API 엔드포인트<a class="anchor" href="#wrong-api-endpoints" aria-label="이 절의 링크">#</a></h3>
+<p>연결 문제가 발생하면 LangSmith 인스턴스에 맞는 엔드포인트 형식을 사용하고 있는지 확인하세요. 엔드포인트가 서로 다른 두 가지 API가 있습니다.</p>
+<h4 id="langsmith-api-traces-ingestion-etc">LangSmith API(트레이스, 수집 등)<a class="anchor" href="#langsmith-api-traces-ingestion-etc" aria-label="이 절의 링크">#</a></h4>
+<p>LangSmith API 작업(트레이스, 평가, 데이터셋)의 경우:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>LangSmith 리전</th>
+<th>URL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GCP US</td>
+<td><code>https://api.smith.langchain.com</code></td>
+</tr>
+<tr>
+<td>GCP EU</td>
+<td><code>https://eu.api.smith.langchain.com</code></td>
+</tr>
+<tr>
+<td>GCP APAC</td>
+<td><code>https://apac.api.smith.langchain.com</code></td>
+</tr>
+<tr>
+<td>AWS US</td>
+<td><code>https://aws.api.smith.langchain.com</code></td>
+</tr>
+<tr>
+<td>Azure US</td>
+<td><code>https://azure.api.smith.langchain.com</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>셀프 호스팅 LangSmith 인스턴스에서는 <code>http(s)://&lt;langsmith-url&gt;/api</code>를 사용하세요. <code>&lt;langsmith-url&gt;</code>은 셀프 호스팅 인스턴스의 URL입니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>LANGSMITH_ENDPOINT</code> 환경 변수에 엔드포인트를 설정한다면 API URL을 사용하세요. 예: <code>https://api.smith.langchain.com</code>, 셀프 호스팅이라면 <code>http(s)://&lt;langsmith-url&gt;/api</code>.</p>
+</div>
+<h4 id="langsmith-deployment-api-deployments">Control Plane API(Agent Server 배포)<a class="anchor" href="#langsmith-deployment-api-deployments" aria-label="이 절의 링크">#</a></h4>
+<p>컨트롤 플레인 작업(Agent Server 배포와 리비전)의 경우:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>LangSmith 리전</th>
+<th>URL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GCP US</td>
+<td><code>https://api.host.langchain.com</code></td>
+</tr>
+<tr>
+<td>GCP EU</td>
+<td><code>https://eu.api.host.langchain.com</code></td>
+</tr>
+<tr>
+<td>GCP APAC</td>
+<td><code>https://apac.api.host.langchain.com</code></td>
+</tr>
+<tr>
+<td>AWS US</td>
+<td><code>https://aws.api.host.langchain.com</code></td>
+</tr>
+<tr>
+<td>Azure US</td>
+<td><code>https://azure.api.host.langchain.com</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>셀프 호스팅 LangSmith 인스턴스에서는 <code>http(s)://&lt;langsmith-url&gt;/api-host</code>를 사용하세요. <code>&lt;langsmith-url&gt;</code>은 셀프 호스팅 인스턴스의 URL입니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/cicd-pipeline-example" rel="noopener">https://docs.langchain.com/langsmith/cicd-pipeline-example</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#overview">개요</a><a class="h2" href="#pipeline-architecture">파이프라인 아키텍처</a><a class="h3" href="#trigger-sources">트리거 소스</a><a class="h3" href="#testing-layers">테스트 계층</a><a class="h2" href="#github-actions-workflow">GitHub Actions 워크플로</a><a class="h3" href="#prerequisites">사전 준비 사항</a><a class="h2" href="#deployment-options">배포 옵션</a><a class="h3" href="#prerequisites-for-manual-deployment">수동 배포 사전 준비 사항</a><a class="h3" href="#local-development-and-testing">로컬 개발과 테스트</a><a class="h3" href="#method-1-langsmith-deployment-ui">방법 1: LangSmith Agent Server UI</a><a class="h3" href="#method-2-control-plane-api">방법 2: Control Plane API</a><a class="h3" href="#connect-to-your-deployed-agent">배포된 에이전트에 연결하기</a><a class="h3" href="#environment-configuration">환경 구성</a><a class="h2" href="#troubleshooting">문제 해결</a><a class="h3" href="#wrong-api-endpoints">잘못된 API 엔드포인트</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

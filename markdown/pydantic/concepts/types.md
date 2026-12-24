@@ -1,16 +1,16 @@
 <!-- 원문: https://docs.pydantic.dev/2.14/concepts/types/ | Pydantic 2.14.4 | 라이선스: MIT | 번역 상태: 완료 -->
 
 Pydantic은 타입을 사용하여 검증과 직렬화를 어떻게 수행해야 하는지 정의합니다.
-[내장 타입과 표준 라이브러리 타입](https://docs.pydantic.dev/2.14/api/standard_library_types/)([`int`](../../python/builtins/functions.md#int),
+[내장 타입과 표준 라이브러리 타입](../api/standard_library_types.md)([`int`](../../python/builtins/functions.md#int),
 [`str`](../../python/builtins/stdtypes.md#str), [`date`](../../python/library/datetime.md#datetime.date) 등)은 그대로 사용할 수 있습니다. 이 타입들은 [엄격성](strict_mode.md)을
 제어할 수 있고 제약 조건을 적용할 수 있습니다.
 
-그 외에도 Pydantic은 [라이브러리에 직접](https://docs.pydantic.dev/2.14/api/types/)(예: [`SecretStr`](https://docs.pydantic.dev/2.14/api/types/#pydantic.types.SecretStr)) 또는
+그 외에도 Pydantic은 [라이브러리에 직접](../api/types.md)(예: [`SecretStr`](../api/types.md#pydantic.types.SecretStr)) 또는
 외부 라이브러리인 [`pydantic-extra-types`](https://github.com/pydantic/pydantic-extra-types)를 통해
 추가 타입을 제공합니다. 이들은 [사용자 정의 타입](#custom-types) 섹션에 설명된 패턴을 사용하여 구현되어 있습니다.
 이 타입들에는 엄격성과 제약 조건을 적용할 수 *없습니다*.
 
-[내장 타입과 표준 라이브러리 타입](https://docs.pydantic.dev/2.14/api/standard_library_types/) 문서에서는
+[내장 타입과 표준 라이브러리 타입](../api/standard_library_types.md) 문서에서는
 지원되는 타입의 허용되는 값, 가능한 검증 제약 조건, [엄격성](strict_mode.md) 설정 가능 여부를
 다룹니다.
 
@@ -26,8 +26,8 @@ Pydantic은 검증/직렬화 동작을 사용자 정의하는 데 유용한 여�
 
 
 기본적으로 컬렉션(리스트, 딕셔너리, [`TypedDict`](../../python/library/typing.md#typing.TypedDict) 등)의 항목이 검증에 실패하면
-[`ValidationError`](https://docs.pydantic.dev/2.14/api/pydantic_core/#pydantic_core.ValidationError)가 발생하고 전체 컬렉션이 버려집니다.
-[`OnErrorOmit`](https://docs.pydantic.dev/2.14/api/types/#pydantic.types.OnErrorOmit) 어노테이션은 이 동작을 변경합니다. 검증에 실패한 항목은
+[`ValidationError`](../api/pydantic_core.md#pydantic_core.ValidationError)가 발생하고 전체 컬렉션이 버려집니다.
+[`OnErrorOmit`](../api/types.md#pydantic.types.OnErrorOmit) 어노테이션은 이 동작을 변경합니다. 검증에 실패한 항목은
 조용히 결과에서 생략되고 유효한 항목은 유지됩니다.
 
 ```python
@@ -39,7 +39,7 @@ print(ta.validate_python([1, 2, 'a', 3]))
 #> [1, 2, 3]
 ```
 
-적용할 수 있는 위치에 대한 자세한 내용은 [API 문서](https://docs.pydantic.dev/2.14/api/types/#pydantic.types.OnErrorOmit)를 참조하세요.
+적용할 수 있는 위치에 대한 자세한 내용은 [API 문서](../api/types.md#pydantic.types.OnErrorOmit)를 참조하세요.
 
 ### `FailFast`
 
@@ -47,7 +47,7 @@ print(ta.validate_python([1, 2, 'a', 3]))
 
 
 기본적으로 컬렉션을 검증할 때 Pydantic은 모든 항목을 검증하고 모든 에러를 한 번에 보고합니다.
-[`FailFast`](https://docs.pydantic.dev/2.14/api/types/#pydantic.types.FailFast) 어노테이션을 컬렉션 타입
+[`FailFast`](../api/types.md#pydantic.types.FailFast) 어노테이션을 컬렉션 타입
 ([`list`](../../python/builtins/stdtypes.md#list), [`tuple`](../../python/builtins/stdtypes.md#tuple), [`set`](../../python/builtins/stdtypes.md#set), [`dict`](../../python/builtins/stdtypes.md#dict) 등)에 적용하면 항목 하나가 검증에 실패하는 즉시 중단할 수 있습니다.
 이렇게 하면 검증이 빨라지지만, 에러에 대한 정보를 덜 얻게 된다는 단점이 있습니다.
 
@@ -500,7 +500,7 @@ except ValidationError as exc:
     1. 이름 있는 타입 별칭의 값은 지연 평가되므로 전방 어노테이션을 사용할 필요가 없습니다.
 
 !!! tip
-    Pydantic은 편의를 위해 [`JsonValue`](https://docs.pydantic.dev/2.14/api/types/#pydantic.types.JsonValue) 타입을 정의합니다.
+    Pydantic은 편의를 위해 [`JsonValue`](../api/types.md#pydantic.types.JsonValue) 타입을 정의합니다.
 
 ### `__get_pydantic_core_schema__`로 검증 사용자 정의하기 <a name="customizing_validation_with_get_pydantic_core_schema"></a>
 
@@ -728,7 +728,7 @@ assert Model.model_json_schema() == {
 #### `GetPydanticSchema`를 사용하여 상용구 줄이기
 
 ??? api "API 문서"
-    [`pydantic.types.GetPydanticSchema`](https://docs.pydantic.dev/2.14/api/types/#pydantic.types.GetPydanticSchema)<br>
+    [`pydantic.types.GetPydanticSchema`](../api/types.md#pydantic.types.GetPydanticSchema)<br>
 
 마커 클래스를 만드는 위의 예제에는 상당한 양의 상용구 코드가 필요하다는 점을 알 수 있습니다.
 많은 단순한 경우 `pydantic.GetPydanticSchema`를 사용하여 이를 크게 줄일 수 있습니다:
@@ -774,7 +774,7 @@ assert Model(y='ab').y == 'abab'
 사용자 정의 검증을 수행할 수 있습니다.
 
 하위 타입으로 사용하는 제네릭 클래스에 클래스 메서드 `__get_pydantic_core_schema__`가 있으면,
-동작하기 위해 [`arbitrary_types_allowed`](https://docs.pydantic.dev/2.14/api/config/#pydantic.config.ConfigDict.arbitrary_types_allowed)를 사용할 필요가
+동작하기 위해 [`arbitrary_types_allowed`](../api/config.md#pydantic.config.ConfigDict.arbitrary_types_allowed)를 사용할 필요가
 없습니다.
 
 `source_type` 매개변수는 `cls` 매개변수와 같지 않으므로, `typing.get_args`(또는 `typing_extensions.get_args`)를 사용하여 제네릭 매개변수를 추출할 수 있습니다.
@@ -1049,7 +1049,7 @@ print(m.my_field)
 #> CustomType<1 'my_field'>
 ```
 
-[`AfterValidator`](https://docs.pydantic.dev/2.14/api/functional_validators/#pydantic.functional_validators.AfterValidator)처럼 `Annotated`와 함께 사용하는 마커에서도 `field_name`에 접근할 수 있습니다.
+[`AfterValidator`](../api/functional_validators.md#pydantic.functional_validators.AfterValidator)처럼 `Annotated`와 함께 사용하는 마커에서도 `field_name`에 접근할 수 있습니다.
 
 ```python
 from typing import Annotated

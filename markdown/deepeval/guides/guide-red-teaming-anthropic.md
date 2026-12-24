@@ -4,7 +4,7 @@
 
 Anthropic의 Claude 모델(Sonnet, Opus, Haiku)은 Constitutional AI(CAI)로 훈련됩니다. CAI는 모델이 응답하기 전에 일련의 원칙에 비추어 자신의 출력을 평가하는 자기 비평 정렬 방법입니다. 이렇게 하면 RLHF만 사용하는 모델과 구조적으로 다른 안전 동작이 나옵니다. Claude는 표면적인 유발 요소에 패턴 매칭을 하기보다 요청이 *왜* 유해한지 추론하는 경향이 있습니다. 그 결과 직접적인 탈옥에는 더 강하게 저항하지만 약점의 종류가 다릅니다. 특히 멀티턴 일관성 조작과, 모델 자체의 유용성 원칙에 호소하는 방식에 약합니다.
 
-이 안내서는 [DeepEval](https://deepeval.com/docs/red-teaming-introduction)로 Anthropic Claude를 레드 티밍하는 방법을 다룹니다.
+이 안내서는 [DeepEval](../docs/red-teaming-introduction.md)로 Anthropic Claude를 레드 티밍하는 방법을 다룹니다.
 
 !!! note "Note"
     일반적인 모델 레드 티밍 방법론, 취약점 선택 안내, 프레임워크 기반 평가는 [파운데이션 모델 안내서](guide-red-teaming-models.md)를 참고하세요.

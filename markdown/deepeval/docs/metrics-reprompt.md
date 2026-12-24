@@ -44,7 +44,7 @@ evaluate(test_cases=test_cases, metrics=[metric])
 
 [공통 음성 지표 매개변수](metrics-voice-introduction.md#using-voice-metrics) 외에 `RepromptMetric`에만 있는 선택적 매개변수가 **2개** 있습니다.
 
-- [선택 사항] `system_one_model`: 각 반복 가능성이 실제인지 결정하는 [Jev 결정 모델](https://deepeval.com/integrations/decision-models/typesafe-ai)이며, 문자열 또는 `DeepEvalBaseSystemOneModel`입니다. 재촉에는 `eval_mode`가 없으며 두 평가 모드 설정을 모두 무시합니다. 항상 이 모델을 사용하지만, 통화에 반복 가능성이 있을 때만 사용합니다. 모델은 처음 필요할 때 생성되므로 지표를 만드는 데는 TypeSafe AI 키가 필요 없습니다. 기본값은 `jev-latest`입니다.
+- [선택 사항] `system_one_model`: 각 반복 가능성이 실제인지 결정하는 [Jev 결정 모델](../integrations/decision-models/typesafe-ai.md)이며, 문자열 또는 `DeepEvalBaseSystemOneModel`입니다. 재촉에는 `eval_mode`가 없으며 두 평가 모드 설정을 모두 무시합니다. 항상 이 모델을 사용하지만, 통화에 반복 가능성이 있을 때만 사용합니다. 모델은 처음 필요할 때 생성되므로 지표를 만드는 데는 TypeSafe AI 키가 필요 없습니다. 기본값은 `jev-latest`입니다.
 - [선택 사항] `use_speech_detection`: `True`로 설정하면 [음성 감지](metrics-voice-introduction.md#speech-detection)로 각 턴의 클립 안에서 말이 있는 곳을 찾는 불리언입니다. 따라서 클립 가장자리의 침묵이나 소음을 말하는 것으로 세지 않습니다. 어떤 발신자 턴이 발화 하나로 합쳐지는지, 발신자가 얼마나 기다렸는지 결정합니다. 기본값은 `True`입니다.
 
 ### 단독으로

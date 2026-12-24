@@ -66,7 +66,7 @@ Phoenix로 트레이스를 보내려면 실행 중인 Phoenix 인스턴스가 �
 
 !!! note
 
-    [인증](https://arize.com/docs/phoenix/self-hosting/features/authentication)이 활성화된 배포를 가리키나요? 그 배포로 트레이스를 보내세요(예: `https://phoenix.example.com/v1/traces`). 코드에서 트레이스 URL을 전달하지 않는다면 `PHOENIX_COLLECTOR_ENDPOINT`를 기본 URL인 `https://phoenix.example.com`으로 설정하세요. 그러면 Phoenix OTel 패키지가 `/v1/traces`를 추가합니다. `PHOENIX_API_KEY`는 배포의 **Settings** 페이지에서 얻은 API 키로 설정하세요. 로컬 `phoenix serve`에는 키가 필요하지 않습니다.
+    [인증](../../self-hosting/features/authentication.md)이 활성화된 배포를 가리키나요? 그 배포로 트레이스를 보내세요(예: `https://phoenix.example.com/v1/traces`). 코드에서 트레이스 URL을 전달하지 않는다면 `PHOENIX_COLLECTOR_ENDPOINT`를 기본 URL인 `https://phoenix.example.com`으로 설정하세요. 그러면 Phoenix OTel 패키지가 `/v1/traces`를 추가합니다. `PHOENIX_API_KEY`는 배포의 **Settings** 페이지에서 얻은 API 키로 설정하세요. 로컬 `phoenix serve`에는 키가 필요하지 않습니다.
 
 ## 추적 구성하기
 

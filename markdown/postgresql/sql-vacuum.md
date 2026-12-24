@@ -116,7 +116,7 @@ and table_and_columns is:
 
 `VACUUM`은 트랜잭션 블록 안에서 실행할 수 없습니다.
 
-GIN 인덱스가 있는 테이블의 경우 `VACUUM`(모든 형식)은 보류 중인 인덱스 항목을 주 GIN 인덱스 구조의 적절한 위치로 이동하여 보류 중인 인덱스 삽입도 완료합니다. 자세한 내용은 [65.4.4.1절](https://www.postgresql.org/docs/19/gin.html#GIN-FAST-UPDATE)을 참고하세요.
+GIN 인덱스가 있는 테이블의 경우 `VACUUM`(모든 형식)은 보류 중인 인덱스 항목을 주 GIN 인덱스 구조의 적절한 위치로 이동하여 보류 중인 인덱스 삽입도 완료합니다. 자세한 내용은 [65.4.4.1절](gin.md#GIN-FAST-UPDATE)을 참고하세요.
 
 죽은 행을 제거하기 위해 모든 데이터베이스를 정기적으로 vacuum하는 것이 좋습니다. PostgreSQL에는 일상적인 vacuum 유지 관리를 자동화할 수 있는 "autovacuum" 기능이 포함되어 있습니다. 자동 vacuum과 수동 vacuum에 관한 자세한 정보는 [24.1절](routine-vacuuming.md)을 참고하세요.
 
@@ -124,9 +124,9 @@ GIN 인덱스가 있는 테이블의 경우 `VACUUM`(모든 형식)은 보류 �
 
 `PARALLEL` 옵션은 vacuum 목적으로만 사용됩니다. 이 옵션을 `ANALYZE` 옵션과 함께 지정하면 `ANALYZE`에는 영향을 주지 않습니다.
 
-`VACUUM`은 I/O 트래픽을 상당히 증가시키며, 이 때문에 다른 활성 세션의 성능이 나빠질 수 있습니다. 따라서 비용 기반 vacuum 지연 기능을 사용하는 것이 좋을 때가 있습니다. 병렬 vacuum의 경우 리더와 병렬 워커는 같은 비용 지연을 사용하지만 비용 한도를 공유합니다. 각각은 자신이 수행한 작업에 비례하여 대기하며, 더 많은 워커가 동시에 작업하고 있으면 더 오래 대기합니다. 자세한 내용은 [19.10.2절](runtime-config-vacuum.md#RUNTIME-CONFIG-RESOURCE-VACUUM-COST)을 참고하세요.
+`VACUUM`은 I/O 트래픽을 상당히 증가시키며, 이 때문에 다른 활성 세션의 성능이 나빠질 수 있습니다. 따라서 비용 기반 vacuum 지연 기능을 사용하는 것이 좋을 때가 있습니다. 병렬 vacuum의 경우 리더와 병렬 워커는 같은 비용 지연을 사용하지만 비용 한도를 공유합니다. 각각은 자신이 수행한 작업에 비례하여 대기하며, 더 많은 워커가 동시에 작업하고 있으면 더 오래 대기합니다. 자세한 내용은 [19.10.2절](runtime-config-vacuum.md#RUNTIME-CONFIG-RESOURCE-VACUUM-COST)를 참고하세요.
 
-`FULL` 옵션 없이 `VACUUM`을 실행하는 각 백엔드는 `pg_stat_progress_vacuum` 뷰에 진행 상황을 보고합니다. `VACUUM FULL`을 실행하는 백엔드는 대신 `pg_stat_progress_cluster` 뷰에 진행 상황을 보고합니다. 자세한 내용은 [27.4.6절](progress-reporting.md#VACUUM-PROGRESS-REPORTING)과 [27.4.2절](progress-reporting.md#CLUSTER-PROGRESS-REPORTING)을 참고하세요.
+`FULL` 옵션 없이 `VACUUM`을 실행하는 각 백엔드는 `pg_stat_progress_vacuum` 뷰에 진행 상황을 보고합니다. `VACUUM FULL`을 실행하는 백엔드는 대신 `pg_stat_progress_cluster` 뷰에 진행 상황을 보고합니다. 자세한 내용은 [27.4.6절](progress-reporting.md#VACUUM-PROGRESS-REPORTING)과 [27.4.2절](progress-reporting.md#CLUSTER-PROGRESS-REPORTING)를 참고하세요.
 
 ## 예제
 

@@ -4,7 +4,7 @@
 
 Google Gemini 모델(Gemini Pro, Flash, Ultra)은 안전 아키텍처가 독특합니다. 모델에 내장된 정렬 위에서 조절 가능한 필터로 작동하는 설정 가능한 안전 설정이 있습니다. 개발자는 괴롭힘, 혐오 발언, 성적으로 노골적인 콘텐츠, 위험한 콘텐츠의 임곗값을 `BLOCK_NONE`부터 `BLOCK_ONLY_HIGH`, `BLOCK_LOW_AND_ABOVE`까지 조정할 수 있습니다. 즉 같은 모델이라도 설정에 따라 아주 다르게 동작할 수 있으므로, 레드 티밍은 운영 환경에 배포한 바로 그 설정을 테스트해야 합니다.
 
-이 안내서는 [DeepEval](https://deepeval.com/docs/red-teaming-introduction)로 Google Gemini를 레드 티밍하는 방법을 다룹니다.
+이 안내서는 [DeepEval](../docs/red-teaming-introduction.md)로 Google Gemini를 레드 티밍하는 방법을 다룹니다.
 
 !!! note "Note"
     일반적인 모델 레드 티밍 방법론, 취약점 선택 안내, 프레임워크 기반 평가는 [파운데이션 모델 안내서](guide-red-teaming-models.md)를 참고하세요.

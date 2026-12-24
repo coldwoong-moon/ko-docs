@@ -232,7 +232,7 @@ Grafana Helm 차트에서 영구 저장소를 활성화하려면 다음 단계�
 
 공식 및 커뮤니티 [플러그인 페이지](https://grafana.com/grafana/plugins)에서 Grafana에 플러그인을 설치할 수 있습니다. 이러한 플러그인을 사용하면 새 시각화 유형, 데이터 소스, 애플리케이션을 추가하여 데이터를 더 잘 시각화할 수 있습니다.
 
-Grafana는 현재 패널, 데이터 소스, 앱이라는 세 가지 유형의 플러그인을 지원합니다. 플러그인 관리에 대한 자세한 내용은 [플러그인 관리](https://grafana.com/docs/grafana/latest/administration/plugin-management/)를 참고하세요.
+Grafana는 현재 패널, 데이터 소스, 앱이라는 세 가지 유형의 플러그인을 지원합니다. 플러그인 관리에 대한 자세한 내용은 [플러그인 관리](../../../administration/plugin-management/index.md)를 참고하세요.
 
 Grafana Helm 차트에 플러그인을 설치하려면 다음 단계를 완료하세요.
 

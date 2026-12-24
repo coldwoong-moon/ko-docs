@@ -8,8 +8,8 @@
 
 이 안내서는 호환되는 [추정기](glossary.md#term-estimators)에서 scikit-learn의 [콜백](glossary.md#term-callbacks)을 사용하는 방법을 보여 줍니다. 콜백 API를 구현하는 방법에 관한 정보는 개발자 안내서의 다음 절을 참고하세요.
 
-- 추정기를 콜백과 호환되게 만들기 위한 [추정기에 콜백 지원 구현하기](https://scikit-learn.org/stable/developers/callback_support.html#callbacks-support) 절
-- 새로운 콜백을 구현하는 방법에 관한 [콜백 개발하기](https://scikit-learn.org/stable/developers/developing_callbacks.html#developing-callbacks) 절
+- 추정기를 콜백과 호환되게 만들기 위한 [추정기에 콜백 지원 구현하기](developers/callback_support.md#callbacks-support) 절
+- 새로운 콜백을 구현하는 방법에 관한 [콜백 개발하기](developers/developing_callbacks.md#developing-callbacks) 절
 
 scikit-learn에서 콜백은 기저의 학습 알고리즘을 수정하지 않고 진행 상황이나 지표를 모니터링하는 것과 같은 사용자 정의 로직을 삽입하기 위해 추정기에 등록할 수 있는, [`callback`](https://scikit-learn.org/stable/api/sklearn.callback.html#module-sklearn.callback "(sklref에서)") 모듈의 객체입니다. 등록된 콜백은 [학습](glossary.md#term-fitting) 과정의 특정 단계에서 호출됩니다.
 
@@ -61,7 +61,7 @@ LogisticRegression(max_iter=200, solver='lbfgs')
 
 ## 7.2. 콜백 호출
 
-`fit` 중에 콜백은 각 [작업](glossary.md#term-fit-task)의 시작과 끝에서 호출됩니다. 작업은 추정기가 정의하는 임의의 작업 단위입니다. 보통 작업은 추정기 학습 알고리즘의 반복에 해당하지만, 추정기 학습, 파이프라인의 단계, 교차 검증 폴드 등 더 추상적인 연산에 해당할 수도 있습니다. `fit` 안에서 작업은 하위 작업으로 나뉘고 하위 작업도 다시 나뉠 수 있으므로, 추정기 학습이 루트 작업인 자연스러운 [트리 구조](https://scikit-learn.org/stable/developers/callback_support.html#example-task-tree "(sklref에서)")를 이룹니다.
+`fit` 중에 콜백은 각 [작업](glossary.md#term-fit-task)의 시작과 끝에서 호출됩니다. 작업은 추정기가 정의하는 임의의 작업 단위입니다. 보통 작업은 추정기 학습 알고리즘의 반복에 해당하지만, 추정기 학습, 파이프라인의 단계, 교차 검증 폴드 등 더 추상적인 연산에 해당할 수도 있습니다. `fit` 안에서 작업은 하위 작업으로 나뉘고 하위 작업도 다시 나뉠 수 있으므로, 추정기 학습이 루트 작업인 자연스러운 [트리 구조](developers/callback_support.md#example-task-tree)를 이룹니다.
 
 이 트리 구조는 보통 콜백이 생성하는 객체에 반영되며, 작업은 이름, id, 상위 작업에 대한 참조로 식별됩니다. 학습 알고리즘의 반복처럼 자연스러운 순서가 있는 작업의 id는 0부터 시작하는 연속된 정수입니다. 어떤 콜백은 작업에 관한 추가 맥락 정보를 제공할 수 있습니다. 다음은 [`ScoringMonitor`](https://scikit-learn.org/stable/modules/generated/sklearn.callback.ScoringMonitor.html#sklearn.callback.ScoringMonitor "(sklref에서)")의 로그 예입니다:
 

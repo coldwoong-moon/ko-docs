@@ -7,7 +7,7 @@
 ## F.23.1. 일반 함수 {#PAGEINSPECT-GENERAL-FUNCS}
 
 `get_raw_page(relname text, fork text, blkno bigint) returns bytea`
-:   `get_raw_page`는 이름을 지정한 릴레이션의 지정된 블록을 읽고 그 사본을 `bytea` 값으로 반환합니다. 이렇게 하면 시간상 일관된 블록의 사본 하나를 얻을 수 있습니다. `fork`는 주 데이터 포크의 경우 `'main'`, [여유 공간 맵](https://www.postgresql.org/docs/19/storage-fsm.html)의 경우 `'fsm'`, [가시성 맵](https://www.postgresql.org/docs/19/storage-vm.html)의 경우 `'vm'`, 초기화 포크의 경우 `'init'`이어야 합니다.
+:   `get_raw_page`는 이름을 지정한 릴레이션의 지정된 블록을 읽고 그 사본을 `bytea` 값으로 반환합니다. 이렇게 하면 시간상 일관된 블록의 사본 하나를 얻을 수 있습니다. `fork`는 주 데이터 포크의 경우 `'main'`, [여유 공간 맵](storage-fsm.md)의 경우 `'fsm'`, [가시성 맵](storage-vm.md)의 경우 `'vm'`, 초기화 포크의 경우 `'init'`이어야 합니다.
 
 `get_raw_page(relname text, blkno bigint) returns bytea`
 :   주 포크에서 읽기 위한 `get_raw_page`의 축약 버전입니다. `get_raw_page(relname, 'main', blkno)`와 동등합니다

@@ -50,7 +50,7 @@ Agent Server와 필요한 지원 서비스(PostgreSQL, Redis 등)로 이루어�
 ## 사전 준비
 
 1. [LangGraph CLI](cli.md)를 사용해 [로컬에서 애플리케이션을 테스트](local-dev-testing.md)합니다.
-2. [LangGraph CLI](cli.md)를 사용해 Docker 이미지를 빌드합니다(즉, `langgraph build`). 공용 인터넷에 접근할 수 없는 네트워크에서 빌드하려면 [제한된 네트워크에서 빌드 머신 설정하기](https://docs.langchain.com/langsmith/self-host-restricted-network-build)를 참고하세요.
+2. [LangGraph CLI](cli.md)를 사용해 Docker 이미지를 빌드합니다(즉, `langgraph build`). 공용 인터넷에 접근할 수 없는 네트워크에서 빌드하려면 [제한된 네트워크에서 빌드 머신 설정하기](self-host-restricted-network-build.md)를 참고하세요.
 3. 데이터 플레인 배포에는 다음 환경 변수가 필요합니다.
 
     - `REDIS_URI`: Redis 인스턴스에 대한 연결 정보. Redis는 백그라운드 실행의 실시간 출력을 스트리밍하기 위한 pub-sub 브로커로 사용됩니다. `REDIS_URI`의 값은 유효한 [Redis 연결 URI](https://redis.readthedocs.io/en/stable/connections.html#redis.Redis.from_url)여야 합니다.

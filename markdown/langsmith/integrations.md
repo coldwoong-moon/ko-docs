@@ -45,8 +45,8 @@
 
 - [OpenAI Realtime](https://docs.langchain.com/langsmith/trace-openai-realtime)
 - [Gemini Live](https://docs.langchain.com/langsmith/trace-gemini-live)
-- [Livekit](https://docs.langchain.com/langsmith/trace-with-livekit)
-- [Pipecat](https://docs.langchain.com/langsmith/trace-with-pipecat)
+- [Livekit](trace-with-livekit.md)
+- [Pipecat](trace-with-pipecat.md)
 
 ## 개발자 도구
 

@@ -20,10 +20,10 @@ MCP 서버를 에이전트에 연결하기 전에 도구 호출을 실행할 위
 
 | 필요한 사항                                                                        | 권장 옵션                                    |
 | ------------------------------------------------------------------------------------ | ----------------------------------------------------- |
-| OpenAI의 Responses API가 모델을 대신해 공개적으로 접근 가능한 MCP 서버를 호출하도록 설정| [`HostedMCPTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.HostedMCPTool)을 통한 **호스티드 MCP 서버 도구** |
-| 로컬 또는 원격으로 실행하는 Streamable HTTP 서버에 연결                  | [`MCPServerStreamableHttp`](https://openai.github.io/openai-agents-python/ref/mcp/server/#agents.mcp.server.MCPServerStreamableHttp)을 통한 **Streamable HTTP MCP 서버** |
-| Server-Sent Events를 사용하는 HTTP를 구현한 서버와 통신                          | [`MCPServerSse`](https://openai.github.io/openai-agents-python/ref/mcp/server/#agents.mcp.server.MCPServerSse)를 통한 **SSE 지원 HTTP MCP 서버** |
-| 로컬 프로세스를 실행하고 stdin/stdout을 통해 통신                             | [`MCPServerStdio`](https://openai.github.io/openai-agents-python/ref/mcp/server/#agents.mcp.server.MCPServerStdio)을 통한 **stdio MCP 서버** |
+| OpenAI의 Responses API가 모델을 대신해 공개적으로 접근 가능한 MCP 서버를 호출하도록 설정| [`HostedMCPTool`](ref/tool.md#agents.tool.HostedMCPTool)을 통한 **호스티드 MCP 서버 도구** |
+| 로컬 또는 원격으로 실행하는 Streamable HTTP 서버에 연결                  | [`MCPServerStreamableHttp`](ref/mcp/server.md#agents.mcp.server.MCPServerStreamableHttp)을 통한 **Streamable HTTP MCP 서버** |
+| Server-Sent Events를 사용하는 HTTP를 구현한 서버와 통신                          | [`MCPServerSse`](ref/mcp/server.md#agents.mcp.server.MCPServerSse)를 통한 **SSE 지원 HTTP MCP 서버** |
+| 로컬 프로세스를 실행하고 stdin/stdout을 통해 통신                             | [`MCPServerStdio`](ref/mcp/server.md#agents.mcp.server.MCPServerStdio)을 통한 **stdio MCP 서버** |
 
 아래 섹션에서는 각 옵션과 구성 방법, 그리고 특정 전송 방식을 다른 방식보다 우선해야 하는 경우를 설명합니다.
 
@@ -55,7 +55,7 @@ HTTP 전송 방식 사용자 정의에는 설치된 MCP 패키지가 소유한 H
 
 가능하면 아래 Streamable HTTP 예제와 같이 `Authorization` 헤더를 사용하세요. `Authorization` 헤더는 두 패키지 버전 모두에서 변경 없이 작동합니다. 애플리케이션이 `params["auth"]` 또는 `params["httpx_client_factory"]`를 제공하는 경우 해당 값은 설치된 `mcp` 패키지의 메이저 버전에 맞는 HTTP 타입을 사용해야 합니다. 애플리케이션이 `MCPServerStreamableHttp`의 `params["ignore_initialized_notification_failure"] = True`을 설정하는 경우 업그레이드하기 전에 `mcp<2`을 유지하거나 해당 옵션을 비활성화해야 합니다.
 
-OpenAI Responses API가 원격 MCP 연결을 관리하므로 이러한 로컬 `mcp` 종속성 요구 사항은 [`HostedMCPTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.HostedMCPTool)에 적용되지 않습니다.
+OpenAI Responses API가 원격 MCP 연결을 관리하므로 이러한 로컬 `mcp` 종속성 요구 사항은 [`HostedMCPTool`](ref/tool.md#agents.tool.HostedMCPTool)에 적용되지 않습니다.
 
 ## 에이전트 수준 MCP 구성 {#agent-level-mcp-configuration}
 
@@ -100,11 +100,11 @@ agent = Agent(
 
 ## 1. 호스티드 MCP 서버 도구 {#1-hosted-mcp-server-tools}
 
-호스티드 툴은 전체 도구 왕복 과정을 OpenAI 인프라에서 처리합니다. 코드에서 도구를 나열하고 호출하는 대신 [`HostedMCPTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.HostedMCPTool)이 서버 레이블과 선택적 커넥터 메타데이터를 Responses API로 전달합니다. 모델은 Python 프로세스에 추가 콜백을 보내지 않고 원격 서버의 도구를 나열하고 호출합니다. 현재 호스티드 툴은 Responses API의 호스티드 MCP 통합을 지원하는 OpenAI 모델에서 작동합니다.
+호스티드 툴은 전체 도구 왕복 과정을 OpenAI 인프라에서 처리합니다. 코드에서 도구를 나열하고 호출하는 대신 [`HostedMCPTool`](ref/tool.md#agents.tool.HostedMCPTool)이 서버 레이블과 선택적 커넥터 메타데이터를 Responses API로 전달합니다. 모델은 Python 프로세스에 추가 콜백을 보내지 않고 원격 서버의 도구를 나열하고 호출합니다. 현재 호스티드 툴은 Responses API의 호스티드 MCP 통합을 지원하는 OpenAI 모델에서 작동합니다.
 
 ### 기본 호스티드 MCP 도구 {#basic-hosted-mcp-tool}
 
-에이전트의 `tools` 목록에 [`HostedMCPTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.HostedMCPTool)을 추가하여 호스티드 툴을 생성하세요. `tool_config`
+에이전트의 `tools` 목록에 [`HostedMCPTool`](ref/tool.md#agents.tool.HostedMCPTool)을 추가하여 호스티드 툴을 생성하세요. `tool_config`
 딕셔너리는 REST API로 전송할 JSON을 그대로 반영합니다.
 
 ```python
@@ -141,7 +141,7 @@ asyncio.run(main())
 
 호스팅된 서버는 도구를 자동으로 노출하므로 `mcp_servers`에 추가하지 않습니다.
 
-호스티드 도구 검색이 호스티드 MCP 서버를 지연 로드하도록 하려면 `tool_config["defer_loading"] = True`을 설정하고 에이전트에 [`ToolSearchTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ToolSearchTool)을 추가하세요. 이는 OpenAI Responses 모델에서만 지원됩니다. 전체 도구 검색 설정과 제약 조건은 [도구](tools.md#hosted-tool-search)를 참고하세요.
+호스티드 도구 검색이 호스티드 MCP 서버를 지연 로드하도록 하려면 `tool_config["defer_loading"] = True`을 설정하고 에이전트에 [`ToolSearchTool`](ref/tool.md#agents.tool.ToolSearchTool)을 추가하세요. 이는 OpenAI Responses 모델에서만 지원됩니다. 전체 도구 검색 설정과 제약 조건은 [도구](tools.md#hosted-tool-search)를 참고하세요.
 
 ### 호스티드 MCP 결과 스트리밍 {#streaming-hosted-mcp-results}
 
@@ -211,7 +211,7 @@ HostedMCPTool(
 
 ## 2. Streamable HTTP MCP 서버 {#2-streamable-http-mcp-servers}
 
-네트워크 연결을 직접 관리하려면 [`MCPServerStreamableHttp`](https://openai.github.io/openai-agents-python/ref/mcp/server/#agents.mcp.server.MCPServerStreamableHttp)을 사용하세요. Streamable HTTP 서버는 전송 방식을 직접 제어하거나 지연 시간을 낮게 유지하면서 자체 인프라에서 서버를 실행하려는 경우에 적합합니다.
+네트워크 연결을 직접 관리하려면 [`MCPServerStreamableHttp`](ref/mcp/server.md#agents.mcp.server.MCPServerStreamableHttp)을 사용하세요. Streamable HTTP 서버는 전송 방식을 직접 제어하거나 지연 시간을 낮게 유지하면서 자체 인프라에서 서버를 실행하려는 경우에 적합합니다.
 
 로컬 서버를 시작하지 않고 Streamable HTTP를 사용해 보려면 신뢰하는 원격 서버에 연결하세요. 다음 예제는 MCP 토큰을 보내지 않으므로 서버가 익명 요청을 허용하는지 확인하세요. 이 스크립트는 도구나 모델을 호출하지 않고 도구 이름을 출력합니다.
 
@@ -369,7 +369,7 @@ MCP 결과가 콘텐츠 블록을 사용하는 경우 SDK는 텍스트 콘텐츠
 
     MCP 프로젝트에서는 Server-Sent Events 전송 방식을 더 이상 권장하지 않습니다. 새로운 통합에는 Streamable HTTP 또는 stdio를 우선하고 SSE는 레거시 서버에만 사용하세요.
 
-MCP 서버가 SSE 지원 HTTP 전송 방식을 구현하는 경우 [`MCPServerSse`](https://openai.github.io/openai-agents-python/ref/mcp/server/#agents.mcp.server.MCPServerSse)을 인스턴스화하세요. 전송 방식을 제외하면 API는 Streamable HTTP 서버와 동일합니다.
+MCP 서버가 SSE 지원 HTTP 전송 방식을 구현하는 경우 [`MCPServerSse`](ref/mcp/server.md#agents.mcp.server.MCPServerSse)을 인스턴스화하세요. 전송 방식을 제외하면 API는 Streamable HTTP 서버와 동일합니다.
 
 ```python
 from agents import Agent, Runner
@@ -397,7 +397,7 @@ async with MCPServerSse(
 
 ## 4. stdio MCP 서버 {#4-stdio-mcp-servers}
 
-로컬 하위 프로세스로 실행되는 MCP 서버에는 [`MCPServerStdio`](https://openai.github.io/openai-agents-python/ref/mcp/server/#agents.mcp.server.MCPServerStdio)을 사용하세요. SDK가 프로세스를 생성하고 파이프를 열린 상태로 유지하며 컨텍스트 관리자가 종료될 때 자동으로 닫습니다. 이 옵션은 빠른 개념 증명이나 서버가 명령줄 진입점만 노출하는 경우에 유용합니다.
+로컬 하위 프로세스로 실행되는 MCP 서버에는 [`MCPServerStdio`](ref/mcp/server.md#agents.mcp.server.MCPServerStdio)을 사용하세요. SDK가 프로세스를 생성하고 파이프를 열린 상태로 유지하며 컨텍스트 관리자가 종료될 때 자동으로 닫습니다. 이 옵션은 빠른 개념 증명이나 서버가 명령줄 진입점만 노출하는 경우에 유용합니다.
 
 ```python
 from pathlib import Path
@@ -432,7 +432,7 @@ async with MCPServerStdio(
 
 ## 5. MCP 서버 관리자 {#5-mcp-server-manager}
 
-MCP 서버가 여러 개인 경우 `MCPServerManager`를 사용하여 서버에 미리 연결하고, 성공적으로 연결된 서버만 에이전트에 노출하세요. 생성자 옵션과 재연결 동작은 [MCPServerManager API 레퍼런스](https://openai.github.io/openai-agents-python/ref/mcp/manager/)를 참고하세요.
+MCP 서버가 여러 개인 경우 `MCPServerManager`를 사용하여 서버에 미리 연결하고, 성공적으로 연결된 서버만 에이전트에 노출하세요. 생성자 옵션과 재연결 동작은 [MCPServerManager API 레퍼런스](ref/mcp/manager.md)를 참고하세요.
 
 ```python
 from agents import Agent, Runner
@@ -554,7 +554,7 @@ filesystem_server = MCPServerStdio(
 )
 ```
 
-이 구성은 `MCPServerStdio`, `MCPServerSse`, `MCPServerStreamableHttp` 같은 로컬 MCP 서버 객체가 노출하는 도구에만 적용됩니다. Responses API가 호스티드 툴로 실행하는 [`HostedMCPTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.HostedMCPTool)에는 클라이언트 측 도구 가드레일을 추가하지 않습니다.
+이 구성은 `MCPServerStdio`, `MCPServerSse`, `MCPServerStreamableHttp` 같은 로컬 MCP 서버 객체가 노출하는 도구에만 적용됩니다. Responses API가 호스티드 툴로 실행하는 [`HostedMCPTool`](ref/tool.md#agents.tool.HostedMCPTool)에는 클라이언트 측 도구 가드레일을 추가하지 않습니다.
 
 ## 프롬프트 {#prompts}
 

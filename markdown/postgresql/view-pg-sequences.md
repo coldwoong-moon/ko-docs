@@ -8,10 +8,10 @@
 
 | 열 타입<br>설명 |
 | --- |
-| `schemaname name` ([`pg_namespace`](https://www.postgresql.org/docs/19/catalog-pg-namespace.html).`nspname` 참조)<br>시퀀스가 들어 있는 스키마의 이름입니다 |
-| `sequencename name` ([`pg_class`](https://www.postgresql.org/docs/19/catalog-pg-class.html).`relname` 참조)<br>시퀀스의 이름입니다 |
-| `sequenceowner name` ([`pg_authid`](https://www.postgresql.org/docs/19/catalog-pg-authid.html).`rolname` 참조)<br>시퀀스 소유자의 이름입니다 |
-| `data_type regtype` ([`pg_type`](https://www.postgresql.org/docs/19/catalog-pg-type.html).`oid` 참조)<br>시퀀스의 데이터 타입입니다 |
+| `schemaname name` ([`pg_namespace`](catalog-pg-namespace.md).`nspname` 참조)<br>시퀀스가 들어 있는 스키마의 이름입니다 |
+| `sequencename name` ([`pg_class`](catalog-pg-class.md).`relname` 참조)<br>시퀀스의 이름입니다 |
+| `sequenceowner name` ([`pg_authid`](catalog-pg-authid.md).`rolname` 참조)<br>시퀀스 소유자의 이름입니다 |
+| `data_type regtype` ([`pg_type`](catalog-pg-type.md).`oid` 참조)<br>시퀀스의 데이터 타입입니다 |
 | `start_value int8`<br>시퀀스의 시작 값입니다 |
 | `min_value int8`<br>시퀀스의 최솟값입니다 |
 | `max_value int8`<br>시퀀스의 최댓값입니다 |

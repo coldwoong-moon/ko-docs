@@ -8,7 +8,7 @@ LangSmith 컨테이너 이미지를 비공개 레지스트리로 미러링하고
 
 !!! tip
 
-    같은 네트워크에서 Agent Server 이미지를 빌드하려면 [제한된 네트워크에서 빌드 머신 설정하기](https://docs.langchain.com/langsmith/self-host-restricted-network-build)를 참고하세요.
+    같은 네트워크에서 Agent Server 이미지를 빌드하려면 [제한된 네트워크에서 빌드 머신 설정하기](self-host-restricted-network-build.md)를 참고하세요.
 
 ## 요구 사항
 
@@ -307,7 +307,7 @@ operator:
 
 ## Agent Server 빌드용 추가 이미지
 
-[LangGraph CLI](cli.md)는 공개 기본 이미지 위에 각 Agent Server 이미지를 빌드합니다. 빌드 머신이 Docker Hub에 연결할 수 없다면 기본 이미지를 미러링하고 `langgraph.json`의 `base_image`가 미러를 가리키게 하세요. 나머지 빌드 설정은 [제한된 네트워크에서 빌드 머신 설정하기](https://docs.langchain.com/langsmith/self-host-restricted-network-build)를 참고하세요.
+[LangGraph CLI](cli.md)는 공개 기본 이미지 위에 각 Agent Server 이미지를 빌드합니다. 빌드 머신이 Docker Hub에 연결할 수 없다면 기본 이미지를 미러링하고 `langgraph.json`의 `base_image`가 미러를 가리키게 하세요. 나머지 빌드 설정은 [제한된 네트워크에서 빌드 머신 설정하기](self-host-restricted-network-build.md)를 참고하세요.
 
 기본 이미지 저장소는 프로젝트 언어에 따라 다릅니다.
 

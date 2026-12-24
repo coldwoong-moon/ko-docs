@@ -98,7 +98,7 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-`session.send_message()`는 일반 문자열이나 구조화된 실시간 메시지를 받습니다. 가공되지 않은 오디오 청크를 보내려면 [`session.send_audio()`](https://openai.github.io/openai-agents-python/ref/realtime/session/#agents.realtime.session.RealtimeSession.send_audio)을 사용하세요.
+`session.send_message()`는 일반 문자열이나 구조화된 실시간 메시지를 받습니다. 가공되지 않은 오디오 청크를 보내려면 [`session.send_audio()`](../ref/realtime/session.md#agents.realtime.session.RealtimeSession.send_audio)을 사용하세요.
 
 ## 이 빠른 시작에서 다루지 않는 항목 {#what-this-quickstart-does-not-include}
 
@@ -122,7 +122,7 @@ if __name__ == "__main__":
 
 턴을 수동으로 제어하려면 [실시간 에이전트 가이드](guide.md#manual-response-control)에 설명된 저수준 `session.update` / `input_audio_buffer.commit` / `response.create` 흐름을 사용하세요.
 
-전체 스키마는 [`RealtimeRunConfig`](https://openai.github.io/openai-agents-python/ref/realtime/config/#agents.realtime.config.RealtimeRunConfig) 및 [`RealtimeSessionModelSettings`](https://openai.github.io/openai-agents-python/ref/realtime/config/#agents.realtime.config.RealtimeSessionModelSettings)을 참고하세요.
+전체 스키마는 [`RealtimeRunConfig`](../ref/realtime/config.md#agents.realtime.config.RealtimeRunConfig) 및 [`RealtimeSessionModelSettings`](../ref/realtime/config.md#agents.realtime.config.RealtimeSessionModelSettings)을 참고하세요.
 
 ## 연결 옵션 {#connection-options}
 

@@ -908,8 +908,8 @@ description | Waiting for a newly initialized WAL file to reach durable storage
 | `n_tup_ins bigint`<br>삽입된 행의 총수입니다. |
 | `n_tup_upd bigint`<br>업데이트된 행의 총수입니다. (`n_tup_hot_upd`와 `n_tup_newpage_upd`에 집계된 행 업데이트와 나머지 비 HOT 업데이트가 포함됩니다.) |
 | `n_tup_del bigint`<br>삭제된 행의 총수입니다. |
-| `n_tup_hot_upd bigint`<br>[HOT 업데이트된](https://www.postgresql.org/docs/19/storage-hot.html) 행의 수입니다. 인덱스에 후속 버전이 필요하지 않은 업데이트입니다. |
-| `n_tup_newpage_upd bigint`<br>후속 버전이 *새* 힙 페이지로 가고, 다른 힙 페이지를 가리키는 [`t_ctid` 필드](https://www.postgresql.org/docs/19/storage-page-layout.html#STORAGE-TUPLE-LAYOUT)가 있는 원래 버전을 남기는 업데이트된 행의 수입니다. 이는 항상 비 HOT 업데이트입니다. |
+| `n_tup_hot_upd bigint`<br>[HOT 업데이트된](storage-hot.md) 행의 수입니다. 인덱스에 후속 버전이 필요하지 않은 업데이트입니다. |
+| `n_tup_newpage_upd bigint`<br>후속 버전이 *새* 힙 페이지로 가고, 다른 힙 페이지를 가리키는 [`t_ctid` 필드](storage-page-layout.md#STORAGE-TUPLE-LAYOUT)가 있는 원래 버전을 남기는 업데이트된 행의 수입니다. 이는 항상 비 HOT 업데이트입니다. |
 | `n_live_tup bigint`<br>살아 있는 행의 추정 수입니다. |
 | `n_dead_tup bigint`<br>죽은 행의 추정 수입니다. |
 | `n_mod_since_analyze bigint`<br>이 테이블을 마지막으로 분석한 이후 수정된 행의 추정 수입니다. |

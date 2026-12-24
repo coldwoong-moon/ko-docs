@@ -7,7 +7,7 @@ scikit-learn을 설치하는 방법은 여러 가지가 있습니다.
 - [최신 공식 릴리스 설치](#install-official-release). 대부분의 사용자에게 가장 좋은 방법입니다. 안정 버전을 제공하며, 대부분의 플랫폼에서 미리 빌드된 패키지를 사용할 수 있습니다.
 - 사용 중인 [운영 체제나 Python 배포판](#install-by-distribution)이 제공하는 scikit-learn 버전을 설치합니다. scikit-learn을 배포하는 운영 체제나 Python 배포판을 사용하는 사람에게는 빠른 방법입니다. 최신 릴리스 버전을 제공하지 않을 수도 있습니다.
 - [야간 빌드 설치](#install-nightly-builds). 다음 릴리스에 포함될 새 기능(즉 최근 main 브랜치에 병합된 풀 리퀘스트의 기능)을 시험해 보거나, 발견한 버그가 마지막 릴리스 이후 수정되었는지 확인하는 가장 빠른 방법입니다.
-- [소스에서 패키지 빌드](https://scikit-learn.org/stable/developers/development_setup.html#setup-development-environment). 프로젝트의 편집 가능한 버전을 설치할 수 있으므로 주로 프로젝트에 기여하려는 사용자에게 필요합니다.
+- [소스에서 패키지 빌드](developers/development_setup.md#setup-development-environment). 프로젝트의 편집 가능한 버전을 설치할 수 있으므로 주로 프로젝트에 기여하려는 사용자에게 필요합니다.
 
 ## 최신 릴리스 설치하기
 

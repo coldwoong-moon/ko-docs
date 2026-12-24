@@ -2,19 +2,19 @@
 
 # 53.31. `pg_stats` {#VIEW-PG-STATS}
 
-`pg_stats` 뷰는 [`pg_statistic`](https://www.postgresql.org/docs/19/catalog-pg-statistic.html) 카탈로그에 저장된 정보에 접근할 수 있게 해 줍니다. 이 뷰는 사용자가 읽을 권한이 있는 테이블에 해당하는 [`pg_statistic`](https://www.postgresql.org/docs/19/catalog-pg-statistic.html) 행에만 접근을 허용하므로, 이 뷰에 대한 공개 읽기 접근을 허용해도 안전합니다.
+`pg_stats` 뷰는 [`pg_statistic`](catalog-pg-statistic.md) 카탈로그에 저장된 정보에 접근할 수 있게 해 줍니다. 이 뷰는 사용자가 읽을 권한이 있는 테이블에 해당하는 [`pg_statistic`](catalog-pg-statistic.md) 행에만 접근을 허용하므로, 이 뷰에 대한 공개 읽기 접근을 허용해도 안전합니다.
 
-`pg_stats`는 기반 카탈로그보다 더 읽기 쉬운 형식으로 정보를 제공하도록 설계되기도 했습니다. 그 대가로 [`pg_statistic`](https://www.postgresql.org/docs/19/catalog-pg-statistic.html)에 새로운 슬롯 유형이 정의될 때마다 스키마를 확장해야 합니다.
+`pg_stats`는 기반 카탈로그보다 더 읽기 쉬운 형식으로 정보를 제공하도록 설계되기도 했습니다. 그 대가로 [`pg_statistic`](catalog-pg-statistic.md)에 새로운 슬롯 유형이 정의될 때마다 스키마를 확장해야 합니다.
 
 **표 53.31. `pg_stats` 열**
 
 | 열 타입<br>설명 |
 | --- |
-| `schemaname name` ([`pg_namespace`](https://www.postgresql.org/docs/19/catalog-pg-namespace.html).`nspname` 참조)<br>테이블이 들어 있는 스키마의 이름입니다 |
-| `tablename name` ([`pg_class`](https://www.postgresql.org/docs/19/catalog-pg-class.html).`relname` 참조)<br>테이블의 이름입니다 |
-| `tableid oid` ([`pg_class`](https://www.postgresql.org/docs/19/catalog-pg-class.html).`oid` 참조)<br>테이블의 OID입니다 |
-| `attname name` ([`pg_attribute`](https://www.postgresql.org/docs/19/catalog-pg-attribute.html).`attname` 참조)<br>이 행이 설명하는 열의 이름입니다 |
-| `attnum int2` ([`pg_attribute`](https://www.postgresql.org/docs/19/catalog-pg-attribute.html).`attnum` 참조)<br>이 행이 설명하는 열의 번호입니다 |
+| `schemaname name` ([`pg_namespace`](catalog-pg-namespace.md).`nspname` 참조)<br>테이블이 들어 있는 스키마의 이름입니다 |
+| `tablename name` ([`pg_class`](catalog-pg-class.md).`relname` 참조)<br>테이블의 이름입니다 |
+| `tableid oid` ([`pg_class`](catalog-pg-class.md).`oid` 참조)<br>테이블의 OID입니다 |
+| `attname name` ([`pg_attribute`](catalog-pg-attribute.md).`attname` 참조)<br>이 행이 설명하는 열의 이름입니다 |
+| `attnum int2` ([`pg_attribute`](catalog-pg-attribute.md).`attnum` 참조)<br>이 행이 설명하는 열의 번호입니다 |
 | `inherited bool`<br>true이면 이 행에는 지정한 테이블의 값만이 아니라 자식 테이블의 값도 포함됩니다 |
 | `null_frac float4`<br>null인 열 항목의 비율입니다 |
 | `avg_width int4`<br>열 항목의 바이트 단위 평균 너비입니다 |

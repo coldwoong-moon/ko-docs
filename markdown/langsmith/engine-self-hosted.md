@@ -67,7 +67,7 @@ Engine은 고객이 제어하는 자격 증명이나 클라우드 ID로 클러�
 - **LangSmith Intelligence를 사용할 때 LangChain 환경:** LSI와 모델 제공자가 Engine이 보내는 콘텐츠를 처리합니다. LSI는 [사용량 메타데이터](#what-langsmith-intelligence-retains)만 보관합니다.
 - **자체 제공자를 사용할 때 고객의 모델 제공자:** 제공자가 고객과의 계약에 따라 Engine이 보내는 콘텐츠를 처리합니다. LangChain은 [사용량 메타데이터](#what-langsmith-intelligence-retains)만 받습니다.
 
-외부 알림을 활성화하면 Engine은 구성된 Slack 채널이나 웹훅 엔드포인트로도 알림 내용을 보냅니다. Slack 앱 설정과 Slack으로 전송되는 내용은 [셀프 호스팅 LangSmith를 Slack에 연결하기](https://docs.langchain.com/langsmith/self-host-slack)를 참고하세요.
+외부 알림을 활성화하면 Engine은 구성된 Slack 채널이나 웹훅 엔드포인트로도 알림 내용을 보냅니다. Slack 앱 설정과 Slack으로 전송되는 내용은 [셀프 호스팅 LangSmith를 Slack에 연결하기](self-host-slack.md)를 참고하세요.
 
 ### LangSmith Intelligence가 보관하는 정보
 
@@ -315,5 +315,5 @@ Engine은 사용량을 고객의 설치에 기록합니다. Organization Admin�
 - [Engine을 저장소에 연결하기](https://docs.langchain.com/langsmith/engine-repositories)
 - [Engine 보안](https://docs.langchain.com/langsmith/engine-security)
 - [Engine 알림](https://docs.langchain.com/langsmith/engine-notifications)
-- [셀프 호스팅 및 BYOC LangSmith를 Slack에 연결하기](https://docs.langchain.com/langsmith/self-host-slack)
+- [셀프 호스팅 및 BYOC LangSmith를 Slack에 연결하기](self-host-slack.md)
 - [추가 LangSmith 기능 활성화하기](https://docs.langchain.com/langsmith/self-host-additional-features)

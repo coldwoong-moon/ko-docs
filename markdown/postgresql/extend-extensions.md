@@ -8,7 +8,7 @@ PostgreSQL의 유용한 확장은 일반적으로 여러 SQL 객체를 포함합
 
 PostgreSQL은 전체 확장을 삭제하는 경우가 아니면 확장에 들어 있는 개별 객체를 삭제하지 못하게 합니다. 또한 (예를 들어 함수의 경우 `CREATE OR REPLACE FUNCTION`을 통해) 확장 멤버 객체의 정의를 변경할 수는 있지만, 수정된 정의는 pg_dump가 덤프하지 않는다는 점을 염두에 두세요. 그러한 변경은 보통 확장의 스크립트 파일에도 동시에 같은 변경을 하는 경우에만 합리적입니다. (하지만 구성 데이터가 들어 있는 테이블에 대해서는 특별한 규정이 있습니다. [36.17.3절](#EXTEND-EXTENSIONS-CONFIG-TABLES)을 참고하세요.) 운영 환경에서는 일반적으로 확장 멤버 객체를 변경하는 확장 업데이트 스크립트를 만드는 것이 더 좋습니다.
 
-확장 스크립트는 `GRANT`와 `REVOKE` 문을 사용하여 확장의 일부인 객체에 대한 권한을 설정할 수 있습니다. 각 객체의 최종 권한 집합(설정된 것이 있는 경우)은 [`pg_init_privs`](https://www.postgresql.org/docs/19/catalog-pg-init-privs.html) 시스템 카탈로그에 저장됩니다. pg_dump를 사용하면 덤프에 `CREATE EXTENSION` 명령이 포함되고, 그 뒤에 객체의 권한을 덤프를 만든 시점의 상태로 설정하는 데 필요한 `GRANT`와 `REVOKE` 문의 집합이 이어집니다.
+확장 스크립트는 `GRANT`와 `REVOKE` 문을 사용하여 확장의 일부인 객체에 대한 권한을 설정할 수 있습니다. 각 객체의 최종 권한 집합(설정된 것이 있는 경우)은 [`pg_init_privs`](catalog-pg-init-privs.md) 시스템 카탈로그에 저장됩니다. pg_dump를 사용하면 덤프에 `CREATE EXTENSION` 명령이 포함되고, 그 뒤에 객체의 권한을 덤프를 만든 시점의 상태로 설정하는 데 필요한 `GRANT`와 `REVOKE` 문의 집합이 이어집니다.
 
 PostgreSQL은 현재 `CREATE POLICY`나 `SECURITY LABEL` 문을 실행하는 확장 스크립트를 지원하지 않습니다. 이는 확장을 만든 후에 설정해야 합니다. 확장 객체에 대한 모든 RLS 정책과 보안 레이블은 pg_dump가 만드는 덤프에 포함됩니다.
 

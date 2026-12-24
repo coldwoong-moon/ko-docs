@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Server 자동 확장 사용자 지정하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/self-hosted-autoscaling-overrides.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/self-hosted-autoscaling-overrides" rel="noopener">영어 원문</a><a href="../markdown/langsmith/self-hosted-autoscaling-overrides.md">Markdown</a></div>
+<article><div><h1 id="customize-agent-server-autoscaling">Agent Server 자동 확장 사용자 지정하기</h1>
+<p>셀프 호스팅 LangSmith에서 자동 확장 재정의를 활성화합니다. Agent Server 배포마다 CPU 목표, CPU 한도, 확장 및 축소 규칙을 설정합니다.</p>
+<p>자동 확장 재정의는 <a href="enable-self-hosted-agent-server.html">Agent Server 호스팅</a>을 사용하는 <a href="self-hosted.html">셀프 호스팅</a> LangSmith에서 개별 Agent Server 배포의 확장 방식을 변경합니다. 배포마다 CPU 목표를 변경하고, CPU 기반 확장이나 CPU 한도를 끄고, API 서버와 큐 워커가 얼마나 빨리 확장하고 축소하는지 제어하는 HorizontalPodAutoscaler(HPA) 규칙을 설정할 수 있습니다. 관리자가 이 기능을 활성화하면 배포를 만들거나 편집하는 사용자가 UI 또는 컨트롤 플레인 API로 재정의를 설정합니다. 재정의가 없는 배포는 오퍼레이터 기본값을 사용합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>자동 확장 재정의는 <a href="https://docs.langchain.com/langsmith/cloud">LangSmith Cloud</a>, <a href="https://docs.langchain.com/langsmith/hybrid">Hybrid</a>, <a href="https://docs.langchain.com/langsmith/byoc">BYOC</a>에서 사용할 수 없습니다.</p>
+<p>이 설정은 자동 확장 동작을 변경하지 않고 CPU와 메모리 크기 상한을 높이는 <code>uncappedResourcesEnabled</code>와 별개입니다.</p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>재정의가 꺼져 있으면 오퍼레이터가 내장 CPU 목표(기본적으로 CPU 한도의 50%)를 사용합니다. <a href="data-plane.html#autoscaling">데이터 플레인 자동 확장</a>을 참고하세요. 재정의가 켜져 있으면 이 페이지의 필드가 그 기본값을 대체합니다.</p>
+</div>
+<h2 id="requirements">요구 사항<a class="anchor" href="#requirements" aria-label="이 절의 링크">#</a></h2>
+<p>자동 확장 재정의에는 Agent Server 호스팅(<code>config.deployment.enabled: true</code>)과 다음 최소 버전이 필요합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th style="text-align: left;">구성 요소</th>
+<th style="text-align: left;">최소 버전</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">LangSmith Helm 차트(<code>langsmith</code>)</td>
+<td style="text-align: left;">0.18.0 이상. v0.18 미리 보기 릴리스의 경우 0.18.0-rc.43 이상. 이 차트에는 오퍼레이터 0.1.64 이상이 포함됩니다.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>langgraph-dataplane</code> Helm 차트(<a href="#additional-data-planes">추가 데이터 플레인</a>만 해당)</td>
+<td style="text-align: left;">0.2.27 이상, 리스너 이미지는 0.18.14rc1 이상으로 설정.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Helm 차트 버전 0.17 이하에는 이 기능이 포함되지 않습니다.</p>
+<h2 id="enable-the-feature">기능 활성화하기<a class="anchor" href="#enable-the-feature" aria-label="이 절의 링크">#</a></h2>
+<p>자동 확장 재정의는 기본적으로 꺼져 있습니다. 컨트롤 플레인 Helm 릴리스에서만 플래그를 활성화하세요.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">config</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">scalingOverridesEnabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+<p>이렇게 하면 <code>host-backend</code>와 다른 LangSmith 백엔드 서비스에 <code>ENABLE_LGP_SCALING_OVERRIDES=true</code>가 설정됩니다. <code>GET /api/v1/info</code>가 <code>instance_flags.lgp_scaling_overrides_enabled: true</code>를 반환하면 UI에 자동 확장 컨트롤이 표시됩니다.</p>
+<h3 id="recommended-upgrade-order">권장 업그레이드 순서<a class="anchor" href="#recommended-upgrade-order" aria-label="이 절의 링크">#</a></h3>
+<p>플래그를 켜기 전에 구성 요소를 업그레이드하세요.</p>
+<ol>
+<li>
+<p><strong>플래그를 끈 상태로 차트 업그레이드하기</strong></p>
+<p><a href="#requirements">요구 사항</a>에 있는 버전으로 업그레이드하세요. <code>scalingOverridesEnabled: false</code>를 유지하세요.</p>
+</li>
+<li>
+<p><strong>롤아웃 기다리기</strong></p>
+<p>CRD, 오퍼레이터, <code>host-backend</code>, 프런트엔드 롤아웃이 끝날 때까지 기다리세요.</p>
+</li>
+<li>
+<p><strong>재정의 활성화하기</strong></p>
+<p><code>scalingOverridesEnabled: true</code>를 설정하고 다시 업그레이드하세요.</p>
+</li>
+</ol>
+<p>CRD나 오퍼레이터가 컨트롤 플레인 API보다 뒤처지면 버전이 맞춰질 때까지 Kubernetes가 LangGraph 사용자 지정 리소스에서 새 필드를 제거하거나 오퍼레이터가 이를 무시합니다.</p>
+<h3 id="additional-data-planes">추가 데이터 플레인<a class="anchor" href="#additional-data-planes" aria-label="이 절의 링크">#</a></h3>
+<p><code>langgraph-dataplane</code> 차트로 <a href="enable-self-hosted-agent-server.html#configure-additional-data-planes">추가 데이터 플레인</a>을 실행한다면 컨트롤 플레인에서만 플래그를 설정하세요. <code>langgraph-dataplane</code> 차트에는 이런 설정이 없습니다.</p>
+<p>각 추가 데이터 플레인을 <code>langgraph-dataplane</code> 0.2.27 이상으로 업그레이드하고 리스너 이미지를 0.18.14rc1 이상으로 설정하세요. 차트 0.2.27부터 0.2.29까지는 기본 리스너가 0.16.36 또는 0.17.53이며, 이 버전은 재정의 필드를 무시합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="c1"># langgraph-dataplane values</span>
+<span class="nt">images</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">listenerImage</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s">"0.18.14rc1"</span><span class="w"> </span><span class="c1"># or the application version of your control plane</span>
+</code></pre></div>
+<p>자세한 내용은 <a href="https://docs.langchain.com/langsmith/self-hosted-platform-features#listener-version-requirements">리스너 버전 요구 사항</a>을 참고하세요.</p>
+<h3 id="disable-the-feature">기능 비활성화하기<a class="anchor" href="#disable-the-feature" aria-label="이 절의 링크">#</a></h3>
+<p>기능을 끄려면 컨트롤 플레인 Helm 릴리스에서 <code>scalingOverridesEnabled: false</code>를 설정하고 업그레이드하세요.</p>
+<p>기존 리비전은 재정의를 유지합니다. 플래그를 끈 후에는 다음과 같습니다.</p>
+<ul>
+<li><strong>UI</strong>: 자동 확장 컨트롤이 숨겨집니다. UI에서 저장하는 다음 리비전은 재정의를 제거하고 배포는 오퍼레이터 기본값으로 돌아갑니다.</li>
+<li><strong>컨트롤 플레인 API</strong>: 재정의 값을 추가하거나 변경하는 요청은 <code>400</code>을 반환합니다. 거부되는 요청은 <a href="#api-behavior-and-example">API 동작</a>을 참고하세요.</li>
+</ul>
+<p>플래그가 아직 켜져 있을 때 재정의를 지우려면 UI에서 <strong>Customize autoscaling</strong>을 끄고 저장하세요. API에서는 여덟 개의 재정의 필드를 모두 <code>null</code>로 설정한 전체 <code>resource_spec</code>을 보내세요.</p>
+<h2 id="configure-overrides-in-the-ui">UI에서 재정의 구성하기<a class="anchor" href="#configure-overrides-in-the-ui" aria-label="이 절의 링크">#</a></h2>
+<p>배포나 새 리비전을 만들 때 자동 확장을 사용자 지정하려면 다음과 같이 하세요.</p>
+<ol>
+<li>컨테이너 리소스 섹션을 열고 <strong>Autoscaling (optional)</strong>으로 스크롤하세요.</li>
+<li><strong>Customize autoscaling</strong>을 켜세요.</li>
+<li>
+<p><strong>API server</strong>와 <strong>Queue</strong> 탭을 모두 구성하세요.</p>
+<ul>
+<li><strong>CPU</strong>: <strong>Scale on CPU</strong>를 전환하고, (CPU 확장이 켜져 있으면) <strong>CPU target</strong>을 설정하고, <strong>Set a CPU limit</strong>를 전환하세요. <strong>Set a CPU limit</strong>를 끄면 위의 리소스 섹션에서 해당하는 CPU 한도 필드가 비활성화되고 지워집니다.</li>
+<li><strong>Scale up</strong>과 <strong>Scale down</strong>: <strong>Stabilization window</strong>, <strong>When limits disagree</strong>, 그리고 <strong>Limits</strong> 아래에 하나 이상의 행(<strong>Unit</strong>, <strong>Amount</strong>, <strong>Time window</strong>)을 설정하세요.</li>
+</ul>
+</li>
+<li>
+<p>선택적으로 <strong>Fill empty fields with defaults</strong>를 선택해 비어 있는 모든 필드를 오퍼레이터의 내장 기본값으로 채우세요(CPU 목표 <code>50%</code>, 확장은 <code>0</code>초, <code>Max</code>, <code>15</code>초마다 <code>100%</code>, 축소는 <code>900</code>초, <code>Min</code>, <code>120</code>초마다 <code>10%</code>).</p>
+</li>
+</ol>
+<p><strong>Customize autoscaling</strong>이 켜져 있으면 제출하기 전에 두 탭의 모든 필수 필드를 채워야 합니다. 양식은 여덟 개의 재정의 필드를 모두 함께 보내거나, 사용자 지정이 꺼져 있으면 모두 생략합니다.</p>
+<h2 id="field-reference">필드 레퍼런스<a class="anchor" href="#field-reference" aria-label="이 절의 링크">#</a></h2>
+<p>여덟 개의 확장 재정의 필드는 <code>source_config.resource_spec</code>(v2)과 <code>container_spec</code>(v1)에 있습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th style="text-align: left;">필드</th>
+<th style="text-align: left;">설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>cpu_scaling_enabled</code> / <code>queue_cpu_scaling_enabled</code></td>
+<td style="text-align: left;">필수 불리언. <code>false</code>이면 해당 구성 요소의 CPU 트리거를 제거합니다. 다른 트리거가 없으면 오퍼레이터가 자동 확장기를 제거하고 구성된 최소/최대 확장 범위 안에서 현재 레플리카 수를 유지합니다. KEDA가 활성화된 큐에서는 큐 깊이 트리거가 활성 상태로 남습니다.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>cpu_target_percent</code> / <code>queue_cpu_target_percent</code></td>
+<td style="text-align: left;"><code>1</code>에서 <code>100</code> 사이의 정수. 해당하는 <code>*_cpu_scaling_enabled</code>가 <code>true</code>이면 필수이고, <code>false</code>이면 <code>null</code>이거나 생략해야 합니다. 한도가 설정된 경우 CPU 한도의 비율이고, 한도가 없으면 CPU 요청의 비율입니다. 오퍼레이터 기본값(<code>50%</code>, 또는 설정된 경우 <code>LS_AUTOSCALING_CPU_TARGET_PERCENT_OF_LIMIT</code>)을 재정의합니다.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>cpu_limit_enabled</code> / <code>queue_cpu_limit_enabled</code></td>
+<td style="text-align: left;">필수 불리언. <code>false</code>이면 오퍼레이터가 해당 컨테이너의 <code>limits.cpu</code>를 생략하고 CPU 목표를 CPU 요청에 적용합니다. 해당하는 <code>cpu_limit</code> 또는 <code>queue_cpu_limit</code> 필드는 <code>null</code>이거나 생략해야 합니다.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>autoscaling_behavior</code> / <code>queue_autoscaling_behavior</code></td>
+<td style="text-align: left;"><code>scale_up</code>과 <code>scale_down</code> 규칙(<code>stabilization_window_seconds</code>, <code>select_policy</code>, <code>policies</code>에 하나 이상의 항목)이 모두 있는 필수 객체. 오퍼레이터의 기본 축소 동작과 오퍼레이터 전체에 적용되는 <code>--autoscaling-scale-down-stabilization-seconds</code> 플래그를 재정의합니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p>큐 필드는 독립적이며 컨트롤 플레인 API에서 API 서버 값을 상속하지 않습니다. 양쪽을 명시적으로 설정하세요.</p>
+<p><code>autoscaling_behavior</code>와 <code>queue_autoscaling_behavior</code>의 유효성 검사 규칙은 다음과 같습니다.</p>
+<ul>
+<li><strong><code>stabilization_window_seconds</code></strong>: <code>0</code>에서 <code>3600</code>(한 시간) 사이의 정수.</li>
+<li><strong><code>select_policy</code></strong>: <code>"Max"</code>, <code>"Min"</code>, <code>"Disabled"</code> 중 하나.</li>
+<li><strong><code>policies</code></strong>: 비어 있지 않은 정책 객체 리스트. 각 객체에는 <code>type</code>(<code>"Pods"</code> 또는 <code>"Percent"</code>), <code>value</code>(<code>1</code>~<code>1000</code>), <code>period_seconds</code>(<code>1</code>~<code>1800</code>)가 있습니다.</li>
+<li><strong>알 수 없는 키</strong>: API가 거부합니다(Kubernetes HPA <code>tolerance</code> 포함).</li>
+</ul>
+<h2 id="api-behavior-and-example">API 동작과 예제<a class="anchor" href="#api-behavior-and-example" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://docs.langchain.com/langsmith/api-ref-control-plane">컨트롤 플레인 API</a>는 재정의 필드에 다음 규칙을 적용합니다.</p>
+<ul>
+<li><strong>전부 아니면 전무</strong>: 재정의 필드 중 하나라도 null이 아닌 값으로 설정하면 <a href="#field-reference">필드 레퍼런스</a>의 설명대로 여덟 개를 모두 설정하세요. 불완전한 요청은 누락되거나 유효하지 않은 필드 목록과 함께 <code>400</code>을 반환합니다.</li>
+<li><strong>기능 꺼짐</strong>: <code>POST /v2/deployments</code>와 <code>POST /v2/deployments/{deployment_id}/revisions</code>는 null이 아닌 재정의 필드를 거부합니다. <code>PATCH /v2/deployments/{deployment_id}</code>는 저장된 값과 다른 재정의 값을 거부합니다. 둘 다 <code>400</code>(<code>Scaling overrides (...) are not enabled on this control plane</code>)을 반환합니다. <code>PATCH</code>는 저장된 값을 변경 없이 다시 보내거나, 여덟 개의 필드를 모두 <code>null</code>로 설정해 지울 수 있습니다.</li>
+<li><strong><code>PATCH</code>는 전체 <code>resource_spec</code>을 대체합니다</strong>: 생략한 필드는 Redis와 PostgreSQL 크기, <code>volumes</code>, <code>volume_mounts</code>, <code>sidecars</code>, <code>service_account_name</code>을 포함해 기본값으로 재설정됩니다. 자세한 내용은 <a href="https://docs.langchain.com/langsmith/api-ref-control-plane#resource-spec">리소스 사양</a>을 참고하세요.</li>
+</ul>
+<p><code>PATCH</code>로 기존 배포에 재정의를 추가하려면 다음과 같이 하세요.</p>
+<ol>
+<li><code>GET /v2/deployments/{deployment_id}</code>를 호출하고 응답에서 <code>source_config.resource_spec</code>을 복사하세요.</li>
+<li>그 객체에 여덟 개의 재정의 필드를 추가하세요. 다른 모든 필드는 유지하세요.</li>
+<li>전체 객체를 <code>PATCH /v2/deployments/{deployment_id}</code>의 <code>source_config.resource_spec</code>으로 보내세요.</li>
+</ol>
+<p>다음 예제는 전체 <code>resource_spec</code>이 아니라 여덟 개의 재정의 필드만 보여줍니다. API 서버의 CPU 목표를 80%로 설정하고 큐 워커의 CPU 확장과 CPU 한도를 끕니다. KEDA 큐 깊이 확장은 활성 상태로 유지됩니다. <code>queue_cpu_limit_enabled</code>가 <code>false</code>이므로 전체 <code>resource_spec</code>에서 <code>queue_cpu_limit</code>도 <code>null</code>로 설정하세요.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"cpu_scaling_enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"cpu_target_percent"</span><span class="p">:</span><span class="w"> </span><span class="mi">80</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"cpu_limit_enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"autoscaling_behavior"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"scale_up"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"stabilization_window_seconds"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"select_policy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Max"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"policies"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Percent"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="nt">"period_seconds"</span><span class="p">:</span><span class="w"> </span><span class="mi">15</span><span class="w"> </span><span class="p">}</span>
+<span class="w">      </span><span class="p">]</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"scale_down"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"stabilization_window_seconds"</span><span class="p">:</span><span class="w"> </span><span class="mi">1800</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"select_policy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Min"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"policies"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Percent"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="nt">"period_seconds"</span><span class="p">:</span><span class="w"> </span><span class="mi">120</span><span class="w"> </span><span class="p">}</span>
+<span class="w">      </span><span class="p">]</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"queue_cpu_scaling_enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"queue_cpu_target_percent"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"queue_cpu_limit_enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"queue_autoscaling_behavior"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"scale_up"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"stabilization_window_seconds"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"select_policy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Max"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"policies"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Percent"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="nt">"period_seconds"</span><span class="p">:</span><span class="w"> </span><span class="mi">15</span><span class="w"> </span><span class="p">}</span>
+<span class="w">      </span><span class="p">]</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"scale_down"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"stabilization_window_seconds"</span><span class="p">:</span><span class="w"> </span><span class="mi">300</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"select_policy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Min"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"policies"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Percent"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="nt">"period_seconds"</span><span class="p">:</span><span class="w"> </span><span class="mi">120</span><span class="w"> </span><span class="p">}</span>
+<span class="w">      </span><span class="p">]</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="check-cluster-policies">클러스터 정책 확인하기<a class="anchor" href="#check-cluster-policies" aria-label="이 절의 링크">#</a></h2>
+<p>배포 네임스페이스의 Kubernetes 정책이 일부 재정의를 막을 수 있습니다. CPU 한도를 비활성화하기 전에, 또는 큐 워커의 CPU 확장을 끄고 큐 깊이 확장에만 의존하기 전에 정책을 확인하세요.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th style="text-align: left;">클러스터 정책</th>
+<th style="text-align: left;">영향</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>limits.cpu</code>를 설정하는 <code>ResourceQuota</code></td>
+<td style="text-align: left;">Kubernetes가 CPU 한도가 없는 파드를 거부합니다(<code>must specify limits.cpu</code>). <code>cpu_limit_enabled</code> 또는 <code>queue_cpu_limit_enabled</code>를 <code>false</code>로 설정하면 새 파드가 차단되고 리비전이 <code>DEPLOYING</code> 또는 <code>QUEUED</code>에서 멈춥니다.</td>
+</tr>
+<tr>
+<td style="text-align: left;">기본 CPU 한도가 있는 <code>LimitRange</code></td>
+<td style="text-align: left;">어드미션 단계에서 한도가 없는 모든 컨테이너에 네임스페이스 기본 한도를 추가합니다. <code>cpu_limit_enabled</code>가 <code>false</code>여도 컨테이너에 CPU 한도가 유지됩니다.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>keda</code> 네임스페이스를 차단하는 <code>NetworkPolicy</code></td>
+<td style="text-align: left;">KEDA가 큐 깊이를 읽기 위해 포트 <code>5432</code>에서 배포의 PostgreSQL에 연결할 수 없습니다. <code>ScaledObject</code>가 <code>KEDAScalerFailed</code>를 보고하고 큐 워커가 큐 깊이에 따른 확장을 중단합니다. API 서버 CPU 확장은 계속 동작합니다. 해결하려면 TCP 포트 <code>5432</code>에서 <code>keda</code> 네임스페이스의 인그레스를 허용하세요.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="self-host-terraform.html">참조 Terraform 모듈</a>로 설치했다면 다음 정책을 확인하세요.</p>
+<ul>
+<li><strong>GCP</strong>: <code>langsmith-default</code> NetworkPolicy는 LangSmith와 Envoy Gateway 네임스페이스의 트래픽만 허용하므로 KEDA를 차단합니다. 포트 <code>5432</code>에 <code>keda</code> 네임스페이스의 인그레스 규칙을 추가하세요.</li>
+<li><strong>Azure</strong>: v0.17.54 이전 모듈은 CPU 한도를 설정하는 <code>ResourceQuota</code>와 기본 한도가 있는 <code>LimitRange</code>를 만듭니다. v0.17.59 이전 모듈은 KEDA가 포트 <code>5432</code>에 연결하는 것을 허용하지 않습니다. 모듈을 업그레이드하거나 클러스터에 같은 변경 사항을 적용하세요.</li>
+</ul>
+<h2 id="troubleshooting">문제 해결<a class="anchor" href="#troubleshooting" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th style="text-align: left;">증상</th>
+<th style="text-align: left;">가능성 높은 원인</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">UI에 자동 확장 컨트롤이 없음</td>
+<td style="text-align: left;"><code>scalingOverridesEnabled</code>가 <code>false</code>이거나 설치가 LangSmith Cloud, Hybrid, BYOC입니다. 리비전 모달을 열기 전에 <code>/api/v1/info</code>가 로드될 때까지 기다리세요.</td>
+</tr>
+<tr>
+<td style="text-align: left;">저장할 때 <code>400</code></td>
+<td style="text-align: left;">기능이 꺼져 있거나, 여덟 개의 재정의 필드가 모두 설정되지 않았거나, <code>cpu_limit_enabled</code>가 <code>false</code>인데 <code>cpu_limit</code>가 설정되었거나, <code>cpu_scaling_enabled</code>가 <code>false</code>인데 <code>cpu_target_percent</code>가 설정되었습니다.</td>
+</tr>
+<tr>
+<td style="text-align: left;">재정의가 저장되었지만 효과가 없음</td>
+<td style="text-align: left;">오퍼레이터가 <code>0.1.64</code>보다 오래되었거나, LangGraph CRD가 오래되었거나, 데이터 플레인 리스너 이미지가 <code>0.18.14rc1</code>보다 오래되었습니다.</td>
+</tr>
+<tr>
+<td style="text-align: left;">CPU 한도를 비활성화한 후 리비전이 끝나지 않음</td>
+<td style="text-align: left;"><code>limits.cpu</code>를 설정하는 네임스페이스 <code>ResourceQuota</code>가 파드 생성을 거부합니다. 배포 파드의 Kubernetes 이벤트를 확인하세요. <a href="#check-cluster-policies">클러스터 정책 확인하기</a>를 참고하세요.</td>
+</tr>
+<tr>
+<td style="text-align: left;">큐 확장이 실패하거나 <code>ScaledObject</code>가 <code>KEDAScalerFailed</code>를 보고함</td>
+<td style="text-align: left;">KEDA가 포트 <code>5432</code>에서 PostgreSQL에 연결할 수 없으며, 보통 <code>NetworkPolicy</code> 때문입니다. <a href="#check-cluster-policies">클러스터 정책 확인하기</a>를 참고하세요.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="verify">확인하기<a class="anchor" href="#verify" aria-label="이 절의 링크">#</a></h2>
+<p>컨트롤 플레인 네임스페이스에서 다음 명령을 실행해 플래그가 활성 상태인지 확인하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># Find the host-backend Deployment (usually &lt;helm-release&gt;-langsmith-host-backend)</span>
+kubectl<span class="w"> </span>get<span class="w"> </span>deploy<span class="w"> </span>-n<span class="w"> </span>&lt;namespace&gt;<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>host-backend
+
+<span class="c1"># Confirm the environment variable on the control plane</span>
+kubectl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-n<span class="w"> </span>&lt;namespace&gt;<span class="w"> </span>deploy/&lt;helm-release&gt;-langsmith-host-backend<span class="w"> </span>--<span class="w"> </span>printenv<span class="w"> </span>ENABLE_LGP_SCALING_OVERRIDES
+
+<span class="c1"># Confirm the flag the UI reads (/api/v1/info is unauthenticated unless FF_INFO_ENDPOINT_AUTH_REQUIRED is set)</span>
+curl<span class="w"> </span>-sS<span class="w"> </span>https://&lt;host&gt;/api/v1/info<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'.instance_flags.lgp_scaling_overrides_enabled'</span>
+</code></pre></div>
+<h2 id="see-also">함께 보기<a class="anchor" href="#see-also" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li><a href="enable-self-hosted-agent-server.html">Agent Server 호스팅 활성화하기</a></li>
+<li><a href="agent-server-scale.html">확장을 위한 Agent Server 구성하기</a></li>
+<li><a href="https://docs.langchain.com/langsmith/self-hosted-platform-features">셀프 호스팅 플랫폼 기능</a></li>
+<li><a href="https://docs.langchain.com/langsmith/api-ref-control-plane#resource-spec">컨트롤 플레인 API</a></li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/self-hosted-autoscaling-overrides" rel="noopener">https://docs.langchain.com/langsmith/self-hosted-autoscaling-overrides</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#requirements">요구 사항</a><a class="h2" href="#enable-the-feature">기능 활성화하기</a><a class="h3" href="#recommended-upgrade-order">권장 업그레이드 순서</a><a class="h3" href="#additional-data-planes">추가 데이터 플레인</a><a class="h3" href="#disable-the-feature">기능 비활성화하기</a><a class="h2" href="#configure-overrides-in-the-ui">UI에서 재정의 구성하기</a><a class="h2" href="#field-reference">필드 레퍼런스</a><a class="h2" href="#api-behavior-and-example">API 동작과 예제</a><a class="h2" href="#check-cluster-policies">클러스터 정책 확인하기</a><a class="h2" href="#troubleshooting">문제 해결</a><a class="h2" href="#verify">확인하기</a><a class="h2" href="#see-also">함께 보기</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

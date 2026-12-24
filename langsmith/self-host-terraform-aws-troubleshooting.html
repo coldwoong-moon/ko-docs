@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AWS Terraform 문제 해결 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/self-host-terraform-aws-troubleshooting.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/self-host-terraform-aws-troubleshooting" rel="noopener">영어 원문</a><a href="../markdown/langsmith/self-host-terraform-aws-troubleshooting.md">Markdown</a></div>
+<article><div><h1 id="aws-terraform-troubleshooting">AWS Terraform 문제 해결</h1>
+<p>LangChain Terraform 모듈로 AWS EKS에 배포한 셀프 호스팅 LangSmith의 일반적인 문제, 해결 방법, 진단 명령입니다.</p>
+<p>이 페이지는 <a href="https://github.com/langchain-ai/terraform/tree/main/modules/aws">AWS Terraform 모듈</a>로 프로비저닝한 LangSmith 배포의 일반적인 문제, 해결 방법, 진단 명령을 설명합니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>업그레이드하기 전에 <a href="https://docs.langchain.com/langsmith/self-hosted-changelog">LangSmith 셀프 호스팅 변경 로그</a>에서 호환되지 않는 변경 사항과 필수 변수 업데이트를 검토하세요. <code>kubectl</code> 명령을 실행하기 전에 <code>modules/aws/</code>에서 <code>source infra/scripts/set-kubeconfig.sh</code>를 실행하거나 <code>aws eks update-kubeconfig --region &lt;region&gt; --name &lt;cluster-name&gt;</code>을 실행하세요.</p>
+</div>
+<p>이 페이지에서 사용하는 <code>kubectl</code>, <code>helm</code>, <code>aws</code> 호출을 복사해 붙여넣을 수 있는 참고 자료는 <a href="#diagnostic-commands">진단 명령</a>으로 이동하세요.</p>
+<h2 id="automated-diagnostics">자동 진단<a class="anchor" href="#automated-diagnostics" aria-label="이 절의 링크">#</a></h2>
+<p>개별 명령을 실행하기 전에 번들로 제공되는 스크립트를 사용해 보세요.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># Deployment status across all layers + next-step guidance</span>
+make<span class="w"> </span>status
+
+<span class="c1"># SSM parameter validation</span>
+./infra/scripts/manage-ssm.sh<span class="w"> </span>validate
+</code></pre></div>
+<h2 id="known-issues">알려진 문제<a class="anchor" href="#known-issues" aria-label="이 절의 링크">#</a></h2>
+<h3 id="eks-node-group-creation-fails-create_failed">EKS 노드 그룹 생성 실패: CREATE_FAILED<a class="anchor" href="#eks-node-group-creation-fails-create_failed" aria-label="이 절의 링크">#</a></h3>
+<p><strong>증상</strong></p>
+<div class="language-text highlight"><pre><span></span><code>Error: waiting for EKS Node Group creation: unexpected state 'CREATE_FAILED'
+</code></pre></div>
+<p><strong>원인:</strong> 노드 그룹 생성이 시작될 때 EKS 컨트롤 플레인이 아직 완전히 활성화되지 않았습니다. 중단된 적용 후에 흔히 발생합니다.</p>
+<p><strong>해결 방법</strong></p>
+<div class="language-bash highlight"><pre><span></span><code>aws<span class="w"> </span>eks<span class="w"> </span><span class="nb">wait</span><span class="w"> </span>cluster-active<span class="w"> </span>--name<span class="w"> </span>&lt;cluster-name&gt;<span class="w"> </span>--region<span class="w"> </span>&lt;region&gt;
+
+aws<span class="w"> </span>eks<span class="w"> </span>describe-nodegroup<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--cluster-name<span class="w"> </span>&lt;cluster-name&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--nodegroup-name<span class="w"> </span>&lt;nodegroup-name&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--region<span class="w"> </span>&lt;region&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--query<span class="w"> </span><span class="s2">"nodegroup.health"</span>
+
+make<span class="w"> </span>apply
+</code></pre></div>
+<h3 id="kubectl-fails-you-must-be-logged-in-to-the-server">kubectl 실패: "You must be logged in to the server"<a class="anchor" href="#kubectl-fails-you-must-be-logged-in-to-the-server" aria-label="이 절의 링크">#</a></h3>
+<p><strong>증상:</strong> 모든 <code>kubectl</code> 명령이 <code>error: You must be logged in to the server (Unauthorized)</code>로 실패합니다.</p>
+<p><strong>원인:</strong> kubeconfig가 오래되었거나, AWS 자격 증명이 클러스터를 만든 자격 증명과 다르거나, 토큰이 만료되었습니다.</p>
+<p><strong>해결 방법</strong></p>
+<div class="language-bash highlight"><pre><span></span><code>aws<span class="w"> </span>eks<span class="w"> </span>update-kubeconfig<span class="w"> </span>--region<span class="w"> </span>&lt;region&gt;<span class="w"> </span>--name<span class="w"> </span>&lt;cluster-name&gt;
+kubectl<span class="w"> </span>cluster-info
+
+aws<span class="w"> </span>sts<span class="w"> </span>get-caller-identity
+</code></pre></div>
+<p>클러스터가 다른 IAM 주체로 만들어졌다면 모듈이 클러스터 접근을 관리하는 방식인 EKS 액세스 항목을 통해 접근을 부여하세요. 클러스터 생성자나 다른 클러스터 관리자가 다음을 실행하게 하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>aws<span class="w"> </span>eks<span class="w"> </span>create-access-entry<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--cluster-name<span class="w"> </span>&lt;cluster-name&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--principal-arn<span class="w"> </span>&lt;iam-role-or-user-arn&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--region<span class="w"> </span>&lt;region&gt;
+
+aws<span class="w"> </span>eks<span class="w"> </span>associate-access-policy<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--cluster-name<span class="w"> </span>&lt;cluster-name&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--principal-arn<span class="w"> </span>&lt;iam-role-or-user-arn&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--policy-arn<span class="w"> </span>arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--access-scope<span class="w"> </span><span class="nv">type</span><span class="o">=</span>cluster<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--region<span class="w"> </span>&lt;region&gt;
+</code></pre></div>
+<h3 id="alb-not-created-after-helm-install">Helm 설치 후 ALB가 생성되지 않음<a class="anchor" href="#alb-not-created-after-helm-install" aria-label="이 절의 링크">#</a></h3>
+<p>이 항목은 기존 ALB Ingress 모드(다른 게이트웨이 없이 <code>enable_envoy_gateway = false</code>)에 적용됩니다. 기본 Envoy Gateway 모드에서는 <code>kubectl get ingress</code>가 비어 있는 것이 정상입니다. Terraform 관리 ALB가 <code>TargetGroupBinding</code>을 통해 Envoy로 전달하기 때문입니다. 대신 <code>make status</code>와 <code>kubectl get gateway,httproute -n langsmith</code>를 확인하세요.</p>
+<p><strong>증상:</strong> 몇 분이 지나도 <code>kubectl get ingress -n langsmith</code>에 ADDRESS가 표시되지 않습니다.</p>
+<p><strong>원인:</strong> AWS Load Balancer Controller가 실행되지 않거나 IRSA 권한이 없거나, <code>alb_scheme = "internal"</code>이 설정되어 있습니다(내부 ALB에는 공인 주소가 없습니다. <a href="#alb-has-no-public-address-internal-scheme">ALB에 공인 주소가 없음</a> 참고).</p>
+<p><strong>해결 방법</strong></p>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-n<span class="w"> </span>kube-system<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>aws-load-balancer
+kubectl<span class="w"> </span>logs<span class="w"> </span>-n<span class="w"> </span>kube-system<span class="w"> </span>-l<span class="w"> </span>app.kubernetes.io/name<span class="o">=</span>aws-load-balancer-controller<span class="w"> </span>--tail<span class="o">=</span><span class="m">50</span>
+kubectl<span class="w"> </span>get<span class="w"> </span>sa<span class="w"> </span>-n<span class="w"> </span>kube-system<span class="w"> </span>aws-load-balancer-controller<span class="w"> </span>-o<span class="w"> </span>yaml<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>eks.amazonaws.com
+
+kubectl<span class="w"> </span>get<span class="w"> </span>ingress<span class="w"> </span>-n<span class="w"> </span>langsmith<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-o<span class="w"> </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{.items[0].status.loadBalancer.ingress[0].hostname}'</span>
+aws<span class="w"> </span>elbv2<span class="w"> </span>describe-load-balancers<span class="w"> </span>--query<span class="w"> </span><span class="s2">"LoadBalancers[?DNSName=='&lt;alb-dns-name&gt;'].State"</span>
+</code></pre></div>
+<h3 id="rds-connection-refused-from-eks-pods">EKS 파드에서 RDS 연결 거부됨<a class="anchor" href="#rds-connection-refused-from-eks-pods" aria-label="이 절의 링크">#</a></h3>
+<p><strong>증상:</strong> 백엔드 로그에 RDS 엔드포인트에 대한 <code>connection refused</code> 또는 <code>timeout</code>이 표시됩니다.</p>
+<p><strong>원인:</strong> RDS 보안 그룹이 VPC CIDR의 인바운드 TCP 5432를 허용하지 않습니다. 모듈의 보안 그룹은 VPC CIDR을 허용합니다. <code>postgres_existing_security_group_id</code>가 설정된 경우 Terraform이 규칙을 관리하지 않으므로 직접 사용하는 보안 그룹에서 이를 허용해야 합니다.</p>
+<p><strong>해결 방법</strong></p>
+<div class="language-bash highlight"><pre><span></span><code>aws<span class="w"> </span>eks<span class="w"> </span>describe-cluster<span class="w"> </span>--name<span class="w"> </span>&lt;cluster-name&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--query<span class="w"> </span><span class="s2">"cluster.resourcesVpcConfig.clusterSecurityGroupId"</span>
+
+aws<span class="w"> </span>rds<span class="w"> </span>describe-db-instances<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--db-instance-identifier<span class="w"> </span>&lt;db-id&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--query<span class="w"> </span><span class="s2">"DBInstances[0].VpcSecurityGroups"</span>
+
+aws<span class="w"> </span>ec2<span class="w"> </span>describe-security-group-rules<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--filter<span class="w"> </span><span class="s2">"Name=group-id,Values=&lt;rds-sg-id&gt;"</span>
+</code></pre></div>
+<p><code>postgres</code> 모듈은 보안 그룹을 자동으로 설정합니다. 규칙이 없으면 다시 적용하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>make<span class="w"> </span>apply<span class="w"> </span><span class="nv">ARGS</span><span class="o">=</span><span class="s2">"-target=module.postgres"</span>
+</code></pre></div>
+<h3 id="s3-access-denied-from-pods-irsa-not-configured">파드에서 S3 접근 거부됨(IRSA 미구성)<a class="anchor" href="#s3-access-denied-from-pods-irsa-not-configured" aria-label="이 절의 링크">#</a></h3>
+<p><strong>증상:</strong> S3를 읽거나 쓸 때 백엔드 로그에 <code>AccessDenied</code>가 표시됩니다.</p>
+<p><strong>원인:</strong> 구성 요소의 서비스 계정에 IRSA 어노테이션이 없거나 S3 VPC Gateway Endpoint가 올바르게 라우팅하지 않습니다.</p>
+<p><strong>해결 방법</strong></p>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>get<span class="w"> </span>sa<span class="w"> </span>-n<span class="w"> </span>langsmith<span class="w"> </span>-o<span class="w"> </span>yaml<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>eks.amazonaws.com
+
+aws<span class="w"> </span>ec2<span class="w"> </span>describe-vpc-endpoints<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--filters<span class="w"> </span><span class="s2">"Name=service-name,Values=com.amazonaws.&lt;region&gt;.s3"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--query<span class="w"> </span><span class="s2">"VpcEndpoints[].State"</span>
+
+<span class="c1"># Run the test pod as an annotated service account; other service accounts have no AWS credentials</span>
+kubectl<span class="w"> </span>run<span class="w"> </span>s3-test<span class="w"> </span>--rm<span class="w"> </span>-it<span class="w"> </span>--image<span class="o">=</span>amazon/aws-cli<span class="w"> </span>-n<span class="w"> </span>langsmith<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--overrides<span class="o">=</span><span class="s1">'{"spec":{"serviceAccountName":"&lt;annotated-service-account&gt;"}}'</span><span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>s3<span class="w"> </span>ls<span class="w"> </span>s3://&lt;bucket-name&gt;
+</code></pre></div>
+<p><code>make init-values</code>는 각 구성 요소의 서비스 계정(backend, platform-backend, queue, ingest-queue, playground, Agent Server 호스팅 서비스)에 어노테이션을 추가합니다. 어노테이션이 없으면 <code>terraform.tfvars</code>에서 <code>create_langsmith_irsa_role = true</code>인지 확인한 다음 <code>make init-values &amp;&amp; make deploy</code>를 실행하세요.</p>
+<h3 id="elasticache-redis-connection-timeout">ElastiCache Redis 연결 타임아웃<a class="anchor" href="#elasticache-redis-connection-timeout" aria-label="이 절의 링크">#</a></h3>
+<p><strong>증상:</strong> 파드가 Redis에 연결할 수 없습니다. 로그에 <code>dial tcp: i/o timeout</code>이 표시됩니다.</p>
+<p><strong>원인:</strong> ElastiCache 보안 그룹이 VPC CIDR의 인바운드 TCP 6379를 허용하지 않습니다. 모듈의 보안 그룹은 VPC CIDR을 허용합니다. <code>redis_existing_security_group_id</code>가 설정된 경우 직접 사용하는 보안 그룹에서 이를 허용해야 합니다.</p>
+<p><strong>해결 방법</strong></p>
+<div class="language-bash highlight"><pre><span></span><code>aws<span class="w"> </span>elasticache<span class="w"> </span>describe-cache-clusters<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--cache-cluster-id<span class="w"> </span>&lt;cluster-id&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--query<span class="w"> </span><span class="s2">"CacheClusters[0].SecurityGroups"</span>
+
+kubectl<span class="w"> </span>run<span class="w"> </span>redis-test<span class="w"> </span>--rm<span class="w"> </span>-it<span class="w"> </span>--image<span class="o">=</span>redis:7<span class="w"> </span>-n<span class="w"> </span>langsmith<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>redis-cli<span class="w"> </span>--tls<span class="w"> </span>-h<span class="w"> </span>&lt;elasticache-endpoint&gt;<span class="w"> </span>-a<span class="w"> </span>&lt;auth-token&gt;<span class="w"> </span>ping
+</code></pre></div>
+<p>ElastiCache는 전송 중 암호화가 활성화되어 있으므로 <code>redis-cli</code>에 <code>--tls</code>가 필요합니다.</p>
+<h3 id="image-pulls-time-out-in-a-vpc-without-internet-egress">인터넷 이그레스가 없는 VPC에서 이미지 풀 타임아웃<a class="anchor" href="#image-pulls-time-out-in-a-vpc-without-internet-egress" aria-label="이 절의 링크">#</a></h3>
+<p><strong>증상:</strong> 파드가 <code>ImagePullBackOff</code> 또는 <code>ErrImagePull</code> 상태로 남아 있습니다. <code>&lt;account-id&gt;.dkr.ecr.&lt;region&gt;.amazonaws.com</code>에서 가져오는 동안 <code>kubectl describe pod</code>에 <code>dial tcp &lt;ip&gt;:443: i/o timeout</code>이 표시됩니다.</p>
+<p><strong>원인:</strong> 모듈은 VPC에 S3 Gateway 엔드포인트만 만들고 ECR 인터페이스 엔드포인트는 만들지 않습니다. 모듈이 만든 VPC는 NAT 게이트웨이를 통해 이그레스를 보냅니다. NAT 게이트웨이가 없는 직접 가져온 VPC(<code>create_vpc = false</code>)에서는 노드가 ECR API와 레지스트리로 가는 경로가 없습니다.</p>
+<p><strong>해결 방법:</strong> 프라이빗 DNS를 활성화한 <code>ecr.api</code>와 <code>ecr.dkr</code> 인터페이스 엔드포인트를 프라이빗 서브넷에 만들고, VPC CIDR의 TCP 443을 허용하는 보안 그룹을 적용하세요. 이미지 레이어는 기존 Gateway 엔드포인트를 통해 S3에서 다운로드됩니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>aws<span class="w"> </span>ec2<span class="w"> </span>create-security-group<span class="w"> </span>--group-name<span class="w"> </span>&lt;name&gt;-ecr-endpoints<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--description<span class="w"> </span><span class="s2">"ECR interface endpoints"</span><span class="w"> </span>--vpc-id<span class="w"> </span>&lt;vpc-id&gt;<span class="w"> </span>--region<span class="w"> </span>&lt;region&gt;
+aws<span class="w"> </span>ec2<span class="w"> </span>authorize-security-group-ingress<span class="w"> </span>--group-id<span class="w"> </span>&lt;endpoint-sg-id&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--protocol<span class="w"> </span>tcp<span class="w"> </span>--port<span class="w"> </span><span class="m">443</span><span class="w"> </span>--cidr<span class="w"> </span>&lt;vpc-cidr&gt;<span class="w"> </span>--region<span class="w"> </span>&lt;region&gt;
+aws<span class="w"> </span>ec2<span class="w"> </span>create-vpc-endpoint<span class="w"> </span>--vpc-id<span class="w"> </span>&lt;vpc-id&gt;<span class="w"> </span>--vpc-endpoint-type<span class="w"> </span>Interface<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--service-name<span class="w"> </span>com.amazonaws.&lt;region&gt;.ecr.api<span class="w"> </span>--subnet-ids<span class="w"> </span>&lt;private-subnet-ids&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--security-group-ids<span class="w"> </span>&lt;endpoint-sg-id&gt;<span class="w"> </span>--private-dns-enabled<span class="w"> </span>--region<span class="w"> </span>&lt;region&gt;
+aws<span class="w"> </span>ec2<span class="w"> </span>create-vpc-endpoint<span class="w"> </span>--vpc-id<span class="w"> </span>&lt;vpc-id&gt;<span class="w"> </span>--vpc-endpoint-type<span class="w"> </span>Interface<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--service-name<span class="w"> </span>com.amazonaws.&lt;region&gt;.ecr.dkr<span class="w"> </span>--subnet-ids<span class="w"> </span>&lt;private-subnet-ids&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--security-group-ids<span class="w"> </span>&lt;endpoint-sg-id&gt;<span class="w"> </span>--private-dns-enabled<span class="w"> </span>--region<span class="w"> </span>&lt;region&gt;
+</code></pre></div>
+<p>ECR 외부에서 호스팅되는 이미지에는 여전히 이그레스 또는 비공개 ECR 저장소의 사본이 필요합니다.</p>
+<h3 id="eks-nodes-not-autoscaling">EKS 노드가 자동 확장되지 않음<a class="anchor" href="#eks-nodes-not-autoscaling" aria-label="이 절의 링크">#</a></h3>
+<p><strong>증상:</strong> 파드가 <code>Pending</code> 상태로 남아 있습니다. 노드 수가 늘어나지 않습니다.</p>
+<p><strong>원인:</strong> Cluster Autoscaler에 IAM 권한이 없거나, 잘못된 ASG를 대상으로 하거나, 노드 그룹에서 <code>min_size = max_size</code>입니다.</p>
+<p><strong>해결 방법</strong></p>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>logs<span class="w"> </span>-n<span class="w"> </span>kube-system<span class="w"> </span>-l<span class="w"> </span><span class="nv">app</span><span class="o">=</span>cluster-autoscaler<span class="w"> </span>--tail<span class="o">=</span><span class="m">50</span>
+
+aws<span class="w"> </span>autoscaling<span class="w"> </span>describe-auto-scaling-groups<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--query<span class="w"> </span><span class="s2">"AutoScalingGroups[?contains(Tags[].Key, 'k8s.io/cluster-autoscaler/&lt;cluster-name&gt;')].[AutoScalingGroupName]"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--output<span class="w"> </span>table
+</code></pre></div>
+<h3 id="cert-manager-fails-to-issue-lets-encrypt-certificate">cert-manager가 Let's Encrypt 인증서를 발급하지 못함<a class="anchor" href="#cert-manager-fails-to-issue-lets-encrypt-certificate" aria-label="이 절의 링크">#</a></h3>
+<p><strong>증상:</strong> <code>kubectl get certificate -n langsmith</code>에 <code>READY=False</code>가 표시됩니다. HTTP01 챌린지가 실패하고 있습니다.</p>
+<p><strong>원인:</strong> ALB가 포트 80을 cert-manager 솔버 파드로 전달하지 않거나 도메인의 DNS 레코드가 ALB를 가리키지 않습니다.</p>
+<p><strong>해결 방법</strong></p>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>describe<span class="w"> </span>certificate<span class="w"> </span>&lt;cert-name&gt;<span class="w"> </span>-n<span class="w"> </span>langsmith
+kubectl<span class="w"> </span>get<span class="w"> </span>challenges<span class="w"> </span>-n<span class="w"> </span>langsmith
+
+aws<span class="w"> </span>elbv2<span class="w"> </span>describe-listeners<span class="w"> </span>--load-balancer-arn<span class="w"> </span>&lt;alb-arn&gt;
+
+dig<span class="w"> </span>+short<span class="w"> </span>&lt;your-langsmith-domain&gt;
+<span class="c1"># Expected: CNAME to the ALB DNS name</span>
+</code></pre></div>
+<h3 id="postgres_deletion_protection-blocks-terraform-destroy">postgres_deletion_protection이 terraform destroy를 막음<a class="anchor" href="#postgres_deletion_protection-blocks-terraform-destroy" aria-label="이 절의 링크">#</a></h3>
+<p><strong>증상</strong></p>
+<div class="language-text highlight"><pre><span></span><code>Error: deleting RDS DB Instance: InvalidParameterCombination:
+Cannot delete, DeletionProtection is enabled.
+</code></pre></div>
+<p><strong>해결 방법:</strong> <code>terraform.tfvars</code>에서 삭제 보호를 비활성화하고, 적용한 다음 삭제하세요.</p>
+<div class="language-hcl highlight"><pre><span></span><code><span class="na">postgres_deletion_protection</span><span class="w">          </span><span class="o">=</span><span class="w"> </span><span class="no">false</span>
+<span class="na">smithdb_metastore_deletion_protection</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">false</span><span class="c1">   # only if SmithDB is enabled</span>
+</code></pre></div>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">source</span><span class="w"> </span>infra/scripts/setup-env.sh
+make<span class="w"> </span>apply
+make<span class="w"> </span>destroy
+make<span class="w"> </span>purge-secrets
+make<span class="w"> </span>clean
+</code></pre></div>
+<p>아직 LangSmith를 제거하지 않았다면 <code>make destroy</code> 전에 <code>make uninstall</code>을 실행하세요. 전체 순서는 <a href="self-host-terraform-aws-quick-reference.html#teardown">해체</a>를 참고하세요.</p>
+<p><code>postgres_skip_final_snapshot = true</code>가 아니면 RDS는 <code>&lt;identifier&gt;-final</code>이라는 최종 스냅샷을 만듭니다. SmithDB가 활성화된 경우 <code>smithdb_metastore_skip_final_snapshot = true</code>가 아니면 메타스토어 RDS도 <code>-final</code> 스냅샷을 만듭니다. 이 스냅샷이 있는 동안 다시 삭제하면 <code>DBSnapshotAlreadyExists</code>로 실패합니다. 이전 스냅샷을 삭제하거나 <code>postgres_skip_final_snapshot = true</code>를 설정하세요.</p>
+<h3 id="eso-fails-to-sync-langsmith-config-secret-missing">ESO 동기화 실패: langsmith-config 시크릿 누락<a class="anchor" href="#eso-fails-to-sync-langsmith-config-secret-missing" aria-label="이 절의 링크">#</a></h3>
+<p><strong>증상:</strong> 파드가 <code>CreateContainerConfigError</code>에서 멈춥니다. <code>kubectl get secret langsmith-config -n langsmith</code>가 <code>NotFound</code>를 반환합니다.</p>
+<p><strong>원인:</strong> ESO 동기화는 전부 아니면 전무입니다. <code>ExternalSecret</code>이 참조하는 SSM 매개변수 중 하나라도 없으면 ESO는 Kubernetes Secret을 만들지 않습니다. 누락된 매개변수와 관련 없는 파드를 포함해 모든 파드가 실패합니다.</p>
+<p><strong>해결 방법</strong></p>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>get<span class="w"> </span>externalsecret<span class="w"> </span>langsmith-config<span class="w"> </span>-n<span class="w"> </span>langsmith
+kubectl<span class="w"> </span>describe<span class="w"> </span>externalsecret<span class="w"> </span>langsmith-config<span class="w"> </span>-n<span class="w"> </span>langsmith
+
+./infra/scripts/manage-ssm.sh<span class="w"> </span>validate
+./infra/scripts/manage-ssm.sh<span class="w"> </span>list
+
+<span class="nb">source</span><span class="w"> </span>./infra/scripts/setup-env.sh
+make<span class="w"> </span>apply-eso
+</code></pre></div>
+<p><code>validate</code>는 <code>ExternalSecret</code>에 항상 필요한 <code>langsmith-admin-email</code>을 확인하지 않으며, <code>enable_sandboxes = true</code>일 때 필수인 <code>sandbox-callback-signing-jwk</code>를 선택 사항으로 취급합니다. <code>list</code> 출력에서 두 키를 모두 확인하세요.</p>
+<p><code>describe</code> 출력은 어떤 <code>remoteRef.key</code>가 실패했는지 보여줍니다. SSM 접두사 <code>/langsmith/{name_prefix}-{environment}/</code>와 대조하세요.</p>
+<h3 id="ssm-parameter-prefix-mismatch">SSM 매개변수 접두사 불일치<a class="anchor" href="#ssm-parameter-prefix-mismatch" aria-label="이 절의 링크">#</a></h3>
+<p><strong>증상:</strong> <code>manage-ssm.sh validate</code>는 통과하지만 ESO가 여전히 동기화하지 못합니다. 또는 <code>setup-env.sh</code>가 ESO가 예상하는 것과 다른 접두사 아래에 매개변수를 기록했습니다.</p>
+<p><strong>원인:</strong> SSM 접두사는 <code>terraform.tfvars</code>의 <code>name_prefix</code>와 <code>environment</code>에서 도출됩니다. 초기 설정 후 이 값이 바뀌면 이전 매개변수는 이전 접두사 아래에 있고 ESO는 새 접두사 아래에서 찾습니다.</p>
+<p><strong>해결 방법</strong></p>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>get<span class="w"> </span>externalsecret<span class="w"> </span>langsmith-config<span class="w"> </span>-n<span class="w"> </span>langsmith<span class="w"> </span>-o<span class="w"> </span>yaml<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="s1">'key:'</span>
+
+./infra/scripts/manage-ssm.sh<span class="w"> </span>list
+
+<span class="c1"># Preview the copy, then re-run without --dry-run (add --delete-old to remove the old parameters)</span>
+./infra/scripts/migrate-ssm.sh<span class="w"> </span>--old-prefix<span class="w"> </span>/langsmith/&lt;old-name-prefix&gt;-&lt;old-environment&gt;<span class="w"> </span>--dry-run
+</code></pre></div>
+<p><code>v0.17.0</code>과 <code>v0.16.*</code> 모듈 릴리스에서는 <code>migrate-ssm.sh</code>의 실제 복사가 실패합니다. <code>put-parameter</code> 호출이 AWS CLI가 거부하는 <code>--output none</code>을 전달하므로 모든 매개변수가 <code>FAILED</code>로 보고됩니다. bash 4.1 이상에서는 첫 매개변수 이후 스크립트가 종료될 수도 있습니다. <code>--dry-run</code>으로 키를 나열한 다음 AWS CLI로 하나씩 복사하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nv">OLD</span><span class="o">=</span>/langsmith/&lt;old-name-prefix&gt;-&lt;old-environment&gt;
+<span class="nv">NEW</span><span class="o">=</span>/langsmith/&lt;name_prefix&gt;-&lt;environment&gt;
+<span class="k">for</span><span class="w"> </span>key<span class="w"> </span><span class="k">in</span><span class="w"> </span>&lt;key-1&gt;<span class="w"> </span>&lt;key-2&gt;<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span>aws<span class="w"> </span>ssm<span class="w"> </span>put-parameter<span class="w"> </span>--region<span class="w"> </span>&lt;region&gt;<span class="w"> </span>--type<span class="w"> </span>SecureString<span class="w"> </span>--overwrite<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--name<span class="w"> </span><span class="s2">"</span><span class="nv">$NEW</span><span class="s2">/</span><span class="nv">$key</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--value<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>aws<span class="w"> </span>ssm<span class="w"> </span>get-parameter<span class="w"> </span>--region<span class="w"> </span>&lt;region&gt;<span class="w"> </span>--name<span class="w"> </span><span class="s2">"</span><span class="nv">$OLD</span><span class="s2">/</span><span class="nv">$key</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">      </span>--with-decryption<span class="w"> </span>--query<span class="w"> </span>Parameter.Value<span class="w"> </span>--output<span class="w"> </span>text<span class="k">)</span><span class="s2">"</span><span class="w"> </span>&gt;/dev/null
+<span class="k">done</span>
+</code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>기존 배포에서 <code>name_prefix</code>나 <code>environment</code>를 절대 변경하지 마세요.</p>
+</div>
+<h3 id="postgres-password-rejected-by-terraform-validation">Terraform 유효성 검사에서 Postgres 비밀번호가 거부됨<a class="anchor" href="#postgres-password-rejected-by-terraform-validation" aria-label="이 절의 링크">#</a></h3>
+<p><strong>증상</strong></p>
+<div class="language-text highlight"><pre><span></span><code>Error: Invalid value for variable "postgres_password"
+RDS master password must be 8-128 characters and must not contain '/', '@', '"', single quotes, or spaces.
+</code></pre></div>
+<p><strong>원인:</strong> 비밀번호가 8자보다 짧거나 128자보다 길거나, RDS가 마스터 비밀번호에 허용하지 않는 문자를 포함합니다.</p>
+<p><strong>해결 방법:</strong> 제한된 문자가 없는 비밀번호를 생성하세요. <code>setup-env.sh</code>는 규칙에 맞는 비밀번호를 자동으로 만듭니다. <code>setup-env.sh</code>는 이미 설정된 <code>TF_VAR_postgres_password</code>를 유지하므로, 유효하지 않은 값을 바꾸려면 먼저 내보낸 변수를 해제하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>./infra/scripts/manage-ssm.sh<span class="w"> </span><span class="nb">set</span><span class="w"> </span>postgres-password<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>openssl<span class="w"> </span>rand<span class="w"> </span>-hex<span class="w"> </span><span class="m">32</span><span class="k">)</span><span class="s2">"</span>
+<span class="nb">unset</span><span class="w"> </span>TF_VAR_postgres_password
+<span class="nb">source</span><span class="w"> </span>./infra/scripts/setup-env.sh
+make<span class="w"> </span>apply
+kubectl<span class="w"> </span>rollout<span class="w"> </span>restart<span class="w"> </span>deployment<span class="w"> </span>-n<span class="w"> </span>langsmith
+</code></pre></div>
+<p><code>-target=module.postgres</code>가 아니라 전체 <code>make apply</code>를 실행하세요. 이 타깃은 <code>langsmith-postgres</code> Secret을 건너뛰므로 RDS와 LangSmith가 서로 다른 비밀번호를 갖게 됩니다. 실행 중인 파드가 없는 새 배포에서는 재시작을 건너뛰세요.</p>
+<h3 id="private-eks-cluster-unreachable-bastion-required">비공개 EKS 클러스터에 연결할 수 없음(배스천 필요)<a class="anchor" href="#private-eks-cluster-unreachable-bastion-required" aria-label="이 절의 링크">#</a></h3>
+<p><strong>증상:</strong> <code>enable_public_eks_cluster = false</code>일 때 <code>kubectl</code>과 <code>terraform apply</code>가 타임아웃됩니다.</p>
+<p><strong>원인:</strong> EKS API 엔드포인트가 비공개입니다. 명령은 배스천 호스트나 VPN 연결을 통해 VPC 안에서 실행해야 합니다.</p>
+<p><strong>해결 방법</strong></p>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># If the bastion was provisioned (create_bastion = true)</span>
+aws<span class="w"> </span>ssm<span class="w"> </span>start-session<span class="w"> </span>--target<span class="w"> </span>&lt;bastion-instance-id&gt;
+
+<span class="c1"># From the bastion</span>
+aws<span class="w"> </span>eks<span class="w"> </span>update-kubeconfig<span class="w"> </span>--region<span class="w"> </span>&lt;region&gt;<span class="w"> </span>--name<span class="w"> </span>&lt;cluster-name&gt;
+kubectl<span class="w"> </span>get<span class="w"> </span>nodes
+</code></pre></div>
+<p>배스천을 프로비저닝하지 않았다면 <code>create_bastion = true</code>를 설정하고 다시 적용하거나, 일시적으로 <code>enable_public_eks_cluster = true</code>를 설정하세요.</p>
+<h3 id="alb-has-no-public-address-internal-scheme">ALB에 공인 주소가 없음(internal 스킴)<a class="anchor" href="#alb-has-no-public-address-internal-scheme" aria-label="이 절의 링크">#</a></h3>
+<p><strong>증상:</strong> <code>make status</code> 또는 <code>make tf ARGS="output alb_dns_name"</code>의 ALB 호스트 이름이 <code>internal-</code>로 시작하고 VPC 안에서만 확인됩니다.</p>
+<p><strong>원인:</strong> <code>terraform.tfvars</code>에 <code>alb_scheme = "internal"</code>이 설정되었습니다. 내부 ALB는 VPC 안에서만(VPN, 피어링, PrivateLink) 접근할 수 있습니다.</p>
+<p><strong>해결 방법:</strong> 비공개 배포에서는 의도된 동작입니다. ALB를 공개적으로 접근할 수 있게 하려면 다음과 같이 하세요.</p>
+<div class="language-hcl highlight"><pre><span></span><code><span class="na">alb_scheme</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"internet-facing"</span>
+</code></pre></div>
+<div class="language-bash highlight"><pre><span></span><code>make<span class="w"> </span>apply
+make<span class="w"> </span>init-values
+make<span class="w"> </span>deploy
+</code></pre></div>
+<p><code>create_vpc = false</code>이면 인터넷 연결 ALB에 <code>public_subnets</code>도 필요합니다.</p>
+<h3 id="alb-hostname-changed-after-ingress-recreation">인그레스 재생성 후 ALB 호스트 이름이 변경됨<a class="anchor" href="#alb-hostname-changed-after-ingress-recreation" aria-label="이 절의 링크">#</a></h3>
+<p>이 항목은 ALB 컨트롤러가 ALB를 소유하는 기존 ALB Ingress 모드에 적용됩니다. 이 모드에서 <code>alb_dns_name</code>은 사용되지 않는 Terraform 관리 ALB를 가리킵니다.</p>
+<p><strong>증상:</strong> LangSmith URL이 동작하지 않습니다. 에이전트 배포가 <code>DEPLOYING</code>에서 멈춥니다. DNS 레코드나 북마크가 더 이상 확인되지 않는 이전 ALB 호스트 이름을 가리킵니다.</p>
+<p><strong>원인:</strong> Kubernetes 인그레스를 삭제하면(<code>helm uninstall</code>, <code>kubectl delete ingress</code> 또는 네임스페이스 삭제) ALB의 프로비저닝이 해제됩니다. 인그레스를 다시 만들면 호스트 이름이 다른 새 ALB가 발급됩니다. Helm 값의 <code>config.deployment.url</code>은 여전히 이전 호스트 이름을 가리키므로 오퍼레이터의 상태 확인이 실패하고 배포가 멈춘 상태로 남습니다.</p>
+<p><strong>예방</strong></p>
+<ul>
+<li><code>init-values.sh</code>가 인그레스에 설정하는 <code>group.name</code> 어노테이션을 유지하세요.</li>
+<li>호스트 이름에 의존하는 모든 구성을 업데이트할 계획이 아니라면 인그레스를 삭제하지 마세요.</li>
+<li>Helm 4에서는 <code>--server-side=false</code> 없이 <code>helm rollback</code>을 사용하지 마세요. 인그레스 SSA 충돌로 삭제/재생성 주기가 발생할 수 있습니다.</li>
+</ul>
+<p><strong>해결 방법</strong></p>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># 1. Check what hostname the ingress currently has</span>
+kubectl<span class="w"> </span>get<span class="w"> </span>ingress<span class="w"> </span>langsmith-ingress<span class="w"> </span>-n<span class="w"> </span>langsmith<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-o<span class="w"> </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{.status.loadBalancer.ingress[0].hostname}'</span>
+
+<span class="c1"># 2. Redeploy: deploy detects the live hostname, updates the values file, and re-upgrades</span>
+make<span class="w"> </span>deploy
+</code></pre></div>
+<p><code>langsmith_domain</code>이 설정된 경우 <code>make deploy</code>는 호스트 이름을 다시 쓰지 않습니다. 대신 DNS 레코드를 새 ALB로 업데이트하세요.</p>
+<h3 id="chart-v16-sandbox-values-rejected">차트 v16 샌드박스 값 거부됨<a class="anchor" href="#chart-v16-sandbox-values-rejected" aria-label="이 절의 링크">#</a></h3>
+<p><strong>증상:</strong> <code>make deploy</code>가 <code>ERROR: langsmith-values-overrides.yaml carries sandboxes.juicefs.csi, the chart 0.16 sandbox schema.</code>와 함께 종료됩니다.</p>
+<p><strong>원인:</strong> 값 파일이 <code>v0.16.*</code> 모듈 릴리스에서 생성되었습니다. 차트 v17에는 JuiceFS CSI 드라이버가 없으며 <code>sandboxes.juicefs.csi</code> 블록을 무시합니다.</p>
+<p><strong>해결 방법:</strong> 차트 v17 스키마로 값을 다시 생성한 다음 다시 배포하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>make<span class="w"> </span>init-values
+make<span class="w"> </span>deploy
+</code></pre></div>
+<h3 id="deploy-stops-on-chart-v16-juicefs-volumes">차트 v16 JuiceFS 볼륨에서 배포가 멈춤<a class="anchor" href="#deploy-stops-on-chart-v16-juicefs-volumes" aria-label="이 절의 링크">#</a></h3>
+<p><strong>증상:</strong> <code>make deploy</code>가 <code>ERROR: namespace langsmith still mounts sandbox volumes through the chart 0.16 JuiceFS CSI driver.</code>와 이어지는 <code>kubectl delete</code> 명령을 출력하고 종료됩니다.</p>
+<p><strong>원인:</strong> 차트 v17은 JuiceFS CSI 드라이버를 제거합니다. 차트 v16 샌드박스 볼륨이 아직 마운트된 상태에서 업그레이드하면 이전 <code>sandbox-host</code> 파드가 <code>Terminating</code>에서 멈추므로, <code>deploy.sh</code>가 업그레이드 전에 멈춥니다.</p>
+<p><strong>해결 방법:</strong> 드라이버가 아직 실행 중일 때 출력된 <code>kubectl delete</code> 명령을 실행하세요. <code>juicefs-csi-*</code> 파드만 남을 때까지 기다린 다음 다시 배포하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-n<span class="w"> </span>langsmith<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>juicefs
+make<span class="w"> </span>deploy
+</code></pre></div>
+<p>드레인하는 동안 실행 중인 샌드박스는 중지됩니다. 데이터는 S3와 Redis에 남아 있으며 차트 v17이 같은 JuiceFS 볼륨을 마운트합니다.</p>
+<h3 id="chart-v15-values-files-rejected">차트 v15 값 파일 거부됨<a class="anchor" href="#chart-v15-values-files-rejected" aria-label="이 절의 링크">#</a></h3>
+<p><strong>증상:</strong> <code>make deploy</code>가 <code>ERROR: these values files use the chart 0.15 schema, which chart 0.16 rejects:</code>와 이어지는 파일 목록을 출력하고 종료됩니다.</p>
+<p><strong>원인:</strong> 차트 v16은 <code>config.insights</code>, <code>config.polly</code>, <code>backend.agentBootstrap</code>을 제거했습니다. <code>make init-values</code>는 애드온 값 파일이 없을 때만 만들기 때문에 차트 v15에서 생성된 파일이 업그레이드 후에도 남습니다.</p>
+<p><strong>해결 방법:</strong> 나열된 파일을 <code>helm/values/</code>에서 삭제한 다음 다시 생성하고 다시 배포하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>make<span class="w"> </span>init-values
+make<span class="w"> </span>deploy
+</code></pre></div>
+<h3 id="setup-envsh-run-without-aws-credentials">AWS 자격 증명 없이 setup-env.sh를 실행함<a class="anchor" href="#setup-envsh-run-without-aws-credentials" aria-label="이 절의 링크">#</a></h3>
+<p><strong>증상:</strong> <code>setup-env.sh</code>를 소싱한 후 <code>make secrets</code>가 모든 매개변수를 <code>✗ MISSING</code>으로 표시하고 <code>aws sts get-caller-identity</code>가 실패합니다.</p>
+<p><strong>원인:</strong> 활성 AWS 자격 증명이 없었습니다. 스크립트는 여전히 <code>TF_VAR_*</code>를 내보내고 경고만 출력합니다.</p>
+<p><strong>해결 방법:</strong> 로그인한 다음 같은 셸에서 스크립트를 다시 소싱하세요. 다시 입력을 요청하지 않고 내보낸 값을 SSM에 채웁니다. 이를 미리 발견하려면 먼저 <code>make preflight</code>를 실행하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>aws<span class="w"> </span>sso<span class="w"> </span>login<span class="w"> </span>--profile<span class="w"> </span>&lt;profile&gt;
+<span class="nb">export</span><span class="w"> </span><span class="nv">AWS_PROFILE</span><span class="o">=</span>&lt;profile&gt;
+aws<span class="w"> </span>sts<span class="w"> </span>get-caller-identity
+<span class="nb">source</span><span class="w"> </span>infra/scripts/setup-env.sh
+</code></pre></div>
+<p>SSM에 접근할 수 없으면 스크립트는 <code>infra/</code>에 <code>.pg_password</code>, <code>.api_key_salt</code>, <code>.jwt_secret</code>, <code>.license_key</code>, <code>.admin_password</code>라는 평문 대체 파일도 작성합니다. <code>make secrets</code>에서 모든 매개변수가 SSM에 있는 것으로 표시되면 삭제하세요.</p>
+<h3 id="node-group-scaling-changes-not-applied-by-terraform">노드 그룹 확장 변경이 Terraform으로 적용되지 않음<a class="anchor" href="#node-group-scaling-changes-not-applied-by-terraform" aria-label="이 절의 링크">#</a></h3>
+<p><strong>증상:</strong> <code>terraform.tfvars</code>에서 <code>min_size</code> 또는 <code>max_size</code>를 변경해도 <code>terraform plan</code>에 "No changes"가 표시됩니다.</p>
+<p><strong>원인:</strong> ASG가 외부에서(AWS CLI, 콘솔 또는 클러스터 오토스케일러) 변경되었고 Terraform 상태에 이미 새 값이 반영되어 있습니다. 커뮤니티 EKS 모듈은 오토스케일러가 관리할 수 있도록 <code>desired_size</code> 변경을 무시합니다. <code>min_size</code>와 <code>max_size</code>는 정상적으로 전파되어야 합니다.</p>
+<p><strong>해결 방법</strong></p>
+<div class="language-bash highlight"><pre><span></span><code>terraform<span class="w"> </span>refresh
+terraform<span class="w"> </span>plan
+
+<span class="c1"># For an immediate change, use the AWS CLI directly</span>
+aws<span class="w"> </span>eks<span class="w"> </span>update-nodegroup-config<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--cluster-name<span class="w"> </span>&lt;cluster&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--nodegroup-name<span class="w"> </span>&lt;nodegroup&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--scaling-config<span class="w"> </span><span class="nv">minSize</span><span class="o">=</span><span class="m">3</span>,maxSize<span class="o">=</span><span class="m">8</span>,desiredSize<span class="o">=</span><span class="m">5</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--region<span class="w"> </span>&lt;region&gt;
+</code></pre></div>
+<h2 id="diagnostic-commands">진단 명령<a class="anchor" href="#diagnostic-commands" aria-label="이 절의 링크">#</a></h2>
+<h3 id="cluster-access">클러스터 접근<a class="anchor" href="#cluster-access" aria-label="이 절의 링크">#</a></h3>
+<div class="language-bash highlight"><pre><span></span><code>aws<span class="w"> </span>eks<span class="w"> </span>update-kubeconfig<span class="w"> </span>--region<span class="w"> </span>&lt;region&gt;<span class="w"> </span>--name<span class="w"> </span>&lt;cluster-name&gt;
+kubectl<span class="w"> </span>config<span class="w"> </span>current-context
+kubectl<span class="w"> </span>get<span class="w"> </span>nodes<span class="w"> </span>-o<span class="w"> </span>wide
+aws<span class="w"> </span>sts<span class="w"> </span>get-caller-identity
+</code></pre></div>
+<h3 id="pods">파드<a class="anchor" href="#pods" aria-label="이 절의 링크">#</a></h3>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-n<span class="w"> </span>langsmith
+kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-n<span class="w"> </span>langsmith<span class="w"> </span>-w
+kubectl<span class="w"> </span>describe<span class="w"> </span>pod<span class="w"> </span>&lt;pod-name&gt;<span class="w"> </span>-n<span class="w"> </span>langsmith
+kubectl<span class="w"> </span>logs<span class="w"> </span>&lt;pod-name&gt;<span class="w"> </span>-n<span class="w"> </span>langsmith<span class="w"> </span>--tail<span class="o">=</span><span class="m">50</span>
+kubectl<span class="w"> </span>logs<span class="w"> </span>&lt;pod-name&gt;<span class="w"> </span>-n<span class="w"> </span>langsmith<span class="w"> </span>--previous<span class="w"> </span>--tail<span class="o">=</span><span class="m">50</span>
+kubectl<span class="w"> </span>logs<span class="w"> </span>-n<span class="w"> </span>langsmith<span class="w"> </span>deploy/langsmith-backend<span class="w"> </span>--tail<span class="o">=</span><span class="m">100</span><span class="w"> </span>-f
+</code></pre></div>
+<h3 id="alb-and-ingress">ALB와 인그레스<a class="anchor" href="#alb-and-ingress" aria-label="이 절의 링크">#</a></h3>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># Default Envoy Gateway mode</span>
+kubectl<span class="w"> </span>get<span class="w"> </span>gateway,httproute<span class="w"> </span>-n<span class="w"> </span>langsmith
+kubectl<span class="w"> </span>get<span class="w"> </span>targetgroupbinding<span class="w"> </span>-A
+
+<span class="c1"># Classic ALB Ingress mode</span>
+kubectl<span class="w"> </span>get<span class="w"> </span>ingress<span class="w"> </span>-n<span class="w"> </span>langsmith
+kubectl<span class="w"> </span>describe<span class="w"> </span>ingress<span class="w"> </span>-n<span class="w"> </span>langsmith
+aws<span class="w"> </span>elbv2<span class="w"> </span>describe-load-balancers<span class="w"> </span>--query<span class="w"> </span><span class="s2">"LoadBalancers[?contains(LoadBalancerName, '&lt;name_prefix&gt;-&lt;environment&gt;')]"</span>
+</code></pre></div>
+<h3 id="tls-and-certificates">TLS와 인증서<a class="anchor" href="#tls-and-certificates" aria-label="이 절의 링크">#</a></h3>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>get<span class="w"> </span>certificate<span class="w"> </span>-n<span class="w"> </span>langsmith
+kubectl<span class="w"> </span>describe<span class="w"> </span>certificate<span class="w"> </span>&lt;cert-name&gt;<span class="w"> </span>-n<span class="w"> </span>langsmith
+kubectl<span class="w"> </span>get<span class="w"> </span>challenges<span class="w"> </span>-n<span class="w"> </span>langsmith
+kubectl<span class="w"> </span>get<span class="w"> </span>clusterissuer
+</code></pre></div>
+<h3 id="eso-and-secrets">ESO와 시크릿<a class="anchor" href="#eso-and-secrets" aria-label="이 절의 링크">#</a></h3>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>get<span class="w"> </span>externalsecret<span class="w"> </span>-n<span class="w"> </span>langsmith
+kubectl<span class="w"> </span>describe<span class="w"> </span>externalsecret<span class="w"> </span>langsmith-config<span class="w"> </span>-n<span class="w"> </span>langsmith
+kubectl<span class="w"> </span>get<span class="w"> </span>clustersecretstore<span class="w"> </span>langsmith-ssm
+kubectl<span class="w"> </span>get<span class="w"> </span>secret<span class="w"> </span>langsmith-config<span class="w"> </span>-n<span class="w"> </span>langsmith<span class="w"> </span>-o<span class="w"> </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{.data}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'keys'</span>
+./infra/scripts/manage-ssm.sh<span class="w"> </span>validate
+./infra/scripts/manage-ssm.sh<span class="w"> </span>diff
+</code></pre></div>
+<h3 id="helm">Helm<a class="anchor" href="#helm" aria-label="이 절의 링크">#</a></h3>
+<div class="language-bash highlight"><pre><span></span><code>helm<span class="w"> </span>status<span class="w"> </span>langsmith<span class="w"> </span>-n<span class="w"> </span>langsmith
+helm<span class="w"> </span><span class="nb">history</span><span class="w"> </span>langsmith<span class="w"> </span>-n<span class="w"> </span>langsmith
+helm<span class="w"> </span>get<span class="w"> </span>values<span class="w"> </span>langsmith<span class="w"> </span>-n<span class="w"> </span>langsmith
+</code></pre></div>
+<h3 id="irsa-and-iam">IRSA와 IAM<a class="anchor" href="#irsa-and-iam" aria-label="이 절의 링크">#</a></h3>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>get<span class="w"> </span>sa<span class="w"> </span>-n<span class="w"> </span>langsmith<span class="w"> </span>-o<span class="w"> </span>yaml<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>eks.amazonaws.com
+make<span class="w"> </span>tf<span class="w"> </span><span class="nv">ARGS</span><span class="o">=</span><span class="s2">"output langsmith_irsa_role_arn"</span>
+aws<span class="w"> </span>iam<span class="w"> </span>get-role<span class="w"> </span>--role-name<span class="w"> </span>&lt;irsa-role-name&gt;
+</code></pre></div>
+<h3 id="langsmith-deployment">Agent Server 호스팅<a class="anchor" href="#langsmith-deployment" aria-label="이 절의 링크">#</a></h3>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-n<span class="w"> </span>langsmith<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s2">"host-backend|listener|operator"</span>
+kubectl<span class="w"> </span>get<span class="w"> </span>lgp<span class="w"> </span>-n<span class="w"> </span>langsmith
+kubectl<span class="w"> </span>get<span class="w"> </span>crd<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>langchain
+kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-n<span class="w"> </span>keda
+</code></pre></div>
+<h3 id="quick-health-check">빠른 상태 확인<a class="anchor" href="#quick-health-check" aria-label="이 절의 링크">#</a></h3>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">echo</span><span class="w"> </span><span class="s2">"=== Context ==="</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>kubectl<span class="w"> </span>config<span class="w"> </span>current-context
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"=== Nodes ==="</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>kubectl<span class="w"> </span>get<span class="w"> </span>nodes
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"=== Pods ==="</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-n<span class="w"> </span>langsmith
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"=== Routes ==="</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>kubectl<span class="w"> </span>get<span class="w"> </span>gateway,httproute,ingress<span class="w"> </span>-n<span class="w"> </span>langsmith
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"=== Helm ==="</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>helm<span class="w"> </span>status<span class="w"> </span>langsmith<span class="w"> </span>-n<span class="w"> </span>langsmith<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s2">"STATUS|LAST DEPLOYED"</span>
+</code></pre></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/self-host-terraform-aws-troubleshooting" rel="noopener">https://docs.langchain.com/langsmith/self-host-terraform-aws-troubleshooting</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#automated-diagnostics">자동 진단</a><a class="h2" href="#known-issues">알려진 문제</a><a class="h3" href="#eks-node-group-creation-fails-create_failed">EKS 노드 그룹 생성 실패: CREATE_FAILED</a><a class="h3" href="#kubectl-fails-you-must-be-logged-in-to-the-server">kubectl 실패: &quot;You must be logged in to the server&quot;</a><a class="h3" href="#alb-not-created-after-helm-install">Helm 설치 후 ALB가 생성되지 않음</a><a class="h3" href="#rds-connection-refused-from-eks-pods">EKS 파드에서 RDS 연결 거부됨</a><a class="h3" href="#s3-access-denied-from-pods-irsa-not-configured">파드에서 S3 접근 거부됨(IRSA 미구성)</a><a class="h3" href="#elasticache-redis-connection-timeout">ElastiCache Redis 연결 타임아웃</a><a class="h3" href="#image-pulls-time-out-in-a-vpc-without-internet-egress">인터넷 이그레스가 없는 VPC에서 이미지 풀 타임아웃</a><a class="h3" href="#eks-nodes-not-autoscaling">EKS 노드가 자동 확장되지 않음</a><a class="h3" href="#cert-manager-fails-to-issue-lets-encrypt-certificate">cert-manager가 Let&#x27;s Encrypt 인증서를 발급하지 못함</a><a class="h3" href="#postgres_deletion_protection-blocks-terraform-destroy">postgres_deletion_protection이 terraform destroy를 막음</a><a class="h3" href="#eso-fails-to-sync-langsmith-config-secret-missing">ESO 동기화 실패: langsmith-config 시크릿 누락</a><a class="h3" href="#ssm-parameter-prefix-mismatch">SSM 매개변수 접두사 불일치</a><a class="h3" href="#postgres-password-rejected-by-terraform-validation">Terraform 유효성 검사에서 Postgres 비밀번호가 거부됨</a><a class="h3" href="#private-eks-cluster-unreachable-bastion-required">비공개 EKS 클러스터에 연결할 수 없음(배스천 필요)</a><a class="h3" href="#alb-has-no-public-address-internal-scheme">ALB에 공인 주소가 없음(internal 스킴)</a><a class="h3" href="#alb-hostname-changed-after-ingress-recreation">인그레스 재생성 후 ALB 호스트 이름이 변경됨</a><a class="h3" href="#chart-v16-sandbox-values-rejected">차트 v16 샌드박스 값 거부됨</a><a class="h3" href="#deploy-stops-on-chart-v16-juicefs-volumes">차트 v16 JuiceFS 볼륨에서 배포가 멈춤</a><a class="h3" href="#chart-v15-values-files-rejected">차트 v15 값 파일 거부됨</a><a class="h3" href="#setup-envsh-run-without-aws-credentials">AWS 자격 증명 없이 setup-env.sh를 실행함</a><a class="h3" href="#node-group-scaling-changes-not-applied-by-terraform">노드 그룹 확장 변경이 Terraform으로 적용되지 않음</a><a class="h2" href="#diagnostic-commands">진단 명령</a><a class="h3" href="#cluster-access">클러스터 접근</a><a class="h3" href="#pods">파드</a><a class="h3" href="#alb-and-ingress">ALB와 인그레스</a><a class="h3" href="#tls-and-certificates">TLS와 인증서</a><a class="h3" href="#eso-and-secrets">ESO와 시크릿</a><a class="h3" href="#helm">Helm</a><a class="h3" href="#irsa-and-iam">IRSA와 IAM</a><a class="h3" href="#langsmith-deployment">Agent Server 호스팅</a><a class="h3" href="#quick-health-check">빠른 상태 확인</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -22,7 +22,7 @@ and table_and_columns is:
 
 ## 설명
 
-`ANALYZE`는 데이터베이스에 있는 테이블의 내용에 관한 통계를 수집하고 그 결과를 [`pg_statistic`](https://www.postgresql.org/docs/19/catalog-pg-statistic.html) 시스템 카탈로그에 저장합니다. 이후 쿼리 플래너는 이 통계를 사용하여 쿼리의 가장 효율적인 실행 플랜을 결정하는 데 도움을 받습니다.
+`ANALYZE`는 데이터베이스에 있는 테이블의 내용에 관한 통계를 수집하고 그 결과를 [`pg_statistic`](catalog-pg-statistic.md) 시스템 카탈로그에 저장합니다. 이후 쿼리 플래너는 이 통계를 사용하여 쿼리의 가장 효율적인 실행 플랜을 결정하는 데 도움을 받습니다.
 
 `table_and_columns` 목록이 없으면 `ANALYZE`는 현재 데이터베이스에서 현재 사용자가 분석할 권한이 있는 모든 테이블과 구체화된 뷰를 처리합니다. 목록이 있으면 `ANALYZE`는 그 테이블만 처리합니다. 테이블에 대해 열 이름 목록을 제공할 수도 있으며, 이 경우 그 열에 대한 통계만 수집됩니다.
 

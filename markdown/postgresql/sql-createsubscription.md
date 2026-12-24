@@ -105,7 +105,7 @@ CREATE SUBSCRIPTION subscription_name
 
         2단계 커밋을 활성화하면 준비된 트랜잭션이 `PREPARE TRANSACTION` 시점에 구독자로 전송되며, 구독자에서도 2단계 트랜잭션으로 처리됩니다. 그렇지 않으면 준비된 트랜잭션은 커밋될 때에만 구독자로 전송되고, 구독자가 즉시 처리합니다.
 
-        2단계 커밋의 구현에서는 복제가 초기 테이블 동기화 단계를 성공적으로 마쳐야 합니다. 따라서 구독에 `two_phase`를 활성화하더라도 초기화 단계가 완료될 때까지 내부 2단계 상태는 일시적으로 "보류 중"으로 남습니다. 실제 2단계 상태를 알려면 [`pg_subscription`](https://www.postgresql.org/docs/19/catalog-pg-subscription.html)의 `subtwophasestate` 열을 참고하세요.
+        2단계 커밋의 구현에서는 복제가 초기 테이블 동기화 단계를 성공적으로 마쳐야 합니다. 따라서 구독에 `two_phase`를 활성화하더라도 초기화 단계가 완료될 때까지 내부 2단계 상태는 일시적으로 "보류 중"으로 남습니다. 실제 2단계 상태를 알려면 [`pg_subscription`](catalog-pg-subscription.md)의 `subtwophasestate` 열을 참고하세요.
 
     <a id="SQL-CREATESUBSCRIPTION-PARAMS-WITH-DISABLE-ON-ERROR"></a>`disable_on_error` (`boolean`)
     :   발행자로부터 데이터를 복제하는 동안 구독 워커가 오류를 감지하면 구독을 자동으로 비활성화할지 지정합니다. 기본값은 `false`입니다.
@@ -181,7 +181,7 @@ CREATE SUBSCRIPTION subscription_name
 
 같은 테이블이 서로 다른 열 목록으로 발행된 여러 발행물을 포함하는 구독은 지원되지 않습니다.
 
-사용자가 나중에 추가할 수 있도록 존재하지 않는 발행물을 지정하는 것이 허용됩니다. 이는 [`pg_subscription`](https://www.postgresql.org/docs/19/catalog-pg-subscription.html)에 존재하지 않는 발행물이 있을 수 있다는 뜻입니다.
+사용자가 나중에 추가할 수 있도록 존재하지 않는 발행물을 지정하는 것이 허용됩니다. 이는 [`pg_subscription`](catalog-pg-subscription.md)에 존재하지 않는 발행물이 있을 수 있다는 뜻입니다.
 
 구독 매개변수 `copy_data = true`와 `origin = NONE`의 조합을 사용하면 초기 동기화 테이블 데이터가 발행자에서 직접 복사되므로, 그 데이터의 진짜 출처를 알 수 없습니다. 발행자에도 구독이 있으면 복사된 테이블 데이터가 더 위쪽 업스트림에서 비롯되었을 수 있습니다. 이 시나리오가 감지되면 사용자에게 WARNING이 기록되지만, 이 경고는 잠재적인 문제를 나타내는 것일 뿐입니다. 복사된 데이터의 출처가 정말로 원하는 것인지 필요한 확인을 하는 것은 사용자의 책임입니다.
 

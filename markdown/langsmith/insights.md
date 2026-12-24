@@ -193,7 +193,7 @@ Insights는 두 가지 모델을 사용합니다.
 
 ## Slack으로 업데이트 보내기
 
-Insights는 인사이트에 대한 업데이트를 Slack 채널에 게시할 수 있습니다. LangSmith 조직에 Slack 워크스페이스가 연결되어 있어야 합니다. 연결되어 있지 않으면 인사이트 설정의 **Slack notifications** 절에 **Connect Slack** 버튼이 표시됩니다. 셀프 호스팅 LangSmith에서는 먼저 운영자가 [Slack 앱을 설정](https://docs.langchain.com/langsmith/self-host-slack)해야 합니다.
+Insights는 인사이트에 대한 업데이트를 Slack 채널에 게시할 수 있습니다. LangSmith 조직에 Slack 워크스페이스가 연결되어 있어야 합니다. 연결되어 있지 않으면 인사이트 설정의 **Slack notifications** 절에 **Connect Slack** 버튼이 표시됩니다. 셀프 호스팅 LangSmith에서는 먼저 운영자가 [Slack 앱을 설정](self-host-slack.md)해야 합니다.
 
 Slack으로 업데이트를 보내려면 다음과 같이 합니다.
 

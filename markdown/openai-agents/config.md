@@ -35,7 +35,7 @@ SDK는 이러한 딕셔너리를 해당 설정 객체로 정규화합니다. SDK
 
 ## API 키와 클라이언트 {#api-keys-and-clients}
 
-기본적으로 SDK는 LLM 요청과 트레이싱에 `OPENAI_API_KEY` 환경 변수를 사용합니다. 키는 SDK가 OpenAI 클라이언트를 처음 생성할 때 확인되므로(지연 초기화), 첫 번째 모델 호출 전에 환경 변수를 설정하세요. 애플리케이션이 시작되기 전에 해당 환경 변수를 설정할 수 없다면 [set_default_openai_key()](https://openai.github.io/openai-agents-python/ref/#agents.set_default_openai_key) 함수를 사용하여 키를 설정할 수 있습니다.
+기본적으로 SDK는 LLM 요청과 트레이싱에 `OPENAI_API_KEY` 환경 변수를 사용합니다. 키는 SDK가 OpenAI 클라이언트를 처음 생성할 때 확인되므로(지연 초기화), 첫 번째 모델 호출 전에 환경 변수를 설정하세요. 애플리케이션이 시작되기 전에 해당 환경 변수를 설정할 수 없다면 [set_default_openai_key()](ref/index.md#agents.set_default_openai_key) 함수를 사용하여 키를 설정할 수 있습니다.
 
 ```python
 from agents import set_default_openai_key
@@ -43,7 +43,7 @@ from agents import set_default_openai_key
 set_default_openai_key("sk-...")
 ```
 
-또는 사용할 OpenAI 클라이언트를 구성할 수도 있습니다. 기본적으로 SDK는 환경 변수의 API 키나 위에서 설정한 기본 키를 사용하여 `AsyncOpenAI` 인스턴스를 생성합니다. [set_default_openai_client()](https://openai.github.io/openai-agents-python/ref/#agents.set_default_openai_client) 함수를 사용하여 이를 변경할 수 있습니다.
+또는 사용할 OpenAI 클라이언트를 구성할 수도 있습니다. 기본적으로 SDK는 환경 변수의 API 키나 위에서 설정한 기본 키를 사용하여 `AsyncOpenAI` 인스턴스를 생성합니다. [set_default_openai_client()](ref/index.md#agents.set_default_openai_client) 함수를 사용하여 이를 변경할 수 있습니다.
 
 ```python
 from openai import AsyncOpenAI
@@ -53,11 +53,11 @@ custom_client = AsyncOpenAI(base_url="...", api_key="...")
 set_default_openai_client(custom_client)
 ```
 
-[`OpenAIProvider`](https://openai.github.io/openai-agents-python/ref/models/openai_provider/#agents.models.openai_provider.OpenAIProvider)에 명시적 클라이언트를 전달하면 해당 클라이언트가 연결 및 계정 설정을 소유합니다. `OpenAIProvider`에 `api_key`, `base_url`, `websocket_base_url`, `organization`, `project`도 함께 전달하지 마세요. `openai_client`와 이러한 인수 중 하나를 함께 사용하면 중복 값을 묵시적으로 무시하는 대신 [`UserError`](https://openai.github.io/openai-agents-python/ref/exceptions/#agents.exceptions.UserError)가 발생합니다. `AsyncOpenAI`를 생성할 때 원하는 값을 설정하세요.
+[`OpenAIProvider`](ref/models/openai_provider.md#agents.models.openai_provider.OpenAIProvider)에 명시적 클라이언트를 전달하면 해당 클라이언트가 연결 및 계정 설정을 소유합니다. `OpenAIProvider`에 `api_key`, `base_url`, `websocket_base_url`, `organization`, `project`도 함께 전달하지 마세요. `openai_client`와 이러한 인수 중 하나를 함께 사용하면 중복 값을 묵시적으로 무시하는 대신 [`UserError`](ref/exceptions.md#agents.exceptions.UserError)가 발생합니다. `AsyncOpenAI`를 생성할 때 원하는 값을 설정하세요.
 
 `openai_client`을 생략하면 `api_key`, `base_url`, `websocket_base_url`, `organization`, `project`가 모두 `None`인 경우에만 `OpenAIProvider`이 SDK 전역 기본 클라이언트를 재사용합니다. 빈 문자열을 포함하여 이러한 옵션 중 하나라도 전달하면 프로바이더가 자체 클라이언트를 생성하며, 프로바이더 옵션이 SDK 전역 기본 클라이언트보다 우선합니다. 프로바이더가 `set_default_openai_client()`에서 설정한 클라이언트를 상속해야 한다면 모든 프로바이더 옵션을 `None`로 두세요.
 
-[`OpenAIVoiceModelProvider`](https://openai.github.io/openai-agents-python/ref/voice/models/openai_model_provider/#agents.voice.models.openai_model_provider.OpenAIVoiceModelProvider)은 `api_key`, `base_url`, `organization`, `project`에 동일한 소유권 및 우선순위 규칙을 적용합니다. 명시적 `openai_client`은 이 네 가지 옵션 중 어느 것과도 함께 사용할 수 없습니다.
+[`OpenAIVoiceModelProvider`](ref/voice/models/openai_provider.md#agents.voice.models.openai_model_provider.OpenAIVoiceModelProvider)은 `api_key`, `base_url`, `organization`, `project`에 동일한 소유권 및 우선순위 규칙을 적용합니다. 명시적 `openai_client`은 이 네 가지 옵션 중 어느 것과도 함께 사용할 수 없습니다.
 
 ### `openai` v3의 사용자 지정 HTTP 클라이언트 {#custom-http-clients-with-openai-v3}
 
@@ -90,7 +90,7 @@ export OPENAI_BASE_URL="https://your-openai-compatible-endpoint.example/v1"
 export OPENAI_WEBSOCKET_BASE_URL="wss://your-openai-compatible-endpoint.example/v1"
 ```
 
-마지막으로 사용하는 OpenAI API도 사용자 지정할 수 있습니다. 기본적으로 OpenAI Responses API를 사용합니다. [set_default_openai_api()](https://openai.github.io/openai-agents-python/ref/#agents.set_default_openai_api) 함수를 사용하면 이를 재정의하여 Chat Completions API를 사용할 수 있습니다.
+마지막으로 사용하는 OpenAI API도 사용자 지정할 수 있습니다. 기본적으로 OpenAI Responses API를 사용합니다. [set_default_openai_api()](ref/index.md#agents.set_default_openai_api) 함수를 사용하면 이를 재정의하여 Chat Completions API를 사용할 수 있습니다.
 
 ```python
 from agents import set_default_openai_api
@@ -100,7 +100,7 @@ set_default_openai_api("chat_completions")
 
 ## OpenAI 프로바이더 기본값 {#openai-provider-defaults}
 
-SDK의 OpenAI 백엔드를 사용하는 프로바이더는 모델 이름 문자열을 모델에 매핑할 때 SDK 전역 기본값도 읽습니다. OpenAI Responses 모델이 기본적으로 웹소켓 전송을 사용하도록 하려면 [`set_default_openai_responses_transport()`](https://openai.github.io/openai-agents-python/ref/#agents.set_default_openai_responses_transport)를 사용하세요.
+SDK의 OpenAI 백엔드를 사용하는 프로바이더는 모델 이름 문자열을 모델에 매핑할 때 SDK 전역 기본값도 읽습니다. OpenAI Responses 모델이 기본적으로 웹소켓 전송을 사용하도록 하려면 [`set_default_openai_responses_transport()`](ref/index.md#agents.set_default_openai_responses_transport)를 사용하세요.
 
 ```python
 from agents import set_default_openai_responses_transport
@@ -130,7 +130,7 @@ SDK 기본값이 설정되지 않은 경우 SDK의 OpenAI 백엔드를 사용하
 
 ## 트레이싱 {#tracing}
 
-트레이싱은 기본적으로 활성화되어 있습니다. 기본적으로 위 섹션의 모델 요청과 동일한 OpenAI API 키, 즉 환경 변수 또는 설정한 기본 키를 사용합니다. [`set_tracing_export_api_key`](https://openai.github.io/openai-agents-python/ref/#agents.set_tracing_export_api_key) 함수를 사용하면 트레이싱에 사용할 API 키를 별도로 설정할 수 있습니다.
+트레이싱은 기본적으로 활성화되어 있습니다. 기본적으로 위 섹션의 모델 요청과 동일한 OpenAI API 키, 즉 환경 변수 또는 설정한 기본 키를 사용합니다. [`set_tracing_export_api_key`](ref/index.md#agents.set_tracing_export_api_key) 함수를 사용하면 트레이싱에 사용할 API 키를 별도로 설정할 수 있습니다.
 
 ```python
 from agents import set_tracing_export_api_key
@@ -138,7 +138,7 @@ from agents import set_tracing_export_api_key
 set_tracing_export_api_key("sk-...")
 ```
 
-모델 트래픽에는 한 키나 클라이언트를 사용하지만 트레이싱에는 다른 OpenAI 키를 사용해야 한다면 기본 키 또는 클라이언트를 설정할 때 `use_for_tracing=False`를 전달한 다음 트레이싱을 별도로 구성하세요. 사용자 지정 클라이언트를 사용하지 않는 경우에도 [`set_default_openai_key()`](https://openai.github.io/openai-agents-python/ref/#agents.set_default_openai_key)을 사용하여 동일한 패턴을 적용할 수 있습니다.
+모델 트래픽에는 한 키나 클라이언트를 사용하지만 트레이싱에는 다른 OpenAI 키를 사용해야 한다면 기본 키 또는 클라이언트를 설정할 때 `use_for_tracing=False`를 전달한 다음 트레이싱을 별도로 구성하세요. 사용자 지정 클라이언트를 사용하지 않는 경우에도 [`set_default_openai_key()`](ref/index.md#agents.set_default_openai_key)을 사용하여 동일한 패턴을 적용할 수 있습니다.
 
 ```python
 from openai import AsyncOpenAI
@@ -174,7 +174,7 @@ await Runner.run(
 )
 ```
 
-[`set_tracing_disabled()`](https://openai.github.io/openai-agents-python/ref/#agents.set_tracing_disabled) 함수를 사용하여 트레이싱을 완전히 비활성화할 수도 있습니다.
+[`set_tracing_disabled()`](ref/index.md#agents.set_tracing_disabled) 함수를 사용하여 트레이싱을 완전히 비활성화할 수도 있습니다.
 
 ```python
 from agents import set_tracing_disabled
@@ -182,7 +182,7 @@ from agents import set_tracing_disabled
 set_tracing_disabled(True)
 ```
 
-트레이싱을 활성화된 상태로 유지하면서 트레이스 페이로드에서 잠재적으로 민감한 입력/출력을 제외하려면 [`RunConfig.trace_include_sensitive_data`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.trace_include_sensitive_data)를 `False`으로 설정하세요.
+트레이싱을 활성화된 상태로 유지하면서 트레이스 페이로드에서 잠재적으로 민감한 입력/출력을 제외하려면 [`RunConfig.trace_include_sensitive_data`](ref/run.md#agents.run.RunConfig.trace_include_sensitive_data)를 `False`으로 설정하세요.
 
 ```python
 from agents import Runner, RunConfig
@@ -206,7 +206,7 @@ export OPENAI_AGENTS_TRACE_INCLUDE_SENSITIVE_DATA=0
 
 SDK는 두 개의 Python 로거(`openai.agents` 및 `openai.agents.tracing`)를 정의하며, 기본적으로 핸들러를 연결하지 않습니다. 로그는 애플리케이션의 Python 로깅 구성을 따릅니다.
 
-상세 로깅을 활성화하려면 [`enable_verbose_stdout_logging()`](https://openai.github.io/openai-agents-python/ref/#agents.enable_verbose_stdout_logging) 함수를 사용하세요.
+상세 로깅을 활성화하려면 [`enable_verbose_stdout_logging()`](ref/index.md#agents.enable_verbose_stdout_logging) 함수를 사용하세요.
 
 ```python
 from agents import enable_verbose_stdout_logging

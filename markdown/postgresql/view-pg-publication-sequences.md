@@ -8,6 +8,6 @@
 
 | 열 타입<br>설명 |
 | --- |
-| `pubname name` ([`pg_publication`](https://www.postgresql.org/docs/19/catalog-pg-publication.html).`pubname` 참조)<br>발행의 이름입니다 |
-| `schemaname name` ([`pg_namespace`](https://www.postgresql.org/docs/19/catalog-pg-namespace.html).`nspname` 참조)<br>시퀀스가 들어 있는 스키마의 이름입니다 |
-| `sequencename name` ([`pg_class`](https://www.postgresql.org/docs/19/catalog-pg-class.html).`relname` 참조)<br>시퀀스의 이름입니다 |
+| `pubname name` ([`pg_publication`](catalog-pg-publication.md).`pubname` 참조)<br>발행의 이름입니다 |
+| `schemaname name` ([`pg_namespace`](catalog-pg-namespace.md).`nspname` 참조)<br>시퀀스가 들어 있는 스키마의 이름입니다 |
+| `sequencename name` ([`pg_class`](catalog-pg-class.md).`relname` 참조)<br>시퀀스의 이름입니다 |

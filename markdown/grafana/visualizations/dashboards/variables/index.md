@@ -28,7 +28,7 @@
 - 제목
 - 설명
 - **Min**, **Max**, **Unit**, 임계값 같은 [일부 패널 옵션](#variables-in-panel-options)
-- [변환](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/query-transform-data/transform-data/)
+- [변환](../../panels-visualizations/query-transform-data/transform-data/index.md)
 
 변수를 사용할 때는 일반적으로 다음과 같이 합니다.
 

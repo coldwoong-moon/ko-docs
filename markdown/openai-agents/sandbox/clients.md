@@ -2,7 +2,7 @@
 
 # 샌드박스 클라이언트
 
-이 페이지에서 샌드박스 작업을 실행할 위치를 선택할 수 있습니다. 대부분의 경우 `SandboxAgent` 정의는 그대로 유지하고, [`SandboxRunConfig`](https://openai.github.io/openai-agents-python/ref/run_config/#agents.run_config.SandboxRunConfig)에서 샌드박스 클라이언트와 클라이언트별 옵션만 변경합니다.
+이 페이지에서 샌드박스 작업을 실행할 위치를 선택할 수 있습니다. 대부분의 경우 `SandboxAgent` 정의는 그대로 유지하고, [`SandboxRunConfig`](../ref/run_config.md#agents.run_config.SandboxRunConfig)에서 샌드박스 클라이언트와 클라이언트별 옵션만 변경합니다.
 
 ## 선택 가이드 {#decision-guide}
 
@@ -121,7 +121,7 @@ options = DockerSandboxClientOptions(
 )
 ```
 
-SDK는 컨테이너를 생성할 때 이러한 키-값 쌍을 Docker에 전달하고 [`DockerSandboxSessionState`](https://openai.github.io/openai-agents-python/ref/sandbox/sandboxes/docker/#agents.sandbox.sandboxes.docker.DockerSandboxSessionState)에 저장합니다. 재개된 세션이 기존 컨테이너에 다시 연결되면 SDK는 유지된 모든 레이블에 예상 값이 그대로 있는지 확인하고, 레이블이 일치하지 않으면 `ValueError`을 발생시킵니다. SDK가 저장된 상태에서 대체 컨테이너를 생성하면 유지된 레이블을 다시 적용합니다.
+SDK는 컨테이너를 생성할 때 이러한 키-값 쌍을 Docker에 전달하고 [`DockerSandboxSessionState`](../ref/sandbox/sandboxes/docker.md#agents.sandbox.sandboxes.docker.DockerSandboxSessionState)에 저장합니다. 재개된 세션이 기존 컨테이너에 다시 연결되면 SDK는 유지된 모든 레이블에 예상 값이 그대로 있는지 확인하고, 레이블이 일치하지 않으면 `ValueError`을 발생시킵니다. SDK가 저장된 상태에서 대체 컨테이너를 생성하면 유지된 레이블을 다시 적용합니다.
 
 ## 마운트 및 원격 스토리지 {#mounts-and-remote-storage}
 
@@ -158,7 +158,7 @@ v0.25.0에서 Docker와 함께 `InContainerMountStrategy`를 사용했다면 다
 
 ## 지원되는 호스티드 플랫폼 {#supported-hosted-platforms}
 
-호스티드 환경이 필요한 경우 일반적으로 동일한 `SandboxAgent` 정의를 그대로 사용하고 [`SandboxRunConfig`](https://openai.github.io/openai-agents-python/ref/run_config/#agents.run_config.SandboxRunConfig)에서 샌드박스 클라이언트만 변경합니다.
+호스티드 환경이 필요한 경우 일반적으로 동일한 `SandboxAgent` 정의를 그대로 사용하고 [`SandboxRunConfig`](../ref/run_config.md#agents.run_config.SandboxRunConfig)에서 샌드박스 클라이언트만 변경합니다.
 
 이 저장소의 체크아웃 대신 배포된 SDK를 사용하는 경우 일치하는 패키지 extra를 통해 샌드박스 클라이언트 종속성을 설치하세요.
 

@@ -80,7 +80,7 @@ if result.interruptions:
 1. 세션 기록(`session.get_items(...)`에서 가져옴)
 2. 새 턴 입력
 
-모델 호출 전에 이 병합 단계를 맞춤 설정하려면 [`RunConfig.session_input_callback`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.session_input_callback)을 사용하세요. 콜백은 다음 두 목록을 받습니다.
+모델 호출 전에 이 병합 단계를 맞춤 설정하려면 [`RunConfig.session_input_callback`](../ref/run.md#agents.run.RunConfig.session_input_callback)을 사용하세요. 콜백은 다음 두 목록을 받습니다.
 
 -   `history`: 가져온 세션 기록(이미 입력 항목 형식으로 정규화됨)
 -   `new_input`: 현재 턴의 새 입력 항목
@@ -123,11 +123,11 @@ def trim_user_messages(history, new_input):
 
 SDK는 공백을 제거한 메시지가 이전 메시지와 일치하더라도 새 턴의 일부로 저장합니다.
 
-모델 호출 직전에 추가적인 최종 처리 단계가 필요하면 [에이전트 실행 가이드](../running_agents.md)의 [`call_model_input_filter`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.call_model_input_filter)를 사용하세요.
+모델 호출 직전에 추가적인 최종 처리 단계가 필요하면 [에이전트 실행 가이드](../running_agents.md)의 [`call_model_input_filter`](../ref/run.md#agents.run.RunConfig.call_model_input_filter)를 사용하세요.
 
 ## 가져오는 기록 제한 {#limiting-retrieved-history}
 
-실행기가 가져올 기록의 양을 제어하려면 [`SessionSettings`](https://openai.github.io/openai-agents-python/ref/memory/#agents.memory.SessionSettings)를 사용하세요. 한 번의 실행에 대해 세션 제한을 재정의하려면 [`RunConfig.session_settings`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.session_settings)을 사용하세요.
+실행기가 가져올 기록의 양을 제어하려면 [`SessionSettings`](https://openai.github.io/openai-agents-python/ref/memory/#agents.memory.SessionSettings)를 사용하세요. 한 번의 실행에 대해 세션 제한을 재정의하려면 [`RunConfig.session_settings`](../ref/run.md#agents.run.RunConfig.session_settings)을 사용하세요.
 
 -   실행에서 `SessionSettings(limit=None)`을 사용하면 세션의 기본값이 적용됩니다. 사용 가능한 모든 기록을 가져오려면 양쪽 모두에서 제한을 설정하지 마세요.
 -   `N`이 양의 정수이면 `SessionSettings(limit=N)`은 가장 최근 항목을 최대 `N`개까지 가져옵니다.
@@ -545,7 +545,7 @@ result = await Runner.run(agent, "Hello", session=session)
 
 `get_items()`이 기록을 읽을 때 이 메서드는 `session_id`을 기준으로 행을 선택하고 삽입 ID 순으로 정렬한 다음 각 행의 `message_data`을 JSON으로 디코딩합니다. 따라서 데이터베이스에 직접 적용한 변경 사항이 애플리케이션에 반환되고 다음 에이전트 실행에 사용되는 기록에 나타날 수 있습니다. `message_data`을 JSON으로 디코딩할 수 없는 행은 무결성 오류 없이 건너뜁니다. 행의 `created_at` 값을 변경해도 반환되는 항목이나 해당 순서는 변경되지 않습니다.
 
-애플리케이션은 각 세션에 대한 접근을 승인하고 데이터베이스 파일, 해당 파일을 포함하는 스토리지 및 백업에 대한 접근을 제한해야 합니다. 공유되거나 신뢰할 수 없는 스토리지에서 변조 감지가 필요한 배포의 경우, 필요한 무결성 보장을 적용하는 스토리지 제어 또는 맞춤형 [`Session`](https://openai.github.io/openai-agents-python/ref/memory/session/#agents.memory.session.Session) 구현을 사용하세요. [`EncryptedSession`](encrypted_session.md) 래퍼는 암호화를 제공하지만 대화 기록의 완전성이나 순서를 검증하지 않으며 암호화되지 않은 항목도 허용합니다. 이 래퍼는 이러한 무결성 제어를 대체할 수 없습니다.
+애플리케이션은 각 세션에 대한 접근을 승인하고 데이터베이스 파일, 해당 파일을 포함하는 스토리지 및 백업에 대한 접근을 제한해야 합니다. 공유되거나 신뢰할 수 없는 스토리지에서 변조 감지가 필요한 배포의 경우, 필요한 무결성 보장을 적용하는 스토리지 제어 또는 맞춤형 [`Session`](../ref/memory.md#agents.memory.session.Session) 구현을 사용하세요. [`EncryptedSession`](encrypted_session.md) 래퍼는 암호화를 제공하지만 대화 기록의 완전성이나 순서를 검증하지 않으며 암호화되지 않은 항목도 허용합니다. 이 래퍼는 이러한 무결성 제어를 대체할 수 없습니다.
 
 ### 여러 세션 {#multiple-sessions}
 
@@ -629,7 +629,7 @@ if __name__ == "__main__":
 
 ## 맞춤형 세션 구현 {#custom-session-implementations}
 
-[`Session`](https://openai.github.io/openai-agents-python/ref/memory/session/#agents.memory.session.Session) 프로토콜을 구조적으로 따르는 클래스를 만들어 자체 세션 메모리를 구현할 수 있습니다. `SessionABC`에서 상속할 필요는 없습니다. `session_id`과 `session_settings`을 정의하고 네 가지 기록 메서드를 직접 구현하세요.
+[`Session`](../ref/memory.md#agents.memory.session.Session) 프로토콜을 구조적으로 따르는 클래스를 만들어 자체 세션 메모리를 구현할 수 있습니다. `SessionABC`에서 상속할 필요는 없습니다. `session_id`과 `session_settings`을 정의하고 네 가지 기록 메서드를 직접 구현하세요.
 
 ```python
 from agents import Agent, Runner, SessionSettings
@@ -669,7 +669,7 @@ result = await Runner.run(agent, "Hello", session=MyCustomSession("my_session"))
 
 ### 맞춤형 세션에서 실행 컨텍스트 접근 {#accessing-run-context-from-a-custom-session}
 
-Agents SDK는 테넌트 라우팅, 권한 부여 또는 기타 앱별 스토리지 결정을 위해 활성 [`RunContextWrapper`](https://openai.github.io/openai-agents-python/ref/run_context/#agents.run_context.RunContextWrapper)을 맞춤형 세션에 전달할 수 있습니다. Agents SDK가 래퍼를 전달하도록 하려면 네 가지 기록 메서드 모두에 명시적으로 이름이 지정되고 키워드와 호환되는 `wrapper` 매개변수를 추가하세요.
+Agents SDK는 테넌트 라우팅, 권한 부여 또는 기타 앱별 스토리지 결정을 위해 활성 [`RunContextWrapper`](../ref/run_context.md#agents.run_context.RunContextWrapper)을 맞춤형 세션에 전달할 수 있습니다. Agents SDK가 래퍼를 전달하도록 하려면 네 가지 기록 메서드 모두에 명시적으로 이름이 지정되고 키워드와 호환되는 `wrapper` 매개변수를 추가하세요.
 
 ```python
 from typing import Any
@@ -722,14 +722,14 @@ Agents SDK는 `get_items`, `add_items`, `pop_item`, `clear_session` 모두가 `w
 
 자세한 API 문서는 다음을 참고하세요.
 
--   [`Session`](https://openai.github.io/openai-agents-python/ref/memory/session/#agents.memory.session.Session) - 프로토콜 인터페이스
--   [`OpenAIConversationsSession`](https://openai.github.io/openai-agents-python/ref/memory/#agents.memory.OpenAIConversationsSession) - OpenAI Conversations API 구현
+-   [`Session`](../ref/memory.md#agents.memory.session.Session) - 프로토콜 인터페이스
+-   [`OpenAIConversationsSession`](../ref/memory.md#agents.memory.OpenAIConversationsSession) - OpenAI Conversations API 구현
 -   [`OpenAIResponsesCompactionSession`](https://openai.github.io/openai-agents-python/ref/memory/openai_responses_compaction_session/#agents.memory.openai_responses_compaction_session.OpenAIResponsesCompactionSession) - Responses API 압축 래퍼
--   [`SQLiteSession`](https://openai.github.io/openai-agents-python/ref/memory/sqlite_session/#agents.memory.sqlite_session.SQLiteSession) - 기본 SQLite 구현
--   [`AsyncSQLiteSession`](https://openai.github.io/openai-agents-python/ref/extensions/memory/async_sqlite_session/#agents.extensions.memory.async_sqlite_session.AsyncSQLiteSession) - `aiosqlite` 기반 비동기 SQLite 구현
--   [`RedisSession`](https://openai.github.io/openai-agents-python/ref/extensions/memory/redis_session/#agents.extensions.memory.redis_session.RedisSession) - Redis 기반 세션 구현
--   [`SQLAlchemySession`](https://openai.github.io/openai-agents-python/ref/extensions/memory/sqlalchemy_session/#agents.extensions.memory.sqlalchemy_session.SQLAlchemySession) - SQLAlchemy 기반 구현
--   [`MongoDBSession`](https://openai.github.io/openai-agents-python/ref/extensions/memory/mongodb_session/#agents.extensions.memory.mongodb_session.MongoDBSession) - MongoDB 기반 세션 구현
--   [`DaprSession`](https://openai.github.io/openai-agents-python/ref/extensions/memory/dapr_session/#agents.extensions.memory.dapr_session.DaprSession) - Dapr 상태 저장소 구현
--   [`AdvancedSQLiteSession`](https://openai.github.io/openai-agents-python/ref/extensions/memory/advanced_sqlite_session/#agents.extensions.memory.advanced_sqlite_session.AdvancedSQLiteSession) - 분기 및 분석 기능을 갖춘 향상된 SQLite
--   [`EncryptedSession`](https://openai.github.io/openai-agents-python/ref/extensions/memory/encrypt_session/#agents.extensions.memory.encrypt_session.EncryptedSession) - 모든 세션을 위한 암호화 래퍼
+-   [`SQLiteSession`](../ref/memory.md#agents.memory.sqlite_session.SQLiteSession) - 기본 SQLite 구현
+-   [`AsyncSQLiteSession`](../ref/extensions/memory/async_sqlite_session.md#agents.extensions.memory.async_sqlite_session.AsyncSQLiteSession) - `aiosqlite` 기반 비동기 SQLite 구현
+-   [`RedisSession`](../ref/extensions/memory/redis_session.md#agents.extensions.memory.redis_session.RedisSession) - Redis 기반 세션 구현
+-   [`SQLAlchemySession`](../ref/extensions/memory/sqlalchemy_session.md#agents.extensions.memory.sqlalchemy_session.SQLAlchemySession) - SQLAlchemy 기반 구현
+-   [`MongoDBSession`](../ref/extensions/memory/mongodb_session.md#agents.extensions.memory.mongodb_session.MongoDBSession) - MongoDB 기반 세션 구현
+-   [`DaprSession`](../ref/extensions/memory/dapr_session.md#agents.extensions.memory.dapr_session.DaprSession) - Dapr 상태 저장소 구현
+-   [`AdvancedSQLiteSession`](../ref/extensions/memory/advanced_sqlite_session.md#agents.extensions.memory.advanced_sqlite_session.AdvancedSQLiteSession) - 분기 및 분석 기능을 갖춘 향상된 SQLite
+-   [`EncryptedSession`](../ref/extensions/memory/encrypt_session.md#agents.extensions.memory.encrypt_session.EncryptedSession) - 모든 세션을 위한 암호화 래퍼

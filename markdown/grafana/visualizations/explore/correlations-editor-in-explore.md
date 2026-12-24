@@ -6,21 +6,21 @@
 
     Explore 편집기는 10.1 이상 버전에서 사용할 수 있습니다. 편집기의 변환은 Grafana 10.3 이상 버전에서 사용할 수 있습니다.
 
-상관관계를 사용하면 두 데이터 소스 사이에 링크를 만들 수 있습니다. 상관관계 전반에 대한 자세한 내용은 관리 페이지의 [상관관계](https://grafana.com/docs/grafana/latest/administration/correlations/) 주제를 참고하세요.
+상관관계를 사용하면 두 데이터 소스 사이에 링크를 만들 수 있습니다. 상관관계 전반에 대한 자세한 내용은 관리 페이지의 [상관관계](../../administration/correlations/index.md) 주제를 참고하세요.
 
 ## 상관관계 만들기
 
 1. Grafana에서 Explore 페이지로 이동합니다.
-1. 새 상관관계의 [원본 데이터 소스](https://grafana.com/docs/grafana/latest/administration/correlations/correlation-configuration/#source-data-source-and-result-field)로 사용할 데이터 소스를 선택합니다.
-1. [지원되는 시각화](https://grafana.com/docs/grafana/latest/administration/correlations/#correlations)로 데이터를 생성하는 쿼리를 실행합니다.
-1. 상단 도구 모음에서 **+ Add**를 클릭하고 **Add correlation**을 선택합니다([명령 팔레트](https://grafana.com/docs/grafana/latest/administration/search/#command-palette)에서 **Correlations Editor**를 선택할 수도 있습니다).
+1. 새 상관관계의 [원본 데이터 소스](../../administration/correlations/correlation-configuration/index.md#source-data-source-and-result-field)로 사용할 데이터 소스를 선택합니다.
+1. [지원되는 시각화](../../administration/correlations/index.md#correlations)로 데이터를 생성하는 쿼리를 실행합니다.
+1. 상단 도구 모음에서 **+ Add**를 클릭하고 **Add correlation**을 선택합니다([명령 팔레트](../../administration/search/index.md#command-palette)에서 **Correlations Editor**를 선택할 수도 있습니다).
 1. 이제 Explore가 상관관계 편집기 모드이며 파란색 테두리와 상단 표시줄로 표시됩니다. 상단 표시줄에서 **Exit**를 클릭하여 상관관계 편집기를 종료할 수 있습니다.
 1. 이제 데이터에 첨부된 링크가 있는 시각화에 대해 새 쿼리를 만드는 데 사용할 수 있는 다음과 같은 새 상관관계를 만들 수 있습니다.
     - 로그: 각 로그 행의 로그 세부 정보 안에서 필드 값 옆에 링크가 표시됩니다.
     - 테이블: 모든 테이블 셀이 링크입니다.
 1. 새 상관관계를 추가하려면 링크를 클릭합니다.
-    링크는 [상관관계의 결과 필드](https://grafana.com/docs/grafana/latest/administration/correlations/correlation-configuration/)로 사용되는 필드와 연결됩니다.
-1. 열리는 분할 보기에서 오른쪽 창을 사용하여 [상관관계의 대상 쿼리 소스](https://grafana.com/docs/grafana/latest/administration/correlations/correlation-configuration/#target-query)를 설정합니다.
+    링크는 [상관관계의 결과 필드](../../administration/correlations/correlation-configuration/index.md)로 사용되는 필드와 연결됩니다.
+1. 열리는 분할 보기에서 오른쪽 창을 사용하여 [상관관계의 대상 쿼리 소스](../../administration/correlations/correlation-configuration/index.md#target-query)를 설정합니다.
 1. 창 상단에 제공된 목록의 변수와 [변수 구문](../dashboards/variables/variable-syntax.md)을 사용하여 대상 쿼리를 만듭니다. 목록에는 선택한 데이터 행의 샘플 값이 포함됩니다.
 1. 레이블과 설명(선택 사항)을 제공합니다.
     레이블은 시각화 안의 링크 이름으로 사용되며 변수를 포함할 수 있습니다.

@@ -36,7 +36,7 @@ Grafana에서 그래프 마커로 표시되는 이 기능은 문제가 생겼을
 
 ## Grafana 설정하기
 
-Grafana 관리자라면 [Grafana 설정 옵션](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/)과 [Grafana CLI](https://grafana.com/docs/grafana/latest/administration/cli/)를 충분히 익혀 두는 것이 좋습니다.
+Grafana 관리자라면 [Grafana 설정 옵션](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/)과 [Grafana CLI](../administration/cli.md)를 충분히 익혀 두는 것이 좋습니다.
 
 설정은 설정 파일과 환경 변수를 모두 다룹니다. 기본 포트, 로깅 수준, 이메일 IP 주소, 보안 등을 설정할 수 있습니다.
 
@@ -54,7 +54,7 @@ Grafana Enterprise에서는 사용자를 팀에 매핑할 수도 있습니다. �
 
 ## 권한
 
-하나의 Grafana와 여러 팀을 둔 조직은 업무를 분리하면서도 대시보드를 공유할 수 있기를 원하는 경우가 많습니다. 사용자 팀을 만든 다음 [폴더와 대시보드](https://grafana.com/docs/grafana/latest/administration/user-management/manage-dashboard-permissions/)에 권한을 설정할 수 있으며, [Grafana Enterprise](grafana-enterprise.md)를 사용하는 경우 [데이터 소스 수준](../administration/data-source-management/index.md#data-source-permissions)까지 권한을 설정할 수 있습니다.
+하나의 Grafana와 여러 팀을 둔 조직은 업무를 분리하면서도 대시보드를 공유할 수 있기를 원하는 경우가 많습니다. 사용자 팀을 만든 다음 [폴더와 대시보드](../administration/user-management/manage-dashboard-permissions/index.md)에 권한을 설정할 수 있으며, [Grafana Enterprise](grafana-enterprise.md)를 사용하는 경우 [데이터 소스 수준](../administration/data-source-management/index.md#data-source-permissions)까지 권한을 설정할 수 있습니다.
 
 ## 그 밖의 Grafana Labs OSS 프로젝트
 

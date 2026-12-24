@@ -19,7 +19,7 @@
   2차원 배열입니다. `.shape`의 길이가 2인 NumPy 배열입니다. 행렬을 나타내는 경우가 많습니다.
 
 **API**
-  Scikit-learn에 구현된 추정기의 *구체적인* 인터페이스와, 이 용어집과 [기여자 문서의 개요](https://scikit-learn.org/stable/developers/develop.html#api-overview "(sklref에서)")에서 설명하는 추정기 유형 전반의 *일반화된* 관례를 모두 가리킵니다.
+  Scikit-learn에 구현된 추정기의 *구체적인* 인터페이스와, 이 용어집과 [기여자 문서의 개요](developers/develop.md#api-overview)에서 설명하는 추정기 유형 전반의 *일반화된* 관례를 모두 가리킵니다.
 
   Scikit-learn의 공개 API를 구성하는 구체적인 인터페이스는 대부분 [API Reference](https://scikit-learn.org/stable/api/index.html#api-ref)에 문서화되어 있습니다. 하지만 덜 형식적으로는, 접근하는 데 필요한 식별자 중 `_`로 시작하는 것이 없으면 무엇이든 공개 API로 간주합니다. 일반적으로 공개 API의 모든 객체에 대해 [하위 호환성](#term-backwards-compatibility)을 유지하려고 합니다.
 
@@ -125,7 +125,7 @@
 
   사용 중단된 요소를 사용하면 보통 경고가 발생하지만, 여기에는 제한이 있을 수 있습니다. 예를 들어 사용 중단된 매개변수를 설정하면 경고가 발생하지만, 추정기 인스턴스에서 그 매개변수의 어트리뷰트에 접근할 때는 발생하지 않을 수 있습니다.
 
-  [기여자 안내서](https://scikit-learn.org/stable/developers/contributing.html#contributing-deprecation "(sklref에서)")를 참고하세요.
+  [기여자 안내서](developers/contributing.md#contributing-deprecation)를 참고하세요.
 
 **차원 수(dimensionality)**
   [특성](#term-features)의 수(즉 [n_features](#term-n_features)) 또는 2d 특성 행렬의 열 수를 가리키는 데 사용할 수 있습니다. 하지만 차원은 1d 배열과 2d 행렬을 구별해 NumPy 배열의 형상 길이를 가리키는 데도 사용됩니다.
@@ -203,7 +203,7 @@
 
   추정기 태그의 일부 측면은 현재 `predict_proba` 같은 메서드의 [덕 타이핑](#term-duck-typing)과 추정기 객체의 몇 가지 특수 어트리뷰트를 통해 결정됩니다.
 
-  더 자세한 정보는 [Estimator Tags](https://scikit-learn.org/stable/developers/develop.html#estimator-tags "(sklref에서)")를 참고하세요.
+  더 자세한 정보는 [추정기 태그](developers/develop.md#estimator-tags)를 참고하세요.
 
 **특성(feature)**
 
@@ -649,7 +649,7 @@
 **학습 작업(fit task)**
 
 **학습 작업(fit tasks)**
-  콜백의 맥락에서 학습 작업은 추정기의 [학습](#term-fitting) 중에 수행하는 임의의 작업 단위입니다. 이 작업은 보통 루프의 한 반복이며, 중첩된 루프는 중첩된 작업에 해당합니다. 작업에는 본질적으로 트리 구조가 있으며, 루트 작업은 전체 학습 과정 자체입니다. 작업 트리에 대한 더 자세한 설명은 콜백에 관한 개발자 문서의 [작업 트리 절](https://scikit-learn.org/stable/developers/callback_support.html#callback-task-definition "(sklref에서)")을 참고하세요.
+  콜백의 맥락에서 학습 작업은 추정기의 [학습](#term-fitting) 중에 수행하는 임의의 작업 단위입니다. 이 작업은 보통 루프의 한 반복이며, 중첩된 루프는 중첩된 작업에 해당합니다. 작업에는 본질적으로 트리 구조가 있으며, 루트 작업은 전체 학습 과정 자체입니다. 작업 트리에 대한 더 자세한 설명은 콜백에 관한 개발자 문서의 [작업 트리 절](developers/callback_support.md#callback-task-definition)을 참고하세요.
 
 자세한 내용은 [콜백 사용자 안내서](callbacks.md#callbacks-user)를 참고하세요.
 

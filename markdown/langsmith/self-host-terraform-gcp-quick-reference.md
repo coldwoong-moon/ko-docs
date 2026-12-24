@@ -82,7 +82,7 @@ make deploy-all                                      # apply the change: apply, 
 
 `make smithdb-configure`와 `make smithdb-phase`는 `terraform.tfvars`만 편집하며, 변경은 `make deploy-all`이 적용합니다. 크기를 변경하면 SmithDB 노드 풀이 교체될 수 있습니다. `backfill` 단계를 벗어나면 백필 Job과 그 작업 데이터베이스가 제거됩니다. `make smithdb-phase PHASE=cutover`는 모든 백필 행이 승격될 때까지 실행을 거부하지만, 이전 단계로 이동할 때는 그런 검사가 없습니다.
 
-SmithDB 롤아웃 단계는 배포 가이드의 [SmithDB](https://docs.langchain.com/langsmith/self-host-terraform-gcp-deploy#smithdb)를 참고하세요.
+SmithDB 롤아웃 단계는 배포 가이드의 [SmithDB](self-host-terraform-gcp-deploy.md#smithdb)를 참고하세요.
 
 ## 애드온
 
@@ -234,7 +234,7 @@ terraform refresh
 - Agent Server 호스팅 애드온에는 `config.deployment.enabled: true`가 필요합니다. `enabled: true` 없이 URL만 설정하면 아무 알림 없이 `listener`와 `operator`를 건너뜁니다.
 - 암호화 키는 처음 활성화한 뒤 절대 변경하면 안 됩니다. `langsmith_insights_encryption_key`나 `langsmith_polly_encryption_key`를 교체하면 기존 암호화 데이터를 영구적으로 사용할 수 없게 됩니다.
 - Envoy Gateway IP는 해체할 때 변경됩니다. GCP는 Gateway가 삭제되면 외부 IP를 해제합니다. `terraform destroy` 후 다시 적용했다면 DNS A 레코드를 업데이트하세요.
-- 차트 0.16에서 업그레이드할 때는 관문이 있습니다. `values-overrides.yaml`에 `sandboxes.juicefs.csi` 블록이 남아 있거나, JuiceFS CSI 볼륨이나 마운트 파드가 남아 있거나, `helm/values/`에 차트 0.16 SmithDB 오버레이가 남아 있으면 `deploy.sh`가 업그레이드를 거부합니다. 거부할 때마다 이를 해소하는 명령을 출력합니다. 전체 절차는 [차트 0.16에서 업그레이드하기](https://docs.langchain.com/langsmith/self-host-terraform-gcp-deploy#upgrade-from-chart-016)를 참고하세요.
+- 차트 0.16에서 업그레이드할 때는 관문이 있습니다. `values-overrides.yaml`에 `sandboxes.juicefs.csi` 블록이 남아 있거나, JuiceFS CSI 볼륨이나 마운트 파드가 남아 있거나, `helm/values/`에 차트 0.16 SmithDB 오버레이가 남아 있으면 `deploy.sh`가 업그레이드를 거부합니다. 거부할 때마다 이를 해소하는 명령을 출력합니다. 전체 절차는 [차트 0.16에서 업그레이드하기](self-host-terraform-gcp-deploy.md#upgrade-from-chart-016)를 참고하세요.
 - `langsmith-ksa` 어노테이션은 영구적이지 않습니다. Terraform은 Helm 릴리스 외부의 `k8s-bootstrap` 모듈에서 ServiceAccount를 만들므로 네임스페이스를 삭제하면 남지 않습니다. `deploy.sh`가 이를 멱등적으로 다시 만들고 어노테이션을 다시 추가합니다.
 
 ## 해체

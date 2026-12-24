@@ -50,7 +50,7 @@
     테이블스페이스에 대한 자세한 내용은 [22.6절](manage-ag-tablespaces.md)을 참고하세요.
 
 <a id="GUC-DEFAULT-TOAST-COMPRESSION"></a>`default_toast_compression` (`enum`)
-:   이 변수는 압축 가능한 열의 값에 대한 기본 [TOAST](https://www.postgresql.org/docs/19/storage-toast.html) 압축 방법을 설정합니다. (`CREATE TABLE`이나 `ALTER TABLE`에서 `COMPRESSION` 열 옵션을 설정하여 개별 열에 대해 재정의할 수 있습니다.) 지원되는 압축 방법은 `pglz`와 (PostgreSQL이 `--with-lz4`로 컴파일된 경우) `lz4`입니다. 기본값은 (사용할 수 있으면) `lz4`이고, 그렇지 않으면 `pglz`입니다.
+:   이 변수는 압축 가능한 열의 값에 대한 기본 [TOAST](storage-toast.md) 압축 방법을 설정합니다. (`CREATE TABLE`이나 `ALTER TABLE`에서 `COMPRESSION` 열 옵션을 설정하여 개별 열에 대해 재정의할 수 있습니다.) 지원되는 압축 방법은 `pglz`와 (PostgreSQL이 `--with-lz4`로 컴파일된 경우) `lz4`입니다. 기본값은 (사용할 수 있으면) `lz4`이고, 그렇지 않으면 `pglz`입니다.
 
 <a id="GUC-TEMP-TABLESPACES"></a>`temp_tablespaces` (`string`)
 :   이 변수는 `CREATE` 명령에 테이블스페이스를 명시적으로 지정하지 않았을 때 임시 객체(임시 테이블과 임시 테이블의 인덱스)를 생성할 테이블스페이스를 지정합니다. 큰 데이터 집합을 정렬하는 것 같은 목적의 임시 파일도 이 테이블스페이스에 만들어집니다.

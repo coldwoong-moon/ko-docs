@@ -18,21 +18,21 @@ Grafana는 다양한 사용 사례를 지원하는 여러 시각화를 제공합
     - [히스토그램](histogram/index.md)은 값 분포를 계산하여 막대 차트로 표시합니다.
     - [히트맵](heatmap/index.md)은 데이터를 2차원으로 시각화하며, 일반적으로 현상의 크기를 나타내는 데 사용됩니다.
     - [원형 차트](pie-chart/index.md)는 일반적으로 비율이 중요한 경우에 사용됩니다.
-    - [캔들스틱](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/candlestick/)은 일반적으로 가격/데이터 움직임에 초점을 두는 금융 데이터에 사용됩니다.
+    - [캔들스틱](candlestick/index.md)은 일반적으로 가격/데이터 움직임에 초점을 두는 금융 데이터에 사용됩니다.
     - [게이지](gauge/index.md)는 단일 메트릭이 임계값에서 얼마나 떨어져 있는지 보여 주는 전통적인 둥근 시각화입니다.
-    - [추세](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/trend/)는 시간이 아닌 순차적인 숫자 x가 있는 데이터셋에 사용됩니다.
+    - [추세](trend/index.md)는 시간이 아닌 순차적인 숫자 x가 있는 데이터셋에 사용됩니다.
     - [XY 차트](xy-chart/index.md)는 그래프에 임의의 x 및 y 값을 시각화하는 방법을 제공합니다.
 - 통계와 숫자
     - [통계](stat/index.md)는 큰 통계와 선택적 스파크라인을 표시합니다.
     - [막대 게이지](bar-gauge/index.md)는 가로 또는 세로 막대 게이지입니다.
 - 기타
-    - [테이블](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/table/)은 주요하고 유일한 테이블 시각화입니다.
+    - [테이블](table/index.md)은 주요하고 유일한 테이블 시각화입니다.
     - [로그](logs/index.md)는 로그의 주요 시각화입니다.
-    - [노드 그래프](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/node-graph/)는 방향 그래프나 네트워크에 사용됩니다.
+    - [노드 그래프](node-graph/index.md)는 방향 그래프나 네트워크에 사용됩니다.
     - [트레이스](traces/index.md)는 트레이스의 주요 시각화입니다.
     - [플레임 그래프](flame-graph/index.md)는 프로파일링의 주요 시각화입니다.
-    - [캔버스](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/canvas/)를 사용하면 정적 및 동적 레이아웃 안에 요소를 명시적으로 배치할 수 있습니다.
-    - [지오맵](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/geomap/)은 지리 공간 데이터를 시각화하는 데 도움이 됩니다.
+    - [캔버스](canvas/index.md)를 사용하면 정적 및 동적 레이아웃 안에 요소를 명시적으로 배치할 수 있습니다.
+    - [지오맵](geomap/index.md)은 지리 공간 데이터를 시각화하는 데 도움이 됩니다.
 - 위젯
     - [대시보드 목록](dashboard-list/index.md)은 대시보드를 나열할 수 있습니다.
     - [경보 목록](alert-list/index.md)은 경보를 나열할 수 있습니다.
@@ -80,7 +80,7 @@ Grafana는 다양한 사용 사례를 지원하는 여러 시각화를 제공합
 
 ### 테이블
 
-데이터를 테이블 레이아웃으로 표시하려면 [테이블](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/table/)을 사용합니다.
+데이터를 테이블 레이아웃으로 표시하려면 [테이블](table/index.md)을 사용합니다.
 
 [그림: 테이블 시각화](https://grafana.com/static/img/docs/tables/table_visualization.png)
 

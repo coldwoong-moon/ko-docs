@@ -140,21 +140,21 @@ Explore를 사용하여 트레이싱 데이터 소스의 트레이스를 쿼리�
 이 기능은 Tempo, Jaeger, Zipkin 데이터 소스에서 사용할 수 있습니다.
 
 설정 방법은 각 개별 데이터 소스의 문서를 참고하세요.
-Tempo는 [트레이스에서 메트릭으로 설정](https://grafana.com/docs/grafana/latest/datasources/tempo/configure-tempo-data-source/configure-trace-to-metrics/)을 참고하세요.
+Tempo는 [트레이스에서 메트릭으로 설정](../../datasources/tempo/configure-tempo-data-source/configure-trace-to-metrics.md)을 참고하세요.
 
 ### 트레이스에서 프로파일로
 
 트레이스에서 프로파일로 기능을 사용하면 트레이스와 프로파일을 연결하는 기능이 추가되어 서로 다른 신호를 연관 짓는 Grafana의 기능을 활용할 수 있습니다.
 
-Tempo의 설정 방법은 [트레이스에서 프로파일로](https://grafana.com/docs/grafana/latest/datasources/tempo/configure-tempo-data-source/configure-trace-to-profiles/)를 참고하세요.
+Tempo의 설정 방법은 [트레이스에서 프로파일로](../../datasources/tempo/configure-tempo-data-source/configure-trace-to-profiles.md)를 참고하세요.
 
 [그림: 스팬의 링크를 선택하면 프로파일 데이터 소스를 쿼리함](https://grafana.com/static/img/docs/tempo/profiles/tempo-trace-to-profile.png)
 
 ### 트레이스 상관관계
 
-[상관관계](https://grafana.com/docs/grafana/latest/administration/correlations/)를 사용하여 트레이스와 스팬 정보를 기반으로 트레이스 보기에 나타나는 사용자 지정 링크를 정의할 수 있습니다.
+[상관관계](../../administration/correlations/index.md)를 사용하여 트레이스와 스팬 정보를 기반으로 트레이스 보기에 나타나는 사용자 지정 링크를 정의할 수 있습니다.
 
-Tempo의 설정 방법은 [트레이스 상관관계](https://grafana.com/docs/grafana/latest/datasources/tempo/configure-tempo-data-source/trace-correlations/)를 참고하세요.
+Tempo의 설정 방법은 [트레이스 상관관계](../../datasources/tempo/configure-tempo-data-source/trace-correlations.md)를 참고하세요.
 
 [그림: 트레이스에 상관관계 사용하기](https://grafana.com/media/docs/tempo/screenshot-grafana-trace-view-correlations.png)
 
@@ -162,11 +162,11 @@ Tempo의 설정 방법은 [트레이스 상관관계](https://grafana.com/docs/g
 
 표시된 트레이스의 노드 그래프를 펼칠 수도 있습니다. 데이터 소스가 지원하면 트레이스의 스팬을 그래프의 노드로 표시하거나, 현재 트레이스에 기반한 서비스 그래프 같은 추가 컨텍스트를 제공합니다.
 
-추가 정보는 [노드 그래프](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/node-graph/)를 참고하세요.
+추가 정보는 [노드 그래프](../panels-visualizations/visualizations/node-graph/index.md)를 참고하세요.
 
 !!! note
 
-    노드 그래프가 올바르게 표시되려면 데이터 소스가 특정 형식으로 데이터를 반환해야 합니다. 추가 정보와 설정 방법은 [데이터 API](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/node-graph/#data-api), [노드 데이터 프레임 구조](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/node-graph/#nodes-data-frame-structure), [노드 그래프 데이터 요구 사항](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/node-graph/#data-requirements)을 참고하세요.
+    노드 그래프가 올바르게 표시되려면 데이터 소스가 특정 형식으로 데이터를 반환해야 합니다. 추가 정보와 설정 방법은 [데이터 API](../panels-visualizations/visualizations/node-graph/index.md#data-api), [노드 데이터 프레임 구조](../panels-visualizations/visualizations/node-graph/index.md#nodes-data-frame-structure), [노드 그래프 데이터 요구 사항](../panels-visualizations/visualizations/node-graph/index.md#data-requirements)을 참고하세요.
 
 [그림: 노드 그래프](https://grafana.com/media/docs/tempo/screenshot-grafana-node-graph.png)
 
@@ -177,7 +177,7 @@ Tempo의 설정 방법은 [트레이스 상관관계](https://grafana.com/docs/g
 
 추가 정보는 다음 문서를 참고하세요.
 
-- [서비스 그래프와 서비스 그래프 보기](https://grafana.com/docs/grafana/latest/datasources/tempo/service-graph/)
+- [서비스 그래프와 서비스 그래프 보기](../../datasources/tempo/service-graph.md)
 - Tempo 문서의 [서비스 그래프 보기](https://grafana.com/docs/tempo/latest/metrics-generator/service-graph-view/)
 
 [그림: 서비스 그래프 보기](https://grafana.com/static/img/docs/grafana-cloud/apm-overview.png)

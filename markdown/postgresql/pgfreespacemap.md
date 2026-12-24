@@ -2,7 +2,7 @@
 
 # F.27. pg_freespacemap: 여유 공간 맵 검사 {#PGFREESPACEMAP}
 
-`pg_freespacemap` 모듈은 [여유 공간 맵](https://www.postgresql.org/docs/19/storage-fsm.html)(FSM)을 검사하는 수단을 제공합니다. `pg_freespace`라는 함수, 정확히 말하면 오버로드된 두 함수를 제공합니다. 이 함수들은 주어진 페이지 또는 릴레이션의 모든 페이지에 대해 여유 공간 맵에 기록된 값을 보여 줍니다.
+`pg_freespacemap` 모듈은 [여유 공간 맵](storage-fsm.md)(FSM)을 검사하는 수단을 제공합니다. `pg_freespace`라는 함수, 정확히 말하면 오버로드된 두 함수를 제공합니다. 이 함수들은 주어진 페이지 또는 릴레이션의 모든 페이지에 대해 여유 공간 맵에 기록된 값을 보여 줍니다.
 
 기본적으로 사용은 슈퍼유저와 `pg_stat_scan_tables` 역할의 권한을 가진 역할로 제한됩니다. `GRANT`를 사용하여 다른 사용자에게 접근을 부여할 수 있습니다.
 

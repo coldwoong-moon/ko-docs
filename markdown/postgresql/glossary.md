@@ -17,7 +17,7 @@
 <a id="GLOSSARY-AM"></a>접근 메서드(access method)
 :   PostgreSQL이 테이블과 인덱스의 데이터에 접근하기 위해 사용하는 인터페이스입니다. 이 추상화 덕분에 새로운 타입의 데이터 저장소에 대한 지원을 추가할 수 있습니다.
 
-    자세한 정보는 [62장](https://www.postgresql.org/docs/19/tableam.html)과 [63장](https://www.postgresql.org/docs/19/indexam.html)을 참고하세요.
+    자세한 정보는 [62장](https://www.postgresql.org/docs/19/tableam.html)과 [63장](indexam.md)을 참고하세요.
 
 분석 함수(analytic function)
 :   참고: [윈도 함수(window function, 루틴)](#GLOSSARY-WINDOW-FUNCTION)
@@ -190,7 +190,7 @@
 
     *클러스터*의 저장 공간은 데이터 디렉터리와 추가 테이블스페이스로 구성됩니다.
 
-    자세한 정보는 [66.1절](https://www.postgresql.org/docs/19/storage-file-layout.html)을 참고하세요.
+    자세한 정보는 [66.1절](storage-file-layout.md)을 참고하세요.
 
 <a id="GLOSSARY-DATA-PAGE"></a>데이터 페이지(data page)
 :   릴레이션 데이터를 저장하는 데 사용하는 기본 구조입니다. 모든 페이지는 크기가 같습니다. 데이터 페이지는 보통 디스크의 특정 파일에 저장되며, *공유 버퍼*로 읽어 들여 그곳에서 수정할 수 있습니다. 수정되면 *더티* 상태가 되고, 디스크에 기록되면 깨끗해집니다. 처음에 메모리에만 존재하는 새 페이지도 기록될 때까지는 더티 상태입니다.
@@ -222,7 +222,7 @@
 <a id="GLOSSARY-FILE-SEGMENT"></a>파일 세그먼트(file segment)
 :   주어진 *릴레이션*의 데이터를 저장하는 물리적 파일입니다. 파일 세그먼트의 크기는 구성 값(보통 1기가바이트)으로 제한되므로, 릴레이션이 그 크기를 초과하면 여러 세그먼트로 나뉩니다.
 
-    자세한 정보는 [66.1절](https://www.postgresql.org/docs/19/storage-file-layout.html)을 참고하세요.
+    자세한 정보는 [66.1절](storage-file-layout.md)을 참고하세요.
 
     (이 용어를 비슷한 용어인 *WAL 세그먼트*와 혼동하지 마세요.)
 
@@ -250,7 +250,7 @@
 <a id="GLOSSARY-FSM"></a>여유 공간 맵(free space map, 포크)
 :   테이블의 주 포크에 있는 각 데이터 페이지에 관한 메타데이터를 보관하는 저장 구조입니다. 각 페이지의 여유 공간 맵 항목은 이후의 튜플에 사용할 수 있는 여유 공간의 양을 저장하며, 주어진 크기의 새 튜플을 위한 사용 가능한 공간을 효율적으로 검색할 수 있도록 구조화되어 있습니다.
 
-    자세한 정보는 [66.3절](https://www.postgresql.org/docs/19/storage-fsm.html)을 참고하세요.
+    자세한 정보는 [66.3절](storage-fsm.md)을 참고하세요.
 
 <a id="GLOSSARY-FUNCTION"></a>함수(function, 루틴)
 :   0개 이상의 인수를 받아 0개 이상의 출력 값을 반환하며, 하나의 트랜잭션 안에서 실행되도록 제한된 루틴 유형입니다. 함수는 예를 들어 `SELECT`를 통해 쿼리의 일부로 호출됩니다. 특정 함수는 *집합*을 반환할 수 있으며, 이런 함수를 *집합 반환 함수*라고 합니다.
@@ -424,7 +424,7 @@ LSN
 
     PostgreSQL에서 "릴레이션"은 일반적으로 이름과, 특정 순서로 정의된 어트리뷰트 목록이 있는 *SQL 객체*를 의미합니다. *테이블*, *시퀀스*, *뷰*, *외부 테이블*, *구체화된 뷰*, 복합 타입, *인덱스*는 모두 릴레이션입니다. 이런 의미의 릴레이션은 튜플 집합의 컨테이너 또는 디스크립터입니다.
 
-    *클래스*는 같은 뜻의 옛 용어입니다. 시스템 카탈로그 [`pg_class`](https://www.postgresql.org/docs/19/catalog-pg-class.html)에는 각 PostgreSQL 릴레이션에 대한 항목이 있습니다.
+    *클래스*는 같은 뜻의 옛 용어입니다. 시스템 카탈로그 [`pg_class`](catalog-pg-class.md)에는 각 PostgreSQL 릴레이션에 대한 항목이 있습니다.
 
 <a id="GLOSSARY-REPLICA"></a>복제본(replica, 서버)
 :   *주* 데이터베이스와 짝을 이루어 주 데이터베이스 데이터의 일부 또는 전부의 사본을 유지하는 *데이터베이스*입니다. 이렇게 하는 가장 중요한 이유는 그 데이터에 더 많이 접근할 수 있게 하고, *주 서버*를 사용할 수 없게 되는 경우에도 데이터의 가용성을 유지하는 것입니다.
@@ -563,7 +563,7 @@ LSN
 <a id="GLOSSARY-TOAST"></a>TOAST
 :   테이블 행의 큰 어트리뷰트를 분할하여 *TOAST 테이블*이라고 하는 보조 테이블에 저장하는 메커니즘입니다. 큰 어트리뷰트가 있는 각 릴레이션에는 자체 TOAST 테이블이 있습니다.
 
-    자세한 정보는 [66.2절](https://www.postgresql.org/docs/19/storage-toast.html)을 참고하세요.
+    자세한 정보는 [66.2절](storage-toast.md)을 참고하세요.
 
 <a id="GLOSSARY-TRANSACTION"></a>트랜잭션(transaction)
 :   하나의 *원자적* 명령으로 동작해야 하는 명령의 조합입니다. 이 명령들은 하나의 단위로 모두 성공하거나 모두 실패하며, 그 효과는 트랜잭션이 완료될 때까지, 그리고 격리 수준에 따라서는 그 이후까지도 다른 *세션*에 보이지 않습니다.

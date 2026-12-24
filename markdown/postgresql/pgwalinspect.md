@@ -94,7 +94,7 @@
 
     여기에 표시되는 정보의 상당 부분은 같은 인수가 주어졌을 때 `pg_get_wal_records_info`가 보여 주는 출력과 일치합니다. 하지만 `pg_get_wal_block_info`는 블록 참조마다 한 행을 출력하여 각 WAL 레코드의 정보를 펼친 형식으로 풀어 놓으므로, 특정 세부 정보는 전체 레코드 수준이 아니라 블록 참조 수준에서 추적됩니다. 이 구조는 개별 블록이 시간이 지나면서 어떻게 변경되었는지 추적하는 쿼리에 유용합니다. 블록 참조가 없는 레코드(예: `COMMIT` WAL 레코드)에 대해서는 행이 반환되지 않으므로, `pg_get_wal_block_info`가 실제로 `pg_get_wal_records_info`보다 *더 적은* 행을 반환할 수 있다는 점에 유의하세요.
 
-    `reltablespace`, `reldatabase`, `relfilenode` 매개변수는 각각 [`pg_tablespace`](https://www.postgresql.org/docs/19/catalog-pg-tablespace.html).`oid`, [`pg_database`](https://www.postgresql.org/docs/19/catalog-pg-database.html).`oid`, [`pg_class`](https://www.postgresql.org/docs/19/catalog-pg-class.html).`relfilenode`를 참조합니다. `relforknumber` 필드는 블록 참조에 대한 릴레이션 안의 포크 번호입니다. 자세한 내용은 `common/relpath.h`를 참고하세요.
+    `reltablespace`, `reldatabase`, `relfilenode` 매개변수는 각각 [`pg_tablespace`](catalog-pg-tablespace.md).`oid`, [`pg_database`](catalog-pg-database.md).`oid`, [`pg_class`](catalog-pg-class.md).`relfilenode`를 참조합니다. `relforknumber` 필드는 블록 참조에 대한 릴레이션 안의 포크 번호입니다. 자세한 내용은 `common/relpath.h`를 참고하세요.
 
     !!! tip "Tip"
 

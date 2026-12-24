@@ -20,7 +20,7 @@
 
 시각화 미리 보기 섹션에는 다음 옵션이 있습니다.
 
-- **Table view** - 데이터를 볼 수 있도록 모든 시각화를 테이블로 변환합니다. 테이블 뷰는 문제 해결에 유용합니다. 이 뷰에는 원시 데이터만 포함됩니다. 데이터에 적용한 변환이나 [테이블](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/table/) 시각화에서 사용할 수 있는 형식 옵션은 포함되지 않습니다.
+- **Table view** - 데이터를 볼 수 있도록 모든 시각화를 테이블로 변환합니다. 테이블 뷰는 문제 해결에 유용합니다. 이 뷰에는 원시 데이터만 포함됩니다. 데이터에 적용한 변환이나 [테이블](../visualizations/table/index.md) 시각화에서 사용할 수 있는 형식 옵션은 포함되지 않습니다.
 - **시간 범위 제어** - **Default**는 브라우저의 로컬 시간대이거나 상위 수준에서 선택한 시간대입니다.
 - **Refresh** - 데이터 소스를 쿼리합니다.
 
@@ -40,7 +40,7 @@
 
         [저장된 쿼리](../query-transform-data/index.md#saved-queries)는 Grafana Enterprise와 Grafana Cloud에서만 사용할 수 있습니다.
 
-- **Transformations** - 데이터 변환을 적용합니다. 자세한 내용은 [데이터 변환하기](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/query-transform-data/transform-data/)를 참고하세요.
+- **Transformations** - 데이터 변환을 적용합니다. 자세한 내용은 [데이터 변환하기](../query-transform-data/transform-data/index.md)를 참고하세요.
 - **Alert** - 경보 규칙을 작성합니다. 자세한 내용은 [Grafana Alerting 개요](../../../alerting/index.md)를 참고하세요.
 
 ## 패널 표시 옵션

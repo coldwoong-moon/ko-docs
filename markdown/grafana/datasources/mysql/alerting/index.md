@@ -24,7 +24,7 @@ MySQL 경보는 시간에 따른 숫자 데이터를 반환하는 **시계열 �
 - 경보를 설정하려는 메트릭의 숫자 값을 반환합니다
 - 결과를 시간 열로 정렬합니다
 
-시계열 쿼리 작성에 대한 자세한 내용은 [MySQL 쿼리 편집기](https://grafana.com/docs/grafana/latest/datasources/mysql/query-editor/)를 참고하세요.
+시계열 쿼리 작성에 대한 자세한 내용은 [MySQL 쿼리 편집기](../query-editor/index.md)를 참고하세요.
 
 ### 쿼리 형식 요구 사항
 

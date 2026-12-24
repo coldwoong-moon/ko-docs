@@ -81,7 +81,7 @@ Grafana에 처음 로그인하려면 다음과 같이 합니다.
 - [인증](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/)
 - [사용자 권한과 역할](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/)
 - [프로비저닝](../../../administration/provisioning/index.md)
-- [Grafana CLI](https://grafana.com/docs/grafana/latest/administration/cli/)
+- [Grafana CLI](../../../administration/cli.md)
 
 ## 자주 묻는 질문
 

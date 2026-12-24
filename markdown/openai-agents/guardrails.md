@@ -26,8 +26,8 @@
 입력 가드레일은 다음 3단계로 실행됩니다.
 
 1. 먼저 가드레일은 에이전트에 전달된 것과 동일한 입력을 받습니다.
-2. 다음으로 가드레일 함수가 실행되어 [`GuardrailFunctionOutput`](https://openai.github.io/openai-agents-python/ref/guardrail/#agents.guardrail.GuardrailFunctionOutput)을 생성하며, 이는 다시 [`InputGuardrailResult`](https://openai.github.io/openai-agents-python/ref/guardrail/#agents.guardrail.InputGuardrailResult)로 래핑됩니다.
-3. 마지막으로 [`.tripwire_triggered`](https://openai.github.io/openai-agents-python/ref/guardrail/#agents.guardrail.GuardrailFunctionOutput.tripwire_triggered)가 true인지 확인합니다. true이면 [`InputGuardrailTripwireTriggered`](https://openai.github.io/openai-agents-python/ref/exceptions/#agents.exceptions.InputGuardrailTripwireTriggered) 예외가 발생하므로 사용자에게 적절히 응답하거나 예외를 처리할 수 있습니다.
+2. 다음으로 가드레일 함수가 실행되어 [`GuardrailFunctionOutput`](ref/guardrail.md#agents.guardrail.GuardrailFunctionOutput)을 생성하며, 이는 다시 [`InputGuardrailResult`](ref/guardrail.md#agents.guardrail.InputGuardrailResult)로 래핑됩니다.
+3. 마지막으로 [`.tripwire_triggered`](ref/guardrail.md#agents.guardrail.GuardrailFunctionOutput.tripwire_triggered)가 true인지 확인합니다. true이면 [`InputGuardrailTripwireTriggered`](ref/exceptions.md#agents.exceptions.InputGuardrailTripwireTriggered) 예외가 발생하므로 사용자에게 적절히 응답하거나 예외를 처리할 수 있습니다.
 
 ### 실행 모드 {#execution-modes}
 
@@ -51,7 +51,7 @@
 
 로컬 기록을 사용하면 검사는 핸드오프 및 모델 입력 필터가 실행된 후의 입력 항목을 받습니다. 새로운 `auto_previous_response_id=True` 체인을 사용하면 검사에는 서버로 이미 전송된 도구 결과 등 동일한 실행의 이전 항목도 포함됩니다. 러너는 사용자 정의 모델이 제공한 추가 컨텍스트를 검사할 수 없습니다.
 
-러너는 서버 기록을 가져오지 않습니다. `conversation_id`를 사용하거나, 초기 `previous_response_id`을 제공하거나, 서버 관리 기록을 재개하면 가드레일이 적용된 핸드오프에서 `UserError`이 발생합니다. 이 옵션을 서버 관리 기록 및 `call_model_input_filter`와 함께 사용하면 실행이 시작되기 전에 `UserError`가 발생합니다. 입력 및 기록에 관한 다른 제한 사항은 [`RunConfig.run_handoff_input_guardrails`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.run_handoff_input_guardrails)을 참조하세요.
+러너는 서버 기록을 가져오지 않습니다. `conversation_id`를 사용하거나, 초기 `previous_response_id`을 제공하거나, 서버 관리 기록을 재개하면 가드레일이 적용된 핸드오프에서 `UserError`이 발생합니다. 이 옵션을 서버 관리 기록 및 `call_model_input_filter`와 함께 사용하면 실행이 시작되기 전에 `UserError`가 발생합니다. 입력 및 기록에 관한 다른 제한 사항은 [`RunConfig.run_handoff_input_guardrails`](ref/run.md#agents.run.RunConfig.run_handoff_input_guardrails)을 참조하세요.
 
 승인을 위해 일시 중지되는 실행에서는 로컬 기록을 사용하고 처음부터 그리고 재개할 때마다 이 옵션을 활성화하세요. 재개할 때 이 옵션을 생략하면 러너에서 `UserError`이 발생합니다. 옵션을 활성화한 상태로 동일한 `RunState`을 다시 시도하세요. 대상의 첫 번째 모델 응답이 성공하기 전에 가드레일이 적용된 핸드오프 도중 생성된 체크포인트는 재개할 수 없습니다.
 
@@ -60,8 +60,8 @@
 출력 가드레일은 다음 3단계로 실행됩니다.
 
 1. 먼저 가드레일은 에이전트가 생성한 출력을 받습니다.
-2. 다음으로 가드레일 함수가 실행되어 [`GuardrailFunctionOutput`](https://openai.github.io/openai-agents-python/ref/guardrail/#agents.guardrail.GuardrailFunctionOutput)을 생성하며, 이는 다시 [`OutputGuardrailResult`](https://openai.github.io/openai-agents-python/ref/guardrail/#agents.guardrail.OutputGuardrailResult)로 래핑됩니다.
-3. 마지막으로 [`.tripwire_triggered`](https://openai.github.io/openai-agents-python/ref/guardrail/#agents.guardrail.GuardrailFunctionOutput.tripwire_triggered)가 true인지 확인합니다. true이면 [`OutputGuardrailTripwireTriggered`](https://openai.github.io/openai-agents-python/ref/exceptions/#agents.exceptions.OutputGuardrailTripwireTriggered) 예외가 발생하므로 사용자에게 적절히 응답하거나 예외를 처리할 수 있습니다.
+2. 다음으로 가드레일 함수가 실행되어 [`GuardrailFunctionOutput`](ref/guardrail.md#agents.guardrail.GuardrailFunctionOutput)을 생성하며, 이는 다시 [`OutputGuardrailResult`](ref/guardrail.md#agents.guardrail.OutputGuardrailResult)로 래핑됩니다.
+3. 마지막으로 [`.tripwire_triggered`](ref/guardrail.md#agents.guardrail.GuardrailFunctionOutput.tripwire_triggered)가 true인지 확인합니다. true이면 [`OutputGuardrailTripwireTriggered`](ref/exceptions.md#agents.exceptions.OutputGuardrailTripwireTriggered) 예외가 발생하므로 사용자에게 적절히 응답하거나 예외를 처리할 수 있습니다.
 
 !!! Note
 
@@ -69,11 +69,11 @@
 
     출력 가드레일은 항상 에이전트가 완료된 후 실행되므로 `run_in_parallel` 매개변수를 지원하지 않습니다.
 
-출력 트립와이어와 가드레일 함수가 발생시킨 예외는 세션 동작이 서로 다릅니다. 트립와이어는 최종 출력 후보를 거부합니다. 트립와이어가 작동하면 러너는 구성된 세션에 이미 완료된 도구 호출 및 도구 출력 항목과 해당 호출을 재현하는 데 필요한 추론 컨텍스트를 저장하도록 요청하되, 거부된 최종 출력 후보는 제외합니다. 러너는 스트리밍 및 비스트리밍 실행 모두에 이 트립와이어 규칙을 적용합니다. 가드레일 함수가 트립와이어 결과를 반환하는 대신 예외를 발생시키면 러너는 판정 결과를 알 수 없는 것으로 처리하고, 가드레일 예외를 노출하기 전에 구성된 세션에 완료된 최종 턴 항목을 저장하도록 요청합니다. 해당 세션 쓰기도 실패하면 세션 쓰기 오류가 우선합니다. 스트리밍 실행은 비스트리밍 실행과 동일한 저장 순서를 사용하며 `stream_events()`에서 최종 예외를 발생시킵니다. 출력 가드레일이 실행되는 동안 [`RunResultStreaming.cancel()`](https://openai.github.io/openai-agents-python/ref/result/#agents.result.RunResultStreaming.cancel)을 즉시 호출하면 진행 중인 가드레일이 취소되고 최종 턴의 세션 쓰기는 시작되지 않습니다.
+출력 트립와이어와 가드레일 함수가 발생시킨 예외는 세션 동작이 서로 다릅니다. 트립와이어는 최종 출력 후보를 거부합니다. 트립와이어가 작동하면 러너는 구성된 세션에 이미 완료된 도구 호출 및 도구 출력 항목과 해당 호출을 재현하는 데 필요한 추론 컨텍스트를 저장하도록 요청하되, 거부된 최종 출력 후보는 제외합니다. 러너는 스트리밍 및 비스트리밍 실행 모두에 이 트립와이어 규칙을 적용합니다. 가드레일 함수가 트립와이어 결과를 반환하는 대신 예외를 발생시키면 러너는 판정 결과를 알 수 없는 것으로 처리하고, 가드레일 예외를 노출하기 전에 구성된 세션에 완료된 최종 턴 항목을 저장하도록 요청합니다. 해당 세션 쓰기도 실패하면 세션 쓰기 오류가 우선합니다. 스트리밍 실행은 비스트리밍 실행과 동일한 저장 순서를 사용하며 `stream_events()`에서 최종 예외를 발생시킵니다. 출력 가드레일이 실행되는 동안 [`RunResultStreaming.cancel()`](ref/result.md#agents.result.RunResultStreaming.cancel)을 즉시 호출하면 진행 중인 가드레일이 취소되고 최종 턴의 세션 쓰기는 시작되지 않습니다.
 
-실행을 종료하는 함수 도구 출력은 에이전트 수준 출력 가드레일이 값을 검사하기 전에 도구가 이미 실행되었으므로 추가 처리가 필요합니다. [`Agent.tool_use_behavior`](https://openai.github.io/openai-agents-python/ref/agent/#agents.agent.Agent.tool_use_behavior)이 해당 도구 결과를 최종 출력으로 사용하고 출력 트립와이어가 이를 거부하는 경우, SDK는 검증된 필드에서 함수 호출과 출력 쌍을 다시 구성할 수 있을 때만 재현에 유효한 쌍을 유지합니다. 유지되는 `function_call_output` 페이로드는 기본 텍스트 `"Output withheld by an output guardrail."`로 대체되며, 원래 도구 출력 페이로드는 세션, `RunState`, 스트리밍 결과 상태 또는 샌드박스 메모리 입력에 유지되지 않습니다. SDK는 재현에 필요한 검증된 함수 호출 메타데이터를 유지하며 여기에는 함수 인수가 포함되므로, 해당 메타데이터에는 거부된 출력에도 나타난 데이터가 포함될 수 있습니다. 현재 응답의 [`OutputGuardrailResult`](https://openai.github.io/openai-agents-python/ref/guardrail/#agents.guardrail.OutputGuardrailResult) 객체에서도 `agent_output`을 결정된 대체 텍스트로 바꾸고 `output_info`를 비웁니다. 현재 응답의 [`ToolOutputGuardrailResult`](https://openai.github.io/openai-agents-python/ref/tool_guardrails/#agents.tool_guardrails.ToolOutputGuardrailResult) 객체는 허용 또는 거부 동작 유형을 유지하지만, 페이로드가 포함된 `output_info`와 거부 메시지를 동일한 대체 텍스트로 바꿉니다. 이전에 허용된 턴과 가드레일 결과는 변경되지 않습니다. 응답에 추론이나 SDK에서 안전하게 정제할 수 없는 다른 형태가 포함된 경우, SDK는 거부된 출력 페이로드를 유지하는 대신 현재 응답의 전체 후행 구간을 폐기합니다. 예외를 발생시킨 가드레일 함수는 거부 판정을 반환한 것이 아니므로, 완료된 종료 도구 턴에는 위에서 설명한 예외 저장 동작이 적용됩니다.
+실행을 종료하는 함수 도구 출력은 에이전트 수준 출력 가드레일이 값을 검사하기 전에 도구가 이미 실행되었으므로 추가 처리가 필요합니다. [`Agent.tool_use_behavior`](ref/agent.md#agents.agent.Agent.tool_use_behavior)이 해당 도구 결과를 최종 출력으로 사용하고 출력 트립와이어가 이를 거부하는 경우, SDK는 검증된 필드에서 함수 호출과 출력 쌍을 다시 구성할 수 있을 때만 재현에 유효한 쌍을 유지합니다. 유지되는 `function_call_output` 페이로드는 기본 텍스트 `"Output withheld by an output guardrail."`로 대체되며, 원래 도구 출력 페이로드는 세션, `RunState`, 스트리밍 결과 상태 또는 샌드박스 메모리 입력에 유지되지 않습니다. SDK는 재현에 필요한 검증된 함수 호출 메타데이터를 유지하며 여기에는 함수 인수가 포함되므로, 해당 메타데이터에는 거부된 출력에도 나타난 데이터가 포함될 수 있습니다. 현재 응답의 [`OutputGuardrailResult`](ref/guardrail.md#agents.guardrail.OutputGuardrailResult) 객체에서도 `agent_output`을 결정된 대체 텍스트로 바꾸고 `output_info`를 비웁니다. 현재 응답의 [`ToolOutputGuardrailResult`](ref/tool_guardrails.md#agents.tool_guardrails.ToolOutputGuardrailResult) 객체는 허용 또는 거부 동작 유형을 유지하지만, 페이로드가 포함된 `output_info`와 거부 메시지를 동일한 대체 텍스트로 바꿉니다. 이전에 허용된 턴과 가드레일 결과는 변경되지 않습니다. 응답에 추론이나 SDK에서 안전하게 정제할 수 없는 다른 형태가 포함된 경우, SDK는 거부된 출력 페이로드를 유지하는 대신 현재 응답의 전체 후행 구간을 폐기합니다. 예외를 발생시킨 가드레일 함수는 거부 판정을 반환한 것이 아니므로, 완료된 종료 도구 턴에는 위에서 설명한 예외 저장 동작이 적용됩니다.
 
-애플리케이션에 데이터가 포함되지 않은 다른 대체 텍스트가 필요한 경우 [`RunConfig.output_guardrail_blocked_message`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.output_guardrail_blocked_message)를 비어 있지 않은 문자열이나 동기 포매터로 설정하세요. 포매터는 SDK 기본값, 가드레일 이름, 에이전트 및 현재 실행 컨텍스트가 포함된 [`OutputGuardrailBlockedMessageArgs`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.OutputGuardrailBlockedMessageArgs)을 받습니다. 거부된 도구 출력이나 가드레일 `output_info`은 절대 받지 않습니다. 반환된 텍스트는 SDK가 정제된 종료 도구 턴을 유지하는 모든 위치에 저장되고 재현되므로 민감한 데이터를 포함하지 않도록 하고 실행 컨텍스트의 비밀 정보를 복사하지 마세요. 포매터가 예외를 발생시키거나, `None`을 반환하거나, 비어 있거나 문자열이 아닌 값을 반환하거나, awaitable을 생성하면 SDK는 기본 대체 텍스트를 사용합니다. `RunConfig`이 생성될 때 비동기 포매터 함수는 거부됩니다.
+애플리케이션에 데이터가 포함되지 않은 다른 대체 텍스트가 필요한 경우 [`RunConfig.output_guardrail_blocked_message`](ref/run.md#agents.run.RunConfig.output_guardrail_blocked_message)를 비어 있지 않은 문자열이나 동기 포매터로 설정하세요. 포매터는 SDK 기본값, 가드레일 이름, 에이전트 및 현재 실행 컨텍스트가 포함된 [`OutputGuardrailBlockedMessageArgs`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.OutputGuardrailBlockedMessageArgs)을 받습니다. 거부된 도구 출력이나 가드레일 `output_info`은 절대 받지 않습니다. 반환된 텍스트는 SDK가 정제된 종료 도구 턴을 유지하는 모든 위치에 저장되고 재현되므로 민감한 데이터를 포함하지 않도록 하고 실행 컨텍스트의 비밀 정보를 복사하지 마세요. 포매터가 예외를 발생시키거나, `None`을 반환하거나, 비어 있거나 문자열이 아닌 값을 반환하거나, awaitable을 생성하면 SDK는 기본 대체 텍스트를 사용합니다. `RunConfig`이 생성될 때 비동기 포매터 함수는 거부됩니다.
 
 ```python
 from agents import OutputGuardrailBlockedMessageArgs, RunConfig
@@ -92,8 +92,8 @@ run_config = RunConfig(output_guardrail_blocked_message=blocked_message)
 
 - 입력 도구 가드레일은 도구가 실행되기 전에 실행되며 호출을 건너뛰거나, 출력을 메시지로 바꾸거나, 트립와이어를 발생시킬 수 있습니다.
 - 출력 도구 가드레일은 도구가 실행된 후 실행되며 출력을 바꾸거나 트립와이어를 발생시킬 수 있습니다.
-- 함수 도구에 승인이 필요한 경우, 입력 도구 가드레일은 일반적으로 승인 후 실행 직전에 실행됩니다. 승인 대기 인터럽션(중단 처리)이 발생하기 전에 이러한 입력 검사를 실행하려면 [`RunConfig.tool_execution`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.tool_execution)을 [`ToolExecutionConfig(pre_approval_tool_input_guardrails=True)`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.ToolExecutionConfig)로 설정하세요. 이 승인 전 검사를 통과한 호출도 도구 실행 전에 승인 후 다시 검사됩니다.
-- 도구 가드레일은 `FunctionTool` 실행 파이프라인을 사용합니다. `tool` 또는 [`function_tool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.function_tool)로 생성한 사용자 정의 도구에 직접 연결할 수 있습니다. 로컬 MCP 서버에서 `tool_input_guardrails` 및 `tool_output_guardrails`을 설정할 수도 있습니다. SDK는 해당 목록을 그 서버가 노출하는 모든 도구에 연결합니다. 핸드오프는 함수 도구 파이프라인이 아닌 SDK의 핸드오프 파이프라인을 통해 실행되므로 도구 가드레일은 핸드오프 호출 자체에 적용되지 않습니다. 호스티드 도구(`WebSearchTool`, `FileSearchTool`, `HostedMCPTool`, `CodeInterpreterTool`, `ImageGenerationTool`)와 기본 제공 실행 도구(`ComputerTool`, `ShellTool`, `ApplyPatchTool`, `LocalShellTool`)는 이 가드레일 파이프라인을 사용하지 않으며, [`Agent.as_tool()`](https://openai.github.io/openai-agents-python/ref/agent/#agents.agent.Agent.as_tool)은 현재 도구 가드레일 옵션을 직접 노출하지 않습니다. 로컬 MCP 구성에 대해서는 [MCP 서버 도구 가드레일](mcp.md#tool-guardrails)을 참조하세요.
+- 함수 도구에 승인이 필요한 경우, 입력 도구 가드레일은 일반적으로 승인 후 실행 직전에 실행됩니다. 승인 대기 인터럽션(중단 처리)이 발생하기 전에 이러한 입력 검사를 실행하려면 [`RunConfig.tool_execution`](ref/run.md#agents.run.RunConfig.tool_execution)을 [`ToolExecutionConfig(pre_approval_tool_input_guardrails=True)`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.ToolExecutionConfig)로 설정하세요. 이 승인 전 검사를 통과한 호출도 도구 실행 전에 승인 후 다시 검사됩니다.
+- 도구 가드레일은 `FunctionTool` 실행 파이프라인을 사용합니다. `tool` 또는 [`function_tool`](ref/tool.md#agents.tool.function_tool)로 생성한 사용자 정의 도구에 직접 연결할 수 있습니다. 로컬 MCP 서버에서 `tool_input_guardrails` 및 `tool_output_guardrails`을 설정할 수도 있습니다. SDK는 해당 목록을 그 서버가 노출하는 모든 도구에 연결합니다. 핸드오프는 함수 도구 파이프라인이 아닌 SDK의 핸드오프 파이프라인을 통해 실행되므로 도구 가드레일은 핸드오프 호출 자체에 적용되지 않습니다. 호스티드 도구(`WebSearchTool`, `FileSearchTool`, `HostedMCPTool`, `CodeInterpreterTool`, `ImageGenerationTool`)와 기본 제공 실행 도구(`ComputerTool`, `ShellTool`, `ApplyPatchTool`, `LocalShellTool`)는 이 가드레일 파이프라인을 사용하지 않으며, [`Agent.as_tool()`](ref/agent.md#agents.agent.Agent.as_tool)은 현재 도구 가드레일 옵션을 직접 노출하지 않습니다. 로컬 MCP 구성에 대해서는 [MCP 서버 도구 가드레일](mcp.md#tool-guardrails)을 참조하세요.
 
 자세한 내용은 아래 코드 스니펫을 참조하세요.
 
@@ -107,7 +107,7 @@ run_config = RunConfig(output_guardrail_blocked_message=blocked_message)
 
 ## 가드레일 구현 {#implementing-a-guardrail}
 
-입력을 받고 [`GuardrailFunctionOutput`](https://openai.github.io/openai-agents-python/ref/guardrail/#agents.guardrail.GuardrailFunctionOutput)을 반환하는 함수를 제공해야 합니다. 이 예제에서는 내부적으로 에이전트를 실행하여 이를 구현합니다.
+입력을 받고 [`GuardrailFunctionOutput`](ref/guardrail.md#agents.guardrail.GuardrailFunctionOutput)을 반환하는 함수를 제공해야 합니다. 이 예제에서는 내부적으로 에이전트를 실행하여 이를 구현합니다.
 
 ```python
 from pydantic import BaseModel

@@ -26,7 +26,7 @@ pg_upgrade가 논리적 슬롯을 업그레이드하려면 몇 가지 전제 조
 
 ## 29.14.2. 구독자 업그레이드 준비 {#PREPARE-SUBSCRIBER-UPGRADES}
 
-새 구독자에 [구독자 구성](logical-replication-config.md#LOGICAL-REPLICATION-CONFIG-SUBSCRIBER)을 설정합니다. pg_upgrade는 [pg_subscription_rel](https://www.postgresql.org/docs/19/catalog-pg-subscription-rel.html) 시스템 카탈로그에 있는 구독의 테이블 정보와 구독의 복제 출처를 포함하는 구독 종속성을 마이그레이션하려고 시도합니다. 이를 통해 새 구독자의 논리적 복제가 이전 구독자가 진행한 지점부터 계속될 수 있습니다. 구독 종속성의 마이그레이션은 이전 클러스터가 버전 17.0 이상일 때만 지원됩니다. 버전 17.0 이전 클러스터의 구독 종속성은 아무 알림 없이 무시됩니다.
+새 구독자에 [구독자 구성](logical-replication-config.md#LOGICAL-REPLICATION-CONFIG-SUBSCRIBER)을 설정합니다. pg_upgrade는 [pg_subscription_rel](catalog-pg-subscription-rel.md) 시스템 카탈로그에 있는 구독의 테이블 정보와 구독의 복제 출처를 포함하는 구독 종속성을 마이그레이션하려고 시도합니다. 이를 통해 새 구독자의 논리적 복제가 이전 구독자가 진행한 지점부터 계속될 수 있습니다. 구독 종속성의 마이그레이션은 이전 클러스터가 버전 17.0 이상일 때만 지원됩니다. 버전 17.0 이전 클러스터의 구독 종속성은 아무 알림 없이 무시됩니다.
 
 !!! note "Note"
 
@@ -34,9 +34,9 @@ pg_upgrade가 논리적 슬롯을 업그레이드하려면 몇 가지 전제 조
 
 pg_upgrade가 구독을 업그레이드하려면 몇 가지 전제 조건이 있습니다. 충족되지 않으면 오류가 보고됩니다.
 
--   이전 구독자의 모든 구독 테이블이 상태 `i`(초기화) 또는 `r`(준비됨)이어야 합니다. [pg_subscription_rel](https://www.postgresql.org/docs/19/catalog-pg-subscription-rel.html).`srsubstate`를 확인하여 검증할 수 있습니다.
+-   이전 구독자의 모든 구독 테이블이 상태 `i`(초기화) 또는 `r`(준비됨)이어야 합니다. [pg_subscription_rel](catalog-pg-subscription-rel.md).`srsubstate`를 확인하여 검증할 수 있습니다.
 
--   각 구독에 해당하는 복제 출처 항목이 이전 클러스터에 존재해야 합니다. [pg_subscription](https://www.postgresql.org/docs/19/catalog-pg-subscription.html)과 [pg_replication_origin](https://www.postgresql.org/docs/19/catalog-pg-replication-origin.html) 시스템 테이블을 확인하여 찾을 수 있습니다.
+-   각 구독에 해당하는 복제 출처 항목이 이전 클러스터에 존재해야 합니다. [pg_subscription](catalog-pg-subscription.md)과 [pg_replication_origin](catalog-pg-replication-origin.md) 시스템 테이블을 확인하여 찾을 수 있습니다.
 
 -   새 클러스터의 [`max_active_replication_origins`](runtime-config-replication.md#GUC-MAX-ACTIVE-REPLICATION-ORIGINS)가 이전 클러스터에 있는 구독의 수보다 크거나 같은 값으로 구성되어 있어야 합니다.
 

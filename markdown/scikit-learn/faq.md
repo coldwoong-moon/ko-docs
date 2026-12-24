@@ -144,7 +144,7 @@ Scikit-learn은 [`pandas.DataFrame`](https://pandas.pydata.org/docs/reference/ap
 
 ### [scikit-learn에 어떻게 기여할 수 있나요?](#id18)
 
-[기여하기](https://scikit-learn.org/stable/developers/contributing.html#contributing)를 참고하세요. 보통 규모가 크고 오래 걸리는 작업인 새로운 알고리즘 추가를 원하기 전에 [알려진 이슈](https://scikit-learn.org/stable/developers/contributing.html#new-contributors "(sklref에서)")부터 시작하는 것이 좋습니다. scikit-learn에 기여하는 것과 관련해 scikit-learn 기여자에게 직접 연락하지 마세요.
+[기여하기](developers/contributing.md#contributing)를 참고하세요. 보통 규모가 크고 오래 걸리는 작업인 새로운 알고리즘 추가를 원하기 전에 [알려진 이슈](developers/contributing.md#new-contributors)부터 시작하는 것이 좋습니다. scikit-learn에 기여하는 것과 관련해 scikit-learn 기여자에게 직접 연락하지 마세요.
 
 ### [왜 제 풀 리퀘스트가 관심을 받지 못하나요?](#id19)
 
@@ -158,14 +158,14 @@ scikit-learn 리뷰 과정에는 상당한 시간이 걸리며, 기여자는 풀
 
 이슈가 관심을 받거나 풀 리퀘스트가 리뷰받을 가능성을 높이려면 다음을 시도해 볼 수 있습니다.
 
-- [기여 지침](https://scikit-learn.org/stable/developers/contributing.html#contributing), 특히 [Automated Contributions Policy](https://scikit-learn.org/stable/developers/contributing.html#automated-contributions-policy "(sklref에서)"), [How to make a good bug report](https://scikit-learn.org/stable/developers/contributing.html#filing-bugs "(sklref에서)"), [Stalled pull requests](https://scikit-learn.org/stable/developers/contributing.html#stalled-pull-request "(sklref에서)"), [Stalled and Unclaimed Issues](https://scikit-learn.org/stable/developers/contributing.html#stalled-unclaimed-issues "(sklref에서)")를 따르세요.
+- [기여 지침](developers/contributing.md#contributing), 특히 [자동화된 기여 정책](developers/contributing.md#automated-contributions-policy), [좋은 버그 보고서를 작성하는 방법](developers/contributing.md#filing-bugs), [정체된 풀 리퀘스트](developers/contributing.md#stalled-pull-request), [정체되었거나 맡은 사람이 없는 이슈](developers/contributing.md#stalled-unclaimed-issues)를 따르세요.
 - 이슈에 대한 명확한 설명이나 풀 리퀘스트의 동기와 사고 과정을 포함해, GitHub이 제공하는 이슈 템플릿 또는 풀 리퀘스트 템플릿의 모든 섹션을 작성하세요
 - 제목이 이슈나 풀 리퀘스트를 명확하게 설명하고 이슈 번호를 포함하지 않도록 하세요.
 
 특히 풀 리퀘스트의 경우 다음을 지키면 리뷰하기가 더 쉬워집니다.
 
-- PR이 해결책에 대해 명확한 합의가 있는 이슈를 다루는지 확인하세요([Issues tagged "Needs Triage"](https://scikit-learn.org/stable/developers/contributing.html#issues-tagged-needs-triage "(sklref에서)") 참고).
-- PR이 [풀 리퀘스트 체크리스트](https://scikit-learn.org/stable/developers/contributing.html#pr-checklist "(sklref에서)")의 모든 항목을 충족하는지 확인하세요.
+- PR이 해결책에 대해 명확한 합의가 있는 이슈를 다루는지 확인하세요([“Needs Triage” 태그가 붙은 이슈](developers/contributing.md#issues-tagged-needs-triage) 참고).
+- PR이 [풀 리퀘스트 체크리스트](developers/contributing.md#pr-checklist)의 모든 항목을 충족하는지 확인하세요.
 - 변경 사항이 최소한이며 설명된 이슈와 직접 관련이 있는지 확인하세요.
 
 ### [이슈나 풀 리퀘스트의 “spam” 레이블은 무엇을 의미하나요?](#id21)

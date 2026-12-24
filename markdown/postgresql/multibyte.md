@@ -155,7 +155,7 @@ PostgreSQL은 많은 문자 집합 조합에 대해 서버와 클라이언트 �
 
 ## 23.3.4. 사용할 수 있는 문자 집합 변환 {#MULTIBYTE-CONVERSIONS-SUPPORTED}
 
-PostgreSQL은 [`pg_conversion`](https://www.postgresql.org/docs/19/catalog-pg-conversion.html) 시스템 카탈로그에 변환 함수가 나열되어 있는 모든 두 문자 집합 사이의 변환을 허용합니다. PostgreSQL에는 미리 정의된 변환이 몇 가지 포함되어 있으며, [표 23.4](#MULTIBYTE-TRANSLATION-TABLE)에 요약되어 있고 [표 23.5](#BUILTIN-CONVERSIONS-TABLE)에 더 자세히 나와 있습니다. SQL 명령 [CREATE CONVERSION](sql-createconversion.md)을 사용하여 새 변환을 생성할 수 있습니다. (자동 클라이언트/서버 변환에 사용하려면 변환이 해당 문자 집합 쌍의 "기본" 변환으로 표시되어 있어야 합니다.)
+PostgreSQL은 [`pg_conversion`](catalog-pg-conversion.md) 시스템 카탈로그에 변환 함수가 나열되어 있는 모든 두 문자 집합 사이의 변환을 허용합니다. PostgreSQL에는 미리 정의된 변환이 몇 가지 포함되어 있으며, [표 23.4](#MULTIBYTE-TRANSLATION-TABLE)에 요약되어 있고 [표 23.5](#BUILTIN-CONVERSIONS-TABLE)에 더 자세히 나와 있습니다. SQL 명령 [CREATE CONVERSION](sql-createconversion.md)을 사용하여 새 변환을 생성할 수 있습니다. (자동 클라이언트/서버 변환에 사용하려면 변환이 해당 문자 집합 쌍의 "기본" 변환으로 표시되어 있어야 합니다.)
 
 <a id="MULTIBYTE-TRANSLATION-TABLE"></a>**표 23.4. 내장 클라이언트/서버 문자 집합 변환**
 

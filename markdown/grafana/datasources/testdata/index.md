@@ -19,17 +19,17 @@
 
 - [TestData 데이터 소스 설정하기](configure/index.md): 설정 및 프로비저닝 지침.
 - [TestData 쿼리 편집기](https://grafana.com/docs/grafana/latest/datasources/testdata/query-editor/): 사용할 수 있는 33개 시나리오와 옵션 전체에 대한 참조.
-- [TestData 경보](https://grafana.com/docs/grafana/latest/datasources/testdata/alerting/): 시뮬레이션된 데이터로 경보 규칙의 프로토타입을 만들고 테스트하기.
+- [TestData 경보](alerting/index.md): 시뮬레이션된 데이터로 경보 규칙의 프로토타입을 만들고 테스트하기.
 - [TestData 템플릿 변수](template-variables/index.md): 대시보드 변수와 함께 TestData 사용하기.
 - [TestData 어노테이션](annotations/index.md): 시뮬레이션된 어노테이션 이벤트 생성하기.
-- [TestData 문제 해결하기](https://grafana.com/docs/grafana/latest/datasources/testdata/troubleshooting/): 일반적인 문제의 해결 방법.
+- [TestData 문제 해결하기](troubleshooting/index.md): 일반적인 문제의 해결 방법.
 
 ## 추가 기능
 
 데이터 소스를 추가한 후 다음을 수행할 수 있습니다.
 
 - [Explore](../../visualizations/explore/index.md)를 사용하여 대시보드를 만들지 않고 시나리오를 실행합니다.
-- [변환](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/query-transform-data/transform-data/)을 추가하여 쿼리 결과를 조작합니다.
+- [변환](../../visualizations/panels-visualizations/query-transform-data/transform-data/index.md)을 추가하여 쿼리 결과를 조작합니다.
 - 프로토타입과 데모를 위해 시뮬레이션된 데이터로 [대시보드](../../visualizations/dashboards/build-dashboards/index.md)를 만듭니다.
 
 ## 미리 만들어진 대시보드

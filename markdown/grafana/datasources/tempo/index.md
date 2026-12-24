@@ -42,10 +42,10 @@ Tempo 데이터 소스는 다음 기능을 지원합니다.
 
 다음 페이지는 Tempo 데이터 소스를 설정하고 사용하는 데 도움이 됩니다.
 
-- [Tempo 데이터 소스 설정하기](https://grafana.com/docs/grafana/latest/datasources/tempo/configure-tempo-data-source/): Grafana를 Tempo에 연결하고, 인증을 설정하고, 트레이스 상관관계를 구성합니다.
-- [트레이싱 데이터 쿼리하기](https://grafana.com/docs/grafana/latest/datasources/tempo/query-editor/): 트레이스를 검색하고, TraceQL 편집기를 사용하고, JSON 트레이스 파일을 업로드합니다.
+- [Tempo 데이터 소스 설정하기](configure-tempo-data-source/index.md): Grafana를 Tempo에 연결하고, 인증을 설정하고, 트레이스 상관관계를 구성합니다.
+- [트레이싱 데이터 쿼리하기](query-editor/index.md): 트레이스를 검색하고, TraceQL 편집기를 사용하고, JSON 트레이스 파일을 업로드합니다.
 - [Grafana Traces Drilldown](https://grafana.com/docs/grafana/latest/explore/simplified-exploration/traces/): 쿼리를 작성하지 않고 RED 메트릭을 사용하여 트레이싱 데이터를 시각적으로 탐색합니다.
-- [Service Graph 및 Service Graph 보기](https://grafana.com/docs/grafana/latest/datasources/tempo/service-graph/): 서비스 의존성을 시각화하고 요청 비율, 오류 비율, 기간을 모니터링합니다. 서비스 그래프 메트릭이 있는 연결된 Prometheus 데이터 소스가 필요합니다.
+- [Service Graph 및 Service Graph 보기](service-graph.md): 서비스 의존성을 시각화하고 요청 비율, 오류 비율, 기간을 모니터링합니다. 서비스 그래프 메트릭이 있는 연결된 Prometheus 데이터 소스가 필요합니다.
 
 Tempo 데이터 소스의 트레이싱 데이터를 탐색하려면 Grafana Play에서 Grafana Traces Drilldown을 사용해 보세요.
 
@@ -55,10 +55,10 @@ Tempo 데이터 소스의 트레이싱 데이터를 탐색하려면 Grafana Play
 
 Grafana를 Tempo에 연결한 후 트레이스와 다른 신호 간의 상관관계를 설정할 수 있습니다.
 
-- [트레이스에서 로그로](https://grafana.com/docs/grafana/latest/datasources/tempo/configure-tempo-data-source/configure-trace-to-logs/): 양방향 연결을 포함하여 스팬에서 Loki의 관련 로그로 이동합니다.
-- [트레이스에서 메트릭으로](https://grafana.com/docs/grafana/latest/datasources/tempo/configure-tempo-data-source/configure-trace-to-metrics/): 스팬을 Prometheus 또는 다른 메트릭 데이터 소스의 메트릭 쿼리에 연결합니다.
-- [트레이스에서 프로파일로](https://grafana.com/docs/grafana/latest/datasources/tempo/configure-tempo-data-source/configure-trace-to-profiles/): 포함된 플레임 그래프로 스팬을 Grafana Pyroscope의 프로파일링 데이터에 연결합니다.
-- [트레이스 상관관계](https://grafana.com/docs/grafana/latest/datasources/tempo/configure-tempo-data-source/trace-correlations/): 모든 데이터 소스나 외부 URL에 대한 사용자 지정 상관관계 링크를 만듭니다.
+- [트레이스에서 로그로](configure-tempo-data-source/configure-trace-to-logs.md): 양방향 연결을 포함하여 스팬에서 Loki의 관련 로그로 이동합니다.
+- [트레이스에서 메트릭으로](configure-tempo-data-source/configure-trace-to-metrics.md): 스팬을 Prometheus 또는 다른 메트릭 데이터 소스의 메트릭 쿼리에 연결합니다.
+- [트레이스에서 프로파일로](configure-tempo-data-source/configure-trace-to-profiles.md): 포함된 플레임 그래프로 스팬을 Grafana Pyroscope의 프로파일링 데이터에 연결합니다.
+- [트레이스 상관관계](configure-tempo-data-source/trace-correlations.md): 모든 데이터 소스나 외부 URL에 대한 사용자 지정 상관관계 링크를 만듭니다.
 
 ## 플러그인 업데이트
 
@@ -121,8 +121,8 @@ gcx datasources tempo metrics -d <DATASOURCE_UID> '{ } | rate()' --since 1h
 - [TraceQL 쿼리 언어 참조](https://grafana.com/docs/tempo/latest/traceql/)
     Tempo 데이터 소스에 문제가 발생하면 [Tempo 데이터 소스 문제 해결하기](https://grafana.com/docs/grafana/latest/datasources/tempo/troubleshooting/)를 참고하세요.
 
-- [Tempo 설정하기](https://grafana.com/docs/grafana/latest/datasources/tempo/configure-tempo-data-source/)
-- [트레이싱 데이터 쿼리하기](https://grafana.com/docs/grafana/latest/datasources/tempo/query-editor/)
-- [서비스 그래프와 서비스 그래프 보기](https://grafana.com/docs/grafana/latest/datasources/tempo/service-graph/)
+- [Tempo 설정하기](configure-tempo-data-source/index.md)
+- [트레이싱 데이터 쿼리하기](query-editor/index.md)
+- [서비스 그래프와 서비스 그래프 보기](service-graph.md)
 - [스팬 필터](span-filters.md)
 - [문제 해결](https://grafana.com/docs/grafana/latest/datasources/tempo/troubleshooting/)

@@ -162,7 +162,7 @@ and referential_action in a FOREIGN KEY/REFERENCES constraint is:
 :   `COLLATE` 절은 열(콜레이션을 지원하는 데이터 타입이어야 함)에 콜레이션을 할당합니다. 지정하지 않으면 열 데이터 타입의 기본 콜레이션을 사용합니다.
 
 <a id="SQL-CREATETABLE-PARMS-STORAGE"></a>`STORAGE { PLAIN | EXTERNAL | EXTENDED | MAIN | DEFAULT }`
-:   이 절은 열의 저장 모드를 설정합니다. 이는 이 열을 인라인으로 보관할지 보조 TOAST 테이블에 보관할지, 그리고 데이터를 압축할지 여부를 제어합니다. `PLAIN`은 `integer`와 같은 고정 길이 값에 사용해야 하며 인라인이고 압축하지 않습니다. `MAIN`은 인라인이고 압축 가능한 데이터용입니다. `EXTERNAL`은 외부에 저장하고 압축하지 않는 데이터용이며, `EXTENDED`는 외부에 저장하고 압축하는 데이터용입니다. `DEFAULT`를 쓰면 저장 모드를 열 데이터 타입의 기본 모드로 설정합니다. `EXTENDED`는 `PLAIN`이 아닌 저장소를 지원하는 대부분의 데이터 타입에서 기본값입니다. `EXTERNAL`을 사용하면 매우 큰 `text`와 `bytea` 값에 대한 부분 문자열 연산이 더 빠르게 실행되지만 저장 공간이 늘어나는 대가가 따릅니다. 자세한 정보는 [66.2절](https://www.postgresql.org/docs/19/storage-toast.html)을 참고하세요.
+:   이 절은 열의 저장 모드를 설정합니다. 이는 이 열을 인라인으로 보관할지 보조 TOAST 테이블에 보관할지, 그리고 데이터를 압축할지 여부를 제어합니다. `PLAIN`은 `integer`와 같은 고정 길이 값에 사용해야 하며 인라인이고 압축하지 않습니다. `MAIN`은 인라인이고 압축 가능한 데이터용입니다. `EXTERNAL`은 외부에 저장하고 압축하지 않는 데이터용이며, `EXTENDED`는 외부에 저장하고 압축하는 데이터용입니다. `DEFAULT`를 쓰면 저장 모드를 열 데이터 타입의 기본 모드로 설정합니다. `EXTENDED`는 `PLAIN`이 아닌 저장소를 지원하는 대부분의 데이터 타입에서 기본값입니다. `EXTERNAL`을 사용하면 매우 큰 `text`와 `bytea` 값에 대한 부분 문자열 연산이 더 빠르게 실행되지만 저장 공간이 늘어나는 대가가 따릅니다. 자세한 정보는 [66.2절](storage-toast.md)을 참고하세요.
 
 <a id="SQL-CREATETABLE-PARMS-COMPRESSION"></a>`COMPRESSION compression_method`
 :   `COMPRESSION` 절은 열의 압축 방법을 설정합니다. 압축은 가변 폭 데이터 타입에서만 지원되며, 열의 저장 모드가 `main`이나 `extended`일 때만 사용됩니다. (열 저장 모드에 관한 정보는 [ALTER TABLE](sql-altertable.md)을 참고하세요.) 파티션된 테이블에는 자체 저장소가 없으므로 이 속성을 설정해도 직접적인 효과는 없지만, 구성한 값은 새로 만들어지는 파티션이 상속합니다. 지원되는 압축 방법은 `pglz`와 `lz4`입니다. (`lz4`는 PostgreSQL을 빌드할 때 `--with-lz4`를 사용한 경우에만 사용할 수 있습니다.) 또한 `compression_method`를 `default`로 지정하여 기본 동작을 명시적으로 지정할 수 있으며, 이 경우 데이터를 삽입할 때 [default_toast_compression](runtime-config-client.md#GUC-DEFAULT-TOAST-COMPRESSION) 설정을 참조하여 사용할 방법을 결정합니다.
@@ -256,7 +256,7 @@ and referential_action in a FOREIGN KEY/REFERENCES constraint is:
     :   확장 통계가 새 테이블에 복사됩니다.
 
     <a id="SQL-CREATETABLE-PARMS-LIKE-OPT-STORAGE"></a>`INCLUDING STORAGE`
-    :   복사된 열 정의의 `STORAGE` 설정을 복사합니다. 기본 동작은 `STORAGE` 설정을 제외하는 것이며, 그 결과 새 테이블의 복사된 열은 타입별 기본 설정을 갖습니다. `STORAGE` 설정에 관한 자세한 내용은 [66.2절](https://www.postgresql.org/docs/19/storage-toast.html)을 참고하세요.
+    :   복사된 열 정의의 `STORAGE` 설정을 복사합니다. 기본 동작은 `STORAGE` 설정을 제외하는 것이며, 그 결과 새 테이블의 복사된 열은 타입별 기본 설정을 갖습니다. `STORAGE` 설정에 관한 자세한 내용은 [66.2절](storage-toast.md)을 참고하세요.
 
     <a id="SQL-CREATETABLE-PARMS-LIKE-OPT-ALL"></a>`INCLUDING ALL`
     :   `INCLUDING ALL`은 사용할 수 있는 모든 개별 옵션을 선택하는 축약 형식입니다. (`INCLUDING ALL` 뒤에 개별 `EXCLUDING` 절을 써서 일부 특정 옵션을 제외한 모든 것을 선택하면 유용할 수 있습니다.)
@@ -345,7 +345,7 @@ and referential_action in a FOREIGN KEY/REFERENCES constraint is:
 
     배제 제약 조건은 제약 조건과 같은 이름의 인덱스를 사용하여 구현되므로, 지정한 각 연산자는 인덱스 접근 메서드 `index_method`에 대한 적절한 연산자 클래스([11.10절](indexes-opclass.md) 참고)와 연결되어 있어야 합니다. 각 `exclude_element`는 인덱스의 열을 정의하므로 선택적으로 콜레이션, 연산자 클래스, 연산자 클래스 매개변수, 정렬 옵션을 지정할 수 있습니다. 이는 [CREATE INDEX](sql-createindex.md)에 자세히 설명되어 있습니다.
 
-    접근 메서드는 `amgettuple`을 지원해야 합니다([63장](https://www.postgresql.org/docs/19/indexam.html) 참고). 현재 이는 GIN을 사용할 수 없음을 의미합니다. 허용되기는 하지만, 배제 제약 조건에 B-tree나 해시 인덱스를 사용하는 것은 일반 고유 제약 조건이 더 잘하는 일 외에는 아무것도 하지 않으므로 별 의미가 없습니다. 따라서 실제로 접근 메서드는 항상 GiST나 SP-GiST입니다.
+    접근 메서드는 `amgettuple`을 지원해야 합니다([63장](indexam.md) 참고). 현재 이는 GIN을 사용할 수 없음을 의미합니다. 허용되기는 하지만, 배제 제약 조건에 B-tree나 해시 인덱스를 사용하는 것은 일반 고유 제약 조건이 더 잘하는 일 외에는 아무것도 하지 않으므로 별 의미가 없습니다. 따라서 실제로 접근 메서드는 항상 GiST나 SP-GiST입니다.
 
     `predicate`를 사용하면 테이블의 부분 집합에 배제 제약 조건을 지정할 수 있습니다. 내부적으로 이는 부분 인덱스를 만듭니다. 술어 주위에 괄호가 필요하다는 점에 유의하세요.
 
@@ -437,10 +437,10 @@ and referential_action in a FOREIGN KEY/REFERENCES constraint is:
 
 ### 저장소 매개변수 {#SQL-CREATETABLE-STORAGE-PARAMETERS}
 
-`WITH` 절은 테이블과, `UNIQUE`, `PRIMARY KEY`, `EXCLUDE` 제약 조건과 연결된 인덱스의 *저장소 매개변수*를 지정할 수 있습니다. 인덱스의 저장소 매개변수는 [CREATE INDEX](sql-createindex.md)에 문서화되어 있습니다. 현재 테이블에 사용할 수 있는 저장소 매개변수는 아래에 나열되어 있습니다. 이 매개변수 가운데 상당수에는 표시된 것처럼 이름이 같고 앞에 `toast.`가 붙은 추가 매개변수가 있으며, 이는 테이블의 보조 TOAST 테이블(있는 경우)의 동작을 제어합니다(TOAST에 관한 자세한 정보는 [66.2절](https://www.postgresql.org/docs/19/storage-toast.html) 참고). 테이블 매개변수 값을 설정하고 동등한 `toast.` 매개변수를 설정하지 않으면 TOAST 테이블은 테이블의 매개변수 값을 사용합니다. 파티션된 테이블에 이 매개변수를 지정하는 것은 지원되지 않지만, 개별 리프 파티션에는 지정할 수 있습니다.
+`WITH` 절은 테이블과, `UNIQUE`, `PRIMARY KEY`, `EXCLUDE` 제약 조건과 연결된 인덱스의 *저장소 매개변수*를 지정할 수 있습니다. 인덱스의 저장소 매개변수는 [CREATE INDEX](sql-createindex.md)에 문서화되어 있습니다. 현재 테이블에 사용할 수 있는 저장소 매개변수는 아래에 나열되어 있습니다. 이 매개변수 가운데 상당수에는 표시된 것처럼 이름이 같고 앞에 `toast.`가 붙은 추가 매개변수가 있으며, 이는 테이블의 보조 TOAST 테이블(있는 경우)의 동작을 제어합니다(TOAST에 관한 자세한 정보는 [66.2절](storage-toast.md) 참고). 테이블 매개변수 값을 설정하고 동등한 `toast.` 매개변수를 설정하지 않으면 TOAST 테이블은 테이블의 매개변수 값을 사용합니다. 파티션된 테이블에 이 매개변수를 지정하는 것은 지원되지 않지만, 개별 리프 파티션에는 지정할 수 있습니다.
 
 <a id="RELOPTION-FILLFACTOR"></a>`fillfactor` (`integer`)
-:   테이블의 fillfactor는 10에서 100 사이의 백분율입니다. 100(완전히 채우기)이 기본값입니다. 더 작은 fillfactor를 지정하면 `INSERT` 작업은 테이블 페이지를 지정한 백분율까지만 채우고, 각 페이지의 남은 공간은 그 페이지의 행을 갱신하기 위해 예약됩니다. 이렇게 하면 `UPDATE`가 행의 갱신된 복사본을 원본과 같은 페이지에 배치할 기회를 얻습니다. 이는 다른 페이지에 배치하는 것보다 더 효율적이며 [힙 전용 튜플 갱신](https://www.postgresql.org/docs/19/storage-hot.html)의 가능성을 높입니다. 항목이 절대 갱신되지 않는 테이블에는 완전히 채우는 것이 최선의 선택이지만, 갱신이 많은 테이블에는 더 작은 fillfactor가 적절합니다. 이 매개변수는 TOAST 테이블에 설정할 수 없습니다.
+:   테이블의 fillfactor는 10에서 100 사이의 백분율입니다. 100(완전히 채우기)이 기본값입니다. 더 작은 fillfactor를 지정하면 `INSERT` 작업은 테이블 페이지를 지정한 백분율까지만 채우고, 각 페이지의 남은 공간은 그 페이지의 행을 갱신하기 위해 예약됩니다. 이렇게 하면 `UPDATE`가 행의 갱신된 복사본을 원본과 같은 페이지에 배치할 기회를 얻습니다. 이는 다른 페이지에 배치하는 것보다 더 효율적이며 [힙 전용 튜플 갱신](storage-hot.md)의 가능성을 높입니다. 항목이 절대 갱신되지 않는 테이블에는 완전히 채우는 것이 최선의 선택이지만, 갱신이 많은 테이블에는 더 작은 fillfactor가 적절합니다. 이 매개변수는 TOAST 테이블에 설정할 수 없습니다.
 
 <a id="RELOPTION-TOAST-TUPLE-TARGET"></a>`toast_tuple_target` (`integer`)
 :   toast_tuple_target은 긴 열 값을 압축하거나 TOAST 테이블로 이동하려고 시도하기 전에 필요한 최소 튜플 길이를 지정하며, TOAST 처리가 시작되면 길이를 그 아래로 줄이려고 시도하는 목표 길이이기도 합니다. 이는 External(이동), Main(압축), Extended(둘 다)로 표시된 열에 영향을 주며 새 튜플에만 적용됩니다. 기존 행에는 영향이 없습니다. 기본적으로 이 매개변수는 블록당 적어도 4개의 튜플을 허용하도록 설정되며, 기본 블록 크기에서는 2040바이트입니다. 유효한 값은 128바이트에서 (블록 크기 - 헤더)까지이며, 기본적으로 8160바이트입니다. 매우 짧거나 매우 긴 행에는 이 값을 변경하는 것이 유용하지 않을 수 있습니다. 기본 설정은 최적에 가까운 경우가 많으며, 이 매개변수를 설정하면 경우에 따라 부정적인 영향을 줄 수 있다는 점에 유의하세요. 이 매개변수는 TOAST 테이블에 설정할 수 없습니다.

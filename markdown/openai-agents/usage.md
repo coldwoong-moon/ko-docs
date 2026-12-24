@@ -60,11 +60,11 @@ for i, request in enumerate(result.context_wrapper.usage.request_usage_entries):
 
 러너가 모델 요청을 성공적으로 재시도하면 `usage.requests`에는 이전에 실패한 시도가 포함됩니다. 사용량이 보고되지 않은 실패한 시도마다 `usage.request_usage_entries`에는 토큰이 0으로 표시됩니다. 해당 시도의 실제 토큰 수는 알 수 없습니다.
 
-SDK가 하나의 [`Usage`](https://openai.github.io/openai-agents-python/ref/usage/#agents.usage.Usage) 객체를 다른 객체에 집계할 때 요청별 항목과 중첩된 입력 및 출력 토큰 세부 정보를 복사합니다. 이후 원본 사용량 객체를 변경해도 집계 객체의 `request_usage_entries`은 변경되지 않으며, 집계 객체를 변경해도 원본 항목은 변경되지 않습니다.
+SDK가 하나의 [`Usage`](ref/usage.md#agents.usage.Usage) 객체를 다른 객체에 집계할 때 요청별 항목과 중첩된 입력 및 출력 토큰 세부 정보를 복사합니다. 이후 원본 사용량 객체를 변경해도 집계 객체의 `request_usage_entries`은 변경되지 않으며, 집계 객체를 변경해도 원본 항목은 변경되지 않습니다.
 
 ## 공급자 사용량 페이로드 보존 {#preserving-provider-usage-payloads}
 
-Agents SDK는 공급자 사용량을 모델 공급자 전반에서 일관된 합계를 제공하는 [`Usage`](https://openai.github.io/openai-agents-python/ref/usage/#agents.usage.Usage) 필드로 정규화합니다. 애플리케이션에서 공급자별 사용량 필드를 유지하거나, 생략된 필드와 공급자가 보고한 0을 구분해야 하는 경우 [`ModelSettings.preserve_raw_usage`](https://openai.github.io/openai-agents-python/ref/model_settings/#agents.model_settings.ModelSettings.preserve_raw_usage)를 `True`으로 설정합니다.
+Agents SDK는 공급자 사용량을 모델 공급자 전반에서 일관된 합계를 제공하는 [`Usage`](ref/usage.md#agents.usage.Usage) 필드로 정규화합니다. 애플리케이션에서 공급자별 사용량 필드를 유지하거나, 생략된 필드와 공급자가 보고한 0을 구분해야 하는 경우 [`ModelSettings.preserve_raw_usage`](ref/model_settings.md#agents.model_settings.ModelSettings.preserve_raw_usage)를 `True`으로 설정합니다.
 
 ```python
 from agents import Agent, ModelSettings, Runner
@@ -79,11 +79,11 @@ for response in result.raw_responses:
     print(response.raw_usage)
 ```
 
-Agents SDK는 각 [`ModelResponse.raw_usage`](https://openai.github.io/openai-agents-python/ref/items/#agents.items.ModelResponse.raw_usage) 값을 해당 모델 호출에 대한 공급자 페이로드의 분리된 JSON 호환 스냅샷으로 저장합니다. Agents SDK는 실행 전체에서 `raw_usage`를 집계하지 않습니다. 보존이 비활성화되었거나, 공급자가 사용량 페이로드를 반환하지 않았거나, 업스트림 어댑터가 원래의 필드 존재 여부 정보를 이미 폐기한 경우 이 값은 `None`으로 유지됩니다.
+Agents SDK는 각 [`ModelResponse.raw_usage`](ref/items.md#agents.items.ModelResponse.raw_usage) 값을 해당 모델 호출에 대한 공급자 페이로드의 분리된 JSON 호환 스냅샷으로 저장합니다. Agents SDK는 실행 전체에서 `raw_usage`를 집계하지 않습니다. 보존이 비활성화되었거나, 공급자가 사용량 페이로드를 반환하지 않았거나, 업스트림 어댑터가 원래의 필드 존재 여부 정보를 이미 폐기한 경우 이 값은 `None`으로 유지됩니다.
 
 `preserve_raw_usage`는 모델 어댑터에 도달한 사용량 페이로드만 보존하며, 이 설정은 공급자에 사용량을 요청하지 않습니다. 스트리밍 Chat Completions 공급자가 명시적인 사용량 요청을 요구하는 경우 `ModelSettings(include_usage=True)`도 설정합니다.
 
-현재 `LitellmModel`은 스트리밍 또는 비스트리밍 실행 모두에서 `ModelResponse.raw_usage`을 채우지 않으므로 해당 어댑터에서는 `preserve_raw_usage=True`이 효과가 없습니다. `LitellmModel`을 사용할 때는 정규화된 [`Usage`](https://openai.github.io/openai-agents-python/ref/usage/#agents.usage.Usage) 필드를 계속 사용하거나, 공급자별 필드 존재 여부가 필요한 경우 raw 사용량 보존을 지원하는 어댑터를 선택하세요.
+현재 `LitellmModel`은 스트리밍 또는 비스트리밍 실행 모두에서 `ModelResponse.raw_usage`을 채우지 않으므로 해당 어댑터에서는 `preserve_raw_usage=True`이 효과가 없습니다. `LitellmModel`을 사용할 때는 정규화된 [`Usage`](ref/usage.md#agents.usage.Usage) 필드를 계속 사용하거나, 공급자별 필드 존재 여부가 필요한 경우 raw 사용량 보존을 지원하는 어댑터를 선택하세요.
 
 ## 세션의 사용량 액세스 {#accessing-usage-with-sessions}
 
@@ -103,7 +103,7 @@ print(second.context_wrapper.usage.total_tokens)  # Usage for second run
 
 ## RunState 체크포인트의 사용량 {#usage-in-runstate-checkpoints}
 
-[`RunResult.to_state()`](https://openai.github.io/openai-agents-python/ref/result/#agents.result.RunResult.to_state)는 지금까지 누적된 사용량의 독립적인 스냅샷을 캡처합니다. 해당 체크포인트에서 재개된 실행은 캡처된 합계로 시작하며 자체 모델 호출의 사용량을 추가합니다. 재개된 실행은 이러한 새 합계를 원래 `RunResult`이나 해당 결과에서 생성된 다른 체크포인트에 추가하지 않습니다.
+[`RunResult.to_state()`](ref/result.md#agents.result.RunResult.to_state)는 지금까지 누적된 사용량의 독립적인 스냅샷을 캡처합니다. 해당 체크포인트에서 재개된 실행은 캡처된 합계로 시작하며 자체 모델 호출의 사용량을 추가합니다. 재개된 실행은 이러한 새 합계를 원래 `RunResult`이나 해당 결과에서 생성된 다른 체크포인트에 추가하지 않습니다.
 
 ```python
 first = await Runner.run(agent, "First request")
@@ -117,7 +117,7 @@ assert resumed_a.context_wrapper.usage is not first.context_wrapper.usage
 assert resumed_b.context_wrapper.usage is not resumed_a.context_wrapper.usage
 ```
 
-이러한 격리는 [`Usage`](https://openai.github.io/openai-agents-python/ref/usage/#agents.usage.Usage) 내부의 `request_usage_entries` 목록에도 적용됩니다. 재개된 중첩 [`Agent.as_tool()`](https://openai.github.io/openai-agents-python/ref/agent/#agents.agent.Agent.as_tool) 실행은 독립적인 최상위 집계의 예외입니다. 재개 후 발생한 모델 사용량은 중첩 실행의 이전 모델 호출과 마찬가지로 현재 활성 상태인 외부 실행의 사용량에 의도적으로 집계됩니다.
+이러한 격리는 [`Usage`](ref/usage.md#agents.usage.Usage) 내부의 `request_usage_entries` 목록에도 적용됩니다. 재개된 중첩 [`Agent.as_tool()`](ref/agent.md#agents.agent.Agent.as_tool) 실행은 독립적인 최상위 집계의 예외입니다. 재개 후 발생한 모델 사용량은 중첩 실행의 이전 모델 호출과 마찬가지로 현재 활성 상태인 외부 실행의 사용량에 의도적으로 집계됩니다.
 
 ## 훅에서 사용량 활용 {#using-usage-in-hooks}
 
@@ -134,7 +134,7 @@ class MyHooks(RunHooks):
 
 자세한 API 문서는 다음을 참고하세요.
 
--   [`Usage`](https://openai.github.io/openai-agents-python/ref/usage/#agents.usage.Usage) - 사용량 추적 데이터 구조
--   [`RequestUsage`](https://openai.github.io/openai-agents-python/ref/usage/#agents.usage.RequestUsage) - 요청별 사용량 세부 정보
+-   [`Usage`](ref/usage.md#agents.usage.Usage) - 사용량 추적 데이터 구조
+-   [`RequestUsage`](ref/usage.md#agents.usage.RequestUsage) - 요청별 사용량 세부 정보
 -   [`RunContextWrapper`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunContextWrapper) - 실행 컨텍스트에서 사용량 액세스
 -   [`RunHooks`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunHooks) - 사용량 추적 수명 주기에 훅 연결

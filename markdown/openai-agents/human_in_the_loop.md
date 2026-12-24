@@ -4,7 +4,7 @@
 
 휴먼인더루프 (HITL) 흐름을 사용하면 사용자가 민감한 도구 호출을 승인하거나 거부할 때까지 에이전트 실행을 일시 중지할 수 있습니다. 도구는 승인이 필요한 시점을 선언하고, 실행 결과는 대기 중인 승인을 인터럽션(중단 처리)으로 표시하며, `RunState`를 사용하면 일시 중지된 실행을 직렬화하고 결정이 내려진 후 재개할 수 있습니다.
 
-이 승인 인터페이스는 현재 최상위 에이전트에 한정되지 않고 실행 전체에 적용됩니다. 도구가 현재 에이전트, 핸드오프를 통해 도달한 에이전트 또는 중첩된 [`Agent.as_tool()`](https://openai.github.io/openai-agents-python/ref/agent/#agents.agent.Agent.as_tool) 실행에 속한 경우에도 같은 패턴이 적용됩니다. 중첩된 `Agent.as_tool()`의 경우에도 인터럽션은 외부 실행에 표시되므로, 외부 `RunState`에서 승인하거나 거부한 후 원래 최상위 실행을 재개합니다.
+이 승인 인터페이스는 현재 최상위 에이전트에 한정되지 않고 실행 전체에 적용됩니다. 도구가 현재 에이전트, 핸드오프를 통해 도달한 에이전트 또는 중첩된 [`Agent.as_tool()`](ref/agent.md#agents.agent.Agent.as_tool) 실행에 속한 경우에도 같은 패턴이 적용됩니다. 중첩된 `Agent.as_tool()`의 경우에도 인터럽션은 외부 실행에 표시되므로, 외부 `RunState`에서 승인하거나 거부한 후 원래 최상위 실행을 재개합니다.
 
 `Agent.as_tool()`를 사용하면 서로 다른 두 계층에서 승인이 발생할 수 있습니다. 에이전트 도구 자체가 `Agent.as_tool(..., needs_approval=...)`를 통해 승인을 요구할 수 있고, 중첩 실행이 시작된 후 중첩 에이전트 내부의 도구가 별도의 승인을 요청할 수도 있습니다. 두 경우 모두 동일한 외부 실행 인터럽션 흐름을 통해 처리됩니다.
 
@@ -42,7 +42,7 @@ agent = Agent(
 )
 ```
 
-`needs_approval`은 [`function_tool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.function_tool), [`Agent.as_tool`](https://openai.github.io/openai-agents-python/ref/agent/#agents.agent.Agent.as_tool), [`ShellTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ShellTool), [`ApplyPatchTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ApplyPatchTool)에서 사용할 수 있습니다. 로컬 MCP 서버에서도 [`MCPServerStdio`](https://openai.github.io/openai-agents-python/ref/mcp/server/#agents.mcp.server.MCPServerStdio), [`MCPServerSse`](https://openai.github.io/openai-agents-python/ref/mcp/server/#agents.mcp.server.MCPServerSse), [`MCPServerStreamableHttp`](https://openai.github.io/openai-agents-python/ref/mcp/server/#agents.mcp.server.MCPServerStreamableHttp)의 `require_approval`을 통해 승인을 지원합니다. 호스티드 MCP 서버는 `tool_config={"require_approval": "always"}` 및 선택적 `on_approval_request` 콜백과 함께 [`HostedMCPTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.HostedMCPTool)를 통해 승인을 지원합니다. 셸 및 apply_patch 도구는 인터럽션을 표시하지 않고 자동으로 승인하거나 거부하려는 경우 `on_approval` 콜백을 받을 수 있습니다.
+`needs_approval`은 [`function_tool`](ref/tool.md#agents.tool.function_tool), [`Agent.as_tool`](ref/agent.md#agents.agent.Agent.as_tool), [`ShellTool`](ref/tool.md#agents.tool.ShellTool), [`ApplyPatchTool`](ref/tool.md#agents.tool.ApplyPatchTool)에서 사용할 수 있습니다. 로컬 MCP 서버에서도 [`MCPServerStdio`](ref/mcp/server.md#agents.mcp.server.MCPServerStdio), [`MCPServerSse`](ref/mcp/server.md#agents.mcp.server.MCPServerSse), [`MCPServerStreamableHttp`](ref/mcp/server.md#agents.mcp.server.MCPServerStreamableHttp)의 `require_approval`을 통해 승인을 지원합니다. 호스티드 MCP 서버는 `tool_config={"require_approval": "always"}` 및 선택적 `on_approval_request` 콜백과 함께 [`HostedMCPTool`](ref/tool.md#agents.tool.HostedMCPTool)를 통해 승인을 지원합니다. 셸 및 apply_patch 도구는 인터럽션을 표시하지 않고 자동으로 승인하거나 거부하려는 경우 `on_approval` 콜백을 받을 수 있습니다.
 
 로컬 `ShellTool` 및 `ApplyPatchTool`에서 승인은 선택적으로 활성화해야 하며, `needs_approval`의 기본값은 `False`입니다. `on_approval` 콜백만으로는 승인이 활성화되지 않습니다. `needs_approval=True` 또는 호출 가능한 승인 정책도 함께 설정해야 합니다. SDK는 승인이 필요하고 기존 승인 결정이 없는 호출에 대해서만 콜백을 호출합니다. 실행 책임과 구성 예제는 [로컬 셸 및 파일 편집 승인](tools.md#approval-for-local-shell-and-file-edits)을 참조하세요.
 
@@ -51,8 +51,8 @@ agent = Agent(
 ## 승인 흐름의 작동 방식 {#how-the-approval-flow-works}
 
 1. 모델이 도구 호출을 생성하면 러너는 해당 승인 규칙(`needs_approval`, `require_approval` 또는 이에 해당하는 호스티드 MCP 규칙)을 평가합니다.
-2. 해당 도구 호출의 승인 결정이 이미 [`RunContextWrapper`](https://openai.github.io/openai-agents-python/ref/run_context/#agents.run_context.RunContextWrapper)에 저장되어 있으면 러너는 확인을 요청하지 않고 계속 진행합니다. 호출별 승인은 특정 호출 ID로 범위가 한정됩니다. 동일한 도구 ID의 향후 호출에도 같은 결정을 유지하려면 `always_approve=True` 또는 `always_reject=True`을 전달합니다.
-3. 승인 규칙이 승인을 요구하고 해당 도구 호출에 대해 저장된 결정이 없으면 실행이 일시 중지되고, `RunResult.interruptions` 또는 `RunResultStreaming.interruptions`에 `agent.name`, `tool_name`, `arguments` 등의 세부 정보가 포함된 [`ToolApprovalItem`](https://openai.github.io/openai-agents-python/ref/items/#agents.items.ToolApprovalItem) 항목이 저장됩니다. 여기에는 핸드오프 이후 또는 중첩된 `Agent.as_tool()` 실행 내부에서 요청된 승인도 포함됩니다.
+2. 해당 도구 호출의 승인 결정이 이미 [`RunContextWrapper`](ref/run_context.md#agents.run_context.RunContextWrapper)에 저장되어 있으면 러너는 확인을 요청하지 않고 계속 진행합니다. 호출별 승인은 특정 호출 ID로 범위가 한정됩니다. 동일한 도구 ID의 향후 호출에도 같은 결정을 유지하려면 `always_approve=True` 또는 `always_reject=True`을 전달합니다.
+3. 승인 규칙이 승인을 요구하고 해당 도구 호출에 대해 저장된 결정이 없으면 실행이 일시 중지되고, `RunResult.interruptions` 또는 `RunResultStreaming.interruptions`에 `agent.name`, `tool_name`, `arguments` 등의 세부 정보가 포함된 [`ToolApprovalItem`](ref/items.md#agents.items.ToolApprovalItem) 항목이 저장됩니다. 여기에는 핸드오프 이후 또는 중첩된 `Agent.as_tool()` 실행 내부에서 요청된 승인도 포함됩니다.
 4. `result.to_state()`을 사용하여 결과를 `RunState`로 변환하고, `state.approve(...)` 또는 `state.reject(...)`를 호출한 다음, `Runner.run(agent, state)` 또는 `Runner.run_streamed(agent, state)`을 사용하여 재개합니다. 여기서 `agent`는 해당 실행의 원래 최상위 에이전트입니다.
 5. 재개된 실행은 중단된 지점부터 계속되며, 새로운 승인이 필요하면 이 흐름으로 다시 진입합니다.
 
@@ -66,13 +66,13 @@ agent = Agent(
 
 !!! warning "에이전트 범위에 한정되지 않는 지속적 셸 및 파일 편집 결정"
 
-    로컬 [`ShellTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ShellTool) 및 [`ApplyPatchTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ApplyPatchTool)의 지속적 결정은 소유 에이전트, 실행기 또는 편집기가 아니라 도구 유형과 이름을 기준으로 일치합니다. 에이전트가 승인 상태를 공유하면 핸드오프 후 실행기나 편집기의 권한이 서로 다르더라도 `always_approve=True` 결정이 유형과 이름이 같은 다른 에이전트의 도구에 적용될 수 있습니다. 기본 이름은 각각 `shell` 및 `apply_patch`입니다. 이러한 지속적 승인이 적용되면 SDK는 다시 확인을 요청하거나 대상 도구의 `needs_approval` 정책 또는 `on_approval` 콜백을 재평가하지 않습니다. `always_reject=True` 결정도 같은 방식으로 공유됩니다.
+    로컬 [`ShellTool`](ref/tool.md#agents.tool.ShellTool) 및 [`ApplyPatchTool`](ref/tool.md#agents.tool.ApplyPatchTool)의 지속적 결정은 소유 에이전트, 실행기 또는 편집기가 아니라 도구 유형과 이름을 기준으로 일치합니다. 에이전트가 승인 상태를 공유하면 핸드오프 후 실행기나 편집기의 권한이 서로 다르더라도 `always_approve=True` 결정이 유형과 이름이 같은 다른 에이전트의 도구에 적용될 수 있습니다. 기본 이름은 각각 `shell` 및 `apply_patch`입니다. 이러한 지속적 승인이 적용되면 SDK는 다시 확인을 요청하거나 대상 도구의 `needs_approval` 정책 또는 `on_approval` 콜백을 재평가하지 않습니다. `always_reject=True` 결정도 같은 방식으로 공유됩니다.
 
     실행기나 편집기의 권한이 서로 다른 경우 호출별 결정을 사용합니다. `state.approve(interruption)` 또는 `state.reject(interruption)`를 호출하고 `always_approve` 및 `always_reject`은 기본값인 `False`로 유지합니다. 새로운 셸 또는 파일 편집 호출마다 사용자의 결정을 요구하려면 `needs_approval=True`도 설정하고 `on_approval`는 생략합니다. 호출별 결정은 기존의 지속적 결정을 제거하지 않습니다.
 
     서로 다른 실행 권한으로 새 실행을 시작할 때는 승인을 보유한 래퍼를 재사용하지 말고 새로운 `RunContextWrapper`를 사용합니다. 기존 `RunState`을 재개하면 새 컨텍스트 객체나 래퍼를 전달하더라도 해당 승인이 유지됩니다. 컨텍스트 재정의로 승인 상태가 초기화되지는 않습니다.
 
-[`HostedMCPTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.HostedMCPTool)의 승인 요청에 대해 Agents SDK는 `server_label`과 도구 이름의 조합으로 지속적 도구 결정을 식별합니다. 한 호스티드 MCP 서버의 `lookup_account`에 대한 항상 승인 결정은 다른 서버에서 이름이 같은 도구를 승인하지 않습니다. Agents SDK는 호스티드 MCP 승인 요청에 비어 있지 않은 두 ID 필드가 모두 포함된 경우에만 항상 승인 또는 항상 거부 결정을 유지합니다.
+[`HostedMCPTool`](ref/tool.md#agents.tool.HostedMCPTool)의 승인 요청에 대해 Agents SDK는 `server_label`과 도구 이름의 조합으로 지속적 도구 결정을 식별합니다. 한 호스티드 MCP 서버의 `lookup_account`에 대한 항상 승인 결정은 다른 서버에서 이름이 같은 도구를 승인하지 않습니다. Agents SDK는 호스티드 MCP 승인 요청에 비어 있지 않은 두 ID 필드가 모두 포함된 경우에만 항상 승인 또는 항상 거부 결정을 유지합니다.
 
 대기 중인 모든 승인을 한 번에 처리할 필요는 없습니다. `interruptions`에는 일반 함수 도구, 호스티드 MCP 승인, 중첩된 `Agent.as_tool()` 승인이 함께 포함될 수 있습니다. 일부 항목만 승인하거나 거부한 후 다시 실행하면 처리된 호출은 계속 진행되고, 처리되지 않은 호출은 `interruptions`에 남아 실행을 다시 일시 중지할 수 있습니다.
 
@@ -80,7 +80,7 @@ agent = Agent(
 
 기본적으로 거부된 도구 호출은 SDK의 표준 거부 텍스트를 실행에 반환합니다. 다음 두 계층에서 이 메시지를 사용자 지정할 수 있습니다.
 
--   실행 전체의 대체 메시지: [`RunConfig.tool_error_formatter`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.tool_error_formatter)을 설정하여 전체 실행에서 승인 거부 시 모델에 표시되는 기본 메시지를 제어합니다.
+-   실행 전체의 대체 메시지: [`RunConfig.tool_error_formatter`](ref/run.md#agents.run.RunConfig.tool_error_formatter)을 설정하여 전체 실행에서 승인 거부 시 모델에 표시되는 기본 메시지를 제어합니다.
 -   호출별 재정의: 특정 거부된 도구 호출 하나에 다른 메시지를 표시하려면 `state.reject(...)`에 `rejection_message=...`를 전달합니다.
 
 둘 다 제공된 경우 호출별 `rejection_message`이 실행 전체 포매터보다 우선합니다.
@@ -110,15 +110,15 @@ state.reject(
 
 수동 `interruptions`은 가장 일반적인 패턴이지만 유일한 방식은 아닙니다.
 
--   로컬 [`ShellTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ShellTool) 및 [`ApplyPatchTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ApplyPatchTool)은 `on_approval`을 사용하여 코드에서 즉시 승인하거나 거부할 수 있습니다.
--   [`HostedMCPTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.HostedMCPTool)는 `on_approval_request`와 함께 `tool_config={"require_approval": "always"}`을 사용하여 같은 방식으로 프로그래밍 방식의 결정을 내릴 수 있습니다.
--   일반 [`function_tool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.function_tool) 도구 및 [`Agent.as_tool()`](https://openai.github.io/openai-agents-python/ref/agent/#agents.agent.Agent.as_tool)은 이 페이지의 수동 인터럽션 흐름을 사용합니다.
+-   로컬 [`ShellTool`](ref/tool.md#agents.tool.ShellTool) 및 [`ApplyPatchTool`](ref/tool.md#agents.tool.ApplyPatchTool)은 `on_approval`을 사용하여 코드에서 즉시 승인하거나 거부할 수 있습니다.
+-   [`HostedMCPTool`](ref/tool.md#agents.tool.HostedMCPTool)는 `on_approval_request`와 함께 `tool_config={"require_approval": "always"}`을 사용하여 같은 방식으로 프로그래밍 방식의 결정을 내릴 수 있습니다.
+-   일반 [`function_tool`](ref/tool.md#agents.tool.function_tool) 도구 및 [`Agent.as_tool()`](ref/agent.md#agents.agent.Agent.as_tool)은 이 페이지의 수동 인터럽션 흐름을 사용합니다.
 
 이러한 콜백이 결정을 반환하면 사용자의 응답을 기다리기 위해 일시 중지하지 않고 실행이 계속됩니다. Realtime 및 음성 세션 API는 [Realtime 가이드](realtime/guide.md)의 승인 흐름을 참조하세요.
 
 ## 스트리밍 및 세션 {#streaming-and-sessions}
 
-동일한 인터럽션 흐름이 스트리밍 실행에서도 작동합니다. 스트리밍 실행이 일시 중지된 후 반복자가 종료될 때까지 [`RunResultStreaming.stream_events()`](https://openai.github.io/openai-agents-python/ref/result/#agents.result.RunResultStreaming.stream_events)를 계속 소비하고, [`RunResultStreaming.interruptions`](https://openai.github.io/openai-agents-python/ref/result/#agents.result.RunResultStreaming.interruptions)를 검사하여 처리한 다음, 재개된 출력도 계속 스트리밍하려면 [`Runner.run_streamed(...)`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.Runner.run_streamed)로 재개합니다. 이 패턴의 스트리밍 버전은 [스트리밍](streaming.md)을 참조하세요.
+동일한 인터럽션 흐름이 스트리밍 실행에서도 작동합니다. 스트리밍 실행이 일시 중지된 후 반복자가 종료될 때까지 [`RunResultStreaming.stream_events()`](ref/result.md#agents.result.RunResultStreaming.stream_events)를 계속 소비하고, [`RunResultStreaming.interruptions`](ref/result.md#agents.result.RunResultStreaming.interruptions)를 검사하여 처리한 다음, 재개된 출력도 계속 스트리밍하려면 [`Runner.run_streamed(...)`](ref/run.md#agents.run.Runner.run_streamed)로 재개합니다. 이 패턴의 스트리밍 버전은 [스트리밍](streaming.md)을 참조하세요.
 
 세션도 사용 중이라면 `RunState`에서 재개할 때 동일한 세션 인스턴스를 계속 전달하거나, 동일한 세션 ID와 백업 스토리지를 사용하도록 구성된 다른 세션 객체를 전달합니다. 그러면 재개된 턴이 동일하게 저장된 대화 기록에 추가됩니다. 세션 수명 주기의 자세한 내용은 [세션](sessions/index.md)을 참조하세요.
 

@@ -197,5 +197,5 @@ result = await Runner.run(
 
 ## API 레퍼런스 {#api-reference}
 
-- [`EncryptedSession`](https://openai.github.io/openai-agents-python/ref/extensions/memory/encrypt_session/#agents.extensions.memory.encrypt_session.EncryptedSession) - 주요 클래스
-- [`Session`](https://openai.github.io/openai-agents-python/ref/memory/session/#agents.memory.session.Session) - 기본 세션 프로토콜
+- [`EncryptedSession`](../ref/extensions/memory/encrypt_session.md#agents.extensions.memory.encrypt_session.EncryptedSession) - 주요 클래스
+- [`Session`](../ref/memory.md#agents.memory.session.Session) - 기본 세션 프로토콜

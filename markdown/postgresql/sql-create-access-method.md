@@ -29,7 +29,7 @@ CREATE ACCESS METHOD name
 :   이 절은 정의할 접근 메서드의 유형을 지정합니다. 현재는 `TABLE`과 `INDEX`만 지원됩니다.
 
 `handler_function`
-:   `handler_function`은 접근 메서드를 나타내는, 이전에 등록된 함수의 이름(스키마로 한정할 수 있음)입니다. 핸들러 함수는 `internal` 타입의 인수 하나를 받는 것으로 선언해야 하며, 반환 타입은 접근 메서드의 유형에 따라 다릅니다. `TABLE` 접근 메서드의 경우 `table_am_handler`여야 하고, `INDEX` 접근 메서드의 경우 `index_am_handler`여야 합니다. 핸들러 함수가 구현해야 하는 C 수준 API는 접근 메서드의 유형에 따라 다릅니다. 테이블 접근 메서드 API는 [62장](https://www.postgresql.org/docs/19/tableam.html)에서 설명하고, 인덱스 접근 메서드 API는 [63장](https://www.postgresql.org/docs/19/indexam.html)에서 설명합니다.
+:   `handler_function`은 접근 메서드를 나타내는, 이전에 등록된 함수의 이름(스키마로 한정할 수 있음)입니다. 핸들러 함수는 `internal` 타입의 인수 하나를 받는 것으로 선언해야 하며, 반환 타입은 접근 메서드의 유형에 따라 다릅니다. `TABLE` 접근 메서드의 경우 `table_am_handler`여야 하고, `INDEX` 접근 메서드의 경우 `index_am_handler`여야 합니다. 핸들러 함수가 구현해야 하는 C 수준 API는 접근 메서드의 유형에 따라 다릅니다. 테이블 접근 메서드 API는 [62장](https://www.postgresql.org/docs/19/tableam.html)에서 설명하고, 인덱스 접근 메서드 API는 [63장](indexam.md)에서 설명합니다.
 
 ## 예제
 

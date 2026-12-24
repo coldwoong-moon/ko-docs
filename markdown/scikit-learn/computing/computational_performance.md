@@ -37,7 +37,7 @@
 
 ### 10.2.1.2. 검증 오버헤드를 줄이도록 Scikit-learn 설정하기
 
-Scikit-learn은 데이터에 몇 가지 검증을 수행하며, 이는 `predict`와 비슷한 함수의 호출마다 오버헤드를 늘립니다. 특히 특성이 유한한지(NaN이나 무한대가 아닌지) 확인하려면 데이터 전체를 한 번 훑어야 합니다. 데이터가 허용 가능하다는 것을 보장할 수 있으면 scikit-learn을 임포트하기 전에 [SKLEARN_ASSUME_FINITE](https://scikit-learn.org/stable/developers/global_configuration.html#envvar-sklearn-assume-finite "(sklref에서)")를 설정하거나 Python에서 [`set_config`](https://scikit-learn.org/stable/modules/generated/sklearn.set_config.html#sklearn.set_config "(sklref에서)")로 설정해 유한성 확인을 끌 수 있습니다. 이 전역 설정보다 더 세밀하게 제어하려면 [`config_context`](https://scikit-learn.org/stable/modules/generated/sklearn.config_context.html#sklearn.config_context "(sklref에서)")를 사용해 지정한 컨텍스트 안에서 이 설정을 적용할 수 있습니다:
+Scikit-learn은 데이터에 몇 가지 검증을 수행하며, 이는 `predict`와 비슷한 함수의 호출마다 오버헤드를 늘립니다. 특히 특성이 유한한지(NaN이나 무한대가 아닌지) 확인하려면 데이터 전체를 한 번 훑어야 합니다. 데이터가 허용 가능하다는 것을 보장할 수 있으면 scikit-learn을 임포트하기 전에 [SKLEARN_ASSUME_FINITE](../developers/global_configuration.md#envvar-sklearn-assume-finite)를 설정하거나 Python에서 [`set_config`](https://scikit-learn.org/stable/modules/generated/sklearn.set_config.html#sklearn.set_config "(sklref에서)")로 설정해 유한성 확인을 끌 수 있습니다. 이 전역 설정보다 더 세밀하게 제어하려면 [`config_context`](https://scikit-learn.org/stable/modules/generated/sklearn.config_context.html#sklearn.config_context "(sklref에서)")를 사용해 지정한 컨텍스트 안에서 이 설정을 적용할 수 있습니다:
 
 ```python
 >>> import sklearn
@@ -131,7 +131,7 @@ python -c "import sklearn; sklearn.show_versions()"
 
 ### 10.2.3.2. 작업 메모리 제한하기
 
-일부 계산은 표준 numpy 벡터화 연산으로 구현하면 많은 양의 임시 메모리를 사용합니다. 이는 시스템 메모리를 고갈시킬 가능성이 있습니다. 계산을 고정된 메모리 청크로 수행할 수 있는 경우 그렇게 하려고 시도하며, 사용자가 [`set_config`](https://scikit-learn.org/stable/modules/generated/sklearn.set_config.html#sklearn.set_config "(sklref에서)")나 [`config_context`](https://scikit-learn.org/stable/modules/generated/sklearn.config_context.html#sklearn.config_context "(sklref에서)")를 사용해 이 작업 메모리의 최대 크기(기본값 1GB)에 대한 힌트를 줄 수 있게 합니다. 전역 기본값을 바꾸는 데 사용할 수 있는 [SKLEARN_WORKING_MEMORY](https://scikit-learn.org/stable/developers/global_configuration.html#envvar-sklearn-working-memory "(sklref에서)")도 참고하세요.
+일부 계산은 표준 numpy 벡터화 연산으로 구현하면 많은 양의 임시 메모리를 사용합니다. 이는 시스템 메모리를 고갈시킬 가능성이 있습니다. 계산을 고정된 메모리 청크로 수행할 수 있는 경우 그렇게 하려고 시도하며, 사용자가 [`set_config`](https://scikit-learn.org/stable/modules/generated/sklearn.set_config.html#sklearn.set_config "(sklref에서)")나 [`config_context`](https://scikit-learn.org/stable/modules/generated/sklearn.config_context.html#sklearn.config_context "(sklref에서)")를 사용해 이 작업 메모리의 최대 크기(기본값 1GB)에 대한 힌트를 줄 수 있게 합니다. 전역 기본값을 바꾸는 데 사용할 수 있는 [SKLEARN_WORKING_MEMORY](../developers/global_configuration.md#envvar-sklearn-working-memory)도 참고하세요.
 
 다음은 임시 작업 메모리를 128 MiB로 제한하도록 제안합니다:
 
@@ -165,5 +165,5 @@ clf.predict(X_test)
 
 ### 10.2.3.5. 링크
 
-- [scikit-learn 개발자 성능 문서](https://scikit-learn.org/stable/developers/performance.html#performance-howto)
+- [scikit-learn 개발자 성능 문서](../developers/performance.md#performance-howto)
 - [Scipy 희소 행렬 형식 문서](https://docs.scipy.org/doc/scipy/reference/sparse.html)

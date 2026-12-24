@@ -32,7 +32,7 @@ ALTER SUBSCRIPTION name RENAME TO new_name
 
 `ALTER SUBSCRIPTION ... REFRESH PUBLICATION`, `refresh` 옵션이 `true`인 `ALTER SUBSCRIPTION ... {SET|ADD|DROP} PUBLICATION ...`, `ALTER SUBSCRIPTION ... SET (failover = true|false)`, `ALTER SUBSCRIPTION ... SET (two_phase = false)` 명령은 트랜잭션 블록 안에서 실행할 수 없습니다.
 
-`ALTER SUBSCRIPTION ... REFRESH PUBLICATION`과 `refresh` 옵션이 `true`인 `ALTER SUBSCRIPTION ... {SET|ADD|DROP} PUBLICATION ...` 명령은, 구독에 [`two_phase`](sql-createsubscription.md#SQL-CREATESUBSCRIPTION-PARAMS-WITH-TWO-PHASE) 커밋이 활성화되어 있으면 [`copy_data`](sql-createsubscription.md#SQL-CREATESUBSCRIPTION-PARAMS-WITH-COPY-DATA)가 `false`가 아닌 한 실행할 수 없습니다. 실제 2단계 상태를 알려면 [`pg_subscription`](https://www.postgresql.org/docs/19/catalog-pg-subscription.html)의 `subtwophasestate` 열을 참고하세요.
+`ALTER SUBSCRIPTION ... REFRESH PUBLICATION`과 `refresh` 옵션이 `true`인 `ALTER SUBSCRIPTION ... {SET|ADD|DROP} PUBLICATION ...` 명령은, 구독에 [`two_phase`](sql-createsubscription.md#SQL-CREATESUBSCRIPTION-PARAMS-WITH-TWO-PHASE) 커밋이 활성화되어 있으면 [`copy_data`](sql-createsubscription.md#SQL-CREATESUBSCRIPTION-PARAMS-WITH-COPY-DATA)가 `false`가 아닌 한 실행할 수 없습니다. 실제 2단계 상태를 알려면 [`pg_subscription`](catalog-pg-subscription.md)의 `subtwophasestate` 열을 참고하세요.
 
 ## 매개변수
 
@@ -60,7 +60,7 @@ ALTER SUBSCRIPTION name RENAME TO new_name
 <a id="SQL-ALTERSUBSCRIPTION-PARAMS-REFRESH-PUBLICATION"></a>`REFRESH PUBLICATION`
 :   누락된 테이블과 시퀀스 정보를 발행자에서 가져옵니다. 그러면 [`CREATE SUBSCRIPTION`](sql-createsubscription.md)이나 마지막 `REFRESH PUBLICATION` 호출 이후 구독한 발행물에 추가된 테이블의 복제가 시작됩니다.
 
-    시스템 카탈로그 [pg_subscription_rel](https://www.postgresql.org/docs/19/catalog-pg-subscription-rel.html)이, 구독에 알려져 있으며 여전히 발행물의 일부인 모든 테이블과 시퀀스를 기록하도록 갱신됩니다.
+    시스템 카탈로그 [pg_subscription_rel](catalog-pg-subscription-rel.md)이, 구독에 알려져 있으며 여전히 발행물의 일부인 모든 테이블과 시퀀스를 기록하도록 갱신됩니다.
 
     `refresh_option`은 새로 고침 작업의 추가 옵션을 지정합니다. 지원되는 옵션은 다음과 같습니다.
 

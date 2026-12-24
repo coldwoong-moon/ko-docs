@@ -12,7 +12,7 @@ oid2name [option]...
 
 ## 설명
 
-oid2name은 관리자가 PostgreSQL이 사용하는 파일 구조를 살펴보는 데 도움을 주는 유틸리티 프로그램입니다. 이를 활용하려면 [66장](https://www.postgresql.org/docs/19/storage.html)에서 설명하는 데이터베이스 파일 구조를 잘 알고 있어야 합니다.
+oid2name은 관리자가 PostgreSQL이 사용하는 파일 구조를 살펴보는 데 도움을 주는 유틸리티 프로그램입니다. 이를 활용하려면 [66장](storage.md)에서 설명하는 데이터베이스 파일 구조를 잘 알고 있어야 합니다.
 
 !!! note "Note"
 

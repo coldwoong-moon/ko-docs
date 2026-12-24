@@ -13,8 +13,8 @@
 | `slot_name name`<br>클러스터 전체에서 고유한 복제 슬롯의 식별자입니다. |
 | `plugin name`<br>이 논리 슬롯이 사용하는 출력 플러그인이 들어 있는 공유 객체의 기본 이름입니다. 물리 슬롯이면 null입니다. |
 | `slot_type text`<br>슬롯 유형입니다. `physical` 또는 `logical`입니다 |
-| `datoid oid` ([`pg_database`](https://www.postgresql.org/docs/19/catalog-pg-database.html).`oid` 참조)<br>이 슬롯과 연관된 데이터베이스의 OID이거나 null입니다. 논리 슬롯에만 연관된 데이터베이스가 있습니다. |
-| `database name` ([`pg_database`](https://www.postgresql.org/docs/19/catalog-pg-database.html).`datname` 참조)<br>이 슬롯과 연관된 데이터베이스의 이름이거나 null입니다. 논리 슬롯에만 연관된 데이터베이스가 있습니다. |
+| `datoid oid` ([`pg_database`](catalog-pg-database.md).`oid` 참조)<br>이 슬롯과 연관된 데이터베이스의 OID이거나 null입니다. 논리 슬롯에만 연관된 데이터베이스가 있습니다. |
+| `database name` ([`pg_database`](catalog-pg-database.md).`datname` 참조)<br>이 슬롯과 연관된 데이터베이스의 이름이거나 null입니다. 논리 슬롯에만 연관된 데이터베이스가 있습니다. |
 | `temporary bool`<br>임시 복제 슬롯이면 true입니다. 임시 슬롯은 디스크에 저장되지 않으며, 오류가 발생하거나 세션이 끝나면 자동으로 삭제됩니다. |
 | `active bool`<br>이 슬롯이 현재 스트리밍되고 있으면 true입니다 |
 | `active_pid int4`<br>이 슬롯의 데이터를 스트리밍하는 세션의 프로세스 ID입니다. 비활성 상태이면 `NULL`입니다. |

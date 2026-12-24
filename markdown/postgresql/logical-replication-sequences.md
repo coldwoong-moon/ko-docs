@@ -28,7 +28,7 @@
 
 발행자가 시퀀스를 증가시키면 구독자의 시퀀스 값은 동기화되지 않은 상태가 됩니다.
 
-이를 감지하려면 구독자의 [pg_subscription_rel](https://www.postgresql.org/docs/19/catalog-pg-subscription-rel.html).`srsublsn`을 발행자의 시퀀스에 대해 [`pg_get_sequence_data`](functions-sequence.md#FUNC-PG-GET-SEQUENCE-DATA) 함수로 얻은 `page_lsn`과 비교합니다. 그런 다음 필요하면 [`ALTER SUBSCRIPTION ... REFRESH SEQUENCES`](sql-altersubscription.md#SQL-ALTERSUBSCRIPTION-PARAMS-REFRESH-SEQUENCES)를 실행하여 다시 동기화합니다.
+이를 감지하려면 구독자의 [pg_subscription_rel](catalog-pg-subscription-rel.md).`srsublsn`을 발행자의 시퀀스에 대해 [`pg_get_sequence_data`](functions-sequence.md#FUNC-PG-GET-SEQUENCE-DATA) 함수로 얻은 `page_lsn`과 비교합니다. 그런 다음 필요하면 [`ALTER SUBSCRIPTION ... REFRESH SEQUENCES`](sql-altersubscription.md#SQL-ALTERSUBSCRIPTION-PARAMS-REFRESH-SEQUENCES)를 실행하여 다시 동기화합니다.
 
 !!! warning "Warning"
 

@@ -158,7 +158,7 @@ Agent Server 호스팅을 활성화하려면 [`langsmith_config.yaml`](kubernete
 
 !!! tip
 
-    추가 데이터 플레인이나 리스너를 배포하지 않고 같은 클러스터의 전용 Kubernetes 네임스페이스에 배포를 두려면 대신 `config.deployment.namespaces`를 구성하세요. [배포 네임스페이스](https://docs.langchain.com/langsmith/self-hosted-deployment-namespaces)를 참고하세요.
+    추가 데이터 플레인이나 리스너를 배포하지 않고 같은 클러스터의 전용 Kubernetes 네임스페이스에 배포를 두려면 대신 `config.deployment.namespaces`를 구성하세요. [배포 네임스페이스](self-hosted-deployment-namespaces.md)를 참고하세요.
 
 1. **구성 업데이트하기**
 

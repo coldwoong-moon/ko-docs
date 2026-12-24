@@ -8,7 +8,7 @@
 
 | 열 타입<br>설명 |
 | --- |
-| `local_id oid` ([`pg_replication_origin`](https://www.postgresql.org/docs/19/catalog-pg-replication-origin.html).`roident` 참조)<br>내부 노드 식별자입니다 |
-| `external_id text` ([`pg_replication_origin`](https://www.postgresql.org/docs/19/catalog-pg-replication-origin.html).`roname` 참조)<br>외부 노드 식별자입니다 |
+| `local_id oid` ([`pg_replication_origin`](catalog-pg-replication-origin.md).`roident` 참조)<br>내부 노드 식별자입니다 |
+| `external_id text` ([`pg_replication_origin`](catalog-pg-replication-origin.md).`roname` 참조)<br>외부 노드 식별자입니다 |
 | `remote_lsn pg_lsn`<br>데이터가 복제된 지점까지의 오리진 노드 LSN입니다. |
 | `local_lsn pg_lsn`<br>`remote_lsn`이 복제된 이 노드의 LSN입니다. 비동기 커밋을 사용할 때 데이터를 디스크에 영구 저장하기 전에 커밋 레코드를 플러시하는 데 사용됩니다. |

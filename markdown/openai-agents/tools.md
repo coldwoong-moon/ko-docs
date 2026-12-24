@@ -26,15 +26,15 @@
 
 ## 호스티드 도구 {#hosted-tools}
 
-OpenAI는 [`OpenAIResponsesModel`](https://openai.github.io/openai-agents-python/ref/models/openai_responses/#agents.models.openai_responses.OpenAIResponsesModel) 사용 시 다음과 같은 몇 가지 기본 제공 도구를 제공합니다.
+OpenAI는 [`OpenAIResponsesModel`](ref/models/openai_responses.md#agents.models.openai_responses.OpenAIResponsesModel) 사용 시 다음과 같은 몇 가지 기본 제공 도구를 제공합니다.
 
--   [`WebSearchTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.WebSearchTool)를 사용하면 에이전트가 웹을 검색할 수 있습니다.
--   [`FileSearchTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.FileSearchTool)를 사용하면 OpenAI 벡터 스토어에서 정보를 검색할 수 있습니다.
--   [`CodeInterpreterTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.CodeInterpreterTool)를 사용하면 LLM이 샌드박스 환경에서 코드를 실행할 수 있습니다.
--   [`HostedMCPTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.HostedMCPTool)는 원격 MCP 서버의 도구를 모델에 노출합니다.
--   [`ImageGenerationTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ImageGenerationTool)는 프롬프트에서 이미지를 생성합니다.
--   [`ToolSearchTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ToolSearchTool)를 사용하면 모델이 지연된 도구, 네임스페이스 또는 호스티드 MCP 서버를 필요할 때 로드할 수 있습니다.
--   [`ProgrammaticToolCallingTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ProgrammaticToolCallingTool)를 사용하면 모델이 생성된 JavaScript에서 사용 가능한 도구를 조정할 수 있습니다.
+-   [`WebSearchTool`](ref/tool.md#agents.tool.WebSearchTool)를 사용하면 에이전트가 웹을 검색할 수 있습니다.
+-   [`FileSearchTool`](ref/tool.md#agents.tool.FileSearchTool)를 사용하면 OpenAI 벡터 스토어에서 정보를 검색할 수 있습니다.
+-   [`CodeInterpreterTool`](ref/tool.md#agents.tool.CodeInterpreterTool)를 사용하면 LLM이 샌드박스 환경에서 코드를 실행할 수 있습니다.
+-   [`HostedMCPTool`](ref/tool.md#agents.tool.HostedMCPTool)는 원격 MCP 서버의 도구를 모델에 노출합니다.
+-   [`ImageGenerationTool`](ref/tool.md#agents.tool.ImageGenerationTool)는 프롬프트에서 이미지를 생성합니다.
+-   [`ToolSearchTool`](ref/tool.md#agents.tool.ToolSearchTool)를 사용하면 모델이 지연된 도구, 네임스페이스 또는 호스티드 MCP 서버를 필요할 때 로드할 수 있습니다.
+-   [`ProgrammaticToolCallingTool`](ref/tool.md#agents.tool.ProgrammaticToolCallingTool)를 사용하면 모델이 생성된 JavaScript에서 사용 가능한 도구를 조정할 수 있습니다.
 
 고급 호스티드 검색 옵션:
 
@@ -182,7 +182,7 @@ print(result.final_output)
 -   `ProgrammaticToolCallingTool()`가 있으면 프로그램이 실행되기 전이라도 모델 요청 재시도에 더 엄격한 재실행 안전성 경계가 적용됩니다. SDK는 이러한 요청에 대해 제공자 관리 재시도와 WebSocket 사전 이벤트 재시도를 비활성화합니다. 러너 재시도 정책은 제공자의 안내에서 재실행이 안전하다고 명시적으로 표시한 경우에만 재시도하며, `retry_policies.network_error()`만으로는 이 경계를 재정의하지 않습니다.
 -   승인이 중요하거나 영향이 큰 도구는 일반적으로 직접 호출로 유지하여 더 큰 프로그램의 일부가 되기 전에 사람이 각 작업을 검토할 수 있게 하는 편이 좋습니다. 프로그램 소유 호출이 승인을 위해 일시 중지되면 `RunState`을 통해 인터럽션(중단 처리)을 해결하고 평소와 같이 원래 실행을 재개하세요.
 -   프로그래밍 방식 도구 호출은 [호스티드 도구 검색](#hosted-tool-search)과 함께 사용할 수 있습니다. 생성된 프로그램이 지연된 도구를 호출하려면 먼저 모델이 해당 도구를 로드해야 합니다.
--   `program` 항목과 그에 속한 일반 프로그램 소유 하위 도구 호출은 [`ToolCallItem`](https://openai.github.io/openai-agents-python/ref/items/#agents.items.ToolCallItem) 항목으로 표시됩니다. 이에 대응하는 `program_output`는 [`ToolCallOutputItem`](https://openai.github.io/openai-agents-python/ref/items/#agents.items.ToolCallOutputItem)로 표시됩니다. 호스티드 MCP 승인 요청과 도구 카탈로그는 대신 특수 MCP 항목 및 스트림 이벤트를 사용합니다. 검사 세부 정보는 [결과](results.md#new-items)와 [스트리밍](streaming.md#run-item-event-names)을 참조하세요.
+-   `program` 항목과 그에 속한 일반 프로그램 소유 하위 도구 호출은 [`ToolCallItem`](ref/items.md#agents.items.ToolCallItem) 항목으로 표시됩니다. 이에 대응하는 `program_output`는 [`ToolCallOutputItem`](ref/items.md#agents.items.ToolCallOutputItem)로 표시됩니다. 호스티드 MCP 승인 요청과 도구 카탈로그는 대신 특수 MCP 항목 및 스트림 이벤트를 사용합니다. 검사 세부 정보는 [결과](results.md#new-items)와 [스트리밍](streaming.md#run-item-event-names)을 참조하세요.
 -   완전한 동시 실행 재고 계획 예제는 `examples/tools/programmatic_tool_calling.py`을 참조하세요.
 -   공식 플랫폼 가이드: [프로그래밍 방식 도구 호출](https://developers.openai.com/api/docs/guides/tools-programmatic-tool-calling)
 
@@ -243,10 +243,10 @@ print(result.final_output)
 
 로컬 런타임 도구에는 구현을 제공해야 합니다.
 
--   [`ComputerTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ComputerTool): GUI/브라우저 자동화를 사용하려면 [`Computer`](https://openai.github.io/openai-agents-python/ref/computer/#agents.computer.Computer) 또는 [`AsyncComputer`](https://openai.github.io/openai-agents-python/ref/computer/#agents.computer.AsyncComputer) 인터페이스를 구현하세요.
--   [`ShellTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ShellTool): 로컬 실행과 호스티드 컨테이너 실행을 모두 지원하는 최신 셸 도구입니다.
--   [`LocalShellTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.LocalShellTool): 레거시 로컬 셸 통합입니다.
--   [`ApplyPatchTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ApplyPatchTool): diff를 로컬에 적용하려면 [`ApplyPatchEditor`](https://openai.github.io/openai-agents-python/ref/editor/#agents.editor.ApplyPatchEditor)를 구현하세요. 가능한 경우 `ApplyPatchOperation.call_id`를 사용하여 편집기 작업을 이를 포함하는 도구 호출과 연관 지으세요.
+-   [`ComputerTool`](ref/tool.md#agents.tool.ComputerTool): GUI/브라우저 자동화를 사용하려면 [`Computer`](ref/computer.md#agents.computer.Computer) 또는 [`AsyncComputer`](ref/computer.md#agents.computer.AsyncComputer) 인터페이스를 구현하세요.
+-   [`ShellTool`](ref/tool.md#agents.tool.ShellTool): 로컬 실행과 호스티드 컨테이너 실행을 모두 지원하는 최신 셸 도구입니다.
+-   [`LocalShellTool`](ref/tool.md#agents.tool.LocalShellTool): 레거시 로컬 셸 통합입니다.
+-   [`ApplyPatchTool`](ref/tool.md#agents.tool.ApplyPatchTool): diff를 로컬에 적용하려면 [`ApplyPatchEditor`](https://openai.github.io/openai-agents-python/ref/editor/#agents.editor.ApplyPatchEditor)를 구현하세요. 가능한 경우 `ApplyPatchOperation.call_id`를 사용하여 편집기 작업을 이를 포함하는 도구 호출과 연관 지으세요.
 -   로컬 셸 스킬은 `ShellTool(environment={"type": "local", "skills": [...]})`으로 사용할 수 있습니다.
 
 셸 작업 시간 제한은 유한한 시간 제한에 양의 정수 밀리초를 사용합니다. 0은 실행기 구현 전반에서 공통된 의미가 없으므로 SDK는 로컬 `ShellTool` 실행기를 호출하기 전에 `0`과 `None`을 모두 명시적 시간 제한 없음으로 처리하며, 다른 값은 실행기 호출 전에 거부됩니다. 이는 시간 제한 필드에만 해당합니다. `max_output_length=0`은 캡처된 출력이 비어 있도록 하는 요청으로 계속 지원됩니다.
@@ -278,9 +278,9 @@ print(result.final_output)
 
 ### ComputerTool 및 Responses 컴퓨터 도구 {#computertool-and-the-responses-computer-tool}
 
-`ComputerTool`은 여전히 로컬 하네스입니다. 사용자가 [`Computer`](https://openai.github.io/openai-agents-python/ref/computer/#agents.computer.Computer) 또는 [`AsyncComputer`](https://openai.github.io/openai-agents-python/ref/computer/#agents.computer.AsyncComputer) 구현을 제공하면 SDK가 해당 하네스를 OpenAI Responses API 컴퓨터 표면에 매핑합니다.
+`ComputerTool`은 여전히 로컬 하네스입니다. 사용자가 [`Computer`](ref/computer.md#agents.computer.Computer) 또는 [`AsyncComputer`](ref/computer.md#agents.computer.AsyncComputer) 구현을 제공하면 SDK가 해당 하네스를 OpenAI Responses API 컴퓨터 표면에 매핑합니다.
 
-[`Agent`](https://openai.github.io/openai-agents-python/ref/agent/#agents.agent.Agent)에서 `model`를 설정하지 않으면 일반적인 SDK 모델 선택 우선순위가 적용됩니다. 현재 SDK에 기본 제공되는 기본값인 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)은 컴퓨터 사용을 지원합니다. `OPENAI_DEFAULT_MODEL` 또는 `RunConfig.model`이 해당 기본값을 재정의한다면 컴퓨터 사용을 지원하는 모델을 선택하세요. 컴퓨터 사용 워크로드에 대해 다른 기능 및 비용 프로필을 선택하려면 에이전트에 `model`를 설정하세요. 아래 예제에서는 [`gpt-6.2-sol`](https://developers.openai.com/api/docs/models/gpt-6.2-sol)을 사용합니다. 대신 [GPT-5.6 Terra](https://developers.openai.com/api/docs/models/gpt-5.6-terra) 또는 [GPT-5.6 Luna](https://developers.openai.com/api/docs/models/gpt-5.6-luna)처럼 컴퓨터 사용을 지원하는 다른 모델을 선택할 수도 있습니다.
+[`Agent`](ref/agent.md#agents.agent.Agent)에서 `model`를 설정하지 않으면 일반적인 SDK 모델 선택 우선순위가 적용됩니다. 현재 SDK에 기본 제공되는 기본값인 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)은 컴퓨터 사용을 지원합니다. `OPENAI_DEFAULT_MODEL` 또는 `RunConfig.model`이 해당 기본값을 재정의한다면 컴퓨터 사용을 지원하는 모델을 선택하세요. 컴퓨터 사용 워크로드에 대해 다른 기능 및 비용 프로필을 선택하려면 에이전트에 `model`를 설정하세요. 아래 예제에서는 [`gpt-6.2-sol`](https://developers.openai.com/api/docs/models/gpt-6.2-sol)을 사용합니다. 대신 [GPT-5.6 Terra](https://developers.openai.com/api/docs/models/gpt-5.6-terra) 또는 [GPT-5.6 Luna](https://developers.openai.com/api/docs/models/gpt-5.6-luna)처럼 컴퓨터 사용을 지원하는 다른 모델을 선택할 수도 있습니다.
 
 `gpt-6.2-sol`처럼 GA 기본 제공 컴퓨터 도구를 지원하는 모델에 대한 명시적 요청에는 SDK가 `{"type": "computer"}` 페이로드를 전송합니다. 이전 `computer-use-preview` 모델에 대한 요청에는 SDK가 계속 미리 보기 페이로드 `{"type": "computer_use_preview", "environment": ..., "display_width": ..., "display_height": ...}`를 전송합니다. 이는 플랫폼의 [`computer-use-preview`에서 마이그레이션](https://developers.openai.com/api/docs/guides/tools-computer-use-integration#migration-from-computer-use-preview)을 반영합니다.
 
@@ -291,9 +291,9 @@ print(result.final_output)
 
 SDK는 Responses 요청의 모델을 사용하여 컴퓨터 도구 페이로드를 선택합니다.
 
-[`ComputerTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ComputerTool)가 있으면 `tool_choice="computer"`, `"computer_use"`, `"computer_use_preview"`이 모두 허용되며 유효 요청 모델에 맞는 기본 제공 선택기로 정규화됩니다. `ComputerTool`가 없으면 이러한 문자열은 여전히 일반 함수 이름처럼 동작합니다.
+[`ComputerTool`](ref/tool.md#agents.tool.ComputerTool)가 있으면 `tool_choice="computer"`, `"computer_use"`, `"computer_use_preview"`이 모두 허용되며 유효 요청 모델에 맞는 기본 제공 선택기로 정규화됩니다. `ComputerTool`가 없으면 이러한 문자열은 여전히 일반 함수 이름처럼 동작합니다.
 
-이 차이는 `ComputerTool`이 [`ComputerProvider`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ComputerProvider) 팩토리를 기반으로 할 때 중요합니다. GA `computer` 페이로드는 직렬화 시점에 `environment` 또는 크기가 필요하지 않으므로 팩토리가 `Computer` 또는 `AsyncComputer` 인스턴스를 생성하기 전에 직렬화할 수 있습니다. 미리 보기 호환 직렬화에는 SDK가 `environment`, `display_width`, `display_height`을 전송할 수 있도록 확인된 `Computer` 또는 `AsyncComputer` 인스턴스가 여전히 필요합니다.
+이 차이는 `ComputerTool`이 [`ComputerProvider`](ref/tool.md#agents.tool.ComputerProvider) 팩토리를 기반으로 할 때 중요합니다. GA `computer` 페이로드는 직렬화 시점에 `environment` 또는 크기가 필요하지 않으므로 팩토리가 `Computer` 또는 `AsyncComputer` 인스턴스를 생성하기 전에 직렬화할 수 있습니다. 미리 보기 호환 직렬화에는 SDK가 `environment`, `display_width`, `display_height`을 전송할 수 있도록 확인된 `Computer` 또는 `AsyncComputer` 인스턴스가 여전히 필요합니다.
 
 런타임에서 두 경로 모두 동일한 로컬 하네스를 사용합니다. 미리 보기 응답은 단일 `action`가 포함된 `computer_call` 항목을 내보냅니다. GA 응답은 일괄 처리된 `actions[]`을 내보낼 수 있으며, SDK는 `computer_call_output` 스크린샷 항목을 생성하기 전에 이를 순서대로 실행합니다. 실행 가능한 Playwright 기반 하네스는 `examples/tools/computer_use.py`를 참조하세요.
 
@@ -351,9 +351,9 @@ agent = Agent(
 
 Responses API는 `computer_call`에 `pending_safety_checks`을 포함하여 애플리케이션에서 검토해야 할 우려 사항을 표시할 수 있습니다. 각 검사에는 우려 유형을 설명하고 세부 정보를 제공하는 `id`과 선택적 `code` 및 `message` 필드가 있습니다. 이러한 검사는 API에서 제공되며 Agents SDK는 이를 콜백으로 전달합니다. `pending_safety_checks` 및 `acknowledged_safety_checks`에 대해서는 [Responses API 참조](https://developers.openai.com/api/reference/resources/responses/methods/create)를, 애플리케이션 수준의 예방 조치에 대해서는 [컴퓨터 사용 안전 지침](https://developers.openai.com/api/docs/guides/tools-computer-use#run-safely)을 참조하세요.
 
-표시된 컴퓨터 호출을 계속 진행할지 결정하려면 [`ComputerTool.on_safety_check`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ComputerTool.on_safety_check)을 구성하세요. SDK는 호출에 대기 중인 검사가 포함된 경우에만 해당 호출의 작업을 실행하기 전에 이 콜백을 호출합니다.
+표시된 컴퓨터 호출을 계속 진행할지 결정하려면 [`ComputerTool.on_safety_check`](ref/tool.md#agents.tool.ComputerTool.on_safety_check)을 구성하세요. SDK는 호출에 대기 중인 검사가 포함된 경우에만 해당 호출의 작업을 실행하기 전에 이 콜백을 호출합니다.
 
-콜백은 한 번에 하나의 [`ComputerToolSafetyCheckData`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ComputerToolSafetyCheckData)를 받습니다. 해당 검사를 확인하려면 `True`를 반환하세요. 호출의 작업 또는 스크린샷이 실행되기 전에 [`UserError`](https://openai.github.io/openai-agents-python/ref/exceptions/#agents.exceptions.UserError)를 발생시키려면 `False`을 반환하세요. 콜백이 구성된 경우 SDK는 보고된 모든 검사를 확인하도록 요구합니다. 콜백은 동기식 또는 비동기식일 수 있습니다.
+콜백은 한 번에 하나의 [`ComputerToolSafetyCheckData`](ref/tool.md#agents.tool.ComputerToolSafetyCheckData)를 받습니다. 해당 검사를 확인하려면 `True`를 반환하세요. 호출의 작업 또는 스크린샷이 실행되기 전에 [`UserError`](ref/exceptions.md#agents.exceptions.UserError)를 발생시키려면 `False`을 반환하세요. 콜백이 구성된 경우 SDK는 보고된 모든 검사를 확인하도록 요구합니다. 콜백은 동기식 또는 비동기식일 수 있습니다.
 
 `on_safety_check`을 생략하면 SDK는 실행을 계속하고 검사를 확인되지 않은 상태로 둡니다. SDK는 사람에게 자동으로 확인하지 않습니다. 애플리케이션에서 표시된 호출을 검토해야 하는 경우 콜백을 명시적으로 구성하세요. 예를 들어 다음의 보수적인 정책은 표시된 모든 호출을 거부합니다.
 
@@ -387,7 +387,7 @@ def computer_tool_with_safety_checks(computer: Computer | AsyncComputer) -> Comp
 
 함수 시그니처를 추출하기 위해 Python의 `inspect` 모듈을 사용하고, docstring 파싱에는 [`griffe`](https://mkdocstrings.github.io/griffe/), 스키마 생성에는 `pydantic`을 사용합니다.
 
-OpenAI Responses 모델 사용 시 `@function_tool(defer_loading=True)`은 `ToolSearchTool()`이 로드할 때까지 함수 도구를 숨깁니다. [`tool_namespace()`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.tool_namespace)를 사용하여 관련 함수 도구를 그룹화할 수도 있습니다. 전체 설정과 제약 조건은 [호스티드 도구 검색](#hosted-tool-search)을 참조하세요.
+OpenAI Responses 모델 사용 시 `@function_tool(defer_loading=True)`은 `ToolSearchTool()`이 로드할 때까지 함수 도구를 숨깁니다. [`tool_namespace()`](ref/tool.md#agents.tool.tool_namespace)를 사용하여 관련 함수 도구를 그룹화할 수도 있습니다. 전체 설정과 제약 조건은 [호스티드 도구 검색](#hosted-tool-search)을 참조하세요.
 
 ```python
 import json
@@ -559,18 +559,18 @@ async def weather_for_city(city: str) -> str:
 
 텍스트 출력 외에도 함수 도구의 출력으로 하나 이상의 이미지나 파일을 반환할 수 있습니다. 이를 위해 다음 중 하나를 반환할 수 있습니다.
 
--   이미지: [`ToolOutputImage`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ToolOutputImage) 또는 TypedDict 버전인 [`ToolOutputImageDict`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ToolOutputImageDict)
--   파일: [`ToolOutputFileContent`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ToolOutputFileContent) 또는 TypedDict 버전인 [`ToolOutputFileContentDict`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ToolOutputFileContentDict)
--   텍스트: 문자열 또는 문자열로 변환 가능한 객체, 또는 [`ToolOutputText`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ToolOutputText) 또는 TypedDict 버전인 [`ToolOutputTextDict`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ToolOutputTextDict)
+-   이미지: [`ToolOutputImage`](ref/tool.md#agents.tool.ToolOutputImage) 또는 TypedDict 버전인 [`ToolOutputImageDict`](ref/tool.md#agents.tool.ToolOutputImageDict)
+-   파일: [`ToolOutputFileContent`](ref/tool.md#agents.tool.ToolOutputFileContent) 또는 TypedDict 버전인 [`ToolOutputFileContentDict`](ref/tool.md#agents.tool.ToolOutputFileContentDict)
+-   텍스트: 문자열 또는 문자열로 변환 가능한 객체, 또는 [`ToolOutputText`](ref/tool.md#agents.tool.ToolOutputText) 또는 TypedDict 버전인 [`ToolOutputTextDict`](ref/tool.md#agents.tool.ToolOutputTextDict)
 
 ### 사용자 지정 함수 도구 {#custom-function-tools}
 
-Python 함수를 도구로 사용하고 싶지 않은 경우도 있습니다. 원한다면 [`FunctionTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.FunctionTool)을 직접 생성할 수 있습니다. 다음을 제공해야 합니다.
+Python 함수를 도구로 사용하고 싶지 않은 경우도 있습니다. 원한다면 [`FunctionTool`](ref/tool.md#agents.tool.FunctionTool)을 직접 생성할 수 있습니다. 다음을 제공해야 합니다.
 
 -   `name`
 -   `description`
 -   인수의 JSON 스키마인 `params_json_schema`
--   [`ToolContext`](https://openai.github.io/openai-agents-python/ref/tool_context/#agents.tool_context.ToolContext)와 JSON 문자열 형식의 인수를 받아 도구 출력(예: 텍스트, 구조화된 도구 출력 객체 또는 출력 목록)을 반환하는 비동기 함수인 `on_invoke_tool`
+-   [`ToolContext`](ref/tool_context.md#agents.tool_context.ToolContext)와 JSON 문자열 형식의 인수를 받아 도구 출력(예: 텍스트, 구조화된 도구 출력 객체 또는 출력 목록)을 반환하는 비동기 함수인 `on_invoke_tool`
 
 ```python
 from typing import Any
@@ -609,7 +609,7 @@ tool = FunctionTool(
 1. 시그니처 파싱은 `inspect` 모듈을 통해 수행됩니다. 타입 어노테이션을 사용해 인수 유형을 파악하고 전체 스키마를 나타내는 Pydantic 모델을 동적으로 빌드합니다. Python 기본 유형, Pydantic 모델, TypedDict 등을 포함한 대부분의 유형을 지원합니다.
 2. docstring 파싱에는 `griffe`를 사용합니다. 지원되는 docstring 형식은 `google`, `sphinx`, `numpy`입니다. docstring 형식을 자동으로 감지하려고 시도하지만 이는 최선형 방식이며, `function_tool` 호출 시 명시적으로 설정할 수 있습니다. `use_docstring_info`를 `False`으로 설정하여 docstring 파싱을 비활성화할 수도 있습니다. Google 스타일 docstring의 경우 파서는 요약 텍스트 바로 뒤에 빈 줄 없이 나오는 `Args:`, `Arguments:`, `Params:`, `Parameters:` 섹션도 허용합니다.
 
-스키마 추출 코드는 [`agents.function_schema`](https://openai.github.io/openai-agents-python/ref/function_schema/#agents.function_schema)에 있습니다.
+스키마 추출 코드는 [`agents.function_schema`](ref/function_schema.md#agents.function_schema)에 있습니다.
 
 ### Pydantic Field를 사용한 인수 제약 및 설명 {#constraining-and-describing-arguments-with-pydantic-field}
 
@@ -671,7 +671,7 @@ agent = Agent(
 시간 제한 처리를 제어할 수 있습니다.
 
 -   `timeout_behavior="error_as_result"`(기본값): 모델이 복구할 수 있도록 시간 제한 메시지를 반환합니다.
--   `timeout_behavior="raise_exception"`: [`ToolTimeoutError`](https://openai.github.io/openai-agents-python/ref/exceptions/#agents.exceptions.ToolTimeoutError)를 발생시키고 실행을 실패 처리합니다.
+-   `timeout_behavior="raise_exception"`: [`ToolTimeoutError`](ref/exceptions.md#agents.exceptions.ToolTimeoutError)를 발생시키고 실행을 실패 처리합니다.
 -   `timeout_error_function=...`: `error_as_result` 사용 시 시간 제한 메시지를 사용자 지정합니다.
 
 ```python
@@ -849,7 +849,7 @@ translator_tool = translator_agent.as_tool(
 
 관리자가 받을 내용을 선택하려면 `Agent.as_tool()`에 `custom_output_extractor`를 전달하세요. 비동기 함수는 중첩된 실행 결과를 받아 도구 출력으로 사용할 문자열을 반환합니다.
 
-아래의 날씨 에이전트는 딕셔너리를 반환하는 도구를 호출합니다. [`ToolCallOutputItem.output`](https://openai.github.io/openai-agents-python/ref/items/#agents.items.ToolCallOutputItem)에는 도구가 반환한 원래 값이 들어 있습니다.
+아래의 날씨 에이전트는 딕셔너리를 반환하는 도구를 호출합니다. [`ToolCallOutputItem.output`](ref/items.md#agents.items.ToolCallOutputItem)에는 도구가 반환한 원래 값이 들어 있습니다.
 
 추출기는 도구 결과를 최신 항목부터 오래된 항목 순으로 확인합니다. 도구가 딕셔너리를 제공했든 JSON 텍스트를 제공했든 처음 발견한 JSON 객체를 반환합니다. 형식이 잘못된 텍스트, 리스트, JSON으로 인코딩할 수 없는 값은 건너뜁니다. 일치하는 객체를 찾지 못하면 `"{}"`를 반환합니다.
 
@@ -893,9 +893,9 @@ json_tool = data_agent.as_tool(
 )
 ```
 
-관리자의 `tools` 목록에 `json_tool`을 추가하세요. 여기서 `get_forecast`는 중첩 실행의 유일한 도구입니다. 여러 도구가 객체를 반환한다면 `call_id`를 사용하여 각 결과를 해당 [`ToolCallItem`](https://openai.github.io/openai-agents-python/ref/items/#agents.items.ToolCallItem)과 연결하세요. 데이터를 공유하기 전에 `tool_name`을 확인하고 애플리케이션에 필요한 필드를 검증하세요.
+관리자의 `tools` 목록에 `json_tool`을 추가하세요. 여기서 `get_forecast`는 중첩 실행의 유일한 도구입니다. 여러 도구가 객체를 반환한다면 `call_id`를 사용하여 각 결과를 해당 [`ToolCallItem`](ref/items.md#agents.items.ToolCallItem)과 연결하세요. 데이터를 공유하기 전에 `tool_name`을 확인하고 애플리케이션에 필요한 필드를 검증하세요.
 
-외부 도구의 이름, 호출 ID 또는 raw 인수가 필요하면 중첩 실행 결과의 [`agent_tool_invocation`](https://openai.github.io/openai-agents-python/ref/result/#agents.result.RunResultBase.agent_tool_invocation)을 읽으세요. [결과 가이드](results.md#agent-as-tool-metadata)를 참조하세요.
+외부 도구의 이름, 호출 ID 또는 raw 인수가 필요하면 중첩 실행 결과의 [`agent_tool_invocation`](ref/result.md#agents.result.RunResultBase.agent_tool_invocation)을 읽으세요. [결과 가이드](results.md#agent-as-tool-metadata)를 참조하세요.
 
 ### 중첩 에이전트 실행 스트리밍 {#streaming-nested-agent-runs}
 

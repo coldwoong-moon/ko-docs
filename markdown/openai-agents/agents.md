@@ -218,13 +218,13 @@ agent = Agent[UserContext](
 
 훅 범위는 두 가지입니다.
 
--   [`RunHooks`](https://openai.github.io/openai-agents-python/ref/lifecycle/#agents.lifecycle.RunHooks)은 다른 에이전트로의 핸드오프를 포함하여 전체 `Runner.run(...)` 호출을 관찰합니다.
--   [`AgentHooks`](https://openai.github.io/openai-agents-python/ref/lifecycle/#agents.lifecycle.AgentHooks)는 `agent.hooks`을 통해 특정 에이전트 인스턴스에 연결됩니다.
+-   [`RunHooks`](ref/lifecycle.md#agents.lifecycle.RunHooks)은 다른 에이전트로의 핸드오프를 포함하여 전체 `Runner.run(...)` 호출을 관찰합니다.
+-   [`AgentHooks`](ref/lifecycle.md#agents.lifecycle.AgentHooks)는 `agent.hooks`을 통해 특정 에이전트 인스턴스에 연결됩니다.
 
 콜백 컨텍스트도 이벤트에 따라 달라집니다.
 
--   에이전트 시작/종료 훅은 [`AgentHookContext`](https://openai.github.io/openai-agents-python/ref/run_context/#agents.run_context.AgentHookContext)를 받습니다. 이 컨텍스트는 원래 컨텍스트를 래핑하고 공유 실행 사용량 상태를 전달합니다.
--   LLM, 도구, 핸드오프 훅은 [`RunContextWrapper`](https://openai.github.io/openai-agents-python/ref/run_context/#agents.run_context.RunContextWrapper)를 받습니다.
+-   에이전트 시작/종료 훅은 [`AgentHookContext`](ref/run_context.md#agents.run_context.AgentHookContext)를 받습니다. 이 컨텍스트는 원래 컨텍스트를 래핑하고 공유 실행 사용량 상태를 전달합니다.
+-   LLM, 도구, 핸드오프 훅은 [`RunContextWrapper`](ref/run_context.md#agents.run_context.RunContextWrapper)를 받습니다.
 
 일반적인 훅 실행 시점은 다음과 같습니다.
 
@@ -257,7 +257,7 @@ result = await Runner.run(agent, "Explain quines", hooks=LoggingHooks())
 print(result.final_output)
 ```
 
-전체 콜백 인터페이스는 [수명 주기 API 레퍼런스](https://openai.github.io/openai-agents-python/ref/lifecycle/)를 참조하세요.
+전체 콜백 인터페이스는 [수명 주기 API 레퍼런스](ref/lifecycle.md)를 참조하세요.
 
 ## 가드레일 {#guardrails}
 
@@ -284,7 +284,7 @@ robot_agent = pirate_agent.clone(
 
 ## 도구 사용 강제 {#forcing-tool-use}
 
-도구 목록을 제공한다고 해서 LLM이 항상 도구를 사용하는 것은 아닙니다. [`ModelSettings.tool_choice`](https://openai.github.io/openai-agents-python/ref/model_settings/#agents.model_settings.ModelSettings.tool_choice)를 설정하여 도구 사용을 강제할 수 있습니다. 유효한 값은 다음과 같습니다.
+도구 목록을 제공한다고 해서 LLM이 항상 도구를 사용하는 것은 아닙니다. [`ModelSettings.tool_choice`](ref/model_settings.md#agents.model_settings.ModelSettings.tool_choice)를 설정하여 도구 사용을 강제할 수 있습니다. 유효한 값은 다음과 같습니다.
 
 1. `auto`: LLM이 도구 사용 여부를 결정할 수 있습니다.
 2. `required`: LLM이 반드시 도구를 사용해야 하며 사용 가능한 도구 중 하나를 선택할 수 있습니다.
@@ -293,7 +293,7 @@ robot_agent = pirate_agent.clone(
 
 읽기 전용 요청에는 읽기 전용 도구만 노출하세요. 예를 들어 사용자가 티켓 상태를 요청했는데 사용 가능한 도구가 댓글 추가 또는 티켓 닫기뿐이라면 `required`로 인해 첫 번째 도구 호출이 티켓을 변경할 수 있습니다. `Agent.reset_tool_choice`은 에이전트가 도구를 사용한 후에만 적용됩니다. 모델이 도구를 호출하지 않고도 응답할 수 있어야 한다면 `auto`을 사용하세요.
 
-OpenAI Responses 도구 검색을 사용할 때는 이름이 지정된 도구 선택에 더 많은 제한이 있습니다. `tool_choice`를 사용하여 단독 네임스페이스 이름이나 지연 전용 도구를 대상으로 지정할 수 없으며, `tool_choice="tool_search"`은 [`ToolSearchTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ToolSearchTool)을 대상으로 지정하지 않습니다. 이러한 경우에는 `auto` 또는 `required`을 사용하는 것이 좋습니다. Responses 관련 제약 조건은 [호스티드 도구 검색](tools.md#hosted-tool-search)을 참조하세요.
+OpenAI Responses 도구 검색을 사용할 때는 이름이 지정된 도구 선택에 더 많은 제한이 있습니다. `tool_choice`를 사용하여 단독 네임스페이스 이름이나 지연 전용 도구를 대상으로 지정할 수 없으며, `tool_choice="tool_search"`은 [`ToolSearchTool`](ref/tool.md#agents.tool.ToolSearchTool)을 대상으로 지정하지 않습니다. 이러한 경우에는 `auto` 또는 `required`을 사용하는 것이 좋습니다. Responses 관련 제약 조건은 [호스티드 도구 검색](tools.md#hosted-tool-search)을 참조하세요.
 
 ```python
 from agents import Agent, ModelSettings
@@ -405,4 +405,4 @@ agent = Agent(
 
 !!! note
 
-    무한 루프를 방지하기 위해 프레임워크는 도구 호출 후 `tool_choice`을 자동으로 "auto"로 재설정합니다. 이 동작은 [`agent.reset_tool_choice`](https://openai.github.io/openai-agents-python/ref/agent/#agents.agent.Agent.reset_tool_choice)를 통해 구성할 수 있습니다. 무한 루프가 발생하는 이유는 도구 결과가 LLM으로 전송된 후 `tool_choice`로 인해 LLM이 또 다른 도구 호출을 생성하고, 이 과정이 끝없이 반복되기 때문입니다.
+    무한 루프를 방지하기 위해 프레임워크는 도구 호출 후 `tool_choice`을 자동으로 "auto"로 재설정합니다. 이 동작은 [`agent.reset_tool_choice`](ref/agent.md#agents.agent.Agent.reset_tool_choice)를 통해 구성할 수 있습니다. 무한 루프가 발생하는 이유는 도구 결과가 LLM으로 전송된 후 `tool_choice`로 인해 LLM이 또 다른 도구 호출을 생성하고, 이 과정이 끝없이 반복되기 때문입니다.

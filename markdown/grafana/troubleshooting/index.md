@@ -12,7 +12,7 @@
 
 변환의 순서는 중요합니다. 여러 변환의 최종 데이터 출력이 잘못되어 보이면 변환 순서를 바꿔 보세요. 각 변환은 원래의 원시 데이터가 아니라 이전 변환이 반환한 데이터를 변환합니다.
 
-자세한 내용은 [변환 디버그하기](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/query-transform-data/transform-data/#debug-a-transformation)를 참고하세요.
+자세한 내용은 [변환 디버그하기](../visualizations/panels-visualizations/query-transform-data/transform-data/index.md#debug-a-transformation)를 참고하세요.
 
 ## 로그로 문제 해결하기
 

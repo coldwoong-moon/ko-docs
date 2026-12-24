@@ -97,4 +97,4 @@ SELECT person.name, holidays.num_weeks FROM person, holidays
 
 열거형 값은 디스크에서 4바이트를 차지합니다. 열거형 값의 텍스트 레이블 길이는 PostgreSQL에 컴파일된 `NAMEDATALEN` 설정으로 제한됩니다. 표준 빌드에서는 최대 63바이트입니다.
 
-내부 열거형 값에서 텍스트 레이블로의 변환은 시스템 카탈로그 [`pg_enum`](https://www.postgresql.org/docs/19/catalog-pg-enum.html)에 보관됩니다. 이 카탈로그를 직접 쿼리하는 것이 유용할 수 있습니다.
+내부 열거형 값에서 텍스트 레이블로의 변환은 시스템 카탈로그 [`pg_enum`](catalog-pg-enum.md)에 보관됩니다. 이 카탈로그를 직접 쿼리하는 것이 유용할 수 있습니다.

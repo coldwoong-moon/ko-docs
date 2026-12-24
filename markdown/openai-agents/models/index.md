@@ -4,8 +4,8 @@
 
 Agents SDK는 두 가지 방식으로 OpenAI 모델을 기본 지원합니다.
 
-- **권장**: 새로운 [Responses API](https://platform.openai.com/docs/api-reference/responses)로 OpenAI API를 호출하는 [`OpenAIResponsesModel`](https://openai.github.io/openai-agents-python/ref/models/openai_responses/#agents.models.openai_responses.OpenAIResponsesModel)
-- [Chat Completions API](https://platform.openai.com/docs/api-reference/chat)로 OpenAI API를 호출하는 [`OpenAIChatCompletionsModel`](https://openai.github.io/openai-agents-python/ref/models/openai_chatcompletions/#agents.models.openai_chatcompletions.OpenAIChatCompletionsModel)
+- **권장**: 새로운 [Responses API](https://platform.openai.com/docs/api-reference/responses)로 OpenAI API를 호출하는 [`OpenAIResponsesModel`](../ref/models/openai_responses.md#agents.models.openai_responses.OpenAIResponsesModel)
+- [Chat Completions API](https://platform.openai.com/docs/api-reference/chat)로 OpenAI API를 호출하는 [`OpenAIChatCompletionsModel`](../ref/models/openai_chatcompletions.md#agents.models.openai_chatcompletions.OpenAIChatCompletionsModel)
 
 ## Decisions API {#decisions-api}
 
@@ -78,7 +78,7 @@ Decisions를 직접 호출하면 러너의 모델 어댑터를 거치지 않습�
 
 OpenAI만 사용하는 대부분의 앱에서는 기본 OpenAI 프로바이더에 모델 이름을 문자열로 전달하고 Responses 모델 경로를 유지하는 것이 권장됩니다.
 
-[`Agent`](https://openai.github.io/openai-agents-python/ref/agent/#agents.agent.Agent)에서 모델을 지정하지 않으면, Agents SDK는 비용에 민감한 대규모 에이전트 워크플로를 위해 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)을 `reasoning.effort="none"` 및 `verbosity="low"`과 함께 기본으로 사용합니다. 최고 수준의 모델 성능이 필요한 애플리케이션은 `model="gpt-6.2-sol"`을 명시적으로 설정하고 워크로드에 적합한 `model_settings`를 선택할 수 있습니다.
+[`Agent`](../ref/agent.md#agents.agent.Agent)에서 모델을 지정하지 않으면, Agents SDK는 비용에 민감한 대규모 에이전트 워크플로를 위해 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)을 `reasoning.effort="none"` 및 `verbosity="low"`과 함께 기본으로 사용합니다. 최고 수준의 모델 성능이 필요한 애플리케이션은 `model="gpt-6.2-sol"`을 명시적으로 설정하고 워크로드에 적합한 `model_settings`를 선택할 수 있습니다.
 
 저장된 OpenAI 프롬프트로 모델을 선택하거나 모델 설정을 구성했다면 `Agent.model`과 `Agent.model_settings`를 명시적으로 설정하세요. 지침과 실행 입력은 애플리케이션 코드에서 구성하세요. [저장된 프롬프트에서 마이그레이션](../agents.md#prompt-templates)을 참조하세요.
 
@@ -155,9 +155,9 @@ agent = Agent(
 
 #### ComputerTool 모델 선택 {#computertool-model-selection}
 
-에이전트에 [`ComputerTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ComputerTool)이 포함되어 있으면 실제 Responses 요청에 적용되는 모델이 SDK가 전송할 컴퓨터 도구 페이로드를 결정합니다. 에이전트에서 `model`를 설정하지 않으면 SDK의 일반적인 모델 선택 우선순위가 적용됩니다. 현재 SDK에 내장된 기본 모델인 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)은 정식 출시된 내장 `computer` 도구를 지원합니다. `OPENAI_DEFAULT_MODEL` 또는 `RunConfig.model`이 이 기본값을 재정의하는 경우 컴퓨터 사용을 지원하는 모델을 선택하세요. 컴퓨터 사용 워크로드에 다른 성능과 비용 특성을 적용하려면 에이전트에 `model`를 설정하세요. 예를 들어 `model="gpt-6.2-sol"`은 GPT-6.2 Sol을 선택합니다. `computer-use-preview`을 명시한 요청에는 기존 `computer_use_preview` 페이로드가 유지됩니다.
+에이전트에 [`ComputerTool`](../ref/tool.md#agents.tool.ComputerTool)이 포함되어 있으면 실제 Responses 요청에 적용되는 모델이 SDK가 전송할 컴퓨터 도구 페이로드를 결정합니다. 에이전트에서 `model`를 설정하지 않으면 SDK의 일반적인 모델 선택 우선순위가 적용됩니다. 현재 SDK에 내장된 기본 모델인 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna)은 정식 출시된 내장 `computer` 도구를 지원합니다. `OPENAI_DEFAULT_MODEL` 또는 `RunConfig.model`이 이 기본값을 재정의하는 경우 컴퓨터 사용을 지원하는 모델을 선택하세요. 컴퓨터 사용 워크로드에 다른 성능과 비용 특성을 적용하려면 에이전트에 `model`를 설정하세요. 예를 들어 `model="gpt-6.2-sol"`은 GPT-6.2 Sol을 선택합니다. `computer-use-preview`을 명시한 요청에는 기존 `computer_use_preview` 페이로드가 유지됩니다.
 
-[`ComputerTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ComputerTool)이 등록되어 있으면 `tool_choice="computer"`, `"computer_use"`, `"computer_use_preview"`은 실제 요청에 적용되는 모델에 맞는 내장 선택자로 정규화됩니다. `ComputerTool`이 등록되어 있지 않으면 이 문자열들은 계속 일반 함수 이름으로 동작합니다.
+[`ComputerTool`](../ref/tool.md#agents.tool.ComputerTool)이 등록되어 있으면 `tool_choice="computer"`, `"computer_use"`, `"computer_use_preview"`은 실제 요청에 적용되는 모델에 맞는 내장 선택자로 정규화됩니다. `ComputerTool`이 등록되어 있지 않으면 이 문자열들은 계속 일반 함수 이름으로 동작합니다.
 
 컴퓨터 도구 페이로드와 프로바이더 팩터리에 대한 자세한 내용은 [도구](../tools.md#computertool-and-the-responses-computer-tool)를 참조하세요.
 
@@ -169,10 +169,10 @@ GPT-6.2 Sol의 경우 SDK는 기본적으로 텍스트 상세도를 낮게 설�
 
 다음 도구 기능은 OpenAI Responses 모델에서만 지원됩니다.
 
-- [`ToolSearchTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ToolSearchTool)
-- [`tool_namespace()`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.tool_namespace)
+- [`ToolSearchTool`](../ref/tool.md#agents.tool.ToolSearchTool)
+- [`tool_namespace()`](../ref/tool.md#agents.tool.tool_namespace)
 - `@function_tool(defer_loading=True)` 및 기타 지연 로딩을 지원하는 Responses 도구 인터페이스
-- [`ProgrammaticToolCallingTool`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.ProgrammaticToolCallingTool), `allowed_callers`, `tool_choice="programmatic_tool_calling"`
+- [`ProgrammaticToolCallingTool`](../ref/tool.md#agents.tool.ProgrammaticToolCallingTool), `allowed_callers`, `tool_choice="programmatic_tool_calling"`
 
 이 기능들은 Chat Completions 모델과 Responses 이외의 백엔드에서는 사용할 수 없습니다. 지연 로딩 도구를 사용할 때는 에이전트에 `ToolSearchTool()`을 추가하세요. 네임스페이스 이름만 지정하거나 지연 로딩 전용 함수 이름을 강제하는 대신, 도구 선택에 `auto` 또는 `required`을 사용해 모델이 도구를 로드하도록 하세요. 설정 방법과 현재 제약 사항은 [호스티드 도구 검색](../tools.md#hosted-tool-search)과 [프로그래밍 방식 도구 호출](../tools.md#programmatic-tool-calling)을 참조하세요.
 
@@ -190,7 +190,7 @@ set_default_openai_responses_transport("websocket")
 
 이 설정은 기본 OpenAI 프로바이더가 모델 이름을 해석해 반환하는 OpenAI Responses 모델에 적용됩니다. 여기에는 `"gpt-6.2-sol"` 같은 문자열 모델 이름도 포함됩니다.
 
-전송 방식은 SDK가 모델 이름을 모델 인스턴스로 해석할 때 선택됩니다. 구체적인 [`Model`](https://openai.github.io/openai-agents-python/ref/models/interface/#agents.models.interface.Model) 객체를 전달하면 전송 방식은 이미 정해져 있습니다. [`OpenAIResponsesWSModel`](https://openai.github.io/openai-agents-python/ref/models/openai_responses/#agents.models.openai_responses.OpenAIResponsesWSModel)은 WebSocket을 사용하고, [`OpenAIResponsesModel`](https://openai.github.io/openai-agents-python/ref/models/openai_responses/#agents.models.openai_responses.OpenAIResponsesModel)은 HTTP를 사용하며, [`OpenAIChatCompletionsModel`](https://openai.github.io/openai-agents-python/ref/models/openai_chatcompletions/#agents.models.openai_chatcompletions.OpenAIChatCompletionsModel)은 계속 Chat Completions를 사용합니다. `RunConfig(model_provider=...)`를 전달하면 전역 기본값 대신 해당 프로바이더가 전송 방식을 결정합니다.
+전송 방식은 SDK가 모델 이름을 모델 인스턴스로 해석할 때 선택됩니다. 구체적인 [`Model`](../ref/models/interface.md#agents.models.interface.Model) 객체를 전달하면 전송 방식은 이미 정해져 있습니다. [`OpenAIResponsesWSModel`](../ref/models/openai_responses.md#agents.models.openai_responses.OpenAIResponsesWSModel)은 WebSocket을 사용하고, [`OpenAIResponsesModel`](../ref/models/openai_responses.md#agents.models.openai_responses.OpenAIResponsesModel)은 HTTP를 사용하며, [`OpenAIChatCompletionsModel`](../ref/models/openai_chatcompletions.md#agents.models.openai_chatcompletions.OpenAIChatCompletionsModel)은 계속 Chat Completions를 사용합니다. `RunConfig(model_provider=...)`를 전달하면 전역 기본값 대신 해당 프로바이더가 전송 방식을 결정합니다.
 
 #### 프로바이더 또는 실행 수준 설정 {#provider-or-run-level-setup}
 
@@ -274,7 +274,7 @@ result = await Runner.run(
 )
 ```
 
-백엔드에서 `openai/...` 문자열을 그대로 요구하면 `openai_prefix_mode="model_id"`을 사용하세요. 백엔드에서 `openrouter/openai/gpt-6.2-sol` 같은 다른 네임스페이스 포함 모델 ID를 요구하면 `unknown_prefix_mode="model_id"`를 사용하세요. 이러한 옵션은 WebSocket 전송을 사용하지 않는 경우에도 `MultiProvider`에서 동작합니다. 이 코드 예제에서는 이 절에서 설명하는 전송 구성의 일부이므로 WebSocket을 활성화한 상태로 유지합니다. 동일한 옵션은 [`responses_websocket_session()`](https://openai.github.io/openai-agents-python/ref/responses_websocket_session/#agents.responses_websocket_session)에서도 사용할 수 있습니다.
+백엔드에서 `openai/...` 문자열을 그대로 요구하면 `openai_prefix_mode="model_id"`을 사용하세요. 백엔드에서 `openrouter/openai/gpt-6.2-sol` 같은 다른 네임스페이스 포함 모델 ID를 요구하면 `unknown_prefix_mode="model_id"`를 사용하세요. 이러한 옵션은 WebSocket 전송을 사용하지 않는 경우에도 `MultiProvider`에서 동작합니다. 이 코드 예제에서는 이 절에서 설명하는 전송 구성의 일부이므로 WebSocket을 활성화한 상태로 유지합니다. 동일한 옵션은 [`responses_websocket_session()`](../ref/responses_websocket_session.md#agents.responses_websocket_session)에서도 사용할 수 있습니다.
 
 `MultiProvider`을 통해 라우팅할 때 동일한 프로바이더 수준 등록 메타데이터가 필요하면 `openai_agent_registration=OpenAIAgentRegistrationConfig(...)`를 전달하세요. 해당 값은 내부 OpenAI 프로바이더로 전달됩니다.
 
@@ -284,7 +284,7 @@ result = await Runner.run(
 
 - 이는 WebSocket으로 전송하는 Responses API이며 [Realtime API](../realtime/guide.md)가 아닙니다. Chat Completions에는 적용되지 않습니다. OpenAI 이외의 프로바이더에는 해당 프로바이더가 Responses WebSocket `/responses` 엔드포인트를 지원하는 경우에만 적용됩니다.
 - 환경에 `websockets` 패키지가 설치되어 있지 않으면 설치하세요.
-- WebSocket 전송을 활성화하면 [`Runner.run_streamed()`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.Runner.run_streamed)를 바로 사용할 수 있습니다. 여러 턴과 중첩된 Agents-as-tools 호출에서 동일한 WebSocket 연결을 재사용하려면 [`responses_websocket_session()`](https://openai.github.io/openai-agents-python/ref/responses_websocket_session/#agents.responses_websocket_session) 헬퍼를 사용하는 것이 좋습니다. [에이전트 실행](../running_agents.md) 가이드와 [`examples/basic/stream_ws.py`](https://github.com/openai/openai-agents-python/tree/main/examples/basic/stream_ws.py)을 참조하세요.
+- WebSocket 전송을 활성화하면 [`Runner.run_streamed()`](../ref/run.md#agents.run.Runner.run_streamed)를 바로 사용할 수 있습니다. 여러 턴과 중첩된 Agents-as-tools 호출에서 동일한 WebSocket 연결을 재사용하려면 [`responses_websocket_session()`](../ref/responses_websocket_session.md#agents.responses_websocket_session) 헬퍼를 사용하는 것이 좋습니다. [에이전트 실행](../running_agents.md) 가이드와 [`examples/basic/stream_ws.py`](https://github.com/openai/openai-agents-python/tree/main/examples/basic/stream_ws.py)을 참조하세요.
 - 추론 턴이 길거나 네트워크 지연이 급증하는 환경에서는 `responses_websocket_options`로 WebSocket 연결 유지 동작을 조정하세요. 지연된 pong 프레임을 허용하려면 `ping_timeout`을 늘리고, ping은 계속 보내면서 하트비트 타임아웃을 비활성화하려면 `ping_timeout=None`를 설정하세요. WebSocket의 낮은 지연 시간보다 안정성이 중요하면 HTTP/SSE 전송을 사용하세요.
 - SDK는 기본적으로 수신 메시지 크기 제한을 비활성화합니다(`max_size=None`). 프록시 뒤에서 오래 실행되는 에이전트 프로세스나 메모리가 제한된 컨테이너에서는 `responses_websocket_options={"max_size": 8 * 1024 * 1024}`을 설정해 메시지당 메모리 사용량을 제한하세요.
 - [Responses API WebSocket 서비스](https://developers.openai.com/api/docs/guides/websocket-mode)는 연결당 한 번에 응답 하나를 처리하며 각 연결을 60분으로 제한합니다. 제한에 도달하면 새 연결을 열고, 병렬 실행이 필요하면 여러 연결을 사용하세요.
@@ -367,16 +367,16 @@ OpenAI 이외의 프로바이더가 필요하면 SDK가 기본으로 제공하�
 
 | 방법 | 사용 시점 | 적용 범위 |
 | --- | --- | --- |
-| [`set_default_openai_client`](https://openai.github.io/openai-agents-python/ref/#agents.set_default_openai_client) | 하나의 OpenAI 호환 엔드포인트를 대부분의 에이전트 또는 모든 에이전트의 기본값으로 사용해야 할 때 | 전역 기본값 |
-| [`ModelProvider`](https://openai.github.io/openai-agents-python/ref/models/interface/#agents.models.interface.ModelProvider) | 하나의 커스텀 프로바이더를 단일 실행에 적용해야 할 때 | 실행별 |
-| [`Agent.model`](https://openai.github.io/openai-agents-python/ref/agent/#agents.agent.Agent.model) | 에이전트마다 다른 프로바이더나 구체적인 모델 객체가 필요할 때 | 에이전트별 |
+| [`set_default_openai_client`](../ref/index.md#agents.set_default_openai_client) | 하나의 OpenAI 호환 엔드포인트를 대부분의 에이전트 또는 모든 에이전트의 기본값으로 사용해야 할 때 | 전역 기본값 |
+| [`ModelProvider`](../ref/models/interface.md#agents.models.interface.ModelProvider) | 하나의 커스텀 프로바이더를 단일 실행에 적용해야 할 때 | 실행별 |
+| [`Agent.model`](../ref/agent.md#agents.agent.Agent.model) | 에이전트마다 다른 프로바이더나 구체적인 모델 객체가 필요할 때 | 에이전트별 |
 | 서드파티 어댑터 | 기본 제공 방식으로는 지원되지 않는 프로바이더나 라우팅이 필요할 때 | [서드파티 어댑터](#third-party-adapters) 참조 |
 
 다음과 같은 기본 제공 방식으로 다른 LLM 프로바이더를 통합할 수 있습니다.
 
-1. [`set_default_openai_client`](https://openai.github.io/openai-agents-python/ref/#agents.set_default_openai_client)는 `AsyncOpenAI` 인스턴스를 전역 LLM 클라이언트로 사용하려는 경우 유용합니다. LLM 프로바이더에 OpenAI 호환 API 엔드포인트가 있고 `base_url`과 `api_key`를 설정할 수 있을 때 이 방식을 사용합니다. 구성을 변경할 수 있는 코드 예제는 [examples/model_providers/custom_example_global.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_global.py)를 참조하세요.
-2. [`ModelProvider`](https://openai.github.io/openai-agents-python/ref/models/interface/#agents.models.interface.ModelProvider)는 `Runner.run` 수준에서 설정합니다. 이를 통해 해당 실행의 모든 에이전트에 커스텀 모델 프로바이더를 적용할 수 있습니다. 구성을 변경할 수 있는 코드 예제는 [examples/model_providers/custom_example_provider.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_provider.py)를 참조하세요.
-3. [`Agent.model`](https://openai.github.io/openai-agents-python/ref/agent/#agents.agent.Agent.model)을 사용하면 특정 Agent 인스턴스에 모델을 지정할 수 있습니다. 이렇게 하면 에이전트마다 다른 프로바이더를 조합할 수 있습니다. 구성을 변경할 수 있는 코드 예제는 [examples/model_providers/custom_example_agent.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_agent.py)를 참조하세요.
+1. [`set_default_openai_client`](../ref/index.md#agents.set_default_openai_client)는 `AsyncOpenAI` 인스턴스를 전역 LLM 클라이언트로 사용하려는 경우 유용합니다. LLM 프로바이더에 OpenAI 호환 API 엔드포인트가 있고 `base_url`과 `api_key`를 설정할 수 있을 때 이 방식을 사용합니다. 구성을 변경할 수 있는 코드 예제는 [examples/model_providers/custom_example_global.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_global.py)를 참조하세요.
+2. [`ModelProvider`](../ref/models/interface.md#agents.models.interface.ModelProvider)는 `Runner.run` 수준에서 설정합니다. 이를 통해 해당 실행의 모든 에이전트에 커스텀 모델 프로바이더를 적용할 수 있습니다. 구성을 변경할 수 있는 코드 예제는 [examples/model_providers/custom_example_provider.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_provider.py)를 참조하세요.
+3. [`Agent.model`](../ref/agent.md#agents.agent.Agent.model)을 사용하면 특정 Agent 인스턴스에 모델을 지정할 수 있습니다. 이렇게 하면 에이전트마다 다른 프로바이더를 조합할 수 있습니다. 구성을 변경할 수 있는 코드 예제는 [examples/model_providers/custom_example_agent.py](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/custom_example_agent.py)를 참조하세요.
 
 `platform.openai.com`에서 발급받은 API 키가 없다면 `set_tracing_disabled()`로 트레이싱을 비활성화하거나 [다른 트레이싱 프로세서](../tracing.md)를 설정하는 것이 좋습니다.
 
@@ -400,12 +400,12 @@ agent = Agent(name="Helping Agent", instructions="You are a Helping Agent", mode
 하나의 워크플로에서 에이전트마다 다른 모델을 사용해야 할 수 있습니다. 예를 들어 초기 분류에는 더 작고 빠른 모델을, 복잡한 작업에는 더 크고 성능이 뛰어난 모델을 사용할 수 있습니다. [`Agent`](https://openai.github.io/openai-agents-python/ref/#agents.Agent)를 구성할 때는 다음 방법 중 하나로 특정 모델을 선택할 수 있습니다.
 
 1. 모델 이름을 전달합니다.
-2. 임의의 모델 이름과 함께 해당 이름을 Model 인스턴스에 매핑할 수 있는 [`ModelProvider`](https://openai.github.io/openai-agents-python/ref/models/interface/#agents.models.interface.ModelProvider)를 전달합니다.
-3. [`Model`](https://openai.github.io/openai-agents-python/ref/models/interface/#agents.models.interface.Model) 구현을 직접 제공합니다.
+2. 임의의 모델 이름과 함께 해당 이름을 Model 인스턴스에 매핑할 수 있는 [`ModelProvider`](../ref/models/interface.md#agents.models.interface.ModelProvider)를 전달합니다.
+3. [`Model`](../ref/models/interface.md#agents.models.interface.Model) 구현을 직접 제공합니다.
 
 !!! note
 
-    SDK는 [`OpenAIResponsesModel`](https://openai.github.io/openai-agents-python/ref/models/openai_responses/#agents.models.openai_responses.OpenAIResponsesModel)과 [`OpenAIChatCompletionsModel`](https://openai.github.io/openai-agents-python/ref/models/openai_chatcompletions/#agents.models.openai_chatcompletions.OpenAIChatCompletionsModel) 두 모델 유형을 모두 지원하지만, 두 유형이 지원하는 기능과 도구가 다르므로 워크플로마다 하나의 모델 유형을 사용하는 것이 좋습니다. 여러 모델 유형을 혼용해야 하는 워크플로라면 사용하는 모든 기능이 두 유형에서 모두 지원되는지 확인하세요.
+    SDK는 [`OpenAIResponsesModel`](../ref/models/openai_responses.md#agents.models.openai_responses.OpenAIResponsesModel)과 [`OpenAIChatCompletionsModel`](../ref/models/openai_chatcompletions.md#agents.models.openai_chatcompletions.OpenAIChatCompletionsModel) 두 모델 유형을 모두 지원하지만, 두 유형이 지원하는 기능과 도구가 다르므로 워크플로마다 하나의 모델 유형을 사용하는 것이 좋습니다. 여러 모델 유형을 혼용해야 하는 워크플로라면 사용하는 모든 기능이 두 유형에서 모두 지원되는지 확인하세요.
 
 ```python
 import asyncio
@@ -444,9 +444,9 @@ if __name__ == "__main__":
 ```
 
 1. OpenAI 모델 이름을 직접 설정합니다.
-2. [`Model`](https://openai.github.io/openai-agents-python/ref/models/interface/#agents.models.interface.Model) 구현을 제공합니다.
+2. [`Model`](../ref/models/interface.md#agents.models.interface.Model) 구현을 제공합니다.
 
-에이전트에 사용할 모델을 추가로 구성하려면 temperature와 같은 선택적 모델 구성 매개변수를 제공하는 [`ModelSettings`](https://openai.github.io/openai-agents-python/ref/model_settings/#agents.model_settings.ModelSettings)를 전달할 수 있습니다.
+에이전트에 사용할 모델을 추가로 구성하려면 temperature와 같은 선택적 모델 구성 매개변수를 제공하는 [`ModelSettings`](../ref/model_settings.md#agents.model_settings.ModelSettings)를 전달할 수 있습니다.
 
 `gpt-6-luna`에서 커스텀 temperature를 사용하려면 추론 강도를 `"none"`으로 설정하세요.
 
@@ -557,11 +557,11 @@ english_agent = Agent(
 
 [백그라운드 모드](https://developers.openai.com/api/docs/guides/background)를 사용하려면 Responses API를 직접 호출하세요. `OpenAIResponsesModel`는 `extra_args={"background": True}`을 전달하지만, `Runner.run()`은 완료 여부를 폴링하지 않습니다. API가 `queued` 또는 `in_progress`를 반환하면 요청이 계속 처리되는 중에도 실행이 빈 `final_output`을 반환할 수 있습니다.
 
-이미 백그라운드 응답을 시작했고 실행이 [`result.last_response_id`](https://openai.github.io/openai-agents-python/ref/result/#agents.result.RunResultBase.last_response_id)를 반환했다면, 다른 요청을 제출하기 전에 응답 상태를 확인하세요. 동일한 `AsyncOpenAI` 클라이언트로 `await client.responses.retrieve(result.last_response_id)`을 호출하세요. 응답을 조회해도 에이전트 실행이 재개되지는 않습니다.
+이미 백그라운드 응답을 시작했고 실행이 [`result.last_response_id`](../ref/result.md#agents.result.RunResultBase.last_response_id)를 반환했다면, 다른 요청을 제출하기 전에 응답 상태를 확인하세요. 동일한 `AsyncOpenAI` 클라이언트로 `await client.responses.retrieve(result.last_response_id)`을 호출하세요. 응답을 조회해도 에이전트 실행이 재개되지는 않습니다.
 
 ## 모델 호출 타임아웃 {#model-call-timeouts}
 
-모델 호출 시도마다 시간 제한을 적용하려면 [`ModelSettings.timeout`](https://openai.github.io/openai-agents-python/ref/model_settings/#agents.model_settings.ModelSettings.timeout)를 양수인 초 단위 값으로 설정하세요. 이 타임아웃은 스트리밍 및 비스트리밍 호출 모두에 적용되며, 전송 대기 시간을 포함한 전체 호출 시도에 적용됩니다. 에이전트 실행 전체, 함수 도구 실행 또는 재시도 백오프의 시간은 제한하지 않습니다.
+모델 호출 시도마다 시간 제한을 적용하려면 [`ModelSettings.timeout`](../ref/model_settings.md#agents.model_settings.ModelSettings.timeout)를 양수인 초 단위 값으로 설정하세요. 이 타임아웃은 스트리밍 및 비스트리밍 호출 모두에 적용되며, 전송 대기 시간을 포함한 전체 호출 시도에 적용됩니다. 에이전트 실행 전체, 함수 도구 실행 또는 재시도 백오프의 시간은 제한하지 않습니다.
 
 ```python
 from agents import Agent, ModelSettings
@@ -572,7 +572,7 @@ agent = Agent(
 )
 ```
 
-호출 시도가 제한 시간을 초과하면 SDK는 해당 시도를 취소하고 정리가 끝날 때까지 기다린 뒤 [`ModelTimeoutError`](https://openai.github.io/openai-agents-python/ref/exceptions/#agents.exceptions.ModelTimeoutError)를 발생시킵니다. 러너 관리형 재시도가 활성화되어 있으면 SDK는 `context.normalized.is_timeout`을 `True`로 설정해 타임아웃 실패를 재시도 정책에 전달합니다. 예를 들어 `retry_policies.network_error()`은 이 분류와 일치합니다. 허용된 재시도마다 새 타임아웃이 적용됩니다. SDK는 재시도 전에 여전히 일반적인 [재실행 안전 규칙](#safety-boundaries)을 적용합니다.
+호출 시도가 제한 시간을 초과하면 SDK는 해당 시도를 취소하고 정리가 끝날 때까지 기다린 뒤 [`ModelTimeoutError`](../ref/exceptions.md#agents.exceptions.ModelTimeoutError)를 발생시킵니다. 러너 관리형 재시도가 활성화되어 있으면 SDK는 `context.normalized.is_timeout`을 `True`로 설정해 타임아웃 실패를 재시도 정책에 전달합니다. 예를 들어 `retry_policies.network_error()`은 이 분류와 일치합니다. 허용된 재시도마다 새 타임아웃이 적용됩니다. SDK는 재시도 전에 여전히 일반적인 [재실행 안전 규칙](#safety-boundaries)을 적용합니다.
 
 ## 러너 관리형 재시도 {#runner-managed-retries}
 
@@ -679,16 +679,16 @@ SDK는 `retry_policies`에서 바로 사용할 수 있는 헬퍼를 제공합니
 
 트레이싱 관련 오류가 발생하는 이유는 트레이스가 OpenAI 서버에 업로드되는데 OpenAI API 키가 없기 때문입니다. 다음 세 가지 방법으로 해결할 수 있습니다.
 
-1. 트레이싱을 완전히 비활성화합니다: [`set_tracing_disabled(True)`](https://openai.github.io/openai-agents-python/ref/#agents.set_tracing_disabled).
-2. 트레이싱용 OpenAI 키를 설정합니다: [`set_tracing_export_api_key(...)`](https://openai.github.io/openai-agents-python/ref/#agents.set_tracing_export_api_key). 이 API 키는 트레이스 업로드에만 사용되며 [platform.openai.com](https://platform.openai.com/)에서 발급받아야 합니다.
+1. 트레이싱을 완전히 비활성화합니다: [`set_tracing_disabled(True)`](../ref/index.md#agents.set_tracing_disabled).
+2. 트레이싱용 OpenAI 키를 설정합니다: [`set_tracing_export_api_key(...)`](../ref/index.md#agents.set_tracing_export_api_key). 이 API 키는 트레이스 업로드에만 사용되며 [platform.openai.com](https://platform.openai.com/)에서 발급받아야 합니다.
 3. OpenAI 이외의 트레이스 프로세서를 사용합니다. [트레이싱 문서](../tracing.md#custom-tracing-processors)를 참조하세요.
 
 ### Responses API 지원 {#responses-api-support}
 
 SDK는 기본적으로 Responses API를 사용하지만, 다른 많은 LLM 프로바이더는 아직 이를 지원하지 않습니다. 이로 인해 404 오류나 유사한 문제가 발생할 수 있습니다. 다음 두 가지 방법으로 해결할 수 있습니다.
 
-1. [`set_default_openai_api("chat_completions")`](https://openai.github.io/openai-agents-python/ref/#agents.set_default_openai_api)를 호출하세요. 이 방법은 `OPENAI_API_KEY`과 `OPENAI_BASE_URL`을 환경 변수로 설정하는 경우에 사용할 수 있습니다.
-2. [`OpenAIChatCompletionsModel`](https://openai.github.io/openai-agents-python/ref/models/openai_chatcompletions/#agents.models.openai_chatcompletions.OpenAIChatCompletionsModel)을 사용하세요. 코드 예제는 [여기](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/)에서 확인할 수 있습니다.
+1. [`set_default_openai_api("chat_completions")`](../ref/index.md#agents.set_default_openai_api)를 호출하세요. 이 방법은 `OPENAI_API_KEY`과 `OPENAI_BASE_URL`을 환경 변수로 설정하는 경우에 사용할 수 있습니다.
+2. [`OpenAIChatCompletionsModel`](../ref/models/openai_chatcompletions.md#agents.models.openai_chatcompletions.OpenAIChatCompletionsModel)을 사용하세요. 코드 예제는 [여기](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/)에서 확인할 수 있습니다.
 
 ### Chat Completions 호환성 옵션 {#chat-completions-compatibility-options}
 
@@ -716,9 +716,9 @@ result = await Runner.run(
 
 [`MultiProvider`](https://openai.github.io/openai-agents-python/ref/#agents.MultiProvider)를 사용하는 경우에는 대신 `openai_strict_feature_validation=True`를 전달하세요.
 
-OpenAI Chat Completions API는 오디오 출력을 반환할 수 있지만, [`OpenAIChatCompletionsModel`](https://openai.github.io/openai-agents-python/ref/models/openai_chatcompletions/#agents.models.openai_chatcompletions.OpenAIChatCompletionsModel)은 현재 오디오 출력을 Agents SDK 실행 항목으로 변환하지 않습니다. 비스트리밍 메시지나 스트리밍 델타에 오디오 출력이 포함되면 어댑터는 부분 결과나 빈 결과를 반환하는 대신 `AgentsException("Audio is not currently supported")`을 발생시킵니다. SDK에서 관리하는 오디오 워크플로에는 [실시간 에이전트](../realtime/guide.md) 또는 [음성 에이전트](../voice/quickstart.md)를 사용하세요.
+OpenAI Chat Completions API는 오디오 출력을 반환할 수 있지만, [`OpenAIChatCompletionsModel`](../ref/models/openai_chatcompletions.md#agents.models.openai_chatcompletions.OpenAIChatCompletionsModel)은 현재 오디오 출력을 Agents SDK 실행 항목으로 변환하지 않습니다. 비스트리밍 메시지나 스트리밍 델타에 오디오 출력이 포함되면 어댑터는 부분 결과나 빈 결과를 반환하는 대신 `AgentsException("Audio is not currently supported")`을 발생시킵니다. SDK에서 관리하는 오디오 워크플로에는 [실시간 에이전트](../realtime/guide.md) 또는 [음성 에이전트](../voice/quickstart.md)를 사용하세요.
 
-스트리밍 또는 비스트리밍 Chat Completions 응답이 어시스턴트 텍스트, 도구 호출, 거부 응답을 생성하지 않은 채 `finish_reason="length"`로 끝나면 어댑터는 [`ModelBehaviorError`](https://openai.github.io/openai-agents-python/ref/exceptions/#agents.exceptions.ModelBehaviorError)를 발생시킵니다. SDK는 이 빈 결과를 콘텐츠 정책에 따른 거부가 아니라 토큰 또는 추론 예산 소진으로 처리하므로 모델 거부 처리기는 실행되지 않습니다.
+스트리밍 또는 비스트리밍 Chat Completions 응답이 어시스턴트 텍스트, 도구 호출, 거부 응답을 생성하지 않은 채 `finish_reason="length"`로 끝나면 어댑터는 [`ModelBehaviorError`](../ref/exceptions.md#agents.exceptions.ModelBehaviorError)를 발생시킵니다. SDK는 이 빈 결과를 콘텐츠 정책에 따른 거부가 아니라 토큰 또는 추론 예산 소진으로 처리하므로 모델 거부 처리기는 실행되지 않습니다.
 
 일부 제공자는 텍스트, 거부 또는 도구 호출 없이 `finish_reason="content_filter:<reason>"`을 반환합니다. 이러한 응답을 거부로 인식하려면 `OpenAIChatCompletionsModel`에서 `recognize_extended_content_filter=True`를 설정합니다. 누락된 메시지가 있는 단독 `content_filter`도 처리하며 버퍼링된 스트림을 포함한 스트리밍에도 적용됩니다. 기본적으로 어댑터는 빈 메시지 또는 빈 스트림이 있는 단독 `content_filter`에 대해서만 거부를 생성합니다.
 
@@ -765,7 +765,7 @@ BadRequestError: Error code: 400 - {'error': {'message': "'response_format.type'
 
 ## 서드파티 어댑터 {#third-party-adapters}
 
-SDK의 기본 제공 프로바이더 통합 방식으로 충분하지 않을 때만 서드파티 어댑터를 사용하세요. 이 SDK에서 OpenAI 모델만 사용한다면 Any-LLM이나 LiteLLM 대신 기본 제공 [`OpenAIResponsesModel`](https://openai.github.io/openai-agents-python/ref/models/openai_responses/#agents.models.openai_responses.OpenAIResponsesModel) 경로를 권장합니다. 서드파티 어댑터는 OpenAI 모델과 OpenAI 이외의 모델을 함께 사용해야 하거나, 어댑터에서만 제공하는 프로바이더 지원 범위 또는 라우팅 기능이 필요할 때 사용합니다. 어댑터는 SDK와 업스트림 모델 프로바이더 사이에 호환성 계층을 추가하므로, 지원 기능과 요청 처리 방식이 프로바이더마다 다를 수 있습니다. 현재 SDK에서는 Any-LLM과 LiteLLM을 동작이 보장되지 않는 베타 어댑터 통합으로 제공합니다.
+SDK의 기본 제공 프로바이더 통합 방식으로 충분하지 않을 때만 서드파티 어댑터를 사용하세요. 이 SDK에서 OpenAI 모델만 사용한다면 Any-LLM이나 LiteLLM 대신 기본 제공 [`OpenAIResponsesModel`](../ref/models/openai_responses.md#agents.models.openai_responses.OpenAIResponsesModel) 경로를 권장합니다. 서드파티 어댑터는 OpenAI 모델과 OpenAI 이외의 모델을 함께 사용해야 하거나, 어댑터에서만 제공하는 프로바이더 지원 범위 또는 라우팅 기능이 필요할 때 사용합니다. 어댑터는 SDK와 업스트림 모델 프로바이더 사이에 호환성 계층을 추가하므로, 지원 기능과 요청 처리 방식이 프로바이더마다 다를 수 있습니다. 현재 SDK에서는 Any-LLM과 LiteLLM을 동작이 보장되지 않는 베타 어댑터 통합으로 제공합니다.
 
 ### Any-LLM {#any-llm}
 
@@ -777,7 +777,7 @@ Any-LLM 어댑터에는 Python 3.11 이상이 필요합니다. Python 3.10에서
 
 Any-LLM이 필요하면 `openai-agents[any-llm]`을 설치한 다음 [`examples/model_providers/any_llm_auto.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/any_llm_auto.py) 또는 [`examples/model_providers/any_llm_provider.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/any_llm_provider.py)를 참고해 시작하세요. [`MultiProvider`](https://openai.github.io/openai-agents-python/ref/#agents.MultiProvider)에 `any-llm/...` 모델 이름을 사용하거나, `AnyLLMModel`를 직접 인스턴스화하거나, 실행 범위에서 `AnyLLMProvider`을 사용할 수 있습니다. 모델의 API 인터페이스를 명시적으로 고정해야 한다면 `AnyLLMModel`를 생성할 때 `api="responses"` 또는 `api="chat_completions"`을 전달하세요.
 
-Any-LLM의 Chat Completions 경로에서 [`ModelSettings.extra_body`](https://openai.github.io/openai-agents-python/ref/model_settings/#agents.model_settings.ModelSettings.extra_body)는 중첩된 `extra_body` 인수로 유지됩니다. Agents SDK는 이 매핑을 Any-LLM의 최상위 호출 인수에 병합하지 않으므로, 프로바이더별 요청 본문 필드는 `extra_body` 매핑 안에 유지하세요.
+Any-LLM의 Chat Completions 경로에서 [`ModelSettings.extra_body`](../ref/model_settings.md#agents.model_settings.ModelSettings.extra_body)는 중첩된 `extra_body` 인수로 유지됩니다. Agents SDK는 이 매핑을 Any-LLM의 최상위 호출 인수에 병합하지 않으므로, 프로바이더별 요청 본문 필드는 `extra_body` 매핑 안에 유지하세요.
 
 Any-LLM은 서드파티 어댑터 계층이므로 프로바이더 의존성과 지원되지 않는 기능은 SDK가 아니라 업스트림에서 결정됩니다. 업스트림 프로바이더가 사용량 지표를 반환하면 해당 지표는 자동으로 전달됩니다. 다만 스트리밍 Chat Completions 백엔드가 사용량 청크를 내보내려면 `ModelSettings(include_usage=True)`이 필요할 수 있습니다. structured outputs, 도구 호출, 사용량 보고 또는 Responses 전용 동작에 의존하는 경우 실제로 배포할 프로바이더 백엔드를 검증하세요.
 
@@ -785,7 +785,7 @@ Any-LLM은 서드파티 어댑터 계층이므로 프로바이더 의존성과 �
 
 LiteLLM 전용 프로바이더 지원이나 라우팅이 필요한 경우를 위해 LiteLLM 통합을 동작이 보장되지 않는 베타 기능으로 제공합니다.
 
-LiteLLM이 필요하면 `openai-agents[litellm]`를 설치한 다음 [`examples/model_providers/litellm_auto.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/litellm_auto.py) 또는 [`examples/model_providers/litellm_provider.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/litellm_provider.py)를 참고해 시작하세요. `litellm/...` 모델 이름을 사용하거나 [`LitellmModel`](https://openai.github.io/openai-agents-python/ref/extensions/models/litellm_model/#agents.extensions.models.litellm_model.LitellmModel)을 직접 인스턴스화할 수 있습니다.
+LiteLLM이 필요하면 `openai-agents[litellm]`를 설치한 다음 [`examples/model_providers/litellm_auto.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/litellm_auto.py) 또는 [`examples/model_providers/litellm_provider.py`](https://github.com/openai/openai-agents-python/tree/main/examples/model_providers/litellm_provider.py)를 참고해 시작하세요. `litellm/...` 모델 이름을 사용하거나 [`LitellmModel`](../ref/extensions/models/litellm_model.md#agents.extensions.models.litellm_model.LitellmModel)을 직접 인스턴스화할 수 있습니다.
 
 LiteLLM 어댑터를 통해 사용하는 일부 제공업체는 기본적으로 SDK 사용량 메트릭을 채우지 않습니다. 사용량 보고가 필요하면 `ModelSettings(include_usage=True)`를 전달합니다. structured outputs, 도구 호출, 사용량 보고 또는 어댑터별 라우팅 동작에 의존하는 경우에는 실제로 배포할 제공업체 백엔드를 검증합니다.
 

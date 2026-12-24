@@ -8,9 +8,9 @@
 
 | 열 타입<br>설명 |
 | --- |
-| `schemaname name` ([`pg_namespace`](https://www.postgresql.org/docs/19/catalog-pg-namespace.html).`nspname` 참조)<br>정책이 있는 테이블이 들어 있는 스키마의 이름입니다 |
-| `tablename name` ([`pg_class`](https://www.postgresql.org/docs/19/catalog-pg-class.html).`relname` 참조)<br>정책이 있는 테이블의 이름입니다 |
-| `policyname name` ([`pg_policy`](https://www.postgresql.org/docs/19/catalog-pg-policy.html).`polname` 참조)<br>정책의 이름입니다 |
+| `schemaname name` ([`pg_namespace`](catalog-pg-namespace.md).`nspname` 참조)<br>정책이 있는 테이블이 들어 있는 스키마의 이름입니다 |
+| `tablename name` ([`pg_class`](catalog-pg-class.md).`relname` 참조)<br>정책이 있는 테이블의 이름입니다 |
+| `policyname name` ([`pg_policy`](catalog-pg-policy.md).`polname` 참조)<br>정책의 이름입니다 |
 | `permissive text`<br>정책이 허용적인지 제한적인지 여부입니다 |
 | `roles name[]`<br>이 정책이 적용되는 역할입니다 |
 | `cmd text`<br>정책이 적용되는 명령 유형입니다 |

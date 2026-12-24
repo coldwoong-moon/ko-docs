@@ -87,7 +87,7 @@ Math 표현식을 사용하여 **경보 조건**을 정의할 수도 있습니�
 
 MySQL과 비슷한 구문을 사용하여 이전 쿼리나 표현식의 결과를 변환합니다. 경보 조건을 평가하기 전에 행을 필터링하고, 여러 쿼리의 데이터를 조인하고, 결과를 집계하는 데 유용합니다.
 
-자세한 내용은 [SQL 표현식 문서](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/query-transform-data/sql-expressions/)를 참고하세요.
+자세한 내용은 [SQL 표현식 문서](../../../visualizations/panels-visualizations/query-transform-data/sql-expressions/index.md)를 참고하세요.
 
 ### Threshold
 

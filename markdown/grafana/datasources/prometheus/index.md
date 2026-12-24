@@ -33,7 +33,7 @@ Prometheus 데이터 소스를 설정한 후에는 다음을 할 수 있습니�
 
 - [Metrics Drilldown](https://grafana.com/docs/grafana/latest/explore/simplified-exploration/metrics/)을 사용하여 PromQL을 작성하지 않고 Prometheus 메트릭을 둘러보고 탐색합니다.
 - [Explore](../../visualizations/explore/index.md)를 사용하여 대시보드를 만들지 않고 데이터를 쿼리합니다.
-- [변환](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/query-transform-data/transform-data/)을 추가하여 쿼리 결과를 조작합니다.
+- [변환](../../visualizations/panels-visualizations/query-transform-data/transform-data/index.md)을 추가하여 쿼리 결과를 조작합니다.
 - 미리 집계된 데이터를 위한 [기록된 쿼리](https://grafana.com/docs/grafana/latest/administration/recorded-queries/)를 만듭니다.
 - [저장된 쿼리](../../visualizations/panels-visualizations/query-transform-data/index.md#saved-queries)로 대시보드, Explore, 어노테이션에서 PromQL 쿼리를 저장하고 재사용합니다(Grafana Enterprise와 Grafana Cloud에서 사용 가능).
 - 다양한 [시각화](../../visualizations/panels-visualizations/visualizations/index.md)를 만듭니다.

@@ -2,7 +2,7 @@
 
 # 53.33. `pg_stats_ext_exprs` {#VIEW-PG-STATS-EXT-EXPRS}
 
-`pg_stats_ext_exprs` 뷰는 확장 통계 객체에 포함된 모든 표현식에 관한 정보에 접근할 수 있게 해 주며, [`pg_statistic_ext`](https://www.postgresql.org/docs/19/catalog-pg-statistic-ext.html)과 [`pg_statistic_ext_data`](https://www.postgresql.org/docs/19/catalog-pg-statistic-ext-data.html) 카탈로그에 저장된 정보를 결합합니다. 이 뷰는 사용자가 소유한 테이블에 해당하는 [`pg_statistic_ext`](https://www.postgresql.org/docs/19/catalog-pg-statistic-ext.html)과 [`pg_statistic_ext_data`](https://www.postgresql.org/docs/19/catalog-pg-statistic-ext-data.html) 행에만 접근을 허용하므로, 이 뷰에 대한 공개 읽기 접근을 허용해도 안전합니다.
+`pg_stats_ext_exprs` 뷰는 확장 통계 객체에 포함된 모든 표현식에 관한 정보에 접근할 수 있게 해 주며, [`pg_statistic_ext`](catalog-pg-statistic-ext.md)과 [`pg_statistic_ext_data`](catalog-pg-statistic-ext-data.md) 카탈로그에 저장된 정보를 결합합니다. 이 뷰는 사용자가 소유한 테이블에 해당하는 [`pg_statistic_ext`](catalog-pg-statistic-ext.md)과 [`pg_statistic_ext_data`](catalog-pg-statistic-ext-data.md) 행에만 접근을 허용하므로, 이 뷰에 대한 공개 읽기 접근을 허용해도 안전합니다.
 
 `pg_stats_ext_exprs`는 기반 카탈로그보다 더 읽기 쉬운 형식으로 정보를 제공하도록 설계되기도 했습니다. 그 대가로 `pg_statistic_ext`의 통계 구조가 바뀔 때마다 스키마를 확장해야 합니다.
 
@@ -10,15 +10,15 @@
 
 | 열 타입<br>설명 |
 | --- |
-| `schemaname name` ([`pg_namespace`](https://www.postgresql.org/docs/19/catalog-pg-namespace.html).`nspname` 참조)<br>테이블이 들어 있는 스키마의 이름입니다 |
-| `tablename name` ([`pg_class`](https://www.postgresql.org/docs/19/catalog-pg-class.html).`relname` 참조)<br>통계 객체가 정의된 테이블의 이름입니다 |
-| `tableid oid` ([`pg_class`](https://www.postgresql.org/docs/19/catalog-pg-class.html).`oid` 참조)<br>통계 객체가 정의된 테이블의 OID입니다 |
-| `statistics_schemaname name` ([`pg_namespace`](https://www.postgresql.org/docs/19/catalog-pg-namespace.html).`nspname` 참조)<br>확장 통계 객체가 들어 있는 스키마의 이름입니다 |
-| `statistics_name name` ([`pg_statistic_ext`](https://www.postgresql.org/docs/19/catalog-pg-statistic-ext.html).`stxname` 참조)<br>확장 통계 객체의 이름입니다 |
-| `statistics_id oid` ([`pg_statistic_ext`](https://www.postgresql.org/docs/19/catalog-pg-statistic-ext.html).`oid` 참조)<br>확장 통계 객체의 OID입니다 |
-| `statistics_owner name` ([`pg_authid`](https://www.postgresql.org/docs/19/catalog-pg-authid.html).`rolname` 참조)<br>확장 통계 객체의 소유자입니다 |
+| `schemaname name` ([`pg_namespace`](catalog-pg-namespace.md).`nspname` 참조)<br>테이블이 들어 있는 스키마의 이름입니다 |
+| `tablename name` ([`pg_class`](catalog-pg-class.md).`relname` 참조)<br>통계 객체가 정의된 테이블의 이름입니다 |
+| `tableid oid` ([`pg_class`](catalog-pg-class.md).`oid` 참조)<br>통계 객체가 정의된 테이블의 OID입니다 |
+| `statistics_schemaname name` ([`pg_namespace`](catalog-pg-namespace.md).`nspname` 참조)<br>확장 통계 객체가 들어 있는 스키마의 이름입니다 |
+| `statistics_name name` ([`pg_statistic_ext`](catalog-pg-statistic-ext.md).`stxname` 참조)<br>확장 통계 객체의 이름입니다 |
+| `statistics_id oid` ([`pg_statistic_ext`](catalog-pg-statistic-ext.md).`oid` 참조)<br>확장 통계 객체의 OID입니다 |
+| `statistics_owner name` ([`pg_authid`](catalog-pg-authid.md).`rolname` 참조)<br>확장 통계 객체의 소유자입니다 |
 | `expr text`<br>확장 통계 객체에 포함된 표현식입니다 |
-| `inherited bool` ([`pg_statistic_ext_data`](https://www.postgresql.org/docs/19/catalog-pg-statistic-ext-data.html).`stxdinherit` 참조)<br>참이면 통계에 지정된 릴레이션의 값뿐만 아니라 자식 테이블의 값도 포함됩니다 |
+| `inherited bool` ([`pg_statistic_ext_data`](catalog-pg-statistic-ext-data.md).`stxdinherit` 참조)<br>참이면 통계에 지정된 릴레이션의 값뿐만 아니라 자식 테이블의 값도 포함됩니다 |
 | `null_frac float4`<br>표현식 항목 중 null인 것의 비율입니다 |
 | `avg_width int4`<br>표현식 항목의 바이트 단위 평균 너비입니다 |
 | `n_distinct float4`<br>0보다 크면 표현식에 있는 고유 값의 추정 개수입니다. 0보다 작으면 고유 값의 개수를 행 수로 나눈 값에 음수를 취한 것입니다. (음수 형식은 `ANALYZE`가 테이블이 커짐에 따라 고유 값의 개수가 늘어날 가능성이 높다고 판단할 때 사용하고, 양수 형식은 표현식이 가질 수 있는 값의 개수가 고정된 것으로 보일 때 사용합니다.) 예를 들어 -1은 고유 값의 개수가 행 수와 같은 고유한 표현식을 나타냅니다. |

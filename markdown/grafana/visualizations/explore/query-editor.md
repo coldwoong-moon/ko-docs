@@ -15,7 +15,7 @@
 - Grafana에 포함된 데이터 소스는 각 핵심 데이터 소스의 문서로 연결되는 [내장 핵심 데이터 소스](../../datasources/index.md#built-in-core-data-sources)를 참고하세요.
 - 플러그인으로 설치된 데이터 소스는 플러그인의 문서를 참고하세요.
     - Grafana [플러그인 카탈로그](https://grafana.com/grafana/plugins/)의 데이터 소스 플러그인은 카탈로그 목록에 문서를 연결하거나 포함합니다.
-        플러그인 카탈로그에 대한 자세한 내용은 [플러그인 관리](https://grafana.com/docs/grafana/latest/administration/plugin-management/)를 참고하세요.
+        플러그인 카탈로그에 대한 자세한 내용은 [플러그인 관리](../../administration/plugin-management/index.md)를 참고하세요.
     - Grafana Enterprise 데이터 소스 플러그인 문서 링크는 [Enterprise 플러그인 색인](https://grafana.com/docs/plugins/)을 참고하세요.
 
 ## 쿼리 구문

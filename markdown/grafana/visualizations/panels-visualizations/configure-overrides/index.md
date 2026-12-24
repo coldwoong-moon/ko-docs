@@ -18,19 +18,19 @@
 
 - [막대 차트](../visualizations/bar-chart/index.md)
 - [막대 게이지](../visualizations/bar-gauge/index.md)
-- [캔들스틱](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/candlestick/)
-- [캔버스](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/canvas/)
+- [캔들스틱](../visualizations/candlestick/index.md)
+- [캔버스](../visualizations/canvas/index.md)
 - [게이지](../visualizations/gauge/index.md)
-- [지오맵](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/geomap/)
+- [지오맵](../visualizations/geomap/index.md)
 - [히트맵](../visualizations/heatmap/index.md)
 - [히스토그램](../visualizations/histogram/index.md)
 - [원형 차트](../visualizations/pie-chart/index.md)
 - [통계](../visualizations/stat/index.md)
 - [상태 타임라인](../visualizations/state-timeline/index.md)
 - [상태 이력](../visualizations/status-history/index.md)
-- [테이블](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/table/)
+- [테이블](../visualizations/table/index.md)
 - [시계열](../visualizations/time-series/index.md)
-- [추세](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/trend/)
+- [추세](../visualizations/trend/index.md)
 - [XY 차트](../visualizations/xy-chart/index.md)
 
 ## 재정의 규칙
@@ -43,7 +43,7 @@
 
 ### Fields with name matching regex
 
-정규 표현식으로 재정의할 필드를 지정합니다. 이 유형의 규칙에 추가한 프로퍼티는 필드 이름이 정규 표현식과 일치하는 모든 필드에 적용됩니다. 이 재정의는 필드의 이름을 바꾸지 않습니다. 이름을 바꾸려면 [Rename by regex 변환](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/query-transform-data/transform-data/#rename-by-regex)을 사용하세요.
+정규 표현식으로 재정의할 필드를 지정합니다. 이 유형의 규칙에 추가한 프로퍼티는 필드 이름이 정규 표현식과 일치하는 모든 필드에 적용됩니다. 이 재정의는 필드의 이름을 바꾸지 않습니다. 이름을 바꾸려면 [Rename by regex 변환](../query-transform-data/transform-data/index.md#rename-by-regex)을 사용하세요.
 
 ### Fields with type
 

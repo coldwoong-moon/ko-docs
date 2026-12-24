@@ -40,7 +40,7 @@ Grafana 플러그인은 Grafana에 새로운 기능을 추가하는 소프트웨
 
 ## 변환
 
-시각화의 데이터 형식이 요구 사항을 충족하지 않는 경우, 쿼리가 반환한 데이터를 조작하는 [변환](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/query-transform-data/transform-data/)을 적용할 수 있습니다.
+시각화의 데이터 형식이 요구 사항을 충족하지 않는 경우, 쿼리가 반환한 데이터를 조작하는 [변환](../../visualizations/panels-visualizations/query-transform-data/transform-data/index.md)을 적용할 수 있습니다.
 처음 시작할 때는 데이터를 변환할 필요가 없을 수도 있지만, 변환은 강력하므로 언급할 가치가 있습니다.
 
 데이터 변환은 다음과 같은 상황에서 유용합니다.

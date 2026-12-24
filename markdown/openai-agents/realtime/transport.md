@@ -106,7 +106,7 @@ runner = RealtimeRunner(starting_agent=agent, model=model)
 
 ## 사용자 지정 엔드포인트 및 연결 지점 {#custom-endpoints-and-attach-points}
 
-[`RealtimeModelConfig`](https://openai.github.io/openai-agents-python/ref/realtime/config/#agents.realtime.model.RealtimeModelConfig)의 트랜스포트 구성 인터페이스를 사용하면 기본 트랜스포트 동작을 사용자 지정할 수 있습니다.
+[`RealtimeModelConfig`](../ref/realtime/model.md#agents.realtime.model.RealtimeModelConfig)의 트랜스포트 구성 인터페이스를 사용하면 기본 트랜스포트 동작을 사용자 지정할 수 있습니다.
 
 -   `url`: WebSocket 엔드포인트 재정의
 -   `headers`: Azure 인증 헤더와 같은 명시적 헤더 제공

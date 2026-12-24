@@ -187,7 +187,7 @@ PostgreSQL은 명령을 실행하는 동안 특정 명령의 진행 상황을 �
 | `relid oid`<br>vacuum 중인 테이블의 OID입니다. |
 | `phase text`<br>vacuum의 현재 처리 단계입니다. [표 27.51](#VACUUM-PHASES)을 참고하세요. |
 | `heap_blks_total bigint`<br>테이블에 있는 힙 블록의 총수입니다. 이 수는 스캔이 시작되는 시점을 기준으로 보고됩니다. 나중에 추가된 블록은 이 `VACUUM`이 방문하지 않습니다(방문할 필요도 없습니다). |
-| `heap_blks_scanned bigint`<br>스캔한 힙 블록의 수입니다. 스캔을 최적화하는 데 [가시성 맵](https://www.postgresql.org/docs/19/storage-vm.html)이 사용되므로 일부 블록은 검사 없이 건너뜁니다. 건너뛴 블록도 이 총수에 포함되므로, vacuum이 완료되면 이 수는 결국 `heap_blks_total`과 같아집니다. 이 카운터는 단계가 `scanning heap`일 때만 증가합니다. |
+| `heap_blks_scanned bigint`<br>스캔한 힙 블록의 수입니다. 스캔을 최적화하는 데 [가시성 맵](storage-vm.md)이 사용되므로 일부 블록은 검사 없이 건너뜁니다. 건너뛴 블록도 이 총수에 포함되므로, vacuum이 완료되면 이 수는 결국 `heap_blks_total`과 같아집니다. 이 카운터는 단계가 `scanning heap`일 때만 증가합니다. |
 | `heap_blks_vacuumed bigint`<br>vacuum한 힙 블록의 수입니다. 테이블에 인덱스가 없는 경우를 제외하면 이 카운터는 단계가 `vacuuming heap`일 때만 증가합니다. 죽은 튜플이 없는 블록은 건너뛰므로 카운터가 때때로 크게 건너뛰며 증가할 수 있습니다. |
 | `index_vacuum_count bigint`<br>완료된 인덱스 vacuum 주기의 수입니다. |
 | `max_dead_tuple_bytes bigint`<br>[maintenance_work_mem](runtime-config-resource.md#GUC-MAINTENANCE-WORK-MEM)을 기준으로, 인덱스 vacuum 주기를 수행하기 전에 저장할 수 있는 죽은 튜플 데이터의 양입니다. |

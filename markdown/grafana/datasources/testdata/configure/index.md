@@ -37,7 +37,7 @@ TestData에는 모든 데이터 소스에 공통된 표준 옵션 외에 다른 
 
 **Data source is working**
 
-테스트가 실패하면 일반적인 문제와 해결 방법은 [TestData 문제 해결하기](https://grafana.com/docs/grafana/latest/datasources/testdata/troubleshooting/)를 참고하세요.
+테스트가 실패하면 일반적인 문제와 해결 방법은 [TestData 문제 해결하기](../troubleshooting/index.md)를 참고하세요.
 
 ## 데이터 소스 프로비저닝하기
 
@@ -75,5 +75,5 @@ TestData 데이터 소스를 설정한 후 다음을 수행할 수 있습니다.
 
 - 사용할 수 있는 33개 시나리오로 [쿼리를 작성](https://grafana.com/docs/grafana/latest/datasources/testdata/query-editor/)하여 시뮬레이션된 데이터를 생성합니다.
 - [템플릿 변수를 사용](../template-variables/index.md)하여 재사용할 수 있는 동적 대시보드를 만듭니다.
-- [경보를 설정](https://grafana.com/docs/grafana/latest/datasources/testdata/alerting/)하여 시뮬레이션된 데이터로 경보 규칙의 프로토타입을 만들고 테스트합니다.
-- 데이터 소스에 문제가 발생하면 [문제를 해결](https://grafana.com/docs/grafana/latest/datasources/testdata/troubleshooting/)합니다.
+- [경보를 설정](../alerting/index.md)하여 시뮬레이션된 데이터로 경보 규칙의 프로토타입을 만들고 테스트합니다.
+- 데이터 소스에 문제가 발생하면 [문제를 해결](../troubleshooting/index.md)합니다.

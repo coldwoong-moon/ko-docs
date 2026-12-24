@@ -37,9 +37,9 @@
 | 열 타입<br>설명 |
 | --- |
 | `bufferid integer`<br>1..`shared_buffers` 범위의 ID입니다 |
-| `relfilenode oid`([`pg_class`](https://www.postgresql.org/docs/19/catalog-pg-class.html).`relfilenode`를 참조)<br>릴레이션의 파일노드 번호입니다 |
-| `reltablespace oid`([`pg_tablespace`](https://www.postgresql.org/docs/19/catalog-pg-tablespace.html).`oid`를 참조)<br>릴레이션의 테이블스페이스 OID입니다 |
-| `reldatabase oid`([`pg_database`](https://www.postgresql.org/docs/19/catalog-pg-database.html).`oid`를 참조)<br>릴레이션의 데이터베이스 OID입니다 |
+| `relfilenode oid`([`pg_class`](catalog-pg-class.md).`relfilenode`를 참조)<br>릴레이션의 파일노드 번호입니다 |
+| `reltablespace oid`([`pg_tablespace`](catalog-pg-tablespace.md).`oid`를 참조)<br>릴레이션의 테이블스페이스 OID입니다 |
+| `reldatabase oid`([`pg_database`](catalog-pg-database.md).`oid`를 참조)<br>릴레이션의 데이터베이스 OID입니다 |
 | `relforknumber smallint`<br>릴레이션 안의 포크 번호입니다. `common/relpath.h`를 참고하세요 |
 | `relblocknumber bigint`<br>릴레이션 안의 페이지 번호입니다 |
 | `isdirty boolean`<br>페이지가 더티인지 여부입니다 |

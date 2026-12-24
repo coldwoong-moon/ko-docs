@@ -45,5 +45,5 @@ Agent Server는 재시도할 수 있는 오류로 실패한 Redis 작업을 재�
 - [Agent Server](agent-server.md)
 - [데이터 플레인](data-plane.md)
 - [확장을 위한 Agent Server 구성하기](agent-server-scale.md)
-- [Agent Server 오토스케일링 사용자 지정하기](https://docs.langchain.com/langsmith/self-hosted-autoscaling-overrides)
+- [Agent Server 오토스케일링 사용자 지정하기](self-hosted-autoscaling-overrides.md)
 - [셀프 호스팅 LangSmith의 재해 복구](self-host-disaster-recovery.md)

@@ -118,7 +118,7 @@ Grafana에서 데이터 소스를 설정할 때는 Grafana가 어디에서 데�
 **플러그인**:
 
 - [Grafana 플러그인 카탈로그 둘러보기](https://grafana.com/grafana/plugins/)
-- [플러그인 관리하기](https://grafana.com/docs/grafana/latest/administration/plugin-management/)
+- [플러그인 관리하기](../administration/plugin-management/index.md)
 
 **통합**:
 

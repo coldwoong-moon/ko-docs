@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AWS Terraform 아키텍처 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/self-host-terraform-aws-architecture.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/self-host-terraform-aws-architecture" rel="noopener">영어 원문</a><a href="../markdown/langsmith/self-host-terraform-aws-architecture.md">Markdown</a></div>
+<article><div><h1 id="aws-terraform-architecture">AWS Terraform 아키텍처</h1>
+<p>AWS EKS의 셀프 호스팅 LangSmith를 위한 플랫폼 계층, 서비스, IRSA 역할, 네트워킹, 모듈 의존성을 설명합니다.</p>
+<p><a href="https://github.com/langchain-ai/terraform/tree/main/modules/aws">AWS Terraform 모듈</a>이 무엇을 프로비저닝하고 각 부분이 어떻게 맞물리는지 이해해, <code>make apply</code>를 실행하기 전에 LangSmith 배포의 크기를 정하고, 보호하고, 사용자 지정할 수 있도록 합니다.</p>
+<p>롤아웃을 계획하거나 기존 배포의 문제를 해결할 때 이 페이지를 참고 자료로 사용하세요. 다루는 내용은 다음과 같습니다.</p>
+<ul>
+<li>플랫폼 계층과 애플리케이션 핵심 서비스.</li>
+<li>AWS 관리형 서비스, IRSA 역할, 클러스터 인프라.</li>
+<li>네트워크 토폴로지, 인그레스 옵션, TLS/DNS 전략.</li>
+<li>Agent Server 호스팅 애드온.</li>
+<li>모듈 의존성 그래프와 선택적 보안 모듈.</li>
+</ul>
+<p>설치할 준비가 되었다면 <a href="self-host-terraform-aws-deploy.html">배포 안내</a>부터 시작하세요.</p>
+<h2 id="platform-layers">플랫폼 계층<a class="anchor" href="#platform-layers" aria-label="이 절의 링크">#</a></h2>
+<p>AWS의 LangSmith는 두 단계와 하나의 선택적 애드온으로 배포됩니다. 인프라 단계는 클라우드 기반을 프로비저닝합니다. 애플리케이션 단계는 LangSmith Helm 차트를 설치합니다. Agent Server 호스팅 애드온은 선택 사항이며, UI에서 LangGraph 애플리케이션을 관리하기 위한 host-backend, listener, operator 서비스를 추가합니다.</p>
+<p><img alt="AWS의 LangSmith 서비스 레이아웃" src="img/aws-architecture.png.webp" loading="lazy"></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>단계</th>
+<th>계층</th>
+<th>추가되는 항목</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>인프라</td>
+<td>AWS 인프라</td>
+<td>VPC + 프라이빗/퍼블릭 서브넷 + 단일 NAT 게이트웨이, EKS 클러스터 + 관리형 노드 그룹 + 클러스터 오토스케일러, RDS PostgreSQL, ElastiCache Redis, S3 버킷 + VPC Gateway Endpoint, ALB + ALB 컨트롤러 + EBS CSI 드라이버 + metrics server, k8s-bootstrap(KEDA, ESO, 기본적으로 Envoy Gateway). 선택 사항: Network Firewall, WAF, CloudTrail, ALB 액세스 로그, SmithDB, 샌드박스.</td>
+</tr>
+<tr>
+<td>애플리케이션</td>
+<td>LangSmith 애플리케이션</td>
+<td>backend, frontend, playground, queue, ace-backend, clickhouse. 스토리지: RDS PostgreSQL(메타데이터) + S3(VPC 엔드포인트를 통한 트레이스 블롭). 인그레스: Terraform ALB가 Envoy Gateway(기본값), Istio 또는 NGINX로 전달합니다. <code>enable_envoy_gateway = false</code>이면 ALB 컨트롤러가 Ingress용 자체 ALB를 프로비저닝합니다.</td>
+</tr>
+<tr>
+<td>애드온(<code>enable_deployments = true</code>)</td>
+<td>Agent Server 호스팅</td>
+<td>host-backend, listener, operator. 배포된 그래프별: api-server, queue, redis, postgres(오퍼레이터가 관리). KEDA가 필요합니다(k8s-bootstrap을 통해 인프라와 함께 설치).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="component-to-storage-mapping">구성 요소와 스토리지 매핑<a class="anchor" href="#component-to-storage-mapping" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>스토리지 백엔드</th>
+<th>접근 방법</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>backend</code></td>
+<td>RDS PostgreSQL</td>
+<td>프라이빗 서브넷, 보안 그룹</td>
+</tr>
+<tr>
+<td><code>backend</code></td>
+<td>S3 버킷</td>
+<td>IRSA + VPC Gateway Endpoint</td>
+</tr>
+<tr>
+<td><code>clickhouse</code></td>
+<td>EBS 볼륨(GP3, EKS PVC)</td>
+<td>로컬</td>
+</tr>
+<tr>
+<td><code>redis</code></td>
+<td>ElastiCache 또는 클러스터 내</td>
+<td>프라이빗 서브넷, 보안 그룹</td>
+</tr>
+<tr>
+<td>LGP 오퍼레이터</td>
+<td>RDS PostgreSQL(공유)</td>
+<td>프라이빗 서브넷, 보안 그룹</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="application-core-services">애플리케이션 핵심 서비스<a class="anchor" href="#application-core-services" aria-label="이 절의 링크">#</a></h2>
+<p>다음 파드는 모든 배포에서 실행됩니다. 모두 로그와 메트릭을 기록하며, 더 바쁜 구성 요소(backend, queue, ingest-queue)는 수평으로 확장됩니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>서비스</th>
+<th>용도</th>
+<th>포트</th>
+<th>HPA</th>
+<th>IRSA</th>
+<th>의존 대상</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>langsmith-frontend</code></td>
+<td>React UI</td>
+<td>3000</td>
+<td>1~10</td>
+<td>아니요</td>
+<td><code>backend</code>, <code>platform-backend</code></td>
+</tr>
+<tr>
+<td><code>langsmith-backend</code></td>
+<td>메인 API(트레이스, 실행, 프로젝트, API 키, 피드백)</td>
+<td>1984</td>
+<td>3~10</td>
+<td>예(S3)</td>
+<td>Postgres, Redis, ClickHouse, S3</td>
+</tr>
+<tr>
+<td><code>langsmith-platform-backend</code></td>
+<td>조직과 사용자 관리, 인증, 청구, 설정</td>
+<td>1986</td>
+<td>1~10</td>
+<td>예(S3)</td>
+<td>Postgres, Redis, S3</td>
+</tr>
+<tr>
+<td><code>langsmith-playground</code></td>
+<td>LLM 프롬프트 플레이그라운드 UI</td>
+<td>3001</td>
+<td>1~10</td>
+<td>예(Bedrock, <code>enable_bedrock_access = true</code>일 때)</td>
+<td><code>backend</code></td>
+</tr>
+<tr>
+<td><code>langsmith-queue</code></td>
+<td>트레이스 수집 워커(Redis에서 ClickHouse + S3로)</td>
+<td>없음</td>
+<td>3~10 + KEDA</td>
+<td>예</td>
+<td>Redis, ClickHouse, S3</td>
+</tr>
+<tr>
+<td><code>langsmith-ingest-queue</code></td>
+<td>전용 고처리량 수집 워커</td>
+<td>없음</td>
+<td>3~10 + KEDA</td>
+<td>예</td>
+<td>Redis, S3</td>
+</tr>
+<tr>
+<td><code>langsmith-ace-backend</code></td>
+<td>비동기 컴퓨팅(데이터셋 실행, 평가, 백그라운드 작업)</td>
+<td>없음</td>
+<td>1~5</td>
+<td>아니요</td>
+<td>Postgres, Redis</td>
+</tr>
+<tr>
+<td><code>langsmith-clickhouse</code></td>
+<td>열 지향 저장소(트레이스 스팬, 실행 메타데이터, 평가 결과)</td>
+<td>없음</td>
+<td>StatefulSet, 단일 레플리카</td>
+<td>아니요</td>
+<td>EBS GP3 PVC</td>
+</tr>
+</tbody>
+</table></div>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>클러스터 내 ClickHouse는 개발/POC 전용입니다(단일 파드, 복제 없음, 백업 없음). 프로덕션에서는 <a href="https://docs.langchain.com/langsmith/langsmith-managed-clickhouse">LangChain Managed ClickHouse</a> 또는 자체 관리형 외부 클러스터를 사용하세요.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><a href="https://www.langchain.com/blog/introducing-smithdb?utm_source=docs">SmithDB</a>는 LangSmith를 위해 특별히 만든 관측 백엔드로, 셀프 호스팅에서는 차트 v16부터 사용할 수 있습니다(<a href="https://docs.langchain.com/langsmith/self-host-smithdb#cloud-support">SmithDB 버전 요구 사항</a> 참고). AWS 모듈은 기본적으로 ClickHouse를 프로비저닝합니다. <code>enable_smithdb = true</code>를 설정하면 SmithDB의 의존성도 프로비저닝합니다. 여기에는 전용 메타스토어 RDS PostgreSQL 인스턴스(기본값인 <code>smithdb_metastore_source = "create"</code> 사용 시), S3 객체 저장소 버킷, IRSA 역할, NVMe 인스턴스 스토어 노드용 Karpenter NodePool이 포함됩니다. 차트 v16과 v17에서는 ClickHouse가 활성화된 상태로 유지됩니다. 배포 안내의 <a href="self-host-terraform-aws-deploy.html#smithdb">SmithDB</a>를 참고하세요.</p>
+</div>
+<h3 id="one-time-jobs">일회성 작업<a class="anchor" href="#one-time-jobs" aria-label="이 절의 링크">#</a></h3>
+<p>Helm 차트는 설치와 업그레이드 시점에 세 가지 작업을 실행합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>작업</th>
+<th>용도</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>langsmith-backend-migrations</code></td>
+<td>PostgreSQL 스키마 마이그레이션</td>
+</tr>
+<tr>
+<td><code>langsmith-backend-ch-migrations</code></td>
+<td>ClickHouse 스키마 마이그레이션</td>
+</tr>
+<tr>
+<td><code>langsmith-backend-auth-bootstrap</code></td>
+<td><code>langsmith-config</code>의 <code>initial_org_admin_password</code>로 최초 조직과 관리자 계정 생성</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="langsmith-deployment-add-on">Agent Server 호스팅 애드온<a class="anchor" href="#langsmith-deployment-add-on" aria-label="이 절의 링크">#</a></h2>
+<p><code>enable_deployments = true</code>이면 세 가지 추가 서비스가 설치되고 <code>LangGraphPlatform</code> CRD가 등록됩니다. 사용자가 LangSmith UI에서 만드는 각 배포는 <code>langsmith</code> 네임스페이스에 Kubernetes Deployment를 생성하며 오퍼레이터가 관리합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>서비스</th>
+<th>용도</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>langsmith-host-backend</code></td>
+<td>LangGraph 컨트롤 플레인 API. 배포 수명 주기를 관리하고 배포 메타데이터를 제공합니다. S3 접근용 IRSA.</td>
+</tr>
+<tr>
+<td><code>langsmith-listener</code></td>
+<td>host-backend에서 배포 상태 변경을 감시하고 <code>LangGraphPlatform</code> CRD를 만들고 업데이트합니다. S3 접근용 IRSA.</td>
+</tr>
+<tr>
+<td><code>langsmith-operator</code></td>
+<td>Kubernetes 오퍼레이터. <code>LangGraphPlatform</code> CRD를 조정하고 각 에이전트의 Deployment와 Service를 만들고 삭제합니다.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="aws-managed-services">AWS 관리형 서비스<a class="anchor" href="#aws-managed-services" aria-label="이 절의 링크">#</a></h2>
+<p><code>postgres_source = "external"</code>이고 <code>redis_source = "external"</code>(권장 프로덕션 설정)이면 Terraform이 다음 AWS 관리형 서비스를 프로비저닝합니다.</p>
+<p>Fleet, <a href="https://docs.langchain.com/langsmith/ask-engine">Engine chat</a>, Insights가 외부 스토리지를 사용하면 RDS 인스턴스와 Redis 클러스터를 공유합니다. 클러스터 내 Job이 각 기능의 논리 데이터베이스를 만들고, 각 기능은 자체 Redis DB 인덱스를 받습니다. Fleet은 1, Engine chat은 2, Insights는 3입니다. DB 0은 메인 설치에 속합니다.</p>
+<h3 id="rds-postgresql">RDS PostgreSQL<a class="anchor" href="#rds-postgresql" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li>기본 크기: <code>db.t3.large</code>, 프라이빗 서브넷, 포트 5432.</li>
+<li>기본값: PostgreSQL 16, 스토리지 암호화, 10GB에서 100GB까지 자동 확장, 7일 백업, 삭제 보호 켜짐, IAM 데이터베이스 인증 활성화.</li>
+<li>조직, 사용자, 프로젝트, API 키, 설정을 보관합니다.</li>
+<li>시크릿 흐름: <code>setup-env.sh</code>가 비밀번호를 SSM <code>/langsmith/{base_name}/postgres-password</code>에 저장하고 Terraform에 전달하면, Terraform이 이를 인스턴스에 설정하고 <code>langsmith-postgres</code> Kubernetes Secret에 <code>connection_url</code>을 기록합니다.</li>
+</ul>
+<h3 id="elasticache-redis">ElastiCache Redis<a class="anchor" href="#elasticache-redis" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li>기본 크기: <code>cache.m6g.xlarge</code>, 프라이빗 서브넷, TLS 포트 6379.</li>
+<li>Redis 7.1, 단일 캐시 노드, 저장 및 전송 중 암호화.</li>
+<li>트레이스 수집 큐, pub/sub, 단기 캐시.</li>
+<li>시크릿 흐름: <code>setup-env.sh</code>가 인증 토큰을 SSM <code>/langsmith/{base_name}/redis-auth-token</code>에 저장하고 Terraform에 전달하면, Terraform이 이를 복제 그룹에 설정하고 <code>langsmith-redis</code> Kubernetes Secret에 <code>connection_url</code>을 기록합니다.</li>
+</ul>
+<h3 id="sandbox-juicefs-redis">샌드박스 JuiceFS Redis<a class="anchor" href="#sandbox-juicefs-redis" aria-label="이 절의 링크">#</a></h3>
+<p><code>enable_sandboxes = true</code>이면 Terraform이 JuiceFS 샌드박스 파일 시스템용으로 두 번째 전용 ElastiCache Redis(<code>{base_name}-jfs-redis</code>, 기본값 <code>cache.m6g.large</code>, <code>noeviction</code> 매개변수 그룹, 7일 스냅샷)를 프로비저닝합니다. 또한 <code>sandbox-host</code> 관리형 노드 그룹(기본값 <code>m5d.metal</code>, <code>sandbox.langsmith.com/host</code> 테인트 적용)을 추가합니다.</p>
+<h3 id="s3-bucket">S3 버킷<a class="anchor" href="#s3-bucket" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li>트레이스 페이로드: 큰 입력과 출력, 첨부 파일.</li>
+<li><code>langsmith_irsa_role</code>을 통한 IRSA(정적 키 없음). VPC Gateway Endpoint 사용, 공용 인터넷 미사용.</li>
+<li>SSE-S3로 암호화하며, <code>s3_kms_key_arn</code>이 설정되면 SSE-KMS로 암호화합니다. 공개 접근은 차단되고, 버킷 정책은 VPC 엔드포인트를 통한 LangSmith IRSA 역할의 접근을 허용합니다.</li>
+<li>접두사: <code>ttl_s/</code>(짧은 TTL)와 <code>ttl_l/</code>(긴 TTL).</li>
+<li>S3 버킷은 티어와 관계없이 항상 필요합니다. 블롭 스토리지를 비활성화하면 큰 페이로드에서 클러스터가 고장 납니다.</li>
+</ul>
+<h3 id="ssm-parameter-store">SSM Parameter Store<a class="anchor" href="#ssm-parameter-store" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li>모든 LangSmith 시크릿을 위한 중앙 집중식 시크릿 저장소.</li>
+<li>흐름: <code>source infra/scripts/setup-env.sh</code>가 시크릿을 SSM에 기록합니다. ESO <code>ClusterSecretStore</code>가 이를 읽고 Helm 차트가 <code>config.existingSecretName</code>을 통해 마운트하는 <code>langsmith-config</code> Kubernetes Secret으로 투영합니다.</li>
+<li>접두사: <code>/langsmith/{name_prefix}-{environment}/</code>.</li>
+</ul>
+<h2 id="cluster-infrastructure">클러스터 인프라<a class="anchor" href="#cluster-infrastructure" aria-label="이 절의 링크">#</a></h2>
+<p>두 개의 Terraform 모듈이 LangSmith가 의존하는 클러스터 수준 서비스를 설치합니다. <code>eks</code> 모듈은 <code>eks-blueprints-addons</code>를 통해 AWS 통합 컨트롤러를, EKS 애드온으로 EBS CSI 드라이버를 설치합니다. <code>k8s-bootstrap</code> 모듈은 워크로드 의존성과 인그레스 게이트웨이를 설치합니다(<a href="#ingress-options">인그레스 옵션</a> 참고).</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>서비스</th>
+<th>설치 모듈</th>
+<th>네임스페이스</th>
+<th>IRSA</th>
+<th>용도</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>aws-load-balancer-controller</code></td>
+<td><code>eks</code></td>
+<td><code>kube-system</code></td>
+<td>예</td>
+<td><code>TargetGroupBinding</code>을 통해 파드를 Terraform 관리 ALB에 등록하고, ALB Ingress 모드에서는 Kubernetes Ingress 객체로부터 ALB를 프로비저닝합니다.</td>
+</tr>
+<tr>
+<td><code>cluster-autoscaler</code></td>
+<td><code>eks</code></td>
+<td><code>kube-system</code></td>
+<td>예</td>
+<td>파드 스케줄링 압력에 따라 EC2 노드 그룹을 확장합니다.</td>
+</tr>
+<tr>
+<td><code>ebs-csi-driver</code></td>
+<td><code>eks</code></td>
+<td><code>kube-system</code></td>
+<td>예</td>
+<td>PersistentVolumeClaim용 EBS 볼륨을 프로비저닝합니다(ClickHouse에서 사용).</td>
+</tr>
+<tr>
+<td>Karpenter</td>
+<td><code>eks</code></td>
+<td><code>karpenter</code></td>
+<td>예</td>
+<td>SmithDB의 NVMe 인스턴스 스토어 노드와 컴퓨팅 노드를 프로비저닝합니다. <code>enable_smithdb = true</code>일 때만 설치됩니다.</td>
+</tr>
+<tr>
+<td>KEDA</td>
+<td><code>k8s-bootstrap</code></td>
+<td><code>keda</code></td>
+<td>아니요</td>
+<td>Kubernetes Event-driven Autoscaling. Redis 큐 깊이에 따라 <code>queue</code>와 <code>ingest-queue</code>를 확장합니다. Agent Server 호스팅 애드온에 필요합니다.</td>
+</tr>
+<tr>
+<td>Envoy Gateway</td>
+<td><code>k8s-bootstrap</code></td>
+<td><code>envoy-gateway-system</code></td>
+<td>아니요</td>
+<td>ALB 뒤의 기본 인그레스 게이트웨이. Istio, NGINX, ALB Ingress를 선택하면 건너뜁니다.</td>
+</tr>
+<tr>
+<td>cert-manager</td>
+<td><code>k8s-bootstrap</code></td>
+<td><code>cert-manager</code></td>
+<td>선택 사항</td>
+<td>TLS 인증서 발급을 자동화합니다. <code>tls_certificate_source = letsencrypt</code>이면 ALB를 통한 HTTP-01 발급자를 사용하며 IRSA가 필요 없습니다. <code>create_cert_manager_irsa = true</code>이면 IRSA 역할로 Route 53을 통한 DNS-01을 사용합니다. 이 두 경우에만 설치됩니다.</td>
+</tr>
+<tr>
+<td>External Secrets Operator</td>
+<td><code>k8s-bootstrap</code></td>
+<td><code>external-secrets</code></td>
+<td>예</td>
+<td>SSM 매개변수를 <code>langsmith-config</code> Kubernetes Secret에 동기화합니다.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="irsa-roles">IRSA 역할<a class="anchor" href="#irsa-roles" aria-label="이 절의 링크">#</a></h2>
+<p>IRSA는 정적 자격 증명을 대체합니다. IAM은 EKS 클러스터의 OIDC 발급자를 신뢰합니다. <code>langsmith</code>, <code>kube-system</code>, <code>external-secrets</code>, <code>cert-manager</code>, 그리고 (SmithDB 사용 시) <code>karpenter</code>의 서비스 계정에는 역할 ARN 어노테이션이 붙으며, 파드는 EKS 토큰 웹훅을 통해 임시 자격 증명을 받습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>역할</th>
+<th>정의 위치</th>
+<th>사용 주체</th>
+<th>권한</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>langsmith_irsa_role</code>(<code>{cluster_name}-irsa-role</code>)</td>
+<td><code>modules/eks</code></td>
+<td>LangSmith 네임스페이스의 모든 서비스 계정: <code>backend</code>, <code>platform-backend</code>, <code>queue</code>, <code>ingest-queue</code>, <code>playground</code>, host-backend, listener, operator, 그리고 Fleet, Engine chat, Insights 워커</td>
+<td>LangSmith 버킷에 대한 <code>s3:GetObject</code>, <code>s3:PutObject</code>, <code>s3:DeleteObject</code>, <code>s3:ListBucket</code>, 그리고 <code>enable_bedrock_access = true</code>일 때 <code>bedrock:InvokeModel*</code>, <code>bedrock:ListFoundationModels</code>, <code>bedrock:GetFoundationModel</code></td>
+</tr>
+<tr>
+<td><code>aws_iam_role.eso</code></td>
+<td><code>aws/infra/main.tf</code></td>
+<td>ESO 컨트롤러</td>
+<td>배포 리전의 <code>/langsmith/{base_name}/*</code>에 대한 <code>ssm:GetParameter</code>, <code>ssm:GetParameters</code>, <code>ssm:GetParametersByPath</code></td>
+</tr>
+<tr>
+<td><code>aws_iam_role.cert_manager</code></td>
+<td><code>modules/cert-manager</code></td>
+<td><code>cert-manager</code></td>
+<td>영역에 대한 Route 53 <code>ChangeResourceRecordSets</code>와 <code>ListResourceRecordSets</code>, 그리고 <code>GetChange</code>와 <code>ListHostedZonesByName</code>. <code>create_cert_manager_irsa = true</code>일 때만 존재합니다.</td>
+</tr>
+<tr>
+<td><code>aws_iam_role.smithdb</code></td>
+<td><code>modules/smithdb</code></td>
+<td>SmithDB 파드</td>
+<td>SmithDB 버킷에 대한 읽기, 쓰기, 멀티파트 접근, 그리고 KMS 키가 설정된 경우 KMS. <code>enable_smithdb = true</code>일 때만 존재합니다.</td>
+</tr>
+<tr>
+<td><code>AmazonEKSTFEBSCSIRole-*</code></td>
+<td><code>modules/eks</code></td>
+<td><code>ebs-csi-controller-sa</code></td>
+<td>EBS 볼륨 관리</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="network-topology">네트워크 토폴로지<a class="anchor" href="#network-topology" aria-label="이 절의 링크">#</a></h2>
+<h3 id="vpc-and-private-endpoints">VPC와 프라이빗 엔드포인트<a class="anchor" href="#vpc-and-private-endpoints" aria-label="이 절의 링크">#</a></h3>
+<p><code>create_vpc = true</code>이면 모듈이 최대 세 개의 가용 영역에 걸쳐 <code>10.0.0.0/16</code> VPC를 만들며, <code>us-west-1</code>처럼 AZ가 두 개인 리전에서도 동작합니다. /21 프라이빗 서브넷과 퍼블릭 서브넷, 단일 NAT 게이트웨이를 사용합니다.</p>
+<p>모듈은 S3 게이트웨이 엔드포인트 하나를 VPC 엔드포인트로 만듭니다. NAT나 인터넷 이그레스가 없는 VPC를 가져오는 경우(<code>create_vpc = false</code>), 노드가 이미지를 가져올 수 있도록 프라이빗 DNS를 활성화한 <code>com.amazonaws.&lt;region&gt;.ecr.api</code>와 <code>com.amazonaws.&lt;region&gt;.ecr.dkr</code> 인터페이스 엔드포인트를 만들고 VPC CIDR의 TCP 443을 허용하는 보안 그룹에 연결하세요.</p>
+<p>직접 관리하는 보안 그룹을 연결하려면 <code>alb_existing_security_group_id</code>, <code>postgres_existing_security_group_id</code>, <code>redis_existing_security_group_id</code>, <code>bastion_existing_security_group_id</code>를 설정하세요. Terraform은 이를 연결하지만 규칙은 절대 작성하지 않습니다.</p>
+<h3 id="default-ingress-alb-and-envoy-gateway">기본 인그레스(ALB와 Envoy Gateway)<a class="anchor" href="#default-ingress-alb-and-envoy-gateway" aria-label="이 절의 링크">#</a></h3>
+<p class="mmd"><img src="../assets/mermaid/708f881946f7.svg" alt="다이어그램" loading="lazy"></p>
+<h3 id="envoy-gateway-split-dataplane">Envoy Gateway 분리된 데이터 플레인<a class="anchor" href="#envoy-gateway-split-dataplane" aria-label="이 절의 링크">#</a></h3>
+<p>기본 Envoy Gateway에서 ALB는 내부 <code>ClusterIP</code> Envoy Service(포트 80)의 <code>TargetGroupBinding</code>을 통해 포트 10080의 Envoy 프록시 파드로 전달합니다. ALB가 TLS를 종료합니다. 에이전트 파드는 별도의 <code>langsmith-agents</code> 네임스페이스에서 실행할 수 있습니다.</p>
+<p class="mmd"><img src="../assets/mermaid/56e612bab616.svg" alt="다이어그램" loading="lazy"></p>
+<p><code>langsmith</code>와 <code>langsmith-agents</code>는 모두 <code>allowedRoutes: All</code>인 <code>HTTPRoute</code>를 통해 공유 <code>langsmith-gateway</code>에 연결됩니다.</p>
+<h3 id="egress-path-with-network-firewall">Network Firewall을 사용하는 이그레스 경로<a class="anchor" href="#egress-path-with-network-firewall" aria-label="이 절의 링크">#</a></h3>
+<p><code>create_firewall = true</code>이면 프라이빗 서브넷의 모든 아웃바운드 인터넷 트래픽이 NAT 게이트웨이에 도달하기 전에 검사됩니다.</p>
+<div class="language-text highlight"><pre><span></span><code>EKS pods / RDS / ElastiCache (private subnets)
+  → AWS Network Firewall (TLS SNI + HTTP Host inspection)
+     ALLOWLIST: firewall_allowed_fqdns (default: beacon.langchain.com)
+     DROP: all other established connections
+  → NAT Gateway (public subnet)
+  → Internet
+</code></pre></div>
+<p>파드 간, 파드와 RDS 간, 파드와 ElastiCache 간 트래픽은 로컬 VPC 경로를 사용하며 방화벽을 거치지 않습니다.</p>
+<h2 id="ingress-options">인그레스 옵션<a class="anchor" href="#ingress-options" aria-label="이 절의 링크">#</a></h2>
+<p>모듈은 함께 사용할 수 없는 네 가지 인그레스 옵션을 제공합니다. Terraform 관리 ALB는 Envoy Gateway, NGINX, Istio의 앞단에 위치합니다. ALB Ingress 모드에서는 AWS Load Balancer Controller가 자체 ALB를 프로비저닝하고 Terraform ALB는 사용되지 않습니다. 선택에 따라 분리된 데이터 플레인(별도 네임스페이스의 에이전트 파드) 지원 여부가 결정됩니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>옵션</th>
+<th>변수</th>
+<th>분리</th>
+<th>트래픽 경로</th>
+<th>사용 시점</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Envoy Gateway</td>
+<td><em>기본값</em> (<code>enable_envoy_gateway</code> 미설정)</td>
+<td>예</td>
+<td><code>ALB → TGB → Envoy pods:10080 → HTTPRoute → services</code></td>
+<td>기본값. 네임스페이스 간 HTTPRoute 라우팅과 분리된 데이터 플레인.</td>
+</tr>
+<tr>
+<td>ALB Ingress(AWS LBC)</td>
+<td><code>enable_envoy_gateway = false</code></td>
+<td>아니요</td>
+<td><code>ALB (controller-managed, target type ip) → frontend pods</code></td>
+<td>일반 Kubernetes Ingress를 원하는 단일 네임스페이스 배포.</td>
+</tr>
+<tr>
+<td>NGINX Ingress</td>
+<td><code>enable_nginx_ingress = true</code></td>
+<td>아니요</td>
+<td><code>ALB → TGB → NGINX controller → frontend ClusterIP</code></td>
+<td>NGINX가 조직의 표준 인그레스인 경우.</td>
+</tr>
+<tr>
+<td>Istio</td>
+<td><code>enable_istio_gateway = true</code></td>
+<td>예</td>
+<td><code>ALB → TGB → istio-ingressgateway:80 → VirtualService → services</code></td>
+<td>Istio가 이미 설치된 클러스터 또는 mTLS 메시가 필요한 경우.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>enable_istio_gateway</code>나 <code>enable_nginx_ingress</code>를 설정하지 않으면 Envoy가 켜집니다. ALB Ingress를 사용하려면 <code>enable_envoy_gateway = false</code>를 명시적으로 설정하세요.</p>
+<h3 id="why-alb-ingress-cannot-support-split-dataplane">ALB Ingress가 분리된 데이터 플레인을 지원할 수 없는 이유<a class="anchor" href="#why-alb-ingress-cannot-support-split-dataplane" aria-label="이 절의 링크">#</a></h3>
+<p>표준 Kubernetes Ingress는 네임스페이스 범위입니다. ALB 컨트롤러는 Ingress 리소스와 같은 네임스페이스의 서비스로만 라우팅합니다. <code>langsmith-agents</code>의 에이전트 파드는 <code>langsmith</code>의 Ingress에서 보이지 않습니다. Envoy Gateway와 Istio는 모두 Kubernetes Gateway API를 통해 네임스페이스 간 라우팅을 지원합니다.</p>
+<h3 id="alb-in-front-of-envoy-gateway">Envoy Gateway 앞단의 ALB<a class="anchor" href="#alb-in-front-of-envoy-gateway" aria-label="이 절의 링크">#</a></h3>
+<p>기본 레이아웃에서는 ALB가 TLS와 DNS를 처리하고 그 뒤에 Envoy Gateway가 있습니다. 선택 사항인 WAF는 ALB에 연결됩니다.</p>
+<div class="language-text highlight"><pre><span></span><code>Internet
+  → ALB (TLS, DNS, optional WAF)
+    → Envoy proxy pods (ClusterIP Service, TargetGroupBinding from k8s-bootstrap)
+       → HTTPRoute → langsmith namespace        (control plane)
+       → HTTPRoute → langsmith-agents namespace (split dataplane)
+</code></pre></div>
+<p>ALB 대상 그룹은 포트 10080의 Envoy 프록시 파드로 전달합니다. 값 오버레이는 필요하지 않으며 <code>make init-values</code>가 게이트웨이 설정을 작성합니다.</p>
+<h2 id="tls-and-dns">TLS와 DNS<a class="anchor" href="#tls-and-dns" aria-label="이 절의 링크">#</a></h2>
+<p><code>tls_certificate_source</code> 변수가 인증서 전략을 제어합니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>모드</th>
+<th>동작</th>
+<th>호환 게이트웨이</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>none</code></td>
+<td>HTTP만 사용, 인증서 없음</td>
+<td>모두</td>
+</tr>
+<tr>
+<td><code>acm</code></td>
+<td>HTTPS:443과 HTTP에서 HTTPS로의 리디렉션. 자동 프로비저닝하거나 직접 가져온 ACM 인증서.</td>
+<td>모두(TLS가 ALB에서 종료됨)</td>
+</tr>
+<tr>
+<td><code>letsencrypt</code></td>
+<td>ALB를 통해 해결하는 HTTP-01 챌린지를 사용한 cert-manager와 Let's Encrypt 기반 HTTPS</td>
+<td>ALB Ingress만</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="why-acm-versus-cert-manager">ACM과 cert-manager 비교<a class="anchor" href="#why-acm-versus-cert-manager" aria-label="이 절의 링크">#</a></h3>
+<p>ACM 인증서는 내보낼 수 없습니다. AWS가 인증서를 ALB에 직접 연결하므로 TLS가 ALB에서 종료될 때는 ACM이 올바른 선택입니다. 모듈의 게이트웨이를 사용해도 TLS는 여전히 ALB에서 종료되므로 ACM은 Envoy, Istio, NGINX와 함께 동작합니다. cert-manager는 클러스터 내부에서 TLS를 종료하려는 경우에만 필요합니다.</p>
+<p><code>letsencrypt</code> 소스는 ALB 경로를 위한 참조 구현으로, ALB 인그레스 클래스에 바인딩된 Let's Encrypt HTTP-01 <code>ClusterIssuer</code>와 함께 cert-manager를 설치합니다. Istio에서 클러스터 내 TLS를 사용하려면 대신 Route 53을 통해 검증되는 DNS-01 <code>ClusterIssuer</code>를 사용하는 <code>create_cert_manager_irsa = true</code>를 설정하세요. HTTP-01(ALB 사용)과 DNS-01(Route 53 사용)은 함께 사용할 수 없습니다. 프로덕션에서는 <code>ClusterIssuer</code>를 cert-manager와 호환되는 발급자로 교체하세요.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>발급자</th>
+<th>사용 시점</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Let's Encrypt <em>(기본값)</em></td>
+<td>공용 도메인, 인터넷 접근, 무료</td>
+</tr>
+<tr>
+<td>ACM Private CA(<code>aws-privateca-issuer</code>)</td>
+<td>AWS 네이티브, 에어갭에 적합, 비공개 도메인, 유료</td>
+</tr>
+<tr>
+<td>Venafi(<code>cert-manager-venafi</code>)</td>
+<td>엔터프라이즈 PKI, 규제 환경</td>
+</tr>
+<tr>
+<td>HashiCorp Vault(<code>cert-manager-vault</code>)</td>
+<td>셀프 호스팅 PKI</td>
+</tr>
+<tr>
+<td>DigiCert, Sectigo 등</td>
+<td>ACME 또는 사용자 지정 발급자 플러그인</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>create_cert_manager_irsa = true</code>이면 Terraform 모듈이 cert-manager IRSA 역할과 Route 53 권한을 프로비저닝합니다. 발급자를 바꿀 때는 <code>ClusterIssuer</code> 매니페스트만 달라집니다.</p>
+<h3 id="auto-provisioned-dns">자동 프로비저닝된 DNS<a class="anchor" href="#auto-provisioned-dns" aria-label="이 절의 링크">#</a></h3>
+<p><code>langsmith_domain</code>이 설정되고 <code>acm_certificate_arn</code>이 비어 있으면 Terraform이 <code>dns</code> 모듈을 활성화하며, 이 모듈은 다음을 만듭니다.</p>
+<ul>
+<li>도메인용 Route 53 퍼블릭 호스팅 영역. 또는 <code>dns_create_zone = false</code>와 <code>dns_existing_zone_id</code>를 사용하면 기존 퍼블릭 영역(정확한 영역 또는 상위 영역, NS 위임 불필요)의 레코드.</li>
+<li>DNS 검증 레코드가 있는 ACM 인증서. <code>*.&lt;domain&gt;</code> SAN을 추가하려면 <code>dns_include_wildcard_san = true</code>를 사용하세요.</li>
+<li>도메인이 Terraform 관리 ALB를 가리키게 하는 Route 53 별칭 레코드. ALB Ingress 모드에서는 이 ALB가 사용되지 않으므로 도메인이 Ingress 호스트 이름을 가리키도록 직접 설정하세요(<code>kubectl get ingress -n langsmith</code>).</li>
+</ul>
+<p><strong>단계적 배포 패턴:</strong> 먼저 <code>tls_certificate_source = "none"</code>과 함께 <code>langsmith_domain</code>을 설정하세요. Terraform이 검증을 기다리며 차단되지 않고 호스팅 영역과 인증서를 만듭니다. 등록 기관에서 NS 레코드를 위임한 다음, 이후 적용에서 <code>tls_certificate_source = "acm"</code>으로 바꾸세요. Terraform은 인증서가 검증될 때까지 기다린 후 HTTPS 리스너에 연결합니다.</p>
+<h3 id="bring-your-own-certificate">자체 인증서 사용하기<a class="anchor" href="#bring-your-own-certificate" aria-label="이 절의 링크">#</a></h3>
+<p><code>dns</code> 모듈을 건너뛰려면 <code>acm_certificate_arn</code>을 직접 설정하세요. 클러스터 내부에서 TLS를 종료하려면 Kubernetes TLS Secret을 수동으로 만들고 Gateway 또는 VirtualService에서 참조하세요.</p>
+<h2 id="module-dependency-graph">모듈 의존성 그래프<a class="anchor" href="#module-dependency-graph" aria-label="이 절의 링크">#</a></h2>
+<div class="language-text highlight"><pre><span></span><code>vpc ─► firewall (optional, create_firewall = true)
+│
+├─► eks ─► k8s-bootstrap (KEDA, ESO, Envoy Gateway [default])
+│            └─► cert-manager (optional: HTTP-01 via ALB, or DNS-01 via the cert_manager IRSA module)
+│
+├─► postgres    (RDS, private subnets from VPC)
+├─► redis       (ElastiCache, private subnets from VPC)
+├─► storage     (S3 bucket + VPC Gateway Endpoint)
+├─► alb         (always created; public subnets, or private when alb_scheme = internal)
+│     └─► alb_access_logs (S3 bucket for access logs, opt-in)
+├─► dns         (Route 53 zone + ACM cert, optional)
+├─► cert_manager (IRSA role for DNS-01, create_cert_manager_irsa = true)
+├─► sandbox_juicefs_redis (dedicated ElastiCache, enable_sandboxes = true)
+├─► smithdb     (metastore RDS + S3 + IRSA, enable_smithdb = true)
+├─► bastion     (jump host for private EKS access, optional)
+├─► cloudtrail  (audit logging, optional)
+└─► waf         (WAF ACL on ALB, optional)
+       all ─► langsmith (root module)
+</code></pre></div>
+<h3 id="opt-in-security-modules">선택적 보안 모듈<a class="anchor" href="#opt-in-security-modules" aria-label="이 절의 링크">#</a></h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>모듈</th>
+<th>변수</th>
+<th>기본값</th>
+<th>용도</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Network Firewall</td>
+<td><code>create_firewall</code></td>
+<td><code>false</code></td>
+<td>FQDN 기반 이그레스 필터링. <code>firewall_allowed_fqdns</code>의 도메인만 허용합니다(TLS SNI + HTTP Host). <code>create_vpc = true</code>가 필요합니다. 비용 ≈ <code>$0.40/hr/endpoint + $0.065/GB processed</code>.</td>
+</tr>
+<tr>
+<td>ALB 액세스 로그</td>
+<td><code>alb_access_logs_enabled</code></td>
+<td><code>false</code></td>
+<td>트래픽 분석과 규정 준수</td>
+</tr>
+<tr>
+<td>CloudTrail</td>
+<td><code>create_cloudtrail</code></td>
+<td><code>false</code></td>
+<td>API 호출 로깅. 조직 추적이 이미 있으면 건너뛰세요.</td>
+</tr>
+<tr>
+<td>WAF</td>
+<td><code>create_waf</code></td>
+<td><code>false</code></td>
+<td>WAFv2 Web ACL: OWASP Top 10, IP 평판, 알려진 악성 입력</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="default-resource-sizes">기본 리소스 크기<a class="anchor" href="#default-resource-sizes" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>리소스</th>
+<th>기본값</th>
+<th>vCPU</th>
+<th>메모리</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EKS 노드</td>
+<td><code>m5.4xlarge</code></td>
+<td>16</td>
+<td>64 GB</td>
+</tr>
+<tr>
+<td>RDS PostgreSQL</td>
+<td><code>db.t3.large</code></td>
+<td>2</td>
+<td>8 GB</td>
+</tr>
+<tr>
+<td>ElastiCache Redis</td>
+<td><code>cache.m6g.xlarge</code></td>
+<td>4</td>
+<td>13.07 GB</td>
+</tr>
+<tr>
+<td>RDS 스토리지</td>
+<td>10 GB</td>
+<td>해당 없음</td>
+<td>해당 없음</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>terraform.tfvars.production</code>, <code>terraform.tfvars.dev</code>, <code>terraform.tfvars.minimum</code>은 이 크기를 변경합니다. 프로덕션은 <code>db.r6g.xlarge</code>를 사용합니다. 개발은 <code>db.t3.medium</code> 및 <code>cache.t3.medium</code>과 함께 <code>m5.2xlarge</code> 노드를 사용합니다. 최소는 <code>db.t3.small</code> 및 <code>cache.t3.small</code>과 함께 <code>m5.xlarge</code>를 사용합니다. <code>sizing_profile</code>(<code>production</code>, <code>production-large</code>, <code>dev</code>, <code>minimum</code>, <code>default</code>)은 일치하는 Helm 크기 조정 오버레이를 선택하며, <code>default</code>는 차트 기본값을 그대로 둡니다.</p>
+<p>프로덕션 크기 권장 사항은 <a href="self-host-scale.html">확장 안내</a>와 <a href="self-host-terraform-aws-deploy.html#cluster-sizing-reference">AWS 배포 안내</a>를 참고하세요.</p>
+<h2 id="validated-behaviors-and-known-constraints">검증된 동작과 알려진 제약 조건<a class="anchor" href="#validated-behaviors-and-known-constraints" aria-label="이 절의 링크">#</a></h2>
+<p>다음 제약 조건은 2026년 4월 게이트웨이 조합 테스트 실행에서 검증되었습니다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>영역</th>
+<th>제약 조건 또는 해결 방법</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>ACM 와일드카드 SAN</td>
+<td><code>langchain.com</code>에는 <code>0 issue "amazon.com"</code> CAA가 있지만 <code>0 issuewild "amazon.com"</code>은 없습니다. 와일드카드 SAN은 <code>CAA_ERROR</code>로 실패합니다. 기본적으로 <code>dns</code> 모듈은 최상위 도메인만 요청합니다. <code>dns_include_wildcard_san = true</code>는 <code>*.&lt;domain&gt;</code>을 추가하며, Amazon용 <code>issuewild</code> CAA 레코드가 필요합니다.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>클러스터 내 Redis</td>
+<td>LangSmith Helm 차트는 <code>requirepass</code> 없이 Redis를 배포합니다. <code>k8s_bootstrap</code> 모듈은 <code>redis://langsmith-redis:6379</code>를 기록합니다. Helm 차트의 Redis 값도 구성하지 않는 한 인증 토큰을 추가하지 마세요.</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>name_prefix</code> 길이</td>
+<td>최대 15자. <code>dz-nginx-tst</code>(12자) 같은 이름은 유효합니다.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Istio 포트</td>
+<td>Istio 1.23 이상의 ingressgateway는 포트 8080이 아니라 <code>NET_BIND_SERVICE</code>를 통해 포트 80에서 수신합니다. ALB TGB 상태 확인과 보안 그룹 규칙은 포트 80을 대상으로 해야 합니다.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>NGINX TGB 포트</td>
+<td>NGINX ingress-nginx 컨트롤러 파드는 포트 80에서 수신합니다. TargetGroupBinding 대상 유형은 <code>ip</code>입니다.</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Envoy Gateway 포트</td>
+<td>Envoy 프록시 파드는 포트 10080에서 수신합니다(Gateway의 포트 80에 비루트용 Envoy 오프셋 10000을 더한 값). ALB 대상 그룹과 노드 보안 그룹 규칙은 10080을 사용하고, TargetGroupBinding은 대상 유형 <code>ip</code>로 포트 80의 Envoy <code>ClusterIP</code> Service를 참조합니다.</td>
+</tr>
+<tr>
+<td>7</td>
+<td>삭제 순서</td>
+<td><code>make destroy</code> 전에 <code>make uninstall</code>을 실행하세요. 삭제 보호 적용과 트레이스 버킷 비우기를 포함한 전체 순서는 <a href="self-host-terraform-aws-quick-reference.html#teardown">해체</a>를 참고하세요. 네임스페이스를 미리 삭제하지 마세요. Helm은 종료 중인 네임스페이스에서 깔끔하게 제거할 수 없으므로 <code>helm_release</code> 리소스가 타임아웃됩니다.</td>
+</tr>
+<tr>
+<td>8</td>
+<td>종료 중 상태로 멈춘 네임스페이스</td>
+<td>KEDA의 오래된 <code>external.metrics.k8s.io/v1beta1</code> API 그룹이 <code>NamespaceDeletionDiscoveryFailure</code>를 일으킵니다. 해결 방법: 네임스페이스의 <code>spec.finalizers</code>를 지우고 <code>kubectl replace --raw "/api/v1/namespaces/&lt;ns&gt;/finalize" -f -</code>로 결과를 finalize 하위 리소스에 제출한 다음 <code>make destroy</code>를 다시 실행하세요.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="verification-commands">확인 명령<a class="anchor" href="#verification-commands" aria-label="이 절의 링크">#</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># EKS cluster status</span>
+aws<span class="w"> </span>eks<span class="w"> </span>describe-cluster<span class="w"> </span>--name<span class="w"> </span>&lt;cluster-name&gt;<span class="w"> </span>--query<span class="w"> </span><span class="s2">"cluster.status"</span>
+
+<span class="c1"># Node health</span>
+kubectl<span class="w"> </span>get<span class="w"> </span>nodes<span class="w"> </span>-o<span class="w"> </span>wide
+
+<span class="c1"># ALB target registration and routes (default Envoy Gateway mode)</span>
+kubectl<span class="w"> </span>get<span class="w"> </span>targetgroupbinding<span class="w"> </span>-A
+kubectl<span class="w"> </span>get<span class="w"> </span>httproute<span class="w"> </span>-n<span class="w"> </span>langsmith
+
+<span class="c1"># ALB Ingress or NGINX mode only</span>
+kubectl<span class="w"> </span>get<span class="w"> </span>ingress<span class="w"> </span>-n<span class="w"> </span>langsmith
+
+<span class="c1"># RDS status</span>
+aws<span class="w"> </span>rds<span class="w"> </span>describe-db-instances<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--query<span class="w"> </span><span class="s2">"DBInstances[?DBInstanceIdentifier=='&lt;db-id&gt;'].DBInstanceStatus"</span>
+
+<span class="c1"># ElastiCache status</span>
+aws<span class="w"> </span>elasticache<span class="w"> </span>describe-replication-groups<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--query<span class="w"> </span><span class="s2">"ReplicationGroups[?ReplicationGroupId=='&lt;group-id&gt;'].Status"</span>
+
+<span class="c1"># S3 access from a pod (via VPC endpoint). Run the pod as an annotated service</span>
+<span class="c1"># account; other service accounts have no AWS credentials. The image entrypoint</span>
+<span class="c1"># is already `aws`.</span>
+kubectl<span class="w"> </span>run<span class="w"> </span>s3-test<span class="w"> </span>--rm<span class="w"> </span>-it<span class="w"> </span>--image<span class="o">=</span>amazon/aws-cli<span class="w"> </span>-n<span class="w"> </span>langsmith<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--overrides<span class="o">=</span><span class="s1">'{"spec":{"serviceAccountName":"&lt;annotated-service-account&gt;"}}'</span><span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>s3<span class="w"> </span>ls<span class="w"> </span>s3://&lt;bucket-name&gt;
+</code></pre></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/self-host-terraform-aws-architecture" rel="noopener">https://docs.langchain.com/langsmith/self-host-terraform-aws-architecture</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#platform-layers">플랫폼 계층</a><a class="h2" href="#component-to-storage-mapping">구성 요소와 스토리지 매핑</a><a class="h2" href="#application-core-services">애플리케이션 핵심 서비스</a><a class="h3" href="#one-time-jobs">일회성 작업</a><a class="h2" href="#langsmith-deployment-add-on">Agent Server 호스팅 애드온</a><a class="h2" href="#aws-managed-services">AWS 관리형 서비스</a><a class="h3" href="#rds-postgresql">RDS PostgreSQL</a><a class="h3" href="#elasticache-redis">ElastiCache Redis</a><a class="h3" href="#sandbox-juicefs-redis">샌드박스 JuiceFS Redis</a><a class="h3" href="#s3-bucket">S3 버킷</a><a class="h3" href="#ssm-parameter-store">SSM Parameter Store</a><a class="h2" href="#cluster-infrastructure">클러스터 인프라</a><a class="h2" href="#irsa-roles">IRSA 역할</a><a class="h2" href="#network-topology">네트워크 토폴로지</a><a class="h3" href="#vpc-and-private-endpoints">VPC와 프라이빗 엔드포인트</a><a class="h3" href="#default-ingress-alb-and-envoy-gateway">기본 인그레스(ALB와 Envoy Gateway)</a><a class="h3" href="#envoy-gateway-split-dataplane">Envoy Gateway 분리된 데이터 플레인</a><a class="h3" href="#egress-path-with-network-firewall">Network Firewall을 사용하는 이그레스 경로</a><a class="h2" href="#ingress-options">인그레스 옵션</a><a class="h3" href="#why-alb-ingress-cannot-support-split-dataplane">ALB Ingress가 분리된 데이터 플레인을 지원할 수 없는 이유</a><a class="h3" href="#alb-in-front-of-envoy-gateway">Envoy Gateway 앞단의 ALB</a><a class="h2" href="#tls-and-dns">TLS와 DNS</a><a class="h3" href="#why-acm-versus-cert-manager">ACM과 cert-manager 비교</a><a class="h3" href="#auto-provisioned-dns">자동 프로비저닝된 DNS</a><a class="h3" href="#bring-your-own-certificate">자체 인증서 사용하기</a><a class="h2" href="#module-dependency-graph">모듈 의존성 그래프</a><a class="h3" href="#opt-in-security-modules">선택적 보안 모듈</a><a class="h2" href="#default-resource-sizes">기본 리소스 크기</a><a class="h2" href="#validated-behaviors-and-known-constraints">검증된 동작과 알려진 제약 조건</a><a class="h2" href="#verification-commands">확인 명령</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

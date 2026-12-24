@@ -288,5 +288,5 @@ CREATE TABLE turn_usage (
 
 ## API 레퍼런스 {#api-reference}
 
-- [`AdvancedSQLiteSession`](https://openai.github.io/openai-agents-python/ref/extensions/memory/advanced_sqlite_session/#agents.extensions.memory.advanced_sqlite_session.AdvancedSQLiteSession) - 기본 클래스
-- [`Session`](https://openai.github.io/openai-agents-python/ref/memory/session/#agents.memory.session.Session) - 기본 세션 프로토콜
+- [`AdvancedSQLiteSession`](../ref/extensions/memory/advanced_sqlite_session.md#agents.extensions.memory.advanced_sqlite_session.AdvancedSQLiteSession) - 기본 클래스
+- [`Session`](../ref/memory.md#agents.memory.session.Session) - 기본 세션 프로토콜

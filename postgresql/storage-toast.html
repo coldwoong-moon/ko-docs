@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>66.2. TOAST | PostgreSQL 19.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="postgresql/storage-toast.html" data-col="postgresql">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>PostgreSQL 19.0</span><span class="st ok">완료</span><a href="https://www.postgresql.org/docs/19/storage-toast.html" rel="noopener">영어 원문</a><a href="../markdown/postgresql/storage-toast.md">Markdown</a></div>
+<article><div><h1 id="STORAGE-TOAST">66.2. TOAST</h1>
+<p>이 절에서는 TOAST(The Oversized-Attribute Storage Technique)를 개략적으로 설명합니다.</p>
+<p>PostgreSQL은 고정된 페이지 크기(보통 8 kB)를 사용하며 튜플이 여러 페이지에 걸치는 것을 허용하지 않습니다. 따라서 매우 큰 필드 값을 직접 저장할 수 없습니다. 이 제한을 극복하기 위해 큰 필드 값은 압축되거나 여러 물리적 행으로 나뉩니다. 이는 사용자에게 투명하게 이루어지며, 대부분의 백엔드 코드에 작은 영향만 줍니다. 이 기법은 애정을 담아 TOAST(또는 "the best thing since sliced bread")라고 합니다. TOAST 기반 구조는 인메모리에서 큰 데이터 값의 처리를 개선하는 데에도 사용됩니다.</p>
+<p>특정 데이터 타입만 TOAST를 지원합니다. 큰 필드 값을 만들 수 없는 데이터 타입에 오버헤드를 부과할 필요는 없습니다. TOAST를 지원하려면 데이터 타입이 가변 길이(<em>varlena</em>) 표현을 가져야 하며, 이 표현에서는 보통 저장된 값의 첫 4바이트 워드에 (자신을 포함한) 값의 총 길이가 바이트 단위로 들어 있습니다. TOAST는 데이터 타입 표현의 나머지 부분을 제약하지 않습니다. <em>TOAST된 값</em>(TOASTed value)이라고 통칭하는 특수 표현은 이 첫 길이 워드를 수정하거나 재해석하는 방식으로 동작합니다. 따라서 TOAST 가능한 데이터 타입을 지원하는 C 수준 함수는 TOAST되었을 수 있는 입력 값을 다루는 방식에 주의해야 합니다. 입력은 <em>디토스트</em>(detoast)되기 전까지는 실제로 4바이트 길이 워드와 내용으로 구성되어 있지 않을 수 있습니다. (이는 보통 입력 값으로 무언가를 하기 전에 <code>PG_DETOAST_DATUM</code>을 호출하여 수행하지만, 어떤 경우에는 더 효율적인 접근 방식이 가능합니다. 자세한 내용은 <a href="xtypes.html#XTYPES-TOAST">36.13.1절</a>을 참고하세요.)</p>
+<p>TOAST는 varlena 길이 워드의 두 비트(빅 엔디언 머신에서는 최상위 비트들, 리틀 엔디언 머신에서는 최하위 비트들)를 차지하므로, TOAST 가능한 데이터 타입 값의 논리적 크기는 1 GB(2<sup>30</sup> - 1바이트)로 제한됩니다. 두 비트가 모두 0이면 값은 데이터 타입의 일반적인 TOAST되지 않은 값이고, 길이 워드의 나머지 비트는 총 데이텀 크기(길이 워드 포함)를 바이트 단위로 나타냅니다. 최상위 또는 최하위 비트가 설정되어 있으면 값에는 일반적인 4바이트 헤더 대신 1바이트 헤더만 있으며, 그 바이트의 나머지 비트는 총 데이텀 크기(길이 바이트 포함)를 바이트 단위로 나타냅니다. 이 대안은 127바이트보다 짧은 값을 공간 효율적으로 저장할 수 있게 하면서도, 필요할 때 데이터 타입이 1 GB까지 커질 수 있게 합니다. 1바이트 헤더를 가진 값은 특정 경계에 정렬되지 않는 반면, 4바이트 헤더를 가진 값은 적어도 4바이트 경계에 정렬됩니다. 이렇게 정렬 패딩을 생략하면 짧은 값에 비해 상당한 추가 공간 절약이 됩니다. 특수한 경우로, 1바이트 헤더의 나머지 비트가 모두 0이면(자신을 포함하는 길이로는 불가능한 값입니다) 값은 행 외부 데이터에 대한 포인터이며, 아래에 설명하는 것처럼 여러 가지 대안이 있습니다. 그러한 <em>TOAST 포인터</em>의 유형과 크기는 데이텀의 두 번째 바이트에 저장된 코드로 결정됩니다. 마지막으로 최상위 또는 최하위 비트는 꺼져 있지만 인접 비트가 설정되어 있으면, 데이텀의 내용이 압축되어 있으므로 사용하기 전에 압축을 풀어야 합니다. 이 경우 4바이트 길이 워드의 나머지 비트는 원래 데이터가 아니라 압축된 데이텀의 총 크기를 나타냅니다. 행 외부 데이터에도 압축이 가능하지만 varlena 헤더는 압축 여부를 알려 주지 않는다는 점에 유의하세요. 대신 TOAST 포인터의 내용이 이를 알려 줍니다.</p>
+<p>행 내부(in-line) 또는 행 외부 압축 데이터에 사용되는 압축 기법은 <code>CREATE TABLE</code>이나 <code>ALTER TABLE</code>에서 <code>COMPRESSION</code> 열 옵션을 설정하여 열마다 선택할 수 있습니다. 명시적으로 설정하지 않은 열의 기본값은 데이터를 삽입하는 시점에 <a href="runtime-config-client.html#GUC-DEFAULT-TOAST-COMPRESSION">default_toast_compression</a> 매개변수를 참조하는 것입니다.</p>
+<p>언급한 것처럼 TOAST 포인터 데이텀에는 여러 유형이 있습니다. 가장 오래되고 가장 일반적인 유형은 TOAST 포인터 데이텀 자체가 들어 있는 테이블과 분리되어 있지만 그 테이블과 연결된 <em>TOAST 테이블</em>에 저장된 행 외부 데이터에 대한 포인터입니다. 이러한 <em>온디스크</em> 포인터 데이텀은 디스크에 저장할 튜플이 너무 커서 그대로 저장할 수 없을 때 (<code>access/common/toast_internals.c</code>에 있는) TOAST 관리 코드가 생성합니다. 자세한 내용은 <a href="#STORAGE-TOAST-ONDISK">66.2.1절</a>에 있습니다. 또는 TOAST 포인터 데이텀에 메모리의 다른 곳에 있는 행 외부 데이터에 대한 포인터가 들어 있을 수 있습니다. 그러한 데이텀은 필연적으로 수명이 짧고 디스크에 나타나는 일이 없지만, 큰 데이터 값의 복사와 중복 처리를 피하는 데 매우 유용합니다. 자세한 내용은 <a href="#STORAGE-TOAST-INMEMORY">66.2.2절</a>에 있습니다.</p>
+<h2 id="STORAGE-TOAST-ONDISK">66.2.1. 행 외부 온디스크 TOAST 저장<a class="anchor" href="#STORAGE-TOAST-ONDISK" aria-label="이 절의 링크">#</a></h2>
+<p>테이블의 열 중 하나라도 TOAST 가능하면 테이블에는 연결된 TOAST 테이블이 있으며, 그 OID는 테이블의 <code>pg_class.reltoastrelid</code> 항목에 저장됩니다. 온디스크 TOAST된 값은 아래에서 더 자세히 설명하는 것처럼 TOAST 테이블에 보관됩니다.</p>
+<p>행 외부 값은 (압축을 사용하는 경우 압축한 뒤) 최대 <code>TOAST_MAX_CHUNK_SIZE</code>바이트의 청크로 나뉩니다(기본적으로 이 값은 한 페이지에 청크 행 네 개가 들어가도록 선택되며 약 2000바이트입니다). 각 청크는 소유 테이블에 속한 TOAST 테이블에 별도의 행으로 저장됩니다. 모든 TOAST 테이블에는 <code>chunk_id</code>(특정 TOAST된 값을 식별하는 OID), <code>chunk_seq</code>(값 안에서 청크의 순번), <code>chunk_data</code>(청크의 실제 데이터) 열이 있습니다. <code>chunk_id</code>와 <code>chunk_seq</code>에 대한 고유 인덱스가 값을 빠르게 가져올 수 있게 합니다. 따라서 행 외부 온디스크 TOAST된 값을 나타내는 포인터 데이텀은 조회할 TOAST 테이블의 OID와 특정 값의 OID(<code>chunk_id</code>)를 저장해야 합니다. 편의를 위해 포인터 데이텀은 논리적 데이텀 크기(원래의 압축되지 않은 데이터 길이), 물리적으로 저장된 크기(압축을 적용했으면 다름), 사용된 압축 방법(있는 경우)도 저장합니다. varlena 헤더 바이트를 감안하면, 온디스크 TOAST 포인터 데이텀의 총 크기는 나타내는 값의 실제 크기와 관계없이 18바이트입니다.</p>
+<p>TOAST 관리 코드는 테이블에 저장할 행 값의 너비가 <code>TOAST_TUPLE_THRESHOLD</code>바이트(보통 2 kB)보다 클 때만 동작합니다. TOAST 코드는 행 값이 <code>TOAST_TUPLE_TARGET</code>바이트(역시 보통 2 kB이며 조정 가능)보다 짧아지거나 더 이상 줄일 수 없을 때까지 필드 값을 압축하거나 행 외부로 옮깁니다. UPDATE 작업 중에 변경되지 않은 필드의 값은 보통 그대로 유지됩니다. 따라서 행 외부 값이 있는 행을 UPDATE할 때 행 외부 값이 하나도 변경되지 않으면 TOAST 비용이 들지 않습니다.</p>
+<p>TOAST 관리 코드는 TOAST 가능한 열을 디스크에 저장하는 네 가지 전략을 인식합니다.</p>
+<ul>
+<li>
+<p><code>PLAIN</code>은 압축과 행 외부 저장을 모두 막습니다. TOAST할 수 없는 데이터 타입의 열에는 이것이 유일하게 가능한 전략입니다.</p>
+</li>
+<li>
+<p><code>EXTENDED</code>는 압축과 행 외부 저장을 모두 허용합니다. 대부분의 TOAST 가능한 데이터 타입의 기본값입니다. 먼저 압축을 시도하고, 행이 여전히 너무 크면 행 외부 저장을 시도합니다.</p>
+</li>
+<li>
+<p><code>EXTERNAL</code>은 행 외부 저장은 허용하지만 압축은 허용하지 않습니다. <code>EXTERNAL</code>을 사용하면 (저장 공간이 늘어나는 대가로) 넓은 <code>text</code> 및 <code>bytea</code> 열에 대한 부분 문자열 연산이 더 빨라집니다. 이 연산들은 행 외부 값이 압축되어 있지 않을 때 필요한 부분만 가져오도록 최적화되어 있기 때문입니다.</p>
+</li>
+<li>
+<p><code>MAIN</code>은 압축은 허용하지만 행 외부 저장은 허용하지 않습니다. (실제로는 그러한 열에도 행 외부 저장이 수행되지만, 행을 페이지에 들어갈 만큼 작게 만들 다른 방법이 없을 때 최후의 수단으로만 수행됩니다.)</p>
+</li>
+</ul>
+<p>각 TOAST 가능한 데이터 타입은 그 데이터 타입의 열에 대한 기본 전략을 지정하지만, 주어진 테이블 열의 전략은 <a href="sql-altertable.html"><code>ALTER TABLE ... SET STORAGE</code></a>로 변경할 수 있습니다.</p>
+<p><code>TOAST_TUPLE_TARGET</code>은 <a href="sql-altertable.html"><code>ALTER TABLE ... SET (toast_tuple_target = N)</code></a>를 사용하여 테이블마다 조정할 수 있습니다.</p>
+<p>이 방식은 행 값이 여러 페이지에 걸치도록 허용하는 것 같은 더 단순한 접근 방식에 비해 여러 장점이 있습니다. 쿼리가 보통 상대적으로 작은 키 값과의 비교로 한정된다고 가정하면, 실행기의 작업 대부분은 주 행 항목을 사용하여 수행됩니다. TOAST된 어트리뷰트의 큰 값은 (선택되는 경우라도) 결과 집합을 클라이언트로 보내는 시점에만 가져옵니다. 따라서 주 테이블은 행 외부 저장이 전혀 없는 경우보다 훨씬 작고, 더 많은 행이 공유 버퍼 캐시에 들어갑니다. 정렬 집합도 줄어들어 정렬이 전부 메모리에서 이루어지는 경우가 더 많아집니다. 간단한 테스트에서, 일반적인 HTML 페이지와 그 URL이 들어 있는 테이블은 TOAST 테이블을 포함하여 원시 데이터 크기의 약 절반으로 저장되었고, 주 테이블에는 전체 데이터의 약 10%(URL과 일부 작은 HTML 페이지)만 들어 있었습니다. 모든 HTML 페이지를 들어갈 수 있도록 7 kB로 잘라낸, TOAST되지 않은 비교 테이블과 실행 시간의 차이는 없었습니다.</p>
+<h2 id="STORAGE-TOAST-INMEMORY">66.2.2. 행 외부 인메모리 TOAST 저장<a class="anchor" href="#STORAGE-TOAST-INMEMORY" aria-label="이 절의 링크">#</a></h2>
+<p>TOAST 포인터는 디스크에 있지 않고 현재 서버 프로세스의 메모리 다른 곳에 있는 데이터를 가리킬 수 있습니다. 그러한 포인터는 당연히 수명이 길 수 없지만 그럼에도 유용합니다. 현재 두 가지 하위 유형이 있습니다. <em>간접</em>(indirect) 데이터에 대한 포인터와 <em>확장된</em>(expanded) 데이터에 대한 포인터입니다.</p>
+<p>간접 TOAST 포인터는 메모리 어딘가에 저장된 간접이 아닌 varlena 값을 가리키기만 합니다. 이 유형은 원래 개념 증명으로만 만들어졌지만, 현재는 논리적 디코딩 중에 1 GB를 초과하는 물리적 튜플을 만들어야 할 가능성을 피하기 위해 사용됩니다(모든 행 외부 필드 값을 튜플로 가져오면 그런 일이 생길 수 있습니다). 포인터가 존재할 수 있는 동안 참조하는 데이터가 유지되도록 하는 책임이 전적으로 포인터 데이텀의 생성자에게 있고 이를 돕는 기반 구조가 없으므로, 이 유형은 용도가 제한적입니다.</p>
+<p>확장된 TOAST 포인터는 온디스크 표현이 계산 목적에 특별히 적합하지 않은 복잡한 데이터 타입에 유용합니다. 예를 들어 PostgreSQL 배열의 표준 varlena 표현에는 차원 정보, null 요소가 있는 경우 null 비트맵, 그리고 모든 요소의 값이 순서대로 포함됩니다. 요소 타입 자체가 가변 길이이면 <code>N</code>번째 요소를 찾는 유일한 방법은 앞의 모든 요소를 훑는 것입니다. 이 표현은 간결하기 때문에 온디스크 저장에 적합하지만, 배열로 계산할 때는 모든 요소의 시작 위치가 식별된 "확장된" 또는 "분해된" 표현을 갖는 것이 훨씬 좋습니다. TOAST 포인터 메커니즘은 참조로 전달되는 Datum이 표준 varlena 값(온디스크 표현)이나 메모리 어딘가에 있는 확장된 표현을 가리키는 TOAST 포인터를 가리킬 수 있게 하여 이 요구를 지원합니다. 이 확장된 표현의 세부 사항은 데이터 타입에 달려 있지만, 표준 헤더가 있어야 하고 <code>src/include/utils/expandeddatum.h</code>에 제시된 다른 API 요구 사항을 충족해야 합니다. 그 데이터 타입을 다루는 C 수준 함수는 어느 표현이든 처리하도록 선택할 수 있습니다. 확장된 표현을 알지 못하고 단순히 입력에 <code>PG_DETOAST_DATUM</code>을 적용하는 함수는 자동으로 전통적인 varlena 표현을 받습니다. 따라서 확장된 표현에 대한 지원은 한 번에 한 함수씩 점진적으로 도입할 수 있습니다.</p>
+<p>확장된 값에 대한 TOAST 포인터는 <em>읽기-쓰기</em> 포인터와 <em>읽기 전용</em> 포인터로 더 나뉩니다. 가리키는 표현은 어느 쪽이든 같지만, 읽기-쓰기 포인터를 받은 함수는 참조된 값을 제자리에서 수정할 수 있는 반면, 읽기 전용 포인터를 받은 함수는 그렇게 해서는 안 됩니다. 값의 수정된 버전을 만들려면 먼저 사본을 생성해야 합니다. 이 구별과 관련된 몇 가지 규칙 덕분에 쿼리 실행 중에 확장된 값을 불필요하게 복사하는 것을 피할 수 있습니다.</p>
+<p>모든 유형의 인메모리 TOAST 포인터에 대해, TOAST 관리 코드는 그러한 포인터 데이텀이 실수로 디스크에 저장되는 일이 없도록 보장합니다. 인메모리 TOAST 포인터는 저장되기 전에 자동으로 일반적인 행 내부 varlena 값으로 확장되며, 그런 다음 그 값을 담은 튜플이 그렇지 않으면 너무 커지는 경우 온디스크 TOAST 포인터로 변환될 수 있습니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://www.postgresql.org/docs/19/storage-toast.html" rel="noopener">https://www.postgresql.org/docs/19/storage-toast.html</a><br>라이선스: PostgreSQL License (<a href="../postgresql/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#STORAGE-TOAST-ONDISK">66.2.1. 행 외부 온디스크 TOAST 저장</a><a class="h2" href="#STORAGE-TOAST-INMEMORY">66.2.2. 행 외부 인메모리 TOAST 저장</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

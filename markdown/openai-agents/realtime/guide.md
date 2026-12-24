@@ -89,7 +89,7 @@ runner = RealtimeRunner(
 - 도구 승인 거부에 사용하는 `tool_error_formatter`
 - `tracing_disabled`
 
-타입으로 정의된 전체 구성 옵션은 [`RealtimeRunConfig`](https://openai.github.io/openai-agents-python/ref/realtime/config/#agents.realtime.config.RealtimeRunConfig) 및 [`RealtimeSessionModelSettings`](https://openai.github.io/openai-agents-python/ref/realtime/config/#agents.realtime.config.RealtimeSessionModelSettings)를 참조하세요.
+타입으로 정의된 전체 구성 옵션은 [`RealtimeRunConfig`](../ref/realtime/config.md#agents.realtime.config.RealtimeRunConfig) 및 [`RealtimeSessionModelSettings`](../ref/realtime/config.md#agents.realtime.config.RealtimeSessionModelSettings)를 참조하세요.
 
 Realtime에서 명시적인 거부 메시지 없이 함수 도구 호출이 거부되면 `tool_error_formatter`는 `kind="approval_rejected"`를 받습니다. 명시적인 `rejection_message`가 우선합니다. 포매터에서 `None`을 반환하거나 예외를 발생시키면 SDK의 기본 거부 메시지가 유지됩니다.
 
@@ -153,7 +153,7 @@ runner = RealtimeRunner(
 
 ### 텍스트 및 구조화된 사용자 메시지 {#text-and-structured-user-messages}
 
-일반 텍스트나 구조화된 실시간 메시지를 보내려면 [`session.send_message()`](https://openai.github.io/openai-agents-python/ref/realtime/session/#agents.realtime.session.RealtimeSession.send_message)를 사용하세요.
+일반 텍스트나 구조화된 실시간 메시지를 보내려면 [`session.send_message()`](../ref/realtime/session.md#agents.realtime.session.RealtimeSession.send_message)를 사용하세요.
 
 ```python
 from agents.realtime import RealtimeUserInputMessage
@@ -175,7 +175,7 @@ await session.send_message(message)
 
 ### 오디오 입력 {#audio-input}
 
-가공되지 않은 오디오 바이트를 스트리밍하려면 [`session.send_audio()`](https://openai.github.io/openai-agents-python/ref/realtime/session/#agents.realtime.session.RealtimeSession.send_audio)를 사용하세요.
+가공되지 않은 오디오 바이트를 스트리밍하려면 [`session.send_audio()`](../ref/realtime/session.md#agents.realtime.session.RealtimeSession.send_audio)를 사용하세요.
 
 ```python
 await session.send_audio(audio_bytes)
@@ -233,7 +233,7 @@ await session.model.send_event(
 - `error`
 - `raw_model_event`
 
-v0.27.0 이상에서 [`tool_start`](https://openai.github.io/openai-agents-python/ref/realtime/events/#agents.realtime.events.RealtimeToolStart)와 [`tool_end`](https://openai.github.io/openai-agents-python/ref/realtime/events/#agents.realtime.events.RealtimeToolEnd)는 선택적 `event.call_id`를 노출합니다. 두 이벤트가 모두 있으면 이 ID를 사용해 동일한 세션 안에서 이벤트를 짝지으세요. 호출의 도구 이름과 인수가 같더라도 완료 순서는 다를 수 있으므로, ID가 없는 이벤트는 추측해서 짝짓지 마세요. 거부된 호출은 `tool_start` 없이 `tool_end`를 내보낼 수 있으므로 종료 이벤트만으로 도구의 실행이나 성공을 확인할 수는 없습니다. 이벤트를 직렬화할 때는 `call_id`를 명시적으로 복사하세요. `dataclasses.asdict()`와 `dataclasses.astuple()`에는 이 필드가 포함되지 않습니다.
+v0.27.0 이상에서 [`tool_start`](../ref/realtime/events.md#agents.realtime.events.RealtimeToolStart)와 [`tool_end`](../ref/realtime/events.md#agents.realtime.events.RealtimeToolEnd)는 선택적 `event.call_id`를 노출합니다. 두 이벤트가 모두 있으면 이 ID를 사용해 동일한 세션 안에서 이벤트를 짝지으세요. 호출의 도구 이름과 인수가 같더라도 완료 순서는 다를 수 있으므로, ID가 없는 이벤트는 추측해서 짝짓지 마세요. 거부된 호출은 `tool_start` 없이 `tool_end`를 내보낼 수 있으므로 종료 이벤트만으로 도구의 실행이나 성공을 확인할 수는 없습니다. 이벤트를 직렬화할 때는 `call_id`를 명시적으로 복사하세요. `dataclasses.asdict()`와 `dataclasses.astuple()`에는 이 필드가 포함되지 않습니다.
 
 UI 상태를 관리할 때는 대개 `history_added`와 `history_updated`가 가장 유용합니다. 이 이벤트들은 사용자 메시지, 어시스턴트 메시지, 도구 호출 등 세션의 로컬 기록을 `RealtimeItem` 객체로 제공합니다.
 
@@ -241,7 +241,7 @@ UI 상태를 관리할 때는 대개 `history_added`와 `history_updated`가 가
 
 완료된 모델 응답에 사용량 정보가 포함되어 있으면 SDK의 OpenAI `RealtimeModel` 전송은 [`RealtimeModelUsageEvent`](https://openai.github.io/openai-agents-python/ref/realtime/model_events/#agents.realtime.model_events.RealtimeModelUsageEvent)를 `raw_model_event`에 담아 내보냅니다. `usage` 필드에는 해당 응답의 토큰 수가 포함되며, `input_tokens_details` 및 `output_tokens_details`는 모달리티별 세부 내역을 선택적으로 제공합니다.
 
-세션은 각 응답의 사용량을 공유 [`RunContextWrapper.usage`](https://openai.github.io/openai-agents-python/ref/run_context/#agents.run_context.RunContextWrapper.usage)에도 더합니다. 라이브 세션의 누적 사용량을 확인하려면 이후에 발생하는 `agent_end`와 같은 고수준 이벤트에서 `event.info.context.usage`를 읽으세요.
+세션은 각 응답의 사용량을 공유 [`RunContextWrapper.usage`](../ref/run_context.md#agents.run_context.RunContextWrapper.usage)에도 더합니다. 라이브 세션의 누적 사용량을 확인하려면 이후에 발생하는 `agent_end`와 같은 고수준 이벤트에서 `event.info.context.usage`를 읽으세요.
 
 ```python
 from agents.realtime import RealtimeModelUsageEvent
@@ -263,7 +263,7 @@ async for event in session:
 
 기본 제공 OpenAI 실시간 전송에서 `await session.interrupt()`는 텍스트 전용 응답을 포함해 현재 활성 모델 응답의 취소를 요청합니다. 앱에서 오디오를 버퍼링한다면 세션이 `audio_interrupted`를 내보낼 때 로컬 재생을 중지하세요.
 
-지연 시간이 짧은 로컬 재생에서는 기본 재생 추적기로 충분한 경우가 많습니다. 원격 재생이나 지연 재생, 특히 전화 통화에서는 [`RealtimePlaybackTracker`](https://openai.github.io/openai-agents-python/ref/realtime/model/#agents.realtime.model.RealtimePlaybackTracker)를 사용하세요. 그러면 생성된 오디오를 모두 들었다고 가정하는 대신, 실제 재생 위치에 맞춰 인터럽션이 발생한 응답을 잘라낼 수 있습니다.
+지연 시간이 짧은 로컬 재생에서는 기본 재생 추적기로 충분한 경우가 많습니다. 원격 재생이나 지연 재생, 특히 전화 통화에서는 [`RealtimePlaybackTracker`](../ref/realtime/model.md#agents.realtime.model.RealtimePlaybackTracker)를 사용하세요. 그러면 생성된 오디오를 모두 들었다고 가정하는 대신, 실제 재생 위치에 맞춰 인터럽션이 발생한 응답을 잘라낼 수 있습니다.
 
 [`examples/realtime/twilio/twilio_handler.py`](https://github.com/openai/openai-agents-python/tree/main/examples/realtime/twilio/twilio_handler.py)의 Twilio 코드 예제에서 이 패턴을 확인할 수 있습니다.
 

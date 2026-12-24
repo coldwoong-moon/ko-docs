@@ -38,7 +38,7 @@ Grafana는 두 모드를 동기화하므로 서로 전환할 수 있습니다. �
 쿼리 결과를 해석하고 패널에 표시하는 방식을 결정합니다.
 
 - **Time series:** 기본 형식. 그래프 패널에 적합한 시간 인덱스 시리즈로 데이터를 반환합니다.
-- **Table:** 데이터를 테이블 형식으로 표시합니다. [Table 패널](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/table/)에서만 동작합니다.
+- **Table:** 데이터를 테이블 형식으로 표시합니다. [Table 패널](../../../visualizations/panels-visualizations/visualizations/table/index.md)에서만 동작합니다.
 - **Heatmap:** 누적 히스토그램을 일반 히스토그램으로 변환하고 시리즈를 버킷 경계로 정렬하여 히스토그램 유형 메트릭을 [Heatmap 패널](../../../visualizations/panels-visualizations/visualizations/heatmap/index.md)에 표시합니다.
 
 ### Type

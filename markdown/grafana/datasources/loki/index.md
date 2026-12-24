@@ -41,7 +41,7 @@ Loki 데이터 소스를 설정한 후 다음을 수행할 수 있습니다.
 - [Explore](../../visualizations/explore/index.md)를 사용하여 대시보드를 만들지 않고 로그를 쿼리하고 실시간으로 테일링합니다.
 - [Grafana Logs Drilldown](https://grafana.com/docs/grafana/latest/explore/simplified-exploration/logs/)을 사용하여 LogQL 쿼리를 작성하지 않고 Loki 로그를 탐색합니다.
 - 매우 다양한 [시각화](../../visualizations/panels-visualizations/visualizations/index.md)를 만듭니다.
-- [변환](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/query-transform-data/transform-data/)을 추가하여 쿼리 결과를 조작합니다.
+- [변환](../../visualizations/panels-visualizations/query-transform-data/transform-data/index.md)을 추가하여 쿼리 결과를 조작합니다.
 - 로그에 대한 [경보](../../alerting/index.md)를 설정합니다.
 - [어노테이션](../../visualizations/dashboards/build-dashboards/annotate-visualizations/index.md)을 추가하여 로그 이벤트를 그래프에 겹쳐 표시합니다.
 - [쿼리 캐싱](../../administration/data-source-management/index.md#query-and-resource-caching)으로 성능을 최적화합니다.

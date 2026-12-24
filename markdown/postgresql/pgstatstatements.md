@@ -16,8 +16,8 @@
 
 | 열 타입<br>설명 |
 | --- |
-| `userid oid` ([`pg_authid`](https://www.postgresql.org/docs/19/catalog-pg-authid.html).`oid` 참조)<br>문을 실행한 사용자의 OID |
-| `dbid oid` ([`pg_database`](https://www.postgresql.org/docs/19/catalog-pg-database.html).`oid` 참조)<br>문이 실행된 데이터베이스의 OID |
+| `userid oid` ([`pg_authid`](catalog-pg-authid.md).`oid` 참조)<br>문을 실행한 사용자의 OID |
+| `dbid oid` ([`pg_database`](catalog-pg-database.md).`oid` 참조)<br>문이 실행된 데이터베이스의 OID |
 | `toplevel bool`<br>쿼리가 최상위 문으로 실행되었으면 참(`pg_stat_statements.track`이 `top`으로 설정되어 있으면 항상 참) |
 | `queryid bigint`<br>동일한 정규화된 쿼리를 식별하는 해시 코드. |
 | `query text`<br>대표 문의 텍스트 |

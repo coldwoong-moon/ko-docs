@@ -14,7 +14,7 @@ PostgreSQL은 [`--with-llvm`](install-make.md#CONFIGURE-WITH-LLVM)으로 빌드�
 
 표현식 평가는 `WHERE` 절, 대상 목록, 집계, 프로젝션을 평가하는 데 사용됩니다. 각 경우에 특화된 코드를 생성하여 가속할 수 있습니다.
 
-튜플 분해는 디스크의 튜플([66.6.1절](https://www.postgresql.org/docs/19/storage-page-layout.html#STORAGE-TUPLE-LAYOUT) 참고)을 메모리 내 표현으로 변환하는 과정입니다. 테이블 레이아웃과 추출할 열의 수에 특화된 함수를 만들어 가속할 수 있습니다.
+튜플 분해는 디스크의 튜플([66.6.1절](storage-page-layout.md#STORAGE-TUPLE-LAYOUT) 참고)을 메모리 내 표현으로 변환하는 과정입니다. 테이블 레이아웃과 추출할 열의 수에 특화된 함수를 만들어 가속할 수 있습니다.
 
 ## 30.1.2. 인라이닝 {#JIT-INLINING}
 

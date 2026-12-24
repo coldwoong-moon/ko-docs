@@ -9,8 +9,8 @@ Agents SDK에는 기본 제공 트레이싱 기능이 포함되어 있어 에이
     트레이싱은 기본적으로 활성화되어 있습니다. 다음 세 가지 일반적인 방법으로 비활성화할 수 있습니다.
 
     1. 환경 변수 `OPENAI_AGENTS_DISABLE_TRACING=1`을 설정하여 트레이싱을 전역적으로 비활성화할 수 있습니다
-    2. 코드에서 [`set_tracing_disabled(True)`](https://openai.github.io/openai-agents-python/ref/#agents.set_tracing_disabled)을 사용하여 트레이싱을 전역적으로 비활성화할 수 있습니다
-    3. [`agents.run.RunConfig.tracing_disabled`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.tracing_disabled)를 `True`으로 설정하여 단일 실행의 트레이싱을 비활성화할 수 있습니다
+    2. 코드에서 [`set_tracing_disabled(True)`](ref/index.md#agents.set_tracing_disabled)을 사용하여 트레이싱을 전역적으로 비활성화할 수 있습니다
+    3. [`agents.run.RunConfig.tracing_disabled`](ref/run.md#agents.run.RunConfig.tracing_disabled)를 `True`으로 설정하여 단일 실행의 트레이싱을 비활성화할 수 있습니다
 
 ***Zero Data Retention(ZDR) 정책에 따라 OpenAI API를 사용하는 조직에서는 트레이싱을 사용할 수 없습니다.***
 
@@ -44,7 +44,7 @@ SDK는 기본적으로 다음 항목을 트레이싱합니다.
 -   오디오 출력(텍스트-음성 변환)이 `speech_span()`로 래핑됩니다
 -   SDK는 관련 오디오 스팬을 `speech_group_span()`의 하위에 둘 수 있습니다
 
-기본적으로 트레이스 이름은 리터럴 문자열 `Agent workflow`입니다. `trace`을 사용하면 이 이름을 설정할 수 있으며, [`RunConfig`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig)을 사용하면 이름과 기타 속성을 구성할 수 있습니다.
+기본적으로 트레이스 이름은 리터럴 문자열 `Agent workflow`입니다. `trace`을 사용하면 이 이름을 설정할 수 있으며, [`RunConfig`](ref/run.md#agents.run.RunConfig)을 사용하면 이름과 기타 속성을 구성할 수 있습니다.
 
 더 간결한 계층 구조를 원한다면 실행에 대한 자동 태스크 및 턴 스팬을 비활성화하십시오. 에이전트, 생성, 함수, 가드레일, 핸드오프 및 사용자 지정 스팬은 계속 기록됩니다.
 
@@ -62,9 +62,9 @@ result = await Runner.run(
 
 ## 장기 실행 워커와 즉시 내보내기 {#long-running-workers-and-immediate-exports}
 
-기본 [`BatchTraceProcessor`](https://openai.github.io/openai-agents-python/ref/tracing/processors/#agents.tracing.processors.BatchTraceProcessor)는 트레이스가 시작될 때 트레이스를, 각 스팬이 끝날 때 스팬을 큐에 넣습니다. 몇 초마다 배치를 내보내며, 큐가 크기 임곗값에 도달하면 더 일찍 내보내고, 프로세스가 정상 종료될 때 마지막으로 내보내기를 시도합니다. 마지막 스팬이 도착하기 전에 트레이스가 [트레이스 대시보드](https://platform.openai.com/traces)에 표시될 수 있습니다.
+기본 [`BatchTraceProcessor`](ref/tracing/processors.md#agents.tracing.processors.BatchTraceProcessor)는 트레이스가 시작될 때 트레이스를, 각 스팬이 끝날 때 스팬을 큐에 넣습니다. 몇 초마다 배치를 내보내며, 큐가 크기 임곗값에 도달하면 더 일찍 내보내고, 프로세스가 정상 종료될 때 마지막으로 내보내기를 시도합니다. 마지막 스팬이 도착하기 전에 트레이스가 [트레이스 대시보드](https://platform.openai.com/traces)에 표시될 수 있습니다.
 
-장기 실행 워커에서는 보통 백그라운드 내보내기에 의존할 수 있습니다. 작업이 끝날 때 버퍼링된 데이터를 보내려면 `trace()` 블록이 종료된 후 [`flush_traces()`](https://openai.github.io/openai-agents-python/ref/tracing/#agents.tracing.flush_traces)를 호출하세요. 에이전트가 아직 실행 중일 때 플러시하면 완료되지 않은 스팬은 이후 배치로 남습니다.
+장기 실행 워커에서는 보통 백그라운드 내보내기에 의존할 수 있습니다. 작업이 끝날 때 버퍼링된 데이터를 보내려면 `trace()` 블록이 종료된 후 [`flush_traces()`](ref/tracing/index.md#agents.tracing.flush_traces)를 호출하세요. 에이전트가 아직 실행 중일 때 플러시하면 완료되지 않은 스팬은 이후 배치로 남습니다.
 
 ```python
 from agents import Runner, flush_traces, trace
@@ -105,7 +105,7 @@ async def run(prompt: str, background_tasks: BackgroundTasks):
 
 스팬이 누락되었다면 SDK 로그에서 내보내기 오류나 가득 찬 큐를 확인하세요. `/v1/traces/ingest`의 HTTP `204 No Content` 응답은 서비스가 해당 배치를 수락했다는 의미입니다. 대시보드에 표시되기까지는 시간이 더 걸릴 수 있습니다. 도구가 성공했는지 확인하려면 [도구 결과](results.md#input-next-turn-history-and-new-items)나 실행에서 발생한 예외를 확인하세요.
 
-트레이싱을 비활성화하면 기본 제공자가 새 트레이스와 스팬을 생성하지 않지만, 프로세서가 이미 버퍼링한 데이터는 삭제되지 않습니다. `set_tracing_disabled(True)` 또는 `OPENAI_AGENTS_DISABLE_TRACING=1`을 통해 트레이싱을 비활성화한 후에도 [`flush_traces()`](https://openai.github.io/openai-agents-python/ref/tracing/#agents.tracing.flush_traces)은 버퍼링된 데이터를 계속 플러시합니다.
+트레이싱을 비활성화하면 기본 제공자가 새 트레이스와 스팬을 생성하지 않지만, 프로세서가 이미 버퍼링한 데이터는 삭제되지 않습니다. `set_tracing_disabled(True)` 또는 `OPENAI_AGENTS_DISABLE_TRACING=1`을 통해 트레이싱을 비활성화한 후에도 [`flush_traces()`](ref/tracing/index.md#agents.tracing.flush_traces)은 버퍼링된 데이터를 계속 플러시합니다.
 
 ## 상위 수준 트레이스 {#higher-level-traces}
 
@@ -129,18 +129,18 @@ async def main():
 
 ## 트레이스 생성 {#creating-traces}
 
-[`trace()`](https://openai.github.io/openai-agents-python/ref/tracing/#agents.tracing.trace) 함수를 사용하여 트레이스를 생성할 수 있습니다. 트레이스는 시작하고 종료해야 합니다. 다음 두 가지 방법을 사용할 수 있습니다.
+[`trace()`](ref/tracing/index.md#agents.tracing.trace) 함수를 사용하여 트레이스를 생성할 수 있습니다. 트레이스는 시작하고 종료해야 합니다. 다음 두 가지 방법을 사용할 수 있습니다.
 
 1. **권장**: 트레이스를 컨텍스트 관리자로 사용합니다. 즉, `with trace(...) as my_trace`을 사용합니다. 그러면 적절한 시점에 트레이스가 자동으로 시작되고 종료됩니다.
-2. [`trace.start()`](https://openai.github.io/openai-agents-python/ref/tracing/#agents.tracing.Trace.start) 및 [`trace.finish()`](https://openai.github.io/openai-agents-python/ref/tracing/#agents.tracing.Trace.finish)을 직접 호출할 수도 있습니다.
+2. [`trace.start()`](ref/tracing/index.md#agents.tracing.Trace.start) 및 [`trace.finish()`](ref/tracing/index.md#agents.tracing.Trace.finish)을 직접 호출할 수도 있습니다.
 
 현재 트레이스는 Python [`contextvar`](https://docs.python.org/3/library/contextvars.html)를 통해 추적됩니다. 따라서 동시성 환경에서도 자동으로 작동합니다. 트레이스를 직접 시작하고 종료하는 경우 현재 트레이스를 업데이트하려면 `start()`에 `mark_as_current`을 전달하고 `finish()`에 `reset_current`을 전달하십시오.
 
 ## 스팬 생성 {#creating-spans}
 
-기본적으로 [스팬 헬퍼](https://openai.github.io/openai-agents-python/ref/tracing/create/#agents.tracing.create)는 활성 트레이스에 스팬을 추가합니다. 트레이스 안에서 SDK는 새 스팬을 현재 스팬 아래에 중첩합니다. 현재 스팬은 Python [`ContextVar`](https://docs.python.org/3/library/contextvars.html)로 추적합니다.
+기본적으로 [스팬 헬퍼](ref/tracing/create.md#agents.tracing.create)는 활성 트레이스에 스팬을 추가합니다. 트레이스 안에서 SDK는 새 스팬을 현재 스팬 아래에 중첩합니다. 현재 스팬은 Python [`ContextVar`](https://docs.python.org/3/library/contextvars.html)로 추적합니다.
 
-활성 트레이스가 없고 `parent`를 생략하면 SDK는 [`custom_span()`](https://openai.github.io/openai-agents-python/ref/tracing/#agents.tracing.custom_span)으로 생성하는 스팬을 건너뜁니다. 해당 스팬 안의 실행은 빈 트레이스를 생성할 수 있습니다.
+활성 트레이스가 없고 `parent`를 생략하면 SDK는 [`custom_span()`](ref/tracing/index.md#agents.tracing.custom_span)으로 생성하는 스팬을 건너뜁니다. 해당 스팬 안의 실행은 빈 트레이스를 생성할 수 있습니다.
 
 사용자 지정 스팬과 실행을 모두 기록하려면 `custom_span()`을 호출하기 **전에** 트레이스를 시작하세요. 트레이스가 이미 활성 상태라면 그 안에서 스팬을 생성하세요.
 
@@ -166,11 +166,11 @@ async def run_with_span(agent: Agent, prompt: str):
 
 특정 스팬은 잠재적으로 민감한 데이터를 캡처할 수 있습니다.
 
-`generation_span()`는 LLM 생성의 입력/출력을 저장하고, `function_span()`은 함수 호출의 입력/출력을 저장합니다. 여기에는 민감한 데이터가 포함될 수 있으므로 [`RunConfig.trace_include_sensitive_data`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.trace_include_sensitive_data)을 통해 해당 데이터의 캡처를 비활성화할 수 있습니다.
+`generation_span()`는 LLM 생성의 입력/출력을 저장하고, `function_span()`은 함수 호출의 입력/출력을 저장합니다. 여기에는 민감한 데이터가 포함될 수 있으므로 [`RunConfig.trace_include_sensitive_data`](ref/run.md#agents.run.RunConfig.trace_include_sensitive_data)을 통해 해당 데이터의 캡처를 비활성화할 수 있습니다.
 
 승인이 필요한 함수 도구의 경우, 승인을 위해 일시 중지되는 스팬은 SDK의 내부 결과 래퍼를 도구 출력으로 저장하지 않습니다. 애플리케이션이 사용자 지정 거부 메시지와 함께 호출을 거부하면 `trace_include_sensitive_data`이 `True`일 때만 함수 스팬이 해당 메시지를 출력 및 오류 텍스트로 저장합니다. 설정이 `False`이면 스팬은 출력을 생략하고 일반 오류 텍스트 `Tool execution rejected`을 사용합니다.
 
-마찬가지로 오디오 스팬에는 기본적으로 입력 및 출력 오디오의 base64 인코딩 PCM 데이터가 포함됩니다. [`VoicePipelineConfig.trace_include_sensitive_audio_data`](https://openai.github.io/openai-agents-python/ref/voice/pipeline_config/#agents.voice.pipeline_config.VoicePipelineConfig.trace_include_sensitive_audio_data)을 구성하여 이 오디오 데이터의 캡처를 비활성화할 수 있습니다.
+마찬가지로 오디오 스팬에는 기본적으로 입력 및 출력 오디오의 base64 인코딩 PCM 데이터가 포함됩니다. [`VoicePipelineConfig.trace_include_sensitive_audio_data`](ref/voice/pipeline_config.md#agents.voice.pipeline_config.VoicePipelineConfig.trace_include_sensitive_audio_data)을 구성하여 이 오디오 데이터의 캡처를 비활성화할 수 있습니다.
 
 기본적으로 `trace_include_sensitive_data`은 `True`입니다. 앱을 실행하기 전에 `OPENAI_AGENTS_TRACE_INCLUDE_SENSITIVE_DATA` 환경 변수를 `true/1` 또는 `false/0`로 내보내면 코드 없이 기본값을 설정할 수 있습니다.
 
@@ -180,13 +180,13 @@ async def run_with_span(agent: Agent, prompt: str):
 
 트레이싱의 상위 수준 아키텍처는 다음과 같습니다.
 
--   초기화 시 트레이스 생성을 담당하는 전역 [`TraceProvider`](https://openai.github.io/openai-agents-python/ref/tracing/provider/#agents.tracing.provider.TraceProvider)를 생성합니다.
--   트레이스/스팬을 배치로 [`BackendSpanExporter`](https://openai.github.io/openai-agents-python/ref/tracing/processors/#agents.tracing.processors.BackendSpanExporter)에 전송하는 [`BatchTraceProcessor`](https://openai.github.io/openai-agents-python/ref/tracing/processors/#agents.tracing.processors.BatchTraceProcessor)로 `TraceProvider`를 구성합니다. 이 익스포터는 스팬과 트레이스를 OpenAI 백엔드로 일괄 내보냅니다.
+-   초기화 시 트레이스 생성을 담당하는 전역 [`TraceProvider`](ref/tracing/index.md#agents.tracing.provider.TraceProvider)를 생성합니다.
+-   트레이스/스팬을 배치로 [`BackendSpanExporter`](ref/tracing/processors.md#agents.tracing.processors.BackendSpanExporter)에 전송하는 [`BatchTraceProcessor`](ref/tracing/processors.md#agents.tracing.processors.BatchTraceProcessor)로 `TraceProvider`를 구성합니다. 이 익스포터는 스팬과 트레이스를 OpenAI 백엔드로 일괄 내보냅니다.
 
 이 기본 설정을 사용자 지정하여 트레이스를 대체 또는 추가 백엔드로 전송하거나 익스포터 동작을 변경하려면 다음 두 가지 방법을 사용할 수 있습니다.
 
-1. [`add_trace_processor()`](https://openai.github.io/openai-agents-python/ref/tracing/#agents.tracing.add_trace_processor)을 사용하면 준비된 트레이스와 스팬을 수신하는 **추가** 트레이스 프로세서를 추가할 수 있습니다. 이를 통해 트레이스를 OpenAI 백엔드로 전송하는 동시에 자체 처리를 수행할 수 있습니다.
-2. [`set_trace_processors()`](https://openai.github.io/openai-agents-python/ref/tracing/#agents.tracing.set_trace_processors)을 사용하면 기본 프로세서를 자체 트레이스 프로세서로 **대체**할 수 있습니다. 이 경우 이를 수행하는 `TracingProcessor`을 포함하지 않으면 트레이스가 OpenAI 백엔드로 전송되지 않습니다.
+1. [`add_trace_processor()`](ref/tracing/index.md#agents.tracing.add_trace_processor)을 사용하면 준비된 트레이스와 스팬을 수신하는 **추가** 트레이스 프로세서를 추가할 수 있습니다. 이를 통해 트레이스를 OpenAI 백엔드로 전송하는 동시에 자체 처리를 수행할 수 있습니다.
+2. [`set_trace_processors()`](ref/tracing/index.md#agents.tracing.set_trace_processors)을 사용하면 기본 프로세서를 자체 트레이스 프로세서로 **대체**할 수 있습니다. 이 경우 이를 수행하는 `TracingProcessor`을 포함하지 않으면 트레이스가 OpenAI 백엔드로 전송되지 않습니다.
 
 ### 내보내기 전 민감 정보 삭제 {#redaction-before-export}
 

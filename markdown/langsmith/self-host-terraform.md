@@ -20,15 +20,15 @@ LangChain은 [셀프 호스팅 LangSmith](self-hosted.md)를 위한 프로덕션
 
 ## 제공자 선택하기
 
-- **[AWS (EKS)](https://docs.langchain.com/langsmith/self-host-terraform-aws-deploy)**
+- **[AWS (EKS)](self-host-terraform-aws-deploy.md)**
 
     EKS, RDS PostgreSQL, ElastiCache, S3, 네트워킹을 프로비저닝합니다.
 
-- **[Azure (AKS)](https://docs.langchain.com/langsmith/self-host-terraform-azure-deploy)**
+- **[Azure (AKS)](self-host-terraform-azure-deploy.md)**
 
     AKS, Azure Database for PostgreSQL, Azure Managed Redis, Blob Storage, Key Vault를 프로비저닝합니다.
 
-- **[GCP (GKE)](https://docs.langchain.com/langsmith/self-host-terraform-gcp-deploy)**
+- **[GCP (GKE)](self-host-terraform-gcp-deploy.md)**
 
     GKE, Cloud SQL, Memorystore, GCS, Workload Identity를 프로비저닝합니다.
 
@@ -87,7 +87,7 @@ AWS와 Azure에서는 `terraform.tfvars.example`, `terraform.tfvars.minimum`, `t
 
 !!! note
 
-    플래그 변경을 적용하려면 `make init-values && make deploy`를 실행하세요. `enable_fleet`은 Terraform 리소스도 만들므로 먼저 `make apply`를 실행하세요. Fleet은 레거시 `enable_agent_builder` 플래그를 대체하며 사전 준비 사항은 제공자마다 다릅니다. [AWS](https://docs.langchain.com/langsmith/self-host-terraform-aws-deploy#fleet), [GCP](https://docs.langchain.com/langsmith/self-host-terraform-gcp-deploy#fleet) 또는 [Azure](https://docs.langchain.com/langsmith/self-host-terraform-azure-deploy#fleet) 배포 가이드의 Fleet 절을 참고하세요.
+    플래그 변경을 적용하려면 `make init-values && make deploy`를 실행하세요. `enable_fleet`은 Terraform 리소스도 만들므로 먼저 `make apply`를 실행하세요. Fleet은 레거시 `enable_agent_builder` 플래그를 대체하며 사전 준비 사항은 제공자마다 다릅니다. [AWS](self-host-terraform-aws-deploy.md#fleet), [GCP](self-host-terraform-gcp-deploy.md#fleet) 또는 [Azure](self-host-terraform-azure-deploy.md#fleet) 배포 가이드의 Fleet 절을 참고하세요.
 
     `enable_sso_oidc`는 `v0.17.*` 태그의 세 모듈 모두와 v0.16.83부터의 AWS 모듈에서 사용할 수 있습니다. LLM Gateway 플래그는 `v0.17.*` 태그의 Azure 모듈에서만 사용할 수 있습니다.
 

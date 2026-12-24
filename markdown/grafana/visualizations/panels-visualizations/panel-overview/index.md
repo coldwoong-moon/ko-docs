@@ -2,7 +2,7 @@
 
 # 패널 개요
 
-Grafana 패널은 [쿼리](../query-transform-data/index.md)와 [시각화](../visualizations/index.md)로 구성된 데이터의 시각적 표현입니다. 패널 안에서 [변환](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/query-transform-data/transform-data/)을 적용할 수 있으며, 변환은 쿼리 결과가 시각화로 전달되기 전에 이를 처리합니다. 데이터 형식을 지정하고 시각화 옵션을 설정하여 패널을 더 맞춤 설정할 수도 있습니다.
+Grafana 패널은 [쿼리](../query-transform-data/index.md)와 [시각화](../visualizations/index.md)로 구성된 데이터의 시각적 표현입니다. 패널 안에서 [변환](../query-transform-data/transform-data/index.md)을 적용할 수 있으며, 변환은 쿼리 결과가 시각화로 전달되기 전에 이를 처리합니다. 데이터 형식을 지정하고 시각화 옵션을 설정하여 패널을 더 맞춤 설정할 수도 있습니다.
 
 각 패널에는 패널에서 선택한 데이터 소스에 맞는 쿼리 편집기가 있습니다. 쿼리 편집기를 사용하면 시각화하려는 데이터를 반환하는 쿼리를 만들 수 있습니다.
 

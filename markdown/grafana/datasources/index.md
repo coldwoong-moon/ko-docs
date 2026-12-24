@@ -169,7 +169,7 @@ Grafana에는 다음과 같은 핵심 데이터 소스가 함께 제공되며, �
 ### 플러그인 카탈로그에서 데이터 소스 플러그인 찾기
 
 사용 가능한 데이터 소스 플러그인을 보려면 [플러그인 카탈로그](https://grafana.com/grafana/plugins/?type=datasource)로 이동하여 "Data sources" 필터를 선택합니다.
-플러그인 카탈로그에 대한 자세한 내용은 [플러그인 관리](https://grafana.com/docs/grafana/latest/administration/plugin-management/)를 참고하세요.
+플러그인 카탈로그에 대한 자세한 내용은 [플러그인 관리](../administration/plugin-management/index.md)를 참고하세요.
 
 플러그인 카탈로그의 결과를 Grafana 커뮤니티, Grafana Labs, 파트너가 제공하는 데이터 소스로 더 필터링할 수 있습니다.
 [Grafana Enterprise](../introduction/grafana-enterprise.md)를 사용하는 경우 Enterprise에서 지원하는 플러그인으로 필터링할 수도 있습니다.
@@ -187,7 +187,7 @@ Grafana에서는 서로 다른 데이터 소스의 관련 데이터를 연결하
 이러한 링크는 두 가지 방법으로 설정할 수 있습니다.
 
 - **데이터 소스 설정:** Tempo, Jaeger, Zipkin 같은 트레이싱 데이터 소스에는 트레이스-로그, 트레이스-메트릭, 트레이스-프로파일 링크를 위한 내장 설정이 포함되어 있습니다.
-- **Correlations:** 임의의 데이터 소스 간에 데이터를 연결하는 규칙을 정의할 수 있는 더 유연한 범용 기능입니다. 자세한 내용은 [상관관계(Correlations)](https://grafana.com/docs/grafana/latest/administration/correlations/)를 참고하세요.
+- **Correlations:** 임의의 데이터 소스 간에 데이터를 연결하는 규칙을 정의할 수 있는 더 유연한 범용 기능입니다. 자세한 내용은 [상관관계(Correlations)](../administration/correlations/index.md)를 참고하세요.
 
 ## 데이터 소스 문제 해결하기
 

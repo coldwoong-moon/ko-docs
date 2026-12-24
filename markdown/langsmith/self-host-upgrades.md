@@ -221,7 +221,7 @@ helm upgrade langsmith-sandbox langchain/langsmith-sandbox \
 
 ## v16에서 v17로 업그레이드하기 {#upgrade-from-v16-to-v17}
 
-차트 v17은 SmithDB, 샌드박스, Engine의 값을 변경합니다. `helm upgrade`를 실행하기 전에 값 파일을 업데이트하세요. 아래의 SmithDB, 샌드박스, Engine 값을 변경하기 전까지 차트 v17은 렌더링에 실패합니다. Terraform 모듈로 배포한다면 [AWS](https://docs.langchain.com/langsmith/self-host-terraform-aws-deploy#upgrade-from-chart-v16-to-v17), [GCP](https://docs.langchain.com/langsmith/self-host-terraform-gcp-deploy) 또는 [Azure](https://docs.langchain.com/langsmith/self-host-terraform-azure-deploy) 배포 가이드의 업그레이드 단계를 따르세요. 이 단계는 모듈의 값 파일에 이러한 변경 사항을 적용합니다.
+차트 v17은 SmithDB, 샌드박스, Engine의 값을 변경합니다. `helm upgrade`를 실행하기 전에 값 파일을 업데이트하세요. 아래의 SmithDB, 샌드박스, Engine 값을 변경하기 전까지 차트 v17은 렌더링에 실패합니다. Terraform 모듈로 배포한다면 [AWS](self-host-terraform-aws-deploy.md#upgrade-from-chart-v16-to-v17), [GCP](self-host-terraform-gcp-deploy.md) 또는 [Azure](self-host-terraform-azure-deploy.md) 배포 가이드의 업그레이드 단계를 따르세요. 이 단계는 모듈의 값 파일에 이러한 변경 사항을 적용합니다.
 
 !!! warning
 

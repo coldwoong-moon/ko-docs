@@ -18,7 +18,7 @@ pip install sounddevice
 
 ## 개념 {#concepts}
 
-알아야 할 주요 개념은 3단계 프로세스인 [`VoicePipeline`](https://openai.github.io/openai-agents-python/ref/voice/pipeline/#agents.voice.pipeline.VoicePipeline)입니다.
+알아야 할 주요 개념은 3단계 프로세스인 [`VoicePipeline`](../ref/voice/pipeline.md#agents.voice.pipeline.VoicePipeline)입니다.
 
 1. 음성-텍스트 변환 모델을 실행하여 오디오를 텍스트로 변환합니다.
 2. 일반적으로 에이전트 워크플로인 코드를 실행하여 결과를 생성합니다.
@@ -92,7 +92,7 @@ agent = Agent(
 
 ## 음성 파이프라인 {#voice-pipeline}
 
-[`SingleAgentVoiceWorkflow`](https://openai.github.io/openai-agents-python/ref/voice/workflow/#agents.voice.workflow.SingleAgentVoiceWorkflow)을 워크플로로 사용하여 간단한 음성 파이프라인을 설정합니다.
+[`SingleAgentVoiceWorkflow`](../ref/voice/workflow.md#agents.voice.workflow.SingleAgentVoiceWorkflow)을 워크플로로 사용하여 간단한 음성 파이프라인을 설정합니다.
 
 ```python
 from agents.voice import SingleAgentVoiceWorkflow, VoicePipeline

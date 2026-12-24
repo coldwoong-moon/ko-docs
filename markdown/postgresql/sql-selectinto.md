@@ -57,7 +57,7 @@ SELECT * INTO films_recent FROM films WHERE date_prod >= '2002-01-01';
 
 ## 호환성
 
-SQL 표준은 새 테이블을 만드는 것이 아니라 호스트 프로그램의 스칼라 변수로 값을 선택하는 것을 나타내기 위해 `SELECT INTO`를 사용합니다. 실제로 ECPG([34장](https://www.postgresql.org/docs/19/ecpg.html) 참고)와 PL/pgSQL([41장](plpgsql.md) 참고)에서 볼 수 있는 용법이 이것입니다. 테이블 생성을 나타내기 위해 `SELECT INTO`를 사용하는 PostgreSQL의 용법은 역사적인 것입니다. 다른 일부 SQL 구현도 `SELECT INTO`를 이런 방식으로 사용합니다(하지만 대부분의 SQL 구현은 대신 `CREATE TABLE AS`를 지원합니다). 이러한 호환성 고려 사항을 제외하면 새 코드에서는 이 목적에 `CREATE TABLE AS`를 사용하는 것이 가장 좋습니다.
+SQL 표준은 새 테이블을 만드는 것이 아니라 호스트 프로그램의 스칼라 변수로 값을 선택하는 것을 나타내기 위해 `SELECT INTO`를 사용합니다. 실제로 ECPG([34장](ecpg.md) 참고)와 PL/pgSQL([41장](plpgsql.md) 참고)에서 볼 수 있는 용법이 이것입니다. 테이블 생성을 나타내기 위해 `SELECT INTO`를 사용하는 PostgreSQL의 용법은 역사적인 것입니다. 다른 일부 SQL 구현도 `SELECT INTO`를 이런 방식으로 사용합니다(하지만 대부분의 SQL 구현은 대신 `CREATE TABLE AS`를 지원합니다). 이러한 호환성 고려 사항을 제외하면 새 코드에서는 이 목적에 `CREATE TABLE AS`를 사용하는 것이 가장 좋습니다.
 
 ## 함께 보기
 

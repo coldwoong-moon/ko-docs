@@ -736,7 +736,7 @@ GiST용 인덱스 연산자 클래스가 반드시 제공해야 하는 메서드
 
     이는 시간 인덱스 제약 조건(즉 `PRIMARY KEY`와 `UNIQUE`)에 사용됩니다. 연산자 클래스가 이 함수를 제공하고 이 함수가 `COMPARE_EQ`에 대한 결과를 반환하면, 그 연산자 클래스를 인덱스 제약 조건에서 `WITHOUT OVERLAPS`가 아닌 부분에 사용할 수 있습니다.
 
-    이 지원 함수는 인덱스 접근 메서드 콜백 함수 `amtranslatecmptype`에 해당합니다([63.2절](https://www.postgresql.org/docs/19/index-functions.html) 참고). GiST 인덱스 접근 메서드 자체에는 고정된 전략 번호가 없으므로, GiST 인덱스의 `amtranslatecmptype` 콜백 함수는 단지 해당 연산자 패밀리의 `translate_cmptype` 지원 함수를 호출하기만 합니다.
+    이 지원 함수는 인덱스 접근 메서드 콜백 함수 `amtranslatecmptype`에 해당합니다([63.2절](index-functions.md) 참고). GiST 인덱스 접근 메서드 자체에는 고정된 전략 번호가 없으므로, GiST 인덱스의 `amtranslatecmptype` 콜백 함수는 단지 해당 연산자 패밀리의 `translate_cmptype` 지원 함수를 호출하기만 합니다.
 
     이 함수의 SQL 선언은 다음과 같아야 합니다.
 

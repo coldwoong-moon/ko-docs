@@ -14,7 +14,7 @@ LangSmith Agent Server의 기본 구성은 다양한 워크로드에서 상당�
 
 [클라우드](cloud-platform-features.md#scaling)에서는 플랫폼이 자동으로 오토스케일링하므로 아래의 Helm 구성이 적용되지 않습니다.
 
-컨트롤 플레인이 관리하는 셀프 호스팅 배포에서 `resource_spec`으로 CPU 목표, CPU 제한, 확장 및 축소 동작을 설정하려면 [Agent Server 오토스케일링 사용자 지정하기](https://docs.langchain.com/langsmith/self-hosted-autoscaling-overrides)를 참고하세요. 그 방법은 아래의 독립형 차트 예제와 별개입니다.
+컨트롤 플레인이 관리하는 셀프 호스팅 배포에서 `resource_spec`으로 CPU 목표, CPU 제한, 확장 및 축소 동작을 설정하려면 [Agent Server 오토스케일링 사용자 지정하기](self-hosted-autoscaling-overrides.md)를 참고하세요. 그 방법은 아래의 독립형 차트 예제와 별개입니다.
 
 ## 요청 동시성과 실행 동시성
 

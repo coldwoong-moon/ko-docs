@@ -79,7 +79,7 @@ LangSmith는 다음 지표에 대해 임계값 기반 알림을 제공합니다.
 
     !!! note
 
-        네이티브 Slack 알림 유형은 LangSmith Cloud와 [Slack 앱이 설정된](https://docs.langchain.com/langsmith/self-host-slack) 셀프 호스팅 배포에서 사용할 수 있습니다. 셀프 호스팅 배포가 그 연결을 지원하지 않는다면 **Webhook** 탭의 [웹훅 Slack 레시피](#example-recipes)를 사용하세요.
+        네이티브 Slack 알림 유형은 LangSmith Cloud와 [Slack 앱이 설정된](self-host-slack.md) 셀프 호스팅 배포에서 사용할 수 있습니다. 셀프 호스팅 배포가 그 연결을 지원하지 않는다면 **Webhook** 탭의 [웹훅 Slack 레시피](#example-recipes)를 사용하세요.
 
     **사전 요구 사항**
 

@@ -73,7 +73,7 @@ OpenTelemetry는 예외를 스팬 이벤트로 기록하므로 예외 데이터�
 ## 서비스로 필터링하기
 
 특정 서비스의 스팬을 선택하거나 패턴으로 서비스를 일치시킵니다.
-[Service Graph 보기](https://grafana.com/docs/grafana/latest/datasources/tempo/service-graph/)를 사용하여 오류 비율이나 지연 시간이 높은 서비스를 식별한 다음 TraceQL로 해당 서비스를 쿼리할 수 있습니다.
+[Service Graph 보기](../service-graph.md)를 사용하여 오류 비율이나 지연 시간이 높은 서비스를 식별한 다음 TraceQL로 해당 서비스를 쿼리할 수 있습니다.
 
 ```traceql
 { resource.service.name = "checkout" }
@@ -151,5 +151,5 @@ TraceQL 메트릭 쿼리에는 기본적으로 24시간의 시간 범위 제한�
 
 - [Grafana Cloud Traces용 TraceQL 쿡북](https://grafana.com/docs/grafana-cloud/send-data/traces/traces-query-editor/traceql-cookbook/) - 추가 예제가 있는 확장 레시피 모음
 - [TraceQL 쿼리 구성하기](https://grafana.com/docs/tempo/latest/traceql/construct-traceql-queries/) - 전체 TraceQL 구문, 범위, 연산자
-- [트레이싱 데이터 쿼리하기](https://grafana.com/docs/grafana/latest/datasources/tempo/query-editor/) - 쿼리 편집기 모드와 옵션
-- [Service Graph 및 Service Graph 보기](https://grafana.com/docs/grafana/latest/datasources/tempo/service-graph/) - 서비스 의존성 시각화하기
+- [트레이싱 데이터 쿼리하기](index.md) - 쿼리 편집기 모드와 옵션
+- [Service Graph 및 Service Graph 보기](../service-graph.md) - 서비스 의존성 시각화하기

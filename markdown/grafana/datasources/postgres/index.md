@@ -60,7 +60,7 @@ PostgreSQL 데이터 소스를 설정한 후 다음을 수행할 수 있습니�
 - [어노테이션](annotations/index.md)을 추가하여 PostgreSQL 이벤트를 그래프에 겹쳐 표시합니다.
 - 시계열 쿼리를 기반으로 [경보](alerting/index.md) 규칙을 설정합니다.
 - [Explore](../../visualizations/explore/index.md)를 사용하여 대시보드를 만들지 않고 PostgreSQL 데이터를 조사합니다.
-- [변환](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/query-transform-data/transform-data/)을 추가하여 쿼리 결과를 처리합니다.
+- [변환](../../visualizations/panels-visualizations/query-transform-data/transform-data/index.md)을 추가하여 쿼리 결과를 처리합니다.
 
 PostgreSQL 데이터 소스가 작동하는 모습을 보려면 Grafana Play의 데모 대시보드를 살펴보세요.
 

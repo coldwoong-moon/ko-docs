@@ -73,7 +73,7 @@ agent = Agent(
 
 ## 첫 번째 에이전트 실행 {#run-your-first-agent}
 
-[`Runner`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.Runner)을 사용하여 에이전트를 실행하고 [`RunResult`](https://openai.github.io/openai-agents-python/ref/result/#agents.result.RunResult)을 반환받습니다.
+[`Runner`](ref/run.md#agents.run.Runner)을 사용하여 에이전트를 실행하고 [`RunResult`](ref/result.md#agents.result.RunResult)을 반환받습니다.
 
 ```python
 import asyncio

@@ -17,12 +17,12 @@
 - `SandboxAgent`는 에이전트 자체를 정의합니다. 여기에는 일반적인 에이전트 구성과 함께 `default_manifest`, `base_instructions`, `run_as` 같은 샌드박스 전용 기본값, 그리고 파일시스템 도구, 셸 접근, 스킬, 메모리 또는 압축 같은 기능이 포함됩니다.
 - `Manifest`은 파일, 저장소, 마운트, 환경을 포함하여 새 샌드박스 워크스페이스에 필요한 초기 콘텐츠와 레이아웃을 선언합니다.
 - 샌드박스 세션은 명령이 실행되고 파일이 변경되는 활성 실행 환경입니다. 세션이 제공하는 격리 수준은 백엔드와 구성에 따라 달라집니다.
-- [`SandboxRunConfig`](https://openai.github.io/openai-agents-python/ref/run_config/#agents.run_config.SandboxRunConfig)는 활성 세션을 직접 주입하거나, 직렬화된 샌드박스 세션 상태에서 다시 연결하거나, 샌드박스 클라이언트를 통해 새 샌드박스 세션을 생성하는 등의 방식으로 실행이 샌드박스 세션을 확보하는 방법을 결정합니다.
+- [`SandboxRunConfig`](../ref/run_config.md#agents.run_config.SandboxRunConfig)는 활성 세션을 직접 주입하거나, 직렬화된 샌드박스 세션 상태에서 다시 연결하거나, 샌드박스 클라이언트를 통해 새 샌드박스 세션을 생성하는 등의 방식으로 실행이 샌드박스 세션을 확보하는 방법을 결정합니다.
 - 저장된 샌드박스 상태와 스냅샷을 사용하면 이후 실행에서 이전 작업에 다시 연결하거나 저장된 콘텐츠로 새 샌드박스 세션을 초기화할 수 있습니다.
 
 `Manifest`는 새 세션의 워크스페이스 계약이며, 모든 활성 샌드박스에 대한 전체 정보의 기준은 아닙니다. 실행에 실제로 적용되는 워크스페이스는 재사용된 샌드박스 세션, 직렬화된 샌드박스 세션 상태 또는 실행 시 선택된 스냅샷에서 가져올 수도 있습니다.
 
-이 페이지에서 "샌드박스 세션"은 샌드박스 클라이언트가 관리하는 활성 실행 환경을 의미합니다. 이는 [세션](../sessions/index.md)에서 설명하는 SDK의 대화형 [`Session`](https://openai.github.io/openai-agents-python/ref/memory/session/#agents.memory.session.Session) 인터페이스와 다릅니다.
+이 페이지에서 "샌드박스 세션"은 샌드박스 클라이언트가 관리하는 활성 실행 환경을 의미합니다. 이는 [세션](../sessions/index.md)에서 설명하는 SDK의 대화형 [`Session`](../ref/memory.md#agents.memory.session.Session) 인터페이스와 다릅니다.
 
 외부 런타임은 계속해서 승인, 트레이싱, 핸드오프, 실행 재개에 필요한 상태 추적을 담당합니다. 샌드박스 세션은 백엔드를 통해 명령과 파일 변경을 관리합니다. 적용되는 격리 제어는 백엔드에서 결정하며, 세션 자체가 OS 수준의 제한을 보장하지는 않습니다.
 
@@ -74,7 +74,7 @@ macOS나 Linux에서 신뢰할 수 있는 로컬 개발을 수행하거나 외�
 
 신뢰할 수 없는 입력의 영향을 받는 명령을 포함하여 신뢰할 수 없는 명령에는 적절히 구성된 `DockerSandboxClient` 또는 호스티드 제공자를 선택하거나 외부 격리를 제공하세요. Windows에서는 Docker 또는 호스티드 제공자를 사용하세요. 로컬 백엔드를 선택하기 전에 [Unix 로컬 실행 제한](clients.md#decision-guide)을 참조하세요.
 
-대부분의 경우 `SandboxAgent` 정의는 그대로 유지하고 [`SandboxRunConfig`](https://openai.github.io/openai-agents-python/ref/run_config/#agents.run_config.SandboxRunConfig)의 샌드박스 클라이언트와 해당 옵션만 변경합니다. 로컬, Docker, 호스티드 및 원격 마운트 옵션은 [샌드박스 클라이언트](clients.md)를 참조하세요.
+대부분의 경우 `SandboxAgent` 정의는 그대로 유지하고 [`SandboxRunConfig`](../ref/run_config.md#agents.run_config.SandboxRunConfig)의 샌드박스 클라이언트와 해당 옵션만 변경합니다. 로컬, Docker, 호스티드 및 원격 마운트 옵션은 [샌드박스 클라이언트](clients.md)를 참조하세요.
 
 ## 핵심 구성 요소 {#core-pieces}
 
@@ -94,13 +94,13 @@ macOS나 Linux에서 신뢰할 수 있는 로컬 개발을 수행하거나 외�
 
 | 구성 요소 | 담당 범위 | 확인할 질문 |
 | --- | --- | --- |
-| [`SandboxAgent`](https://openai.github.io/openai-agents-python/ref/sandbox/sandbox_agent/#agents.sandbox.sandbox_agent.SandboxAgent) | 에이전트 정의 | 이 에이전트는 무엇을 해야 하며, 어떤 기본값이 에이전트와 함께 적용되어야 합니까? |
-| [`Manifest`](https://openai.github.io/openai-agents-python/ref/sandbox/manifest/#agents.sandbox.manifest.Manifest) | 새 세션의 워크스페이스 파일 및 폴더 | 실행이 시작될 때 파일시스템에 어떤 파일과 폴더가 있어야 합니까? |
-| [`Capability`](https://openai.github.io/openai-agents-python/ref/sandbox/capabilities/capability/#agents.sandbox.capabilities.capability.Capability) | 샌드박스 네이티브 동작 | 어떤 도구, instructions 조각 또는 런타임 동작을 이 에이전트에 연결해야 합니까? |
-| [`SandboxRunConfig`](https://openai.github.io/openai-agents-python/ref/run_config/#agents.run_config.SandboxRunConfig) | 실행별 샌드박스 클라이언트 및 샌드박스 세션 소스 | 이 실행에서 샌드박스 세션을 주입, 재개 또는 생성해야 합니까? |
-| [`RunState`](https://openai.github.io/openai-agents-python/ref/run_state/#agents.run_state.RunState) | 러너가 관리하는 저장된 샌드박스 상태 | 이전에 러너가 관리하던 워크플로를 재개하고 샌드박스 상태를 자동으로 이어가고 있습니까? |
-| [`SandboxRunConfig.session_state`](https://openai.github.io/openai-agents-python/ref/run_config/#agents.run_config.SandboxRunConfig.session_state) | 명시적으로 직렬화된 샌드박스 세션 상태 | `RunState` 외부에서 이미 직렬화한 샌드박스 상태로부터 재개하려고 합니까? |
-| [`SandboxRunConfig.snapshot`](https://openai.github.io/openai-agents-python/ref/run_config/#agents.run_config.SandboxRunConfig.snapshot) | 새 샌드박스 세션을 위해 저장된 워크스페이스 콘텐츠 | 새 샌드박스 세션을 저장된 파일과 산출물로 시작해야 합니까? |
+| [`SandboxAgent`](../ref/sandbox/sandbox_agent.md#agents.sandbox.sandbox_agent.SandboxAgent) | 에이전트 정의 | 이 에이전트는 무엇을 해야 하며, 어떤 기본값이 에이전트와 함께 적용되어야 합니까? |
+| [`Manifest`](../ref/sandbox/manifest.md#agents.sandbox.manifest.Manifest) | 새 세션의 워크스페이스 파일 및 폴더 | 실행이 시작될 때 파일시스템에 어떤 파일과 폴더가 있어야 합니까? |
+| [`Capability`](../ref/sandbox/capabilities/capability.md#agents.sandbox.capabilities.capability.Capability) | 샌드박스 네이티브 동작 | 어떤 도구, instructions 조각 또는 런타임 동작을 이 에이전트에 연결해야 합니까? |
+| [`SandboxRunConfig`](../ref/run_config.md#agents.run_config.SandboxRunConfig) | 실행별 샌드박스 클라이언트 및 샌드박스 세션 소스 | 이 실행에서 샌드박스 세션을 주입, 재개 또는 생성해야 합니까? |
+| [`RunState`](../ref/run_state.md#agents.run_state.RunState) | 러너가 관리하는 저장된 샌드박스 상태 | 이전에 러너가 관리하던 워크플로를 재개하고 샌드박스 상태를 자동으로 이어가고 있습니까? |
+| [`SandboxRunConfig.session_state`](../ref/run_config.md#agents.run_config.SandboxRunConfig.session_state) | 명시적으로 직렬화된 샌드박스 세션 상태 | `RunState` 외부에서 이미 직렬화한 샌드박스 상태로부터 재개하려고 합니까? |
+| [`SandboxRunConfig.snapshot`](../ref/run_config.md#agents.run_config.SandboxRunConfig.snapshot) | 새 샌드박스 세션을 위해 저장된 워크스페이스 콘텐츠 | 새 샌드박스 세션을 저장된 파일과 산출물로 시작해야 합니까? |
 
 </div>
 
@@ -141,11 +141,11 @@ macOS나 Linux에서 신뢰할 수 있는 로컬 개발을 수행하거나 외�
 
 </div>
 
-샌드박스 클라이언트 선택, 샌드박스 세션 재사용, 매니페스트 재정의, 스냅샷 선택은 에이전트가 아니라 [`SandboxRunConfig`](https://openai.github.io/openai-agents-python/ref/run_config/#agents.run_config.SandboxRunConfig)에 속합니다.
+샌드박스 클라이언트 선택, 샌드박스 세션 재사용, 매니페스트 재정의, 스냅샷 선택은 에이전트가 아니라 [`SandboxRunConfig`](../ref/run_config.md#agents.run_config.SandboxRunConfig)에 속합니다.
 
 ### `default_manifest` {#default_manifest}
 
-`default_manifest`은 러너가 이 에이전트를 위해 새 샌드박스 세션을 생성할 때 사용하는 기본 [`Manifest`](https://openai.github.io/openai-agents-python/ref/sandbox/manifest/#agents.sandbox.manifest.Manifest)입니다. 에이전트가 일반적으로 시작할 때 필요한 파일, 저장소, 보조 자료, 출력 디렉터리, 마운트에 사용하세요.
+`default_manifest`은 러너가 이 에이전트를 위해 새 샌드박스 세션을 생성할 때 사용하는 기본 [`Manifest`](../ref/sandbox/manifest.md#agents.sandbox.manifest.Manifest)입니다. 에이전트가 일반적으로 시작할 때 필요한 파일, 저장소, 보조 자료, 출력 디렉터리, 마운트에 사용하세요.
 
 이는 기본값일 뿐입니다. 실행에서 `SandboxRunConfig(manifest=...)`으로 재정의할 수 있으며, 재사용하거나 재개한 샌드박스 세션은 기존 워크스페이스 상태를 유지합니다.
 
@@ -216,7 +216,7 @@ SDK 샌드박스 기본 프롬프트를 대체하려는 경우에만 `base_instr
 
 ### 매니페스트 {#manifest}
 
-[`Manifest`](https://openai.github.io/openai-agents-python/ref/sandbox/manifest/#agents.sandbox.manifest.Manifest)는 새 샌드박스 세션의 워크스페이스를 설명합니다. 워크스페이스 `root`을 설정하고, 파일과 디렉터리를 선언하고, 로컬 파일을 복사하고, Git 저장소를 복제하고, 원격 스토리지 마운트를 연결하고, 환경 변수를 설정하고, 사용자 또는 그룹을 정의하며, 워크스페이스 외부의 특정 절대 경로에 대한 접근 권한을 부여할 수 있습니다.
+[`Manifest`](../ref/sandbox/manifest.md#agents.sandbox.manifest.Manifest)는 새 샌드박스 세션의 워크스페이스를 설명합니다. 워크스페이스 `root`을 설정하고, 파일과 디렉터리를 선언하고, 로컬 파일을 복사하고, Git 저장소를 복제하고, 원격 스토리지 마운트를 연결하고, 환경 변수를 설정하고, 사용자 또는 그룹을 정의하며, 워크스페이스 외부의 특정 절대 경로에 대한 접근 권한을 부여할 수 있습니다.
 
 매니페스트 항목 경로는 워크스페이스 기준 상대 경로입니다. 절대 경로일 수 없으며 `..`을 사용해 워크스페이스를 벗어날 수도 없습니다. 따라서 워크스페이스 계약을 로컬, Docker, 호스티드 클라이언트 간에 이식할 수 있습니다.
 
@@ -443,7 +443,7 @@ finally:
 
 ## `SandboxRunConfig` 옵션 {#sandboxrunconfig-options}
 
-[`SandboxRunConfig`](https://openai.github.io/openai-agents-python/ref/run_config/#agents.run_config.SandboxRunConfig)에는 샌드박스 세션을 가져올 위치와 새 세션을 초기화하는 방법을 결정하는 실행별 옵션이 포함됩니다.
+[`SandboxRunConfig`](../ref/run_config.md#agents.run_config.SandboxRunConfig)에는 샌드박스 세션을 가져올 위치와 새 세션을 초기화하는 방법을 결정하는 실행별 옵션이 포함됩니다.
 
 ### 샌드박스 소스 {#sandbox-source}
 

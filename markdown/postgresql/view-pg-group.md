@@ -8,6 +8,6 @@
 
 | 열 타입<br>설명 |
 | --- |
-| `groname name` ([`pg_authid`](https://www.postgresql.org/docs/19/catalog-pg-authid.html).`rolname` 참조)<br>그룹의 이름입니다 |
-| `grosysid oid` ([`pg_authid`](https://www.postgresql.org/docs/19/catalog-pg-authid.html).`oid` 참조)<br>이 그룹의 ID입니다 |
-| `grolist oid[]` ([`pg_authid`](https://www.postgresql.org/docs/19/catalog-pg-authid.html).`oid` 참조)<br>이 그룹에 속한 역할의 ID가 들어 있는 배열입니다 |
+| `groname name` ([`pg_authid`](catalog-pg-authid.md).`rolname` 참조)<br>그룹의 이름입니다 |
+| `grosysid oid` ([`pg_authid`](catalog-pg-authid.md).`oid` 참조)<br>이 그룹의 ID입니다 |
+| `grolist oid[]` ([`pg_authid`](catalog-pg-authid.md).`oid` 참조)<br>이 그룹에 속한 역할의 ID가 들어 있는 배열입니다 |

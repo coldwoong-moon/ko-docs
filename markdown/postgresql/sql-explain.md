@@ -97,7 +97,7 @@ where option can be one of:
 
 ## 참고
 
-PostgreSQL 쿼리 플래너가 쿼리를 최적화할 때 합리적으로 정보에 근거한 결정을 내릴 수 있도록, 쿼리에 사용된 모든 테이블에 대해 [`pg_statistic`](https://www.postgresql.org/docs/19/catalog-pg-statistic.html) 데이터가 최신이어야 합니다. 보통 [autovacuum 데몬](routine-vacuuming.md#AUTOVACUUM)이 이를 자동으로 처리합니다. 하지만 최근 테이블의 내용이 상당히 변경되었으면, autovacuum이 변경 사항을 따라잡기를 기다리는 대신 수동으로 [`ANALYZE`](sql-analyze.md)를 수행해야 할 수 있습니다.
+PostgreSQL 쿼리 플래너가 쿼리를 최적화할 때 합리적으로 정보에 근거한 결정을 내릴 수 있도록, 쿼리에 사용된 모든 테이블에 대해 [`pg_statistic`](catalog-pg-statistic.md) 데이터가 최신이어야 합니다. 보통 [autovacuum 데몬](routine-vacuuming.md#AUTOVACUUM)이 이를 자동으로 처리합니다. 하지만 최근 테이블의 내용이 상당히 변경되었으면, autovacuum이 변경 사항을 따라잡기를 기다리는 대신 수동으로 [`ANALYZE`](sql-analyze.md)를 수행해야 할 수 있습니다.
 
 실행 플랜에 있는 각 노드의 실행 시간 비용을 측정하기 위해 `EXPLAIN ANALYZE`의 현재 구현은 쿼리 실행에 프로파일링 오버헤드를 추가합니다. 그 결과 쿼리에 `EXPLAIN ANALYZE`를 실행하는 것이 쿼리를 일반적으로 실행하는 것보다 훨씬 오래 걸릴 때가 있습니다. 오버헤드의 양은 쿼리의 특성과 사용하는 플랫폼에 따라 달라집니다. 최악의 경우는 실행당 시간이 매우 적게 필요한 플랜 노드와, 시각을 얻는 운영 체제 호출이 상대적으로 느린 머신에서 발생합니다.
 

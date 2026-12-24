@@ -83,7 +83,7 @@ vacuumdb는 다음 명령줄 인수를 받습니다.
 
     이 옵션은 `--analyze-only`나 `--analyze-in-stages`와 함께만 사용할 수 있습니다.
 
-    `--missing-stats-only`를 사용하려면 [`pg_statistic`](https://www.postgresql.org/docs/19/catalog-pg-statistic.html)과 [`pg_statistic_ext_data`](https://www.postgresql.org/docs/19/catalog-pg-statistic-ext-data.html)에 대한 `SELECT` 권한이 필요하며, 이 권한은 기본적으로 슈퍼유저로 제한된다는 점에 유의하세요.
+    `--missing-stats-only`를 사용하려면 [`pg_statistic`](catalog-pg-statistic.md)과 [`pg_statistic_ext_data`](catalog-pg-statistic-ext-data.md)에 대한 `SELECT` 권한이 필요하며, 이 권한은 기본적으로 슈퍼유저로 제한된다는 점에 유의하세요.
 
 `-n schema`
 `--schema=schema`

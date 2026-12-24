@@ -11,7 +11,7 @@
 
 !!! tip
 
-    [Service Graph](https://grafana.com/docs/grafana/latest/datasources/tempo/service-graph/)에서 이동해 왔다면 **service.name** 및 **status = error** 필터를 사용하여 오류를 표시하는 특정 서비스 노드를 자세히 살펴보세요.
+    [Service Graph](service-graph.md)에서 이동해 왔다면 **service.name** 및 **status = error** 필터를 사용하여 오류를 표시하는 특정 서비스 노드를 자세히 살펴보세요.
 
 [그림: 필터 드롭다운, Critical path, Errors, High latency 빠른 필터 버튼, 탐색 화살표, 일치 수, Show all spans 토글을 보여 주는 트레이스 타임라인 뷰어의 Filters 섹션.](https://grafana.com/media/docs/grafana/data-sources/tempo/screenshot-tempo-datasource-span-filters.png)
 
@@ -33,7 +33,7 @@
 
 !!! note
 
-    필터 키로 사용할 수 있는 것과 같은 어트리뷰트(예: `span.name`, `service.name`, `duration`)를 [TraceQL 쿼리](https://grafana.com/docs/grafana/latest/datasources/tempo/query-editor/traceql-editor/)에서 직접 사용할 수 있습니다.
+    필터 키로 사용할 수 있는 것과 같은 어트리뷰트(예: `span.name`, `service.name`, `duration`)를 [TraceQL 쿼리](query-editor/traceql-editor.md)에서 직접 사용할 수 있습니다.
 
 ## 빠른 필터 버튼
 
@@ -86,6 +86,6 @@
 
 ## 다음 단계
 
-- [Service Graph](https://grafana.com/docs/grafana/latest/datasources/tempo/service-graph/): 서비스 관계를 시각화하고 오류를 발생시키는 노드를 식별합니다.
-- [쿼리 편집기](https://grafana.com/docs/grafana/latest/datasources/tempo/query-editor/): 스팬 필터 키로 사용할 수 있는 것과 같은 어트리뷰트를 사용하여 TraceQL 쿼리를 작성합니다.
-- [Tempo 데이터 소스 설정하기](https://grafana.com/docs/grafana/latest/datasources/tempo/configure-tempo-data-source/): Tempo 데이터 소스와 트레이스 상관관계를 설정합니다.
+- [Service Graph](service-graph.md): 서비스 관계를 시각화하고 오류를 발생시키는 노드를 식별합니다.
+- [쿼리 편집기](query-editor/index.md): 스팬 필터 키로 사용할 수 있는 것과 같은 어트리뷰트를 사용하여 TraceQL 쿼리를 작성합니다.
+- [Tempo 데이터 소스 설정하기](configure-tempo-data-source/index.md): Tempo 데이터 소스와 트레이스 상관관계를 설정합니다.

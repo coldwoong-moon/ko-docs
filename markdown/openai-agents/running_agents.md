@@ -2,11 +2,11 @@
 
 # 에이전트 실행
 
-[`Runner`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.Runner) 클래스를 통해 에이전트를 실행할 수 있습니다. 다음 3가지 옵션이 있습니다.
+[`Runner`](ref/run.md#agents.run.Runner) 클래스를 통해 에이전트를 실행할 수 있습니다. 다음 3가지 옵션이 있습니다.
 
-1. [`Runner.run()`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.Runner.run): 비동기로 실행되며 [`RunResult`](https://openai.github.io/openai-agents-python/ref/result/#agents.result.RunResult)를 반환합니다.
-2. [`Runner.run_sync()`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.Runner.run_sync): 동기 메서드이며 내부적으로 `.run()`를 실행합니다.
-3. [`Runner.run_streamed()`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.Runner.run_streamed): 비동기로 실행되며 [`RunResultStreaming`](https://openai.github.io/openai-agents-python/ref/result/#agents.result.RunResultStreaming)을 반환합니다. LLM을 스트리밍 모드로 호출하고, 이벤트가 수신되는 대로 스트리밍합니다.
+1. [`Runner.run()`](ref/run.md#agents.run.Runner.run): 비동기로 실행되며 [`RunResult`](ref/result.md#agents.result.RunResult)를 반환합니다.
+2. [`Runner.run_sync()`](ref/run.md#agents.run.Runner.run_sync): 동기 메서드이며 내부적으로 `.run()`를 실행합니다.
+3. [`Runner.run_streamed()`](ref/run.md#agents.run.Runner.run_streamed): 비동기로 실행되며 [`RunResultStreaming`](ref/result.md#agents.result.RunResultStreaming)을 반환합니다. LLM을 스트리밍 모드로 호출하고, 이벤트가 수신되는 대로 스트리밍합니다.
 
 ```python
 from agents import Agent, Runner
@@ -32,7 +32,7 @@ async def main():
 
 -   문자열(사용자 메시지로 처리)
 -   OpenAI Responses API 형식의 입력 항목 목록
--   일시 중지된 실행이나 `cancel(mode="after_turn")`로 중단된 실행을 재개할 때 사용하는 [`RunState`](https://openai.github.io/openai-agents-python/ref/run_state/#agents.run_state.RunState). 상태에는 [다음 재개 모델 호출을 위해 준비된 입력](results.md#add-input-before-resuming)도 포함될 수 있습니다.
+-   일시 중지된 실행이나 `cancel(mode="after_turn")`로 중단된 실행을 재개할 때 사용하는 [`RunState`](ref/run_state.md#agents.run_state.RunState). 상태에는 [다음 재개 모델 호출을 위해 준비된 입력](results.md#add-input-before-resuming)도 포함될 수 있습니다.
 
 그러면 러너가 다음 루프를 실행합니다.
 
@@ -41,7 +41,7 @@ async def main():
     1. 러너가 LLM 출력을 최종 출력으로 분류하면 루프가 종료되고 결과를 반환합니다.
     2. LLM이 핸드오프를 요청하면 현재 에이전트와 입력을 업데이트하고 루프를 다시 실행합니다.
     3. LLM이 도구 호출을 생성하면 해당 도구 호출을 실행하고 결과를 추가한 후 루프를 다시 실행합니다.
-3. 전달된 `max_turns`를 초과하면 [`MaxTurnsExceeded`](https://openai.github.io/openai-agents-python/ref/exceptions/#agents.exceptions.MaxTurnsExceeded) 예외가 발생합니다. [완료된 작업을 확인](#inspect-completed-work-after-a-turn-limit)하거나, 이 제한을 비활성화하려면 `max_turns=None`을 전달하세요.
+3. 전달된 `max_turns`를 초과하면 [`MaxTurnsExceeded`](ref/exceptions.md#agents.exceptions.MaxTurnsExceeded) 예외가 발생합니다. [완료된 작업을 확인](#inspect-completed-work-after-a-turn-limit)하거나, 이 제한을 비활성화하려면 `max_turns=None`을 전달하세요.
 
 !!! note
 
@@ -49,7 +49,7 @@ async def main():
 
 ### 스트리밍 {#streaming}
 
-스트리밍을 사용하면 LLM이 실행되는 동안 스트리밍 이벤트도 수신할 수 있습니다. 스트림이 완료되면 [`RunResultStreaming`](https://openai.github.io/openai-agents-python/ref/result/#agents.result.RunResultStreaming)에 새로 생성된 모든 출력을 포함한 전체 실행 정보가 담깁니다. 스트리밍 이벤트에는 `.stream_events()`를 호출할 수 있습니다. 자세한 내용은 [스트리밍 가이드](streaming.md)를 참조하세요.
+스트리밍을 사용하면 LLM이 실행되는 동안 스트리밍 이벤트도 수신할 수 있습니다. 스트림이 완료되면 [`RunResultStreaming`](ref/result.md#agents.result.RunResultStreaming)에 새로 생성된 모든 출력을 포함한 전체 실행 정보가 담깁니다. 스트리밍 이벤트에는 `.stream_events()`를 호출할 수 있습니다. 자세한 내용은 [스트리밍 가이드](streaming.md)를 참조하세요.
 
 #### Responses WebSocket 전송(선택적 헬퍼) {#responses-websocket-transport-optional-helper}
 
@@ -90,7 +90,7 @@ asyncio.run(main())
 
 ##### 패턴 2: `responses_websocket_session()` 사용(멀티턴 재사용에 권장) {#pattern-2-use-responses_websocket_session-recommended-for-multi-turn-reuse}
 
-동일한 `run_config`을 상속하는 중첩된 에이전트 도구 호출을 포함하여 여러 실행에서 공유되는 WebSocket 지원 공급자와 `RunConfig`을 사용하려면 [`responses_websocket_session()`](https://openai.github.io/openai-agents-python/ref/responses_websocket_session/#agents.responses_websocket_session)을 사용하세요.
+동일한 `run_config`을 상속하는 중첩된 에이전트 도구 호출을 포함하여 여러 실행에서 공유되는 WebSocket 지원 공급자와 `RunConfig`을 사용하려면 [`responses_websocket_session()`](ref/responses_websocket_session.md#agents.responses_websocket_session)을 사용하세요.
 
 ```python
 import asyncio
@@ -136,38 +136,38 @@ asyncio.run(main())
 
 ##### 모델, 공급자 및 세션 기본값 {#model-provider-and-session-defaults}
 
--   [`model`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.model): 각 에이전트가 가진 `model`과 관계없이 사용할 전역 LLM 모델을 설정할 수 있습니다.
--   [`model_provider`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.model_provider): 모델 이름을 조회하기 위한 모델 공급자이며 기본값은 OpenAI입니다.
--   [`model_settings`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.model_settings): 에이전트별 설정을 재정의합니다. 예를 들어 전역 `temperature` 또는 `top_p`을 설정할 수 있습니다.
--   [`session_settings`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.session_settings): 실행 중 기록을 가져올 때 세션 수준 기본값(예: `SessionSettings(limit=...)`)을 재정의합니다.
--   [`session_input_callback`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.session_input_callback): Sessions를 사용할 때 각 `Runner` 실행 전에 새 사용자 입력이 세션 기록과 병합되는 방식을 사용자 지정합니다. 콜백은 동기 또는 비동기일 수 있습니다.
+-   [`model`](ref/run.md#agents.run.RunConfig.model): 각 에이전트가 가진 `model`과 관계없이 사용할 전역 LLM 모델을 설정할 수 있습니다.
+-   [`model_provider`](ref/run.md#agents.run.RunConfig.model_provider): 모델 이름을 조회하기 위한 모델 공급자이며 기본값은 OpenAI입니다.
+-   [`model_settings`](ref/run.md#agents.run.RunConfig.model_settings): 에이전트별 설정을 재정의합니다. 예를 들어 전역 `temperature` 또는 `top_p`을 설정할 수 있습니다.
+-   [`session_settings`](ref/run.md#agents.run.RunConfig.session_settings): 실행 중 기록을 가져올 때 세션 수준 기본값(예: `SessionSettings(limit=...)`)을 재정의합니다.
+-   [`session_input_callback`](ref/run.md#agents.run.RunConfig.session_input_callback): Sessions를 사용할 때 각 `Runner` 실행 전에 새 사용자 입력이 세션 기록과 병합되는 방식을 사용자 지정합니다. 콜백은 동기 또는 비동기일 수 있습니다.
 
 ##### 가드레일, 핸드오프 및 모델 입력 구성 {#guardrails-handoffs-and-model-input-shaping}
 
--   [`input_guardrails`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.input_guardrails), [`output_guardrails`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.output_guardrails): 모든 실행에 포함할 입력 또는 출력 가드레일 목록입니다.
--   [`run_handoff_input_guardrails`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.run_handoff_input_guardrails) (기본값 `False`): 각 핸드오프 후 대상 에이전트가 처음으로 모델을 호출하기 전에 해당 에이전트의 입력 가드레일이 완료될 때까지 기다립니다. 기록 및 재개 요구 사항은 [핸드오프 후 입력 가드레일](guardrails.md#input-guardrails-after-a-handoff)을 참조하세요.
--   [`handoff_input_filter`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.handoff_input_filter): 핸드오프에 자체 입력 필터가 아직 없는 경우 모든 핸드오프에 적용할 전역 입력 필터입니다. 입력 필터를 사용하면 새 에이전트에 전송되는 입력을 편집할 수 있습니다. 자세한 내용은 [`Handoff.input_filter`](https://openai.github.io/openai-agents-python/ref/handoffs/#agents.handoffs.Handoff.input_filter) 문서를 참조하세요.
--   [`nest_handoff_history`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.nest_handoff_history): 다음 에이전트를 호출하기 전에 무손실 메시지 항목을 원래 위치에 보존하면서 요약 가능한 기록을 순서가 지정된 어시스턴트 요약 세그먼트로 압축하는 옵트인 베타 기능입니다. 중첩 핸드오프를 안정화하는 동안에는 기본적으로 비활성화됩니다. 활성화하려면 `True`으로 설정하고, raw 대화 기록을 그대로 전달하려면 `False`로 두세요. Sessions, `RunState`, `RunResult.to_input_list()`은 SDK 기본 중첩 기록에 이미 포함된 정확히 동일한 메시지 발생 항목을 두 번 추가하지 않으면서 별개의 동일 메시지는 보존합니다. 모든 [러너 메서드](https://openai.github.io/openai-agents-python/ref/run/#agents.run.Runner)는 전달된 값이 없으면 자동으로 `RunConfig`을 생성하므로 빠른 시작과 코드 예제에서는 기본 설정이 꺼진 상태로 유지되며, 명시적인 [`Handoff.input_filter`](https://openai.github.io/openai-agents-python/ref/handoffs/#agents.handoffs.Handoff.input_filter) 콜백은 계속해서 이를 재정의합니다. 개별 핸드오프는 [`Handoff.nest_handoff_history`](https://openai.github.io/openai-agents-python/ref/handoffs/#agents.handoffs.Handoff.nest_handoff_history)를 통해 이 설정을 재정의할 수 있습니다.
--   [`handoff_history_mapper`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.handoff_history_mapper): `nest_handoff_history`을 옵트인할 때마다 정규화된 대화 기록(기록 + 핸드오프 항목)을 받는 선택적 호출 가능 객체입니다. 전체 핸드오프 필터를 작성하지 않고도 기본 제공 순서 지정 요약 세그먼트를 대체하여 다음 에이전트에 전달할 정확한 입력 항목 목록을 반환해야 합니다.
--   [`call_model_input_filter`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.call_model_input_filter): 모델 호출 직전에 완전히 준비된 모델 입력(instructions 및 입력 항목)을 편집하는 훅입니다. 예를 들어 기록을 줄이거나 시스템 프롬프트를 삽입할 수 있습니다.
--   [`reasoning_item_id_policy`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.reasoning_item_id_policy): 러너가 이전 출력을 다음 턴의 모델 입력으로 변환할 때 추론 항목 ID를 보존할지 생략할지 제어합니다.
+-   [`input_guardrails`](ref/run.md#agents.run.RunConfig.input_guardrails), [`output_guardrails`](ref/run.md#agents.run.RunConfig.output_guardrails): 모든 실행에 포함할 입력 또는 출력 가드레일 목록입니다.
+-   [`run_handoff_input_guardrails`](ref/run.md#agents.run.RunConfig.run_handoff_input_guardrails) (기본값 `False`): 각 핸드오프 후 대상 에이전트가 처음으로 모델을 호출하기 전에 해당 에이전트의 입력 가드레일이 완료될 때까지 기다립니다. 기록 및 재개 요구 사항은 [핸드오프 후 입력 가드레일](guardrails.md#input-guardrails-after-a-handoff)을 참조하세요.
+-   [`handoff_input_filter`](ref/run.md#agents.run.RunConfig.handoff_input_filter): 핸드오프에 자체 입력 필터가 아직 없는 경우 모든 핸드오프에 적용할 전역 입력 필터입니다. 입력 필터를 사용하면 새 에이전트에 전송되는 입력을 편집할 수 있습니다. 자세한 내용은 [`Handoff.input_filter`](ref/handoffs.md#agents.handoffs.Handoff.input_filter) 문서를 참조하세요.
+-   [`nest_handoff_history`](ref/run.md#agents.run.RunConfig.nest_handoff_history): 다음 에이전트를 호출하기 전에 무손실 메시지 항목을 원래 위치에 보존하면서 요약 가능한 기록을 순서가 지정된 어시스턴트 요약 세그먼트로 압축하는 옵트인 베타 기능입니다. 중첩 핸드오프를 안정화하는 동안에는 기본적으로 비활성화됩니다. 활성화하려면 `True`으로 설정하고, raw 대화 기록을 그대로 전달하려면 `False`로 두세요. Sessions, `RunState`, `RunResult.to_input_list()`은 SDK 기본 중첩 기록에 이미 포함된 정확히 동일한 메시지 발생 항목을 두 번 추가하지 않으면서 별개의 동일 메시지는 보존합니다. 모든 [러너 메서드](ref/run.md#agents.run.Runner)는 전달된 값이 없으면 자동으로 `RunConfig`을 생성하므로 빠른 시작과 코드 예제에서는 기본 설정이 꺼진 상태로 유지되며, 명시적인 [`Handoff.input_filter`](ref/handoffs.md#agents.handoffs.Handoff.input_filter) 콜백은 계속해서 이를 재정의합니다. 개별 핸드오프는 [`Handoff.nest_handoff_history`](ref/handoffs.md#agents.handoffs.Handoff.nest_handoff_history)를 통해 이 설정을 재정의할 수 있습니다.
+-   [`handoff_history_mapper`](ref/run.md#agents.run.RunConfig.handoff_history_mapper): `nest_handoff_history`을 옵트인할 때마다 정규화된 대화 기록(기록 + 핸드오프 항목)을 받는 선택적 호출 가능 객체입니다. 전체 핸드오프 필터를 작성하지 않고도 기본 제공 순서 지정 요약 세그먼트를 대체하여 다음 에이전트에 전달할 정확한 입력 항목 목록을 반환해야 합니다.
+-   [`call_model_input_filter`](ref/run.md#agents.run.RunConfig.call_model_input_filter): 모델 호출 직전에 완전히 준비된 모델 입력(instructions 및 입력 항목)을 편집하는 훅입니다. 예를 들어 기록을 줄이거나 시스템 프롬프트를 삽입할 수 있습니다.
+-   [`reasoning_item_id_policy`](ref/run.md#agents.run.RunConfig.reasoning_item_id_policy): 러너가 이전 출력을 다음 턴의 모델 입력으로 변환할 때 추론 항목 ID를 보존할지 생략할지 제어합니다.
 
 ##### 트레이싱 및 관측 가능성 {#tracing-and-observability}
 
--   [`tracing_disabled`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.tracing_disabled): 전체 실행에서 [트레이싱](tracing.md)을 비활성화할 수 있습니다.
--   [`tracing`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.tracing): 실행별 트레이싱 API 키와 같은 트레이스 내보내기 설정을 재정의하려면 [`TracingConfig`](https://openai.github.io/openai-agents-python/ref/tracing/#agents.tracing.TracingConfig)을 전달합니다.
--   [`trace_include_sensitive_data`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.trace_include_sensitive_data): 트레이스에 LLM 및 도구 호출의 입력/출력처럼 잠재적으로 민감한 데이터를 포함할지 구성합니다.
--   [`workflow_name`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.workflow_name), [`trace_id`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.trace_id), [`group_id`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.group_id): 실행의 트레이싱 워크플로 이름, 트레이스 ID 및 트레이스 그룹 ID를 설정합니다. 최소한 `workflow_name`은 설정하는 것이 좋습니다. 그룹 ID는 여러 실행의 트레이스를 연결할 수 있는 선택적 필드입니다.
--   [`trace_metadata`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.trace_metadata): 모든 트레이스에 포함할 메타데이터입니다.
+-   [`tracing_disabled`](ref/run.md#agents.run.RunConfig.tracing_disabled): 전체 실행에서 [트레이싱](tracing.md)을 비활성화할 수 있습니다.
+-   [`tracing`](ref/run.md#agents.run.RunConfig.tracing): 실행별 트레이싱 API 키와 같은 트레이스 내보내기 설정을 재정의하려면 [`TracingConfig`](ref/tracing/index.md#agents.tracing.TracingConfig)을 전달합니다.
+-   [`trace_include_sensitive_data`](ref/run.md#agents.run.RunConfig.trace_include_sensitive_data): 트레이스에 LLM 및 도구 호출의 입력/출력처럼 잠재적으로 민감한 데이터를 포함할지 구성합니다.
+-   [`workflow_name`](ref/run.md#agents.run.RunConfig.workflow_name), [`trace_id`](ref/run.md#agents.run.RunConfig.trace_id), [`group_id`](ref/run.md#agents.run.RunConfig.group_id): 실행의 트레이싱 워크플로 이름, 트레이스 ID 및 트레이스 그룹 ID를 설정합니다. 최소한 `workflow_name`은 설정하는 것이 좋습니다. 그룹 ID는 여러 실행의 트레이스를 연결할 수 있는 선택적 필드입니다.
+-   [`trace_metadata`](ref/run.md#agents.run.RunConfig.trace_metadata): 모든 트레이스에 포함할 메타데이터입니다.
 
 ##### 도구 실행, 승인 및 도구 오류 동작 {#tool-execution-approval-and-tool-error-behavior}
 
--   [`tool_execution`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.tool_execution): 한 번에 실행되는 로컬 함수 도구 호출 수를 제한하는 등 로컬 도구 호출에 대한 SDK 측 실행 동작을 구성합니다.
--   [`tool_not_found_behavior`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.tool_not_found_behavior): 모델이 생성한 함수 도구 호출의 도구 이름이 현재 에이전트에서 사용할 수 있는 어떤 함수 도구와도 일치하지 않을 때 러너가 처리하는 방식을 구성합니다. 기본적으로 `ModelBehaviorError`가 발생합니다. 대신 모델에 표시되는 오류 출력을 반환하도록 옵트인할 수 있습니다.
--   [`tool_name_collision_policy`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.tool_name_collision_policy): 네임스페이스가 없는 함수 도구와 핸드오프 이름이 충돌할 때 러너가 처리하는 방식을 구성합니다. 기본값인 `"warn"`은 조치 가능한 경고를 기록하고 현재 디스패치에서 선택된 항목만 노출합니다. `"error"`은 모델이 호출되기 전에 `UserError`를 발생시킵니다. 네임스페이스가 있는 도구와 지연 로딩 도구의 엄격한 검증은 변경되지 않습니다.
--   [`tool_error_formatter`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.tool_error_formatter): 승인 거부 및 옵트인 도구 미발견 출력처럼 모델에 표시되는 도구 오류 메시지를 사용자 지정합니다.
+-   [`tool_execution`](ref/run.md#agents.run.RunConfig.tool_execution): 한 번에 실행되는 로컬 함수 도구 호출 수를 제한하는 등 로컬 도구 호출에 대한 SDK 측 실행 동작을 구성합니다.
+-   [`tool_not_found_behavior`](ref/run.md#agents.run.RunConfig.tool_not_found_behavior): 모델이 생성한 함수 도구 호출의 도구 이름이 현재 에이전트에서 사용할 수 있는 어떤 함수 도구와도 일치하지 않을 때 러너가 처리하는 방식을 구성합니다. 기본적으로 `ModelBehaviorError`가 발생합니다. 대신 모델에 표시되는 오류 출력을 반환하도록 옵트인할 수 있습니다.
+-   [`tool_name_collision_policy`](ref/run.md#agents.run.RunConfig.tool_name_collision_policy): 네임스페이스가 없는 함수 도구와 핸드오프 이름이 충돌할 때 러너가 처리하는 방식을 구성합니다. 기본값인 `"warn"`은 조치 가능한 경고를 기록하고 현재 디스패치에서 선택된 항목만 노출합니다. `"error"`은 모델이 호출되기 전에 `UserError`를 발생시킵니다. 네임스페이스가 있는 도구와 지연 로딩 도구의 엄격한 검증은 변경되지 않습니다.
+-   [`tool_error_formatter`](ref/run.md#agents.run.RunConfig.tool_error_formatter): 승인 거부 및 옵트인 도구 미발견 출력처럼 모델에 표시되는 도구 오류 메시지를 사용자 지정합니다.
 
-중첩 핸드오프는 옵트인 베타로 제공됩니다. `RunConfig(nest_handoff_history=True)`을 전달하여 순서가 지정된 대화 기록 압축을 활성화하거나, 특정 핸드오프에서 활성화하려면 `handoff(..., nest_handoff_history=True)`를 설정하세요. 기본 제공 매퍼는 전체 대화 기록을 하나의 메시지로 축약하는 대신 생성된 어시스턴트 요약 세그먼트를 무손실 메시지 항목 주위에 배치합니다. 기본값인 raw 대화 기록을 유지하려면 플래그를 설정하지 않거나, 필요한 방식 그대로 대화를 전달하는 `handoff_input_filter`(또는 `handoff_history_mapper`)을 제공하세요. 사용자 지정 매퍼를 작성하지 않고 생성된 요약 세그먼트에 사용되는 래퍼 텍스트를 변경하려면 [`set_conversation_history_wrappers`](https://openai.github.io/openai-agents-python/ref/handoffs/#agents.handoffs.set_conversation_history_wrappers)를 호출하세요. 기본값을 복원하려면 [`reset_conversation_history_wrappers`](https://openai.github.io/openai-agents-python/ref/handoffs/#agents.handoffs.reset_conversation_history_wrappers)을 호출하세요.
+중첩 핸드오프는 옵트인 베타로 제공됩니다. `RunConfig(nest_handoff_history=True)`을 전달하여 순서가 지정된 대화 기록 압축을 활성화하거나, 특정 핸드오프에서 활성화하려면 `handoff(..., nest_handoff_history=True)`를 설정하세요. 기본 제공 매퍼는 전체 대화 기록을 하나의 메시지로 축약하는 대신 생성된 어시스턴트 요약 세그먼트를 무손실 메시지 항목 주위에 배치합니다. 기본값인 raw 대화 기록을 유지하려면 플래그를 설정하지 않거나, 필요한 방식 그대로 대화를 전달하는 `handoff_input_filter`(또는 `handoff_history_mapper`)을 제공하세요. 사용자 지정 매퍼를 작성하지 않고 생성된 요약 세그먼트에 사용되는 래퍼 텍스트를 변경하려면 [`set_conversation_history_wrappers`](ref/handoffs.md#agents.handoffs.set_conversation_history_wrappers)를 호출하세요. 기본값을 복원하려면 [`reset_conversation_history_wrappers`](ref/handoffs.md#agents.handoffs.reset_conversation_history_wrappers)을 호출하세요.
 
 #### 실행 구성 세부 정보 {#run-config-details}
 
@@ -194,7 +194,7 @@ result = await Runner.run(
 
 `max_function_tool_concurrency=None`는 기본 동작을 유지합니다. 모델이 한 턴에 여러 함수 도구 호출을 생성하면 SDK는 생성된 모든 로컬 함수 도구 호출을 시작합니다. 동시에 실행되는 로컬 함수 도구 호출 수를 제한하려면 정수 값을 설정하세요.
 
-이는 공급자 측 [`ModelSettings.parallel_tool_calls`](https://openai.github.io/openai-agents-python/ref/model_settings/#agents.model_settings.ModelSettings.parallel_tool_calls)과 별개입니다. `parallel_tool_calls`은 모델이 단일 응답에서 여러 도구 호출을 생성할 수 있는지를 제어합니다. `tool_execution.max_function_tool_concurrency`는 모델이 도구 호출을 생성한 후 SDK가 로컬 함수 도구 호출을 실행하는 방식을 제어합니다.
+이는 공급자 측 [`ModelSettings.parallel_tool_calls`](ref/model_settings.md#agents.model_settings.ModelSettings.parallel_tool_calls)과 별개입니다. `parallel_tool_calls`은 모델이 단일 응답에서 여러 도구 호출을 생성할 수 있는지를 제어합니다. `tool_execution.max_function_tool_concurrency`는 모델이 도구 호출을 생성한 후 SDK가 로컬 함수 도구 호출을 실행하는 방식을 제어합니다.
 
 `pre_approval_tool_input_guardrails=False`은 기본 승인 흐름을 유지합니다. 함수 도구에 승인이 필요한 경우 먼저 실행이 일시 중지되며 도구 입력 가드레일은 승인 후 실행 직전에만 실행됩니다. 보류 중인 승인 인터럽션(중단 처리)이 생성되기 전에 함수 도구 입력 가드레일을 실행하려면 이를 `True`로 설정하세요. 이 사전 승인 검사를 통과한 호출도 승인 후 동일한 입력 가드레일을 다시 실행하므로 시간에 민감한 검사가 실행 전에 다시 검증됩니다.
 
@@ -222,7 +222,7 @@ result = await Runner.run(
 
 SDK가 모델에 표시되는 도구 오류 출력을 생성할 때 모델에 반환되는 메시지를 사용자 지정하려면 `tool_error_formatter`을 사용하세요.
 
-포매터는 다음 항목이 포함된 [`ToolErrorFormatterArgs`](https://openai.github.io/openai-agents-python/ref/run_config/#agents.run_config.ToolErrorFormatterArgs)를 받습니다.
+포매터는 다음 항목이 포함된 [`ToolErrorFormatterArgs`](ref/run_config.md#agents.run_config.ToolErrorFormatterArgs)를 받습니다.
 
 -   `kind`: `"approval_rejected"` 또는 `"tool_not_found"`와 같은 오류 카테고리
 -   `tool_type`: 도구 런타임(`"function"`, `"computer"`, `"shell"`, `"apply_patch"` 또는 `"custom"`)
@@ -307,7 +307,7 @@ SDK가 이전 출력에서 후속 입력을 구성하고(세션 지속성, 서�
 
 #### 수동 대화 관리 {#manual-conversation-management}
 
-[`RunResultBase.to_input_list()`](https://openai.github.io/openai-agents-python/ref/result/#agents.result.RunResultBase.to_input_list) 메서드를 사용하여 다음 턴의 입력을 가져오는 방식으로 대화 기록을 수동으로 관리할 수 있습니다.
+[`RunResultBase.to_input_list()`](ref/result.md#agents.result.RunResultBase.to_input_list) 메서드를 사용하여 다음 턴의 입력을 가져오는 방식으로 대화 기록을 수동으로 관리할 수 있습니다.
 
 ```python
 from agents import Agent, Runner, trace
@@ -437,7 +437,7 @@ async def main():
         print(f"Assistant: {result.final_output}")
 ```
 
-실행이 승인을 위해 일시 중지되고 [`RunState`](https://openai.github.io/openai-agents-python/ref/run_state/#agents.run_state.RunState)에서 재개되는 경우 SDK는 저장된 `conversation_id` / `previous_response_id` / `auto_previous_response_id` 설정을 유지하므로 재개된 턴이 동일한 서버 관리형 대화에서 계속 진행됩니다.
+실행이 승인을 위해 일시 중지되고 [`RunState`](ref/run_state.md#agents.run_state.RunState)에서 재개되는 경우 SDK는 저장된 `conversation_id` / `previous_response_id` / `auto_previous_response_id` 설정을 유지하므로 재개된 턴이 동일한 서버 관리형 대화에서 계속 진행됩니다.
 
 `conversation_id`과 `previous_response_id`는 상호 배타적입니다. 여러 시스템에서 공유할 수 있는 명명된 대화 리소스가 필요하면 `conversation_id`를 사용하세요. 한 턴에서 다음 턴으로 이어지는 가장 가벼운 Responses API 연속 실행 기본 구성 요소가 필요하면 `previous_response_id`을 사용하세요.
 
@@ -490,7 +490,7 @@ result = Runner.run_sync(
 
 러너는 준비된 입력 목록의 복사본을 훅에 전달하므로 호출자의 원래 목록을 제자리에서 변경하지 않고도 항목을 줄이거나 대체하거나 순서를 변경할 수 있습니다.
 
-세션을 사용하는 경우 `call_model_input_filter`은 세션 기록이 이미 로드되어 현재 턴과 병합된 후 실행됩니다. 이보다 앞선 병합 단계 자체를 사용자 지정하려면 [`session_input_callback`](https://openai.github.io/openai-agents-python/ref/run/#agents.run.RunConfig.session_input_callback)을 사용하세요.
+세션을 사용하는 경우 `call_model_input_filter`은 세션 기록이 이미 로드되어 현재 턴과 병합된 후 실행됩니다. 이보다 앞선 병합 단계 자체를 사용자 지정하려면 [`session_input_callback`](ref/run.md#agents.run.RunConfig.session_input_callback)을 사용하세요.
 
 `conversation_id`, `previous_response_id` 또는 `auto_previous_response_id`을 사용하여 OpenAI 서버 관리형 대화 상태를 이용하는 경우, 이 훅은 다음 Responses API 호출을 위해 준비된 페이로드에서 실행됩니다. 해당 페이로드는 이전 기록 전체를 재현한 것이 아니라 새 턴의 델타만 나타낼 수도 있습니다. 반환한 항목만 해당 서버 관리형 연속 실행에 전송된 것으로 표시됩니다.
 
@@ -547,7 +547,7 @@ def run_worker(prompt):
 
 단일 모델 턴에서 여러 도구를 요청할 수 있습니다. 에이전트가 답변하기 전에 턴을 모두 소진하더라도 도구는 완료될 수 있습니다. 재시도하기 전에 어떤 작업이 이미 수행되었는지 확인하세요. 예를 들어 에이전트가 확인해 주지 않았더라도 도구가 이미 이메일을 보냈을 수 있습니다.
 
-`MaxTurnsExceeded`를 처리하고 `exc.run_data`의 [실행 세부 정보](https://openai.github.io/openai-agents-python/ref/exceptions/#agents.exceptions.RunErrorDetails)를 확인하세요. `input` 필드에는 실행 입력이 들어 있습니다. `new_items` 목록에는 도구 호출과 그 결과를 포함하여 러너가 수집한 항목이 들어 있습니다. 이 예제는 구성된 `agent`를 사용하고 해당 목록의 출력을 수집합니다.
+`MaxTurnsExceeded`를 처리하고 `exc.run_data`의 [실행 세부 정보](ref/exceptions.md#agents.exceptions.RunErrorDetails)를 확인하세요. `input` 필드에는 실행 입력이 들어 있습니다. `new_items` 목록에는 도구 호출과 그 결과를 포함하여 러너가 수집한 항목이 들어 있습니다. 이 예제는 구성된 `agent`를 사용하고 해당 목록의 출력을 수집합니다.
 
 ```python
 from agents import MaxTurnsExceeded, Runner, ToolCallOutputItem
@@ -689,15 +689,15 @@ Agents SDK [DBOS](https://dbos.dev/) 통합을 사용하여 오류 및 재시작
 
 ## 예외 {#exceptions}
 
-SDK는 특정 상황에서 예외를 발생시킵니다. 전체 목록은 [`agents.exceptions`](https://openai.github.io/openai-agents-python/ref/exceptions/#agents.exceptions)에 있습니다. 개요는 다음과 같습니다.
+SDK는 특정 상황에서 예외를 발생시킵니다. 전체 목록은 [`agents.exceptions`](ref/exceptions.md#agents.exceptions)에 있습니다. 개요는 다음과 같습니다.
 
--   [`AgentsException`](https://openai.github.io/openai-agents-python/ref/exceptions/#agents.exceptions.AgentsException): SDK가 발생시키는 모든 예외의 기본 클래스입니다. 다른 모든 구체적인 예외가 파생되는 일반 유형으로 사용됩니다.
--   [`MaxTurnsExceeded`](https://openai.github.io/openai-agents-python/ref/exceptions/#agents.exceptions.MaxTurnsExceeded): 에이전트 실행이 `Runner.run`, `Runner.run_sync` 또는 `Runner.run_streamed` 메서드에 전달된 `max_turns` 제한을 초과할 때 발생합니다. 이는 지정된 에이전트 루프 턴(LLM 호출) 횟수 내에 에이전트가 태스크를 완료하지 못했음을 나타냅니다. 제한을 비활성화하려면 `max_turns=None`를 설정하세요.
--   [`ModelTimeoutError`](https://openai.github.io/openai-agents-python/ref/exceptions/#agents.exceptions.ModelTimeoutError): 모델 호출 시도가 [`ModelSettings.timeout`](https://openai.github.io/openai-agents-python/ref/model_settings/#agents.model_settings.ModelSettings.timeout)을 초과할 때 발생합니다. 적용 범위 및 재시도 동작은 [모델 호출 타임아웃](models/index.md#model-call-timeouts)을 참조하세요.
--   [`ModelBehaviorError`](https://openai.github.io/openai-agents-python/ref/exceptions/#agents.exceptions.ModelBehaviorError): 기반 모델(LLM)이 예상하지 못한 출력이나 유효하지 않은 출력을 생성할 때 발생합니다. 다음과 같은 경우가 포함될 수 있습니다.
+-   [`AgentsException`](ref/exceptions.md#agents.exceptions.AgentsException): SDK가 발생시키는 모든 예외의 기본 클래스입니다. 다른 모든 구체적인 예외가 파생되는 일반 유형으로 사용됩니다.
+-   [`MaxTurnsExceeded`](ref/exceptions.md#agents.exceptions.MaxTurnsExceeded): 에이전트 실행이 `Runner.run`, `Runner.run_sync` 또는 `Runner.run_streamed` 메서드에 전달된 `max_turns` 제한을 초과할 때 발생합니다. 이는 지정된 에이전트 루프 턴(LLM 호출) 횟수 내에 에이전트가 태스크를 완료하지 못했음을 나타냅니다. 제한을 비활성화하려면 `max_turns=None`를 설정하세요.
+-   [`ModelTimeoutError`](ref/exceptions.md#agents.exceptions.ModelTimeoutError): 모델 호출 시도가 [`ModelSettings.timeout`](ref/model_settings.md#agents.model_settings.ModelSettings.timeout)을 초과할 때 발생합니다. 적용 범위 및 재시도 동작은 [모델 호출 타임아웃](models/index.md#model-call-timeouts)을 참조하세요.
+-   [`ModelBehaviorError`](ref/exceptions.md#agents.exceptions.ModelBehaviorError): 기반 모델(LLM)이 예상하지 못한 출력이나 유효하지 않은 출력을 생성할 때 발생합니다. 다음과 같은 경우가 포함될 수 있습니다.
     -   잘못된 형식의 JSON: 모델이 도구 호출이나 직접 출력에서, 특히 특정 `output_type`이 정의된 경우 잘못된 형식의 JSON 구조를 제공하는 경우
     -   예상하지 못한 도구 관련 실패: 모델이 예상된 방식으로 도구를 사용하지 못하는 경우
     -   실패하거나 완료되지 않은 비스트리밍 Responses 호출: 반환된 응답의 종료 상태가 `failed` 또는 `incomplete`이면 `OpenAIResponsesModel` 및 `AnyLLMModel`의 Responses 경로가 이 예외를 발생시킵니다. 이 예외는 종료 상태를 식별하며 응답에서 확인할 수 있는 오류 또는 미완료 세부 정보를 포함합니다.
--   [`ToolTimeoutError`](https://openai.github.io/openai-agents-python/ref/exceptions/#agents.exceptions.ToolTimeoutError): 함수 도구 호출이 구성된 타임아웃을 초과하고 도구가 `timeout_behavior="raise_exception"`를 사용할 때 발생합니다.
--   [`UserError`](https://openai.github.io/openai-agents-python/ref/exceptions/#agents.exceptions.UserError): SDK를 사용하는 코드를 작성한 사용자가 SDK 사용 중 오류를 범했을 때 발생합니다. 일반적으로 잘못된 코드 구현, 유효하지 않은 구성 또는 SDK API의 오용으로 인해 발생합니다.
--   [`InputGuardrailTripwireTriggered`](https://openai.github.io/openai-agents-python/ref/exceptions/#agents.exceptions.InputGuardrailTripwireTriggered), [`OutputGuardrailTripwireTriggered`](https://openai.github.io/openai-agents-python/ref/exceptions/#agents.exceptions.OutputGuardrailTripwireTriggered): 입력 가드레일 조건이 충족되면 `InputGuardrailTripwireTriggered`이 발생하고, 출력 가드레일 조건이 충족되면 `OutputGuardrailTripwireTriggered`가 발생합니다. 입력 가드레일은 처리 전에 들어오는 메시지를 검사하고, 출력 가드레일은 전달 전에 에이전트의 최종 응답을 검사합니다.
+-   [`ToolTimeoutError`](ref/exceptions.md#agents.exceptions.ToolTimeoutError): 함수 도구 호출이 구성된 타임아웃을 초과하고 도구가 `timeout_behavior="raise_exception"`를 사용할 때 발생합니다.
+-   [`UserError`](ref/exceptions.md#agents.exceptions.UserError): SDK를 사용하는 코드를 작성한 사용자가 SDK 사용 중 오류를 범했을 때 발생합니다. 일반적으로 잘못된 코드 구현, 유효하지 않은 구성 또는 SDK API의 오용으로 인해 발생합니다.
+-   [`InputGuardrailTripwireTriggered`](ref/exceptions.md#agents.exceptions.InputGuardrailTripwireTriggered), [`OutputGuardrailTripwireTriggered`](ref/exceptions.md#agents.exceptions.OutputGuardrailTripwireTriggered): 입력 가드레일 조건이 충족되면 `InputGuardrailTripwireTriggered`이 발생하고, 출력 가드레일 조건이 충족되면 `OutputGuardrailTripwireTriggered`가 발생합니다. 입력 가드레일은 처리 전에 들어오는 메시지를 검사하고, 출력 가드레일은 전달 전에 에이전트의 최종 응답을 검사합니다.

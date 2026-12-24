@@ -41,7 +41,7 @@
 - 버그를 재현하는 단계나 스크립트
 - 기대한 결과와 관찰한 결과
 - 해당하는 경우 Python 또는 gdb 트레이스백
-- 이상적인 버그 보고에는 [짧고 재현 가능한 코드 조각](https://scikit-learn.org/stable/developers/minimal_reproducer.html#minimal-reproducer)이 들어 있어, 누구나 쉽게 버그를 재현해 볼 수 있습니다.
+- 이상적인 버그 보고에는 [짧고 재현 가능한 코드 조각](developers/minimal_reproducer.md#minimal-reproducer)이 들어 있어, 누구나 쉽게 버그를 재현해 볼 수 있습니다.
 - 코드 조각이 약 50줄보다 길면 [gist](https://gist.github.com)나 github 저장소를 링크해 주세요.
 
 **팁**: Gist는 Git 저장소이므로 Git을 사용해 데이터 파일을 푸시할 수 있습니다.
@@ -65,4 +65,4 @@ scikit-learn은 커뮤니티에 소식을 공유하기 위해 여러 소셜 미�
 
 이 문서는 1.10.0용입니다. 다른 버전의 문서는 [여기](https://scikit-learn.org/dev/versions.html)에서 찾을 수 있으며, 오프라인으로 보기 위해 내려받을 수 있는 zip 압축 파일도 있습니다.
 
-이제 문서의 PDF 버전은 제공하지 않지만, [문서 빌드 방법](https://scikit-learn.org/stable/developers/contributing.html#building-documentation "(sklref에서)")에 따라 로컬에서 생성할 수 있습니다. PDF 문서가 있는 가장 최근 버전은 꽤 오래된 0.23.2(2020년 8월 릴리스)이며, 그 PDF는 [여기](https://scikit-learn.org/0.23/_downloads/scikit-learn-docs.pdf)에서 볼 수 있습니다.
+이제 문서의 PDF 버전은 제공하지 않지만, [문서 빌드 방법](developers/contributing.md#building-documentation)에 따라 로컬에서 생성할 수 있습니다. PDF 문서가 있는 가장 최근 버전은 꽤 오래된 0.23.2(2020년 8월 릴리스)이며, 그 PDF는 [여기](https://scikit-learn.org/0.23/_downloads/scikit-learn-docs.pdf)에서 볼 수 있습니다.

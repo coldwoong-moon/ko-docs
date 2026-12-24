@@ -62,7 +62,7 @@ OpenMP는 Cython이나 C로 작성된 코드를 병렬화하는 데 사용되며
   ```
 - 또는 [이 문서](https://github.com/joblib/threadpoolctl/#setting-the-maximum-size-of-thread-pools)에서 설명하는 대로 `threadpoolctl`을 통해.
 
-[SKLEARN_PAIRWISE_DIST_CHUNK_SIZE](https://scikit-learn.org/stable/developers/global_configuration.html#envvar-sklearn-pairwise-dist-chunk-size "(sklref에서)")는 Cython의 OpenMP 병렬 쌍별 거리 커널(예: 최근접 이웃)의 청크 크기를 튜닝합니다. 이는 고급 설정입니다.
+[SKLEARN_PAIRWISE_DIST_CHUNK_SIZE](../developers/global_configuration.md#envvar-sklearn-pairwise-dist-chunk-size)는 Cython의 OpenMP 병렬 쌍별 거리 커널(예: 최근접 이웃)의 청크 크기를 튜닝합니다. 이는 고급 설정입니다.
 
 ### 10.3.1.3. 수치 라이브러리의 병렬 NumPy 및 SciPy 루틴
 

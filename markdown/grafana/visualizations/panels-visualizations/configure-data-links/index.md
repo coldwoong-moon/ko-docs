@@ -25,36 +25,36 @@
 
 - [막대 차트](../visualizations/bar-chart/index.md)
 - [막대 게이지](../visualizations/bar-gauge/index.md)
-- [캔들스틱](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/candlestick/)
-- [캔버스](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/canvas/)
+- [캔들스틱](../visualizations/candlestick/index.md)
+- [캔버스](../visualizations/canvas/index.md)
 - [게이지](../visualizations/gauge/index.md)
-- [지오맵](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/geomap/)
+- [지오맵](../visualizations/geomap/index.md)
 - [히트맵](../visualizations/heatmap/index.md)
 - [히스토그램](../visualizations/histogram/index.md)
 - [원형 차트](../visualizations/pie-chart/index.md)
 - [통계](../visualizations/stat/index.md)
 - [상태 타임라인](../visualizations/state-timeline/index.md)
 - [상태 이력](../visualizations/status-history/index.md)
-- [테이블](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/table/)
+- [테이블](../visualizations/table/index.md)
 - [시계열](../visualizations/time-series/index.md)
-- [추세](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/trend/)
+- [추세](../visualizations/trend/index.md)
 - [XY 차트](../visualizations/xy-chart/index.md)
 
 ## 액션
 
-액션을 사용하면 서버 시작이나 종료 같은 프로세스를 대시보드 패널에서 직접 트리거할 수 있습니다. [API 설정](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/canvas/#button-api-options)은 **Add action** 대화 상자에서 지정합니다. API 편집기에서 변수를 전달할 수도 있습니다.
+액션을 사용하면 서버 시작이나 종료 같은 프로세스를 대시보드 패널에서 직접 트리거할 수 있습니다. [API 설정](../visualizations/canvas/index.md#button-api-options)은 **Add action** 대화 상자에서 지정합니다. API 편집기에서 변수를 전달할 수도 있습니다.
 
 ### 지원되는 시각화
 
 다음 시각화에 액션을 설정할 수 있습니다.
 
 - [막대 차트](../visualizations/bar-chart/index.md)
-- [캔들스틱](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/candlestick/)
+- [캔들스틱](../visualizations/candlestick/index.md)
 - [상태 타임라인](../visualizations/state-timeline/index.md)
 - [상태 이력](../visualizations/status-history/index.md)
-- [테이블](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/table/)
+- [테이블](../visualizations/table/index.md)
 - [시계열](../visualizations/time-series/index.md)
-- [추세](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/trend/)
+- [추세](../visualizations/trend/index.md)
 - [XY 차트](../visualizations/xy-chart/index.md)
 
 ## 데이터 링크와 액션 변수 {#data-link-variables}

@@ -66,25 +66,25 @@
 :   논리적 디코딩이 디코딩된 변경 사항 일부를 로컬 디스크에 쓰기 전에 사용할 최대 메모리 양을 지정합니다. 이는 스트리밍 논리적 복제 연결이 사용하는 메모리 양을 제한합니다. 기본값은 64메가바이트(`64MB`)입니다. 각 복제 연결은 이 크기의 버퍼를 하나만 사용하고, 일반적으로 하나의 설치에서 그런 연결이 동시에 많이 있지는 않으므로(`max_wal_senders`로 제한됨), 이 값을 `work_mem`보다 훨씬 높게 설정하여 디스크에 쓰는 디코딩된 변경 사항의 양을 줄여도 안전합니다.
 
 <a id="GUC-COMMIT-TIMESTAMP-BUFFERS"></a>`commit_timestamp_buffers` (`integer`)
-:   `pg_commit_ts`([표 66.1](https://www.postgresql.org/docs/19/storage-file-layout.html#PGDATA-CONTENTS-TABLE) 참고)의 내용을 캐시하는 데 사용할 메모리 양을 지정합니다. 단위 없이 값을 지정하면 블록, 즉 `BLCKSZ` 바이트(일반적으로 8kB)로 간주합니다. 기본값은 `0`이며, `shared_buffers`/512를 최대 1024블록까지, 단 16블록 이상으로 요청합니다. 이 매개변수는 서버를 시작할 때만 설정할 수 있습니다.
+:   `pg_commit_ts`([표 66.1](storage-file-layout.md#PGDATA-CONTENTS-TABLE) 참고)의 내용을 캐시하는 데 사용할 메모리 양을 지정합니다. 단위 없이 값을 지정하면 블록, 즉 `BLCKSZ` 바이트(일반적으로 8kB)로 간주합니다. 기본값은 `0`이며, `shared_buffers`/512를 최대 1024블록까지, 단 16블록 이상으로 요청합니다. 이 매개변수는 서버를 시작할 때만 설정할 수 있습니다.
 
 <a id="GUC-MULTIXACT-MEMBER-BUFFERS"></a>`multixact_member_buffers` (`integer`)
-:   `pg_multixact/members`([표 66.1](https://www.postgresql.org/docs/19/storage-file-layout.html#PGDATA-CONTENTS-TABLE) 참고)의 내용을 캐시하는 데 사용할 공유 메모리 양을 지정합니다. 단위 없이 값을 지정하면 블록, 즉 `BLCKSZ` 바이트(일반적으로 8kB)로 간주합니다. 기본값은 `32`입니다. 이 매개변수는 서버를 시작할 때만 설정할 수 있습니다.
+:   `pg_multixact/members`([표 66.1](storage-file-layout.md#PGDATA-CONTENTS-TABLE) 참고)의 내용을 캐시하는 데 사용할 공유 메모리 양을 지정합니다. 단위 없이 값을 지정하면 블록, 즉 `BLCKSZ` 바이트(일반적으로 8kB)로 간주합니다. 기본값은 `32`입니다. 이 매개변수는 서버를 시작할 때만 설정할 수 있습니다.
 
 <a id="GUC-MULTIXACT-OFFSET-BUFFERS"></a>`multixact_offset_buffers` (`integer`)
-:   `pg_multixact/offsets`([표 66.1](https://www.postgresql.org/docs/19/storage-file-layout.html#PGDATA-CONTENTS-TABLE) 참고)의 내용을 캐시하는 데 사용할 공유 메모리 양을 지정합니다. 단위 없이 값을 지정하면 블록, 즉 `BLCKSZ` 바이트(일반적으로 8kB)로 간주합니다. 기본값은 `16`입니다. 이 매개변수는 서버를 시작할 때만 설정할 수 있습니다.
+:   `pg_multixact/offsets`([표 66.1](storage-file-layout.md#PGDATA-CONTENTS-TABLE) 참고)의 내용을 캐시하는 데 사용할 공유 메모리 양을 지정합니다. 단위 없이 값을 지정하면 블록, 즉 `BLCKSZ` 바이트(일반적으로 8kB)로 간주합니다. 기본값은 `16`입니다. 이 매개변수는 서버를 시작할 때만 설정할 수 있습니다.
 
 <a id="GUC-NOTIFY-BUFFERS"></a>`notify_buffers` (`integer`)
-:   `pg_notify`([표 66.1](https://www.postgresql.org/docs/19/storage-file-layout.html#PGDATA-CONTENTS-TABLE) 참고)의 내용을 캐시하는 데 사용할 공유 메모리 양을 지정합니다. 단위 없이 값을 지정하면 블록, 즉 `BLCKSZ` 바이트(일반적으로 8kB)로 간주합니다. 기본값은 `16`입니다. 이 매개변수는 서버를 시작할 때만 설정할 수 있습니다.
+:   `pg_notify`([표 66.1](storage-file-layout.md#PGDATA-CONTENTS-TABLE) 참고)의 내용을 캐시하는 데 사용할 공유 메모리 양을 지정합니다. 단위 없이 값을 지정하면 블록, 즉 `BLCKSZ` 바이트(일반적으로 8kB)로 간주합니다. 기본값은 `16`입니다. 이 매개변수는 서버를 시작할 때만 설정할 수 있습니다.
 
 <a id="GUC-SERIALIZABLE-BUFFERS"></a>`serializable_buffers` (`integer`)
-:   `pg_serial`([표 66.1](https://www.postgresql.org/docs/19/storage-file-layout.html#PGDATA-CONTENTS-TABLE) 참고)의 내용을 캐시하는 데 사용할 공유 메모리 양을 지정합니다. 단위 없이 값을 지정하면 블록, 즉 `BLCKSZ` 바이트(일반적으로 8kB)로 간주합니다. 기본값은 `32`입니다. 이 매개변수는 서버를 시작할 때만 설정할 수 있습니다.
+:   `pg_serial`([표 66.1](storage-file-layout.md#PGDATA-CONTENTS-TABLE) 참고)의 내용을 캐시하는 데 사용할 공유 메모리 양을 지정합니다. 단위 없이 값을 지정하면 블록, 즉 `BLCKSZ` 바이트(일반적으로 8kB)로 간주합니다. 기본값은 `32`입니다. 이 매개변수는 서버를 시작할 때만 설정할 수 있습니다.
 
 <a id="GUC-SUBTRANSACTION-BUFFERS"></a>`subtransaction_buffers` (`integer`)
-:   `pg_subtrans`([표 66.1](https://www.postgresql.org/docs/19/storage-file-layout.html#PGDATA-CONTENTS-TABLE) 참고)의 내용을 캐시하는 데 사용할 공유 메모리 양을 지정합니다. 단위 없이 값을 지정하면 블록, 즉 `BLCKSZ` 바이트(일반적으로 8kB)로 간주합니다. 기본값은 `0`이며, `shared_buffers`/512를 최대 1024블록까지, 단 16블록 이상으로 요청합니다. 이 매개변수는 서버를 시작할 때만 설정할 수 있습니다.
+:   `pg_subtrans`([표 66.1](storage-file-layout.md#PGDATA-CONTENTS-TABLE) 참고)의 내용을 캐시하는 데 사용할 공유 메모리 양을 지정합니다. 단위 없이 값을 지정하면 블록, 즉 `BLCKSZ` 바이트(일반적으로 8kB)로 간주합니다. 기본값은 `0`이며, `shared_buffers`/512를 최대 1024블록까지, 단 16블록 이상으로 요청합니다. 이 매개변수는 서버를 시작할 때만 설정할 수 있습니다.
 
 <a id="GUC-TRANSACTION-BUFFERS"></a>`transaction_buffers` (`integer`)
-:   `pg_xact`([표 66.1](https://www.postgresql.org/docs/19/storage-file-layout.html#PGDATA-CONTENTS-TABLE) 참고)의 내용을 캐시하는 데 사용할 공유 메모리 양을 지정합니다. 단위 없이 값을 지정하면 블록, 즉 `BLCKSZ` 바이트(일반적으로 8kB)로 간주합니다. 기본값은 `0`이며, `shared_buffers`/512를 최대 1024블록까지, 단 16블록 이상으로 요청합니다. 이 매개변수는 서버를 시작할 때만 설정할 수 있습니다.
+:   `pg_xact`([표 66.1](storage-file-layout.md#PGDATA-CONTENTS-TABLE) 참고)의 내용을 캐시하는 데 사용할 공유 메모리 양을 지정합니다. 단위 없이 값을 지정하면 블록, 즉 `BLCKSZ` 바이트(일반적으로 8kB)로 간주합니다. 기본값은 `0`이며, `shared_buffers`/512를 최대 1024블록까지, 단 16블록 이상으로 요청합니다. 이 매개변수는 서버를 시작할 때만 설정할 수 있습니다.
 
 <a id="GUC-MAX-STACK-DEPTH"></a>`max_stack_depth` (`integer`)
 :   서버 실행 스택의 안전한 최대 깊이를 지정합니다. 이 매개변수의 이상적인 설정은 커널이 적용하는 실제 스택 크기 제한(`ulimit -s`나 이에 해당하는 로컬 명령으로 설정)에서 1메가바이트 정도의 안전 여유를 뺀 값입니다. 스택 깊이는 서버의 모든 루틴에서 검사되는 것이 아니라 재귀할 가능성이 있는 주요 루틴에서만 검사되므로 안전 여유가 필요합니다. 단위 없이 값을 지정하면 킬로바이트로 간주합니다. 기본 설정은 2메가바이트(`2MB`)로, 보수적으로 작으며 충돌을 일으킬 가능성이 낮습니다. 하지만 복잡한 함수를 실행하기에는 너무 작을 수 있습니다. 슈퍼유저와 적절한 `SET` 권한이 있는 사용자만 이 설정을 변경할 수 있습니다.

@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GCP Terraform 아키텍처 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/self-host-terraform-gcp-architecture.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/self-host-terraform-gcp-architecture" rel="noopener">영어 원문</a><a href="../markdown/langsmith/self-host-terraform-gcp-architecture.md">Markdown</a></div>
+<article><div><h1 id="gcp-terraform-architecture">GCP Terraform 아키텍처</h1>
+<p>GKE의 셀프 호스팅 LangSmith를 위한 플랫폼 계층, 서비스, Workload Identity, 네트워킹, 모듈 의존성을 설명합니다.</p>
+<p><a href="https://github.com/langchain-ai/terraform/tree/main/modules/gcp">GCP Terraform 모듈</a>이 무엇을 프로비저닝하고 각 부분이 어떻게 맞물리는지 이해해, <code>make apply</code>를 실행하기 전에 LangSmith 배포의 크기를 정하고, 보호하고, 사용자 지정할 수 있도록 합니다.</p>
+<p>롤아웃을 계획하거나 기존 배포의 문제를 해결할 때 이 페이지를 참고 자료로 사용하세요. 다루는 내용은 다음과 같습니다.</p>
+<ul>
+<li>플랫폼 계층과 배포 티어(경량과 프로덕션).</li>
+<li>모듈 설명과 의존성.</li>
+<li>네트워킹, Workload Identity, 트래픽 흐름.</li>
+<li>애드온: Agent Server 호스팅, Fleet, Insights, <a href="https://docs.langchain.com/langsmith/ask-engine">Engine chat</a>, SmithDB, Sandboxes.</li>
+<li>GCP 관리형 서비스와 Secret Manager 통합.</li>
+</ul>
+<p>설치할 준비가 되었다면 <a href="self-host-terraform-gcp-deploy.html">배포 안내</a>부터 시작하세요.</p>
+<h2 id="platform-layers">플랫폼 계층<a class="anchor" href="#platform-layers" aria-label="이 절의 링크">#</a></h2>
+<p>GCP의 LangSmith는 최대 다섯 단계로 배포됩니다. 각 단계는 이전 단계 위에 기능 계층을 추가합니다. 모든 계층은 같은 GKE 클러스터와 <code>langsmith</code> 네임스페이스를 공유합니다.</p>
+<p><img alt="GCP의 LangSmith 배포 단계와 서비스 레이아웃" src="img/gcp-architecture.png.webp" loading="lazy"></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>단계</th>
+<th>계층</th>
+<th>추가되는 항목</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>GCP 인프라</td>
+<td>VPC, GKE, Cloud SQL, Memorystore, GCS, K8s 부트스트랩, cert-manager, KEDA, Envoy Gateway</td>
+</tr>
+<tr>
+<td>2</td>
+<td>LangSmith 기본</td>
+<td>frontend, backend, platform-backend, queue, ace-backend, clickhouse, playground</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Agent Server 호스팅</td>
+<td>host-backend, listener, operator + 배포별 파드</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Fleet</td>
+<td>standalone-fleet-api-server, standalone-fleet-queue, fleet-tool-server, fleet-trigger-server</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Insights + Engine chat</td>
+<td>Insights 분석(ClickHouse 기반), Engine chat 에이전트(<code>standalone-polly</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>SmithDB(<code>enable_smithdb</code>)와 Sandboxes(<code>enable_sandboxes</code>)는 이 단계 외의 선택적 애드온입니다. 각각 같은 클러스터와 네임스페이스에 자체 노드 풀과 관리형 서비스를 추가합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>Fleet은 이전에 Agent Builder라고 불리던 기능의 현재 형태입니다. <code>enable_fleet</code>으로 활성화하세요. 사용 중단된 <code>enable_agent_builder</code> 경로와 달리 Agent Server 호스팅 계층이 필요하지 않습니다. 두 플래그는 함께 사용할 수 없으며 같은 암호화 키를 공유합니다. 배포 안내의 <a href="self-host-terraform-gcp-deploy.html#enable-add-ons">애드온 활성화하기</a>를 참고하세요.</p>
+</div>
+<h2 id="module-descriptions">모듈 설명<a class="anchor" href="#module-descriptions" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>모듈</th>
+<th>경로</th>
+<th>용도</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>networking</code></td>
+<td><code>infra/modules/networking/</code></td>
+<td>VPC, 보조 범위가 있는 서브넷, Cloud Router, Cloud NAT, Cloud SQL과 Memorystore용 비공개 서비스 연결</td>
+</tr>
+<tr>
+<td><code>k8s-cluster</code></td>
+<td><code>infra/modules/k8s-cluster/</code></td>
+<td>GKE Standard 또는 Autopilot 클러스터, 비공개 노드, 자동 확장 노드 풀, Workload Identity 활성화</td>
+</tr>
+<tr>
+<td><code>postgres</code></td>
+<td><code>infra/modules/postgres/</code></td>
+<td>Cloud SQL PostgreSQL 인스턴스, 리전 HA 대기 인스턴스, 비공개 IP, 삭제 보호</td>
+</tr>
+<tr>
+<td><code>redis</code></td>
+<td><code>infra/modules/redis/</code></td>
+<td>Memorystore Redis STANDARD_HA 티어, VPC 내 비공개 IP</td>
+</tr>
+<tr>
+<td><code>storage</code></td>
+<td><code>infra/modules/storage/</code></td>
+<td>버전 관리와 <code>ttl_s/</code>(14일) 및 <code>ttl_l/</code>(400일) 접두사의 수명 주기 규칙이 있는 GCS 버킷</td>
+</tr>
+<tr>
+<td><code>k8s-bootstrap</code></td>
+<td><code>infra/modules/k8s-bootstrap/</code></td>
+<td><code>langsmith</code> 네임스페이스와 <code>langsmith-ksa</code> ServiceAccount, Postgres, Redis, 라이선스 키, ClickHouse, TLS용 Kubernetes Secret, 리소스 할당량과 네트워크 정책, cert-manager와 KEDA Helm 릴리스</td>
+</tr>
+<tr>
+<td><code>ingress</code></td>
+<td><code>infra/modules/ingress/</code></td>
+<td>Envoy Gateway Helm 릴리스, Gateway API CRD, GatewayClass, Gateway(HTTP 및 선택적 HTTPS 리스너)</td>
+</tr>
+<tr>
+<td><code>iam</code></td>
+<td><code>infra/modules/iam/</code></td>
+<td>GCS 접근용 GCP 서비스 계정과 Workload Identity 바인딩(기본적으로 연결됨)</td>
+</tr>
+<tr>
+<td><code>dns</code></td>
+<td><code>infra/modules/dns/</code></td>
+<td>Cloud DNS 관리형 영역과 관리형 인증서(선택 사항, <code>enable_dns_module</code>로 활성화)</td>
+</tr>
+<tr>
+<td><code>secrets</code></td>
+<td><code>infra/modules/secrets/</code></td>
+<td>Secret Manager 시크릿 번들(선택 사항, <code>enable_secret_manager_module</code>로 활성화)</td>
+</tr>
+<tr>
+<td><code>smithdb</code></td>
+<td><code>infra/modules/smithdb/</code></td>
+<td>SmithDB Cloud SQL 메타스토어, GCS 객체 저장소 버킷, Workload Identity 서비스 계정(선택 사항, <code>enable_smithdb</code>로 활성화)</td>
+</tr>
+<tr>
+<td><code>smithdb-nodes</code></td>
+<td><code>infra/modules/smithdb-nodes/</code></td>
+<td>SmithDB용 캐시 및 컴퓨팅 노드 풀(GKE Standard만 해당, <code>smithdb_sizing = "minimal"</code>이면 없음). 캐시 풀은 Local SSD를 사용하거나, <code>smithdb_cache_storage = "network-disk"</code>이면 Hyperdisk 볼륨이 있는 C3 노드를 사용합니다. 차트 0.16에서는 캐시 풀이 항상 Local SSD를 사용합니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>enable_sandboxes = true</code>이면 Terraform은 JuiceFS 메타데이터를 보관하는 전용 Memorystore 인스턴스에 <code>redis</code> 모듈도 재사용하고, <code>k8s-cluster</code> 모듈은 중첩 가상화를 사용하는 sandbox-host 노드 풀을 추가합니다.</p>
+<h2 id="deployment-tiers">배포 계층<a class="anchor" href="#deployment-tiers" aria-label="이 절의 링크">#</a></h2>
+<h3 id="light-deploy-all-in-cluster">경량 배포(모두 클러스터 내)<a class="anchor" href="#light-deploy-all-in-cluster" aria-label="이 절의 링크">#</a></h3>
+<div class="language-text highlight"><pre><span></span><code>VPC
+└── subnet (10.0.0.0/20, GKE nodes only)
+    No Cloud SQL or Memorystore; chart pods handle both
+
+GKE Cluster
+├── langsmith namespace
+│   ├── frontend, backend, platform-backend, queue, ace-backend, playground
+│   ├── clickhouse (in-cluster)
+│   ├── postgres   (in-cluster)
+│   └── redis      (in-cluster)
+├── cert-manager
+├── keda
+└── envoy-gateway-system
+
+GCS Bucket (trace payloads, always external)
+</code></pre></div>
+<p><code>terraform.tfvars</code>에서 다음과 같이 설정합니다.</p>
+<div class="language-hcl highlight"><pre><span></span><code><span class="na">postgres_source</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="s2">"in-cluster"</span>
+<span class="na">redis_source</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="s2">"in-cluster"</span>
+<span class="na">clickhouse_source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"in-cluster"</span>
+</code></pre></div>
+<h3 id="production-external-managed-services">프로덕션(외부 관리형 서비스)<a class="anchor" href="#production-external-managed-services" aria-label="이 절의 링크">#</a></h3>
+<div class="language-text highlight"><pre><span></span><code>VPC
+├── subnet (10.0.0.0/20, GKE nodes, pods, services)
+│   └── Secondary ranges: pods 10.4.0.0/14, services 10.8.0.0/20
+└── Private service connection (VPC peering to Google managed network)
+    ├── Cloud SQL PostgreSQL  (private IP, regional standby)
+    └── Memorystore Redis     (private IP, STANDARD_HA tier)
+
+GKE Cluster
+├── langsmith namespace
+│   ├── frontend, backend, platform-backend, queue, ace-backend, playground
+│   └── clickhouse (in-cluster; use LangChain Managed for production scale)
+├── cert-manager
+├── keda
+└── envoy-gateway-system
+
+GCS Bucket (Workload Identity, no static keys)
+</code></pre></div>
+<h2 id="application-core-services">애플리케이션 핵심 서비스<a class="anchor" href="#application-core-services" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>서비스</th>
+<th>용도</th>
+<th>포트</th>
+<th>HPA</th>
+<th>Workload Identity</th>
+<th>의존 대상</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>langsmith-frontend</code></td>
+<td>React UI</td>
+<td>3000</td>
+<td>1~10</td>
+<td>아니요</td>
+<td><code>backend</code>, <code>platform-backend</code></td>
+</tr>
+<tr>
+<td><code>langsmith-backend</code></td>
+<td>메인 API(트레이스, 실행, 프로젝트, API 키, 피드백)</td>
+<td>1984</td>
+<td>3~10</td>
+<td>예(GCS)</td>
+<td>Postgres, Redis, ClickHouse, GCS</td>
+</tr>
+<tr>
+<td><code>langsmith-platform-backend</code></td>
+<td>조직과 사용자 관리, 인증, 청구, 설정</td>
+<td>1986</td>
+<td>1~10</td>
+<td>예(GCS)</td>
+<td>Postgres, Redis, GCS</td>
+</tr>
+<tr>
+<td><code>langsmith-playground</code></td>
+<td>LLM 프롬프트 플레이그라운드 UI</td>
+<td>3001</td>
+<td>1~10</td>
+<td>아니요</td>
+<td><code>backend</code></td>
+</tr>
+<tr>
+<td><code>langsmith-queue</code></td>
+<td>트레이스 수집 워커(Redis에서 ClickHouse + GCS로)</td>
+<td>—</td>
+<td>3~10 + KEDA</td>
+<td>예</td>
+<td>Redis, ClickHouse, GCS</td>
+</tr>
+<tr>
+<td><code>langsmith-ingest-queue</code></td>
+<td>전용 고처리량 수집 워커</td>
+<td>—</td>
+<td>3~10 + KEDA</td>
+<td>예</td>
+<td>Redis, GCS</td>
+</tr>
+<tr>
+<td><code>langsmith-ace-backend</code></td>
+<td>비동기 컴퓨팅(데이터셋 실행, 평가, 백그라운드 작업)</td>
+<td>—</td>
+<td>1~5</td>
+<td>아니요</td>
+<td>Postgres, Redis</td>
+</tr>
+<tr>
+<td><code>langsmith-clickhouse</code></td>
+<td>열 지향 저장소(트레이스 스팬, 실행 메타데이터, 평가 결과)</td>
+<td>—</td>
+<td>StatefulSet, 단일 레플리카</td>
+<td>아니요</td>
+<td>500Gi <code>premium-rwo</code> PVC</td>
+</tr>
+</tbody>
+</table></div>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>클러스터 내 ClickHouse는 개발/POC 전용입니다(단일 파드, 복제 없음, 백업 없음). 프로덕션에서는 <a href="https://docs.langchain.com/langsmith/langsmith-managed-clickhouse">LangChain Managed ClickHouse</a> 또는 자체 관리형 외부 클러스터를 사용하세요.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><a href="https://www.langchain.com/blog/introducing-smithdb?utm_source=docs">SmithDB</a>는 LangSmith를 위해 특별히 만든 관측 백엔드로, 셀프 호스팅에서는 Helm 차트 0.16.14부터 사용할 수 있습니다(<a href="https://docs.langchain.com/langsmith/self-host-smithdb#cloud-support">SmithDB 버전 요구 사항</a> 참고). 메타스토어, 객체 저장소 버킷, 노드 풀을 프로비저닝하려면 <code>enable_smithdb = true</code>를 설정하세요. SmithDB는 ClickHouse와 함께 실행되므로 이전 절의 ClickHouse 안내가 계속 적용됩니다. 단계적 롤아웃은 배포 안내의 <a href="self-host-terraform-gcp-deploy.html#smithdb">SmithDB</a>를 참고하세요.</p>
+</div>
+<h3 id="one-time-jobs">일회성 작업<a class="anchor" href="#one-time-jobs" aria-label="이 절의 링크">#</a></h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>작업</th>
+<th>용도</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>langsmith-backend-migrations</code></td>
+<td>PostgreSQL 스키마 마이그레이션</td>
+</tr>
+<tr>
+<td><code>langsmith-backend-ch-migrations</code></td>
+<td>ClickHouse 스키마 마이그레이션</td>
+</tr>
+<tr>
+<td><code>langsmith-backend-auth-bootstrap</code></td>
+<td>최초 조직과 관리자 계정 생성</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="langsmith-deployment-add-on">Agent Server 호스팅 애드온<a class="anchor" href="#langsmith-deployment-add-on" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>서비스</th>
+<th>용도</th>
+<th>Workload Identity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>langsmith-host-backend</code></td>
+<td>LangGraph 컨트롤 플레인 API. 배포 수명 주기를 관리하고 배포 메타데이터를 제공합니다.</td>
+<td>예(GCS)</td>
+</tr>
+<tr>
+<td><code>langsmith-listener</code></td>
+<td>host-backend에서 상태 변경을 감시하고 <code>LangGraphPlatform</code> CRD를 만들고 업데이트합니다.</td>
+<td>예(GCS)</td>
+</tr>
+<tr>
+<td><code>langsmith-operator</code></td>
+<td>Kubernetes 오퍼레이터. <code>LangGraphPlatform</code> CRD를 조정하고 Deployment와 Service를 만들고 삭제합니다.</td>
+<td>Deployment와 Service용 RBAC</td>
+</tr>
+</tbody>
+</table></div>
+<p>UI에서 만드는 각 LangGraph 배포는 <code>langsmith</code> 네임스페이스에 Kubernetes Deployment를 생성하며, 파드는 <code>langsmith-ksa</code> ServiceAccount로 실행됩니다. 이 ServiceAccount에는 <code>iam.gke.io/gcp-service-account</code> 어노테이션이 있어야 하며, <code>deploy.sh</code>가 이를 멱등적으로 적용합니다.</p>
+<h2 id="gcp-managed-services">GCP 관리형 서비스<a class="anchor" href="#gcp-managed-services" aria-label="이 절의 링크">#</a></h2>
+<p><code>postgres_source = "external"</code>이고 <code>redis_source = "external"</code>(권장 프로덕션 설정)이면 Terraform이 다음을 프로비저닝합니다.</p>
+<h3 id="cloud-sql-postgresql">Cloud SQL PostgreSQL<a class="anchor" href="#cloud-sql-postgresql" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li>기본 크기 <code>db-custom-2-8192</code>(2 vCPU, 8 GB), 비공개 IP, 포트 5432.</li>
+<li>자동 장애 조치가 있는 REGIONAL 가용성.</li>
+<li>조직, 사용자, 프로젝트, API 키, 설정을 보관합니다.</li>
+<li>Terraform이 연결 URL을 <code>langsmith-postgres-credentials</code> Kubernetes Secret에 직접 기록합니다.</li>
+</ul>
+<h3 id="memorystore-redis">Memorystore Redis<a class="anchor" href="#memorystore-redis" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li>기본값 5 GB, STANDARD_HA 티어, 비공개 IP, 포트 6379.</li>
+<li>트레이스 수집 큐, pub/sub, 단기 캐시.</li>
+<li>인증 토큰이 필요 없습니다. 접근은 VPC 비공개 IP로만 제어됩니다.</li>
+<li>Terraform이 연결 URL을 <code>langsmith-redis-credentials</code> Kubernetes Secret에 직접 기록합니다.</li>
+</ul>
+<h3 id="cloud-storage-bucket">Cloud Storage 버킷<a class="anchor" href="#cloud-storage-bucket" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li>트레이스 페이로드: 큰 입력과 출력, 첨부 파일.</li>
+<li>제공되는 Helm 값은 HMAC 키 없이 Workload Identity로 인증하는 네이티브 GCS 모드(<code>engine: GCS</code>, <code>apiURL: https://storage.googleapis.com</code>)를 사용합니다.</li>
+<li>S3 호환 모드(<code>engine: S3</code>)도 지원되며 <code>helm/values/examples/langsmith-values.yaml</code>에 예시가 있습니다. HMAC 키가 필요합니다. <strong>Cloud Storage</strong> &gt; <strong>Settings</strong> &gt; <strong>Interoperability</strong>에서 키를 만들고 <code>config.blobStorage.accessKey</code>와 <code>config.blobStorage.accessKeySecret</code>을 통해 Helm에 전달하세요.</li>
+<li>수명 주기 규칙: <code>ttl_s/</code> 접두사(기본 14일), <code>ttl_l/</code> 접두사(기본 400일).</li>
+<li>GCS 버킷은 티어와 관계없이 항상 필요합니다.</li>
+</ul>
+<h3 id="secret-manager">Secret Manager<a class="anchor" href="#secret-manager" aria-label="이 절의 링크">#</a></h3>
+<ul>
+<li><code>infra/scripts/setup-env.sh</code>는 라이선스 키, 비밀번호, 솔트, 암호화 키를 Secret Manager에 <code>langsmith-&lt;name_prefix&gt;-&lt;environment&gt;-&lt;key&gt;</code>로 저장하고 <code>TF_VAR_*</code> 변수로 내보냅니다.</li>
+<li>선택적 <code>secrets</code> 모듈(<code>enable_secret_manager_module = true</code>)은 생성된 LangSmith 시크릿 키와 Postgres 및 Redis 비밀번호가 담긴 별도의 JSON 번들을 추가합니다.</li>
+<li>Kubernetes Secret은 Secret Manager에서 동기화되지 않고 Terraform과 배포 스크립트가 작성합니다. <a href="#secret-manager-integration">Secret Manager 통합</a>을 참고하세요.</li>
+</ul>
+<h2 id="cluster-infrastructure">클러스터 인프라<a class="anchor" href="#cluster-infrastructure" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>서비스</th>
+<th>네임스페이스</th>
+<th>설치 주체</th>
+<th>필요한 대상</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Envoy Gateway</td>
+<td><code>envoy-gateway-system</code></td>
+<td><code>ingress</code> 모듈(<code>install_ingress = true</code>, 기본값)</td>
+<td>모든 인그레스</td>
+</tr>
+<tr>
+<td>KEDA</td>
+<td><code>keda</code></td>
+<td><code>enable_langsmith_deployment = true</code>일 때 <code>k8s-bootstrap</code> 모듈</td>
+<td>Agent Server 호스팅 애드온 이후</td>
+</tr>
+<tr>
+<td>cert-manager</td>
+<td><code>cert-manager</code></td>
+<td><code>tls_certificate_source = "letsencrypt"</code> 또는 <code>install_cert_manager = true</code>일 때 <code>k8s-bootstrap</code> 모듈</td>
+<td>Let's Encrypt TLS</td>
+</tr>
+</tbody>
+</table></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>Gateway</code> 리소스는 Terraform이 관리하고 <code>HTTPRoute</code>는 Helm이 관리합니다. Gateway 리소스를 수동으로 삭제하지 마세요. Gateway가 삭제되면 GCP가 외부 IP를 해제하고 다시 만들 때 새 IP를 발급합니다.</p>
+</div>
+<h2 id="workload-identity">Workload Identity<a class="anchor" href="#workload-identity" aria-label="이 절의 링크">#</a></h2>
+<p>GKE 파드는 Workload Identity를 통해 GCS에 접근합니다. Kubernetes ServiceAccount는 IAM 바인딩을 통해 GCP 서비스 계정에 연결되며, 파드는 Secret이나 환경 변수에 정적 키 없이 임시 자격 증명을 받습니다.</p>
+<div class="language-text highlight"><pre><span></span><code>GKE pod
+  └── Kubernetes ServiceAccount (annotated with iam.gke.io/gcp-service-account)
+        └── IAM binding: roles/iam.workloadIdentityUser
+              └── GCP Service Account
+                    └── roles/storage.objectAdmin on the GCS bucket
+</code></pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>어노테이션</th>
+<th>권한</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>langsmith-backend</code></td>
+<td><code>iam.gke.io/gcp-service-account: &lt;gsa&gt;</code></td>
+<td>LangSmith 버킷에 대한 GCS <code>storage.objectAdmin</code></td>
+</tr>
+<tr>
+<td><code>langsmith-platform-backend</code></td>
+<td>동일</td>
+<td>GCS <code>storage.objectAdmin</code></td>
+</tr>
+<tr>
+<td><code>langsmith-queue</code></td>
+<td>동일</td>
+<td>GCS <code>storage.objectAdmin</code></td>
+</tr>
+<tr>
+<td><code>langsmith-ingest-queue</code></td>
+<td>동일</td>
+<td>GCS <code>storage.objectAdmin</code></td>
+</tr>
+<tr>
+<td><code>langsmith-host-backend</code></td>
+<td>동일</td>
+<td>GCS <code>storage.objectAdmin</code></td>
+</tr>
+<tr>
+<td><code>langsmith-listener</code></td>
+<td>동일</td>
+<td>GCS <code>storage.objectAdmin</code></td>
+</tr>
+<tr>
+<td><code>langsmith-ksa</code>(오퍼레이터 파드)</td>
+<td>동일</td>
+<td>GCS <code>storage.objectAdmin</code></td>
+</tr>
+<tr>
+<td><code>langsmith-sandbox-host</code>(juicefs-format Job)</td>
+<td>동일</td>
+<td>GCS <code>storage.objectAdmin</code></td>
+</tr>
+<tr>
+<td><code>juicefs-csi-node-sa</code></td>
+<td>동일</td>
+<td>GCS <code>storage.objectAdmin</code>. 차트 0.16 JuiceFS CSI 드라이버가 사용합니다. 업그레이드가 드라이버를 제거할 때까지 이전 마운트 파드가 버킷을 읽을 수 있도록 Terraform이 바인딩을 유지합니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p>sandbox-host는 GKE가 Workload Identity를 제공하지 않는 호스트 네트워크에서 실행됩니다. 샌드박스 노드 서비스 계정으로 JuiceFS 데이터를 읽고 쓰며, Terraform은 이 계정에 버킷의 JuiceFS 접두사로 제한된 <code>storage.objectAdmin</code>을 부여합니다.</p>
+<p>GSA는 <code>iam</code> 모듈에서 정의되고 <code>workload_identity_annotation</code>으로 출력됩니다. <code>init-values.sh</code>가 이 어노테이션을 <code>values-overrides.yaml</code>에 자동으로 작성합니다.</p>
+<p>네이티브 GCS 모드(제공되는 기본값)에서는 위의 GSA 바인딩으로 충분합니다. 선택적 S3 호환 모드(<code>engine: S3</code>)에는 HMAC 키도 필요합니다. <strong>Cloud Storage</strong> &gt; <strong>Settings</strong> &gt; <strong>Interoperability</strong>에서 키를 만들어 Helm에 전달하세요.</p>
+<h2 id="network-topology">네트워크 토폴로지<a class="anchor" href="#network-topology" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>범위</th>
+<th>CIDR</th>
+<th>사용 주체</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>서브넷</td>
+<td><code>10.0.0.0/20</code></td>
+<td>GKE 노드</td>
+</tr>
+<tr>
+<td>파드</td>
+<td><code>10.4.0.0/14</code></td>
+<td>GKE 파드 IP(보조 범위)</td>
+</tr>
+<tr>
+<td>서비스</td>
+<td><code>10.8.0.0/20</code></td>
+<td>GKE ClusterIP 서비스(보조 범위)</td>
+</tr>
+<tr>
+<td>비공개 서비스 연결</td>
+<td>Google이 할당한 <code>/16</code></td>
+<td>Cloud SQL, Memorystore 비공개 IP</td>
+</tr>
+</tbody>
+</table></div>
+<p>Cloud SQL과 Memorystore는 비공개 IP로만 접근합니다. 네트워킹 모듈은 <code>postgres_source = "external"</code>, <code>redis_source = "external"</code>, <code>enable_sandboxes = true</code>이거나 SmithDB가 자체 메타스토어를 만드는 경우(<code>enable_smithdb = true</code>와 <code>smithdb_metastore_source = "create"</code>) 비공개 서비스 연결(Google 관리형 네트워크에 대한 VPC 피어링)을 설정합니다.</p>
+<h2 id="traffic-flow">트래픽 흐름<a class="anchor" href="#traffic-flow" aria-label="이 절의 링크">#</a></h2>
+<div class="language-text highlight"><pre><span></span><code>Internet (HTTPS :443)
+  ↓
+Envoy Gateway  (envoy-gateway-system, external LoadBalancer IP)
+  TLS terminated: cert-manager + Let's Encrypt or existing certificate
+  │
+  ├── /                     → frontend:80
+  ├── /api/*                → backend:1984
+  └── /api/v1/deployments/* → host-backend:1985  (Agent Server hosting add-on)
+
+Internal traffic (private IPs, never leaving VPC):
+  backend       → Cloud SQL:5432    via private IP
+  backend       → Memorystore:6379  via private IP
+  backend       → GCS               via Workload Identity (native GCS mode)
+  host-backend  → K8s API           reads deployment pod status
+  listener      → K8s API           reconciles Deployment CRDs
+  operator      → K8s API           creates and manages deployment pods
+</code></pre></div>
+<h2 id="component-to-storage-mapping">구성 요소와 스토리지 매핑<a class="anchor" href="#component-to-storage-mapping" aria-label="이 절의 링크">#</a></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>PostgreSQL</th>
+<th>Redis</th>
+<th>ClickHouse</th>
+<th>GCS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>backend</code></td>
+<td>조직 구성, 실행 메타데이터</td>
+<td>수집 큐</td>
+<td>—</td>
+<td>트레이스 객체</td>
+</tr>
+<tr>
+<td><code>platform-backend</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>블롭 라우팅</td>
+</tr>
+<tr>
+<td><code>queue</code></td>
+<td>—</td>
+<td>작업 꺼내기</td>
+<td>—</td>
+<td>트레이스 블롭 쓰기</td>
+</tr>
+<tr>
+<td><code>clickhouse</code></td>
+<td>—</td>
+<td>—</td>
+<td>트레이스 검색 인덱스</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>host-backend</code></td>
+<td>배포 수명 주기 상태</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="secret-manager-integration">Secret Manager 통합<a class="anchor" href="#secret-manager-integration" aria-label="이 절의 링크">#</a></h2>
+<div class="language-text highlight"><pre><span></span><code>source setup-env.sh → Secret Manager → TF_VAR_* in your shell
+  ├─→ terraform apply → kubernetes_secret (postgres, redis, license, ClickHouse, TLS)
+  └─→ make deploy     → langsmith-config Secret (license, salt, JWT, admin, encryption keys)
+</code></pre></div>
+<p>Terraform은 인프라 Kubernetes Secret을 작성하고, <code>deploy.sh</code>는 내보낸 <code>TF_VAR_*</code> 값과 <code>LANGSMITH_ADMIN_EMAIL</code>로 <code>langsmith-config</code> Secret을 만듭니다. Secret Manager를 클러스터에 동기화하는 것은 없으므로 GCP에는 External Secrets Operator가 설치되지 않습니다. 새 셸에서는 <code>make apply</code>, <code>make deploy</code>, <code>make destroy</code>를 실행하기 전에 <code>setup-env.sh</code>를 다시 소싱하세요.</p>
+<h2 id="terraform-module-graph">Terraform 모듈 그래프<a class="anchor" href="#terraform-module-graph" aria-label="이 절의 링크">#</a></h2>
+<p>다음 그래프는 주요 의존성 간선만 단순화한 것입니다.</p>
+<div class="language-text highlight"><pre><span></span><code>google_project_service (APIs enabled)
+  └── module.networking                (private service connection when external services)
+        ├── module.cloudsql              (count = postgres_source == "external")
+        ├── module.redis                 (count = redis_source    == "external")
+        ├── module.sandbox_juicefs_redis (count = enable_sandboxes)
+        ├── module.smithdb               (count = enable_smithdb)
+        └── module.gke_cluster
+              ├── module.smithdb_nodes   (count = enable_smithdb, not Autopilot, not minimal)
+              └── time_sleep.wait_for_cluster
+                    └── module.k8s_bootstrap   (also waits on module.cloudsql and module.iam)
+                          ├── Fleet, Engine chat (polly), Insights, and SmithDB secrets (when enabled)
+                          └── module.ingress   (count = install_ingress)
+
+module.storage
+  └── module.iam                       (count = enable_gcp_iam_module; k8s_bootstrap waits on it)
+
+module.secrets (count = enable_secret_manager_module), module.dns (count = enable_dns_module)
+</code></pre></div>
+<p>Terraform은 LangSmith 차트를 설치하지 않습니다. <code>make init-values &amp;&amp; make deploy</code>가 <code>helm/values/</code> 아래의 계층화된 값 파일을 사용해 <code>helm upgrade --install</code>로 설치합니다.</p>
+<h2 id="verification-commands">확인 명령<a class="anchor" href="#verification-commands" aria-label="이 절의 링크">#</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># Cluster connectivity</span>
+gcloud<span class="w"> </span>container<span class="w"> </span>clusters<span class="w"> </span>get-credentials<span class="w"> </span>&lt;cluster-name&gt;<span class="w"> </span>--region<span class="w"> </span>&lt;region&gt;<span class="w"> </span>--project<span class="w"> </span>&lt;project-id&gt;
+kubectl<span class="w"> </span>cluster-info
+kubectl<span class="w"> </span>get<span class="w"> </span>nodes<span class="w"> </span>-o<span class="w"> </span>wide
+
+<span class="c1"># All LangSmith pods</span>
+kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-n<span class="w"> </span>langsmith
+
+<span class="c1"># Envoy Gateway</span>
+kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-n<span class="w"> </span>envoy-gateway-system
+kubectl<span class="w"> </span>get<span class="w"> </span>svc<span class="w"> </span>-n<span class="w"> </span>envoy-gateway-system
+
+<span class="c1"># cert-manager</span>
+kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-n<span class="w"> </span>cert-manager
+kubectl<span class="w"> </span>get<span class="w"> </span>certificate<span class="w"> </span>-n<span class="w"> </span>langsmith
+
+<span class="c1"># KEDA (Agent Server hosting add-on)</span>
+kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-n<span class="w"> </span>keda
+
+<span class="c1"># Cloud SQL connectivity test</span>
+kubectl<span class="w"> </span>run<span class="w"> </span>psql-test<span class="w"> </span>--rm<span class="w"> </span>-it<span class="w"> </span>--image<span class="o">=</span>postgres:15<span class="w"> </span>-n<span class="w"> </span>langsmith<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>psql<span class="w"> </span><span class="s2">"postgresql://langsmith:&lt;password&gt;@&lt;cloud-sql-private-ip&gt;:5432/langsmith"</span><span class="w"> </span>-c<span class="w"> </span><span class="s2">"SELECT version();"</span>
+
+<span class="c1"># Memorystore connectivity test</span>
+kubectl<span class="w"> </span>run<span class="w"> </span>redis-test<span class="w"> </span>--rm<span class="w"> </span>-it<span class="w"> </span>--image<span class="o">=</span>redis:7<span class="w"> </span>-n<span class="w"> </span>langsmith<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>redis-cli<span class="w"> </span>-h<span class="w"> </span>&lt;redis-private-ip&gt;<span class="w"> </span>ping
+
+<span class="c1"># GCS connectivity test</span>
+kubectl<span class="w"> </span>run<span class="w"> </span>gcs-test<span class="w"> </span>--rm<span class="w"> </span>-it<span class="w"> </span>--image<span class="o">=</span>google/cloud-sdk<span class="w"> </span>-n<span class="w"> </span>langsmith<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>gsutil<span class="w"> </span>ls<span class="w"> </span>gs://&lt;bucket-name&gt;
+</code></pre></div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/self-host-terraform-gcp-architecture" rel="noopener">https://docs.langchain.com/langsmith/self-host-terraform-gcp-architecture</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#platform-layers">플랫폼 계층</a><a class="h2" href="#module-descriptions">모듈 설명</a><a class="h2" href="#deployment-tiers">배포 계층</a><a class="h3" href="#light-deploy-all-in-cluster">경량 배포(모두 클러스터 내)</a><a class="h3" href="#production-external-managed-services">프로덕션(외부 관리형 서비스)</a><a class="h2" href="#application-core-services">애플리케이션 핵심 서비스</a><a class="h3" href="#one-time-jobs">일회성 작업</a><a class="h2" href="#langsmith-deployment-add-on">Agent Server 호스팅 애드온</a><a class="h2" href="#gcp-managed-services">GCP 관리형 서비스</a><a class="h3" href="#cloud-sql-postgresql">Cloud SQL PostgreSQL</a><a class="h3" href="#memorystore-redis">Memorystore Redis</a><a class="h3" href="#cloud-storage-bucket">Cloud Storage 버킷</a><a class="h3" href="#secret-manager">Secret Manager</a><a class="h2" href="#cluster-infrastructure">클러스터 인프라</a><a class="h2" href="#workload-identity">Workload Identity</a><a class="h2" href="#network-topology">네트워크 토폴로지</a><a class="h2" href="#traffic-flow">트래픽 흐름</a><a class="h2" href="#component-to-storage-mapping">구성 요소와 스토리지 매핑</a><a class="h2" href="#secret-manager-integration">Secret Manager 통합</a><a class="h2" href="#terraform-module-graph">Terraform 모듈 그래프</a><a class="h2" href="#verification-commands">확인 명령</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

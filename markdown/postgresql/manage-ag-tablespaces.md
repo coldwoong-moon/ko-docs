@@ -51,7 +51,7 @@ CREATE TABLE foo(i int);
 
 비어 있는 테이블스페이스를 제거하려면 [DROP TABLESPACE](sql-droptablespace.md) 명령을 사용합니다.
 
-기존 테이블스페이스의 집합을 확인하려면 [`pg_tablespace`](https://www.postgresql.org/docs/19/catalog-pg-tablespace.html) 시스템 카탈로그를 살펴봅니다. 예를 들면 다음과 같습니다.
+기존 테이블스페이스의 집합을 확인하려면 [`pg_tablespace`](catalog-pg-tablespace.md) 시스템 카탈로그를 살펴봅니다. 예를 들면 다음과 같습니다.
 
 ```text
 SELECT spcname, spcowner::regrole, pg_tablespace_location(oid) FROM pg_tablespace;

@@ -2,7 +2,7 @@
 
 # 53.23. `pg_roles` {#VIEW-PG-ROLES}
 
-`pg_roles` 뷰는 데이터베이스 역할에 관한 정보에 접근할 수 있게 해 줍니다. 이는 비밀번호 필드를 가린, [`pg_authid`](https://www.postgresql.org/docs/19/catalog-pg-authid.html)의 공개적으로 읽을 수 있는 뷰일 뿐입니다.
+`pg_roles` 뷰는 데이터베이스 역할에 관한 정보에 접근할 수 있게 해 줍니다. 이는 비밀번호 필드를 가린, [`pg_authid`](catalog-pg-authid.md)의 공개적으로 읽을 수 있는 뷰일 뿐입니다.
 
 **표 53.23. `pg_roles` 열**
 
@@ -20,4 +20,4 @@
 | `rolvaliduntil timestamptz`<br>비밀번호 만료 시각입니다(비밀번호 인증에만 사용됨). 만료가 없으면 null입니다 |
 | `rolbypassrls bool`<br>역할이 모든 행 수준 보안 정책을 우회합니다. 자세한 정보는 [5.10절](ddl-rowsecurity.md)을 참고하세요. |
 | `rolconfig text[]`<br>런타임 구성 변수에 대한 역할별 기본값입니다 |
-| `oid oid` ([`pg_authid`](https://www.postgresql.org/docs/19/catalog-pg-authid.html).`oid` 참조)<br>역할의 ID입니다 |
+| `oid oid` ([`pg_authid`](catalog-pg-authid.md).`oid` 참조)<br>역할의 ID입니다 |

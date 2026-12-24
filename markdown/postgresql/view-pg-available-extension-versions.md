@@ -2,7 +2,7 @@
 
 # 53.4. `pg_available_extension_versions` {#VIEW-PG-AVAILABLE-EXTENSION-VERSIONS}
 
-`pg_available_extension_versions` 뷰는 설치할 수 있는 특정 확장 버전을 나열합니다. 현재 설치된 확장을 보여 주는 [`pg_extension`](https://www.postgresql.org/docs/19/catalog-pg-extension.html) 카탈로그도 참고하세요.
+`pg_available_extension_versions` 뷰는 설치할 수 있는 특정 확장 버전을 나열합니다. 현재 설치된 확장을 보여 주는 [`pg_extension`](catalog-pg-extension.md) 카탈로그도 참고하세요.
 
 **표 53.4. `pg_available_extension_versions` 열**
 

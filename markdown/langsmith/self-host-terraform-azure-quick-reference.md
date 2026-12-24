@@ -6,7 +6,7 @@ AKS의 셀프 호스팅 LangSmith를 위한 Make 타깃과 Terraform, kubectl, A
 
 [Azure Terraform 모듈](https://github.com/langchain-ai/terraform/tree/main/modules/azure)로 프로비저닝한 Azure LangSmith 배포의 일상 운영을 위한 명령 모음입니다. 모든 `make` 타깃은 `modules/azure/`에서 실행합니다. 간단한 요약을 보려면 `make help`를 실행하세요.
 
-전체 배포 과정은 [Azure 배포 가이드](https://docs.langchain.com/langsmith/self-host-terraform-azure-deploy)를 참고하세요.
+전체 배포 과정은 [Azure 배포 가이드](self-host-terraform-azure-deploy.md)를 참고하세요.
 
 ## 배포 개요
 

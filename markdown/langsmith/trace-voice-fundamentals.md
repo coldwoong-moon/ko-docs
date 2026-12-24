@@ -6,7 +6,7 @@
 
 음성 에이전트의 [추적](observability-concepts.md#traces)은 텍스트 에이전트의 추적과 다릅니다. 대화는 연속적이고 양방향이며 중단될 수 있습니다. 사용자는 에이전트가 말하는 동안 끼어들고, 문장 중간에 주제를 바꾸고, 1초 미만의 응답을 기대합니다. 이러한 시스템을 디버깅하고 평가하려면 트레이스가 대화를 서로 끊긴 텍스트 교환의 나열이 아니라 오디오를 인식하는 하나의 단위로 캡처해야 합니다.
 
-이 페이지는 LangSmith에서 음성 애플리케이션을 추적하는 핵심 규칙을 다룹니다. 사용하는 프레임워크나 모델 제공자([OpenAI Realtime](https://docs.langchain.com/langsmith/trace-openai-realtime), [Gemini Live](https://docs.langchain.com/langsmith/trace-gemini-live), [LiveKit](https://docs.langchain.com/langsmith/trace-with-livekit), [Pipecat](https://docs.langchain.com/langsmith/trace-with-pipecat) 또는 자체 구현)와 관계없이 이 패턴을 따르세요.
+이 페이지는 LangSmith에서 음성 애플리케이션을 추적하는 핵심 규칙을 다룹니다. 사용하는 프레임워크나 모델 제공자([OpenAI Realtime](https://docs.langchain.com/langsmith/trace-openai-realtime), [Gemini Live](https://docs.langchain.com/langsmith/trace-gemini-live), [LiveKit](trace-with-livekit.md), [Pipecat](trace-with-pipecat.md) 또는 자체 구현)와 관계없이 이 패턴을 따르세요.
 
 !!! note
 
@@ -22,7 +22,7 @@
 
 각 단계가 입력과 출력이 명확한 개별 모델 호출이므로 캐스케이드는 다른 에이전트 파이프라인처럼 추적됩니다. 트레이스는 `STT`, `LLM`, `TTS`, 도구, 미들웨어 실행의 트리입니다. 단계는 병렬로 실행될 수 있으며, 대화의 턴마다 새로운 STT → LLM → TTS 주기가 반복됩니다. 이 실행들에는 의미 있는 입력/출력 쌍이 있습니다(오디오 입력 → 전사 출력, 프롬프트 입력 → 완성 출력).
 
-캐스케이드 음성 에이전트를 만드는 가장 일반적인 두 프레임워크는 [LiveKit](https://docs.langchain.com/langsmith/trace-with-livekit)과 [Pipecat](https://docs.langchain.com/langsmith/trace-with-pipecat)입니다.
+캐스케이드 음성 에이전트를 만드는 가장 일반적인 두 프레임워크는 [LiveKit](trace-with-livekit.md)과 [Pipecat](trace-with-pipecat.md)입니다.
 
 ### 음성 대 음성(S2S)
 
@@ -136,11 +136,11 @@ def run_conversation(session_id: str):
 
     Gemini Live API로 만든 음성 에이전트를 추적합니다.
 
-- **[LiveKit 추적하기](https://docs.langchain.com/langsmith/trace-with-livekit)**
+- **[LiveKit 추적하기](trace-with-livekit.md)**
 
     LiveKit Agents로 만든 음성 에이전트를 추적합니다.
 
-- **[Pipecat 추적하기](https://docs.langchain.com/langsmith/trace-with-pipecat)**
+- **[Pipecat 추적하기](trace-with-pipecat.md)**
 
     Pipecat으로 만든 음성 에이전트를 추적합니다.
 

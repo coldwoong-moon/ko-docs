@@ -28,7 +28,7 @@ PL/pgSQL 함수가 트리거로 호출되면 최상위 블록에 몇 가지 특�
 <a id="PLPGSQL-DML-TRIGGER-TG-OP"></a>`TG_OP text`
 :   트리거가 실행된 작업으로, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE` 가운데 하나입니다.
 
-<a id="PLPGSQL-DML-TRIGGER-TG-RELID"></a>`TG_RELID oid`([`pg_class`](https://www.postgresql.org/docs/19/catalog-pg-class.html).`oid` 참조)
+<a id="PLPGSQL-DML-TRIGGER-TG-RELID"></a>`TG_RELID oid`([`pg_class`](catalog-pg-class.md).`oid` 참조)
 :   트리거 호출을 일으킨 테이블의 객체 ID입니다.
 
 <a id="PLPGSQL-DML-TRIGGER-TG-RELNAME"></a>`TG_RELNAME name`

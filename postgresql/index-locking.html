@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>63.4. 인덱스 잠금 고려 사항 | PostgreSQL 19.0 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="postgresql/index-locking.html" data-col="postgresql">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>PostgreSQL 19.0</span><span class="st ok">완료</span><a href="https://www.postgresql.org/docs/19/index-locking.html" rel="noopener">영어 원문</a><a href="../markdown/postgresql/index-locking.md">Markdown</a></div>
+<article><div><h1 id="INDEX-LOCKING">63.4. 인덱스 잠금 고려 사항</h1>
+<p>인덱스 접근 메서드는 여러 프로세스에 의한 인덱스의 동시 갱신을 처리해야 합니다. 코어 PostgreSQL 시스템은 인덱스 스캔 중에는 인덱스에 <code>AccessShareLock</code>을, 인덱스를 갱신할 때(일반 <code>VACUUM</code> 포함)는 <code>RowExclusiveLock</code>을 획득합니다. 이 잠금 유형들은 충돌하지 않으므로, 접근 메서드는 필요할 수 있는 세밀한 잠금을 처리할 책임이 있습니다. 인덱스 전체에 대한 <code>ACCESS EXCLUSIVE</code> 잠금은 인덱스 생성, 삭제 또는 <code>REINDEX</code> 중에만 획득합니다(<code>CONCURRENTLY</code>를 사용하면 대신 <code>SHARE UPDATE EXCLUSIVE</code>를 획득합니다).</p>
+<p>동시 갱신을 지원하는 인덱스 유형을 만들려면 보통 필요한 동작에 대한 광범위하고 세심한 분석이 필요합니다. b-tree와 hash 인덱스 유형의 경우, 관련된 설계 결정에 대해 <code>src/backend/access/nbtree/README</code>와 <code>src/backend/access/hash/README</code>에서 읽을 수 있습니다.</p>
+<p>인덱스 자체의 내부 일관성 요구 사항 외에도, 동시 갱신은 부모 테이블(<em>힙</em>)과 인덱스 사이의 일관성 문제를 일으킵니다. PostgreSQL은 힙의 접근 및 갱신을 인덱스의 접근 및 갱신과 분리하므로, 인덱스가 힙과 일치하지 않을 수 있는 시간 구간이 있습니다. 이 문제는 다음 규칙으로 처리합니다.</p>
+<ul>
+<li>
+<p>새 힙 항목은 그 인덱스 항목을 만들기 전에 만듭니다. (따라서 동시 인덱스 스캔은 그 힙 항목을 보지 못할 가능성이 큽니다. 인덱스를 읽는 쪽은 어차피 커밋되지 않은 행에 관심이 없으므로 괜찮습니다. 하지만 <a href="index-unique-checks.html">63.5절</a>을 참고하세요.)</p>
+</li>
+<li>
+<p>(<code>VACUUM</code>에 의해) 힙 항목을 삭제할 때는 먼저 그 인덱스 항목을 모두 제거해야 합니다.</p>
+</li>
+<li>
+<p>인덱스 스캔은 <code>amgettuple</code>이 마지막으로 반환한 항목이 있는 인덱스 페이지에 핀을 유지해야 하며, <code>ambulkdelete</code>는 다른 백엔드가 핀으로 고정한 페이지에서 항목을 삭제할 수 없습니다. 이 규칙이 필요한 이유는 아래에서 설명합니다.</p>
+</li>
+</ul>
+<p>세 번째 규칙이 없으면, 인덱스를 읽는 쪽이 <code>VACUUM</code>에 의해 제거되기 직전의 인덱스 항목을 본 다음, <code>VACUUM</code>이 해당 힙 항목을 제거한 뒤에 그 힙 항목에 도달할 수 있습니다. 읽는 쪽이 도달했을 때 그 항목 번호가 여전히 사용되지 않는 상태라면 빈 항목 슬롯은 <code>heap_fetch()</code>가 무시하므로 심각한 문제가 생기지 않습니다. 하지만 세 번째 백엔드가 이미 그 항목 슬롯을 다른 용도로 재사용했다면 어떻게 될까요? MVCC 호환 스냅샷을 사용할 때는 슬롯의 새 점유자가 스냅샷 테스트를 통과하기에는 분명히 너무 새로우므로 문제가 없습니다. 하지만 MVCC 호환이 아닌 스냅샷(예: <code>SnapshotAny</code>)에서는 실제로 스캔 키와 일치하지 않는 행을 받아들여 반환할 수 있습니다. 모든 경우에 힙 행에 대해 스캔 키를 재검사하도록 요구하여 이 시나리오를 막을 수도 있지만, 비용이 너무 큽니다. 대신 인덱스 페이지의 핀을, 읽는 쪽이 아직 인덱스 항목에서 일치하는 힙 항목으로 "이동 중"일 수 있음을 나타내는 표시로 사용합니다. <code>ambulkdelete</code>가 그러한 핀에서 블록되게 하면, 읽는 쪽이 힙 항목 사용을 마치기 전에 <code>VACUUM</code>이 그 항목을 삭제할 수 없도록 보장됩니다. 이 해법은 실행 시 비용이 거의 들지 않으며, 실제로 충돌이 있는 드문 경우에만 블로킹 오버헤드를 추가합니다.</p>
+<p>이 해법에서는 인덱스 스캔이 "동기적"이어야 합니다. 즉 해당 인덱스 항목을 스캔한 직후에 각 힙 튜플을 가져와야 합니다. 이는 여러 이유로 비용이 큽니다. 인덱스에서 많은 TID를 모은 다음 나중에야 힙 튜플을 방문하는 "비동기적" 스캔은 인덱스 잠금 오버헤드가 훨씬 적고 더 효율적인 힙 접근 패턴을 가능하게 합니다. 위의 분석에 따라 MVCC 호환이 아닌 스냅샷에는 동기적 방식을 사용해야 하지만, MVCC 스냅샷을 사용하는 쿼리에는 비동기적 스캔을 사용할 수 있습니다.</p>
+<p><code>amgetbitmap</code> 인덱스 스캔에서 접근 메서드는 반환된 튜플 중 어느 것에도 인덱스 핀을 유지하지 않습니다. 따라서 그러한 스캔은 MVCC 호환 스냅샷에만 안전하게 사용할 수 있습니다.</p>
+<p><code>ampredlocks</code> 플래그가 설정되어 있지 않으면, 직렬화 가능 트랜잭션 안에서 그 인덱스 접근 메서드를 사용하는 모든 스캔은 전체 인덱스에 대해 블로킹하지 않는 술어 잠금을 획득합니다. 이는 동시 직렬화 가능 트랜잭션이 그 인덱스에 튜플을 삽입하는 것과 읽기-쓰기 충돌을 일으킵니다. 동시 직렬화 가능 트랜잭션 집합 사이에서 특정한 읽기-쓰기 충돌 패턴이 감지되면, 데이터 무결성을 보호하기 위해 그 트랜잭션 중 하나가 취소될 수 있습니다. 플래그가 설정되어 있으면 인덱스 접근 메서드가 더 세밀한 술어 잠금을 구현한다는 뜻이며, 이는 그러한 트랜잭션 취소의 빈도를 줄이는 경향이 있습니다.</p></div></article>
+<div id="pn"></div><footer>원문: <a href="https://www.postgresql.org/docs/19/index-locking.html" rel="noopener">https://www.postgresql.org/docs/19/index-locking.html</a><br>라이선스: PostgreSQL License (<a href="../postgresql/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><div class="toc"></div></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

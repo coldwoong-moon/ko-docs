@@ -630,6 +630,6 @@ Responses API 또는 Chat Completions 요청 직렬화, 인증 헤더, 공급자
 
 ## API 레퍼런스 {#api-reference}
 
-- [`agents.testing`](https://openai.github.io/openai-agents-python/ref/testing/)
-- [`agents.realtime.testing`](https://openai.github.io/openai-agents-python/ref/realtime/testing/)
-- [`agents.voice.testing`](https://openai.github.io/openai-agents-python/ref/voice/testing/)
+- [`agents.testing`](ref/testing.md)
+- [`agents.realtime.testing`](ref/realtime/testing.md)
+- [`agents.voice.testing`](ref/voice/testing.md)

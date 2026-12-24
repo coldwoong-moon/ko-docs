@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>제한된 네트워크에 빌드 머신 설정하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/self-host-restricted-network-build.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/self-host-restricted-network-build" rel="noopener">영어 원문</a><a href="../markdown/langsmith/self-host-restricted-network-build.md">Markdown</a></div>
+<article><div><h1 id="set-up-a-build-machine-on-a-restricted-network">제한된 네트워크에 빌드 머신 설정하기</h1>
+<p>모든 패키지, 인터프리터, 이미지를 내부 레지스트리에서 가져오도록 pip, uv, Python, LangGraph CLI를 구성한 다음, 공용 인터넷 접근 없이 Python 또는 JavaScript Agent Server 이미지를 빌드합니다.</p>
+<p>제한된 네트워크의 빌드 머신에는 pypi.org, npmjs.org, GitHub, Docker Hub로 가는 경로가 없습니다. 모든 패키지, 도구, 인터프리터, 컨테이너 이미지는 Artifactory나 Nexus 같은 내부 레지스트리에서 가져옵니다. 해당 머신의 각 도구가 내부 레지스트리를 사용하도록 구성한 다음 <a href="cli.html">LangGraph CLI</a>로 <a href="agent-server.html">Agent Server</a> 이미지를 빌드하세요.</p>
+<p>pip, uv, uv의 Python 다운로드, 이미지 빌드는 각각 자체 설정을 읽습니다. 하나만 구성하면 나머지는 계속 공용 인터넷을 가리킵니다. 각 절을 순서대로 진행한 다음 <a href="#verify-the-setup">설정 확인하기</a>의 검사를 실행하세요. LangGraph CLI는 Python 패키지이므로 JavaScript 프로젝트에도 pip와 uv 설정이 필요합니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>이 페이지는 빌드 머신을 다룹니다. 빌드한 이미지를 실행하려면 <a href="deploy-with-control-plane.html">컨트롤 플레인으로 배포하기</a> 또는 <a href="deploy-standalone-server.html">독립형 서버 셀프 호스팅하기</a>를 참고하세요. 실행 중인 배포에 필요한 이그레스는 <a href="self-host-egress.html">청구와 운영 텔레메트리를 위한 이그레스</a>를 참고하세요.</p>
+</div>
+<h2 id="prerequisites">사전 준비 사항<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<p>시작하기 전에 플랫폼 팀에서 다음 정보를 받으세요.</p>
+<ul>
+<li><strong>PyPI 저장소 URL</strong>: Python 패키지를 프록시하거나 호스팅하는 내부 인덱스로, 이 페이지에서는 <code>&lt;PYPI_INDEX_URL&gt;</code>로 표기합니다. 예: <code>https://pypi.example.internal/simple</code>.</li>
+<li><strong>컨테이너 레지스트리</strong>: 레지스트리 호스트와 (있는 경우) 포트로, <code>&lt;DOCKER_REGISTRY&gt;</code>로 표기합니다. Agent Server 기본 이미지의 미러가 있어야 합니다. <a href="self-host-mirroring-images.html#additional-images-for-agent-server-builds">Agent Server 빌드용 추가 이미지</a>를 참고하세요.</li>
+<li><strong>npm 레지스트리 URL(JavaScript만 해당)</strong>: npm 패키지를 프록시하거나 호스팅하는 내부 레지스트리로, <code>&lt;NPM_REGISTRY_URL&gt;</code>로 표기합니다. 예: <code>https://npm.example.internal</code>. Corepack이 뒤에 경로를 덧붙이므로 끝의 슬래시는 빼세요.</li>
+<li><strong>CA 번들</strong>: 내부 인증 기관(CA)의 PEM 파일 경로로, <code>&lt;CA_BUNDLE_PATH&gt;</code>로 표기합니다. 내부 레지스트리는 보통 조직 자체 CA가 서명한 인증서를 제공하며, 운영 체제와 도구는 기본적으로 이를 신뢰하지 않습니다.</li>
+<li><strong>루트 접근</strong>: 빌드 머신에서 <code>sudo</code>를 사용할 수 있는지 여부입니다. sudo가 없으면 이 페이지의 사용자별 파일 위치를 사용하세요. OS 패키지와 CA 설치는 플랫폼 팀에 요청하세요.</li>
+<li><strong>Python 버전</strong>: OS 패키지 저장소가 제공하는 버전입니다.</li>
+</ul>
+<h2 id="trust-the-internal-ca">내부 CA 신뢰하기<a class="anchor" href="#trust-the-internal-ca" aria-label="이 절의 링크">#</a></h2>
+<p>이후의 모든 단계는 HTTPS로 내부 레지스트리에 연결합니다. 머신이 내부 CA를 신뢰하기 전까지는 이런 연결이 인증서 오류로 실패하므로 CA를 먼저 설치하세요.</p>
+<ol>
+<li><code>&lt;CA_BUNDLE_PATH&gt;</code>를 운영 체제 신뢰 저장소에 추가하세요. 명령은 OS에 따라 다릅니다. 예를 들어 Debian과 Ubuntu에서는 파일을 <code>.crt</code> 확장자로 <code>/usr/local/share/ca-certificates/</code>에 복사하세요. 그런 다음 <code>sudo update-ca-certificates</code>를 실행하세요.</li>
+<li>Linux에서는 Docker가 내부 레지스트리를 신뢰하도록 CA를 <code>/etc/docker/certs.d/&lt;DOCKER_REGISTRY&gt;/ca.crt</code>에 복사하세요. 자세한 내용은 Docker의 <a href="https://docs.docker.com/engine/security/certificates/">Verify repository client with certificates</a>를 참고하세요.</li>
+</ol>
+<p>pip와 uv에는 각각 별도의 CA 설정이 필요하며, <a href="#configure-pip">pip 구성하기</a>와 <a href="#configure-uv">uv 구성하기</a>에서 다룹니다.</p>
+<h2 id="provide-the-python-interpreter">Python 인터프리터 제공하기<a class="anchor" href="#provide-the-python-interpreter" aria-label="이 절의 링크">#</a></h2>
+<p>Agent Server 이미지에는 자체 Python 인터프리터가 포함됩니다. 빌드 머신에는 pip, uv, LangGraph CLI를 실행하기 위해서만 Python 3.10 이상이 필요합니다. OS 저장소에서 설치하세요. 예를 들어 RHEL 계열 배포판에서는 다음과 같습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>sudo<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> </span>python3.12
+</code></pre></div>
+<p>일부 배포판에서는 <code>venv</code>가 Debian과 Ubuntu의 <code>python3-venv</code>처럼 별도의 OS 패키지로 제공됩니다. uv 설치에 사용되므로 이것도 설치하세요. OS 저장소에서 지원되는 Python 버전을 제공하지 않으면 uv의 <a href="https://docs.astral.sh/uv/guides/install-python/">Installing Python</a> 안내를 참고하세요.</p>
+<h2 id="configure-pip">pip 구성하기<a class="anchor" href="#configure-pip" aria-label="이 절의 링크">#</a></h2>
+<p>pip 구성 파일에서 인덱스를 한 번만 설정하세요. 명령마다 <code>--index-url</code>로 긴 URL을 전달하면 실수하기 쉽고, 두 플래그 사이에 공백이 빠지면 오해를 부르는 <code>404</code>가 발생합니다.</p>
+<p><code>~/.config/pip/pip.conf</code>를 만드세요. 머신의 모든 사용자에게 설정을 적용하려면 대신 <code>/etc/pip.conf</code>를 만드세요.</p>
+<div class="language-ini highlight"><pre><span></span><code><span class="k">[global]</span>
+<span class="na">index-url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&lt;PYPI_INDEX_URL&gt;</span>
+<span class="na">cert</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&lt;CA_BUNDLE_PATH&gt;</span>
+</code></pre></div>
+<ul>
+<li><strong><code>index-url</code></strong>: pypi.org를 대신하는 패키지 인덱스입니다.</li>
+<li><strong><code>cert</code></strong>: pip가 인덱스를 검증하는 데 사용하는 CA 번들입니다. 이전 pip 릴리스는 OS 신뢰 저장소를 읽지 않으므로 명시적으로 설정하세요.</li>
+</ul>
+<p>인덱스가 일반 HTTP를 사용한다면 인덱스 호스트 이름으로 <code>trusted-host = &lt;host&gt;</code>를 추가하세요. 파일 위치와 키의 전체 목록은 pip의 <a href="https://pip.pypa.io/en/stable/topics/configuration/">Configuration</a> 문서를 참고하세요.</p>
+<h2 id="install-uv-from-the-internal-index">내부 인덱스에서 uv 설치하기<a class="anchor" href="#install-uv-from-the-internal-index" aria-label="이 절의 링크">#</a></h2>
+<p>내부 인덱스에서 uv를 Python 패키지로 설치하세요. uv 설치 스크립트(<code>curl ... | sh</code>)는 <code>releases.astral.sh</code>나 GitHub에서 uv 바이너리를 다운로드하므로 제한된 네트워크에서 동작하지 않습니다.</p>
+<p>PyPI는 바이너리가 포함된 휠로 uv를 호스팅합니다. 시스템 Python을 건드리지 않도록 uv를 자체 가상 환경에 설치하세요. 그런 다음 바이너리를 <code>PATH</code>에 링크하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>~/.local/share/uv-bootstrap
+~/.local/share/uv-bootstrap/bin/pip<span class="w"> </span>install<span class="w"> </span>uv
+mkdir<span class="w"> </span>-p<span class="w"> </span>~/.local/bin
+ln<span class="w"> </span>-s<span class="w"> </span>~/.local/share/uv-bootstrap/bin/uv<span class="w"> </span>~/.local/bin/uv
+ln<span class="w"> </span>-s<span class="w"> </span>~/.local/share/uv-bootstrap/bin/uvx<span class="w"> </span>~/.local/bin/uvx
+</code></pre></div>
+<p><code>pip install</code>은 이전 절의 <code>pip.conf</code>를 읽으므로 <code>&lt;PYPI_INDEX_URL&gt;</code>에서 패키지를 확인합니다.</p>
+<p><code>uv self update</code>는 설치 스크립트로 설치한 uv에서만 동작합니다. 이 uv를 업그레이드하려면 <code>~/.local/share/uv-bootstrap/bin/pip install --upgrade uv</code>를 실행하세요.</p>
+<h2 id="configure-uv">uv 구성하기<a class="anchor" href="#configure-uv" aria-label="이 절의 링크">#</a></h2>
+<p>uv는 <code>pip.conf</code>나 <code>PIP_INDEX_URL</code>을 읽지 않습니다. 자체 설정이 없으면 uv는 pypi.org에서 패키지를 확인합니다.</p>
+<p><code>~/.bashrc</code> 같은 셸 프로필에서 다음을 한 번 설정하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">UV_DEFAULT_INDEX</span><span class="o">=</span><span class="s2">"&lt;PYPI_INDEX_URL&gt;"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">UV_SYSTEM_CERTS</span><span class="o">=</span><span class="nb">true</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">UV_PYTHON_DOWNLOADS</span><span class="o">=</span>never
+</code></pre></div>
+<ul>
+<li><strong><code>UV_DEFAULT_INDEX</code></strong>: 기본 인덱스로 pypi.org를 대신합니다.</li>
+<li><strong><code>UV_SYSTEM_CERTS</code></strong>: 내부 CA가 있는 OS 신뢰 저장소에서 인증서를 로드합니다. 기본적으로 uv는 번들로 제공되는 루트만 신뢰합니다.</li>
+<li><strong><code>UV_PYTHON_DOWNLOADS</code></strong>: uv가 Python을 다운로드하지 않고 <code>PATH</code>의 인터프리터를 사용하게 합니다. 이 설정이 없으면 uv가 누락된 인터프리터를 GitHub에서 다운로드하려고 하며, 제한된 네트워크에서는 세 번의 재시도 후 요청이 실패합니다.</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>UV_SYSTEM_CERTS</code>에는 uv 0.11.0 이상이 필요합니다. 이전 버전은 <code>UV_NATIVE_TLS=true</code>를 사용하며, 이후 버전에서도 사용 중단 경고와 함께 계속 허용됩니다.</p>
+</div>
+<p>내부 CA만 신뢰하려면 <code>UV_SYSTEM_CERTS</code> 대신 <code>SSL_CERT_FILE=&lt;CA_BUNDLE_PATH&gt;</code>를 설정하세요. <code>SSL_CERT_FILE</code>은 uv의 번들 루트와 OS 신뢰 저장소를 모두 대체합니다. 모든 설정은 uv의 <a href="https://docs.astral.sh/uv/reference/environment/">환경 변수 레퍼런스</a>를 참고하세요.</p>
+<h2 id="build-the-agent-server-image">Agent Server 이미지 빌드하기<a class="anchor" href="#build-the-agent-server-image" aria-label="이 절의 링크">#</a></h2>
+<p>이미지 빌드는 Docker 안에서 실행되므로 빌드 머신의 pip와 uv 설정, OS 신뢰 저장소가 적용되지 않습니다. 대신 <code>langgraph.json</code>에서 기본 이미지, 패키지 레지스트리, 내부 CA를 설정하세요.</p>
+<p>빌드를 준비하려면 다음과 같이 하세요.</p>
+<ol>
+<li>
+<p>LangGraph CLI를 설치하세요. <code>UV_DEFAULT_INDEX</code>에서 패키지를 확인합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>tool<span class="w"> </span>install<span class="w"> </span>langgraph-cli
+</code></pre></div>
+</li>
+<li>
+<p>내부 레지스트리에 로그인하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>docker<span class="w"> </span>login<span class="w"> </span>&lt;DOCKER_REGISTRY&gt;
+</code></pre></div>
+</li>
+<li>
+<p>CA 번들을 프로젝트 디렉터리의 <code>langgraph.json</code> 옆에 복사하세요. 빌드는 프로젝트 디렉터리의 파일만 복사할 수 있습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>cp<span class="w"> </span>&lt;CA_BUNDLE_PATH&gt;<span class="w"> </span>internal-ca.pem
+</code></pre></div>
+</li>
+</ol>
+<p>그런 다음 프로젝트 언어에 맞는 단계를 따르세요.</p>
+<h3 id="build-a-python-project">Python 프로젝트 빌드하기<a class="anchor" href="#build-a-python-project" aria-label="이 절의 링크">#</a></h3>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p><code>pip_config_file</code>에만 의존하지 마세요. CLI는 기본적으로(<code>pip_installer</code>가 <code>auto</code>로 설정됨) <code>uv pip install</code>로 의존성을 설치하며, uv는 pip 구성 파일을 읽지 않습니다. 그러면 빌드가 pypi.org에서 패키지를 확인하려다 실패합니다. <code>pip_installer</code>를 <code>pip</code>로 설정해도 해결되지 않습니다. 서버 패키지를 설치하는 단계가 여전히 기본 인덱스를 읽기 때문입니다. 대신 <code>dockerfile_lines</code>에서 <code>UV_DEFAULT_INDEX</code> 빌드 인수를 설정하세요.</p>
+</div>
+<p>이미지를 빌드하려면 다음과 같이 하세요.</p>
+<ol>
+<li>
+<p><code>langgraph.json</code>에서 <code>base_image</code>와 <code>dockerfile_lines</code>를 설정하세요.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"dependencies"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"."</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"graphs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"agent"</span><span class="p">:</span><span class="w"> </span><span class="s2">"./agent.py:graph"</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"python_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"3.12"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"base_image"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;DOCKER_REGISTRY&gt;/langchain/langgraph-api"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"dockerfile_lines"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="s2">"COPY internal-ca.pem /tmp/internal-ca.pem"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"RUN cat /tmp/internal-ca.pem &gt;&gt; /etc/ssl/certs/ca-certificates.crt &amp;&amp; rm /tmp/internal-ca.pem"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"ARG SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"ARG UV_DEFAULT_INDEX=&lt;PYPI_INDEX_URL&gt;"</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li><strong><code>base_image</code></strong>: 태그가 없는 미러링된 Agent Server 이미지입니다. CLI는 <code>python_version</code>과, 설정한 경우 <code>api_version</code> 또는 <code>image_distro</code>로 만든 태그를 덧붙입니다. 위 구성에서는 빌드가 <code>&lt;DOCKER_REGISTRY&gt;/langchain/langgraph-api:3.12</code>를 가져오므로 레지스트리에 해당 태그가 있어야 합니다.</li>
+<li><strong><code>dockerfile_lines</code></strong>: CLI가 <code>FROM</code> 뒤에 삽입하는 줄입니다. <code>COPY</code>와 <code>RUN</code> 줄은 내부 CA를 이미지의 시스템 CA 번들에 덧붙이며, 공용 루트는 유지됩니다. 두 <code>ARG</code> 줄은 <code>uv.lock</code> 파일을 사용한 설치를 포함해 빌드의 모든 설치 단계에 적용됩니다. <code>SSL_CERT_FILE</code>은 uv가 평소에는 무시하는 시스템 번들을 가리키게 하고, <code>UV_DEFAULT_INDEX</code>는 uv가 내부 인덱스를 가리키게 합니다. <code>ARG</code> 값은 <code>docker history</code>에서 볼 수 있으므로 <code>&lt;PYPI_INDEX_URL&gt;</code>에 자격 증명을 넣지 마세요.</li>
+</ul>
+<p>인덱스가 공용 CA의 인증서를 사용한다면 <code>COPY</code>, <code>RUN</code>, <code>SSL_CERT_FILE</code> 줄을 빼세요. 에이전트가 런타임에 내부 HTTPS 서비스를 호출한다면 <a href="#trust-the-internal-ca-at-runtime">런타임에 내부 CA 신뢰하기</a>를 참고하세요.</p>
+</li>
+<li>
+<p>이미지를 빌드하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>langgraph<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>my-agent
+</code></pre></div>
+</li>
+</ol>
+<h3 id="build-a-javascript-project">JavaScript 프로젝트 빌드하기<a class="anchor" href="#build-a-javascript-project" aria-label="이 절의 링크">#</a></h3>
+<p>빌드는 프로젝트의 잠금 파일과 일치하는 패키지 관리자로 패키지를 설치합니다. Node.js는 시스템 CA 번들을 읽지 않으므로, 빌드는 대신 <code>NODE_EXTRA_CA_CERTS</code>를 통해 내부 CA를 신뢰합니다.</p>
+<p>이미지를 빌드하려면 다음과 같이 하세요.</p>
+<ol>
+<li>
+<p><code>langgraph.json</code>에서 <code>base_image</code>와 <code>dockerfile_lines</code>를 설정하세요.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"dependencies"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"."</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"graphs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"agent"</span><span class="p">:</span><span class="w"> </span><span class="s2">"./src/agent.ts:graph"</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"node_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"20"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"base_image"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;DOCKER_REGISTRY&gt;/langchain/langgraphjs-api"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"dockerfile_lines"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="s2">"COPY internal-ca.pem /etc/ssl/certs/internal-ca.pem"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"ARG NODE_EXTRA_CA_CERTS=/etc/ssl/certs/internal-ca.pem"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"ARG NPM_CONFIG_REGISTRY=&lt;NPM_REGISTRY_URL&gt;"</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li><strong><code>base_image</code></strong>: 태그가 없는 미러링된 JavaScript Agent Server 이미지입니다. 위 구성에서는 빌드가 <code>&lt;DOCKER_REGISTRY&gt;/langchain/langgraphjs-api:20</code>을 가져오므로 레지스트리에 해당 태그가 있어야 합니다.</li>
+<li><strong><code>dockerfile_lines</code></strong>: <code>COPY</code> 줄은 내부 CA를 이미지에 넣고, <code>NODE_EXTRA_CA_CERTS</code>는 이를 Node.js가 신뢰하는 루트에 추가합니다. <code>NPM_CONFIG_REGISTRY</code>는 npm과 pnpm이 내부 레지스트리를 가리키게 합니다. <code>ARG</code> 값은 <code>docker history</code>에서 볼 수 있으므로 <code>&lt;NPM_REGISTRY_URL&gt;</code>에 자격 증명을 넣지 마세요.</li>
+</ul>
+<p>레지스트리가 공용 CA의 인증서를 사용한다면 <code>COPY</code>와 <code>NODE_EXTRA_CA_CERTS</code> 줄을 빼세요.</p>
+</li>
+<li>
+<p>패키지 관리자에 맞는 설정을 추가하세요. 이미지는 Corepack을 통해 pnpm과 Yarn을 실행하며, Corepack은 npm 레지스트리에서 패키지 관리자 자체를 다운로드합니다.</p>
+<ul>
+<li><strong>npm</strong>(<code>package-lock.json</code> 또는 잠금 파일 없음): 다른 설정이 필요 없습니다. <code>package-lock.json</code>에 공용 URL이 기록되어 있어도 npm은 <code>NPM_CONFIG_REGISTRY</code>에서 가져옵니다.</li>
+<li><strong>pnpm</strong>(<code>pnpm-lock.yaml</code>): <code>dockerfile_lines</code>에 <code>"ARG COREPACK_NPM_REGISTRY=&lt;NPM_REGISTRY_URL&gt;"</code>을 추가하세요. <code>package.json</code>에서 pnpm을 고정하세요. 예: <code>"packageManager": "pnpm@9.15.9"</code>.</li>
+<li><strong>Yarn 1</strong>(<code>yarn.lock</code>): 같은 <code>COREPACK_NPM_REGISTRY</code> 줄을 추가하고 Yarn을 고정하세요. 예: <code>"packageManager": "yarn@1.22.22"</code>. Yarn 1은 <code>yarn.lock</code>에 기록된 URL에서 다운로드하므로 <code>&lt;NPM_REGISTRY_URL&gt;</code>을 대상으로 잠금 파일을 다시 생성하세요.</li>
+<li><strong>Yarn 2 이상</strong>(<code>yarn.lock</code>): <code>NPM_CONFIG_REGISTRY</code> 줄을 <code>"ARG YARN_NPM_REGISTRY_SERVER=&lt;NPM_REGISTRY_URL&gt;"</code>로 바꾸고, <code>COREPACK_NPM_REGISTRY</code> 줄을 추가하고, Yarn을 고정하세요. 예: <code>"packageManager": "yarn@4.9.2"</code>.</li>
+</ul>
+<p>빌드는 <code>.npmrc</code> 파일을 포함한 전체 프로젝트 디렉터리를 이미지에 복사합니다. 프로젝트의 <code>.npmrc</code>에 레지스트리 토큰을 저장하지 마세요.</p>
+</li>
+<li>
+<p>이미지를 빌드하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>langgraph<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>my-agent
+</code></pre></div>
+</li>
+</ol>
+<h3 id="trust-the-internal-ca-at-runtime">런타임에 내부 CA 신뢰하기<a class="anchor" href="#trust-the-internal-ca-at-runtime" aria-label="이 절의 링크">#</a></h3>
+<p><code>ARG</code> 값은 이미지를 빌드하는 동안에만 적용되며 실행 중인 컨테이너는 이를 상속하지 않습니다. 에이전트가 런타임에 내부 HTTPS 서비스를 호출한다면, 실행 중인 에이전트가 내부 CA를 신뢰하도록 CA 설정을 <code>ENV</code>로 선언하세요.</p>
+<ul>
+<li><strong>Python</strong>: <code>SSL_CERT_FILE</code> 줄을 <code>ARG</code>에서 <code>ENV</code>로 바꾸세요. <code>httpx</code>로 만든 클라이언트가 이를 읽습니다. <code>requests</code>는 <code>SSL_CERT_FILE</code>을 무시하므로, 에이전트가 <code>requests</code>를 사용한다면 <code>"ENV REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt"</code>도 추가하세요.</li>
+<li><strong>JavaScript</strong>: <code>NODE_EXTRA_CA_CERTS</code> 줄을 <code>ARG</code>에서 <code>ENV</code>로 바꾸세요.</li>
+</ul>
+<p>모든 <code>langgraph.json</code> 키는 <a href="cli.html#configuration-file">LangGraph CLI 구성 파일</a> 레퍼런스를 참고하세요.</p>
+<h2 id="verify-the-setup">설정 확인하기<a class="anchor" href="#verify-the-setup" aria-label="이 절의 링크">#</a></h2>
+<p>설정을 마친 후와 작업 세션을 시작할 때마다 다음 검사를 실행하세요. 각 검사는 한 절을 확인하고 예상 출력을 보여줍니다.</p>
+<h3 id="check-ca-trust">CA 신뢰 확인하기<a class="anchor" href="#check-ca-trust" aria-label="이 절의 링크">#</a></h3>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>-sS<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{http_code}\n'</span><span class="w"> </span>&lt;PYPI_INDEX_URL&gt;/
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>200
+</code></pre></div>
+<p>여기에서 인증서 오류가 나면 CA가 OS 신뢰 저장소에 없는 것입니다.</p>
+<h3 id="check-pip">pip 확인하기<a class="anchor" href="#check-pip" aria-label="이 절의 링크">#</a></h3>
+<div class="language-bash highlight"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>download<span class="w"> </span>--no-deps<span class="w"> </span>-d<span class="w"> </span>/tmp/pip-check<span class="w"> </span>idna
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>Looking in indexes: &lt;PYPI_INDEX_URL&gt;
+Collecting idna
+...
+Successfully downloaded idna
+</code></pre></div>
+<p>첫 줄에 <code>&lt;PYPI_INDEX_URL&gt;</code>이 표시되어야 합니다. 없으면 pip가 pypi.org를 사용하고 있는 것입니다.</p>
+<h3 id="check-the-uv-installation">uv 설치 확인하기<a class="anchor" href="#check-the-uv-installation" aria-label="이 절의 링크">#</a></h3>
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>--version
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>uv 0.13.0
+</code></pre></div>
+<p>출력에 설치된 버전이 표시됩니다. <code>command not found</code> 오류는 <code>~/.local/bin</code>이 <code>PATH</code>에 없다는 뜻입니다.</p>
+<h3 id="check-the-uv-configuration">uv 구성 확인하기<a class="anchor" href="#check-the-uv-configuration" aria-label="이 절의 링크">#</a></h3>
+<div class="language-bash highlight"><pre><span></span><code><span class="nb">echo</span><span class="w"> </span>idna<span class="w"> </span><span class="p">|</span><span class="w"> </span>uv<span class="w"> </span>pip<span class="w"> </span>compile<span class="w"> </span>-<span class="w"> </span>--emit-index-url
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code># This file was autogenerated by uv via the following command:
+#    uv pip compile - --emit-index-url
+--index-url &lt;PYPI_INDEX_URL&gt;
+
+idna==3.20
+</code></pre></div>
+<p><code>--index-url</code> 줄에 <code>&lt;PYPI_INDEX_URL&gt;</code>이 표시되어야 하며, 확인된 버전이 나오면 TLS가 동작하는 것입니다.</p>
+<h3 id="check-the-python-interpreter">Python 인터프리터 확인하기<a class="anchor" href="#check-the-python-interpreter" aria-label="이 절의 링크">#</a></h3>
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>python<span class="w"> </span>find<span class="w"> </span><span class="m">3</span>.12
+</code></pre></div>
+<p>출력은 <code>/usr/bin/python3.12</code> 같은 인터프리터 경로입니다. 누락된 버전이 즉시 실패하는지 확인하려면 다음을 실행하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>venv<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.99<span class="w"> </span>/tmp/uv-check
+</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code>error: No interpreter found for Python 3.99 in managed installations or search path
+</code></pre></div>
+<h3 id="check-the-image-build">이미지 빌드 확인하기<a class="anchor" href="#check-the-image-build" aria-label="이 절의 링크">#</a></h3>
+<div class="language-bash highlight"><pre><span></span><code>langgraph<span class="w"> </span>dockerfile<span class="w"> </span>Dockerfile
+grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'^(FROM|COPY|RUN cat|ARG|ENV (SSL_CERT_FILE|REQUESTS_CA_BUNDLE|NODE_EXTRA_CA_CERTS))'</span><span class="w"> </span>Dockerfile
+</code></pre></div>
+<p>Python 프로젝트의 경우:</p>
+<div class="language-text highlight"><pre><span></span><code>FROM &lt;DOCKER_REGISTRY&gt;/langchain/langgraph-api:3.12
+COPY internal-ca.pem /tmp/internal-ca.pem
+RUN cat /tmp/internal-ca.pem &gt;&gt; /etc/ssl/certs/ca-certificates.crt &amp;&amp; rm /tmp/internal-ca.pem
+ARG SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+ARG UV_DEFAULT_INDEX=&lt;PYPI_INDEX_URL&gt;
+</code></pre></div>
+<p>npm을 사용하는 JavaScript 프로젝트의 경우:</p>
+<div class="language-text highlight"><pre><span></span><code>FROM &lt;DOCKER_REGISTRY&gt;/langchain/langgraphjs-api:20
+COPY internal-ca.pem /etc/ssl/certs/internal-ca.pem
+ARG NODE_EXTRA_CA_CERTS=/etc/ssl/certs/internal-ca.pem
+ARG NPM_CONFIG_REGISTRY=&lt;NPM_REGISTRY_URL&gt;
+</code></pre></div>
+<p><code>FROM</code>은 내부 레지스트리를 가리켜야 하며 <code>dockerfile_lines</code>의 모든 줄이 있어야 합니다. <a href="#trust-the-internal-ca-at-runtime">런타임 신뢰</a>를 위해 CA 줄을 <code>ENV</code>로 바꿨다면 <code>ARG</code> 대신 <code>ENV</code>로 표시됩니다.</p>
+<h2 id="next-steps">다음 단계<a class="anchor" href="#next-steps" aria-label="이 절의 링크">#</a></h2>
+<p><code>langgraph build</code>는 이미지를 빌드 머신에 남깁니다. 이미지를 실행하려면 다음을 참고하세요.</p>
+<ul>
+<li><strong><a href="deploy-with-control-plane.html#step-3-push-to-container-registry">이미지 푸시하기</a></strong>: 클러스터나 호스트가 가져올 수 있는 레지스트리에 이미지를 푸시합니다.</li>
+<li><strong><a href="deploy-with-control-plane.html#step-4-deploy-with-the-control-plane-ui">컨트롤 플레인으로 배포하기</a></strong>: LangSmith UI에서 푸시한 이미지로 배포를 만듭니다.</li>
+<li><strong><a href="deploy-standalone-server.html">독립형 서버 셀프 호스팅하기</a></strong>: Kubernetes, Docker 또는 Docker Compose에서 컨트롤 플레인 없이 이미지를 실행합니다.</li>
+<li><strong><a href="self-host-egress.html">청구와 운영 텔레메트리를 위한 이그레스</a></strong>: 실행 중인 배포에 필요한 이그레스를 허용하거나 오프라인(에어갭) 라이선스를 문의합니다.</li>
+<li><strong><a href="self-host-custom-tls-certificates.html">사용자 지정 TLS 인증서</a></strong>: LangSmith 설치에 내부 CA를 마운트합니다.</li>
+</ul></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/self-host-restricted-network-build" rel="noopener">https://docs.langchain.com/langsmith/self-host-restricted-network-build</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#prerequisites">사전 준비 사항</a><a class="h2" href="#trust-the-internal-ca">내부 CA 신뢰하기</a><a class="h2" href="#provide-the-python-interpreter">Python 인터프리터 제공하기</a><a class="h2" href="#configure-pip">pip 구성하기</a><a class="h2" href="#install-uv-from-the-internal-index">내부 인덱스에서 uv 설치하기</a><a class="h2" href="#configure-uv">uv 구성하기</a><a class="h2" href="#build-the-agent-server-image">Agent Server 이미지 빌드하기</a><a class="h3" href="#build-a-python-project">Python 프로젝트 빌드하기</a><a class="h3" href="#build-a-javascript-project">JavaScript 프로젝트 빌드하기</a><a class="h3" href="#trust-the-internal-ca-at-runtime">런타임에 내부 CA 신뢰하기</a><a class="h2" href="#verify-the-setup">설정 확인하기</a><a class="h3" href="#check-ca-trust">CA 신뢰 확인하기</a><a class="h3" href="#check-pip">pip 확인하기</a><a class="h3" href="#check-the-uv-installation">uv 설치 확인하기</a><a class="h3" href="#check-the-uv-configuration">uv 구성 확인하기</a><a class="h3" href="#check-the-python-interpreter">Python 인터프리터 확인하기</a><a class="h3" href="#check-the-image-build">이미지 빌드 확인하기</a><a class="h2" href="#next-steps">다음 단계</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

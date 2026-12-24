@@ -50,7 +50,7 @@ CREATE [ OR REPLACE ] [ TRUSTED ] [ PROCEDURAL ] LANGUAGE name
 
 절차적 언어를 삭제하려면 [`DROP LANGUAGE`](sql-droplanguage.md)를 사용하세요.
 
-시스템 카탈로그 `pg_language`([52.29절](https://www.postgresql.org/docs/19/catalog-pg-language.html) 참고)는 현재 설치된 언어에 관한 정보를 기록합니다. 또한 psql 명령 `\dL`은 설치된 언어를 나열합니다.
+시스템 카탈로그 `pg_language`([52.29절](catalog-pg-language.md) 참고)는 현재 설치된 언어에 관한 정보를 기록합니다. 또한 psql 명령 `\dL`은 설치된 언어를 나열합니다.
 
 절차적 언어로 함수를 만들려면 언어에 대한 `USAGE` 권한이 있어야 합니다. 기본적으로 신뢰할 수 있는 언어에 대해서는 `USAGE`가 `PUBLIC`(즉 모든 사용자)에 부여됩니다. 원하면 이를 회수할 수 있습니다.
 

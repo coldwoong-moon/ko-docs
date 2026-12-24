@@ -28,17 +28,17 @@
 
 - [막대 차트](../visualizations/bar-chart/index.md)
 - [막대 게이지](../visualizations/bar-gauge/index.md)
-- [캔들스틱](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/candlestick/)
-- [캔버스](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/canvas/)
+- [캔들스틱](../visualizations/candlestick/index.md)
+- [캔버스](../visualizations/canvas/index.md)
 - [게이지](../visualizations/gauge/index.md)
-- [지오맵](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/geomap/)
+- [지오맵](../visualizations/geomap/index.md)
 - [히스토그램](../visualizations/histogram/index.md)
 - [통계](../visualizations/stat/index.md)
 - [상태 타임라인](../visualizations/state-timeline/index.md)
 - [상태 이력](../visualizations/status-history/index.md)
-- [테이블](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/table/)
+- [테이블](../visualizations/table/index.md)
 - [시계열](../visualizations/time-series/index.md)
-- [추세](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/trend/)
+- [추세](../visualizations/trend/index.md)
 
 ## 기본 임계값
 

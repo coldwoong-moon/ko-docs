@@ -9,7 +9,7 @@
 
 ## 로컬 컨텍스트 {#local-context}
 
-이는 [`RunContextWrapper`](https://openai.github.io/openai-agents-python/ref/run_context/#agents.run_context.RunContextWrapper) 클래스와 그 안의 [`context`](https://openai.github.io/openai-agents-python/ref/run_context/#agents.run_context.RunContextWrapper.context) 속성으로 표현됩니다. 작동 방식은 다음과 같습니다.
+이는 [`RunContextWrapper`](ref/run_context.md#agents.run_context.RunContextWrapper) 클래스와 그 안의 [`context`](ref/run_context.md#agents.run_context.RunContextWrapper.context) 속성으로 표현됩니다. 작동 방식은 다음과 같습니다.
 
 1. 원하는 Python 객체를 생성합니다. 일반적으로 데이터 클래스나 Pydantic 객체를 사용합니다.
 2. 해당 객체를 다양한 실행 메서드에 전달합니다(예: `Runner.run(..., context=whatever)`).
@@ -29,30 +29,30 @@
 
     컨텍스트 객체는 LLM으로 전송되지 **않습니다**. 이는 읽고 쓰거나 메서드를 호출할 수 있는 순수한 로컬 객체입니다.
 
-단일 실행 내에서 파생된 래퍼는 기반 애플리케이션 컨텍스트, 승인 상태, 사용량 추적을 공유합니다. 중첩된 [`Agent.as_tool()`](https://openai.github.io/openai-agents-python/ref/agent/#agents.agent.Agent.as_tool) 실행에는 다른 `tool_input`가 연결될 수 있지만, 기본적으로 애플리케이션 상태의 격리된 복사본이 제공되지는 않습니다.
+단일 실행 내에서 파생된 래퍼는 기반 애플리케이션 컨텍스트, 승인 상태, 사용량 추적을 공유합니다. 중첩된 [`Agent.as_tool()`](ref/agent.md#agents.agent.Agent.as_tool) 실행에는 다른 `tool_input`가 연결될 수 있지만, 기본적으로 애플리케이션 상태의 격리된 복사본이 제공되지는 않습니다.
 
 ### 기능 노출을 위한 로컬 컨텍스트 사용 {#use-local-context-for-capability-visibility}
 
 함수 도구, MCP 도구, 핸드오프가 동일한 요청 정책에 종속되는 경우 정책 입력값이나 헬퍼를 애플리케이션 컨텍스트에 보관합니다. 각 SDK 인터페이스는 자체 콜백을 통해 현재 실행 컨텍스트를 제공합니다.
 
--   [`FunctionTool.is_enabled`](https://openai.github.io/openai-agents-python/ref/tool/#agents.tool.FunctionTool.is_enabled)는 `RunContextWrapper`을 받습니다.
--   [`Handoff.is_enabled`](https://openai.github.io/openai-agents-python/ref/handoffs/#agents.handoffs.Handoff.is_enabled)는 `RunContextWrapper`을 받습니다.
+-   [`FunctionTool.is_enabled`](ref/tool.md#agents.tool.FunctionTool.is_enabled)는 `RunContextWrapper`을 받습니다.
+-   [`Handoff.is_enabled`](ref/handoffs.md#agents.handoffs.Handoff.is_enabled)는 `RunContextWrapper`을 받습니다.
 -   MCP [`tool_filter`](mcp.md#dynamic-tool-filtering)는 [`ToolFilterContext`](https://openai.github.io/openai-agents-python/ref/#agents.mcp.ToolFilterContext)을 받으며, 이 객체의 `run_context` 속성에는 현재 `RunContextWrapper`가 포함됩니다.
 
 별도의 기능 목록을 유지하는 대신 공유 애플리케이션 정책을 이러한 콜백에 맞게 적용합니다. 콜백은 SDK가 현재 실행에 노출하는 기능을 제어하지만, 모델이 생성한 인수나 리소스 선택을 인가할 수는 없습니다. 함수 도구의 경우 이러한 결정은 도구 구현 내부에서 강제하거나, 적절한 경우 [도구 입력 가드레일](guardrails.md#tool-guardrails)과 [승인](human_in_the_loop.md)을 사용합니다. MCP 서버는 보호되는 작업을 자체적으로 인가해야 합니다. `input_type`이 설정된 핸드오프의 경우 애플리케이션 부수 효과가 발생하기 전에 `on_handoff` 시작 시 파싱된 입력을 확인하고, 인가에 실패하면 값을 반환하지 말고 예외를 발생시킵니다. 도구 입력 가드레일은 핸드오프에 적용되지 않습니다. 콜백 수명 주기는 [핸드오프 입력](handoffs.md#handoff-inputs)을 참조하세요.
 
 ### `RunContextWrapper` 제공 항목 {#what-runcontextwrapper-exposes}
 
-[`RunContextWrapper`](https://openai.github.io/openai-agents-python/ref/run_context/#agents.run_context.RunContextWrapper)은 애플리케이션에서 정의한 컨텍스트 객체를 감싸는 래퍼입니다. 실제로는 다음 항목을 가장 자주 사용합니다.
+[`RunContextWrapper`](ref/run_context.md#agents.run_context.RunContextWrapper)은 애플리케이션에서 정의한 컨텍스트 객체를 감싸는 래퍼입니다. 실제로는 다음 항목을 가장 자주 사용합니다.
 
--   자체적으로 변경 가능한 애플리케이션 상태와 종속성을 위한 [`wrapper.context`](https://openai.github.io/openai-agents-python/ref/run_context/#agents.run_context.RunContextWrapper.context)
--   현재 실행 전체에서 집계된 요청 및 토큰 사용량을 위한 [`wrapper.usage`](https://openai.github.io/openai-agents-python/ref/run_context/#agents.run_context.RunContextWrapper.usage)
--   현재 실행이 [`Agent.as_tool()`](https://openai.github.io/openai-agents-python/ref/agent/#agents.agent.Agent.as_tool) 내부에서 수행될 때 구조화된 입력을 제공하는 [`wrapper.tool_input`](https://openai.github.io/openai-agents-python/ref/run_context/#agents.run_context.RunContextWrapper.tool_input)
--   승인 상태를 프로그래밍 방식으로 업데이트해야 할 때 사용하는 [`wrapper.approve_tool(...)`](https://openai.github.io/openai-agents-python/ref/run_context/#agents.run_context.RunContextWrapper.approve_tool) / [`wrapper.reject_tool(...)`](https://openai.github.io/openai-agents-python/ref/run_context/#agents.run_context.RunContextWrapper.reject_tool)
+-   자체적으로 변경 가능한 애플리케이션 상태와 종속성을 위한 [`wrapper.context`](ref/run_context.md#agents.run_context.RunContextWrapper.context)
+-   현재 실행 전체에서 집계된 요청 및 토큰 사용량을 위한 [`wrapper.usage`](ref/run_context.md#agents.run_context.RunContextWrapper.usage)
+-   현재 실행이 [`Agent.as_tool()`](ref/agent.md#agents.agent.Agent.as_tool) 내부에서 수행될 때 구조화된 입력을 제공하는 [`wrapper.tool_input`](ref/run_context.md#agents.run_context.RunContextWrapper.tool_input)
+-   승인 상태를 프로그래밍 방식으로 업데이트해야 할 때 사용하는 [`wrapper.approve_tool(...)`](ref/run_context.md#agents.run_context.RunContextWrapper.approve_tool) / [`wrapper.reject_tool(...)`](ref/run_context.md#agents.run_context.RunContextWrapper.reject_tool)
 
 `wrapper.context`만 애플리케이션에서 정의한 객체입니다. 나머지 필드는 SDK가 관리하는 런타임 메타데이터입니다.
 
-나중에 휴먼인더루프 (HITL) 또는 지속성 작업 워크플로를 위해 [`RunState`](https://openai.github.io/openai-agents-python/ref/run_state/#agents.run_state.RunState)을 직렬화하면 해당 런타임 메타데이터도 상태와 함께 저장됩니다. 직렬화된 상태를 유지하거나 전송할 계획이라면 [`RunContextWrapper.context`](https://openai.github.io/openai-agents-python/ref/run_context/#agents.run_context.RunContextWrapper.context)에 비밀 정보를 넣지 마세요.
+나중에 휴먼인더루프 (HITL) 또는 지속성 작업 워크플로를 위해 [`RunState`](ref/run_state.md#agents.run_state.RunState)을 직렬화하면 해당 런타임 메타데이터도 상태와 함께 저장됩니다. 직렬화된 상태를 유지하거나 전송할 계획이라면 [`RunContextWrapper.context`](ref/run_context.md#agents.run_context.RunContextWrapper.context)에 비밀 정보를 넣지 마세요.
 
 대화 상태는 별도로 다뤄야 합니다. 대화 턴을 이어가는 방식에 따라 `result.to_input_list()`, `session`, `conversation_id`, `previous_response_id` 중 하나를 사용합니다. 자세한 결정 기준은 [결과](results.md), [에이전트 실행](running_agents.md), [세션](sessions/index.md)을 참조하세요.
 
@@ -109,7 +109,7 @@ if __name__ == "__main__":
 ### 고급: `ToolContext` {#advanced-toolcontext}
 
 경우에 따라 실행 중인 도구의 이름, 호출 ID, 가공되지 않은 인수 문자열 같은 추가 메타데이터에 접근해야 할 수 있습니다.  
-이때 `RunContextWrapper`를 확장하는 [`ToolContext`](https://openai.github.io/openai-agents-python/ref/tool_context/#agents.tool_context.ToolContext) 클래스를 사용할 수 있습니다.
+이때 `RunContextWrapper`를 확장하는 [`ToolContext`](ref/tool_context.md#agents.tool_context.ToolContext) 클래스를 사용할 수 있습니다.
 
 ```python
 from typing import Annotated

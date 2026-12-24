@@ -97,7 +97,7 @@ URL 경로에 따라 HTTP/HTTPS 트래픽을 라우팅하고, TLS를 종료하�
 
 AKS에서 Microsoft는 [애플리케이션 라우팅 애드온](https://learn.microsoft.com/en-us/azure/aks/app-routing)의 관리형 NGINX 인그레스를 2026년 11월까지 중요 보안 패치만으로 지원합니다. Microsoft는 자사의 [Gateway API 구현](https://learn.microsoft.com/en-us/azure/aks/app-routing-gateway-api)이나 지원되는 다른 구현으로 옮길 것을 권장합니다.
 
-[LangSmith Azure Terraform 모듈](https://docs.langchain.com/langsmith/self-host-terraform-azure-architecture#ingress-options)이 기본으로 배포하는 Envoy Gateway를 사용하세요. 이 모듈은 DNS와 인증서도 처리합니다. DNS의 경우 Azure DNS 레이블을 할당하거나, 사용자 지정 도메인을 위한 Azure DNS 영역과 A 레코드를 만듭니다. 인증서의 경우 HTTP-01이나 DNS-01로 Let's Encrypt 인증서를 발급하는 cert-manager를 설치합니다. 대신 자체 인증서를 Kubernetes 시크릿으로 제공하고 직접 갱신할 수도 있습니다. 어떤 컨트롤러가 어떤 인증서 옵션을 지원하는지는 모듈 저장소의 [인그레스와 TLS 가이드](https://github.com/langchain-ai/terraform/blob/main/modules/azure/INGRESS_CONTROLLERS.md)를 참고하세요.
+[LangSmith Azure Terraform 모듈](self-host-terraform-azure-architecture.md#ingress-options)이 기본으로 배포하는 Envoy Gateway를 사용하세요. 이 모듈은 DNS와 인증서도 처리합니다. DNS의 경우 Azure DNS 레이블을 할당하거나, 사용자 지정 도메인을 위한 Azure DNS 영역과 A 레코드를 만듭니다. 인증서의 경우 HTTP-01이나 DNS-01로 Let's Encrypt 인증서를 발급하는 cert-manager를 설치합니다. 대신 자체 인증서를 Kubernetes 시크릿으로 제공하고 직접 갱신할 수도 있습니다. 어떤 컨트롤러가 어떤 인증서 옵션을 지원하는지는 모듈 저장소의 [인그레스와 TLS 가이드](https://github.com/langchain-ai/terraform/blob/main/modules/azure/INGRESS_CONTROLLERS.md)를 참고하세요.
 
 Envoy Gateway 경로는 Key Vault에서 인증서를 로드하지 않습니다. 조직에서 Key Vault 인증서를 요구한다면 Microsoft의 관리형 Gateway API를 사용할 수 있습니다. 이는 Azure DNS 레코드와 Key Vault TLS 인증서를 관리하지만, Terraform 모듈이 사용하지 않는 `approuting-istio` 또는 `istio` GatewayClass에서만 동작합니다. 자세한 내용은 [Azure DNS와 TLS 구성하기](https://learn.microsoft.com/en-us/azure/aks/app-routing-gateway-api-dns-tls)를 참고하세요.
 

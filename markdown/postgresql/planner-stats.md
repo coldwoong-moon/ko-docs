@@ -6,7 +6,7 @@
 
 앞 절에서 본 것처럼 쿼리 플래너는 쿼리 플랜을 잘 선택하기 위해 쿼리가 가져오는 행의 수를 추정해야 합니다. 이 절에서는 시스템이 이러한 추정에 사용하는 통계를 간단히 살펴봅니다.
 
-통계의 한 구성 요소는 각 테이블과 인덱스에 있는 항목의 총수와 각 테이블과 인덱스가 차지하는 디스크 블록의 수입니다. 이 정보는 [`pg_class`](https://www.postgresql.org/docs/19/catalog-pg-class.html) 테이블의 `reltuples`와 `relpages` 열에 보관됩니다. 다음과 비슷한 쿼리로 볼 수 있습니다.
+통계의 한 구성 요소는 각 테이블과 인덱스에 있는 항목의 총수와 각 테이블과 인덱스가 차지하는 디스크 블록의 수입니다. 이 정보는 [`pg_class`](catalog-pg-class.md) 테이블의 `reltuples`와 `relpages` 열에 보관됩니다. 다음과 비슷한 쿼리로 볼 수 있습니다.
 
 ```text
 SELECT relname, relkind, reltuples, relpages
@@ -27,7 +27,7 @@ WHERE relname LIKE 'tenk1%';
 
 효율성을 위해 `reltuples`와 `relpages`는 즉시 갱신되지 않으므로 보통 어느 정도 오래된 값이 들어 있습니다. 이 값들은 `VACUUM`, `ANALYZE`와 `CREATE INDEX` 같은 몇 가지 DDL 명령이 갱신합니다. 전체 테이블을 스캔하지 않는(흔한 경우) `VACUUM`이나 `ANALYZE` 작업은 스캔한 테이블 부분을 기준으로 `reltuples` 개수를 증분 갱신하므로 근삿값이 됩니다. 어떤 경우든 플래너는 `pg_class`에서 찾은 값을 현재 물리적 테이블 크기에 맞게 조정하여 더 가까운 근삿값을 얻습니다.
 
-대부분의 쿼리는 검토할 행을 제한하는 `WHERE` 절 때문에 테이블의 행 가운데 일부만 가져옵니다. 따라서 플래너는 `WHERE` 절의 *선택도*, 즉 `WHERE` 절의 각 조건과 일치하는 행의 비율을 추정해야 합니다. 이 작업에 사용되는 정보는 [`pg_statistic`](https://www.postgresql.org/docs/19/catalog-pg-statistic.html) 시스템 카탈로그에 저장됩니다. `pg_statistic`의 항목은 `ANALYZE`와 `VACUUM ANALYZE` 명령이 갱신하며, 갓 갱신되었을 때도 항상 근삿값입니다.
+대부분의 쿼리는 검토할 행을 제한하는 `WHERE` 절 때문에 테이블의 행 가운데 일부만 가져옵니다. 따라서 플래너는 `WHERE` 절의 *선택도*, 즉 `WHERE` 절의 각 조건과 일치하는 행의 비율을 추정해야 합니다. 이 작업에 사용되는 정보는 [`pg_statistic`](catalog-pg-statistic.md) 시스템 카탈로그에 저장됩니다. `pg_statistic`의 항목은 `ANALYZE`와 `VACUUM ANALYZE` 명령이 갱신하며, 갓 갱신되었을 때도 항상 근삿값입니다.
 
 통계를 수동으로 살펴볼 때는 `pg_statistic`을 직접 보는 것보다 그 뷰인 [`pg_stats`](view-pg-stats.md)를 보는 것이 좋습니다. `pg_stats`는 더 쉽게 읽을 수 있도록 설계되었습니다. 또한 `pg_stats`는 모두가 읽을 수 있는 반면 `pg_statistic`은 슈퍼유저만 읽을 수 있습니다. (이렇게 하면 권한이 없는 사용자가 통계에서 다른 사람의 테이블 내용에 관해 알아내는 것을 막습니다. `pg_stats` 뷰는 현재 사용자가 읽을 수 있는 테이블에 관한 행만 보여 주도록 제한됩니다.) 예를 들어 다음과 같이 할 수 있습니다.
 
@@ -78,7 +78,7 @@ WHERE tablename = 'road';
 
 가능한 열 조합의 수가 매우 많으므로 다변량 통계를 자동으로 계산하는 것은 현실적이지 않습니다. 대신 *확장 통계 객체*(더 흔히는 그냥 *통계 객체*라고 함)를 만들어, 관심 있는 열 집합에 걸친 통계를 얻도록 서버에 지시할 수 있습니다.
 
-통계 객체는 [`CREATE STATISTICS`](sql-createstatistics.md) 명령을 사용하여 만듭니다. 이런 객체를 만들면 단지 통계에 관심이 있음을 나타내는 카탈로그 항목이 만들어질 뿐입니다. 실제 데이터 수집은 `ANALYZE`(수동 명령이나 백그라운드 자동 분석)가 수행합니다. 수집된 값은 [`pg_statistic_ext_data`](https://www.postgresql.org/docs/19/catalog-pg-statistic-ext-data.html) 카탈로그에서 살펴볼 수 있습니다.
+통계 객체는 [`CREATE STATISTICS`](sql-createstatistics.md) 명령을 사용하여 만듭니다. 이런 객체를 만들면 단지 통계에 관심이 있음을 나타내는 카탈로그 항목이 만들어질 뿐입니다. 실제 데이터 수집은 `ANALYZE`(수동 명령이나 백그라운드 자동 분석)가 수행합니다. 수집된 값은 [`pg_statistic_ext_data`](catalog-pg-statistic-ext-data.md) 카탈로그에서 살펴볼 수 있습니다.
 
 `ANALYZE`는 일반적인 단일 열 통계를 계산하기 위해 가져오는 것과 같은 테이블 행 샘플을 기반으로 확장 통계를 계산합니다. 앞 절에서 설명한 것처럼 테이블이나 테이블의 열에 대한 통계 목표를 높이면 샘플 크기가 커지므로, 통계 목표가 클수록 보통 확장 통계가 더 정확해지고 계산하는 데 시간도 더 걸립니다.
 

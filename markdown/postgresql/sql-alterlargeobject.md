@@ -30,4 +30,4 @@ SQL 표준에는 `ALTER LARGE OBJECT` 문이 없습니다.
 
 ## 함께 보기
 
--   [33장](https://www.postgresql.org/docs/19/largeobjects.html)
+-   [33장](largeobjects.md)

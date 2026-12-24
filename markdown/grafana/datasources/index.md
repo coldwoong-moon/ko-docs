@@ -71,7 +71,7 @@ Grafana에는 세 가지 특수 데이터 소스가 포함되어 있습니다.
 
 ### Grafana
 
-이 내장 데이터 소스는 랜덤 워크 데이터를 생성하며 [TestData](https://grafana.com/docs/grafana/latest/datasources/testdata/) 데이터 소스를 폴링할 수 있습니다. 파일을 나열하고 Grafana 설치에서 다른 데이터를 가져올 수도 있어 시각화를 테스트하고 실험을 실행하는 데 유용합니다.
+이 내장 데이터 소스는 랜덤 워크 데이터를 생성하며 [TestData](testdata/index.md) 데이터 소스를 폴링할 수 있습니다. 파일을 나열하고 Grafana 설치에서 다른 데이터를 가져올 수도 있어 시각화를 테스트하고 실험을 실행하는 데 유용합니다.
 
 패널 쿼리에서 Grafana 데이터 소스는 쿼리 편집기에서 선택하는 다음 쿼리 유형을 지원합니다.
 
@@ -136,12 +136,12 @@ Grafana에는 다음과 같은 핵심 데이터 소스가 함께 제공되며, �
 ### 로그
 
 - [Elasticsearch](https://grafana.com/docs/grafana/latest/datasources/elasticsearch/)
-- [Loki](https://grafana.com/docs/grafana/latest/datasources/loki/)
+- [Loki](loki/index.md)
 
 ### 트레이스
 
 - [Jaeger](https://grafana.com/docs/grafana/latest/datasources/jaeger/)
-- [Tempo](https://grafana.com/docs/grafana/latest/datasources/tempo/)
+- [Tempo](tempo/index.md)
 - [Zipkin](https://grafana.com/docs/grafana/latest/datasources/zipkin/)
 
 ### 프로파일
@@ -151,8 +151,8 @@ Grafana에는 다음과 같은 핵심 데이터 소스가 함께 제공되며, �
 ### SQL 데이터베이스
 
 - [Microsoft SQL Server (MSSQL)](https://grafana.com/docs/grafana/latest/datasources/mssql/)
-- [MySQL](https://grafana.com/docs/grafana/latest/datasources/mysql/)
-- [PostgreSQL](https://grafana.com/docs/grafana/latest/datasources/postgres/)
+- [MySQL](mysql/index.md)
+- [PostgreSQL](postgres/index.md)
 
 ### 경보
 
@@ -160,7 +160,7 @@ Grafana에는 다음과 같은 핵심 데이터 소스가 함께 제공되며, �
 
 ### 테스트와 디버깅
 
-- [TestData](https://grafana.com/docs/grafana/latest/datasources/testdata/)
+- [TestData](testdata/index.md)
 
 ## 추가 데이터 소스 플러그인 추가하기
 

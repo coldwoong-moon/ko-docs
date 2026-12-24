@@ -183,4 +183,4 @@ FIPS mode: rustls crypto provider aws-lc-rs on AWS-LC FIPS 3.1.0
 
 ## 에어갭 배포를 위한 미러링
 
-이미지를 비공개 레지스트리로 미러링할 때도 `-fips` 명명 규칙이 동일하게 적용됩니다. [이미지 미러링 가이드](https://docs.langchain.com/langsmith/self-host-mirroring-images)를 따르고 각 저장소를 해당 `-fips` 버전으로 바꾸세요. FIPS 사용 여부와 관계없이 에어갭 롤아웃은 시작하기 전에 LangChain 계정 담당자와 범위를 정해야 합니다.
+이미지를 비공개 레지스트리로 미러링할 때도 `-fips` 명명 규칙이 동일하게 적용됩니다. [이미지 미러링 가이드](self-host-mirroring-images.md)를 따르고 각 저장소를 해당 `-fips` 버전으로 바꾸세요. FIPS 사용 여부와 관계없이 에어갭 롤아웃은 시작하기 전에 LangChain 계정 담당자와 범위를 정해야 합니다.

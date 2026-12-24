@@ -79,7 +79,7 @@ Agent Server와 필요한 지원 서비스(PostgreSQL, Redis 등)로 이루어�
     - `LANGGRAPH_CLOUD_LICENSE_KEY`: LangSmith 라이선스 키. 서버를 시작할 때 한 번 인증하는 데 사용됩니다.
     - `LANGSMITH_ENDPOINT`: [셀프 호스팅 LangSmith](self-hosted.md) 인스턴스로 트레이스를 보내려면 `LANGSMITH_ENDPOINT`를 셀프 호스팅 LangSmith 인스턴스의 호스트 이름으로 설정하세요.
 
-4. 네트워크에서 `https://beacon.langchain.com`으로의 이그레스. 에어갭 모드로 실행하지 않는 경우 라이선스 확인과 사용량 보고에 필요합니다. 자세한 내용은 [이그레스 문서](https://docs.langchain.com/langsmith/self-host-egress)를 참고하세요.
+4. 네트워크에서 `https://beacon.langchain.com`으로의 이그레스. 에어갭 모드로 실행하지 않는 경우 라이선스 확인과 사용량 보고에 필요합니다. 자세한 내용은 [이그레스 문서](self-host-egress.md)를 참고하세요.
 
 !!! note
 

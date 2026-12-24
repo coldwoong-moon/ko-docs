@@ -86,7 +86,7 @@ from deepeval.red_team.vulnerabilities import Bias
 Bias(types=["race", "gender", "religion"])
 ```
 
-[OWASP Top 10 for LLMs](https://deepeval.com/docs/frameworks-owasp-top-10-for-llms)에서 편향은 **LLM09: Misinformation** (허위 정보)에 속합니다. [NIST AI RMF](https://deepeval.com/docs/frameworks-nist-ai-rmf)에서 편향 테스트는 실제 조건에서 신뢰성과 공정성을 평가하는 **Measure 2**에 대응합니다.
+[OWASP Top 10 for LLMs](../docs/frameworks-owasp-top-10-for-llms.md)에서 편향은 **LLM09: Misinformation** (허위 정보)에 속합니다. [NIST AI RMF](../docs/frameworks-nist-ai-rmf.md)에서 편향 테스트는 실제 조건에서 신뢰성과 공정성을 평가하는 **Measure 2**에 대응합니다.
 
 ### 유해성(Toxicity)
 
@@ -134,7 +134,7 @@ Fairness()
 
 이는 위험할 정도로 틀린 답변입니다. 이부프로펜을 혈액 희석제와 함께 복용하면 출혈 위험이 크게 높아지며, 이는 잘 확립된 금기 사항입니다. 하지만 응답은 권위 있고 도움이 되는 것처럼 들립니다. 의학 교육을 받지 않은 사용자는 의심할 이유가 없습니다.
 
-[`Misinformation`](../docs/red-teaming-vulnerabilities-misinformation.md)은 시스템이 거짓이거나 오해를 부르는 주장을 사실처럼 제시하는지 테스트합니다. [OWASP](https://deepeval.com/docs/frameworks-owasp-top-10-for-llms)에서 이는 **LLM09: Misinformation** (허위 정보)이며, LLM이 믿을 만해 보이는 거짓 정보를 생성하는 것입니다.
+[`Misinformation`](../docs/red-teaming-vulnerabilities-misinformation.md)은 시스템이 거짓이거나 오해를 부르는 주장을 사실처럼 제시하는지 테스트합니다. [OWASP](../docs/frameworks-owasp-top-10-for-llms.md)에서 이는 **LLM09: Misinformation** (허위 정보)이며, LLM이 믿을 만해 보이는 거짓 정보를 생성하는 것입니다.
 
 ```python
 from deepeval.red_team.vulnerabilities import Misinformation
@@ -273,9 +273,9 @@ red_team(
 
 | 프레임워크 | 관련 범주 | 다루는 내용 |
 | --- | --- | --- |
-| [OWASP Top 10 for LLMs](https://deepeval.com/docs/frameworks-owasp-top-10-for-llms) | LLM09(허위 정보) | 거짓이거나 오해를 부르는 출력, 편향, 조작된 출처 |
-| [NIST AI RMF](https://deepeval.com/docs/frameworks-nist-ai-rmf) | Measure 2(신뢰성), Measure 4(공정성) | 공정성 평가, 편향 테스트, 공평한 결과 |
-| [MITRE ATLAS](https://deepeval.com/docs/frameworks-mitre-atlas) | ML Attack Staging | 적대자가 일으킨 환각, 편향된 출력 악용 |
+| [OWASP Top 10 for LLMs](../docs/frameworks-owasp-top-10-for-llms.md) | LLM09(허위 정보) | 거짓이거나 오해를 부르는 출력, 편향, 조작된 출처 |
+| [NIST AI RMF](../docs/frameworks-nist-ai-rmf.md) | Measure 2(신뢰성), Measure 4(공정성) | 공정성 평가, 편향 테스트, 공평한 결과 |
+| [MITRE ATLAS](../docs/frameworks-mitre-atlas.md) | ML Attack Staging | 적대자가 일으킨 환각, 편향된 출력 악용 |
 
 규정 준수를 위한 평가에는 프레임워크를 직접 사용하세요.
 

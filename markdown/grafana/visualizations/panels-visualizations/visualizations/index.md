@@ -12,33 +12,33 @@ Grafana는 다양한 사용 사례를 지원하는 여러 시각화를 제공합
 
 - 그래프와 차트
     - [시계열](time-series/index.md)은 기본이자 주요 그래프 시각화입니다. 이 패널에서는 경보가 지원됩니다.
-    - [상태 타임라인](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/state-timeline/)은 시간에 따른 상태 변화를 보여 줍니다.
-    - [상태 이력](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/status-history/)은 시간에 따른 주기적 상태를 보여 줍니다.
-    - [막대 차트](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/bar-chart/)는 모든 범주형 데이터를 표시합니다.
-    - [히스토그램](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/histogram/)은 값 분포를 계산하여 막대 차트로 표시합니다.
-    - [히트맵](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/heatmap/)은 데이터를 2차원으로 시각화하며, 일반적으로 현상의 크기를 나타내는 데 사용됩니다.
-    - [원형 차트](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/pie-chart/)는 일반적으로 비율이 중요한 경우에 사용됩니다.
+    - [상태 타임라인](state-timeline/index.md)은 시간에 따른 상태 변화를 보여 줍니다.
+    - [상태 이력](status-history/index.md)은 시간에 따른 주기적 상태를 보여 줍니다.
+    - [막대 차트](bar-chart/index.md)는 모든 범주형 데이터를 표시합니다.
+    - [히스토그램](histogram/index.md)은 값 분포를 계산하여 막대 차트로 표시합니다.
+    - [히트맵](heatmap/index.md)은 데이터를 2차원으로 시각화하며, 일반적으로 현상의 크기를 나타내는 데 사용됩니다.
+    - [원형 차트](pie-chart/index.md)는 일반적으로 비율이 중요한 경우에 사용됩니다.
     - [캔들스틱](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/candlestick/)은 일반적으로 가격/데이터 움직임에 초점을 두는 금융 데이터에 사용됩니다.
     - [게이지](gauge/index.md)는 단일 메트릭이 임계값에서 얼마나 떨어져 있는지 보여 주는 전통적인 둥근 시각화입니다.
     - [추세](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/trend/)는 시간이 아닌 순차적인 숫자 x가 있는 데이터셋에 사용됩니다.
-    - [XY 차트](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/xy-chart/)는 그래프에 임의의 x 및 y 값을 시각화하는 방법을 제공합니다.
+    - [XY 차트](xy-chart/index.md)는 그래프에 임의의 x 및 y 값을 시각화하는 방법을 제공합니다.
 - 통계와 숫자
     - [통계](stat/index.md)는 큰 통계와 선택적 스파크라인을 표시합니다.
-    - [막대 게이지](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/bar-gauge/)는 가로 또는 세로 막대 게이지입니다.
+    - [막대 게이지](bar-gauge/index.md)는 가로 또는 세로 막대 게이지입니다.
 - 기타
     - [테이블](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/table/)은 주요하고 유일한 테이블 시각화입니다.
-    - [로그](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/logs/)는 로그의 주요 시각화입니다.
+    - [로그](logs/index.md)는 로그의 주요 시각화입니다.
     - [노드 그래프](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/node-graph/)는 방향 그래프나 네트워크에 사용됩니다.
-    - [트레이스](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/traces/)는 트레이스의 주요 시각화입니다.
-    - [플레임 그래프](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/flame-graph/)는 프로파일링의 주요 시각화입니다.
+    - [트레이스](traces/index.md)는 트레이스의 주요 시각화입니다.
+    - [플레임 그래프](flame-graph/index.md)는 프로파일링의 주요 시각화입니다.
     - [캔버스](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/canvas/)를 사용하면 정적 및 동적 레이아웃 안에 요소를 명시적으로 배치할 수 있습니다.
     - [지오맵](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/geomap/)은 지리 공간 데이터를 시각화하는 데 도움이 됩니다.
 - 위젯
-    - [대시보드 목록](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/dashboard-list/)은 대시보드를 나열할 수 있습니다.
-    - [경보 목록](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/alert-list/)은 경보를 나열할 수 있습니다.
-    - [어노테이션 목록](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/annotations/)은 사용할 수 있는 어노테이션을 나열할 수 있습니다.
-    - [텍스트](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/text/)는 마크다운과 html을 표시할 수 있습니다.
-    - [뉴스](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/news/)는 RSS 피드를 표시할 수 있습니다.
+    - [대시보드 목록](dashboard-list/index.md)은 대시보드를 나열할 수 있습니다.
+    - [경보 목록](alert-list/index.md)은 경보를 나열할 수 있습니다.
+    - [어노테이션 목록](annotations/index.md)은 사용할 수 있는 어노테이션을 나열할 수 있습니다.
+    - [텍스트](text/index.md)는 마크다운과 html을 표시할 수 있습니다.
+    - [뉴스](news/index.md)는 RSS 피드를 표시할 수 있습니다.
 
 다음 동영상은 게이지, 시계열 선 그래프, 통계, 로그, 노드 그래프 시각화를 만드는 방법을 보여 줍니다.
 
@@ -58,7 +58,7 @@ Grafana는 다양한 사용 사례를 지원하는 여러 시각화를 제공합
 
 [그림: 시계열](https://grafana.com/static/img/docs/time-series-panel/time_series_small_example.png)
 
-범주형 데이터에는 [막대 차트](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/bar-chart/)를 사용합니다.
+범주형 데이터에는 [막대 차트](bar-chart/index.md)를 사용합니다.
 
 [그림: 막대 차트](https://grafana.com/static/img/docs/bar-chart-panel/barchart_small_example.png)
 
@@ -74,7 +74,7 @@ Grafana는 다양한 사용 사례를 지원하는 여러 시각화를 제공합
 
 [그림: 게이지 시각화](https://grafana.com/static/img/docs/v66/gauge_panel_cover.png)
 
-두 번째로 Grafana에는 서로 다른 세 가지 표시 모드가 있는 가로 또는 세로 [막대 게이지](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/bar-gauge/)도 있습니다.
+두 번째로 Grafana에는 서로 다른 세 가지 표시 모드가 있는 가로 또는 세로 [막대 게이지](bar-gauge/index.md)도 있습니다.
 
 [그림: 막대 게이지 시각화](https://grafana.com/static/img/docs/v66/bar_gauge_lcd.png)
 
@@ -86,13 +86,13 @@ Grafana는 다양한 사용 사례를 지원하는 여러 시각화를 제공합
 
 ### 원형 차트
 
-하나 이상의 쿼리에서 축소된 시리즈 또는 시리즈의 값을 서로 관련지어 표시하려면 [원형 차트](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/pie-chart/)를 사용합니다.
+하나 이상의 쿼리에서 축소된 시리즈 또는 시리즈의 값을 서로 관련지어 표시하려면 [원형 차트](pie-chart/index.md)를 사용합니다.
 
 [그림: 원형 차트](https://grafana.com/static/img/docs/pie-chart-panel/pie-chart-example.png)
 
 ### 히트맵
 
-시간에 따른 값 분포를 표시하려면 [히트맵](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/heatmap/)을 사용합니다.
+시간에 따른 값 분포를 표시하려면 [히트맵](heatmap/index.md)을 사용합니다.
 
 [그림: 히트맵](https://grafana.com/static/img/docs/v43/heatmap_panel_cover.jpg)
 

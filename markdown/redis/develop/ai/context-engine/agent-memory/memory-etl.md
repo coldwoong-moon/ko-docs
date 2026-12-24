@@ -8,7 +8,7 @@ MemoryETL은 ETL(extract, transform, load) 처리를 사용하여 텍스트 또�
 
 **추출기(extractor)**는 MemoryETL에 무엇을 추출할지 알려 주며, 사용자 지정 메모리 유형과 모델을 위한 지침으로 이루어집니다. 추출기를 만드는 것은 관리 작업입니다. 그런 다음 애플리케이션이 추출기에 문서를 제출할 수 있습니다.
 
-대화 이벤트에는 [세션 추출](sessions/index.md)을 사용하세요. 애플리케이션에 저장하려는 레코드가 이미 있으면 [직접 메모리 만들기](https://redis.io/docs/latest/develop/ai/context-engine/agent-memory/long-term-memory/#create-a-custom-memory-directly)를 사용하세요.
+대화 이벤트에는 [세션 추출](sessions/index.md)을 사용하세요. 애플리케이션에 저장하려는 레코드가 이미 있으면 [직접 메모리 만들기](long-term-memory.md#create-a-custom-memory-directly)를 사용하세요.
 
 ## 서비스 준비하기
 

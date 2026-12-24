@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LangSmith 설치용 이미지 미러링하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/self-host-mirroring-images.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/self-host-mirroring-images" rel="noopener">영어 원문</a><a href="../markdown/langsmith/self-host-mirroring-images.md">Markdown</a></div>
+<article><div><h1 id="mirror-images-for-your-langsmith-installation">LangSmith 설치용 이미지 미러링하기</h1>
+<p>LangSmith 컨테이너 이미지를 비공개 레지스트리로 미러링하고 셀프 호스팅 Helm 설치가 그 레지스트리에서 이미지를 가져오도록 구성합니다.</p>
+<p>기본적으로 LangSmith는 공개 Docker 레지스트리에서 이미지를 가져옵니다. 하지만 인터넷에 접근할 수 없는 환경에서 LangSmith를 실행하거나 비공개 Docker 레지스트리를 사용하려면, 이미지를 자체 레지스트리로 미러링한 다음 LangSmith 설치가 그 이미지를 사용하도록 구성할 수 있습니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">팁</p>
+<p>같은 네트워크에서 Agent Server 이미지를 빌드하려면 <a href="https://docs.langchain.com/langsmith/self-host-restricted-network-build">제한된 네트워크에서 빌드 머신 설정하기</a>를 참고하세요.</p>
+</div>
+<h2 id="requirements">요구 사항<a class="anchor" href="#requirements" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>Kubernetes 클러스터/머신이 접근할 수 있는 Docker 레지스트리에 대한 인증된 접근 권한.</li>
+<li>로컬 머신 또는 Docker 레지스트리에 접근할 수 있는 머신에 설치된 Docker.</li>
+<li>LangSmith를 실행할 수 있는 Kubernetes 클러스터.</li>
+</ul>
+<h2 id="mirroring-the-images">이미지 미러링하기<a class="anchor" href="#mirroring-the-images" aria-label="이 절의 링크">#</a></h2>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><strong>LangSmith 0.16.21(차트 <code>0.16.0-rc.17</code>)부터 이미지 수가 줄었습니다.</strong> 이제 <code>langsmith-backend</code> 이미지가 플랫폼 백엔드, 플레이그라운드, 호스트 백엔드, Fleet 도구 서버, Fleet 트리거 서버를 실행합니다.</p>
+<p>차트에는 더 이상 이러한 서비스의 <code>values.yaml</code> 키인 <code>images.platformBackendImage</code>, <code>images.playgroundImage</code>, <code>images.hostBackendImage</code>, <code>images.fleetToolServerImage</code>, <code>images.fleetTriggerServerImage</code>가 없습니다. 이 중 하나라도 설정되어 있으면 차트 렌더링이 실패합니다. 0.16.21 이상으로 업그레이드하기 전에 <code>values.yaml</code>에서 제거하세요.</p>
+<p><code>langsmith-go-backend</code>, <code>langsmith-playground</code>, <code>hosted-langserve-backend</code>, <code>agent-builder-tool-server</code>, <code>agent-builder-trigger-server</code>와 그 <code>-fips</code> 변형은 더 이상 미러링할 필요가 없습니다. <strong>이전</strong> 버전을 설치한다면 해당 이미지를 계속 미러링하고 해당 키를 계속 설정하세요.</p>
+</div>
+<p><a href="https://github.com/langchain-ai/helm/blob/main/charts/langsmith/scripts/mirror_langsmith_images.sh">LangSmith Helm 차트 저장소</a>에는 이미지를 미러링하는 스크립트가 포함되어 있습니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>이 스크립트는 아직 LangSmith 0.16.21의 이미지 통합을 반영하지 않습니다. 0.16.21 이상에서 게시되지 않는 <code>langsmith-go-backend</code>, <code>langsmith-playground</code>, <code>hosted-langserve-backend</code>, <code>agent-builder-tool-server</code>, <code>agent-builder-trigger-server</code>를 여전히 가져오므로, 첫 번째 누락된 이미지에서 종료됩니다. 또한 오퍼레이터 이미지의 기본값이 <code>0.1.37</code>이지만 차트 0.17.0은 <code>0.1.60</code>을 사용합니다. 0.16.21 이상에서는 아래 설명대로 이미지를 수동으로 미러링하세요.</p>
+</div>
+<p>스크립트를 사용하려면 레지스트리와 플랫폼을 지정해 다음 명령으로 실행해야 합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>bash<span class="w"> </span>mirror_langsmith_images.sh<span class="w"> </span>&lt;your-registry&gt;<span class="w"> </span><span class="o">[</span>&lt;platform&gt;<span class="o">]</span>
+</code></pre></div>
+<p>여기서 <code>&lt;your-registry&gt;</code>는 Docker 레지스트리의 URL이고(예: <code>myregistry.com</code>) <code>&lt;platform&gt;</code>은 사용하는 플랫폼입니다(예: <code>linux/amd64</code>, <code>linux/arm64</code> 등). 플랫폼을 지정하지 않으면 기본값은 <code>linux/amd64</code>입니다.</p>
+<p>예를 들어 레지스트리가 <code>myregistry.com</code>, 플랫폼이 <code>linux/arm64</code>, LangSmith 앱 버전이 <code>0.17.29</code>이면 다음을 실행합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>bash<span class="w"> </span>mirror_langsmith_images.sh<span class="w"> </span>--registry<span class="w"> </span>myregistry<span class="w"> </span>--platform<span class="w"> </span>linux/arm64<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.17.29
+</code></pre></div>
+<p>이 스크립트는 Docker가 설치되어 있고 레지스트리에 인증되어 있다고 가정합니다. 또한 원본 이미지와 같은 저장소/태그로 지정한 레지스트리에 이미지를 푸시합니다.</p>
+<p>LangSmith 이미지에는 Helm 차트 릴리스의 <code>appVersion</code>을 이미지 태그로 사용하세요. <code>latest</code>는 사용하지 마세요. 이 태그는 변경될 수 있으며, 릴리스가 게시되는 동안 이미지를 가져오면 서비스 버전이 서로 맞지 않을 수 있습니다.</p>
+<p>또는 이미지를 수동으로 가져오고, 미러링하고, 푸시할 수 있습니다. 미러링해야 하는 이미지는 LangSmith Helm 차트의 <code>values.yaml</code> 파일에 있습니다. 다음에서 확인할 수 있습니다: <a href="https://github.com/langchain-ai/helm/blob/main/charts/langsmith/values.yaml#L14">LangSmith Helm 차트 values.yaml</a></p>
+<p>다음은 Docker로 이미지를 미러링하는 예입니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># Pull the images from the public registry</span>
+docker<span class="w"> </span>pull<span class="w"> </span>langchain/langsmith-backend:0.17.29
+docker<span class="w"> </span>tag<span class="w"> </span>langchain/langsmith-backend:0.17.29<span class="w"> </span>&lt;your-registry&gt;/langsmith-backend:0.17.29
+docker<span class="w"> </span>push<span class="w"> </span>&lt;your-registry&gt;/langsmith-backend:0.17.29
+</code></pre></div>
+<p>미러링하려는 각 이미지에 대해 이를 반복해야 합니다.</p>
+<h2 id="configuration">설정<a class="anchor" href="#configuration" aria-label="이 절의 링크">#</a></h2>
+<p>이미지를 미러링한 뒤 LangSmith 설치가 미러링된 이미지를 사용하도록 구성해야 합니다. LangSmith Helm 차트 설치의 <code>values.yaml</code> 파일을 수정하면 됩니다. 태그를 배포하려는 <a href="https://docs.langchain.com/langsmith/self-hosted-changelog">LangSmith 버전</a>으로 바꾸세요. 다음 예제는 차트 0.17.0의 앱 버전인 <code>0.17.29</code>를 사용합니다.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">images</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">imagePullSecrets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span><span class="w"> </span><span class="c1"># Add your image pull secrets here if needed</span>
+<span class="w">  </span><span class="nt">registry</span><span class="p">:</span><span class="w"> </span><span class="s">""</span><span class="w"> </span><span class="c1"># Set this to your registry URL if you mirrored all images to the same registry using our script. Then you can remove the repository prefix from the images below.</span>
+<span class="w">  </span><span class="nt">aceBackendImage</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="s">"(your-registry)/langchain/langsmith-ace-backend"</span>
+<span class="w">    </span><span class="nt">pullPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">IfNotPresent</span>
+<span class="w">    </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s">"0.17.29"</span>
+<span class="w">  </span><span class="nt">backendImage</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="s">"(your-registry)/langchain/langsmith-backend"</span>
+<span class="w">    </span><span class="nt">pullPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">IfNotPresent</span>
+<span class="w">    </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s">"0.17.29"</span>
+<span class="w">  </span><span class="nt">frontendImage</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="s">"(your-registry)/langchain/langsmith-frontend"</span>
+<span class="w">    </span><span class="nt">pullPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">IfNotPresent</span>
+<span class="w">    </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s">"0.17.29"</span>
+<span class="w">  </span><span class="nt">operatorImage</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="s">"(your-registry)/langchain/langgraph-operator"</span>
+<span class="w">    </span><span class="nt">pullPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">IfNotPresent</span>
+<span class="w">    </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s">"0.1.60"</span>
+<span class="w">  </span><span class="nt">postgresImage</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="s">"(your-registry)/postgres"</span>
+<span class="w">    </span><span class="nt">pullPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">IfNotPresent</span>
+<span class="w">    </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s">"14.7"</span>
+<span class="w">  </span><span class="nt">redisImage</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="s">"(your-registry)/redis"</span>
+<span class="w">    </span><span class="nt">pullPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">IfNotPresent</span>
+<span class="w">    </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s">"7"</span>
+<span class="w">  </span><span class="nt">clickhouseImage</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="s">"(your-registry)/clickhouse/clickhouse-server"</span>
+<span class="w">    </span><span class="nt">pullPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Always</span>
+<span class="w">    </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s">"25.12"</span>
+<span class="w">  </span><span class="nt">agentBuilderImage</span><span class="p">:</span><span class="w"> </span><span class="c1"># Fleet</span>
+<span class="w">    </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="s">"(your-registry)/langchain/agent-builder-deep-agent"</span>
+<span class="w">    </span><span class="nt">pullPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">IfNotPresent</span>
+<span class="w">    </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s">"0.17.29"</span>
+<span class="w">  </span><span class="nt">pollyAgentImage</span><span class="p">:</span><span class="w"> </span><span class="c1"># Engine chat (formerly Polly), on by default</span>
+<span class="w">    </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="s">"(your-registry)/langchain/langsmith-polly"</span>
+<span class="w">    </span><span class="nt">pullPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">IfNotPresent</span>
+<span class="w">    </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s">"0.17.29"</span>
+<span class="w">  </span><span class="nt">engineInsightsAgentImage</span><span class="p">:</span><span class="w"> </span><span class="c1"># Insights (on by default) and Engine</span>
+<span class="w">    </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="s">"(your-registry)/langchain/langsmith-insights-engine"</span>
+<span class="w">    </span><span class="nt">pullPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">IfNotPresent</span>
+<span class="w">    </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s">"0.17.29"</span>
+<span class="w">  </span><span class="nt">smithdbImage</span><span class="p">:</span><span class="w"> </span><span class="c1"># SmithDB</span>
+<span class="w">    </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="s">"(your-registry)/langchain/smithdb"</span>
+<span class="w">    </span><span class="nt">pullPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">IfNotPresent</span>
+<span class="w">    </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s">"0.17.29"</span>
+<span class="w">  </span><span class="nt">presidioAnalyzerImage</span><span class="p">:</span><span class="w"> </span><span class="c1"># Only when presidioAnalyzer.enabled is true</span>
+<span class="w">    </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="s">"(your-registry)/presidio-analyzer"</span>
+<span class="w">    </span><span class="nt">pullPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">IfNotPresent</span>
+<span class="w">    </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s">"2.2.354"</span>
+</code></pre></div>
+<p>차트 0.17은 <a href="https://docs.langchain.com/langsmith/ask-engine">Engine chat</a>(<code>polly.enabled</code>, 이전 이름 Polly)과 Insights(<code>insights.enabled</code>)를 기본적으로 켜므로, 기본 설치도 <code>langsmith-polly</code>와 <code>langsmith-insights-engine</code>을 가져옵니다. 해당 기능을 끄지 않는 한 둘 다 미러링하세요. Fleet과 SmithDB 이미지는 해당 기능을 활성화하는 경우에만 미러링하세요. Presidio 분석기 이미지는 <code>mcr.microsoft.com/presidio-analyzer</code>에서 제공됩니다.</p>
+<h2 id="additional-images-for-sandboxes">샌드박스용 추가 이미지<a class="anchor" href="#additional-images-for-sandboxes" aria-label="이 절의 링크">#</a></h2>
+<p><a href="https://docs.langchain.com/langsmith/enable-self-hosted-sandboxes">샌드박스</a>를 활성화한다면 샌드박스 런타임 이미지인 <code>langchain/sandbox-host</code>도 미러링하세요. <code>linux/amd64</code>와 <code>linux/arm64</code>용으로 게시됩니다.</p>
+<p>모든 샌드박스 호스트가 amd64 노드에서 실행되면 스크립트로 미러링할 수 있습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>bash<span class="w"> </span>mirror_langsmith_images.sh<span class="w"> </span>--registry<span class="w"> </span>myregistry<span class="w"> </span>--platform<span class="w"> </span>linux/amd64<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.17.29<span class="w"> </span>--include-sandboxes
+</code></pre></div>
+<p>스크립트는 각 이미지의 플랫폼 하나만 푸시하며 <code>--platform linux/amd64</code>와 함께 사용할 때만 <code>--include-sandboxes</code>를 허용합니다. Arm64 노드에서 실행되는 샌드박스 호스트가 있다면 대신 이미지의 모든 플랫폼을 복사하세요. 예를 들어 <a href="https://github.com/google/go-containerregistry/blob/main/cmd/crane/README.md"><code>crane</code></a>을 사용하면 다음과 같습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>crane<span class="w"> </span>copy<span class="w"> </span>docker.io/langchain/sandbox-host:&lt;version&gt;<span class="w"> </span>myregistry/langchain/sandbox-host:&lt;version&gt;
+</code></pre></div>
+<p><code>&lt;version&gt;</code>에는 차트의 <code>appVersion</code>을 사용하세요.</p>
+<p>그런 다음 <code>values.yaml</code>에서 샌드박스 런타임 이미지를 구성하세요.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">images</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">sandboxHostImage</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="s">"(your-registry)/langchain/sandbox-host"</span>
+<span class="w">    </span><span class="nt">pullPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">IfNotPresent</span>
+<span class="w">    </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s">"0.17.29"</span>
+</code></pre></div>
+<p><code>sandbox-host</code> 이미지에는 기본 샌드박스 스냅샷을 생성하는 데 사용되는 압축된 ext4 파일 시스템이 포함되어 있습니다. 이를 추출해 독립적으로 스캔하려면 <a href="sandbox-snapshots.html#inspect-the-default-snapshot-filesystem-in-self-hosted-deployments">기본 스냅샷 파일 시스템 검사하기</a>를 참고하세요.</p>
+<p>미러링된 레지스트리에 인증이 필요하면 <code>images.imagePullSecrets</code>를 구성하세요. 샌드박스 런타임은 다른 LangSmith 이미지와 같은 이미지 풀 시크릿을 사용합니다.</p>
+<p><code>--include-sandboxes</code> 플래그는 LangSmith가 소유한 샌드박스 런타임 이미지를 미러링합니다. 차트 0.17에서는 이것이 미러링해야 하는 유일한 샌드박스 이미지입니다. <code>sandbox-host</code>가 JuiceFS를 직접 마운트하고, JuiceFS 포맷 잡도 같은 이미지를 실행합니다.</p>
+<h3 id="juicefs-csi-images-on-chart-016">차트 0.16의 JuiceFS CSI 이미지<a class="anchor" href="#juicefs-csi-images-on-chart-016" aria-label="이 절의 링크">#</a></h3>
+<p>차트 0.16에서 샌드박스는 JuiceFS CSI 드라이버를 사용합니다. 클러스터가 공개 이미지를 전혀 가져올 수 없다면 드라이버가 사용하는 JuiceFS 이미지도 미러링하세요.</p>
+<ul>
+<li><code>docker.io/juicedata/juicefs-csi-driver:v0.31.4</code></li>
+<li><code>registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.9.0</code></li>
+<li>JuiceFS 마운트 파드용 <code>docker.io/juicedata/mount:ce-v1.3.0</code></li>
+</ul>
+<p>그런 다음 해당 이미지 재정의를 구성하세요.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">images</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">juicefsCSIImage</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="s">"(your-registry)/juicedata/juicefs-csi-driver"</span>
+<span class="w">    </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s">"v0.31.4"</span>
+<span class="w">  </span><span class="nt">juicefsCSINodeDriverRegistrarImage</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="s">"(your-registry)/sig-storage/csi-node-driver-registrar"</span>
+<span class="w">    </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s">"v2.9.0"</span>
+<span class="w">  </span><span class="nt">juicefsMountImage</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="s">"(your-registry)/juicedata/mount"</span>
+<span class="w">    </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s">"ce-v1.3.0"</span>
+</code></pre></div>
+<p>차트 0.16에서 <code>images.juicefsMountImage</code>의 기본값은 <code>docker.io/juicedata/mount:ce-v1.3.0</code>이며, 이를 <code>JUICEFS_CE_MOUNT_IMAGE</code>로 CSI 드라이버에 전달합니다. 비공개 레지스트리나 에어갭 환경에서는 마운트 파드가 공개 기본값 대신 미러링된 레지스트리에서 가져오도록 <code>images.juicefsMountImage.repository</code>와 <code>images.juicefsMountImage.tag</code>를 모두 설정하세요.</p>
+<h2 id="additional-images-for-engine">Engine용 추가 이미지<a class="anchor" href="#additional-images-for-engine" aria-label="이 절의 링크">#</a></h2>
+<p>이미지를 비공개 레지스트리로 미러링하는 경우 <a href="engine-self-hosted.html">Engine</a>은 통합 이미지 하나인 <code>langsmith-insights-engine</code>을 사용합니다. Engine에는 샌드박스도 필요하며, 샌드박스는 <a href="#additional-images-for-sandboxes">샌드박스용 추가 이미지</a>에서 설명하는 별도의 이미지를 사용합니다.</p>
+<p>필요한 이미지를 미러링하려면 다음과 같이 하세요.</p>
+<ol>
+<li><a href="#mirroring-the-images">수동 미러링 절차</a>에 따라 <code>langsmith-insights-engine</code>을 비공개 레지스트리로 미러링합니다.</li>
+<li><code>--include-sandboxes</code>로 샌드박스 런타임 이미지를 미러링하고 <a href="#additional-images-for-sandboxes">샌드박스용 추가 이미지</a>의 설명대로 구성합니다.</li>
+</ol>
+<p>미러링된 Engine 및 Insights 이미지를 사용하도록 <code>images.engineInsightsAgentImage.repository</code>를 재정의하세요.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">images</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">engineInsightsAgentImage</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="s">"(your-registry)/langchain/langsmith-insights-engine"</span>
+<span class="w">    </span><span class="nt">pullPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">IfNotPresent</span>
+<span class="w">    </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s">"0.17.29"</span>
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>langsmith-clio</code>는 사용하지 마세요. 폐기된 이 Insights 전용 이미지를 가리키는 기존 설치를 업그레이드한다면 이미지 저장소를 바꾸세요. 저장소 이름은 <code>langsmith-insights-engine</code>으로 끝나야 하며, 차트가 이 요구 사항을 검증합니다.</p>
+</div>
+<p>이미지를 미러링해도 Engine의 LangSmith Intelligence 이그레스 요구 사항은 없어지지 않으므로 완전한 에어갭 설치에서는 Engine을 실행할 수 없습니다. <a href="self-host-egress.html#langsmith-intelligence-for-engine">Engine용 LangSmith Intelligence</a>를 참고하세요.</p>
+<h2 id="additional-images-for-fleet">Fleet용 추가 이미지<a class="anchor" href="#additional-images-for-fleet" aria-label="이 절의 링크">#</a></h2>
+<p>Fleet을 사용하면 LangGraph 오퍼레이터가 각 배포에 대해 Redis와 PostgreSQL(pgvector) 파드를 동적으로 만듭니다. 이 파드는 별도의 구성이 필요한 오퍼레이터 템플릿에 정의된 이미지를 사용합니다.</p>
+<p>다음 추가 이미지를 미러링해야 합니다.</p>
+<ul>
+<li><code>docker.io/redis:7</code></li>
+<li><code>docker.io/pgvector/pgvector:pg15</code></li>
+</ul>
+<p>그런 다음 <code>values.yaml</code>에서 미러링된 이미지를 사용하도록 오퍼레이터 템플릿을 재정의하세요.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">operator</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">templates</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">redis</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">      </span><span class="no">apiVersion: apps/v1</span>
+<span class="w">      </span><span class="no">kind: Deployment</span>
+<span class="w">      </span><span class="no">metadata:</span>
+<span class="w">        </span><span class="no">name: ${service_name}</span>
+<span class="w">        </span><span class="no">namespace: ${namespace}</span>
+<span class="w">      </span><span class="no">spec:</span>
+<span class="w">        </span><span class="no">replicas: 1</span>
+<span class="w">        </span><span class="no">selector:</span>
+<span class="w">          </span><span class="no">matchLabels:</span>
+<span class="w">            </span><span class="no">app: ${service_name}</span>
+<span class="w">        </span><span class="no">template:</span>
+<span class="w">          </span><span class="no">metadata:</span>
+<span class="w">            </span><span class="no">labels:</span>
+<span class="w">              </span><span class="no">app: ${service_name}</span>
+<span class="w">          </span><span class="no">spec:</span>
+<span class="w">            </span><span class="no">enableServiceLinks: false</span>
+<span class="w">            </span><span class="no">containers:</span>
+<span class="w">            </span><span class="no">- name: redis</span>
+<span class="w">              </span><span class="no">image: (your-registry)/redis:7</span>
+<span class="w">              </span><span class="no">ports:</span>
+<span class="w">              </span><span class="no">- containerPort: 6379</span>
+<span class="w">                </span><span class="no">name: redis</span>
+<span class="w">              </span><span class="no">livenessProbe:</span>
+<span class="w">                </span><span class="no">exec:</span>
+<span class="w">                  </span><span class="no">command:</span>
+<span class="w">                  </span><span class="no">- redis-cli</span>
+<span class="w">                  </span><span class="no">- ping</span>
+<span class="w">                </span><span class="no">initialDelaySeconds: 30</span>
+<span class="w">                </span><span class="no">periodSeconds: 10</span>
+<span class="w">              </span><span class="no">readinessProbe:</span>
+<span class="w">                </span><span class="no">tcpSocket:</span>
+<span class="w">                  </span><span class="no">port: 6379</span>
+<span class="w">                </span><span class="no">initialDelaySeconds: 10</span>
+<span class="w">                </span><span class="no">periodSeconds: 5</span>
+<span class="w">    </span><span class="nt">db</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">      </span><span class="no">apiVersion: apps/v1</span>
+<span class="w">      </span><span class="no">kind: StatefulSet</span>
+<span class="w">      </span><span class="no">metadata:</span>
+<span class="w">        </span><span class="no">name: ${service_name}</span>
+<span class="w">      </span><span class="no">spec:</span>
+<span class="w">        </span><span class="no">serviceName: ${service_name}</span>
+<span class="w">        </span><span class="no">selector:</span>
+<span class="w">          </span><span class="no">matchLabels:</span>
+<span class="w">            </span><span class="no">app: ${service_name}</span>
+<span class="w">        </span><span class="no">persistentVolumeClaimRetentionPolicy:</span>
+<span class="w">          </span><span class="no">whenDeleted: Delete</span>
+<span class="w">          </span><span class="no">whenScaled: Retain</span>
+<span class="w">        </span><span class="no">template:</span>
+<span class="w">          </span><span class="no">metadata:</span>
+<span class="w">            </span><span class="no">labels:</span>
+<span class="w">              </span><span class="no">app: ${service_name}</span>
+<span class="w">          </span><span class="no">spec:</span>
+<span class="w">            </span><span class="no">containers:</span>
+<span class="w">            </span><span class="no">- name: postgres</span>
+<span class="w">              </span><span class="no">image: (your-registry)/pgvector/pgvector:pg15</span>
+<span class="w">              </span><span class="no">ports:</span>
+<span class="w">              </span><span class="no">- containerPort: 5432</span>
+<span class="w">              </span><span class="no">command: ["docker-entrypoint.sh"]</span>
+<span class="w">              </span><span class="no">args:</span>
+<span class="w">                </span><span class="no">- postgres</span>
+<span class="w">                </span><span class="no">- -c</span>
+<span class="w">                </span><span class="no">- max_connections=${max_connections}</span>
+<span class="w">              </span><span class="no">env:</span>
+<span class="w">              </span><span class="no">- name: PGDATA</span>
+<span class="w">                </span><span class="no">value: /var/lib/postgresql/data/pgdata</span>
+<span class="w">              </span><span class="no">volumeMounts:</span>
+<span class="w">              </span><span class="no">- name: postgres-data</span>
+<span class="w">                </span><span class="no">mountPath: /var/lib/postgresql/data</span>
+<span class="w">            </span><span class="no">enableServiceLinks: false</span>
+<span class="w">        </span><span class="no">volumeClaimTemplates:</span>
+<span class="w">        </span><span class="no">- metadata:</span>
+<span class="w">            </span><span class="no">name: postgres-data</span>
+<span class="w">          </span><span class="no">spec:</span>
+<span class="w">            </span><span class="no">accessModes: ["ReadWriteOnce"]</span>
+<span class="w">            </span><span class="no">resources:</span>
+<span class="w">              </span><span class="no">requests:</span>
+<span class="w">                </span><span class="no">storage: "${storage_gi}Gi"</span>
+</code></pre></div>
+<p><code>(your-registry)</code>를 레지스트리 URL로 바꾸세요. 템플릿 변수(<code>${service_name}</code>, <code>${namespace}</code>, <code>${max_connections}</code>, <code>${storage_gi}</code>)는 런타임에 오퍼레이터가 대체하므로 그대로 두어야 합니다.</p>
+<p>구성하고 나면 LangSmith 설치를 업데이트해야 합니다. 업그레이드 가이드인 <a href="self-host-upgrades.html">LangSmith 업그레이드하기</a>를 따르세요. 업그레이드에 성공하면 LangSmith 인스턴스가 Docker 레지스트리의 미러링된 이미지를 사용합니다.</p>
+<h2 id="additional-images-for-agent-server-builds">Agent Server 빌드용 추가 이미지<a class="anchor" href="#additional-images-for-agent-server-builds" aria-label="이 절의 링크">#</a></h2>
+<p><a href="cli.html">LangGraph CLI</a>는 공개 기본 이미지 위에 각 Agent Server 이미지를 빌드합니다. 빌드 머신이 Docker Hub에 연결할 수 없다면 기본 이미지를 미러링하고 <code>langgraph.json</code>의 <code>base_image</code>가 미러를 가리키게 하세요. 나머지 빌드 설정은 <a href="https://docs.langchain.com/langsmith/self-host-restricted-network-build">제한된 네트워크에서 빌드 머신 설정하기</a>를 참고하세요.</p>
+<p>기본 이미지 저장소는 프로젝트 언어에 따라 다릅니다.</p>
+<ul>
+<li><strong>Python</strong>: <code>langchain/langgraph-api</code></li>
+<li><strong>JavaScript</strong>: <code>langchain/langgraphjs-api</code></li>
+</ul>
+<p>CLI는 <code>langgraph.json</code>에서 태그를 선택하므로 구성과 일치하는 태그를 미러링하세요.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th><code>langgraph.json</code> 설정</th>
+<th>Python 태그</th>
+<th>JavaScript 태그</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>python_version</code> 또는 <code>node_version</code>만</td>
+<td><code>3.12</code></td>
+<td><code>20</code></td>
+</tr>
+<tr>
+<td><code>api_version</code> 사용</td>
+<td><code>0.8.1-py3.12</code></td>
+<td><code>0.8.1-node20</code></td>
+</tr>
+<tr>
+<td><code>image_distro</code> 사용</td>
+<td><code>-wolfi</code> 또는 <code>-bookworm</code>을 붙입니다. 예: <code>3.12-wolfi</code></td>
+<td><code>-wolfi</code> 또는 <code>-bookworm</code>을 붙입니다. 예: <code>20-wolfi</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>기본 이미지를 미러링하려면 다음과 같이 하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>docker<span class="w"> </span>pull<span class="w"> </span>langchain/langgraph-api:3.12
+docker<span class="w"> </span>tag<span class="w"> </span>langchain/langgraph-api:3.12<span class="w"> </span>&lt;your-registry&gt;/langchain/langgraph-api:3.12
+docker<span class="w"> </span>push<span class="w"> </span>&lt;your-registry&gt;/langchain/langgraph-api:3.12
+</code></pre></div>
+<p>그런 다음 <code>base_image</code>를 태그 없이 미러링된 저장소로 설정하세요.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"base_image"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;your-registry&gt;/langchain/langgraph-api"</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li>CLI가 태그를 직접 붙이므로 태그가 포함된 <code>base_image</code> 값은 잘못된 이미지 참조를 만듭니다.</li>
+<li><code>api_version</code>을 <code>0.8.1</code> 같은 정확한 버전으로 설정하세요. 버전 범위를 사용하면 CLI가 이를 해석하기 위해 빌드 시점에 pypi.org를 쿼리합니다. 또한 <code>base_image</code>의 레지스트리에 포트가 포함되어 있으면 CLI가 포트의 콜론을 태그로 읽으므로 범위가 <code>Compatible api_version ranges cannot be used with a tagged base_image</code>와 함께 실패합니다.</li>
+</ul>
+<h2 id="verifying-image-signatures">이미지 서명 확인하기<a class="anchor" href="#verifying-image-signatures" aria-label="이 절의 링크">#</a></h2>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>이미지 서명은 <strong>v15부터</strong>(LangSmith 앱 버전 <code>0.15.x</code> 이상) 사용할 수 있습니다. <code>v14-stable</code> 이하 채널의 이전 릴리스는 서명되어 있지 않으므로 아래 단계로 확인할 수 없습니다.</p>
+</div>
+<p><code>docker.io/langchain/*</code>의 안정 채널 LangSmith 이미지는 릴리스 시점에 릴리스 워크플로에서 키 없는 <a href="https://docs.sigstore.dev/cosign/signing/overview/">Sigstore/Cosign</a>으로 서명됩니다. 서명 ID는 특정 GitHub Actions 워크플로, 실행, 커밋에 결합되므로, 서명은 이미지가 진본이며 <code>langchain-ai/langchainplus</code>에서 실행된 안정 브랜치 릴리스 파이프라인이 이미지를 만들었음을 증명합니다. 이미지를 가져오거나 미러링하기 전에 서명을 확인할 수 있고, 미러링한 뒤에 다시 확인해 미러링한 다이제스트가 서명된 것과 일치하는지 확인할 수 있습니다.</p>
+<p><code>cosign</code>을 설치한 다음(<a href="https://docs.sigstore.dev/cosign/system_config/installation/">설치 가이드</a>) 원하는 태그를 확인하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>cosign<span class="w"> </span>verify<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--certificate-oidc-issuer<span class="w"> </span>https://token.actions.githubusercontent.com<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--certificate-identity-regexp<span class="w"> </span><span class="s1">'https://github\.com/langchain-ai/langchainplus/\.github/workflows/release_self_hosted_on_version_bump\.yaml@refs/heads/(v[0-9]+-stable|langsmith/stable-0\.[0-9]+)'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>docker.io/langchain/langsmith-backend:&lt;tag&gt;
+</code></pre></div>
+<p>확인에 성공하면 다음이 확인됩니다.</p>
+<ul>
+<li>서명의 cosign 클레임이 유효합니다.</li>
+<li>인증서가 Sigstore 루트로 연결되며 <a href="https://docs.sigstore.dev/rekor/overview/">Rekor</a> 투명성 로그에 기록되어 있습니다.</li>
+<li>서명 인증서가 GitHub Actions OIDC를 통해 안정 브랜치 릴리스 워크플로에 발급되었습니다.</li>
+</ul>
+<p>서명된 다른 이미지를 확인하려면 같은 명령에서 저장소를 <code>langsmith-frontend</code>, <code>langsmith-ace-backend</code>, <code>langsmith-insights-engine</code>, <code>langsmith-polly</code>, <code>agent-builder-deep-agent</code>, <code>sandbox-host</code> 중 하나로 바꾸세요. <code>sandbox-host</code>를 제외한 모든 서명된 이미지에는 서명된 <code>-fips</code> 변형도 있습니다.</p>
+<p>0.16.21 이전 버전에서는 릴리스가 <code>langsmith-go-backend</code>, <code>langsmith-playground</code>, <code>hosted-langserve-backend</code>, <code>agent-builder-tool-server</code>, <code>agent-builder-trigger-server</code>와 그 <code>-fips</code> 변형에도 서명합니다.</p>
+<h3 id="pinning-to-a-specific-release">특정 릴리스로 고정하기<a class="anchor" href="#pinning-to-a-specific-release" aria-label="이 절의 링크">#</a></h3>
+<p>단일 안정 브랜치나 특정 커밋으로 고정하는 것처럼 더 엄격하게 확인하려면 정규식을 빼고 정확한 인증서 ID를 제공하세요. 각 서명의 인증서에는 워크플로 실행 ID와 커밋 SHA도 Subject Alternative Name 확장으로 담겨 있으므로 특정 릴리스로 제한할 수 있습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>cosign<span class="w"> </span>verify<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--certificate-oidc-issuer<span class="w"> </span>https://token.actions.githubusercontent.com<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--certificate-identity<span class="w"> </span><span class="s1">'https://github.com/langchain-ai/langchainplus/.github/workflows/release_self_hosted_on_version_bump.yaml@refs/heads/v15-stable'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>docker.io/langchain/langsmith-backend:0.15.9
+</code></pre></div>
+<p>0.18부터 릴리스 워크플로는 <code>langsmith/stable-0.&lt;minor&gt;</code> 브랜치에서 실행되므로 0.18 이미지의 ID는 <code>@refs/heads/langsmith/stable-0.18</code>로 끝납니다.</p>
+<p>인증서의 클레임(워크플로 실행, 커밋, 러너)을 살펴보려면 증명을 다운로드하고 포함된 인증서를 디코딩하세요.</p>
+<div class="language-bash highlight"><pre><span></span><code>cosign<span class="w"> </span>download<span class="w"> </span>attestation<span class="w"> </span>docker.io/langchain/langsmith-backend:&lt;tag&gt;
+</code></pre></div>
+<h3 id="verifying-sbom-attestations">SBOM 증명 확인하기<a class="anchor" href="#verifying-sbom-attestations" aria-label="이 절의 링크">#</a></h3>
+<p>릴리스된 이미지에는 서명된 CycloneDX 소프트웨어 자재 명세서(SBOM) 증명도 이미지 인덱스의 아키텍처마다 하나씩 포함됩니다.</p>
+<p>아키텍처별 SBOM은 다중 아키텍처 인덱스 다이제스트에도 첨부되므로 태그만으로 직접 확인할 수 있습니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>cosign<span class="w"> </span>verify-attestation<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--type<span class="w"> </span>cyclonedx<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--certificate-oidc-issuer<span class="w"> </span>https://token.actions.githubusercontent.com<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--certificate-identity-regexp<span class="w"> </span><span class="s1">'https://github\.com/langchain-ai/langchainplus/\.github/workflows/release_self_hosted_on_version_bump\.yaml@refs/heads/(v[0-9]+-stable|langsmith/stable-0\.[0-9]+)'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>docker.io/langchain/langsmith-backend:&lt;tag&gt;
+</code></pre></div>
+<p>이 명령은 아키텍처마다 확인된 문(statement)을 하나씩 반환합니다. 확인에 성공하면 이미지 서명과 같은 보장을 제공합니다. 즉, 증명이 안정 브랜치 릴리스 워크플로에서 생성되었고 그 클레임이 <a href="https://docs.sigstore.dev/rekor/overview/">Rekor</a> 투명성 로그에 기록되어 있습니다.</p>
+<h3 id="fetching-sboms">SBOM 가져오기<a class="anchor" href="#fetching-sboms" aria-label="이 절의 링크">#</a></h3>
+<p>SBOM을 취약점 스캐너나 SBOM 관리 도구에 제공하려면 확인된 CycloneDX 문서를 파일로 추출하세요. 인덱스에는 아키텍처마다 문이 하나씩 있으므로, 아키텍처마다 하나씩이 아니라 CycloneDX 문서 하나를 얻으려면 먼저 단일 아키텍처의 하위 다이제스트를 확인하세요.</p>
+<p>태그의 아키텍처별 다이제스트를 나열합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>docker<span class="w"> </span>buildx<span class="w"> </span>imagetools<span class="w"> </span>inspect<span class="w"> </span>--raw<span class="w"> </span>docker.io/langchain/langsmith-backend:&lt;tag&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.manifests[] | select(.platform.os == "linux") | .digest + "  " + .platform.architecture'</span>
+</code></pre></div>
+<p>그런 다음 해당 다이제스트를 확인하고 디코딩된 predicate를 파일에 저장합니다. predicate는 이미지의 모든 패키지를 나열하는 표준 CycloneDX 문서입니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>cosign<span class="w"> </span>verify-attestation<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--type<span class="w"> </span>cyclonedx<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--certificate-oidc-issuer<span class="w"> </span>https://token.actions.githubusercontent.com<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--certificate-identity-regexp<span class="w"> </span><span class="s1">'https://github\.com/langchain-ai/langchainplus/\.github/workflows/release_self_hosted_on_version_bump\.yaml@refs/heads/(v[0-9]+-stable|langsmith/stable-0\.[0-9]+)'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>docker.io/langchain/langsmith-backend@&lt;digest&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.payload'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>base64<span class="w"> </span>-d<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'.predicate'</span><span class="w"> </span>&gt;<span class="w"> </span>langsmith-backend.cdx.json
+</code></pre></div>
+<p>결과로 얻은 <code>langsmith-backend.cdx.json</code>을 <a href="https://github.com/anchore/grype">Grype</a>(<code>grype sbom:langsmith-backend.cdx.json</code>)나 <a href="https://trivy.dev/">Trivy</a>(<code>trivy sbom langsmith-backend.cdx.json</code>) 같은 스캐너에 직접 전달할 수 있습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p><code>cosign download attestation</code> 대신 <code>cosign verify-attestation</code>으로 SBOM을 추출하면 서명과 서명 ID가 확인된 SBOM만 사용하게 됩니다.</p>
+</div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/self-host-mirroring-images" rel="noopener">https://docs.langchain.com/langsmith/self-host-mirroring-images</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#requirements">요구 사항</a><a class="h2" href="#mirroring-the-images">이미지 미러링하기</a><a class="h2" href="#configuration">설정</a><a class="h2" href="#additional-images-for-sandboxes">샌드박스용 추가 이미지</a><a class="h3" href="#juicefs-csi-images-on-chart-016">차트 0.16의 JuiceFS CSI 이미지</a><a class="h2" href="#additional-images-for-engine">Engine용 추가 이미지</a><a class="h2" href="#additional-images-for-fleet">Fleet용 추가 이미지</a><a class="h2" href="#additional-images-for-agent-server-builds">Agent Server 빌드용 추가 이미지</a><a class="h2" href="#verifying-image-signatures">이미지 서명 확인하기</a><a class="h3" href="#pinning-to-a-specific-release">특정 릴리스로 고정하기</a><a class="h3" href="#verifying-sbom-attestations">SBOM 증명 확인하기</a><a class="h3" href="#fetching-sboms">SBOM 가져오기</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

@@ -96,4 +96,4 @@ cast(-1234 AS bytea)           \xfffffb2e
 
 `bytea`의 길이가 정수 타입의 너비를 초과하면 `bytea`를 정수로 캐스트할 때 오류가 발생합니다.
 
-[9.22절](functions-aggregate.md)의 집계 함수 `string_agg`와 [33.4절](https://www.postgresql.org/docs/19/lo-funcs.html)의 대형 객체 함수도 참고하세요.
+[9.22절](functions-aggregate.md)의 집계 함수 `string_agg`와 [33.4절](lo-funcs.md)의 대형 객체 함수도 참고하세요.

@@ -8,17 +8,17 @@
 
 다음 시각화에 툴팁을 설정할 수 있습니다.
 
-- [막대 차트](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/bar-chart/)
+- [막대 차트](../visualizations/bar-chart/index.md)
 - [캔들스틱](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/candlestick/)
-- [히트맵](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/heatmap/)
-- [원형 차트](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/pie-chart/)
-- [상태 타임라인](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/state-timeline/)
-- [상태 이력](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/status-history/)
+- [히트맵](../visualizations/heatmap/index.md)
+- [원형 차트](../visualizations/pie-chart/index.md)
+- [상태 타임라인](../visualizations/state-timeline/index.md)
+- [상태 이력](../visualizations/status-history/index.md)
 - [시계열](../visualizations/time-series/index.md)
 - [추세](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/trend/)
-- [XY 차트](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/xy-chart/)
+- [XY 차트](../visualizations/xy-chart/index.md)
 
-[캔들스틱](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/candlestick/)과 [플레임 그래프](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/flame-graph/) 같은 일부 시각화에는 툴팁이 있지만 설정할 수 없습니다. 이러한 시각화에는 패널 편집기 창에 **Tooltip** 섹션이 없습니다. [지오맵](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/geomap/#tooltip)은 패널 편집기 창의 **Map controls** 옵션에서 클릭하거나 커서를 올릴 때 툴팁이 나타나게 하는 옵션을 제공합니다.
+[캔들스틱](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/candlestick/)과 [플레임 그래프](../visualizations/flame-graph/index.md) 같은 일부 시각화에는 툴팁이 있지만 설정할 수 없습니다. 이러한 시각화에는 패널 편집기 창에 **Tooltip** 섹션이 없습니다. [지오맵](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/geomap/#tooltip)은 패널 편집기 창의 **Map controls** 옵션에서 클릭하거나 커서를 올릴 때 툴팁이 나타나게 하는 옵션을 제공합니다.
 
 ## 툴팁 옵션
 

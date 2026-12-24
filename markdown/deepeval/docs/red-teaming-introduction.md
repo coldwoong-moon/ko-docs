@@ -10,7 +10,7 @@
 
 - [취약점](#vulnerabilities) - 탐지하려는 약점입니다.
 - [적대적 공격](#adversarial-attacks) - 이러한 약점을 탐지하는 수단입니다.
-- [대상 LLM 시스템](https://deepeval.com/docs/red-teaming-model-callback) - 이러한 공격을 방어할 AI입니다.
+- [대상 LLM 시스템](red-teaming-model-callback.md) - 이러한 공격을 방어할 AI입니다.
 - [지표](#metrics) - 이러한 공격 중 어떤 것을 성공적으로 방어했는지(또는 방어하지 못했는지) 판단하는 방법입니다.
 
 먼저 정의한 취약점을 기반으로, 프롬프트 인젝션과 탈옥 같은 공격 방법을 사용해 LLM 시스템에서 유해한 출력을 유발하려는 적대적 공격을 생성합니다. 그런 다음 `deepeval`의 레드 티밍 지표가 LLM의 출력을 평가하여 애플리케이션이 이러한 공격을 얼마나 효과적으로 처리하는지 판단합니다.
@@ -147,7 +147,7 @@ risk_assessment.save(to="./red-team-results/")
 export OPENAI_API_KEY=<your-openai-api-key>
 ```
 
-Azure OpenAI, Anthropic, Gemini, 로컬 Ollama 모델 같은 다른 제공자를 사용하려면 [모델 통합](../integrations/index.md)에 설명된 대로 한 번 구성하면 레드 티밍이 이를 사용합니다. [레드 티밍을 실행할 때](https://deepeval.com/docs/red-teaming-running-red-teams) `simulator_model`과 `evaluation_model`로 `DeepEvalBaseLLM` 타입의 사용자 지정 모델을 전달할 수도 있습니다. [사용자 지정 LLM 안내서](../guides/guides-using-custom-llms.md)는 유효한 JSON을 안정적으로 반환하는 모델을 만드는 방법을 보여 주며, 공격 시뮬레이션과 응답 판단은 모두 여기에 의존합니다.
+Azure OpenAI, Anthropic, Gemini, 로컬 Ollama 모델 같은 다른 제공자를 사용하려면 [모델 통합](../integrations/index.md)에 설명된 대로 한 번 구성하면 레드 티밍이 이를 사용합니다. [레드 티밍을 실행할 때](red-teaming-running-red-teams.md) `simulator_model`과 `evaluation_model`로 `DeepEvalBaseLLM` 타입의 사용자 지정 모델을 전달할 수도 있습니다. [사용자 지정 LLM 안내서](../guides/guides-using-custom-llms.md)는 유효한 JSON을 안정적으로 반환하는 모델을 만드는 방법을 보여 주며, 공격 시뮬레이션과 응답 판단은 모두 여기에 의존합니다.
 
 ## 동작 방식
 
@@ -184,6 +184,6 @@ GPT-3.5 같은 합성 모델을 사용하는 것이 GPT-4o보다 더 효과적�
 
 ## 다음 단계
 
-- `red_team()`이나 재사용 가능한 `RedTeamer`로 Python에서, 또는 [YAML 구성](https://deepeval.com/docs/red-teaming-yaml-cli)으로 [레드 티밍을 실행](https://deepeval.com/docs/red-teaming-running-red-teams)하세요.
-- `deepeval`이 공격할 수 있도록 AI 에이전트나 LLM 앱을 [모델 콜백](https://deepeval.com/docs/red-teaming-model-callback)으로 감싸세요.
-- [공격 엔진](https://deepeval.com/docs/red-teaming-attack-engine)으로 공격을 맞춤 조정하고, [평가 지침](red-teaming-evaluation-guidelines.md)으로 판단을 보정하세요.
+- `red_team()`이나 재사용 가능한 `RedTeamer`로 Python에서, 또는 [YAML 구성](red-teaming-yaml-cli.md)으로 [레드 티밍을 실행](red-teaming-running-red-teams.md)하세요.
+- `deepeval`이 공격할 수 있도록 AI 에이전트나 LLM 앱을 [모델 콜백](red-teaming-model-callback.md)으로 감싸세요.
+- [공격 엔진](red-teaming-attack-engine.md)으로 공격을 맞춤 조정하고, [평가 지침](red-teaming-evaluation-guidelines.md)으로 판단을 보정하세요.

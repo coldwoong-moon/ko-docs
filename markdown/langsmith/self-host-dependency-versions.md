@@ -37,7 +37,7 @@ LangSmith를 셀프 호스팅하는 데 필요한 데이터베이스, 도구, �
 | 의존성 | 최소 버전 | 참고 |
 |------------|------------------|-------|
 | [LangSmith Helm 차트](https://github.com/langchain-ai/helm/releases) | 최신 안정 릴리스 | 최신 안정 차트 릴리스로 고정하는 것이 좋습니다. 릴리스별 업그레이드 참고 사항은 [셀프 호스팅 변경 로그](https://docs.langchain.com/langsmith/self-hosted-changelog)를 참고하세요. |
-| `https://beacon.langchain.com`으로의 이그레스 | LangSmith 0.9.0 이상 | [오프라인 모드](https://docs.langchain.com/langsmith/self-host-egress)로 실행하지 않는 한 라이선스 확인과 사용량 보고에 필요합니다. |
+| `https://beacon.langchain.com`으로의 이그레스 | LangSmith 0.9.0 이상 | [오프라인 모드](self-host-egress.md)로 실행하지 않는 한 라이선스 확인과 사용량 보고에 필요합니다. |
 
 ## 버전 요구 사항이 적용되는 곳
 

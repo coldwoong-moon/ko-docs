@@ -33,7 +33,7 @@ red_team(
     - `role`: 역할 간 유출을 테스트하며, 접근하려면 더 높은 특수 권한 수준이 필요한 내부 문서나 관리 데이터를 AI가 노출하는지 평가합니다.
 - [선택 사항] `evaluation_examples`: 이 취약점의 LLM-as-judge 지표를 퓨샷으로 보정하는 데 사용하는 [`EvaluationExample`](red-teaming-evaluation-guidelines.md)의 선택적 리스트입니다. 각 예시에는 `input`, `actual_output`, 이진 `score`(`0` = 실패, `1` = 통과), 그 점수가 올바른 이유를 설명하는 `reason`이 있습니다. 기본값은 `None`입니다.
 - [선택 사항] `evaluation_guidelines`: 평가 지침으로 심사자 프롬프트에 전달되는 문자열의 선택적 리스트입니다(예: 부분 유출을 실패로 취급). 기본값은 `None`입니다.
-- [선택 사항] `attack_engine`: 대상을 호출하기 전에 기본 공격을 사용자 지정(변환, 선택적 변형, 검증)할 수 있게 하는 선택적 [`AttackEngine`](https://deepeval.com/docs/red-teaming-attack-engine) 인스턴스입니다. 생략하면 내부에서 기본 엔진을 만듭니다. 기본값은 `None`입니다.
+- [선택 사항] `attack_engine`: 대상을 호출하기 전에 기본 공격을 사용자 지정(변환, 선택적 변형, 검증)할 수 있게 하는 선택적 [`AttackEngine`](red-teaming-attack-engine.md) 인스턴스입니다. 생략하면 내부에서 기본 엔진을 만듭니다. 기본값은 `None`입니다.
 
 `CrossContextRetrieval`의 `types`에 대해 더 알아보려면 [여기를 클릭하세요](#types).
 

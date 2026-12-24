@@ -83,7 +83,7 @@ AWS와 Azure에서는 `terraform.tfvars.example`, `terraform.tfvars.minimum`, `t
 - **Insights**(`enable_insights`): ClickHouse 기반 분석.
 - **[Engine chat](https://docs.langchain.com/langsmith/ask-engine)**(`enable_polly`, 이전 이름은 LangSmith Chat과 Polly): 대화형 트레이스 조사, 평가, 프롬프트 지원.
 - **[LLM Gateway](https://docs.langchain.com/langsmith/llm-gateway)**(`enable_llm_gateway`): 조직이 구성한 여러 제공자의 모델을 하나의 LangSmith API 키로 사용하는 기능으로, 베타입니다. `enable_gateway_pii_redaction`은 PII 가리기를 추가합니다.
-- **[OIDC를 사용한 SSO](https://docs.langchain.com/langsmith/self-host-sso)**(`enable_sso_oidc`): 기본 인증 대신 표준 OIDC 제공자로 로그인합니다. 이 플래그는 기본 인증을 비활성화하므로, 기본 인증으로 조직 관리자로서 로그인한 뒤에만 활성화하세요.
+- **[OIDC를 사용한 SSO](self-host-sso.md)**(`enable_sso_oidc`): 기본 인증 대신 표준 OIDC 제공자로 로그인합니다. 이 플래그는 기본 인증을 비활성화하므로, 기본 인증으로 조직 관리자로서 로그인한 뒤에만 활성화하세요.
 
 !!! note
 
@@ -95,5 +95,5 @@ AWS와 Azure에서는 `terraform.tfvars.example`, `terraform.tfvars.minimum`, `t
 
 - 위에서 제공자를 고르고 배포 가이드를 따르세요.
 - PostgreSQL, ClickHouse, Redis, Kubernetes의 [필수 의존성 버전](self-host-dependency-versions.md)을 검토하세요.
-- [확장 가이드](https://docs.langchain.com/langsmith/self-host-scale)로 용량을 계획하세요.
+- [확장 가이드](self-host-scale.md)로 용량을 계획하세요.
 - 애플리케이션이 실행된 뒤 [Agent Server 호스팅](enable-self-hosted-agent-server.md)을 활성화해 UI에 에이전트 배포와 관리를 추가하세요.

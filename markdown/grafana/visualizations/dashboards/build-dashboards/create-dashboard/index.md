@@ -76,9 +76,9 @@
     - [임계값 설정하기](../../../panels-visualizations/configure-thresholds/index.md)
     - [필드 값 재정의하기](../../../panels-visualizations/configure-overrides/index.md)
 
-1. 패널의 제목과 설명을 입력하거나 [생성형 AI 기능](https://grafana.com/docs/grafana/latest/visualizations/dashboards/manage-dashboards/#set-up-generative-ai-features-for-dashboards)을 사용하여 Grafana가 만들게 합니다.
+1. 패널의 제목과 설명을 입력하거나 [생성형 AI 기능](../../manage-dashboards/index.md#set-up-generative-ai-features-for-dashboards)을 사용하여 Grafana가 만들게 합니다.
 1. **Save**를 클릭합니다.
-1. 대시보드의 제목과 설명을 입력하거나 [생성형 AI 기능](https://grafana.com/docs/grafana/latest/visualizations/dashboards/manage-dashboards/#set-up-generative-ai-features-for-dashboards)을 사용하여 Grafana가 만들게 합니다.
+1. 대시보드의 제목과 설명을 입력하거나 [생성형 AI 기능](../../manage-dashboards/index.md#set-up-generative-ai-features-for-dashboards)을 사용하여 Grafana가 만들게 합니다.
 1. 해당하는 경우 폴더를 선택합니다.
 1. **Save**를 클릭합니다.
 1. **Back**을 클릭합니다.
@@ -118,7 +118,7 @@
 
 1. **Filters overview**: 필터 개요 서랍을 엽니다.
 
-1. **Dashboard insights**: 사용자, 활동, 쿼리 수에 대한 정보를 포함한 [대시보드 분석](https://grafana.com/docs/grafana/latest/visualizations/dashboards/assess-dashboard-usage/)을 봅니다.
+1. **Dashboard insights**: 사용자, 활동, 쿼리 수에 대한 정보를 포함한 [대시보드 분석](../../assess-dashboard-usage/index.md)을 봅니다.
 
 1. **Hide**: 클릭하면 사이드바와 도구 모음을 숨깁니다.
 

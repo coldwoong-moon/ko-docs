@@ -80,7 +80,7 @@ HA를 위해 다중 노드 ClickHouse 클러스터를 사용하려면 추가 필
 ## LangSmith 관리형 ClickHouse
 
 * LangSmith 관리형 ClickHouse를 사용한다면 LangSmith VPC와 ClickHouse VPC 사이에 VPC 피어링 연결을 설정해야 합니다. 자세한 내용은 [support.langchain.com](https://support.langchain.com)으로 지원팀에 문의하세요.
-* Blob 스토리지도 설정해야 합니다. Blob 스토리지에 대한 자세한 내용은 [Blob 스토리지 문서](https://docs.langchain.com/langsmith/self-host-blob-storage)를 참고하세요.
+* Blob 스토리지도 설정해야 합니다. Blob 스토리지에 대한 자세한 내용은 [Blob 스토리지 문서](self-host-blob-storage.md)를 참고하세요.
 
 !!! note
 

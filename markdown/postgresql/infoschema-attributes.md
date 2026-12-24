@@ -40,4 +40,4 @@
 | `dtd_identifier sql_identifier`<br>어트리뷰트의 데이터 타입 디스크립터에 대한 식별자이며, 그 복합 타입에 속하는 데이터 타입 디스크립터 사이에서 고유합니다. 이는 주로 그런 식별자의 다른 인스턴스와 조인하는 데 유용합니다. (식별자의 구체적인 형식은 정의되어 있지 않으며, 이후 버전에서 같게 유지된다고 보장되지 않습니다.) |
 | `is_derived_reference_attribute yes_or_no`<br>PostgreSQL에서 사용할 수 없는 기능에 적용됩니다 |
 
-일부 열에 관한 추가 정보는 비슷한 구조의 뷰인 [35.17절](https://www.postgresql.org/docs/19/infoschema-columns.html)도 참고하세요.
+일부 열에 관한 추가 정보는 비슷한 구조의 뷰인 [35.17절](infoschema-columns.md)도 참고하세요.

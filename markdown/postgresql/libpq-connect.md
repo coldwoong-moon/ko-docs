@@ -740,7 +740,7 @@ postgresql://%2Fvar%2Flib%2Fpostgresql/dbname
 
     표준 인증 핸드셰이크의 일부로 libpq는 서버에 *디스커버리 문서*, 즉 OAuth 구성 매개변수 집합을 제공하는 URL을 요청합니다. 서버는 `oauth_issuer`의 구성 요소로 직접 구성된 URL을 제공해야 하며, 이 값은 디스커버리 문서 자체에 선언된 발급자 식별자와 정확히 일치해야 합니다. 그렇지 않으면 연결이 실패합니다. 이는 OAuth 클라이언트에 대한 ["혼합 공격(mix-up attack)"](https://mailarchive.ietf.org/arch/msg/oauth/JIVxFBGsJBVtm7ljwJhPUm3Fr-w/)이라는 공격 유형을 막기 위해 필요합니다.
 
-    OAuth 디스커버리에 사용되는 `/.well-known/` URI로 `oauth_issuer`를 명시적으로 설정할 수도 있습니다. 이 경우 서버가 다른 URL을 요구하면 연결이 실패하지만, [사용자 정의 OAuth 흐름](https://www.postgresql.org/docs/19/libpq-oauth.html#LIBPQ-OAUTH-AUTHDATA-HOOKS)이 이전에 캐시된 토큰을 사용하여 표준 핸드셰이크의 속도를 높일 수 있습니다. (이 경우 [oauth_scope](#LIBPQ-CONNECT-OAUTH-SCOPE)도 설정하는 것이 좋습니다. 클라이언트가 서버에 올바른 스코프 설정을 물어볼 기회가 없고, 토큰의 기본 스코프가 연결하기에 충분하지 않을 수 있기 때문입니다.) libpq는 현재 다음과 같은 well-known 엔드포인트를 지원합니다.
+    OAuth 디스커버리에 사용되는 `/.well-known/` URI로 `oauth_issuer`를 명시적으로 설정할 수도 있습니다. 이 경우 서버가 다른 URL을 요구하면 연결이 실패하지만, [사용자 정의 OAuth 흐름](libpq-oauth.md#LIBPQ-OAUTH-AUTHDATA-HOOKS)이 이전에 캐시된 토큰을 사용하여 표준 핸드셰이크의 속도를 높일 수 있습니다. (이 경우 [oauth_scope](#LIBPQ-CONNECT-OAUTH-SCOPE)도 설정하는 것이 좋습니다. 클라이언트가 서버에 올바른 스코프 설정을 물어볼 기회가 없고, 토큰의 기본 스코프가 연결하기에 충분하지 않을 수 있기 때문입니다.) libpq는 현재 다음과 같은 well-known 엔드포인트를 지원합니다.
 
     -   `/.well-known/openid-configuration`
 
@@ -751,7 +751,7 @@ postgresql://%2Fvar%2Flib%2Fpostgresql/dbname
         발급자는 OAuth 연결 핸드셰이크 중에 매우 높은 권한을 가집니다. 경험칙으로, 어떤 URL의 운영자가 서버에 대한 접근을 처리하거나 직접 사용자를 사칭해도 괜찮을 만큼 그 운영자를 신뢰하지 않는다면, 그 URL을 `oauth_issuer`로 신뢰해서는 안 됩니다.
 
 <a id="LIBPQ-CONNECT-OAUTH-CLIENT-ID"></a>`oauth_client_id`
-:   인가 서버가 발급한 OAuth 2.0 클라이언트 식별자입니다. PostgreSQL 서버가 연결을 위해 [OAuth 토큰을 요청하고](auth-oauth.md) (토큰을 제공하는 [사용자 정의 OAuth 훅](https://www.postgresql.org/docs/19/libpq-oauth.html#LIBPQ-OAUTH-AUTHDATA-HOOKS)이 설치되어 있지 않으면) 이 매개변수를 설정해야 합니다. 그렇지 않으면 연결이 실패합니다.
+:   인가 서버가 발급한 OAuth 2.0 클라이언트 식별자입니다. PostgreSQL 서버가 연결을 위해 [OAuth 토큰을 요청하고](auth-oauth.md) (토큰을 제공하는 [사용자 정의 OAuth 훅](libpq-oauth.md#LIBPQ-OAUTH-AUTHDATA-HOOKS)이 설치되어 있지 않으면) 이 매개변수를 설정해야 합니다. 그렇지 않으면 연결이 실패합니다.
 
 <a id="LIBPQ-CONNECT-OAUTH-CLIENT-SECRET"></a>`oauth_client_secret`
 :   OAuth 인가 서버에 접속할 때 사용할 클라이언트 비밀번호(있는 경우)입니다. 이 매개변수가 필요한지는 OAuth 제공자가 결정합니다. "공개(public)" 클라이언트는 일반적으로 비밀을 사용하지 않는 반면, "기밀(confidential)" 클라이언트는 일반적으로 사용합니다.

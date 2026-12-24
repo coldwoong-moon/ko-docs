@@ -57,7 +57,7 @@ Redis Agent Memory의 계층은 사람의 기억에 비유하여 생각할 수 �
 
 각 네임스페이스에는 안정적인 ID가 있습니다. 네임스페이스의 이름이 바뀌더라도 애플리케이션은 메모리를 저장하거나 검색할 때 그 ID를 사용합니다. 네임스페이스는 선택 사항이며, 만들지 않고도 세션 메모리와 장기 메모리를 사용할 수 있습니다.
 
-예제는 [네임스페이스](namespaces/index.md)를 참고하세요. 대화 이벤트를 저장하거나 대화 전반에 걸쳐 정보를 회상하려면 [세션](sessions/index.md)과 [장기 메모리](https://redis.io/docs/latest/develop/ai/context-engine/agent-memory/long-term-memory/)를 참고하세요.
+예제는 [네임스페이스](namespaces/index.md)를 참고하세요. 대화 이벤트를 저장하거나 대화 전반에 걸쳐 정보를 회상하려면 [세션](sessions/index.md)과 [장기 메모리](long-term-memory.md)를 참고하세요.
 
 ## 자주 묻는 질문 {#faq}
 

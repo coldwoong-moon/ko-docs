@@ -30,7 +30,7 @@
 
     프로덕션 배포에서는 다음 GCP 관리형 서비스에 연결하세요.
 
-    - **[Google Cloud Storage](https://docs.langchain.com/langsmith/self-host-blob-storage#google-cloud-storage)**
+    - **[Google Cloud Storage](self-host-blob-storage.md#google-cloud-storage)**
 
         트레이스 데이터를 GCS에 저장
 
@@ -52,7 +52,7 @@
 
     **주요 페이지:**
 
-    - [GCS HMAC 키 인증](https://docs.langchain.com/langsmith/self-host-blob-storage#google-cloud-storage)
+    - [GCS HMAC 키 인증](self-host-blob-storage.md#google-cloud-storage)
     - [Cloud SQL IAM 인증](self-host-external-postgres.md#iam-authentication)
     - [Memorystore IAM 인증](self-host-external-redis.md#iam-authentication)
 

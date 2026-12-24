@@ -4,7 +4,7 @@
 
 [Grafana 오픈 소스 소프트웨어](https://grafana.com/oss/)를 사용하면 메트릭, 로그, 트레이스가 어디에 저장되어 있든 쿼리하고, 시각화하고, 경보를 설정하고, 탐색할 수 있습니다. Grafana OSS는 시계열 데이터베이스(TSDB) 데이터를 통찰을 주는 그래프와 시각화로 바꾸는 도구를 제공합니다. 또한 Grafana OSS 플러그인 프레임워크를 사용하면 NoSQL/SQL 데이터베이스, Jira나 ServiceNow 같은 티켓 도구, GitLab 같은 CI/CD 도구 등 다른 데이터 소스도 연결할 수 있습니다.
 
-[Grafana를 설치](../setup-grafana/installation/index.md)하고 [Grafana 시작하기](../fundamentals/getting-started/first-dashboards/index.md)의 안내에 따라 첫 번째 대시보드를 설정한 후에는 요구 사항에 따라 선택할 수 있는 옵션이 많습니다. 예를 들어 스마트 홈에 대한 날씨 데이터와 통계를 보려면 [재생 목록](https://grafana.com/docs/grafana/latest/visualizations/dashboards/create-manage-playlists/)을 만들 수 있습니다. 기업의 관리자로서 여러 팀을 위해 Grafana를 관리하고 있다면 [프로비저닝](../administration/provisioning/index.md)과 [인증](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/)을 설정할 수 있습니다.
+[Grafana를 설치](../setup-grafana/installation/index.md)하고 [Grafana 시작하기](../fundamentals/getting-started/first-dashboards/index.md)의 안내에 따라 첫 번째 대시보드를 설정한 후에는 요구 사항에 따라 선택할 수 있는 옵션이 많습니다. 예를 들어 스마트 홈에 대한 날씨 데이터와 통계를 보려면 [재생 목록](../visualizations/dashboards/create-manage-playlists/index.md)을 만들 수 있습니다. 기업의 관리자로서 여러 팀을 위해 Grafana를 관리하고 있다면 [프로비저닝](../administration/provisioning/index.md)과 [인증](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/)을 설정할 수 있습니다.
 
 다음 절에서는 Grafana 기능을 개괄하고, 더 자세히 알아볼 수 있도록 제품 문서 링크를 제공합니다. 더 많은 안내와 아이디어는 [Grafana 커뮤니티 포럼](https://community.grafana.com/)을 확인하세요.
 

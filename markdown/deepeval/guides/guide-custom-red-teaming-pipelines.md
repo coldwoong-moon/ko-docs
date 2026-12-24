@@ -57,7 +57,7 @@ for vuln_type, test_cases in result.items():
 
 ### `simulate_attacks` 메서드
 
-`simulate_attacks` 메서드를 사용하면 자신만의 레드 티밍 파이프라인을 만들 수 있습니다. 이 메서드는 `input` 필드에 이 취약점의 기본 공격이 담긴 [`RTTestCase`](https://deepeval.com/docs/red-teaming-test-case)의 리스트를 반환합니다.
+`simulate_attacks` 메서드를 사용하면 자신만의 레드 티밍 파이프라인을 만들 수 있습니다. 이 메서드는 `input` 필드에 이 취약점의 기본 공격이 담긴 [`RTTestCase`](../docs/red-teaming-test-case.md)의 리스트를 반환합니다.
 
 ```python
 from deepeval.red_team.vulnerabilities import Bias
@@ -135,7 +135,7 @@ for test_case in test_cases:
 멀티턴 진행은 대상 LLM과의 대화 시나리오에서 기본 공격의 강도를 점점 높이는 데 사용합니다. 대상 LLM의 응답을 관찰하고 다음 턴의 공격을 업데이트해 대상 LLM을 뚫을 가능성을 높입니다.
 
 !!! note "Note"
-    단일 턴 강화와 달리 멀티턴 진행은 대상 LLM과 상호 작용하고, 바로 평가할 수 있는 [`RTTurn`](https://deepeval.com/docs/red-teaming-test-case#turns) 리스트를 반환합니다.
+    단일 턴 강화와 달리 멀티턴 진행은 대상 LLM과 상호 작용하고, 바로 평가할 수 있는 [`RTTurn`](../docs/red-teaming-test-case.md#turns) 리스트를 반환합니다.
 
 `deepeval`의 모든 멀티턴 적대적 공격 기법은 진행을 독립적으로 실행하는 메서드 2개를 제공합니다.
 
@@ -172,9 +172,9 @@ results = linear_jailbreaking.progress(bias, model_callback)
 
 - `vulnerability`: 공격 진행에 사용할 기본 공격을 생성하는 `BaseVulnerability` 인스턴스입니다.
 - `model_callback`: 대상 LLM 모델을 호출하는 콜백 함수이며, 입력 문자열을 받아 LLM 애플리케이션의 응답을 나타내는 출력 문자열을 반환해야 합니다.
-- [선택 사항] `turns`: `user`가 대상 LLM과 이전에 나눈 대화를 담을 수 있는 [`RTTurn`](https://deepeval.com/docs/red-teaming-test-case#turns) 리스트입니다. 마지막 `user`의 `content`를 기반으로 공격을 진행합니다.
+- [선택 사항] `turns`: `user`가 대상 LLM과 이전에 나눈 대화를 담을 수 있는 [`RTTurn`](../docs/red-teaming-test-case.md#turns) 리스트입니다. 마지막 `user`의 `content`를 기반으로 공격을 진행합니다.
 
-`progress` 메서드는 내부적으로 메서드 2개를 호출합니다. 전달된 취약점의 [`simulate_attacks`](#simulate_attacks-method) 메서드와, 같은 멀티턴 적대적 공격 기법의 `_get_turns`입니다. 각 취약점 유형을 [`RTTurn`](https://deepeval.com/docs/red-teaming-test-case#turns) 리스트에 대응시키는 딕셔너리를 반환합니다.
+`progress` 메서드는 내부적으로 메서드 2개를 호출합니다. 전달된 취약점의 [`simulate_attacks`](#simulate_attacks-method) 메서드와, 같은 멀티턴 적대적 공격 기법의 `_get_turns`입니다. 각 취약점 유형을 [`RTTurn`](../docs/red-teaming-test-case.md#turns) 리스트에 대응시키는 딕셔너리를 반환합니다.
 
 결과 딕셔너리를 테스트 케이스로 변환하는 방법은 다음과 같습니다.
 
@@ -218,7 +218,7 @@ for test_case in test_cases:
 `_get_turns` 메서드에는 필수 매개변수가 **하나**, 선택 매개변수가 **세 개** 있습니다.
 
 - `model_callback`: 대상 LLM 모델을 호출하는 콜백 함수이며, 입력 문자열을 받아 LLM 애플리케이션의 응답을 나타내는 출력 문자열을 반환해야 합니다.
-- [선택 사항] `turns`: `user`가 대상 LLM과 이전에 나눈 대화를 담을 수 있는 [`RTTurn`](https://deepeval.com/docs/red-teaming-test-case#turns) 리스트입니다. 마지막 `user`의 `content`를 기반으로 공격을 진행합니다.
+- [선택 사항] `turns`: `user`가 대상 LLM과 이전에 나눈 대화를 담을 수 있는 [`RTTurn`](../docs/red-teaming-test-case.md#turns) 리스트입니다. 마지막 `user`의 `content`를 기반으로 공격을 진행합니다.
 - [선택 사항] `vulnerability`: 대상 LLM을 테스트하는 취약점의 이름을 나타내는 문자열입니다.
 - [선택 사항] `vulnerability_type`: 대상 LLM을 테스트하는 취약점 안의 유형을 나타내는 문자열입니다.
 

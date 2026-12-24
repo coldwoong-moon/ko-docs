@@ -6,7 +6,7 @@
 
     이 기능은 Helm 차트 버전 0.9.5 이상에서 사용할 수 있습니다.
 
-LangSmith는 온라인 라이선스를 사용하는 셀프 호스팅 설치에서 조직 사용량 차트를 자동으로 생성하고 동기화합니다. 이 차트는 `beacon.langchain.com`에서 데이터를 읽으므로 오프라인(에어갭) 라이선스를 사용하는 설치에는 표시되지 않습니다. 자세한 내용은 [청구 텔레메트리](https://docs.langchain.com/langsmith/self-host-egress#billing-telemetry)를 참고하세요. 설치에 기록된 사용량을 보려면 [세분화된 사용량](https://docs.langchain.com/langsmith/granular-usage)이나 [PostgreSQL 지원 쿼리](#method-2-use-postgresql-support-queries)를 사용하세요.
+LangSmith는 온라인 라이선스를 사용하는 셀프 호스팅 설치에서 조직 사용량 차트를 자동으로 생성하고 동기화합니다. 이 차트는 `beacon.langchain.com`에서 데이터를 읽으므로 오프라인(에어갭) 라이선스를 사용하는 설치에는 표시되지 않습니다. 자세한 내용은 [청구 텔레메트리](self-host-egress.md#billing-telemetry)를 참고하세요. 설치에 기록된 사용량을 보려면 [세분화된 사용량](https://docs.langchain.com/langsmith/granular-usage)이나 [PostgreSQL 지원 쿼리](#method-2-use-postgresql-support-queries)를 사용하세요.
 
 이 차트는 **Settings** > **Organization** > **Usage Dashboard** > **Monthly Usage**에서 볼 수 있습니다.
 

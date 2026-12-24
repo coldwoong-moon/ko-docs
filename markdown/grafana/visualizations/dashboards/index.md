@@ -21,7 +21,7 @@ Grafana 대시보드는 하나 이상의 행이나 탭으로 구성되고 배열
 ## 살펴보기
 
 - [대시보드 만들기](build-dashboards/index.md): 첫 번째 대시보드를 만들거나 가져오고 대시보드 설정을 수정하는 방법을 단계별로 안내합니다. 재사용 가능한 라이브러리 패널, 대시보드 링크, 어노테이션, 대시보드 JSON에 대해 알아봅니다.
-- [대시보드 관리하기](https://grafana.com/docs/grafana/latest/visualizations/dashboards/manage-dashboards/): 대시보드와 폴더 관리, 대시보드용 생성형 AI 기능에 대해 알아봅니다.
+- [대시보드 관리하기](manage-dashboards/index.md): 대시보드와 폴더 관리, 대시보드용 생성형 AI 기능에 대해 알아봅니다.
 - [변수](variables/index.md): 메트릭 쿼리와 패널 제목에 변수를 추가하여 상호작용하는 동적 대시보드를 만듭니다.
 - [보고](https://grafana.com/docs/grafana/latest/visualizations/dashboards/create-reports/): Grafana 대시보드에서 PDF 보고서를 자동으로 생성하고 공유합니다.
 - [공유](share-dashboards-panels/index.md): 링크, 스냅숏, 임베드, 내보내기를 사용하여 Grafana 대시보드와 패널을 공유합니다.

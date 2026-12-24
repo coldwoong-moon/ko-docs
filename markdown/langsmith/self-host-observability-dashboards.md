@@ -45,7 +45,7 @@ Datadog과 Grafana는 API 상태, 수집, 자동화를 위한 아홉 개의 차�
 | --- | --- |
 | API | 초당 응답 수, 초당 HTTP 5xx 응답 수, p95 요청 지연 시간을 같은 기간으로 비교합니다. |
 | 수집 | 대기 중인 작업 수를 가장 오래된 대기 작업의 경과 시간과 비교합니다. 경과 시간은 재시도할 때 초기화되므로 [재시도를 기다리는 작업](https://docs.langchain.com/langsmith/self-host-smithdb-metrics#langsmith_asynq_ingestion_queue_retry)도 확인하세요. |
-| 자동화 | 대기 중인 작업과 실행 중인 작업을 비교합니다. 예약된 작업은 나중에 실행됩니다. 백로그가 계속 늘어나면 [자동화 규칙 지표](https://docs.langchain.com/langsmith/self-host-run-rules-metrics)를 확인하세요. |
+| 자동화 | 대기 중인 작업과 실행 중인 작업을 비교합니다. 예약된 작업은 나중에 실행됩니다. 백로그가 계속 늘어나면 [자동화 규칙 지표](self-host-run-rules-metrics.md)를 확인하세요. |
 
 각 복제본은 같은 큐 깊이를 보고합니다. 대시보드는 값을 더하지 않고 복제본 전체의 최댓값을 사용합니다.
 

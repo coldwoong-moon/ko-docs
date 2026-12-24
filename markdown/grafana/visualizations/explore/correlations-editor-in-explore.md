@@ -50,7 +50,7 @@
 
 ## 상관관계 예제
 
-다음 예제는 Explore의 상관관계 편집기를 사용하여 상관관계를 만드는 방법을 보여 줍니다. 이 예제를 따라 하려면 [테스트 데이터 소스](https://grafana.com/docs/grafana/latest/datasources/testdata/#testdata-data-source)를 설정해야 합니다.
+다음 예제는 Explore의 상관관계 편집기를 사용하여 상관관계를 만드는 방법을 보여 줍니다. 이 예제를 따라 하려면 [테스트 데이터 소스](../../datasources/testdata/index.md#testdata-data-source)를 설정해야 합니다.
 
 ### 텍스트에서 그래프로의 상관관계 만들기
 
@@ -58,7 +58,7 @@
 
 상관관계를 사용하면 한 쿼리의 결과를 사용하여 모든 데이터 소스에서 새 쿼리를 실행할 수 있습니다. 이 예제에서는 테이블 형식 데이터를 렌더링하는 쿼리를 실행합니다. 이 데이터는 그래프 결과를 산출하는 다른 쿼리를 실행하는 데 사용됩니다.
 
-이 예제를 따라 하려면 [테스트 데이터 소스](https://grafana.com/docs/grafana/latest/datasources/testdata/#testdata-data-source)를 설정했는지 확인하세요.
+이 예제를 따라 하려면 [테스트 데이터 소스](../../datasources/testdata/index.md#testdata-data-source)를 설정했는지 확인하세요.
 
 1. Grafana에서 **Explore**로 이동합니다.
 1. 페이지 왼쪽 상단의 드롭다운 메뉴에서 **테스트 데이터 소스**를 선택합니다.
@@ -93,7 +93,7 @@
 
 이 예제에서는 변환을 사용하여 로그 줄과 다른 필드에서 값을 추출하는 방법을 보여 주는 상관관계를 만듭니다.
 
-이 예제를 따라 하려면 [테스트 데이터 소스](https://grafana.com/docs/grafana/latest/datasources/testdata/#testdata-data-source)를 설정했는지 확인하세요.
+이 예제를 따라 하려면 [테스트 데이터 소스](../../datasources/testdata/index.md#testdata-data-source)를 설정했는지 확인하세요.
 
 1. Grafana에서 **Explore**로 이동합니다.
 1. 페이지 왼쪽 상단의 드롭다운 메뉴에서 **테스트 데이터 소스**를 선택합니다.

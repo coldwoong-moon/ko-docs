@@ -30,7 +30,7 @@
 
     프로덕션 배포에서는 다음 Azure 관리형 서비스에 연결하세요.
 
-    - **[Azure Blob Storage](https://docs.langchain.com/langsmith/self-host-blob-storage#azure-blob-storage)**
+    - **[Azure Blob Storage](self-host-blob-storage.md#azure-blob-storage)**
 
         트레이스 데이터를 Azure Blob에 저장
 
@@ -52,7 +52,7 @@
 
     **주요 페이지:**
 
-    - [Azure Blob 관리 ID](https://docs.langchain.com/langsmith/self-host-blob-storage#azure-blob-storage)
+    - [Azure Blob 관리 ID](self-host-blob-storage.md#azure-blob-storage)
     - [Azure Database Entra 인증](self-host-external-postgres.md#iam-authentication)
     - [Azure Cache Entra 인증](self-host-external-redis.md#iam-authentication)
 

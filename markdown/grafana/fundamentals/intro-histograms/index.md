@@ -16,7 +16,7 @@
 
 [그림: 막대 차트 예제](https://grafana.com/static/img/docs/histogram-panel/histogram-example-v8-0.png)
 
-히스토그램 시각화 옵션에 대한 자세한 내용은 [히스토그램](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/histogram/)을 참고하세요.
+히스토그램 시각화 옵션에 대한 자세한 내용은 [히스토그램](../../visualizations/panels-visualizations/visualizations/histogram/index.md)을 참고하세요.
 
 히스토그램은 특정 시간 범위의 *값 분포*만 봅니다. 히스토그램의 문제는 시간에 따른 분포의 추세나 변화를 볼 수 없다는 점입니다. 이때 히트맵이 유용합니다.
 
@@ -28,7 +28,7 @@
 
 [그림: 히트맵 예제](https://grafana.com/static/img/docs/v43/heatmap_histogram_over_time.png)
 
-히트맵 시각화 옵션에 대한 자세한 내용은 [히트맵](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/heatmap/)을 참고하세요.
+히트맵 시각화 옵션에 대한 자세한 내용은 [히트맵](../../visualizations/panels-visualizations/visualizations/heatmap/index.md)을 참고하세요.
 
 ## 미리 버킷으로 나눈 데이터
 

@@ -4,7 +4,7 @@
 
 Explore는 로깅과 로그 분석을 위한 강력한 도구입니다. 다음을 포함한 다양한 데이터 소스의 로그를 조사할 수 있습니다.
 
-- [Loki](https://grafana.com/docs/grafana/latest/datasources/loki/)
+- [Loki](../../datasources/loki/index.md)
 - [Elasticsearch](https://grafana.com/docs/grafana/latest/datasources/elasticsearch/)
 - [Cloudwatch](https://grafana.com/docs/grafana/latest/datasources/aws-cloudwatch/)
 - [InfluxDB](https://grafana.com/docs/grafana/latest/datasources/influxdb/)

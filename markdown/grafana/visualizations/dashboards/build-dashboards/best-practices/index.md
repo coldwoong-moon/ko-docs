@@ -111,7 +111,7 @@ RED는 다음을 의미합니다.
 - 난립을 적극적으로 줄입니다.
     - 기존 대시보드가 여전히 관련성이 있는지 정기적으로 검토합니다.
     - 승인된 대시보드만 마스터 대시보드 목록에 추가합니다.
-    - 대시보드 사용을 추적합니다. Enterprise 사용자는 [사용 인사이트](https://grafana.com/docs/grafana/latest/visualizations/dashboards/assess-dashboard-usage/)를 활용할 수 있습니다.
+    - 대시보드 사용을 추적합니다. Enterprise 사용자는 [사용 인사이트](../../assess-dashboard-usage/index.md)를 활용할 수 있습니다.
 - 설계를 통한 일관성.
 - 스크립팅 라이브러리를 사용하여 대시보드를 생성하고 패턴과 스타일의 일관성을 보장합니다.
     - [Grafana Foundation SDK](https://grafana.com/docs/grafana/latest/as-code/foundation-sdk/)
@@ -165,7 +165,7 @@ RED는 다음을 의미합니다.
 - 네트워크나 백엔드의 부하를 줄이려면 불필요한 대시보드 새로 고침을 피하세요. 예를 들어 데이터가 한 시간마다 변경된다면 대시보드 새로 고침 주기를 30초로 설정할 필요가 없습니다.
 - 단위나 범위가 다른 시계열을 표시할 때는 왼쪽과 오른쪽 Y축을 사용하세요.
 - 대시보드와 패널에 문서를 추가하세요.
-    - 대시보드에 문서를 추가하려면 대시보드에 [텍스트 패널 시각화](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/text/)를 추가합니다. 대시보드의 목적, 유용한 리소스 링크, 사용자가 대시보드와 상호작용하는 데 필요한 지침 등을 기록합니다. 이 [Wikimedia 예제](https://grafana.wikimedia.org/d/000000066/resourceloader?orgId=1)를 확인하세요.
+    - 대시보드에 문서를 추가하려면 대시보드에 [텍스트 패널 시각화](../../../panels-visualizations/visualizations/text/index.md)를 추가합니다. 대시보드의 목적, 유용한 리소스 링크, 사용자가 대시보드와 상호작용하는 데 필요한 지침 등을 기록합니다. 이 [Wikimedia 예제](https://grafana.wikimedia.org/d/000000066/resourceloader?orgId=1)를 확인하세요.
     - 패널에 문서를 추가하려면 패널 설정을 편집하고 설명을 추가합니다. 추가한 텍스트는 패널의 왼쪽 위 모서리에 있는 작은 `i` 위에 커서를 올리면 나타납니다.
 - [템플릿과 변수](../../variables/index.md)를 사용하여 대시보드를 재사용하고 일관성을 유지하세요.
 - 그래프 데이터를 누적할 때는 주의하세요. 시각화가 오해를 일으키고 중요한 데이터를 숨길 수 있습니다. 대부분의 경우 꺼 두는 것이 좋습니다.
@@ -199,5 +199,5 @@ RED는 다음을 의미합니다.
 - 대시보드를 복사해야 하는 경우 이름을 명확하게 바꾸고 대시보드 태그는 복사하지 *마세요*. 태그는 검색에 사용되는 대시보드의 중요한 메타데이터입니다. 태그를 복사하면 잘못된 일치가 발생할 수 있습니다.
 - 대시보드들의 대시보드를 유지하거나 대시보드를 서로 참조하세요. 여러 가지 방법으로 할 수 있습니다.
     - 대시보드 링크, 패널 링크 또는 데이터 링크를 만듭니다. 링크는 다른 대시보드나 외부 시스템으로 연결할 수 있습니다. 자세한 내용은 [대시보드 링크 관리하기](../manage-dashboard-links/index.md)를 참고하세요.
-    - [대시보드 목록 패널](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/dashboard-list/)을 추가합니다. 그런 다음 태그나 폴더 검색을 통해 표시되는 내용을 맞춤 설정할 수 있습니다.
-    - [텍스트 패널](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/text/)을 추가하고 마크다운을 사용하여 표시를 맞춤 설정합니다.
+    - [대시보드 목록 패널](../../../panels-visualizations/visualizations/dashboard-list/index.md)을 추가합니다. 그런 다음 태그나 폴더 검색을 통해 표시되는 내용을 맞춤 설정할 수 있습니다.
+    - [텍스트 패널](../../../panels-visualizations/visualizations/text/index.md)을 추가하고 마크다운을 사용하여 표시를 맞춤 설정합니다.

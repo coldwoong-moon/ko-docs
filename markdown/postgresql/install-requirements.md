@@ -60,7 +60,7 @@ PostgreSQL을 빌드하려면 다음 소프트웨어 패키지가 필요합니�
 
 -   해당 서비스를 사용한 인증을 지원하려면 MIT Kerberos(GSSAPI용), OpenLDAP, PAM 중 필요한 것이 있어야 합니다.
 
--   클라이언트 애플리케이션용으로 [OAuth 장치 인가 흐름](https://www.postgresql.org/docs/19/libpq-oauth.html)을 구현하는 선택적 모듈을 빌드하려면 Curl이 필요합니다.
+-   클라이언트 애플리케이션용으로 [OAuth 장치 인가 흐름](libpq-oauth.md)을 구현하는 선택적 모듈을 빌드하려면 Curl이 필요합니다.
 
 -   LZ4 방법으로 데이터를 압축하는 기능을 지원하려면 LZ4가 필요합니다. [default_toast_compression](runtime-config-client.md#GUC-DEFAULT-TOAST-COMPRESSION)과 [wal_compression](runtime-config-wal.md#GUC-WAL-COMPRESSION)을 참고하세요.
 

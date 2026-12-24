@@ -393,7 +393,7 @@ LangGraph의 경우 `redis_iris.integrations.langgraph.attach(memory, graph)`는
       -H 'Content-Type: application/json' --data-binary @memory.json | jq .
     ```
 
-생성 방법, 검색 필드, 보존, 추출 제어는 [장기 메모리](https://redis.io/docs/latest/develop/ai/context-engine/agent-memory/long-term-memory/)를 참고하세요.
+생성 방법, 검색 필드, 보존, 추출 제어는 [장기 메모리](long-term-memory.md)를 참고하세요.
 
 비정형 문서의 경우 [MemoryETL](memory-etl.md)을 사용하여 추출기를 구성하고, 리비전을 제출하고, 출력을 추적하세요. 소스 링크를 통해 추출된 메모리를 문서나 세션 입력까지 추적할 수 있습니다.
 
@@ -407,7 +407,7 @@ LangGraph의 경우 `redis_iris.integrations.langgraph.attach(memory, graph)`는
 
 유형을 활성화하고 추출 지침을 제공하세요. `memoryType`과 `ownerId` 필터로 검색한 다음 각 결과의 `attributes`를 읽습니다. Python에서 `recall(..., types=["trip_preference"])`는 회상을 그 유형으로 좁힙니다. `attributes`가 필요하면 `memory.client.search_long_term_memory`를 사용하세요. 이를 사용하여 식당을 선택하기 전에 누락된 필드가 있는지 확인하세요.
 
-필드를 정의하고, 추출 결과를 처리하고, 레코드를 직접 만들려면 [사용자 지정 메모리 유형](https://redis.io/docs/latest/develop/ai/context-engine/agent-memory/long-term-memory/#custom-memory-types)을 참고하세요.
+필드를 정의하고, 추출 결과를 처리하고, 레코드를 직접 만들려면 [사용자 지정 메모리 유형](long-term-memory.md#custom-memory-types)을 참고하세요.
 
 ## 네임스페이스로 메모리 정리하기
 
@@ -427,7 +427,7 @@ LangGraph의 경우 `redis_iris.integrations.langgraph.attach(memory, graph)`는
 
 모든 탐지기는 일치하는 메모리를 어떻게 처리할지 선택합니다. 일치하는 텍스트를 가리고 나머지를 유지하거나, 메모리를 버립니다. 메모리가 서로 다른 동작을 선택한 여러 탐지기와 일치하면 그 메모리는 버려집니다.
 
-직접 생성과 콘텐츠 업데이트는 저장소의 현재 탐지기 설정을 사용합니다. 콘텐츠를 변경하지 않고 메모리를 다른 네임스페이스로 옮기면 탐지기가 실행되지 않습니다. 세션 메모리는 변경되지 않습니다. 거부 응답과 검사 제한은 [직접 쓰기 제외](https://redis.io/docs/latest/develop/ai/context-engine/agent-memory/long-term-memory/#direct-write-exclusions)를 참고하세요.
+직접 생성과 콘텐츠 업데이트는 저장소의 현재 탐지기 설정을 사용합니다. 콘텐츠를 변경하지 않고 메모리를 다른 네임스페이스로 옮기면 탐지기가 실행되지 않습니다. 세션 메모리는 변경되지 않습니다. 거부 응답과 검사 제한은 [직접 쓰기 제외](long-term-memory.md#direct-write-exclusions)를 참고하세요.
 
 !!! warning "Warning"
 

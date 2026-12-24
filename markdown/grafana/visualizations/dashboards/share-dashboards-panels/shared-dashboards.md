@@ -174,7 +174,7 @@ Grafana 사용자에게 상위 대시보드에 대한 읽기 권한이 있으면
 
 [그림: 대시보드 인사이트 아이콘](https://grafana.com/media/docs/grafana/dashboards/screenshot-dashboard-insights-icon-11.2.png)
 
-제공되는 정보의 종류에 대해서는 [대시보드 인사이트 문서](https://grafana.com/docs/grafana/latest/visualizations/dashboards/assess-dashboard-usage/#dashboard-insights)에서 더 알아보세요.
+제공되는 정보의 종류에 대해서는 [대시보드 인사이트 문서](../assess-dashboard-usage/index.md#dashboard-insights)에서 더 알아보세요.
 
 ## 지원되는 데이터 소스
 

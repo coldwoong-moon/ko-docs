@@ -40,7 +40,7 @@
 
 ### 기본 이그레스 상태
 
-`access_control`이 없으면 조직이 [제한된 이그레스](#organization-level-restricted-egress)를 사용하지 않는 한 **모든 TCP 포트에서 모든 호스트 이름에 접근할 수 있습니다**. 유일한 예외는 사설, 루프백, 클라우드 메타데이터 주소로 해석되는 호스트이며, 프록시는 이런 호스트로의 연결을 거부합니다. `access_delegation`으로 만든 샌드박스에서는 LangSmith API 호스트가 사설 주소 검사에서 제외되므로, 내부 로드 밸런서처럼 호스트 이름이 사설 주소로 해석되는 셀프 호스팅 설치에서도 위임된 요청을 처리할 수 있습니다. 다른 사설 대상은 열리지 않으며, 루프백 주소와 클라우드 메타데이터 주소는 계속 차단됩니다. 셀프 호스팅 설치에서는 사설 대상과 일치하는 `allow_list` 항목도 그 대상을 엽니다. [사설 서비스에 직접 접근하기](https://docs.langchain.com/langsmith/self-host-sandbox-egress-proxy#reach-private-services-directly)를 참고하세요. 이를 제한하려면 `access_control`을 추가하세요.
+`access_control`이 없으면 조직이 [제한된 이그레스](#organization-level-restricted-egress)를 사용하지 않는 한 **모든 TCP 포트에서 모든 호스트 이름에 접근할 수 있습니다**. 유일한 예외는 사설, 루프백, 클라우드 메타데이터 주소로 해석되는 호스트이며, 프록시는 이런 호스트로의 연결을 거부합니다. `access_delegation`으로 만든 샌드박스에서는 LangSmith API 호스트가 사설 주소 검사에서 제외되므로, 내부 로드 밸런서처럼 호스트 이름이 사설 주소로 해석되는 셀프 호스팅 설치에서도 위임된 요청을 처리할 수 있습니다. 다른 사설 대상은 열리지 않으며, 루프백 주소와 클라우드 메타데이터 주소는 계속 차단됩니다. 셀프 호스팅 설치에서는 사설 대상과 일치하는 `allow_list` 항목도 그 대상을 엽니다. [사설 서비스에 직접 접근하기](self-host-sandbox-egress-proxy.md#reach-private-services-directly)를 참고하세요. 이를 제한하려면 `access_control`을 추가하세요.
 
 - **모든 호스트 이름으로의 HTTP와 HTTPS(포트 80과 443)가 허용됩니다.** 나가는 HTTP(S)는 투명하게 프록시를 거치며, 여기서 `rules`와 `callbacks`가 자격 증명을 주입합니다.
 - **호스트 이름으로의 원시 TCP가 허용됩니다.** 데이터베이스(5432의 `psql` 또는 `dbt`), SSH(22), Redis(6379) 같은 비HTTP 포트로의 연결은 프로토콜 가로채기 없이 통과합니다.

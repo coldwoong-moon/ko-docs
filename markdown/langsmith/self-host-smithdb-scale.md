@@ -6,7 +6,7 @@
 
 !!! note
 
-    SmithDB가 아닌 LangSmith 서비스는 [확장을 위한 LangSmith 구성하기](https://docs.langchain.com/langsmith/self-host-scale)를 참고하세요.
+    SmithDB가 아닌 LangSmith 서비스는 [확장을 위한 LangSmith 구성하기](self-host-scale.md)를 참고하세요.
 
 이 테스트된 계층을 SmithDB의 시작 구성으로 사용하세요. 각 변경의 효과를 관찰할 수 있도록 용량을 조정하기 전에 SmithDB를 모니터링 스택에 연결하세요. [SmithDB 관측 가능성 구성하기](self-host-smithdb-observability.md)를 참고하세요.
 
@@ -63,7 +63,7 @@ smithdb:
 
     SmithDB 컴팩션 워커의 KEDA 확장에는 Helm 차트 `0.17.0` 이상이 필요합니다.
 
-SmithDB 컴팩션 워커는 CPU 기반 HPA 대신 [KEDA](https://keda.sh/)를 통해 큐 깊이에 따라 확장할 수 있습니다. CPU보다 큐 깊이가 먼저 올라가는 급증형 컴팩션 백로그에 적합합니다. LangSmith는 자체 큐에도 같은 KEDA 설치를 사용합니다. 설치와 구성은 [LangSmith 큐를 위한 KEDA 오토스케일링](https://docs.langchain.com/langsmith/self-host-scale#keda-autoscaling-for-langsmith-queues)을 참고하세요.
+SmithDB 컴팩션 워커는 CPU 기반 HPA 대신 [KEDA](https://keda.sh/)를 통해 큐 깊이에 따라 확장할 수 있습니다. CPU보다 큐 깊이가 먼저 올라가는 급증형 컴팩션 백로그에 적합합니다. LangSmith는 자체 큐에도 같은 KEDA 설치를 사용합니다. 설치와 구성은 [LangSmith 큐를 위한 KEDA 오토스케일링](self-host-scale.md#keda-autoscaling-for-langsmith-queues)을 참고하세요.
 
 컴팩션 워커에 KEDA 스케일러를 활성화합니다.
 

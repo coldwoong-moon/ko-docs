@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OAuth2.0과 OIDC로 SSO 설정하기 | LangSmith 0.18.3 한국어 문서</title>
+<script>document.documentElement.dataset.theme=(function(){try{return localStorage.kdTheme}catch(e){}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../assets/code.css"></head>
+<body data-up="../" data-key="langsmith/self-host-sso.html" data-col="langsmith">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><button id="menu" aria-label="목차 열기" aria-expanded="false">목차</button><a class="brand" href="../index.html">한국어 기술 문서</a><button id="sbtn">문서 검색<kbd>/</kbd></button><button id="theme" aria-label="밝은 화면과 어두운 화면 전환"></button></header>
+<div class="wrap"><nav id="side" aria-label="문서 목차"></nav>
+<main id="main"><div class="meta"><span>LangSmith 0.18.3</span><span class="st ok">완료</span><a href="https://docs.langchain.com/langsmith/self-host-sso" rel="noopener">영어 원문</a><a href="../markdown/langsmith/self-host-sso.md">Markdown</a></div>
+<article><div><h1 id="set-up-sso-with-oauth20-and-oidc">OAuth2.0과 OIDC로 SSO 설정하기</h1>
+<p>Microsoft Entra ID, Google Workspace, Okta 같은 OAuth2.0 또는 OIDC ID 제공자로 셀프 호스팅 LangSmith의 SSO를 구성합니다.</p>
+<p>LangSmith <a href="self-hosted.html">셀프 호스팅</a>은 OAuth2.0과 OIDC를 통해 SSO를 제공합니다. SSO는 LangSmith 접근을 관리하는 ID 제공자(IdP)에 인증을 위임합니다.</p>
+<p>LangSmith 구현은 OIDC를 준수하는 모든 제공자를 지원합니다. 구성하고 나면 <strong>Log in via SSO</strong>를 안내하는 로그인 화면이 표시됩니다.</p>
+<p>기본적으로 LangSmith 셀프 호스팅은 <code>Client Secret</code>을 사용하는 <code>Authorization Code</code> 흐름을 지원합니다. 이 버전의 흐름에서는 클라이언트 시크릿이 프런트엔드가 아니라 LangSmith에 안전하게 저장되며, 인증과 인증 세션 수립에 사용됩니다.</p>
+<h2 id="considerations">고려 사항<a class="anchor" href="#considerations" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>
+<p><a href="self-host-basic-auth.html"><code>basic</code> 인증</a> 설치는 클라이언트 시크릿을 사용하는 OAuth로 업그레이드할 수 있지만, <a href="authentication-methods.html#none"><code>none</code> 인증</a> 설치는 업그레이드할 수 없습니다.</p>
+<ul>
+<li><code>basic</code> 인증 설치를 업그레이드하려면 <a href="self-host-basic-auth.html#configuration"><code>basic</code> 인증 구성 매개변수</a>를 제거하고 <a href="#configuration">클라이언트 시크릿을 사용하는 OAuth 구성 매개변수</a>를 추가하세요. 그러면 사용자는 OAuth로<strong>만</strong> 로그인할 수 있습니다. 업그레이드 후에도 접근을 유지하려면 <strong>이전에 기본 인증으로 로그인한 이메일 주소를 사용해 OAuth로 로그인할 수 있어야 합니다.</strong></li>
+</ul>
+</li>
+<li>
+<p>LangSmith는 다음을 지원하지 <strong>않습니다</strong>.</p>
+<ul>
+<li>셀프 호스팅에서 SSO를 <code>basic</code> 인증 모드로 변경.</li>
+<li>v0.19부터 PKCE를 사용하는 OAuth. PKCE에서 클라이언트 시크릿으로 이전하려면 <a href="#migrate-from-pkce-to-client-secret">PKCE에서 클라이언트 시크릿으로 마이그레이션하기</a>를 참고하세요.</li>
+<li><code>basic</code> 인증과 OAuth의 동시 사용. OAuth를 활성화할 때 <code>basic</code> 인증 구성을 비활성화하세요.</li>
+</ul>
+</li>
+<li>
+<p>SSO는 인증을 전적으로 IdP에 위임합니다. IdP가 중단되거나 잘못 구성되면 아무도 로그인할 수 없습니다. IdP 장애 중에 조직 관리자가 로컬 비밀번호로 로그인하게 하려면 <a href="self-host-sso-recovery.html">복구용 관리자 로그인</a>을 참고하세요.</p>
+</li>
+</ul>
+<h2 id="prerequisites">사전 준비 사항<a class="anchor" href="#prerequisites" aria-label="이 절의 링크">#</a></h2>
+<p><a href="#provider-setup">제공자 설정</a>을 완료하려면 다음이 필요합니다.</p>
+<ul>
+<li><a href="https://docs.langchain.com/langsmith/pricing-plans">Enterprise 요금제</a>의 <a href="self-hosted.html">셀프 호스팅</a>.</li>
+<li><code>Client Secret</code>을 사용하는 <code>Authorization Code</code> 흐름을 지원하는 IdP.</li>
+<li>외부 디스커버리/발급자 URL 사용을 지원하는 IdP. LangSmith는 이를 사용해 IdP에 필요한 경로와 키를 가져옵니다.</li>
+<li><code>OIDC</code>, <code>email</code>, <code>profile</code> 스코프. LangSmith는 이를 사용해 사용자에게 필요한 사용자 정보와 이메일을 가져옵니다.</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>LangSmith SSO는 <code>https</code>에서만 지원됩니다.</p>
+</div>
+<h2 id="configuration">설정<a class="anchor" href="#configuration" aria-label="이 절의 링크">#</a></h2>
+<ul>
+<li>IdP의 콜백 URL을 <code>https://&lt;host&gt;/api/v1/oauth/custom-oidc/callback</code>으로 설정해야 합니다. 여기서 <code>host</code>는 LangSmith 인스턴스용으로 프로비저닝한 도메인 또는 IP입니다. IdP는 사용자가 인증한 뒤 이곳으로 사용자를 리디렉션합니다.</li>
+<li>로그아웃할 때 IdP 세션을 종료하려면(사용자가 다시 인증해야 하도록) IdP에 LangSmith URL(예: <code>https://&lt;host&gt;</code>)을 <strong>로그아웃 후 리디렉션 URI</strong>("Sign-out redirect URI"라고도 함)로 등록한 다음, Helm의 <code>commonEnv</code>로 환경에 <code>OAUTH_IDP_LOGOUT_ENABLED=true</code>를 설정하세요.</li>
+<li><code>values.yaml</code> 파일에 <code>oauthClientId</code>, <code>oauthClientSecret</code>, <code>hostname</code>, <code>oauthIssuerUrl</code>을 제공해야 합니다. LangSmith 인스턴스는 이 파일에서 구성합니다.</li>
+<li>클라이언트 시크릿을 사용하는 OAuth를 아직 구성하지 <strong>않았거나</strong> 개인 조직만 있다면, 새로 프로비저닝되는 SSO 조직의 <code>initialOrgAdminEmail</code>로 지정할 이메일 주소를 제공해야 합니다. <a href="self-host-basic-auth.html">기본 인증</a>에서 업그레이드한다면 LangSmith는 대신 기존 조직을 재사용합니다.</li>
+</ul>
+<div class="language-yaml highlight"><span class="filename">Helm</span><pre><span></span><code><span class="nt">config</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">authType</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mixed</span>
+<span class="w">  </span><span class="nt">hostname</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://langsmith.example.com</span>
+<span class="w">  </span><span class="nt">initialOrgAdminEmail</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">test@email.com</span><span class="w"> </span><span class="c1"># Set this if required</span>
+<span class="w">  </span><span class="nt">oauth</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">oauthClientId</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;YOUR CLIENT ID&gt;</span>
+<span class="w">    </span><span class="nt">oauthClientSecret</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;YOUR CLIENT SECRET&gt;</span>
+<span class="w">    </span><span class="nt">oauthIssuerUrl</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;YOUR DISCOVERY URL&gt;</span>
+<span class="w">    </span><span class="nt">oauthScopes</span><span class="p">:</span><span class="w"> </span><span class="s">"email,profile,openid"</span>
+</code></pre></div>
+<h2 id="change-the-identity-provider-in-langsmith">LangSmith에서 ID 제공자 변경하기<a class="anchor" href="#change-the-identity-provider-in-langsmith" aria-label="이 절의 링크">#</a></h2>
+<p>인스턴스 관리자는 <code>values.yaml</code>을 편집하고 다시 배포하는 대신 LangSmith UI에서 ID 제공자를 교체할 수 있습니다. 변경 사항은 저장하는 즉시 모든 로그인에 적용되며 파드를 다시 시작할 필요가 없습니다. UI에 ID 제공자를 저장하기 전까지 LangSmith는 <code>values.yaml</code>의 값을 사용합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>LangSmith에서 ID 제공자를 변경하려면 v19 계열의 LangSmith 차트 버전 0.19.0-rc.7(애플리케이션 버전 0.19.3rc1) 이상이 필요합니다. v18 안정 계열에서는 사용할 수 없습니다.</p>
+</div>
+<p>ID 제공자를 변경하려면 Helm의 <code>config.superAdmins</code>에 이메일이 등록된 Organization Admin 또는 Organization Operator여야 합니다. 시작하기 전에 새 ID 제공자에 리디렉션 URI <code>https://&lt;host&gt;/api/v1/oauth/custom-oidc/callback</code>을 등록하세요. ID 제공자별 안내는 <a href="#provider-setup">제공자 설정</a>을 참고하세요.</p>
+<p>ID 제공자를 교체하려면 다음과 같이 하세요.</p>
+<ol>
+<li><strong>Settings</strong> &gt; <strong>Login &amp; Provisioning</strong> &gt; <strong>SSO</strong>로 이동합니다.</li>
+<li><strong>Identity Provider</strong> 섹션에서 <strong>Replace</strong>를 선택하거나, 제공자가 이미 저장되어 있으면 <strong>Edit</strong>를 선택합니다.</li>
+<li>새 ID 제공자의 <strong>Issuer URL</strong>, <strong>Client ID</strong>, <strong>Client secret</strong>을 입력합니다.</li>
+<li><strong>Save</strong>를 선택합니다.</li>
+</ol>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>LangSmith는 ID 제공자의 subject(<code>sub</code>) 클레임으로 각 구성원과 계정을 연결합니다. 새 ID 제공자가 이전 제공자와 같은 <code>sub</code>를 보내는 경우에만 구성원이 계정을 유지합니다. 그렇지 않으면 <a href="#move-members-to-a-new-identity-provider">구성원을 새 ID 제공자로 이전</a>할 때까지 로그인할 수 없습니다.</p>
+</div>
+<h3 id="recover-from-a-broken-identity-provider">잘못된 ID 제공자에서 복구하기<a class="anchor" href="#recover-from-a-broken-identity-provider" aria-label="이 절의 링크">#</a></h3>
+<p>변경 후 아무도 로그인할 수 없다면 <code>platform-backend</code> 서비스에 <code>OAUTH_IGNORE_STORED_IDP_CONFIG</code>를 설정하고 다시 배포하세요. 기존 <code>extraEnv</code> 목록이 있으면 그 목록에 항목을 추가합니다. 그러면 LangSmith는 <code>values.yaml</code>의 값을 사용하고 저장된 ID 제공자를 무시합니다. 로그인해 <strong>Settings</strong> &gt; <strong>Login &amp; Provisioning</strong> &gt; <strong>SSO</strong>에서 ID 제공자를 수정한 다음 변수를 제거하고 다시 배포하세요. <code>values.yaml</code>의 ID 제공자도 사용할 수 없다면 <a href="self-host-sso-recovery.html">복구용 관리자 로그인</a>으로 로그인하세요.</p>
+<div class="language-yaml highlight"><span class="filename">Helm</span><pre><span></span><code><span class="nt">platformBackend</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">deployment</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">extraEnv</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OAUTH_IGNORE_STORED_IDP_CONFIG</span>
+<span class="w">        </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
+</code></pre></div>
+<h2 id="move-members-to-a-new-identity-provider">구성원을 새 ID 제공자로 이전하기<a class="anchor" href="#move-members-to-a-new-identity-provider" aria-label="이 절의 링크">#</a></h2>
+<p>새 ID 제공자가 구성원에게 다른 <code>sub</code>를 보낸다면 구성원의 SCIM <code>externalId</code>를 새 값으로 설정하세요. 그러면 구성원이 다음에 로그인할 때 같은 조직과 워크스페이스 접근 권한을 가진 기존 계정에 연결됩니다.</p>
+<p>시작하기 전에 다음이 필요합니다.</p>
+<ul>
+<li><a href="https://docs.langchain.com/langsmith/user-management#step-3-generate-scim-bearer-token">SCIM bearer 토큰</a>. SCIM API에는 <a href="#migrate-from-pkce-to-client-secret">PKCE</a>가 아니라 클라이언트 시크릿을 사용하는 OAuth가 필요합니다. ID 제공자에서 SCIM을 연결할 필요는 없습니다.</li>
+<li>새 ID 제공자의 각 구성원 <code>sub</code>. 새 발급자에 <a href="#override-sub-claim"><code>ISSUER_SUB_CLAIM_OVERRIDES</code></a>가 적용된다면 대신 그 클레임을 사용하세요. 예를 들어 Microsoft Entra ID는 기본적으로 <code>oid</code>를 사용합니다.</li>
+</ul>
+<p>구성원은 여전히 조직에 속해 있어야 합니다. 전환한 뒤, 구성원이 새 ID 제공자로 로그인하기 전에 업데이트하세요. 업데이트하고 나면 구성원은 더 이상 이전 ID 제공자로 로그인할 수 없습니다. 새 ID 제공자가 구성원의 이메일도 변경한다면, 업데이트 전에 로그인할 경우 별도의 계정이 만들어지며 업데이트로는 이를 바로잡을 수 없습니다.</p>
+<p>아래 예제는 <code>https://langsmith.yourdomain.com</code> 같은 LangSmith URL에 <code>LANGSMITH_URL</code>을, SCIM bearer 토큰에 <code>SCIM_TOKEN</code>을 사용합니다.</p>
+<p>구성원 한 명을 업데이트하려면 다음과 같이 하세요.</p>
+<ol>
+<li>
+<p>이메일로 구성원의 SCIM ID를 조회합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>-G<span class="w"> </span><span class="s2">"</span><span class="nv">$LANGSMITH_URL</span><span class="s2">/scim/v2/Users"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$SCIM_TOKEN</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data-urlencode<span class="w"> </span><span class="s1">'filter=userName eq "alice@example.com"'</span>
+</code></pre></div>
+<p><code>Resources</code>의 <code>id</code> 필드가 SCIM ID입니다. LangSmith 사용자 ID가 아닙니다.</p>
+</li>
+<li>
+<p>구성원의 <code>externalId</code>를 새 <code>sub</code>로 설정합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>-X<span class="w"> </span>PATCH<span class="w"> </span><span class="s2">"</span><span class="nv">$LANGSMITH_URL</span><span class="s2">/scim/v2/Users/</span><span class="nv">$SCIM_ID</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$SCIM_TOKEN</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/scim+json"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{</span>
+<span class="s1">    "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],</span>
+<span class="s1">    "Operations": [{"op": "replace", "path": "externalId", "value": "&lt;new-sub&gt;"}]</span>
+<span class="s1">  }'</span>
+</code></pre></div>
+</li>
+</ol>
+<p>많은 구성원을 업데이트하려면 <code>email,new_sub</code> 줄로 된 CSV 파일의 각 행에 대해 같은 두 요청을 실행하세요. <code>email</code>은 LangSmith에 있는 구성원의 이메일이며, 새 ID 제공자가 보내는 이메일과 다를 수 있습니다. 이 스크립트에는 <code>jq</code>가 필요합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="k">while</span><span class="w"> </span><span class="nv">IFS</span><span class="o">=</span>,<span class="w"> </span><span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>email<span class="w"> </span>new_sub<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$email</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="nv">new_sub</span><span class="o">=</span><span class="si">${</span><span class="nv">new_sub</span><span class="p">%</span><span class="s1">$'\r'</span><span class="si">}</span>
+<span class="w">  </span><span class="nv">scim_id</span><span class="o">=</span><span class="k">$(</span>curl<span class="w"> </span>-sG<span class="w"> </span><span class="s2">"</span><span class="nv">$LANGSMITH_URL</span><span class="s2">/scim/v2/Users"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$SCIM_TOKEN</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--data-urlencode<span class="w"> </span><span class="s2">"filter=userName eq \"</span><span class="nv">$email</span><span class="s2">\""</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.Resources[0].id // empty'</span><span class="k">)</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-z<span class="w"> </span><span class="s2">"</span><span class="nv">$scim_id</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"not found: </span><span class="nv">$email</span><span class="s2">"</span>
+<span class="w">    </span><span class="k">continue</span>
+<span class="w">  </span><span class="k">fi</span>
+<span class="w">  </span>curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s2">"</span><span class="nv">$email</span><span class="s2"> %{http_code}\n"</span><span class="w"> </span>-X<span class="w"> </span>PATCH<span class="w"> </span><span class="s2">"</span><span class="nv">$LANGSMITH_URL</span><span class="s2">/scim/v2/Users/</span><span class="nv">$scim_id</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$SCIM_TOKEN</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/scim+json"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-d<span class="w"> </span><span class="s2">"{\"schemas\":[\"urn:ietf:params:scim:api:messages:2.0:PatchOp\"],\"Operations\":[{\"op\":\"replace\",\"path\":\"externalId\",\"value\":\"</span><span class="nv">$new_sub</span><span class="s2">\"}]}"</span>
+<span class="k">done</span><span class="w"> </span>&lt;<span class="w"> </span>members.csv
+</code></pre></div>
+<p>ID 제공자가 SCIM을 통해 LangSmith에 사용자를 프로비저닝한다면 다음 동기화에서 <code>externalId</code>가 자동으로 업데이트될 수 있습니다. 스크립트를 실행하기 전에 구성원 몇 명을 확인하세요.</p>
+<h2 id="provider-setup">제공자 설정<a class="anchor" href="#provider-setup" aria-label="이 절의 링크">#</a></h2>
+<h3 id="microsoft-entra-id-idp-setup">Microsoft Entra ID IdP 설정<a class="anchor" href="#microsoft-entra-id-idp-setup" aria-label="이 절의 링크">#</a></h3>
+<p>OAuth2.0과 OIDC를 사용해 Microsoft Entra ID를 싱글 사인온 제공자로 구성합니다. 추가 정보는 Microsoft의 <a href="https://learn.microsoft.com/en-us/entra/identity-platform/v2-protocols-oidc">OpenID Connect 문서</a>를 참고하세요.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>Microsoft Entra ID에 애플리케이션을 등록하려면 테넌트에서 <code>Application Administrator</code> 또는 <code>Cloud Application Administrator</code> 이상의 역할이 필요합니다.</p>
+</div>
+<h4 id="step-1-register-the-application">1단계. 애플리케이션 등록하기<a class="anchor" href="#step-1-register-the-application" aria-label="이 절의 링크">#</a></h4>
+<ol>
+<li><a href="https://entra.microsoft.com/">Microsoft Entra 관리 센터</a>에서 <strong>Applications</strong> &gt; <strong>App registrations</strong> &gt; <strong>New registration</strong>으로 이동합니다.</li>
+<li><strong>Name</strong>을 애플리케이션을 식별하는 값으로 설정합니다. 예: <code>LangSmith Self-Hosted</code>.</li>
+<li><strong>Supported account types</strong>를 <strong>Accounts in this organizational directory only (Single tenant)</strong>로 설정합니다.</li>
+<li><strong>Redirect URI</strong>에서 플랫폼으로 <strong>Web</strong>을 선택하고 <code>https://&lt;host&gt;/api/v1/oauth/custom-oidc/callback</code>을 입력합니다. 여기서 <code>&lt;host&gt;</code>는 LangSmith 인스턴스의 도메인입니다.</li>
+<li><strong>Register</strong>를 클릭합니다.</li>
+</ol>
+<p>앱의 <strong>Overview</strong> 페이지에서 Helm 구성에 사용할 다음 값을 기록하세요.</p>
+<ul>
+<li><strong>Application (client) ID</strong>: <code>oauthClientId</code>로 사용합니다.</li>
+<li><strong>Directory (tenant) ID</strong>: 발급자 URL을 구성하는 데 사용합니다.</li>
+<li><strong>OIDC 발급자 URL</strong>: <code>https://login.microsoftonline.com/&lt;tenant-id&gt;/v2.0</code>. <code>oauthIssuerUrl</code>로 사용합니다.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p><code>oauthIssuerUrl</code>에 <code>/v2.0</code> 접미사를 포함하세요. 접미사가 없어도 로그인은 되지만 <a href="#sso-groups-sync">SSO 그룹 동기화</a>가 역할을 할당하지 않습니다.</p>
+</div>
+<h4 id="step-2-create-a-client-secret">2단계. 클라이언트 시크릿 만들기<a class="anchor" href="#step-2-create-a-client-secret" aria-label="이 절의 링크">#</a></h4>
+<ol>
+<li>앱 등록에서 <strong>Certificates &amp; secrets</strong> &gt; <strong>Client secrets</strong> &gt; <strong>New client secret</strong>으로 이동합니다.</li>
+<li>설명을 입력하고 만료 기간을 선택한 다음 <strong>Add</strong>를 클릭합니다.</li>
+<li>시크릿 <strong>Value</strong>를 즉시 복사합니다. 페이지를 벗어나면 Microsoft Entra ID가 이 값을 숨깁니다. 이 값을 <code>oauthClientSecret</code>으로 사용합니다.</li>
+</ol>
+<p>Helm을 구성하기 전에 Client ID, Client Secret, Issuer URL을 시크릿 저장소에 저장하세요.</p>
+<h4 id="step-3-add-the-email-optional-claim">3단계. 이메일 선택적 클레임 추가하기<a class="anchor" href="#step-3-add-the-email-optional-claim" aria-label="이 절의 링크">#</a></h4>
+<p>이 단계를 수행하지 않으면 LangSmith가 <code>Your identity provider did not provide an email address</code> 오류와 함께 로그인을 차단합니다.</p>
+<ol>
+<li>앱 등록에서 <strong>Token configuration</strong> &gt; <strong>Add optional claim</strong>으로 이동합니다.</li>
+<li>토큰 유형으로 <strong>ID</strong>를 선택합니다.</li>
+<li><code>email</code>을 선택한 다음 <strong>Add</strong>를 클릭합니다.</li>
+<li>메시지가 표시되면 Microsoft Graph <code>email</code> 권한 부여 요청을 수락합니다.</li>
+</ol>
+<h4 id="step-4-configure-langsmith">4단계. LangSmith 구성하기<a class="anchor" href="#step-4-configure-langsmith" aria-label="이 절의 링크">#</a></h4>
+<p>이전 단계의 값을 Helm 구성에 적용합니다.</p>
+<div class="language-yaml highlight"><span class="filename">Helm</span><pre><span></span><code><span class="nt">config</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">authType</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mixed</span>
+<span class="w">  </span><span class="nt">hostname</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://langsmith.example.com</span>
+<span class="w">  </span><span class="nt">initialOrgAdminEmail</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">test@email.com</span><span class="w"> </span><span class="c1"># Set this if required</span>
+<span class="w">  </span><span class="nt">oauth</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">oauthClientId</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;APPLICATION</span><span class="nv"> </span><span class="s">(CLIENT)</span><span class="nv"> </span><span class="s">ID&gt;"</span>
+<span class="w">    </span><span class="nt">oauthClientSecret</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;CLIENT</span><span class="nv"> </span><span class="s">SECRET</span><span class="nv"> </span><span class="s">VALUE&gt;"</span>
+<span class="w">    </span><span class="nt">oauthIssuerUrl</span><span class="p">:</span><span class="w"> </span><span class="s">"https://login.microsoftonline.com/&lt;TENANT</span><span class="nv"> </span><span class="s">ID&gt;/v2.0"</span>
+<span class="w">    </span><span class="nt">oauthScopes</span><span class="p">:</span><span class="w"> </span><span class="s">"email,profile,openid"</span>
+</code></pre></div>
+<p><code>initialOrgAdminEmail</code>에 대한 자세한 내용은 <a href="#configuration">일반 구성 섹션</a>을 참고하세요.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>Microsoft Entra ID의 <code>oid</code> 클레임이 기본적으로 OIDC <code>sub</code> 클레임으로 사용됩니다. 자세한 내용은 <a href="#override-sub-claim">sub 클레임 재정의하기</a>를 참고하세요.</p>
+</div>
+<p>로그인할 때 Microsoft Entra ID 그룹에서 조직과 워크스페이스 역할을 할당하려면 <a href="#sso-groups-sync">SSO 그룹 동기화</a>를 참고하세요.</p>
+<h3 id="google-workspace-idp-setup">Google Workspace IdP 설정<a class="anchor" href="#google-workspace-idp-setup" aria-label="이 절의 링크">#</a></h3>
+<p>PKCE 없이 <a href="https://developers.google.com/identity/openid-connect/openid-connect">OAuth2.0과 OIDC</a>를 사용해 Google Workspace를 싱글 사인온(SSO) 제공자로 사용할 수 있습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>새 프로젝트를 만들려면 조직의 Google Cloud Platform(GCP) 계정에 관리자 수준으로 접근할 수 있어야 하며, 그렇지 않다면 기존 프로젝트의 OAuth 2.0 자격 증명을 만들고 구성할 권한이 있어야 합니다. 각 GCP 프로젝트에는 OAuth 동의 화면이 하나뿐이므로 접근 관리를 위한 새 프로젝트를 만드는 것이 좋습니다.</p>
+</div>
+<ol>
+<li>
+<p>새 GCP 프로젝트를 만듭니다. Google 문서의 <a href="https://cloud.google.com/resource-manager/docs/creating-managing-projects">프로젝트 만들기 및 관리</a>를 참고하세요.</p>
+</li>
+<li>
+<p>프로젝트를 만든 뒤 Google API Console에서 <a href="https://console.developers.google.com/apis/credentials">Credentials</a> 페이지를 엽니다(왼쪽 위의 프로젝트가 올바른지 확인하세요).</p>
+</li>
+<li>
+<p>새 자격 증명을 만듭니다: <code>Create Credentials &gt; OAuth client ID</code></p>
+</li>
+<li>
+<p><code>Application type</code>으로 <code>Web application</code>을 선택하고 애플리케이션 이름을 입력합니다. 예: <code>LangSmith</code></p>
+</li>
+<li>
+<p><code>Authorized Javascript origins</code>에 LangSmith 인스턴스의 도메인을 입력합니다. 예: <code>https://langsmith.yourdomain.com</code></p>
+</li>
+<li>
+<p><code>Authorized redirect URIs</code>에 LangSmith 인스턴스의 도메인 뒤에 <code>/api/v1/oauth/custom-oidc/callback</code>을 붙여 입력합니다. 예: <code>https://langsmith.yourdomain.com/api/v1/oauth/custom-oidc/callback</code></p>
+</li>
+<li>
+<p><code>Create</code>를 클릭한 다음 JSON을 다운로드하거나 <code>Client ID</code>(<code>.apps.googleusercontent.com</code>으로 끝남)와 <code>Client secret</code>을 안전한 곳에 복사해 저장합니다. <strong>필요하면 나중에 다시 확인할 수 있습니다</strong>.</p>
+</li>
+<li>
+<p>왼쪽 탐색 메뉴에서 <code>OAuth consent screen</code>을 선택합니다.</p>
+<ol>
+<li>애플리케이션 유형으로 <code>Internal</code>을 선택합니다. <strong><code>Public</code>을 선택하면 Google 계정이 있는 누구나 로그인할 수 있습니다.</strong></li>
+<li>설명이 담긴 <code>Application name</code>을 입력합니다. 이 이름은 사용자가 로그인할 때 동의 화면에 표시됩니다. 예를 들어 <code>LangSmith</code> 또는 <code>&lt;organization_name&gt; SSO for LangSmith</code>를 사용하세요.</li>
+<li>Google API의 스코프에 email, profile, openid 스코프만 있는지 확인합니다. 싱글 사인온에는 이 스코프만 필요합니다. 추가 스코프를 부여하면 민감한 데이터가 노출될 위험이 커집니다.</li>
+</ol>
+</li>
+<li>
+<p>(선택 사항) 조직 내에서 LangSmith에 접근할 수 있는 사람을 제어합니다: <a href="https://admin.google.com/ac/owl/list?tab=configuredApps">https://admin.google.com/ac/owl/list?tab=configuredApps</a>. 자세한 내용은 <a href="https://support.google.com/a/answer/7281227?hl=en\&amp;fl=1\&amp;sjid=9554153972856467090-NA">Google 문서</a>를 참고하세요.</p>
+</li>
+<li>
+<p>이 OAuth 애플리케이션을 사용하도록 LangSmith를 구성합니다. 예를 들어 Kubernetes 구성에 사용할 <code>config</code>값은 다음과 같습니다.</p>
+<ol>
+<li><code>oauthClientId</code>: <code>Client ID</code>(<code>.apps.googleusercontent.com</code>으로 끝남)</li>
+<li><code>oauthClientSecret</code>: <code>Client secret</code></li>
+<li><code>hostname</code>: LangSmith 인스턴스의 도메인. 예: <code>https://langsmith.yourdomain.com</code>(끝에 슬래시 없음)</li>
+<li><code>oauthIssuerUrl</code>: <code>https://accounts.google.com</code></li>
+<li><code>oauth.enabled</code>: <code>true</code></li>
+<li><code>authType</code>: <code>mixed</code></li>
+</ol>
+</li>
+</ol>
+<h3 id="okta-idp-setup">Okta IdP 설정<a class="anchor" href="#okta-idp-setup" aria-label="이 절의 링크">#</a></h3>
+<h4 id="supported-features">지원 기능<a class="anchor" href="#supported-features" aria-label="이 절의 링크">#</a></h4>
+<ul>
+<li>IdP 시작 SSO</li>
+<li>SP 시작 SSO</li>
+<li>Just-In-Time 프로비저닝(<a href="https://docs.langchain.com/langsmith/jit-invite-sso">SSO 조직에서 사용자 접근 관리하기</a> 참고)</li>
+</ul>
+<h4 id="configuration-steps">구성 단계<a class="anchor" href="#configuration-steps" aria-label="이 절의 링크">#</a></h4>
+<p>추가 정보는 Okta의 <a href="https://help.okta.com/en-us/content/topics/apps/apps_app_integration_wizard_oidc.htm">문서</a>를 참고하세요.
+질문이나 문제가 있으면 <a href="https://support.langchain.com">support.langchain.com</a>을 통해 지원팀에 문의하세요.</p>
+<p><strong>Okta Integration Network 사용(권장)</strong></p>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>SCIM 설정에 대한 자세한 내용은 <a href="https://docs.langchain.com/langsmith/user-management#set-up-scim-for-your-organization">조직의 SCIM 설정하기</a>를 참고하세요.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>Okta에서 SCIM을 사용하려면 이 구성 방법을 사용해야 합니다.</p>
+</div>
+<ol>
+<li><a href="https://login.okta.com/">Okta</a>에 로그인합니다.</li>
+<li>오른쪽 위에서 Admin을 선택합니다. Admin 영역에서는 이 버튼이 보이지 않습니다.</li>
+<li><code>Browse App Integration Catalog</code>를 선택합니다.</li>
+<li>LangSmith 애플리케이션을 찾아 선택합니다.</li>
+<li>애플리케이션 개요 페이지에서 Add Integration을 선택합니다.</li>
+<li>
+<p><code>ApiUrlBase</code>를 입력합니다.</p>
+<ul>
+<li><strong>프로토콜(<code>https://</code>)을 제외한</strong> LangSmith API URL. <code>&lt;langsmith_domain&gt;/api/v1</code> 형식입니다. 예: <code>langsmith.yourdomain.com/api/v1</code>.</li>
+<li>설치가 하위 도메인이나 경로 접두사로 구성되어 있으면 URL에 포함하세요. 예: <code>langsmith.yourdomain.com/prefix/api/v1</code>.</li>
+</ul>
+</li>
+<li>
+<p><code>AuthHost</code>는 비워 둡니다.</p>
+</li>
+<li>(선택 사항, <a href="https://docs.langchain.com/langsmith/user-management#set-up-scim-for-your-organization">SCIM</a>도 사용할 계획인 경우) <code>LangSmithUrl</code>을 입력합니다. 위의 <code>&lt;langsmith_url&gt;</code> 부분입니다. 예: <code>langsmith.yourdomain.com</code>.</li>
+<li>Application Visibility에서 확인란을 선택하지 않은 상태로 둡니다.</li>
+<li>Next를 선택합니다.</li>
+<li><code>OpenID Connect</code>를 선택합니다.</li>
+<li>
+<p><code>Sign-On Options</code>를 입력합니다.</p>
+<ul>
+<li><code>Application username format</code>: <code>Email</code>.</li>
+<li><code>Update application username on</code>: <code>Create and update</code>.</li>
+<li><code>Allow users to securely see their password</code>: <strong>선택하지 않은</strong> 상태로 둡니다.</li>
+</ul>
+</li>
+<li>
+<p><strong>Save</strong>를 클릭합니다.</p>
+</li>
+<li>이 OAuth 애플리케이션을 사용하도록 LangSmith를 구성합니다(<code>initialOrgAdminEmail</code>에 대한 자세한 내용은 <a href="#configuration">일반 구성 섹션</a> 참고).</li>
+</ol>
+<div class="language-yaml highlight"><span class="filename">Helm</span><pre><span></span><code><span class="nt">config</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">authType</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mixed</span>
+<span class="w">  </span><span class="nt">hostname</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://langsmith.example.com</span><span class="w"> </span><span class="c1"># the domain of your instance (note no trailing slash)</span>
+<span class="w">  </span><span class="nt">initialOrgAdminEmail</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">test@email.com</span><span class="w"> </span><span class="c1"># Set this if required</span>
+<span class="w">  </span><span class="nt">oauth</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">oauthClientId</span><span class="p">:</span><span class="w"> </span><span class="s">"Client</span><span class="nv"> </span><span class="s">ID"</span><span class="w"> </span><span class="c1"># (starts with `0o`)</span>
+<span class="w">    </span><span class="nt">oauthClientSecret</span><span class="p">:</span><span class="w"> </span><span class="s">"Client</span><span class="nv"> </span><span class="s">secret"</span>
+<span class="w">    </span><span class="nt">oauthIssuerUrl</span><span class="p">:</span><span class="w"> </span><span class="s">"https://company-7422949.okta.com"</span><span class="w"> </span><span class="c1"># the URL of your Okta instance</span>
+<span class="w">    </span><span class="nt">oauthScopes</span><span class="p">:</span><span class="w"> </span><span class="s">"email,profile,openid"</span>
+</code></pre></div>
+<div class="admonition info">
+<p class="admonition-title">정보</p>
+<p>SCIM 설정에 대한 자세한 내용은 <a href="https://docs.langchain.com/langsmith/user-management#set-up-scim-for-your-organization">조직의 SCIM 설정하기</a>를 참고하세요.</p>
+</div>
+<p><strong>사용자 지정 앱 통합 사용</strong></p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>SCIM은 이 구성 방법과 호환되지 않습니다. <a href="#set-up-sso-with-oauth20-and-oidc"><strong>Okta Integration Network 사용</strong></a>을 참고하세요.</p>
+</div>
+<ol>
+<li>관리자로 Okta에 로그인하고 <strong>Okta Admin console</strong>로 이동합니다.</li>
+<li><strong>Applications</strong> &gt; <strong>Applications</strong>에서 <strong>Create App Integration</strong>을 클릭합니다.</li>
+<li>로그인 방법으로 <strong>OIDC - OpenID Connect</strong>를, 애플리케이션 유형으로 <strong>Web Application</strong>을 선택한 다음 <strong>Next</strong>를 클릭합니다.</li>
+<li><code>App integration name</code>을 입력합니다(예: <code>LangSmith</code>).</li>
+<li>권장: <strong>Core grants &gt; Refresh Token</strong>을 선택합니다(<a href="#session-length-controls">세션 길이 제어</a> 참고).</li>
+<li><strong>Sign-in redirect URIs</strong>에 LangSmith 인스턴스의 도메인 뒤에 <code>/api/v1/oauth/custom-oidc/callback</code>을 붙여 입력합니다. 예: <code>https://langsmith.yourdomain.com/api/v1/oauth/custom-oidc/callback</code>. 설치가 하위 도메인이나 경로 접두사로 구성되어 있으면 URL에 포함하세요. 예: <code>https://langsmith.yourdomain.com/prefix/api/v1/oauth/custom-oidc/callback</code>.</li>
+<li><strong>Sign-out redirect URIs</strong>에서 값을 LangSmith URL로 설정합니다. 예: <code>https://langsmith.yourdomain.com</code>. 그러면 사용자가 LangSmith에서 로그아웃할 때 IdP 세션이 종료됩니다.</li>
+<li><strong>Trusted Origins &gt; Base URIs</strong>에 프로토콜을 포함한 LangSmith URL을 추가합니다. 예: <code>https://langsmith.yourdomain.com</code>.</li>
+<li>
+<p><strong>Assignments &gt; Controlled access</strong>에서 원하는 옵션을 선택합니다.</p>
+<ul>
+<li>조직의 모든 사람에게 접근을 허용합니다.</li>
+<li>선택한 그룹으로 접근을 제한합니다.</li>
+<li>지금은 그룹 할당을 건너뜁니다.</li>
+</ul>
+</li>
+<li>
+<p><strong>Save</strong>를 클릭합니다.</p>
+</li>
+<li><strong>Sign On &gt; OpenID Connect ID Token</strong>에서 <strong>Issuer</strong>를 <strong>Okta URL</strong>로 설정합니다.</li>
+<li>(선택 사항) IdP 시작 로그인을 활성화하려면 <strong>General &gt; Login</strong>에서 <strong>Login initiated by</strong>를 <code>Either Okta or App</code>으로 설정합니다.</li>
+<li>(권장) <strong>General &gt; Login &gt; Email verification experience</strong>에서 <strong>Callback URI</strong>에 LangSmith URL을 입력합니다. 예: <code>https://langsmith.yourdomain.com</code>.</li>
+<li>이 OAuth 애플리케이션을 사용하도록 LangSmith를 구성합니다(<code>initialOrgAdminEmail</code>에 대한 자세한 내용은 <a href="#configuration">일반 구성 섹션</a> 참고).</li>
+</ol>
+<div class="language-yaml highlight"><span class="filename">Helm</span><pre><span></span><code><span class="nt">config</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">authType</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mixed</span>
+<span class="w">  </span><span class="nt">hostname</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://langsmith.example.com</span><span class="w"> </span><span class="c1"># the domain of your instance (note no trailing slash)</span>
+<span class="w">  </span><span class="nt">initialOrgAdminEmail</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">test@email.com</span><span class="w"> </span><span class="c1"># Set this if required</span>
+<span class="w">  </span><span class="nt">oauth</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">oauthClientId</span><span class="p">:</span><span class="w"> </span><span class="s">"Client</span><span class="nv"> </span><span class="s">ID"</span><span class="w"> </span><span class="c1"># (starts with `0o`)</span>
+<span class="w">    </span><span class="nt">oauthClientSecret</span><span class="p">:</span><span class="w"> </span><span class="s">"Client</span><span class="nv"> </span><span class="s">secret"</span>
+<span class="w">    </span><span class="nt">oauthIssuerUrl</span><span class="p">:</span><span class="w"> </span><span class="s">"https://company-7422949.okta.com"</span><span class="w"> </span><span class="c1"># the URL of your Okta instance</span>
+<span class="w">    </span><span class="nt">oauthScopes</span><span class="p">:</span><span class="w"> </span><span class="s">"email,profile,openid"</span>
+</code></pre></div>
+<h4 id="sp-initiated-sso">SP 시작 SSO<a class="anchor" href="#sp-initiated-sso" aria-label="이 절의 링크">#</a></h4>
+<p>사용자는 LangSmith 홈페이지의 <strong>Login via SSO</strong> 버튼으로 로그인할 수 있습니다.</p>
+<h2 id="advanced-options">고급 옵션<a class="anchor" href="#advanced-options" aria-label="이 절의 링크">#</a></h2>
+<h3 id="session-length-controls">세션 길이 제어<a class="anchor" href="#session-length-controls" aria-label="이 절의 링크">#</a></h3>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>이 섹션의 모든 환경 변수는 <code>platform-backend</code> 서비스용이며 Helm의 <code>platformBackend.deployment.extraEnv</code>로 추가할 수 있습니다.</p>
+</div>
+<ul>
+<li>기본적으로 세션 길이는 ID 제공자가 반환하는 ID 토큰의 만료 시간으로 제어됩니다.</li>
+<li>대부분의 설정에서는 새로 고침 토큰을 사용해 세션 길이를 ID 토큰 만료 이후 <code>OAUTH_SESSION_MAX_SEC</code>까지 연장할 수 있도록 해야 합니다. 이를 위해 Helm의 <code>oauthScopes</code>에 <code>offline_access</code> 스코프를 추가해야 할 수 있습니다.</li>
+<li><code>OAUTH_SESSION_MAX_SEC</code>(기본값 1일)는 최대 1주(<code>604800</code>)까지 재정의할 수 있습니다.</li>
+<li>새로 고침 토큰을 지원하지 않는 ID 제공자 설정에서는 <code>OAUTH_OVERRIDE_TOKEN_EXPIRY="true"</code>를 설정하면 ID 토큰 만료를 무시하고 <code>OAUTH_SESSION_MAX_SEC</code>를 세션 길이로 사용합니다.</li>
+</ul>
+<h3 id="scope-encoding-for-strict-identity-providers">엄격한 ID 제공자를 위한 스코프 인코딩<a class="anchor" href="#scope-encoding-for-strict-identity-providers" aria-label="이 절의 링크">#</a></h3>
+<p>기본적으로 LangSmith는 인가 요청에서 <code>oauthScopes</code> 사이의 공백을 <code>+</code>로 인코딩합니다(<code>application/x-www-form-urlencoded</code> 규칙). 대부분의 ID 제공자는 이를 받아들이지만, 일부(예: CA SiteMinder)는 <code>+</code>를 공백으로 디코딩하지 않고 <code>invalid_scope</code> 오류와 함께 로그인을 거부합니다. IdP가 이 이유로 여러 스코프를 사용하는 로그인을 거부한다면 Helm에서 <code>urlEncodeScopeSpaces: true</code>를 설정해 공백을 <code>%20</code>으로 인코딩하세요. 이는 OIDC를 준수하는 모든 제공자가 받아들이는 인코딩입니다. 이 설정은 OAuth 클라이언트 시크릿을 사용하는 <code>authType: mixed</code>에만 적용되며 기본적으로 꺼져 있습니다.</p>
+<div class="language-yaml highlight"><span class="filename">Helm</span><pre><span></span><code><span class="nt">config</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">authType</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mixed</span>
+<span class="w">  </span><span class="nt">hostname</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://langsmith.example.com</span>
+<span class="w">  </span><span class="nt">oauth</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">oauthClientId</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;YOUR CLIENT ID&gt;</span>
+<span class="w">    </span><span class="nt">oauthClientSecret</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;YOUR CLIENT SECRET&gt;</span>
+<span class="w">    </span><span class="nt">oauthIssuerUrl</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;YOUR DISCOVERY URL&gt;</span>
+<span class="w">    </span><span class="nt">oauthScopes</span><span class="p">:</span><span class="w"> </span><span class="s">"email,profile,openid"</span>
+<span class="w">    </span><span class="nt">urlEncodeScopeSpaces</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+<h3 id="override-sub-claim">sub 클레임 재정의하기<a class="anchor" href="#override-sub-claim" aria-label="이 절의 링크">#</a></h3>
+<p>경우에 따라 ID 제공자의 어떤 클레임을 <code>sub</code> 클레임으로 사용할지 재정의해야 할 수 있습니다.
+예를 들어 SCIM에서는 로그인에 성공하려면 해석된 <code>sub</code> 클레임과 SCIM <code>externalId</code>가 일치해야 합니다.
+<code>sub</code> 클레임이나 SCIM <code>externalId</code>의 원본 어트리뷰트에 제한이 있다면 <code>ISSUER_SUB_CLAIM_OVERRIDES</code> 환경 변수를 설정해 <code>sub</code>로 사용할 OIDC JWT 클레임을 선택하세요.</p>
+<p>발급자 URL이 이 구성의 URL 중 하나로 <strong>시작하면</strong> 지정한 필드 이름에서 <code>sub</code> 클레임을 가져옵니다.
+예를 들어 다음 구성에서 발급자가 <code>https://idp.yourdomain.com/application/uuid</code>인 토큰은 <code>customClaim</code> 값을 <code>sub</code>로 사용합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>ISSUER_SUB_CLAIM_OVERRIDES='{"https://idp.yourdomain.com": "customClaim"}'
+</code></pre></div>
+<p>설정하지 않으면 Azure Entra ID를 ID 제공자로 사용할 때 이 구성의 기본값이 <code>oid</code> 클레임을 사용합니다.</p>
+<div class="language-text highlight"><pre><span></span><code>ISSUER_SUB_CLAIM_OVERRIDES='{"https://login.microsoftonline.com/": "oid", "https://sts.windows.net/": "oid", "https://login.microsoftonline.us/": "oid", "https://login.partner.microsoftonline.cn/": "oid"}'
+</code></pre></div>
+<h3 id="sso-groups-sync">SSO 그룹 동기화<a class="anchor" href="#sso-groups-sync" aria-label="이 절의 링크">#</a></h3>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>셀프 호스팅의 SSO 그룹 동기화에는 LangSmith 차트 버전 <strong>0.15.0-rc.3</strong>(애플리케이션 버전 <strong>0.15.2rc1</strong>) 이상이 필요합니다.</p>
+</div>
+<p><a href="https://docs.langchain.com/langsmith/user-management#sso-groups-sync-alternative">SSO 그룹 동기화</a>를 사용하면 LangSmith가 <a href="https://docs.langchain.com/langsmith/user-management#set-up-scim-for-your-organization">SCIM</a>보다 간단한 대안으로 OIDC 토큰의 그룹 멤버십 클레임에서 조직과 워크스페이스 역할을 할당할 수 있습니다. 셀프 호스팅에서는 LangSmith가 그룹을 읽을 수 있도록 먼저 IdP가 OIDC ID 토큰에 그룹을 포함하게 구성해야 합니다. 토큰의 그룹으로 <a href="https://docs.langchain.com/langsmith/user-groups#sync-user-group-members-from-your-identity-provider">동기화된 사용자 그룹</a>의 멤버십을 설정할 수도 있습니다.</p>
+<p><strong>IdP 측 구성(제공자마다 다름):</strong></p>
+<ol>
+<li>IdP 애플리케이션이 OIDC ID 토큰에 그룹 멤버십 클레임을 내보내도록 구성합니다. 원본 어트리뷰트와 결과 클레임 이름은 IdP마다 다릅니다. 흔한 예로 <code>groups</code>, <code>roles</code>, 사용자 지정 클레임 이름이 있습니다. LangSmith는 원본 어트리뷰트를 규정하지 않습니다.</li>
+<li>IdP에 따라 클레임을 받으려면 <code>oauthScopes</code>에 추가 스코프(보통 <code>groups</code>)를 추가해야 할 수 있습니다. 필요한 스코프와 토큰에 그룹 멤버십을 포함하는 데 필요한 추가 구성은 IdP 문서를 확인하세요.</li>
+<li>그룹 이름은 <a href="https://docs.langchain.com/langsmith/user-management#group-naming-convention">SCIM 이름 지정 규칙</a>을 따라야 합니다(예: <code>LS:Organization Admin</code>, <code>LS:Organization User:prod:Editor</code>). 구분자는 <a href="https://docs.langchain.com/langsmith/user-management#configure-custom-separator"><code>scim_group_name_separator</code></a>를 통해 SCIM과 공유됩니다.</li>
+</ol>
+<p><strong>Helm 구성:</strong></p>
+<p>IdP가 토큰에 그룹을 포함하기 위해 추가 OIDC 스코프(보통 <code>groups</code>)를 요구한다면 <code>oauthScopes</code>에 추가하세요.</p>
+<div class="language-yaml highlight"><span class="filename">Helm</span><pre><span></span><code><span class="nt">config</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">authType</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mixed</span>
+<span class="w">  </span><span class="nt">hostname</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://langsmith.example.com</span>
+<span class="w">  </span><span class="nt">oauth</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">oauthClientId</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;YOUR CLIENT ID&gt;</span>
+<span class="w">    </span><span class="nt">oauthClientSecret</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;YOUR CLIENT SECRET&gt;</span>
+<span class="w">    </span><span class="nt">oauthIssuerUrl</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;YOUR DISCOVERY URL&gt;</span>
+<span class="w">    </span><span class="nt">oauthScopes</span><span class="p">:</span><span class="w"> </span><span class="s">"email,profile,openid,groups"</span>
+</code></pre></div>
+<p>정확한 스코프 이름(<code>groups</code>, <code>roles</code> 등)은 IdP에 따라 다릅니다. IdP의 OIDC 문서를 확인하세요.</p>
+<p><strong>LangSmith 측 구성:</strong></p>
+<p>제공자별 SSO 그룹 동기화 설정은 SSO 제공자 레코드에 저장되며 Helm 값이 아니라 <a href="https://smith.langchain.com">LangSmith UI</a>나 <a href="reference.html">API</a>로 전환합니다.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">UI</label><label for="__tabbed_1_2">API</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>IdP가 그룹 클레임을 내보내면 UI에서 SSO 그룹 동기화를 구성하세요. <strong>Settings</strong> &gt; <strong>Login &amp; Provisioning</strong> &gt; <strong>SSO</strong>로 이동해 <strong>SSO Groups Sync</strong> 섹션으로 스크롤합니다. <strong>Groups claim field</strong>에 구성한 클레임 이름은 IdP가 내보내는 클레임과 일치해야 합니다.</p>
+</div>
+<div class="tabbed-block">
+<p>API로 SSO 그룹 동기화를 구성하려면 먼저 현재 SSO 설정을 <code>GET</code>해 제공자 <code>id</code>를 가져온 다음 그 <code>id</code>로 <code>PATCH</code>합니다.</p>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># 1. Fetch the current SSO settings (and the id required for PATCH)</span>
+curl<span class="w"> </span>-s<span class="w"> </span><span class="s2">"</span><span class="nv">$SELF_HOSTED_LANGSMITH_ENDPOINT</span><span class="s2">/api/v1/orgs/current/sso-settings"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"X-Api-Key: </span><span class="nv">$LANGSMITH_API_KEY</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>.
+
+<span class="c1"># 2. PATCH using the id returned above</span>
+curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>PATCH<span class="w"> </span><span class="s2">"</span><span class="nv">$SELF_HOSTED_LANGSMITH_ENDPOINT</span><span class="s2">/api/v1/orgs/current/sso-settings/&lt;id&gt;"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"X-Api-Key: </span><span class="nv">$LANGSMITH_API_KEY</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{</span>
+<span class="s1">    "sso_groups_enabled": true,</span>
+<span class="s1">    "sso_groups_claim_field": "groups",</span>
+<span class="s1">    "sso_groups_required": true,</span>
+<span class="s1">    "sso_groups_role_sync_enabled": true</span>
+<span class="s1">  }'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>.
+</code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>이 리소스에서는 <code>DELETE</code>도 사용할 수 있지만 여기서는 다루지 않습니다. <code>DELETE</code>는 SSO 제공자를 완전히 제거하며, 조직에 <strong>Login via SSO only</strong>가 활성화되어 있거나 다른 인증 제공자(예: 소셜 로그인)가 구성되어 있지 않으면 로그인이 차단됩니다.</p>
+</div>
+</div>
+</div>
+</div>
+<h4 id="emit-the-groups-claim-from-microsoft-entra-id">Microsoft Entra ID에서 그룹 클레임 내보내기<a class="anchor" href="#emit-the-groups-claim-from-microsoft-entra-id" aria-label="이 절의 링크">#</a></h4>
+<p>셀프 호스팅의 OIDC에서는 앱 등록 매니페스트를 통해 그룹 클레임을 추가하세요. <strong>Token configuration</strong> &gt; <strong>Add groups claim</strong> 흐름은 사용하지 마세요. 클라우드 전용 보안 그룹의 표시 이름을 지원하지 않습니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">경고</p>
+<p>최상위 <code>groupMembershipClaims</code> 프로퍼티를 <code>"ApplicationGroup"</code>으로 설정하세요. 다른 값은 진단하기 어려운 방식으로 동작을 바꿉니다.</p>
+<ul>
+<li>없거나 <code>"None"</code>: 토큰에 그룹이 나타나지 않습니다.</li>
+<li><code>"SecurityGroup"</code> 또는 <code>"All"</code>: 그룹은 나타나지만 <code>cloud_displayname</code> 값이 아무 알림 없이 무시되고 토큰에는 이름 대신 그룹 객체 ID가 담깁니다.</li>
+<li><code>"ApplicationGroup"</code>: 그룹이 표시 이름으로 해석되지만, <strong>Users and groups</strong>에서 Enterprise Application에 명시적으로 할당된 그룹에만 해당합니다.</li>
+</ul>
+<p><code>cloud_displayname</code> 값은 단일 테넌트 애플리케이션에서만 지원됩니다.</p>
+</div>
+<p><strong>App registrations</strong> &gt; 해당 앱 &gt; <strong>Manifest</strong>에서 <code>email</code> 같은 기존 <code>optionalClaims.idToken</code> 항목을 유지하면서 다음을 매니페스트에 병합하세요.</p>
+<div class="language-json highlight"><pre><span></span><code><span class="nt">"groupMembershipClaims"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ApplicationGroup"</span><span class="p">,</span>
+<span class="nt">"optionalClaims"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nt">"idToken"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"email"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"source"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"essential"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"additionalProperties"</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"groups"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"source"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"essential"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"additionalProperties"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"cloud_displayname"</span><span class="p">]</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"accessToken"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">  </span><span class="nt">"saml2Token"</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>그런 다음 <strong>Enterprise applications</strong> &gt; 해당 앱 &gt; <strong>Users and groups</strong>에서 LangSmith 역할에 매핑되는 모든 그룹을 할당하세요. Enterprise Application에 할당되지 않은 그룹은 토큰에 나타나지 않습니다.</p>
+<h4 id="create-microsoft-entra-id-groups-for-sso-groups-sync">SSO 그룹 동기화용 Microsoft Entra ID 그룹 만들기<a class="anchor" href="#create-microsoft-entra-id-groups-for-sso-groups-sync" aria-label="이 절의 링크">#</a></h4>
+<p>SSO 그룹 동기화로 역할을 할당하려면 <a href="https://docs.langchain.com/langsmith/user-management#group-naming-convention">그룹 이름 지정 규칙</a>을 따르세요. 예를 들어 <code>LS:Organization Admins</code>나 <code>LS:Organization User:Production:Editor</code>를 사용합니다. LangSmith는 그룹 이름의 역할과 워크스페이스 이름을 대소문자 구분 없이 대조합니다. 이는 IdP 그룹 이름을 대소문자까지 구분해 대조하는 LangSmith 사용자 그룹의 멤버십 동기화와 다릅니다.</p>
+<p>Microsoft Entra ID에서 그룹을 만들려면 다음과 같이 하세요.</p>
+<ol>
+<li>Microsoft Entra 관리 센터에서 <strong>Groups</strong> &gt; <strong>New group</strong>으로 이동합니다.</li>
+<li><strong>Group type</strong>을 <code>Security</code>로 설정합니다.</li>
+<li><strong>Membership type</strong>을 <code>Assigned</code>로 설정합니다(동적 멤버십은 지원되지 않습니다).</li>
+<li><strong>Group name</strong>을 이름 지정 규칙에 맞는 값으로 설정합니다.</li>
+<li>구성원을 추가한 다음 <strong>Create</strong>를 클릭합니다.</li>
+</ol>
+<p>그룹 멤버십 변경은 각 사용자가 다음에 로그인할 때 적용됩니다.</p>
+<h4 id="verify-the-groups-claim-in-the-token">토큰의 그룹 클레임 확인하기<a class="anchor" href="#verify-the-groups-claim-in-the-token" aria-label="이 절의 링크">#</a></h4>
+<p>IdP 측 구성을 완료한 뒤 OIDC ID 토큰에 예상한 그룹 클레임이 있는지 확인하세요.</p>
+<ol>
+<li>LangSmith에서 로그아웃한 다음 SSO로 다시 로그인합니다.</li>
+<li>브라우저의 개발자 도구에서 <strong>Application</strong> &gt; <strong>Cookies</strong>로 이동해 OAuth 세션 쿠키를 찾습니다.</li>
+<li>JWT 디코더(예: <a href="https://jwt.io">jwt.io</a>)로 ID 토큰을 디코딩하고 <code>groups</code> 클레임에 객체 ID가 아니라 표시 이름이 있는지 확인합니다.</li>
+</ol>
+<div class="language-json highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"groups"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="s2">"LS:Organization Admins"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"LS:Organization User:Production:Editor"</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>클레임에 이름 대신 UUID가 있으면 매니페스트의 <code>groupMembershipClaims</code> 값을 다시 살펴보고, <strong>Users and groups</strong>에서 그룹이 Enterprise Application에 할당되어 있는지 확인하세요.</p>
+<p>그룹 클레임은 올바른데 LangSmith가 역할을 할당하지 않으면 토큰의 <code>iss</code> 클레임을 확인하세요. 이 값은 <code>oauthIssuerUrl</code>과 일치해야 하며, Microsoft Entra ID에서는 <code>https://login.microsoftonline.com/&lt;tenant-id&gt;/v2.0</code>입니다. 일치하지 않으면 <code>platform-backend</code> 로그에 <code>SSO groups gate skipped: no saml_providers row matched issuer</code>가 표시됩니다. <code>iss</code>가 <code>https://sts.windows.net/&lt;tenant-id&gt;/</code>이면 <code>oauthIssuerUrl</code>에 <code>/v2.0</code> 접미사가 빠진 것입니다. <a href="#step-1-register-the-application">1단계. 애플리케이션 등록하기</a>의 설명대로 접미사를 추가하세요.</p>
+<h2 id="migrate-from-pkce-to-client-secret">PKCE에서 클라이언트 시크릿으로 마이그레이션하기<a class="anchor" href="#migrate-from-pkce-to-client-secret" aria-label="이 절의 링크">#</a></h2>
+<p>LangSmith v0.19는 PKCE를 사용하는 OAuth(<code>authType: oauth</code>)를 제거합니다. LangSmith는 <code>AUTH_TYPE=oauth</code>일 때 시작 유효성 검사에 실패하고, 차트 v19는 PKCE를 구성하는 값을 렌더링하지 못하며, 실행 중인 릴리스가 여전히 PKCE를 사용하면 차트 v19로의 <code>helm upgrade</code>가 중지됩니다. v0.19로 업그레이드하기 전에 클라이언트 시크릿을 사용하는 OAuth로 마이그레이션하세요.</p>
+<p>PKCE를 사용하는 설치는 현재 차트 버전에서 클라이언트 시크릿을 사용하는 OAuth로 전환할 수 있습니다. 같은 이메일 주소로 로그인하는 한 사용자는 계정, 조직과 워크스페이스 멤버십, API 키를 유지합니다.</p>
+<p>마이그레이션하려면 다음과 같이 하세요.</p>
+<ol>
+<li>Helm 차트 버전 0.17.23(LangSmith 0.17.51) 이상으로 업그레이드합니다. 이전 버전에서는 IdP <code>sub</code> 클레임이 이메일 주소인 사용자가 로그인하지 못하게 될 수 있습니다.</li>
+<li>
+<p>IdP에서 기존 애플리케이션을 기밀(웹) 클라이언트로 구성합니다.</p>
+<ul>
+<li>클라이언트 시크릿을 만듭니다.</li>
+<li><code>https://&lt;host&gt;/api/v1/oauth/custom-oidc/callback</code>을 리디렉션 URI로 추가합니다. 클라이언트 시크릿 흐름에는 <code>https</code>가 필요합니다.</li>
+</ul>
+</li>
+<li>
+<p><code>values.yaml</code>을 업데이트합니다. 같은 <code>oauthClientId</code>와 <code>oauthIssuerUrl</code>을 유지하고, <code>authType: mixed</code>를 설정하고, 클라이언트 시크릿과 <code>hostname</code>을 추가합니다.</p>
+<div class="language-yaml highlight"><span class="filename">Helm</span><pre><span></span><code><span class="nt">config</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">authType</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mixed</span>
+<span class="w">  </span><span class="nt">hostname</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://langsmith.example.com</span>
+<span class="w">  </span><span class="nt">oauth</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">oauthClientId</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;YOUR CLIENT ID&gt;</span>
+<span class="w">    </span><span class="nt">oauthClientSecret</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;YOUR CLIENT SECRET&gt;</span>
+<span class="w">    </span><span class="nt">oauthIssuerUrl</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;YOUR DISCOVERY URL&gt;</span>
+</code></pre></div>
+</li>
+<li>
+<p><strong>차트 버전을 변경하지 않고</strong> <code>helm upgrade</code>를 실행합니다. 사용자는 다시 로그인해야 합니다.</p>
+</li>
+<li>사용자가 로그인할 수 있는지 확인한 다음, 별도의 <code>helm upgrade</code>로 LangSmith를 업그레이드합니다.</li>
+</ol>
+<div class="admonition note">
+<p class="admonition-title">참고</p>
+<p>클라이언트 시크릿 전환과 차트 버전 업그레이드는 별도의 <code>helm upgrade</code>로 실행하세요. Helm은 새 구성을 적용하기 전에 업그레이드 잡을 실행하므로 한꺼번에 실행하면 실패할 수 있습니다. Argo CD나 Flux로 배포한다면 클라이언트 시크릿 변경을 동기화하고 사용자가 로그인할 수 있는지 확인한 뒤 차트 버전을 변경하세요. Argo CD는 실행 중인 릴리스에 접근하지 않고 차트를 렌더링하므로 차트 v19가 한꺼번에 이루어지는 변경을 막을 수 없습니다.</p>
+</div></div></article>
+<div id="pn"></div><footer>원문: <a href="https://docs.langchain.com/langsmith/self-host-sso" rel="noopener">https://docs.langchain.com/langsmith/self-host-sso</a><br>라이선스: MIT (<a href="../langsmith/LICENSE.txt">전문</a>). 원문을 한국어로 번역해 변경한 비공식 번역이며, 이 번역도 같은 라이선스를 따릅니다. 저작권과 번역 출처는 <a href="../licenses.html">라이선스와 출처</a>에 있습니다.</footer></main><nav class="toc" aria-label="이 문서의 목차"><b>이 문서의 목차</b><a class="h2" href="#considerations">고려 사항</a><a class="h2" href="#prerequisites">사전 준비 사항</a><a class="h2" href="#configuration">설정</a><a class="h2" href="#change-the-identity-provider-in-langsmith">LangSmith에서 ID 제공자 변경하기</a><a class="h3" href="#recover-from-a-broken-identity-provider">잘못된 ID 제공자에서 복구하기</a><a class="h2" href="#move-members-to-a-new-identity-provider">구성원을 새 ID 제공자로 이전하기</a><a class="h2" href="#provider-setup">제공자 설정</a><a class="h3" href="#microsoft-entra-id-idp-setup">Microsoft Entra ID IdP 설정</a><a class="h3" href="#google-workspace-idp-setup">Google Workspace IdP 설정</a><a class="h3" href="#okta-idp-setup">Okta IdP 설정</a><a class="h2" href="#advanced-options">고급 옵션</a><a class="h3" href="#session-length-controls">세션 길이 제어</a><a class="h3" href="#scope-encoding-for-strict-identity-providers">엄격한 ID 제공자를 위한 스코프 인코딩</a><a class="h3" href="#override-sub-claim">sub 클레임 재정의하기</a><a class="h3" href="#sso-groups-sync">SSO 그룹 동기화</a><a class="h2" href="#migrate-from-pkce-to-client-secret">PKCE에서 클라이언트 시크릿으로 마이그레이션하기</a></nav></div>
+<script src="../assets/app.js"></script><script src="../assets/nav.js"></script><script>KD.start()</script></body></html>

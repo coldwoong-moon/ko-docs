@@ -211,7 +211,7 @@ helm upgrade langsmith-sandbox langchain/langsmith-sandbox \
 
 ## v18에서 v19로 업그레이드하기 {#upgrade-from-v18-to-v19}
 
-- **PKCE를 사용하는 OAuth**: v0.19에서는 PKCE를 사용하는 OAuth(`config.authType: oauth`)가 제거됩니다. 설치에서 PKCE를 사용한다면 업그레이드하기 전에 현재 차트 버전에서 [클라이언트 시크릿을 사용하는 OAuth로 이전](https://docs.langchain.com/langsmith/self-host-sso#migrate-from-pkce-to-client-secret)하고 사용자가 로그인할 수 있는지 확인하세요. 차트 v19는 PKCE를 구성하는 값을 렌더링하지 못하며, 실행 중인 릴리스가 아직 PKCE를 사용하면 `helm upgrade`를 중단합니다. Argo CD나 Flux에서는 차트 버전을 변경하기 전에 클라이언트 시크릿 변경만 따로 동기화하세요. Argo CD는 실행 중인 릴리스에 접근하지 않고 차트를 렌더링하므로, 차트 v19가 그곳에서 통합 변경을 막을 수 없습니다.
+- **PKCE를 사용하는 OAuth**: v0.19에서는 PKCE를 사용하는 OAuth(`config.authType: oauth`)가 제거됩니다. 설치에서 PKCE를 사용한다면 업그레이드하기 전에 현재 차트 버전에서 [클라이언트 시크릿을 사용하는 OAuth로 이전](self-host-sso.md#migrate-from-pkce-to-client-secret)하고 사용자가 로그인할 수 있는지 확인하세요. 차트 v19는 PKCE를 구성하는 값을 렌더링하지 못하며, 실행 중인 릴리스가 아직 PKCE를 사용하면 `helm upgrade`를 중단합니다. Argo CD나 Flux에서는 차트 버전을 변경하기 전에 클라이언트 시크릿 변경만 따로 동기화하세요. Argo CD는 실행 중인 릴리스에 접근하지 않고 차트를 렌더링하므로, 차트 v19가 그곳에서 통합 변경을 막을 수 없습니다.
 
 ## v17에서 v18로 업그레이드하기 {#upgrade-from-v17-to-v18}
 
@@ -245,4 +245,4 @@ helm upgrade langsmith-sandbox langchain/langsmith-sandbox \
 
     실행 중인 샌드박스가 중지됩니다. 차트 v16의 두 PersistentVolume이 모두 `Retain` 회수 정책을 사용하므로 데이터는 객체 스토리지와 Redis에 남아 있습니다.
 
-- **Engine**: Engine을 활성화했다면 `engine.usageSigningSecret`을 32자 이상의 값으로 설정하세요(`openssl rand -hex 32`로 생성). `config.existingSecretName`을 사용한다면 대신 해당 Secret에 `engine_usage_signing_secret` 키를 추가하세요. 기본 `engine.intelligenceBaseUrl`은 사용량만 기록하는 `https://beacon.langchain.com/intelligence`로 바뀝니다. 차트 v16에서처럼 LangSmith Intelligence 모델로 Engine을 계속 실행하려면 `https://beacon.aws.langchain.com/intelligence`를 유지하고 **Settings** > **Engine** > **Model providers**에서 LangSmith Intelligence를 선택하세요. 자세한 내용은 [셀프 호스팅 LangSmith Engine](https://docs.langchain.com/langsmith/engine-self-hosted)을 참고하세요.
+- **Engine**: Engine을 활성화했다면 `engine.usageSigningSecret`을 32자 이상의 값으로 설정하세요(`openssl rand -hex 32`로 생성). `config.existingSecretName`을 사용한다면 대신 해당 Secret에 `engine_usage_signing_secret` 키를 추가하세요. 기본 `engine.intelligenceBaseUrl`은 사용량만 기록하는 `https://beacon.langchain.com/intelligence`로 바뀝니다. 차트 v16에서처럼 LangSmith Intelligence 모델로 Engine을 계속 실행하려면 `https://beacon.aws.langchain.com/intelligence`를 유지하고 **Settings** > **Engine** > **Model providers**에서 LangSmith Intelligence를 선택하세요. 자세한 내용은 [셀프 호스팅 LangSmith Engine](engine-self-hosted.md)을 참고하세요.

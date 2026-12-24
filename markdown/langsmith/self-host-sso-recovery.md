@@ -4,7 +4,7 @@
 
 SSO ID 제공자를 사용할 수 없거나 잘못 구성되었을 때 조직 관리자가 셀프 호스팅 LangSmith에 로그인할 수 있는 로컬 비밀번호 로그인을 구성합니다.
 
-ID 제공자(IdP)가 중단되거나 잘못 구성되면 [SSO 로그인](https://docs.langchain.com/langsmith/self-host-sso)이 동작하지 않아 아무도 로그인할 수 없습니다. 복구 관리자 로그인을 사용하면 지정된 조직 관리자가 IdP 대신 로컬 비밀번호로 로그인할 수 있습니다.
+ID 제공자(IdP)가 중단되거나 잘못 구성되면 [SSO 로그인](self-host-sso.md)이 동작하지 않아 아무도 로그인할 수 없습니다. 복구 관리자 로그인을 사용하면 지정된 조직 관리자가 IdP 대신 로컬 비밀번호로 로그인할 수 있습니다.
 
 네트워크 장애, 만료된 인증서, 폐기된 IdP 테넌트, 어느 한쪽의 구성 변경 등으로 모든 사람의 SSO가 실패할 때 사용하세요. 범용 로그인 방법이 아닙니다. 미리 구성해 두고 장애가 발생했을 때만 사용하세요.
 
@@ -14,7 +14,7 @@ ID 제공자(IdP)가 중단되거나 잘못 구성되면 [SSO 로그인](https:/
 
 ## 사전 준비 {#prerequisites}
 
-- 클라이언트 시크릿으로 [OAuth2.0/OIDC를 통한 SSO](https://docs.langchain.com/langsmith/self-host-sso)를 구성한 [셀프 호스팅](self-hosted.md) LangSmith(`authType: mixed`, `oauth.enabled: true`, 그리고 `oauthClientSecret` 설정). PKCE를 사용하는 OAuth는 지원되지 않으며 기본 인증은 비활성화되어 있어야 합니다.
+- 클라이언트 시크릿으로 [OAuth2.0/OIDC를 통한 SSO](self-host-sso.md)를 구성한 [셀프 호스팅](self-hosted.md) LangSmith(`authType: mixed`, `oauth.enabled: true`, 그리고 `oauthClientSecret` 설정). PKCE를 사용하는 OAuth는 지원되지 않으며 기본 인증은 비활성화되어 있어야 합니다.
 - SSO로 이미 프로비저닝된 기존의 활성 조직 관리자 ID. 복구 관리자 로그인은 이 ID로 인증하며, 새 사용자나 별도의 자격 증명 저장소를 만들지 않습니다.
 
 ## 복구 관리자 구성하기
@@ -83,12 +83,12 @@ https://langsmith.example.com/?recovery=true
 
     이 URL을 사고 대응 런북에 기록해 두세요. UI에는 이 URL로 가는 링크가 없습니다.
 
-차트 버전 0.19.0-rc.7 이상에서는 인스턴스 관리자이기도 한 복구 관리자가 로그인한 상태로 **Settings** > **Login & Provisioning** > **SSO**에서 ID 제공자를 고칠 수 있습니다. LangSmith는 파드를 다시 시작하지 않고 다음 로그인부터 저장된 ID 제공자로 전환합니다. v18 안정 계열에서는 `values.yaml`에서 ID 제공자를 고치고 다시 배포하세요. 자세한 내용은 [LangSmith에서 ID 제공자 변경하기](https://docs.langchain.com/langsmith/self-host-sso#change-the-identity-provider-in-langsmith)를 참고하세요.
+차트 버전 0.19.0-rc.7 이상에서는 인스턴스 관리자이기도 한 복구 관리자가 로그인한 상태로 **Settings** > **Login & Provisioning** > **SSO**에서 ID 제공자를 고칠 수 있습니다. LangSmith는 파드를 다시 시작하지 않고 다음 로그인부터 저장된 ID 제공자로 전환합니다. v18 안정 계열에서는 `values.yaml`에서 ID 제공자를 고치고 다시 배포하세요. 자세한 내용은 [LangSmith에서 ID 제공자 변경하기](self-host-sso.md#change-the-identity-provider-in-langsmith)를 참고하세요.
 
 ## 함께 보기
 
-- [OAuth2.0과 OIDC로 SSO 설정하기](https://docs.langchain.com/langsmith/self-host-sso)
+- [OAuth2.0과 OIDC로 SSO 설정하기](self-host-sso.md)
 - [인증 방법](authentication-methods.md)
 - [기존 시크릿 사용하기](self-host-using-an-existing-secret.md)
-- [셀프 호스팅 LangSmith의 재해 복구](https://docs.langchain.com/langsmith/self-host-disaster-recovery)
+- [셀프 호스팅 LangSmith의 재해 복구](self-host-disaster-recovery.md)
 - [LangSmith CLI](langsmith-cli.md)

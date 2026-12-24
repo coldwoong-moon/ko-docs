@@ -10,7 +10,7 @@
 
     이 페이지에서는 SDK로 트레이스 데이터에서 비밀 값(API 키, 토큰, 자격 증명)을 가리는 방법을 다룹니다. 이메일, 이름, SSN 같은 개인 식별 정보(PII)를 가리려면 [트레이스에 민감한 데이터가 기록되지 않게 하기](mask-inputs-outputs.md)를 참고하세요. LLM Gateway 계층에서 비밀 값을 가리려면 [데이터 정책](https://docs.langchain.com/langsmith/llm-gateway-data-policy)을 참고하세요.
 
-    [Claude Code](trace-claude-code.md#secret-redaction), [OpenAI Codex](https://docs.langchain.com/langsmith/trace-with-codex#secret-redaction), [Cursor](https://docs.langchain.com/langsmith/trace-with-cursor#secret-redaction)용 코딩 에이전트 추적 플러그인은 아래 프리셋을 기본으로 적용합니다. 이 도구에는 SDK 코드가 필요하지 않습니다.
+    [Claude Code](trace-claude-code.md#secret-redaction), [OpenAI Codex](trace-with-codex.md#secret-redaction), [Cursor](trace-with-cursor.md#secret-redaction)용 코딩 에이전트 추적 플러그인은 아래 프리셋을 기본으로 적용합니다. 이 도구에는 SDK 코드가 필요하지 않습니다.
 
 ## 개별 비밀 값 표시하기(Python 전용)
 

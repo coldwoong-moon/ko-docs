@@ -63,9 +63,9 @@ Streamable HTTP와 사용자 지정 요청 헤더를 지원하는 클라이언�
 
 시맨틱 결과에는 0과 1 사이의 `score`가 포함될 수 있습니다. 예를 들어 `"score": 0.87`은 `"score": 0.63`보다 유사도가 높음을 나타냅니다. 필터만 사용한 결과에는 이 값이 생략됩니다.
 
-키워드 순위와 벡터 순위를 결합하려면 `text`와 함께 `hybrid: true`를 설정하세요. 결과에 `hybrid_score`가 포함됩니다. 하이브리드 요청에서는 `similarity_threshold`를 생략하세요. 지원되지 않는 데이터베이스는 도구 오류 `hybrid_search_unsupported`를 반환합니다. 쿼리 제한과 재시도 동작은 [키워드 검색과 시맨틱 검색 결합하기](https://redis.io/docs/latest/develop/ai/context-engine/agent-memory/long-term-memory/#combine-keyword-and-semantic-search)를 참고하세요.
+키워드 순위와 벡터 순위를 결합하려면 `text`와 함께 `hybrid: true`를 설정하세요. 결과에 `hybrid_score`가 포함됩니다. 하이브리드 요청에서는 `similarity_threshold`를 생략하세요. 지원되지 않는 데이터베이스는 도구 오류 `hybrid_search_unsupported`를 반환합니다. 쿼리 제한과 재시도 동작은 [키워드 검색과 시맨틱 검색 결합하기](long-term-memory.md#combine-keyword-and-semantic-search)를 참고하세요.
 
-반환된 메모리의 만료를 갱신하려면 `refresh_ttl: true`로 `search_long_term_memory`를 호출하세요. 문서로 관리되는 메모리는 자체 만료를 유지합니다. 저장소 쓰기 권한이 있는 자격 증명을 사용하세요. 만료 규칙은 [검색 시 메모리 만료 갱신하기](https://redis.io/docs/latest/develop/ai/context-engine/agent-memory/long-term-memory/#refresh-memory-expiry-on-retrieval)를 참고하세요.
+반환된 메모리의 만료를 갱신하려면 `refresh_ttl: true`로 `search_long_term_memory`를 호출하세요. 문서로 관리되는 메모리는 자체 만료를 유지합니다. 저장소 쓰기 권한이 있는 자격 증명을 사용하세요. 만료 규칙은 [검색 시 메모리 만료 갱신하기](long-term-memory.md#refresh-memory-expiry-on-retrieval)를 참고하세요.
 
 ## 클라이언트 연결하기
 

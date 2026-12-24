@@ -8,7 +8,7 @@
 
 -   [54.2.3절](https://www.postgresql.org/docs/19/protocol-flow.html#PROTOCOL-FLOW-EXT-QUERY)에 설명된 대로 프런트엔드/백엔드 프로토콜의 Bind 메시지를 통해
 
--   [45.1절](https://www.postgresql.org/docs/19/spi-interface.html)에 설명된 대로 서버 프로그래밍 인터페이스(SPI)를 통해
+-   [45.1절](spi-interface.md)에 설명된 대로 서버 프로그래밍 인터페이스(SPI)를 통해
 
 `pg_cursors` 뷰는 이런 수단 가운데 어느 것으로든 생성된 커서를 표시합니다. 커서는 `WITH HOLD`로 선언하지 않은 한 자신을 정의한 트랜잭션의 기간 동안만 존재합니다. 따라서 유지할 수 없는(non-holdable) 커서는 자신을 생성한 트랜잭션이 끝날 때까지만 뷰에 있습니다.
 

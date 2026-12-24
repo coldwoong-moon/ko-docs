@@ -209,4 +209,4 @@ Control-C로 데모 애플리케이션을 중지하세요. 이 예제를 위해 
 
 ## 더 읽을거리
 
-이 통합을 애플리케이션에 추가하려면 [A2A SDK 안내서](https://redis.io/docs/latest/develop/ai/context-engine/agent-mesh/a2a-sdk/) 또는 [FastAPI SSE SDK 안내서](https://redis.io/docs/latest/develop/ai/context-engine/agent-mesh/fastapi-sse-sdk/)를 따르세요. 베타 검증 범위는 [Agent Mesh 제한 사항](index.md#requirements-and-limits)을 참고하세요.
+이 통합을 애플리케이션에 추가하려면 [A2A SDK 안내서](a2a-sdk.md) 또는 [FastAPI SSE SDK 안내서](fastapi-sse-sdk.md)를 따르세요. 베타 검증 범위는 [Agent Mesh 제한 사항](index.md#requirements-and-limits)을 참고하세요.

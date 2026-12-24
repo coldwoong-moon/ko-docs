@@ -11,7 +11,7 @@
     void PQfreemem(void *ptr);
     ```
 
-    libpq가 할당한 메모리, 특히 [`PQescapeByteaConn`](https://www.postgresql.org/docs/19/libpq-exec.html#LIBPQ-PQESCAPEBYTEACONN), [`PQescapeBytea`](https://www.postgresql.org/docs/19/libpq-exec.html#LIBPQ-PQESCAPEBYTEA), [`PQunescapeBytea`](https://www.postgresql.org/docs/19/libpq-exec.html#LIBPQ-PQUNESCAPEBYTEA), `PQnotifies`가 할당한 메모리를 해제합니다. Microsoft Windows에서는 `free()`가 아니라 이 함수를 사용하는 것이 특히 중요합니다. DLL에서 메모리를 할당하고 애플리케이션에서 해제하는 것은 멀티스레드/단일 스레드, 릴리스/디버그, 정적/동적 플래그가 DLL과 애플리케이션에서 같을 때만 동작하기 때문입니다. Microsoft Windows가 아닌 플랫폼에서 이 함수는 표준 라이브러리 함수 `free()`와 같습니다.
+    libpq가 할당한 메모리, 특히 [`PQescapeByteaConn`](libpq-exec.md#LIBPQ-PQESCAPEBYTEACONN), [`PQescapeBytea`](libpq-exec.md#LIBPQ-PQESCAPEBYTEA), [`PQunescapeBytea`](libpq-exec.md#LIBPQ-PQUNESCAPEBYTEA), `PQnotifies`가 할당한 메모리를 해제합니다. Microsoft Windows에서는 `free()`가 아니라 이 함수를 사용하는 것이 특히 중요합니다. DLL에서 메모리를 할당하고 애플리케이션에서 해제하는 것은 멀티스레드/단일 스레드, 릴리스/디버그, 정적/동적 플래그가 DLL과 애플리케이션에서 같을 때만 동작하기 때문입니다. Microsoft Windows가 아닌 플랫폼에서 이 함수는 표준 라이브러리 함수 `free()`와 같습니다.
 
 <a id="LIBPQ-PQCONNINFOFREE"></a>`PQconninfoFree`
 :   [`PQconndefaults`](libpq-connect.md#LIBPQ-PQCONNDEFAULTS)나 [`PQconninfoParse`](libpq-connect.md#LIBPQ-PQCONNINFOPARSE)가 할당한 데이터 구조를 해제합니다.
@@ -48,7 +48,7 @@
 
     `user`와 `passwd` 인수는 대상 사용자의 SQL 이름과 새 평문 비밀번호입니다.
 
-    `ALTER USER` 명령의 결과를 나타내는 `PGresult` 포인터를 반환하거나, 명령을 실행하기 전에 루틴이 실패했으면 널 포인터를 반환합니다. [`PQresultStatus`](https://www.postgresql.org/docs/19/libpq-exec.html#LIBPQ-PQRESULTSTATUS) 함수를 호출하여 반환 값에 오류가 있는지 확인해야 합니다(널 포인터 값인 경우도 포함되며, 이 경우 `PGRES_FATAL_ERROR`를 반환합니다). 그러한 오류에 관한 자세한 정보를 얻으려면 [`PQerrorMessage`](libpq-status.md#LIBPQ-PQERRORMESSAGE)를 사용하세요.
+    `ALTER USER` 명령의 결과를 나타내는 `PGresult` 포인터를 반환하거나, 명령을 실행하기 전에 루틴이 실패했으면 널 포인터를 반환합니다. [`PQresultStatus`](libpq-exec.md#LIBPQ-PQRESULTSTATUS) 함수를 호출하여 반환 값에 오류가 있는지 확인해야 합니다(널 포인터 값인 경우도 포함되며, 이 경우 `PGRES_FATAL_ERROR`를 반환합니다). 그러한 오류에 관한 자세한 정보를 얻으려면 [`PQerrorMessage`](libpq-status.md#LIBPQ-PQERRORMESSAGE)를 사용하세요.
 
 <a id="LIBPQ-PQENCRYPTPASSWORD"></a>`PQencryptPassword`
 :   PostgreSQL 비밀번호의 md5로 암호화된 형태를 준비합니다.
@@ -66,10 +66,10 @@
     PGresult *PQmakeEmptyPGresult(PGconn *conn, ExecStatusType status);
     ```
 
-    이는 빈 `PGresult` 객체를 할당하고 초기화하는 libpq의 내부 함수입니다. 메모리를 할당할 수 없으면 이 함수는 `NULL`을 반환합니다. 일부 애플리케이션에서는 결과 객체(특히 오류 상태를 가진 객체)를 직접 생성하는 것이 유용하므로 이 함수가 내보내져 있습니다. `conn`이 널이 아니고 `status`가 오류를 나타내면, 지정한 연결의 현재 오류 메시지가 `PGresult`에 복사됩니다. 또한 `conn`이 널이 아니면 연결에 등록된 모든 이벤트 프로시저가 `PGresult`에 복사됩니다. (이 프로시저들은 `PGEVT_RESULTCREATE` 호출을 받지 않습니다. 하지만 [`PQfireResultCreateEvents`](#LIBPQ-PQFIRERESULTCREATEEVENTS)를 참고하세요.) libpq 자체가 반환한 `PGresult`와 마찬가지로, 최종적으로 이 객체에 대해 [`PQclear`](https://www.postgresql.org/docs/19/libpq-exec.html#LIBPQ-PQCLEAR)를 호출해야 한다는 점에 유의하세요.
+    이는 빈 `PGresult` 객체를 할당하고 초기화하는 libpq의 내부 함수입니다. 메모리를 할당할 수 없으면 이 함수는 `NULL`을 반환합니다. 일부 애플리케이션에서는 결과 객체(특히 오류 상태를 가진 객체)를 직접 생성하는 것이 유용하므로 이 함수가 내보내져 있습니다. `conn`이 널이 아니고 `status`가 오류를 나타내면, 지정한 연결의 현재 오류 메시지가 `PGresult`에 복사됩니다. 또한 `conn`이 널이 아니면 연결에 등록된 모든 이벤트 프로시저가 `PGresult`에 복사됩니다. (이 프로시저들은 `PGEVT_RESULTCREATE` 호출을 받지 않습니다. 하지만 [`PQfireResultCreateEvents`](#LIBPQ-PQFIRERESULTCREATEEVENTS)를 참고하세요.) libpq 자체가 반환한 `PGresult`와 마찬가지로, 최종적으로 이 객체에 대해 [`PQclear`](libpq-exec.md#LIBPQ-PQCLEAR)를 호출해야 한다는 점에 유의하세요.
 
 <a id="LIBPQ-PQFIRERESULTCREATEEVENTS"></a>`PQfireResultCreateEvents`
-:   `PGresult` 객체에 등록된 각 이벤트 프로시저에 대해 `PGEVT_RESULTCREATE` 이벤트를 발생시킵니다([32.14절](https://www.postgresql.org/docs/19/libpq-events.html) 참고). 성공하면 0이 아닌 값을, 이벤트 프로시저가 하나라도 실패하면 0을 반환합니다.
+:   `PGresult` 객체에 등록된 각 이벤트 프로시저에 대해 `PGEVT_RESULTCREATE` 이벤트를 발생시킵니다([32.14절](libpq-events.md) 참고). 성공하면 0이 아닌 값을, 이벤트 프로시저가 하나라도 실패하면 0을 반환합니다.
 
     ```text
     int PQfireResultCreateEvents(PGconn *conn, PGresult *res);
@@ -82,7 +82,7 @@
     이 함수가 [`PQmakeEmptyPGresult`](#LIBPQ-PQMAKEEMPTYPGRESULT)와 분리되어 있는 주된 이유는, 이벤트 프로시저를 호출하기 전에 `PGresult`를 생성하고 데이터를 채우는 것이 적절한 경우가 많기 때문입니다.
 
 <a id="LIBPQ-PQCOPYRESULT"></a>`PQcopyResult`
-:   `PGresult` 객체의 사본을 만듭니다. 사본은 원본 결과와 어떤 식으로도 연결되어 있지 않으며, 사본이 더 이상 필요하지 않으면 [`PQclear`](https://www.postgresql.org/docs/19/libpq-exec.html#LIBPQ-PQCLEAR)를 호출해야 합니다. 함수가 실패하면 `NULL`이 반환됩니다.
+:   `PGresult` 객체의 사본을 만듭니다. 사본은 원본 결과와 어떤 식으로도 연결되어 있지 않으며, 사본이 더 이상 필요하지 않으면 [`PQclear`](libpq-exec.md#LIBPQ-PQCLEAR)를 호출해야 합니다. 함수가 실패하면 `NULL`이 반환됩니다.
 
     ```text
     PGresult *PQcopyResult(const PGresult *src, int flags);
@@ -106,7 +106,7 @@
     int PQsetvalue(PGresult *res, int tup_num, int field_num, char *value, int len);
     ```
 
-    이 함수는 필요에 따라 결과의 내부 튜플 배열을 자동으로 늘립니다. 하지만 `tup_num` 인수는 [`PQntuples`](https://www.postgresql.org/docs/19/libpq-exec.html#LIBPQ-PQNTUPLES)보다 작거나 같아야 하며, 이는 이 함수가 튜플 배열을 한 번에 튜플 하나씩만 늘릴 수 있다는 뜻입니다. 하지만 기존 튜플의 필드는 어떤 순서로든 수정할 수 있습니다. `field_num`에 이미 값이 존재하면 덮어씁니다. `len`이 -1이거나 `value`가 `NULL`이면 필드 값은 SQL null 값으로 설정됩니다. `value`는 결과의 전용 저장 공간에 복사되므로, 함수가 반환한 뒤에는 더 이상 필요하지 않습니다. 함수가 실패하면 반환 값은 0입니다. 함수가 성공하면 반환 값은 0이 아닙니다.
+    이 함수는 필요에 따라 결과의 내부 튜플 배열을 자동으로 늘립니다. 하지만 `tup_num` 인수는 [`PQntuples`](libpq-exec.md#LIBPQ-PQNTUPLES)보다 작거나 같아야 하며, 이는 이 함수가 튜플 배열을 한 번에 튜플 하나씩만 늘릴 수 있다는 뜻입니다. 하지만 기존 튜플의 필드는 어떤 순서로든 수정할 수 있습니다. `field_num`에 이미 값이 존재하면 덮어씁니다. `len`이 -1이거나 `value`가 `NULL`이면 필드 값은 SQL null 값으로 설정됩니다. `value`는 결과의 전용 저장 공간에 복사되므로, 함수가 반환한 뒤에는 더 이상 필요하지 않습니다. 함수가 실패하면 반환 값은 0입니다. 함수가 성공하면 반환 값은 0이 아닙니다.
 
 <a id="LIBPQ-PQRESULTALLOC"></a>`PQresultAlloc`
 :   `PGresult` 객체를 위한 부수적인 저장 공간을 할당합니다.
@@ -124,7 +124,7 @@
     size_t PQresultMemorySize(const PGresult *res);
     ```
 
-    이 값은 `PGresult` 객체와 연관된 모든 `malloc` 요청의 합, 즉 [`PQclear`](https://www.postgresql.org/docs/19/libpq-exec.html#LIBPQ-PQCLEAR)가 해제할 모든 메모리입니다. 이 정보는 메모리 사용량을 관리하는 데 유용할 수 있습니다.
+    이 값은 `PGresult` 객체와 연관된 모든 `malloc` 요청의 합, 즉 [`PQclear`](libpq-exec.md#LIBPQ-PQCLEAR)가 해제할 모든 메모리입니다. 이 정보는 메모리 사용량을 관리하는 데 유용할 수 있습니다.
 
 <a id="LIBPQ-PQLIBVERSION"></a>`PQlibVersion`
 :   사용 중인 libpq의 버전을 반환합니다.

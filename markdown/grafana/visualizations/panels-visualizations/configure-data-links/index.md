@@ -23,22 +23,22 @@
 
 다음 시각화에 데이터 링크를 설정할 수 있습니다.
 
-- [막대 차트](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/bar-chart/)
-- [막대 게이지](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/bar-gauge/)
+- [막대 차트](../visualizations/bar-chart/index.md)
+- [막대 게이지](../visualizations/bar-gauge/index.md)
 - [캔들스틱](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/candlestick/)
 - [캔버스](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/canvas/)
 - [게이지](../visualizations/gauge/index.md)
 - [지오맵](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/geomap/)
-- [히트맵](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/heatmap/)
-- [히스토그램](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/histogram/)
-- [원형 차트](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/pie-chart/)
+- [히트맵](../visualizations/heatmap/index.md)
+- [히스토그램](../visualizations/histogram/index.md)
+- [원형 차트](../visualizations/pie-chart/index.md)
 - [통계](../visualizations/stat/index.md)
-- [상태 타임라인](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/state-timeline/)
-- [상태 이력](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/status-history/)
+- [상태 타임라인](../visualizations/state-timeline/index.md)
+- [상태 이력](../visualizations/status-history/index.md)
 - [테이블](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/table/)
 - [시계열](../visualizations/time-series/index.md)
 - [추세](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/trend/)
-- [XY 차트](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/xy-chart/)
+- [XY 차트](../visualizations/xy-chart/index.md)
 
 ## 액션
 
@@ -48,14 +48,14 @@
 
 다음 시각화에 액션을 설정할 수 있습니다.
 
-- [막대 차트](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/bar-chart/)
+- [막대 차트](../visualizations/bar-chart/index.md)
 - [캔들스틱](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/candlestick/)
-- [상태 타임라인](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/state-timeline/)
-- [상태 이력](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/status-history/)
+- [상태 타임라인](../visualizations/state-timeline/index.md)
+- [상태 이력](../visualizations/status-history/index.md)
 - [테이블](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/table/)
 - [시계열](../visualizations/time-series/index.md)
 - [추세](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/trend/)
-- [XY 차트](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/xy-chart/)
+- [XY 차트](../visualizations/xy-chart/index.md)
 
 ## 데이터 링크와 액션 변수 {#data-link-variables}
 

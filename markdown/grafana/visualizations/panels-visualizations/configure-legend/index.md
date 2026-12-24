@@ -8,17 +8,17 @@
 
 범례는 다음 시각화에서 지원됩니다.
 
-- [막대 차트](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/bar-chart/)
+- [막대 차트](../visualizations/bar-chart/index.md)
 - [캔들스틱](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/candlestick/)
-- [히스토그램](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/histogram/)
-- [원형 차트](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/pie-chart/)
-- [상태 타임라인](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/state-timeline/)
-- [상태 이력](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/status-history/)
+- [히스토그램](../visualizations/histogram/index.md)
+- [원형 차트](../visualizations/pie-chart/index.md)
+- [상태 타임라인](../visualizations/state-timeline/index.md)
+- [상태 이력](../visualizations/status-history/index.md)
 - [시계열](../visualizations/time-series/index.md)
 - [추세](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/trend/)
-- [XY 차트](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/xy-chart/)
+- [XY 차트](../visualizations/xy-chart/index.md)
 
-[지오맵](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/geomap/)과 [히트맵](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/heatmap/)에도 범례가 있지만 범례를 표시할지 표시하지 않을지만 선택할 수 있고 다른 범례 옵션은 지원하지 않습니다.
+[지오맵](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/geomap/)과 [히트맵](../visualizations/heatmap/index.md)에도 범례가 있지만 범례를 표시할지 표시하지 않을지만 선택할 수 있고 다른 범례 옵션은 지원하지 않습니다.
 
 ## 범례 옵션
 

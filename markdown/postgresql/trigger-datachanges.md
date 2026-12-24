@@ -16,4 +16,4 @@
 
 트리거 함수를 표준 절차적 언어 가운데 하나로 작성한 경우, 위의 설명은 함수를 `VOLATILE`로 선언한 경우에만 적용됩니다. `STABLE`이나 `IMMUTABLE`로 선언한 함수는 어떤 경우에도 호출한 명령이 만든 변경 사항을 볼 수 없습니다.
 
-데이터 가시성 규칙에 관한 자세한 정보는 [45.5절](https://www.postgresql.org/docs/19/spi-visibility.html)에서 찾을 수 있습니다. [37.4절](trigger-example.md)의 예제에는 이 규칙을 보여 주는 시연이 들어 있습니다.
+데이터 가시성 규칙에 관한 자세한 정보는 [45.5절](spi-visibility.md)에서 찾을 수 있습니다. [37.4절](trigger-example.md)의 예제에는 이 규칙을 보여 주는 시연이 들어 있습니다.

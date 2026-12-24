@@ -18,7 +18,7 @@
 | Show/hide rules | 다양한 규칙에 따라 패널을 표시할지 숨길지 설정합니다. 자세한 내용은 [표시/숨기기 규칙](#showhide-rules)을 참고하세요. |
 
 현재 공개 미리 보기 상태인 [Grafana LLM 플러그인](https://grafana.com/docs/grafana-cloud/alerting-and-irm/machine-learning/configure/llm-plugin/)을 통해 생성형 AI를 사용하여 **Title**과 **Description** 필드를 채울 수 있습니다.
-이를 활성화하려면 [대시보드용 생성형 AI 기능 설정하기](https://grafana.com/docs/grafana/latest/visualizations/dashboards/manage-dashboards/#set-up-generative-ai-features-for-dashboards)를 참고하세요.
+이를 활성화하려면 [대시보드용 생성형 AI 기능 설정하기](../../dashboards/manage-dashboards/index.md#set-up-generative-ai-features-for-dashboards)를 참고하세요.
 
 ### 설명 필드 형식 지정
 
@@ -33,7 +33,7 @@ Grafana는 **Description** 필드를 [GitHub Flavored Markdown](https://github.g
 설명은 툴팁에 나타나므로 짧은 문구와 기본 형식이 가장 적합합니다.
 텍스트를 별도의 단락으로 나누려면 단락 사이에 빈 줄을 넣거나 목록을 사용합니다.
 
-Grafana는 [Text](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/text/) 시각화의 Markdown과 비슷하게 보안 위험을 줄이기 위해 렌더링된 HTML을 정제하고 임의의 HTML, 스크립트, 여러 임베드 요소를 제거하거나 제한합니다.
+Grafana는 [Text](../visualizations/text/index.md) 시각화의 Markdown과 비슷하게 보안 위험을 줄이기 위해 렌더링된 HTML을 정제하고 임의의 HTML, 스크립트, 여러 임베드 요소를 제거하거나 제한합니다.
 
 ## 반복 패널 설정하기
 

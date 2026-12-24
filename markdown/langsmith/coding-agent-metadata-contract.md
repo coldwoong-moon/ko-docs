@@ -15,12 +15,12 @@
 | 통합 | `ls_integration` 값 |
 |---|---|
 | [Claude Code](trace-claude-code.md) | `claude-code` |
-| [OpenAI Codex](https://docs.langchain.com/langsmith/trace-with-codex) | `openai-codex` |
+| [OpenAI Codex](trace-with-codex.md) | `openai-codex` |
 | [Deep Agents](trace-deep-agents.md) | `deepagents-code` |
-| [Cursor](https://docs.langchain.com/langsmith/trace-with-cursor) | `cursor` |
-| [Pi](https://docs.langchain.com/langsmith/trace-with-pi) | `pi` |
-| [Opencode](https://docs.langchain.com/langsmith/trace-with-opencode) | `opencode` |
-| [GitHub Copilot](https://docs.langchain.com/langsmith/trace-with-vscode-copilot) | `copilot` |
+| [Cursor](trace-with-cursor.md) | `cursor` |
+| [Pi](trace-with-pi.md) | `pi` |
+| [Opencode](trace-with-opencode.md) | `opencode` |
+| [GitHub Copilot](trace-with-vscode-copilot.md) | `copilot` |
 
 ## 전역 식별 블록
 

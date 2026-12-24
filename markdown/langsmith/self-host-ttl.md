@@ -82,7 +82,7 @@ config:
 - 값은 최대 10개.
 - 각 값은 14일 이상.
 
-각 값에는 해당 `ttl_<N>d/` 접두사에 대한 자체 Blob 스토리지 수명 주기 규칙이 필요합니다. 그 규칙이 없으면 해당 접두사 아래의 Blob 데이터는 절대 삭제되지 않습니다. [사용자 지정 보존 접두사](https://docs.langchain.com/langsmith/self-host-blob-storage#custom-retention-prefixes)를 참고하세요.
+각 값에는 해당 `ttl_<N>d/` 접두사에 대한 자체 Blob 스토리지 수명 주기 규칙이 필요합니다. 그 규칙이 없으면 해당 접두사 아래의 Blob 데이터는 절대 삭제되지 않습니다. [사용자 지정 보존 접두사](self-host-blob-storage.md#custom-retention-prefixes)를 참고하세요.
 
 ## ClickHouse TTL 정리 작업
 

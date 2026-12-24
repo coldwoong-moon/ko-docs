@@ -51,7 +51,7 @@
 
 6. **이그레스 확인하기**
 
-    `https://beacon.langchain.com`으로의 이그레스를 사용할 수 있는지 확인하세요. [이그레스 문서](https://docs.langchain.com/langsmith/self-host-egress)를 참고하세요.
+    `https://beacon.langchain.com`으로의 이그레스를 사용할 수 있는지 확인하세요. [이그레스 문서](self-host-egress.md)를 참고하세요.
 
 ## Agent Server 호스팅 활성화하기 {#enable-langsmith-deployment}
 
@@ -93,7 +93,7 @@ Agent Server 호스팅을 활성화하려면 [`langsmith_config.yaml`](kubernete
         pullPolicy: IfNotPresent
     ```
 
-    LangSmith 0.16.21부터 `host-backend`는 `images.backendImage`에서 실행됩니다. `images.hostBackendImage`를 설정하면 차트 렌더링이 실패합니다. 0.16.21 이전 버전에서는 `images.hostBackendImage`도 `docker.io/langchain/hosted-langserve-backend`의 미러로 설정하세요. 전체 미러링 방법은 [설치용 이미지 미러링하기](https://docs.langchain.com/langsmith/self-host-mirroring-images)를 참고하세요.
+    LangSmith 0.16.21부터 `host-backend`는 `images.backendImage`에서 실행됩니다. `images.hostBackendImage`를 설정하면 차트 렌더링이 실패합니다. 0.16.21 이전 버전에서는 `images.hostBackendImage`도 `docker.io/langchain/hosted-langserve-backend`의 미러로 설정하세요. 전체 미러링 방법은 [설치용 이미지 미러링하기](self-host-mirroring-images.md)를 참고하세요.
 
 3. **(선택 사항) 기본 에이전트 템플릿 구성하기**
 

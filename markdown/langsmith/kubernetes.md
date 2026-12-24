@@ -72,7 +72,7 @@ Kubernetes에 LangSmith를 셀프 호스팅하려면 설치하기 전에 다음�
 
 1. 권장: 사용 가능한 vCPU 16개와 메모리 64GB 이상.
 
-    * 조직의 규모와 사용량에 따라 각 서비스의 리소스 요청과 제한을 조정해야 할 수 있습니다. 권장 사항은 [셀프 호스팅 확장 가이드](https://docs.langchain.com/langsmith/self-host-scale)를 참고하세요.
+    * 조직의 규모와 사용량에 따라 각 서비스의 리소스 요청과 제한을 조정해야 할 수 있습니다. 권장 사항은 [셀프 호스팅 확장 가이드](self-host-scale.md)를 참고하세요.
     * 클러스터 오토스케일러를 사용해 리소스 사용량에 따라 노드를 늘리고 줄이세요.
     * 오토스케일링을 켤 수 있도록 메트릭 서버를 설정하세요.
     * ClickHouse를 클러스터 안에서 실행하면, ClickHouse가 기본으로 이만큼의 리소스를 요청하므로 **할당 가능한** vCPU 4개와 메모리 16GB 이상을 갖춘 노드가 있어야 합니다.
@@ -109,9 +109,9 @@ Kubernetes에 LangSmith를 셀프 호스팅하려면 설치하기 전에 다음�
 
 ### 네트워크 접근
 
-- **라이선스 확인**: 오프라인(에어갭) 모드로 실행하지 않는 한, LangSmith에는 라이선스 확인과 사용량 보고를 위해 `https://beacon.langchain.com`으로의 이그레스가 필요합니다. 자세한 내용은 [이그레스](https://docs.langchain.com/langsmith/self-host-egress)를 참고하세요.
+- **라이선스 확인**: 오프라인(에어갭) 모드로 실행하지 않는 한, LangSmith에는 라이선스 확인과 사용량 보고를 위해 `https://beacon.langchain.com`으로의 이그레스가 필요합니다. 자세한 내용은 [이그레스](self-host-egress.md)를 참고하세요.
 - **모델 제공자 접근**: Insights와 Engine chat에는 [제공자 자격 증명과 모델 구성](https://docs.langchain.com/langsmith/model-configurations)이 필요합니다. 클러스터가 인터넷에 접근할 수 없다면 설치하기 전에 어떤 모델 제공자 엔드포인트에 접근할 수 있는지 확인하세요.
-- **컨테이너 이미지와 차트**: 클러스터가 공용 레지스트리에 접근할 수 없다면 [LangSmith 이미지를 미러링](https://docs.langchain.com/langsmith/self-host-mirroring-images)해 자체 레지스트리에 두고 로컬 차트로 설치하세요.
+- **컨테이너 이미지와 차트**: 클러스터가 공용 레지스트리에 접근할 수 없다면 [LangSmith 이미지를 미러링](self-host-mirroring-images.md)해 자체 레지스트리에 두고 로컬 차트로 설치하세요.
 
 ### 데이터 저장소
 
@@ -122,7 +122,7 @@ LangSmith는 PostgreSQL 데이터베이스, Redis 캐시, ClickHouse 데이터�
 - [PostgreSQL](self-host-external-postgres.md)
 - [Redis](self-host-external-redis.md)
 - [ClickHouse](self-host-external-clickhouse.md)
-- [Blob 스토리지](https://docs.langchain.com/langsmith/self-host-blob-storage)
+- [Blob 스토리지](self-host-blob-storage.md)
 
 각 데이터 저장소의 최소 지원 버전은 [셀프 호스팅 의존성의 최소 버전](self-host-dependency-versions.md)을 참고하세요. [SmithDB](https://docs.langchain.com/langsmith/self-host-smithdb)는 기본 설치 후에 활성화할 수 있는 선택적 데이터 저장소입니다. 이 가이드에는 필요하지 않습니다.
 
@@ -359,8 +359,8 @@ curl https://<your-langsmith-host>/.well-known/jwks.json
 
     * 더 쉽게 접근할 수 있도록 LangSmith 인스턴스의 DNS를 설정합니다.
     * LangSmith로 보내는 트레이스가 전송 중에 암호화되도록 SSL을 구성합니다.
-    * LangSmith 인스턴스를 보호하도록 [싱글 사인온](https://docs.langchain.com/langsmith/self-host-sso)을 구성합니다.
-    * 큰 파일을 저장할 [Blob 스토리지](https://docs.langchain.com/langsmith/self-host-blob-storage)를 설정합니다.
+    * LangSmith 인스턴스를 보호하도록 [싱글 사인온](self-host-sso.md)을 구성합니다.
+    * 큰 파일을 저장할 [Blob 스토리지](self-host-blob-storage.md)를 설정합니다.
 
 5. 선택 사항: Sandboxes, Engine, Fleet 또는 Agent Server 호스팅을 추가합니다. [셀프 호스팅 추가 기능 구성하기](https://docs.langchain.com/langsmith/self-host-additional-features)에서 사용 사례에 필요한 설정 가이드만 따르세요.
 6. 선택 사항: 상태, 진단, 사전 점검, 알림을 위한 클러스터 내부 콘솔인 [Mission Control](https://docs.langchain.com/langsmith/self-hosted-mission-control)로 인스턴스를 모니터링합니다. 콘솔에서 이 인스턴스를 업그레이드하고 라이선스 키를 변경하는 일도 하려면 [관리 모드](https://docs.langchain.com/langsmith/self-hosted-mission-control#manage-existing-langsmith)로 설치하고 [배포 권한을 켜세요](https://docs.langchain.com/langsmith/self-hosted-mission-control#turn-on-deploy-permissions). Mission Control에 클러스터 쓰기 권한을 주지 않고 인스턴스를 지켜보려면 [관측 가능성 모드](https://docs.langchain.com/langsmith/self-hosted-mission-control#watch-langsmith-in-observability-mode)를 사용하세요.

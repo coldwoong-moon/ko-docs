@@ -56,11 +56,11 @@ Grafana Enterprise는 다음 기능을 추가합니다.
 - [보고](https://grafana.com/docs/grafana/latest/visualizations/dashboards/create-reports/): 임의의 대시보드에서 PDF 보고서를 생성하고, 원하는 사람에게 이메일로 보내도록 일정을 설정합니다.
 - [대시보드를 PDF로 내보내기](../visualizations/dashboards/share-dashboards-panels/index.md#export-a-dashboard-as-pdf)
 - [사용자 지정 브랜딩](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/configure-custom-branding/): 브랜드와 로고부터 바닥글 링크까지 Grafana를 맞춤 설정합니다.
-- [사용 현황 인사이트](https://grafana.com/docs/grafana/latest/visualizations/dashboards/assess-dashboard-usage/): Grafana 인스턴스가 어떻게 사용되는지 파악합니다.
+- [사용 현황 인사이트](../visualizations/dashboards/assess-dashboard-usage/index.md): Grafana 인스턴스가 어떻게 사용되는지 파악합니다.
 - [기록된 쿼리](https://grafana.com/docs/grafana/latest/administration/recorded-queries/): 데이터 소스의 시간에 따른 추세를 확인합니다.
 - [Vault 통합](https://grafana.com/docs/grafana/latest/setup-grafana/configure-security/configure-database-encryption/#encrypting-your-database-with-a-key-from-a-key-management-service-kms): Vault로 설정이나 프로비저닝 시크릿을 관리합니다.
 - [감사](https://grafana.com/docs/grafana/latest/setup-grafana/configure-security/audit-grafana/): Grafana 인스턴스의 중요한 변경 사항을 추적하여 의심스러운 활동을 관리하고 완화하며 규정 준수 요구 사항을 충족하도록 돕습니다.
-- [요청 보안](https://grafana.com/docs/grafana/latest/setup-grafana/configure-security/configure-request-security/): Grafana 서버에서 나가는 요청을 제한할 수 있게 합니다.
+- [요청 보안](../setup-grafana/configure-security/configure-request-security.md): Grafana 서버에서 나가는 요청을 제한할 수 있게 합니다.
 - [런타임 설정 업데이트](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/settings-updates-at-runtime/): 재시작하지 않고 런타임에 Grafana 설정을 업데이트할 수 있게 합니다.
 
 ## Enterprise 데이터 소스

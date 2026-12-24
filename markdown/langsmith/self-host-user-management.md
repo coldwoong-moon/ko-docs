@@ -53,7 +53,7 @@ helm **v0.11.10**부터 OAuth SSO를 사용하는 셀프 호스팅 배포에서�
 
 [SSO Groups Sync](https://docs.langchain.com/langsmith/user-management#sso-groups-sync-alternative)는 OIDC ID 토큰에서 그룹 멤버십을 읽고 [SCIM 이름 지정 규칙](https://docs.langchain.com/langsmith/user-management#group-naming-convention)을 사용해 조직 역할과 워크스페이스 역할을 할당합니다. IdP가 OIDC 토큰에 그룹을 포함할 수 있지만 SCIM 프로비저닝을 쉽게 실행할 수 없는 셀프 호스팅 조직을 위한, [SCIM](https://docs.langchain.com/langsmith/user-management#set-up-scim-for-your-organization)보다 단순한 대안입니다.
 
-IdP 측 구성(클레임, 스코프)은 [OIDC SSO 설정 가이드의 SSO Groups Sync 절](https://docs.langchain.com/langsmith/self-host-sso#sso-groups-sync)을 참고하세요. 설정 레퍼런스와 동작은 [주요 SSO Groups Sync 문서](https://docs.langchain.com/langsmith/user-management#sso-groups-sync-alternative)를 참고하세요.
+IdP 측 구성(클레임, 스코프)은 [OIDC SSO 설정 가이드의 SSO Groups Sync 절](self-host-sso.md#sso-groups-sync)을 참고하세요. 설정 레퍼런스와 동작은 [주요 SSO Groups Sync 문서](https://docs.langchain.com/langsmith/user-management#sso-groups-sync-alternative)를 참고하세요.
 
 ### 조직 만들기 비활성화하기
 
@@ -63,7 +63,7 @@ IdP 측 구성(클레임, 스코프)은 [OIDC SSO 설정 가이드의 SSO Groups
 
 !!! note
 
-    [기본 인증](self-host-basic-auth.md)이나 [SSO](https://docs.langchain.com/langsmith/self-host-sso)를 사용하는 조직에서는 `userOrgCreationDisabled` 기능 플래그가 기본으로 `true`로 설정됩니다.
+    [기본 인증](self-host-basic-auth.md)이나 [SSO](self-host-sso.md)를 사용하는 조직에서는 `userOrgCreationDisabled` 기능 플래그가 기본으로 `true`로 설정됩니다.
 
 ```yaml title="Helm"
 config:
@@ -78,7 +78,7 @@ config:
 
 !!! note
 
-    [기본 인증](self-host-basic-auth.md)이나 [SSO](https://docs.langchain.com/langsmith/self-host-sso)를 사용하는 조직에서는 `personalOrgsDisabled` 기능 플래그가 기본으로 `true`로 설정됩니다.
+    [기본 인증](self-host-basic-auth.md)이나 [SSO](self-host-sso.md)를 사용하는 조직에서는 `personalOrgsDisabled` 기능 플래그가 기본으로 `true`로 설정됩니다.
 
 ```yaml title="Helm"
 config:

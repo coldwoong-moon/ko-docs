@@ -62,7 +62,7 @@ SmithDB가 데이터를 쓰고, 읽고, 변경하고, 컴팩션하는 방식은 
 - [SmithDB가 데이터를 처리하는 방식](self-host-smithdb-data-paths.md)
 - [셀프 호스팅 LangSmith에서 SmithDB 활성화하기](https://docs.langchain.com/langsmith/self-host-smithdb)
 - [권장 SmithDB 알림](https://docs.langchain.com/langsmith/self-host-smithdb-alerts)
-- [흔한 SmithDB 문제 진단하기](https://docs.langchain.com/langsmith/self-host-smithdb-common-issues)
+- [흔한 SmithDB 문제 진단하기](self-host-smithdb-common-issues.md)
 - [필수 SmithDB 지표](https://docs.langchain.com/langsmith/self-host-smithdb-metrics)
 - [확장을 위한 SmithDB 구성하기](self-host-smithdb-scale.md)
 - [SmithDB 문제 해결하기](self-host-smithdb-troubleshooting.md)

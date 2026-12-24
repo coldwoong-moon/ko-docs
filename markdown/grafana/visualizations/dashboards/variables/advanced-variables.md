@@ -51,7 +51,7 @@
 ### 다중 프로퍼티 쿼리 변수
 
 쿼리 설정은 데이터 소스마다 다르므로 다중 프로퍼티 쿼리 변수를 만들기 위해 JSON 배열을 설정하는 단일한 방법은 없습니다.
-PostgreSQL은 [PostgreSQL 템플릿 변수](https://grafana.com/docs/grafana/latest/datasources/postgres/template-variables/)를 참고하세요.
+PostgreSQL은 [PostgreSQL 템플릿 변수](../../../datasources/postgres/template-variables/index.md)를 참고하세요.
 다른 데이터 소스의 경우 사전 설치된 데이터 소스 플러그인은 해당 [데이터 소스 문서](../../../datasources/index.md)를 참고하세요.
 그 밖의 모든 데이터 소스 플러그인의 설정 정보는 [플러그인 문서](https://grafana.com/docs/plugins/)를 참고하세요.
 

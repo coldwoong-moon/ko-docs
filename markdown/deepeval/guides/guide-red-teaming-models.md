@@ -285,7 +285,7 @@ async def model_callback(input: str) -> str:
 ```
 
 !!! note "Note"
-    DeepEval은 기본적으로 `async def` 콜백을 사용합니다. 동기만 지원하는 클라이언트는 호출을 `asyncio`로 감싸거나 YAML `system_config`에 `async_mode=False`를 전달하세요. 자세한 내용은 [CLI 레퍼런스](https://deepeval.com/docs/red-teaming-yaml-cli)를 참고하세요.
+    DeepEval은 기본적으로 `async def` 콜백을 사용합니다. 동기만 지원하는 클라이언트는 호출을 `asyncio`로 감싸거나 YAML `system_config`에 `async_mode=False`를 전달하세요. 자세한 내용은 [CLI 레퍼런스](../docs/red-teaming-yaml-cli.md)를 참고하세요.
 
 ## 전체 Python
 

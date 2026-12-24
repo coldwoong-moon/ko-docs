@@ -4,7 +4,7 @@
 
 Explore를 사용하여 트레이싱 데이터 소스의 트레이스를 쿼리하고 시각화할 수 있습니다. 지원되는 데이터 소스는 다음과 같습니다.
 
-- [Tempo](https://grafana.com/docs/grafana/latest/datasources/tempo/)
+- [Tempo](../../datasources/tempo/index.md)
 - [Jaeger](https://grafana.com/docs/grafana/latest/datasources/jaeger/)
 - [Zipkin](https://grafana.com/docs/grafana/latest/datasources/zipkin/)
 - [X-Ray](https://grafana.com/grafana/plugins/grafana-x-ray-datasource)
@@ -122,7 +122,7 @@ Explore를 사용하여 트레이싱 데이터 소스의 트레이스를 쿼리�
 
 일치하는 스팬만 표시하려면 **Show matches only**를 토글합니다.
 
-더 자세한 정보는 [스팬 필터](https://grafana.com/docs/grafana/latest/datasources/tempo/span-filters/)를 참고하세요.
+더 자세한 정보는 [스팬 필터](../../datasources/tempo/span-filters.md)를 참고하세요.
 
 ### 트레이스에서 로그로
 

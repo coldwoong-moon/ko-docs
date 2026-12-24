@@ -132,6 +132,6 @@ typedef struct TriggerData
 
     `UPDATE` 트리거가 아닌 트리거의 경우 `NULL`입니다.
 
-SPI를 통해 실행한 질의가 전환 테이블을 참조할 수 있게 하려면 [SPI_register_trigger_data](https://www.postgresql.org/docs/19/spi-spi-register-trigger-data.html)를 참고하세요.
+SPI를 통해 실행한 질의가 전환 테이블을 참조할 수 있게 하려면 [SPI_register_trigger_data](spi-spi-register-trigger-data.md)를 참고하세요.
 
 트리거 함수는 `HeapTuple` 포인터나 `NULL` 포인터를 반환해야 합니다(SQL null 값이 *아니므로* `isNull`을 true로 설정하지 마세요). 작업 대상 행을 수정하고 싶지 않으면 `tg_trigtuple`과 `tg_newtuple` 가운데 적절한 것을 반환하도록 주의하세요.

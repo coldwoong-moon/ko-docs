@@ -39,7 +39,7 @@ Summary View는 Redis Cloud에서 사용할 수 있으며 자체 관리형 배�
 
 ## 뷰 만들고, 새로 고치고, 읽기
 
-이 예제들은 빠른 시작 사용자를 위한 비공개 프로필 하나를 만들고, 전체 새로 고침을 요청하고, 결과를 폴링합니다. 먼저 그 사용자의 일반 장기 메모리를 만드세요. 메모리를 쓰는 다른 방법은 [사용자 지정 메모리 직접 만들기](https://redis.io/docs/latest/develop/ai/context-engine/agent-memory/long-term-memory/#create-a-custom-memory-directly)를 참고하세요.
+이 예제들은 빠른 시작 사용자를 위한 비공개 프로필 하나를 만들고, 전체 새로 고침을 요청하고, 결과를 폴링합니다. 먼저 그 사용자의 일반 장기 메모리를 만드세요. 메모리를 쓰는 다른 방법은 [사용자 지정 메모리 직접 만들기](long-term-memory.md#create-a-custom-memory-directly)를 참고하세요.
 
 === "Python"
 

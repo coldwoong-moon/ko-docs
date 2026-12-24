@@ -31,13 +31,13 @@ Claude Code, Codex, Cursor 같은 팀의 코딩 에이전트에서 트레이스�
 | 코딩 에이전트 | 추적 설정 |
 |---|---|
 | Claude Code | [플러그인 설치하기](trace-claude-code.md#install-the-plugin) |
-| OpenAI Codex | [플러그인 설치하기](https://docs.langchain.com/langsmith/trace-with-codex#install-the-plugin) |
-| Cursor | [플러그인 설치하기](https://docs.langchain.com/langsmith/trace-with-cursor#install-the-plugin) |
-| Devin | [플러그인 설치하기](https://docs.langchain.com/langsmith/trace-with-devin#install-the-plugin) |
-| GitHub Copilot | [추적 설정하기](https://docs.langchain.com/langsmith/trace-with-vscode-copilot#configure-tracing) |
+| OpenAI Codex | [플러그인 설치하기](trace-with-codex.md#install-the-plugin) |
+| Cursor | [플러그인 설치하기](trace-with-cursor.md#install-the-plugin) |
+| Devin | [플러그인 설치하기](trace-with-devin.md#install-the-plugin) |
+| GitHub Copilot | [추적 설정하기](trace-with-vscode-copilot.md#configure-tracing) |
 | Deep Agents Code | [LangSmith로 추적하기](https://docs.langchain.com/oss/python/deepagents/code/quickstart#trace-with-langsmith) |
 
-모든 엔지니어의 세션을 추적하려면 관리자가 모바일 기기 관리(MDM) 도구로 Claude Code, Codex, Cursor 플러그인을 설치하고 트레이스를 보낼 에이전트와 워크스페이스를 고정할 수 있습니다. 관리 파일과 고정할 수 있는 설정은 [Claude Code](trace-claude-code.md#lock-settings), [Codex](https://docs.langchain.com/langsmith/trace-with-codex#lock-settings), [Cursor](https://docs.langchain.com/langsmith/trace-with-cursor#lock-settings)의 설정 고정 안내를 참고하세요.
+모든 엔지니어의 세션을 추적하려면 관리자가 모바일 기기 관리(MDM) 도구로 Claude Code, Codex, Cursor 플러그인을 설치하고 트레이스를 보낼 에이전트와 워크스페이스를 고정할 수 있습니다. 관리 파일과 고정할 수 있는 설정은 [Claude Code](trace-claude-code.md#lock-settings), [Codex](trace-with-codex.md#lock-settings), [Cursor](trace-with-cursor.md#lock-settings)의 설정 고정 안내를 참고하세요.
 
 ### GitHub 또는 GitLab 연결하기
 
@@ -48,7 +48,7 @@ Claude Code, Codex, Cursor 같은 팀의 코딩 에이전트에서 트레이스�
 
 자세한 내용은 [Engine에 저장소 연결하기](https://docs.langchain.com/langsmith/engine-repositories)를 참고하세요.
 
-BYOC와 셀프 호스팅 LangSmith에서 GitHub 연결은 LangSmith가 소유한 App이 아니라 관리자가 설치용으로 등록한 Engine GitHub App을 사용합니다. 코딩 에이전트에 GitHub를 연결하기 전에 그 App을 설정하세요. [셀프 호스팅 및 BYOC에서 Engine용 GitHub 설정하기](https://docs.langchain.com/langsmith/engine-self-hosted-github)를 참고하세요.
+BYOC와 셀프 호스팅 LangSmith에서 GitHub 연결은 LangSmith가 소유한 App이 아니라 관리자가 설치용으로 등록한 Engine GitHub App을 사용합니다. 코딩 에이전트에 GitHub를 연결하기 전에 그 App을 설정하세요. [셀프 호스팅 및 BYOC에서 Engine용 GitHub 설정하기](engine-self-hosted-github.md)를 참고하세요.
 
 에이전트 Overview에서 **Track pull requests**를 클릭하고 GitHub 또는 GitLab 계정을 연결합니다. 워크스페이스의 다른 에이전트에 이미 연결된 설치를 재사용할 수 있습니다.
 
@@ -94,10 +94,10 @@ LangSmith는 GitHub나 GitLab이 열기, 업데이트, 병합 같은 풀 리퀘�
 ## 함께 보기
 
 - [Claude Code 세션 추적하기](trace-claude-code.md)
-- [OpenAI Codex 추적하기](https://docs.langchain.com/langsmith/trace-with-codex)
-- [Cursor 추적하기](https://docs.langchain.com/langsmith/trace-with-cursor)
-- [Devin 세션 추적하기](https://docs.langchain.com/langsmith/trace-with-devin)
-- [GitHub Copilot 추적하기](https://docs.langchain.com/langsmith/trace-with-vscode-copilot)
+- [OpenAI Codex 추적하기](trace-with-codex.md)
+- [Cursor 추적하기](trace-with-cursor.md)
+- [Devin 세션 추적하기](trace-with-devin.md)
+- [GitHub Copilot 추적하기](trace-with-vscode-copilot.md)
 - [Deep Agents Code 추적하기](https://docs.langchain.com/oss/python/deepagents/code/quickstart#trace-with-langsmith)
 - [LLM Gateway를 통해 코딩 에이전트 라우팅하기](https://docs.langchain.com/langsmith/llm-gateway-coding-agents)
 - [코딩 에이전트 메타데이터 계약](coding-agent-metadata-contract.md)

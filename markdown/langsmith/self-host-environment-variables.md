@@ -120,6 +120,6 @@ commonEnv:
 
 ## 관련 페이지
 
-- [확장을 위한 LangSmith 구성하기](https://docs.langchain.com/langsmith/self-host-scale)
+- [확장을 위한 LangSmith 구성하기](self-host-scale.md)
 - [플레이그라운드 환경 설정](self-host-playground-environment-settings.md)
 - [LangSmith Helm 차트 values.yaml](https://github.com/langchain-ai/helm/blob/main/charts/langsmith/values.yaml)

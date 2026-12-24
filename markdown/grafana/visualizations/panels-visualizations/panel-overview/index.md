@@ -23,8 +23,8 @@ Grafana 패널은 [쿼리](../query-transform-data/index.md)와 [시각화](../v
 
 [그림: 시계열 시각화가 있는 주석이 달린 패널](https://grafana.com/media/docs/grafana/panels-visualizations/screenshot-panel-overview-ann-v11.0.png)
 
-1. **패널 제목** - 패널 제목을 직접 만들거나 [생성형 AI 기능](https://grafana.com/docs/grafana/latest/visualizations/dashboards/manage-dashboards/#set-up-generative-ai-features-for-dashboards)을 사용하여 Grafana가 만들게 할 수 있습니다.
-1. **패널 설명** - 패널 설명을 직접 만들거나 [생성형 AI 기능](https://grafana.com/docs/grafana/latest/visualizations/dashboards/manage-dashboards/#set-up-generative-ai-features-for-dashboards)을 사용하여 Grafana가 만들게 할 수 있습니다
+1. **패널 제목** - 패널 제목을 직접 만들거나 [생성형 AI 기능](../../dashboards/manage-dashboards/index.md#set-up-generative-ai-features-for-dashboards)을 사용하여 Grafana가 만들게 할 수 있습니다.
+1. **패널 설명** - 패널 설명을 직접 만들거나 [생성형 AI 기능](../../dashboards/manage-dashboards/index.md#set-up-generative-ai-features-for-dashboards)을 사용하여 Grafana가 만들게 할 수 있습니다
 1. **링크** - 다른 대시보드, 패널 또는 외부 사이트로 연결되는 [패널 링크](../../dashboards/build-dashboards/manage-dashboard-links/index.md#panel-links)를 추가합니다.
 1. **패널 메뉴** - [패널 메뉴](#panel-menu)에서 **View**, **Edit**, **Inspect**, **Remove** 같은 작업에 접근합니다.
 1. **범례** - [범례](../configure-legend/index.md)에서 직접 시리즈 색, y축, 시리즈 표시 여부를 변경합니다.

@@ -58,7 +58,7 @@ Grafana에 처음 로그인하려면 다음과 같이 합니다.
 
     변경 사항이 적용된 대시보드를 먼저 보려면 **Back**을 클릭할 수도 있습니다. 그런 다음 준비가 되면 **Save**를 클릭합니다.
 
-1. 대시보드를 설명하는 제목을 추가하거나 [생성형 AI 기능](https://grafana.com/docs/grafana/latest/visualizations/dashboards/manage-dashboards/#set-up-generative-ai-features-for-dashboards)을 사용하여 Grafana가 제목을 만들게 한 다음 **Save**를 클릭합니다.
+1. 대시보드를 설명하는 제목을 추가하거나 [생성형 AI 기능](../../../visualizations/dashboards/manage-dashboards/index.md#set-up-generative-ai-features-for-dashboards)을 사용하여 Grafana가 제목을 만들게 한 다음 **Save**를 클릭합니다.
 1. **Back**을 클릭합니다.
 1. 대시보드 모드 드롭다운 목록에서 **Viewing**을 선택합니다.
 

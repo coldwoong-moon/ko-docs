@@ -2,7 +2,7 @@
 
 # 이메일과 비밀번호를 사용한 기본 인증
 
-기본 인증을 사용하면 외부 ID 제공자를 구성하지 않고도 사용자가 이메일과 비밀번호로 [셀프 호스팅](self-hosted.md) LangSmith에 로그인할 수 있습니다. [조직 관리자](rbac.md#organization-admin)가 LangSmith에서 직접 사용자를 관리하므로 인증이 [OAuth나 SSO](https://docs.langchain.com/langsmith/self-host-sso)에 의존하지 않고 자체적으로 동작합니다.
+기본 인증을 사용하면 외부 ID 제공자를 구성하지 않고도 사용자가 이메일과 비밀번호로 [셀프 호스팅](self-hosted.md) LangSmith에 로그인할 수 있습니다. [조직 관리자](rbac.md#organization-admin)가 LangSmith에서 직접 사용자를 관리하므로 인증이 [OAuth나 SSO](self-host-sso.md)에 의존하지 않고 자체적으로 동작합니다.
 
 !!! tip
 
@@ -10,7 +10,7 @@
 
 ## 고려 사항
 
-- 구성 매개변수를 바꿔 기본 인증 설치를 [클라이언트 시크릿을 사용하는 OAuth](https://docs.langchain.com/langsmith/self-host-sso)로 업그레이드할 수 있지만, 어떤 OAuth 모드에서도 기본 인증으로 되돌릴 수는 없습니다.
+- 구성 매개변수를 바꿔 기본 인증 설치를 [클라이언트 시크릿을 사용하는 OAuth](self-host-sso.md)로 업그레이드할 수 있지만, 어떤 OAuth 모드에서도 기본 인증으로 되돌릴 수는 없습니다.
 - 기존 [None](authentication-methods.md#none) 인증 설치에서 마이그레이션하는 경우가 아니라면([None 인증에서 마이그레이션하기](#migrating-from-none-auth) 참고), 새 기본 인증 설치에는 별도의 PostgreSQL 데이터베이스/스키마를 포함한 새 설치가 필요합니다.
 - 사용자는 초대받을 때 자동 생성된 초기 비밀번호를 받으며, 이 비밀번호는 별도의 경로로 전달해야 합니다. 이후 조직 관리자라면 누구나 이 비밀번호를 변경할 수 있습니다.
 - 기본 인증과 클라이언트 시크릿을 사용하는 OAuth를 동시에 활성화할 수 없습니다.

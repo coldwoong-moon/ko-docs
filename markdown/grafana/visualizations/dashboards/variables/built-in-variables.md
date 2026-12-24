@@ -110,7 +110,7 @@ InfluxDB와 Elasticsearch 데이터 소스에는 간격을 하드코딩하거나
 
 의미론적 색 `primary`, `secondary`, `info`, `success`, `warning`, `error`에는 각각 `main`, `shade`, `text`, `border`, `transparent`, `borderTransparent`, `contrastText` 색조가 있습니다. 예: `${__theme.colors.warning.border}`.
 
-[텍스트 시각화](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/text/)의 다음 HTML은 테마의 성공 색으로 상태 배지를 표시합니다.
+[텍스트 시각화](../../panels-visualizations/visualizations/text/index.md)의 다음 HTML은 테마의 성공 색으로 상태 배지를 표시합니다.
 
 ```html
 <span

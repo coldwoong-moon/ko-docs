@@ -16,7 +16,7 @@ Redis Open Source 또는 Redis Stack의 독립 실행형 인스턴스를 Redis 8
     프로덕션 환경에서 Redis를 업그레이드하기 전에 통제된 환경에서 업그레이드를 연습하는 것이 필수적입니다.
     Docker는 이러한 용도로 사용하기에 훌륭한 도구입니다.
 
-단일 노드 Redis 서버를 업그레이드하려면 다음 지침을 따르세요. 이 안내서는 [여기](https://redis.io/docs/latest/operate/oss_and_stack/install/archive/)에 나열된 지원되는 방법 중 하나로 Redis를 설치했다고 가정합니다.
+단일 노드 Redis 서버를 업그레이드하려면 다음 지침을 따르세요. 이 안내서는 [여기](../archive/index.md)에 나열된 지원되는 방법 중 하나로 Redis를 설치했다고 가정합니다.
 
 ### 현재 데이터 저장하기
 

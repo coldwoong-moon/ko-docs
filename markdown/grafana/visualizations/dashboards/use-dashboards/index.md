@@ -17,11 +17,11 @@
 
 1. **대시보드 폴더**
 
-    대시보드 폴더 이름을 클릭하면 폴더에 접근하고 그 밖의 [폴더 관리 작업](https://grafana.com/docs/grafana/latest/visualizations/dashboards/manage-dashboards/)을 수행할 수 있습니다.
+    대시보드 폴더 이름을 클릭하면 폴더에 접근하고 그 밖의 [폴더 관리 작업](../manage-dashboards/index.md)을 수행할 수 있습니다.
 
 1. **대시보드 제목**
 
-    대시보드 제목을 직접 만들거나 [생성형 AI 기능](https://grafana.com/docs/grafana/latest/visualizations/dashboards/manage-dashboards/#set-up-generative-ai-features-for-dashboards)을 사용하여 Grafana가 만들게 합니다.
+    대시보드 제목을 직접 만들거나 [생성형 AI 기능](../manage-dashboards/index.md#set-up-generative-ai-features-for-dashboards)을 사용하여 Grafana가 만들게 합니다.
 
 1. **즐겨찾기로 표시**
 
@@ -86,7 +86,7 @@
 
 1. **대시보드 인사이트**
 
-    사용자, 활동, 쿼리 수에 대한 정보를 포함한 [대시보드 분석](https://grafana.com/docs/grafana/latest/visualizations/dashboards/assess-dashboard-usage/)을 봅니다.
+    사용자, 활동, 쿼리 수에 대한 정보를 포함한 [대시보드 분석](../assess-dashboard-usage/index.md)을 봅니다.
 
 1. **숨기기**
 
@@ -106,7 +106,7 @@
 
 1. **패널 제목**
 
-    패널 제목을 직접 만들거나 [생성형 AI 기능](https://grafana.com/docs/grafana/latest/visualizations/dashboards/manage-dashboards/#set-up-generative-ai-features-for-dashboards)을 사용하여 Grafana가 만들게 합니다.
+    패널 제목을 직접 만들거나 [생성형 AI 기능](../manage-dashboards/index.md#set-up-generative-ai-features-for-dashboards)을 사용하여 Grafana가 만들게 합니다.
 
 1. **대시보드 패널**
 

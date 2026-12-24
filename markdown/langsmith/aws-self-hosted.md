@@ -30,7 +30,7 @@
 
     프로덕션 배포에서는 다음 AWS 관리형 서비스에 연결하세요.
 
-    - **[Amazon S3](https://docs.langchain.com/langsmith/self-host-blob-storage#amazon-s3)**
+    - **[Amazon S3](self-host-blob-storage.md#amazon-s3)**
 
         트레이스 데이터를 S3에 저장
 
@@ -52,7 +52,7 @@
 
     **주요 페이지:**
 
-    - [S3 IRSA 구성](https://docs.langchain.com/langsmith/self-host-blob-storage#amazon-s3)
+    - [S3 IRSA 구성](self-host-blob-storage.md#amazon-s3)
     - [RDS IAM 인증](self-host-external-postgres.md#iam-authentication)
     - [ElastiCache IAM 인증](self-host-external-redis.md#iam-authentication)
 

@@ -51,18 +51,18 @@
 ## 개발자 도구
 
 - [Claude Code](trace-claude-code.md)
-- [OpenAI Codex](https://docs.langchain.com/langsmith/trace-with-codex)
-- [OpenCode](https://docs.langchain.com/langsmith/trace-with-opencode)
-- [Cursor](https://docs.langchain.com/langsmith/trace-with-cursor)
-- [Devin](https://docs.langchain.com/langsmith/trace-with-devin)
+- [OpenAI Codex](trace-with-codex.md)
+- [OpenCode](trace-with-opencode.md)
+- [Cursor](trace-with-cursor.md)
+- [Devin](trace-with-devin.md)
 - [Instructor](trace-with-instructor.md)
-- [n8n](https://docs.langchain.com/langsmith/trace-with-n8n)
-- [Pi](https://docs.langchain.com/langsmith/trace-with-pi)
+- [n8n](trace-with-n8n.md)
+- [Pi](trace-with-pi.md)
 - [Temporal](trace-with-temporal.md)
-- [VS Code Copilot](https://docs.langchain.com/langsmith/trace-with-vscode-copilot)
+- [VS Code Copilot](trace-with-vscode-copilot.md)
 
 이 코딩 에이전트 통합들은 내보내는 트레이스 필드를 표준화하는 공통 [메타데이터 계약](coding-agent-metadata-contract.md)을 따릅니다.
 
 ## 생산성
 
-- [Claude Cowork](https://docs.langchain.com/langsmith/trace-claude-cowork)
+- [Claude Cowork](trace-claude-cowork.md)

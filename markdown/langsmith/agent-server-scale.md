@@ -6,7 +6,7 @@
 
 LangSmith Agent Server의 기본 구성은 다양한 워크로드에서 상당한 읽기 부하와 쓰기 부하를 처리하도록 설계되었습니다. 아래에 설명된 모범 사례를 따르면 특정 워크로드에 최적으로 동작하도록 Agent Server를 조정할 수 있습니다. 이 페이지는 셀프 호스팅 배포에서 Agent Server를 확장할 때의 고려 사항을 설명하고 구성 예제를 제공합니다.
 
-이 페이지는 배포된 에이전트를 실행하는 Agent Server를 다룹니다. 트레이스를 수집하고 평가를 실행하는 셀프 호스팅 LangSmith 인스턴스를 확장하려면 [확장을 위한 LangSmith 구성하기](https://docs.langchain.com/langsmith/self-host-scale)를 참고하세요.
+이 페이지는 배포된 에이전트를 실행하는 Agent Server를 다룹니다. 트레이스를 수집하고 평가를 실행하는 셀프 호스팅 LangSmith 인스턴스를 확장하려면 [확장을 위한 LangSmith 구성하기](self-host-scale.md)를 참고하세요.
 
 !!! tip
 

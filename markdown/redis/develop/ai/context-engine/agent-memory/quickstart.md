@@ -403,4 +403,4 @@ Redis Agent Memory는 백그라운드에서 세션 이벤트를 처리하고, �
 
 [AI 에이전트 빌더](../../agent-builder/index.md)로 완전한 대화형 에이전트를 생성합니다. **Redis Iris Conversational Assistant**를 선택한 다음 **Python** 또는 **JavaScript**를 고르세요.
 
-[개발자 안내서](developer-guide.md)를 따라 에이전트의 요청 주기에서 메모리를 사용하세요. 특정 기능은 [세션](sessions/index.md), [사용자 지정 메모리 유형](https://redis.io/docs/latest/develop/ai/context-engine/agent-memory/long-term-memory/#custom-memory-types), [네임스페이스](namespaces/index.md), [MCP](mcp.md)를 참고하세요.
+[개발자 안내서](developer-guide.md)를 따라 에이전트의 요청 주기에서 메모리를 사용하세요. 특정 기능은 [세션](sessions/index.md), [사용자 지정 메모리 유형](long-term-memory.md#custom-memory-types), [네임스페이스](namespaces/index.md), [MCP](mcp.md)를 참고하세요.

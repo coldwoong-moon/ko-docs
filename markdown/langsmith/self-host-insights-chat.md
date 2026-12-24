@@ -74,7 +74,7 @@ Insights를 비활성화해도 `engine.enabled`가 `true`이면 Engine이 비활
 
 차트 0.16.0부터 Insights와 Engine은 `langsmith-insights-engine` 이미지와 디플로이먼트를 공유합니다. 이로 인해 Engine이 활성화되지는 않습니다. 레거시 `insights.apiServer`, `insights.queue`, `insights.postgres`, `insights.redis`, `insights.namePrefix` 값을 `engineInsightsAgent`로 옮기세요. `insights.enabled`와 `insights.encryptionKey`는 `insights` 아래에 그대로 두세요.
 
-더 이상 사용되지 않는 `langsmith-clio` 이미지를 고정했다면 업그레이드하기 전에 그 고정을 제거하거나 업데이트하세요. 비공개 레지스트리에는 `langsmith-insights-engine`을 미러링하세요. [이미지 미러링](https://docs.langchain.com/langsmith/self-host-mirroring-images#additional-images-for-engine)을 참고하세요.
+더 이상 사용되지 않는 `langsmith-clio` 이미지를 고정했다면 업그레이드하기 전에 그 고정을 제거하거나 업데이트하세요. 비공개 레지스트리에는 `langsmith-insights-engine`을 미러링하세요. [이미지 미러링](self-host-mirroring-images.md#additional-images-for-engine)을 참고하세요.
 
 일반적인 업그레이드 절차는 [설치 업그레이드하기](self-host-upgrades.md)를 참고하세요.
 

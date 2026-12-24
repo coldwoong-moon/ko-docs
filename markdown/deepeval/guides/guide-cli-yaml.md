@@ -7,7 +7,7 @@ Python API를 사용하면 레드 티밍을 프로그래밍 방식으로 완전�
 이 안내서는 YAML 설정 작성, CLI에서 평가 실행, CI/CD 시스템과의 통합, CLI 방식과 Python 방식의 장단점을 차례로 설명합니다.
 
 !!! note "Note"
-    CLI는 Python API와 같은 엔진 위에 만들어졌습니다. YAML에서 실행할 수 있는 모든 평가는 프로그래밍 방식으로도 실행할 수 있습니다. 전체 매개변수 명세는 [YAML 레퍼런스 문서](https://deepeval.com/docs/red-teaming-yaml-cli)를 참고하세요.
+    CLI는 Python API와 같은 엔진 위에 만들어졌습니다. YAML에서 실행할 수 있는 모든 평가는 프로그래밍 방식으로도 실행할 수 있습니다. 전체 매개변수 명세는 [YAML 레퍼런스 문서](../docs/red-teaming-yaml-cli.md)를 참고하세요.
 
 ## 빠른 시작
 
@@ -80,7 +80,7 @@ models:
       model: "claude-sonnet-4-20250514"
 ```
 
-지원하는 제공자에는 `openai`, `azure`, `anthropic`, `gemini`, `ollama`, `local`, `bedrock`, `portkey`, `custom`이 있습니다. 모든 제공자 설정은 [YAML 레퍼런스](https://deepeval.com/docs/red-teaming-yaml-cli#using-custom-models)를 참고하세요.
+지원하는 제공자에는 `openai`, `azure`, `anthropic`, `gemini`, `ollama`, `local`, `bedrock`, `portkey`, `custom`이 있습니다. 모든 제공자 설정은 [YAML 레퍼런스](../docs/red-teaming-yaml-cli.md#using-custom-models)를 참고하세요.
 
 ### 대상
 
@@ -398,7 +398,7 @@ attacks:
 | Python을 사용하지 않는 팀원이 테스트를 실행해야 할 때 | 프레임워크 기반 평가를 사용할 때 |
 | 재현 가능한 선언적 워크플로가 필요할 때 | 기존 Python 테스트 스위트와 통합할 때 |
 
-현재 CLI는 전체 취약점과 공격 라이브러리의 일부를 지원합니다. 사용할 수 있는 이름의 전체 목록은 [YAML 레퍼런스](https://deepeval.com/docs/red-teaming-yaml-cli)를 참고하세요.
+현재 CLI는 전체 취약점과 공격 라이브러리의 일부를 지원합니다. 사용할 수 있는 이름의 전체 목록은 [YAML 레퍼런스](../docs/red-teaming-yaml-cli.md)를 참고하세요.
 
 ## 다음에 할 일
 
